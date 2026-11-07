@@ -8,6 +8,7 @@ mod ctl;
 mod enable;
 mod halt;
 mod links;
+mod proxy_live;
 mod start;
 mod status;
 mod upkeep;
@@ -31,6 +32,9 @@ mod late_start_tests;
 #[cfg(test)]
 #[path = "node_rebind_tests.rs"]
 mod node_rebind_tests;
+#[cfg(test)]
+#[path = "proxy_live_tests.rs"]
+mod proxy_live_tests;
 #[cfg(test)]
 #[path = "tunnel_actor_tests.rs"]
 mod tunnel_actor_tests;

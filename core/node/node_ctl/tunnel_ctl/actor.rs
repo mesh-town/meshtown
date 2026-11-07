@@ -17,6 +17,11 @@ pub(crate) enum Cmd {
     /// The setting `tunnel.enabled`: `true` turns the tunnel on, `false` turns it off.
     Wish(bool),
     /// Undo what a dead helper left behind; the answer is the outcome.
+    /// The proxy was applied: on or off, and the port it listens on.
+    Proxy {
+        on: bool,
+        port: u16,
+    },
     Repair(oneshot::Sender<Result<(), String>>),
 }
 
@@ -36,6 +41,10 @@ impl TunnelHandle {
 
     pub(crate) fn wish(&self, on: bool) {
         let _ = self.cmds.send(Cmd::Wish(on));
+    }
+
+    pub(crate) fn proxy(&self, on: bool, port: u16) {
+        let _ = self.cmds.send(Cmd::Proxy { on, port });
     }
 
     pub(crate) async fn repair(&self) -> Result<(), String> {
@@ -119,6 +128,7 @@ where
     match cmd {
         Cmd::Wish(true) => ctl.enable().await,
         Cmd::Wish(false) => ctl.disable().await,
+        Cmd::Proxy { on, port } => ctl.proxy_applied(on, port).await,
         Cmd::Repair(reply) => {
             let _ = reply.send(ctl.repair().await.map_err(|e| e.to_string()));
         }

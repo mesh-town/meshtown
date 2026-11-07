@@ -1,7 +1,7 @@
 //! The controller: the status and the state it is kept in.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::watch;
@@ -21,7 +21,7 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     /// The node's data directory: the token file and the state file live here.
     pub(super) dir: PathBuf,
     /// The node's SOCKS port.
-    pub(super) socks: u16,
+    socks: AtomicU16,
     /// Whether the node's SOCKS proxy is on: the helper forwards to it, so without it there is no tunnel.
     proxy_on: AtomicBool,
     pub(super) inner: Mutex<Inner>,
@@ -60,7 +60,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             rebind,
             route,
             dir,
-            socks,
+            socks: AtomicU16::new(socks),
             proxy_on: AtomicBool::new(true),
             inner: Mutex::new(inner),
             feed,
@@ -69,6 +69,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     pub(crate) fn set_proxy(&self, on: bool) {
         self.proxy_on.store(on, Ordering::SeqCst);
+    }
+
+    /// Takes the port the proxy listens on now; `true` when it is another one than before.
+    pub(super) fn set_socks(&self, port: u16) -> bool {
+        self.socks.swap(port, Ordering::SeqCst) != port
+    }
+
+    pub(super) fn socks(&self) -> u16 {
+        self.socks.load(Ordering::SeqCst)
     }
 
     pub(super) fn proxy_on(&self) -> bool {

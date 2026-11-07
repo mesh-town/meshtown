@@ -16,6 +16,8 @@ pub(crate) struct Stub {
     pub(crate) repairs: AtomicUsize,
     pub(crate) refuse_repair: AtomicBool,
     pub(crate) wishes: Mutex<Vec<bool>>,
+    /// The proxy states the node reported: on or off, and the port.
+    pub(crate) proxies: Mutex<Vec<(bool, u16)>>,
 }
 
 static STUB: OnceLock<Stub> = OnceLock::new();
@@ -35,6 +37,7 @@ pub(crate) fn stub() -> &'static Stub {
             repairs: AtomicUsize::new(0),
             refuse_repair: AtomicBool::new(false),
             wishes: Mutex::new(Vec::new()),
+            proxies: Mutex::new(Vec::new()),
         }
     })
 }
@@ -49,6 +52,7 @@ fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStat
         };
         match cmd {
             Cmd::Wish(on) => stub.wishes.lock().unwrap().push(on),
+            Cmd::Proxy { on, port } => stub.proxies.lock().unwrap().push((on, port)),
             Cmd::Repair(reply) => {
                 stub.repairs.fetch_add(1, Ordering::SeqCst);
                 let refused = stub.refuse_repair.load(Ordering::SeqCst);
@@ -59,6 +63,17 @@ fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStat
 }
 
 impl Stub {
+    /// Waits for the proxy reports the stub has taken to reach `n`.
+    pub(crate) async fn proxies_after_wait(&self, n: usize) -> Vec<(bool, u16)> {
+        for _ in 0..200 {
+            if self.proxies.lock().unwrap().len() >= n {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        self.proxies.lock().unwrap().clone()
+    }
+
     /// Waits for the wishes the stub has taken to reach `n` (the stub runs on its own thread).
     pub(crate) async fn wishes_after_wait(&self, n: usize) -> Vec<bool> {
         for _ in 0..200 {

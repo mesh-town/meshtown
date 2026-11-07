@@ -62,7 +62,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if !self.rebind.rebind(Some(&phys)).await {
             return Err(REBIND_FAILED.into());
         }
-        let launch = launch::prepare(&self.dir, self.socks, std::process::id())
+        let launch = launch::prepare(&self.dir, self.socks(), std::process::id())
             .map_err(|e| e.to_string())?;
         let mut late = self.spawn(&launch.args).await.map_err(|e| e.to_string())?;
         let session = Session {

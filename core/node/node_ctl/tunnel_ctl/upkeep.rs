@@ -36,7 +36,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     }
 
     /// The proxy was turned off under a running tunnel: stopped like `disable`, with the reason in the status.
-    async fn proxy_off(&self) {
+    pub(super) async fn proxy_off(&self) {
         let off = super::ctl::PROXY_OFF;
         self.settle(off, TunnelStatus::Error(off.into())).await;
     }
