@@ -3,7 +3,6 @@
 //! that is `classify.rs`; here is only the network and building the final record.
 
 use std::net::{Ipv4Addr, SocketAddr};
-use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
@@ -58,7 +57,7 @@ pub async fn check_domain(
         return Ok(build_record(&steps, dns_ms, 0, 0, 0));
     };
 
-    let (tcp, tcp_ms, stream) = connect_tcp(addr, config.limits, resolver.bound_name()).await;
+    let (tcp, tcp_ms, stream) = connect_tcp(addr, config.limits, resolver).await;
     steps.tcp = tcp;
     let Some(stream) = stream else {
         return Ok(build_record(&steps, dns_ms, tcp_ms, 0, 0));
@@ -94,18 +93,18 @@ pub(super) fn blocked_record(steps: &mut Steps) -> CheckRecord {
 
 /// Opens TCP to an address from the DoH answer.
 ///
-/// Here and only here the check goes to the network with its own socket, bound to `iface` (the tunnel's interface)
+/// Here and only here the check goes to the network with its own socket, bound to the resolver's interface (the tunnel's)
 /// when it is set, so the check measures this machine and not the exit.
 pub(super) async fn connect_tcp(
     addr: Ipv4Addr,
     limits: HttpLimits,
-    iface: Option<Arc<str>>,
+    resolver: &Resolver,
 ) -> (TcpStep, u16, Option<TcpStream>) {
     let started = Instant::now();
     let target = SocketAddr::from((addr, 443));
     match timeout(
         limits.connect,
-        crate::iface_bind::connect_tcp(target, iface),
+        crate::iface_bind::connect_tcp(target, resolver.bound_name()),
     )
     .await
     {
