@@ -89,6 +89,9 @@ townjump-logger = { git = "https://github.com/mesh-town/townjump", rev = "46d0b7
 # Network change watcher: versions are pinned.
 netwatch = { version = "=0.19.3", optional = true }
 n0-watcher = { version = "=1.0.0", optional = true }
+# The TUN helper (`tunnel` feature): the same release as the Android build.
+tun2proxy = { version = "=0.8.6", default-features = false, features = ["udpgw"], optional = true }
+tokio-util = { version = "0.7", default-features = false, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -117,12 +120,14 @@ tikv-jemalloc-ctl = { version = "0.7", optional = true }
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 
 [features]
-default = ["gui", "net-hyper"]
+default = ["gui", "net-hyper", "tunnel"]
 # The node layer (all lib.rs modules except the core) on the hyper transport: lookup through HyperDHT, joining for members (net_hyper/, net_hyperdht/).
 net-hyper = ["dep:townjump-dht", "dep:townjump-dht-peeroxide", "dep:townjump-keys", "dep:netwatch", "dep:n0-watcher"]
 # Heap profile on the watchdog's signal (node/alloc.rs): Linux only, off by default.
 heap-prof = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
 gui = ["dep:tray-icon"]
+# The hidden `tunnel-helper` subcommand: a TUN device through tun2proxy to the node's SOCKS port (tunnel/); off in the console builds.
+tunnel = ["net-hyper", "dep:tun2proxy", "dep:tokio-util"]
 
 [dev-dependencies]
 # Reference implementation for the differential tests of `http_url` (tests only).
