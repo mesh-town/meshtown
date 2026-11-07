@@ -7,6 +7,9 @@
 mod args;
 mod control;
 mod dns;
+// Used by the node once it starts the helper.
+#[allow(dead_code)]
+mod elevate;
 mod guard;
 mod parent;
 mod run;
