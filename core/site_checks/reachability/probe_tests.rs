@@ -1,6 +1,8 @@
 //! Tests of the step-by-step domain check without the network (`probe.rs`).
 
 use super::*;
+use crate::iface_bind::test_support::MISSING_IFACE;
+use crate::iface_bind::OutIface;
 use crate::site_checks::reachability::CheckVerdict;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -119,4 +121,24 @@ fn response(body: &str) -> HttpResponse {
 
 fn phrases(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
+}
+
+#[tokio::test]
+async fn probe_connect_uses_tunnel_iface() {
+    // given: an interface name that exists nowhere
+    let limits = CheckConfig::default().limits;
+    let resolver = Resolver::new(
+        SocketAddr::from(([127, 0, 0, 1], 1)),
+        limits,
+        "meshtown-test".to_string(),
+    )
+    .unwrap()
+    .with_fallback(OutIface::new(Some(MISSING_IFACE)));
+
+    // when: the check connects (a plain connect to a closed local port would be "refused")
+    let (step, _, stream) = connect_tcp(Ipv4Addr::LOCALHOST, limits, &resolver).await;
+
+    // then: the bind failed before any dial
+    assert_eq!(step, TcpStep::Reset);
+    assert!(stream.is_none());
 }
