@@ -1,0 +1,39 @@
+<script setup lang="ts">
+// The tunnel switch on the node page: the state under it, the notice about the administrator password,
+// the banner with "Repair" after a crash. The node without a `tunnel` block gets nothing.
+import { computed, inject, ref } from "vue";
+import {
+  TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, TUNNEL_SWITCH_LABEL, TUNNEL_SWITCH_NOTE,
+} from "../common/pac-texts.ts";
+import { STORE_KEY } from "../core/store.ts";
+import { repairTunnel, setTunnel } from "./tunnel-actions.ts";
+import { tunnelView } from "./tunnel-toggle.ts";
+
+const store = inject(STORE_KEY)!;
+const view = computed(() => tunnelView(store.state));
+const error = ref("");
+const busy = ref(false);
+
+async function run(task: () => Promise<string>): Promise<void> {
+  busy.value = true;
+  error.value = await task();
+  busy.value = false;
+}
+const onToggle = (e: Event): Promise<void> => run(() => setTunnel(store, (e.target as HTMLInputElement).checked));
+</script>
+
+<template>
+  <div v-if="view" id="tunnel-toggle" class="tunnel-toggle">
+    <div v-if="view.repair" id="tunnel-repair-banner" class="banner" role="alert">
+      <span>{{ TUNNEL_BANNER_REPAIR }}</span>
+      <button type="button" class="btn btn-sm" id="tunnel-repair" :disabled="busy" @click="run(() => repairTunnel())">{{ TUNNEL_REPAIR }}</button>
+    </div>
+    <label class="exit-row">
+      <input type="checkbox" id="tunnel-switch" role="switch" :checked="view.checked" :disabled="view.disabled || busy" @change="onToggle">
+      <span class="exit-label-text">{{ TUNNEL_SWITCH_LABEL }}</span>
+    </label>
+    <p class="hint" id="tunnel-state" :class="{ 'field-error-text': view.failed }">{{ view.label }}</p>
+    <p class="hint" id="tunnel-note">{{ TUNNEL_SWITCH_NOTE }}</p>
+    <p v-if="error" id="tunnel-error" class="field-error-text" role="alert">{{ error }}</p>
+  </div>
+</template>

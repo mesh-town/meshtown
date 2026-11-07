@@ -85,3 +85,23 @@ export const LINUX_SMALL: string[] = [
   "On GNOME 43 and earlier: \"Settings\" → \"Network\" → the \"Network Proxy\" row → the gear; choose \"Automatic\" and paste the address into the \"Configuration URL\" field. There is no \"Save\" button — the address is applied immediately.",
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
+
+export const MODE_QUESTION = `How should apps reach ${NET_NAME}?`;
+export const MODE_PROXY = "Proxy settings (recommended)";
+export const MODE_PROXY_NOTE = "Browsers and most apps. You paste one address into system settings.";
+export const MODE_TUNNEL = "Tunnel";
+export const MODE_TUNNEL_NOTE = "Every app, no settings to paste. Asks for the administrator password when turned on.";
+export const TUNNEL_TURN_ON = "Turn on tunnel";
+export const TUNNEL_USE_PROXY = "Use proxy settings instead";
+export const TUNNEL_TRY_AGAIN = "Try again";
+export const TUNNEL_REPAIR = "Repair";
+export const TUNNEL_SWITCH_LABEL = "Tunnel";
+export const TUNNEL_SWITCH_NOTE = "While it is on, every start of the computer asks for the administrator password again.";
+export const TUNNEL_STATE_OFF = "Off";
+export const TUNNEL_STATE_STARTING = "Waiting for administrator rights…";
+export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
+export const TUNNEL_STATE_ON_IFACE = (iface: string): string => `${TUNNEL_STATE_ON} (${iface})`;
+export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on the tunnel.");
+export const TUNNEL_NO_RIGHTS = "Couldn't get administrator rights.";
+export const TUNNEL_BANNER_REPAIR = "Network settings from a previous run were not restored.";
+export const TUNNEL_ACTION_FAILED = "Couldn't change the tunnel. Try again.";
