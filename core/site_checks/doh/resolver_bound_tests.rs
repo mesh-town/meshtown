@@ -166,3 +166,29 @@ fn bindable_loopback() -> Option<String> {
         Err(e) => panic!("the loopback interface {name} must be usable: {e}"),
     }
 }
+
+mod tunnel {
+    use super::*;
+
+    #[tokio::test]
+    async fn resolver_uses_tunnel_iface_when_exit_unset() {
+        // given: a resolver whose tunnel interface is a missing one, and a copy for an exit with no interface
+        let doh = TestDoh::start().await;
+        let resolver = doh
+            .resolver()
+            .with_fallback(OutIface::new(Some(MISSING_IFACE)));
+        let copy = resolver.bound_copy(OutIface::default());
+
+        // then: both bind to the tunnel interface and fail, the exit's own interface wins
+        assert!(resolver.resolve_cached("host.test").await.is_err());
+        assert!(copy.resolve_cached("host.test").await.is_err());
+        let Some(name) = bindable_loopback() else {
+            return;
+        };
+        let own = resolver.bound_copy(OutIface::new(Some(&name)));
+        assert_eq!(
+            own.resolve_cached("host.test").await.unwrap(),
+            vec![ANSWER_V4]
+        );
+    }
+}

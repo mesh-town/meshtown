@@ -179,7 +179,7 @@ impl Gateway {
     /// one is closed and opened again.
     fn session(&mut self, conn_id: u16, dest: SocketAddr) -> Option<&Session> {
         self.sessions.retain(|_, s| !s.task.is_finished());
-        let iface = self.cfg.iface.current();
+        let iface = self.cfg.out_iface();
         if self
             .sessions
             .get(&conn_id)

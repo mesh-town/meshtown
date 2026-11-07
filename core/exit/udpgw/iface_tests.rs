@@ -67,6 +67,21 @@ mod unavailable_interface {
     }
 
     #[tokio::test]
+    async fn udpgw_binds_to_tunnel_iface_when_exit_unset() {
+        // given: `exit.interface` is unset and the tunnel's physical interface is missing
+        let (mut gateway, mut queue) = gateway_via(None).await;
+        gateway.cfg.tunnel_iface.set(Some(MISSING_IFACE));
+
+        // when: a datagram arrives
+        gateway.handle(to_echo(7, b"one")).await;
+
+        // then: no socket opens and the conn_id is recorded as refused
+        assert!(gateway.sessions.is_empty(), "no socket may open");
+        assert!(queue.try_recv().is_err(), "nothing is sent back");
+        assert!(gateway.refused.contains(&7));
+    }
+
+    #[tokio::test]
     async fn live_switch_reopens_udp_session() {
         // given: a session opened through loopback that echoes
         let Some(name) = bindable_loopback() else {

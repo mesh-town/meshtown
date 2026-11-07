@@ -39,6 +39,8 @@ pub struct Resolver {
     cache: Arc<Mutex<DnsCache>>,
     /// The interface DoH connections are bound to (`None` — the system routing table).
     iface: Option<OutIface>,
+    /// Used while `iface` is unset (or absent): the node's tunnel interface, so DoH stays out of the tunnel.
+    fallback: Option<OutIface>,
 }
 
 impl Resolver {
@@ -51,6 +53,7 @@ impl Resolver {
             user_agent,
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: None,
+            fallback: None,
         })
     }
 
@@ -59,6 +62,14 @@ impl Resolver {
         Resolver {
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: Some(iface),
+            ..self.clone()
+        }
+    }
+
+    /// A copy (sharing the cache) whose DoH connections use `fallback` while no interface of their own is set.
+    pub fn with_fallback(&self, fallback: OutIface) -> Resolver {
+        Resolver {
+            fallback: Some(fallback),
             ..self.clone()
         }
     }
@@ -88,6 +99,7 @@ impl Resolver {
             user_agent,
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: None,
+            fallback: None,
         }
     }
 
@@ -219,7 +231,8 @@ impl Resolver {
     }
 
     fn bound_name(&self) -> Option<Arc<str>> {
-        self.iface.as_ref().and_then(OutIface::current)
+        let own = self.iface.as_ref().and_then(OutIface::current);
+        own.or_else(|| self.fallback.as_ref().and_then(OutIface::current))
     }
 
     /// TCP and TLS to the DoH server, each step under `limits.connect`.

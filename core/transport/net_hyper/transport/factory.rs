@@ -12,6 +12,7 @@ pub(super) fn factory_for(
     bootstrap: Option<Vec<String>>,
     table_file: Option<&Path>,
 ) -> PeeroxideFactory {
+    crate::transport::net_hyper::iface_hook::install_hook();
     let mut factory = base_factory(bootstrap);
     if let Some(path) = table_file {
         factory.set_nodes(load(path, unix_now(), TTL));
