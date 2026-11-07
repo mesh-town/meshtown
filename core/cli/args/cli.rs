@@ -22,7 +22,9 @@ use clap::{ArgAction, ArgMatches, CommandFactory, Parser, Subcommand};
     next_help_heading = "Options",
     disable_help_flag = true,
     disable_version_flag = true,
-    disable_help_subcommand = true
+    disable_help_subcommand = true,
+    // `tun2proxy` turns on clap's `wrap_help`; 0 keeps the help lines unwrapped, as they are written.
+    term_width = 0
 )]
 pub(crate) struct Cli {
     #[command(subcommand)]
