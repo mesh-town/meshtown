@@ -46,7 +46,7 @@ pub struct ExitMenu {
     /// Networks that admins deleted, one note each, right after "Open Mesh Town…".
     pub notices: Vec<Notice>,
     /// The `tunnel` block of the snapshot; `None` hides the "Tunnel" item.
-    pub tunnel: Option<TrayTunnel>,
+    pub tunnel: Option<Box<TrayTunnel>>,
 }
 
 /// One submenu item: a node, an identifier for tray commands, a ready label, the "chosen" mark and
@@ -126,7 +126,7 @@ pub fn exit_menu_from_snapshot(snap: &TraySnapshot) -> ExitMenu {
         groups: Vec::new(),
         can_invite: true,
         notices: Vec::new(),
-        tunnel: snap.tunnel.clone(),
+        tunnel: snap.tunnel.clone().map(Box::new),
     }
 }
 

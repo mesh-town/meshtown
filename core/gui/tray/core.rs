@@ -259,7 +259,7 @@ impl Core {
         self.serves_exit = menu.serves_exit;
         self.members = menu.members;
         self.relaying = menu.relaying;
-        self.note_tunnel(menu.tunnel.clone());
+        self.note_tunnel(menu.tunnel.as_deref().cloned());
         self.flat_slot = menu.slot.clone();
         self.facts = menu_facts(&menu);
         self.offline_nets = menu
@@ -277,7 +277,7 @@ impl Core {
             ui.nets.apply(&menu, shown, &mut ui.actions);
             ui.extras.apply_notices(&menu.notices);
             ui.extras.apply_add(&menu);
-            ui.tunnel.apply(menu.tunnel.as_ref());
+            ui.tunnel.apply(menu.tunnel.as_deref());
             ui.exit_submenu.apply_exit_menu(menu);
         }
         self.refresh_ui();
