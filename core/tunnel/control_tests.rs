@@ -53,3 +53,17 @@ async fn channel_answers_over_a_socket() {
     server.await.unwrap();
     assert!(stop.is_cancelled());
 }
+
+#[tokio::test]
+async fn same_length_wrong_token_refused() {
+    let stop = CancellationToken::new();
+    let c = control(&stop);
+    for line in ["tox stop", "TOK stop", "kot stop"] {
+        let reply = c.answer(line).await;
+        assert!(reply.contains("error"), "{line}: {reply}");
+    }
+    assert!(
+        !stop.is_cancelled(),
+        "a token of the same length must not stop the helper"
+    );
+}

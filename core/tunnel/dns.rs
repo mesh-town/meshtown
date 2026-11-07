@@ -29,6 +29,17 @@ pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
         .any(|l| l.split_whitespace().collect::<Vec<_>>() == ["nameserver", TUN_GATEWAY])
 }
 
+/// Whether a recorded entry may be applied: the service name is passed as an argument, so it cannot look like an
+/// option, and every server must be an IP address.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn entry_acceptable(s: &super::state::ServiceDns) -> bool {
+    let name_ok = !s.service.is_empty() && !s.service.starts_with('-');
+    name_ok
+        && s.servers
+            .iter()
+            .all(|a| a.parse::<std::net::IpAddr>().is_ok())
+}
+
 /// The network service names in the output of `networksetup -listallnetworkservices`: the first line is a note,
 /// a service that is switched off starts with an asterisk.
 #[cfg(any(target_os = "macos", test))]
@@ -101,13 +112,9 @@ mod os {
         }
     }
 
-    /// The service name comes from a file: it is passed as an argument, never through a shell, and cannot be an option.
+    /// The entry comes from a file: it is checked first and passed as arguments, never through a shell.
     fn set_servers(s: &ServiceDns) -> std::io::Result<()> {
-        if s.service.starts_with('-')
-            || s.servers
-                .iter()
-                .any(|a| a.parse::<std::net::IpAddr>().is_err())
-        {
+        if !super::entry_acceptable(s) {
             return Err(std::io::Error::other("refused service entry"));
         }
         let mut args = vec!["-setdnsservers", s.service.as_str()];

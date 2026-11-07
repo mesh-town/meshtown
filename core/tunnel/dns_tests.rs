@@ -1,4 +1,5 @@
-use super::dns::{parse_servers, parse_services, points_at_tunnel};
+use super::dns::{entry_acceptable, parse_servers, parse_services, points_at_tunnel};
+use super::state::ServiceDns;
 
 #[test]
 fn services_skip_the_note_and_disabled_ones() {
@@ -19,4 +20,29 @@ fn servers_are_addresses_only() {
 fn resolver_pointing_at_the_tunnel_is_recognized() {
     assert!(points_at_tunnel("# generated\nnameserver 10.0.0.1\n"));
     assert!(!points_at_tunnel("nameserver 192.168.1.1\n"));
+}
+
+fn entry(service: &str, servers: &[&str]) -> ServiceDns {
+    ServiceDns {
+        service: service.into(),
+        servers: servers.iter().map(|s| s.to_string()).collect(),
+    }
+}
+
+#[test]
+fn restore_refuses_bad_entries() {
+    assert!(entry_acceptable(&entry("Wi-Fi", &["1.1.1.1", "::1"])));
+    assert!(
+        entry_acceptable(&entry("Wi-Fi", &[])),
+        "no servers means automatic"
+    );
+    assert!(
+        !entry_acceptable(&entry("-setdnsservers", &["1.1.1.1"])),
+        "a name that looks like an option"
+    );
+    assert!(!entry_acceptable(&entry("", &[])));
+    assert!(
+        !entry_acceptable(&entry("Wi-Fi", &["1.1.1.1", "evil.example"])),
+        "a server that is not an address"
+    );
 }

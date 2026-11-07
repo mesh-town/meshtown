@@ -74,3 +74,12 @@ fn restore_reads_only_its_own_files() {
     std::os::unix::fs::symlink(&path, &link).unwrap();
     assert!(read_owned(&link).is_err(), "a link is not believed");
 }
+
+#[cfg(unix)]
+#[test]
+fn foreign_owner_not_believed() {
+    use super::state::owner_trusted;
+    assert!(owner_trusted(true, 0, 0));
+    assert!(!owner_trusted(true, 501, 0), "a file of another user");
+    assert!(!owner_trusted(false, 0, 0), "not a regular file");
+}

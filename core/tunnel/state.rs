@@ -66,29 +66,56 @@ pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
 }
 
 /// Reads the file (the node's side: it sees what the helper recorded).
+// Used by the node to show the tunnel; the helper itself reads through `read_owned`.
+#[allow(dead_code)]
 pub(crate) fn read(path: &Path) -> std::io::Result<TunnelState> {
     let text = std::fs::read_to_string(path)?;
     serde_json::from_str(&text).map_err(std::io::Error::other)
 }
 
-/// Reads the file for `--restore`, which acts on what it finds. On unix only a file of the same owner as this
-/// process is believed: the helper wrote it as root, and a user can only replace it with a file of their own.
+/// Reads the file for `--restore`, which acts on what it finds. On unix the file is opened once, without following
+/// a link, and its type and owner are checked on that open descriptor, which is also what is read: only a file of
+/// the same owner as this process is believed (the helper wrote it as root; a user can only put a file of their own
+/// in its place), and swapping the path between the check and the read changes nothing.
 pub(crate) fn read_owned(path: &Path) -> std::io::Result<TunnelState> {
     #[cfg(unix)]
-    check_owner(path)?;
+    {
+        use std::io::Read;
+        let mut file = open_nofollow(path)?;
+        check_owner(&file)?;
+        let mut text = String::new();
+        file.read_to_string(&mut text)?;
+        serde_json::from_str(&text).map_err(std::io::Error::other)
+    }
+    #[cfg(not(unix))]
     read(path)
 }
 
 #[cfg(unix)]
-fn check_owner(path: &Path) -> std::io::Result<()> {
+fn open_nofollow(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+}
+
+/// Whether a file of this kind and owner is believed by a process running as `me`.
+#[cfg(unix)]
+pub(crate) fn owner_trusted(is_file: bool, owner: u32, me: u32) -> bool {
+    is_file && owner == me
+}
+
+#[cfg(unix)]
+fn check_owner(file: &std::fs::File) -> std::io::Result<()> {
     use std::os::unix::fs::MetadataExt;
-    let meta = std::fs::symlink_metadata(path)?;
+    let meta = file.metadata()?;
     // SAFETY: geteuid has no arguments and cannot fail.
     let me = unsafe { libc::geteuid() };
-    if !meta.is_file() || meta.uid() != me {
-        return Err(std::io::Error::other("the state file is not ours"));
+    match owner_trusted(meta.is_file(), meta.uid(), me) {
+        true => Ok(()),
+        false => Err(std::io::Error::other("the state file is not ours")),
     }
-    Ok(())
 }
 
 /// Unix time now, seconds.
