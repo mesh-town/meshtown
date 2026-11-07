@@ -1,0 +1,76 @@
+use super::args_tests::tempfile_dir;
+use super::state::{create_new, read, read_owned, write, DnsBackup, ServiceDns, TunnelState};
+
+fn sample() -> TunnelState {
+    TunnelState {
+        pid: 42,
+        iface: "en0".into(),
+        dns: DnsBackup::Services(vec![ServiceDns {
+            service: "Wi-Fi".into(),
+            servers: vec!["1.1.1.1".into()],
+        }]),
+        started: 1_700_000_000,
+    }
+}
+
+#[test]
+fn state_roundtrip_json() {
+    let dir = tempfile_dir("roundtrip");
+    let path = dir.join("state.json");
+    write(&path, &sample()).unwrap();
+    assert_eq!(read(&path).unwrap(), sample());
+    let again = TunnelState {
+        pid: 43,
+        ..sample()
+    };
+    write(&path, &again).expect("an old file is replaced");
+    assert_eq!(read(&path).unwrap(), again);
+}
+
+#[cfg(unix)]
+#[test]
+fn state_refuses_symlink() {
+    let dir = tempfile_dir("symlink");
+    let target = dir.join("victim");
+    std::fs::write(&target, "keep").unwrap();
+    let path = dir.join("state.json");
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    assert!(create_new(&path).is_err(), "a link in the way is refused");
+    write(&path, &sample()).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&target).unwrap(),
+        "keep",
+        "the link is never written through"
+    );
+    assert!(read(&path).is_ok());
+}
+
+#[cfg(unix)]
+#[test]
+fn state_is_readable_by_the_user() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile_dir("mode");
+    let path = dir.join("state.json");
+    write(&path, &sample()).unwrap();
+    let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode & 0o044, 0o044, "mode {mode:o}");
+    assert_eq!(mode & 0o022, 0, "mode {mode:o}");
+}
+
+#[test]
+fn missing_state_is_an_error() {
+    let dir = tempfile_dir("missing");
+    assert!(read(&dir.join("none.json")).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn restore_reads_only_its_own_files() {
+    let dir = tempfile_dir("owned");
+    let path = dir.join("state.json");
+    write(&path, &sample()).unwrap();
+    assert_eq!(read_owned(&path).unwrap(), sample());
+    let link = dir.join("link.json");
+    std::os::unix::fs::symlink(&path, &link).unwrap();
+    assert!(read_owned(&link).is_err(), "a link is not believed");
+}

@@ -1,0 +1,166 @@
+//! Putting the DNS back. tun2proxy changes it while the tunnel is up and puts it back on a clean exit; after a
+//! crash only the copy in the state file is left. macOS keeps the servers per network service, Linux in
+//! `/etc/resolv.conf`; on Windows the DNS lives on the tunnel's own adapter and goes away with it.
+
+use super::state::DnsBackup;
+
+/// The address tun2proxy writes as the DNS server of the tunnel.
+#[cfg(any(target_os = "linux", test))]
+const TUN_GATEWAY: &str = "10.0.0.1";
+
+/// The DNS settings now.
+pub(crate) fn backup() -> DnsBackup {
+    os::backup()
+}
+
+/// Puts the recorded settings back; an error names what could not be done.
+pub(crate) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
+    match saved {
+        DnsBackup::None => Ok(()),
+        other => os::restore(other),
+    }
+}
+
+/// Whether the resolver file still points at the tunnel.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
+    resolv_conf
+        .lines()
+        .any(|l| l.split_whitespace().collect::<Vec<_>>() == ["nameserver", TUN_GATEWAY])
+}
+
+/// The network service names in the output of `networksetup -listallnetworkservices`: the first line is a note,
+/// a service that is switched off starts with an asterisk.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn parse_services(text: &str) -> Vec<String> {
+    text.lines()
+        .skip(1)
+        .filter(|l| !l.is_empty() && !l.starts_with('*'))
+        .map(str::to_string)
+        .collect()
+}
+
+/// The servers in the output of `networksetup -getdnsservers`: addresses, one per line, or a sentence.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn parse_servers(text: &str) -> Vec<String> {
+    let addrs = text.lines().map(str::trim);
+    addrs
+        .filter(|l| l.parse::<std::net::IpAddr>().is_ok())
+        .map(str::to_string)
+        .collect()
+}
+
+#[cfg(target_os = "macos")]
+mod os {
+    use std::process::Command;
+
+    use super::{parse_servers, parse_services};
+    use crate::tunnel::state::{DnsBackup, ServiceDns};
+
+    fn networksetup(args: &[&str]) -> std::io::Result<String> {
+        let out = Command::new("/usr/sbin/networksetup").args(args).output()?;
+        if !out.status.success() {
+            return Err(std::io::Error::other(format!(
+                "networksetup {} failed",
+                args[0]
+            )));
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    }
+
+    pub(super) fn backup() -> DnsBackup {
+        let listed = networksetup(&["-listallnetworkservices"]).unwrap_or_default();
+        let services = parse_services(&listed).into_iter().map(|service| {
+            let text = networksetup(&["-getdnsservers", &service]).unwrap_or_default();
+            ServiceDns {
+                servers: parse_servers(&text),
+                service,
+            }
+        });
+        DnsBackup::Services(services.collect())
+    }
+
+    pub(super) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
+        let DnsBackup::Services(services) = saved else {
+            return Ok(());
+        };
+        let failed: Vec<&str> = services
+            .iter()
+            .filter(|s| set_servers(s).is_err())
+            .map(|s| s.service.as_str())
+            .collect();
+        let _ = Command::new("/usr/bin/dscacheutil")
+            .arg("-flushcache")
+            .status();
+        match failed.is_empty() {
+            true => Ok(()),
+            false => Err(std::io::Error::other(format!(
+                "DNS not restored for: {}",
+                failed.join(", ")
+            ))),
+        }
+    }
+
+    /// The service name comes from a file: it is passed as an argument, never through a shell, and cannot be an option.
+    fn set_servers(s: &ServiceDns) -> std::io::Result<()> {
+        if s.service.starts_with('-')
+            || s.servers
+                .iter()
+                .any(|a| a.parse::<std::net::IpAddr>().is_err())
+        {
+            return Err(std::io::Error::other("refused service entry"));
+        }
+        let mut args = vec!["-setdnsservers", s.service.as_str()];
+        match s.servers.is_empty() {
+            true => args.push("Empty"),
+            false => args.extend(s.servers.iter().map(String::as_str)),
+        }
+        networksetup(&args).map(|_| ())
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod os {
+    use super::points_at_tunnel;
+    use crate::tunnel::state::DnsBackup;
+
+    const RESOLV_CONF: &str = "/etc/resolv.conf";
+
+    pub(super) fn backup() -> DnsBackup {
+        match std::fs::read(RESOLV_CONF) {
+            Ok(bytes) => DnsBackup::ResolvConf(String::from_utf8_lossy(&bytes).into_owned()),
+            Err(_) => DnsBackup::None,
+        }
+    }
+
+    /// tun2proxy pins its own file over `/etc/resolv.conf` with a bind mount or writes into it; the copy is put
+    /// back only if the file still points at the tunnel, so that a later change by the system stays.
+    pub(super) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
+        let DnsBackup::ResolvConf(text) = saved else {
+            return Ok(());
+        };
+        if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
+            return Ok(());
+        }
+        let _ = std::process::Command::new("umount")
+            .arg(RESOLV_CONF)
+            .status();
+        if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
+            return Ok(());
+        }
+        std::fs::write(RESOLV_CONF, text)
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+mod os {
+    use crate::tunnel::state::DnsBackup;
+
+    pub(super) fn backup() -> DnsBackup {
+        DnsBackup::None
+    }
+
+    pub(super) fn restore(_saved: &DnsBackup) -> std::io::Result<()> {
+        Ok(())
+    }
+}

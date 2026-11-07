@@ -135,6 +135,10 @@ pub(crate) enum CliCommand {
         #[arg(long)]
         print: bool,
     },
+    /// The system-wide tunnel's helper, started by the node with administrator rights
+    #[cfg(feature = "tunnel")]
+    #[command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-helper --state <PATH> (--socks <PORT> --parent <PID> --control <PORT> --token-file <PATH> | --restore)")]
+    TunnelHelper(crate::tunnel::HelperArgs),
 }
 
 /// The only action on the page password.
