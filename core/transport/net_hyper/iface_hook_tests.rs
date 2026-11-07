@@ -1,4 +1,4 @@
-//! The tunnel interface handle: socket binding, the exit's choice and the manual network change event.
+//! The tunnel interface handle: socket binding and the exit's choice.
 
 use super::*;
 use crate::transport::net::contract::secret;
