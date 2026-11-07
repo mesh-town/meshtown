@@ -10,7 +10,7 @@ async fn late_start_does_not_override_newer_state() {
     let rig = Rig::new("late-start", FakeElevate::default(), Ok("en0".into()));
     *rig.link.current.lock().unwrap() = None;
     let (link, ctl) = (rig.link.clone(), Arc::new(rig.ctl));
-    let starting = tokio::spawn({
+    let starting = crate::node::output::spawn({
         let ctl = ctl.clone();
         async move { ctl.enable().await }
     });
