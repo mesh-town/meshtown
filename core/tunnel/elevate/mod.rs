@@ -3,6 +3,7 @@
 
 mod command;
 mod fake;
+mod late;
 mod linux;
 mod macos;
 mod system;
@@ -13,8 +14,16 @@ pub(crate) use command::ElevateError;
 #[cfg(test)]
 pub(crate) use fake::FakeElevate;
 #[allow(unused_imports)]
+pub(crate) use late::LateRefusal;
+#[allow(unused_imports)]
 pub(crate) use system::{Elevate, SystemElevate};
 
 #[cfg(test)]
 #[path = "command_tests.rs"]
 mod command_tests;
+#[cfg(test)]
+#[path = "late_tests.rs"]
+mod late_tests;
+#[cfg(test)]
+#[path = "linux_tests.rs"]
+mod linux_tests;

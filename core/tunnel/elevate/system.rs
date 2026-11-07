@@ -1,26 +1,35 @@
 //! The elevation trait and its implementation for the running system.
 
 use super::command::ElevateError;
+use super::late::LateRefusal;
 use crate::tunnel::HelperArgs;
 
 /// Starts `tunnel-helper` with administrator rights.
 pub(crate) trait Elevate {
-    /// Returns once the helper is started (and detached) or the user said no. A helper that fails later is seen
-    /// through its control channel.
-    fn spawn_helper(&self, args: &HelperArgs) -> Result<(), ElevateError>;
+    /// Returns once the helper is started (and detached) or the user said no. A "no" that comes later (Linux: after
+    /// the early window) arrives through the returned receiver; a helper that fails otherwise is seen through its
+    /// control channel.
+    fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError>;
 }
 
 pub(crate) struct SystemElevate;
 
 impl Elevate for SystemElevate {
-    fn spawn_helper(&self, args: &HelperArgs) -> Result<(), ElevateError> {
+    fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         let exe = std::env::current_exe().map_err(ElevateError::Os)?;
-        spawn(&exe, &args.argv())
+        spawn_late(&exe, &args.argv())
     }
 }
 
 #[cfg(target_os = "linux")]
-use super::linux::spawn;
+use super::linux::spawn as spawn_late;
+
+/// The systems that answer within the call have nothing late.
+#[cfg(not(target_os = "linux"))]
+fn spawn_late(exe: &std::path::Path, argv: &[String]) -> Result<LateRefusal, ElevateError> {
+    spawn(exe, argv).map(|()| LateRefusal::none())
+}
+
 #[cfg(target_os = "macos")]
 use super::macos::spawn;
 #[cfg(target_os = "windows")]

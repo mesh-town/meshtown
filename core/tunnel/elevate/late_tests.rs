@@ -1,0 +1,28 @@
+use std::time::Duration;
+
+use super::{ElevateError, LateRefusal};
+
+async fn resolves(late: &mut LateRefusal) -> bool {
+    tokio::time::timeout(Duration::from_secs(1), late.refused())
+        .await
+        .is_ok()
+}
+
+#[tokio::test(start_paused = true)]
+async fn late_refusal_delivers_the_error() {
+    let (tx, mut late) = LateRefusal::channel();
+    tx.send(ElevateError::Refused).unwrap();
+    assert!(matches!(late.refused().await, ElevateError::Refused));
+}
+
+#[tokio::test(start_paused = true)]
+async fn late_refusal_closed_sender_stays_pending() {
+    let (tx, mut late) = LateRefusal::channel();
+    drop(tx);
+    assert!(!resolves(&mut late).await);
+}
+
+#[tokio::test(start_paused = true)]
+async fn late_refusal_none_stays_pending() {
+    assert!(!resolves(&mut LateRefusal::none()).await);
+}
