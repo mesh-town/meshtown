@@ -1,6 +1,7 @@
 //! The controller: the status and the state it is kept in.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::watch;
@@ -21,6 +22,8 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     pub(super) dir: PathBuf,
     /// The node's SOCKS port.
     pub(super) socks: u16,
+    /// Whether the node's SOCKS proxy is on: the helper forwards to it, so without it there is no tunnel.
+    proxy_on: AtomicBool,
     pub(super) inner: Mutex<Inner>,
     /// The status for the readers (the page); every change of it is sent here.
     feed: watch::Sender<TunnelStatus>,
@@ -58,9 +61,18 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             route,
             dir,
             socks,
+            proxy_on: AtomicBool::new(true),
             inner: Mutex::new(inner),
             feed,
         }
+    }
+
+    pub(crate) fn set_proxy(&self, on: bool) {
+        self.proxy_on.store(on, Ordering::SeqCst);
+    }
+
+    pub(super) fn proxy_on(&self) -> bool {
+        self.proxy_on.load(Ordering::SeqCst)
     }
 
     pub(crate) fn status(&self) -> TunnelStatus {
@@ -139,5 +151,8 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.set(TunnelStatus::Error(text));
     }
 }
+
+/// Why the tunnel is refused or stopped while the local proxy is off.
+pub(super) const PROXY_OFF: &str = "the local proxy (socks) is off — turn it on to use the tunnel";
 
 const STILL_UP: &str = "the helper may still hold the tunnel";

@@ -143,3 +143,31 @@ async fn unreadable_state_needs_repair() {
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
 }
+
+#[tokio::test(start_paused = true)]
+async fn enable_refused_when_proxy_off() {
+    let rig = rig("proxy-off-enable");
+    rig.ctl.set_proxy(false);
+    rig.ctl.enable().await;
+    let status = rig.ctl.status();
+    assert!(
+        matches!(&status, TunnelStatus::Error(why) if why.contains("proxy")),
+        "{status:?}"
+    );
+    assert!(rig.elevate.calls().is_empty(), "no helper started");
+}
+
+#[tokio::test(start_paused = true)]
+async fn proxy_off_stops_tunnel() {
+    let rig = rig("proxy-off-stop");
+    rig.ctl.enable().await;
+    rig.ctl.set_proxy(false);
+    rig.ctl.tick().await;
+    let status = rig.ctl.status();
+    assert!(
+        matches!(&status, TunnelStatus::Error(why) if why.contains("proxy")),
+        "{status:?}"
+    );
+    assert!(rig.events().contains(&"stop".to_string()));
+    assert_eq!(rig.events().last().unwrap(), "rebind:none");
+}

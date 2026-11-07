@@ -24,6 +24,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// node's sockets back to plain; a changed interface is followed.
     pub(crate) async fn tick(&self) {
         match (self.status(), self.session()) {
+            (TunnelStatus::On { .. }, Some(_)) if !self.proxy_on() => self.proxy_off().await,
             (TunnelStatus::On { iface }, Some(session)) => self.watch(&iface, &session).await,
             // A stop that was not confirmed is tried again.
             (TunnelStatus::Error(why), Some(_)) => {
@@ -32,6 +33,12 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             }
             _ => {}
         }
+    }
+
+    /// The proxy was turned off under a running tunnel: stopped like `disable`, with the reason in the status.
+    async fn proxy_off(&self) {
+        let off = super::ctl::PROXY_OFF;
+        self.settle(off, TunnelStatus::Error(off.into())).await;
     }
 
     async fn watch(&self, iface: &str, session: &Session) {

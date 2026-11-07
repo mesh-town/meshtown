@@ -21,6 +21,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if !self.begin() {
             return;
         }
+        if !self.proxy_on() {
+            return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
+        }
         match self.bring_up().await {
             Ok(iface) => self.finish_start(iface),
             Err(why) => self.fail(why).await,

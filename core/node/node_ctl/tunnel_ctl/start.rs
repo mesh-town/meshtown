@@ -30,6 +30,7 @@ pub(crate) fn start(run_config: &RunConfig, node: Arc<NodeCtl>) {
         dir.to_path_buf(),
         process.socks_port,
     );
+    ctl.set_proxy(process.socks_enabled);
     let (handle, run) = actor(Arc::new(ctl), process.tunnel_enabled);
     if install(handle) {
         crate::node::output::spawn(run);
