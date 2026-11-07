@@ -15,7 +15,9 @@ use crate::web_gui::RouteMode;
 use crate::gui::tray::app::nets_menu::{ExitGroup, NetMenu};
 use crate::gui::tray::app::overview::Notice;
 use crate::gui::tray::app::proxy_state::{ProxyOff, ProxyState};
-use crate::gui::tray::app::snapshot::{TrayChosenExit, TrayMembers, TrayPeer, TraySnapshot};
+use crate::gui::tray::app::snapshot::{
+    TrayChosenExit, TrayMembers, TrayPeer, TraySnapshot, TrayTunnel,
+};
 use crate::gui::tray::app::tray_texts::{peer_offline_text, peer_unnamed_text, EMPTY_HINT};
 use crate::gui::tray::app::view::RouteLine;
 
@@ -43,6 +45,8 @@ pub struct ExitMenu {
     pub can_invite: bool,
     /// Networks that admins deleted, one note each, right after "Open Mesh Town…".
     pub notices: Vec<Notice>,
+    /// The `tunnel` block of the snapshot; `None` hides the "Tunnel" item.
+    pub tunnel: Option<Box<TrayTunnel>>,
 }
 
 /// One submenu item: a node, an identifier for tray commands, a ready label, the "chosen" mark and
@@ -95,6 +99,7 @@ pub fn disabled_exit_menu(proxy: ProxyState) -> ExitMenu {
         groups: Vec::new(),
         can_invite: true,
         notices: Vec::new(),
+        tunnel: None,
     }
 }
 
@@ -121,6 +126,7 @@ pub fn exit_menu_from_snapshot(snap: &TraySnapshot) -> ExitMenu {
         groups: Vec::new(),
         can_invite: true,
         notices: Vec::new(),
+        tunnel: snap.tunnel.clone().map(Box::new),
     }
 }
 

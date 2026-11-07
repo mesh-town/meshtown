@@ -27,6 +27,7 @@ mod poller_exit;
 mod poller_invite;
 mod poller_phase;
 mod poller_stop;
+mod poller_tunnel;
 mod poller_view;
 mod run;
 mod start_fail;

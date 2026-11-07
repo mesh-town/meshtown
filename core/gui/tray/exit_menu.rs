@@ -17,7 +17,7 @@ use super::nets_ui::LiveRow;
 
 /// The container's own id — not `MENU_EXIT_PREFIX` (that one is reserved for the leaf item
 /// "As usual"): a click does not open the submenu as an item, but the id must be unique.
-const SUBMENU_ID: &str = "exit-menu";
+pub(super) const SUBMENU_ID: &str = "exit-menu";
 
 /// The live submenu: the `Submenu` itself, the constant "As usual" item (we change it only with `set_checked`) and
 /// the items for other nodes — `apply_exit_menu` rebuilds them wholly on every snapshot (the list is short,

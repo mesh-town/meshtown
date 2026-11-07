@@ -181,6 +181,7 @@ pub(super) struct TrayUi {
     pub(super) admit: super::admit_item::AdmitUi,
     pub(super) nets: super::nets_ui::NetsUi,
     pub(super) extras: super::extras_ui::ExtrasUi,
+    pub(super) tunnel: super::tunnel_item::TunnelUi,
 }
 
 impl TrayUi {

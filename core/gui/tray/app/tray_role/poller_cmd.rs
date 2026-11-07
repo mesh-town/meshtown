@@ -14,7 +14,10 @@ use super::poller_phase::Phase;
 pub(super) fn changes_node_state(cmd: &NodeCmd) -> bool {
     matches!(
         cmd,
-        NodeCmd::ToggleExit { .. } | NodeCmd::ClearExits(_) | NodeCmd::SetExitServer { .. }
+        NodeCmd::ToggleExit { .. }
+            | NodeCmd::ClearExits(_)
+            | NodeCmd::SetExitServer { .. }
+            | NodeCmd::SetTunnel(_)
     )
 }
 
@@ -69,6 +72,11 @@ pub(super) async fn on_cmd(
             Ok(phase)
         }
         NodeCmd::SetExitServer { .. } => Ok(phase),
+        NodeCmd::SetTunnel(on) if online => {
+            poller.send_tunnel(on).await;
+            Ok(phase)
+        }
+        NodeCmd::SetTunnel(_) => Ok(phase),
         // Only the tick reset in `step` matters: nothing to send, the phase stays.
         NodeCmd::Refresh => Ok(phase),
     }
