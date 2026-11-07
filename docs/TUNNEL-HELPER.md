@@ -16,8 +16,18 @@ meshtown tunnel-helper --state <FILE> --restore
 
 - `--token-file` names a file (mode 0600, written by the node) with the token of the control channel. The token is
   not a command-line argument, where other users would see it in the process list.
-- Control channel: a TCP connection to `127.0.0.1:<control>`, one line `<token> status|stop|reload`, one JSON line in
-  answer (`{"state":"running","iface":"en0"}`). A wrong token is answered with an error and changes nothing.
+- Control channel: a TCP connection to `127.0.0.1:<control>`. The token never crosses it; it is only the key of
+  a keyed BLAKE3 signature (`MAC(x)` below; the key is `blake3::derive_key("meshtown tunnel control v1", token)`). One exchange, three lines:
+  1. helper: `<nonce_h>`, 16 random bytes as 32 hex characters, fresh for every connection;
+  2. client: `<mac_c> <nonce_c> <cmd>`, `cmd` is `status`, `stop` or `reload`, `nonce_c` is the client's own 16 random
+     bytes as hex (exactly 32 hex characters, as is `nonce_h`; anything else is treated as a wrong signature), `mac_c = MAC("c" | nonce_h | nonce_c | cmd)`;
+  3. helper: `<json> <mac_h>`, `mac_h = MAC("h" | nonce_c | cmd | json)`, the JSON is e.g.
+     `{"state":"running","iface":"en0"}`.
+
+  A request with a wrong or foreign signature (also one replayed from another connection, whose `nonce_h` differs)
+  is not answered: the helper closes the connection and changes nothing. The client accepts an answer only with the
+  right `mac_h` for its own `nonce_c` and `cmd`; a process that took the port before the helper cannot learn the
+  token or pose as the helper. The channel is not encrypted, and the token does not change during a run.
   `reload` looks for the physical interface again.
 - The helper stops on `stop`, when the process `--parent` is gone, on Ctrl-C or SIGTERM, and on an error; it removes the
   routes and puts the DNS back.
