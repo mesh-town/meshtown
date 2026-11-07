@@ -115,3 +115,52 @@ async fn helper_rejects_replayed_request() {
         "a request of another connection must not stop the helper"
     );
 }
+
+#[tokio::test]
+async fn helper_rejects_resplit_request() {
+    let stop = CancellationToken::new();
+    let addr = live(&stop).await;
+    let (mut conn, nonce_h) = connect(addr).await;
+    let nonce_c = "aa".repeat(16);
+    let mac = request_mac("tok", &nonce_h, &nonce_c, "status");
+    conn.write_all(format!("{mac} {nonce_c}s tatus\n").as_bytes())
+        .await
+        .unwrap();
+    assert_eq!(read_answer(&mut conn).await, None);
+    let (mut conn, nonce_h) = connect(addr).await;
+    let mac = request_mac("tok", &nonce_h, "", "status");
+    conn.write_all(format!("{mac} status\n").as_bytes())
+        .await
+        .unwrap();
+    assert_eq!(read_answer(&mut conn).await, None);
+}
+
+#[tokio::test]
+async fn helper_rejects_extra_field() {
+    let stop = CancellationToken::new();
+    let addr = live(&stop).await;
+    let (mut conn, nonce_h) = connect(addr).await;
+    let line = request("tok", &nonce_h, "stop");
+    conn.write_all(format!("{} x\n", line.trim_end()).as_bytes())
+        .await
+        .unwrap();
+    assert_eq!(read_answer(&mut conn).await, None);
+    assert!(!stop.is_cancelled());
+}
+
+#[test]
+fn mac_layout_matches_spec() {
+    let key = blake3::derive_key("meshtown tunnel control v1", b"tok");
+    let (nonce_h, nonce_c, json) = ("11".repeat(16), "22".repeat(16), r#"{"state":"running"}"#);
+    let spec = |label: &str, rest: &[&str]| {
+        blake3::keyed_hash(&key, format!("{label}{}", rest.concat()).as_bytes())
+    };
+    let want = spec("c", &[&nonce_h, &nonce_c, "status"]);
+    assert_eq!(request_mac("tok", &nonce_h, &nonce_c, "status"), want);
+    let want = spec("h", &[&nonce_c, "status", json]);
+    assert_eq!(reply_mac("tok", &nonce_c, "status", json), want);
+    assert_ne!(
+        request_mac("tok", "a", "b", "c"),
+        reply_mac("tok", "a", "b", "c")
+    );
+}

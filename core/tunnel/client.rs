@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
-use super::control::{mac_matches, new_nonce, reply_mac, request_mac};
+use super::control::{is_nonce, mac_matches, new_nonce, reply_mac, request_mac};
 
 /// How long a whole request may take.
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
@@ -55,7 +55,7 @@ async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
     let mut nonce_h = String::new();
     reader.read_line(&mut nonce_h).await?;
     let nonce_h = nonce_h.trim();
-    anyhow::ensure!(!nonce_h.is_empty(), "the helper sent no nonce");
+    anyhow::ensure!(is_nonce(nonce_h), "the helper sent no proper nonce");
     let nonce_c = new_nonce()?;
     let mac = request_mac(token, nonce_h, &nonce_c, cmd);
     write

@@ -28,9 +28,19 @@ pub(crate) fn new_nonce() -> std::io::Result<String> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Key derivation context of the channel signatures.
+const KEY_CONTEXT: &str = "meshtown tunnel control v1";
+
+/// Whether `s` is a nonce as `new_nonce` makes it: 32 hex characters. The signature joins its parts without
+/// separators, so a part of a variable length could be split differently by a man in the middle.
+pub(crate) fn is_nonce(s: &str) -> bool {
+    s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// The signature of `label` and `parts` in order, keyed by the token.
 pub(crate) fn mac(token: &str, label: u8, parts: &[&str]) -> blake3::Hash {
-    let mut hasher = blake3::Hasher::new_keyed(blake3::hash(token.as_bytes()).as_bytes());
+    let key = blake3::derive_key(KEY_CONTEXT, token.as_bytes());
+    let mut hasher = blake3::Hasher::new_keyed(&key);
     hasher.update(&[label]);
     parts.iter().for_each(|p| {
         hasher.update(p.as_bytes());
@@ -146,7 +156,8 @@ fn verified<'a>(token: &str, nonce_h: &str, line: &'a str) -> Option<(&'a str, &
     let mut parts = line.split_whitespace();
     let (mac, nonce_c, cmd) = (parts.next()?, parts.next()?, parts.next()?);
     let right = request_mac(token, nonce_h, nonce_c, cmd);
-    (parts.next().is_none() && mac_matches(mac, right)).then_some((nonce_c, cmd))
+    let ours = is_nonce(nonce_c) && parts.next().is_none() && mac_matches(mac, right);
+    ours.then_some((nonce_c, cmd))
 }
 
 async fn talk(stream: tokio::net::TcpStream, control: &Control) -> std::io::Result<()> {
