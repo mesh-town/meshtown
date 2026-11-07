@@ -30,3 +30,15 @@ async fn client_bad_token_is_error() {
     assert!(err.to_string().contains("refused"), "{err}");
     assert!(!stop.is_cancelled());
 }
+
+#[tokio::test(start_paused = true)]
+async fn client_silent_helper_times_out() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    crate::node::output::spawn(async move {
+        let _held = listener.accept().await;
+        std::future::pending::<()>().await;
+    });
+    let err = ask(port, "tok", Cmd::Status).await.unwrap_err();
+    assert!(err.to_string().contains("in time"), "{err}");
+}

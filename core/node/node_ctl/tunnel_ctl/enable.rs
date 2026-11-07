@@ -29,7 +29,9 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// Only an off tunnel (or one that failed) starts; another start in progress is not doubled.
     fn begin(&self) -> bool {
         let mut inner = self.lock();
-        let free = matches!(inner.status, TunnelStatus::Off | TunnelStatus::Error(_));
+        let idle = matches!(inner.status, TunnelStatus::Off | TunnelStatus::Error(_));
+        // A helper that may still be up (its session is kept) is stopped first, not doubled.
+        let free = idle && inner.session.is_none();
         if free {
             inner.status = TunnelStatus::Starting;
         }
@@ -82,15 +84,19 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     }
 
     /// Turns the tunnel off: the helper is told to stop (it puts the routes and the DNS back), then the node's
-    /// sockets are plain again. A tunnel that needs repair stays so.
+    /// sockets are plain again. A tunnel that needs repair stays so; a stop that is not confirmed keeps the
+    /// binding and the session (`Error`), so that the next `disable` or `tick` can try again.
     pub(crate) async fn disable(&self) {
         if self.status() == TunnelStatus::NeedsRepair {
             return;
         }
-        let session = self.lock().session.take();
+        let session = self.session();
         if let Some(session) = session {
-            let _ = self.link.stop(&session).await;
+            if !self.halt(&session).await {
+                return self.hold("the stop was not confirmed".into());
+            }
         }
+        self.lock().session = None;
         self.rebind.rebind(None).await;
         self.set(TunnelStatus::Off);
     }

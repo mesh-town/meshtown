@@ -58,11 +58,30 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         self.lock().session.clone()
     }
 
-    /// The tunnel is down for a reason: the node's sockets are plain again and the status says why.
+    /// The tunnel is down for a reason: the helper is stopped, then the node's sockets are plain again and the
+    /// status says why. While the stop is not confirmed the binding and the session stay (see `hold`).
     pub(super) async fn fail(&self, why: String) {
+        let session = self.session();
+        if let Some(session) = session {
+            if !self.halt(&session).await {
+                return self.hold(why);
+            }
+        }
         self.rebind.rebind(None).await;
         let mut inner = self.lock();
         inner.session = None;
         inner.status = TunnelStatus::Error(why);
     }
+
+    /// The helper may still hold the tunnel: the node's sockets stay bound to the physical interface (plain ones
+    /// would loop into the tunnel), the session is kept for another stop.
+    pub(super) fn hold(&self, why: String) {
+        let text = match why.ends_with(STILL_UP) {
+            true => why,
+            false => format!("{why}; {STILL_UP}"),
+        };
+        self.set(TunnelStatus::Error(text));
+    }
 }
+
+const STILL_UP: &str = "the helper may still hold the tunnel";

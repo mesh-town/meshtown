@@ -21,3 +21,6 @@ pub(crate) use system::{Elevate, SystemElevate};
 #[cfg(test)]
 #[path = "command_tests.rs"]
 mod command_tests;
+#[cfg(test)]
+#[path = "late_tests.rs"]
+mod late_tests;

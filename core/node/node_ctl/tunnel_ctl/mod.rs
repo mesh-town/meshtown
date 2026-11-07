@@ -5,6 +5,7 @@
 
 mod ctl;
 mod enable;
+mod halt;
 mod links;
 mod status;
 mod upkeep;

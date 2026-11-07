@@ -2,7 +2,9 @@
 
 #![cfg(test)]
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use super::links::{HelperLink, Rebind, Route, Session};
@@ -30,11 +32,14 @@ pub(super) fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// `FakeElevate` that writes `spawn` into the log.
+/// `FakeElevate` that writes `spawn` into the log; a `--restore` start removes the state file while `restores`
+/// is set (what the real restore does).
 #[derive(Clone)]
 pub(super) struct LoggedElevate {
     pub(super) inner: Arc<FakeElevate>,
     pub(super) log: Log,
+    pub(super) state: PathBuf,
+    pub(super) restores: Arc<AtomicBool>,
 }
 
 impl Elevate for LoggedElevate {
@@ -43,15 +48,22 @@ impl Elevate for LoggedElevate {
         args: &HelperArgs,
     ) -> Result<LateRefusal, crate::tunnel::elevate::ElevateError> {
         self.log.lock().unwrap().push("spawn".into());
+        let restoring = args.argv().contains(&"--restore".to_string());
+        if restoring && self.restores.load(Ordering::SeqCst) {
+            let _ = std::fs::remove_file(&self.state);
+        }
         self.inner.spawn_helper(args)
     }
 }
 
-/// The helper's channel: `current` is what `status` answers (`None` is no answer), `reload` answers `reloaded`.
+/// The helper's channel: `status` answers the queued replies first, then `current` (`None` is no answer);
+/// `reload` answers `reloaded`; `stop` fails while `stop_fails` is set.
 #[derive(Clone)]
 pub(super) struct FakeLink {
     pub(super) current: Arc<Mutex<Option<Reply>>>,
     pub(super) reloaded: Arc<Mutex<Option<Reply>>>,
+    pub(super) queued: Arc<Mutex<VecDeque<Reply>>>,
+    pub(super) stop_fails: Arc<AtomicBool>,
     pub(super) log: Log,
 }
 
@@ -67,11 +79,19 @@ impl FakeLink {
 
 impl HelperLink for FakeLink {
     async fn status(&self, _: &Session) -> anyhow::Result<Reply> {
-        self.answer("status", &self.current)
+        let next = self.queued.lock().unwrap().pop_front();
+        match next {
+            Some(reply) => Ok(reply),
+            None => self.answer("status", &self.current),
+        }
     }
 
     async fn stop(&self, _: &Session) -> anyhow::Result<Reply> {
-        self.answer("stop", &self.current)
+        let sent = self.answer("stop", &self.current);
+        match self.stop_fails.load(Ordering::SeqCst) {
+            true => Err(anyhow::anyhow!("no answer to stop")),
+            false => sent,
+        }
     }
 
     async fn reload(&self, _: &Session) -> anyhow::Result<Reply> {
@@ -109,6 +129,7 @@ pub(super) struct Rig {
     pub(super) link: FakeLink,
     pub(super) log: Log,
     pub(super) dir: PathBuf,
+    pub(super) restores: Arc<AtomicBool>,
 }
 
 impl Rig {
@@ -119,12 +140,17 @@ impl Rig {
         let link = FakeLink {
             current: Arc::new(Mutex::new(Some(running("en0")))),
             reloaded: Arc::new(Mutex::new(None)),
+            queued: Arc::default(),
+            stop_fails: Arc::default(),
             log: log.clone(),
         };
         let dir = temp_dir(name);
+        let restores = Arc::new(AtomicBool::new(true));
         let logged = LoggedElevate {
             inner: elevate.clone(),
             log: log.clone(),
+            state: crate::tunnel::launch::state_path(&dir),
+            restores: restores.clone(),
         };
         let ctl = TunnelCtl::new(
             logged,
@@ -140,6 +166,7 @@ impl Rig {
             link,
             log,
             dir,
+            restores,
         }
     }
 

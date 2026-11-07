@@ -87,13 +87,13 @@ fn state_file(rig: &Rig, pid: u32) {
     write(&crate::tunnel::launch::state_path(&rig.dir), &state).unwrap();
 }
 
-#[test]
-fn stale_state_file_needs_repair() {
+#[tokio::test(start_paused = true)]
+async fn stale_state_file_needs_repair() {
     let rig = rig("stale");
     state_file(&rig, u32::MAX);
     rig.ctl.check_start();
     assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
-    rig.ctl.repair().unwrap();
+    rig.ctl.repair().await.unwrap();
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
     assert!(rig.elevate.calls()[0].contains(&"--restore".to_string()));
 }
@@ -137,4 +137,202 @@ async fn helper_gone_unbinds() {
     rig.ctl.tick().await;
     assert!(is_error(rig.ctl.status(), "stopped answering"));
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
+}
+
+use std::sync::atomic::Ordering;
+
+fn remove_state_file(rig: &Rig) {
+    let _ = std::fs::remove_file(crate::tunnel::launch::state_path(&rig.dir));
+}
+
+fn starting() -> crate::tunnel::client::Reply {
+    crate::tunnel::client::Reply {
+        state: "starting".into(),
+        iface: "en0".into(),
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn enable_waits_for_running_state() {
+    let first = rig("waits-timeout");
+    *first.link.current.lock().unwrap() = Some(starting());
+    first.ctl.enable().await;
+    assert!(
+        is_error(first.ctl.status(), "in time"),
+        "{:?}",
+        first.ctl.status()
+    );
+
+    let second = rig("waits-then-on");
+    second
+        .link
+        .queued
+        .lock()
+        .unwrap()
+        .extend([starting(), starting()]);
+    second.ctl.enable().await;
+    assert_eq!(
+        second.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn tick_same_iface_does_nothing() {
+    let rig = rig("same-iface");
+    rig.ctl.enable().await;
+    rig.ctl.tick().await;
+    assert!(rig.events()[2..].is_empty(), "{:?}", rig.events());
+    assert_eq!(
+        rig.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn tick_reload_failure_is_error_and_keeps_binding() {
+    let rig = rig("reload-fails");
+    rig.ctl.enable().await;
+    state_file(&rig, 1);
+    *rig.link.current.lock().unwrap() = Some(running("en1"));
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert!(
+        is_error(rig.ctl.status(), "may still hold"),
+        "{:?}",
+        rig.ctl.status()
+    );
+    assert_eq!(&rig.events()[2..], ["reload", "stop"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn held_stop_is_retried_by_tick() {
+    let rig = rig("held-retry");
+    rig.ctl.enable().await;
+    state_file(&rig, 1);
+    *rig.link.current.lock().unwrap() = None;
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert!(is_error(rig.ctl.status(), "may still hold"));
+    assert!(!rig.events().contains(&"rebind:none".to_string()));
+    rig.ctl.enable().await;
+    assert_eq!(
+        rig.elevate.calls().len(),
+        1,
+        "no second helper over a held one"
+    );
+    remove_state_file(&rig);
+    rig.ctl.tick().await;
+    assert_eq!(rig.events().last().unwrap(), "rebind:none");
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+}
+
+#[tokio::test(start_paused = true)]
+async fn stop_taken_but_state_file_stays_keeps_binding() {
+    let rig = rig("file-stays");
+    rig.ctl.enable().await;
+    state_file(&rig, 1);
+    rig.ctl.disable().await;
+    assert!(is_error(rig.ctl.status(), "may still hold"));
+    assert_eq!(&rig.events()[2..], ["stop"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn enable_twice_is_single_spawn() {
+    let rig = rig("twice");
+    rig.ctl.enable().await;
+    rig.ctl.enable().await;
+    assert_eq!(rig.elevate.calls().len(), 1);
+    assert_eq!(
+        rig.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn enable_after_error_retries() {
+    let elevate = FakeElevate::answering(vec![Err(ElevateError::Refused)]);
+    let rig = Rig::new("retry", elevate, Ok("en0".into()));
+    rig.ctl.enable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    rig.ctl.enable().await;
+    assert_eq!(
+        rig.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn disable_in_needs_repair_is_noop() {
+    let rig = rig("repair-noop");
+    state_file(&rig, u32::MAX);
+    rig.ctl.check_start();
+    rig.ctl.disable().await;
+    assert!(rig.events().is_empty());
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
+}
+
+#[tokio::test(start_paused = true)]
+async fn refused_repair_keeps_needs_repair() {
+    let elevate = FakeElevate::answering(vec![Err(ElevateError::Refused)]);
+    let rig = Rig::new("repair-refused", elevate, Ok("en0".into()));
+    state_file(&rig, u32::MAX);
+    rig.ctl.check_start();
+    assert!(rig.ctl.repair().await.is_err());
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
+}
+
+#[tokio::test(start_paused = true)]
+async fn late_refused_repair_keeps_needs_repair() {
+    let elevate = FakeElevate::default().then_refusing_late(ElevateError::Refused);
+    let rig = Rig::new("repair-late", elevate, Ok("en0".into()));
+    rig.restores.store(false, Ordering::SeqCst);
+    state_file(&rig, u32::MAX);
+    rig.ctl.check_start();
+    assert!(matches!(rig.ctl.repair().await, Err(ElevateError::Refused)));
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
+}
+
+#[tokio::test(start_paused = true)]
+async fn unfinished_repair_keeps_needs_repair() {
+    let rig = rig("repair-slow");
+    rig.restores.store(false, Ordering::SeqCst);
+    state_file(&rig, u32::MAX);
+    rig.ctl.check_start();
+    assert!(rig.ctl.repair().await.is_err());
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
+}
+
+#[tokio::test(start_paused = true)]
+async fn timeout_with_live_helper_stops_it() {
+    let rig = rig("timeout-live");
+    *rig.link.current.lock().unwrap() = Some(starting());
+    state_file(&rig, 1);
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.enable().await;
+    assert!(
+        is_error(rig.ctl.status(), "may still hold"),
+        "{:?}",
+        rig.ctl.status()
+    );
+    assert_eq!(rig.events(), ["rebind:en0", "spawn", "stop"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn disable_with_failed_stop_is_error() {
+    let rig = rig("disable-fails");
+    rig.ctl.enable().await;
+    state_file(&rig, 1);
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.disable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    assert_eq!(&rig.events()[2..], ["stop"]);
 }
