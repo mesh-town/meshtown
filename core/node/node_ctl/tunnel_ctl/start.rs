@@ -13,6 +13,11 @@ use crate::tunnel::elevate::SystemElevate;
 /// beside it). The setting `tunnel.enabled` at the start is a wish to turn the tunnel on; the state file of a
 /// helper that died is looked at first. Needs a running tokio runtime.
 pub(crate) fn start(run_config: &RunConfig, node: Arc<NodeCtl>) {
+    // The handle is the process's one: a node started by a test would take the place of the stub that the
+    // tests of the repair route install, and its loop ends with the test's runtime.
+    if cfg!(test) {
+        return;
+    }
     let Some(dir) = run_config
         .file_report
         .path
