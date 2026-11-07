@@ -81,8 +81,31 @@ fn number_in<T: TryFrom<u64> + PartialOrd>(v: &Value, min: &T, max: &T) -> Optio
         .filter(|n| n >= min && n <= max)
 }
 
-/// `full_tunnel.enabled`: cannot be turned on (`true`) for now.
+/// A field that cannot be turned on (`true`) in this build.
 pub(crate) struct OffOnly;
+
+/// Whether this build has the tunnel helper for this system.
+pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
+    feature = "tunnel",
+    any(
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "windows"
+    )
+));
+
+/// The kind of `tunnel.enabled`: a switch where the helper exists (the `tunnel` feature on a desktop system),
+/// off-only elsewhere.
+#[cfg(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+))]
+pub(crate) const TUNNEL_KIND: BoolKind = BoolKind;
+#[cfg(not(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+)))]
+pub(crate) const TUNNEL_KIND: OffOnly = OffOnly;
 
 impl Kind<bool> for OffOnly {
     fn to_json(&self, v: &bool) -> Option<Value> {

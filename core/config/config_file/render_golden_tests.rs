@@ -87,7 +87,7 @@ const DEFAULTS_TEXT: &str = r#"{
     "autostart": {
       "enabled": false
     },
-    "full_tunnel": {
+    "tunnel": {
       "enabled": false
     }
   }
@@ -192,7 +192,7 @@ const ALL_CHANGED_TEXT: &str = r#"{
     "autostart": {
       "enabled": true
     },
-    "full_tunnel": {
+    "tunnel": {
       "enabled": true
     }
   }

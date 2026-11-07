@@ -65,7 +65,7 @@ export const WEB_ACCESS_OPTIONS: readonly SelectOption[] = [
 ];
 
 // The field is disabled while the platform can't do it: the reason comes from the config itself.
-function availability(section: "autostart" | "full_tunnel"): (config: ConfigDocument | null | undefined) => FieldLock {
+function availability(section: "autostart" | "tunnel"): (config: ConfigDocument | null | undefined) => FieldLock {
   return (config) => {
     const node: Partial<UnavailableFeature> = (config && config[section]) || {};
     return { disabled: !node.available, reason: node.reason };
@@ -121,7 +121,7 @@ export const EXPERT_FIELDS: readonly Field[] = [
     title: SETTINGS_TITLE_LOG_RING,
     desc: SETTINGS_DESC_LOG_RING,
   },
-  { path: "full_tunnel.enabled", kind: "toggle", title: SETTINGS_TITLE_FULL_TUNNEL, disabledBy: availability("full_tunnel") },
+  { path: "tunnel.enabled", kind: "toggle", title: SETTINGS_TITLE_FULL_TUNNEL, disabledBy: availability("tunnel") },
 ];
 
 export const PAGE_FIELDS: readonly Field[] = [

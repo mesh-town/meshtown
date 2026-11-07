@@ -42,20 +42,35 @@ fn put_autostart_enabled_is_not_available() {
     cleanup(&dir);
 }
 
+#[cfg(feature = "tunnel")]
 #[test]
-fn put_full_tunnel_enabled_is_not_available() {
+fn put_tunnel_enabled_is_taken() {
     let dir = temp_dir();
     let mut state = new_state(&dir);
     let node = StubNode::new();
     let rev = state.file_report.rev;
-    let body = put_body(rev, serde_json::json!({"full_tunnel": {"enabled": true}}));
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
+    let (status, _) = body_json(state.put(&body, &node));
+    assert_eq!(status, StatusCode::OK);
+    assert!(state.file_settings.process.tunnel_enabled);
+    cleanup(&dir);
+}
+
+#[cfg(not(feature = "tunnel"))]
+#[test]
+fn put_tunnel_enabled_is_not_available() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
     let resp = state.put(&body, &node);
     let (status, v) = body_json(resp);
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(v["error"], "not_available");
     // The text does not mention TUN or a module number.
     assert_eq!(
-        v["message"], "coming in a later version",
+        v["message"], "not available in this build or on this system",
         "the refusal text must not mention the TUN module, {v:?}"
     );
     cleanup(&dir);

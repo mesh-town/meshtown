@@ -9,10 +9,10 @@ use crate::config::config_file::{self, fields, ParsedConfigFile, Settings};
 
 use super::autostart::autostart_view;
 use super::state::ConfigState;
-use super::support::{field_entry, get_path, json_response, FULL_TUNNEL_REASON};
+use super::support::{field_entry, get_path, json_response, TUNNEL_REASON};
 
 /// Step 6: the request patch is laid over the current document; read-only sections (`network`, `web`,
-/// the service fields `autostart`/`full_tunnel`) are returned to the values from the file — whatever the client
+/// the service fields `autostart`/`tunnel`) are returned to the values from the file — whatever the client
 /// sent there; `node.name` is normalized separately (`put_name::normalize_node_name`):
 /// `null` is removed, a string empty after `trim` becomes a random name.
 pub(super) fn merge_with_config(state: &ConfigState, config_in: &Value) -> Value {
@@ -37,7 +37,7 @@ pub(super) fn merge_with_config(state: &ConfigState, config_in: &Value) -> Value
             "ifaces": ifaces,
         }),
     );
-    for section in ["autostart", "full_tunnel"] {
+    for section in ["autostart", "tunnel"] {
         if let Some(sec) = mobj.get_mut(section).and_then(Value::as_object_mut) {
             sec.remove("available");
             sec.remove("reason");
@@ -63,7 +63,7 @@ fn merged_web_ifaces(mobj: &serde_json::Map<String, Value>, state: &ConfigState)
     }
 }
 
-/// Step 7: `autostart.enabled` without a backend and `full_tunnel.enabled` are unavailable in this build.
+/// Step 7: `autostart.enabled` without a backend and `tunnel.enabled` without the helper are unavailable in this build.
 pub(super) fn reject_unavailable_fields(
     state: &ConfigState,
     merged: &Value,
@@ -76,11 +76,12 @@ pub(super) fn reject_unavailable_fields(
     {
         blocked.push(("autostart.enabled", autostart_view(state.autostart).reason));
     }
-    if get_path(merged, "full_tunnel.enabled")
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
+    if !fields::TUNNEL_SUPPORTED
+        && get_path(merged, "tunnel.enabled")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
     {
-        blocked.push(("full_tunnel.enabled", FULL_TUNNEL_REASON.to_string()));
+        blocked.push(("tunnel.enabled", TUNNEL_REASON.to_string()));
     }
     if blocked.is_empty() {
         return Ok(());
