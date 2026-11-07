@@ -22,7 +22,9 @@ use clap::{ArgAction, ArgMatches, CommandFactory, Parser, Subcommand};
     next_help_heading = "Options",
     disable_help_flag = true,
     disable_version_flag = true,
-    disable_help_subcommand = true
+    disable_help_subcommand = true,
+    // `tun2proxy` turns on clap's `wrap_help`; 0 keeps the help lines unwrapped, as they are written.
+    term_width = 0
 )]
 pub(crate) struct Cli {
     #[command(subcommand)]
@@ -135,6 +137,10 @@ pub(crate) enum CliCommand {
         #[arg(long)]
         print: bool,
     },
+    /// The system-wide tunnel's helper, started by the node with administrator rights
+    #[cfg(feature = "tunnel")]
+    #[command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-helper --state <PATH> (--socks <PORT> --parent <PID> --control <PORT> --token-file <PATH> | --restore)")]
+    TunnelHelper(crate::tunnel::HelperArgs),
 }
 
 /// The only action on the page password.

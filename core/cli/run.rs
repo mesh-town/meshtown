@@ -132,6 +132,11 @@ async fn execute(
             action: crate::cli::args::PasswordAction::Reset,
         } => crate::cli::commands::password::run_password_command(g).await,
         CliCommand::Open { print } => crate::cli::commands::open::run_open_command(print, g).await,
+        #[cfg(feature = "tunnel")]
+        CliCommand::TunnelHelper(args) => {
+            g.allow("tunnel-helper", &[])?;
+            crate::tunnel::run_helper(args).await
+        }
         #[cfg(feature = "gui")]
         CliCommand::Tray(args) => {
             g.allow("tray", &[])?;

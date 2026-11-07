@@ -1,0 +1,170 @@
+//! Pure parts of the elevation: command lines, quoting and the mapping of OS failures. Nothing here touches the
+//! system, so every OS variant is tested on every host.
+
+use std::fmt;
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// Why the helper did not start.
+#[derive(Debug)]
+pub(crate) enum ElevateError {
+    /// The user closed the password window or refused the prompt.
+    Refused,
+    /// Nothing to ask with: no `pkexec`, no polkit agent, no `osascript`.
+    NoAgent,
+    Os(io::Error),
+}
+
+impl fmt::Display for ElevateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Refused => f.write_str("the administrator prompt was refused"),
+            Self::NoAgent => f.write_str("no way to ask for administrator rights"),
+            Self::Os(e) => write!(f, "cannot start the helper: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ElevateError {}
+
+/// A program with its arguments.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Plan {
+    pub(crate) program: PathBuf,
+    pub(crate) args: Vec<String>,
+}
+
+/// One shell word in single quotes; a quote inside becomes `'\''`.
+pub(crate) fn shell_quote(arg: &str) -> String {
+    format!("'{}'", arg.replace('\'', "'\\''"))
+}
+
+/// The text of an AppleScript string literal (without the surrounding quotes).
+fn applescript_escape(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+/// `osascript` arguments that run the helper detached with administrator rights: the shell line is quoted word by
+/// word, then the whole line is escaped as an AppleScript string. Output goes to `/dev/null` and the helper is put
+/// in the background, otherwise `osascript` would wait for it to exit.
+pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
+    let mut words = vec![shell_quote(&exe.to_string_lossy())];
+    words.extend(argv.iter().map(|a| shell_quote(a)));
+    let line = format!("{} >/dev/null 2>&1 &", words.join(" "));
+    let script = format!(
+        "do shell script \"{}\" with administrator privileges",
+        applescript_escape(&line)
+    );
+    Plan {
+        program: "osascript".into(),
+        args: vec!["-e".into(), script],
+    }
+}
+
+/// `osascript` failed: error -128 is "User canceled".
+pub(crate) fn osascript_failure(stderr: &str) -> ElevateError {
+    match stderr.contains("(-128)") {
+        true => ElevateError::Refused,
+        false => ElevateError::Os(io::Error::other(stderr.trim().to_string())),
+    }
+}
+
+/// How to start the helper on Linux: as is for root, else through `pkexec` (looked up by `find_pkexec`).
+pub(crate) fn linux_plan(
+    exe: &Path,
+    argv: &[String],
+    is_root: bool,
+    find_pkexec: impl Fn() -> Option<PathBuf>,
+) -> Result<Plan, ElevateError> {
+    let exe_arg = exe.to_string_lossy().into_owned();
+    if is_root {
+        return Ok(Plan {
+            program: exe.to_path_buf(),
+            args: argv.to_vec(),
+        });
+    }
+    let program = find_pkexec().ok_or(ElevateError::NoAgent)?;
+    let args = std::iter::once(exe_arg)
+        .chain(argv.iter().cloned())
+        .collect();
+    Ok(Plan { program, args })
+}
+
+/// Exit code of `pkexec`: 126 the dialog was dismissed or not authorized, 127 no authentication agent.
+pub(crate) fn pkexec_failure(code: Option<i32>) -> Option<ElevateError> {
+    match code {
+        Some(126) => Some(ElevateError::Refused),
+        Some(127) => Some(ElevateError::NoAgent),
+        _ => None,
+    }
+}
+
+/// What a `pkexec` that exited with `code` means. When the helper is started directly (`direct`, root) its own exit
+/// code is not a `pkexec` answer.
+pub(crate) fn pkexec_outcome(code: Option<i32>, direct: bool) -> Result<(), ElevateError> {
+    match (direct, pkexec_failure(code)) {
+        (false, Some(e)) => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// `exit` is `None` when the child did not exit within the early window: it is running, so it started.
+pub(crate) fn window_outcome(exit: Option<Option<i32>>, direct: bool) -> Result<(), ElevateError> {
+    match exit {
+        Some(code) => pkexec_outcome(code, direct),
+        None => Ok(()),
+    }
+}
+
+/// The only places `pkexec` is taken from; `PATH` is not searched, as it is the user's to change.
+pub(crate) const PKEXEC_PATHS: [&str; 2] = ["/usr/bin/pkexec", "/run/wrappers/bin/pkexec"];
+
+/// The first of `paths` that `exists`.
+pub(crate) fn pick_pkexec(paths: &[&str], exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    paths.iter().map(PathBuf::from).find(|p| exists(p))
+}
+
+const WINDOWS_ERROR_CANCELLED: u32 = 1223;
+
+/// `ShellExecuteExW` failed with this `GetLastError`: the user said no in the UAC prompt.
+pub(crate) fn windows_failure(code: u32) -> ElevateError {
+    match code {
+        WINDOWS_ERROR_CANCELLED => ElevateError::Refused,
+        other => ElevateError::Os(io::Error::from_raw_os_error(other as i32)),
+    }
+}
+
+/// One argument by the rules of `CommandLineToArgvW`.
+pub(crate) fn windows_quote(arg: &str) -> String {
+    if !arg.is_empty() && !arg.contains([' ', '\t', '\n', '\x0b', '"']) {
+        return arg.to_string();
+    }
+    let mut out = String::from("\"");
+    let mut slashes = 0;
+    for c in arg.chars() {
+        match c {
+            '\\' => slashes += 1,
+            '"' => {
+                out.push_str(&"\\".repeat(slashes * 2 + 1));
+                out.push('"');
+                slashes = 0;
+            }
+            _ => {
+                out.push_str(&"\\".repeat(slashes));
+                out.push(c);
+                slashes = 0;
+            }
+        }
+    }
+    out.push_str(&"\\".repeat(slashes * 2));
+    out.push('"');
+    out
+}
+
+/// The parameter string of `ShellExecuteExW`: the arguments, not the program.
+pub(crate) fn windows_params(argv: &[String]) -> String {
+    argv.iter()
+        .map(|a| windows_quote(a))
+        .collect::<Vec<_>>()
+        .join(" ")
+}

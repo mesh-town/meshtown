@@ -39,6 +39,8 @@ pub mod ports_sharing;
 pub mod proxy;
 pub mod site_checks;
 pub mod transport;
+#[cfg(feature = "tunnel")]
+pub mod tunnel;
 #[cfg(feature = "net-hyper")]
 pub mod web_gui;
 

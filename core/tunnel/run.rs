@@ -1,0 +1,112 @@
+//! The helper's life: check, record, bring the tunnel up, keep it until it is stopped, take everything down.
+
+use std::net::Ipv4Addr;
+use std::path::Path;
+
+use anyhow::Context;
+use tokio_util::sync::CancellationToken;
+
+use super::args::{read_token, HelperArgs, Mode, RunSpec};
+use super::control::{serve, Control};
+use super::state::{self, TunnelState};
+use super::{dns, guard, parent};
+
+/// The MTU of the TUN device.
+const MTU: u16 = 1500;
+
+/// Runs what the command line asked for.
+pub(crate) async fn run_helper(args: HelperArgs) -> anyhow::Result<()> {
+    match args.mode() {
+        Mode::Restore { state } => restore(&state),
+        Mode::Run(spec) => run(spec).await,
+    }
+}
+
+/// `--restore`: the DNS from the state file, then the file goes. Routes left no trace: they went with the device.
+fn restore(path: &Path) -> anyhow::Result<()> {
+    let recorded = state::read_owned(path).context("no usable state file to restore from")?;
+    dns::restore(&recorded.dns).context("the DNS was not restored")?;
+    std::fs::remove_file(path).context("cannot remove the state file")
+}
+
+async fn run(spec: RunSpec) -> anyhow::Result<()> {
+    let token = read_token(&spec.token_file)?;
+    let iface = guard::physical_iface().await?;
+    let saved = dns::backup();
+    let recorded = TunnelState {
+        pid: std::process::id(),
+        iface: iface.clone(),
+        dns: saved.clone(),
+        started: state::now_secs(),
+    };
+    state::write(&spec.state, &recorded).context("cannot write the state file")?;
+    let outcome = keep_tunnel(&spec, &token, &iface).await;
+    if outcome.is_err() {
+        let _ = dns::restore(&saved);
+    }
+    let _ = std::fs::remove_file(&spec.state);
+    outcome
+}
+
+/// The tunnel itself, up to `stop`, the parent's death, a signal or an error.
+async fn keep_tunnel(spec: &RunSpec, token: &str, iface: &str) -> anyhow::Result<()> {
+    let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, spec.control))
+        .await
+        .context("cannot open the control port")?;
+    let stop = CancellationToken::new();
+    crate::node::output::spawn(serve(listener, Control::new(token, stop.clone(), iface)));
+    let parent_watch = parent::watch(spec.parent, stop.clone(), parent::PERIOD, parent::pid_alive);
+    crate::node::output::spawn(parent_watch);
+    crate::node::output::spawn(stop_on_signal(stop.clone()));
+    let result =
+        tun2proxy::general_run_async(tun2proxy_args(spec.socks)?, MTU, false, stop.clone()).await;
+    stop.cancel();
+    result.map(|_| ()).context("the tunnel failed")
+}
+
+/// The tun2proxy options: the node's SOCKS port, virtual DNS, UDP through the node's UDP gateway, routes and DNS.
+pub(crate) fn tun2proxy_args(socks: u16) -> anyhow::Result<tun2proxy::Args> {
+    use clap::Parser;
+    let proxy = format!("socks5://127.0.0.1:{socks}");
+    let line = [
+        "tun2proxy",
+        "--proxy",
+        proxy.as_str(),
+        "--setup",
+        "--ipv6-enabled",
+        "--dns",
+        "virtual",
+        "--virtual-dns-pool",
+        "198.18.0.0/15",
+        "--udpgw-server",
+        "240.0.0.1:7300",
+        "--exit-on-fatal-error",
+    ];
+    tun2proxy::Args::try_parse_from(line).map_err(|e| anyhow::anyhow!("tunnel options: {e}"))
+}
+
+/// Ctrl-C and, on unix, SIGTERM stop the helper the same way `stop` does.
+async fn stop_on_signal(stop: CancellationToken) {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        let Ok(mut term) = signal(SignalKind::terminate()) else {
+            return;
+        };
+        tokio::select! {
+            _ = term.recv() => {}
+            _ = tokio::signal::ctrl_c() => {}
+            _ = stop.cancelled() => return,
+        }
+    }
+    #[cfg(not(unix))]
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = stop.cancelled() => return,
+    }
+    stop.cancel();
+}
+
+#[cfg(test)]
+#[path = "run_tests.rs"]
+mod tests;
