@@ -90,14 +90,7 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         if self.status() == TunnelStatus::NeedsRepair {
             return;
         }
-        let session = self.session();
-        if let Some(session) = session {
-            if !self.halt(&session).await {
-                return self.hold("the stop was not confirmed".into());
-            }
-        }
-        self.lock().session = None;
-        self.rebind.rebind(None).await;
-        self.set(TunnelStatus::Off);
+        self.settle("the stop was not confirmed", TunnelStatus::Off)
+            .await;
     }
 }

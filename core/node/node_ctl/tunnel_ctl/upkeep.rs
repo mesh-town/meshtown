@@ -60,6 +60,10 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// gone. A refused prompt (also a late one) or a restore that does not finish in time leaves `NeedsRepair`,
     /// so the user can try again.
     pub(crate) async fn repair(&self) -> Result<(), ElevateError> {
+        if self.status() != TunnelStatus::NeedsRepair {
+            let why = std::io::Error::other("nothing to repair");
+            return Err(ElevateError::Os(why));
+        }
         let args = launch::prepare_restore(&self.dir);
         let mut late = self.elevate.spawn_helper(&args)?;
         tokio::select! {

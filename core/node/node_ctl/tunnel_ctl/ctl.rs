@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::Elevate;
@@ -61,16 +62,31 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// The tunnel is down for a reason: the helper is stopped, then the node's sockets are plain again and the
     /// status says why. While the stop is not confirmed the binding and the session stay (see `hold`).
     pub(super) async fn fail(&self, why: String) {
+        let clean = why.strip_suffix(&format!("; {STILL_UP}")).unwrap_or(&why);
+        self.settle(&why, TunnelStatus::Error(clean.to_string()))
+            .await;
+    }
+
+    /// Stops the helper and acts on the outcome: gone -> sockets plain, `on_gone`; crashed -> sockets plain and
+    /// `NeedsRepair` (it left the DNS changed); not confirmed -> `hold`.
+    pub(super) async fn settle(&self, why: &str, on_gone: TunnelStatus) {
         let session = self.session();
-        if let Some(session) = session {
-            if !self.halt(&session).await {
-                return self.hold(why);
-            }
+        let outcome = match session {
+            Some(session) => self.halt(&session).await,
+            None => Halt::Gone,
+        };
+        match outcome {
+            Halt::Gone => self.unbind(on_gone).await,
+            Halt::Crashed => self.unbind(TunnelStatus::NeedsRepair).await,
+            Halt::Held => self.hold(why.to_string()),
         }
+    }
+
+    async fn unbind(&self, status: TunnelStatus) {
         self.rebind.rebind(None).await;
         let mut inner = self.lock();
         inner.session = None;
-        inner.status = TunnelStatus::Error(why);
+        inner.status = status;
     }
 
     /// The helper may still hold the tunnel: the node's sockets stay bound to the physical interface (plain ones

@@ -228,7 +228,10 @@ async fn held_stop_is_retried_by_tick() {
     remove_state_file(&rig);
     rig.ctl.tick().await;
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
-    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    match rig.ctl.status() {
+        TunnelStatus::Error(why) => assert!(!why.contains("may still hold"), "{why}"),
+        other => panic!("{other:?}"),
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -335,4 +338,32 @@ async fn disable_with_failed_stop_is_error() {
     rig.ctl.disable().await;
     assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
     assert_eq!(&rig.events()[2..], ["stop"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn crashed_helper_needs_repair() {
+    let rig = rig("crashed");
+    rig.ctl.enable().await;
+    state_file(&rig, u32::MAX);
+    *rig.link.current.lock().unwrap() = None;
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
+    assert_eq!(rig.events().last().unwrap(), "rebind:none");
+    rig.ctl.repair().await.unwrap();
+    assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+}
+
+#[tokio::test(start_paused = true)]
+async fn repair_when_on_is_refused() {
+    let rig = rig("repair-on");
+    rig.ctl.enable().await;
+    assert!(rig.ctl.repair().await.is_err());
+    assert_eq!(rig.elevate.calls().len(), 1, "no restore is started");
+    assert_eq!(
+        rig.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
 }

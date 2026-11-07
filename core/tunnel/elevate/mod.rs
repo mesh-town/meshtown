@@ -24,3 +24,6 @@ mod command_tests;
 #[cfg(test)]
 #[path = "late_tests.rs"]
 mod late_tests;
+#[cfg(test)]
+#[path = "linux_tests.rs"]
+mod linux_tests;
