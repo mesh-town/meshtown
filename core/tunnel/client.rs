@@ -1,4 +1,5 @@
-//! The node's side of the control channel: one request line, one JSON line in answer.
+//! The node's side of the control channel: reads the helper's nonce, sends a signed request, accepts only an answer
+//! signed for that request. The token itself is never sent.
 
 use std::net::Ipv4Addr;
 use std::time::Duration;
@@ -6,6 +7,8 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
+
+use super::control::{is_nonce, mac_matches, new_nonce, reply_mac, request_mac};
 
 /// How long a whole request may take.
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
@@ -36,24 +39,45 @@ pub(crate) struct Reply {
     pub(crate) iface: String,
 }
 
-/// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; a refusal (wrong token) is an error.
+/// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
 pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Reply> {
-    let exchange = exchange(control_port, token, cmd);
+    let exchange = exchange(control_port, token, cmd.word());
     let line = tokio::time::timeout(ASK_TIMEOUT, exchange)
         .await
         .context("the helper did not answer in time")??;
     parse_reply(&line)
 }
 
-async fn exchange(port: u16, token: &str, cmd: Cmd) -> Result<String> {
+async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
     let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await?;
     let (read, mut write) = stream.into_split();
+    let mut reader = BufReader::new(read);
+    let mut nonce_h = String::new();
+    reader.read_line(&mut nonce_h).await?;
+    let nonce_h = nonce_h.trim();
+    anyhow::ensure!(is_nonce(nonce_h), "the helper sent no proper nonce");
+    let nonce_c = new_nonce()?;
+    let mac = request_mac(token, nonce_h, &nonce_c, cmd);
     write
-        .write_all(format!("{token} {}\n", cmd.word()).as_bytes())
+        .write_all(format!("{mac} {nonce_c} {cmd}\n").as_bytes())
         .await?;
     let mut line = String::new();
-    BufReader::new(read).read_line(&mut line).await?;
-    Ok(line)
+    reader.read_line(&mut line).await?;
+    signed_json(token, &nonce_c, cmd, &line)
+}
+
+/// The JSON of an answer line `<json> <mac>`, if the signature is the helper's for this very request.
+fn signed_json(token: &str, nonce_c: &str, cmd: &str, line: &str) -> Result<String> {
+    let (json, mac) = line
+        .trim_end()
+        .rsplit_once(' ')
+        .context("no signed answer")?;
+    let right = reply_mac(token, nonce_c, cmd, json);
+    anyhow::ensure!(
+        mac_matches(mac, right),
+        "the answer is not signed by the helper"
+    );
+    Ok(json.to_string())
 }
 
 fn parse_reply(line: &str) -> Result<Reply> {
