@@ -16,7 +16,7 @@ impl NodeCtl {
     /// Restart in the same process: from `Up`, or from `NoNetwork` after a failed start (the join is repeated
     /// with the saved key); `Cmd::Switch` with the current key (the join path rereads the config file and
     /// applies the CLI flags). Other phases — `Busy`.
-    pub(super) fn request_restart(&self) -> Result<(), ActionError> {
+    pub(crate) fn request_restart(&self) -> Result<(), ActionError> {
         let key = {
             let mut st = self
                 .ctl_shared

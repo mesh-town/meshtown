@@ -8,15 +8,18 @@ mod ctl;
 mod enable;
 mod halt;
 mod links;
+mod start;
 mod status;
 mod upkeep;
 
 #[cfg(test)]
 mod fakes;
 
-pub(crate) use actor::{actor, install, tunnel_handle, TunnelHandle};
+pub(crate) use actor::tunnel_handle;
+#[cfg(test)]
+pub(crate) use actor::{install, Cmd, TunnelHandle};
 pub(crate) use ctl::TunnelCtl;
-pub(crate) use links::{ClientLink, HelperLink, Rebind, Route, Session, SystemRoute};
+pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
 #[cfg(test)]

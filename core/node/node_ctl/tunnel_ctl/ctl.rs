@@ -90,7 +90,8 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// Starts the helper off the runtime: the elevation asks the user and may block for a minute.
     pub(super) async fn spawn(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         let (elevate, args) = (self.elevate.clone(), args.clone());
-        let started = tokio::task::spawn_blocking(move || elevate.spawn_helper(&args)).await;
+        let started =
+            crate::node::output::spawn_blocking(move || elevate.spawn_helper(&args)).await;
         started.map_err(|e| ElevateError::Os(std::io::Error::other(e.to_string())))?
     }
 

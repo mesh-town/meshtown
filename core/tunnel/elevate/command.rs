@@ -1,6 +1,9 @@
 //! Pure parts of the elevation: command lines, quoting and the mapping of OS failures. Nothing here touches the
 //! system, so every OS variant is tested on every host.
 
+// Every system uses its own part and all of it is tested on every host, so some is unused on each build.
+#![allow(dead_code)]
+
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};

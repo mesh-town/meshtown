@@ -34,10 +34,12 @@ mod relaunch;
 mod restart;
 mod state;
 mod task;
-// Used by the node once it controls the tunnel.
-#[allow(dead_code)]
 #[cfg(feature = "tunnel")]
 mod tunnel_ctl;
+#[cfg(all(feature = "tunnel", test))]
+pub(crate) use tunnel_ctl::{install as install_handle, Cmd as TunnelCmd, TunnelHandle};
+#[cfg(feature = "tunnel")]
+pub(crate) use tunnel_ctl::{start as start_tunnel_control, tunnel_handle, TunnelStatus};
 
 pub(crate) mod snapshot;
 

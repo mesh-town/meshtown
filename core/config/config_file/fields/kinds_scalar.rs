@@ -82,6 +82,7 @@ fn number_in<T: TryFrom<u64> + PartialOrd>(v: &Value, min: &T, max: &T) -> Optio
 }
 
 /// A field that cannot be turned on (`true`) in this build.
+#[allow(dead_code)] // the kind of builds without the helper; the tests use it everywhere
 pub(crate) struct OffOnly;
 
 /// Whether this build has the tunnel helper for this system.

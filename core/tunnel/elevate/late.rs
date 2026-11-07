@@ -20,6 +20,7 @@ impl LateRefusal {
         }
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the fake and Linux
     /// A channel for the one late error and its receiver.
     pub(crate) fn channel() -> (oneshot::Sender<ElevateError>, Self) {
         let (tx, rx) = oneshot::channel();
@@ -30,6 +31,7 @@ impl LateRefusal {
         (tx, late)
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // Linux and the fake
     /// The way to take the start back: what `cancel` calls (Linux: ends the `pkexec` whose window is still open).
     pub(crate) fn with_cancel(mut self, cancel: impl Fn() + Send + Sync + 'static) -> Self {
         self.cancel = Some(Box::new(cancel));

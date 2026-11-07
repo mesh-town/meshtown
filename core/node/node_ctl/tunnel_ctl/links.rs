@@ -1,7 +1,13 @@
 //! What the controller needs from the outside.
 
+use std::sync::Arc;
+use std::time::Duration;
+
+use crate::node::node_ctl::NodeCtl;
+use crate::transport::net_hyper::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
 use crate::tunnel::guard::{physical_iface, GuardError};
+use crate::web_gui::ActionError;
 
 /// How to reach a started helper.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,7 +35,6 @@ pub(crate) trait Route {
 }
 
 /// The real channel.
-#[allow(dead_code)] // wired in by the node in the next step
 pub(crate) struct ClientLink;
 
 impl HelperLink for ClientLink {
@@ -47,11 +52,36 @@ impl HelperLink for ClientLink {
 }
 
 /// The real route lookup.
-#[allow(dead_code)] // wired in by the node in the next step
 pub(crate) struct SystemRoute;
 
 impl Route for SystemRoute {
     async fn physical_iface(&self) -> Result<String, GuardError> {
         physical_iface().await
+    }
+}
+
+/// How often a restart that the node is not ready for is asked again, and for how long: a node that is still
+/// starting takes it as soon as it is up.
+const RESTART_RETRY: Duration = Duration::from_millis(500);
+const RESTART_TRIES: u32 = 120;
+
+/// The real rebinding: sets the interface the node's own sockets are bound to and restarts the main slot, whose
+/// transport sockets are created once and so only follow a restart. The same name again changes nothing.
+pub(crate) struct NodeRebind(pub(crate) Arc<NodeCtl>);
+
+impl Rebind for NodeRebind {
+    async fn rebind(&self, iface: Option<&str>) {
+        let now = tunnel_iface().current();
+        if now.as_deref() == iface {
+            return;
+        }
+        set_out_iface(iface);
+        for _ in 0..RESTART_TRIES {
+            match self.0.request_restart() {
+                Err(ActionError::Busy(_)) => tokio::time::sleep(RESTART_RETRY).await,
+                // Restarted, or there is no network to restart (it joins with the new binding).
+                _ => return,
+            }
+        }
     }
 }

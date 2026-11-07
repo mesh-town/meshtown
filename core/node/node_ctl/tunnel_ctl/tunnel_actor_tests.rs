@@ -18,7 +18,7 @@ async fn actor_serializes_enable_and_disable() {
     let log = rig.log.clone();
     let ctl = Arc::new(rig.ctl);
     let (handle, run) = actor(ctl.clone(), false);
-    tokio::spawn(run);
+    crate::node::output::spawn(run);
     handle.wish(true);
     handle.wish(false);
     tokio::time::sleep(Duration::from_secs(120)).await;
@@ -61,7 +61,7 @@ async fn enable_runs_spawn_off_the_runtime() {
     );
     let ctl = Arc::new(ctl);
     let (handle, run) = actor(ctl.clone(), false);
-    tokio::spawn(run);
+    crate::node::output::spawn(run);
     let begun = Instant::now();
     handle.wish(true);
     // The runtime is free while the start waits: this sleep ends long before the gate's own timeout.

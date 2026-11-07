@@ -90,6 +90,8 @@ impl Host {
     {
         refuse_second_node(&run_config).await?;
         let services = start_process_services(&run_config);
+        #[cfg(feature = "tunnel")]
+        crate::node::node_ctl::start_tunnel_control(&run_config, ctl.clone());
         let (front, seat) = match Host::seat_proxy(&run_config).await {
             Ok(seated) => seated,
             Err(e) => {
