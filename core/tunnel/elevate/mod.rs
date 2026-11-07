@@ -1,0 +1,20 @@
+//! Starting the tunnel helper with administrator rights: the OS asks the user (a password window on macOS, UAC on
+//! Windows, polkit on Linux) and the helper then runs detached from the node.
+
+mod command;
+mod fake;
+mod linux;
+mod macos;
+mod system;
+mod windows;
+
+#[allow(unused_imports)]
+pub(crate) use command::ElevateError;
+#[cfg(test)]
+pub(crate) use fake::FakeElevate;
+#[allow(unused_imports)]
+pub(crate) use system::{Elevate, SystemElevate};
+
+#[cfg(test)]
+#[path = "command_tests.rs"]
+mod command_tests;

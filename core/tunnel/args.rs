@@ -63,6 +63,33 @@ pub(crate) struct HelperArgs {
 }
 
 impl HelperArgs {
+    /// The command line the helper is started with, subcommand name first. Only values of this struct end up in
+    /// it, so no user-supplied text reaches the elevation prompt.
+    pub(crate) fn argv(&self) -> Vec<String> {
+        let path = |p: &Path| p.to_string_lossy().into_owned();
+        let mut v = vec![
+            "tunnel-helper".to_string(),
+            "--state".into(),
+            path(&self.state),
+        ];
+        if let Some(n) = self.socks {
+            v.extend(["--socks".into(), n.to_string()]);
+        }
+        if let Some(n) = self.parent {
+            v.extend(["--parent".into(), n.to_string()]);
+        }
+        if let Some(n) = self.control {
+            v.extend(["--control".into(), n.to_string()]);
+        }
+        if let Some(t) = &self.token_file {
+            v.extend(["--token-file".into(), path(t)]);
+        }
+        if self.restore {
+            v.push("--restore".into());
+        }
+        v
+    }
+
     pub(crate) fn mode(self) -> Mode {
         match (self.socks, self.parent, self.control, self.token_file) {
             (Some(socks), Some(parent), Some(control), Some(token_file)) => Mode::Run(RunSpec {

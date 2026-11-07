@@ -25,3 +25,12 @@ meshtown tunnel-helper --state <FILE> --restore
   settings from before the tunnel. After a crash `--restore` puts the DNS back from it (macOS: per network service;
   Linux: `/etc/resolv.conf`, only if it still points at the tunnel; Windows: nothing to put back) and deletes the file.
   On unix only a file owned by the user running `--restore` is believed.
+
+## Starting with administrator rights
+
+The node starts the helper through `tunnel/elevate`, with the path of its own executable and only the arguments above.
+macOS: `osascript … with administrator privileges` (a password window at every start; the helper is detached so
+`osascript` does not wait for it; "User canceled" is a refusal). Windows: `ShellExecuteExW` with the `runas` verb (a
+UAC prompt; cancelling it is a refusal). Linux: a plain child for root, otherwise `pkexec` (exit code 126 is a
+refusal, 127 and a missing `pkexec` mean there is no agent to ask). Failures are `Refused`, `NoAgent` or an OS error.
+On Linux a refusal is only reported if `pkexec` exits within a few seconds of the start.
