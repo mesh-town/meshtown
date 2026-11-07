@@ -1,12 +1,10 @@
 //! The real executor of the network change reaction: a townjump DHT node and the shared dial state.
 
-use super::manual::WithManual;
 use super::react::{react_loop, NetReact};
-use super::source::{NetEvents, NetwatchSource};
+use super::source::NetwatchSource;
 use crate::node::output::say;
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net_hyper::accept::AcceptCtx;
-use crate::transport::net_hyper::iface_hook::tunnel;
 use std::sync::Arc;
 use tokio::sync::watch;
 use townjump_dht::Dht;
@@ -45,23 +43,15 @@ impl NetReact for DhtReact {
     }
 }
 
-/// Starts the network watcher; if it did not come up — a log line, only manual events (a changed
-/// tunnel interface) drive the reaction.
+/// Starts the network watcher; if it did not come up — a log line, the transport works without it.
 pub(crate) async fn spawn(react: Arc<dyn NetReact>, stop: watch::Receiver<bool>) {
-    let os: Option<Box<dyn NetEvents>> = match NetwatchSource::start().await {
+    match NetwatchSource::start().await {
         Ok(source) => {
             say("hyper", "network watcher started");
-            Some(Box::new(source))
+            crate::node::output::spawn(react_loop(Box::new(source), react, stop));
         }
-        Err(e) => {
-            say("hyper", format!("network watcher did not come up: {e}"));
-            None
-        }
-    };
-    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-    tunnel().attach(tx);
-    let events = WithManual::new(os, rx);
-    crate::node::output::spawn(react_loop(Box::new(events), react, stop));
+        Err(e) => say("hyper", format!("network watcher did not come up: {e}")),
+    }
 }
 
 #[cfg(test)]

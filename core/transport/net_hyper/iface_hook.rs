@@ -1,18 +1,15 @@
 //! The interface of the node's own sockets while a tunnel is up: UDX/DHT sockets are bound to it
-//! through the townjump bind hook, and a change of the name restarts the network side like an OS change.
+//! through the townjump bind hook; the exit, the direct paths and the DoH resolver read the same handle.
 
 use crate::iface_bind::{bind_udp_at, OutIface};
-use crate::transport::net_hyper::netchange::NetEvent;
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
-use std::sync::{LazyLock, Mutex, PoisonError};
-use tokio::sync::mpsc::UnboundedSender;
+use std::sync::LazyLock;
 
-/// The tunnel's physical interface name plus the line to the network change reaction.
+/// The tunnel's physical interface name.
 #[derive(Default)]
 pub(crate) struct Tunnel {
     iface: OutIface,
-    kick: Mutex<Option<UnboundedSender<NetEvent>>>,
 }
 
 static TUNNEL: LazyLock<Tunnel> = LazyLock::new(Tunnel::default);
@@ -22,20 +19,8 @@ impl Tunnel {
         self.iface.clone()
     }
 
-    /// Connects the manual event line (the latest transport wins).
-    pub(crate) fn attach(&self, tx: UnboundedSender<NetEvent>) {
-        *self.kick.lock().unwrap_or_else(PoisonError::into_inner) = Some(tx);
-    }
-
-    /// Sets the name; a changed name raises a manual `Changed` event.
     pub(crate) fn set(&self, name: Option<&str>) {
-        if !self.iface.set(name) {
-            return;
-        }
-        let kick = self.kick.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(tx) = kick.as_ref() {
-            let _ = tx.send(NetEvent::Changed);
-        }
+        self.iface.set(name);
     }
 
     /// Creates a UDP socket for the DHT: bound to the interface when one is set.
@@ -44,16 +29,14 @@ impl Tunnel {
     }
 }
 
-pub(crate) fn tunnel() -> &'static Tunnel {
-    &TUNNEL
-}
-
-/// The shared handle of the tunnel interface (for direct paths and the exit).
+/// The shared handle of the tunnel interface (for direct paths, the exit and the resolver).
 pub fn tunnel_iface() -> OutIface {
     TUNNEL.iface()
 }
 
 /// Sets the physical interface the node's own sockets are bound to; `None` — the system routing table.
+/// It acts on sockets created after the call; the main DHT sockets are created once, so the caller
+/// restarts the transport after changing the name.
 pub fn set_out_iface(name: Option<&str>) {
     TUNNEL.set(name);
 }

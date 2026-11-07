@@ -1,13 +1,9 @@
 //! The tunnel interface handle: socket binding, the exit's choice and the manual network change event.
 
 use super::*;
-use crate::transport::net::stream::BoxFuture;
-use crate::transport::net_hyper::netchange::{react_loop, NetEvent, NetReact, WithManual};
+use crate::transport::net::contract::secret;
+use crate::transport::net_hyper::{HyperOpts, HyperTransport};
 use std::net::Ipv4Addr;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
-use tokio::sync::{mpsc, watch};
 
 const LOOPBACK: &str = if cfg!(target_os = "linux") {
     "lo"
@@ -38,56 +34,48 @@ fn set_iface_binds_to_it() {
     }
 }
 
-#[derive(Default)]
-struct Counter {
-    suspends: AtomicUsize,
-    resumes: AtomicUsize,
+/// The child of `udx_bind_goes_through_tunnel_hook`: the hook and the name are process-wide, so the check
+/// runs in its own process (started by the parent with `UDX_HOOK_CHILD` set).
+#[tokio::test]
+#[ignore = "runs only as the child of udx_bind_goes_through_tunnel_hook"]
+async fn udx_bind_hook_child() {
+    if std::env::var_os(CHILD_VAR).is_none() {
+        return;
+    }
+    // the production install point: a transport comes up, `factory_for` sets the hook
+    let opts = HyperOpts {
+        bootstrap: Some(vec!["127.0.0.1:1".to_string()]),
+        ..Default::default()
+    };
+    let node = HyperTransport::bind(secret(1), opts).await.expect("node");
+    drop(node);
+    let rt = libudx::UdxRuntime::new().expect("runtime");
+    set_out_iface(Some("no-such-iface0"));
+    let socket = rt.create_socket().await.expect("socket");
+    assert!(socket.bind(local()).await.is_err(), "bound past the hook");
+    set_out_iface(None);
+    let socket = rt.create_socket().await.expect("socket");
+    socket.bind(local()).await.expect("plain bind again");
 }
 
-impl NetReact for Counter {
-    fn close_sessions(&self, _code: u32, _reason: &[u8]) -> usize {
-        0
-    }
-    fn suspend(&self) -> BoxFuture<'_, Result<(), String>> {
-        Box::pin(async {
-            self.suspends.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        })
-    }
-    fn resume(&self) -> BoxFuture<'_, Result<(), String>> {
-        Box::pin(async {
-            self.resumes.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        })
-    }
-}
+const CHILD_VAR: &str = "UDX_HOOK_CHILD";
 
-#[tokio::test(start_paused = true)]
-async fn set_out_iface_triggers_change() {
-    let tunnel = Tunnel::default();
-    let (tx, rx) = mpsc::unbounded_channel::<NetEvent>();
-    tunnel.attach(tx);
-    let react = Arc::new(Counter::default());
-    let (stop, stop_rx) = watch::channel(false);
-    let task = crate::node::output::spawn(react_loop(
-        Box::new(WithManual::new(None, rx)),
-        react.clone(),
-        stop_rx,
-    ));
-    tunnel.set(Some("en0"));
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    assert_eq!(react.suspends.load(Ordering::SeqCst), 1);
-    assert_eq!(react.resumes.load(Ordering::SeqCst), 1);
-    tunnel.set(Some("en0"));
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    assert_eq!(
-        react.suspends.load(Ordering::SeqCst),
-        1,
-        "same name: no event"
+#[test]
+fn udx_bind_goes_through_tunnel_hook() {
+    let exe = std::env::current_exe().expect("test binary");
+    let out = std::process::Command::new(exe)
+        .args(["--exact", "--ignored", "--nocapture"])
+        .arg("transport::net_hyper::iface_hook::tests::udx_bind_hook_child")
+        .env(CHILD_VAR, "1")
+        .output()
+        .expect("child runs");
+    assert!(
+        out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
     );
-    assert_eq!(react.resumes.load(Ordering::SeqCst), 1);
-    stop.send_replace(true);
-    task.await.unwrap();
+    assert!(String::from_utf8_lossy(&out.stdout).contains("1 passed"));
 }
 
 #[test]
