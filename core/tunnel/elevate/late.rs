@@ -13,6 +13,7 @@ pub(crate) struct LateRefusal {
 
 impl LateRefusal {
     /// Nothing can arrive (the systems that answer within `spawn_helper`).
+    #[cfg(any(test, not(target_os = "linux")))]
     pub(crate) fn none() -> Self {
         Self {
             rx: None,
