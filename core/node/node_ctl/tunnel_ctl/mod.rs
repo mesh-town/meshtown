@@ -23,11 +23,11 @@ pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
 #[cfg(test)]
+#[path = "late_start_tests.rs"]
+mod late_start_tests;
+#[cfg(test)]
 #[path = "tunnel_actor_tests.rs"]
 mod tunnel_actor_tests;
 #[cfg(test)]
 #[path = "tunnel_ctl_tests.rs"]
 mod tunnel_ctl_tests;
-#[cfg(test)]
-#[path = "late_start_tests.rs"]
-mod late_start_tests;
