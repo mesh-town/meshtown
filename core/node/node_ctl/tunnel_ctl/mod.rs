@@ -14,6 +14,8 @@ mod upkeep;
 
 #[cfg(test)]
 mod fakes;
+#[cfg(test)]
+pub(crate) mod stub;
 
 pub(crate) use actor::tunnel_handle;
 #[cfg(test)]
@@ -25,6 +27,9 @@ pub(crate) use status::TunnelStatus;
 #[cfg(test)]
 #[path = "late_start_tests.rs"]
 mod late_start_tests;
+#[cfg(test)]
+#[path = "node_rebind_tests.rs"]
+mod node_rebind_tests;
 #[cfg(test)]
 #[path = "tunnel_actor_tests.rs"]
 mod tunnel_actor_tests;

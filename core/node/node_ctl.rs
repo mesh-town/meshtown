@@ -38,7 +38,7 @@ mod task;
 #[cfg(feature = "tunnel")]
 mod tunnel_ctl;
 #[cfg(all(feature = "tunnel", test))]
-pub(crate) use tunnel_ctl::{install as install_handle, Cmd as TunnelCmd, TunnelHandle};
+pub(crate) use tunnel_ctl::stub::stub as tunnel_stub;
 #[cfg(feature = "tunnel")]
 pub(crate) use tunnel_ctl::{start as start_tunnel_control, tunnel_handle, TunnelStatus};
 

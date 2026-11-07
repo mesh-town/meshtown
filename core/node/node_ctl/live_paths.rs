@@ -32,7 +32,7 @@ pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
 }
 
 /// Hands `tunnel.enabled` to the tunnel controller (there is none without the feature or before it started).
-fn apply_tunnel_wish(s: &Settings) {
+pub(super) fn apply_tunnel_wish(s: &Settings) {
     #[cfg(feature = "tunnel")]
     if let Some(tunnel) = super::tunnel_handle() {
         tunnel.wish(s.process.tunnel_enabled);
@@ -86,8 +86,9 @@ const HANDLES: [(&str, Handle); 15] = [
     ("socks.strict", |_, e| {
         apply_pac_strict(e, crate::proxy::set_pac_strict)
     }),
-    // The tunnel controller is a process service: the setting is its wish.
-    ("tunnel.enabled", |_, e| apply_tunnel_wish(e)),
+    // The tunnel controller is a process service, not the node's: `apply_config` hands it the wish at once,
+    // with or without a node, so there is nothing to push here (and nothing to keep for `attach`).
+    ("tunnel.enabled", |_, _| {}),
     // The proxy front reads the setting itself; nothing to push into the node.
     ("proxy.net", |_, _| {}),
 ];

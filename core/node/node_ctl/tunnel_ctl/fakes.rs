@@ -102,12 +102,23 @@ impl HelperLink for FakeLink {
 #[derive(Clone)]
 pub(super) struct FakeRebind(pub(super) Log);
 
+/// A rebinding that never takes.
+#[derive(Clone)]
+pub(super) struct RefusedRebind;
+
+impl Rebind for RefusedRebind {
+    async fn rebind(&self, _: Option<&str>) -> bool {
+        false
+    }
+}
+
 impl Rebind for FakeRebind {
-    async fn rebind(&self, iface: Option<&str>) {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
         self.0
             .lock()
             .unwrap()
             .push(format!("rebind:{}", iface.unwrap_or("none")));
+        true
     }
 }
 

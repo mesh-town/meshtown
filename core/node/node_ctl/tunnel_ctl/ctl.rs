@@ -135,7 +135,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     }
 
     pub(super) async fn unbind(&self, status: TunnelStatus) {
-        self.rebind.rebind(None).await;
+        let _ = self.rebind.rebind(None).await;
         let mut inner = self.lock();
         inner.session = None;
         self.put(&mut inner, status);

@@ -10,7 +10,7 @@ use crate::node::output::{self, say};
 use crate::web_gui::NodeSnapshot;
 
 use super::live_paths::{
-    apply_log_capacity, apply_pac_strict, apply_pending_handles, copy_live_paths,
+    apply_log_capacity, apply_pac_strict, apply_pending_handles, apply_tunnel_wish, copy_live_paths,
 };
 use super::peer_addr::parse_peer_line;
 use super::snapshot::{self, Collected};
@@ -25,6 +25,9 @@ fn cached_snapshot(cache: Option<&Collected>) -> NodeSnapshot {
     snap.snapshot_age_ms = c.collected_at.elapsed().as_millis() as u64;
     snap
 }
+
+/// The process-wide tunnel switch: it does not wait for a node.
+const TUNNEL_PATH: &str = "tunnel.enabled";
 
 impl NodeCtl {
     /// `boot_id` of the slot's current lap.
@@ -133,7 +136,7 @@ impl NodeCtl {
                 .unwrap_or_else(|e| e.into_inner());
             let (live, deferred) = copy_live_paths(&mut st.effective_settings, settings, paths);
             if st.node.is_none() {
-                for p in &live {
+                for p in live.iter().filter(|p| **p != TUNNEL_PATH) {
                     if !st.pending.contains(p) {
                         st.pending.push(p);
                     }
@@ -151,6 +154,9 @@ impl NodeCtl {
         }
         if live.contains(&"socks.strict") {
             apply_pac_strict(&effective_settings, crate::proxy::set_pac_strict);
+        }
+        if live.contains(&TUNNEL_PATH) {
+            apply_tunnel_wish(&effective_settings);
         }
         if let Some(n) = &node {
             apply_pending_handles(n, &live, &effective_settings);
@@ -180,3 +186,7 @@ mod status_tests;
 #[cfg(test)]
 #[path = "control_node_iface_tests.rs"]
 mod iface_tests;
+
+#[cfg(test)]
+#[path = "tunnel_wish_tests.rs"]
+mod tunnel_wish_tests;

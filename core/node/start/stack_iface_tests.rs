@@ -2,10 +2,11 @@
 
 use super::*;
 use crate::iface_bind::test_support::loopback_name;
-use crate::transport::net_hyper::iface_hook::set_out_iface;
+use crate::transport::net_hyper::iface_hook::{set_out_iface, TEST_LOCK};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stack_installs_tunnel_iface() {
+    let _name = TEST_LOCK.lock().await;
     // given: a started node
     let node = loopback_node().await;
     let handle = node.proxy_config().direct_iface;

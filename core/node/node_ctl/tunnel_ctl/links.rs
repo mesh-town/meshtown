@@ -26,7 +26,23 @@ pub(crate) trait HelperLink {
 /// The node's own sockets: they leave through the physical interface (`Some`) or are plain again (`None`). The
 /// real one sets the interface name and restarts the node's stack.
 pub(crate) trait Rebind {
-    async fn rebind(&self, iface: Option<&str>);
+    /// `false`: the sockets could not be made to follow, so the tunnel must not be started over them.
+    async fn rebind(&self, iface: Option<&str>) -> bool;
+}
+
+/// One restart to ask for: a live slot's. `Busy` means "not now, ask again".
+pub(crate) type Restarter = Box<dyn Fn() -> Result<(), ActionError> + Send + Sync>;
+
+/// The restarts of every live slot of the node (each slot's transport sockets are created once).
+pub(crate) trait Restart {
+    fn restarters(&self) -> Vec<Restarter>;
+}
+
+impl Restart for Arc<NodeCtl> {
+    fn restarters(&self) -> Vec<Restarter> {
+        let ctl = self.clone();
+        vec![Box::new(move || ctl.request_restart())]
+    }
 }
 
 /// The physical interface of the default route.
@@ -62,26 +78,30 @@ impl Route for SystemRoute {
 
 /// How often a restart that the node is not ready for is asked again, and for how long: a node that is still
 /// starting takes it as soon as it is up.
-const RESTART_RETRY: Duration = Duration::from_millis(500);
-const RESTART_TRIES: u32 = 120;
+pub(super) const RESTART_RETRY: Duration = Duration::from_millis(500);
+pub(super) const RESTART_TRIES: u32 = 120;
 
-/// The real rebinding: sets the interface the node's own sockets are bound to and restarts the main slot, whose
-/// transport sockets are created once and so only follow a restart. The same name again changes nothing.
-pub(crate) struct NodeRebind(pub(crate) Arc<NodeCtl>);
+/// The real rebinding: sets the interface the node's own sockets are bound to and restarts every slot, whose
+/// transport sockets are created once and so only follow a restart. The same name again changes nothing. A slot
+/// that stays busy for the whole wait is a failure.
+pub(crate) struct NodeRebind<T>(pub(crate) T);
 
-impl Rebind for NodeRebind {
-    async fn rebind(&self, iface: Option<&str>) {
+impl<T: Restart> Rebind for NodeRebind<T> {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
         let now = tunnel_iface().current();
         if now.as_deref() == iface {
-            return;
+            return true;
         }
         set_out_iface(iface);
+        let mut waiting = self.0.restarters();
         for _ in 0..RESTART_TRIES {
-            match self.0.request_restart() {
-                Err(ActionError::Busy(_)) => tokio::time::sleep(RESTART_RETRY).await,
-                // Restarted, or there is no network to restart (it joins with the new binding).
-                _ => return,
+            // Restarted, or there is no network to restart (it joins with the new binding): done with it.
+            waiting.retain(|restart| matches!(restart(), Err(ActionError::Busy(_))));
+            if waiting.is_empty() {
+                return true;
             }
+            tokio::time::sleep(RESTART_RETRY).await;
         }
+        false
     }
 }

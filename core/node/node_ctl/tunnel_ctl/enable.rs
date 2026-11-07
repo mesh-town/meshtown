@@ -11,6 +11,7 @@ use crate::tunnel::launch;
 /// How long the helper has to answer `status` after the start (the password window is part of it).
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_IN_TIME: &str = "the helper did not start in time";
+const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
 
@@ -58,7 +59,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             .physical_iface()
             .await
             .map_err(|e| e.to_string())?;
-        self.rebind.rebind(Some(&phys)).await;
+        if !self.rebind.rebind(Some(&phys)).await {
+            return Err(REBIND_FAILED.into());
+        }
         let launch = launch::prepare(&self.dir, self.socks, std::process::id())
             .map_err(|e| e.to_string())?;
         let mut late = self.spawn(&launch.args).await.map_err(|e| e.to_string())?;

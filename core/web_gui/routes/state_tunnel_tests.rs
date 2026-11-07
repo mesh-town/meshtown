@@ -41,51 +41,51 @@ fn state_has_no_tunnel_block_without_feature() {
 
 #[cfg(feature = "tunnel")]
 mod repair {
-    use std::sync::OnceLock;
+    use std::sync::atomic::Ordering;
 
     use axum::http::{Method, StatusCode};
-    use tokio::sync::{mpsc, watch};
 
-    use crate::node::node_ctl::{TunnelHandle, TunnelStatus};
-    use crate::web_gui::test_host::{send, test_app, FakeHost};
-
-    /// How many repairs the stub actor has taken. The handle is the process's one, so the stub lives
-    /// on a thread of its own for all tests.
-    static REPAIRS: OnceLock<std::sync::atomic::AtomicUsize> = OnceLock::new();
-
-    fn install_stub() {
-        let (tx, mut rx) = mpsc::unbounded_channel();
-        let (_status, status_rx) = watch::channel(TunnelStatus::NeedsRepair);
-        REPAIRS.get_or_init(Default::default);
-        if !crate::node::node_ctl::install_handle(TunnelHandle::new(tx, status_rx)) {
-            return;
-        }
-        std::thread::spawn(move || {
-            let _keep = _status;
-            while let Some(cmd) = rx.blocking_recv() {
-                if let crate::node::node_ctl::TunnelCmd::Repair(reply) = cmd {
-                    REPAIRS
-                        .get()
-                        .unwrap()
-                        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                    let _ = reply.send(Ok(()));
-                }
-            }
-        });
-    }
+    use crate::node::node_ctl::tunnel_stub;
+    use crate::web_gui::test_host::{
+        config_with_key, send, slot_handle, test_app, FakeHost, SnapNode,
+    };
 
     #[tokio::test]
     async fn repair_route_calls_restore() {
-        install_stub();
+        let stub = tunnel_stub();
+        let _turn = stub.turn.lock().await;
+        stub.refuse_repair.store(false, Ordering::SeqCst);
+        let before = stub.repairs.load(Ordering::SeqCst);
         let router = test_app(FakeHost::new(vec![])).0;
         let (status, body) = send(&router, Method::POST, "/api/tunnel/repair", "").await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert!(
-            REPAIRS
-                .get()
-                .unwrap()
-                .load(std::sync::atomic::Ordering::SeqCst)
-                >= 1
+        assert_eq!(stub.repairs.load(Ordering::SeqCst), before + 1);
+    }
+
+    #[tokio::test]
+    async fn repair_route_failure_is_conflict() {
+        let stub = tunnel_stub();
+        let _turn = stub.turn.lock().await;
+        stub.refuse_repair.store(true, Ordering::SeqCst);
+        let router = test_app(FakeHost::new(vec![])).0;
+        let (status, body) = send(&router, Method::POST, "/api/tunnel/repair", "").await;
+        stub.refuse_repair.store(false, Ordering::SeqCst);
+        assert_eq!(status, StatusCode::CONFLICT, "{body}");
+        assert_eq!(body["error"], "repair_failed", "{body}");
+        assert!(body.to_string().contains("refused"), "{body}");
+    }
+
+    #[tokio::test]
+    async fn state_route_has_tunnel_block() {
+        let _stub = tunnel_stub();
+        let main = slot_handle(
+            "main",
+            SnapNode::new(Default::default()),
+            config_with_key(None),
         );
+        let router = test_app(FakeHost::new(vec![main])).0;
+        let (status, body) = send(&router, Method::GET, "/api/state", "").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["tunnel"]["state"], "needs_repair", "{body}");
     }
 }

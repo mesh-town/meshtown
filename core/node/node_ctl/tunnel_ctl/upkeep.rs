@@ -73,7 +73,11 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if known == seen {
             return;
         }
-        self.rebind.rebind(Some(&seen)).await;
+        if !self.rebind.rebind(Some(&seen)).await {
+            return self
+                .fail("the node did not restart onto the new interface".into())
+                .await;
+        }
         self.set(TunnelStatus::On { iface: seen });
     }
 

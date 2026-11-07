@@ -1,0 +1,72 @@
+//! A stand-in for the process's tunnel actor: installed once per test process, it records what it is asked.
+
+#![cfg(test)]
+
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
+
+use tokio::sync::{mpsc, watch};
+
+use super::{install, Cmd, TunnelHandle, TunnelStatus};
+
+/// What the stub saw, and how it answers. Tests that read or set these take `turn` first.
+pub(crate) struct Stub {
+    pub(crate) turn: tokio::sync::Mutex<()>,
+    pub(crate) repairs: AtomicUsize,
+    pub(crate) refuse_repair: AtomicBool,
+    pub(crate) wishes: Mutex<Vec<bool>>,
+}
+
+static STUB: OnceLock<Stub> = OnceLock::new();
+
+/// The stub; the first call installs it as the process's handle (its status is `NeedsRepair`).
+pub(crate) fn stub() -> &'static Stub {
+    STUB.get_or_init(|| {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let (status, status_rx) = watch::channel(TunnelStatus::NeedsRepair);
+        assert!(
+            install(TunnelHandle::new(tx, status_rx)),
+            "a handle was already there"
+        );
+        std::thread::spawn(move || serve(rx, status));
+        Stub {
+            turn: tokio::sync::Mutex::new(()),
+            repairs: AtomicUsize::new(0),
+            refuse_repair: AtomicBool::new(false),
+            wishes: Mutex::new(Vec::new()),
+        }
+    })
+}
+
+fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStatus>) {
+    while let Some(cmd) = rx.blocking_recv() {
+        let stub = loop {
+            match STUB.get() {
+                Some(stub) => break stub,
+                None => std::thread::sleep(Duration::from_millis(1)),
+            }
+        };
+        match cmd {
+            Cmd::Wish(on) => stub.wishes.lock().unwrap().push(on),
+            Cmd::Repair(reply) => {
+                stub.repairs.fetch_add(1, Ordering::SeqCst);
+                let refused = stub.refuse_repair.load(Ordering::SeqCst);
+                let _ = reply.send(refused.then(|| "refused".to_string()).map_or(Ok(()), Err));
+            }
+        }
+    }
+}
+
+impl Stub {
+    /// Waits for the wishes the stub has taken to reach `n` (the stub runs on its own thread).
+    pub(crate) async fn wishes_after_wait(&self, n: usize) -> Vec<bool> {
+        for _ in 0..200 {
+            if self.wishes.lock().unwrap().len() >= n {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        self.wishes.lock().unwrap().clone()
+    }
+}
