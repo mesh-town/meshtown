@@ -1,0 +1,68 @@
+//! The controller: the status and the state it is kept in.
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use super::links::{HelperLink, Rebind, Route, Session};
+use super::status::TunnelStatus;
+use crate::tunnel::elevate::Elevate;
+
+/// What the controller works with.
+pub(crate) struct TunnelCtl<E, L, R, N> {
+    pub(super) elevate: E,
+    pub(super) link: L,
+    pub(super) rebind: R,
+    pub(super) route: N,
+    /// The node's data directory: the token file and the state file live here.
+    pub(super) dir: PathBuf,
+    /// The node's SOCKS port.
+    pub(super) socks: u16,
+    pub(super) inner: Mutex<Inner>,
+}
+
+pub(super) struct Inner {
+    pub(super) status: TunnelStatus,
+    pub(super) session: Option<Session>,
+}
+
+impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+    pub(crate) fn new(elevate: E, link: L, rebind: R, route: N, dir: PathBuf, socks: u16) -> Self {
+        let inner = Inner {
+            status: TunnelStatus::Off,
+            session: None,
+        };
+        Self {
+            elevate,
+            link,
+            rebind,
+            route,
+            dir,
+            socks,
+            inner: Mutex::new(inner),
+        }
+    }
+
+    pub(crate) fn status(&self) -> TunnelStatus {
+        self.lock().status.clone()
+    }
+
+    pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
+        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(super) fn set(&self, status: TunnelStatus) {
+        self.lock().status = status;
+    }
+
+    pub(super) fn session(&self) -> Option<Session> {
+        self.lock().session.clone()
+    }
+
+    /// The tunnel is down for a reason: the node's sockets are plain again and the status says why.
+    pub(super) async fn fail(&self, why: String) {
+        self.rebind.rebind(None).await;
+        let mut inner = self.lock();
+        inner.session = None;
+        inner.status = TunnelStatus::Error(why);
+    }
+}

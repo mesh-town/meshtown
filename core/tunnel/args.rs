@@ -63,6 +63,30 @@ pub(crate) struct HelperArgs {
 }
 
 impl HelperArgs {
+    /// The arguments of a run.
+    pub(crate) fn run(spec: RunSpec) -> Self {
+        Self {
+            socks: Some(spec.socks),
+            parent: Some(spec.parent),
+            state: spec.state,
+            control: Some(spec.control),
+            token_file: Some(spec.token_file),
+            restore: false,
+        }
+    }
+
+    /// The arguments of `--restore`.
+    pub(crate) fn restore(state: PathBuf) -> Self {
+        Self {
+            socks: None,
+            parent: None,
+            state,
+            control: None,
+            token_file: None,
+            restore: true,
+        }
+    }
+
     /// The command line the helper is started with, subcommand name first. Only values of this struct end up in
     /// it, so no user-supplied text reaches the elevation prompt.
     pub(crate) fn argv(&self) -> Vec<String> {

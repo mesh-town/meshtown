@@ -34,6 +34,10 @@ mod relaunch;
 mod restart;
 mod state;
 mod task;
+// Used by the node once it controls the tunnel.
+#[allow(dead_code)]
+#[cfg(feature = "tunnel")]
+mod tunnel_ctl;
 
 pub(crate) mod snapshot;
 

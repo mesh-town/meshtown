@@ -5,15 +5,22 @@
 //! process dies or on an error. `--restore` puts the DNS back from the state file after a crash.
 
 mod args;
+// The node's side of the channel, the start and the elevation: used by the node once it starts the helper.
+#[allow(dead_code)]
+pub(crate) mod client;
 mod control;
 mod dns;
-// Used by the node once it starts the helper.
 #[allow(dead_code)]
-mod elevate;
-mod guard;
-mod parent;
+pub(crate) mod elevate;
+#[allow(dead_code)]
+pub(crate) mod guard;
+#[allow(dead_code)]
+pub(crate) mod launch;
+#[allow(dead_code)]
+pub(crate) mod parent;
 mod run;
-mod state;
+#[allow(dead_code)]
+pub(crate) mod state;
 
 pub(crate) use args::HelperArgs;
 pub(crate) use run::run_helper;
@@ -21,6 +28,9 @@ pub(crate) use run::run_helper;
 #[cfg(test)]
 #[path = "args_tests.rs"]
 mod args_tests;
+#[cfg(test)]
+#[path = "client_tests.rs"]
+mod client_tests;
 #[cfg(test)]
 #[path = "control_tests.rs"]
 mod control_tests;
@@ -30,6 +40,9 @@ mod dns_tests;
 #[cfg(test)]
 #[path = "guard_tests.rs"]
 mod guard_tests;
+#[cfg(test)]
+#[path = "launch_tests.rs"]
+mod launch_tests;
 #[cfg(test)]
 #[path = "parent_tests.rs"]
 mod parent_tests;

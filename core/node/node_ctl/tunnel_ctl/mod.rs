@@ -1,0 +1,24 @@
+//! The node's control of the tunnel helper: turning the tunnel on, keeping it, turning it off and repairing what a
+//! crashed helper left behind. It works through three small traits (the helper's channel, the rebinding of the
+//! node's own sockets, the route lookup) so that everything is tested with stand-ins; the node wires the real ones
+//! in.
+
+mod ctl;
+mod enable;
+mod links;
+mod status;
+mod upkeep;
+
+#[cfg(test)]
+mod fakes;
+
+#[allow(unused_imports)]
+pub(crate) use ctl::TunnelCtl;
+#[allow(unused_imports)]
+pub(crate) use links::{ClientLink, HelperLink, Rebind, Route, Session, SystemRoute};
+#[allow(unused_imports)]
+pub(crate) use status::TunnelStatus;
+
+#[cfg(test)]
+#[path = "tunnel_ctl_tests.rs"]
+mod tunnel_ctl_tests;
