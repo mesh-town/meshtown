@@ -5,7 +5,8 @@ import type { BrowserId, OsId } from "../browser-setup.ts";
 import type { SetupMark } from "../home-actions.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 
-export type StepId = "join" | "scope" | "os" | "browser" | "guide" | "exit" | "connect";
+export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "guide" | "exit" | "connect";
+export type ModeId = "proxy" | "tunnel";
 export type WizBrowser = BrowserId | "other";
 export type NavKind = "next" | "skip" | "finish" | "done";
 
@@ -17,6 +18,9 @@ export interface WizardCtx {
   os: OsId;
   skipped: boolean;
   router: boolean;
+  /** The node reports a `tunnel` block: only then the wizard asks how apps reach the network. */
+  tunnel?: boolean;
+  mode?: ModeId | null;
 }
 
 export function isPhoneOs(os: OsId): boolean {
@@ -26,7 +30,9 @@ export function isPhoneOs(os: OsId): boolean {
 function scopePath(ctx: WizardCtx): StepId[] {
   const withOs: StepId[] = ctx.scope === "browser" ? [] : ["os"];
   const withBrowser: StepId[] = ctx.scope === "browser" && !isPhoneOs(ctx.os) ? ["browser"] : [];
-  return ["scope", ...withOs, ...withBrowser, "guide", "exit"];
+  const withMode: StepId[] = ctx.tunnel && ctx.scope !== "browser" && !isPhoneOs(ctx.os) ? ["mode"] : [];
+  const withGuide: StepId[] = withMode.length && ctx.mode === "tunnel" ? [] : ["guide"];
+  return ["scope", ...withOs, ...withMode, ...withBrowser, ...withGuide, "exit"];
 }
 
 export function wizardPath(ctx: WizardCtx): StepId[] {
@@ -39,6 +45,7 @@ export function wizardPath(ctx: WizardCtx): StepId[] {
 /** Whether a step already has an answer: the system and the browser always do (detected), the scope once chosen. */
 function answered(ctx: WizardCtx, id: StepId): boolean {
   if (id === "scope") return ctx.proxyOn && ctx.scope !== null;
+  if (id === "mode") return ctx.mode != null;
   return id === "os" || id === "browser";
 }
 
@@ -85,6 +92,7 @@ export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
   if (cur === "connect") return "done";
   if (cur === "exit") return ctx.inApp ? "next" : "finish";
   if (cur === "scope") return !ctx.proxyOn ? "next" : ctx.scope === null ? "skip" : null;
+  if (cur === "mode") return ctx.mode === "tunnel" ? "next" : null;
   return cur === "guide" ? "next" : null;
 }
 
@@ -96,7 +104,7 @@ export type ScreenId = "choices" | "join" | "exit" | "connect";
 
 /** The screen a step lives on: the questions and the instruction share one page, the other steps have their own. */
 export function screenOf(step: StepId): ScreenId {
-  return step === "scope" || step === "os" || step === "browser" || step === "guide" ? "choices" : step;
+  return step === "scope" || step === "os" || step === "mode" || step === "browser" || step === "guide" ? "choices" : step;
 }
 
 /** The rows of the questions page: the choice steps of the path from the first up to the cursor. */

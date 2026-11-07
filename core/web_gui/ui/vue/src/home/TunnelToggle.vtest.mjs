@@ -1,0 +1,48 @@
+/* The tunnel switch on the node page: off, starting, needs-repair; a click writes `tunnel.enabled`. */
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { api } from "../core/api.ts";
+import { baseConfig, baseState, mountSection } from "../testing/section.mjs";
+import TunnelToggle from "./TunnelToggle.vue";
+
+vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
+
+let mounted;
+afterEach(() => {
+  mounted.wrapper.unmount();
+  api.mockReset();
+});
+
+const tunnel = (over) => ({ enabled: false, status: "off", iface: null, error: null, ...over });
+const mountToggle = (t) => (mounted = mountSection(TunnelToggle, { state: baseState(t ? { tunnel: t } : {}), config: baseConfig({}) }));
+
+describe("TunnelToggle", () => {
+  it("off: an unchecked enabled switch and the password note", () => {
+    const { wrapper } = mountToggle(tunnel());
+    expect(wrapper.get("#tunnel-switch").element.checked).toBe(false);
+    expect(wrapper.get("#tunnel-switch").element.disabled).toBe(false);
+    expect(wrapper.get("#tunnel-note").text()).toMatch(/administrator password/);
+    expect(wrapper.find("#tunnel-repair-banner").exists()).toBe(false);
+  });
+
+  it("starting: the switch is disabled and the state says what is awaited", () => {
+    const { wrapper } = mountToggle(tunnel({ enabled: true, status: "starting" }));
+    expect(wrapper.get("#tunnel-switch").element.disabled).toBe(true);
+    expect(wrapper.get("#tunnel-state").text()).toBe("Waiting for administrator rights…");
+  });
+
+  it("needs_repair: the banner with Repair posts to the repair route", async () => {
+    api.mockResolvedValue(null);
+    const { wrapper } = mountToggle(tunnel({ status: "needs_repair" }));
+    expect(wrapper.get("#tunnel-repair-banner").text()).toContain("Network settings from a previous run were not restored.");
+    await wrapper.get("#tunnel-repair").trigger("click");
+    await flushPromises();
+    expect(api).toHaveBeenCalledWith("POST", "/api/tunnel/repair");
+  });
+
+  it("no tunnel block: nothing is rendered", () => {
+    const { wrapper } = mountToggle(null);
+    expect(wrapper.find("#tunnel-toggle").exists()).toBe(false);
+  });
+});

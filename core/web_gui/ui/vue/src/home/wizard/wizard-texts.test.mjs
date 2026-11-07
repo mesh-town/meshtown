@@ -43,13 +43,14 @@ describe("questions", () => {
   });
 
   it("WIZ_QUESTIONS has an entry for every screen with a question, none for join and guide", () => {
-    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "os", "scope"]);
+    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "mode", "os", "scope"]);
   });
 
   it("WIZ_QUESTIONS maps each screen to its text", () => {
     assert.deepEqual(texts.WIZ_QUESTIONS, {
       scope: SCOPE_QUESTION,
       os: "Which system are you setting up?",
+      mode: `How should apps reach ${NET_NAME}?`,
       browser: "Which browser do you use?",
       exit: HOME_WIZARD_STEP_EXIT,
       connect: HOME_WIZARD_STEP_CONNECT,

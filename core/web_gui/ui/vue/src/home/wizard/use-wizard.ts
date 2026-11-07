@@ -8,12 +8,13 @@ import { lanMode } from "../../lan/nets-view.ts";
 import { detectBrowser, detectOs, inAppPage, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
+import { tunnelView } from "../tunnel-toggle.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
 import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
 import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows } from "./wizard-steps.ts";
-import type { NavKind, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
+import type { ModeId, NavKind, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
 
 export interface WizardView {
   step: ComputedRef<StepId>;
@@ -31,7 +32,9 @@ export interface WizardView {
   guide: ComputedRef<Guide>;
   joined: ComputedRef<boolean>;
   pickScope: (s: ProxyScope) => void;
+  mode: ComputedRef<ModeId | null>;
   pickOs: (o: OsId) => void;
+  pickMode: (m: ModeId) => void;
   pickBrowser: (b: WizBrowser) => void;
   goNext: () => void;
   goBack: () => void;
@@ -55,9 +58,9 @@ export function useWizard(store: Store): WizardView {
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
     hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
-    uaOs: detectOs(userAgent()), uaBrowser: detectBrowser(userAgent()),
+    tunnel: tunnelView(store.state) !== null, uaOs: detectOs(userAgent()), uaBrowser: detectBrowser(userAgent()),
   }));
-  const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, ...form.wizard }));
+  const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));
   const step = computed(() => stepOf(state.value, env.value));
   const strip = computed(() => stripSteps(ctx.value, step.value, new Set(form.wizard.visited)));
@@ -84,6 +87,7 @@ export function useWizard(store: Store): WizardView {
   const commitAnswers = (before: WizardState, after: WizardState): void => {
     if (after.scope !== before.scope && after.scope) h.pickScope(after.scope);
     if (after.os !== before.os && after.os) h.pickOs(after.os);
+    if (after.mode !== before.mode) form.browser.mode = after.mode ?? null;
     if (after.pick !== before.pick && after.pick) h.pickWizBrowser(after.pick);
   };
 
@@ -111,6 +115,8 @@ export function useWizard(store: Store): WizardView {
     scope: computed(() => form.browser.scope),
     joined: computed(() => joinedLineOn(ctx.value, step.value)),
     pickScope: (value) => dispatch({ kind: "scope", value }),
+    mode: computed(() => form.browser.mode),
+    pickMode: (value) => dispatch({ kind: "mode", value }),
     pickOs: (value) => dispatch({ kind: "os", value }),
     pickBrowser: (value) => dispatch({ kind: "browser", value }),
     goNext: () => dispatch({ kind: "next" }),
