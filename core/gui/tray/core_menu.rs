@@ -2,6 +2,7 @@
 //! A child module of `core` — it sees the private fields of `Core`.
 
 use super::super::nets_click::{link_for, node_cmd_for, parse_menu_id, MenuTarget};
+use super::super::tunnel_item::{click_cmd, failure_text, TUNNEL_NOTICE_TITLE};
 use super::{log_tray, start_enabled, stop_enabled, Core, NodeCmd};
 
 impl Core {
@@ -11,6 +12,7 @@ impl Core {
         match target {
             MenuTarget::Quit => self.quit.request(),
             MenuTarget::Node => self.click_node(),
+            MenuTarget::Tunnel => self.click_tunnel(),
             // The status line, the proxy line, a network header or an unknown id — silently.
             MenuTarget::Unknown => {}
             MenuTarget::Open
@@ -75,6 +77,21 @@ impl Core {
     /// `TrayCmd::MenuOpened`: asks the node poller for a snapshot now instead of at the next tick.
     pub(super) fn refresh_node(&self) {
         let _ = self.node_cmd_tx.send(NodeCmd::Refresh);
+    }
+
+    /// A click on "Tunnel": the opposite of what the last snapshot said the user asked for.
+    fn click_tunnel(&self) {
+        if let Some(cmd) = click_cmd(self.tunnel.as_ref()) {
+            let _ = self.node_cmd_tx.send(cmd);
+        }
+    }
+
+    /// Remembers the snapshot's `tunnel` block; a move into `error` raises one notification with its text.
+    pub(super) fn note_tunnel(&mut self, now: Option<crate::gui::tray::app::snapshot::TrayTunnel>) {
+        if let Some(body) = failure_text(self.tunnel.as_ref(), now.as_ref()) {
+            super::super::notify::spawn_notify_text(self.tray, TUNNEL_NOTICE_TITLE, body);
+        }
+        self.tunnel = now;
     }
 
     fn click_node(&self) {

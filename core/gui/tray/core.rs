@@ -113,6 +113,8 @@ pub struct Core {
     offline_nets: Vec<String>,
     /// The last applied "Exit via…" model, for the optimistic re-application on a click.
     last_exit: Option<crate::gui::tray::app::exit_menu::ExitMenu>,
+    /// The `tunnel` block of the last snapshot.
+    tunnel: Option<crate::gui::tray::app::snapshot::TrayTunnel>,
 }
 
 impl Core {
@@ -134,6 +136,7 @@ impl Core {
         let admit = super::admit_item::AdmitUi::new(menu.clone());
         let nets = super::nets_ui::NetsUi::new(menu.clone());
         let extras = super::extras_ui::ExtrasUi::new(menu.clone());
+        let tunnel = super::tunnel_item::TunnelUi::new(menu.clone());
         let icon = super::menu_build::view_icon(&icons, self.icon_key())?;
         let tray = tray_icon::TrayIconBuilder::new()
             .with_icon(icon)
@@ -160,6 +163,7 @@ impl Core {
             admit,
             nets,
             extras,
+            tunnel,
         });
         self.refresh_ui();
         if let Some(menu) = self.last_exit.take() {
@@ -255,6 +259,7 @@ impl Core {
         self.serves_exit = menu.serves_exit;
         self.members = menu.members;
         self.relaying = menu.relaying;
+        self.note_tunnel(menu.tunnel.clone());
         self.flat_slot = menu.slot.clone();
         self.facts = menu_facts(&menu);
         self.offline_nets = menu
@@ -272,6 +277,7 @@ impl Core {
             ui.nets.apply(&menu, shown, &mut ui.actions);
             ui.extras.apply_notices(&menu.notices);
             ui.extras.apply_add(&menu);
+            ui.tunnel.apply(menu.tunnel.as_ref());
             ui.exit_submenu.apply_exit_menu(menu);
         }
         self.refresh_ui();
@@ -319,6 +325,7 @@ pub(crate) fn channel(
         invite_slot: None,
         offline_nets: Vec::new(),
         last_exit: None,
+        tunnel: None,
     };
     (tx, core)
 }

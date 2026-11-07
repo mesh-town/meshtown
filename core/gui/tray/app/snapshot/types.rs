@@ -45,6 +45,22 @@ pub struct TraySnapshot {
     pub members: TrayMembers,
     #[serde(deserialize_with = "lenient::object_or_default")]
     pub transport: TrayTransport,
+    /// The `tunnel` block; `None` — the node reports none (no tunnel in this build, or an older node).
+    #[serde(deserialize_with = "lenient::opt_object")]
+    pub tunnel: Option<TrayTunnel>,
+}
+
+/// The `tunnel` object: what the user asked for, what came out, and the failure text.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default)]
+pub struct TrayTunnel {
+    #[serde(deserialize_with = "lenient::bool_or_false")]
+    pub enabled: bool,
+    /// `off`, `starting`, `on`, `error` or `needs_repair`; an unknown word is kept as it is.
+    #[serde(deserialize_with = "lenient::string_or_empty")]
+    pub status: String,
+    #[serde(deserialize_with = "lenient::opt_string")]
+    pub error: Option<String>,
 }
 
 /// The `transport` object: only the relay part is read.
