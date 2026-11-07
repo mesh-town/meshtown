@@ -20,7 +20,7 @@ pub(crate) struct RunSpec {
     pub(crate) token_file: PathBuf,
 }
 
-#[derive(clap::Args, Debug)]
+#[derive(clap::Args, Clone, Debug)]
 pub(crate) struct HelperArgs {
     /// Port of the node's SOCKS proxy on 127.0.0.1.
     #[arg(

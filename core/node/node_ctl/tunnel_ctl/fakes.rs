@@ -57,7 +57,7 @@ impl Elevate for LoggedElevate {
 }
 
 /// The helper's channel: `status` answers the queued replies first, then `current` (`None` is no answer);
-/// `reload` answers `reloaded`; `stop` fails while `stop_fails` is set.
+/// `reload` answers `reloaded` (`en0` unless set); `stop` fails while `stop_fails` is set.
 #[derive(Clone)]
 pub(super) struct FakeLink {
     pub(super) current: Arc<Mutex<Option<Reply>>>,
@@ -139,7 +139,7 @@ impl Rig {
         let elevate = Arc::new(elevate);
         let link = FakeLink {
             current: Arc::new(Mutex::new(Some(running("en0")))),
-            reloaded: Arc::new(Mutex::new(None)),
+            reloaded: Arc::new(Mutex::new(Some(running("en0")))),
             queued: Arc::default(),
             stop_fails: Arc::default(),
             log: log.clone(),
@@ -153,7 +153,7 @@ impl Rig {
             restores: restores.clone(),
         };
         let ctl = TunnelCtl::new(
-            logged,
+            Arc::new(logged),
             link.clone(),
             FakeRebind(log.clone()),
             FakeRoute(route),

@@ -1,16 +1,19 @@
 //! The controller: the status and the state it is kept in.
 
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+
+use tokio::sync::watch;
 
 use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::status::TunnelStatus;
-use crate::tunnel::elevate::Elevate;
+use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
+use crate::tunnel::HelperArgs;
 
 /// What the controller works with.
 pub(crate) struct TunnelCtl<E, L, R, N> {
-    pub(super) elevate: E,
+    pub(super) elevate: Arc<E>,
     pub(super) link: L,
     pub(super) rebind: R,
     pub(super) route: N,
@@ -19,19 +22,35 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     /// The node's SOCKS port.
     pub(super) socks: u16,
     pub(super) inner: Mutex<Inner>,
+    /// The status for the readers (the page); every change of it is sent here.
+    feed: watch::Sender<TunnelStatus>,
 }
 
 pub(super) struct Inner {
     pub(super) status: TunnelStatus,
     pub(super) session: Option<Session>,
+    /// Ticks in a row in which the running helper did not answer.
+    pub(super) misses: u32,
+    /// Ticks in a row in which the state file was there but could not be read.
+    pub(super) unreadable: u32,
 }
 
-impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
-    pub(crate) fn new(elevate: E, link: L, rebind: R, route: N, dir: PathBuf, socks: u16) -> Self {
+impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+    pub(crate) fn new(
+        elevate: Arc<E>,
+        link: L,
+        rebind: R,
+        route: N,
+        dir: PathBuf,
+        socks: u16,
+    ) -> Self {
         let inner = Inner {
             status: TunnelStatus::Off,
             session: None,
+            misses: 0,
+            unreadable: 0,
         };
+        let (feed, _) = watch::channel(TunnelStatus::Off);
         Self {
             elevate,
             link,
@@ -40,6 +59,7 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
             dir,
             socks,
             inner: Mutex::new(inner),
+            feed,
         }
     }
 
@@ -47,12 +67,31 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         self.lock().status.clone()
     }
 
+    /// The status as it changes, for the readers.
+    pub(crate) fn subscribe(&self) -> watch::Receiver<TunnelStatus> {
+        self.feed.subscribe()
+    }
+
     pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub(super) fn set(&self, status: TunnelStatus) {
-        self.lock().status = status;
+        let mut inner = self.lock();
+        self.put(&mut inner, status);
+    }
+
+    /// Changes the status under the lock the caller holds and tells the readers.
+    pub(super) fn put(&self, inner: &mut Inner, status: TunnelStatus) {
+        inner.status = status.clone();
+        self.feed.send_replace(status);
+    }
+
+    /// Starts the helper off the runtime: the elevation asks the user and may block for a minute.
+    pub(super) async fn spawn(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
+        let (elevate, args) = (self.elevate.clone(), args.clone());
+        let started = tokio::task::spawn_blocking(move || elevate.spawn_helper(&args)).await;
+        started.map_err(|e| ElevateError::Os(std::io::Error::other(e.to_string())))?
     }
 
     pub(super) fn session(&self) -> Option<Session> {
@@ -82,11 +121,11 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         }
     }
 
-    async fn unbind(&self, status: TunnelStatus) {
+    pub(super) async fn unbind(&self, status: TunnelStatus) {
         self.rebind.rebind(None).await;
         let mut inner = self.lock();
         inner.session = None;
-        inner.status = status;
+        self.put(&mut inner, status);
     }
 
     /// The helper may still hold the tunnel: the node's sockets stay bound to the physical interface (plain ones

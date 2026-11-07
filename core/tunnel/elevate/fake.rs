@@ -3,7 +3,8 @@
 #![cfg(test)]
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use super::command::ElevateError;
 use super::late::LateRefusal;
@@ -17,6 +18,8 @@ pub(crate) struct FakeElevate {
     calls: Mutex<Vec<Vec<String>>>,
     /// Refusals to deliver late, one per start that gets one.
     late: Mutex<VecDeque<ElevateError>>,
+    /// How many times a returned `LateRefusal` was cancelled.
+    cancelled: Arc<AtomicUsize>,
 }
 
 impl FakeElevate {
@@ -25,6 +28,7 @@ impl FakeElevate {
             answers: Mutex::new(answers.into()),
             calls: Mutex::default(),
             late: Mutex::default(),
+            cancelled: Arc::default(),
         }
     }
 
@@ -32,6 +36,10 @@ impl FakeElevate {
     pub(crate) fn then_refusing_late(self, error: ElevateError) -> Self {
         self.late.lock().unwrap().push_back(error);
         self
+    }
+
+    pub(crate) fn cancels(&self) -> usize {
+        self.cancelled.load(Ordering::SeqCst)
     }
 
     pub(crate) fn calls(&self) -> Vec<Vec<String>> {
@@ -43,11 +51,15 @@ impl Elevate for FakeElevate {
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         self.calls.lock().unwrap().push(args.argv());
         self.answers.lock().unwrap().pop_front().unwrap_or(Ok(()))?;
+        let cancelled = self.cancelled.clone();
+        let cancel = move || {
+            cancelled.fetch_add(1, Ordering::SeqCst);
+        };
         let Some(error) = self.late.lock().unwrap().pop_front() else {
-            return Ok(LateRefusal::none());
+            return Ok(LateRefusal::none().with_cancel(cancel));
         };
         let (tx, late) = LateRefusal::channel();
         let _ = tx.send(error);
-        Ok(late)
+        Ok(late.with_cancel(cancel))
     }
 }

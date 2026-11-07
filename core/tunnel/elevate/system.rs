@@ -5,7 +5,7 @@ use super::late::LateRefusal;
 use crate::tunnel::HelperArgs;
 
 /// Starts `tunnel-helper` with administrator rights.
-pub(crate) trait Elevate {
+pub(crate) trait Elevate: Send + Sync + 'static {
     /// Returns once the helper is started (and detached) or the user said no. A "no" that comes later (Linux: after
     /// the early window) arrives through the returned receiver; a helper that fails otherwise is seen through its
     /// control channel.
