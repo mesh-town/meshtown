@@ -13,6 +13,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::AbortHandle;
 
 use super::control::begin_network_switch;
+use super::invite_follow::{following, POLL};
 use super::state::{Cmd, NodeCtl, NodeCtlShared, NodeCtlState, Phase};
 use crate::invite::redeem::{redeem, RedeemError, RedeemOpts};
 use crate::invite::rekey::redeem_or_rekey;
@@ -243,7 +244,8 @@ impl Job {
     }
 }
 
-/// One redeem attempt with `owner` on its own ephemeral transport.
+/// One redeem attempt with `owner` on its own ephemeral transport, restarted on a new one when the tunnel
+/// interface name changes.
 async fn attempt(
     head: &InviteHead,
     peers: &[PeerAddr],
@@ -251,10 +253,14 @@ async fn attempt(
     owner: NodeSecret,
 ) -> Result<NetworkKey, RedeemError> {
     let opts = RedeemOpts::for_head(head);
-    let transport = crate::node::bind_ephemeral(net)
-        .await
-        .map_err(|e| RedeemError::Bind(format!("{e:#}")))?;
-    redeem(head, peers, &opts, &|_| {}, transport, &owner).await
+    let iface = crate::transport::net_hyper::iface_hook::tunnel_iface();
+    following(&iface, POLL, || async {
+        let transport = crate::node::bind_ephemeral(net)
+            .await
+            .map_err(|e| RedeemError::Bind(format!("{e:#}")))?;
+        redeem(head, peers, &opts, &|_| {}, transport, &owner).await
+    })
+    .await
 }
 
 /// Clears the slot of this generation; `false` — it has already been replaced or cancelled.

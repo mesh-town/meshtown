@@ -18,6 +18,8 @@ pub(crate) mod guard;
 pub(crate) mod launch;
 #[allow(dead_code)]
 pub(crate) mod parent;
+#[allow(dead_code)]
+pub(crate) mod proc_start;
 mod run;
 #[allow(dead_code)]
 pub(crate) mod state;
