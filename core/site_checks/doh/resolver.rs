@@ -13,7 +13,7 @@ use tokio::net::{TcpStream, UdpSocket};
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
 
-use crate::iface_bind::{connect_tcp, OutIface};
+use crate::iface_bind::{bind_udp_at, connect_tcp, OutIface};
 use crate::node::tcp_tune::disable_nagle;
 use crate::site_checks::http_min::{self, HttpGetRequest, HttpLimits};
 
@@ -230,7 +230,7 @@ impl Resolver {
         parse_answer(&resp.body, domain)
     }
 
-    fn bound_name(&self) -> Option<Arc<str>> {
+    pub(crate) fn bound_name(&self) -> Option<Arc<str>> {
         let own = self.iface.as_ref().and_then(OutIface::current);
         own.or_else(|| self.fallback.as_ref().and_then(OutIface::current))
     }
@@ -263,7 +263,10 @@ impl Resolver {
         } else {
             SocketAddr::from(([0u16; 8], 0))
         };
-        let socket = UdpSocket::bind(bind).await.context("UDP socket for DNS")?;
+        let socket = bind_udp_at(bind, self.bound_name().as_deref())
+            .and_then(|s| s.set_nonblocking(true).map(|()| s))
+            .and_then(UdpSocket::from_std)
+            .context("UDP socket for DNS")?;
         socket
             .send_to(&query, server)
             .await

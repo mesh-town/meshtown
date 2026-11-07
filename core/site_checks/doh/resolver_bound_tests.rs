@@ -192,3 +192,18 @@ mod tunnel {
         );
     }
 }
+
+#[tokio::test]
+async fn resolve_udp_binds_to_fallback_iface() {
+    // given: a resolver whose tunnel interface is a missing one
+    let resolver = dead_resolver().with_fallback(OutIface::new(Some(MISSING_IFACE)));
+
+    // when: the ISP resolver is asked over UDP
+    let err = resolver
+        .resolve_udp(SocketAddr::from(([127, 0, 0, 1], 9)), "host.test")
+        .await
+        .unwrap_err();
+
+    // then: the socket was bound by name and the bind failed
+    assert!(format!("{err:#}").contains(MISSING_IFACE), "{err:#}");
+}

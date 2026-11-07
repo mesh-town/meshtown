@@ -82,7 +82,11 @@ fn spawn_country_check(cfg: &NodeConfig, boot: &mut Boot, domain_list: &DomainLi
     let Some(transport) = boot.transports.first().filter(|_| cfg.geoip) else {
         return;
     };
-    let task = geoip::spawn_country_check(transport.clone(), domain_list);
+    let task = geoip::spawn_country_check(
+        transport.clone(),
+        domain_list,
+        crate::transport::net_hyper::iface_hook::tunnel_iface(),
+    );
     boot.background_abort_handles.push(task);
 }
 
