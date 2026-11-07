@@ -89,7 +89,7 @@ fn state_file(rig: &Rig, pid: u32) {
         pid,
         iface: "en0".into(),
         dns: DnsBackup::None,
-        started: 1,
+        started: crate::tunnel::state::now_secs(),
     };
     write(&crate::tunnel::launch::state_path(&rig.dir), &state).unwrap();
 }
@@ -383,4 +383,18 @@ async fn timeout_with_open_prompt_cancels_elevation() {
     rig.ctl.enable().await;
     assert!(is_error(rig.ctl.status(), "in time"));
     assert_eq!(rig.elevate.cancels(), 1);
+}
+
+#[test]
+fn reused_pid_state_file_needs_repair() {
+    let rig = rig("reused-pid");
+    let state = TunnelState {
+        pid: std::process::id(),
+        iface: "en0".into(),
+        dns: DnsBackup::None,
+        started: 1,
+    };
+    write(&crate::tunnel::launch::state_path(&rig.dir), &state).unwrap();
+    rig.ctl.check_start();
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
 }

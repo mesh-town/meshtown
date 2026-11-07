@@ -12,6 +12,8 @@ pub(crate) mod elevate;
 pub(crate) mod guard;
 pub(crate) mod launch;
 pub(crate) mod parent;
+#[allow(dead_code)]
+pub(crate) mod proc_start;
 mod run;
 pub(crate) mod state;
 

@@ -6,7 +6,7 @@ use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, ElevateError};
-use crate::tunnel::{launch, parent, state};
+use crate::tunnel::{launch, parent, proc_start, state};
 
 /// How long a repair may take (the password window is part of it).
 const REPAIR_WAIT: Duration = Duration::from_secs(60);
@@ -94,7 +94,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     pub(crate) fn check_start(&self) {
         let file = launch::state_path(&self.dir);
         match state::read(&file) {
-            Ok(found) if !parent::pid_alive(found.pid) => self.set(TunnelStatus::NeedsRepair),
+            Ok(found) if !helper_is_alive(&found) => self.set(TunnelStatus::NeedsRepair),
             _ => self.set(TunnelStatus::Off),
         }
     }
@@ -125,4 +125,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.unbind(TunnelStatus::Off).await;
         Ok(())
     }
+}
+
+/// Whether the helper that wrote `found` is still running: its pid is alive and began no later than the file.
+fn helper_is_alive(found: &state::TunnelState) -> bool {
+    parent::pid_alive(found.pid) && proc_start::is_ours(found.pid, found.started)
 }
