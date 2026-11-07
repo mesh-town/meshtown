@@ -83,3 +83,11 @@ fn foreign_owner_not_believed() {
     assert!(!owner_trusted(true, 501, 0), "a file of another user");
     assert!(!owner_trusted(false, 0, 0), "not a regular file");
 }
+
+#[cfg(unix)]
+#[test]
+fn read_owned_refuses_a_directory() {
+    let dir = tempfile_dir("notfile");
+    let err = read_owned(&dir).expect_err("a directory is not a state file");
+    assert!(err.to_string().contains("not ours"), "{err}");
+}
