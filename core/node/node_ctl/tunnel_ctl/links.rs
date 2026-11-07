@@ -1,9 +1,7 @@
 //! What the controller needs from the outside.
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use crate::node::node_ctl::NodeCtl;
 use crate::transport::net_hyper::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
 use crate::tunnel::guard::{physical_iface, GuardError};
@@ -36,13 +34,6 @@ pub(crate) type Restarter = Box<dyn Fn() -> Result<(), ActionError> + Send + Syn
 /// The restarts of every live slot of the node (each slot's transport sockets are created once).
 pub(crate) trait Restart {
     fn restarters(&self) -> Vec<Restarter>;
-}
-
-impl Restart for Arc<NodeCtl> {
-    fn restarters(&self) -> Vec<Restarter> {
-        let ctl = self.clone();
-        vec![Box::new(move || ctl.request_restart())]
-    }
 }
 
 /// The physical interface of the default route.

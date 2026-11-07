@@ -4,10 +4,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::actor::{actor, install};
-use super::links::{ClientLink, NodeRebind, SystemRoute};
+use super::links::{ClientLink, NodeRebind, Restart, SystemRoute};
 use super::TunnelCtl;
 use crate::config::config_file::RunConfig;
-use crate::node::node_ctl::NodeCtl;
 use crate::tunnel::elevate::SystemElevate;
 
 /// What the run's settings say about the tunnel control.
@@ -35,7 +34,7 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
 
 /// Starts the actor once per process, if the run has a settings file. The state file of a helper that died is
 /// looked at first, then the wish `tunnel.enabled`. Needs a running tokio runtime.
-pub(crate) fn start(run_config: &RunConfig, node: Arc<NodeCtl>) {
+pub(crate) fn start(run_config: &RunConfig, node: impl Restart + Send + Sync + 'static) {
     // The handle is the process's one: a node started by a test would take the place of the stub that the
     // tests of the repair route install, and its loop ends with the test's runtime.
     if cfg!(test) {

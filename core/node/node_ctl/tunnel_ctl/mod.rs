@@ -21,6 +21,7 @@ pub(crate) use actor::tunnel_handle;
 #[cfg(test)]
 pub(crate) use actor::{install, Cmd, TunnelHandle};
 pub(crate) use ctl::TunnelCtl;
+pub(crate) use links::{Restart, Restarter};
 pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
