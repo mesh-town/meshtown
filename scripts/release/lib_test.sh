@@ -108,8 +108,22 @@ farm_needs_core() {
   if in_lib "$tmp/nocore" "build_farm_no_dylib '$tmp/farm3'" 2>/dev/null; then fail "farm_needs_core: passed without core"; fi
 }
 
+wintun_fetch_rejects_bad_hash() {
+  local bogus="$tmp/wintun-bogus"
+  mkdir -p "$bogus/wintun/bin/amd64"
+  printf 'not a driver\n' > "$bogus/wintun/bin/amd64/wintun.dll"
+  (cd "$bogus" && python3 -m zipfile -c "$tmp/bogus.zip" wintun)
+  local out="$tmp/wintun-out/wintun.dll"
+  if WINTUN_URL="file://$tmp/bogus.zip" BUILD_ROOT="$tmp/wintun-cache" \
+    ROOT="$root" sh -c ". '$lib'; . '$here/wintun.sh'; wintun_fetch '$out'" 2>/dev/null; then
+    fail "wintun_fetch_rejects_bad_hash: accepted a zip with a wrong hash"
+  fi
+  [ ! -e "$out" ] || fail "wintun_fetch_rejects_bad_hash: the dll was written"
+  [ ! -e "$tmp/wintun-cache/wintun/wintun-0.14.1.zip" ] || fail "wintun_fetch_rejects_bad_hash: the bad zip was cached"
+}
+
 for t in version_from_workspace_package root_is_required manifest_copy_has_no_crate_type farm_layout farm_layout_with_platforms \
-  farm_rerun_drops_stale_entries farm_needs_core; do
+  farm_rerun_drops_stale_entries farm_needs_core wintun_fetch_rejects_bad_hash; do
   "$t"
   echo "ok: $t"
 done

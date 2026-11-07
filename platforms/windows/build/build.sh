@@ -4,7 +4,8 @@
 # The dist/ file name carries the version from Cargo.toml (<v>); after copying the two
 # newest versions of each name stay (build_keep_two, scripts/release/lib.sh).
 #   cli — without tray (--no-default-features --features net-hyper): dist/meshtown-windows-cli-<v>.exe
-#   gui — with tray (package meshtown-windows): dist/meshtown-windows-gui-<v>.exe
+#   gui — with tray (package meshtown-windows): dist/meshtown-windows-gui-<v>.exe, plus dist/wintun.dll — the
+#         TUN driver library (pinned Wintun release, SHA-256 checked) that has to sit next to meshtown.exe
 # One shared build directory for both kinds ($BUILD_ROOT/make-windows/out), the binary
 # is copied to dist/ right after its own build, there are no prerequisites between kinds.
 # The target manifest is a copy without `crate-type` (see below), laid over /src/core/Cargo.toml in the container.
@@ -19,6 +20,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # shellcheck source=../../../scripts/release/lib.sh
 . "$SCRIPT_DIR/../../../scripts/release/lib.sh"
+# shellcheck source=../../../scripts/release/wintun.sh
+. "$SCRIPT_DIR/../../../scripts/release/wintun.sh"
 
 KIND="$1"
 WINDOWS_DIR="$BUILD_ROOT/make-windows"
@@ -61,4 +64,8 @@ WIN_MANIFEST="$(build_manifest_no_dylib "$WINDOWS_DIR")"
 mkdir -p "$DIST"
 cp "$WINDOWS_DIR/out/x86_64-pc-windows-gnu/release/$BIN_NAME.exe" "$DIST/$OUT_NAME-$VERSION.exe"
 echo "binary: $DIST/$OUT_NAME-$VERSION.exe"
+if [ "$KIND" = gui ]; then
+  wintun_fetch "$DIST/wintun.dll"
+  echo "wintun: $DIST/wintun.dll"
+fi
 build_keep_two "$DIST" "$OUT_NAME" .exe

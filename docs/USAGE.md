@@ -421,6 +421,12 @@ get <domain>       — request https://<domain>/ through its own SOCKS5
 exit on | exit off — turn working as an exit on or off
 ```
 
+## Tunnel mode
+
+Besides the proxy, the node can send the traffic of the whole computer through itself (the Tunnel switch, off by
+default; it asks for the administrator password at every start). What it does, how to turn it off and what Repair
+is: [TUNNEL-MODE.md](TUNNEL-MODE.md).
+
 ## Site checks
 
 The node checks every listed domain by itself and publishes the result to all members. A check goes in steps:
