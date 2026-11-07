@@ -1092,7 +1092,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2133,7 +2133,7 @@ dependencies = [
 [[package]]
 name = "libudx"
 version = "1.7.3"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "libc",
  "portable-atomic",
@@ -2254,7 +2254,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-core"
-version = "0.3.309"
+version = "0.3.311"
 dependencies = [
  "anyhow",
  "axum",
@@ -2317,7 +2317,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-linux"
-version = "0.3.309"
+version = "0.3.311"
 dependencies = [
  "meshtown-core",
  "tray-icon",
@@ -2326,7 +2326,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-macos"
-version = "0.3.309"
+version = "0.3.311"
 dependencies = [
  "block2",
  "meshtown-core",
@@ -2339,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-windows"
-version = "0.3.309"
+version = "0.3.311"
 dependencies = [
  "meshtown-core",
  "windows-sys 0.61.2",
@@ -2940,7 +2940,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 [[package]]
 name = "peeroxide-dht"
 version = "1.7.3"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "blake2",
  "chacha20 0.9.1",
@@ -3409,7 +3409,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3862,7 +3862,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4172,8 +4172,8 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "townjump-dht"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -4182,8 +4182,8 @@ dependencies = [
 
 [[package]]
 name = "townjump-dht-peeroxide"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "libudx",
  "peeroxide-dht",
@@ -4196,8 +4196,8 @@ dependencies = [
 
 [[package]]
 name = "townjump-keys"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -4207,8 +4207,8 @@ dependencies = [
 
 [[package]]
 name = "townjump-lan"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "getrandom 0.3.4",
  "if-addrs",
@@ -4219,16 +4219,16 @@ dependencies = [
 
 [[package]]
 name = "townjump-logger"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "townjump-pipe"
-version = "0.1.19"
-source = "git+https://github.com/mesh-town/townjump?rev=46d0b778dad6e244abbc256524f5a1464af6b657#46d0b778dad6e244abbc256524f5a1464af6b657"
+version = "0.1.20"
+source = "git+https://github.com/mesh-town/townjump?rev=057160c45b53db21c9c4e39b8a7aecc8d7980766#057160c45b53db21c9c4e39b8a7aecc8d7980766"
 dependencies = [
  "portable-atomic",
  "tokio",
@@ -4660,7 +4660,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

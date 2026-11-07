@@ -5,6 +5,7 @@ pub mod accept;
 pub mod conn;
 mod dht_table;
 pub mod gate;
+pub mod iface_hook;
 pub mod keys;
 pub mod link;
 mod netchange;
