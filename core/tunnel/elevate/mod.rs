@@ -27,3 +27,6 @@ mod late_tests;
 #[cfg(test)]
 #[path = "linux_tests.rs"]
 mod linux_tests;
+#[cfg(all(test, target_os = "windows"))]
+#[path = "windows_tests.rs"]
+mod windows_tests;
