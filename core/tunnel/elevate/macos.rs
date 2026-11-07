@@ -10,7 +10,7 @@ use super::command::{osascript_failure, osascript_plan, ElevateError};
 
 pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
     let plan = osascript_plan(exe, argv);
-    let out = Command::new(&plan.program)
+    let out = Command::new("/usr/bin/osascript")
         .args(&plan.args)
         .output()
         .map_err(|e| match e.kind() {

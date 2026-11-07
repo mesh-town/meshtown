@@ -154,6 +154,8 @@ fn windows_args_quoted() {
     assert_eq!(windows_quote("a\"b"), "\"a\\\"b\"");
     assert_eq!(windows_quote("dir with space\\"), "\"dir with space\\\\\"");
     assert_eq!(windows_quote("a\\\"b c"), "\"a\\\\\\\"b c\"");
+    assert_eq!(windows_quote("a\tb"), "\"a\tb\"");
+    assert_eq!(windows_quote("a\nb"), "\"a\nb\"");
     assert_eq!(windows_quote(""), "\"\"");
     let v = [
         "tunnel-helper".to_string(),
@@ -207,4 +209,50 @@ fn fake_records_and_answers() {
     assert!(matches!(fake.spawn_helper(&a), Err(ElevateError::Refused)));
     assert!(fake.spawn_helper(&a).is_ok());
     assert_eq!(fake.calls().len(), 2);
+}
+
+#[test]
+fn pkexec_outcome_by_path() {
+    assert!(matches!(
+        pkexec_outcome(Some(126), false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        pkexec_outcome(Some(127), false),
+        Err(ElevateError::NoAgent)
+    ));
+    assert!(pkexec_outcome(Some(0), false).is_ok());
+    assert!(pkexec_outcome(Some(1), false).is_ok());
+    assert!(pkexec_outcome(None, false).is_ok());
+    // root: the helper's own exit code is not a pkexec answer
+    assert!(pkexec_outcome(Some(126), true).is_ok());
+    assert!(pkexec_outcome(Some(127), true).is_ok());
+    // exit within the window is judged, no exit within it means started
+    assert!(matches!(
+        window_outcome(Some(Some(126)), false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        window_outcome(Some(Some(127)), false),
+        Err(ElevateError::NoAgent)
+    ));
+    assert!(window_outcome(None, false).is_ok());
+}
+
+#[test]
+fn pkexec_is_taken_from_fixed_paths_only() {
+    assert_eq!(
+        PKEXEC_PATHS,
+        ["/usr/bin/pkexec", "/run/wrappers/bin/pkexec"]
+    );
+    let only_nix = |p: &Path| p == Path::new("/run/wrappers/bin/pkexec");
+    assert_eq!(
+        pick_pkexec(&PKEXEC_PATHS, only_nix),
+        Some(PathBuf::from("/run/wrappers/bin/pkexec"))
+    );
+    assert_eq!(
+        pick_pkexec(&PKEXEC_PATHS, |_| true),
+        Some(PathBuf::from("/usr/bin/pkexec"))
+    );
+    assert_eq!(pick_pkexec(&PKEXEC_PATHS, |_| false), None);
 }

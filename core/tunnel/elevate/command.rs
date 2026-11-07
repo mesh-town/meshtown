@@ -99,6 +99,31 @@ pub(crate) fn pkexec_failure(code: Option<i32>) -> Option<ElevateError> {
     }
 }
 
+/// What a `pkexec` that exited with `code` means. When the helper is started directly (`direct`, root) its own exit
+/// code is not a `pkexec` answer.
+pub(crate) fn pkexec_outcome(code: Option<i32>, direct: bool) -> Result<(), ElevateError> {
+    match (direct, pkexec_failure(code)) {
+        (false, Some(e)) => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// `exit` is `None` when the child did not exit within the early window: it is running, so it started.
+pub(crate) fn window_outcome(exit: Option<Option<i32>>, direct: bool) -> Result<(), ElevateError> {
+    match exit {
+        Some(code) => pkexec_outcome(code, direct),
+        None => Ok(()),
+    }
+}
+
+/// The only places `pkexec` is taken from; `PATH` is not searched, as it is the user's to change.
+pub(crate) const PKEXEC_PATHS: [&str; 2] = ["/usr/bin/pkexec", "/run/wrappers/bin/pkexec"];
+
+/// The first of `paths` that `exists`.
+pub(crate) fn pick_pkexec(paths: &[&str], exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    paths.iter().map(PathBuf::from).find(|p| exists(p))
+}
+
 const WINDOWS_ERROR_CANCELLED: u32 = 1223;
 
 /// `ShellExecuteExW` failed with this `GetLastError`: the user said no in the UAC prompt.

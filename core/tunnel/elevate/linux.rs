@@ -7,7 +7,7 @@ use std::process::Command;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use super::command::{linux_plan, pkexec_failure, ElevateError};
+use super::command::{linux_plan, pick_pkexec, window_outcome, ElevateError, PKEXEC_PATHS};
 
 /// How long to wait for `pkexec` to give up early. It exits at once without an agent (127) and after the dialog
 /// is dismissed (126); an authorized helper keeps running, so no exit within this time reads as started. A "no"
@@ -25,20 +25,11 @@ pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
     std::thread::spawn(move || {
         let _ = tx.send(child.wait());
     });
-    match rx.recv_timeout(EARLY_EXIT) {
-        Ok(status) => finished(
-            status.map_err(ElevateError::Os)?.code(),
-            plan.program == exe,
-        ),
-        Err(_) => Ok(()),
-    }
-}
-
-fn finished(code: Option<i32>, direct: bool) -> Result<(), ElevateError> {
-    match (direct, pkexec_failure(code)) {
-        (false, Some(e)) => Err(e),
-        _ => Ok(()),
-    }
+    let exit = match rx.recv_timeout(EARLY_EXIT) {
+        Ok(status) => Some(status.map_err(ElevateError::Os)?.code()),
+        Err(_) => None,
+    };
+    window_outcome(exit, plan.program == exe)
 }
 
 fn is_root() -> bool {
@@ -47,8 +38,5 @@ fn is_root() -> bool {
 }
 
 fn find_pkexec() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .map(|d| d.join("pkexec"))
-        .find(|p| p.is_file())
+    pick_pkexec(&PKEXEC_PATHS, |p| p.is_file())
 }
