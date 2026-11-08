@@ -19,7 +19,7 @@ pub(super) enum Halt {
     Crashed,
 }
 
-impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// What became of the helper after `stop`: it took the stop and its state file (removed last) is gone, or it
     /// does not answer and has left no state file (`Gone`); it is dead but left the state file, the kernel has
     /// closed its device, the DNS is not put back (`Crashed`); it may still be up (`Held`).

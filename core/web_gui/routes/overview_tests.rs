@@ -31,6 +31,8 @@ async fn one_slot_matches_the_separate_replies() {
     let mut expected = state.clone();
     expected.as_object_mut().unwrap().remove("nets");
     expected.as_object_mut().unwrap().remove("notices");
+    // The process's tunnel block is the state route's own (a test that installs the stub puts it there).
+    expected.as_object_mut().unwrap().remove("tunnel");
     let mut got = overview["slots"][0]["state"].clone();
     for value in [&mut expected, &mut got] {
         value.as_object_mut().unwrap().remove("now");

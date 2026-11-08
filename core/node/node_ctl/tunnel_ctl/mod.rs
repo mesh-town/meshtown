@@ -3,23 +3,44 @@
 //! node's own sockets, the route lookup) so that everything is tested with stand-ins; the node wires the real ones
 //! in.
 
+mod actor;
 mod ctl;
 mod enable;
 mod halt;
 mod links;
+mod proxy_live;
+mod start;
 mod status;
 mod upkeep;
 
 #[cfg(test)]
 mod fakes;
+#[cfg(test)]
+pub(crate) mod stub;
 
-#[allow(unused_imports)]
+pub(crate) use actor::tunnel_handle;
+#[cfg(test)]
+pub(crate) use actor::{install, Cmd, TunnelHandle};
 pub(crate) use ctl::TunnelCtl;
-#[allow(unused_imports)]
-pub(crate) use links::{ClientLink, HelperLink, Rebind, Route, Session, SystemRoute};
-#[allow(unused_imports)]
+pub(crate) use links::{Restart, Restarter};
+pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
+#[cfg(test)]
+#[path = "follow_tests.rs"]
+mod follow_tests;
+#[cfg(test)]
+#[path = "late_start_tests.rs"]
+mod late_start_tests;
+#[cfg(test)]
+#[path = "node_rebind_tests.rs"]
+mod node_rebind_tests;
+#[cfg(test)]
+#[path = "proxy_live_tests.rs"]
+mod proxy_live_tests;
+#[cfg(test)]
+#[path = "tunnel_actor_tests.rs"]
+mod tunnel_actor_tests;
 #[cfg(test)]
 #[path = "tunnel_ctl_tests.rs"]
 mod tunnel_ctl_tests;

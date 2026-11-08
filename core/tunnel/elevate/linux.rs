@@ -3,8 +3,8 @@
 #![cfg(target_os = "linux")]
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::mpsc;
+use std::process::{Child, Command};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use super::command::{
@@ -19,16 +19,18 @@ const EARLY_EXIT: Duration = Duration::from_secs(3);
 
 pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<LateRefusal, ElevateError> {
     let plan = linux_plan(exe, argv, is_root(), find_pkexec)?;
-    let mut child = Command::new(&plan.program)
+    let child = Command::new(&plan.program)
         .args(&plan.args)
         .spawn()
         .map_err(ElevateError::Os)?;
+    let child = Arc::new(Mutex::new(child));
+    let watched = child.clone();
     let direct = plan.program == exe;
     let (tx, rx) = mpsc::channel();
     let (late_tx, late) = LateRefusal::channel();
     // The thread reaps the child whenever it ends; an end after the early window is a late answer.
     std::thread::spawn(move || {
-        let code = child.wait().map(|s| s.code());
+        let code = wait_child(&watched);
         if let Err(mpsc::SendError(late_code)) = tx.send(code) {
             report_late(late_code, direct, late_tx);
         }
@@ -38,7 +40,26 @@ pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<LateRefusal, ElevateE
         Err(_) => None,
     };
     drop(rx);
-    window_outcome(exit, direct).map(|()| late)
+    // A start that is given up on while the window is open ends `pkexec`, so a late "yes" starts nothing.
+    window_outcome(exit, direct).map(|()| late.with_cancel(move || kill_child(&child)))
+}
+
+/// How often the child is looked at; the lock is free in between, so a kill gets in.
+const CHILD_POLL: Duration = Duration::from_millis(100);
+
+/// Waits for the child to end; the exit code (`None` when a signal ended it).
+pub(super) fn wait_child(child: &Mutex<Child>) -> std::io::Result<Option<i32>> {
+    loop {
+        let ended = child.lock().unwrap_or_else(|e| e.into_inner()).try_wait()?;
+        if let Some(status) = ended {
+            return Ok(status.code());
+        }
+        std::thread::sleep(CHILD_POLL);
+    }
+}
+
+pub(super) fn kill_child(child: &Mutex<Child>) {
+    let _ = child.lock().unwrap_or_else(|e| e.into_inner()).kill();
 }
 
 /// The window has passed: a refusal of `pkexec` is sent on, anything else needs no word.

@@ -7,6 +7,13 @@ fn rig(name: &str) -> Rig {
     Rig::new(name, FakeElevate::default(), Ok("en0".into()))
 }
 
+/// `n` ticks in a row (a helper that does not answer is given three).
+async fn ticks(rig: &Rig, n: usize) {
+    for _ in 0..n {
+        rig.ctl.tick().await;
+    }
+}
+
 fn is_error(status: TunnelStatus, part: &str) -> bool {
     matches!(status, TunnelStatus::Error(why) if why.contains(part))
 }
@@ -82,7 +89,7 @@ fn state_file(rig: &Rig, pid: u32) {
         pid,
         iface: "en0".into(),
         dns: DnsBackup::None,
-        started: 1,
+        started: crate::tunnel::state::now_secs(),
     };
     write(&crate::tunnel::launch::state_path(&rig.dir), &state).unwrap();
 }
@@ -134,7 +141,7 @@ async fn helper_gone_unbinds() {
     let rig = rig("gone");
     rig.ctl.enable().await;
     *rig.link.current.lock().unwrap() = None;
-    rig.ctl.tick().await;
+    ticks(&rig, 3).await;
     assert!(is_error(rig.ctl.status(), "stopped answering"));
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
 }
@@ -180,11 +187,11 @@ async fn enable_waits_for_running_state() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn tick_same_iface_does_nothing() {
+async fn tick_same_iface_only_reloads() {
     let rig = rig("same-iface");
     rig.ctl.enable().await;
     rig.ctl.tick().await;
-    assert!(rig.events()[2..].is_empty(), "{:?}", rig.events());
+    assert_eq!(&rig.events()[2..], ["reload"], "no rebind");
     assert_eq!(
         rig.ctl.status(),
         TunnelStatus::On {
@@ -199,14 +206,15 @@ async fn tick_reload_failure_is_error_and_keeps_binding() {
     rig.ctl.enable().await;
     state_file(&rig, 1);
     *rig.link.current.lock().unwrap() = Some(running("en1"));
+    *rig.link.reloaded.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
-    rig.ctl.tick().await;
+    ticks(&rig, 3).await;
     assert!(
         is_error(rig.ctl.status(), "may still hold"),
         "{:?}",
         rig.ctl.status()
     );
-    assert_eq!(&rig.events()[2..], ["reload", "stop"]);
+    assert_eq!(&rig.events()[2..], ["reload", "reload", "reload", "stop"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -216,7 +224,7 @@ async fn held_stop_is_retried_by_tick() {
     state_file(&rig, 1);
     *rig.link.current.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
-    rig.ctl.tick().await;
+    ticks(&rig, 3).await;
     assert!(is_error(rig.ctl.status(), "may still hold"));
     assert!(!rig.events().contains(&"rebind:none".to_string()));
     rig.ctl.enable().await;
@@ -347,7 +355,7 @@ async fn crashed_helper_needs_repair() {
     state_file(&rig, u32::MAX);
     *rig.link.current.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
-    rig.ctl.tick().await;
+    ticks(&rig, 3).await;
     assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
     rig.ctl.repair().await.unwrap();
@@ -366,4 +374,27 @@ async fn repair_when_on_is_refused() {
             iface: "en0".into()
         }
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn timeout_with_open_prompt_cancels_elevation() {
+    let rig = rig("cancels");
+    *rig.link.current.lock().unwrap() = None;
+    rig.ctl.enable().await;
+    assert!(is_error(rig.ctl.status(), "in time"));
+    assert_eq!(rig.elevate.cancels(), 1);
+}
+
+#[test]
+fn reused_pid_state_file_needs_repair() {
+    let rig = rig("reused-pid");
+    let state = TunnelState {
+        pid: std::process::id(),
+        iface: "en0".into(),
+        dns: DnsBackup::None,
+        started: 1,
+    };
+    write(&crate::tunnel::launch::state_path(&rig.dir), &state).unwrap();
+    rig.ctl.check_start();
+    assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
 }

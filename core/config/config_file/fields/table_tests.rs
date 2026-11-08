@@ -52,8 +52,8 @@ fn computed_rows_read_only() {
         "network.masked",
         "autostart.available",
         "autostart.reason",
-        "full_tunnel.available",
-        "full_tunnel.reason",
+        "tunnel.available",
+        "tunnel.reason",
     ];
     for path in computed {
         // then: the row exists and its mode is ReadOnly
@@ -105,9 +105,9 @@ fn all_changed_differs_in_every_row() {
 
 #[test]
 fn render_read_roundtrip() {
-    // given: `all_changed()` with `full_tunnel` turned off (parsing rejects `true`)
+    // given: `all_changed()` with `tunnel` turned off (a build without the helper rejects `true`)
     let mut s = crate::config::config_file::test_support::all_changed();
-    s.process.full_tunnel_enabled = false;
+    s.process.tunnel_enabled = false;
     // when: render and parse
     let secret = crate::transport::net::NodeSecret::from_bytes(&[7; 32]);
     let text = crate::config::config_file::render_config_file(1, 0, &secret, &s);
@@ -289,7 +289,7 @@ mod blocks {
             // given: the sections of the `Net` block
             let sections = section_names_of(Block::Net);
             // then: none of the process-only sections is among them
-            for process_only in ["socks", "web", "log", "autostart", "full_tunnel"] {
+            for process_only in ["socks", "web", "log", "autostart", "tunnel"] {
                 assert!(
                     !sections.contains(&process_only),
                     "section {process_only} leaked into the net block: {sections:?}"
@@ -350,7 +350,7 @@ mod blocks {
                 ("network.label", Block::Net),
                 ("network.masked", Block::Net),
                 ("autostart.available", Block::Process),
-                ("full_tunnel.reason", Block::Process),
+                ("tunnel.reason", Block::Process),
             ];
             for (path, want) in cases {
                 // then: the row names its block

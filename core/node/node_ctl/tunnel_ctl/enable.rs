@@ -10,18 +10,23 @@ use crate::tunnel::launch;
 
 /// How long the helper has to answer `status` after the start (the password window is part of it).
 const START_TIMEOUT: Duration = Duration::from_secs(60);
+const NOT_IN_TIME: &str = "the helper did not start in time";
+const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
 
-impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// Turns the tunnel on: the physical interface is found, the node's own sockets are bound to it, then the
     /// helper is started and waited for. Any failure leaves the sockets plain and the status `Error`.
     pub(crate) async fn enable(&self) {
         if !self.begin() {
             return;
         }
+        if !self.proxy_on() {
+            return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
+        }
         match self.bring_up().await {
-            Ok(iface) => self.set(TunnelStatus::On { iface }),
+            Ok(iface) => self.finish_start(iface),
             Err(why) => self.fail(why).await,
         }
     }
@@ -33,9 +38,19 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         // A helper that may still be up (its session is kept) is stopped first, not doubled.
         let free = idle && inner.session.is_none();
         if free {
-            inner.status = TunnelStatus::Starting;
+            inner.misses = 0;
+            inner.unreadable = 0;
+            self.put(&mut inner, TunnelStatus::Starting);
         }
         free
+    }
+
+    /// The start succeeded: `On` only while the status is still the `Starting` of this very start.
+    fn finish_start(&self, iface: String) {
+        let mut inner = self.lock();
+        if inner.status == TunnelStatus::Starting {
+            self.put(&mut inner, TunnelStatus::On { iface });
+        }
     }
 
     async fn bring_up(&self) -> Result<String, String> {
@@ -44,13 +59,12 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
             .physical_iface()
             .await
             .map_err(|e| e.to_string())?;
-        self.rebind.rebind(Some(&phys)).await;
-        let launch = launch::prepare(&self.dir, self.socks, std::process::id())
+        if !self.rebind.rebind(Some(&phys)).await {
+            return Err(REBIND_FAILED.into());
+        }
+        let launch = launch::prepare(&self.dir, self.socks(), std::process::id())
             .map_err(|e| e.to_string())?;
-        let mut late = self
-            .elevate
-            .spawn_helper(&launch.args)
-            .map_err(|e| e.to_string())?;
+        let mut late = self.spawn(&launch.args).await.map_err(|e| e.to_string())?;
         let session = Session {
             port: launch.control,
             token: launch.token,
@@ -66,10 +80,15 @@ impl<E: Elevate, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
         late: &mut LateRefusal,
     ) -> Result<String, String> {
         let polling = tokio::time::timeout(START_TIMEOUT, self.poll_running(session));
-        tokio::select! {
+        let result = tokio::select! {
             refused = late.refused() => Err(refused.to_string()),
-            done = polling => done.map_err(|_| "the helper did not start in time".to_string()),
+            done = polling => done.map_err(|_| NOT_IN_TIME.to_string()),
+        };
+        // A password window still open must not start the helper later, with nobody waiting for it.
+        if matches!(&result, Err(why) if why == NOT_IN_TIME) {
+            late.cancel();
         }
+        result
     }
 
     async fn poll_running(&self, session: &Session) -> String {

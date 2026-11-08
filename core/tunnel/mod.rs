@@ -5,21 +5,16 @@
 //! process dies or on an error. `--restore` puts the DNS back from the state file after a crash.
 
 mod args;
-// The node's side of the channel, the start and the elevation: used by the node once it starts the helper.
-#[allow(dead_code)]
 pub(crate) mod client;
 mod control;
 mod dns;
-#[allow(dead_code)]
 pub(crate) mod elevate;
-#[allow(dead_code)]
 pub(crate) mod guard;
-#[allow(dead_code)]
 pub(crate) mod launch;
-#[allow(dead_code)]
 pub(crate) mod parent;
-mod run;
 #[allow(dead_code)]
+pub(crate) mod proc_start;
+mod run;
 pub(crate) mod state;
 
 pub(crate) use args::HelperArgs;

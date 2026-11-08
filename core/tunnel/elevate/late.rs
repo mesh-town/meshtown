@@ -6,23 +6,50 @@ use tokio::sync::oneshot;
 use super::command::ElevateError;
 
 /// The receiver of at most one late error. Without a sender it never resolves.
-pub(crate) struct LateRefusal(Option<oneshot::Receiver<ElevateError>>);
+pub(crate) struct LateRefusal {
+    rx: Option<oneshot::Receiver<ElevateError>>,
+    cancel: Option<Box<dyn Fn() + Send + Sync>>,
+}
 
 impl LateRefusal {
     /// Nothing can arrive (the systems that answer within `spawn_helper`).
+    #[cfg(any(test, not(target_os = "linux")))]
     pub(crate) fn none() -> Self {
-        Self(None)
+        Self {
+            rx: None,
+            cancel: None,
+        }
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the fake and Linux
     /// A channel for the one late error and its receiver.
     pub(crate) fn channel() -> (oneshot::Sender<ElevateError>, Self) {
         let (tx, rx) = oneshot::channel();
-        (tx, Self(Some(rx)))
+        let late = Self {
+            rx: Some(rx),
+            cancel: None,
+        };
+        (tx, late)
+    }
+
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // Linux and the fake
+    /// The way to take the start back: what `cancel` calls (Linux: ends the `pkexec` whose window is still open).
+    pub(crate) fn with_cancel(mut self, cancel: impl Fn() + Send + Sync + 'static) -> Self {
+        self.cancel = Some(Box::new(cancel));
+        self
+    }
+
+    /// Takes the start back: an open password window closes and nothing starts afterwards. No-op when there is
+    /// nothing to take back.
+    pub(crate) fn cancel(&self) {
+        if let Some(cancel) = &self.cancel {
+            cancel();
+        }
     }
 
     /// Resolves with the late error; stays pending when there is none and never will be.
     pub(crate) async fn refused(&mut self) -> ElevateError {
-        let Some(rx) = self.0.as_mut() else {
+        let Some(rx) = self.rx.as_mut() else {
             return std::future::pending().await;
         };
         match rx.await {

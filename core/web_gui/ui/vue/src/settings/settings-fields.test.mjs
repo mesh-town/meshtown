@@ -65,7 +65,7 @@ describe("fields", () => {
       const expert = EXPERT_FIELDS.map((f) => f.path);
       for (const p of expert) assert.equal(main.has(p), false, p + " in both lists");
       for (const p of ["checks.doh_server", "checks.provider_dns",
-        "probe.interval_sec", "log.ring_lines", "full_tunnel.enabled"]) {
+        "probe.interval_sec", "log.ring_lines", "tunnel.enabled"]) {
         assert.ok(expert.includes(p), p + " not in \"For specialists\"");
       }
     });

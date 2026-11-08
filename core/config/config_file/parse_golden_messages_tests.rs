@@ -109,6 +109,13 @@ mod unknown_keys {
 
 // ---- setup and helpers ----
 
+/// The message of a bad `tunnel.enabled`: a switch where the helper exists, off-only elsewhere.
+const TUNNEL_MESSAGE: &str = if crate::config::config_file::fields::TUNNEL_SUPPORTED {
+    r#"file has "x", expected true or false; using default false"#
+} else {
+    r#"file has "x", expected false (enabling is unavailable in this build); using default false"#
+};
+
 /// A file with a single `config` section (version 1), the rest are defaults.
 fn file_with(config: Value) -> String {
     let mut config = config;
@@ -143,7 +150,7 @@ fn all_bad_config() -> Value {
         "web": { "enabled": "x", "port": 80, "access": "public" },
         "log": { "ring_lines": 1 },
         "autostart": { "enabled": "x" },
-        "full_tunnel": { "enabled": "x" },
+        "tunnel": { "enabled": "x" },
         "net": { "transports": [], "discovery": ["zzz"], "sync": "nope", "relay": "nope" }
     })
 }
@@ -153,7 +160,7 @@ fn e(path: &str, message: &str) -> (String, String) {
 }
 
 /// An empty config plus a `zzz` key in each of the 15 sections, the `extra_section` section and 6
-/// keys computed by the node (`network.label|masked`, `autostart|full_tunnel.available|reason`).
+/// keys computed by the node (`network.label|masked`, `autostart|tunnel.available|reason`).
 fn with_extras(base: Value) -> Value {
     let mut config = base;
     for section in crate::config::config_file::fields::section_names() {
@@ -162,7 +169,7 @@ fn with_extras(base: Value) -> Value {
     config["extra_section"] = json!({ "a": 1 });
     config["network"]["label"] = json!("x");
     config["network"]["masked"] = json!("x");
-    for section in ["autostart", "full_tunnel"] {
+    for section in ["autostart", "tunnel"] {
         config[section]["available"] = json!(false);
         config[section]["reason"] = json!("x");
     }
@@ -190,7 +197,6 @@ fn expected_messages() -> Vec<(String, String)> {
         e("exit.enabled", r#"file has "x", expected true or false; using default true"#),
         e("exit.max_streams", r#"file has 100001, expected an integer 0…100000; using default 0"#),
         e("exit.stream_window_kib", r#"file has 65537, expected an integer 0…65536; using default 0"#),
-        e("full_tunnel.enabled", r#"file has "x", expected false (enabling is unavailable in this build); using default false"#),
         e("log.ring_lines", r#"file has 1, expected an integer 200…20000; using default 2000"#),
         e(
             "net.discovery",
@@ -220,6 +226,7 @@ fn expected_messages() -> Vec<(String, String)> {
         e("route.exits", r#"file has ["bad"], expected a list of node ids without repeats, up to 64; using default []"#),
         e("socks.enabled", r#"file has "x", expected true or false; using default true"#),
         e("socks.port", r#"file has "999999999999999999999999999999999999999, expected a port 1024…65535; using default 1080"#),
+        e("tunnel.enabled", TUNNEL_MESSAGE),
         e("web.access", r#"file has "public", expected localhost or localnet; using default localnet"#),
         e("web.enabled", r#"file has "x", expected true or false; using default true"#),
         e("web.port", r#"file has 80, expected a port 1024…65535; using default 7777"#),

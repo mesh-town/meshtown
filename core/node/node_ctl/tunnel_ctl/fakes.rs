@@ -57,7 +57,7 @@ impl Elevate for LoggedElevate {
 }
 
 /// The helper's channel: `status` answers the queued replies first, then `current` (`None` is no answer);
-/// `reload` answers `reloaded`; `stop` fails while `stop_fails` is set.
+/// `reload` answers `reloaded` (`en0` unless set); `stop` fails while `stop_fails` is set.
 #[derive(Clone)]
 pub(super) struct FakeLink {
     pub(super) current: Arc<Mutex<Option<Reply>>>,
@@ -102,12 +102,23 @@ impl HelperLink for FakeLink {
 #[derive(Clone)]
 pub(super) struct FakeRebind(pub(super) Log);
 
+/// A rebinding that never takes.
+#[derive(Clone)]
+pub(super) struct RefusedRebind;
+
+impl Rebind for RefusedRebind {
+    async fn rebind(&self, _: Option<&str>) -> bool {
+        false
+    }
+}
+
 impl Rebind for FakeRebind {
-    async fn rebind(&self, iface: Option<&str>) {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
         self.0
             .lock()
             .unwrap()
             .push(format!("rebind:{}", iface.unwrap_or("none")));
+        true
     }
 }
 
@@ -139,7 +150,7 @@ impl Rig {
         let elevate = Arc::new(elevate);
         let link = FakeLink {
             current: Arc::new(Mutex::new(Some(running("en0")))),
-            reloaded: Arc::new(Mutex::new(None)),
+            reloaded: Arc::new(Mutex::new(Some(running("en0")))),
             queued: Arc::default(),
             stop_fails: Arc::default(),
             log: log.clone(),
@@ -153,7 +164,7 @@ impl Rig {
             restores: restores.clone(),
         };
         let ctl = TunnelCtl::new(
-            logged,
+            Arc::new(logged),
             link.clone(),
             FakeRebind(log.clone()),
             FakeRoute(route),

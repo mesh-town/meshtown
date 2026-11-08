@@ -37,6 +37,16 @@ impl Applied {
     }
 }
 
+/// The tunnel control learns what the proxy is now: it forwards to this port and has no use for it when it is off.
+fn tell_tunnel(settings: &ProcessSettings) {
+    #[cfg(feature = "tunnel")]
+    if let Some(tunnel) = crate::node::node_ctl::tunnel_handle() {
+        tunnel.proxy(settings.socks_enabled, settings.socks_port);
+    }
+    #[cfg(not(feature = "tunnel"))]
+    let _ = settings;
+}
+
 /// The change takes the network-wide access back to this machine only.
 fn narrows(old: &Applied, new: &Applied) -> bool {
     old.access == ListenAccess::Localnet && new.access == ListenAccess::Localhost
@@ -115,6 +125,14 @@ impl ProxyFront {
     /// closed (on failure the old one keeps working, unless the change narrows access: then it is closed too, so nothing
     /// stays open wider than asked); the same port is closed first, and on failure there is no listener.
     pub async fn apply(&self, settings: &ProcessSettings) -> Result<()> {
+        let done = self.apply_settings(settings).await;
+        if done.is_ok() {
+            tell_tunnel(settings);
+        }
+        done
+    }
+
+    async fn apply_settings(&self, settings: &ProcessSettings) -> Result<()> {
         let mut live = self.0.live.lock().await;
         let applied = Applied::of(settings);
         let Some(old) = live.take() else {
@@ -243,3 +261,7 @@ impl ProxyFront {
         let _ = handle.await;
     }
 }
+
+#[cfg(all(test, feature = "tunnel"))]
+#[path = "tunnel_tell_tests.rs"]
+mod tunnel_tell_tests;

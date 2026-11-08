@@ -66,8 +66,7 @@ pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
 }
 
 /// Reads the file (the node's side: it sees what the helper recorded).
-// Used by the node to show the tunnel; the helper itself reads through `read_owned`.
-#[allow(dead_code)]
+// The node's side; the helper itself reads through `read_owned`.
 pub(crate) fn read(path: &Path) -> std::io::Result<TunnelState> {
     let text = std::fs::read_to_string(path)?;
     serde_json::from_str(&text).map_err(std::io::Error::other)

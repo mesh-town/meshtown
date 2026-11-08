@@ -156,7 +156,7 @@ fn computed_fields_ignored_silently() {
     let text = r#"{"config": {"version":1,
         "network": {"label": "our-gaming-room", "masked": "our--••••"},
         "autostart": {"enabled": false, "available": false, "reason": "later"},
-        "full_tunnel": {"available": false, "reason": "later"}}}"#;
+        "tunnel": {"available": false, "reason": "later"}}}"#;
     let p = parse_text(text).expect("parse");
     assert_eq!(p.field_errors, vec![]);
     assert!(

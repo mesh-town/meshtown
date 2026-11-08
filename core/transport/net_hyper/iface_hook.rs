@@ -50,6 +50,10 @@ pub(crate) fn install_hook() {
     let _ = townjump_dht_peeroxide::set_bind_hook(hook);
 }
 
+/// Tests that set the process-wide name take this first: they would see each other's value.
+#[cfg(test)]
+pub(crate) static TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 #[cfg(test)]
 #[path = "iface_hook_tests.rs"]
 mod tests;

@@ -100,6 +100,8 @@ impl Host {
         let config = ConfigState::from_run(&run_config);
         let host = HostSlots::with_main(ctl.clone(), config);
         host.set_proxy_seat(seat);
+        #[cfg(feature = "tunnel")]
+        crate::node::node_ctl::start_tunnel_control(&run_config, host.clone());
         if let Some(inv) = admit {
             crate::node::output::spawn(watch_admission(host.main_slot(), inv, ADMIT_TICK));
         }
