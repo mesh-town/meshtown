@@ -181,7 +181,7 @@ async fn off_stops_a_helper_that_wrote_its_state_while_slots_restart() {
 }
 
 #[tokio::test]
-async fn off_with_state_and_no_orphan_settles_as_before() {
+async fn off_after_on_stops_through_disable_and_unbinds_once() {
     let r = rig("off-state-settles", true);
     *r.link.current.lock().unwrap() = Some(running("en0"));
     write_live_state(&r.dir);
@@ -195,4 +195,38 @@ async fn off_with_state_and_no_orphan_settles_as_before() {
     until(|| r.plain_calls.load(Ordering::SeqCst) == 1).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(r.plain_calls.load(Ordering::SeqCst), 1);
+}
+
+fn starting() -> crate::tunnel::client::Reply {
+    let mut reply = running("en0");
+    reply.state = "starting".into();
+    reply
+}
+
+/// The start returned (the cancel failed), the helper has not said `running` yet, its state file is there.
+#[tokio::test]
+async fn off_during_wait_running_with_state_settles_at_once() {
+    let r = rig("off-wait-running", false);
+    *r.link.current.lock().unwrap() = Some(running("en0"));
+    r.link
+        .queued
+        .lock()
+        .unwrap()
+        .extend((0..8).map(|_| starting()));
+    r.handle.wish(true);
+    until(|| r.calls.load(Ordering::SeqCst) > 0).await;
+    r.release.send(()).unwrap();
+    until(|| {
+        r.log.lock().unwrap().contains(&"status".to_string())
+            || r.link.queued.lock().unwrap().len() < 8
+    })
+    .await;
+    write_live_state(&r.dir);
+    let begun = Instant::now();
+    r.handle.wish(false);
+    until(|| stop_sent(&r)).await;
+    assert!(begun.elapsed() < Duration::from_secs(1));
+    assert!(!r.ctl.has_orphan());
+    let _ = std::fs::remove_file(crate::tunnel::launch::state_path(&r.dir));
+    until(|| r.ctl.status() == TunnelStatus::Off).await;
 }
