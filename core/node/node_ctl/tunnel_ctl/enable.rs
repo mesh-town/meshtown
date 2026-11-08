@@ -14,6 +14,8 @@ use crate::tunnel::{launch, HelperArgs};
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_IN_TIME: &str = "the helper did not start in time";
 const WITHDRAWN: &str = "the wish was taken back";
+/// The wish was taken back and the start was cancelled for good: no helper will come up from it.
+const TAKEN_BACK: &str = "the start was taken back";
 const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
 /// A spare wait after the slots are up for a proxy word that has not come yet. The node applies the process's
 /// proxy settings (a pending port included) before it attaches, so the word normally arrives before `Up`.
@@ -32,11 +34,16 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
         }
         if !self.drain_orphan().await {
-            return self.withdraw().await;
+            return self.withdraw(true).await;
+        }
+        // The helper of the start taken back before did not come up well (`NeedsRepair`): no new window over it.
+        if self.status() != TunnelStatus::Starting {
+            return;
         }
         match self.bring_up().await {
             Ok(iface) => self.finish_start(iface),
-            Err(why) if why == WITHDRAWN => self.withdraw().await,
+            Err(why) if why == WITHDRAWN => self.withdraw(true).await,
+            Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
             Err(why) => self.fail(why).await,
         }
     }
@@ -65,7 +72,8 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     /// The wish was taken back while the start waited: the window is closed already, the sockets are plain again
     /// and the tunnel is simply off (a helper that got up meanwhile is stopped the usual way).
-    async fn withdraw(&self) {
+    /// `may_come`: the start could not be cancelled, so a helper may still come up and is watched for.
+    async fn withdraw(&self, may_come: bool) {
         // A helper that starts after this reads no token and does nothing.
         launch::remove_token(&self.dir);
         match self.state_file_exists() {
@@ -74,7 +82,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                     .await
             }
             false => {
-                self.watch_late_helper();
+                if may_come {
+                    self.watch_late_helper();
+                }
                 self.unbind(TunnelStatus::Off).await
             }
         }
@@ -124,6 +134,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// wait is dropped, the restarts already asked for go on by themselves).
     pub(super) async fn rebind_unless_off(&self, iface: Option<&str>) -> Option<bool> {
         tokio::select! {
+            biased;
             done = self.rebind.rebind(iface) => Some(done),
             _ = self.shared.wish_off() => None,
         }
@@ -158,10 +169,14 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             _ = self.shared.wish_off() => Err(WITHDRAWN.to_string()),
         };
         // A password window still open must not start the helper later, with nobody waiting for it.
-        if matches!(&result, Err(why) if why == NOT_IN_TIME || why == WITHDRAWN) {
-            late.cancel();
+        match &result {
+            Err(why) if why == WITHDRAWN && late.cancel() => Err(TAKEN_BACK.to_string()),
+            Err(why) if why == NOT_IN_TIME => {
+                late.cancel();
+                result
+            }
+            _ => result,
         }
-        result
     }
 
     /// The interface once the helper runs; the helper's own word on a failed start ends the wait at once.

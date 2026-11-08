@@ -11,10 +11,12 @@ use super::{TunnelCtl, TunnelStatus};
 use crate::tunnel::elevate::{Elevate, ElevateError, FakeElevate, LateRefusal};
 use crate::tunnel::{launch, HelperArgs};
 
-/// Blocks in `spawn_helper` until released: a start that waits for the password window.
-struct Gate {
+/// Blocks in `spawn_helper` until released: a start that waits for the password window; `refuse`: the answer is
+/// then a refusal.
+pub(super) struct Gate {
     rx: Mutex<std_mpsc::Receiver<()>>,
     calls: Arc<AtomicUsize>,
+    refuse: bool,
 }
 
 impl Elevate for Gate {
@@ -22,24 +24,63 @@ impl Elevate for Gate {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let released = self.rx.lock().unwrap().recv_timeout(Duration::from_secs(5));
         released.map_err(|_| ElevateError::Os(std::io::Error::other("never released")))?;
+        match self.refuse {
+            true => Err(ElevateError::Refused),
+            false => Ok(LateRefusal::none()),
+        }
+    }
+}
+
+/// Returns at once with a late refusal that cannot be cancelled (as where the answer comes within the start).
+pub(super) struct Immediate(Arc<AtomicUsize>);
+
+impl Elevate for Immediate {
+    fn spawn_helper(&self, _: &HelperArgs) -> Result<LateRefusal, ElevateError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
         Ok(LateRefusal::none())
     }
 }
 
-type GateCtl = TunnelCtl<Gate, FakeLink, FakeRebind, FakeRoute>;
-
-struct Blocked {
-    ctl: Arc<GateCtl>,
-    handle: TunnelHandle,
-    release: std_mpsc::Sender<()>,
-    calls: Arc<AtomicUsize>,
-    log: Log,
-    dir: PathBuf,
+/// A controller with its actor running, on stand-ins; `calls` counts the starts of the helper.
+pub(super) struct Blocked<E: Elevate + 'static> {
+    pub(super) ctl: Arc<TunnelCtl<E, FakeLink, FakeRebind, FakeRoute>>,
+    pub(super) handle: TunnelHandle,
+    pub(super) release: std_mpsc::Sender<()>,
+    pub(super) calls: Arc<AtomicUsize>,
+    pub(super) link: FakeLink,
+    pub(super) log: Log,
+    pub(super) dir: PathBuf,
 }
 
-fn blocked(name: &str) -> Blocked {
+pub(super) fn blocked(name: &str) -> Blocked<Gate> {
+    gated(name, false)
+}
+
+pub(super) fn gated(name: &str, refuse: bool) -> Blocked<Gate> {
     let (release, rx) = std_mpsc::channel();
     let calls = Arc::new(AtomicUsize::new(0));
+    let gate = Gate {
+        rx: Mutex::new(rx),
+        calls: calls.clone(),
+        refuse,
+    };
+    harness(name, gate, release, calls)
+}
+
+/// The start returns at once; the helper's answers to `status` are silent until the test says so.
+pub(super) fn immediate(name: &str) -> Blocked<Immediate> {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let b = harness(name, Immediate(calls.clone()), std_mpsc::channel().0, calls);
+    *b.link.current.lock().unwrap() = None;
+    b
+}
+
+fn harness<E: Elevate + 'static>(
+    name: &str,
+    elevate: E,
+    release: std_mpsc::Sender<()>,
+    calls: Arc<AtomicUsize>,
+) -> Blocked<E> {
     let log = Log::default();
     let link = FakeLink {
         current: Arc::new(Mutex::new(Some(running("en0")))),
@@ -49,15 +90,12 @@ fn blocked(name: &str) -> Blocked {
         log: log.clone(),
     };
     let dir = temp_dir(name);
-    let gate = Gate {
-        rx: Mutex::new(rx),
-        calls: calls.clone(),
-    };
     let route = FakeRoute(Ok("en0".into()));
+    let rebind = FakeRebind(log.clone());
     let ctl = TunnelCtl::new(
-        Arc::new(gate),
-        link,
-        FakeRebind(log.clone()),
+        Arc::new(elevate),
+        link.clone(),
+        rebind,
         route,
         dir.clone(),
         1080,
@@ -70,13 +108,14 @@ fn blocked(name: &str) -> Blocked {
         handle,
         release,
         calls,
+        link,
         log,
         dir,
     }
 }
 
 /// Waits (real time, the gate blocks a real thread) until `done` holds, for at most ten seconds.
-async fn until(done: impl Fn() -> bool) {
+pub(super) async fn until(done: impl Fn() -> bool) {
     for _ in 0..1000 {
         if done() {
             return;
@@ -86,7 +125,7 @@ async fn until(done: impl Fn() -> bool) {
     panic!("the condition did not come");
 }
 
-async fn click_on_and_wait_for_prompt(b: &Blocked) {
+pub(super) async fn click_on_and_wait_for_prompt(b: &Blocked<Gate>) {
     b.handle.wish(true);
     until(|| b.calls.load(Ordering::SeqCst) > 0).await;
 }

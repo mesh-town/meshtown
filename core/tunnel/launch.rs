@@ -48,8 +48,12 @@ pub(crate) fn write_start_error(state: &Path, why: &dyn std::fmt::Display) {
 
 /// What the helper said about its failed start, if it did.
 pub(crate) fn read_start_error(dir: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(start_error_beside(&state_path(dir))).ok()?;
-    Some(text.trim().to_string()).filter(|t| !t.is_empty())
+    use std::io::Read;
+    let file = std::fs::File::open(start_error_beside(&state_path(dir))).ok()?;
+    let mut bytes = Vec::new();
+    file.take(1024).read_to_end(&mut bytes).ok()?;
+    let text = String::from_utf8_lossy(&bytes).trim().to_string();
+    Some(text).filter(|t| !t.is_empty())
 }
 
 /// Takes the token back: a helper that starts later finds nothing to read and does nothing.

@@ -11,6 +11,7 @@ use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, LateRefusal};
+use crate::tunnel::launch;
 
 /// How long a helper that may come up is waited for after its start returned.
 const LATE_WAIT: Duration = Duration::from_secs(60);
@@ -97,6 +98,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             Start::Waiting => return false,
             Start::Failed => return true,
             Start::Returned => {}
+        }
+        // The helper said why it could not start (this start's file: the old one went before the start).
+        if launch::read_start_error(&self.dir).is_some() {
+            return true;
         }
         if orphan.since.elapsed() > LATE_WAIT {
             return self.give_up(orphan);

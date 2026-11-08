@@ -38,6 +38,9 @@ mod late_start_tests;
 #[path = "node_rebind_tests.rs"]
 mod node_rebind_tests;
 #[cfg(test)]
+#[path = "orphan_late_tests.rs"]
+mod orphan_late_tests;
+#[cfg(test)]
 #[path = "orphan_tests.rs"]
 mod orphan_tests;
 #[cfg(test)]

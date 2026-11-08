@@ -180,6 +180,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         match wished {
             true => {
                 tokio::select! {
+                    biased;
                     _ = self.rebind.rebind(None) => {}
                     _ = self.shared.wish_off() => {}
                 }
