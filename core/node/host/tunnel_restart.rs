@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use super::slots::HostSlots;
-use crate::node::node_ctl::{Restart, Restarter};
+use crate::node::node_ctl::{Restart, Restarter, SlotProbe};
 
 impl Restart for Arc<HostSlots> {
     /// One restart per slot present now; each slot's transport sockets are created once, so each must follow.
@@ -13,6 +13,19 @@ impl Restart for Arc<HostSlots> {
         restarts
             .map(|ctl| -> Restarter { Box::new(move || ctl.request_restart()) })
             .collect()
+    }
+
+    /// The same slots with a look at each one's phase.
+    fn slots(&self) -> Vec<SlotProbe> {
+        let slots = self.read();
+        let probe = |ctl: std::sync::Arc<crate::node::node_ctl::NodeCtl>| {
+            let (restart, look) = (ctl.clone(), ctl);
+            SlotProbe {
+                restart: Box::new(move || restart.request_restart()),
+                state: Box::new(move || look.slot_state()),
+            }
+        };
+        slots.iter().map(|slot| probe(slot.ctl.clone())).collect()
     }
 }
 

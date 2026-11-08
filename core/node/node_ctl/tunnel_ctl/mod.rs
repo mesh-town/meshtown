@@ -23,7 +23,7 @@ pub(crate) use actor::tunnel_handle;
 #[cfg(test)]
 pub(crate) use actor::{install, Cmd, TunnelHandle};
 pub(crate) use ctl::TunnelCtl;
-pub(crate) use links::{Restart, Restarter};
+pub(crate) use links::{Restart, Restarter, SlotProbe, SlotState};
 pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
@@ -39,6 +39,9 @@ mod node_rebind_tests;
 #[cfg(test)]
 #[path = "proxy_live_tests.rs"]
 mod proxy_live_tests;
+#[cfg(test)]
+#[path = "slot_wait_tests.rs"]
+mod slot_wait_tests;
 #[cfg(test)]
 #[path = "tunnel_actor_tests.rs"]
 mod tunnel_actor_tests;

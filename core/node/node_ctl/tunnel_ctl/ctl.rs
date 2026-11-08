@@ -159,11 +159,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
+    /// The tunnel is down: the status is set at once (nothing is left that the user waits for), then the sockets
+    /// are plain again, which restarts the slots and may take long.
     pub(super) async fn unbind(&self, status: TunnelStatus) {
+        {
+            let mut inner = self.lock();
+            inner.session = None;
+            self.put(&mut inner, status);
+        }
         let _ = self.rebind.rebind(None).await;
-        let mut inner = self.lock();
-        inner.session = None;
-        self.put(&mut inner, status);
     }
 
     /// The helper may still hold the tunnel: the node's sockets stay bound to the physical interface (plain ones

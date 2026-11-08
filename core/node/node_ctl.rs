@@ -41,7 +41,7 @@ mod tunnel_ctl;
 pub(crate) use tunnel_ctl::stub::stub as tunnel_stub;
 #[cfg(feature = "tunnel")]
 pub(crate) use tunnel_ctl::{
-    start as start_tunnel_control, tunnel_handle, Restart, Restarter, TunnelStatus,
+    start as start_tunnel_control, tunnel_handle, Restart, Restarter, SlotProbe, TunnelStatus,
 };
 
 pub(crate) mod snapshot;

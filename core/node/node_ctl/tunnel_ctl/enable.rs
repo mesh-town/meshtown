@@ -13,6 +13,9 @@ const START_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_IN_TIME: &str = "the helper did not start in time";
 const WITHDRAWN: &str = "the wish was taken back";
 const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
+/// A spare wait after the slots are up for a proxy word that has not come yet. The node applies the process's
+/// proxy settings (a pending port included) before it attaches, so the word normally arrives before `Up`.
+const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
 
@@ -74,8 +77,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             .await
             .map_err(|e| e.to_string())?;
         let seen = self.shared.tells();
-        if !self.rebind.rebind(Some(&phys)).await {
-            return Err(REBIND_FAILED.into());
+        match self.rebind_unless_off(Some(&phys)).await {
+            Some(true) => {}
+            Some(false) => return Err(REBIND_FAILED.into()),
+            None => return Err(WITHDRAWN.into()),
         }
         self.take_proxy_told(seen).await?;
         if !self.wished() {
@@ -92,11 +97,20 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.wait_running(&session, &mut late).await
     }
 
-    /// The restart of the slots applies the proxy settings (a pending port included) and the proxy tells so: the
-    /// helper gets the port the proxy listens on now, not the one before the restart.
+    /// The rebinding, which returns once every slot is up; `None` when the wish was taken back meanwhile (the
+    /// wait is dropped, the restarts already asked for go on by themselves).
+    pub(super) async fn rebind_unless_off(&self, iface: Option<&str>) -> Option<bool> {
+        tokio::select! {
+            done = self.rebind.rebind(iface) => Some(done),
+            _ = self.shared.wish_off() => None,
+        }
+    }
+
+    /// The slots applied the proxy settings (a pending port included) and the proxy told so: the helper gets the
+    /// port the proxy listens on now, not the one before the restart. Most words came before the slot was `Up`;
+    /// a late one is waited for briefly.
     async fn take_proxy_told(&self, seen: u64) -> Result<(), String> {
-        let limit = self.rebind.proxy_settle();
-        if !self.shared.told_after(seen, limit).await {
+        if self.shared.tells() <= seen && !self.shared.told_after(seen, PROXY_AFTER_UP).await {
             return Ok(());
         }
         let (on, port) = self.shared.proxy().unwrap_or((true, self.socks()));

@@ -61,6 +61,22 @@ impl NodeCtl {
         }
     }
 
+    #[cfg(feature = "tunnel")]
+    /// Where the node is after a restart was asked for: up (or idle without a network), failed to start, on its way.
+    pub(crate) fn slot_state(&self) -> super::tunnel_ctl::SlotState {
+        use super::tunnel_ctl::SlotState;
+        let st = self
+            .ctl_shared
+            .ctl_state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        match (&st.phase, &st.start_error) {
+            (Phase::Up, _) | (Phase::NoNetwork, None) => SlotState::Up,
+            (Phase::NoNetwork, Some(_)) => SlotState::Failed,
+            (Phase::Starting | Phase::Stopping, _) => SlotState::InFlight,
+        }
+    }
+
     /// Why the last start failed, while the node waits in `NoNetwork`; otherwise `None`.
     #[cfg(test)]
     pub(crate) fn start_error(&self) -> Option<String> {
