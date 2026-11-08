@@ -4,11 +4,12 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use super::command::{
-    linux_plan, pick_pkexec, pkexec_failure, window_outcome, ElevateError, PKEXEC_PATHS,
+    late_failure, linux_plan, pick_pkexec, window_outcome, ElevateError, Plan, PKEXEC_PATHS,
 };
 use super::late::LateRefusal;
 
@@ -19,29 +20,46 @@ const EARLY_EXIT: Duration = Duration::from_secs(3);
 
 pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<LateRefusal, ElevateError> {
     let plan = linux_plan(exe, argv, is_root(), find_pkexec)?;
-    let child = Command::new(&plan.program)
-        .args(&plan.args)
-        .spawn()
-        .map_err(ElevateError::Os)?;
-    let child = Arc::new(Mutex::new(child));
-    let watched = child.clone();
     let direct = plan.program == exe;
+    spawn_plan(plan, direct)
+}
+
+/// Starts the plan on a thread of its own that lives as long as the child: `pkexec` asks the kernel for a signal
+/// when the thread that spawned it ends, and a thread of a blocking pool ends after a short idle time.
+pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, ElevateError> {
+    let (spawned_tx, spawned_rx) = mpsc::channel();
     let (tx, rx) = mpsc::channel();
     let (late_tx, late) = LateRefusal::channel();
-    // The thread reaps the child whenever it ends; an end after the early window is a late answer.
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let flag = cancelled.clone();
     std::thread::spawn(move || {
-        let code = wait_child(&watched);
+        let child = match Command::new(&plan.program).args(&plan.args).spawn() {
+            Ok(child) => Arc::new(Mutex::new(child)),
+            Err(e) => return drop(spawned_tx.send(Err(e))),
+        };
+        let _ = spawned_tx.send(Ok(child.clone()));
+        // The thread reaps the child whenever it ends; an end after the early window is a late answer.
+        let code = wait_child(&child);
         if let Err(mpsc::SendError(late_code)) = tx.send(code) {
-            report_late(late_code, direct, late_tx);
+            report_late(late_code, direct, flag.load(Ordering::SeqCst), late_tx);
         }
     });
+    let child = spawned_rx
+        .recv()
+        .map_err(|e| ElevateError::Os(std::io::Error::other(e)))?
+        .map_err(ElevateError::Os)?;
     let exit = match rx.recv_timeout(EARLY_EXIT) {
         Ok(status) => Some(status.map_err(ElevateError::Os)?),
         Err(_) => None,
     };
     drop(rx);
     // A start that is given up on while the window is open ends `pkexec`, so a late "yes" starts nothing.
-    window_outcome(exit, direct).map(|()| late.with_cancel(move || kill_child(&child)))
+    window_outcome(exit, direct).map(|()| {
+        late.with_cancel(move || {
+            cancelled.store(true, Ordering::SeqCst);
+            kill_child(&child)
+        })
+    })
 }
 
 /// How often the child is looked at; the lock is free in between, so a kill gets in.
@@ -62,13 +80,14 @@ pub(super) fn kill_child(child: &Mutex<Child>) {
     let _ = child.lock().unwrap_or_else(|e| e.into_inner()).kill();
 }
 
-/// The window has passed: a refusal of `pkexec` is sent on, anything else needs no word.
+/// The window has passed: a refusal of `pkexec` is sent on, anything else needs no word. `cancelled`: our own kill.
 fn report_late(
     code: std::io::Result<Option<i32>>,
     direct: bool,
+    cancelled: bool,
     late: tokio::sync::oneshot::Sender<ElevateError>,
 ) {
-    let failure = code.ok().and_then(pkexec_failure);
+    let failure = code.ok().and_then(|code| late_failure(code, cancelled));
     if let (false, Some(error)) = (direct, failure) {
         let _ = late.send(error);
     }

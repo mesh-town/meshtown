@@ -1,4 +1,4 @@
-use super::command::{pkexec_failure, ElevateError};
+use super::command::{late_failure, pkexec_failure, ElevateError};
 
 #[test]
 fn pkexec_failure_codes() {
@@ -30,4 +30,50 @@ fn cancel_kills_a_waiting_child() {
     super::linux::kill_child(&child);
     let code = waiter.join().unwrap().unwrap();
     assert_eq!(code, None, "ended by a signal");
+}
+
+#[test]
+fn signal_end_after_the_window_is_refusal() {
+    assert!(matches!(
+        late_failure(None, false),
+        Some(ElevateError::Refused)
+    ));
+    assert!(late_failure(None, true).is_none(), "our own cancel");
+    assert!(matches!(
+        late_failure(Some(126), true),
+        Some(ElevateError::Refused)
+    ));
+    assert!(late_failure(Some(0), false).is_none());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn pkexec_outlives_its_spawning_thread() {
+    use super::command::Plan;
+    let pid_file = std::env::temp_dir().join(format!("elevate-pid-{}", std::process::id()));
+    let script = format!(
+        "echo $$ > {}; exec setpriv --pdeathsig TERM sleep 30",
+        pid_file.display()
+    );
+    let plan = Plan {
+        program: "sh".into(),
+        args: vec!["-c".into(), script],
+    };
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .thread_keep_alive(std::time::Duration::from_millis(100))
+        .enable_all()
+        .build()
+        .unwrap();
+    let late = rt.block_on(async {
+        tokio::task::spawn_blocking(move || super::linux::spawn_plan(plan, false))
+            .await
+            .unwrap()
+            .unwrap()
+    });
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let pid = std::fs::read_to_string(&pid_file).unwrap();
+    let alive = std::path::Path::new("/proc").join(pid.trim()).exists();
+    late.cancel();
+    let _ = std::fs::remove_file(&pid_file);
+    assert!(alive, "the child died with the thread that spawned it");
 }
