@@ -72,22 +72,25 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     /// The wish was taken back while the start waited: the window is closed already, the sockets are plain again
     /// and the tunnel is simply off (a helper that got up meanwhile is stopped the usual way).
+    /// A taken-back start that is still looked at (an orphan, which has its own session) is reaped while the
+    /// sockets are made plain, whether or not the helper has written its state file yet. Only a helper whose
+    /// session is known (no orphan, state file there) is stopped through `settle`.
     /// `may_come`: the start could not be cancelled, so a helper may still come up and is watched for.
     async fn withdraw(&self, may_come: bool) {
         // A helper that starts after this reads no token and does nothing.
         launch::remove_token(&self.dir);
-        match self.state_file_exists() {
-            true => {
-                self.settle("the stop was not confirmed", TunnelStatus::Off)
-                    .await
-            }
-            false => {
-                if may_come {
-                    self.watch_late_helper();
-                }
-                self.unbind_reaping(TunnelStatus::Off).await
-            }
+        if self.has_orphan() {
+            return self.unbind_reaping(TunnelStatus::Off).await;
         }
+        if self.state_file_exists() {
+            return self
+                .settle("the stop was not confirmed", TunnelStatus::Off)
+                .await;
+        }
+        if may_come {
+            self.watch_late_helper();
+        }
+        self.unbind_reaping(TunnelStatus::Off).await
     }
 
     async fn bring_up(&self) -> Result<String, String> {
