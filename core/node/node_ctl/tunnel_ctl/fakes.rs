@@ -128,6 +128,8 @@ impl Rebind for FakeRebind {
 pub(super) struct TellingRebind {
     pub(super) log: Log,
     pub(super) port: u16,
+    /// What the proxy says after the restart.
+    pub(super) on: bool,
     pub(super) handle: Arc<std::sync::OnceLock<super::TunnelHandle>>,
 }
 
@@ -135,11 +137,11 @@ impl Rebind for TellingRebind {
     async fn rebind(&self, iface: Option<&str>) -> bool {
         let said = format!("rebind:{}", iface.unwrap_or("none"));
         self.log.lock().unwrap().push(said);
-        let (handle, port) = (self.handle.get().cloned(), self.port);
+        let (handle, port, on) = (self.handle.get().cloned(), self.port, self.on);
         if let (Some(handle), Some(_)) = (handle, iface) {
             crate::node::output::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                handle.proxy(true, port);
+                handle.proxy(on, port);
             });
         }
         true
