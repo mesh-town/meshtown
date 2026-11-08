@@ -146,10 +146,6 @@ impl Rebind for TellingRebind {
         }
         true
     }
-
-    fn proxy_settle(&self) -> std::time::Duration {
-        std::time::Duration::from_secs(2)
-    }
 }
 
 pub(super) struct FakeRoute(pub(super) Result<String, String>);

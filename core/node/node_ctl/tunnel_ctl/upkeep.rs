@@ -43,7 +43,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     async fn watch(&self, iface: &str, session: &Session) {
         match self.look(session).await {
-            Some(seen) => self.follow(iface, seen).await,
+            Some(seen) => self.follow(iface, seen, session).await,
             None => self.miss().await,
         }
     }
@@ -68,16 +68,23 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
-    async fn follow(&self, known: &str, seen: String) {
+    async fn follow(&self, known: &str, seen: String, session: &Session) {
         self.lock().misses = 0;
         if known == seen {
             return;
         }
-        if !self.rebind.rebind(Some(&seen)).await {
-            return self
-                .fail("the node did not restart onto the new interface".into())
-                .await;
+        match self.rebind_unless_off(Some(&seen)).await {
+            Some(true) => {}
+            // The wish was taken back: the `off` waiting in the queue stops the helper.
+            None => return,
+            Some(false) => {
+                return self
+                    .fail("the node did not restart onto the new interface".into())
+                    .await
+            }
         }
+        // The slots are up: the helper looks for the interface once more, now that the node's sockets follow.
+        let _ = self.link.reload(session).await;
         self.set(TunnelStatus::On { iface: seen });
     }
 

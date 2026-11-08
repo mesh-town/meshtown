@@ -127,7 +127,7 @@ async fn iface_change_reloads_and_rebinds() {
     *rig.link.current.lock().unwrap() = Some(running("en1"));
     *rig.link.reloaded.lock().unwrap() = Some(running("en1"));
     rig.ctl.tick().await;
-    assert_eq!(&rig.events()[2..], ["reload", "rebind:en1"]);
+    assert_eq!(&rig.events()[2..], ["reload", "rebind:en1", "reload"]);
     assert_eq!(
         rig.ctl.status(),
         TunnelStatus::On {
