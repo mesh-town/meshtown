@@ -20,6 +20,8 @@ pub(crate) struct FakeElevate {
     late: Mutex<VecDeque<ElevateError>>,
     /// How many times a returned `LateRefusal` was cancelled.
     cancelled: Arc<AtomicUsize>,
+    /// A cancel that does not succeed (the helper already runs as root): it counts, but answers `false`.
+    cancel_fails: bool,
 }
 
 impl FakeElevate {
@@ -29,12 +31,19 @@ impl FakeElevate {
             calls: Mutex::default(),
             late: Mutex::default(),
             cancelled: Arc::default(),
+            cancel_fails: false,
         }
     }
 
     /// The next successful start is followed by this refusal.
     pub(crate) fn then_refusing_late(self, error: ElevateError) -> Self {
         self.late.lock().unwrap().push_back(error);
+        self
+    }
+
+    /// The cancel of every returned `LateRefusal` fails.
+    pub(crate) fn failing_cancel(mut self) -> Self {
+        self.cancel_fails = true;
         self
     }
 
@@ -52,8 +61,10 @@ impl Elevate for FakeElevate {
         self.calls.lock().unwrap().push(args.argv());
         self.answers.lock().unwrap().pop_front().unwrap_or(Ok(()))?;
         let cancelled = self.cancelled.clone();
+        let works = !self.cancel_fails;
         let cancel = move || {
             cancelled.fetch_add(1, Ordering::SeqCst);
+            works
         };
         let Some(error) = self.late.lock().unwrap().pop_front() else {
             return Ok(LateRefusal::none().with_cancel(cancel));

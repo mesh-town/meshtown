@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use super::actor::actor;
 use super::fakes::{running, Rig};
 use super::orphan_tests::{
-    click_on_and_wait_for_prompt, gated, gated_cancellable, immediate, until,
+    click_on_and_wait_for_prompt, gated, gated_cancellable, gated_failing_cancel, immediate, until,
 };
 use super::TunnelStatus;
 use crate::tunnel::elevate::FakeElevate;
@@ -209,4 +209,43 @@ async fn early_off_without_cancel_still_watches() {
     tokio::time::sleep(Duration::from_millis(1500)).await;
     assert!(b.ctl.has_orphan());
     assert_eq!(b.ctl.status(), TunnelStatus::Off);
+}
+
+#[tokio::test]
+async fn failed_cancel_keeps_watching_and_stops_the_helper() {
+    let (b, cancels) = gated_failing_cancel("failed-cancel");
+    *b.link.current.lock().unwrap() = None;
+    early_off_then_release(&b).await;
+    until(|| cancels.load(Ordering::SeqCst) == 1).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(b.ctl.has_orphan(), "the helper may still come up");
+    assert_eq!(b.ctl.status(), TunnelStatus::Off);
+    *b.link.current.lock().unwrap() = Some(running("en0"));
+    b.ctl.tick().await;
+    assert!(stopped(&b.log));
+    assert!(!b.ctl.has_orphan());
+    assert_eq!(b.ctl.status(), TunnelStatus::Off);
+}
+
+#[tokio::test(start_paused = true)]
+async fn off_after_password_with_failed_cancel_stops_the_helper() {
+    let elevate = FakeElevate::default().failing_cancel();
+    let rig = Rig::new("off-after-password", elevate, Ok("en0".into()));
+    *rig.link.current.lock().unwrap() = None;
+    let (elevate, ctl, link) = (rig.elevate.clone(), Arc::new(rig.ctl), rig.link.clone());
+    let (handle, run) = actor(ctl.clone(), false);
+    crate::node::output::spawn(run);
+    handle.wish(true);
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!(elevate.calls().len(), 1);
+    handle.wish(false);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(ctl.status(), TunnelStatus::Off);
+    assert_eq!(elevate.cancels(), 1);
+    assert!(ctl.has_orphan(), "not taken back: the helper may come up");
+    *link.current.lock().unwrap() = Some(running("en0"));
+    ctl.tick().await;
+    assert!(stopped(&rig.log));
+    assert!(!ctl.has_orphan());
+    assert_eq!(ctl.status(), TunnelStatus::Off);
 }

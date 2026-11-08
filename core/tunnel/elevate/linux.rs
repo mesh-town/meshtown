@@ -57,7 +57,7 @@ pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, Elevat
     window_outcome(exit, direct).map(|()| {
         late.with_cancel(move || {
             cancelled.store(true, Ordering::SeqCst);
-            kill_child(&child)
+            kill_child(&child).is_ok()
         })
     })
 }
@@ -76,8 +76,9 @@ pub(super) fn wait_child(child: &Mutex<Child>) -> std::io::Result<Option<i32>> {
     }
 }
 
-pub(super) fn kill_child(child: &Mutex<Child>) {
-    let _ = child.lock().unwrap_or_else(|e| e.into_inner()).kill();
+/// Ends the child; an error (`EPERM` once `pkexec` has become the root helper) means it could not be ended.
+pub(super) fn kill_child(child: &Mutex<Child>) -> std::io::Result<()> {
+    child.lock().unwrap_or_else(|e| e.into_inner()).kill()
 }
 
 /// The window has passed: a refusal of `pkexec` is sent on, anything else needs no word. `cancelled`: our own kill.

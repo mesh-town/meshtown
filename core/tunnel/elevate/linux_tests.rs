@@ -27,7 +27,7 @@ fn cancel_kills_a_waiting_child() {
     let watched = child.clone();
     let waiter = std::thread::spawn(move || super::linux::wait_child(&watched));
     std::thread::sleep(std::time::Duration::from_millis(200));
-    super::linux::kill_child(&child);
+    super::linux::kill_child(&child).unwrap();
     let code = waiter.join().unwrap().unwrap();
     assert_eq!(code, None, "ended by a signal");
 }
@@ -73,8 +73,9 @@ fn pkexec_outlives_its_spawning_thread() {
     std::thread::sleep(std::time::Duration::from_secs(1));
     let pid = std::fs::read_to_string(&pid_file).unwrap();
     let alive = std::path::Path::new("/proc").join(pid.trim()).exists();
-    late.cancel();
+    let cancelled = late.cancel();
     let _ = std::fs::remove_file(&pid_file);
+    assert!(cancelled, "a live child of ours is ended");
     assert!(alive, "the child died with the thread that spawned it");
 }
 

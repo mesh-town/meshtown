@@ -26,3 +26,10 @@ async fn late_refusal_closed_sender_stays_pending() {
 async fn late_refusal_none_stays_pending() {
     assert!(!resolves(&mut LateRefusal::none()).await);
 }
+
+#[test]
+fn cancel_reports_what_the_closure_says() {
+    assert!(!LateRefusal::channel().1.with_cancel(|| false).cancel());
+    assert!(LateRefusal::channel().1.with_cancel(|| true).cancel());
+    assert!(!LateRefusal::none().cancel());
+}
