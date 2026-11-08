@@ -44,6 +44,9 @@ mod orphan_late_tests;
 #[path = "orphan_tests.rs"]
 mod orphan_tests;
 #[cfg(test)]
+#[path = "orphan_unbind_tests.rs"]
+mod orphan_unbind_tests;
+#[cfg(test)]
 #[path = "proxy_live_tests.rs"]
 mod proxy_live_tests;
 #[cfg(test)]

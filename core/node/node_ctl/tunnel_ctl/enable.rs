@@ -85,7 +85,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                 if may_come {
                     self.watch_late_helper();
                 }
-                self.unbind(TunnelStatus::Off).await
+                self.unbind_reaping(TunnelStatus::Off).await
             }
         }
     }
@@ -170,7 +170,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         };
         // A password window still open must not start the helper later, with nobody waiting for it.
         match &result {
-            Err(why) if why == WITHDRAWN && late.cancel() => Err(TAKEN_BACK.to_string()),
+            Err(why) if why == WITHDRAWN => match late.cancel() {
+                true => Err(TAKEN_BACK.to_string()),
+                false => result,
+            },
             Err(why) if why == NOT_IN_TIME => {
                 late.cancel();
                 result

@@ -122,6 +122,23 @@ impl Rebind for FakeRebind {
     }
 }
 
+/// A rebinding whose restart to plain sockets (`None`) never ends; the calls of it are counted.
+#[derive(Clone)]
+pub(super) struct StuckRebind {
+    pub(super) plain_calls: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Rebind for StuckRebind {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
+        if iface.is_some() {
+            return true;
+        }
+        self.plain_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        std::future::pending().await
+    }
+}
+
 /// A rebinding that, like a restarted slot, tells the tunnel what the proxy became (`port`) a moment after it
 /// is bound; the handle to tell through is set once the actor exists.
 #[derive(Clone)]

@@ -85,6 +85,21 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         true
     }
 
+    /// Makes the sockets plain (`unbind`) while the taken-back start is looked at every `LOOK_PAUSE`: the restart
+    /// of the slots may take long and must not keep a returned start (its window) or a helper that came up
+    /// waiting. Without an orphan this is just `unbind`.
+    pub(super) async fn unbind_reaping(&self, status: TunnelStatus) {
+        let unbind = self.unbind(status);
+        tokio::pin!(unbind);
+        while self.has_orphan() {
+            tokio::select! {
+                _ = &mut unbind => return,
+                _ = tokio::time::sleep(LOOK_PAUSE) => self.reap().await,
+            }
+        }
+        unbind.await
+    }
+
     /// One look at the taken-back start: the orphan stays until it is over.
     pub(super) async fn reap(&self) {
         let Some(mut orphan) = self.lock().orphan.take() else {
