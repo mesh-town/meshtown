@@ -102,6 +102,15 @@ pub(crate) fn pkexec_failure(code: Option<i32>) -> Option<ElevateError> {
     }
 }
 
+/// A `pkexec` that ended after the early window: a signal end is a refusal (the dialog went away with its process)
+/// unless it is our own `cancel`.
+pub(crate) fn late_failure(code: Option<i32>, cancelled: bool) -> Option<ElevateError> {
+    match (code, cancelled) {
+        (None, false) => Some(ElevateError::Refused),
+        _ => pkexec_failure(code),
+    }
+}
+
 /// What a `pkexec` that exited with `code` means. When the helper is started directly (`direct`, root) its own exit
 /// code is not a `pkexec` answer.
 pub(crate) fn pkexec_outcome(code: Option<i32>, direct: bool) -> Result<(), ElevateError> {
