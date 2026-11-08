@@ -44,3 +44,10 @@ fn metric_fix_skips_when_equal_or_gone() {
     assert_eq!(metric_fix(Some(0), None), None);
     assert_eq!(metric_fix(None, Some(200)), None);
 }
+
+#[test]
+fn empty_alias_is_not_picked() {
+    let rows = [route(3, 0, ""), route(4, 25, "Ethernet")];
+    assert_eq!(pick_physical(&rows).unwrap().index, 4);
+    assert_eq!(pick_physical(&[route(3, 0, "")]), Err(GuardError::NoRoute));
+}

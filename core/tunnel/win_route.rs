@@ -20,11 +20,13 @@ fn is_tunnel_alias(alias: &str) -> bool {
 /// The route of the physical adapter: the lowest metric among those that are not a tunnel's.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn pick_physical(rows: &[DefaultRoute]) -> Result<&DefaultRoute, GuardError> {
-    let physical = rows
+    // A row whose adapter name could not be read cannot be bound to: it never takes part.
+    let named: Vec<&DefaultRoute> = rows.iter().filter(|r| !r.alias.is_empty()).collect();
+    let physical = named
         .iter()
         .filter(|r| !is_tunnel_alias(&r.alias))
         .min_by_key(|r| r.metric);
-    match (physical, rows.first()) {
+    match (physical, named.first()) {
         (Some(row), _) => Ok(row),
         (None, Some(tunnel)) => Err(GuardError::OtherTunnel(tunnel.alias.clone())),
         (None, None) => Err(GuardError::NoRoute),
