@@ -17,6 +17,10 @@ pub(super) struct Gate {
     rx: Mutex<std_mpsc::Receiver<()>>,
     calls: Arc<AtomicUsize>,
     refuse: bool,
+    /// Counts the cancels of the returned `LateRefusal`; without it the start cannot be taken back.
+    cancels: Option<Arc<AtomicUsize>>,
+    /// The cancel counts but does not succeed (the helper already runs as root).
+    cancel_fails: bool,
 }
 
 impl Elevate for Gate {
@@ -26,8 +30,21 @@ impl Elevate for Gate {
         released.map_err(|_| ElevateError::Os(std::io::Error::other("never released")))?;
         match self.refuse {
             true => Err(ElevateError::Refused),
-            false => Ok(LateRefusal::none()),
+            false => Ok(self.late()),
         }
+    }
+}
+
+impl Gate {
+    fn late(&self) -> LateRefusal {
+        let Some(cancels) = self.cancels.clone() else {
+            return LateRefusal::none();
+        };
+        let works = !self.cancel_fails;
+        LateRefusal::none().with_cancel(move || {
+            cancels.fetch_add(1, Ordering::SeqCst);
+            works
+        })
     }
 }
 
@@ -57,12 +74,38 @@ pub(super) fn blocked(name: &str) -> Blocked<Gate> {
 }
 
 pub(super) fn gated(name: &str, refuse: bool) -> Blocked<Gate> {
+    gate_with(name, refuse, None, false)
+}
+
+/// Like `gated` (the start is answered with success), the returned start can be cancelled; the counter counts it.
+pub(super) fn gated_cancellable(name: &str) -> (Blocked<Gate>, Arc<AtomicUsize>) {
+    let cancels = Arc::new(AtomicUsize::new(0));
+    (
+        gate_with(name, false, Some(cancels.clone()), false),
+        cancels,
+    )
+}
+
+/// Like `gated_cancellable`, but the cancel does not succeed.
+pub(super) fn gated_failing_cancel(name: &str) -> (Blocked<Gate>, Arc<AtomicUsize>) {
+    let cancels = Arc::new(AtomicUsize::new(0));
+    (gate_with(name, false, Some(cancels.clone()), true), cancels)
+}
+
+fn gate_with(
+    name: &str,
+    refuse: bool,
+    cancels: Option<Arc<AtomicUsize>>,
+    cancel_fails: bool,
+) -> Blocked<Gate> {
     let (release, rx) = std_mpsc::channel();
     let calls = Arc::new(AtomicUsize::new(0));
     let gate = Gate {
         rx: Mutex::new(rx),
         calls: calls.clone(),
         refuse,
+        cancels,
+        cancel_fails,
     };
     harness(name, gate, release, calls)
 }

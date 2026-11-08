@@ -1,6 +1,8 @@
 //! A start that was taken back while the helper's start was still going on. The start itself cannot be
-//! interrupted (the password window answers when the user does), so it is left to finish; a helper that comes up
-//! after all is stopped as soon as it answers `status`. Until then a new start does not open a second window.
+//! interrupted (the password window answers when the user does), so it is left to finish. When it returns with a
+//! way to take the start back (the open password window is closed), that is used at once and the orphan ends;
+//! otherwise a helper that comes up after all is stopped as soon as it answers `status`. Until then a new start
+//! does not open a second window.
 
 use std::time::Duration;
 
@@ -27,7 +29,7 @@ pub(super) struct Orphan {
 }
 
 impl Orphan {
-    /// A start still waiting for the user.
+    /// A start still waiting for the user; once it returns it is taken back if it can be.
     pub(super) fn pending(task: SpawnTask, session: Session) -> Self {
         Self {
             task: Some(task),
@@ -123,8 +125,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         orphan.since = Instant::now();
         orphan.late = done.ok();
         match orphan.late.is_some() {
-            true => Start::Returned,
+            true => Self::take_back(orphan),
             false => Start::Failed,
+        }
+    }
+
+    /// The start returned: taken back for good when it can be, else the helper is still waited for.
+    fn take_back(orphan: &mut Orphan) -> Start {
+        let cancelled = orphan.late.as_ref().is_some_and(|late| late.cancel());
+        match cancelled {
+            true => Start::Failed,
+            false => Start::Returned,
         }
     }
 
