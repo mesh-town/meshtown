@@ -39,12 +39,14 @@ impl LateRefusal {
         self
     }
 
-    /// Takes the start back: an open password window closes and nothing starts afterwards. No-op when there is
-    /// nothing to take back.
-    pub(crate) fn cancel(&self) {
-        if let Some(cancel) = &self.cancel {
-            cancel();
-        }
+    /// Takes the start back: an open password window closes and nothing starts afterwards. `false` (and nothing
+    /// done) when there is nothing to take back with.
+    pub(crate) fn cancel(&self) -> bool {
+        let Some(cancel) = &self.cancel else {
+            return false;
+        };
+        cancel();
+        true
     }
 
     /// Resolves with the late error; stays pending when there is none and never will be.

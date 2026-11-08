@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 use super::args::{read_token, HelperArgs, Mode, RunSpec};
 use super::control::{serve, Control};
 use super::state::{self, TunnelState};
-use super::{dns, guard, parent, win_route};
+use super::{dns, guard, launch, parent, win_route};
 
 /// The MTU of the TUN device.
 const MTU: u16 = 1500;
@@ -29,7 +29,16 @@ fn restore(path: &Path) -> anyhow::Result<()> {
     std::fs::remove_file(path).context("cannot remove the state file")
 }
 
+/// A start that fails leaves its reason for the node (`launch::read_start_error`), which waits for the helper.
 async fn run(spec: RunSpec) -> anyhow::Result<()> {
+    let outcome = start_and_keep(&spec).await;
+    if let Err(why) = &outcome {
+        launch::write_start_error(&spec.state, &format!("{why:#}"));
+    }
+    outcome
+}
+
+async fn start_and_keep(spec: &RunSpec) -> anyhow::Result<()> {
     let token = read_token(&spec.token_file)?;
     let iface = guard::physical_iface().await?;
     let route_memo = win_route::remember();
@@ -41,7 +50,7 @@ async fn run(spec: RunSpec) -> anyhow::Result<()> {
         started: state::now_secs(),
     };
     state::write(&spec.state, &recorded).context("cannot write the state file")?;
-    let outcome = keep_tunnel(&spec, &token, &iface).await;
+    let outcome = keep_tunnel(spec, &token, &iface).await;
     win_route::restore(route_memo);
     if outcome.is_err() {
         let _ = dns::restore(&saved);
