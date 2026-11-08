@@ -77,3 +77,57 @@ fn pkexec_outlives_its_spawning_thread() {
     let _ = std::fs::remove_file(&pid_file);
     assert!(alive, "the child died with the thread that spawned it");
 }
+
+#[cfg(target_os = "linux")]
+fn sleeper_plan(tag: &str) -> (super::command::Plan, std::path::PathBuf) {
+    let pid_file = std::env::temp_dir().join(format!("elevate-{tag}-{}", std::process::id()));
+    let script = format!("echo $$ > {}; exec sleep 30", pid_file.display());
+    let plan = super::command::Plan {
+        program: "sh".into(),
+        args: vec!["-c".into(), script],
+    };
+    (plan, pid_file)
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn late_signal_is_refusal_unless_cancelled() {
+    use std::time::Duration;
+    let (plan_a, file_a) = sleeper_plan("a");
+    let (plan_b, file_b) = sleeper_plan("b");
+    let a = std::thread::spawn(move || super::linux::spawn_plan(plan_a, false));
+    let b = std::thread::spawn(move || super::linux::spawn_plan(plan_b, false));
+    let (mut late_a, mut late_b) = (a.join().unwrap().unwrap(), b.join().unwrap().unwrap());
+    let pid_a: i32 = std::fs::read_to_string(&file_a)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let _ = (std::fs::remove_file(&file_a), std::fs::remove_file(&file_b));
+    // SAFETY: plain `kill` of a child process of this test.
+    unsafe { libc::kill(pid_a, libc::SIGTERM) };
+    late_b.cancel();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let first = tokio::time::timeout(Duration::from_secs(1), late_a.refused()).await;
+        assert!(matches!(first, Ok(ElevateError::Refused)), "A: {first:?}");
+        let second = tokio::time::timeout(Duration::from_secs(1), late_b.refused()).await;
+        assert!(second.is_err(), "B: our own cancel is not a refusal");
+    });
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn spawn_error_reaches_the_caller() {
+    let plan = super::command::Plan {
+        program: "/nonexistent/x".into(),
+        args: vec![],
+    };
+    match super::linux::spawn_plan(plan, false) {
+        Err(ElevateError::Os(e)) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
+        other => panic!("{:?}", other.map(|_| ())),
+    }
+}
