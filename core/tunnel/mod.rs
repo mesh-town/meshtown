@@ -16,6 +16,7 @@ pub(crate) mod parent;
 pub(crate) mod proc_start;
 mod run;
 pub(crate) mod state;
+pub(crate) mod win_route;
 
 pub(crate) use args::HelperArgs;
 pub(crate) use run::run_helper;
@@ -44,3 +45,6 @@ mod parent_tests;
 #[cfg(test)]
 #[path = "state_tests.rs"]
 mod state_tests;
+#[cfg(test)]
+#[path = "win_route_tests.rs"]
+mod win_route_tests;

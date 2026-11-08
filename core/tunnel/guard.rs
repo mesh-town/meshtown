@@ -34,6 +34,7 @@ pub(crate) fn is_tunnel_name(name: &str) -> bool {
 }
 
 /// The physical interface of a default route, or why there is none.
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn classify(default_iface: Option<&str>) -> Result<String, GuardError> {
     match default_iface {
         None => Err(GuardError::NoRoute),
@@ -44,6 +45,9 @@ pub(crate) fn classify(default_iface: Option<&str>) -> Result<String, GuardError
 
 /// The physical interface of the default route now (before our own tunnel exists).
 pub(crate) async fn physical_iface() -> Result<String, GuardError> {
+    #[cfg(windows)]
+    return super::win_route::physical_alias();
+    #[cfg(not(windows))]
     classify(
         netwatch::interfaces::default_route_interface()
             .await
@@ -54,9 +58,13 @@ pub(crate) async fn physical_iface() -> Result<String, GuardError> {
 /// The physical interface after our tunnel took the default route: the new answer when it is not a tunnel's,
 /// otherwise the previous one.
 pub(crate) async fn refreshed_iface(previous: &str) -> String {
-    let now = netwatch::interfaces::default_route_interface().await;
-    match classify(now.as_deref()) {
-        Ok(name) => name,
-        Err(_) => previous.to_string(),
-    }
+    #[cfg(windows)]
+    let now = super::win_route::physical_alias();
+    #[cfg(not(windows))]
+    let now = classify(
+        netwatch::interfaces::default_route_interface()
+            .await
+            .as_deref(),
+    );
+    now.unwrap_or_else(|_| previous.to_string())
 }

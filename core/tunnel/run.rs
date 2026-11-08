@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 use super::args::{read_token, HelperArgs, Mode, RunSpec};
 use super::control::{serve, Control};
 use super::state::{self, TunnelState};
-use super::{dns, guard, parent};
+use super::{dns, guard, parent, win_route};
 
 /// The MTU of the TUN device.
 const MTU: u16 = 1500;
@@ -32,6 +32,7 @@ fn restore(path: &Path) -> anyhow::Result<()> {
 async fn run(spec: RunSpec) -> anyhow::Result<()> {
     let token = read_token(&spec.token_file)?;
     let iface = guard::physical_iface().await?;
+    let route_memo = win_route::remember();
     let saved = dns::backup();
     let recorded = TunnelState {
         pid: std::process::id(),
@@ -41,6 +42,7 @@ async fn run(spec: RunSpec) -> anyhow::Result<()> {
     };
     state::write(&spec.state, &recorded).context("cannot write the state file")?;
     let outcome = keep_tunnel(&spec, &token, &iface).await;
+    win_route::restore(route_memo);
     if outcome.is_err() {
         let _ = dns::restore(&saved);
     }
