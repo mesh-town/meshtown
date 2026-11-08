@@ -12,6 +12,7 @@ mod proxy_live;
 mod start;
 mod status;
 mod upkeep;
+mod wishes;
 
 #[cfg(test)]
 mod fakes;
@@ -44,3 +45,6 @@ mod tunnel_actor_tests;
 #[cfg(test)]
 #[path = "tunnel_ctl_tests.rs"]
 mod tunnel_ctl_tests;
+#[cfg(test)]
+#[path = "wish_tests.rs"]
+mod wish_tests;

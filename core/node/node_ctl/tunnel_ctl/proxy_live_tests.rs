@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::actor::actor;
-use super::fakes::Rig;
+use super::fakes::{FakeRoute, Rig, TellingRebind};
 use super::{TunnelCtl, TunnelHandle, TunnelStatus};
 use crate::tunnel::elevate::FakeElevate;
 
@@ -121,4 +121,33 @@ async fn proxy_same_port_keeps_helper() {
     assert!(matches!(live.ctl.status(), TunnelStatus::On { .. }));
     assert_eq!(live.elevate.calls().len(), 1);
     assert!(!live.events().contains(&"stop".to_string()));
+}
+
+/// The slot's restart (asked for by the start itself) applies a pending port after the rebinding returned.
+#[tokio::test(start_paused = true)]
+async fn pending_socks_port_reaches_helper() {
+    let rig = Rig::new("live-pending", FakeElevate::default(), Ok("en0".into()));
+    let slot = Arc::new(std::sync::OnceLock::new());
+    let rebind = TellingRebind {
+        log: rig.log.clone(),
+        port: 4243,
+        handle: slot.clone(),
+    };
+    let ctl = TunnelCtl::new(
+        rig.ctl.elevate.clone(),
+        rig.link.clone(),
+        rebind,
+        FakeRoute(Ok("en0".into())),
+        rig.dir.clone(),
+        1080,
+    );
+    let (handle, run) = actor(Arc::new(ctl), false);
+    crate::node::output::spawn(run);
+    let _ = slot.set(handle.clone());
+    handle.wish(true);
+    settle().await;
+    assert!(matches!(handle.status(), TunnelStatus::On { .. }));
+    let calls = rig.elevate.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(calls[0].contains(&"4243".to_string()), "{calls:?}");
 }

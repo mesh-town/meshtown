@@ -20,6 +20,7 @@ async fn actor_serializes_enable_and_disable() {
     let (handle, run) = actor(ctl.clone(), false);
     crate::node::output::spawn(run);
     handle.wish(true);
+    tokio::time::sleep(Duration::from_secs(5)).await;
     handle.wish(false);
     tokio::time::sleep(Duration::from_secs(120)).await;
     assert_eq!(ctl.status(), TunnelStatus::Off);
