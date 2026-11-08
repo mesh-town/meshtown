@@ -26,6 +26,12 @@ pub(crate) trait HelperLink {
 pub(crate) trait Rebind {
     /// `false`: the sockets could not be made to follow, so the tunnel must not be started over them.
     async fn rebind(&self, iface: Option<&str>) -> bool;
+
+    /// How long after a rebinding the restarted slots may still be applying the proxy settings (a restart is
+    /// only asked for, and applies them as it begins); the tunnel start waits for the proxy's word that long.
+    fn proxy_settle(&self) -> Duration {
+        Duration::ZERO
+    }
 }
 
 /// One restart to ask for: a live slot's. `Busy` means "not now, ask again".
@@ -71,6 +77,8 @@ impl Route for SystemRoute {
 /// starting takes it as soon as it is up.
 pub(super) const RESTART_RETRY: Duration = Duration::from_millis(500);
 pub(super) const RESTART_TRIES: u32 = 120;
+/// How long a start waits for the proxy to be applied by the restarted slots.
+const PROXY_SETTLE: Duration = Duration::from_secs(5);
 
 /// The real rebinding: sets the interface the node's own sockets are bound to and restarts every slot, whose
 /// transport sockets are created once and so only follow a restart. The same name again changes nothing. A slot
@@ -78,6 +86,10 @@ pub(super) const RESTART_TRIES: u32 = 120;
 pub(crate) struct NodeRebind<T>(pub(crate) T);
 
 impl<T: Restart> Rebind for NodeRebind<T> {
+    fn proxy_settle(&self) -> Duration {
+        PROXY_SETTLE
+    }
+
     async fn rebind(&self, iface: Option<&str>) -> bool {
         let now = tunnel_iface().current();
         if now.as_deref() == iface {

@@ -1,7 +1,7 @@
 //! The tunnel's actor: one loop takes the wishes of the node and the periodic look, so a transition and a tick
 //! never run side by side. The rest of the process talks to it through a `TunnelHandle`.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{interval, MissedTickBehavior};
@@ -10,12 +10,14 @@ use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route};
 use super::status::TunnelStatus;
 use super::upkeep::WATCH_PERIOD;
+use super::wishes::Shared;
 use crate::tunnel::elevate::Elevate;
 
 /// What the actor is asked to do.
 pub(crate) enum Cmd {
     /// The setting `tunnel.enabled`: `true` turns the tunnel on, `false` turns it off.
-    Wish(bool),
+    /// The payload is what the stub records; the actor acts on the newest wish (`Shared`), not this one.
+    Wish(#[cfg_attr(not(test), allow(dead_code))] bool),
     /// Undo what a dead helper left behind; the answer is the outcome.
     /// The proxy was applied: on or off, and the port it listens on.
     Proxy {
@@ -26,9 +28,12 @@ pub(crate) enum Cmd {
 }
 
 /// The way to the actor: commands in, status out.
+#[derive(Clone)]
 pub(crate) struct TunnelHandle {
     cmds: mpsc::UnboundedSender<Cmd>,
     status: watch::Receiver<TunnelStatus>,
+    /// Written before a command is queued, so a waiting transition sees it at once.
+    shared: Arc<Shared>,
 }
 
 impl TunnelHandle {
@@ -36,14 +41,25 @@ impl TunnelHandle {
         cmds: mpsc::UnboundedSender<Cmd>,
         status: watch::Receiver<TunnelStatus>,
     ) -> Self {
-        Self { cmds, status }
+        Self {
+            cmds,
+            status,
+            shared: Arc::default(),
+        }
+    }
+
+    fn sharing(mut self, shared: Arc<Shared>) -> Self {
+        self.shared = shared;
+        self
     }
 
     pub(crate) fn wish(&self, on: bool) {
+        self.shared.set_wish(on);
         let _ = self.cmds.send(Cmd::Wish(on));
     }
 
     pub(crate) fn proxy(&self, on: bool, port: u16) {
+        self.shared.tell_proxy(on, port);
         let _ = self.cmds.send(Cmd::Proxy { on, port });
     }
 
@@ -88,7 +104,7 @@ where
 {
     let (tx, rx) = mpsc::unbounded_channel();
     ctl.check_start();
-    let handle = TunnelHandle::new(tx, ctl.subscribe());
+    let handle = TunnelHandle::new(tx, ctl.subscribe()).sharing(ctl.shared());
     if enabled {
         handle.wish(true);
     }
@@ -126,8 +142,10 @@ where
     N: Route,
 {
     match cmd {
-        Cmd::Wish(true) => ctl.enable().await,
-        Cmd::Wish(false) => ctl.disable().await,
+        // The newest wish counts, not the one this command carried: a queue of on/off/on opens one window.
+        Cmd::Wish(_) if !ctl.wish_is_last() => {}
+        Cmd::Wish(_) if ctl.wished() => ctl.enable().await,
+        Cmd::Wish(_) => ctl.disable().await,
         Cmd::Proxy { on, port } => ctl.proxy_applied(on, port).await,
         Cmd::Repair(reply) => {
             let _ = reply.send(ctl.repair().await.map_err(|e| e.to_string()));

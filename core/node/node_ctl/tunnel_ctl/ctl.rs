@@ -9,6 +9,7 @@ use tokio::sync::watch;
 use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::status::TunnelStatus;
+use super::wishes::Shared;
 use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
 use crate::tunnel::HelperArgs;
 
@@ -25,6 +26,7 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     /// Whether the node's SOCKS proxy is on: the helper forwards to it, so without it there is no tunnel.
     proxy_on: AtomicBool,
     pub(super) inner: Mutex<Inner>,
+    pub(super) shared: Arc<Shared>,
     /// The status for the readers (the page); every change of it is sent here.
     feed: watch::Sender<TunnelStatus>,
 }
@@ -63,8 +65,22 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             socks: AtomicU16::new(socks),
             proxy_on: AtomicBool::new(true),
             inner: Mutex::new(inner),
+            shared: Arc::default(),
             feed,
         }
+    }
+
+    pub(super) fn shared(&self) -> Arc<Shared> {
+        self.shared.clone()
+    }
+
+    /// The newest wish for the tunnel (see `Shared`).
+    pub(super) fn wish_is_last(&self) -> bool {
+        self.shared.take_is_last()
+    }
+
+    pub(super) fn wished(&self) -> bool {
+        self.shared.wished()
     }
 
     pub(crate) fn set_proxy(&self, on: bool) {

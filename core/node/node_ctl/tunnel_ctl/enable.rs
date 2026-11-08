@@ -11,6 +11,7 @@ use crate::tunnel::launch;
 /// How long the helper has to answer `status` after the start (the password window is part of it).
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_IN_TIME: &str = "the helper did not start in time";
+const WITHDRAWN: &str = "the wish was taken back";
 const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
@@ -27,6 +28,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
         match self.bring_up().await {
             Ok(iface) => self.finish_start(iface),
+            Err(why) if why == WITHDRAWN => self.withdraw().await,
             Err(why) => self.fail(why).await,
         }
     }
@@ -53,14 +55,31 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
+    /// The wish was taken back while the start waited: the window is closed already, the sockets are plain again
+    /// and the tunnel is simply off (a helper that got up meanwhile is stopped the usual way).
+    async fn withdraw(&self) {
+        match self.state_file_exists() {
+            true => {
+                self.settle("the stop was not confirmed", TunnelStatus::Off)
+                    .await
+            }
+            false => self.unbind(TunnelStatus::Off).await,
+        }
+    }
+
     async fn bring_up(&self) -> Result<String, String> {
         let phys = self
             .route
             .physical_iface()
             .await
             .map_err(|e| e.to_string())?;
+        let seen = self.shared.tells();
         if !self.rebind.rebind(Some(&phys)).await {
             return Err(REBIND_FAILED.into());
+        }
+        self.take_proxy_told(seen).await?;
+        if !self.wished() {
+            return Err(WITHDRAWN.into());
         }
         let launch = launch::prepare(&self.dir, self.socks(), std::process::id())
             .map_err(|e| e.to_string())?;
@@ -73,6 +92,22 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.wait_running(&session, &mut late).await
     }
 
+    /// The restart of the slots applies the proxy settings (a pending port included) and the proxy tells so: the
+    /// helper gets the port the proxy listens on now, not the one before the restart.
+    async fn take_proxy_told(&self, seen: u64) -> Result<(), String> {
+        let limit = self.rebind.proxy_settle();
+        if !self.shared.told_after(seen, limit).await {
+            return Ok(());
+        }
+        let (on, port) = self.shared.proxy().unwrap_or((true, self.socks()));
+        self.set_socks(port);
+        self.set_proxy(on);
+        match on {
+            true => Ok(()),
+            false => Err(super::ctl::PROXY_OFF.into()),
+        }
+    }
+
     /// The interface the helper reports once it runs; an early refusal or the timeout is the error.
     async fn wait_running(
         &self,
@@ -83,9 +118,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         let result = tokio::select! {
             refused = late.refused() => Err(refused.to_string()),
             done = polling => done.map_err(|_| NOT_IN_TIME.to_string()),
+            _ = self.shared.wish_off() => Err(WITHDRAWN.to_string()),
         };
         // A password window still open must not start the helper later, with nobody waiting for it.
-        if matches!(&result, Err(why) if why == NOT_IN_TIME) {
+        if matches!(&result, Err(why) if why == NOT_IN_TIME || why == WITHDRAWN) {
             late.cancel();
         }
         result

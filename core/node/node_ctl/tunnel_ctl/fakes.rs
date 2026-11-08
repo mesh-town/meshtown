@@ -122,6 +122,36 @@ impl Rebind for FakeRebind {
     }
 }
 
+/// A rebinding that, like a restarted slot, tells the tunnel what the proxy became (`port`) a moment after it
+/// is bound; the handle to tell through is set once the actor exists.
+#[derive(Clone)]
+pub(super) struct TellingRebind {
+    pub(super) log: Log,
+    pub(super) port: u16,
+    /// What the proxy says after the restart.
+    pub(super) on: bool,
+    pub(super) handle: Arc<std::sync::OnceLock<super::TunnelHandle>>,
+}
+
+impl Rebind for TellingRebind {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
+        let said = format!("rebind:{}", iface.unwrap_or("none"));
+        self.log.lock().unwrap().push(said);
+        let (handle, port, on) = (self.handle.get().cloned(), self.port, self.on);
+        if let (Some(handle), Some(_)) = (handle, iface) {
+            crate::node::output::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                handle.proxy(on, port);
+            });
+        }
+        true
+    }
+
+    fn proxy_settle(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(2)
+    }
+}
+
 pub(super) struct FakeRoute(pub(super) Result<String, String>);
 
 impl Route for FakeRoute {
