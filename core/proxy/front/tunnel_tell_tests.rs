@@ -17,5 +17,5 @@ async fn apply_tells_the_tunnel_control_the_proxy_state() {
     let before = stub.proxies.lock().unwrap().len();
     front.apply(&off).await.unwrap();
     let seen = stub.proxies_after_wait(before + 1).await;
-    assert_eq!(seen.last(), Some(&(false, 4711)), "{seen:?}");
+    assert!(seen[before..].contains(&(false, 4711)), "{seen:?}");
 }

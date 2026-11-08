@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use super::super::actor::actor;
 use super::super::fakes::{temp_dir, Rig};
+use super::super::links::{Restart, Restarter};
 use super::super::TunnelStatus;
-use super::{start_plan, Plan};
+use super::{controller, start_plan, Plan};
 use crate::config::config_file::{self, CliOverrides, ConfigSource, RunConfig};
 use crate::tunnel::elevate::FakeElevate;
 use crate::tunnel::state::{now_secs, write, DnsBackup, TunnelState};
@@ -77,4 +78,27 @@ async fn actor_start_with_dead_helper_needs_repair_and_ignores_wish() {
     tokio::time::sleep(Duration::from_secs(10)).await;
     assert_eq!(ctl.status(), TunnelStatus::NeedsRepair);
     assert!(!probe.lock().unwrap().contains(&"spawn".to_string()));
+}
+
+struct NoSlots;
+
+impl Restart for NoSlots {
+    fn restarters(&self) -> Vec<Restarter> {
+        Vec::new()
+    }
+}
+
+#[test]
+fn controller_takes_the_plan() {
+    let dir = temp_dir("ctl");
+    let plan = Plan {
+        dir: dir.clone(),
+        socks_port: 4321,
+        proxy_on: false,
+        enabled: true,
+    };
+    let ctl = controller(&plan, NoSlots);
+    assert!(!ctl.proxy_on());
+    assert_eq!(ctl.socks(), 4321);
+    assert_eq!(ctl.dir, dir);
 }

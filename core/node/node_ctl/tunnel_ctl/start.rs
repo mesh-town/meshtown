@@ -32,27 +32,35 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
     })
 }
 
+/// The controller of a run on the real links, with the proxy as the plan has it.
+pub(super) fn controller<T: Restart>(
+    plan: &Plan,
+    restart: T,
+) -> TunnelCtl<SystemElevate, ClientLink, NodeRebind<T>, SystemRoute> {
+    let ctl = TunnelCtl::new(
+        Arc::new(SystemElevate),
+        ClientLink,
+        NodeRebind(restart),
+        SystemRoute,
+        plan.dir.clone(),
+        plan.socks_port,
+    );
+    ctl.set_proxy(plan.proxy_on);
+    ctl
+}
+
 /// Starts the actor once per process, if the run has a settings file. The state file of a helper that died is
 /// looked at first, then the wish `tunnel.enabled`. Needs a running tokio runtime.
 pub(crate) fn start(run_config: &RunConfig, node: impl Restart + Send + Sync + 'static) {
+    let Some(plan) = start_plan(run_config) else {
+        return;
+    };
+    let (handle, run) = actor(Arc::new(controller(&plan, node)), plan.enabled);
     // The handle is the process's one: a node started by a test would take the place of the stub that the
     // tests of the repair route install, and its loop ends with the test's runtime.
     if cfg!(test) {
         return;
     }
-    let Some(plan) = start_plan(run_config) else {
-        return;
-    };
-    let ctl = TunnelCtl::new(
-        Arc::new(SystemElevate),
-        ClientLink,
-        NodeRebind(node),
-        SystemRoute,
-        plan.dir,
-        plan.socks_port,
-    );
-    ctl.set_proxy(plan.proxy_on);
-    let (handle, run) = actor(Arc::new(ctl), plan.enabled);
     if install(handle) {
         crate::node::output::spawn(run);
     }

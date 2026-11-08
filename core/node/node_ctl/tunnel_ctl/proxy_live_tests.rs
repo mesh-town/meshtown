@@ -97,3 +97,28 @@ async fn proxy_port_change_reaches_helper() {
     assert!(calls[1].contains(&"4242".to_string()), "{calls:?}");
     assert!(live.events().contains(&"stop".to_string()));
 }
+
+#[tokio::test(start_paused = true)]
+async fn proxy_change_while_off_stays_off() {
+    let live = started("live-idle");
+    live.handle.proxy(true, 4242);
+    settle().await;
+    live.handle.proxy(false, 4242);
+    settle().await;
+    assert_eq!(live.ctl.status(), TunnelStatus::Off);
+    assert!(live.elevate.calls().is_empty());
+    assert!(!live.events().contains(&"spawn".to_string()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn proxy_same_port_keeps_helper() {
+    let live = started("live-same");
+    live.handle.wish(true);
+    settle().await;
+    assert!(matches!(live.ctl.status(), TunnelStatus::On { .. }));
+    live.handle.proxy(true, 1080);
+    settle().await;
+    assert!(matches!(live.ctl.status(), TunnelStatus::On { .. }));
+    assert_eq!(live.elevate.calls().len(), 1);
+    assert!(!live.events().contains(&"stop".to_string()));
+}
