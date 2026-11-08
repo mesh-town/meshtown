@@ -207,6 +207,7 @@ async fn early_off_without_cancel_still_watches() {
     *b.link.current.lock().unwrap() = None;
     early_off_then_release(&b).await;
     tokio::time::sleep(Duration::from_millis(1500)).await;
+    b.ctl.tick().await;
     assert!(b.ctl.has_orphan());
     assert_eq!(b.ctl.status(), TunnelStatus::Off);
 }

@@ -55,7 +55,7 @@ pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, Elevat
     drop(rx);
     // A start that is given up on while the window is open ends `pkexec`, so a late "yes" starts nothing.
     window_outcome(exit, direct).map(|()| {
-        late.with_cancel(move || {
+        late.with_cancel_unless_direct(direct, move || {
             cancelled.store(true, Ordering::SeqCst);
             kill_child(&child).is_ok()
         })

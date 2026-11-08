@@ -40,6 +40,20 @@ impl LateRefusal {
         self
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // Linux
+    /// As `with_cancel`, except for a `direct` start (no password window, the helper runs from the first moment):
+    /// there is nothing to take back, and a helper that runs is stopped the usual way, not killed.
+    pub(crate) fn with_cancel_unless_direct(
+        self,
+        direct: bool,
+        cancel: impl Fn() -> bool + Send + Sync + 'static,
+    ) -> Self {
+        match direct {
+            true => self,
+            false => self.with_cancel(cancel),
+        }
+    }
+
     /// Takes the start back. `true`: the password window is closed and nothing starts afterwards. `false`: there is
     /// nothing to take back with, or it is too late (the helper already runs as root and cannot be ended), so the
     /// helper may come up.
