@@ -44,6 +44,7 @@ struct Rig {
     calls: Arc<AtomicUsize>,
     cancels: Arc<AtomicUsize>,
     plain_calls: Arc<AtomicUsize>,
+    dir: std::path::PathBuf,
     link: FakeLink,
     log: Log,
 }
@@ -70,12 +71,13 @@ fn rig(name: &str, cancel_works: bool) -> Rig {
         plain_calls: plain_calls.clone(),
     };
     let route = FakeRoute(Ok("en0".into()));
+    let dir = temp_dir(name);
     let ctl = TunnelCtl::new(
         Arc::new(held),
         link.clone(),
         rebind,
         route,
-        temp_dir(name),
+        dir.clone(),
         1080,
     );
     let ctl = Arc::new(ctl);
@@ -88,6 +90,7 @@ fn rig(name: &str, cancel_works: bool) -> Rig {
         calls,
         cancels,
         plain_calls,
+        dir,
         link,
         log,
     }
@@ -141,5 +144,55 @@ async fn off_without_orphan_unbinds_as_before() {
     until(|| r.plain_calls.load(Ordering::SeqCst) == 1).await;
     tokio::time::sleep(Duration::from_millis(1500)).await;
     assert!(!done.load(Ordering::SeqCst), "waits for the restart to end");
+    assert_eq!(r.plain_calls.load(Ordering::SeqCst), 1);
+}
+
+/// The helper's state file, written with a live pid (this process) as the helper does first thing.
+fn write_live_state(dir: &std::path::Path) {
+    let state = crate::tunnel::state::TunnelState {
+        pid: std::process::id(),
+        iface: "en0".into(),
+        dns: crate::tunnel::state::DnsBackup::None,
+        started: crate::tunnel::state::now_secs(),
+    };
+    crate::tunnel::state::write(&crate::tunnel::launch::state_path(dir), &state).unwrap();
+}
+
+fn stop_sent(r: &Rig) -> bool {
+    r.log.lock().unwrap().contains(&"stop".to_string())
+}
+
+#[tokio::test]
+async fn off_stops_a_helper_that_wrote_its_state_while_slots_restart() {
+    let r = rig("off-state-written", false);
+    r.handle.wish(true);
+    until(|| r.calls.load(Ordering::SeqCst) > 0).await;
+    write_live_state(&r.dir);
+    r.handle.wish(false);
+    until(|| r.plain_calls.load(Ordering::SeqCst) == 1).await;
+    assert_eq!(r.ctl.status(), TunnelStatus::Off);
+    *r.link.current.lock().unwrap() = Some(running("en0"));
+    let begun = Instant::now();
+    r.release.send(()).unwrap();
+    until(|| stop_sent(&r)).await;
+    assert!(begun.elapsed() < Duration::from_secs(3));
+    assert_eq!(r.plain_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(r.ctl.status(), TunnelStatus::Off);
+}
+
+#[tokio::test]
+async fn off_with_state_and_no_orphan_settles_as_before() {
+    let r = rig("off-state-settles", true);
+    *r.link.current.lock().unwrap() = Some(running("en0"));
+    write_live_state(&r.dir);
+    r.release.send(()).unwrap();
+    r.handle.wish(true);
+    until(|| matches!(r.ctl.status(), TunnelStatus::On { .. })).await;
+    assert!(!r.ctl.has_orphan());
+    r.handle.wish(false);
+    until(|| stop_sent(&r)).await;
+    let _ = std::fs::remove_file(crate::tunnel::launch::state_path(&r.dir));
+    until(|| r.plain_calls.load(Ordering::SeqCst) == 1).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(r.plain_calls.load(Ordering::SeqCst), 1);
 }
