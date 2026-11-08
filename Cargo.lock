@@ -2254,7 +2254,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-core"
-version = "0.3.319"
+version = "0.3.320"
 dependencies = [
  "anyhow",
  "axum",
@@ -2317,7 +2317,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-linux"
-version = "0.3.319"
+version = "0.3.320"
 dependencies = [
  "meshtown-core",
  "tray-icon",
@@ -2326,7 +2326,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-macos"
-version = "0.3.319"
+version = "0.3.320"
 dependencies = [
  "block2",
  "meshtown-core",
@@ -2339,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "meshtown-windows"
-version = "0.3.319"
+version = "0.3.320"
 dependencies = [
  "meshtown-core",
  "windows-sys 0.61.2",
