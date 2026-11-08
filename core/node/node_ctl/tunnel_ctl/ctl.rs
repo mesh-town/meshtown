@@ -8,6 +8,7 @@ use tokio::sync::watch;
 
 use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
+use super::orphan::Orphan;
 use super::status::TunnelStatus;
 use super::wishes::Shared;
 use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
@@ -38,6 +39,8 @@ pub(super) struct Inner {
     pub(super) misses: u32,
     /// Ticks in a row in which the state file was there but could not be read.
     pub(super) unreadable: u32,
+    /// A start taken back while the helper's start was still going on (see `orphan`).
+    pub(super) orphan: Option<Orphan>,
 }
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
@@ -54,6 +57,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             session: None,
             misses: 0,
             unreadable: 0,
+            orphan: None,
         };
         let (feed, _) = watch::channel(TunnelStatus::Off);
         Self {
@@ -126,10 +130,13 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     /// Starts the helper off the runtime: the elevation asks the user and may block for a minute.
     pub(super) async fn spawn(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
+        joined(self.spawn_task(args).await)
+    }
+
+    /// The start itself, running off the runtime; it cannot be interrupted, only waited for or left to finish.
+    pub(super) fn spawn_task(&self, args: &HelperArgs) -> SpawnTask {
         let (elevate, args) = (self.elevate.clone(), args.clone());
-        let started =
-            crate::node::output::spawn_blocking(move || elevate.spawn_helper(&args)).await;
-        started.map_err(|e| ElevateError::Os(std::io::Error::other(e.to_string())))?
+        crate::node::output::spawn_blocking(move || elevate.spawn_helper(&args))
     }
 
     pub(super) fn session(&self) -> Option<Session> {
@@ -161,13 +168,26 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     /// The tunnel is down: the status is set at once (nothing is left that the user waits for), then the sockets
     /// are plain again, which restarts the slots and may take long.
+    /// A wish for "off" that comes while the sockets are being made plain ends the wait for that (the restarts
+    /// already asked for go on by themselves), so the status never waits behind the restart.
     pub(super) async fn unbind(&self, status: TunnelStatus) {
-        {
+        let wished = {
             let mut inner = self.lock();
             inner.session = None;
             self.put(&mut inner, status);
+            self.wished()
+        };
+        match wished {
+            true => {
+                tokio::select! {
+                    _ = self.rebind.rebind(None) => {}
+                    _ = self.shared.wish_off() => {}
+                }
+            }
+            false => {
+                let _ = self.rebind.rebind(None).await;
+            }
         }
-        let _ = self.rebind.rebind(None).await;
     }
 
     /// The helper may still hold the tunnel: the node's sockets stay bound to the physical interface (plain ones
@@ -179,6 +199,16 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         };
         self.set(TunnelStatus::Error(text));
     }
+}
+
+/// A helper start running off the runtime.
+pub(super) type SpawnTask = tokio::task::JoinHandle<Result<LateRefusal, ElevateError>>;
+
+/// The outcome of a start task: a task that died is an OS error.
+pub(super) fn joined(
+    done: Result<Result<LateRefusal, ElevateError>, tokio::task::JoinError>,
+) -> Result<LateRefusal, ElevateError> {
+    done.map_err(|e| ElevateError::Os(std::io::Error::other(e.to_string())))?
 }
 
 /// Why the tunnel is refused or stopped while the local proxy is off.

@@ -23,6 +23,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// asked and told to look for the interface again; one that misses `MISS_LIMIT` ticks in a row takes the
     /// node's sockets back to plain; a changed interface is followed.
     pub(crate) async fn tick(&self) {
+        self.reap().await;
         match (self.status(), self.session()) {
             (TunnelStatus::On { .. }, Some(_)) if !self.proxy_on() => self.proxy_off().await,
             (TunnelStatus::On { iface }, Some(session)) => self.watch(&iface, &session).await,

@@ -41,3 +41,15 @@ fn launch_restore_args() {
     assert!(argv.contains(&"--restore".to_string()));
     assert!(argv.contains(&state_path(&dir).to_string_lossy().into_owned()));
 }
+
+#[test]
+fn stale_start_error_is_removed_before_launch() {
+    let dir = tempfile_dir("launch-stale-error");
+    super::launch::write_start_error(&state_path(&dir), &"old failure");
+    assert_eq!(
+        super::launch::read_start_error(&dir).as_deref(),
+        Some("old failure")
+    );
+    prepare(&dir, 1080, 42).unwrap();
+    assert_eq!(super::launch::read_start_error(&dir), None);
+}

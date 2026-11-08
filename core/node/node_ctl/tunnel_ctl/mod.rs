@@ -8,6 +8,7 @@ mod ctl;
 mod enable;
 mod halt;
 mod links;
+mod orphan;
 mod proxy_live;
 mod start;
 mod status;
@@ -36,6 +37,9 @@ mod late_start_tests;
 #[cfg(test)]
 #[path = "node_rebind_tests.rs"]
 mod node_rebind_tests;
+#[cfg(test)]
+#[path = "orphan_tests.rs"]
+mod orphan_tests;
 #[cfg(test)]
 #[path = "proxy_live_tests.rs"]
 mod proxy_live_tests;

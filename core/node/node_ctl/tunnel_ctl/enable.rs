@@ -2,11 +2,13 @@
 
 use std::time::Duration;
 
+use super::ctl::joined;
 use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route, Session};
+use super::orphan::Orphan;
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, LateRefusal};
-use crate::tunnel::launch;
+use crate::tunnel::{launch, HelperArgs};
 
 /// How long the helper has to answer `status` after the start (the password window is part of it).
 const START_TIMEOUT: Duration = Duration::from_secs(60);
@@ -28,6 +30,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
         if !self.proxy_on() {
             return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
+        }
+        if !self.drain_orphan().await {
+            return self.withdraw().await;
         }
         match self.bring_up().await {
             Ok(iface) => self.finish_start(iface),
@@ -61,12 +66,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// The wish was taken back while the start waited: the window is closed already, the sockets are plain again
     /// and the tunnel is simply off (a helper that got up meanwhile is stopped the usual way).
     async fn withdraw(&self) {
+        // A helper that starts after this reads no token and does nothing.
+        launch::remove_token(&self.dir);
         match self.state_file_exists() {
             true => {
                 self.settle("the stop was not confirmed", TunnelStatus::Off)
                     .await
             }
-            false => self.unbind(TunnelStatus::Off).await,
+            false => {
+                self.watch_late_helper();
+                self.unbind(TunnelStatus::Off).await
+            }
         }
     }
 
@@ -88,13 +98,26 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
         let launch = launch::prepare(&self.dir, self.socks(), std::process::id())
             .map_err(|e| e.to_string())?;
-        let mut late = self.spawn(&launch.args).await.map_err(|e| e.to_string())?;
         let session = Session {
             port: launch.control,
             token: launch.token,
         };
+        let mut late = self.spawned(&launch.args, &session).await?;
         self.lock().session = Some(session.clone());
         self.wait_running(&session, &mut late).await
+    }
+
+    /// The helper's start, waited for until the wish is taken back: then the start is left to finish in `orphan`.
+    async fn spawned(&self, args: &HelperArgs, session: &Session) -> Result<LateRefusal, String> {
+        let mut task = self.spawn_task(args);
+        let done = tokio::select! {
+            done = &mut task => done,
+            _ = self.shared.wish_off() => {
+                self.lock().orphan = Some(Orphan::pending(task, session.clone()));
+                return Err(WITHDRAWN.into());
+            }
+        };
+        joined(done).map_err(|e| e.to_string())
     }
 
     /// The rebinding, which returns once every slot is up; `None` when the wish was taken back meanwhile (the
@@ -131,7 +154,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         let polling = tokio::time::timeout(START_TIMEOUT, self.poll_running(session));
         let result = tokio::select! {
             refused = late.refused() => Err(refused.to_string()),
-            done = polling => done.map_err(|_| NOT_IN_TIME.to_string()),
+            done = polling => done.unwrap_or_else(|_| Err(NOT_IN_TIME.to_string())),
             _ = self.shared.wish_off() => Err(WITHDRAWN.to_string()),
         };
         // A password window still open must not start the helper later, with nobody waiting for it.
@@ -141,11 +164,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         result
     }
 
-    async fn poll_running(&self, session: &Session) -> String {
+    /// The interface once the helper runs; the helper's own word on a failed start ends the wait at once.
+    async fn poll_running(&self, session: &Session) -> Result<String, String> {
         loop {
+            if let Some(why) = launch::read_start_error(&self.dir) {
+                return Err(format!("the helper could not start: {why}"));
+            }
             if let Ok(reply) = self.link.status(session).await {
                 if reply.state == "running" {
-                    return reply.iface;
+                    return Ok(reply.iface);
                 }
             }
             tokio::time::sleep(START_POLL).await;

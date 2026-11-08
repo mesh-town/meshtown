@@ -11,6 +11,9 @@ use super::args::{HelperArgs, RunSpec};
 
 const TOKEN_FILE: &str = "tunnel.token";
 const STATE_FILE: &str = "tunnel.state";
+const START_ERROR_FILE: &str = "tunnel.start-error";
+/// The longest start error that is kept, in characters.
+const START_ERROR_MAX: usize = 300;
 
 /// A prepared start: what to give the helper and how to talk to it afterwards.
 pub(crate) struct Launch {
@@ -24,8 +27,39 @@ pub(crate) fn state_path(dir: &Path) -> PathBuf {
     dir.join(STATE_FILE)
 }
 
-/// A start of a run: a new token and a free port; the old token file is replaced.
+/// The file the helper leaves when it cannot start, next to the state file `state`.
+pub(crate) fn start_error_beside(state: &Path) -> PathBuf {
+    state.with_file_name(START_ERROR_FILE)
+}
+
+/// Records why the helper could not start: one line of at most `START_ERROR_MAX` characters.
+pub(crate) fn write_start_error(state: &Path, why: &dyn std::fmt::Display) {
+    let line: String = format!("{why}")
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(START_ERROR_MAX)
+        .collect();
+    let path = start_error_beside(state);
+    let _ = std::fs::remove_file(&path);
+    if let Ok(mut file) = super::state::create_new(&path) {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
+/// What the helper said about its failed start, if it did.
+pub(crate) fn read_start_error(dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(start_error_beside(&state_path(dir))).ok()?;
+    Some(text.trim().to_string()).filter(|t| !t.is_empty())
+}
+
+/// Takes the token back: a helper that starts later finds nothing to read and does nothing.
+pub(crate) fn remove_token(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join(TOKEN_FILE));
+}
+
+/// A start of a run: a new token and a free port; the old token file and start error are replaced.
 pub(crate) fn prepare(dir: &Path, socks: u16, parent: u32) -> anyhow::Result<Launch> {
+    let _ = std::fs::remove_file(start_error_beside(&state_path(dir)));
     let token = new_token()?;
     let token_file = dir.join(TOKEN_FILE);
     write_token(&token_file, &token)?;
