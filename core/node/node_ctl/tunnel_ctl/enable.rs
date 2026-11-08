@@ -13,8 +13,8 @@ const START_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_IN_TIME: &str = "the helper did not start in time";
 const WITHDRAWN: &str = "the wish was taken back";
 const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
-/// How long after the slots are up the proxy may still tell its settings (a pending port is applied as the node
-/// attaches, a moment after the slot is `Up`).
+/// A spare wait after the slots are up for a proxy word that has not come yet. The node applies the process's
+/// proxy settings (a pending port included) before it attaches, so the word normally arrives before `Up`.
 const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);

@@ -218,3 +218,30 @@ async fn follow_waits_for_slots_up() {
     );
     set_out_iface(None);
 }
+
+#[tokio::test(start_paused = true)]
+async fn off_during_follow_wait_skips_the_reload() {
+    let _turn = TEST_LOCK.lock().await;
+    set_out_iface(None);
+    let rig = rig("slot-follow-off");
+    let slots = Slots(vec![Script::new(&rig.log, &[])]);
+    let ctl = ctl_on(&rig, &slots, &loopback_name());
+    let (handle, run) = actor(ctl.clone(), false);
+    crate::node::output::spawn(run);
+    handle.wish(true);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(matches!(ctl.status(), TunnelStatus::On { .. }));
+    *rig.link.reloaded.lock().unwrap() = Some(super::fakes::running("en1"));
+    *slots.0[0].states.lock().unwrap() = [InFlight; 400].into();
+    rig.log.lock().unwrap().clear();
+    // The next look at the helper sees the new interface and waits for the slot.
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    handle.wish(false);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(ctl.status(), TunnelStatus::Off);
+    let events = rig.events();
+    let reloads = events.iter().filter(|e| *e == "reload").count();
+    assert!(events.contains(&"restart".to_string()), "{events:?}");
+    assert_eq!(reloads, 1, "{events:?}");
+    set_out_iface(None);
+}
