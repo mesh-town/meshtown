@@ -183,6 +183,7 @@ impl RunningNode {
     /// Stops the node: closes the network, then writes the delayed replica state to disk.
     pub async fn shutdown(self) {
         self.close_network().await;
+        self.exit_traffic.flush();
         flush_replicas(&self.domains).await;
         say("node", "stopped");
     }

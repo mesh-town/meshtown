@@ -170,7 +170,7 @@ fn serve_parts(cfg: &NodeConfig) -> Result<ServeParts> {
     let exit_hosts = Arc::new(cfg.exit_hosts.clone());
     let ports = PublishedPortsTable::new(cfg.settings.ports_published.clone());
     let exit_clients = Clients::default();
-    let exit_traffic = ExitTraffic::default();
+    let exit_traffic = ExitTraffic::with_path(cfg.exit_traffic_path.clone());
     Ok(ServeParts {
         blocked_domains,
         check_cfg,

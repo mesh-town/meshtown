@@ -9,11 +9,12 @@ use crate::config::config_file::{stamp_utc, FILE_NAME};
 use crate::transport::peers_cache::PEERS_CACHE_NAME_PREFIX;
 
 /// Caches that sit beside the main file and move with it.
-const MAIN_CACHES: [&str; 4] = [
+const MAIN_CACHES: [&str; 5] = [
     "peer-names.json",
     "docs-store",
     "replica",
     "kept-invites.json",
+    "exit-traffic.json",
 ];
 
 /// `peers-cache.json` and the per-network `peers-cache-<id>.json`.

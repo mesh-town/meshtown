@@ -1,4 +1,4 @@
-// The traffic line of a member row: bytes through the exit since the node started, in both directions.
+// The traffic line of a member row: bytes through the exit over the last 7 days, in both directions.
 
 import type { PeerInfo } from "../core/api-types.ts";
 import { PEERS_TRAFFIC_VIA_THEM, PEERS_TRAFFIC_VIA_YOU } from "./peers-texts.ts";
