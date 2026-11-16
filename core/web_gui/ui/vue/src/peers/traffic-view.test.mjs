@@ -23,13 +23,13 @@ describe("peerTrafficText", () => {
   });
 
   it("shows one side", () => {
-    expect(peerTrafficText(row({ through_peer_bytes: 1500 }))).toBe("You used their exit: 1.5 KB");
-    expect(peerTrafficText(row({ through_us_bytes: 2000 }))).toBe("They used your exit: 2.0 KB");
+    expect(peerTrafficText(row({ through_peer_bytes: 1500 }))).toBe("Your traffic: 1.5 KB");
+    expect(peerTrafficText(row({ through_us_bytes: 2000 }))).toBe("Their traffic: 2.0 KB");
   });
 
   it("shows both sides", () => {
     expect(peerTrafficText(row({ through_peer_bytes: 1500, through_us_bytes: 12_300_000 }))).toBe(
-      "You used their exit: 1.5 KB · They used your exit: 12 MB",
+      "Your traffic: 1.5 KB · Their traffic: 12 MB",
     );
   });
 });

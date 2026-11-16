@@ -13,8 +13,8 @@ describe("PeerRow traffic", () => {
   it("shows the line with a title for non-zero totals", () => {
     const w = rowOf({ through_peer_bytes: 1500, through_us_bytes: 0 });
     const line = w.get(".peer-traffic");
-    expect(line.text()).toBe("You used their exit: 1.5 KB");
-    expect(line.attributes("title")).toBe("Traffic in both directions since Mesh Town started on this device");
+    expect(line.text()).toBe("Your traffic: 1.5 KB");
+    expect(line.attributes("title")).toBe("Last 7 days. Your traffic: what you sent and received through their exit. Their traffic: what they sent and received through your exit.");
   });
 
   it("has no line for zeros or missing fields", () => {

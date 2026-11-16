@@ -177,25 +177,27 @@ pub(super) async fn connected() -> ((NetStack, NetStack), Arc<dyn PeerConn>) {
 mod totals {
     use super::*;
 
+    const TODAY: u64 = 20_000;
+
     #[test]
     fn totals_outlive_the_window() {
         let (traffic, t0) = (ExitTraffic::default(), Instant::now());
-        traffic.add(pid(2), Direction::ThroughPeer, 4_000, t0);
+        traffic.add_on(pid(2), Direction::ThroughPeer, 4_000, t0, TODAY);
 
         let later = t0 + WINDOW + Duration::from_secs(5);
 
         assert!(traffic.rates_at(later).is_empty());
-        assert_eq!(traffic.totals()[&pid(2)].through_peer_bytes, 4_000);
+        assert_eq!(traffic.totals(TODAY)[&pid(2)].through_peer_bytes, 4_000);
     }
 
     #[test]
     fn totals_split_by_direction() {
         let (traffic, t0) = (ExitTraffic::default(), Instant::now());
-        traffic.add(pid(2), Direction::ThroughPeer, 100, t0);
-        traffic.add(pid(2), Direction::ThroughPeer, 50, t0 + TICK);
-        traffic.add(pid(2), Direction::ThroughUs, 7, t0);
+        traffic.add_on(pid(2), Direction::ThroughPeer, 100, t0, TODAY);
+        traffic.add_on(pid(2), Direction::ThroughPeer, 50, t0 + TICK, TODAY);
+        traffic.add_on(pid(2), Direction::ThroughUs, 7, t0, TODAY);
 
-        let totals = traffic.totals();
+        let totals = traffic.totals(TODAY);
 
         assert_eq!(
             totals[&pid(2)],
@@ -204,5 +206,37 @@ mod totals {
                 through_us_bytes: 7
             }
         );
+    }
+
+    #[test]
+    fn totals_keep_the_last_seven_days() {
+        let (traffic, t0) = (ExitTraffic::default(), Instant::now());
+        traffic.add_on(pid(2), Direction::ThroughPeer, 10, t0, TODAY - 6);
+        traffic.add_on(pid(3), Direction::ThroughPeer, 20, t0, TODAY - 7);
+
+        let totals = traffic.totals(TODAY);
+
+        assert_eq!(totals[&pid(2)].through_peer_bytes, 10);
+        assert!(!totals.contains_key(&pid(3)));
+    }
+
+    #[test]
+    fn flush_writes_only_after_new_bytes() {
+        let dir = std::env::temp_dir().join(format!("exit-flush-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("exit-traffic.json");
+        let traffic = ExitTraffic::with_path(Some(path.clone()));
+
+        traffic.flush();
+        assert!(!path.exists(), "nothing to write yet");
+
+        traffic.add(pid(2), Direction::ThroughUs, 5, Instant::now());
+        traffic.flush();
+        assert!(path.exists(), "new bytes are written");
+
+        std::fs::remove_file(&path).unwrap();
+        traffic.flush();
+        assert!(!path.exists(), "no new bytes, the file is not touched");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

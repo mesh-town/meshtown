@@ -52,6 +52,9 @@ pub struct NodeConfig {
     /// File of the last known member names; `None` — neither read nor written (tests,
     /// `--no-config`).
     pub peer_names_path: Option<PathBuf>,
+    /// File of the 7-day exit traffic totals (`exit-traffic.json`); `None` — in memory only (tests,
+    /// `--no-config`).
+    pub exit_traffic_path: Option<PathBuf>,
     /// File of the invite strings this node made (`kept-invites.json`); `None` — not kept (tests,
     /// `--no-config`).
     pub kept_invites_path: Option<PathBuf>,
@@ -133,6 +136,7 @@ fn assemble(
         peers_cache_path: None,
         docs_store_dir: None,
         peer_names_path: None,
+        exit_traffic_path: None,
         kept_invites_path: None,
         dht_table_path: None,
         test_net: None,

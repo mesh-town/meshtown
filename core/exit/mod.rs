@@ -38,6 +38,7 @@ mod stream_tasks;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod traffic;
+pub mod traffic_store;
 mod udpgw;
 mod windowed_copy;
 

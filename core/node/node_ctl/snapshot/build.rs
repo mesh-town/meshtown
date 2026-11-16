@@ -57,7 +57,7 @@ pub(super) struct Inputs<'a> {
     pub relay_serving: bool,
     /// Exit traffic rate per peer, bytes/s (`exit::ExitTraffic::rates_at`).
     pub exit_rates: HashMap<PeerId, PeerRate>,
-    /// Exit traffic per peer since the node started, bytes (`exit::ExitTraffic::totals`).
+    /// Exit traffic per peer over the last 7 days, bytes (`exit::ExitTraffic::totals`).
     pub exit_totals: HashMap<PeerId, PeerTotals>,
     pub exits: HashMap<PeerId, bool>,
     /// Member's country — shown for an offline member too.

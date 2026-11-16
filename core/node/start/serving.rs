@@ -96,6 +96,8 @@ pub(super) async fn setup_serving(
     let (domain_list, doc_changes, access) =
         open_domain_list(net, access, &mut boot.background_abort_handles).await?;
     spawn_announcements(boot, &domain_list, net);
+    boot.background_abort_handles
+        .push(net.exit_traffic.spawn_flush());
     let relay_serving = wire_relay_in(cfg, boot, net, &domain_list);
     spawn_country_check(cfg, boot, &domain_list);
 

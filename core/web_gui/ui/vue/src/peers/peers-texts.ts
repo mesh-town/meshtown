@@ -1,7 +1,6 @@
 // Texts of the "Networks" tab: connection, the old-version mark, action captions.
 
 import { forDevice } from "../common/device.ts";
-import { NET_NAME } from "../common/words.ts";
 
 export function peersOlderTitleText(peerVersion: string | null | undefined, ownVersion: string | null | undefined): string {
   return "This member has Mesh Town " + peerVersion + ", you have " + ownVersion + ". Ask them to update Mesh Town.";
@@ -129,6 +128,6 @@ export function invitedAsText(name: string, label: string | null | undefined): s
   return `(invited as "${clean}")`;
 }
 
-export const PEERS_TRAFFIC_VIA_THEM = "You used their exit: ";
-export const PEERS_TRAFFIC_VIA_YOU = "They used your exit: ";
-export const PEERS_TRAFFIC_TITLE = "Traffic in both directions since " + NET_NAME + " started on this device";
+export const PEERS_TRAFFIC_VIA_THEM = "Your traffic: ";
+export const PEERS_TRAFFIC_VIA_YOU = "Their traffic: ";
+export const PEERS_TRAFFIC_TITLE = "Last 7 days. Your traffic: what you sent and received through their exit. Their traffic: what they sent and received through your exit.";
