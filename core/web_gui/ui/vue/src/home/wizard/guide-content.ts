@@ -37,8 +37,8 @@ export interface Guide {
 const BLANK: Guide = { title: "", copy: false, intro: "", steps: [], small: [], browserTitle: "", browserSteps: [], browserSmall: [], toSystem: false, more: false };
 
 const TILES: Record<OsId, BrowserId[]> = {
-  mac: ["safari", "chrome", "firefox", "edge"],
-  windows: ["chrome", "edge", "firefox"],
+  mac: ["firefox", "safari", "chrome", "edge"],
+  windows: ["firefox", "chrome", "edge"],
   linux: ["firefox", "chrome"],
   android: [],
   ios: [],
@@ -50,8 +50,8 @@ export function browserTiles(os: OsId): [WizBrowser, string][] {
   return ids.map((id): [WizBrowser, string] => [id, BROWSER_NAMES[id]]);
 }
 
-export function defaultBrowser(os: OsId, detected: BrowserId): WizBrowser {
-  return TILES[os].includes(detected) ? detected : "other";
+export function defaultBrowser(os: OsId): WizBrowser {
+  return TILES[os].includes("firefox") ? "firefox" : "other";
 }
 
 export function manualBrowser(b: WizBrowser): BrowserId {

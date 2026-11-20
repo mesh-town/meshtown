@@ -36,13 +36,16 @@ describe("SetupWizard > start", () => {
     expect(wrapper.find("#wizard-back").exists()).toBe(false);
   });
 
-  it("opens the scope question as step 3 of 5 after the exit step", () => {
+  it("opens at the instruction as step 5 of 5 after the exit step, with the default answers pressed above it", () => {
     const { wrapper } = mount({ mark: "browser" });
     expect(step(wrapper)).toBe("choices");
-    expect(rows(wrapper), "no row below the open question").toEqual(["scope"]);
-    expect(progress(wrapper)).toBe("Step 3 of 5");
+    expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
+    expect(progress(wrapper)).toBe("Step 5 of 5");
     expect(wrapper.get("#wizard-q-scope").text()).toBe("Where should Mesh Town open sites?");
     expect(tiles(wrapper, "scope-seg")).toEqual(["Only in one browser", "All apps on this computer"]);
+    expect(pressedTiles(wrapper, "scope-seg")).toEqual(["browser"]);
+    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
+    expect(wrapper.get("#wizard-q-guide").text()).toBe("Set up Firefox");
   });
 
   it("shows the joined line on the exit screen only", async () => {
@@ -113,22 +116,8 @@ describe("SetupWizard > scope", () => {
     expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
   });
 
-  it("without an answer there is Skip and no Next", () => {
-    const { wrapper } = mount({ mark: "browser" });
-    expect(wrapper.get("#wizard-skip").text()).toBe("Skip this step");
-    expect(wrapper.find("#wizard-next").exists()).toBe(false);
-    expect(pressedTiles(wrapper, "scope-seg")).toEqual([]);
-  });
-
-  it("skip ends the setup: the scope question is the last step", async () => {
-    const { wrapper } = mount({ mark: "browser" });
-    await click(wrapper, "#wizard-skip");
-    expect(localStorage.getItem(MARK_KEY)).toBe("done");
-  });
-
-  it("skip does not remember a scope", async () => {
-    const { wrapper } = mount({ mark: "browser" });
-    await click(wrapper, "#wizard-skip");
+  it("the default answers are not stored until a click", () => {
+    mount({ mark: "browser" });
     expect(localStorage.getItem(SCOPE_KEY)).toBeNull();
   });
 });
@@ -153,22 +142,22 @@ describe("SetupWizard > system and browser", () => {
   });
 
   it.each([
-    ["mac", undefined, ["Safari", "Chrome", "Firefox", "Edge", "Other"]],
-    ["windows", WINDOWS_EDGE, ["Chrome", "Edge", "Firefox", "Other"]],
+    ["mac", undefined, ["Firefox", "Safari", "Chrome", "Edge", "Other"]],
+    ["windows", WINDOWS_EDGE, ["Firefox", "Chrome", "Edge", "Other"]],
     ["linux", LINUX_FIREFOX, ["Firefox", "Chrome", "Other"]],
   ])("the browser tiles of %s", (os, ua, names) => {
     const { wrapper } = mount({ mark: "browser", scope: "browser", ua });
     expect(tiles(wrapper, "browser-seg")).toEqual(names);
   });
 
-  it("the browser of this computer is pressed", async () => {
+  it("Firefox is pressed by default, whatever the browser of this computer is", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser" });
-    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["chrome"]);
+    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
   });
 
-  it("a browser the system does not offer falls back to Other", async () => {
+  it("Firefox is pressed by default on a system where the page browser has no tile", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser", ua: LINUX_SAFARI });
-    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["other"]);
+    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
   });
 
   it("choosing a browser opens the guide", async () => {
@@ -276,13 +265,10 @@ describe("SetupWizard > the step counter", () => {
 });
 
 describe("SetupWizard > focus", () => {
-  it("moves to the row that opened after an answer, not on mounting", async () => {
+  it("does not take the focus on mounting", async () => {
     const { wrapper } = mount({ mark: "browser" });
     expect(document.activeElement).not.toBe(wrapper.get("#wizard-q-scope").element);
-    await wrapper.get("#scope-system").trigger("click");
-    await nextTick();
-    await flushPromises();
-    expect(document.activeElement).toBe(wrapper.get("#wizard-q-guide").element);
+    expect(document.activeElement).not.toBe(wrapper.get("#wizard-q-guide").element);
   });
 
   it("moves to the heading of the exit screen after a click on its strip step", async () => {

@@ -21,9 +21,9 @@ for (const theme of ['dark', 'light'] as const) {
     };
     await wizard.openQuestions();
 
-    await test.step('scope row alone: the tiles and the skip link', async () => {
-      await wizard.expectCursor('scope');
-      await measure(WIZARD, 'scope row');
+    await test.step('questions page with the default answers: one browser, Firefox and the instruction', async () => {
+      await wizard.expectCursor('guide');
+      await measure(WIZARD, 'default answers');
     });
 
     await test.step('questions page: the answered rows (quieter headings, tiles pressed) and the Finish button', async () => {
