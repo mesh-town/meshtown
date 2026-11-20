@@ -140,7 +140,7 @@ fn udp6() -> Vec<Row> {
 ///
 /// # Safety
 /// `buf` holds a table of type `T` filled in by the system, or is empty.
-unsafe fn table_rows<'a, T, R>(buf: &'a [u32], head: impl Fn(&T) -> (u32, *const R)) -> &'a [R] {
+unsafe fn table_rows<T, R>(buf: &[u32], head: impl Fn(&T) -> (u32, *const R)) -> &[R] {
     if buf.len() * 4 < std::mem::size_of::<T>() {
         return &[];
     }
