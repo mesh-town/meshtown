@@ -68,7 +68,12 @@ fn configure_exit_limits(
         rss_ceiling_kib(guard_warn),
     );
     limits.configure_window(process.exit_stream_window_kib, defaults.stream_window_kib);
-    let window = recv_window_bytes(process.node_recv_window_kib, defaults);
+    let window = recv_window_bytes(
+        process.node_recv_window_kib,
+        defaults,
+        ram,
+        limits.max_streams(),
+    );
     set_recv_window_in_force(window);
     say(
         "node",

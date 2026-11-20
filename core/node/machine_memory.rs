@@ -114,12 +114,32 @@ pub(crate) fn rss_guard_warn_mib(stored: u64, d: MemoryDefaults) -> u64 {
     0
 }
 
-/// The stream receive window in bytes: the `node.recv_window_kib` key, or the tier value when the key is 0.
-pub(crate) fn recv_window_bytes(key_kib: u64, d: MemoryDefaults) -> u32 {
-    let kib = if key_kib == 0 {
-        d.recv_window_kib
-    } else {
-        key_kib
+/// Divisor of the window formula: 4 (so that all stream windows together take at most a quarter of RAM) times 1.35
+/// (an idle stream holds its window plus about a third more in buffers), times 100 to stay in integers.
+const WINDOW_RAM_DIVISOR_X100: u64 = 4 * 135;
+/// The window by machine memory is a multiple of this many KiB.
+const WINDOW_STEP_KIB: u64 = 256;
+
+/// The receive window in KiB so that `max_streams` streams together stay within a quarter of the RAM:
+/// `ram / (4 * streams * 1.35)`, rounded down to a multiple of 256, within `256..=ceiling_kib`.
+pub(crate) fn window_for_ram_kib(ram_kib: u64, max_streams: u64, ceiling_kib: u64) -> u64 {
+    let raw = ram_kib.saturating_mul(100) / (WINDOW_RAM_DIVISOR_X100 * max_streams.max(1));
+    let stepped = raw / WINDOW_STEP_KIB * WINDOW_STEP_KIB;
+    stepped.min(ceiling_kib).max(WINDOW_STEP_KIB)
+}
+
+/// The stream receive window in bytes: the `node.recv_window_kib` key; when it is 0, the window by machine memory
+/// (the tier value when the memory is unknown).
+pub(crate) fn recv_window_bytes(
+    key_kib: u64,
+    d: MemoryDefaults,
+    ram_kib: Option<u64>,
+    max_streams: u64,
+) -> u32 {
+    let kib = match (key_kib, ram_kib) {
+        (0, Some(ram)) => window_for_ram_kib(ram, max_streams, d.recv_window_kib),
+        (0, None) => d.recv_window_kib,
+        (key, _) => key,
     };
     u32::try_from(kib.saturating_mul(1024)).unwrap_or(u32::MAX)
 }
@@ -135,7 +155,12 @@ pub(crate) fn set_recv_window_in_force(bytes: u32) {
 /// The receive window for a transport being brought up: the recorded one, else the large-machine tier.
 pub(crate) fn recv_window_in_force() -> u32 {
     match RECV_WINDOW_IN_FORCE.load(std::sync::atomic::Ordering::Relaxed) {
-        0 => recv_window_bytes(0, MemoryDefaults::LARGE),
+        0 => recv_window_bytes(
+            0,
+            MemoryDefaults::LARGE,
+            None,
+            MemoryDefaults::LARGE.max_streams,
+        ),
         bytes => bytes,
     }
 }

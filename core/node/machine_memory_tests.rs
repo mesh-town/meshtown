@@ -170,15 +170,50 @@ mod line {
 mod recv_window {
     use super::*;
 
-    #[test]
-    fn zero_key_means_the_tier_window() {
-        assert_eq!(recv_window_bytes(0, MemoryDefaults::LARGE), 4_194_304);
-        assert_eq!(recv_window_bytes(0, MemoryDefaults::SMALL), 262_144);
+    const LARGE: MemoryDefaults = MemoryDefaults::LARGE;
+
+    fn window(key: u64, d: MemoryDefaults, ram: Option<u64>, streams: u64) -> u32 {
+        recv_window_bytes(key, d, ram, streams)
     }
 
     #[test]
-    fn nonzero_key_overrides_the_tier() {
-        assert_eq!(recv_window_bytes(256, MemoryDefaults::LARGE), 262_144);
-        assert_eq!(recv_window_bytes(1024, MemoryDefaults::SMALL), 1_048_576);
+    fn large_window_follows_machine_memory() {
+        let cases = [
+            (600 * MIB, 512),
+            (1_048_576, 768),
+            (2_014_936, 1792),
+            (4_014_080, 3584),
+            (4_423_680, 4096),
+            (64 * 1024 * MIB, 4096),
+        ];
+        for (ram, kib) in cases {
+            assert_eq!(window_for_ram_kib(ram, 200, 4096), kib, "ram {ram}");
+            assert_eq!(window(0, LARGE, Some(ram), 200), kib as u32 * 1024);
+        }
+    }
+
+    #[test]
+    fn unknown_memory_keeps_the_tier_window() {
+        assert_eq!(window(0, LARGE, None, 200), 4_194_304);
+        assert_eq!(window(0, MemoryDefaults::SMALL, None, 20), 262_144);
+    }
+
+    #[test]
+    fn small_and_middle_stay_at_256() {
+        for ram in [64 * MIB, 600 * MIB, 64 * 1024 * MIB] {
+            assert_eq!(window(0, MemoryDefaults::SMALL, Some(ram), 20), 262_144);
+            assert_eq!(window(0, MemoryDefaults::MIDDLE, Some(ram), 150), 262_144);
+        }
+    }
+
+    #[test]
+    fn window_floor_is_256() {
+        assert_eq!(window(0, LARGE, Some(1_048_576), 1000), 262_144);
+    }
+
+    #[test]
+    fn nonzero_key_overrides_the_formula() {
+        assert_eq!(window(1024, LARGE, Some(600 * MIB), 200), 1_048_576);
+        assert_eq!(window(1024, MemoryDefaults::SMALL, None, 20), 1_048_576);
     }
 }
