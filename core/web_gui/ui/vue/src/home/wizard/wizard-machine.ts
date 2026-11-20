@@ -69,7 +69,7 @@ export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), scopeDefault: s.scope === null, os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router" };
+  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router" };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {
@@ -98,7 +98,7 @@ function answer(s: WizardState, env: WizardEnv, row: StepId, patch: Partial<Wiza
 function toRow(s: WizardState, env: WizardEnv, id: StepId): WizardState {
   const ctx = ctxOf(s, env);
   const rows = wizardPath(ctx).filter((id) => screenOf(id) === "choices");
-  const lastRow = s.scope === null && !ctx.router && ctx.proxyOn ? rows[0] ?? null : rows.pop() ?? null;
+  const lastRow = ctx.scope === null && !ctx.router && ctx.proxyOn ? rows[0] ?? null : rows.pop() ?? null;
   if (screenOf(s.at) !== "choices" && lastRow !== null) return { ...s, at: lastRow };
   return visibleRows(ctx, s.at).includes(id) ? s : { ...s, at: id };
 }

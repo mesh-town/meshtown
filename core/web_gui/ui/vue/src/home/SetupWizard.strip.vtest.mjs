@@ -18,11 +18,10 @@ describe("SetupWizard > strip", () => {
     expect(wrapper.get("#wizard-strip-guide").attributes("aria-current")).toBe("step");
   });
 
-  it("joined: Join is not a button; locked steps are not buttons", () => {
+  it("joined: Join and the step under the cursor are not buttons", () => {
     const { wrapper } = mount({ scope: null });
     expect(wrapper.get("#wizard-strip-join").element.tagName).toBe("SPAN");
-    expect(wrapper.get("#wizard-strip-browser").element.tagName).toBe("SPAN");
-    expect(wrapper.get("#wizard-strip-scope").element.tagName).toBe("SPAN");
+    expect(wrapper.get("#wizard-strip-guide").element.tagName).toBe("SPAN");
   });
 
   it("the rows already open are buttons, the instruction under the cursor is not", () => {

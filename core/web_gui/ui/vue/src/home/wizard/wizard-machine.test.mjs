@@ -47,7 +47,6 @@ function check(before, after, e, ev) {
   assert.equal(strip.filter((t) => t.state === "current").length, 1, "one current step " + label);
   const { rows, os, browser } = rowsPressed(after, e);
   if (rows.includes("browser")) assert.ok(browserTiles(shownOs(after, e)).some(([id]) => id === shownBrowser(after, e)), "the pressed browser has a tile " + label);
-  if (rows.includes("guide") && screenOf(step) === "choices" && e.lan !== "router") assert.notEqual(after.scope, null, "the instruction has a scope " + label);
   const question = ctx.proxyOn && !after.skipped;
   if (e.lan === "router" && question) assert.ok(!rows.includes("scope") && !rows.includes("browser"), "no scope or browser row on a router " + label);
   if (rows.includes("guide")) assert.deepEqual(guideOf(after, e), guideFor(shownScope(after), os, browser, e.lan), "the instruction follows the rows " + label);
@@ -123,6 +122,7 @@ describe("wizard machine: the cases of the dossier", () => {
     assert.equal(system.scope, "system");
     assert.notEqual(guideOf(system, env()).title, "Set up Firefox");
     assert.equal(run(fresh, env(), [{ kind: "next" }]).scope, null, "no answer is stored without a click");
+    assert.equal(stepOf(fresh, env({ mark: "browser" })), "guide", "the default counts as an answer");
   });
 
   it("given the proxy off and on again, then the cursor is where it was", () => {
@@ -146,7 +146,7 @@ describe("wizard machine: the exit step comes first", () => {
     const first = run(state({ scope: "system" }), e, [{ kind: "next" }]);
     assert.equal(stepOf(first, e), "guide");
     const fresh = run(state(), e, [{ kind: "next" }]);
-    assert.equal(stepOf(fresh, e), "scope");
+    assert.equal(stepOf(fresh, e), "guide");
   });
 
   it("given the questions page, then Back from the first question goes to exit and the strip returns to the rows", () => {
