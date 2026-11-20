@@ -412,5 +412,8 @@ async fn new_apps_reach_the_next_start() {
     let argv = calls.last().expect("the helper was spawned");
     let at = argv.iter().position(|a| a == "--apps").expect("--apps");
     let text = std::fs::read_to_string(&argv[at + 1]).unwrap();
-    assert!(text.contains("curl.exe") && !text.contains("old.exe"), "{text}");
+    assert!(
+        text.contains("curl.exe") && !text.contains("old.exe"),
+        "{text}"
+    );
 }
