@@ -25,7 +25,7 @@ export interface ConfigDocument {
   web: { enabled: boolean; port: number; access: "localhost" | "localnet"; ifaces: string[] }; // access and ifaces are editable, port and enabled are read-only
   log: { ring_lines: number };
   autostart: UnavailableFeature;
-  tunnel: UnavailableFeature;
+  tunnel: TunnelConfig;
 }
 
 /** `config.network`: without the key — empty strings, the whole key is never in the document. */
@@ -55,6 +55,11 @@ export interface UnavailableFeature {
   enabled: boolean;
   available: boolean;
   reason: string;
+}
+
+/** `tunnel`: `apps` are the programs whose traffic goes through the network (names or full paths); empty or no key — all apps. */
+export interface TunnelConfig extends UnavailableFeature {
+  apps?: string[];
 }
 
 /** Dotted path of a config field: `"socks.port"`, `"route.exits"`… */

@@ -86,12 +86,22 @@ export const LINUX_SMALL: string[] = [
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
 
-export const MODE_QUESTION = `How should apps reach ${NET_NAME}?`;
-export const MODE_PROXY = "Proxy settings (recommended)";
-export const MODE_PROXY_NOTE = "Browsers and most apps. You paste one address into system settings.";
-export const MODE_TUNNEL = "Tunnel";
-export const MODE_TUNNEL_NOTE = "Every app, no settings to paste. Asks for the administrator password when turned on.";
-export const TUNNEL_TURN_ON = "Turn on tunnel";
+export const MODE_QUESTION = `How should this computer use ${NET_NAME}?`;
+export const MODE_PROXY = "Proxy (recommended)";
+export const MODE_PROXY_NOTE = `Apps with a proxy setting (browsers and many others) go through ${NET_NAME}. You paste one address into their settings. No administrator rights; the rest of the computer works as before.`;
+export const MODE_TUNNEL = "VPN";
+export const MODE_TUNNEL_NOTE = `The apps you pick go through ${NET_NAME} on their own, nothing to paste. Works for any app, even without a proxy setting: games, messengers, the command line. Needs administrator rights to install the network driver.`;
+export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
+export const APPS_ONLY = "Only the apps I choose";
+export const APPS_ALL = "All apps";
+export const APPS_INPUT_LABEL = "App name or full path";
+export const APPS_INPUT_PLACEHOLDER = "chatapp.exe";
+export const APPS_ADD = "Add";
+export const APPS_BROWSE = "Browse…";
+export const APPS_REMOVE = "Remove";
+export const APPS_NEED_ONE = "Add at least one app.";
+export const APPS_SAVE_FAILED = "Couldn't save the app list. Try again.";
+export const TUNNEL_TURN_ON = "Turn on VPN";
 export const TUNNEL_USE_PROXY = "Use proxy settings instead";
 export const TUNNEL_TRY_AGAIN = "Try again";
 export const TUNNEL_REPAIR = "Repair";

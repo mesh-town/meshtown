@@ -8,6 +8,7 @@ import {
 import { STORE_KEY } from "../core/store.ts";
 import { repairTunnel, setTunnel } from "./tunnel-actions.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
+import AppList from "./wizard/AppList.vue";
 
 const store = inject(STORE_KEY)!;
 const view = computed(() => tunnelView(store.state));
@@ -34,6 +35,7 @@ const onToggle = (e: Event): Promise<void> => run(() => setTunnel(store, (e.targ
     </label>
     <p class="hint" id="tunnel-state" :class="{ 'field-error-text': view.failed }">{{ view.label }}</p>
     <p class="hint" id="tunnel-note">{{ TUNNEL_SWITCH_NOTE }}</p>
+    <AppList />
     <p v-if="error" id="tunnel-error" class="field-error-text" role="alert">{{ error }}</p>
   </div>
 </template>
