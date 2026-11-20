@@ -90,6 +90,11 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
         ),
         case("autostart.enabled", json!("x"), FLAG),
         case("tunnel.enabled", json!("x"), TUNNEL_BAD),
+        case(
+            "tunnel.apps",
+            json!("x"),
+            "a list of up to 64 phrases, up to 260 characters each",
+        ),
     ]
 }
 
@@ -147,6 +152,7 @@ mod get_body_lists {
             "socks.ifaces",
             "checks.doh_server",
             "checks.provider_dns",
+            "tunnel.apps",
         ];
         assert_eq!(strings_at(&body, "read_only"), set_of(&read_only));
         assert_eq!(strings_at(&body, "restart_fields"), set_of(&restart_fields));
@@ -242,6 +248,7 @@ mod internal_lists {
             "exit.interface",
             "autostart.enabled",
             "tunnel.enabled",
+            "tunnel.apps",
         ];
         let restart_paths = [
             "net.relay",
@@ -251,6 +258,7 @@ mod internal_lists {
             "socks.ifaces",
             "checks.doh_server",
             "checks.provider_dns",
+            "tunnel.apps",
         ];
         // then: the sets equal the literals
         assert_eq!(set_of(&fields::editable_paths()), set_of(&editable));

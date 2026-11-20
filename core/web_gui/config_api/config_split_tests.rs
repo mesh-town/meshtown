@@ -89,7 +89,8 @@ const INPUT: &str = r#"{
       "enabled": false
     },
     "tunnel": {
-      "enabled": false
+      "enabled": false,
+      "apps": []
     }
   }
 }
@@ -174,6 +175,7 @@ const BODY_TEXT: &str = r#"{
       "strict": false
     },
     "tunnel": {
+      "apps": [],
       "available": true,
       "enabled": false,
       "reason": ""
@@ -203,7 +205,8 @@ const BODY_TEXT: &str = r#"{
     "socks.access",
     "socks.ifaces",
     "checks.doh_server",
-    "checks.provider_dns"
+    "checks.provider_dns",
+    "tunnel.apps"
   ]
 }"#;
 
