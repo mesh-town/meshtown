@@ -113,6 +113,26 @@ mod as_service {
         let ended = must_finish(serving).await;
         assert!(ended.is_ok(), "service task failed: {ended:?}");
     }
+
+    #[tokio::test]
+    async fn failed_incoming_emits_incoming_failed() {
+        // given: B serves the incoming connection, A holds the wrong key
+        let mut fx = setup(Opts { wrong_key: true }).await;
+        let serving = crate::node::output::spawn(
+            handshake_service(fx.res.ctx.clone()).handle(fx.res.conn.clone()),
+        );
+        // when: A initiates and is refused
+        let got = must_finish(initiate(&fx.ini.conn, &fx.ini.ctx)).await;
+        assert!(got.is_err(), "initiate must fail with a wrong key");
+        let _ = must_finish(serving).await;
+        // then: B emitted exactly one IncomingFailed naming A
+        match fx.res.events.try_recv() {
+            Ok(MemberEvent::IncomingFailed { peer }) => assert_eq!(peer, fx.ini.ctx.own_id),
+            Ok(_) => panic!("expected IncomingFailed, got another event"),
+            Err(e) => panic!("expected IncomingFailed, got {e:?}"),
+        }
+        assert!(fx.res.events.try_recv().is_err(), "no further events");
+    }
 }
 
 // ---- helpers ----

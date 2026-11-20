@@ -60,7 +60,7 @@ mod direct_times_out {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn both_phases_hanging_end_with_a_timeout_at_the_sum_of_the_limits() {
+    async fn both_phases_hanging_end_with_both_errors_at_the_sum_of_the_limits() {
         // given
         let started = Instant::now();
         // when

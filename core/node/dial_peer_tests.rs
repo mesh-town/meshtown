@@ -194,6 +194,14 @@ mod incoming_failed {
     }
 
     #[tokio::test]
+    async fn closed_stack_is_not_redialed() {
+        let mut fx = waiting_fixture().await;
+        must_finish(fx.stack.clone().close()).await;
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(!is_due(&fx), "the stack is closed");
+    }
+
+    #[tokio::test]
     async fn live_session_is_not_redialed() {
         let mut fx = waiting_fixture().await;
         fx.members.add_verified_conn(pid(SEED_B));
