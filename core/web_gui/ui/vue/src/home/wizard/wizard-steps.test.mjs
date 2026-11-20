@@ -388,6 +388,14 @@ describe("the mode step (tunnel block present)", () => {
     assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true, mode: "tunnel" })), ["join", "scope", "os", "mode", "exit"]);
   });
 
+  it("mode_is_unanswered_until_chosen", () => {
+    const open = ctx({ os: "windows", tunnel: true });
+    assert.equal(navKind(open, "mode"), null);
+    assert.equal(navKind({ ...open, mode: "tunnel" }, "mode"), "next");
+    assert.equal(settleStep(open, "mode"), "mode");
+    assert.equal(settleStep({ ...open, mode: "tunnel" }, "mode"), "exit");
+  });
+
   it("given no answer to mode, then the cursor settles on mode", () => {
     assert.equal(settleStep(ctx({ os: "windows", tunnel: true }), "os"), "mode");
   });

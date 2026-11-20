@@ -31,6 +31,17 @@ describe("tunnelView", () => {
     assert.match(v.label, /^On · all apps go through .*\(utun4\)$/);
   });
 
+  it("on_with_apps_says_chosen_apps", () => {
+    const v = tunnelView(state({}), ["notepad.exe"]);
+    assert.match(v.label, /^On · the chosen apps go through .*\(utun4\)$/);
+    assert.equal(tunnelView(state({ iface: null }), ["a.exe"]).label.startsWith("On · the chosen apps go through"), true);
+  });
+
+  it("on_without_apps_says_all_apps", () => {
+    assert.match(tunnelView(state({}), []).label, /^On · all apps go through .*\(utun4\)$/);
+    assert.match(tunnelView(state({}), null).label, /^On · all apps go through /);
+  });
+
   it("given an error, then the switch is off and the reason is shown", () => {
     const v = tunnelView(state({ status: "error", iface: null, error: "denied" }));
     assert.equal(v.checked, false);

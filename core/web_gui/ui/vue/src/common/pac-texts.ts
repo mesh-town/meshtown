@@ -110,7 +110,8 @@ export const TUNNEL_SWITCH_NOTE = "While it is on, every start of the computer a
 export const TUNNEL_STATE_OFF = "Off";
 export const TUNNEL_STATE_STARTING = "Waiting for administrator rights…";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
-export const TUNNEL_STATE_ON_IFACE = (iface: string): string => `${TUNNEL_STATE_ON} (${iface})`;
+export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;
+export const TUNNEL_STATE_ON_IFACE = (iface: string, chosen = false): string => `${chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON} (${iface})`;
 export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on the tunnel.");
 export const TUNNEL_NO_RIGHTS = "Couldn't get administrator rights.";
 export const TUNNEL_BANNER_REPAIR = "Network settings from a previous run were not restored.";

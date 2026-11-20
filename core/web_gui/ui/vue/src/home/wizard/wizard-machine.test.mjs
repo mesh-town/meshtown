@@ -157,6 +157,16 @@ describe("the mode step", () => {
     assert.equal(at(proxy), "guide");
   });
 
+  it("manual_windows_then_vpn_stays_on_mode", () => {
+    const e = env({ tunnel: true });
+    let s = state({ at: "scope" });
+    for (const ev of [{ kind: "scope", value: "system" }, { kind: "os", value: "windows" }]) s = applyEvent(s, e, ev);
+    assert.equal(stepOf(s, e), "mode");
+    s = applyEvent(s, e, { kind: "mode", value: "tunnel" });
+    assert.equal(stepOf(s, e), "mode");
+    assert.equal(applyEvent(s, e, { kind: "next" }).at, "exit");
+  });
+
   it("given Proxy settings, then the next step is the PAC guide", () => {
     const base = state({ scope: "system", os: "windows", at: "mode" });
     assert.equal(at(applyEvent(base, tenv, { kind: "mode", value: "proxy" })), "guide");

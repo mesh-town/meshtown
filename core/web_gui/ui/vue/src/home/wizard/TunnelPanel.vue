@@ -9,7 +9,7 @@ import AppList from "./AppList.vue";
 
 defineEmits<{ proxy: [] }>();
 const store = inject(STORE_KEY)!;
-const view = computed(() => tunnelView(store.state));
+const view = computed(() => tunnelView(store.state, store.config?.tunnel?.apps));
 const error = ref("");
 const busy = ref(false);
 const appsReady = ref(true);

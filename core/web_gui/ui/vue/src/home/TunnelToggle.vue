@@ -11,7 +11,7 @@ import { tunnelView } from "./tunnel-toggle.ts";
 import AppList from "./wizard/AppList.vue";
 
 const store = inject(STORE_KEY)!;
-const view = computed(() => tunnelView(store.state));
+const view = computed(() => tunnelView(store.state, store.config?.tunnel?.apps));
 const error = ref("");
 const busy = ref(false);
 
