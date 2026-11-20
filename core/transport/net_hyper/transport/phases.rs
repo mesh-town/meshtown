@@ -21,7 +21,7 @@ async fn limited<T>(attempt: BoxFuture<'_, NetResult<T>>, limit: Duration) -> Ne
 
 /// The direct phase under `direct_limit`; its success is returned and the relay phase is never polled.
 /// `Closed` ends the dial. Any other failure starts the relay phase under `relay_limit`; when both fail,
-/// the error of the direct phase is returned. Without a direct phase the relay error is returned.
+/// both errors are joined into one `Other`. Without a direct phase the relay error is returned.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
     direct_limit: Duration,
@@ -40,7 +40,11 @@ pub(super) async fn direct_then_relay<'a, T>(
         return Err(first);
     };
     let second = limited(relay, relay_limit).await;
-    second.map(|done| (done, Phase::Relay)).map_err(|_| first)
+    second
+        .map(|done| (done, Phase::Relay))
+        .map_err(|relay_err| {
+            NetError::Other(anyhow::anyhow!("{first}; through a relay: {relay_err}"))
+        })
 }
 
 async fn only_relay<T>(

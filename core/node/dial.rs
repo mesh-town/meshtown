@@ -163,6 +163,25 @@ impl PeerDialer {
         }
     }
 
+    /// An incoming handshake from `peer` failed: if its retry is waiting and it may be dialed, dial it now
+    /// (the other side is evidently trying to reach us, so a counter-call has a good chance).
+    pub(super) fn on_incoming_failed(&mut self, peer: PeerId) {
+        if self.stack.is_closed() {
+            return;
+        }
+        let members = &self.ctx.members;
+        if members.is_member(peer) || !members.access().allows(peer) {
+            return;
+        }
+        if self.redial.incoming_failed(peer, Instant::now()) {
+            let line = format!(
+                "{}: incoming call failed, redialing now",
+                short_peer_id(&peer)
+            );
+            say("auth", line);
+        }
+    }
+
     /// The prune cut these members from the cache — a repeated dial forgets them.
     pub(super) fn forget_pruned_peers(&mut self, ids: &HashSet<PeerId>) {
         self.redial.forget(ids);

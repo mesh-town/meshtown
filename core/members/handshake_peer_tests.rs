@@ -259,7 +259,7 @@ impl Side {
                     "Up carries a foreign connection"
                 );
             }
-            Ok(MemberEvent::Down { .. }) => panic!("expected Up, got Down"),
+            Ok(_) => panic!("expected Up, got another event"),
             Err(e) => panic!("expected Up, the queue is empty: {e}"),
         }
     }
@@ -291,7 +291,7 @@ impl Side {
             Some(MemberEvent::Down { peer: got, .. }) => {
                 assert_eq!(got, peer, "Down named another peer")
             }
-            Some(MemberEvent::Up { .. }) => panic!("expected Down, got a second Up"),
+            Some(_) => panic!("expected Down, got another event"),
             None => panic!("expected Down, the event channel is closed"),
         }
         assert!(

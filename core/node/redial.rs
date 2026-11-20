@@ -86,6 +86,8 @@ struct Peer {
     addr: Option<PeerAddr>,
     attempts: u32,
     state: State,
+    /// When the last counter-dial reset (`incoming_failed`) happened.
+    last_counter: Option<Instant>,
 }
 
 /// Decides whether to dial `addr` right now: the id is new and idle, or it is waiting and the address changed (compared
@@ -176,6 +178,26 @@ impl Redial {
         Duration::ZERO
     }
 
+    /// An incoming handshake from the peer failed while its retry is waiting: the ladder is reset and the
+    /// attempt is due `now`. `false` (nothing changes) for any other state, an unknown id, or when the
+    /// previous reset was less than `REDIAL_FIRST` ago.
+    pub(super) fn incoming_failed(&mut self, id: PeerId, now: Instant) -> bool {
+        let Some(peer) = self.peers.get_mut(&id) else {
+            return false;
+        };
+        let State::Waiting(at) = peer.state else {
+            return false;
+        };
+        let recent = peer.last_counter.is_some_and(|t| now < t + REDIAL_FIRST);
+        if at <= now || recent {
+            return false;
+        }
+        peer.attempts = 0;
+        peer.state = State::Waiting(now);
+        peer.last_counter = Some(now);
+        true
+    }
+
     /// We refused the peer: idle until `wake_idle` if access still denies it, due now if it already lets it in;
     /// the ladder is reset.
     pub(super) fn refused_by_us(&mut self, id: PeerId, now: Instant, allowed: bool) {
@@ -241,6 +263,10 @@ mod forget_tests;
 #[cfg(test)]
 #[path = "redial_wake_tests.rs"]
 mod wake_tests;
+
+#[cfg(test)]
+#[path = "redial_incoming_tests.rs"]
+mod incoming_tests;
 
 #[cfg(test)]
 #[path = "redial_own_refusal_tests.rs"]
