@@ -18,7 +18,7 @@ export interface WizardCtx {
   os: OsId;
   skipped: boolean;
   router: boolean;
-  /** The node reports a `tunnel` block: only then the wizard asks how apps reach the network. */
+  /** The node reports a `tunnel` block: only then (and only on Windows) the wizard asks how apps reach the network. */
   tunnel?: boolean;
   mode?: ModeId | null;
 }
@@ -30,7 +30,7 @@ export function isPhoneOs(os: OsId): boolean {
 function scopePath(ctx: WizardCtx): StepId[] {
   const withOs: StepId[] = ctx.scope === "browser" ? [] : ["os"];
   const withBrowser: StepId[] = ctx.scope === "browser" && !isPhoneOs(ctx.os) ? ["browser"] : [];
-  const withMode: StepId[] = ctx.tunnel && ctx.scope !== "browser" && !isPhoneOs(ctx.os) ? ["mode"] : [];
+  const withMode: StepId[] = ctx.tunnel && ctx.scope !== "browser" && ctx.os === "windows" ? ["mode"] : [];
   const withGuide: StepId[] = withMode.length && ctx.mode === "tunnel" ? [] : ["guide"];
   return ["scope", ...withOs, ...withMode, ...withBrowser, ...withGuide, "exit"];
 }

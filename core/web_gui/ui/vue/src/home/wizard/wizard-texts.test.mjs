@@ -50,7 +50,7 @@ describe("questions", () => {
     assert.deepEqual(texts.WIZ_QUESTIONS, {
       scope: SCOPE_QUESTION,
       os: "Which system are you setting up?",
-      mode: `How should apps reach ${NET_NAME}?`,
+      mode: `How should this computer use ${NET_NAME}?`,
       browser: "Which browser do you use?",
       exit: HOME_WIZARD_STEP_EXIT,
       connect: HOME_WIZARD_STEP_CONNECT,

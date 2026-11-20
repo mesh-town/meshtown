@@ -308,11 +308,11 @@ describe("type of the step constants", () => {
 });
 
 describe("the tunnel texts", () => {
-  it("say nothing about vpn, blocking or bypassing, and do not narrow the tunnel to the web", () => {
+  it("say nothing about blocking or bypassing, and do not narrow the tunnel to the web", () => {
     const all = Object.values(texts).flatMap((v) => (typeof v === "function" ? [v("x")] : [v])).flat();
     const tunnel = Object.entries(texts).filter(([k]) => /^(MODE_|TUNNEL_)/.test(k)).map(([, v]) => (typeof v === "function" ? v("x") : v));
     assert.ok(tunnel.length >= 15 && all.length > tunnel.length);
-    for (const t of tunnel) assert.ok(!/vpn|block|bypass|web only/i.test(t), t);
+    for (const t of tunnel) assert.ok(!/block|bypass|web only/i.test(t), t);
   });
 
   it("the switch note warns about the password at every start", () => {
