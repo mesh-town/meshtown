@@ -42,7 +42,8 @@ const DEFAULTS_TEXT: &str = r#"{
     "version": 1,
     "node": {
       "memory_warn_mib": 400,
-      "memory_exit_mib": 900
+      "memory_exit_mib": 900,
+      "recv_window_kib": 0
     },
     "network": {},
     "exit": {
@@ -102,6 +103,7 @@ const ALL_CHANGED_TEXT: &str = r#"{
     "node": {
       "memory_warn_mib": 500,
       "memory_exit_mib": 800,
+      "recv_window_kib": 1024,
       "name": "台所 \"1\""
     },
     "network": {

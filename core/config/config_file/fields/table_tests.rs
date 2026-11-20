@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
-    // then: 38 rows, no repeats
-    assert_eq!(FIELDS.len(), 38);
+    // then: 39 rows, no repeats
+    assert_eq!(FIELDS.len(), 39);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -238,8 +238,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 34 stored paths, 4 computed, 38 rows in all
-        assert_eq!(stored, 34, "stored rows");
+        // then: 35 stored paths, 4 computed, 39 rows in all
+        assert_eq!(stored, 35, "stored rows");
         assert_eq!(FIELDS.len() - stored, 4, "computed rows");
     }
 }
@@ -372,4 +372,25 @@ fn net_relay_is_a_restart_field() {
     let row = FIELDS.iter().find(|f| f.field_path == "net.relay").unwrap();
     // then: the page may save it and shows that a restart is due
     assert_eq!(row.mode, Mode::RestartShown);
+}
+
+#[test]
+fn recv_window_row_is_restart_shown_and_documented() {
+    // given: the receive window key
+    let row = FIELDS
+        .iter()
+        .find(|f| f.field_path == "node.recv_window_kib")
+        .expect("the row exists");
+    // then: the page may save it and shows that a restart is due
+    assert_eq!(row.mode, Mode::RestartShown);
+    // and: the config reference describes it
+    let docs = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../docs/CONFIG-FILE.md"
+    ))
+    .expect("docs/CONFIG-FILE.md");
+    assert!(
+        docs.contains("| `node.recv_window_kib` |"),
+        "no row in the docs"
+    );
 }

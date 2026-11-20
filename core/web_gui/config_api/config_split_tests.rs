@@ -18,6 +18,7 @@ const INPUT: &str = r#"{
     "node": {
       "memory_warn_mib": 500,
       "memory_exit_mib": 800,
+      "recv_window_kib": 1024,
       "name": "Kitchen \"1\""
     },
     "network": {
@@ -128,7 +129,8 @@ const BODY_TEXT: &str = r#"{
     "node": {
       "memory_exit_mib": 800,
       "memory_warn_mib": 500,
-      "name": "Kitchen \"1\""
+      "name": "Kitchen \"1\"",
+      "recv_window_kib": 1024
     },
     "ports": {
       "opened": [
@@ -187,6 +189,7 @@ const BODY_TEXT: &str = r#"{
     "autostart.reason"
   ],
   "restart_fields": [
+    "node.recv_window_kib",
     "net.relay",
     "socks.enabled",
     "socks.port",

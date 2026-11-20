@@ -14,27 +14,30 @@ mod defaults {
                 MemoryDefaults::SMALL.max_streams,
                 MemoryDefaults::SMALL.warn_mib,
                 MemoryDefaults::SMALL.rss_guard,
-                MemoryDefaults::SMALL.stream_window_kib
+                MemoryDefaults::SMALL.stream_window_kib,
+                MemoryDefaults::SMALL.recv_window_kib
             ),
-            (20, 24, true, 128)
+            (20, 24, true, 128, 256)
         );
         assert_eq!(
             (
                 MemoryDefaults::MIDDLE.max_streams,
                 MemoryDefaults::MIDDLE.warn_mib,
                 MemoryDefaults::MIDDLE.rss_guard,
-                MemoryDefaults::MIDDLE.stream_window_kib
+                MemoryDefaults::MIDDLE.stream_window_kib,
+                MemoryDefaults::MIDDLE.recv_window_kib
             ),
-            (150, 64, true, 0)
+            (150, 64, true, 0, 256)
         );
         assert_eq!(
             (
                 MemoryDefaults::LARGE.max_streams,
                 MemoryDefaults::LARGE.warn_mib,
                 MemoryDefaults::LARGE.rss_guard,
-                MemoryDefaults::LARGE.stream_window_kib
+                MemoryDefaults::LARGE.stream_window_kib,
+                MemoryDefaults::LARGE.recv_window_kib
             ),
-            (200, 400, false, 0)
+            (200, 400, false, 0, 4096)
         );
     }
 
@@ -62,6 +65,7 @@ mod defaults {
     #[test]
     fn unknown_ram_gets_pc_defaults() {
         assert_eq!(for_ram(None), MemoryDefaults::LARGE);
+        assert_eq!(for_ram(None).recv_window_kib, 4096);
     }
 }
 
@@ -150,14 +154,31 @@ mod line {
 
     #[test]
     fn names_ram_streams_and_warn() {
-        let known = memory_line(Some(497 * MIB), 50, 64);
+        let known = memory_line(Some(497 * MIB), 50, 64, 256);
         assert!(known.contains("machine 497 MiB"), "got: {known}");
         assert!(known.contains("exit streams 50"), "got: {known}");
         assert!(known.contains("warn 64 MiB"), "got: {known}");
 
-        let unknown = memory_line(None, 200, 400);
+        let unknown = memory_line(None, 200, 400, 4096);
         assert!(unknown.contains("unknown"), "got: {unknown}");
         assert!(unknown.contains("exit streams 200"), "got: {unknown}");
         assert!(unknown.contains("warn 400 MiB"), "got: {unknown}");
+        assert!(unknown.ends_with("recv window 4096 KiB"), "got: {unknown}");
+    }
+}
+
+mod recv_window {
+    use super::*;
+
+    #[test]
+    fn zero_key_means_the_tier_window() {
+        assert_eq!(recv_window_bytes(0, MemoryDefaults::LARGE), 4_194_304);
+        assert_eq!(recv_window_bytes(0, MemoryDefaults::SMALL), 262_144);
+    }
+
+    #[test]
+    fn nonzero_key_overrides_the_tier() {
+        assert_eq!(recv_window_bytes(256, MemoryDefaults::LARGE), 262_144);
+        assert_eq!(recv_window_bytes(1024, MemoryDefaults::SMALL), 1_048_576);
     }
 }

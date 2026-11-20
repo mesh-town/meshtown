@@ -70,13 +70,26 @@ const ACCEPT_QUEUE: usize = 64;
 const DIAL_SLOTS: usize = 8;
 
 /// Node parameters: `None` — addresses from `TOWNJUMP_BOOTSTRAP` or the public townjump nodes.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct HyperOpts {
     pub bootstrap: Option<Vec<String>>,
     /// Watch the OS network and survive its change (disabled in tests).
     pub watch_net: bool,
     /// File of the saved DHT table: read before the node starts, written while it runs and on close; `None` — off.
     pub table_file: Option<PathBuf>,
+    /// Cap on the receive window of every stream, bytes.
+    pub recv_window_bytes: u32,
+}
+
+impl Default for HyperOpts {
+    fn default() -> Self {
+        HyperOpts {
+            bootstrap: None,
+            watch_net: false,
+            table_file: None,
+            recv_window_bytes: 256 * 1024,
+        }
+    }
 }
 
 type ListenOutcome = Option<Result<(), String>>;

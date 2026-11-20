@@ -17,12 +17,19 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tokio::sync::{mpsc, watch, Semaphore};
 use townjump_dht::{Dht, DhtFactory, Incoming, KeyPair, ServerOpts};
+use townjump_dht_peeroxide::PeeroxideFactory;
+
+/// The DHT factory for the node options.
+fn dht_factory(opts: &HyperOpts) -> PeeroxideFactory {
+    let table_file = opts.table_file.as_deref();
+    factory_for(opts.bootstrap.clone(), table_file, opts.recv_window_bytes)
+}
 
 impl HyperTransport {
     /// Starts the node and the server; `listen` runs as a task (wait for its outcome with `wait_listen_outcome`).
     pub async fn bind(secret: NodeSecret, opts: HyperOpts) -> NetResult<Arc<Self>> {
         let kp = key_pair(&secret);
-        let factory = factory_for(opts.bootstrap, opts.table_file.as_deref());
+        let factory = dht_factory(&opts);
         let relay_factory = factory.clone();
         let node = Arc::new(
             factory

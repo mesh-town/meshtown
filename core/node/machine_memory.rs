@@ -22,6 +22,8 @@ pub(crate) struct MemoryDefaults {
     /// Cap on unacknowledged bytes per exit stream toward the client, KiB; 0 = none.
     pub stream_window_kib: u64,
     pub warn_mib: u64,
+    /// Cap on the receive window of one stream of the node, KiB: how much unread data a peer may have in flight towards us.
+    pub recv_window_kib: u64,
     /// The exit refuses new streams near the warning level.
     pub rss_guard: bool,
 }
@@ -31,18 +33,21 @@ impl MemoryDefaults {
         max_streams: 20,
         stream_window_kib: 128,
         warn_mib: 24,
+        recv_window_kib: 256,
         rss_guard: true,
     };
     pub(crate) const MIDDLE: MemoryDefaults = MemoryDefaults {
         max_streams: 150,
         stream_window_kib: 0,
         warn_mib: 64,
+        recv_window_kib: 256,
         rss_guard: true,
     };
     pub(crate) const LARGE: MemoryDefaults = MemoryDefaults {
         max_streams: 200,
         stream_window_kib: 0,
         warn_mib: NODE_MEMORY_WARN_MIB_DEFAULT,
+        recv_window_kib: 4096,
         rss_guard: false,
     };
 }
@@ -109,13 +114,44 @@ pub(crate) fn rss_guard_warn_mib(stored: u64, d: MemoryDefaults) -> u64 {
     0
 }
 
+/// The stream receive window in bytes: the `node.recv_window_kib` key, or the tier value when the key is 0.
+pub(crate) fn recv_window_bytes(key_kib: u64, d: MemoryDefaults) -> u32 {
+    let kib = if key_kib == 0 {
+        d.recv_window_kib
+    } else {
+        key_kib
+    };
+    u32::try_from(kib.saturating_mul(1024)).unwrap_or(u32::MAX)
+}
+
+/// The receive window in force for the process, bytes; 0 until the process settings are applied.
+static RECV_WINDOW_IN_FORCE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Records the receive window that transports brought up later will use.
+pub(crate) fn set_recv_window_in_force(bytes: u32) {
+    RECV_WINDOW_IN_FORCE.store(bytes, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The receive window for a transport being brought up: the recorded one, else the large-machine tier.
+pub(crate) fn recv_window_in_force() -> u32 {
+    match RECV_WINDOW_IN_FORCE.load(std::sync::atomic::Ordering::Relaxed) {
+        0 => recv_window_bytes(0, MemoryDefaults::LARGE),
+        bytes => bytes,
+    }
+}
+
 /// The start-up log line with the machine memory and the effective limits.
-pub(crate) fn memory_line(ram_kib: Option<u64>, max_streams: u64, warn_mib: u64) -> String {
+pub(crate) fn memory_line(
+    ram_kib: Option<u64>,
+    max_streams: u64,
+    warn_mib: u64,
+    recv_window_kib: u64,
+) -> String {
     let machine = match ram_kib {
         Some(kib) => format!("{} MiB", kib / 1024),
         None => "unknown".to_string(),
     };
-    format!("memory: machine {machine}, exit streams {max_streams}, warn {warn_mib} MiB")
+    format!("memory: machine {machine}, exit streams {max_streams}, warn {warn_mib} MiB, recv window {recv_window_kib} KiB")
 }
 
 #[cfg(test)]

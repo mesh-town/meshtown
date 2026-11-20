@@ -152,6 +152,7 @@ mod exit_window {
         let limits = ExitLimits::fixed(0);
         let process = ProcessSettings {
             exit_stream_window_kib: 256,
+            node_recv_window_kib: 0,
             ..ProcessSettings::default()
         };
 

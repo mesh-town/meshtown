@@ -11,7 +11,8 @@ use crate::exit::{rss_ceiling_kib, ExitLimits};
 use crate::node::guard::{start_memory_guard, GuardHandle, MemoryLimitsKib};
 use crate::node::guard_sources::GuardSources;
 use crate::node::machine_memory::{
-    effective_warn_mib, for_ram, machine_ram_kib, memory_line, rss_guard_warn_mib, MemoryDefaults,
+    effective_warn_mib, for_ram, machine_ram_kib, memory_line, recv_window_bytes,
+    rss_guard_warn_mib, set_recv_window_in_force, MemoryDefaults,
 };
 use crate::node::output::say;
 
@@ -67,7 +68,12 @@ fn configure_exit_limits(
         rss_ceiling_kib(guard_warn),
     );
     limits.configure_window(process.exit_stream_window_kib, defaults.stream_window_kib);
-    say("node", memory_line(ram, limits.max_streams(), warn));
+    let window = recv_window_bytes(process.node_recv_window_kib, defaults);
+    set_recv_window_in_force(window);
+    say(
+        "node",
+        memory_line(ram, limits.max_streams(), warn, u64::from(window / 1024)),
+    );
 }
 
 /// The directory for heap profile dumps: next to the settings file, otherwise the current directory.

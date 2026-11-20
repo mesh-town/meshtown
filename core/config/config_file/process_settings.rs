@@ -26,6 +26,7 @@ pub struct ProcessSettings {
     pub node_memory_exit_mib: u64, // node.memory_exit_mib — memory guard exit threshold, MiB; 0 — off
     pub exit_max_streams: u64, // exit.max_streams — open exit streams per process; 0 = by machine memory
     pub exit_stream_window_kib: u64, // exit.stream_window_kib — unacked bytes per exit stream to the client, KiB; 0 = by machine memory
+    pub node_recv_window_kib: u64, // node.recv_window_kib — receive window of one stream, KiB; 0 = by machine memory
 }
 
 impl Default for ProcessSettings {
@@ -48,6 +49,7 @@ impl Default for ProcessSettings {
             node_memory_exit_mib: 900,
             exit_max_streams: 0,
             exit_stream_window_kib: 0,
+            node_recv_window_kib: 0,
         }
     }
 }
