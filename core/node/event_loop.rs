@@ -258,6 +258,7 @@ impl LoopState {
         match event {
             MemberEvent::Up { peer, conn } => self.on_up(loop_ctx, peer, conn).await,
             MemberEvent::Down { peer, reason } => self.on_down(loop_ctx, peer, &reason),
+            MemberEvent::IncomingFailed { peer } => self.dialer.on_incoming_failed(peer),
         }
     }
 

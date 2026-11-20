@@ -211,6 +211,10 @@ pub enum MemberEvent {
         peer: PeerId,
         reason: String,
     },
+    /// An incoming handshake from `peer` ended with an error.
+    IncomingFailed {
+        peer: PeerId,
+    },
 }
 
 /// Shared member context: own id, handshake key, member bookkeeping, event channel,

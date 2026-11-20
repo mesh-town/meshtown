@@ -60,14 +60,17 @@ mod direct_times_out {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn both_phases_hanging_end_with_a_timeout_at_the_sum_of_the_limits() {
+    async fn both_phases_hanging_end_with_both_errors_at_the_sum_of_the_limits() {
         // given
         let started = Instant::now();
         // when
         let res =
             direct_then_relay::<u32>(Some(hangs()), DIRECT_LIMIT, Some(hangs()), RELAY_LIMIT).await;
         // then
-        assert!(matches!(res, Err(NetError::Timeout)));
+        assert!(is_other_with(
+            &res,
+            &["timed out; through a relay: timed out"]
+        ));
         assert_eq!(started.elapsed(), DIRECT_LIMIT + RELAY_LIMIT);
     }
 }
@@ -114,14 +117,20 @@ mod relay_hangs {
     use super::*;
 
     #[tokio::test(start_paused = true)]
-    async fn slow_relay_is_cut_and_direct_error_returned() {
+    async fn slow_relay_is_cut_and_both_errors_returned() {
         // given
         let started = Instant::now();
         let direct = Some(fails(NetError::NoRoute));
         // when
         let res = direct_then_relay::<u32>(direct, DIRECT_LIMIT, Some(hangs()), RELAY_LIMIT).await;
         // then
-        assert!(matches!(res, Err(NetError::NoRoute)), "got {res:?}");
+        assert!(
+            is_other_with(
+                &res,
+                &["no route to the node", "through a relay: timed out"]
+            ),
+            "got {res:?}"
+        );
         assert_eq!(started.elapsed(), RELAY_LIMIT);
     }
 }
@@ -130,14 +139,20 @@ mod relay_fails {
     use super::*;
 
     #[tokio::test(start_paused = true)]
-    async fn the_error_of_the_direct_phase_wins() {
+    async fn both_errors_are_reported() {
         // given
         let direct = Some(fails(NetError::NoRoute));
         let relay = Some(fails(NetError::Closed));
         // when
         let res = direct_then_relay::<u32>(direct, DIRECT_LIMIT, relay, RELAY_LIMIT).await;
         // then
-        assert!(matches!(res, Err(NetError::NoRoute)), "got {res:?}");
+        assert!(
+            is_other_with(
+                &res,
+                &["no route to the node", "through a relay: connection closed"]
+            ),
+            "got {res:?}"
+        );
     }
 }
 
@@ -213,6 +228,14 @@ mod no_phases {
 }
 
 // --- setup and helpers ---
+
+/// The result is `Other` and its text contains every fragment.
+fn is_other_with<T>(res: &NetResult<T>, parts: &[&str]) -> bool {
+    match res {
+        Err(NetError::Other(e)) => parts.iter().all(|p| e.to_string().contains(p)),
+        _ => false,
+    }
+}
 
 type Attempt = BoxFuture<'static, NetResult<u32>>;
 

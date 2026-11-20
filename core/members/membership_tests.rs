@@ -176,7 +176,7 @@ async fn tracked(members: &Members, count: usize) {
 async fn down_reason(events: &mut mpsc::UnboundedReceiver<MemberEvent>) -> String {
     match must_finish(events.recv()).await {
         Some(MemberEvent::Down { reason, .. }) => reason,
-        Some(MemberEvent::Up { .. }) => panic!("expected Down, got Up"),
+        Some(_) => panic!("expected Down, got another event"),
         None => panic!("expected Down, the event channel is closed"),
     }
 }

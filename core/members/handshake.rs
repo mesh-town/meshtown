@@ -275,6 +275,7 @@ impl ServiceHandler for AuthService {
                         format!("incoming from {}: refused — {e:#}", short_peer_id(&peer)),
                     );
                     tracing::warn!("Handling incoming connection ended with error: {e}");
+                    let _ = ctx.events.send(MemberEvent::IncomingFailed { peer });
                 }
             }
         })

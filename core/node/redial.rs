@@ -22,6 +22,8 @@ pub(super) const REDIAL_CAP: Duration = Duration::from_secs(60);
 pub(super) const REDIAL_LONG: Duration = Duration::from_secs(600);
 /// How many consecutive failures get the ordinary pause; after that — `REDIAL_LONG`.
 pub(super) const REDIAL_LONG_AFTER: u32 = 4;
+/// How many counter-dials in a row without a success are allowed.
+pub(super) const COUNTER_BURST: u32 = 3;
 
 /// How many doubling steps still need counting: after that the pause hits `REDIAL_CAP` anyway,
 /// and `1u64 << MAX_SHIFT` doesn't overflow for any `attempt`.
@@ -86,6 +88,11 @@ struct Peer {
     addr: Option<PeerAddr>,
     attempts: u32,
     state: State,
+    /// When the last counter-dial (`incoming_failed`) was allowed.
+    last_counter: Option<Instant>,
+    /// Counter-dials allowed in the current series without a success; a series is capped by `COUNTER_BURST`
+    /// and expires `REDIAL_LONG` after the last counter-dial.
+    counters: u32,
 }
 
 /// Decides whether to dial `addr` right now: the id is new and idle, or it is waiting and the address changed (compared
@@ -130,6 +137,8 @@ impl Redial {
     pub(super) fn up(&mut self, id: PeerId) {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
+        peer.counters = 0;
+        peer.last_counter = None;
         peer.state = State::Idle;
     }
 
@@ -174,6 +183,31 @@ impl Redial {
         peer.attempts = 0;
         peer.state = State::Waiting(now);
         Duration::ZERO
+    }
+
+    /// An incoming handshake from the peer failed while its retry is waiting: the attempt becomes due `now`;
+    /// the failure count is kept, so a mutual refusal still climbs the ladder to `REDIAL_LONG`. At most
+    /// `COUNTER_BURST` counter-dials in a row without a success (the series expires `REDIAL_LONG` after the last
+    /// one). `false` (nothing changes) for any other state, an unknown id, a series that is used up, or when the
+    /// previous counter-dial was less than `REDIAL_FIRST` ago.
+    pub(super) fn incoming_failed(&mut self, id: PeerId, now: Instant) -> bool {
+        let Some(peer) = self.peers.get_mut(&id) else {
+            return false;
+        };
+        let State::Waiting(at) = peer.state else {
+            return false;
+        };
+        if peer.last_counter.is_some_and(|t| now >= t + REDIAL_LONG) {
+            peer.counters = 0;
+        }
+        let recent = peer.last_counter.is_some_and(|t| now < t + REDIAL_FIRST);
+        if at <= now || recent || peer.counters >= COUNTER_BURST {
+            return false;
+        }
+        peer.counters += 1;
+        peer.state = State::Waiting(now);
+        peer.last_counter = Some(now);
+        true
     }
 
     /// We refused the peer: idle until `wake_idle` if access still denies it, due now if it already lets it in;
@@ -241,6 +275,10 @@ mod forget_tests;
 #[cfg(test)]
 #[path = "redial_wake_tests.rs"]
 mod wake_tests;
+
+#[cfg(test)]
+#[path = "redial_incoming_tests.rs"]
+mod incoming_tests;
 
 #[cfg(test)]
 #[path = "redial_own_refusal_tests.rs"]

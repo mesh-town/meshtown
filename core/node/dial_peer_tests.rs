@@ -154,6 +154,63 @@ mod refused_by_us {
     }
 }
 
+mod incoming_failed {
+    use super::*;
+
+    /// A retry of B waits out a first pause.
+    async fn waiting_fixture() -> Fixture {
+        let mut fx = setup(Opts::default()).await;
+        fx.dialer
+            .on_peer_down(pid(SEED_B), "code 4294901762: no frames for too long");
+        fx
+    }
+
+    fn is_due(fx: &Fixture) -> bool {
+        fx.dialer
+            .next_redial_at()
+            .is_some_and(|at| at <= Instant::now())
+    }
+
+    #[tokio::test]
+    async fn wakes_a_waiting_peer() {
+        let mut fx = waiting_fixture().await;
+        assert!(!is_due(&fx));
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(is_due(&fx), "the retry must be due now");
+        fx.close().await;
+    }
+
+    #[tokio::test]
+    async fn denied_peer_is_not_dialed() {
+        let mut fx = waiting_fixture().await;
+        fx.members.access().publish(Verdicts {
+            me: pid(SEED_A),
+            ledger: Arc::new(Ledger::empty()),
+            blocks: BTreeSet::from([pid(SEED_B)]),
+        });
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(!is_due(&fx), "access denies B");
+        fx.close().await;
+    }
+
+    #[tokio::test]
+    async fn closed_stack_is_not_redialed() {
+        let mut fx = waiting_fixture().await;
+        must_finish(fx.stack.clone().close()).await;
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(!is_due(&fx), "the stack is closed");
+    }
+
+    #[tokio::test]
+    async fn live_session_is_not_redialed() {
+        let mut fx = waiting_fixture().await;
+        fx.members.add_verified_conn(pid(SEED_B));
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(!is_due(&fx), "B is already a member");
+        fx.close().await;
+    }
+}
+
 // ---- helpers ----
 
 #[derive(Default)]
