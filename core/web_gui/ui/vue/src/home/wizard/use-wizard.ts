@@ -5,12 +5,12 @@ import { computed, nextTick, watch } from "vue";
 import type { ComputedRef } from "vue";
 import type { Store } from "../../core/store.ts";
 import { lanMode } from "../../lan/nets-view.ts";
-import { detectBrowser, detectOs, inAppPage, proxyView } from "../browser-setup.ts";
+import { detectOs, inAppPage, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
-import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
+import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, shownScope, stepOf } from "./wizard-machine.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
 import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows } from "./wizard-steps.ts";
 import type { NavKind, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
@@ -55,7 +55,7 @@ export function useWizard(store: Store): WizardView {
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
     hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
-    uaOs: detectOs(userAgent()), uaBrowser: detectBrowser(userAgent()),
+    uaOs: detectOs(userAgent()),
   }));
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));
@@ -108,7 +108,7 @@ export function useWizard(store: Store): WizardView {
     progress: computed(() => stepProgress(ctx.value, step.value)),
     back: computed(() => screenOf(step.value) !== "choices" && prevStep(ctx.value, step.value) !== null),
     nav: computed(() => navKind(ctx.value, step.value)),
-    scope: computed(() => form.browser.scope),
+    scope: computed(() => shownScope(state.value)),
     joined: computed(() => joinedLineOn(ctx.value, step.value)),
     pickScope: (value) => dispatch({ kind: "scope", value }),
     pickOs: (value) => dispatch({ kind: "os", value }),

@@ -4,11 +4,11 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { browserTiles, defaultBrowser, guideFor } from "./guide-content.ts";
-import { applyEvent, ctxOf, freshCursor, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
+import { applyEvent, ctxOf, freshCursor, guideOf, shownBrowser, shownOs, shownScope, stepOf } from "./wizard-machine.ts";
 import { screenOf, stripSteps, visibleRows, wizardPath } from "./wizard-steps.ts";
 
 const STEPS = ["join", "scope", "os", "browser", "guide", "exit", "connect"];
-const env = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, mark: null, lan: "none", uaOs: "mac", uaBrowser: "chrome", ...over });
+const env = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, mark: null, lan: "none", uaOs: "mac", ...over });
 const state = (over = {}) => ({ scope: null, os: null, pick: null, ...freshCursor(), ...over });
 
 const EVENTS = [
@@ -32,7 +32,7 @@ function rowsPressed(s, e) {
   const rows = visibleRows(ctxOf(s, e), stepOf(s, e));
   const os = rows.includes("os") ? (s.os ?? e.uaOs) : e.uaOs;
   const ids = browserTiles(os).map(([id]) => id);
-  const browser = rows.includes("browser") && ids.includes(s.pick) ? s.pick : defaultBrowser(os, e.uaBrowser);
+  const browser = rows.includes("browser") && ids.includes(s.pick) ? s.pick : defaultBrowser(os);
   return { rows, os, browser };
 }
 
@@ -50,7 +50,7 @@ function check(before, after, e, ev) {
   if (rows.includes("guide") && screenOf(step) === "choices" && e.lan !== "router") assert.notEqual(after.scope, null, "the instruction has a scope " + label);
   const question = ctx.proxyOn && !after.skipped;
   if (e.lan === "router" && question) assert.ok(!rows.includes("scope") && !rows.includes("browser"), "no scope or browser row on a router " + label);
-  if (rows.includes("guide")) assert.deepEqual(guideOf(after, e), guideFor(after.scope ?? "system", os, browser, e.lan), "the instruction follows the rows " + label);
+  if (rows.includes("guide")) assert.deepEqual(guideOf(after, e), guideFor(shownScope(after), os, browser, e.lan), "the instruction follows the rows " + label);
   for (const key of ["scope", "os", "pick"]) {
     if (!(TOUCHED[ev.kind] ?? []).includes(key)) assert.equal(after[key], before[key], key + " is not touched by " + ev.kind);
   }
@@ -92,10 +92,10 @@ describe("wizard machine: the cases of the dossier", () => {
     assert.ok(!visibleRows(ctxOf(s, env()), "guide").includes("browser"));
   });
 
-  it("given Safari picked on macOS, then Windows: Chrome is pressed, the pick stays, and macOS brings Safari back", () => {
+  it("given Safari picked on macOS, then Windows: Firefox is pressed, the pick stays, and macOS brings Safari back", () => {
     const answers = state({ scope: "browser", pick: "safari" });
     const win = env({ uaOs: "windows" });
-    assert.equal(shownBrowser(answers, win), "chrome");
+    assert.equal(shownBrowser(answers, win), "firefox");
     assert.equal(answers.pick, "safari");
     assert.equal(shownBrowser(answers, env({ uaOs: "mac" })), "safari");
   });
@@ -114,6 +114,17 @@ describe("wizard machine: the cases of the dossier", () => {
     assert.equal(shownBrowser(s, env()), "firefox");
   });
 
+  it("given a fresh state, then one browser and Firefox are shown, and a system answer still changes the path", () => {
+    const fresh = state();
+    assert.equal(ctxOf(fresh, env()).scope, "browser");
+    assert.equal(shownBrowser(fresh, env()), "firefox");
+    assert.equal(guideOf(fresh, env()).title, "Set up Firefox");
+    const system = run(fresh, env(), [{ kind: "scope", value: "system" }]);
+    assert.equal(system.scope, "system");
+    assert.notEqual(guideOf(system, env()).title, "Set up Firefox");
+    assert.equal(run(fresh, env(), [{ kind: "next" }]).scope, null, "no answer is stored without a click");
+  });
+
   it("given the proxy off and on again, then the cursor is where it was", () => {
     const past = env({ mark: "browser" });
     const s = run(state(), past, [{ kind: "scope", value: "system" }]);
@@ -124,8 +135,8 @@ describe("wizard machine: the cases of the dossier", () => {
 
   it("given a pick that the shown system has no tile for, then the instruction is the system default's", () => {
     const answers = state({ scope: "browser", pick: "safari" });
-    const g = guideOf(answers, env({ uaOs: "windows", uaBrowser: "edge" }));
-    assert.equal(g.title, "Set up Edge");
+    const g = guideOf(answers, env({ uaOs: "windows" }));
+    assert.equal(g.title, "Set up Firefox");
   });
 });
 

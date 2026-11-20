@@ -14,6 +14,8 @@ export interface WizardCtx {
   inApp: boolean;
   proxyOn: boolean;
   scope: ProxyScope | null;
+  /** The scope is the page's default, not an answer yet: the scope row still waits for a click. */
+  scopeDefault: boolean;
   os: OsId;
   skipped: boolean;
   router: boolean;
@@ -38,7 +40,7 @@ export function wizardPath(ctx: WizardCtx): StepId[] {
 
 /** Whether a step already has an answer: the system and the browser always do (detected), the scope once chosen. */
 function answered(ctx: WizardCtx, id: StepId): boolean {
-  if (id === "scope") return ctx.proxyOn && ctx.scope !== null;
+  if (id === "scope") return ctx.proxyOn && ctx.scope !== null && !ctx.scopeDefault;
   return id === "os" || id === "browser";
 }
 
@@ -56,9 +58,14 @@ export function startStep(ctx: WizardCtx, mark: string | null): StepId {
   return settleStep(ctx, path[2]);
 }
 
+/** No scope answer yet: nothing chosen, or only the default shown. */
+function unchosen(ctx: WizardCtx): boolean {
+  return ctx.scope === null || ctx.scopeDefault;
+}
+
 export function validStep(ctx: WizardCtx, cur: StepId, mark: string | null): StepId {
   const joinedAlready = cur === "join" && ctx.hasNet;
-  const guideWithoutScope = cur === "guide" && ctx.scope === null && !ctx.router;
+  const guideWithoutScope = cur === "guide" && unchosen(ctx) && !ctx.router;
   if (joinedAlready || guideWithoutScope || !wizardPath(ctx).includes(cur)) return startStep(ctx, mark);
   return cur;
 }
@@ -87,7 +94,7 @@ export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
   const path = wizardPath(ctx);
   if (cur === path[path.length - 1]) return "finish";
   if (cur === "exit") return "next";
-  if (cur === "scope") return !ctx.proxyOn ? "next" : ctx.scope === null ? "skip" : null;
+  if (cur === "scope") return !ctx.proxyOn ? "next" : unchosen(ctx) ? "skip" : null;
   return cur === "guide" ? "next" : null;
 }
 

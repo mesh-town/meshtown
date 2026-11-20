@@ -1,7 +1,7 @@
 // The setup wizard as one state and one transition function: the answers the user gave, the cursor, and pure
 // functions that derive everything shown (the path, the pressed tiles, the instruction). No framework imports.
 
-import type { BrowserId, OsId } from "../browser-setup.ts";
+import type { OsId } from "../browser-setup.ts";
 import type { LanMode } from "../../lan/nets-view.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 import { browserTiles, defaultBrowser, guideFor } from "./guide-content.ts";
@@ -32,7 +32,6 @@ export interface WizardEnv {
   mark: string | null;
   lan: LanMode;
   uaOs: OsId;
-  uaBrowser: BrowserId;
 }
 
 export type WizardEvent =
@@ -49,11 +48,16 @@ export function freshCursor(): WizardCursor {
   return { at: "join", skipped: false, visited: [] };
 }
 
+/** The scope shown: the answer, or "one browser" until the user picks. */
+export function shownScope(s: WizardState): ProxyScope {
+  return s.scope ?? "browser";
+}
+
 /** The system shown: the answer, or the detected one; in "one browser" there is no system row, so the detected one
  * (on a router the system row is always there: it names the device being connected). */
 export function shownOs(s: WizardState, env: WizardEnv): OsId {
   if (env.lan === "router") return s.os ?? env.uaOs;
-  if (s.scope === "browser") return env.uaOs;
+  if (shownScope(s) === "browser") return env.uaOs;
   return s.os ?? env.uaOs;
 }
 
@@ -61,11 +65,11 @@ export function shownOs(s: WizardState, env: WizardEnv): OsId {
 export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
   const os = shownOs(s, env);
   const tiles = browserTiles(os).map(([id]) => id);
-  return s.pick !== null && tiles.includes(s.pick) ? s.pick : defaultBrowser(os, env.uaBrowser);
+  return s.pick !== null && tiles.includes(s.pick) ? s.pick : defaultBrowser(os);
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: s.scope, os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router" };
+  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), scopeDefault: s.scope === null, os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router" };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {
@@ -73,7 +77,7 @@ export function stepOf(s: WizardState, env: WizardEnv): StepId {
 }
 
 export function guideOf(s: WizardState, env: WizardEnv): Guide {
-  return guideFor(s.scope ?? "system", shownOs(s, env), shownBrowser(s, env), env.lan);
+  return guideFor(shownScope(s), shownOs(s, env), shownBrowser(s, env), env.lan);
 }
 
 function advance(s: WizardState, env: WizardEnv): WizardState {
@@ -94,7 +98,7 @@ function answer(s: WizardState, env: WizardEnv, row: StepId, patch: Partial<Wiza
 function toRow(s: WizardState, env: WizardEnv, id: StepId): WizardState {
   const ctx = ctxOf(s, env);
   const rows = wizardPath(ctx).filter((id) => screenOf(id) === "choices");
-  const lastRow = ctx.scope === null && !ctx.router && ctx.proxyOn ? rows[0] ?? null : rows.pop() ?? null;
+  const lastRow = s.scope === null && !ctx.router && ctx.proxyOn ? rows[0] ?? null : rows.pop() ?? null;
   if (screenOf(s.at) !== "choices" && lastRow !== null) return { ...s, at: lastRow };
   return visibleRows(ctx, s.at).includes(id) ? s : { ...s, at: id };
 }

@@ -172,12 +172,12 @@ describe("guideFor", () => {
 });
 
 describe("browserTiles", () => {
-  it("given macOS, then the order is Safari, Chrome, Firefox, Edge, Other", () => {
-    assert.deepEqual(ids(browserTiles("mac")), ["safari", "chrome", "firefox", "edge", "other"]);
+  it("given macOS, then the order is Firefox, Safari, Chrome, Edge, Other", () => {
+    assert.deepEqual(ids(browserTiles("mac")), ["firefox", "safari", "chrome", "edge", "other"]);
   });
 
-  it("given Windows, then the order is Chrome, Edge, Firefox, Other", () => {
-    assert.deepEqual(ids(browserTiles("windows")), ["chrome", "edge", "firefox", "other"]);
+  it("given Windows, then the order is Firefox, Chrome, Edge, Other", () => {
+    assert.deepEqual(ids(browserTiles("windows")), ["firefox", "chrome", "edge", "other"]);
   });
 
   it("given Linux, then the order is Firefox, Chrome, Other", () => {
@@ -191,12 +191,16 @@ describe("browserTiles", () => {
 });
 
 describe("defaultBrowser", () => {
-  it("given the detected browser is among the tiles, then it is the default", () => {
-    assert.equal(defaultBrowser("windows", "edge"), "edge");
+  it("given a desktop system, then Firefox is the default and the first tile", () => {
+    for (const os of ["mac", "windows", "linux"]) {
+      assert.equal(defaultBrowser(os), "firefox", os);
+      assert.equal(browserTiles(os)[0][0], "firefox", os);
+    }
   });
 
-  it("given the detected browser is not among the tiles, then the default is other", () => {
-    assert.equal(defaultBrowser("linux", "safari"), "other");
+  it("given a phone system, then the default is other", () => {
+    assert.equal(defaultBrowser("android"), "other");
+    assert.equal(defaultBrowser("ios"), "other");
   });
 });
 

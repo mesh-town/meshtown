@@ -117,7 +117,7 @@ describe("SetupWizard > scope", () => {
     const { wrapper } = mount({ mark: "browser" });
     expect(wrapper.get("#wizard-skip").text()).toBe("Skip this step");
     expect(wrapper.find("#wizard-next").exists()).toBe(false);
-    expect(pressedTiles(wrapper, "scope-seg")).toEqual([]);
+    expect(pressedTiles(wrapper, "scope-seg"), "the default is shown, nothing is stored").toEqual(["browser"]);
   });
 
   it("skip ends the setup: the scope question is the last step", async () => {
@@ -153,22 +153,22 @@ describe("SetupWizard > system and browser", () => {
   });
 
   it.each([
-    ["mac", undefined, ["Safari", "Chrome", "Firefox", "Edge", "Other"]],
-    ["windows", WINDOWS_EDGE, ["Chrome", "Edge", "Firefox", "Other"]],
+    ["mac", undefined, ["Firefox", "Safari", "Chrome", "Edge", "Other"]],
+    ["windows", WINDOWS_EDGE, ["Firefox", "Chrome", "Edge", "Other"]],
     ["linux", LINUX_FIREFOX, ["Firefox", "Chrome", "Other"]],
   ])("the browser tiles of %s", (os, ua, names) => {
     const { wrapper } = mount({ mark: "browser", scope: "browser", ua });
     expect(tiles(wrapper, "browser-seg")).toEqual(names);
   });
 
-  it("the browser of this computer is pressed", async () => {
+  it("Firefox is pressed by default, whatever the browser of this computer is", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser" });
-    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["chrome"]);
+    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
   });
 
-  it("a browser the system does not offer falls back to Other", async () => {
+  it("Firefox is pressed by default on a system where the page browser has no tile", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser", ua: LINUX_SAFARI });
-    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["other"]);
+    expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
   });
 
   it("choosing a browser opens the guide", async () => {

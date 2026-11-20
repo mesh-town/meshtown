@@ -7,7 +7,7 @@ import {
   isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, validStep, visibleRows, wizardPath,
 } from "./wizard-steps.ts";
 
-const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
+const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", scopeDefault: false, os: "mac", skipped: false, router: false, ...over });
 
 describe("wizardPath", () => {
   it("exit right after join on desktop", () => {
