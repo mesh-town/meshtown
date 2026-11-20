@@ -133,3 +133,27 @@ fn scratch(name: &str) -> std::path::PathBuf {
     std::fs::create_dir_all(&dir).expect("could not create the test's temporary directory");
     dir
 }
+
+#[cfg(feature = "net-hyper")]
+#[test]
+fn hyper_opts_carry_the_window_in_force() {
+    // given: the window in force is 256 KiB, and the caller's options carry another one
+    let _window = crate::node::machine_memory::recv_window_test_lock();
+    let mut opts = BindOpts::default();
+    opts.hyper.recv_window_bytes = 1_048_576;
+    crate::node::machine_memory::set_recv_window_in_force(262_144);
+
+    // when: the transport options are built
+    let built = hyper_opts(&opts, None);
+
+    // then: the window in force wins over the caller's
+    assert_eq!(built.recv_window_bytes, 262_144);
+
+    // given: the window in force is 1 MiB, and the caller's options carry the default
+    crate::node::machine_memory::set_recv_window_in_force(1_048_576);
+    let built = hyper_opts(&BindOpts::default(), None);
+
+    // then: the default does not leak through
+    assert_eq!(built.recv_window_bytes, 1_048_576);
+    crate::node::machine_memory::set_recv_window_in_force(0);
+}

@@ -140,6 +140,13 @@ pub(crate) fn recv_window_in_force() -> u32 {
     }
 }
 
+/// Serialises the tests that write or read the process-wide receive window; the guard recovers a poisoned lock.
+#[cfg(test)]
+pub(crate) fn recv_window_test_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// The start-up log line with the machine memory and the effective limits.
 pub(crate) fn memory_line(
     ram_kib: Option<u64>,

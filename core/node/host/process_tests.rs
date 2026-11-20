@@ -7,6 +7,7 @@ use super::{configure_exit_limits, heap_dump_dir, ExitLimits, MemoryDefaults, Pr
 use crate::config::config_file::{NetSlotId, ProcessSettings};
 use crate::members::network_key::NetworkKey;
 use crate::node::guard::GuardHandle;
+use crate::node::machine_memory::{recv_window_in_force, recv_window_test_lock};
 use crate::node::start::start_node;
 use crate::node::NodeConfig;
 
@@ -20,6 +21,12 @@ fn settings(warn_mib: u64, exit_mib: u64) -> ProcessSettings {
     }
 }
 
+/// Starts the process services under the receive-window lock, so the window tests never see a foreign write.
+fn start_services(settings: &ProcessSettings) -> ProcessServices {
+    let _window = recv_window_test_lock();
+    ProcessServices::start(settings, PathBuf::from("."))
+}
+
 fn wait_finished(h: &GuardHandle) -> bool {
     let end = Instant::now() + DEADLINE;
     while Instant::now() < end && !h.is_finished() {
@@ -30,7 +37,7 @@ fn wait_finished(h: &GuardHandle) -> bool {
 
 #[tokio::test]
 async fn start_runs_the_guard_and_stop_ends_it() {
-    let services = ProcessServices::start(&settings(400, 900), PathBuf::from("."));
+    let services = start_services(&settings(400, 900));
     let h = services.guard_handle().expect("the guard must start");
     assert!(!h.is_finished());
     services.stop();
@@ -42,7 +49,7 @@ async fn start_runs_the_guard_and_stop_ends_it() {
 
 #[tokio::test]
 async fn zero_thresholds_start_no_guard() {
-    let services = ProcessServices::start(&settings(0, 0), PathBuf::from("."));
+    let services = start_services(&settings(0, 0));
     assert!(services.guard_handle().is_none());
     services.stop();
 }
@@ -54,7 +61,7 @@ async fn set_and_clear_move_the_sources() {
     ))
     .await
     .unwrap();
-    let services = ProcessServices::start(&settings(0, 0), PathBuf::from("."));
+    let services = start_services(&settings(0, 0));
     let sources = services.sources();
     let other = NetSlotId::parse("ab2c3d").unwrap();
     assert!(services.sources().snapshot().is_empty());
@@ -174,6 +181,32 @@ mod exit_window {
         defaults: MemoryDefaults,
         ram_kib: Option<u64>,
     ) {
+        let _window = recv_window_test_lock();
         configure_exit_limits(limits, &process, defaults, ram_kib, defaults.warn_mib);
     }
+}
+
+#[test]
+fn configured_window_is_the_one_in_force() {
+    // given: a large machine and the key set to 256 KiB
+    let _window = recv_window_test_lock();
+    let limits = ExitLimits::fixed(0);
+    let ram = Some(16 * 1024 * 1024);
+    let process = ProcessSettings {
+        node_recv_window_kib: 256,
+        ..ProcessSettings::default()
+    };
+
+    // when: the exit limits are configured
+    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
+
+    // then: transports brought up later get the 256 KiB window
+    assert_eq!(recv_window_in_force(), 262_144);
+
+    // when: the key is left at 0
+    let process = ProcessSettings::default();
+    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
+
+    // then: they get the tier window of the large machine
+    assert_eq!(recv_window_in_force(), 4_194_304);
 }

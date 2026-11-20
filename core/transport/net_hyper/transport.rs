@@ -81,6 +81,7 @@ pub struct HyperOpts {
     pub recv_window_bytes: u32,
 }
 
+/// The 256 KiB window is the cautious value for a short-lived transport brought up without process settings.
 impl Default for HyperOpts {
     fn default() -> Self {
         HyperOpts {
