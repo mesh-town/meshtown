@@ -210,3 +210,33 @@ fn configured_window_is_the_one_in_force() {
     // then: they get the tier window of the large machine
     assert_eq!(recv_window_in_force(), 4_194_304);
 }
+
+#[test]
+fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
+    // given: a large machine with 1 GiB, both keys left at 0
+    let _window = recv_window_test_lock();
+    let limits = ExitLimits::fixed(0);
+    let ram = Some(1_048_576);
+
+    // when: the exit limits are configured
+    configure_exit_limits(
+        &limits,
+        &ProcessSettings::default(),
+        MemoryDefaults::LARGE,
+        ram,
+        400,
+    );
+
+    // then: the window follows the memory and the 200 streams of the tier
+    assert_eq!(recv_window_in_force(), 786_432);
+
+    // when: the stream cap key is 100
+    let process = ProcessSettings {
+        exit_max_streams: 100,
+        ..ProcessSettings::default()
+    };
+    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
+
+    // then: the window follows the stream cap in force
+    assert_eq!(recv_window_in_force(), 1_835_008);
+}
