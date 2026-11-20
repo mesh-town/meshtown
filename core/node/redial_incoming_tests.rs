@@ -145,6 +145,30 @@ fn counter_burst_recovers_after_the_long_pause() {
 }
 
 #[test]
+fn counter_burst_stays_used_up_through_the_long_pause() {
+    // given: a peer whose burst is used up; the last allowed counter-dial was 6 s before `after`
+    let (mut redial, peer, now) = waiting();
+    let after = exhaust_burst(&mut redial, peer, now);
+    let last = after - Duration::from_secs(6);
+    let edge = last + REDIAL_LONG;
+
+    // when / then: the peer keeps failing towards us every 6 s, and no counter-dial is allowed during the pause
+    let mut t = after;
+    while t + Duration::from_secs(6) < edge {
+        t += Duration::from_secs(6);
+        assert!(!redial.incoming_failed(peer, t));
+    }
+
+    // when: the planned dial fails just before the series expires
+    redial.started(peer);
+    redial.failed(peer, edge - Duration::from_millis(1), 0, false);
+
+    // then: the series expires exactly `REDIAL_LONG` after the last counter-dial
+    assert!(!redial.incoming_failed(peer, edge - Duration::from_millis(1)));
+    assert!(redial.incoming_failed(peer, edge));
+}
+
+#[test]
 fn success_clears_the_counter_burst() {
     // given: a peer whose burst is used up
     let (mut redial, peer, now) = waiting();
