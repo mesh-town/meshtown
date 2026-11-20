@@ -138,11 +138,11 @@ export class HomeWizard {
   }
 
   /**
-   * From the first question to the instruction. The answer to the scope opens every row below it (the system and the
-   * browser are detected); a tile of `os` (scope "system") or `browser` (scope "browser") is then pressed when given.
+   * From the questions page to the instruction. The page opens at the instruction with the defaults pressed (one
+   * browser, Firefox); the answer to the scope changes the rows below it; a tile of `os` (scope "system") or `browser` (scope "browser") is then pressed when given.
    */
   async toGuide(scope: WizardScope, os: WizardOs, browser: WizardBrowser | null = null): Promise<void> {
-    await this.expectCursor('scope');
+    await this.expectCursor('guide');
     await this.tile(`scope-${scope}`).click();
     await this.expectCursor('guide');
     if (scope === 'system') await this.tile(`os-${os}`).click();

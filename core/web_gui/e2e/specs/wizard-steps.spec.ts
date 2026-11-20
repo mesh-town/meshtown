@@ -7,7 +7,7 @@ import { WIZARD_TEXT } from '../pages/home/wizard';
 test.describe('the setup wizard of a node in a network', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
 
-  test('125-wizard-steps: exit first → Next → all apps → instruction opens under the answers → Finish: the progress counts 2, 3, 5 of 5, the instruction shows the address, Finish opens Overview and keeps the done mark', async ({ app, page }) => {
+  test('125-wizard-steps: exit first → Next → all apps → instruction opens under the answers → Finish: the progress counts 2, 5, 5 of 5, the instruction shows the address, Finish opens Overview and keeps the done mark', async ({ app, page }) => {
     const wizard = app.wizard;
 
     await test.step('given: a node in a network, the Setup tab is open — the exit screen comes first, step 2 of 5, Next not Finish', async () => {
@@ -18,12 +18,15 @@ test.describe('the setup wizard of a node in a network', () => {
       await expect.soft(wizard.finishButton).toHaveCount(0);
     });
 
-    await test.step('when Next is clicked, then only the scope question is open, step 3 of 5, and the browser mark is kept', async () => {
+    await test.step('when Next is clicked, then the questions page opens at the instruction with one browser and Firefox pressed, step 5 of 5, and the browser mark is kept', async () => {
       await wizard.next();
-      await wizard.expectCursor('scope');
-      await expect.soft(wizard.rows).toHaveCount(1);
+      await wizard.expectCursor('guide');
+      await expect.soft(wizard.rows).toHaveCount(3);
       await expect.soft(wizard.rowHeading('scope')).toHaveText(WIZARD_TEXT.scopeQuestion);
-      await expect.soft(wizard.progress).toHaveText('Step 3 of 5');
+      await expect.soft(wizard.tile('scope-browser')).toHaveAttribute('aria-pressed', 'true');
+      await expect.soft(wizard.tile('browser-firefox')).toHaveAttribute('aria-pressed', 'true');
+      await expect.soft(wizard.rowHeading('guide')).toHaveText('Set up Firefox');
+      await expect.soft(wizard.progress).toHaveText('Step 5 of 5');
       await expect.poll(() => wizard.setupMark()).toBe('browser');
     });
 
