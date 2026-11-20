@@ -26,7 +26,7 @@ fn waiting() -> (Redial, PeerId, Instant) {
 }
 
 #[test]
-fn incoming_failure_resets_waiting_peer() {
+fn incoming_failure_makes_waiting_peer_due_now() {
     // given: a waiting id with two failures
     let (mut redial, peer, now) = waiting();
     assert!(redial.next_due().unwrap() > now);
@@ -34,10 +34,10 @@ fn incoming_failure_resets_waiting_peer() {
     // when: an incoming handshake from it fails
     let woken = redial.incoming_failed(peer, now);
 
-    // then: the attempt is due now and the ladder starts over
+    // then: the attempt is due now and the failure count is kept
     assert!(woken);
     assert_eq!(redial.next_due(), Some(now));
-    assert_eq!(redial.take_due(now)[0].1, 1);
+    assert_eq!(redial.take_due(now)[0].1, 3);
 }
 
 #[test]
@@ -80,4 +80,81 @@ fn incoming_failure_ignored_when_already_due() {
 
     // when / then: nothing to speed up
     assert!(!redial.incoming_failed(peer, now + Duration::from_secs(3600)));
+}
+
+#[test]
+fn mutual_refusal_reaches_the_long_pause() {
+    // given: a waiting peer
+    let (mut redial, peer, now) = waiting();
+
+    // when: every failure is followed by a counter-dial 6 s later
+    let mut now = now;
+    let (mut woken, mut failures, mut long) = (0, 2, false);
+    for _ in 0..40 {
+        now += Duration::from_secs(6);
+        if redial.incoming_failed(peer, now) {
+            woken += 1;
+            redial.started(peer);
+            failures += 1;
+            long = redial.failed(peer, now, 0, false).1 >= REDIAL_LONG;
+        } else if let Some(at) = redial.next_due() {
+            // the plain schedule takes over
+            now = at;
+            redial.take_due(now);
+            redial.started(peer);
+            failures += 1;
+            long = redial.failed(peer, now, 0, false).1 >= REDIAL_LONG;
+        }
+        if long {
+            break;
+        }
+    }
+
+    // then: the burst is capped and the long pause is reached in time
+    assert!(woken <= COUNTER_BURST);
+    assert!(long);
+    assert!(failures <= REDIAL_LONG_AFTER + COUNTER_BURST + 1);
+}
+
+/// Exhausts the burst: three counter-dials, the fourth is refused.
+fn exhaust_burst(redial: &mut Redial, peer: PeerId, mut now: Instant) -> Instant {
+    for _ in 0..COUNTER_BURST {
+        now += Duration::from_secs(6);
+        assert!(redial.incoming_failed(peer, now));
+        redial.started(peer);
+        redial.failed(peer, now, 0, false);
+    }
+    now += Duration::from_secs(6);
+    assert!(!redial.incoming_failed(peer, now));
+    now
+}
+
+#[test]
+fn counter_burst_recovers_after_the_long_pause() {
+    // given: a peer whose burst is used up
+    let (mut redial, peer, now) = waiting();
+    let now = exhaust_burst(&mut redial, peer, now);
+
+    // when: the long pause has passed and the peer is waiting again
+    let later = now + REDIAL_LONG;
+    redial.started(peer);
+    redial.failed(peer, later, 0, false);
+
+    // then: a counter-dial is allowed again
+    assert!(redial.incoming_failed(peer, later + Duration::from_secs(6)));
+}
+
+#[test]
+fn success_clears_the_counter_burst() {
+    // given: a peer whose burst is used up
+    let (mut redial, peer, now) = waiting();
+    let now = exhaust_burst(&mut redial, peer, now);
+
+    // when: it connects, then fails again
+    redial.up(peer);
+    redial.started(peer);
+    redial.failed(peer, now, 0, false);
+
+    // then: a counter-dial is allowed right away
+    assert!(redial.incoming_failed(peer, now + Duration::from_secs(2)));
 }
