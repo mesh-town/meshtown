@@ -59,3 +59,4 @@ pub use splice::{splice, HALF_CLOSE_GRACE};
 pub use traffic::{Direction, ExitTraffic, PeerRate};
 pub(crate) use udpgw::attach as attach_gateway;
 pub(crate) use udpgw::codec as udpgw_codec;
+pub(crate) use udpgw::serve as serve_gateway;

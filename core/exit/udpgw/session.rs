@@ -83,7 +83,7 @@ struct Gateway {
 }
 
 /// Serves the gateway on the stream until it closes; all sockets close with it.
-pub(in crate::exit) async fn serve(cfg: ExitConfig, peer: PeerId, send: BoxSend, recv: BoxRecv) {
+pub(crate) async fn serve(cfg: ExitConfig, peer: PeerId, send: BoxSend, recv: BoxRecv) {
     run(cfg, peer, send, recv, LIMITS).await;
 }
 

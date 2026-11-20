@@ -8,16 +8,69 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use super::frame::{
     encode_socks5_reply, encode_socks5_reply_bound, ATYP_DOMAIN, ATYP_IPV4, ATYP_IPV6,
-    METHOD_NO_ACCEPTABLE, METHOD_NO_AUTH, VERSION,
+    METHOD_NO_ACCEPTABLE, METHOD_NO_AUTH, METHOD_USER_PASS, VERSION,
 };
 
-/// Reads the client's greeting and replies "no authentication".
-pub async fn negotiate_auth_method<S>(stream: &mut S) -> Result<()>
+/// The route the client asked for with its login (RFC 1929).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Login {
+    /// No authentication: the node's usual route.
+    Usual,
+    /// The login `direct`: this connection (and the UDP gateway on it) goes out from this node, bypassing the exits.
+    Direct,
+}
+
+/// The login that marks a connection as direct.
+pub const DIRECT_LOGIN: &str = "direct";
+
+/// Reads the client's greeting and answers it. A client that offers the login/password method gets it
+/// (the login must be `direct`, any password); otherwise "no authentication" if offered.
+pub async fn negotiate_auth_method<S>(stream: &mut S) -> Result<Login>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let methods = read_auth_methods(stream).await?;
-    answer_auth_method(stream, &methods).await
+    if methods.contains(&METHOD_USER_PASS) {
+        stream
+            .write_all(&[VERSION, METHOD_USER_PASS])
+            .await
+            .context("reply to the greeting")?;
+        return read_login(stream).await;
+    }
+    answer_auth_method(stream, &methods).await?;
+    Ok(Login::Usual)
+}
+
+/// The login/password sub-negotiation: version 1, login, password. Only the login `direct` passes.
+async fn read_login<S>(stream: &mut S) -> Result<Login>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut ver = [0u8; 1];
+    stream.read_exact(&mut ver).await.context("login")?;
+    let login = read_counted(stream).await.context("login")?;
+    let _password = read_counted(stream).await.context("password")?;
+    if ver[0] != 1 || login != DIRECT_LOGIN.as_bytes() {
+        let _ = stream.write_all(&[1, 1]).await;
+        bail!("the login is not accepted");
+    }
+    stream
+        .write_all(&[1, 0])
+        .await
+        .context("reply to the login")?;
+    Ok(Login::Direct)
+}
+
+/// A length byte and that many bytes.
+async fn read_counted<S>(stream: &mut S) -> Result<Vec<u8>>
+where
+    S: AsyncRead + Unpin,
+{
+    let mut len = [0u8; 1];
+    stream.read_exact(&mut len).await?;
+    let mut bytes = vec![0u8; usize::from(len[0])];
+    stream.read_exact(&mut bytes).await?;
+    Ok(bytes)
 }
 
 /// Reads the version, the method count and the list of authentication methods the client offers.
@@ -126,6 +179,9 @@ where
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "login_tests.rs"]
+mod login_tests;
 #[cfg(test)]
 #[path = "wire_tests.rs"]
 mod tests;

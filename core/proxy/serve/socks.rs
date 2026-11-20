@@ -9,7 +9,7 @@ use super::{client_gone, ProxyConfig, NO_PROXY_NETWORK};
 use crate::node::output::say;
 use crate::proxy::front::NetDirectory;
 use crate::proxy::outcome::{outcome_line, ProxyOutcome};
-use crate::proxy::path::OpenedUpstream;
+use crate::proxy::path::{OpenRefused, OpenedUpstream};
 use crate::proxy::socks5;
 use crate::proxy::{assoc, mesh, path};
 
@@ -26,10 +26,10 @@ pub(super) async fn serve_socks5_connection(
     // One timestamp for the whole serving: the summary line prints it.
     let started = Instant::now();
     let head = tokio::time::timeout_at(deadline, read_request_head(&mut stream)).await;
-    let Ok(raw) = head else {
+    let Ok(head) = head else {
         return Ok(());
     };
-    let raw = raw?;
+    let (login, raw) = head?;
     let request = match socks5::parse_socks5_request(&raw) {
         Ok(request) => request,
         Err(e) => {
@@ -46,7 +46,7 @@ pub(super) async fn serve_socks5_connection(
         };
         return refuse_no_network(stream, &target, started).await;
     };
-    dispatch_socks5_command(stream, cfg, nets, request, started).await
+    dispatch_socks5_command(stream, cfg, nets, (login, request), started).await
 }
 
 /// Hands a parsed request to the handler of its command.
@@ -54,19 +54,30 @@ async fn dispatch_socks5_command(
     stream: TcpStream,
     cfg: ProxyConfig,
     nets: NetDirectory,
-    request: socks5::Request,
+    (login, request): (socks5::Login, socks5::Request),
     started: Instant,
 ) -> Result<()> {
+    let direct = login == socks5::Login::Direct;
     match request.command {
-        socks5::Command::Connect => serve_connect(stream, cfg, nets, request, started).await,
-        socks5::Command::UdpAssociate => assoc::serve_associate(stream, cfg, started).await,
+        socks5::Command::Connect if direct && is_gateway(&request) => {
+            path::gateway::serve_direct_gateway(stream, &cfg, started).await
+        }
+        socks5::Command::Connect => {
+            serve_connect(stream, cfg, nets, request, (direct, started)).await
+        }
+        socks5::Command::UdpAssociate => assoc::serve_associate(stream, cfg, started, direct).await,
     }
 }
 
-/// The greeting (with its reply) and the raw bytes of the request.
-async fn read_request_head(stream: &mut TcpStream) -> Result<Vec<u8>> {
-    socks5::negotiate_auth_method(stream).await?;
-    socks5::read_request_bytes(stream).await
+/// Whether the request names the UDP gateway of the exits (the helper's UDP rides on it).
+fn is_gateway(request: &socks5::Request) -> bool {
+    crate::exit::is_gateway_target(&request.target.to_string(), request.port)
+}
+
+/// The greeting (with its reply), the route mark of the login and the raw bytes of the request.
+async fn read_request_head(stream: &mut TcpStream) -> Result<(socks5::Login, Vec<u8>)> {
+    let login = socks5::negotiate_auth_method(stream).await?;
+    Ok((login, socks5::read_request_bytes(stream).await?))
 }
 
 /// The reply and the journal line for a request that arrived while the proxy has no network.
@@ -86,11 +97,11 @@ async fn serve_connect(
     cfg: ProxyConfig,
     nets: NetDirectory,
     request: socks5::Request,
-    started: Instant,
+    (direct, started): (bool, Instant),
 ) -> Result<()> {
     let target_text = request.target.to_string();
     let opening = tokio::select! {
-        opened = mesh::open::open_target(&cfg, &nets, &request.target, request.port, "socks") => Some(opened),
+        opened = open_for(&cfg, &nets, &request, direct) => Some(opened),
         () = client_gone(&stream) => None,
     };
     let outcome = match opening {
@@ -106,6 +117,19 @@ async fn serve_connect(
         outcome_line(&target_text, &outcome, started.elapsed().as_millis()),
     );
     Ok(())
+}
+
+/// Opens the target: a connection marked `direct` goes out from this node without route choice, any other by route.
+async fn open_for(
+    cfg: &ProxyConfig,
+    nets: &NetDirectory,
+    request: &socks5::Request,
+    direct: bool,
+) -> Result<OpenedUpstream, OpenRefused> {
+    if direct {
+        return path::open_marked_direct(cfg, &request.target, request.port, "socks").await;
+    }
+    mesh::open::open_target(cfg, nets, &request.target, request.port, "socks").await
 }
 
 /// Tells the client the target is open and carries the bytes both ways to the end of the transfer.

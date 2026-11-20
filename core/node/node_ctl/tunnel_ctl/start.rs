@@ -18,6 +18,8 @@ pub(super) struct Plan {
     pub(super) proxy_on: bool,
     /// `tunnel.enabled` at the start: a wish to turn the tunnel on.
     pub(super) enabled: bool,
+    /// `tunnel.apps` at the start.
+    pub(super) apps: Vec<String>,
 }
 
 /// The plan of a run; `None` without a settings file (nowhere to keep the helper's files).
@@ -29,6 +31,7 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
         socks_port: process.socks_port,
         proxy_on: process.socks_enabled,
         enabled: process.tunnel_enabled,
+        apps: process.tunnel_apps.clone(),
     })
 }
 
@@ -46,6 +49,7 @@ pub(super) fn controller<T: Restart>(
         plan.socks_port,
     );
     ctl.set_proxy(plan.proxy_on);
+    ctl.set_apps(plan.apps.clone());
     ctl
 }
 

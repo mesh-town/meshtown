@@ -61,3 +61,35 @@ pub(super) fn tempfile_dir(name: &str) -> std::path::PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
+
+#[test]
+fn apps_file_is_passed_through() {
+    let dir = tempfile_dir("apps-file");
+    let apps = [
+        "chrome.exe".to_string(),
+        "  ".to_string(),
+        r"C:\Tools\curl.exe".to_string(),
+    ];
+    let launch = super::launch::prepare(&dir, 1080, 42, &apps).unwrap();
+    let argv = launch.args.argv();
+    let at = argv
+        .iter()
+        .position(|a| a == "--apps")
+        .expect("--apps is passed");
+    let file = std::path::PathBuf::from(&argv[at + 1]);
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "chrome.exe\nC:\\Tools\\curl.exe"
+    );
+    let w = parse(&argv[1..].iter().map(String::as_str).collect::<Vec<_>>())
+        .expect("the line parses back");
+    assert!(
+        matches!(w.args.mode(), Mode::Run(spec) if spec.apps.as_deref() == Some(file.as_path()))
+    );
+    let none = super::launch::prepare(&dir, 1080, 42, &[]).unwrap();
+    assert!(
+        !none.args.argv().contains(&"--apps".to_string()),
+        "no list, no flag"
+    );
+    assert!(!file.exists(), "the old list file is gone");
+}

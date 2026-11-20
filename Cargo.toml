@@ -3,7 +3,7 @@ resolver = "2"
 members = ["core", "platforms/macos", "platforms/windows", "platforms/linux"]
 default-members = ["core"]
 # Scratch clones (for example the Android build's tun2proxy checkout) live under .tmp/ and are not members.
-exclude = [".tmp"]
+exclude = [".tmp", "third_party"]
 
 # Keep this the first table with a version line: release scripts read the first
 # "version =" line of this file.
@@ -39,3 +39,7 @@ strip = true
 inherits = "release"
 strip = false
 debug = "line-tables-only"
+
+# tun2proxy with a per-session router (see third_party/tun2proxy/PATCHES.md); the rest is the published 0.8.6.
+[patch.crates-io]
+tun2proxy = { path = "third_party/tun2proxy" }

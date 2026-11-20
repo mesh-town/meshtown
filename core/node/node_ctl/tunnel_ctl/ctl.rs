@@ -26,6 +26,8 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     socks: AtomicU16,
     /// Whether the node's SOCKS proxy is on: the helper forwards to it, so without it there is no tunnel.
     proxy_on: AtomicBool,
+    /// `tunnel.apps`: the applications that go into the mesh; empty — all of them. Taken at the node's start.
+    apps: Mutex<Vec<String>>,
     pub(super) inner: Mutex<Inner>,
     pub(super) shared: Arc<Shared>,
     /// The status for the readers (the page); every change of it is sent here.
@@ -68,6 +70,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             dir,
             socks: AtomicU16::new(socks),
             proxy_on: AtomicBool::new(true),
+            apps: Mutex::new(Vec::new()),
             inner: Mutex::new(inner),
             shared: Arc::default(),
             feed,
@@ -85,6 +88,14 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     pub(super) fn wished(&self) -> bool {
         self.shared.wished()
+    }
+
+    pub(crate) fn set_apps(&self, apps: Vec<String>) {
+        *self.apps.lock().unwrap_or_else(|e| e.into_inner()) = apps;
+    }
+
+    pub(super) fn apps(&self) -> Vec<String> {
+        self.apps.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub(crate) fn set_proxy(&self, on: bool) {

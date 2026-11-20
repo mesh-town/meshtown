@@ -225,11 +225,16 @@ async fn splice_while_chosen(
 pub(crate) mod direct;
 #[path = "path_exits.rs"]
 pub(crate) mod exits;
+#[path = "path_gateway.rs"]
+pub(crate) mod gateway;
 #[path = "path_udp.rs"]
 pub(crate) mod udp;
 pub(crate) use direct::address_of;
 use direct::open_direct_tcp;
+pub(crate) use direct::open_marked_direct;
 #[cfg(test)]
 pub(crate) use exits::no_answer_reason;
 pub(crate) use exits::open_through_exits;
-pub(crate) use udp::{open_udp_route, ExitLink, UdpRefusal, UdpRoute};
+#[cfg(test)]
+pub(crate) use udp::open_udp_route;
+pub(crate) use udp::{open_udp_route_for, ExitLink, UdpRefusal, UdpRoute};

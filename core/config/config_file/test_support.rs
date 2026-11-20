@@ -55,6 +55,7 @@ pub(super) fn sample_settings() -> Settings {
             log_ring_lines: 500,
             autostart_enabled: false,
             tunnel_enabled: false,
+            tunnel_apps: vec![],
         },
         net: NetSettings {
             node_name: Some("ginger-pool".to_string()),
@@ -128,6 +129,7 @@ pub(crate) fn all_changed() -> Settings {
             log_ring_lines: 500,
             autostart_enabled: true,
             tunnel_enabled: true,
+            tunnel_apps: vec!["chrome.exe".to_string()],
         },
         net: NetSettings {
             node_name: Some("台所 \"1\"".to_string()),

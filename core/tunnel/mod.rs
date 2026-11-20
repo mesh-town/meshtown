@@ -4,6 +4,7 @@
 //! and the DNS, reports its state on a local control channel and removes everything on `stop`, when the parent
 //! process dies or on an error. `--restore` puts the DNS back from the state file after a crash.
 
+mod apps;
 mod args;
 pub(crate) mod client;
 mod control;

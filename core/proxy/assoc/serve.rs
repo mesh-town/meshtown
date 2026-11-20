@@ -13,7 +13,7 @@ use crate::node::output::say;
 use crate::proxy::socks5;
 
 use super::super::outcome::{outcome_line, ProxyOutcome};
-use super::super::path::{open_udp_route, ExitLink, UdpRefusal, UdpRoute};
+use super::super::path::{open_udp_route_for, ExitLink, UdpRefusal, UdpRoute};
 use super::super::serve::{client_gone, ProxyConfig};
 use super::direct::open_direct;
 use super::relay::{relay, RelayLimits};
@@ -40,6 +40,7 @@ pub(in crate::proxy) async fn serve_associate(
     mut stream: TcpStream,
     cfg: ProxyConfig,
     started: Instant,
+    direct: bool,
 ) -> Result<()> {
     let Some(_slot) = take_slot(&cfg.udp_slots) else {
         say(
@@ -57,7 +58,7 @@ pub(in crate::proxy) async fn serve_associate(
     };
     let bound = SocketAddrV4::new(local_v4, udp.local_addr()?.port());
     let opening = tokio::select! {
-        opened = open_udp_route(&cfg) => Some(opened),
+        opened = open_udp_route_for(&cfg, direct) => Some(opened),
         () = client_gone(&stream) => None,
     };
     let route = match opening {

@@ -10,6 +10,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use super::args::{HelperArgs, RunSpec};
 
 const TOKEN_FILE: &str = "tunnel.token";
+const APPS_FILE: &str = "tunnel.apps";
 const STATE_FILE: &str = "tunnel.state";
 const START_ERROR_FILE: &str = "tunnel.start-error";
 /// The longest start error that is kept, in characters.
@@ -62,24 +63,49 @@ pub(crate) fn remove_token(dir: &Path) {
 }
 
 /// A start of a run: a new token and a free port; the old token file and start error are replaced.
-pub(crate) fn prepare(dir: &Path, socks: u16, parent: u32) -> anyhow::Result<Launch> {
+/// `apps` is the list of applications that go into the mesh: written to a file for the helper, or no file at all
+/// (and no `--apps`) when the list is empty.
+pub(crate) fn prepare(
+    dir: &Path,
+    socks: u16,
+    parent: u32,
+    apps: &[String],
+) -> anyhow::Result<Launch> {
     let _ = std::fs::remove_file(start_error_beside(&state_path(dir)));
     let token = new_token()?;
     let token_file = dir.join(TOKEN_FILE);
     write_token(&token_file, &token)?;
     let control = free_port()?;
+    let apps = write_apps(dir, apps)?;
     let spec = RunSpec {
         socks,
         parent,
         state: state_path(dir),
         control,
         token_file,
+        apps,
     };
     Ok(Launch {
         args: HelperArgs::run(spec),
         control,
         token,
     })
+}
+
+/// The application list as a file in `dir` (one entry per line), replacing an older one; `None` for an empty list.
+fn write_apps(dir: &Path, apps: &[String]) -> anyhow::Result<Option<PathBuf>> {
+    let path = dir.join(APPS_FILE);
+    let _ = std::fs::remove_file(&path);
+    let lines: Vec<&str> = apps
+        .iter()
+        .map(|a| a.trim())
+        .filter(|a| !a.is_empty())
+        .collect();
+    if lines.is_empty() {
+        return Ok(None);
+    }
+    create_private(&path)?.write_all(lines.join("\n").as_bytes())?;
+    Ok(Some(path))
 }
 
 /// The arguments of `--restore` for the state file in `dir`.

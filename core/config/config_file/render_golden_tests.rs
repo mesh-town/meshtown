@@ -88,7 +88,8 @@ const DEFAULTS_TEXT: &str = r#"{
       "enabled": false
     },
     "tunnel": {
-      "enabled": false
+      "enabled": false,
+      "apps": []
     }
   }
 }
@@ -193,7 +194,10 @@ const ALL_CHANGED_TEXT: &str = r#"{
       "enabled": true
     },
     "tunnel": {
-      "enabled": true
+      "enabled": true,
+      "apps": [
+        "chrome.exe"
+      ]
     }
   }
 }

@@ -22,7 +22,7 @@ mod test_support;
 
 pub(crate) use mux::attach;
 pub(super) use mux::UdpgwMux;
-pub(super) use session::serve;
+pub(crate) use session::serve;
 
 /// The conventional target host that selects the UDP gateway. A class E address: it never
 /// belongs to the virtual DNS pool (198.18.0.0/15) and the exit never connects to it as a TCP target.

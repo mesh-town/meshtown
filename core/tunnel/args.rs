@@ -18,6 +18,8 @@ pub(crate) struct RunSpec {
     pub(crate) state: PathBuf,
     pub(crate) control: u16,
     pub(crate) token_file: PathBuf,
+    /// The file with the applications that go into the mesh; none — all of them.
+    pub(crate) apps: Option<PathBuf>,
 }
 
 #[derive(clap::Args, Clone, Debug)]
@@ -57,6 +59,10 @@ pub(crate) struct HelperArgs {
         conflicts_with = "restore"
     )]
     token_file: Option<PathBuf>,
+    /// File with the applications that go into the mesh, one per line (a bare `.exe` name or a full path); the
+    /// rest of the traffic goes out directly. No file, or an empty one — every application goes into the mesh.
+    #[arg(long, value_name = "PATH", conflicts_with = "restore")]
+    apps: Option<PathBuf>,
     /// Put the DNS back from the state file of a helper that died, and exit.
     #[arg(long)]
     restore: bool,
@@ -71,6 +77,7 @@ impl HelperArgs {
             state: spec.state,
             control: Some(spec.control),
             token_file: Some(spec.token_file),
+            apps: spec.apps,
             restore: false,
         }
     }
@@ -83,6 +90,7 @@ impl HelperArgs {
             state,
             control: None,
             token_file: None,
+            apps: None,
             restore: true,
         }
     }
@@ -108,6 +116,9 @@ impl HelperArgs {
         if let Some(t) = &self.token_file {
             v.extend(["--token-file".into(), path(t)]);
         }
+        if let Some(a) = &self.apps {
+            v.extend(["--apps".into(), path(a)]);
+        }
         if self.restore {
             v.push("--restore".into());
         }
@@ -122,6 +133,7 @@ impl HelperArgs {
                 state: self.state,
                 control,
                 token_file,
+                apps: self.apps,
             }),
             _ => Mode::Restore { state: self.state },
         }

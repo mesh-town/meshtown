@@ -31,6 +31,7 @@ fn start_plan_reads_the_settings_file() {
         socks_port: 4321,
         proxy_on: true,
         enabled: true,
+        apps: vec![],
     };
     assert_eq!(start_plan(&run), Some(plan));
     run.effective_settings.process.socks_enabled = false;
@@ -96,6 +97,7 @@ fn controller_takes_the_plan() {
         socks_port: 4321,
         proxy_on: false,
         enabled: true,
+        apps: vec![],
     };
     let ctl = controller(&plan, NoSlots);
     assert!(!ctl.proxy_on());

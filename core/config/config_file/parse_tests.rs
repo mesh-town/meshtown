@@ -362,3 +362,21 @@ mod former_transport_keys {
 
 #[path = "parse_secret_tests.rs"]
 mod corrupted_identity_secret;
+
+#[test]
+fn tunnel_apps_round_trip() {
+    use crate::config::config_file::render::render_config_file;
+    use crate::config::config_file::test_support::test_secret;
+    let text = r#"{"config": {"version":1, "tunnel": {"apps": ["Chrome.exe", "C:\\Tools\\curl.exe", "chrome.exe"]}}}"#;
+    let p = parse_text(text).expect("parse");
+    assert!(p.field_errors.is_empty(), "{:?}", p.field_errors);
+    let apps = p.settings.process.tunnel_apps.clone();
+    assert_eq!(
+        apps,
+        vec!["chrome.exe", r"c:\tools\curl.exe"],
+        "lower case, no repeats"
+    );
+    let rendered = render_config_file(1, 1_800_000_000, &test_secret(), &p.settings);
+    let again = parse_text(&rendered).expect("parse the rendered file");
+    assert_eq!(again.settings.process.tunnel_apps, apps);
+}
