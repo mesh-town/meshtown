@@ -58,6 +58,16 @@ impl TunnelHandle {
         let _ = self.cmds.send(Cmd::Wish(on));
     }
 
+    /// The new `tunnel.apps`: the next start of the helper takes it.
+    pub(crate) fn set_apps(&self, apps: Vec<String>) {
+        self.shared.set_apps(apps);
+    }
+
+    /// `tunnel.enabled` as the settings say it.
+    pub(crate) fn desired(&self) -> bool {
+        self.shared.desired()
+    }
+
     pub(crate) fn proxy(&self, on: bool, port: u16) {
         self.shared.tell_proxy(on, port);
         let _ = self.cmds.send(Cmd::Proxy { on, port });
@@ -105,6 +115,7 @@ where
     let (tx, rx) = mpsc::unbounded_channel();
     ctl.check_start();
     let handle = TunnelHandle::new(tx, ctl.subscribe()).sharing(ctl.shared());
+    ctl.shared().set_desired(enabled);
     if enabled {
         handle.wish(true);
     }

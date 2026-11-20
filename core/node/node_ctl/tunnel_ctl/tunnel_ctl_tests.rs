@@ -398,3 +398,19 @@ fn reused_pid_state_file_needs_repair() {
     rig.ctl.check_start();
     assert_eq!(rig.ctl.status(), TunnelStatus::NeedsRepair);
 }
+
+#[tokio::test(start_paused = true)]
+async fn new_apps_reach_the_next_start() {
+    // given: a controller started with one list, then given another
+    let rig = rig("new-apps");
+    rig.ctl.set_apps(vec!["old.exe".into()]);
+    rig.ctl.set_apps(vec!["curl.exe".into()]);
+    // when: the helper is started
+    rig.ctl.enable().await;
+    // then: the spawn carries `--apps`, with a file that holds the new list
+    let calls = rig.elevate.calls();
+    let argv = calls.last().expect("the helper was spawned");
+    let at = argv.iter().position(|a| a == "--apps").expect("--apps");
+    let text = std::fs::read_to_string(&argv[at + 1]).unwrap();
+    assert!(text.contains("curl.exe") && !text.contains("old.exe"), "{text}");
+}

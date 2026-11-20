@@ -205,8 +205,7 @@ const BODY_TEXT: &str = r#"{
     "socks.access",
     "socks.ifaces",
     "checks.doh_server",
-    "checks.provider_dns",
-    "tunnel.apps"
+    "checks.provider_dns"
   ]
 }"#;
 

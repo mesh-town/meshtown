@@ -95,3 +95,21 @@ async fn the_overview_is_not_a_network_route() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"], "not_found");
 }
+
+#[cfg(feature = "tunnel")]
+#[tokio::test]
+async fn overview_carries_the_tunnel_block() {
+    // given: the process has a tunnel control (the stub reports `needs_repair`)
+    let _stub = crate::node::node_ctl::tunnel_stub();
+    let router = test_app(host(&["main"])).0;
+
+    // when
+    let (status, overview) = send(&router, Method::GET, "/api/overview", "").await;
+
+    // then: the block is in the slot's state in the form the page reads
+    assert_eq!(status, StatusCode::OK);
+    let block = &overview["slots"][0]["state"]["tunnel"];
+    assert_eq!(block["status"], "needs_repair", "{overview}");
+    assert!(block["enabled"].is_boolean(), "{overview}");
+    assert!(block.get("state").is_none(), "{overview}");
+}

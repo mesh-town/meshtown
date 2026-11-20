@@ -377,3 +377,12 @@ fn net_relay_is_a_restart_field() {
     // then: the page may save it and shows that a restart is due
     assert_eq!(row.mode, Mode::RestartShown);
 }
+
+#[test]
+fn tunnel_apps_is_live() {
+    // given: the application list is handed to the tunnel controller when it is saved
+    let row = FIELDS.iter().find(|f| f.field_path == "tunnel.apps").unwrap();
+    // then: it is a live field, not one that waits for a restart
+    assert_eq!(row.mode, Mode::Live);
+    assert!(!super::super::restart_paths().contains(&"tunnel.apps"));
+}

@@ -2,7 +2,7 @@
 //! command at a time, but a transition that waits (the password window, a restarted slot) has to see the newest
 //! wish and the newest proxy state without waiting for its turn in the queue.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -17,6 +17,10 @@ pub(crate) struct Shared {
     /// Wishes sent, and wishes the actor has taken off its queue.
     sent: AtomicUsize,
     taken: AtomicUsize,
+    /// `tunnel.enabled` as the settings say it, for the page; unlike `wish` it is `false` until told.
+    desired: AtomicBool,
+    /// `tunnel.apps`: the applications that go into the mesh; empty means all of them. The next start reads it.
+    apps: Mutex<Vec<String>>,
 }
 
 impl Default for Shared {
@@ -27,6 +31,8 @@ impl Default for Shared {
             tells: watch::channel(0).0,
             sent: AtomicUsize::new(0),
             taken: AtomicUsize::new(0),
+            desired: AtomicBool::new(false),
+            apps: Mutex::new(Vec::new()),
         }
     }
 }
@@ -35,6 +41,23 @@ impl Shared {
     pub(super) fn set_wish(&self, on: bool) {
         self.sent.fetch_add(1, Ordering::SeqCst);
         self.wish.send_replace(on);
+        self.set_desired(on);
+    }
+
+    pub(super) fn set_desired(&self, on: bool) {
+        self.desired.store(on, Ordering::SeqCst);
+    }
+
+    pub(super) fn desired(&self) -> bool {
+        self.desired.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn set_apps(&self, apps: Vec<String>) {
+        *self.apps.lock().unwrap_or_else(|e| e.into_inner()) = apps;
+    }
+
+    pub(super) fn apps(&self) -> Vec<String> {
+        self.apps.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// The actor took a wish off its queue; `true` when no newer one waits behind it (only that one is acted on).

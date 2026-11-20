@@ -74,7 +74,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("autostart.available", ReadOnly, &Computed(Block::Process)),
     row!("autostart.reason", ReadOnly, &Computed(Block::Process)),
     row!("tunnel.enabled", Live, slot!(process.tunnel_enabled, TUNNEL_KIND)),
-    row!("tunnel.apps", RestartShown, slot!(process.tunnel_apps, TextList { max_items: 64, max_chars: 260 })),
+    row!("tunnel.apps", Live, slot!(process.tunnel_apps, TextList { max_items: 64, max_chars: 260 })),
     row!("tunnel.available", ReadOnly, &Computed(Block::Process)),
     row!("tunnel.reason", ReadOnly, &Computed(Block::Process)),
 ];

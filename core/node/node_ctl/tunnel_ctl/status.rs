@@ -14,9 +14,10 @@ pub(crate) enum TunnelStatus {
 }
 
 impl TunnelStatus {
-    /// The `tunnel` block of `/api/state`: `state` is `off`, `starting`, `on`, `error` or `needs_repair`; `iface`
-    /// is the physical interface while on, `error` the reason after a failure; the other key is `null`.
-    pub(crate) fn block(&self) -> serde_json::Value {
+    /// The `tunnel` block the page reads: `enabled` is the wish (`tunnel.enabled`); `status` is `off`, `starting`,
+    /// `on`, `error` or `needs_repair`; `iface` is the physical interface while on, `error` the reason after a
+    /// failure; the other key is `null`.
+    pub(crate) fn block(&self, enabled: bool) -> serde_json::Value {
         let (state, iface, error) = match self {
             TunnelStatus::Off => ("off", None, None),
             TunnelStatus::Starting => ("starting", None, None),
@@ -24,6 +25,6 @@ impl TunnelStatus {
             TunnelStatus::Error(why) => ("error", None, Some(why.as_str())),
             TunnelStatus::NeedsRepair => ("needs_repair", None, None),
         };
-        serde_json::json!({"state": state, "iface": iface, "error": error})
+        serde_json::json!({"enabled": enabled, "status": state, "iface": iface, "error": error})
     }
 }

@@ -1,4 +1,4 @@
-//! The tunnel in the page: the `tunnel` block of `/api/state` and `POST /api/tunnel/repair`. Builds without the
+//! The tunnel in the page: the `tunnel` block of `/api/state` and `/api/overview`, and `POST /api/tunnel/repair`. Builds without the
 //! `tunnel` feature have neither (the block is absent, the route answers 404).
 
 use axum::http::StatusCode;
@@ -15,8 +15,9 @@ use crate::web_gui::http::json_err;
 pub(super) fn apply_tunnel(value: &mut Value) {
     #[cfg(feature = "tunnel")]
     {
-        let status = crate::node::node_ctl::tunnel_handle().map(|h| h.status());
-        apply_status(value, status.as_ref());
+        let handle = crate::node::node_ctl::tunnel_handle();
+        let status = handle.map(|h| (h.status(), h.desired()));
+        apply_status(value, status.as_ref().map(|(s, on)| (s, *on)));
     }
     #[cfg(not(feature = "tunnel"))]
     let _ = value;
@@ -25,12 +26,12 @@ pub(super) fn apply_tunnel(value: &mut Value) {
 #[cfg(feature = "tunnel")]
 pub(super) fn apply_status(
     value: &mut Value,
-    status: Option<&crate::node::node_ctl::TunnelStatus>,
+    status: Option<(&crate::node::node_ctl::TunnelStatus, bool)>,
 ) {
-    let (Some(status), Some(obj)) = (status, value.as_object_mut()) else {
+    let (Some((status, enabled)), Some(obj)) = (status, value.as_object_mut()) else {
         return;
     };
-    obj.insert("tunnel".into(), status.block());
+    obj.insert("tunnel".into(), status.block(enabled));
 }
 
 /// `POST /api/tunnel/repair`: puts back what a dead helper left (asks for administrator rights); 200 when done.

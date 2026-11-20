@@ -12,19 +12,19 @@ fn state_has_tunnel_block() {
         iface: "en0".into(),
     };
     let mut value = json!({"node": {}});
-    super::tunnel::apply_status(&mut value, Some(&on));
+    super::tunnel::apply_status(&mut value, Some((&on, true)));
     assert_eq!(
         value["tunnel"],
-        json!({"state": "on", "iface": "en0", "error": null})
+        json!({"enabled": true, "status": "on", "iface": "en0", "error": null})
     );
     let bad = TunnelStatus::Error("refused".into());
-    super::tunnel::apply_status(&mut value, Some(&bad));
+    super::tunnel::apply_status(&mut value, Some((&bad, false)));
     assert_eq!(
         value["tunnel"],
-        json!({"state": "error", "iface": null, "error": "refused"})
+        json!({"enabled": false, "status": "error", "iface": null, "error": "refused"})
     );
     let needs = TunnelStatus::NeedsRepair;
-    assert_eq!(needs.block()["state"], "needs_repair");
+    assert_eq!(needs.block(true)["status"], "needs_repair");
     // No control started in this process: no block.
     let mut bare = json!({"node": {}});
     super::tunnel::apply_status(&mut bare, None);
@@ -86,6 +86,6 @@ mod repair {
         let router = test_app(FakeHost::new(vec![main])).0;
         let (status, body) = send(&router, Method::GET, "/api/state", "").await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert_eq!(body["tunnel"]["state"], "needs_repair", "{body}");
+        assert_eq!(body["tunnel"]["status"], "needs_repair", "{body}");
     }
 }
