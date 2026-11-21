@@ -5,7 +5,7 @@ import type { BrowserId, OsId } from "../browser-setup.ts";
 import type { SetupMark } from "../home-actions.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 
-export type StepId = "join" | "scope" | "os" | "browser" | "guide" | "exit" | "connect";
+export type StepId = "join" | "scope" | "os" | "browser" | "strict" | "guide" | "exit" | "connect";
 export type WizBrowser = BrowserId | "other";
 export type NavKind = "next" | "skip" | "finish" | "done";
 
@@ -26,7 +26,8 @@ export function isPhoneOs(os: OsId): boolean {
 function scopePath(ctx: WizardCtx): StepId[] {
   const withOs: StepId[] = ctx.scope === "browser" ? [] : ["os"];
   const withBrowser: StepId[] = ctx.scope === "browser" && !isPhoneOs(ctx.os) ? ["browser"] : [];
-  return ["scope", ...withOs, ...withBrowser, "guide"];
+  const withStrict: StepId[] = isPhoneOs(ctx.os) ? [] : ["strict"];
+  return ["scope", ...withOs, ...withBrowser, ...withStrict, "guide"];
 }
 
 export function wizardPath(ctx: WizardCtx): StepId[] {
@@ -39,7 +40,7 @@ export function wizardPath(ctx: WizardCtx): StepId[] {
 /** Whether a step already has an answer: the system and the browser always do (detected), the scope once chosen. */
 function answered(ctx: WizardCtx, id: StepId): boolean {
   if (id === "scope") return ctx.proxyOn && ctx.scope !== null;
-  return id === "os" || id === "browser";
+  return id === "os" || id === "browser" || id === "strict";
 }
 
 /** The first step from `from` on that still wants an answer: the rows already answered do not stop the cursor. */
@@ -101,7 +102,7 @@ export type ScreenId = "choices" | "join" | "exit" | "connect";
 
 /** The screen a step lives on: the questions and the instruction share one page, the other steps have their own. */
 export function screenOf(step: StepId): ScreenId {
-  return step === "scope" || step === "os" || step === "browser" || step === "guide" ? "choices" : step;
+  return step === "scope" || step === "os" || step === "browser" || step === "strict" || step === "guide" ? "choices" : step;
 }
 
 /** The rows of the questions page: the choice steps of the path from the first up to the cursor. */

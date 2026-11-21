@@ -21,7 +21,7 @@ describe("SetupWizard > start", () => {
   it("starts on the join screen without Back", () => {
     const { wrapper } = mount({ hasNet: false });
     expect(step(wrapper)).toBe("join");
-    expect(progress(wrapper)).toBe("Step 1 of 5");
+    expect(progress(wrapper)).toBe("Step 1 of 6");
     expect(wrapper.find("#wizard-back").exists()).toBe(false);
     expect(wrapper.find("#wizard-next").exists(), "the join screen has its own buttons").toBe(false);
   });
@@ -31,16 +31,16 @@ describe("SetupWizard > start", () => {
     store.state = baseState({ ...WITH_PROXY, network: { id_hex: "net-aaaa", label: "family" } });
     await flushPromises();
     expect(cursor(wrapper)).toBe("exit");
-    expect(progress(wrapper)).toBe("Step 2 of 5");
+    expect(progress(wrapper)).toBe("Step 2 of 6");
     expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the network \"family\"");
     expect(wrapper.find("#wizard-back").exists()).toBe(false);
   });
 
-  it("opens at the instruction as step 5 of 5 after the exit step, with the default answers pressed above it", () => {
+  it("opens at the instruction as step 6 of 6 after the exit step, with the default answers pressed above it", () => {
     const { wrapper } = mount({ mark: "browser" });
     expect(step(wrapper)).toBe("choices");
-    expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(rows(wrapper)).toEqual(["scope", "browser", "strict", "guide"]);
+    expect(progress(wrapper)).toBe("Step 6 of 6");
     expect(wrapper.get("#wizard-q-scope").text()).toBe("Where should Mesh Town open sites?");
     expect(tiles(wrapper, "scope-seg")).toEqual(["Only in one browser", "All apps on this computer"]);
     expect(pressedTiles(wrapper, "scope-seg")).toEqual(["browser"]);
@@ -57,8 +57,8 @@ describe("SetupWizard > start", () => {
 
   it("a remembered scope counts as answered: every row down to the instruction is open", () => {
     const { wrapper } = mount({ mark: "browser", scope: "system" });
-    expect(rows(wrapper)).toEqual(["scope", "os", "guide"]);
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
+    expect(progress(wrapper)).toBe("Step 6 of 6");
   });
 
   it("a finished setup opens the exit screen again instead of jumping ahead", () => {
@@ -69,7 +69,7 @@ describe("SetupWizard > start", () => {
   it("the exit mark opens the exit screen, even with a remembered scope", () => {
     const { wrapper } = mount({ mark: "exit", scope: "system" });
     expect(step(wrapper)).toBe("exit");
-    expect(progress(wrapper)).toBe("Step 2 of 5");
+    expect(progress(wrapper)).toBe("Step 2 of 6");
   });
 
   it("closed on the exit screen, the wizard comes back to the exit screen; closed after it, to the questions", async () => {
@@ -92,15 +92,15 @@ describe("SetupWizard > scope", () => {
   it("system choice opens the system question and the rows below it", async () => {
     const { wrapper } = mount({ mark: "browser" });
     await click(wrapper, "#scope-system");
-    expect(rows(wrapper)).toEqual(["scope", "os", "guide"]);
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
+    expect(progress(wrapper)).toBe("Step 6 of 6");
   });
 
-  it("browser choice swaps the system question for the browser one, step count stays 5", async () => {
+  it("browser choice swaps the system question for the browser one, step count stays 6", async () => {
     const { wrapper } = mount({ mark: "browser" });
     await click(wrapper, "#scope-browser");
-    expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(rows(wrapper)).toEqual(["scope", "browser", "strict", "guide"]);
+    expect(progress(wrapper)).toBe("Step 6 of 6");
   });
 
   it("a choice is remembered for the next time", async () => {
@@ -113,7 +113,7 @@ describe("SetupWizard > scope", () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser" });
     expect(pressedTiles(wrapper, "scope-seg")).toEqual(["browser"]);
     expect(wrapper.find("#wizard-skip").exists(), "an answered question has no Skip").toBe(false);
-    expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
+    expect(rows(wrapper)).toEqual(["scope", "browser", "strict", "guide"]);
   });
 
   it("the default answers are not stored until a click", () => {
@@ -135,10 +135,10 @@ describe("SetupWizard > system and browser", () => {
     const { wrapper } = mount({ mark: "browser", scope: "system" });
     for (const os of ["windows", "linux", "android", "mac"]) {
       await toGuide(wrapper, { os });
-      expect(rows(wrapper), os).toEqual(["scope", "os", "guide"]);
+      expect(rows(wrapper), os).toEqual(os === "android" ? ["scope", "os", "guide"] : ["scope", "os", "strict", "guide"]);
       expect(wrapper.find("#browser-seg").exists(), os).toBe(false);
     }
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(progress(wrapper)).toBe("Step 6 of 6");
   });
 
   it.each([
@@ -164,20 +164,20 @@ describe("SetupWizard > system and browser", () => {
     const { wrapper } = mount({ mark: "browser", scope: "browser" });
     await toGuide(wrapper, { browser: "other" });
     expect(cursor(wrapper)).toBe("guide");
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(progress(wrapper)).toBe("Step 6 of 6");
   });
 
   it("an answer in an upper row keeps the rows below and does not move the cursor", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "system" });
     await click(wrapper, "#os-windows");
-    expect(rows(wrapper)).toEqual(["scope", "os", "guide"]);
+    expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
     expect(pressedTiles(wrapper, "os-seg")).toEqual(["windows"]);
   });
 
   it("switching the scope to one browser removes the system row and keeps the instruction", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "system" });
     await click(wrapper, "#scope-browser");
-    expect(rows(wrapper)).toEqual(["scope", "browser", "guide"]);
+    expect(rows(wrapper)).toEqual(["scope", "browser", "strict", "guide"]);
     expect(wrapper.find("#os-seg").exists()).toBe(false);
   });
 });
@@ -260,7 +260,7 @@ describe("SetupWizard > the step counter", () => {
     const seen = [cursor(wrapper) + ":" + progress(wrapper)];
     await click(wrapper, "#wizard-next");
     seen.push(cursor(wrapper) + ":" + progress(wrapper));
-    expect(seen).toEqual(["exit:Step 2 of 5", "guide:Step 5 of 5"]);
+    expect(seen).toEqual(["exit:Step 2 of 6", "guide:Step 6 of 6"]);
   });
 });
 

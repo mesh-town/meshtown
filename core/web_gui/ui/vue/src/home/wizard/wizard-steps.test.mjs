@@ -9,6 +9,28 @@ import {
 
 const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
 
+describe("wizardPath: the strict step", () => {
+  it("one browser on a computer: strict sits right before guide", () => {
+    assert.deepEqual(wizardPath(ctx({ scope: "browser", os: "mac" })), ["join", "exit", "scope", "browser", "strict", "guide"]);
+  });
+
+  it("all apps on Windows: strict after the system", () => {
+    assert.deepEqual(wizardPath(ctx({ scope: "system", os: "windows" })), ["join", "exit", "scope", "os", "strict", "guide"]);
+  });
+
+  it("phones, the router and the closed paths have no strict", () => {
+    for (const os of ["android", "ios"]) assert.ok(!wizardPath(ctx({ scope: "system", os })).includes("strict"), os);
+    assert.ok(!wizardPath(ctx({ router: true })).includes("strict"));
+    assert.ok(!wizardPath(ctx({ proxyOn: false })).includes("strict"));
+    assert.ok(!wizardPath(ctx({ skipped: true, scope: null })).includes("strict"));
+  });
+
+  it("strict is a row of the questions page and never stops the cursor", () => {
+    assert.equal(screenOf("strict"), "choices");
+    assert.equal(settleStep(ctx({ scope: "browser" }), "browser"), "guide");
+  });
+});
+
 describe("wizardPath", () => {
   it("exit right after join on desktop", () => {
     for (const c of [ctx(), ctx({ scope: "browser" }), ctx({ proxyOn: false }), ctx({ skipped: true, scope: null }), ctx({ scope: "browser", os: "ios" })]) {
@@ -44,11 +66,11 @@ describe("wizardPath", () => {
 
   describe("scope is the whole system", () => {
     it("given system on macOS, then the path has os and guide, no browser", () => {
-      assert.deepEqual(wizardPath(ctx({ scope: "system", os: "mac" })), ["join", "exit", "scope", "os", "guide"]);
+      assert.deepEqual(wizardPath(ctx({ scope: "system", os: "mac" })), ["join", "exit", "scope", "os", "strict", "guide"]);
     });
 
     it("given no answer yet on macOS, then the path is the recommended one without browser", () => {
-      assert.deepEqual(wizardPath(ctx({ scope: null, os: "mac" })), ["join", "exit", "scope", "os", "guide"]);
+      assert.deepEqual(wizardPath(ctx({ scope: null, os: "mac" })), ["join", "exit", "scope", "os", "strict", "guide"]);
     });
 
     it("given system on any computer, then the path has no browser step", () => {
@@ -64,11 +86,11 @@ describe("wizardPath", () => {
 
   describe("scope is one browser", () => {
     it("given browser on macOS, then the path is exit, scope, browser, guide", () => {
-      assert.deepEqual(wizardPath(ctx({ scope: "browser", os: "mac" })), ["join", "exit", "scope", "browser", "guide"]);
+      assert.deepEqual(wizardPath(ctx({ scope: "browser", os: "mac" })), ["join", "exit", "scope", "browser", "strict", "guide"]);
     });
 
     it("given browser on Linux, then there is no os step", () => {
-      assert.deepEqual(wizardPath(ctx({ scope: "browser", os: "linux" })), ["join", "exit", "scope", "browser", "guide"]);
+      assert.deepEqual(wizardPath(ctx({ scope: "browser", os: "linux" })), ["join", "exit", "scope", "browser", "strict", "guide"]);
     });
 
     it("given browser on iOS, then there are neither os nor browser steps", () => {
@@ -147,7 +169,7 @@ describe("validStep", () => {
 
 describe("nextStep and prevStep", () => {
   it("given the os step on the all-apps path, then next is the instruction", () => {
-    assert.equal(nextStep(ctx(), "os"), "guide");
+    assert.equal(nextStep(ctx(), "os"), "strict");
   });
 
   it("given the scope step of the browser path, then next is browser", () => {
@@ -186,12 +208,12 @@ describe("nextStep and prevStep", () => {
 });
 
 describe("stepProgress", () => {
-  it("given the guide step on the all-apps path, then it is step 5 of 5", () => {
-    assert.deepEqual(stepProgress(ctx(), "guide"), { n: 5, m: 5 });
+  it("given the guide step on the all-apps path, then it is step 6 of 6", () => {
+    assert.deepEqual(stepProgress(ctx(), "guide"), { n: 6, m: 6 });
   });
 
   it("given the join step, then it counts as step 1", () => {
-    assert.deepEqual(stepProgress(ctx({ hasNet: false }), "join"), { n: 1, m: 5 });
+    assert.deepEqual(stepProgress(ctx({ hasNet: false }), "join"), { n: 1, m: 6 });
   });
 
   it("given a step outside the path, then n is 1 and m is the path length", () => {
@@ -293,19 +315,19 @@ describe("stripSteps", () => {
 
   it("given the os step on macOS, then joined and scope are done, the rest locked", () => {
     assert.deepEqual(states(ctx(), "os"), [
-      "join:done", "exit:done", "scope:done", "os:current", "guide:locked",
+      "join:done", "exit:done", "scope:done", "os:current", "strict:locked", "guide:locked",
     ]);
   });
 
   it("given a step right of the current one was seen, then it is open", () => {
     assert.deepEqual(states(ctx({ scope: "browser" }), "scope", ["scope", "browser"]), [
-      "join:done", "exit:done", "scope:current", "browser:open", "guide:locked",
+      "join:done", "exit:done", "scope:current", "browser:open", "strict:locked", "guide:locked",
     ]);
   });
 
   it("given the scope switched to one browser, then the os step leaves the strip", () => {
     const ids = stripSteps(ctx({ scope: "browser" }), "scope", new Set(["os"])).map((t) => t.id);
-    assert.deepEqual(ids, ["join", "exit", "scope", "browser", "guide"]);
+    assert.deepEqual(ids, ["join", "exit", "scope", "browser", "strict", "guide"]);
   });
 
   it("given the question was skipped, then the strip is join, exit, scope", () => {
@@ -323,7 +345,7 @@ describe("stripSteps", () => {
 
 describe("screenOf", () => {
   it("given the questions and the instruction, then they share the choices screen", () => {
-    assert.deepEqual(["scope", "os", "browser", "guide"].map(screenOf), ["choices", "choices", "choices", "choices"]);
+    assert.deepEqual(["scope", "os", "browser", "strict", "guide"].map(screenOf), ["choices", "choices", "choices", "choices", "choices"]);
   });
 
   it("given join, exit and connect, then each has its own screen", () => {
@@ -341,15 +363,15 @@ describe("visibleRows", () => {
   });
 
   it("given the cursor on the instruction, then every row is shown", () => {
-    assert.deepEqual(visibleRows(ctx(), "guide"), ["scope", "os", "guide"]);
+    assert.deepEqual(visibleRows(ctx(), "guide"), ["scope", "os", "strict", "guide"]);
   });
 
   it("given the browser scope, then the system row is not among the rows", () => {
-    assert.deepEqual(visibleRows(ctx({ scope: "browser" }), "guide"), ["scope", "browser", "guide"]);
+    assert.deepEqual(visibleRows(ctx({ scope: "browser" }), "guide"), ["scope", "browser", "strict", "guide"]);
   });
 
   it("given the exit screen, then all the rows of the path are returned", () => {
-    assert.deepEqual(visibleRows(ctx(), "exit"), ["scope", "os", "guide"]);
+    assert.deepEqual(visibleRows(ctx(), "exit"), ["scope", "os", "strict", "guide"]);
   });
 
   it("given the app page, then there are no rows", () => {
@@ -360,7 +382,7 @@ describe("visibleRows", () => {
 describe("reanchor", () => {
   it("given the cursor step left the path, then the next step still on the path is taken", () => {
     const before = wizardPath(ctx());
-    assert.equal(reanchor(before, wizardPath(ctx({ scope: "browser" })), "os"), "guide");
+    assert.equal(reanchor(before, wizardPath(ctx({ scope: "browser" })), "os"), "strict");
   });
 
   it("given the cursor step stays on the path, then it is kept", () => {

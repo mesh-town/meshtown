@@ -10,17 +10,18 @@ export const WIZARD_TEXT = {
   scopeBrowser: 'Only in one browser',
   osQuestion: 'Which system are you setting up?',
   browserQuestion: 'Which browser do you use?',
+  strictQuestion: 'When Mesh Town is off',
 } as const;
 
 /** A screen of the wizard: the questions page, or one of the single steps. */
 export type WizardScreen = 'choices' | 'join' | 'exit' | 'connect';
 /** A row of the questions page. */
-export type WizardRow = 'scope' | 'os' | 'browser' | 'guide';
+export type WizardRow = 'scope' | 'os' | 'browser' | 'strict' | 'guide';
 export type WizardScope = 'system' | 'browser';
 export type WizardOs = 'mac' | 'windows' | 'linux' | 'android' | 'ios';
 export type WizardBrowser = 'chrome' | 'edge' | 'safari' | 'firefox' | 'other';
-/** The id of a choice tile: `scope-<scope>`, `os-<os>`, `browser-<browser>`. */
-export type WizardTile = `scope-${WizardScope}` | `os-${WizardOs}` | `browser-${WizardBrowser}`;
+/** The id of a choice tile: `scope-<scope>`, `os-<os>`, `browser-<browser>`, `strict-off` / `strict-on`. */
+export type WizardTile = 'strict-off' | 'strict-on' | `scope-${WizardScope}` | `os-${WizardOs}` | `browser-${WizardBrowser}`;
 
 const SETUP_MARK_KEY = 'meshtown.homeSetup';
 

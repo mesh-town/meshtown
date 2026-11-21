@@ -7,7 +7,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../../common/words.ts";
 import { SCOPE_QUESTION } from "../../common/pac-texts.ts";
-import { HOME_WIZARD_DONE, HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT } from "../home-card-texts.ts";
+import { HOME_WIZARD_DONE, HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
 import * as texts from "./wizard-texts.ts";
 
 describe("progress and navigation", () => {
@@ -43,7 +43,7 @@ describe("questions", () => {
   });
 
   it("WIZ_QUESTIONS has an entry for every screen with a question, none for join and guide", () => {
-    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "os", "scope"]);
+    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "os", "scope", "strict"]);
   });
 
   it("WIZ_QUESTIONS maps each screen to its text", () => {
@@ -51,6 +51,7 @@ describe("questions", () => {
       scope: SCOPE_QUESTION,
       os: "Which system are you setting up?",
       browser: "Which browser do you use?",
+      strict: HOME_WIZARD_STRICT_Q,
       exit: HOME_WIZARD_STEP_EXIT,
       connect: HOME_WIZARD_STEP_CONNECT,
     });
