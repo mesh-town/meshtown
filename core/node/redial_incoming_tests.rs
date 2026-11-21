@@ -282,3 +282,18 @@ fn up_clears_last_counter() {
     // when / then: a new incoming failure 2 s after the old counter-dial is allowed
     assert!(redial.incoming_failed(peer, t + Duration::from_secs(2)));
 }
+
+#[test]
+fn is_counter_dial_follows_the_flag() {
+    // given: a waiting id, and an id nobody knows
+    let (mut redial, peer, now) = waiting();
+    assert!(!redial.is_counter_dial(peer));
+    assert!(!redial.is_counter_dial(id(9)));
+
+    // when / then: the flag is up after a counter-dial and down after the failure
+    assert!(redial.incoming_failed(peer, now));
+    assert!(redial.is_counter_dial(peer));
+    redial.started(peer);
+    redial.failed(peer, now, 0, false);
+    assert!(!redial.is_counter_dial(peer));
+}
