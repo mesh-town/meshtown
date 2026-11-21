@@ -5,6 +5,7 @@ import { SCOPE_BROWSER, SCOPE_SYSTEM } from "../../common/pac-texts.ts";
 import { HOME_PROXY_OFF, HOME_PROXY_OFF_LINK } from "../home-card-texts.ts";
 import { PAC_OS_LIST } from "../pac-setup.ts";
 import StepChoice from "./StepChoice.vue";
+import StrictChoice from "../StrictChoice.vue";
 import StepGuide from "./StepGuide.vue";
 import { browserTiles } from "./guide-content.ts";
 import type { WizardView } from "./use-wizard.ts";
@@ -20,7 +21,7 @@ const browserOptions = computed(() => browserTiles(props.w.os.value).map(([id, l
 function title(id: string): string {
   if (id === "guide") return props.w.guide.value.title;
   if (id === "os" && props.w.router.value) return WIZ_Q_DEVICE;
-  return WIZ_QUESTIONS[id as "scope" | "os" | "browser"];
+  return WIZ_QUESTIONS[id as "scope" | "os" | "browser" | "strict"];
 }
 // A row above the cursor already has its answer: its heading is quieter.
 const answeredRow = (id: string): boolean => id !== props.w.step.value;
@@ -35,6 +36,7 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
     </template>
     <StepChoice v-else-if="id === 'os'" group-id="os-seg" label-id="wizard-q-os" :options="osOptions" :picked="w.os.value" @pick="(o) => w.pickOs(o as typeof w.os.value)" />
     <StepChoice v-else-if="id === 'browser'" group-id="browser-seg" label-id="wizard-q-browser" :options="browserOptions" :picked="w.browser.value" @pick="(b) => w.pickBrowser(b as typeof w.browser.value)" />
+    <StrictChoice v-else-if="id === 'strict'" />
     <StepGuide v-else :guide="w.guide.value" @to-system="w.toSystem" />
   </section>
 </template>

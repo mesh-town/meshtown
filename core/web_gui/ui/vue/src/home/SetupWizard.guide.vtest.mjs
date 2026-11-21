@@ -132,9 +132,9 @@ describe("SetupWizard > guide > only in one browser", () => {
     const { wrapper } = mount({ scope: "browser" });
     await toGuide(wrapper, { browser: "chrome" });
     await click(wrapper, "#guide-to-system");
-    expect(rows(wrapper)).toEqual(["scope", "os", "guide"]);
+    expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
     expect(document.activeElement).toBe(wrapper.get("#wizard-q-os").element);
-    expect(progress(wrapper)).toBe("Step 5 of 5");
+    expect(progress(wrapper)).toBe("Step 6 of 6");
     expect(localStorage.getItem(SCOPE_KEY)).toBe("system");
   });
 });
@@ -188,13 +188,15 @@ describe("SetupWizard > guide > extras", () => {
     expect(more.element.compareDocumentPosition(wrapper.get("#browser-steps").element) & Node.DOCUMENT_POSITION_PRECEDING, "after the browser steps").toBeTruthy();
   });
 
-  it("the strict choice is visible between the browser steps and more options", async () => {
+  it("the strict question is its own row above the instruction, not inside it or in more options", async () => {
     const { wrapper } = mount();
     await toGuide(wrapper);
     const choice = wrapper.get("#strict-choice").element;
     expect(choice.closest("details"), "not inside a details block").toBeNull();
-    expect(choice.compareDocumentPosition(wrapper.get("#browser-steps").element) & Node.DOCUMENT_POSITION_PRECEDING, "after the browser steps").toBeTruthy();
-    expect(choice.compareDocumentPosition(wrapper.get("#more-options").element) & Node.DOCUMENT_POSITION_FOLLOWING, "before more options").toBeTruthy();
+    expect(choice.closest("[data-step]").getAttribute("data-step")).toBe("strict");
+    expect(wrapper.get("#wizard-q-strict").text()).toBe("When Mesh Town is off");
+    expect(choice.compareDocumentPosition(wrapper.get("#pac-steps").element) & Node.DOCUMENT_POSITION_FOLLOWING, "before the instruction").toBeTruthy();
+    expect(wrapper.get("#guide-intro, #pac-steps").element.closest("[data-step]").getAttribute("data-step")).toBe("guide");
   });
 
   it("the manual block opens without a browser switcher", async () => {
@@ -226,7 +228,6 @@ function expectOnlyTheSwitch(wrapper) {
   expect(wrapper.find("#guide-to-system").text()).toBe("Set up for all apps");
   expect(wrapper.find("#pac-copy-btn").exists()).toBe(false);
   expect(wrapper.find("#more-options").exists()).toBe(false);
-  expect(wrapper.find("#strict-choice").exists()).toBe(false);
 }
 
 function trapClipboard() {
