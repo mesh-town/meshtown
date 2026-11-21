@@ -75,6 +75,7 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
         case("ports.opened", json!(5), OPENED),
         case("log.ring_lines", json!(1), "an integer 200…20000"),
         case("net.relay", json!("x"), "off or network"),
+        case("node.recv_window_kib", json!(65_537), "an integer 0…65536"),
         case("exit.max_streams", json!(100_001), "an integer 0…100000"),
         case(
             "exit.stream_window_kib",
@@ -136,6 +137,7 @@ mod get_body_lists {
         ];
         let restart_fields = [
             "net.relay",
+            "node.recv_window_kib",
             "socks.enabled",
             "socks.port",
             "socks.access",
@@ -234,11 +236,13 @@ mod internal_lists {
             "net.relay",
             "exit.max_streams",
             "exit.stream_window_kib",
+            "node.recv_window_kib",
             "exit.interface",
             "autostart.enabled",
         ];
         let restart_paths = [
             "net.relay",
+            "node.recv_window_kib",
             "socks.enabled",
             "socks.port",
             "socks.access",

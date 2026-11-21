@@ -19,8 +19,18 @@ pub(crate) const SVC: ServiceId = PORT;
 
 /// A node that is part of the cluster and serves `SVC`; returns once its announcement is made.
 pub(crate) async fn serving(cl: &Cluster, seed: u8) -> Arc<HyperTransport> {
+    serving_with_window(cl, seed, HyperOpts::default().recv_window_bytes).await
+}
+
+/// Like `serving`, with the stream receive window of the node set to `recv_window_bytes`.
+pub(crate) async fn serving_with_window(
+    cl: &Cluster,
+    seed: u8,
+    recv_window_bytes: u32,
+) -> Arc<HyperTransport> {
     let opts = HyperOpts {
         bootstrap: Some(cl.bootstrap()),
+        recv_window_bytes,
         ..Default::default()
     };
     let node = HyperTransport::bind(secret(seed), opts)

@@ -134,6 +134,20 @@ async fn ephemeral_hyper(_secret: NodeSecret) -> Result<Arc<dyn Transport>> {
     bail!("transport hyper is not built")
 }
 
+#[cfg(feature = "net-hyper")]
+/// The transport options for a bring-up: the caller's, plus the table file and the window in force for the process.
+fn hyper_opts(
+    opts: &BindOpts,
+    table_file: Option<std::path::PathBuf>,
+) -> crate::transport::net_hyper::HyperOpts {
+    crate::transport::net_hyper::HyperOpts {
+        watch_net: !cfg!(test),
+        table_file,
+        recv_window_bytes: crate::node::machine_memory::recv_window_in_force(),
+        ..opts.hyper.clone()
+    }
+}
+
 /// `hyper` is listed in the config explicitly, so a bind or announce refusal is a startup error.
 #[cfg(feature = "net-hyper")]
 async fn open_hyper(
@@ -143,11 +157,7 @@ async fn open_hyper(
 ) -> Result<Arc<crate::transport::net_hyper::HyperTransport>> {
     let hyper = crate::transport::net_hyper::HyperTransport::bind(
         secret.clone(),
-        crate::transport::net_hyper::HyperOpts {
-            watch_net: !cfg!(test),
-            table_file,
-            ..opts.hyper.clone()
-        },
+        hyper_opts(opts, table_file),
     )
     .await
     .map_err(|e| anyhow::anyhow!("transport hyper did not come up: {e}"))?;

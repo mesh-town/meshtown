@@ -37,6 +37,7 @@ macro_rules! slot {
 pub(crate) static FIELDS: &[Field] = &[
     row!("node.memory_warn_mib", FileOnly, slot!(process.node_memory_warn_mib, Int { min: 0, max: 1_048_576 })),
     row!("node.memory_exit_mib", FileOnly, &MemoryExit),
+    row!("node.recv_window_kib", RestartShown, slot!(process.node_recv_window_kib, Int { min: 0, max: 65_536 })),
     row!("node.name", Live, slot!(net.node_name, NodeName)),
     row!(redacted "network.key", FileOnly, slot!(net.network_key, NetKey)),
     row!("network.label", ReadOnly, &Computed(Block::Net)),
