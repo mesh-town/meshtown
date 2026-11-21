@@ -209,6 +209,43 @@ mod incoming_failed {
         assert!(!is_due(&fx), "B is already a member");
         fx.close().await;
     }
+
+    #[tokio::test(start_paused = true)]
+    async fn up_event_resets_the_counter_series() {
+        // given: B's counter-dial series is used up through the dialer
+        let mut fx = waiting_fixture().await;
+        for _ in 0..4 {
+            fx.dialer.redial.started(pid(SEED_B));
+            fx.dialer
+                .redial
+                .failed(pid(SEED_B), Instant::now(), 0, false);
+        }
+        for _ in 0..crate::node::redial::COUNTER_BURST {
+            tokio::time::advance(Duration::from_secs(6)).await;
+            fx.dialer.on_incoming_failed(pid(SEED_B));
+            assert!(is_due(&fx), "the counter-dial is allowed");
+            fx.dialer.redial.started(pid(SEED_B));
+            fx.dialer
+                .redial
+                .failed(pid(SEED_B), Instant::now(), 0, false);
+        }
+        tokio::time::advance(Duration::from_secs(6)).await;
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+        assert!(!is_due(&fx), "the series is used up");
+
+        // when: B is confirmed, then fails again
+        fx.dialer.on_peer_up(pid(SEED_B));
+        fx.dialer.redial.started(pid(SEED_B));
+        fx.dialer
+            .redial
+            .failed(pid(SEED_B), Instant::now(), 0, false);
+        tokio::time::advance(Duration::from_secs(1)).await;
+        fx.dialer.on_incoming_failed(pid(SEED_B));
+
+        // then: the peer is due now again
+        assert!(is_due(&fx), "the series restarted after Up");
+        fx.close().await;
+    }
 }
 
 // ---- helpers ----
