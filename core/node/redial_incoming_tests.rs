@@ -250,16 +250,23 @@ fn counter_burst_capped_with_short_retries() {
 
 #[test]
 fn unlisted_failure_ignores_the_counter_retry() {
-    // given: a counter-dial in progress
+    // given: a peer on its 5th failure, where the unlisted ladder (60 s) and the counter retry (40 s) differ
     let (mut redial, peer, now) = waiting();
+    for _ in 0..2 {
+        redial.started(peer);
+        redial.failed(peer, now, 0, false);
+    }
+    let now = now + Duration::from_secs(10);
     assert!(redial.incoming_failed(peer, now));
     redial.started(peer);
 
-    // when: it fails as unlisted
+    // when: the counter-dial fails as unlisted
     let (attempt, pause) = redial.failed(peer, now, 0, true);
 
-    // then: the unlisted ladder applies
-    assert_eq!(pause, unlisted_pause(attempt, 0));
+    // then: the unlisted ladder applies, not the counter cap
+    assert_eq!(attempt, 5);
+    assert_eq!(pause, unlisted_pause(5, 0));
+    assert!(pause > COUNTER_RETRY, "pause {pause:?}");
 }
 
 #[test]
