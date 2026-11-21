@@ -64,3 +64,44 @@ mod of {
         assert_eq!(refusal, DialRefusal::NotRefused);
     }
 }
+
+mod lines {
+    use super::*;
+    use crate::transport::net::NodeSecret;
+    use std::time::Duration;
+
+    fn peer() -> PeerId {
+        NodeSecret::from_bytes(&[1; 32]).peer_id()
+    }
+
+    #[test]
+    fn dialing_line_names_peer_and_attempt() {
+        let p = peer();
+        assert_eq!(
+            dialing_line(&p, 6),
+            format!("dialing {}, attempt 6", short_peer_id(&p))
+        );
+    }
+
+    #[test]
+    fn counter_failure_is_always_loud() {
+        let line = failure_line(&peer(), "no route", 6, Duration::from_secs(40), true).unwrap();
+        assert!(line.contains("counter-dial failed"), "{line}");
+        assert!(line.contains("no route"), "{line}");
+        assert!(line.contains("retry in 40 s"), "{line}");
+    }
+
+    #[test]
+    fn plain_quiet_failure_stays_silent() {
+        assert_eq!(
+            failure_line(&peer(), "x", 6, Duration::from_secs(40), false),
+            None
+        );
+    }
+
+    #[test]
+    fn plain_loud_failure_keeps_the_old_line() {
+        let line = failure_line(&peer(), "no route", 3, Duration::from_secs(8), false);
+        assert_eq!(line.as_deref(), Some("no route; attempt 3, retry in 8 s"));
+    }
+}

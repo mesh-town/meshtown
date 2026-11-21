@@ -133,6 +133,11 @@ impl Redial {
         Some((addr, next_attempt))
     }
 
+    /// Whether the peer's current retry follows a counter-dial (the flag `failed` clears); no peer — `false`.
+    pub(super) fn is_counter_dial(&self, id: PeerId) -> bool {
+        self.peers.get(&id).is_some_and(|p| p.counter_dial)
+    }
+
     /// Marks that the dial has started (after a successful `Members::try_begin_dial`).
     pub(super) fn started(&mut self, id: PeerId) {
         self.peers.entry(id).or_default().state = State::Dialing;

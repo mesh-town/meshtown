@@ -4,6 +4,8 @@
 //! a handshake error (`DialRefusal::of`), reports failure and success.
 //! What it doesn't do: no pauses and no decisions — see `dial` and `redial`.
 
+use std::time::Duration;
+
 use anyhow::Error;
 use tokio::sync::mpsc;
 
@@ -12,6 +14,8 @@ use crate::members::handshake::{RefusedByPeer, RefusedByUs};
 use crate::members::membership::MemberContext;
 use crate::node::output::{say, short_peer_id};
 use crate::transport::net::PeerId;
+
+use super::redial::is_loud;
 
 /// A dial failure (failed connection, 15 s timeout, handshake refusal) — the text of today's
 /// log line instead of the line itself; `PeerDialer::on_dial_failed` prints it loudly or quietly.
@@ -62,6 +66,29 @@ pub(super) fn report_failure(
         reason,
         refusal,
     });
+}
+
+/// The line written when a dial starts.
+pub(super) fn dialing_line(peer: &PeerId, attempt: u32) -> String {
+    format!("dialing {}, attempt {attempt}", short_peer_id(peer))
+}
+
+/// The line for a failed dial, if one is due: a failed counter-dial always, any other failure only on a loud attempt.
+pub(super) fn failure_line(
+    peer: &PeerId,
+    reason: &str,
+    attempt: u32,
+    pause: Duration,
+    counter: bool,
+) -> Option<String> {
+    let secs = pause.as_secs();
+    if counter {
+        let id = short_peer_id(peer);
+        return Some(format!(
+            "{id}: counter-dial failed: {reason}; attempt {attempt}, retry in {secs} s"
+        ));
+    }
+    is_loud(attempt).then(|| format!("{reason}; attempt {attempt}, retry in {secs} s"))
 }
 
 /// Suffix for the handshake success line: empty on the first attempt, otherwise the attempt number.

@@ -12,18 +12,18 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use crate::transport::net::{self, NetStack, PeerAddr, PeerId, AUTH};
+use crate::transport::net::{self, NetStack, PeerAddr, PeerId};
 use tokio::sync::mpsc;
-use tokio::time::{timeout, Instant};
+use tokio::time::Instant;
 
 use crate::members::access::view::Deny;
-use crate::members::handshake;
-use crate::members::membership::{self, MemberContext};
+use crate::members::membership::MemberContext;
 use crate::members::network_key::fill_random;
 use crate::node::output::{say, short_peer_id};
 
-use super::dial_outcome::{report_failure, say_initiator_success};
-use super::redial::{is_loud, Redial};
+use super::dial_outcome::{dialing_line, failure_line};
+use super::dial_task::dial_peer;
+use super::redial::Redial;
 
 pub(super) use super::dial_outcome::{DialFailed, DialRefusal};
 
@@ -80,6 +80,7 @@ impl PeerDialer {
         let peer = addr.id;
         if self.ctx.members.try_begin_dial(peer) {
             self.redial.started(peer);
+            say("auth", dialing_line(&peer, attempt));
             crate::node::output::spawn(dial_peer(
                 self.stack.clone(),
                 addr,
@@ -109,18 +110,12 @@ impl PeerDialer {
 
     /// Counts the next attempt and pause, with a line on the first three attempts and on powers of two.
     fn back_off(&mut self, f: &DialFailed, unlisted: bool) {
+        let counter = self.redial.is_counter_dial(f.peer);
         let (attempt, pause) = self
             .redial
             .failed(f.peer, Instant::now(), random_u32(), unlisted);
-        if is_loud(attempt) {
-            say(
-                "auth",
-                format!(
-                    "{}; attempt {attempt}, retry in {} s",
-                    f.reason,
-                    pause.as_secs()
-                ),
-            );
+        if let Some(line) = failure_line(&f.peer, &f.reason, attempt, pause, counter) {
+            say("auth", line);
         }
     }
 
@@ -233,64 +228,6 @@ fn random_u32() -> u32 {
     let mut bytes = [0u8; 4];
     let _ = fill_random(&mut bytes);
     u32::from_le_bytes(bytes)
-}
-
-/// Dials the discovered member and runs the handshake as the initiator. A failure goes
-/// not as a log line but through the `failed` channel with the same text (`report_failure`) —
-/// `PeerDialer::on_dial_failed` decides, loudly or quietly.
-async fn dial_peer(
-    stack: NetStack,
-    addr: PeerAddr,
-    ctx: MemberContext,
-    attempt: u32,
-    failed: mpsc::UnboundedSender<DialFailed>,
-) {
-    let peer = addr.id;
-    let connecting = stack.connect_addr(&addr, AUTH);
-    let conn = match timeout(Duration::from_secs(15), connecting).await {
-        Ok(Ok(conn)) => conn,
-        Ok(Err(e)) => {
-            let e = e.into_anyhow();
-            report_failure(
-                &ctx,
-                &failed,
-                peer,
-                format!("no connection to {}: {e}", short_peer_id(&peer)),
-                DialRefusal::NotRefused,
-            );
-            return;
-        }
-        Err(_) => {
-            report_failure(
-                &ctx,
-                &failed,
-                peer,
-                format!(
-                    "no connection to {}: didn't finish within 15 s",
-                    short_peer_id(&peer)
-                ),
-                DialRefusal::NotRefused,
-            );
-            return;
-        }
-    };
-    let result = handshake::initiate(&conn, &ctx).await;
-    match result {
-        Ok(()) => {
-            ctx.members.end_dial(peer);
-            say_initiator_success(&peer, attempt);
-            membership::hold_conn_until_closed(conn, peer, ctx).await;
-        }
-        Err(e) => {
-            report_failure(
-                &ctx,
-                &failed,
-                peer,
-                format!("handshake with {}: refused — {e:#}", short_peer_id(&peer)),
-                DialRefusal::of(&e),
-            );
-        }
-    }
 }
 
 #[cfg(test)]
