@@ -44,6 +44,16 @@ pub(crate) async fn relay_admitting(
     seed: u8,
     admitted: Arc<Mutex<HashSet<PeerId>>>,
 ) -> PeeroxideRelay {
+    relay_admitting_with_window(cl, seed, admitted, None).await
+}
+
+/// Like `relay_admitting`, with the receive window cap of the relay's transport set when given.
+pub(crate) async fn relay_admitting_with_window(
+    cl: &Cluster,
+    seed: u8,
+    admitted: Arc<Mutex<HashSet<PeerId>>>,
+    recv_window_max: Option<u32>,
+) -> PeeroxideRelay {
     let admit: RelayAdmit = Arc::new(move |peer: PeerId| {
         admitted
             .lock()
@@ -56,6 +66,10 @@ pub(crate) async fn relay_admitting(
     };
     PeeroxideFactory {
         bootstrap: Some(cl.bootstrap()),
+        stream_limits: townjump_dht::StreamLimits {
+            recv_window_max,
+            ..Default::default()
+        },
         ..Default::default()
     }
     .create_relay_with(opts)

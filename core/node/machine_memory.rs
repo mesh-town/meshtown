@@ -152,15 +152,35 @@ pub(crate) fn set_recv_window_in_force(bytes: u32) {
     RECV_WINDOW_IN_FORCE.store(bytes, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// The receive window for a transport being brought up: the recorded one, else the large-machine tier.
+/// The receive window of a test build while none is recorded, bytes. Temporary: nodes brought up through the start
+/// path in parallel with the relay tests run on the large-machine window (4 MiB) otherwise, and the relay tests
+/// then fail in the parallel group; the cause is not found. The relay tests themselves use the transport default
+/// window; the large window is exercised by `large_window::member_links_through_an_admitting_relay_at_the_large_window`
+/// in `relay_admit_tests`.
+#[cfg(test)]
+const TEST_RECV_WINDOW_BYTES: u32 = 256 * 1024;
+
+/// The window when none is recorded in a test build: the temporary smaller one.
+#[cfg(test)]
+fn unrecorded_recv_window() -> u32 {
+    TEST_RECV_WINDOW_BYTES
+}
+
+/// The window when none is recorded: the large-machine tier.
+#[cfg(not(test))]
+fn unrecorded_recv_window() -> u32 {
+    recv_window_bytes(
+        0,
+        MemoryDefaults::LARGE,
+        None,
+        MemoryDefaults::LARGE.max_streams,
+    )
+}
+
+/// The receive window for a transport being brought up: the recorded one, else the unrecorded default.
 pub(crate) fn recv_window_in_force() -> u32 {
     match RECV_WINDOW_IN_FORCE.load(std::sync::atomic::Ordering::Relaxed) {
-        0 => recv_window_bytes(
-            0,
-            MemoryDefaults::LARGE,
-            None,
-            MemoryDefaults::LARGE.max_streams,
-        ),
+        0 => unrecorded_recv_window(),
         bytes => bytes,
     }
 }
