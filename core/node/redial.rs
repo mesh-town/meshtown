@@ -24,6 +24,9 @@ pub(super) const REDIAL_LONG: Duration = Duration::from_secs(600);
 pub(super) const REDIAL_LONG_AFTER: u32 = 4;
 /// How many counter-dials in a row without a success are allowed.
 pub(super) const COUNTER_BURST: u32 = 3;
+/// Longest pause after a failed counter-dial. An incoming failure arrives once and a counter-dial series is usually
+/// a single shot, so a failed one must not send the peer up the ladder to `REDIAL_LONG`.
+pub(super) const COUNTER_RETRY: Duration = Duration::from_secs(40);
 
 /// How many doubling steps still need counting: after that the pause hits `REDIAL_CAP` anyway,
 /// and `1u64 << MAX_SHIFT` doesn't overflow for any `attempt`.
@@ -93,6 +96,8 @@ struct Peer {
     /// Counter-dials allowed in the current series without a success; a series is capped by `COUNTER_BURST`
     /// and expires `REDIAL_LONG` after the last counter-dial.
     counters: u32,
+    /// The current dial was started by a counter-dial; cleared by any outcome.
+    counter_dial: bool,
 }
 
 /// Decides whether to dial `addr` right now: the id is new and idle, or it is waiting and the address changed (compared
@@ -139,6 +144,7 @@ impl Redial {
         peer.attempts = 0;
         peer.counters = 0;
         peer.last_counter = None;
+        peer.counter_dial = false;
         peer.state = State::Idle;
     }
 
@@ -156,10 +162,11 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts += 1;
         let attempt = peer.attempts;
-        let pause = if unlisted {
-            unlisted_pause(attempt, rnd)
-        } else {
-            redial_pause(attempt, rnd)
+        let counter = std::mem::take(&mut peer.counter_dial);
+        let pause = match (unlisted, counter) {
+            (true, _) => unlisted_pause(attempt, rnd),
+            (false, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
+            (false, false) => redial_pause(attempt, rnd),
         };
         peer.state = State::Waiting(now + pause);
         (attempt, pause)
@@ -171,6 +178,7 @@ impl Redial {
     pub(super) fn down(&mut self, id: PeerId, now: Instant, rnd: u32) -> Duration {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
+        peer.counter_dial = false;
         let pause = redial_pause(1, rnd);
         peer.state = State::Waiting(now + pause);
         pause
@@ -181,6 +189,7 @@ impl Redial {
     pub(super) fn down_now(&mut self, id: PeerId, now: Instant) -> Duration {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
+        peer.counter_dial = false;
         peer.state = State::Waiting(now);
         Duration::ZERO
     }
@@ -207,6 +216,7 @@ impl Redial {
         peer.counters += 1;
         peer.state = State::Waiting(now);
         peer.last_counter = Some(now);
+        peer.counter_dial = true;
         true
     }
 
