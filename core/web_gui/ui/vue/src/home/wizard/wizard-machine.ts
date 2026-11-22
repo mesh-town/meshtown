@@ -7,13 +7,14 @@ import type { ProxyScope } from "../proxy-scope.ts";
 import { browserTiles, defaultBrowser, guideFor } from "./guide-content.ts";
 import type { Guide } from "./guide-content.ts";
 import { nextStep, prevStep, reanchor, screenOf, settleStep, stripSteps, validStep, visibleRows, wizardPath } from "./wizard-steps.ts";
-import type { StepId, WizBrowser, WizardCtx } from "./wizard-steps.ts";
+import type { ModeId, StepId, WizBrowser, WizardCtx } from "./wizard-steps.ts";
 
 /** What the user chose; `null` is "not chosen", the page then shows what it detected. */
 export interface WizardAnswers {
   scope: ProxyScope | null;
   os: OsId | null;
   pick: WizBrowser | null;
+  mode?: ModeId | null;
 }
 
 export interface WizardCursor {
@@ -31,6 +32,7 @@ export interface WizardEnv {
   proxyOn: boolean;
   mark: string | null;
   lan: LanMode;
+  tunnel?: boolean;
   uaOs: OsId;
 }
 
@@ -38,6 +40,7 @@ export type WizardEvent =
   | { kind: "scope"; value: ProxyScope }
   | { kind: "os"; value: OsId }
   | { kind: "browser"; value: WizBrowser }
+  | { kind: "mode"; value: ModeId }
   | { kind: "next" }
   | { kind: "back" }
   | { kind: "strip"; id: StepId }
@@ -69,7 +72,7 @@ export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router" };
+  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true, mode: s.mode ?? null };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {
@@ -86,11 +89,19 @@ function advance(s: WizardState, env: WizardEnv): WizardState {
   return next === null ? s : { ...s, at: settleStep(ctx, next) };
 }
 
+// The mode question that has just joined the path (the system became Windows) and is still unanswered: the cursor
+// that stands past it goes back to it, so "Mode" is never shown as done before the user chose.
+function unansweredMode(s: WizardState, env: WizardEnv, at: StepId): StepId {
+  const path = wizardPath(ctxOf(s, env));
+  const open = path.includes("mode") && (s.mode ?? null) === null;
+  return open && path.indexOf(at) > path.indexOf("mode") ? "mode" : at;
+}
+
 // An answer in row `row`: the path may change under the cursor; only the row under the cursor opens the next one.
 function answer(s: WizardState, env: WizardEnv, row: StepId, patch: Partial<WizardState>): WizardState {
   const changed = { ...s, ...patch };
   const at = reanchor(wizardPath(ctxOf(s, env)), wizardPath(ctxOf(changed, env)), s.at);
-  const placed = { ...changed, at };
+  const placed = { ...changed, at: unansweredMode(changed, env, at) };
   return row === s.at ? advance(placed, env) : placed;
 }
 
@@ -117,6 +128,7 @@ export function applyEvent(state: WizardState, env: WizardEnv, ev: WizardEvent):
     case "scope": return answer(s, env, "scope", { scope: ev.value, skipped: false });
     case "os": return answer(s, env, "os", { os: ev.value });
     case "browser": return answer(s, env, "browser", { pick: ev.value });
+    case "mode": return ev.value === "tunnel" ? { ...s, mode: "tunnel", at: "mode" } : answer(s, env, "mode", { mode: "proxy" });
     case "next": return advance(s, env);
     case "back": return { ...s, at: prevStep(ctxOf(s, env), s.at) ?? s.at };
     case "strip": return toStrip(s, env, ev.id);

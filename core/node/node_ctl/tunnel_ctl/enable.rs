@@ -1,0 +1,213 @@
+//! Turning the tunnel on and off.
+
+use std::time::Duration;
+
+use super::ctl::joined;
+use super::ctl::TunnelCtl;
+use super::links::{HelperLink, Rebind, Route, Session};
+use super::orphan::Orphan;
+use super::status::TunnelStatus;
+use crate::tunnel::elevate::{Elevate, LateRefusal};
+use crate::tunnel::{launch, HelperArgs};
+
+/// How long the helper has to answer `status` after the start (the password window is part of it).
+const START_TIMEOUT: Duration = Duration::from_secs(60);
+const NOT_IN_TIME: &str = "the helper did not start in time";
+const WITHDRAWN: &str = "the wish was taken back";
+/// The wish was taken back and the start was cancelled for good: no helper will come up from it.
+const TAKEN_BACK: &str = "the start was taken back";
+const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
+/// A spare wait after the slots are up for a proxy word that has not come yet. The node applies the process's
+/// proxy settings (a pending port included) before it attaches, so the word normally arrives before `Up`.
+const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
+/// The pause between two questions while it starts.
+const START_POLL: Duration = Duration::from_secs(1);
+
+impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+    /// Turns the tunnel on: the physical interface is found, the node's own sockets are bound to it, then the
+    /// helper is started and waited for. Any failure leaves the sockets plain and the status `Error`.
+    pub(crate) async fn enable(&self) {
+        if !self.begin() {
+            return;
+        }
+        if !self.proxy_on() {
+            return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
+        }
+        if !self.drain_orphan().await {
+            return self.withdraw(true).await;
+        }
+        // The helper of the start taken back before did not come up well (`NeedsRepair`): no new window over it.
+        if self.status() != TunnelStatus::Starting {
+            return;
+        }
+        match self.bring_up().await {
+            Ok(iface) => self.finish_start(iface),
+            Err(why) if why == WITHDRAWN => self.withdraw(true).await,
+            Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
+            Err(why) => self.fail(why).await,
+        }
+    }
+
+    /// Only an off tunnel (or one that failed) starts; another start in progress is not doubled.
+    fn begin(&self) -> bool {
+        let mut inner = self.lock();
+        let idle = matches!(inner.status, TunnelStatus::Off | TunnelStatus::Error(_));
+        // A helper that may still be up (its session is kept) is stopped first, not doubled.
+        let free = idle && inner.session.is_none();
+        if free {
+            inner.misses = 0;
+            inner.unreadable = 0;
+            self.put(&mut inner, TunnelStatus::Starting);
+        }
+        free
+    }
+
+    /// The start succeeded: `On` only while the status is still the `Starting` of this very start.
+    fn finish_start(&self, iface: String) {
+        let mut inner = self.lock();
+        if inner.status == TunnelStatus::Starting {
+            self.put(&mut inner, TunnelStatus::On { iface });
+        }
+    }
+
+    /// The wish was taken back while the start waited: the window is closed already, the sockets are plain again
+    /// and the tunnel is simply off (a helper that got up meanwhile is stopped the usual way).
+    /// A taken-back start that is still looked at (an orphan, which has its own session) is reaped while the
+    /// sockets are made plain, whether or not the helper has written its state file yet. Only a helper whose
+    /// session is known (no orphan, state file there) is stopped through `settle`.
+    /// `may_come`: the start could not be cancelled, so a helper may still come up and is watched for.
+    async fn withdraw(&self, may_come: bool) {
+        // A helper that starts after this reads no token and does nothing.
+        launch::remove_token(&self.dir);
+        if self.has_orphan() {
+            return self.unbind_reaping(TunnelStatus::Off).await;
+        }
+        if self.state_file_exists() {
+            return self
+                .settle("the stop was not confirmed", TunnelStatus::Off)
+                .await;
+        }
+        if may_come {
+            self.watch_late_helper();
+        }
+        self.unbind_reaping(TunnelStatus::Off).await
+    }
+
+    async fn bring_up(&self) -> Result<String, String> {
+        let phys = self
+            .route
+            .physical_iface()
+            .await
+            .map_err(|e| e.to_string())?;
+        let seen = self.shared.tells();
+        match self.rebind_unless_off(Some(&phys)).await {
+            Some(true) => {}
+            Some(false) => return Err(REBIND_FAILED.into()),
+            None => return Err(WITHDRAWN.into()),
+        }
+        self.take_proxy_told(seen).await?;
+        if !self.wished() {
+            return Err(WITHDRAWN.into());
+        }
+        let launch = launch::prepare(&self.dir, self.socks(), std::process::id(), &self.apps())
+            .map_err(|e| e.to_string())?;
+        let session = Session {
+            port: launch.control,
+            token: launch.token,
+        };
+        let mut late = self.spawned(&launch.args, &session).await?;
+        self.lock().session = Some(session.clone());
+        self.wait_running(&session, &mut late).await
+    }
+
+    /// The helper's start, waited for until the wish is taken back: then the start is left to finish in `orphan`.
+    async fn spawned(&self, args: &HelperArgs, session: &Session) -> Result<LateRefusal, String> {
+        let mut task = self.spawn_task(args);
+        let done = tokio::select! {
+            done = &mut task => done,
+            _ = self.shared.wish_off() => {
+                self.lock().orphan = Some(Orphan::pending(task, session.clone()));
+                return Err(WITHDRAWN.into());
+            }
+        };
+        joined(done).map_err(|e| e.to_string())
+    }
+
+    /// The rebinding, which returns once every slot is up; `None` when the wish was taken back meanwhile (the
+    /// wait is dropped, the restarts already asked for go on by themselves).
+    pub(super) async fn rebind_unless_off(&self, iface: Option<&str>) -> Option<bool> {
+        tokio::select! {
+            biased;
+            done = self.rebind.rebind(iface) => Some(done),
+            _ = self.shared.wish_off() => None,
+        }
+    }
+
+    /// The slots applied the proxy settings (a pending port included) and the proxy told so: the helper gets the
+    /// port the proxy listens on now, not the one before the restart. Most words came before the slot was `Up`;
+    /// a late one is waited for briefly.
+    async fn take_proxy_told(&self, seen: u64) -> Result<(), String> {
+        if self.shared.tells() <= seen && !self.shared.told_after(seen, PROXY_AFTER_UP).await {
+            return Ok(());
+        }
+        let (on, port) = self.shared.proxy().unwrap_or((true, self.socks()));
+        self.set_socks(port);
+        self.set_proxy(on);
+        match on {
+            true => Ok(()),
+            false => Err(super::ctl::PROXY_OFF.into()),
+        }
+    }
+
+    /// The interface the helper reports once it runs; an early refusal or the timeout is the error.
+    async fn wait_running(
+        &self,
+        session: &Session,
+        late: &mut LateRefusal,
+    ) -> Result<String, String> {
+        let polling = tokio::time::timeout(START_TIMEOUT, self.poll_running(session));
+        let result = tokio::select! {
+            refused = late.refused() => Err(refused.to_string()),
+            done = polling => done.unwrap_or_else(|_| Err(NOT_IN_TIME.to_string())),
+            _ = self.shared.wish_off() => Err(WITHDRAWN.to_string()),
+        };
+        // A password window still open must not start the helper later, with nobody waiting for it.
+        match &result {
+            Err(why) if why == WITHDRAWN => match late.cancel() {
+                true => Err(TAKEN_BACK.to_string()),
+                false => result,
+            },
+            Err(why) if why == NOT_IN_TIME => {
+                late.cancel();
+                result
+            }
+            _ => result,
+        }
+    }
+
+    /// The interface once the helper runs; the helper's own word on a failed start ends the wait at once.
+    async fn poll_running(&self, session: &Session) -> Result<String, String> {
+        loop {
+            if let Some(why) = launch::read_start_error(&self.dir) {
+                return Err(format!("the helper could not start: {why}"));
+            }
+            if let Ok(reply) = self.link.status(session).await {
+                if reply.state == "running" {
+                    return Ok(reply.iface);
+                }
+            }
+            tokio::time::sleep(START_POLL).await;
+        }
+    }
+
+    /// Turns the tunnel off: the helper is told to stop (it puts the routes and the DNS back), then the node's
+    /// sockets are plain again. A tunnel that needs repair stays so; a stop that is not confirmed keeps the
+    /// binding and the session (`Error`), so that the next `disable` or `tick` can try again.
+    pub(crate) async fn disable(&self) {
+        if self.status() == TunnelStatus::NeedsRepair {
+            return;
+        }
+        self.settle("the stop was not confirmed", TunnelStatus::Off)
+            .await;
+    }
+}

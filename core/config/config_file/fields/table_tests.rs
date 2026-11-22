@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
-    // then: 39 rows, no repeats
-    assert_eq!(FIELDS.len(), 39);
+    // then: 43 rows, no repeats
+    assert_eq!(FIELDS.len(), 43);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -29,7 +29,7 @@ fn sections_contiguous() {
             seen.push(f.section());
         }
     }
-    assert_eq!(seen.len(), 13);
+    assert_eq!(seen.len(), 14);
 }
 
 #[test]
@@ -52,6 +52,8 @@ fn computed_rows_read_only() {
         "network.masked",
         "autostart.available",
         "autostart.reason",
+        "tunnel.available",
+        "tunnel.reason",
     ];
     for path in computed {
         // then: the row exists and its mode is ReadOnly
@@ -103,8 +105,9 @@ fn all_changed_differs_in_every_row() {
 
 #[test]
 fn render_read_roundtrip() {
-    // given: `all_changed()`
-    let s = crate::config::config_file::test_support::all_changed();
+    // given: `all_changed()` with `tunnel` turned off (a build without the helper rejects `true`)
+    let mut s = crate::config::config_file::test_support::all_changed();
+    s.process.tunnel_enabled = false;
     // when: render and parse
     let secret = crate::transport::net::NodeSecret::from_bytes(&[7; 32]);
     let text = crate::config::config_file::render_config_file(1, 0, &secret, &s);
@@ -238,9 +241,9 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 35 stored paths, 4 computed, 39 rows in all
-        assert_eq!(stored, 35, "stored rows");
-        assert_eq!(FIELDS.len() - stored, 4, "computed rows");
+        // then: 37 stored paths, 6 computed, 43 rows in all
+        assert_eq!(stored, 37, "stored rows");
+        assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }
 
@@ -286,7 +289,7 @@ mod blocks {
             // given: the sections of the `Net` block
             let sections = section_names_of(Block::Net);
             // then: none of the process-only sections is among them
-            for process_only in ["socks", "web", "log", "autostart"] {
+            for process_only in ["socks", "web", "log", "autostart", "tunnel"] {
                 assert!(
                     !sections.contains(&process_only),
                     "section {process_only} leaked into the net block: {sections:?}"
@@ -347,6 +350,7 @@ mod blocks {
                 ("network.label", Block::Net),
                 ("network.masked", Block::Net),
                 ("autostart.available", Block::Process),
+                ("tunnel.reason", Block::Process),
             ];
             for (path, want) in cases {
                 // then: the row names its block
@@ -393,4 +397,16 @@ fn recv_window_row_is_restart_shown_and_documented() {
         docs.contains("| `node.recv_window_kib` |"),
         "no row in the docs"
     );
+}
+
+#[test]
+fn tunnel_apps_is_live() {
+    // given: the application list is handed to the tunnel controller when it is saved
+    let row = FIELDS
+        .iter()
+        .find(|f| f.field_path == "tunnel.apps")
+        .unwrap();
+    // then: it is a live field, not one that waits for a restart
+    assert_eq!(row.mode, Mode::Live);
+    assert!(!super::super::restart_paths().contains(&"tunnel.apps"));
 }

@@ -30,6 +30,18 @@ pub(crate) enum UdpRoute {
     Direct,
 }
 
+/// The route of an association whose client may have marked it `direct`: then there is no choice.
+pub(crate) async fn open_udp_route_for(
+    cfg: &ProxyConfig,
+    direct: bool,
+) -> Result<UdpRoute, UdpRefusal> {
+    if direct {
+        say("route", "udp → direct (marked)");
+        return Ok(UdpRoute::Direct);
+    }
+    open_udp_route(cfg).await
+}
+
 /// Chooses the route of a UDP association. It writes the `route` line.
 pub(crate) async fn open_udp_route(cfg: &ProxyConfig) -> Result<UdpRoute, UdpRefusal> {
     let route = match cfg.route.choose_now().await {

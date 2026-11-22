@@ -31,11 +31,31 @@ pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
     set(s.process.socks_strict);
 }
 
+/// Hands `tunnel.enabled` to the tunnel controller (there is none without the feature or before it started).
+pub(super) fn apply_tunnel_wish(s: &Settings) {
+    #[cfg(feature = "tunnel")]
+    if let Some(tunnel) = super::tunnel_handle() {
+        tunnel.wish(s.process.tunnel_enabled);
+    }
+    #[cfg(not(feature = "tunnel"))]
+    let _ = s;
+}
+
+/// Hands `tunnel.apps` to the tunnel controller: the next start of the helper takes the list.
+pub(super) fn apply_tunnel_apps(s: &Settings) {
+    #[cfg(feature = "tunnel")]
+    if let Some(tunnel) = super::tunnel_handle() {
+        tunnel.set_apps(s.process.tunnel_apps.clone());
+    }
+    #[cfg(not(feature = "tunnel"))]
+    let _ = s;
+}
+
 /// A live-path handle: carries a value from `effective_settings` into the running node.
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 14] = [
+const HANDLES: [(&str, Handle); 16] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
@@ -76,6 +96,11 @@ const HANDLES: [(&str, Handle); 14] = [
     ("socks.strict", |_, e| {
         apply_pac_strict(e, crate::proxy::set_pac_strict)
     }),
+    // The tunnel controller is a process service, not the node's: `apply_config` hands it the wish at once,
+    // with or without a node, so there is nothing to push here (and nothing to keep for `attach`).
+    ("tunnel.enabled", |_, _| {}),
+    // Likewise for `tunnel.apps`: `apply_config` hands the list to the controller.
+    ("tunnel.apps", |_, _| {}),
     // The proxy front reads the setting itself; nothing to push into the node.
     ("proxy.net", |_, _| {}),
 ];

@@ -183,3 +183,36 @@ describe("wizard machine: on a router", () => {
     assert.equal(shownOs(state({ scope: "browser" }), router), "mac");
   });
 });
+
+describe("the mode step", () => {
+  const tenv = env({ tunnel: true });
+  const at = (s) => stepOf(s, tenv);
+
+  it("mode_tunnel_then_error_shows_pac", () => {
+    const base = state({ scope: "system", os: "windows", at: "mode" });
+    const tunnel = applyEvent(base, tenv, { kind: "mode", value: "tunnel" });
+    assert.equal(at(tunnel), "mode");
+    assert.ok(!wizardPath(ctxOf(tunnel, tenv)).includes("guide"));
+    const proxy = applyEvent(tunnel, tenv, { kind: "mode", value: "proxy" });
+    assert.equal(at(proxy), "guide");
+  });
+
+  it("manual_windows_then_vpn_stays_on_mode", () => {
+    const e = env({ tunnel: true });
+    let s = state({ at: "scope" });
+    for (const ev of [{ kind: "scope", value: "system" }, { kind: "os", value: "windows" }]) s = applyEvent(s, e, ev);
+    assert.equal(stepOf(s, e), "mode");
+    s = applyEvent(s, e, { kind: "mode", value: "tunnel" });
+    assert.equal(stepOf(s, e), "mode");
+    assert.equal(applyEvent(s, e, { kind: "next" }).at, "exit");
+  });
+
+  it("given Proxy settings, then the next step is the PAC guide", () => {
+    const base = state({ scope: "system", os: "windows", at: "mode" });
+    assert.equal(at(applyEvent(base, tenv, { kind: "mode", value: "proxy" })), "guide");
+  });
+
+  it("given the answers up to os and a tunnel block, then the start is the mode question", () => {
+    assert.equal(at(state({ scope: "system", os: "windows", at: "mode" })), "mode");
+  });
+});

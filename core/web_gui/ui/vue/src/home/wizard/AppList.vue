@@ -1,0 +1,72 @@
+<script setup lang="ts">
+// Which apps go through the network when the VPN is on: all of them, or the list the user keeps here.
+// Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
+import { computed, inject, ref, watch } from "vue";
+import {
+  APPS_ADD, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+} from "../../common/pac-texts.ts";
+import { STORE_KEY } from "../../core/store.ts";
+import { saveApps, withApp } from "../app-list.ts";
+
+const emit = defineEmits<{ ready: [boolean] }>();
+const store = inject(STORE_KEY)!;
+const saved = store.config?.tunnel?.apps ?? null;
+const only = ref(saved === null || saved.length > 0);
+const list = ref<string[]>(saved ? [...saved] : []);
+const typed = ref("");
+const error = ref("");
+const picker = ref<HTMLInputElement | null>(null);
+const ready = computed(() => !only.value || list.value.length > 0);
+watch(ready, (v) => emit("ready", v), { immediate: true });
+
+// An empty list in "Only the apps I choose" is not written: an empty list in the config means all apps.
+async function save(): Promise<void> {
+  if (only.value && list.value.length === 0) return;
+  error.value = await saveApps(store, only.value ? list.value : []);
+}
+async function pickScope(all: boolean): Promise<void> {
+  only.value = !all;
+  await save();
+}
+async function add(raw: string): Promise<void> {
+  list.value = withApp(list.value, raw);
+  typed.value = "";
+  await save();
+}
+async function onFile(e: Event): Promise<void> {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (file) await add(file.name);
+  input.value = "";
+}
+async function remove(i: number): Promise<void> {
+  list.value = list.value.filter((_, j) => j !== i);
+  await save();
+}
+</script>
+
+<template>
+  <div id="app-list" class="app-list">
+    <h4 id="app-list-q">{{ APPS_QUESTION }}</h4>
+    <div role="radiogroup" aria-labelledby="app-list-q">
+      <label class="exit-row"><input type="radio" name="app-scope" id="apps-only" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
+      <label class="exit-row"><input type="radio" name="app-scope" id="apps-all" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
+    </div>
+    <div v-if="only" id="app-editor">
+      <form class="app-add" @submit.prevent="add(typed)">
+        <input id="app-name" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="APPS_INPUT_PLACEHOLDER" v-model="typed" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn btn-sm" id="app-add">{{ APPS_ADD }}</button>
+        <button type="button" class="btn btn-sm" id="app-browse" @click="picker?.click()">{{ APPS_BROWSE }}</button>
+        <input ref="picker" id="app-file" type="file" accept=".exe" hidden @change="onFile">
+      </form>
+      <ul id="app-rows" class="app-rows">
+        <li v-for="(app, i) in list" :key="app" class="app-row">
+          <span class="app-name">{{ app }}</span>
+          <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
+        </li>
+      </ul>
+      <p v-if="!ready" class="hint" id="app-need-one">{{ APPS_NEED_ONE }}</p>
+    </div>
+    <p v-if="error" id="app-error" class="field-error-text" role="alert">{{ error }}</p>
+  </div>
+</template>

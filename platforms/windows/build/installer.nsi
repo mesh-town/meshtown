@@ -1,7 +1,7 @@
 ; Mesh Town installer for Windows x64 (NSIS 3, Unicode, MUI2).
-; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DOUTFILE=<path to the installer> installer.nsi
-; (platforms/windows/build/installer.sh passes all three).
-; The installer puts the exe, the icon and the uninstaller under Program Files, adds shortcuts, an
+; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DWINTUN=<path to wintun.dll> -DOUTFILE=<path to the installer> installer.nsi
+; (platforms/windows/build/installer.sh passes all four).
+; The installer puts the exe, wintun.dll (the TUN mode loads it from the exe directory), the icon and the uninstaller under Program Files, adds shortcuts, an
 ; Uninstall entry and a firewall rule. It installs no service and does not enable autostart: the program
 ; does that itself from its settings page. User data (%APPDATA%\meshtown) is never touched.
 
@@ -10,6 +10,9 @@
 !endif
 !ifndef EXE
   !error "define EXE: makensis -DEXE=<path to the gui exe> ..."
+!endif
+!ifndef WINTUN
+  !error "define WINTUN: makensis -DWINTUN=<path to wintun.dll> ..."
 !endif
 !ifndef OUTFILE
   !error "define OUTFILE: makensis -DOUTFILE=<path to the installer> ..."
@@ -107,6 +110,7 @@ Section "${APP}" SecMain
 
   SetOutPath "$INSTDIR"
   File "/oname=meshtown.exe" "${EXE}"
+  File "/oname=wintun.dll" "${WINTUN}"
   File "meshtown.ico"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -151,6 +155,7 @@ Section "Uninstall"
   Call un.StopApp
 
   Delete "$INSTDIR\meshtown.exe"
+  Delete "$INSTDIR\wintun.dll"
   Delete "$INSTDIR\meshtown.ico"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

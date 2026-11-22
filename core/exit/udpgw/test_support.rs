@@ -39,6 +39,7 @@ pub(super) fn cfg_with(overrides: HashMap<String, SocketAddr>) -> ExitConfig {
         traffic: ExitTraffic::default(),
         limits: crate::exit::ExitLimits::unlimited(),
         iface: crate::iface_bind::OutIface::default(),
+        tunnel_iface: crate::iface_bind::OutIface::default(),
     }
 }
 

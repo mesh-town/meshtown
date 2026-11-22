@@ -60,7 +60,7 @@ pub(super) fn build_stack(
     if let Some(name) = cfg.settings.exit_interface.as_deref() {
         say("exit", format!("exit interface: {name}"));
     }
-    let direct_iface = OutIface::default();
+    let direct_iface = crate::transport::net_hyper::iface_hook::tunnel_iface();
     let exit_resolver = Arc::new(serve.resolver.bound_copy(exit_iface.clone()));
     let exit_cfg = ExitConfig {
         enabled: exit_on.clone(),
@@ -72,6 +72,7 @@ pub(super) fn build_stack(
         traffic: serve.exit_traffic.clone(),
         limits: crate::exit::ExitLimits::process(),
         iface: exit_iface.clone(),
+        tunnel_iface: direct_iface.clone(),
     };
     let builder = served_builder(cfg, boot, wired, serve, exit_cfg, &domain_list_cell);
     let stack = with_discovery(builder, finding, sync_svcs)?;

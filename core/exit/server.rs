@@ -55,6 +55,15 @@ pub struct ExitConfig {
     pub limits: ExitLimits,
     /// The interface exit connections are bound to; `None` means the system routing table.
     pub iface: OutIface,
+    /// The interface of the node's tunnel; used when `iface` is not set, so the exit's sockets stay out of the tunnel.
+    pub tunnel_iface: OutIface,
+}
+
+impl ExitConfig {
+    /// The interface of an exit connection: `exit.interface` wins over the tunnel's.
+    pub(in crate::exit) fn out_iface(&self) -> Option<Arc<str>> {
+        self.iface.current().or_else(|| self.tunnel_iface.current())
+    }
 }
 
 /// Handler of incoming exit service connections.
@@ -269,6 +278,9 @@ mod frame_tests;
 #[cfg(test)]
 #[path = "server_limits_tests.rs"]
 mod limits_tests;
+#[cfg(test)]
+#[path = "out_iface_tests.rs"]
+mod out_iface_tests;
 #[cfg(test)]
 #[path = "server_iface_tests.rs"]
 mod server_iface_tests;

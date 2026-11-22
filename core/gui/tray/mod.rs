@@ -42,6 +42,7 @@ pub(crate) mod relaying_item;
 mod spin;
 #[cfg(test)]
 pub(crate) mod test_tray;
+mod tunnel_item;
 
 pub use crate::node::output::APP_NAME;
 pub use app::quit::{exit_now, QuitSignal};

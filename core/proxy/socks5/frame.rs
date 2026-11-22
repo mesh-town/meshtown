@@ -10,6 +10,8 @@ use anyhow::{bail, Result};
 pub const VERSION: u8 = 5;
 /// The "no authentication" method.
 pub const METHOD_NO_AUTH: u8 = 0x00;
+/// Login and password (RFC 1929).
+pub const METHOD_USER_PASS: u8 = 0x02;
 pub const METHOD_NO_ACCEPTABLE: u8 = 0xFF;
 /// The "connect" command.
 pub const CMD_CONNECT: u8 = 1;

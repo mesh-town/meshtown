@@ -31,7 +31,8 @@ pub(super) async fn overview_handler(State(app): State<Arc<App>>) -> Response {
 }
 
 async fn slot_entry(app: &App, slot: &SlotHandle) -> Value {
-    let state = slot_state_value(app, slot);
+    let mut state = slot_state_value(app, slot);
+    super::tunnel::apply_tunnel(&mut state);
     let members = members_value(slot).await;
     json!({"slot": slot.id.to_string(), "state": state, "members": members})
 }

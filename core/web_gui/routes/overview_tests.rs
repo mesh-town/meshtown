@@ -31,6 +31,8 @@ async fn one_slot_matches_the_separate_replies() {
     let mut expected = state.clone();
     expected.as_object_mut().unwrap().remove("nets");
     expected.as_object_mut().unwrap().remove("notices");
+    // The process's tunnel block is the state route's own (a test that installs the stub puts it there).
+    expected.as_object_mut().unwrap().remove("tunnel");
     let mut got = overview["slots"][0]["state"].clone();
     for value in [&mut expected, &mut got] {
         value.as_object_mut().unwrap().remove("now");
@@ -92,4 +94,22 @@ async fn the_overview_is_not_a_network_route() {
     // then
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"], "not_found");
+}
+
+#[cfg(feature = "tunnel")]
+#[tokio::test]
+async fn overview_carries_the_tunnel_block() {
+    // given: the process has a tunnel control (the stub reports `needs_repair`)
+    let _stub = crate::node::node_ctl::tunnel_stub();
+    let router = test_app(host(&["main"])).0;
+
+    // when
+    let (status, overview) = send(&router, Method::GET, "/api/overview", "").await;
+
+    // then: the block is in the slot's state in the form the page reads
+    assert_eq!(status, StatusCode::OK);
+    let block = &overview["slots"][0]["state"]["tunnel"];
+    assert_eq!(block["status"], "needs_repair", "{overview}");
+    assert!(block["enabled"].is_boolean(), "{overview}");
+    assert!(block.get("state").is_none(), "{overview}");
 }

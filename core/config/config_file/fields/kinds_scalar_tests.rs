@@ -2,6 +2,7 @@
 
 use serde_json::{json, Value};
 
+use super::super::kinds_scalar::OffOnly;
 use super::super::value::Kind;
 
 use crate::config::config_file::{parse_text, ProcessSettings, Settings};
@@ -107,6 +108,51 @@ fn port_bounds() {
     ] {
         assert_eq!(read("socks", "port", bad).1.len(), 1);
     }
+}
+
+#[test]
+fn off_only_rejects_true() {
+    // given: a field of the off-only kind; false passes, true does not
+    assert_eq!(OffOnly.parse(&json!(false)), Some(false));
+    assert_eq!(OffOnly.parse(&json!(true)), None);
+    assert_eq!(
+        OffOnly.expected(),
+        "false (enabling is unavailable in this build)"
+    );
+}
+
+#[test]
+fn tunnel_enabled_default_false() {
+    // given: a file with the field off
+    let s = assert_ok("tunnel", "enabled", json!(false));
+    // then: the field is false, and so is the default
+    assert!(!s.process.tunnel_enabled);
+    assert!(!Settings::default().process.tunnel_enabled);
+}
+
+#[cfg(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+))]
+#[test]
+fn tunnel_enabled_true_parses() {
+    // given: a build with the tunnel helper
+    let s = assert_ok("tunnel", "enabled", json!(true));
+    // then
+    assert!(s.process.tunnel_enabled);
+}
+
+#[cfg(not(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+)))]
+#[test]
+fn tunnel_enabled_true_is_rejected_without_the_helper() {
+    // given: a build without the helper
+    let (s, errs) = read("tunnel", "enabled", json!(true));
+    // then: the value falls back to the default with a message
+    assert!(!s.process.tunnel_enabled);
+    assert_eq!(errs.len(), 1);
 }
 
 #[test]

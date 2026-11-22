@@ -89,10 +89,19 @@ pub(crate) fn spawn_notify(
     tray: &'static dyn TrayBackend,
     notice: Notice,
 ) -> Option<JoinHandle<()>> {
+    spawn_notify_text(tray, notice.title, notice.body.to_string())
+}
+
+/// Like `spawn_notify`, for a body made at run time.
+pub(crate) fn spawn_notify_text(
+    tray: &'static dyn TrayBackend,
+    title: &'static str,
+    body: String,
+) -> Option<JoinHandle<()>> {
     let spawned = std::thread::Builder::new()
         .name("tray-notify".into())
         .spawn(move || {
-            if let Err(reason) = tray.notify(notice.title, notice.body) {
+            if let Err(reason) = tray.notify(title, &body) {
                 log_refusal(reason);
             }
         });

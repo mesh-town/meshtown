@@ -57,7 +57,7 @@ pub(in crate::exit) async fn open_target(
     target_host: &str,
     port: u16,
 ) -> std::result::Result<TcpStream, Refusal> {
-    let name = cfg.iface.current();
+    let name = cfg.out_iface();
     if let Some(n) = name.as_deref() {
         check(n).map_err(|e| Refusal::interface_unavailable(target_host, &e))?;
     }

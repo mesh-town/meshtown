@@ -85,3 +85,34 @@ export const LINUX_SMALL: string[] = [
   "On GNOME 43 and earlier: \"Settings\" → \"Network\" → the \"Network Proxy\" row → the gear; choose \"Automatic\" and paste the address into the \"Configuration URL\" field. There is no \"Save\" button — the address is applied immediately.",
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
+
+export const MODE_QUESTION = `How should this computer use ${NET_NAME}?`;
+export const MODE_PROXY = "Proxy (recommended)";
+export const MODE_PROXY_NOTE = `Apps with a proxy setting (browsers and many others) go through ${NET_NAME}. You paste one address into their settings. No administrator rights; the rest of the computer works as before.`;
+export const MODE_TUNNEL = "VPN";
+export const MODE_TUNNEL_NOTE = `The apps you pick go through ${NET_NAME} on their own, nothing to paste. Works for any app, even without a proxy setting: games, messengers, the command line. Needs administrator rights to install the network driver.`;
+export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
+export const APPS_ONLY = "Only the apps I choose";
+export const APPS_ALL = "All apps";
+export const APPS_INPUT_LABEL = "App name or full path";
+export const APPS_INPUT_PLACEHOLDER = "chatapp.exe";
+export const APPS_ADD = "Add";
+export const APPS_BROWSE = "Browse…";
+export const APPS_REMOVE = "Remove";
+export const APPS_NEED_ONE = "Add at least one app.";
+export const APPS_SAVE_FAILED = "Couldn't save the app list. Try again.";
+export const TUNNEL_TURN_ON = "Turn on VPN";
+export const TUNNEL_USE_PROXY = "Use proxy settings instead";
+export const TUNNEL_TRY_AGAIN = "Try again";
+export const TUNNEL_REPAIR = "Repair";
+export const TUNNEL_SWITCH_LABEL = "Tunnel";
+export const TUNNEL_SWITCH_NOTE = "While it is on, every start of the computer asks for the administrator password again.";
+export const TUNNEL_STATE_OFF = "Off";
+export const TUNNEL_STATE_STARTING = "Waiting for administrator rights…";
+export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
+export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;
+export const TUNNEL_STATE_ON_IFACE = (iface: string, chosen = false): string => `${chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON} (${iface})`;
+export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on the tunnel.");
+export const TUNNEL_NO_RIGHTS = "Couldn't get administrator rights.";
+export const TUNNEL_BANNER_REPAIR = "Network settings from a previous run were not restored.";
+export const TUNNEL_ACTION_FAILED = "Couldn't change the tunnel. Try again.";

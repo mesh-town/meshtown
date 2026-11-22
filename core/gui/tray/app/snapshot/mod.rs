@@ -12,7 +12,7 @@ mod types;
 #[allow(unused_imports)]
 pub use types::{
     TrayChosenExit, TrayMembers, TrayNode, TrayNodeStatus, TrayOwnExit, TrayPeer, TrayRelay,
-    TrayRoute, TraySnapshot, TraySocks, TrayTransport,
+    TrayRoute, TraySnapshot, TraySocks, TrayTransport, TrayTunnel,
 };
 
 #[cfg(test)]

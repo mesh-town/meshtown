@@ -182,6 +182,7 @@ pub(super) struct TrayUi {
     pub(super) overload: super::overload_item::OverloadUi,
     pub(super) nets: super::nets_ui::NetsUi,
     pub(super) extras: super::extras_ui::ExtrasUi,
+    pub(super) tunnel: super::tunnel_item::TunnelUi,
 }
 
 impl TrayUi {

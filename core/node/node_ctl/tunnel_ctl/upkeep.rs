@@ -1,0 +1,145 @@
+//! Keeping the tunnel: the periodic look at the helper, the check at the start and the repair.
+
+use std::time::Duration;
+
+use super::ctl::TunnelCtl;
+use super::links::{HelperLink, Rebind, Route, Session};
+use super::status::TunnelStatus;
+use crate::tunnel::elevate::{Elevate, ElevateError};
+use crate::tunnel::{launch, parent, proc_start, state};
+
+/// How long a repair may take (the password window is part of it).
+const REPAIR_WAIT: Duration = Duration::from_secs(60);
+/// Ticks in a row that a running helper may miss before the tunnel is called failed.
+const MISS_LIMIT: u32 = 3;
+/// Ticks in a row that a state file nobody can read may stay before the tunnel needs a repair.
+const UNREADABLE_LIMIT: u32 = 3;
+
+/// How often the helper is asked while the tunnel is on.
+pub(crate) const WATCH_PERIOD: Duration = Duration::from_secs(5);
+
+impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
+    /// One look at the tunnel (every `WATCH_PERIOD`, one at a time with the transitions): a running helper is
+    /// asked and told to look for the interface again; one that misses `MISS_LIMIT` ticks in a row takes the
+    /// node's sockets back to plain; a changed interface is followed.
+    pub(crate) async fn tick(&self) {
+        self.reap().await;
+        match (self.status(), self.session()) {
+            (TunnelStatus::On { .. }, Some(_)) if !self.proxy_on() => self.proxy_off().await,
+            (TunnelStatus::On { iface }, Some(session)) => self.watch(&iface, &session).await,
+            // A stop that was not confirmed is tried again.
+            (TunnelStatus::Error(why), Some(_)) => {
+                self.fail(why).await;
+                self.count_unreadable();
+            }
+            _ => {}
+        }
+    }
+
+    /// The proxy was turned off under a running tunnel: stopped like `disable`, with the reason in the status.
+    pub(super) async fn proxy_off(&self) {
+        let off = super::ctl::PROXY_OFF;
+        self.settle(off, TunnelStatus::Error(off.into())).await;
+    }
+
+    async fn watch(&self, iface: &str, session: &Session) {
+        match self.look(session).await {
+            Some(seen) => self.follow(iface, seen, session).await,
+            None => self.miss().await,
+        }
+    }
+
+    /// Asks `status`, then sends `reload` (every time); the interface the helper reports, `None` on any miss.
+    async fn look(&self, session: &Session) -> Option<String> {
+        let reply = self.link.status(session).await.ok()?;
+        if reply.state != "running" {
+            return None;
+        }
+        self.link.reload(session).await.ok().map(|r| r.iface)
+    }
+
+    async fn miss(&self) {
+        let missed = {
+            let mut inner = self.lock();
+            inner.misses += 1;
+            inner.misses >= MISS_LIMIT
+        };
+        if missed {
+            self.fail("the helper stopped answering".into()).await;
+        }
+    }
+
+    async fn follow(&self, known: &str, seen: String, session: &Session) {
+        self.lock().misses = 0;
+        if known == seen {
+            return;
+        }
+        match self.rebind_unless_off(Some(&seen)).await {
+            Some(true) => {}
+            // The wish was taken back: the `off` waiting in the queue stops the helper.
+            None => return,
+            Some(false) => {
+                return self
+                    .fail("the node did not restart onto the new interface".into())
+                    .await
+            }
+        }
+        // The slots are up: the helper looks for the interface once more, now that the node's sockets follow.
+        let _ = self.link.reload(session).await;
+        self.set(TunnelStatus::On { iface: seen });
+    }
+
+    /// A state file that is there but cannot be read gives no word on the helper: after `UNREADABLE_LIMIT`
+    /// ticks the tunnel needs a repair (the binding stays until the repair), instead of staying held for good.
+    fn count_unreadable(&self) {
+        let file = launch::state_path(&self.dir);
+        let unreadable = file.exists() && state::read(&file).is_err();
+        let mut inner = self.lock();
+        inner.unreadable = if unreadable { inner.unreadable + 1 } else { 0 };
+        let held = matches!(inner.status, TunnelStatus::Error(_));
+        if held && inner.unreadable >= UNREADABLE_LIMIT {
+            self.put(&mut inner, TunnelStatus::NeedsRepair);
+        }
+    }
+
+    /// At the node's start: a state file of a helper that is gone means its changes were not undone.
+    pub(crate) fn check_start(&self) {
+        let file = launch::state_path(&self.dir);
+        match state::read(&file) {
+            Ok(found) if !helper_is_alive(&found) => self.set(TunnelStatus::NeedsRepair),
+            _ => self.set(TunnelStatus::Off),
+        }
+    }
+
+    /// Starts `--restore` with administrator rights and waits for it: the status is `Off` once the state file is
+    /// gone. A refused prompt (also a late one) or a restore that does not finish in time leaves `NeedsRepair`,
+    /// so the user can try again.
+    pub(crate) async fn repair(&self) -> Result<(), ElevateError> {
+        if self.status() != TunnelStatus::NeedsRepair {
+            let why = std::io::Error::other("nothing to repair");
+            return Err(ElevateError::Os(why));
+        }
+        let args = launch::prepare_restore(&self.dir);
+        let mut late = self.spawn(&args).await?;
+        tokio::select! {
+            biased;
+            refused = late.refused() => Err(refused),
+            done = self.wait_state_gone(REPAIR_WAIT) => self.repaired(done).await,
+        }
+    }
+
+    async fn repaired(&self, done: bool) -> Result<(), ElevateError> {
+        if !done {
+            let why = std::io::Error::other("the repair did not finish in time");
+            return Err(ElevateError::Os(why));
+        }
+        // The binding a held helper left (see `count_unreadable`) goes with the repair.
+        self.unbind(TunnelStatus::Off).await;
+        Ok(())
+    }
+}
+
+/// Whether the helper that wrote `found` is still running: its pid is alive and began no later than the file.
+fn helper_is_alive(found: &state::TunnelState) -> bool {
+    parent::pid_alive(found.pid) && proc_start::is_ours(found.pid, found.started)
+}

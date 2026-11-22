@@ -44,6 +44,8 @@ export interface NodeState {
   log: LogSummary;
   /** Node page: access and the effective network filter; no key — the node is older. */
   web?: WebState;
+  /** The tunnel mode; no key — the build has no tunnel or the node is older. */
+  tunnel?: TunnelInfo;
   /** Paths that are saved but not in effect yet; `"socks.ifaces"` — a restart is needed (`POST /api/actions/restart`). */
   restart_pending?: string[];
   notices?: Notice[];
@@ -143,6 +145,16 @@ interface MembersInfo {
   me_pending?: boolean; // this computer waits for members to confirm it
   closed?: boolean; // an administrator has closed the network to new members
   admission_refused?: boolean; // the members turned this computer down
+}
+
+export type TunnelStatus = "off" | "starting" | "on" | "error" | "needs_repair";
+
+/** `tunnel` of `GET /api/state`: `enabled` is what the user asked for, `status` is what came out of it. */
+export interface TunnelInfo {
+  enabled: boolean;
+  status: TunnelStatus;
+  iface: string | null;
+  error: string | null;
 }
 
 export interface SocksInfo {

@@ -22,6 +22,7 @@ use super::board::{announce_country, own_country_record};
 use super::country::Country;
 use super::fetch::lookup_country;
 use super::sources::Source;
+use crate::iface_bind::OutIface;
 
 #[cfg(test)]
 #[path = "task_tests.rs"]
@@ -78,7 +79,11 @@ pub(super) fn net_absent(info: &NetInfo) -> bool {
 
 /// Keeps this node's country fresh. Doesn't finish on its own — it is aborted together with the
 /// node's other background tasks via `AbortHandle` (see `spawn_country_check`).
-pub async fn run_country_check(transport: Arc<dyn Transport>, r: Arc<dyn Replica>) {
+pub async fn run_country_check(
+    transport: Arc<dyn Transport>,
+    r: Arc<dyn Replica>,
+    iface: OutIface,
+) {
     wait_out_fresh_own_country(r.as_ref()).await;
 
     transport.wait_net_info().await;
@@ -94,7 +99,7 @@ pub async fn run_country_check(transport: Arc<dyn Transport>, r: Arc<dyn Replica
             continue;
         }
         was_offline = false;
-        run_one_check(r.as_ref()).await;
+        run_one_check(r.as_ref(), &iface).await;
     }
 }
 
@@ -121,14 +126,14 @@ async fn wait_out_fresh_own_country(replica: &dyn Replica) {
 }
 
 /// One round: checks the country, then waits by the outcome.
-async fn run_one_check(r: &dyn Replica) {
-    let outcome = check_country(r).await;
+async fn run_one_check(r: &dyn Replica, iface: &OutIface) {
+    let outcome = check_country(r, iface).await;
     tokio::time::sleep(pause_after_outcome(outcome)).await;
 }
 
 /// Asks the sources; on success writes the country. Errors go only to the log.
-async fn check_country(r: &dyn Replica) -> Outcome {
-    match lookup_country().await {
+async fn check_country(r: &dyn Replica, iface: &OutIface) -> Outcome {
+    match lookup_country(iface).await {
         Ok((country, source)) => announce_found_country(r, country, source).await,
         Err(reasons) => {
             say("geo", format!("country not determined: {reasons}"));
@@ -161,6 +166,8 @@ async fn announce_found_country(r: &dyn Replica, country: Country, source: Sourc
 pub fn spawn_country_check(
     transport: Arc<dyn Transport>,
     list: &DomainList,
+    iface: OutIface,
 ) -> tokio::task::AbortHandle {
-    crate::node::output::spawn(run_country_check(transport, list.shared_replica())).abort_handle()
+    crate::node::output::spawn(run_country_check(transport, list.shared_replica(), iface))
+        .abort_handle()
 }

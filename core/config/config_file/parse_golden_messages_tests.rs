@@ -10,12 +10,12 @@ mod every_stored_field_bad {
 
     #[test]
     fn parse_messages_golden() {
-        // given: a file where all 27 stored paths are wrong (type, bound, a 65-character name,
+        // given: a file where all 28 stored paths are wrong (type, bound, a 65-character name,
         // a `socks.port` value longer than 40 characters)
         let config = all_bad_config();
         // when: parse_text; then: the (path, message) pairs in path order equal the literal
         let actual = messages_of(config);
-        assert_eq!(actual.len(), 27, "one error per path: {actual:?}");
+        assert_eq!(actual.len(), 28, "one error per path: {actual:?}");
         assert_eq!(actual, expected_messages());
     }
 }
@@ -109,6 +109,13 @@ mod unknown_keys {
 
 // ---- setup and helpers ----
 
+/// The message of a bad `tunnel.enabled`: a switch where the helper exists, off-only elsewhere.
+const TUNNEL_MESSAGE: &str = if crate::config::config_file::fields::TUNNEL_SUPPORTED {
+    r#"file has "x", expected true or false; using default false"#
+} else {
+    r#"file has "x", expected false (enabling is unavailable in this build); using default false"#
+};
+
 /// A file with a single `config` section (version 1), the rest are defaults.
 fn file_with(config: Value) -> String {
     let mut config = config;
@@ -128,7 +135,7 @@ fn messages_of(config: Value) -> Vec<(String, String)> {
     list
 }
 
-/// A config where all 27 stored paths are wrong.
+/// A config where all 28 stored paths are wrong.
 fn all_bad_config() -> Value {
     let long_value = "9".repeat(50);
     json!({
@@ -143,6 +150,7 @@ fn all_bad_config() -> Value {
         "web": { "enabled": "x", "port": 80, "access": "public" },
         "log": { "ring_lines": 1 },
         "autostart": { "enabled": "x" },
+        "tunnel": { "enabled": "x" },
         "net": { "transports": [], "discovery": ["zzz"], "sync": "nope", "relay": "nope" }
     })
 }
@@ -151,8 +159,8 @@ fn e(path: &str, message: &str) -> (String, String) {
     (path.to_string(), message.to_string())
 }
 
-/// An empty config plus a `zzz` key in each of the 13 sections, the `extra_section` section and 4
-/// keys computed by the node (`network.label|masked`, `autostart.available|reason`).
+/// An empty config plus a `zzz` key in each of the 14 sections, the `extra_section` section and 6
+/// keys computed by the node (`network.label|masked`, `autostart|tunnel.available|reason`).
 fn with_extras(base: Value) -> Value {
     let mut config = base;
     for section in crate::config::config_file::fields::section_names() {
@@ -161,8 +169,10 @@ fn with_extras(base: Value) -> Value {
     config["extra_section"] = json!({ "a": 1 });
     config["network"]["label"] = json!("x");
     config["network"]["masked"] = json!("x");
-    config["autostart"]["available"] = json!(false);
-    config["autostart"]["reason"] = json!("x");
+    for section in ["autostart", "tunnel"] {
+        config[section]["available"] = json!(false);
+        config[section]["reason"] = json!("x");
+    }
     config
 }
 
@@ -216,6 +226,7 @@ fn expected_messages() -> Vec<(String, String)> {
         e("route.exits", r#"file has ["bad"], expected a list of node ids without repeats, up to 64; using default []"#),
         e("socks.enabled", r#"file has "x", expected true or false; using default true"#),
         e("socks.port", r#"file has "999999999999999999999999999999999999999, expected a port 1024…65535; using default 1080"#),
+        e("tunnel.enabled", TUNNEL_MESSAGE),
         e("web.access", r#"file has "public", expected localhost or localnet; using default localnet"#),
         e("web.enabled", r#"file has "x", expected true or false; using default true"#),
         e("web.port", r#"file has 80, expected a port 1024…65535; using default 7777"#),

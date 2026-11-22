@@ -43,6 +43,13 @@ Exact enum values and field notes, by group.
   `waiting` — the node is looking for members named in the string; `refused` — a final refusal with the text
   `message`. The field disappears when the node has joined the network, and on a new join, network creation or
   stop. More in `WEB-API-config.md`, section "The `node.invite_join` field and single-use invites".
+- `tunnel` — only in builds with the tunnel helper, and once the node has a settings file (the helper's files live
+  beside it); otherwise the key is absent. `{"state": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error"}`:
+  `iface` is the physical interface the node's own traffic leaves through while `on`, `error` the reason after a
+  failure (else `null`). `needs_repair` — a helper died and left the DNS changed: `POST /api/tunnel/repair` (no body)
+  asks the system for administrator rights and puts it back; 200 `{"repaired": true}`, 409 `repair_failed` with the
+  reason (refused prompt, repair not finished in time, or nothing to repair), 404 in builds without the helper.
+  The switch itself is the setting `tunnel.enabled` (`WEB-API-config.md`).
 - `boot_id` — random 8 hexadecimal characters, new on every process start. A changed `boot_id` means the node
   restarted: the page clears the log and rereads the config.
 - `snapshot_age_ms` — how old the collected state behind this answer is, in milliseconds; `0` before the first

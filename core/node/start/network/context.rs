@@ -99,7 +99,8 @@ pub(super) fn build_resolver_context(
             check_cfg.limits,
             check_cfg.user_agent.clone(),
         )
-        .context("node resolver")?,
+        .context("node resolver")?
+        .with_fallback(crate::transport::net_hyper::iface_hook::tunnel_iface()),
     );
     Ok((blocked_domains, check_cfg, resolver))
 }

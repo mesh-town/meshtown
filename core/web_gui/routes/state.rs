@@ -44,6 +44,7 @@ pub(super) async fn state_handler(
     // The slot's config lock is released by now; `briefs` takes the locks one by one.
     apply_host(&mut value, &slot.id, briefs(app.host.as_ref()));
     apply_notices(&mut value, app.host.notices());
+    super::tunnel::apply_tunnel(&mut value);
     (StatusCode::OK, axum::Json(value)).into_response()
 }
 
