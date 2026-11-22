@@ -47,11 +47,14 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
   const conn = reactive(createConn());
   const poller = createPoller(store, conn, deps);
   watch(() => absence(conn), (a) => { store.absence = a; }, { immediate: true, flush: "sync" });
-  store.activeSection = openableSection(deps.hash, inAppPage());
+  const tunnelOn = (): boolean => store.config?.tunnel?.available === true;
+  store.activeSection = openableSection(deps.hash, inAppPage(), tunnelOn());
   let wanted = peersTail(deps.hash);
   store.netSub = pickNetSub(peersSub(deps.hash), inAppPage());
 
   // Before the first snapshot the wanted tab is kept as is; later it must be a visible slot (or "add").
+  // A link to the Apps tab opened before the settings arrive is resolved again once the build is known to have the VPN.
+  watch(tunnelOn, () => { store.activeSection = openableSection(deps.hash, inAppPage(), tunnelOn()); });
   const syncPeersTab = (): void => {
     if (store.source === null) {
       store.peersTab = wanted;
@@ -78,7 +81,7 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
   const ready = computed(() => store.state !== null && store.configRev !== null);
 
   const onHash = () => {
-    store.activeSection = openableSection(deps.hash, inAppPage());
+    store.activeSection = openableSection(deps.hash, inAppPage(), tunnelOn());
     wanted = peersTail(deps.hash);
     store.netSub = pickNetSub(peersSub(deps.hash), inAppPage());
     syncPeersTab();

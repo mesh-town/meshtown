@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The tab bar: the network logo and six tab links (on a narrow screen four tabs and a "More" menu);
 // the active one scrolls into the visible part.
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
 import { useNarrow } from "../common/use-narrow.ts";
+import { STORE_KEY } from "../core/store.ts";
 import { NET_NAME } from "../common/words.ts";
 import { CHIP_TITLE, chipLabel } from "../members/members-texts.ts";
 import { inAppPage } from "../home/browser-setup.ts";
@@ -10,14 +11,15 @@ import { sectionViews, splitTabs, viewTab } from "./nav.ts";
 import { SHELL_TAB_MORE, SHELL_TAB_UNSAVED } from "./shell-texts.ts";
 
 const inApp = inAppPage();
-const views = sectionViews(inApp);
+const store = inject(STORE_KEY, null);
+const views = computed(() => sectionViews(inApp, store?.config?.tunnel?.available === true));
 const props = withDefaults(defineProps<{ active?: string; dirty?: boolean; votes?: number }>(), { active: "home", dirty: false, votes: 0 });
 const nav = ref<HTMLElement | null>(null);
 const moreBox = ref<HTMLElement | null>(null);
 const narrow = useNarrow();
 const menuOpen = ref(false);
 
-const split = computed(() => (narrow.value ? splitTabs(views) : { main: views, more: [] }));
+const split = computed(() => (narrow.value ? splitTabs(views.value) : { main: views.value, more: [] }));
 const activeMore = computed(() => split.value.more.find((v) => v.id === props.active));
 const moreLabel = computed(() => (activeMore.value ? activeMore.value.tab : SHELL_TAB_MORE));
 

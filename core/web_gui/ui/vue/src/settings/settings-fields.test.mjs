@@ -71,6 +71,12 @@ describe("fields", () => {
     });
   });
 
+  it("tunnel_toggle_is_titled_vpn_mode", () => {
+    const f = [...MAIN_FIELDS, ...EXPERT_FIELDS].find((x) => x.path === "tunnel.enabled");
+    assert.equal(f.title, "VPN mode");
+    assert.match(f.desc, /Apps tab/);
+  });
+
   it("has no full_tunnel.enabled field", () => {
     const all = [...MAIN_FIELDS, ...EXPERT_FIELDS].map((f) => f.path);
     assert.equal(all.includes("full_tunnel.enabled"), false);

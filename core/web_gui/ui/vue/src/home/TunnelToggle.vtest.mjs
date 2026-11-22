@@ -46,3 +46,12 @@ describe("TunnelToggle", () => {
     expect(wrapper.find("#tunnel-toggle").exists()).toBe(false);
   });
 });
+
+describe("TunnelToggle apps summary", () => {
+  it("home_shows_apps_summary_not_editor", () => {
+    const { wrapper } = mountToggle(tunnel({ enabled: true, status: "on" }));
+    expect(wrapper.find("#app-list").exists()).toBe(false);
+    expect(wrapper.get("#tunnel-apps-summary").text()).toContain("All apps");
+    expect(wrapper.get("#tunnel-apps-summary a").attributes("href")).toBe("#apps");
+  });
+});

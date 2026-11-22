@@ -8,6 +8,7 @@ import {
 import { STORE_KEY } from "../../core/store.ts";
 import { saveApps, withApp } from "../app-list.ts";
 
+const props = withDefaults(defineProps<{ needText?: string }>(), { needText: APPS_NEED_ONE });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
 const saved = store.config?.tunnel?.apps ?? null;
@@ -65,7 +66,7 @@ async function remove(i: number): Promise<void> {
           <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
         </li>
       </ul>
-      <p v-if="!ready" class="hint" id="app-need-one">{{ APPS_NEED_ONE }}</p>
+      <p v-if="!ready" class="hint" id="app-need-one">{{ props.needText }}</p>
     </div>
     <p v-if="error" id="app-error" class="field-error-text" role="alert">{{ error }}</p>
   </div>

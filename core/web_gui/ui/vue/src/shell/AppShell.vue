@@ -6,6 +6,7 @@ import { computed, inject } from "vue";
 import type { Component } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
+import AppsSection from "../apps/AppsSection.vue";
 import DomainsSection from "../domains/DomainsSection.vue";
 import HomeSection from "../home/HomeSection.vue";
 import LogSection from "../log/LogSection.vue";
@@ -30,10 +31,11 @@ import { useFavicon } from "./use-favicon.ts";
 import { SHELL_NO_STORE } from "./shell-texts.ts";
 import { useShell } from "./use-shell.ts";
 
-const views = sectionViews(inAppPage());
+const views = computed(() => sectionViews(inAppPage(), store.config?.tunnel?.available === true));
 const narrow = useNarrow();
 const VIEWS: Record<SectionId, Component> = {
   home: HomeSection,
+  apps: AppsSection,
   peers: PeersSection,
   domains: DomainsSection,
   network: DiagnosticsSection,
