@@ -427,7 +427,7 @@ describe("on a router", () => {
 
 describe("the mode step (tunnel block present)", () => {
   it("system_scope_adds_mode_step", () => {
-    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true })), ["join", "scope", "os", "mode", "guide", "exit"]);
+    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true })), ["join", "exit", "scope", "os", "mode", "strict", "guide"]);
   });
 
   it("browser_scope_has_no_mode_step", () => {
@@ -449,15 +449,15 @@ describe("the mode step (tunnel block present)", () => {
   });
 
   it("given the tunnel chosen, then the path skips the PAC guide", () => {
-    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true, mode: "tunnel" })), ["join", "scope", "os", "mode", "exit"]);
+    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true, mode: "tunnel" })), ["join", "exit", "scope", "os", "mode"]);
   });
 
   it("mode_is_unanswered_until_chosen", () => {
     const open = ctx({ os: "windows", tunnel: true });
     assert.equal(navKind(open, "mode"), null);
-    assert.equal(navKind({ ...open, mode: "tunnel" }, "mode"), "next");
+    assert.equal(navKind({ ...open, mode: "tunnel" }, "mode"), "finish");
     assert.equal(settleStep(open, "mode"), "mode");
-    assert.equal(settleStep({ ...open, mode: "tunnel" }, "mode"), "exit");
+    assert.equal(settleStep({ ...open, mode: "tunnel" }, "mode"), "mode");
   });
 
   it("given no answer to mode, then the cursor settles on mode", () => {

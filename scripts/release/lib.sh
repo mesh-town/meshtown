@@ -85,7 +85,8 @@ build_manifest_no_dylib() {
 }
 
 # build_farm_no_dylib <directory> — for a build on the host without a container: a directory with the root
-# manifest (copied), Cargo.lock (a link) and core/ whose manifest has no dylib and whose other entries are
+# manifest (copied), Cargo.lock (a link), third_party (a link, when the tree has it: the [patch] paths of the root
+# manifest point there) and core/ whose manifest has no dylib and whose other entries are
 # links to $PROTO/core/* (nothing else is needed for `cargo build --release`). The directory is rebuilt
 # on each call: stale entries of core/ are removed (`rm -rf` runs inside the farm, which holds only links
 # and the manifest copy). Each platform crate $PROTO/platforms/<os> with a Cargo.toml gets a real
@@ -100,6 +101,8 @@ build_farm_no_dylib() {
   cp "$PROTO/Cargo.toml" "$1/Cargo.toml"
   rm -f "$1/Cargo.lock"
   ln -s "$PROTO/Cargo.lock" "$1/Cargo.lock"
+  rm -f "$1/third_party"
+  [ ! -d "$PROTO/third_party" ] || ln -s "$PROTO/third_party" "$1/third_party"
   rm -rf "${1:?}/core"
   build_manifest_no_dylib "$1/core" > /dev/null || exit 1
   for farm_item in "$PROTO"/core/*; do

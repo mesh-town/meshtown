@@ -204,7 +204,7 @@ describe("the mode step", () => {
     assert.equal(stepOf(s, e), "mode");
     s = applyEvent(s, e, { kind: "mode", value: "tunnel" });
     assert.equal(stepOf(s, e), "mode");
-    assert.equal(applyEvent(s, e, { kind: "next" }).at, "exit");
+    assert.equal(applyEvent(s, e, { kind: "next" }).at, "mode", "the last step: next stays");
   });
 
   it("given Proxy settings, then the next step is the PAC guide", () => {

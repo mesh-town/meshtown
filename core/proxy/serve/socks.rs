@@ -141,3 +141,7 @@ async fn reply_and_relay(
     socks5::write_reply(&mut stream, socks5::REP_OK).await?;
     Ok(path::relay_bytes(opened, &cfg.route, stream, &[]).await)
 }
+
+#[cfg(test)]
+#[path = "socks_tests.rs"]
+mod tests;

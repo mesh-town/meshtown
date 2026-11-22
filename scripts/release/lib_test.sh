@@ -72,7 +72,7 @@ farm_layout() {
     [ -L "$farm/core/$item" ] || fail "farm_layout: core/$item is not a link"
     [ "$(readlink "$farm/core/$item")" = "$root/core/$item" ] || fail "farm_layout: core/$item points elsewhere"
   done
-  for item in src web vendor; do
+  for item in src web vendor third_party; do
     [ ! -e "$farm/$item" ] && [ ! -L "$farm/$item" ] || fail "farm_layout: unexpected $item"
   done
 }
@@ -102,6 +102,18 @@ farm_layout_with_platforms() {
   ! grep -q 'crate-type' "$farm/core/Cargo.toml" || fail "farm_platforms: crate-type kept"
 }
 
+farm_links_third_party() {
+  local tree="$tmp/vtree" farm="$tmp/farm5"
+  make_tree "$tree"
+  mkdir -p "$tree/third_party/vend"
+  printf '[package]\nname = "vend"\nversion = "0.2.0"\n' > "$tree/third_party/vend/Cargo.toml"
+  in_lib "$tree" "build_farm_no_dylib '$farm' >/dev/null"
+  in_lib "$tree" "build_farm_no_dylib '$farm' >/dev/null"
+  [ -L "$farm/third_party" ] || fail "farm_third_party: not a link"
+  [ "$(readlink "$farm/third_party")" = "$tree/third_party" ] || fail "farm_third_party: points elsewhere"
+  [ -f "$farm/third_party/vend/Cargo.toml" ] || fail "farm_third_party: vendored manifest not reachable"
+}
+
 farm_needs_core() {
   mkdir -p "$tmp/nocore"
   printf '[workspace]\n[workspace.package]\nversion = "1.0.0"\n' > "$tmp/nocore/Cargo.toml"
@@ -123,7 +135,7 @@ wintun_fetch_rejects_bad_hash() {
 }
 
 for t in version_from_workspace_package root_is_required manifest_copy_has_no_crate_type farm_layout farm_layout_with_platforms \
-  farm_rerun_drops_stale_entries farm_needs_core wintun_fetch_rejects_bad_hash; do
+  farm_rerun_drops_stale_entries farm_links_third_party farm_needs_core wintun_fetch_rejects_bad_hash; do
   "$t"
   echo "ok: $t"
 done
