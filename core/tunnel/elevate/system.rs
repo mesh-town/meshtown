@@ -1,5 +1,8 @@
 //! The elevation trait and its implementation for the running system.
 
+// Windows asks the service instead (`ServiceStart`); this elevation is for the other systems.
+#![cfg_attr(windows, allow(dead_code))]
+
 use super::command::ElevateError;
 use super::late::LateRefusal;
 use crate::tunnel::HelperArgs;

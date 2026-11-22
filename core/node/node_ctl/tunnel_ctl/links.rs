@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use crate::transport::net_hyper::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
+use crate::tunnel::elevate::service_ask;
 use crate::tunnel::guard::{physical_iface, GuardError};
 use crate::web_gui::ActionError;
 
@@ -69,6 +70,7 @@ pub(crate) trait Route {
 }
 
 /// The real channel.
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) struct ClientLink;
 
 impl HelperLink for ClientLink {
@@ -82,6 +84,24 @@ impl HelperLink for ClientLink {
 
     async fn reload(&self, s: &Session) -> anyhow::Result<Reply> {
         ask(s.port, &s.token, Cmd::Reload).await
+    }
+}
+
+/// The channel to the tunnel service (Windows): the pipe takes no session, the service is one for the machine.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) struct ServiceLink;
+
+impl HelperLink for ServiceLink {
+    async fn status(&self, _: &Session) -> anyhow::Result<Reply> {
+        service_ask(Cmd::Status).await
+    }
+
+    async fn stop(&self, _: &Session) -> anyhow::Result<Reply> {
+        service_ask(Cmd::Stop).await
+    }
+
+    async fn reload(&self, _: &Session) -> anyhow::Result<Reply> {
+        service_ask(Cmd::Reload).await
     }
 }
 

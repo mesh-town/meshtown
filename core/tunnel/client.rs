@@ -1,6 +1,9 @@
 //! The node's side of the control channel: reads the helper's nonce, sends a signed request, accepts only an answer
 //! signed for that request. The token itself is never sent.
 
+// On Windows the service takes the place of the helper, and with it this channel is not used by the node.
+#![cfg_attr(windows, allow(dead_code))]
+
 use std::net::Ipv4Addr;
 use std::time::Duration;
 
@@ -22,7 +25,7 @@ pub(crate) enum Cmd {
 }
 
 impl Cmd {
-    fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             Cmd::Status => "status",
             Cmd::Stop => "stop",
@@ -37,6 +40,8 @@ pub(crate) struct Reply {
     pub(crate) state: String,
     /// The physical interface the helper sees.
     pub(crate) iface: String,
+    /// Why a start failed (the service says it with `failed`); empty when there is nothing to say.
+    pub(crate) reason: String,
 }
 
 /// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
@@ -80,7 +85,7 @@ fn signed_json(token: &str, nonce_c: &str, cmd: &str, line: &str) -> Result<Stri
     Ok(json.to_string())
 }
 
-fn parse_reply(line: &str) -> Result<Reply> {
+pub(crate) fn parse_reply(line: &str) -> Result<Reply> {
     let value: serde_json::Value = serde_json::from_str(line).context("bad answer")?;
     if let Some(why) = value.get("error") {
         anyhow::bail!("the helper refused: {why}");
@@ -90,5 +95,6 @@ fn parse_reply(line: &str) -> Result<Reply> {
     Ok(Reply {
         state,
         iface: text("iface").unwrap_or_default(),
+        reason: text("reason").unwrap_or_default(),
     })
 }

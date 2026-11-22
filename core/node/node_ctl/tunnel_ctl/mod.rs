@@ -29,6 +29,9 @@ pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
 #[cfg(test)]
+#[path = "failed_start_tests.rs"]
+mod failed_start_tests;
+#[cfg(test)]
 #[path = "follow_tests.rs"]
 mod follow_tests;
 #[cfg(test)]
