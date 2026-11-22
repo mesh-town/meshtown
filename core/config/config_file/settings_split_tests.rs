@@ -19,7 +19,7 @@ const DEFAULT_TEXT: &str = r#"{
     "node": {
       "memory_warn_mib": 400,
       "memory_exit_mib": 900,
-      "recv_window_kib": 0
+      "recv_window_kib": 256
     },
     "network": {},
     "exit": {
@@ -67,7 +67,7 @@ const DEFAULT_TEXT: &str = r#"{
   }
 }
 "#;
-const DEBUG_DEFAULT: &str = r#"Settings { node.memory_warn_mib: 400, node.memory_exit_mib: 900, node.recv_window_kib: 0, node.name: None, network.key: None, net.transports: ["hyper"], net.discovery: ["invite", "cache", "hyperdht"], net.sync: "mesh", net.relay: Network, exit.enabled: true, exit.max_streams: 0, exit.stream_window_kib: 0, exit.interface: None, socks.enabled: true, socks.port: 1080, socks.access: Localhost, socks.ifaces: Auto, socks.strict: false, proxy.net: NetSlotId("main"), checks.enabled: true, checks.interval_sec: 900, checks.doh_server: 1.1.1.1:443, checks.provider_dns: None, checks.geo_markers: [], probe.interval_sec: 300, probe.full_cycle: false, route.exits: [], ports.published: [], ports.opened: [], web.enabled: true, web.port: 7777, web.access: Localnet, web.ifaces: Auto, log.ring_lines: 2000, autostart.enabled: false }"#;
+const DEBUG_DEFAULT: &str = r#"Settings { node.memory_warn_mib: 400, node.memory_exit_mib: 900, node.recv_window_kib: 256, node.name: None, network.key: None, net.transports: ["hyper"], net.discovery: ["invite", "cache", "hyperdht"], net.sync: "mesh", net.relay: Network, exit.enabled: true, exit.max_streams: 0, exit.stream_window_kib: 0, exit.interface: None, socks.enabled: true, socks.port: 1080, socks.access: Localhost, socks.ifaces: Auto, socks.strict: false, proxy.net: NetSlotId("main"), checks.enabled: true, checks.interval_sec: 900, checks.doh_server: 1.1.1.1:443, checks.provider_dns: None, checks.geo_markers: [], probe.interval_sec: 300, probe.full_cycle: false, route.exits: [], ports.published: [], ports.opened: [], web.enabled: true, web.port: 7777, web.access: Localnet, web.ifaces: Auto, log.ring_lines: 2000, autostart.enabled: false }"#;
 const INPUT: &str = r#"{
   "rev": 7,
   "saved_at": "2023-11-14T22:13:20Z",

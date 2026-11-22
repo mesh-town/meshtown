@@ -128,8 +128,8 @@ pub(crate) fn window_for_ram_kib(ram_kib: u64, max_streams: u64, ceiling_kib: u6
     stepped.min(ceiling_kib).max(WINDOW_STEP_KIB)
 }
 
-/// The stream receive window in bytes: the `node.recv_window_kib` key; when it is 0, the window by machine memory
-/// (the tier value when the memory is unknown).
+/// The stream receive window in bytes: the `node.recv_window_kib` key; 0 explicitly turns on the window by machine
+/// memory (the tier value when the memory is unknown).
 pub(crate) fn recv_window_bytes(
     key_kib: u64,
     d: MemoryDefaults,
@@ -152,25 +152,13 @@ pub(crate) fn set_recv_window_in_force(bytes: u32) {
     RECV_WINDOW_IN_FORCE.store(bytes, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// The receive window of a test build while none is recorded, bytes. Temporary: nodes brought up through the start
-/// path in parallel with the relay tests run on the large-machine window (4 MiB) otherwise, and the relay tests
-/// then fail in the parallel group; the cause is not found. The relay tests themselves use the transport default
-/// window; the large window is exercised by `large_window::member_links_through_an_admitting_relay_at_the_large_window`
-/// in `relay_admit_tests`.
-#[cfg(test)]
-const TEST_RECV_WINDOW_BYTES: u32 = 256 * 1024;
+/// Factory default of `node.recv_window_kib`, KiB; the window in force until the process settings are applied.
+pub const DEFAULT_RECV_WINDOW_KIB: u64 = 256;
 
-/// The window when none is recorded in a test build: the temporary smaller one.
-#[cfg(test)]
-fn unrecorded_recv_window() -> u32 {
-    TEST_RECV_WINDOW_BYTES
-}
-
-/// The window when none is recorded: the large-machine tier.
-#[cfg(not(test))]
+/// The window when none is recorded: the factory default.
 fn unrecorded_recv_window() -> u32 {
     recv_window_bytes(
-        0,
+        DEFAULT_RECV_WINDOW_KIB,
         MemoryDefaults::LARGE,
         None,
         MemoryDefaults::LARGE.max_streams,

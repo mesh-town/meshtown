@@ -165,10 +165,19 @@ mod line {
         assert!(unknown.contains("warn 400 MiB"), "got: {unknown}");
         assert!(unknown.ends_with("recv window 4096 KiB"), "got: {unknown}");
     }
+
+    #[test]
+    fn default_line_says_256() {
+        let key = crate::config::config_file::ProcessSettings::default().node_recv_window_kib;
+        let kib = u64::from(recv_window_bytes(key, MemoryDefaults::LARGE, None, 200) / 1024);
+        let line = memory_line(None, 200, 400, kib);
+        assert!(line.ends_with("recv window 256 KiB"), "got: {line}");
+    }
 }
 
 mod recv_window {
     use super::*;
+    use crate::config::config_file::ProcessSettings;
 
     const LARGE: MemoryDefaults = MemoryDefaults::LARGE;
 
@@ -204,6 +213,27 @@ mod recv_window {
             assert_eq!(window(0, MemoryDefaults::SMALL, Some(ram), 20), 262_144);
             assert_eq!(window(0, MemoryDefaults::MIDDLE, Some(ram), 150), 262_144);
         }
+    }
+
+    #[test]
+    fn default_key_gives_256_on_every_tier() {
+        let key = ProcessSettings::default().node_recv_window_kib;
+        for (d, streams) in [
+            (MemoryDefaults::SMALL, 20),
+            (MemoryDefaults::MIDDLE, 150),
+            (LARGE, 200),
+        ] {
+            for ram in [Some(64 * 1024 * MIB), None] {
+                assert_eq!(window(key, d, ram, streams), 262_144, "{d:?} {ram:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn unrecorded_window_is_256() {
+        let _lock = recv_window_test_lock();
+        set_recv_window_in_force(0);
+        assert_eq!(recv_window_in_force(), 262_144);
     }
 
     #[test]

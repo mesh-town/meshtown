@@ -203,8 +203,11 @@ fn configured_window_is_the_one_in_force() {
     // then: transports brought up later get the 256 KiB window
     assert_eq!(recv_window_in_force(), 262_144);
 
-    // when: the key is left at 0
-    let process = ProcessSettings::default();
+    // when: the key is explicitly 0
+    let process = ProcessSettings {
+        node_recv_window_kib: 0,
+        ..ProcessSettings::default()
+    };
     configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
 
     // then: they get the tier window of the large machine
@@ -213,7 +216,7 @@ fn configured_window_is_the_one_in_force() {
 
 #[test]
 fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
-    // given: a large machine with 1 GiB, both keys left at 0
+    // given: a large machine with 1 GiB, the window key explicitly 0
     let _window = recv_window_test_lock();
     let limits = ExitLimits::fixed(0);
     let ram = Some(1_048_576);
@@ -221,7 +224,10 @@ fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
     // when: the exit limits are configured
     configure_exit_limits(
         &limits,
-        &ProcessSettings::default(),
+        &ProcessSettings {
+            node_recv_window_kib: 0,
+            ..ProcessSettings::default()
+        },
         MemoryDefaults::LARGE,
         ram,
         400,
@@ -233,10 +239,30 @@ fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
     // when: the stream cap key is 100
     let process = ProcessSettings {
         exit_max_streams: 100,
+        node_recv_window_kib: 0,
         ..ProcessSettings::default()
     };
     configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
 
     // then: the window follows the stream cap in force
     assert_eq!(recv_window_in_force(), 1_835_008);
+}
+
+#[test]
+fn default_settings_put_256_in_force() {
+    // given: a large machine with plenty of memory and the key left at its default
+    let _window = recv_window_test_lock();
+    let limits = ExitLimits::fixed(0);
+
+    // when: the exit limits are configured from the default settings
+    configure_exit_limits(
+        &limits,
+        &ProcessSettings::default(),
+        MemoryDefaults::LARGE,
+        Some(16 * 1024 * 1024),
+        400,
+    );
+
+    // then: transports brought up later get the 256 KiB window, not the window by memory
+    assert_eq!(recv_window_in_force(), 262_144);
 }
