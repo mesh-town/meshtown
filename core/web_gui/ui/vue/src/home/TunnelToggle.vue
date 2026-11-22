@@ -3,15 +3,18 @@
 // the banner with "Repair" after a crash. The node without a `tunnel` block gets nothing.
 import { computed, inject, ref } from "vue";
 import {
-  TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, TUNNEL_SWITCH_LABEL, TUNNEL_SWITCH_NOTE,
+  APPS_SUMMARY_ALL, APPS_SUMMARY_COUNT, APPS_SUMMARY_LINK, TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, TUNNEL_SWITCH_LABEL, TUNNEL_SWITCH_NOTE,
 } from "../common/pac-texts.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { repairTunnel, setTunnel } from "./tunnel-actions.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
-import AppList from "./wizard/AppList.vue";
 
 const store = inject(STORE_KEY)!;
 const view = computed(() => tunnelView(store.state, store.config?.tunnel?.apps));
+const summary = computed(() => {
+  const n = store.config?.tunnel?.apps?.length ?? 0;
+  return n === 0 ? APPS_SUMMARY_ALL : APPS_SUMMARY_COUNT(n);
+});
 const error = ref("");
 const busy = ref(false);
 
@@ -35,7 +38,7 @@ const onToggle = (e: Event): Promise<void> => run(() => setTunnel(store, (e.targ
     </label>
     <p class="hint" id="tunnel-state" :class="{ 'field-error-text': view.failed }">{{ view.label }}</p>
     <p class="hint" id="tunnel-note">{{ TUNNEL_SWITCH_NOTE }}</p>
-    <AppList v-if="view.checked" />
+    <p class="hint" id="tunnel-apps-summary">{{ summary }} <a href="#apps">{{ APPS_SUMMARY_LINK }}</a></p>
     <p v-if="error" id="tunnel-error" class="field-error-text" role="alert">{{ error }}</p>
   </div>
 </template>

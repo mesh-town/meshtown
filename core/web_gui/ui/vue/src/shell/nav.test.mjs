@@ -30,14 +30,14 @@ describe("parseHash", () => {
 });
 
 describe("SECTION_VIEWS", () => {
-  it("six sections in tab order, ports is not one of them", () => {
-    assert.deepEqual(SECTIONS, ["home", "peers", "domains", "network", "log", "settings"]);
+  it("seven sections in tab order, ports is not one of them", () => {
+    assert.deepEqual(SECTIONS, ["home", "peers", "apps", "domains", "network", "log", "settings"]);
     assert.deepEqual(SECTION_VIEWS.map((v) => v.id), SECTIONS);
   });
 
   it("tab labels: the peers section is called Networks", () => {
     assert.deepEqual(SECTION_VIEWS.map((v) => v.tab), [
-      "Home", "Networks", "Site checks", "Diagnostics", "Log", "Settings",
+      "Home", "Networks", "Apps", "Site checks", "Diagnostics", "Log", "Settings",
     ]);
   });
 
@@ -51,6 +51,14 @@ describe("sectionViews", () => {
 
   it("in the phone app — without site checks, diagnostics and log", () => {
     assert.deepEqual(sectionViews(true).map((v) => v.id), ["home", "peers", "settings"]);
+  });
+
+  it("apps_tab_follows_tunnel_available", () => {
+    assert.ok(sectionViews(false, true).some((v) => v.id === "apps"));
+    assert.ok(!sectionViews(false, false).some((v) => v.id === "apps"), "no VPN on this build");
+    assert.ok(!sectionViews(true, true).some((v) => v.id === "apps"), "phone app");
+    assert.equal(openableSection("#apps", false, true), "apps");
+    assert.equal(openableSection("#apps", false, false), "home");
   });
 });
 
@@ -66,9 +74,9 @@ describe("splitTabs", () => {
     assert.deepEqual(NARROW_MORE, ["network", "log"]);
   });
 
-  it("on a computer — four main tabs and two under \"More\", in tab order", () => {
+  it("on a computer with the VPN — five main tabs and two under \"More\", in tab order", () => {
     const { main, more } = splitTabs(sectionViews(false));
-    assert.deepEqual(main.map((v) => v.id), ["home", "peers", "domains", "settings"]);
+    assert.deepEqual(main.map((v) => v.id), ["home", "peers", "apps", "domains", "settings"]);
     assert.deepEqual(more.map((v) => v.id), ["network", "log"]);
   });
 
