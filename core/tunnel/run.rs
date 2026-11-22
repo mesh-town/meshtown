@@ -71,25 +71,36 @@ async fn keep_tunnel(spec: &RunSpec, token: &str, iface: &str) -> anyhow::Result
     let parent_watch = parent::watch(spec.parent, stop.clone(), parent::PERIOD, parent::pid_alive);
     crate::node::output::spawn(parent_watch);
     crate::node::output::spawn(stop_on_signal(stop.clone()));
-    let router = router_for(spec)?;
-    let args = tun2proxy_args(spec.socks)?;
+    let list = apps_of(spec)?;
+    tunnel_until(spec.socks, list, stop).await
+}
+
+/// The tunnel itself through tun2proxy, up to `stop` or an error; whatever the end, `stop` is cancelled after it.
+pub(crate) async fn tunnel_until(
+    socks: u16,
+    apps: AppList,
+    stop: CancellationToken,
+) -> anyhow::Result<()> {
+    let router = router_for(apps);
+    let args = tun2proxy_args(socks)?;
     let result =
         tun2proxy::general_run_async_with_router(args, MTU, false, router, stop.clone()).await;
     stop.cancel();
     result.map(|_| ()).context("the tunnel failed")
 }
 
-/// Who decides, per connection, between the mesh and the direct way. Without a list, or off Windows (where the
-/// owner of a connection is not looked up), nobody: every connection goes into the mesh.
-fn router_for(spec: &RunSpec) -> anyhow::Result<Arc<dyn tun2proxy::SessionRouter>> {
-    let list = match &spec.apps {
-        Some(file) if cfg!(windows) => apps::load(file)?,
-        _ => AppList::default(),
-    };
-    Ok(Arc::new(AppRouter::new(
-        list,
-        apps::owner::SystemOwners::default(),
-    )))
+/// The applications the run was asked for; off Windows (where the owner of a connection is not looked up), or
+/// without a file, none: every connection goes into the mesh.
+fn apps_of(spec: &RunSpec) -> anyhow::Result<AppList> {
+    match &spec.apps {
+        Some(file) if cfg!(windows) => apps::load(file),
+        _ => Ok(AppList::default()),
+    }
+}
+
+/// Who decides, per connection, between the mesh and the direct way. An empty list: nobody, all go into the mesh.
+fn router_for(list: AppList) -> Arc<dyn tun2proxy::SessionRouter> {
+    Arc::new(AppRouter::new(list, apps::owner::SystemOwners::default()))
 }
 
 /// The tun2proxy options: the node's SOCKS port, virtual DNS, UDP through the node's UDP gateway, routes and DNS.
