@@ -37,3 +37,34 @@ fn merge_adds_a_valid_sid_once() {
     assert_eq!(merge_users(&both, "s-1-5-21-1-2-3-1002"), both);
     assert_eq!(merge_users(&one, "WD"), one);
 }
+
+#[test]
+fn sid_guards_each_part() {
+    let injected = "SY)(A;;GA;;;WD)(A;;GA;;;S-1-5-21";
+    assert!(!is_sid(injected));
+    assert_eq!(pipe_sddl(&[injected.to_string()]), None);
+    assert!(!is_sid("s-1-5-21-1"));
+    assert!(!is_sid("S-2-5-21"));
+    assert!(!is_sid("S-1-5"));
+    assert!(!is_sid("S-1"));
+    assert!(!is_sid("S"));
+    assert!(!is_sid("S-1-5--21"));
+    assert!(!is_sid(&format!("S-1-5{}", "-1".repeat(90))));
+}
+
+#[test]
+fn exe_with_names_windows_trims_is_refused() {
+    let dir = r"C:\Program Files";
+    assert!(!under(r"C:\Program Files\.. \Users\a\m.exe", dir));
+    assert!(!under(r"C:\Program Files\Mesh Town\meshtown.exe.", dir));
+    assert!(!under(r"C:\Program Files\Mesh Town\meshtown.exe:x", dir));
+    assert!(!under(r"\Program Files\m.exe", r"\Program Files"));
+}
+
+#[test]
+fn merge_drops_repeats() {
+    let a = "S-1-5-21-1-2-3-1001".to_string();
+    let both = vec![a.clone(), "S-1-5-21-1-2-3-1002".to_string()];
+    assert_eq!(merge_users(&both, "S-1-5-21-1-2-3-1002"), both);
+    assert_eq!(merge_users(&[a.clone(), a.clone()], &a), vec![a]);
+}

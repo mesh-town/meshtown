@@ -26,12 +26,19 @@ struct Fake {
     runs: Arc<AtomicUsize>,
     ends: Arc<AtomicUsize>,
     fail: Arc<Mutex<Option<&'static str>>>,
+    /// Pids whose process cannot be opened.
+    closed: Arc<Mutex<HashSet<u32>>>,
+    /// The interface `refresh` finds; none — the previous one.
+    found: Arc<Mutex<Option<String>>>,
 }
 
 impl Runner for Fake {
     type Owner = Alive;
 
     fn owner(&self, pid: u32) -> Option<Alive> {
+        if self.closed.lock().unwrap().contains(&pid) {
+            return None;
+        }
         Some(Alive(pid, self.live.clone()))
     }
 
@@ -56,7 +63,7 @@ impl Runner for Fake {
     }
 
     async fn refresh(&self, previous: String) -> String {
-        previous
+        self.found.lock().unwrap().clone().unwrap_or(previous)
     }
 }
 
@@ -147,4 +154,43 @@ async fn failed_run_reports_reason() {
     assert_eq!(field(&status, "reason"), "x");
     assert_eq!(field(&s.handle(10, START).await, "state"), "starting");
     until("second run", || fake.runs.load(Ordering::SeqCst) == 2).await;
+}
+
+#[tokio::test]
+async fn unopenable_client_cannot_start() {
+    let (s, fake) = sessions(&[10, 30]);
+    fake.closed.lock().unwrap().insert(30);
+    let said = field(&s.handle(30, START).await, "error");
+    assert_eq!(said, "cannot open the process of the client");
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    assert_eq!(fake.runs.load(Ordering::SeqCst), 0);
+    assert_eq!(field(&s.handle(0, "status").await, "state"), "off");
+    assert_eq!(field(&s.handle(10, START).await, "state"), "starting");
+}
+
+#[tokio::test]
+async fn stop_without_tunnel_is_off_for_anyone() {
+    let (s, fake) = sessions(&[10]);
+    assert_eq!(field(&s.handle(99, "stop").await, "state"), "off");
+    *fake.fail.lock().unwrap() = Some("x");
+    s.handle(10, START).await;
+    until_state(&s, "failed").await;
+    assert_eq!(field(&s.handle(99, "stop").await, "state"), "off");
+    let status = s.handle(0, "status").await;
+    assert_eq!(field(&status, "state"), "off");
+    assert_eq!(field(&status, "reason"), "");
+}
+
+#[tokio::test]
+async fn owner_reload_refreshes_iface() {
+    let (s, fake) = sessions(&[10, 20]);
+    *fake.found.lock().unwrap() = Some("Wi-Fi".to_string());
+    assert_eq!(field(&s.handle(99, "reload").await, "state"), "off");
+    s.handle(10, START).await;
+    until_state(&s, "running").await;
+    assert_eq!(field(&s.handle(20, "reload").await, "error"), NOT_OWNER);
+    let status = s.handle(0, "status").await;
+    assert_eq!(field(&status, "iface"), "Ethernet");
+    let reloaded = s.handle(10, "reload").await;
+    assert_eq!(field(&reloaded, "iface"), "Wi-Fi");
 }

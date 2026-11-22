@@ -43,10 +43,11 @@ unsafe impl Sync for Process {}
 impl Process {
     fn open(pid: u32) -> Option<Self> {
         use windows_sys::Win32::System::Threading::{
-            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
         };
+        let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE;
         // SAFETY: the handle is checked here and closed in `drop`.
-        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        let handle = unsafe { OpenProcess(access, 0, pid) };
         (!handle.is_null()).then_some(Self(handle))
     }
 }
@@ -54,12 +55,11 @@ impl Process {
 #[cfg(windows)]
 impl Owner for Process {
     fn alive(&self) -> bool {
-        use windows_sys::Win32::System::Threading::GetExitCodeProcess;
-        const STILL_ACTIVE: u32 = 259;
-        let mut code = 0u32;
-        // SAFETY: the handle is ours and open; the code is written to a local.
-        let ok = unsafe { GetExitCodeProcess(self.0, &mut code) };
-        ok != 0 && code == STILL_ACTIVE
+        use windows_sys::Win32::Foundation::WAIT_TIMEOUT;
+        use windows_sys::Win32::System::Threading::WaitForSingleObject;
+        // SAFETY: the handle is ours and open; a zero wait only asks whether the process has ended.
+        // (The exit code cannot tell: a process may end with the code that means "still active".)
+        unsafe { WaitForSingleObject(self.0, 0) == WAIT_TIMEOUT }
     }
 }
 
