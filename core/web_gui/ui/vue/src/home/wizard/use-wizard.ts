@@ -58,7 +58,7 @@ export function useWizard(store: Store): WizardView {
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
     hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
-    tunnel: tunnelView(store.state) !== null, uaOs: detectOs(userAgent()),
+    tunnel: tunnelView(store.state) !== null && store.config?.tunnel?.available === true, uaOs: detectOs(userAgent()),
   }));
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));
