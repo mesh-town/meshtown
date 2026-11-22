@@ -247,3 +247,22 @@ fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
     // then: the window follows the stream cap in force
     assert_eq!(recv_window_in_force(), 1_835_008);
 }
+
+#[test]
+fn default_settings_put_256_in_force() {
+    // given: a large machine with plenty of memory and the key left at its default
+    let _window = recv_window_test_lock();
+    let limits = ExitLimits::fixed(0);
+
+    // when: the exit limits are configured from the default settings
+    configure_exit_limits(
+        &limits,
+        &ProcessSettings::default(),
+        MemoryDefaults::LARGE,
+        Some(16 * 1024 * 1024),
+        400,
+    );
+
+    // then: transports brought up later get the 256 KiB window, not the window by memory
+    assert_eq!(recv_window_in_force(), 262_144);
+}
