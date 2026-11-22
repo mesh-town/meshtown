@@ -1,0 +1,17 @@
+<script setup lang="ts">
+// The "Apps" tab: which apps go through the network when the VPN is on. The same choice as in the setup wizard.
+import { computed, inject } from "vue";
+import { APPS_LIVE_NOTE, APPS_NEED_ONE_OR_ALL } from "../common/pac-texts.ts";
+import { STORE_KEY } from "../core/store.ts";
+import AppList from "../home/wizard/AppList.vue";
+
+const store = inject(STORE_KEY)!;
+const live = computed(() => store.state?.tunnel?.enabled === true);
+</script>
+
+<template>
+  <div id="apps-section" class="card">
+    <AppList :need-text="APPS_NEED_ONE_OR_ALL" />
+    <p v-if="live" class="hint" id="apps-live-note">{{ APPS_LIVE_NOTE }}</p>
+  </div>
+</template>

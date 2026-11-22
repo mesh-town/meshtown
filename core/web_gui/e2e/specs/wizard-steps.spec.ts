@@ -209,3 +209,28 @@ test.describe('layout of the wizard screens', () => {
     }
   }
 });
+
+test.describe('the choice groups of the wizard', () => {
+  test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
+
+  test('picked_choice_is_highlighted: in a choice group the pressed button has the accent background and its neighbour does not', async ({ app, page }) => {
+    await app.wizard.open();
+    await app.wizard.next();
+    await app.wizard.expectCursor('guide');
+    // "Mode" exists only on a build with the VPN; "When off" always follows the browser answer.
+    const counts = await Promise.all(['#mode-seg', '#strict-seg'].map(async (g) => [g, await page.locator(`${g} .btn`).count()] as const));
+    expect(counts.some(([, n]) => n > 1), 'at least one choice group is on screen').toBe(true);
+    for (const [group] of counts.filter(([, n]) => n > 1)) {
+      const buttons = page.locator(`${group} .btn`);
+      const fills = await buttons.evaluateAll((els) => {
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--accent)';
+        document.body.append(probe);
+        const accent = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return { accent, list: els.map((e) => [e.getAttribute('aria-pressed'), getComputedStyle(e).backgroundColor]) };
+      });
+      for (const [pressed, bg] of fills.list) expect.soft(bg === fills.accent, group).toBe(pressed === 'true');
+    }
+  });
+});

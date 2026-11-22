@@ -1,9 +1,9 @@
-/* Navigation: six sections, tab order and the address hash. */
+/* Navigation: seven sections, tab order and the address hash. */
 
 import type { NetSub } from "./net-subs.ts";
-import { SHELL_TAB_DOMAINS, SHELL_TAB_DOMAINS_NARROW, SHELL_TAB_HOME, SHELL_TAB_LOG, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
+import { SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_DOMAINS_NARROW, SHELL_TAB_HOME, SHELL_TAB_LOG, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
 
-export type SectionId = "home" | "peers" | "domains" | "network" | "log" | "settings";
+export type SectionId = "home" | "peers" | "apps" | "domains" | "network" | "log" | "settings";
 interface SectionView {
   id: SectionId;
   tab: string;
@@ -13,6 +13,7 @@ interface SectionView {
 export const SECTION_VIEWS: SectionView[] = [
   { id: "home", tab: SHELL_TAB_HOME, title: null },
   { id: "peers", tab: SHELL_TAB_PEERS, title: SHELL_TAB_PEERS },
+  { id: "apps", tab: SHELL_TAB_APPS, title: SHELL_TAB_APPS },
   { id: "domains", tab: SHELL_TAB_DOMAINS, title: SHELL_TAB_DOMAINS },
   { id: "network", tab: SHELL_TAB_NETWORK, title: SHELL_TAB_NETWORK },
   { id: "log", tab: SHELL_TAB_LOG, title: SHELL_TAB_LOG },
@@ -20,9 +21,11 @@ export const SECTION_VIEWS: SectionView[] = [
 ];
 
 // Sections the phone app does not show.
-const APP_HIDDEN: SectionId[] = ["domains", "network", "log"];
+const APP_HIDDEN: SectionId[] = ["apps", "domains", "network", "log"];
 
-export const sectionViews = (inApp: boolean): SectionView[] => SECTION_VIEWS.filter((v) => !(inApp && APP_HIDDEN.includes(v.id)));
+// Without the VPN on this build (`tunnel.available` false) there is no Apps tab either.
+export const sectionViews = (inApp: boolean, tunnel = true): SectionView[] =>
+  SECTION_VIEWS.filter((v) => !(inApp && APP_HIDDEN.includes(v.id)) && (tunnel || v.id !== "apps"));
 
 // Section identifiers in tab order.
 export const SECTIONS: SectionId[] = SECTION_VIEWS.map((v) => v.id);
@@ -58,9 +61,9 @@ export function pickPeersTab(wanted: string | null, visible: string[]): string |
 }
 
 // The section to open for an address hash: unknown and, in the phone app, hidden sections fall back to Home.
-export function openableSection(hash: string | null | undefined, inApp: boolean): SectionId {
+export function openableSection(hash: string | null | undefined, inApp: boolean, tunnel = true): SectionId {
   const id = parseHash(hash);
-  return sectionViews(inApp).find((v) => v.id === id)?.id ?? "home";
+  return sectionViews(inApp, tunnel).find((v) => v.id === id)?.id ?? "home";
 }
 
 // Sections that live under the "More" menu on a narrow screen.
