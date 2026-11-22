@@ -219,6 +219,7 @@ test.describe('the choice groups of the wizard', () => {
     await app.wizard.expectCursor('guide');
     // "Mode" exists only on a build with the VPN; "When off" always follows the browser answer.
     const counts = await Promise.all(['#mode-seg', '#strict-seg'].map(async (g) => [g, await page.locator(`${g} .btn`).count()] as const));
+    expect(counts.some(([, n]) => n > 1), 'at least one choice group is on screen').toBe(true);
     for (const [group] of counts.filter(([, n]) => n > 1)) {
       const buttons = page.locator(`${group} .btn`);
       const fills = await buttons.evaluateAll((els) => {

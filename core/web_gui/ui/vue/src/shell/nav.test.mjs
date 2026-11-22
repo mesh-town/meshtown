@@ -74,7 +74,7 @@ describe("splitTabs", () => {
     assert.deepEqual(NARROW_MORE, ["network", "log"]);
   });
 
-  it("on a computer — four main tabs and two under \"More\", in tab order", () => {
+  it("on a computer with the VPN — five main tabs and two under \"More\", in tab order", () => {
     const { main, more } = splitTabs(sectionViews(false));
     assert.deepEqual(main.map((v) => v.id), ["home", "peers", "apps", "domains", "settings"]);
     assert.deepEqual(more.map((v) => v.id), ["network", "log"]);
