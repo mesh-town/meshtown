@@ -13,6 +13,8 @@ mod table;
 mod value;
 
 pub(crate) use doc::{debug_settings, ConfigDoc, NetDoc};
+pub(crate) use kinds_scalar::TUNNEL_AVAILABLE;
+#[cfg(test)]
 pub(crate) use kinds_scalar::TUNNEL_SUPPORTED;
 pub(crate) use row::{Block, Field, Mode};
 pub(crate) use select::{

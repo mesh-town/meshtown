@@ -1,0 +1,103 @@
+//! `PUT /api/config` and the VPN switch: availability by platform, and a stale `true` in the file.
+
+use super::*;
+#[cfg(not(windows))]
+use crate::transport::net::NodeSecret;
+
+#[cfg(all(feature = "tunnel", windows))]
+#[test]
+fn put_tunnel_enabled_is_taken() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
+    let (status, _) = body_json(state.put(&body, &node));
+    assert_eq!(status, StatusCode::OK);
+    assert!(state.file_settings.process.tunnel_enabled);
+    cleanup(&dir);
+}
+
+#[cfg(all(not(feature = "tunnel"), windows))]
+#[test]
+fn put_tunnel_enabled_is_not_available() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
+    let resp = state.put(&body, &node);
+    let (status, v) = body_json(resp);
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["error"], "not_available");
+    // The text does not mention TUN or a module number.
+    assert_eq!(
+        v["message"], "not available in this build or on this system",
+        "the refusal text must not mention the TUN module, {v:?}"
+    );
+    cleanup(&dir);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn put_tunnel_enabled_refused_off_windows() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
+    let (status, v) = body_json(state.put(&body, &node));
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["error"], "not_available");
+    assert_eq!(v["message"], "VPN mode is available on Windows only");
+    assert!(!state.file_settings.process.tunnel_enabled);
+    cleanup(&dir);
+}
+
+#[test]
+fn tunnel_available_only_on_windows() {
+    let dir = temp_dir();
+    let state = new_state(&dir);
+    let body = state.config_get_body();
+    let tunnel = &body["config"]["tunnel"];
+    let want = cfg!(all(feature = "tunnel", windows));
+    assert_eq!(tunnel["available"], want, "{tunnel:?}");
+    if !cfg!(windows) {
+        assert_eq!(tunnel["reason"], "VPN mode is available on Windows only");
+    }
+    cleanup(&dir);
+}
+
+/// Page state over a file in which `tunnel.enabled` is already `true`.
+#[cfg(not(windows))]
+fn new_state_with_tunnel_on(dir: &Path) -> ConfigState {
+    let settings = Settings {
+        process: crate::config::config_file::ProcessSettings {
+            tunnel_enabled: true,
+            ..Settings::default().process
+        },
+        ..Settings::default()
+    };
+    let secret = NodeSecret::from_bytes(&[7u8; 32]);
+    config_file::save_with_floor(&dir.join("config.json"), None, 0, 0, &secret, &settings)
+        .expect("write a file with tunnel.enabled");
+    new_state(dir)
+}
+
+#[cfg(not(windows))]
+#[test]
+fn stale_tunnel_enabled_does_not_block_other_fields() {
+    // given: a file left with tunnel.enabled = true
+    let dir = temp_dir();
+    let mut state = new_state_with_tunnel_on(&dir);
+    assert!(state.file_settings.process.tunnel_enabled);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    // when: another setting is saved
+    let body = put_body(rev, serde_json::json!({"node": {"name": "x"}}));
+    let (status, v) = body_json(state.put(&body, &node));
+    // then: the save goes through and the stale value stays
+    assert_eq!(status, StatusCode::OK, "{v:?}");
+    assert!(state.file_settings.process.tunnel_enabled);
+    cleanup(&dir);
+}

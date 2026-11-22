@@ -5,8 +5,21 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
 
+use crate::config::config_file::fields;
+
 pub(crate) const AUTOSTART_REASON: &str = "only in the desktop app with the tray icon";
-pub(crate) const TUNNEL_REASON: &str = "not available in this build or on this system";
+const TUNNEL_REASON_OS: &str = "VPN mode is available on Windows only";
+const TUNNEL_REASON_BUILD: &str = "not available in this build or on this system";
+
+/// Why the VPN mode is unavailable here (shown in the `tunnel` block and for a refused switch-on); empty when it
+/// is available.
+pub(crate) fn tunnel_reason() -> &'static str {
+    match (fields::TUNNEL_AVAILABLE, cfg!(windows)) {
+        (true, _) => "",
+        (false, false) => TUNNEL_REASON_OS,
+        (false, true) => TUNNEL_REASON_BUILD,
+    }
+}
 
 /// Descent along path parts via `Value::get`.
 pub(super) fn get_path<'v>(doc: &'v Value, path: &str) -> Option<&'v Value> {

@@ -15,7 +15,7 @@ use serde_json::Value;
 use crate::config::config_file::{self, fields, FileReport, RunConfig, Settings, SettingsFile};
 
 use super::autostart::{autostart_view, fill_autostart};
-use super::support::{field_entry, get_path, json_response, TUNNEL_REASON};
+use super::support::{field_entry, get_path, json_response, tunnel_reason};
 
 pub struct ConfigState {
     pub file: Option<Arc<dyn SettingsFile>>, // settings file; None — the node runs without a file
@@ -85,16 +85,14 @@ impl ConfigState {
             fill_autostart(sec, &autostart_view(self.autostart));
         }
         if let Some(sec) = obj.get_mut("tunnel").and_then(Value::as_object_mut) {
-            let reason = if fields::TUNNEL_SUPPORTED {
-                ""
-            } else {
-                TUNNEL_REASON
-            };
             sec.insert(
                 "available".to_string(),
-                Value::Bool(fields::TUNNEL_SUPPORTED),
+                Value::Bool(fields::TUNNEL_AVAILABLE),
             );
-            sec.insert("reason".to_string(), Value::String(reason.to_string()));
+            sec.insert(
+                "reason".to_string(),
+                Value::String(tunnel_reason().to_string()),
+            );
         }
     }
 

@@ -259,6 +259,10 @@ mod put_retired_tests;
 mod put_relay_tests;
 
 #[cfg(test)]
+#[path = "mod_put_tunnel_tests.rs"]
+mod put_tunnel_tests;
+
+#[cfg(test)]
 #[path = "ports_tests.rs"]
 mod ports_tests;
 

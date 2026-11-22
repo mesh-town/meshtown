@@ -10,6 +10,7 @@ use tray_icon::menu::{CheckMenuItem, Menu};
 
 use super::exit_menu::SUBMENU_ID;
 use super::node_cmd::NodeCmd;
+use crate::config::config_file::fields::TUNNEL_AVAILABLE;
 use crate::gui::tray::app::snapshot::TrayTunnel;
 
 /// Identifier of the checkbox.
@@ -35,6 +36,11 @@ pub(crate) fn view(tunnel: Option<&TrayTunnel>) -> Option<TunnelView> {
         checked: t.enabled && !broken,
         enabled: t.status != "starting",
     })
+}
+
+/// Like `view`, but nothing where the VPN mode is unavailable (anything but Windows): the item is not offered.
+pub(crate) fn view_where(available: bool, tunnel: Option<&TrayTunnel>) -> Option<TunnelView> {
+    view(tunnel.filter(|_| available))
 }
 
 /// A click: the opposite of the shown mark; nothing without the block.
@@ -75,7 +81,7 @@ impl TunnelUi {
     }
 
     pub(super) fn apply(&mut self, tunnel: Option<&TrayTunnel>) {
-        match (view(tunnel), self.item.as_ref()) {
+        match (view_where(TUNNEL_AVAILABLE, tunnel), self.item.as_ref()) {
             (Some(v), Some(item)) => {
                 item.set_checked(v.checked);
                 item.set_enabled(v.enabled);

@@ -9,7 +9,7 @@ use crate::config::config_file::{self, fields, ParsedConfigFile, Settings};
 
 use super::autostart::autostart_view;
 use super::state::ConfigState;
-use super::support::{field_entry, get_path, json_response, TUNNEL_REASON};
+use super::support::{field_entry, get_path, json_response, tunnel_reason};
 
 /// Step 6: the request patch is laid over the current document; read-only sections (`network`, `web`,
 /// the service fields `autostart`/`tunnel`) are returned to the values from the file — whatever the client
@@ -76,12 +76,14 @@ pub(super) fn reject_unavailable_fields(
     {
         blocked.push(("autostart.enabled", autostart_view(state.autostart).reason));
     }
-    if !fields::TUNNEL_SUPPORTED
+    // A stale `true` already in the file does not lock the other settings; only turning it on does.
+    if !fields::TUNNEL_AVAILABLE
         && get_path(merged, "tunnel.enabled")
             .and_then(Value::as_bool)
             .unwrap_or(false)
+        && !state.file_settings.process.tunnel_enabled
     {
-        blocked.push(("tunnel.enabled", TUNNEL_REASON.to_string()));
+        blocked.push(("tunnel.enabled", tunnel_reason().to_string()));
     }
     if blocked.is_empty() {
         return Ok(());

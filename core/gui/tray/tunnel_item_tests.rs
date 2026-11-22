@@ -63,3 +63,10 @@ fn cmd_sets_tunnel_enabled() {
         serde_json::json!({"rev": 7, "config": {"tunnel": {"enabled": true}}})
     );
 }
+
+#[test]
+fn tunnel_item_hidden_when_unavailable() {
+    let on = block(true, "on");
+    assert_eq!(view_where(false, Some(&on)), None);
+    assert_eq!(view_where(true, Some(&on)), view(Some(&on)));
+}

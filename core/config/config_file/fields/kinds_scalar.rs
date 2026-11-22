@@ -85,7 +85,8 @@ fn number_in<T: TryFrom<u64> + PartialOrd>(v: &Value, min: &T, max: &T) -> Optio
 #[allow(dead_code)] // the kind of builds without the helper; the tests use it everywhere
 pub(crate) struct OffOnly;
 
-/// Whether this build has the tunnel helper for this system.
+/// Whether this build has the tunnel helper for this system (what the file may hold; tests only).
+#[cfg(test)]
 pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
     feature = "tunnel",
     any(
@@ -94,6 +95,10 @@ pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
         target_os = "windows"
     )
 ));
+
+/// Whether the VPN mode is offered: the helper exists and the system is Windows. Elsewhere the setting is still
+/// read from the file (a wish), but nothing offers or starts it.
+pub(crate) const TUNNEL_AVAILABLE: bool = cfg!(all(feature = "tunnel", target_os = "windows"));
 
 /// The kind of `tunnel.enabled`: a switch where the helper exists (the `tunnel` feature on a desktop system),
 /// off-only elsewhere.

@@ -7,7 +7,7 @@ use super::super::actor::actor;
 use super::super::fakes::{temp_dir, Rig};
 use super::super::links::{Restart, Restarter};
 use super::super::TunnelStatus;
-use super::{controller, start_plan, Plan};
+use super::{controller, start_plan, start_wish, Plan};
 use crate::config::config_file::{self, CliOverrides, ConfigSource, RunConfig};
 use crate::tunnel::elevate::FakeElevate;
 use crate::tunnel::state::{now_secs, write, DnsBackup, TunnelState};
@@ -103,4 +103,25 @@ fn controller_takes_the_plan() {
     assert!(!ctl.proxy_on());
     assert_eq!(ctl.socks(), 4321);
     assert_eq!(ctl.dir, dir);
+}
+
+#[tokio::test(start_paused = true)]
+async fn stale_enabled_does_not_start_helper() {
+    let rig = rig("stale-enabled");
+    let log = rig.log.clone();
+    let ctl = Arc::new(rig.ctl);
+    let plan = Plan {
+        dir: ctl.dir.clone(),
+        socks_port: 4321,
+        proxy_on: false,
+        enabled: true,
+        apps: vec![],
+    };
+    assert!(!start_wish(&plan, false));
+    assert!(start_wish(&plan, true));
+    let (_handle, run) = actor(ctl.clone(), start_wish(&plan, false));
+    crate::node::output::spawn(run);
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    assert_eq!(ctl.status(), TunnelStatus::Off);
+    assert!(!log.lock().unwrap().contains(&"spawn".to_string()));
 }

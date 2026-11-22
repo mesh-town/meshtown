@@ -15,7 +15,8 @@ afterEach(() => {
 });
 
 const tunnel = (over) => ({ enabled: false, status: "off", iface: null, error: null, ...over });
-const mountToggle = (t) => (mounted = mountSection(TunnelToggle, { state: baseState(t ? { tunnel: t } : {}), config: baseConfig({}) }));
+const mountToggle = (t) => (mounted = mountSection(TunnelToggle, { state: baseState(t ? { tunnel: t } : {}), config: baseConfig({ tunnel: { available: true } }) }));
+const mountUnavailable = (t) => (mounted = mountSection(TunnelToggle, { state: baseState({ tunnel: t }), config: baseConfig({ tunnel: { available: false } }) }));
 
 describe("TunnelToggle", () => {
   it("off: an unchecked enabled switch and the password note", () => {
@@ -39,6 +40,17 @@ describe("TunnelToggle", () => {
     await wrapper.get("#tunnel-repair").trigger("click");
     await flushPromises();
     expect(api).toHaveBeenCalledWith("POST", "/api/tunnel/repair");
+  });
+
+  it("hidden when the VPN is not available", () => {
+    const { wrapper } = mountUnavailable(tunnel());
+    expect(wrapper.find("#tunnel-switch").exists()).toBe(false);
+  });
+
+  it("repair banner stays when not available", () => {
+    const { wrapper } = mountUnavailable(tunnel({ status: "needs_repair" }));
+    expect(wrapper.find("#tunnel-repair-banner").exists()).toBe(true);
+    expect(wrapper.find("#tunnel-switch").exists()).toBe(false);
   });
 
   it("no tunnel block: nothing is rendered", () => {
