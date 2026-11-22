@@ -2272,6 +2272,7 @@ dependencies = [
  "tun2proxy",
  "url",
  "webpki-roots",
+ "windows-service",
  "windows-sys 0.61.2",
  "zeroize",
 ]

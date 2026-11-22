@@ -1,0 +1,73 @@
+//! The service's wire protocol: one request line, one answer line, one request per connection.
+
+use serde::Deserialize;
+
+use crate::tunnel::apps::AppList;
+
+/// The named pipe the service listens on.
+pub(crate) const PIPE: &str = r"\\.\pipe\MeshTownTunnel";
+/// The name of the service in the service manager.
+pub(crate) const SERVICE: &str = "MeshTownTunnel";
+/// A request line longer than this is not ours.
+pub(crate) const MAX_REQUEST: usize = 65536;
+/// The answer to a `start` while another tunnel is on.
+pub(crate) const BUSY: &str = "another tunnel is already on";
+/// The answer to `stop` and `reload` from a program that did not start the tunnel.
+pub(crate) const NOT_OWNER: &str = "the tunnel was started by another program";
+
+/// A request of the channel.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Request {
+    Status,
+    Stop,
+    Reload,
+    Start { socks: u16, apps: AppList },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StartBody {
+    socks: u16,
+    #[serde(default)]
+    apps: Vec<String>,
+}
+
+/// The request in `line` (its line end is ignored); the error is the text for the client.
+pub(crate) fn parse(line: &str) -> Result<Request, String> {
+    let line = line.trim_end_matches(['\r', '\n']);
+    let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+    match (word, rest) {
+        ("status", "") => Ok(Request::Status),
+        ("stop", "") => Ok(Request::Stop),
+        ("reload", "") => Ok(Request::Reload),
+        ("start", body) if !body.is_empty() => start(body),
+        _ => Err("unknown command".to_string()),
+    }
+}
+
+fn start(body: &str) -> Result<Request, String> {
+    let body: StartBody = serde_json::from_str(body).map_err(|_| "bad start request")?;
+    let clean = body.apps.iter().all(|a| !a.contains(['\r', '\n']));
+    if body.socks == 0 || !clean {
+        return Err("bad start request".to_string());
+    }
+    let apps = AppList::parse(&body.apps.join("\n"));
+    Ok(Request::Start {
+        socks: body.socks,
+        apps,
+    })
+}
+
+/// The answer line with the state of the tunnel.
+pub(crate) fn state_line(state: &str, iface: &str, reason: &str) -> String {
+    serde_json::json!({ "state": state, "iface": iface, "reason": reason }).to_string()
+}
+
+/// The answer line with an error.
+pub(crate) fn error_line(why: &str) -> String {
+    serde_json::json!({ "error": why }).to_string()
+}
+
+#[cfg(test)]
+#[path = "proto_tests.rs"]
+mod tests;
