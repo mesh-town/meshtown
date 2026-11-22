@@ -110,7 +110,6 @@ fn changed_published() -> Vec<crate::ports_sharing::types::Published> {
 /// (only `hyper` is built, and it is also the default). The literal is complete, without `..`:
 /// a new field in the `Settings` struct breaks compilation until it is added here.
 pub(crate) fn all_changed() -> Settings {
-    let peer = peer_of;
     Settings {
         process: ProcessSettings {
             node_memory_warn_mib: 500,
@@ -145,11 +144,11 @@ pub(crate) fn all_changed() -> Settings {
             geo_markers: vec!["ünavailable hère".to_string()],
             probe_interval_sec: 120,
             probe_full_cycle: true,
-            route_exits: vec![peer(9), peer(10)],
+            route_exits: vec![peer_of(9), peer_of(10)],
             ports_published: changed_published(),
             ports_opened: vec![crate::ports_sharing::types::Opened {
                 proto: Proto::Tcp,
-                node: peer(12),
+                node: peer_of(12),
                 port: 80,
                 local: 8081,
             }],

@@ -61,7 +61,7 @@ def allowed_target(root: Path, target: Path, own: Path, manifest: bool) -> bool:
     return (
         (len(parts) == 1 and parts[0] in ROOT_FILES)
         or parts[0] in ROOT_DIRS
-        or parts == ("scripts", "release", "lib.sh")
+        or parts in (("scripts", "release", "lib.sh"), ("scripts", "release", "wintun.sh"))
         or parts[:3] == ("scripts", "release", "dist")
         or (manifest and parts[0] == "core")
     )
