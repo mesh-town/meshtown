@@ -42,3 +42,20 @@ async fn live_tunnel_enabled_sends_wish() {
     ctl.detach(crate::web_gui::NodeStatus::Stopping);
     node.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn put_with_apps_and_enabled_starts_with_new_list() {
+    let stub = tunnel_stub();
+    let _turn = stub.turn.lock().await;
+    stub.wishes.lock().unwrap().clear();
+    stub.apps_at_wish.lock().unwrap().clear();
+    let mut settings = wish(true);
+    settings.process.tunnel_apps = vec!["a.exe".to_string()];
+    let ctl = NodeCtl::new_without_network(&Settings::default());
+    ctl.apply_config(&settings, &["tunnel.enabled", "tunnel.apps"]);
+    assert_eq!(stub.wishes_after_wait(1).await, [true]);
+    assert_eq!(
+        stub.apps_at_wish.lock().unwrap().clone(),
+        [vec!["a.exe".to_string()]]
+    );
+}

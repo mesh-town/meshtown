@@ -1,4 +1,4 @@
-.PHONY: help dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
+.PHONY: help dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed test-fork android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
 
 # One cargo build per host at a time — make -j does not break that.
 .NOTPARALLEL:
@@ -88,6 +88,7 @@ help:
 	@echo "make web-bundle-check           — bundle/app.js is fresh: a build into a temp directory matches the commit"
 	@echo "make test-page                  — before committing a page stage: test-js + Rust tests that read core/web_gui/ui/vue and core/web_gui/ui/bundle (identity_texts_match_page, bundle_app_js)"
 	@echo "make android-test                — JVM unit tests of the Android shell (platforms/android/gui/test.sh)"
+	@echo "make test-fork                  — tests of the forked tun2proxy (third_party/, outside the workspace)"
 	@echo "make test-changed               — tests affected by the change relative to BASE (main by default); DRY=1 — list only"
 	@echo "make clippy                     — fast loop: clippy over all targets, default feature set only, warnings = errors"
 	@echo "make clippy-full                — acceptance: clippy in two passes (default and --no-default-features --features $(NODE_FEATURES), i.e. without tray)"
@@ -158,6 +159,10 @@ test-one:
 	@test -n "$(T)" || { echo "make test-one: give the full test name: make test-one T=module::test [TARGET_DIR=…]"; exit 2; }
 	@$(CARGO) nextest --version >/dev/null 2>&1 || { echo "make test-one: cargo nextest is required"; exit 2; }
 	$(CARGO) nextest run --workspace -E 'test(=$(T))'
+
+# The forked tun2proxy is outside the workspace (`exclude`): `make test` does not reach its tests, this does.
+test-fork:
+	$(CARGO) test --manifest-path third_party/tun2proxy/Cargo.toml
 
 test-cargo:
 	$(CARGO) test --workspace
@@ -260,7 +265,7 @@ linux-check:
 
 # -k: a red target does not abort the rest — the battery shows all red ones in one go.
 check: deps-guard
-	$(MAKE) -k test test-py test-dist dist-urls test-js web-typecheck web-bundle-check fmt-check clippy-full core-check features-check linux-check net-boundary boundary
+	$(MAKE) -k test test-fork test-py test-dist dist-urls test-js web-typecheck web-bundle-check fmt-check clippy-full core-check features-check linux-check net-boundary boundary
 
 # Network core boundary: core/transport/net has no foreign network crates and no paths outside the core;
 # no path within the core boundary names foreign network crates; townjump crates live only in net_hyper/.

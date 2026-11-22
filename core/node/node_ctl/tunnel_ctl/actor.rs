@@ -63,6 +63,12 @@ impl TunnelHandle {
         self.shared.set_apps(apps);
     }
 
+    /// The list the next start would take (what the stub of the tests reads when a wish arrives).
+    #[cfg(test)]
+    pub(crate) fn apps(&self) -> Vec<String> {
+        self.shared.apps()
+    }
+
     /// `tunnel.enabled` as the settings say it.
     pub(crate) fn desired(&self) -> bool {
         self.shared.desired()

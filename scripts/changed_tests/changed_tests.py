@@ -172,6 +172,7 @@ class Selection:
     android: bool = False
     linux_check: bool = False
     features_check: bool = False
+    fork_tests: bool = False
     lib_modules: set[str] = field(default_factory=set)
     integration: set[str] = field(default_factory=set)
     reasons: list[str] = field(default_factory=list)
@@ -312,6 +313,9 @@ def _select_checks(path: str, src: Sources, sel: Selection) -> None:
     if _wants_linux_check(path, src):
         sel.linux_check = True
         sel.reasons.append(f"{path} → linux-check")
+    if path.startswith("third_party/"):
+        sel.fork_tests = True
+        sel.reasons.append(f"{path} → test-fork")
     if _wants_features_check(path, src):
         sel.features_check = True
         sel.reasons.append(f"{path} → features-check")
@@ -370,6 +374,8 @@ def commands(sel: Selection) -> list[list[str]]:
         cmds.append(["make", "web-check-lint"])
     if sel.android:
         cmds.append(["make", "android-test"])
+    if sel.fork_tests:
+        cmds.append(["make", "test-fork"])
     if sel.features_check:
         cmds.append(["make", "features-check"])
     if sel.linux_check:

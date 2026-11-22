@@ -16,6 +16,8 @@ pub(crate) struct Stub {
     pub(crate) repairs: AtomicUsize,
     pub(crate) refuse_repair: AtomicBool,
     pub(crate) wishes: Mutex<Vec<bool>>,
+    /// The `tunnel.apps` list the handle held when each wish was taken.
+    pub(crate) apps_at_wish: Mutex<Vec<Vec<String>>>,
     /// The proxy states the node reported: on or off, and the port.
     pub(crate) proxies: Mutex<Vec<(bool, u16)>>,
 }
@@ -37,6 +39,7 @@ pub(crate) fn stub() -> &'static Stub {
             repairs: AtomicUsize::new(0),
             refuse_repair: AtomicBool::new(false),
             wishes: Mutex::new(Vec::new()),
+            apps_at_wish: Mutex::new(Vec::new()),
             proxies: Mutex::new(Vec::new()),
         }
     })
@@ -51,7 +54,13 @@ fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStat
             }
         };
         match cmd {
-            Cmd::Wish(on) => stub.wishes.lock().unwrap().push(on),
+            Cmd::Wish(on) => {
+                let apps = super::actor::tunnel_handle()
+                    .map(|h| h.apps())
+                    .unwrap_or_default();
+                stub.apps_at_wish.lock().unwrap().push(apps);
+                stub.wishes.lock().unwrap().push(on);
+            }
             Cmd::Proxy { on, port } => stub.proxies.lock().unwrap().push((on, port)),
             Cmd::Repair(reply) => {
                 stub.repairs.fetch_add(1, Ordering::SeqCst);
