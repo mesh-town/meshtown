@@ -33,7 +33,12 @@ async fn refusing_config() -> ProxyConfig {
     .expect("resolver with a stub address");
     ProxyConfig {
         direct_iface: Default::default(),
-        route: RouteCtx::new(node.members.clone(), node.domains.clone(), node.id, vec![node.id]),
+        route: RouteCtx::new(
+            node.members.clone(),
+            node.domains.clone(),
+            node.id,
+            vec![node.id],
+        ),
         stack: node.stack.clone(),
         pool: PeerConnPool::default(),
         resolver: Arc::new(resolver),
@@ -50,7 +55,7 @@ async fn client_of(cfg: ProxyConfig) -> TcpStream {
         .unwrap();
     let (accepted, _) = listener.accept().await.unwrap();
     let deadline = tokio::time::Instant::now() + WAIT;
-    tokio::spawn(serve_socks5_connection(
+    crate::node::output::spawn(serve_socks5_connection(
         accepted,
         Some(cfg),
         NetDirectory::default(),
@@ -100,7 +105,10 @@ async fn direct_login_bypasses_route_choice() {
     let (mut seen, _) = timeout(WAIT, target.accept()).await.unwrap().unwrap();
     a.write_all(b"ping").await.unwrap();
     let mut got = [0u8; 4];
-    timeout(WAIT, seen.read_exact(&mut got)).await.unwrap().unwrap();
+    timeout(WAIT, seen.read_exact(&mut got))
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(&got, b"ping");
 
     // when: the same request without the login
