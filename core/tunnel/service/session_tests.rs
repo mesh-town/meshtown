@@ -1,0 +1,150 @@
+use std::collections::HashSet;
+use std::future::Future;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use tokio_util::sync::CancellationToken;
+
+use super::{Owner, Run, Runner, Sessions, Up};
+use crate::tunnel::service::proto::{BUSY, NOT_OWNER};
+
+const START: &str = "start {\"socks\":1080,\"apps\":[]}";
+
+struct Alive(u32, Arc<Mutex<HashSet<u32>>>);
+
+impl Owner for Alive {
+    fn alive(&self) -> bool {
+        self.1.lock().unwrap().contains(&self.0)
+    }
+}
+
+/// A runner that is up at once and ends when it is stopped; `fail` makes the next run end with an error.
+#[derive(Clone, Default)]
+struct Fake {
+    live: Arc<Mutex<HashSet<u32>>>,
+    runs: Arc<AtomicUsize>,
+    ends: Arc<AtomicUsize>,
+    fail: Arc<Mutex<Option<&'static str>>>,
+}
+
+impl Runner for Fake {
+    type Owner = Alive;
+
+    fn owner(&self, pid: u32) -> Option<Alive> {
+        Some(Alive(pid, self.live.clone()))
+    }
+
+    fn run(
+        &self,
+        _run: Run,
+        stop: CancellationToken,
+        up: Up,
+    ) -> impl Future<Output = anyhow::Result<()>> + Send {
+        let (runs, ends, fail) = (self.runs.clone(), self.ends.clone(), self.fail.clone());
+        async move {
+            runs.fetch_add(1, Ordering::SeqCst);
+            if let Some(why) = fail.lock().unwrap().take() {
+                return Err(anyhow::anyhow!(why));
+            }
+            up.ready("Ethernet".to_string());
+            stop.cancelled().await;
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            ends.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    async fn refresh(&self, previous: String) -> String {
+        previous
+    }
+}
+
+fn sessions(pids: &[u32]) -> (Sessions<Fake>, Fake) {
+    let fake = Fake::default();
+    fake.live.lock().unwrap().extend(pids.iter().copied());
+    let period = Duration::from_millis(10);
+    (Sessions::with_period(fake.clone(), period), fake)
+}
+
+fn field(answer: &str, name: &str) -> String {
+    let json: serde_json::Value = serde_json::from_str(answer).expect("a JSON answer");
+    json[name].as_str().unwrap_or_default().to_string()
+}
+
+async fn until(what: &str, check: impl Fn() -> bool) {
+    for _ in 0..200 {
+        if check() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("{what}");
+}
+
+/// The status answer once the session is in `state`.
+async fn until_state(s: &Sessions<Fake>, state: &str) -> String {
+    for _ in 0..200 {
+        let answer = s.handle(0, "status").await;
+        if field(&answer, "state") == state {
+            return answer;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("the session did not get to {state}");
+}
+
+#[tokio::test]
+async fn running_tunnel_makes_start_busy() {
+    let (s, fake) = sessions(&[10, 20]);
+    assert_eq!(field(&s.handle(10, START).await, "state"), "starting");
+    assert_eq!(field(&s.handle(20, START).await, "error"), BUSY);
+    assert_eq!(field(&s.handle(10, START).await, "error"), BUSY);
+    until("running", || fake.runs.load(Ordering::SeqCst) == 1).await;
+    assert_eq!(fake.runs.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn dead_owner_gives_way() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, START).await;
+    fake.live.lock().unwrap().remove(&10);
+    assert_eq!(field(&s.handle(20, START).await, "state"), "starting");
+    assert_eq!(fake.ends.load(Ordering::SeqCst), 1);
+    until("second run", || fake.runs.load(Ordering::SeqCst) == 2).await;
+    assert_eq!(field(&s.handle(20, "stop").await, "state"), "off");
+}
+
+#[tokio::test]
+async fn stranger_cannot_stop_or_reload() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, START).await;
+    assert_eq!(field(&s.handle(20, "stop").await, "error"), NOT_OWNER);
+    assert_eq!(field(&s.handle(20, "reload").await, "error"), NOT_OWNER);
+    assert_eq!(fake.ends.load(Ordering::SeqCst), 0);
+    let status = until_state(&s, "running").await;
+    assert_eq!(field(&status, "iface"), "Ethernet");
+}
+
+#[tokio::test]
+async fn owner_death_and_stop_tear_down() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    assert_eq!(field(&s.handle(10, "stop").await, "state"), "off");
+    assert_eq!(fake.ends.load(Ordering::SeqCst), 1);
+    s.handle(10, START).await;
+    fake.live.lock().unwrap().remove(&10);
+    until("teardown", || fake.ends.load(Ordering::SeqCst) == 2).await;
+    until_state(&s, "off").await;
+}
+
+#[tokio::test]
+async fn failed_run_reports_reason() {
+    let (s, fake) = sessions(&[10]);
+    *fake.fail.lock().unwrap() = Some("x");
+    s.handle(10, START).await;
+    let status = until_state(&s, "failed").await;
+    assert_eq!(field(&status, "reason"), "x");
+    assert_eq!(field(&s.handle(10, START).await, "state"), "starting");
+    until("second run", || fake.runs.load(Ordering::SeqCst) == 2).await;
+}

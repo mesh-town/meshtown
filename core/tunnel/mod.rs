@@ -16,6 +16,7 @@ pub(crate) mod parent;
 #[allow(dead_code)]
 pub(crate) mod proc_start;
 mod run;
+pub(crate) mod service;
 pub(crate) mod state;
 pub(crate) mod win_route;
 
