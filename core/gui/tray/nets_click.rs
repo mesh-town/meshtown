@@ -18,6 +18,8 @@ pub enum MenuTarget {
     Notice(u64),
     Node,
     Quit,
+    /// The "Tunnel" checkbox.
+    Tunnel,
     Invite(Option<String>),
     Serve(Option<String>),
     Exit {
@@ -64,6 +66,7 @@ fn plain_target(id: &str) -> MenuTarget {
         "add" => MenuTarget::Add,
         "node" => MenuTarget::Node,
         "quit" => MenuTarget::Quit,
+        "tunnel" => MenuTarget::Tunnel,
         "invite" => MenuTarget::Invite(None),
         "serve" => MenuTarget::Serve(None),
         _ => MenuTarget::Unknown,

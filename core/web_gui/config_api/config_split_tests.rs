@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::config::config_file::{self, CliOverrides, ConfigSource, PathRule};
+use crate::config::config_file::{self, fields, CliOverrides, ConfigSource, PathRule};
 
 use super::ConfigState;
 
@@ -88,6 +88,10 @@ const INPUT: &str = r#"{
     },
     "autostart": {
       "enabled": false
+    },
+    "tunnel": {
+      "enabled": false,
+      "apps": []
     }
   }
 }
@@ -172,6 +176,12 @@ const BODY_TEXT: &str = r#"{
       "port": 1090,
       "strict": false
     },
+    "tunnel": {
+      "apps": [],
+      "available": true,
+      "enabled": false,
+      "reason": ""
+    },
     "version": 1,
     "web": {
       "access": "localhost",
@@ -186,7 +196,9 @@ const BODY_TEXT: &str = r#"{
     "web.enabled",
     "web.port",
     "autostart.available",
-    "autostart.reason"
+    "autostart.reason",
+    "tunnel.available",
+    "tunnel.reason"
   ],
   "restart_fields": [
     "node.recv_window_kib",
@@ -241,5 +253,13 @@ fn get_body_config_part_is_fixed() {
     let dir = temp_dir();
     let text = config_part(&state_from_input(&dir));
     cleanup(&dir);
-    assert_eq!(text, BODY_TEXT);
+    let want = match fields::TUNNEL_SUPPORTED {
+        true => BODY_TEXT.to_string(),
+        false => BODY_TEXT
+            .replace(
+                "\"available\": true,\n      \"enabled\": false,\n      \"reason\": \"\"",
+                "\"available\": false,\n      \"enabled\": false,\n      \"reason\": \"not available in this build or on this system\"",
+            ),
+    };
+    assert_eq!(text, want);
 }

@@ -432,3 +432,6 @@ async fn http_connect(proxy: std::net::SocketAddr) -> String {
 
 #[path = "start_iface_tests.rs"]
 mod iface;
+
+#[path = "stack_iface_tests.rs"]
+mod stack_iface;

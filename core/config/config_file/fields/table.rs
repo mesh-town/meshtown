@@ -8,7 +8,7 @@ use super::kinds_ifaces::{ExitIface, IfaceNames};
 use super::kinds_list::{NetNames, NetSync, OpenedList, PeerList, PublishedList};
 use super::kinds_relay::NetRelay;
 use super::kinds_scalar::{
-    Addr, BoolKind, Choice, Int, MemoryExit, NetKey, NodeName, OptAddr, Port,
+    Addr, BoolKind, Choice, Int, MemoryExit, NetKey, NodeName, OptAddr, Port, TUNNEL_KIND,
 };
 use super::kinds_text::{SlotRef, TextList};
 use super::row::{row, Block, Field, Mode};
@@ -74,6 +74,10 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("autostart.enabled", EditOnly, slot!(process.autostart_enabled, BoolKind)),
     row!("autostart.available", ReadOnly, &Computed(Block::Process)),
     row!("autostart.reason", ReadOnly, &Computed(Block::Process)),
+    row!("tunnel.enabled", Live, slot!(process.tunnel_enabled, TUNNEL_KIND)),
+    row!("tunnel.apps", Live, slot!(process.tunnel_apps, TextList { max_items: 64, max_chars: 260 })),
+    row!("tunnel.available", ReadOnly, &Computed(Block::Process)),
+    row!("tunnel.reason", ReadOnly, &Computed(Block::Process)),
 ];
 
 #[cfg(test)]

@@ -81,14 +81,17 @@ tower-http = { version = "=0.6.11", default-features = false, features = ["set-h
 # so the build hashes match and the builds are shared.
 crossbeam-utils = { version = "0.8", features = ["std"] }
 # hyper transport (townjump, pinned by revision): the `net-hyper` feature.
-townjump-dht = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592", optional = true }
-townjump-dht-peeroxide = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592", optional = true }
-townjump-keys = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592", optional = true }
-townjump-pipe = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592" }
-townjump-logger = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592" }
+townjump-dht = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e", optional = true }
+townjump-dht-peeroxide = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e", optional = true }
+townjump-keys = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e", optional = true }
+townjump-pipe = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e" }
+townjump-logger = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e" }
 # Network change watcher: versions are pinned.
 netwatch = { version = "=0.19.3", optional = true }
 n0-watcher = { version = "=1.0.0", optional = true }
+# The TUN helper (`tunnel` feature): the same release as the Android build.
+tun2proxy = { version = "=0.8.6", default-features = false, features = ["udpgw"], optional = true }
+tokio-util = { version = "0.7", default-features = false, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -96,7 +99,7 @@ tray-icon = { version = "0.25.1", optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 tray-icon = { version = "0.25.1", optional = true }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_System_Console", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Com", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_System_Console", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 libc = "0.2"
@@ -117,16 +120,18 @@ tikv-jemalloc-ctl = { version = "0.7", optional = true }
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 
 [features]
-default = ["gui", "net-hyper"]
+default = ["gui", "net-hyper", "tunnel"]
 # The node layer (all lib.rs modules except the core) on the hyper transport: lookup through HyperDHT, joining for members (net_hyper/, net_hyperdht/).
 net-hyper = ["dep:townjump-dht", "dep:townjump-dht-peeroxide", "dep:townjump-keys", "dep:netwatch", "dep:n0-watcher"]
 # Heap profile on the watchdog's signal (node/alloc.rs): Linux only, off by default.
 heap-prof = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
 gui = ["dep:tray-icon"]
+# The hidden `tunnel-helper` subcommand: a TUN device through tun2proxy to the node's SOCKS port (tunnel/); off in the console builds.
+tunnel = ["net-hyper", "dep:tun2proxy", "dep:tokio-util"]
 
 [dev-dependencies]
 # Reference implementation for the differential tests of `http_url` (tests only).
 url = "=2.5.8"
 # Test network of the loop (tests only).
-peeroxide-dht = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592" }
-libudx = { git = "https://github.com/mesh-town/townjump", rev = "0554f827003419e7a016d2e4b3dc5f4478fb6592" }
+peeroxide-dht = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e" }
+libudx = { git = "https://github.com/mesh-town/townjump", rev = "0d3b1ca2c3844862860f6497f6f4abcbf7045f2e" }

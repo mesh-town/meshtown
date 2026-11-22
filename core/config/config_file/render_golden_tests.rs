@@ -87,6 +87,10 @@ const DEFAULTS_TEXT: &str = r#"{
     },
     "autostart": {
       "enabled": false
+    },
+    "tunnel": {
+      "enabled": false,
+      "apps": []
     }
   }
 }
@@ -190,6 +194,12 @@ const ALL_CHANGED_TEXT: &str = r#"{
     },
     "autostart": {
       "enabled": true
+    },
+    "tunnel": {
+      "enabled": true,
+      "apps": [
+        "chrome.exe"
+      ]
     }
   }
 }

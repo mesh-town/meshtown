@@ -424,3 +424,43 @@ describe("on a router", () => {
     assert.notEqual(validStep(ctx({ scope: null }), "guide", "browser"), "guide");
   });
 });
+
+describe("the mode step (tunnel block present)", () => {
+  it("system_scope_adds_mode_step", () => {
+    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true })), ["join", "exit", "scope", "os", "mode", "strict", "guide"]);
+  });
+
+  it("browser_scope_has_no_mode_step", () => {
+    assert.ok(!wizardPath(ctx({ os: "windows", tunnel: true, scope: "browser" })).includes("mode"));
+  });
+
+  it("given no tunnel block, then there is no mode step", () => {
+    assert.ok(!wizardPath(ctx({ tunnel: false })).includes("mode"));
+  });
+
+  it("mode_step_only_on_windows", () => {
+    assert.ok(wizardPath(ctx({ tunnel: true, os: "windows" })).includes("mode"));
+    for (const os of ["mac", "linux", "android", "ios"]) assert.ok(!wizardPath(ctx({ tunnel: true, os })).includes("mode"), os);
+  });
+
+  it("given a phone and a router, then there is no mode step", () => {
+    assert.ok(!wizardPath(ctx({ tunnel: true, os: "android" })).includes("mode"));
+    assert.ok(!wizardPath(ctx({ os: "windows", tunnel: true, router: true })).includes("mode"));
+  });
+
+  it("given the tunnel chosen, then the path skips the PAC guide", () => {
+    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true, mode: "tunnel" })), ["join", "exit", "scope", "os", "mode"]);
+  });
+
+  it("mode_is_unanswered_until_chosen", () => {
+    const open = ctx({ os: "windows", tunnel: true });
+    assert.equal(navKind(open, "mode"), null);
+    assert.equal(navKind({ ...open, mode: "tunnel" }, "mode"), "finish");
+    assert.equal(settleStep(open, "mode"), "mode");
+    assert.equal(settleStep({ ...open, mode: "tunnel" }, "mode"), "mode");
+  });
+
+  it("given no answer to mode, then the cursor settles on mode", () => {
+    assert.equal(settleStep(ctx({ os: "windows", tunnel: true }), "os"), "mode");
+  });
+});

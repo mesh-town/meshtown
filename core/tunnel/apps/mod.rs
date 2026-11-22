@@ -1,0 +1,21 @@
+//! Which applications go into the mesh: the list from the node's settings, the owner of a new connection and the
+//! routing decision that follows from the two.
+//!
+//! What it does: the pure match of an executable path against the list (`matching`), the decision per session
+//! (`route`), and, on Windows only, the owner of a connection from the system's connection tables (`owner`).
+//! What it does not do: it does not touch the network; off Windows the owner is never known and the list is not
+//! consulted (everything goes into the mesh, as without a list).
+
+mod matching;
+pub(crate) mod owner;
+mod route;
+
+pub(crate) use matching::AppList;
+pub(crate) use route::{load, AppRouter, OwnerLookup};
+
+#[cfg(test)]
+#[path = "match_tests.rs"]
+mod match_tests;
+#[cfg(test)]
+#[path = "route_tests.rs"]
+mod route_tests;

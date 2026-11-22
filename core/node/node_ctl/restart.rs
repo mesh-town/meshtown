@@ -16,7 +16,7 @@ impl NodeCtl {
     /// Restart in the same process: from `Up`, or from `NoNetwork` after a failed start (the join is repeated
     /// with the saved key); `Cmd::Switch` with the current key (the join path rereads the config file and
     /// applies the CLI flags). Other phases — `Busy`.
-    pub(super) fn request_restart(&self) -> Result<(), ActionError> {
+    pub(crate) fn request_restart(&self) -> Result<(), ActionError> {
         let key = {
             let mut st = self
                 .ctl_shared
@@ -58,6 +58,22 @@ impl NodeCtl {
         if matches!(st.phase, Phase::Starting | Phase::Stopping) {
             st.phase = Phase::NoNetwork;
             st.start_error = Some(reason);
+        }
+    }
+
+    #[cfg(feature = "tunnel")]
+    /// Where the node is after a restart was asked for: up (or idle without a network), failed to start, on its way.
+    pub(crate) fn slot_state(&self) -> super::tunnel_ctl::SlotState {
+        use super::tunnel_ctl::SlotState;
+        let st = self
+            .ctl_shared
+            .ctl_state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        match (&st.phase, &st.start_error) {
+            (Phase::Up, _) | (Phase::NoNetwork, None) => SlotState::Up,
+            (Phase::NoNetwork, Some(_)) => SlotState::Failed,
+            (Phase::Starting | Phase::Stopping, _) => SlotState::InFlight,
         }
     }
 

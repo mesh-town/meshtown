@@ -63,6 +63,7 @@ export const SETTINGS_WEB_LOCALNET = "From this computer and the local network";
 export const SETTINGS_DESC_SOCKS_ACCESS =
   "In local network mode the proxy has no password: any device on your network (and guest Wi-Fi, if it isn't separated) can use it. Takes effect after " + NET_NAME + " restarts.";
 export const SETTINGS_TITLE_AUTOSTART = "Start at login";
+export const SETTINGS_TITLE_FULL_TUNNEL = "All traffic through " + NET_NAME;
 export const SETTINGS_TITLE_SOCKS_ENABLED = "Browser proxy";
 export const SETTINGS_DESC_SOCKS_ENABLED = "Turns on the browser proxy.";
 export const SETTINGS_TITLE_SOCKS_PORT = "Proxy port (SOCKS5 and HTTP)";

@@ -13,7 +13,7 @@ use tokio::net::{TcpStream, UdpSocket};
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
 
-use crate::iface_bind::{connect_tcp, OutIface};
+use crate::iface_bind::{bind_udp_at, connect_tcp, OutIface};
 use crate::node::tcp_tune::disable_nagle;
 use crate::site_checks::http_min::{self, HttpGetRequest, HttpLimits};
 
@@ -39,6 +39,8 @@ pub struct Resolver {
     cache: Arc<Mutex<DnsCache>>,
     /// The interface DoH connections are bound to (`None` — the system routing table).
     iface: Option<OutIface>,
+    /// Used while `iface` is unset (or absent): the node's tunnel interface, so DoH stays out of the tunnel.
+    fallback: Option<OutIface>,
 }
 
 impl Resolver {
@@ -51,6 +53,7 @@ impl Resolver {
             user_agent,
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: None,
+            fallback: None,
         })
     }
 
@@ -59,6 +62,14 @@ impl Resolver {
         Resolver {
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: Some(iface),
+            ..self.clone()
+        }
+    }
+
+    /// A copy (sharing the cache) whose DoH connections use `fallback` while no interface of their own is set.
+    pub fn with_fallback(&self, fallback: OutIface) -> Resolver {
+        Resolver {
+            fallback: Some(fallback),
             ..self.clone()
         }
     }
@@ -88,6 +99,7 @@ impl Resolver {
             user_agent,
             cache: Arc::new(Mutex::new(DnsCache::new(CACHE_ENTRIES))),
             iface: None,
+            fallback: None,
         }
     }
 
@@ -218,8 +230,9 @@ impl Resolver {
         parse_answer(&resp.body, domain)
     }
 
-    fn bound_name(&self) -> Option<Arc<str>> {
-        self.iface.as_ref().and_then(OutIface::current)
+    pub(crate) fn bound_name(&self) -> Option<Arc<str>> {
+        let own = self.iface.as_ref().and_then(OutIface::current);
+        own.or_else(|| self.fallback.as_ref().and_then(OutIface::current))
     }
 
     /// TCP and TLS to the DoH server, each step under `limits.connect`.
@@ -250,7 +263,10 @@ impl Resolver {
         } else {
             SocketAddr::from(([0u16; 8], 0))
         };
-        let socket = UdpSocket::bind(bind).await.context("UDP socket for DNS")?;
+        let socket = bind_udp_at(bind, self.bound_name().as_deref())
+            .and_then(|s| s.set_nonblocking(true).map(|()| s))
+            .and_then(UdpSocket::from_std)
+            .context("UDP socket for DNS")?;
         socket
             .send_to(&query, server)
             .await

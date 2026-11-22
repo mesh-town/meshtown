@@ -147,6 +147,33 @@ mod stop_and_the_fall_back {
 }
 
 /// A controller with no key in the settings; the phase is set directly (there is no node).
+/// What the tunnel control sees of a slot: up, failed to start, on its way.
+#[cfg(feature = "tunnel")]
+mod slot_state {
+    use super::*;
+    use crate::node::node_ctl::tunnel_ctl::SlotState::{Failed, InFlight, Up};
+
+    #[tokio::test]
+    async fn slot_state_tracks_restart_and_failed_start() {
+        let ctl = ctl_with_key(Phase::Up);
+        assert_eq!(ctl.slot_state(), Up);
+        assert_eq!(ctl.request_restart(), Ok(()));
+        assert_eq!(ctl.slot_state(), InFlight);
+        ctl.fall_back_to_no_network("x".to_string());
+        assert_eq!(ctl.slot_state(), Failed);
+        assert_eq!(ctl.request_restart(), Ok(()));
+        assert_eq!(ctl.slot_state(), InFlight);
+        set_phase(&ctl, Phase::Stopping);
+        assert_eq!(ctl.slot_state(), InFlight);
+        let idle = ctl_in(Phase::NoNetwork);
+        assert_eq!(idle.slot_state(), Up);
+        assert!(matches!(
+            idle.request_restart(),
+            Err(ActionError::NoNetwork(_))
+        ));
+    }
+}
+
 fn ctl_in(phase: Phase) -> Arc<NodeCtl> {
     let ctl = NodeCtl::new(&Settings::default());
     set_phase(&ctl, phase);

@@ -14,6 +14,8 @@ const OPENED: &str =
 const IFACES: &str =
     "a list of interface names without repeats ([] — automatic, [\"*\"] — no limits)";
 const FLAG: &str = "true or false";
+const OFF: &str = "false (enabling is unavailable in this build)";
+const TUNNEL_BAD: &str = if fields::TUNNEL_SUPPORTED { FLAG } else { OFF };
 
 type InvalidCase = (&'static str, Value, String);
 
@@ -88,6 +90,12 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             "an interface name (1–64 bytes, no control characters) or null — any network",
         ),
         case("autostart.enabled", json!("x"), FLAG),
+        case("tunnel.enabled", json!("x"), TUNNEL_BAD),
+        case(
+            "tunnel.apps",
+            json!("x"),
+            "a list of up to 64 phrases, up to 260 characters each",
+        ),
     ]
 }
 
@@ -134,6 +142,8 @@ mod get_body_lists {
             "web.enabled",
             "autostart.available",
             "autostart.reason",
+            "tunnel.available",
+            "tunnel.reason",
         ];
         let restart_fields = [
             "net.relay",
@@ -155,7 +165,7 @@ mod put_all_editable_at_once {
 
     #[test]
     fn put_changed_and_pending_golden() {
-        // given: valid non-default values for 16 paths (without autostart)
+        // given: valid non-default values for 16 paths (without autostart and tunnel)
         let id = NodeSecret::from_bytes(&[1u8; 32]).peer_id().to_string();
         let patch = json!({
             "node": { "name": "Kitchen" },
@@ -239,6 +249,8 @@ mod internal_lists {
             "node.recv_window_kib",
             "exit.interface",
             "autostart.enabled",
+            "tunnel.enabled",
+            "tunnel.apps",
         ];
         let restart_paths = [
             "net.relay",

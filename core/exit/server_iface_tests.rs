@@ -48,6 +48,20 @@ mod opens {
     }
 
     #[tokio::test]
+    async fn exit_dial_binds_to_tunnel_iface_when_exit_unset() {
+        // given: `exit.interface` is unset and the tunnel's physical interface is missing
+        let fx = setup_via(None, Opts::default()).await;
+        fx.cfg.tunnel_iface.set(Some(MISSING_IFACE));
+
+        // when: a member asks for a stream
+        let (_pair, reply) = fx.ask(&request("site.test", 80)).await;
+
+        // then: the dial went through the tunnel's interface and was refused with code 8
+        assert_eq!(reply, INTERFACE_DOWN);
+        assert_eq!(accepted(&fx).await, 0);
+    }
+
+    #[tokio::test]
     async fn udpgw_stream_opens_even_when_the_interface_is_missing() {
         // given: the interface is missing (the datagrams are refused later, per session)
         let fx = setup_via(Some(MISSING_IFACE), Opts::default()).await;

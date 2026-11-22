@@ -43,6 +43,7 @@ mod state_fresh;
 mod state_host;
 mod state_net;
 mod token_rotate;
+mod tunnel;
 
 use helpers::{bad_method, fallback_404, reject_mutations_while_stopping};
 
@@ -141,6 +142,10 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         .route(
             "/api/actions/stop",
             post(actions::action_stop_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/tunnel/repair",
+            post(tunnel::repair_handler).fallback(bad_method),
         )
 }
 
@@ -265,6 +270,10 @@ fn register_token(router: Router<Arc<App>>) -> Router<Arc<App>> {
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "state_tunnel_tests.rs"]
+mod state_tunnel_tests;
 
 #[cfg(test)]
 #[path = "net_routes_tests.rs"]

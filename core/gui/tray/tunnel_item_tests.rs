@@ -1,0 +1,65 @@
+//! Tests for `tunnel_item`: the pure rules of the "Tunnel" checkbox.
+
+use super::*;
+
+fn block(enabled: bool, status: &str) -> TrayTunnel {
+    TrayTunnel {
+        enabled,
+        status: status.to_string(),
+        error: None,
+    }
+}
+
+#[test]
+fn checked_follows_state() {
+    let on = view(Some(&block(true, "on"))).unwrap();
+    let off = view(Some(&block(false, "off"))).unwrap();
+
+    assert!(on.checked && on.enabled);
+    assert!(!off.checked && off.enabled);
+    assert_eq!(
+        click_cmd(Some(&block(true, "on"))),
+        Some(NodeCmd::SetTunnel(false))
+    );
+    assert_eq!(
+        click_cmd(Some(&block(false, "off"))),
+        Some(NodeCmd::SetTunnel(true))
+    );
+}
+
+#[test]
+fn starting_is_disabled() {
+    let v = view(Some(&block(true, "starting"))).unwrap();
+
+    assert!(!v.enabled);
+    assert!(v.checked);
+}
+
+#[test]
+fn no_block_hides_item() {
+    assert_eq!(view(None), None);
+    assert_eq!(click_cmd(None), None);
+}
+
+#[test]
+fn error_is_unchecked() {
+    for status in ["error", "needs_repair"] {
+        let v = view(Some(&block(true, status))).unwrap();
+        assert!(!v.checked, "{status}");
+    }
+    let mut failed = block(true, "error");
+    failed.error = Some("no password".to_string());
+    let notes = failure_text(Some(&block(true, "starting")), Some(&failed));
+    assert_eq!(notes.as_deref(), Some("no password"));
+    assert_eq!(failure_text(Some(&failed), Some(&failed)), None);
+}
+
+#[test]
+fn cmd_sets_tunnel_enabled() {
+    let parsed: serde_json::Value = serde_json::from_slice(&body(7, true)).expect("JSON");
+
+    assert_eq!(
+        parsed,
+        serde_json::json!({"rev": 7, "config": {"tunnel": {"enabled": true}}})
+    );
+}

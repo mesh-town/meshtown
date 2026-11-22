@@ -70,6 +70,17 @@ pub(crate) async fn open_direct_tcp(
     connect_direct(cfg, target, addr, tag).await
 }
 
+/// A connection the client marked `direct`: no route choice, the exits are not asked.
+pub(crate) async fn open_marked_direct(
+    cfg: &ProxyConfig,
+    target: &Target,
+    port: u16,
+    tag: &'static str,
+) -> Result<OpenedUpstream, OpenRefused> {
+    say("route", format!("{target}:{port} → direct (marked)"));
+    open_direct_tcp(cfg, target, port, tag).await
+}
+
 /// Connects to `addr` within the timeout; a failed attempt drops the cached address of a domain target.
 async fn connect_direct(
     cfg: &ProxyConfig,

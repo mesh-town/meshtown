@@ -117,10 +117,16 @@ jobs:
           mkdir out
           exe=""
           if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+          # The Windows build with the tray runs the TUN mode, which loads wintun.dll from the exe directory.
+          if [ "$RUNNER_OS" = Windows ] && [ "$CLI_ONLY" != true ]; then
+            . scripts/release/wintun.sh
+            BUILD_ROOT="$PWD/.tmp/build" wintun_fetch stage/wintun.dll
+          fi
           pack() { # <archive base name> <staged binary> <binary name inside the archive>
             mkdir "$1"
             cp "stage/$2" "$1/$3"
             cp LICENSE README.md "$1/"
+            if [ "$RUNNER_OS" = Windows ] && [ "$2" = meshtown.exe ]; then cp stage/wintun.dll "$1/wintun.dll"; fi
             if [ "$RUNNER_OS" = Windows ]; then
               7z a -tzip "out/$1.zip" "$1" > /dev/null
             else

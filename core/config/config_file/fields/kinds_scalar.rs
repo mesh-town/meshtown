@@ -81,6 +81,49 @@ fn number_in<T: TryFrom<u64> + PartialOrd>(v: &Value, min: &T, max: &T) -> Optio
         .filter(|n| n >= min && n <= max)
 }
 
+/// A field that cannot be turned on (`true`) in this build.
+#[allow(dead_code)] // the kind of builds without the helper; the tests use it everywhere
+pub(crate) struct OffOnly;
+
+/// Whether this build has the tunnel helper for this system.
+pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
+    feature = "tunnel",
+    any(
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "windows"
+    )
+));
+
+/// The kind of `tunnel.enabled`: a switch where the helper exists (the `tunnel` feature on a desktop system),
+/// off-only elsewhere.
+#[cfg(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+))]
+pub(crate) const TUNNEL_KIND: BoolKind = BoolKind;
+#[cfg(not(all(
+    feature = "tunnel",
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+)))]
+pub(crate) const TUNNEL_KIND: OffOnly = OffOnly;
+
+impl Kind<bool> for OffOnly {
+    fn to_json(&self, v: &bool) -> Option<Value> {
+        Some(Value::from(*v))
+    }
+
+    fn parse(&self, v: &Value) -> Option<bool> {
+        (v.as_bool() == Some(false)).then_some(false)
+    }
+    fn expected(&self) -> String {
+        "false (enabling is unavailable in this build)".to_string()
+    }
+    fn default_text(&self, d: &bool) -> String {
+        d.to_string()
+    }
+}
+
 /// An `address:port` string.
 pub(crate) struct Addr;
 

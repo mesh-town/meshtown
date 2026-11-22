@@ -29,6 +29,8 @@ pub(crate) mod signal;
 mod slots;
 #[cfg(test)]
 pub(crate) mod test_keys;
+#[cfg(feature = "tunnel")]
+mod tunnel_restart;
 
 pub use crate::config::config_file::NetSlotId;
 pub(crate) use admit_watch::standing_of;
