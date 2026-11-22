@@ -43,7 +43,7 @@ const DEFAULTS_TEXT: &str = r#"{
     "node": {
       "memory_warn_mib": 400,
       "memory_exit_mib": 900,
-      "recv_window_kib": 0
+      "recv_window_kib": 256
     },
     "network": {},
     "exit": {
