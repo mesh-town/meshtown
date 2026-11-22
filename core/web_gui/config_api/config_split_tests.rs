@@ -253,12 +253,12 @@ fn get_body_config_part_is_fixed() {
     let dir = temp_dir();
     let text = config_part(&state_from_input(&dir));
     cleanup(&dir);
-    let want = match fields::TUNNEL_SUPPORTED {
+    let want = match fields::TUNNEL_AVAILABLE {
         true => BODY_TEXT.to_string(),
         false => BODY_TEXT
             .replace(
                 "\"available\": true,\n      \"enabled\": false,\n      \"reason\": \"\"",
-                "\"available\": false,\n      \"enabled\": false,\n      \"reason\": \"not available in this build or on this system\"",
+                "\"available\": false,\n      \"enabled\": false,\n      \"reason\": \"VPN mode is available on Windows only\"",
             ),
     };
     assert_eq!(text, want);

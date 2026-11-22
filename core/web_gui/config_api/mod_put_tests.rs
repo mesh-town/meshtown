@@ -54,7 +54,7 @@ fn put_on_fresh_state(config: serde_json::Value) -> (StatusCode, serde_json::Val
     out
 }
 
-#[cfg(feature = "tunnel")]
+#[cfg(all(feature = "tunnel", windows))]
 #[test]
 fn put_tunnel_enabled_is_taken() {
     let dir = temp_dir();
@@ -68,7 +68,7 @@ fn put_tunnel_enabled_is_taken() {
     cleanup(&dir);
 }
 
-#[cfg(not(feature = "tunnel"))]
+#[cfg(all(not(feature = "tunnel"), windows))]
 #[test]
 fn put_tunnel_enabled_is_not_available() {
     let dir = temp_dir();
@@ -85,6 +85,36 @@ fn put_tunnel_enabled_is_not_available() {
         v["message"], "not available in this build or on this system",
         "the refusal text must not mention the TUN module, {v:?}"
     );
+    cleanup(&dir);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn put_tunnel_enabled_refused_off_windows() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let rev = state.file_report.rev;
+    let body = put_body(rev, serde_json::json!({"tunnel": {"enabled": true}}));
+    let (status, v) = body_json(state.put(&body, &node));
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["error"], "not_available");
+    assert_eq!(v["message"], "VPN mode is available on Windows only");
+    assert!(!state.file_settings.process.tunnel_enabled);
+    cleanup(&dir);
+}
+
+#[test]
+fn tunnel_available_only_on_windows() {
+    let dir = temp_dir();
+    let state = new_state(&dir);
+    let body = state.config_get_body();
+    let tunnel = &body["config"]["tunnel"];
+    let want = cfg!(all(feature = "tunnel", windows));
+    assert_eq!(tunnel["available"], want, "{tunnel:?}");
+    if !cfg!(windows) {
+        assert_eq!(tunnel["reason"], "VPN mode is available on Windows only");
+    }
     cleanup(&dir);
 }
 

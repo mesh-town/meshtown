@@ -6,6 +6,7 @@ use std::sync::Arc;
 use super::actor::{actor, install};
 use super::links::{ClientLink, NodeRebind, Restart, SystemRoute};
 use super::TunnelCtl;
+use crate::config::config_file::fields::TUNNEL_AVAILABLE;
 use crate::config::config_file::RunConfig;
 use crate::tunnel::elevate::SystemElevate;
 
@@ -35,6 +36,12 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
     })
 }
 
+/// The wish the actor starts with: `tunnel.enabled` counts only where the VPN mode is available; a stale
+/// `true` elsewhere stays in the file but turns nothing on.
+pub(super) fn start_wish(plan: &Plan, available: bool) -> bool {
+    plan.enabled && available
+}
+
 /// The controller of a run on the real links, with the proxy as the plan has it.
 pub(super) fn controller<T: Restart>(
     plan: &Plan,
@@ -59,7 +66,10 @@ pub(crate) fn start(run_config: &RunConfig, node: impl Restart + Send + Sync + '
     let Some(plan) = start_plan(run_config) else {
         return;
     };
-    let (handle, run) = actor(Arc::new(controller(&plan, node)), plan.enabled);
+    let (handle, run) = actor(
+        Arc::new(controller(&plan, node)),
+        start_wish(&plan, TUNNEL_AVAILABLE),
+    );
     // The handle is the process's one: a node started by a test would take the place of the stub that the
     // tests of the repair route install, and its loop ends with the test's runtime.
     if cfg!(test) {
