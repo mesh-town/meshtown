@@ -6,7 +6,7 @@
 
 use anyhow::Context;
 
-use super::policy::{merge_users, under};
+use super::policy::{is_account_sid, merge_users, under};
 use crate::cli::exit::UsageError;
 
 /// What the service manager says about the service.
@@ -63,6 +63,10 @@ pub(crate) fn install(env: &mut impl Env, sid: &str) -> anyhow::Result<()> {
     let folder = env.program_files().context("cannot find Program Files")?;
     if !under(&exe, &folder) {
         let why = "the tunnel service can only be installed from a program inside Program Files";
+        return Err(UsageError(why.to_string()).into());
+    }
+    if !is_account_sid(sid) {
+        let why = "the user must be a user account SID";
         return Err(UsageError(why.to_string()).into());
     }
     if !env.sid_valid(sid) {

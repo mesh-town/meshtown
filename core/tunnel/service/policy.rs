@@ -13,6 +13,14 @@ pub(crate) fn is_sid(text: &str) -> bool {
     text.len() <= 184 && parts.len() >= 4 && parts[0] == "S" && parts[1] == "1" && numbers
 }
 
+/// Whether `text` is the SID of a user account, not of a group or a built-in identity: `S-1-5-21-a-b-c-RID`
+/// (local or domain) or `S-1-12-1-a-b-c-d` (Entra ID), eight parts.
+pub(crate) fn is_account_sid(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    let form = matches!(parts.get(2..4), Some(["5", "21"] | ["12", "1"]));
+    is_sid(text) && parts.len() == 8 && form
+}
+
 fn is_number(part: &str) -> bool {
     !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit())
 }

@@ -9,6 +9,7 @@ struct Fake {
     svc: Svc,
     users: Vec<String>,
     calls: Vec<String>,
+    sid_ok: bool,
 }
 
 impl Fake {
@@ -19,6 +20,7 @@ impl Fake {
             svc,
             users,
             calls: Vec::new(),
+            sid_ok: true,
         }
     }
 
@@ -36,7 +38,7 @@ impl Env for Fake {
         Ok(r"C:\Program Files".to_string())
     }
     fn sid_valid(&self, _sid: &str) -> bool {
-        true
+        self.sid_ok
     }
     fn state(&mut self) -> anyhow::Result<Svc> {
         self.calls.push("state".to_string());
@@ -106,4 +108,42 @@ fn known_user_on_running_service_is_not_restarted() {
         env.calls,
         ["state", "create", "set_users", "restart", "wait"]
     );
+}
+
+const EXE: &str = r"C:\Program Files\Mesh Town\meshtown.exe";
+
+fn is_usage_error_2(err: &anyhow::Error) -> bool {
+    let two = format!("{:?}", std::process::ExitCode::from(2));
+    err.downcast_ref::<UsageError>().is_some() && format!("{:?}", exit_code(err)) == two
+}
+
+#[test]
+fn invalid_sid_is_refused_before_scm() {
+    let mut env = Fake::new(EXE, Svc::Absent, &[]);
+    env.sid_ok = false;
+    let err = install(&mut env, SID).unwrap_err();
+    assert!(is_usage_error_2(&err));
+    assert!(env.calls.is_empty(), "{:?}", env.calls);
+}
+
+#[test]
+fn group_sid_is_refused() {
+    for sid in [
+        "S-1-1-0",
+        "S-1-5-11",
+        "S-1-5-4",
+        "S-1-5-32-545",
+        "S-1-5-18",
+        "S-1-5-21-1-2-3",
+    ] {
+        let mut env = Fake::new(EXE, Svc::Absent, &[]);
+        let err = install(&mut env, sid).unwrap_err();
+        assert!(is_usage_error_2(&err), "{sid}");
+        assert!(env.calls.is_empty(), "{sid}: {:?}", env.calls);
+    }
+    for sid in ["S-1-12-1-1-2-3-4", "S-1-5-21-1-2-3-1001"] {
+        let mut env = Fake::new(EXE, Svc::Absent, &[]);
+        install(&mut env, sid).unwrap();
+        assert_eq!(env.calls, ["state", "create", "set_users", "start", "wait"]);
+    }
 }

@@ -67,3 +67,21 @@ async fn one_line_gets_one_answer() {
     assert_eq!(answer, "{\"state\":\"off\"}\n");
     assert_eq!(*pids.lock().unwrap(), vec![(4242, "status\n".to_string())]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn long_line_is_dropped_at_once() {
+    let (mut client, server) = duplex(MAX_REQUEST * 2);
+    let (calls, handle) = counting();
+    client
+        .write_all(&vec![b'a'; MAX_REQUEST + 10])
+        .await
+        .unwrap();
+    // The client stays connected and silent: only the limit on the length can end this before `READ_LIMIT`.
+    let served =
+        tokio::time::timeout(Duration::from_secs(1), serve_connection(server, 7, handle)).await;
+    assert!(served.is_ok(), "the long line was not dropped at once");
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    let mut rest = Vec::new();
+    client.read_to_end(&mut rest).await.unwrap();
+    assert!(rest.is_empty());
+}
