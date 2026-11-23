@@ -7,11 +7,22 @@
 
 use std::io;
 use std::path::Path;
+use std::time::Duration;
 
 use super::command::ElevateError;
 use super::late::LateRefusal;
 use super::system::Elevate;
+use crate::tunnel::client::parse_reply;
 use crate::tunnel::HelperArgs;
+
+/// How long the service gets to come up, from the start and again after the install; how often to look.
+pub(crate) const WAIT: Duration = Duration::from_secs(20);
+pub(crate) const WAIT_STEP: Duration = Duration::from_millis(500);
+pub(crate) const NOT_SERVICE: &str = "the pipe is not served by the tunnel service";
+pub(crate) const NOT_STARTED: &str = "the VPN service did not start";
+
+const ERROR_ACCESS_DENIED: i32 = 5;
+const ERROR_PIPE_BUSY: i32 = 231;
 
 /// What opening the pipe came to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,11 +68,65 @@ pub(crate) fn next_step(pipe: PipeOpen, service: ServiceState, installed: bool) 
     use PipeOpen::{Busy, Denied, Missing, Open};
     use ServiceState::{Absent, Running, Starting, Stopped};
     match (pipe, service) {
-        (Open { server }, Running(pid)) if server == pid => Step::Send,
+        (Open { server }, Running(pid)) if server == pid && pid != 0 => Step::Send,
         (Open { .. }, Starting) => Step::Wait,
         (Open { .. }, _) => Step::Fail,
         (Denied, _) | (Missing | Busy, Stopped | Absent) => install_once(installed),
         (Missing | Busy, Running(_) | Starting) => Step::Wait,
+    }
+}
+
+/// What a failed open of the pipe means, by its OS error code.
+pub(crate) fn refusal(code: Option<i32>) -> PipeOpen {
+    match code {
+        Some(ERROR_PIPE_BUSY) => PipeOpen::Busy,
+        Some(ERROR_ACCESS_DENIED) => PipeOpen::Denied,
+        _ => PipeOpen::Missing,
+    }
+}
+
+pub(crate) fn os(why: &str) -> ElevateError {
+    ElevateError::Os(io::Error::other(why.to_string()))
+}
+
+/// The service's answer to `start`: an `{"error":...}` line fails the start.
+pub(crate) fn answer_result(text: &str) -> Result<(), ElevateError> {
+    parse_reply(text)
+        .map(|_| ())
+        .map_err(|e| os(&e.to_string()))
+}
+
+/// The calls to the system that a start makes.
+pub(crate) trait Machine {
+    /// Opens the pipe (the open end is kept for `send`) and asks the service manager.
+    fn look(&mut self) -> (PipeOpen, ServiceState);
+    /// Sends `line` through the end opened by the last `look`.
+    fn send(&mut self, line: &str) -> Result<(), ElevateError>;
+    /// The UAC window that installs the service.
+    fn install(&mut self) -> Result<(), ElevateError>;
+    /// Time since the start.
+    fn elapsed(&self) -> Duration;
+    /// Waits one `WAIT_STEP`.
+    fn pause(&mut self);
+}
+
+/// Sends `line` (a `start`) to the service, installing it once when it is not there, and waits for it to come up.
+pub(crate) fn start_with(m: &mut impl Machine, line: &str) -> Result<(), ElevateError> {
+    let mut installed = false;
+    let mut deadline = m.elapsed() + WAIT;
+    loop {
+        let (pipe, service) = m.look();
+        match next_step(pipe, service, installed) {
+            Step::Send => return m.send(line),
+            Step::Fail => return Err(os(NOT_SERVICE)),
+            Step::Install => {
+                m.install()?;
+                installed = true;
+                deadline = m.elapsed() + WAIT;
+            }
+            Step::Wait if m.elapsed() >= deadline => return Err(os(NOT_STARTED)),
+            Step::Wait => m.pause(),
+        }
     }
 }
 
@@ -84,8 +149,7 @@ fn apps_in(file: Option<&Path>) -> Vec<String> {
 /// The `start` line of a run; a restore has nothing to ask of the service.
 pub(crate) fn request_for(args: &HelperArgs) -> Result<String, ElevateError> {
     let Some((socks, file)) = args.run_parts() else {
-        let why = "the service has nothing to restore";
-        return Err(ElevateError::Os(io::Error::other(why)));
+        return Err(os("the service has nothing to restore"));
     };
     let body = serde_json::json!({ "socks": socks, "apps": apps_in(file) });
     Ok(format!("start {body}"))
@@ -97,7 +161,9 @@ pub(crate) struct ServiceStart;
 impl Elevate for ServiceStart {
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         let line = request_for(args)?;
-        start_through_service(&line).map(|()| LateRefusal::none())
+        // Nothing arrives late: the answer of the service is the whole outcome. (A channel whose sender is gone
+        // never resolves; `LateRefusal::none` is not built on Linux.)
+        start_through_service(&line).map(|()| LateRefusal::channel().1)
     }
 }
 

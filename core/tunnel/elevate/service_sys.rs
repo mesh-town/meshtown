@@ -18,39 +18,27 @@ use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 use super::command::ElevateError;
-use super::service::{next_step, PipeOpen, ServiceState, Step};
+use super::service::{
+    answer_result, next_step, os, refusal, start_with, Machine, PipeOpen, ServiceState, Step,
+    NOT_SERVICE, WAIT_STEP,
+};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{MAX_REQUEST, PIPE, SERVICE};
 
-const ERROR_ACCESS_DENIED: i32 = 5;
-const ERROR_PIPE_BUSY: i32 = 231;
-
-/// How long the service gets to come up, from the start and again after the install.
-const WAIT: Duration = Duration::from_secs(20);
-const WAIT_STEP: Duration = Duration::from_millis(500);
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
 const EXCHANGE: Duration = Duration::from_secs(5);
 const EXCHANGE_STOP: Duration = Duration::from_secs(12);
 
-const NOT_SERVICE: &str = "the pipe is not served by the tunnel service";
-const NOT_STARTED: &str = "the VPN service did not start";
-
 /// The pipe, and the open end of it if it opened.
 fn open_pipe() -> (PipeOpen, Option<NamedPipeClient>) {
+    // The server of the pipe must not act as this user: tokio opens with `SECURITY_IDENTIFICATION` by default
+    // (identification only, no impersonation), and the options here leave that default as it is.
     match ClientOptions::new().open(PIPE) {
         Ok(client) => {
             let server = server_pid(&client).unwrap_or(0);
             (PipeOpen::Open { server }, Some(client))
         }
-        Err(e) => (refusal(&e), None),
-    }
-}
-
-fn refusal(e: &io::Error) -> PipeOpen {
-    match e.raw_os_error() {
-        Some(ERROR_PIPE_BUSY) => PipeOpen::Busy,
-        Some(ERROR_ACCESS_DENIED) => PipeOpen::Denied,
-        _ => PipeOpen::Missing,
+        Err(e) => (refusal(e.raw_os_error()), None),
     }
 }
 
@@ -152,40 +140,55 @@ pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
     parse_reply(&talk(client, cmd.word(), limit).await?)
 }
 
-/// Sends `line` (a `start`) to the service, installing it with one UAC window when it is not there, and waits for
-/// it to come up. Runs on a thread of its own (`spawn_blocking`), so it may block on the runtime's handle.
-pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
-    let handle = tokio::runtime::Handle::current();
-    let mut installed = false;
-    let mut deadline = Instant::now() + WAIT;
-    loop {
-        let (pipe, client) = handle.block_on(async { open_pipe() });
-        match (next_step(pipe, service_state(), installed), client) {
-            (Step::Send, Some(client)) => return send(&handle, client, line),
-            (Step::Fail, _) => return Err(os(NOT_SERVICE)),
-            (Step::Install, _) => {
-                install()?;
-                installed = true;
-                deadline = Instant::now() + WAIT;
-            }
-            _ if Instant::now() >= deadline => return Err(os(NOT_STARTED)),
-            _ => std::thread::sleep(WAIT_STEP),
+/// The system under a start: the open end of the pipe is kept between `look` and `send`.
+struct Sys {
+    handle: tokio::runtime::Handle,
+    began: Instant,
+    client: Option<NamedPipeClient>,
+}
+
+impl Sys {
+    fn new() -> Self {
+        Self {
+            handle: tokio::runtime::Handle::current(),
+            began: Instant::now(),
+            client: None,
         }
     }
 }
 
-fn send(
-    handle: &tokio::runtime::Handle,
-    client: NamedPipeClient,
-    line: &str,
-) -> Result<(), ElevateError> {
-    let answer = handle.block_on(talk(client, line, EXCHANGE));
-    let reply = answer.and_then(|text| parse_reply(&text));
-    reply.map(|_| ()).map_err(|e| os(&e.to_string()))
+impl Machine for Sys {
+    fn look(&mut self) -> (PipeOpen, ServiceState) {
+        let (pipe, client) = self.handle.block_on(async { open_pipe() });
+        self.client = client;
+        (pipe, service_state())
+    }
+
+    fn send(&mut self, line: &str) -> Result<(), ElevateError> {
+        let client = self.client.take().ok_or_else(|| os(NOT_SERVICE))?;
+        match self.handle.block_on(talk(client, line, EXCHANGE)) {
+            Ok(text) => answer_result(&text),
+            Err(e) => Err(os(&e.to_string())),
+        }
+    }
+
+    fn install(&mut self) -> Result<(), ElevateError> {
+        install()
+    }
+
+    fn elapsed(&self) -> Duration {
+        self.began.elapsed()
+    }
+
+    fn pause(&mut self) {
+        std::thread::sleep(WAIT_STEP);
+    }
 }
 
-fn os(why: &str) -> ElevateError {
-    ElevateError::Os(io::Error::other(why.to_string()))
+/// Sends `line` (a `start`) to the service, installing it with one UAC window when it is not there, and waits for
+/// it to come up. Runs on a thread of its own (`spawn_blocking`), so it may block on the runtime's handle.
+pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
+    start_with(&mut Sys::new(), line)
 }
 
 /// The UAC window that installs the service for the user of this process.
