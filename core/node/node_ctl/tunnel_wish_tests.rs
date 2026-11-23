@@ -43,19 +43,19 @@ async fn live_tunnel_enabled_sends_wish() {
     node.shutdown().await;
 }
 
+/// One request that carries both fields: the wish is made with the new list already in place.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn put_with_apps_and_enabled_starts_with_new_list() {
     let stub = tunnel_stub();
     let _turn = stub.turn.lock().await;
-    stub.wishes.lock().unwrap().clear();
-    stub.apps_at_wish.lock().unwrap().clear();
-    let mut settings = wish(true);
-    settings.process.tunnel_apps = vec!["a.exe".to_string()];
+    let handle = crate::node::node_ctl::tunnel_handle().expect("the stub is installed");
     let ctl = NodeCtl::new_without_network(&Settings::default());
+    let mut settings = Settings::default();
+    settings.process.tunnel_apps = vec!["old.exe".to_string()];
+    ctl.apply_config(&settings, &["tunnel.apps"]);
+    handle.clear_wish_snapshots();
+    settings.process.tunnel_enabled = true;
+    settings.process.tunnel_apps = vec!["a.exe".to_string()];
     ctl.apply_config(&settings, &["tunnel.enabled", "tunnel.apps"]);
-    assert_eq!(stub.wishes_after_wait(1).await, [true]);
-    assert_eq!(
-        stub.apps_at_wish.lock().unwrap().clone(),
-        [vec!["a.exe".to_string()]]
-    );
+    assert_eq!(handle.wish_snapshots(), [vec!["a.exe".to_string()]]);
 }

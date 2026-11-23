@@ -60,7 +60,7 @@ where
         .write_all(&[1, 0])
         .await
         .context("reply to the login")?;
-    let direct = login == DIRECT_LOGIN.as_bytes() && peer.is_loopback();
+    let direct = login == DIRECT_LOGIN.as_bytes() && peer.to_canonical().is_loopback();
     Ok(if direct { Login::Direct } else { Login::Usual })
 }
 

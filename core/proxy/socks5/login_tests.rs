@@ -59,6 +59,15 @@ async fn only_user_pass_offered_with_other_login() {
 }
 
 #[tokio::test]
+async fn wrong_login_version_is_refused() {
+    let mut bytes = with_login("direct");
+    bytes[4] = 2;
+    let (verdict, answer) = handshake(&bytes).await;
+    assert!(verdict.is_err());
+    assert_eq!(answer, [VERSION, METHOD_USER_PASS, 1, 1]);
+}
+
+#[tokio::test]
 async fn direct_from_lan_takes_the_usual_route() {
     let lan = IpAddr::V4(Ipv4Addr::new(192, 168, 1, 5));
     let (verdict, _) = handshake_from(lan, &with_login("direct")).await;

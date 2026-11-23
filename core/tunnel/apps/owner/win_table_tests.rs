@@ -50,3 +50,17 @@ fn another_port_or_family_does_not_match() {
     assert_eq!(pick_owner(src(), &rows), Some(1));
     assert_eq!(pick_owner(v6, &rows), None);
 }
+
+#[test]
+fn ipv4_wildcard_beats_dual_stack_wildcard() {
+    let v4 = || row(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 5000, 1);
+    let v6 = || row(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 5000, 2);
+    assert_eq!(pick_owner(src(), &[v4(), v6()]), Some(1));
+    assert_eq!(pick_owner(src(), &[v6(), v4()]), Some(1));
+}
+
+#[test]
+fn other_address_on_the_port_does_not_match() {
+    let rows = [row(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 3)), 5000, 9)];
+    assert_eq!(pick_owner(src(), &rows), None);
+}

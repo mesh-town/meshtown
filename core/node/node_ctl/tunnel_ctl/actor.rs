@@ -34,6 +34,9 @@ pub(crate) struct TunnelHandle {
     status: watch::Receiver<TunnelStatus>,
     /// Written before a command is queued, so a waiting transition sees it at once.
     shared: Arc<Shared>,
+    /// The `tunnel.apps` list at the moment of each `wish`, taken on the caller's thread before the command is sent.
+    #[cfg(test)]
+    wish_snapshots: Arc<std::sync::Mutex<Vec<Vec<String>>>>,
 }
 
 impl TunnelHandle {
@@ -45,6 +48,8 @@ impl TunnelHandle {
             cmds,
             status,
             shared: Arc::default(),
+            #[cfg(test)]
+            wish_snapshots: Arc::default(),
         }
     }
 
@@ -54,6 +59,11 @@ impl TunnelHandle {
     }
 
     pub(crate) fn wish(&self, on: bool) {
+        #[cfg(test)]
+        self.wish_snapshots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(self.shared.apps());
         self.shared.set_wish(on);
         let _ = self.cmds.send(Cmd::Wish(on));
     }
@@ -63,10 +73,22 @@ impl TunnelHandle {
         self.shared.set_apps(apps);
     }
 
-    /// The list the next start would take (what the stub of the tests reads when a wish arrives).
+    /// The lists `wish` saw, oldest first (tests).
     #[cfg(test)]
-    pub(crate) fn apps(&self) -> Vec<String> {
-        self.shared.apps()
+    pub(crate) fn wish_snapshots(&self) -> Vec<Vec<String>> {
+        self.wish_snapshots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    /// Forgets the lists seen so far (tests).
+    #[cfg(test)]
+    pub(crate) fn clear_wish_snapshots(&self) {
+        self.wish_snapshots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
     }
 
     /// `tunnel.enabled` as the settings say it.

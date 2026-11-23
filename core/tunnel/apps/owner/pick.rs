@@ -2,21 +2,13 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, SocketAddr};
 
 /// One row of a table: the local end and the owner.
 pub(super) struct Row {
     pub(super) addr: IpAddr,
     pub(super) port: u16,
     pub(super) pid: u32,
-}
-
-/// How well a row's address fits the local address `src`: exact, a wildcard that covers it, or not at all.
-#[derive(PartialEq, Eq)]
-enum Fit {
-    Exact,
-    Wildcard,
-    No,
 }
 
 /// An IPv4 address as a dual-stack socket sees it: `::ffff:a.b.c.d`.
@@ -27,34 +19,28 @@ fn mapped(ip: IpAddr) -> IpAddr {
     }
 }
 
-fn fit(row: IpAddr, src: IpAddr) -> Fit {
+/// How well a row's address fits the local address `src`; a lower rank is a better fit.
+fn rank(row: IpAddr, src: IpAddr) -> Option<u8> {
     if row == src || row == mapped(src) {
-        return Fit::Exact;
+        return Some(0);
     }
-    let covers =
-        row.is_unspecified() && (src.is_ipv4() == row.is_ipv4() || row == Ipv6Addr::UNSPECIFIED);
-    if covers {
-        Fit::Wildcard
-    } else {
-        Fit::No
+    if !row.is_unspecified() {
+        return None;
     }
+    // A wildcard of the source's own family, then a dual-stack `::` that also serves an IPv4 source.
+    Some(if src.is_ipv4() == row.is_ipv4() { 1 } else { 2 }).filter(|r| *r == 1 || src.is_ipv4())
 }
 
-/// The process id that owns the local end `src`, from the rows of the IPv4 and IPv6 tables together. Rows of
-/// process 0 (connections in `TIME_WAIT` belong to nobody) are skipped. A row of the exact address wins over one
-/// bound to the unspecified address; an IPv4 source is also looked for as a mapped address and in a dual-stack
-/// socket bound to `::`.
+/// The process id that owns the local end `src`, from the rows of the IPv4 and IPv6 tables together, whatever
+/// their order. Rows of process 0 (connections in `TIME_WAIT` belong to nobody) are skipped. The best fit wins:
+/// the exact address (also as `::ffff:a.b.c.d`), then a wildcard of the source's own family, then `::` for an
+/// IPv4 source; among equals the first row.
 pub(super) fn pick_owner(src: SocketAddr, rows: &[Row]) -> Option<u32> {
-    let mine = rows.iter().filter(|r| r.port == src.port() && r.pid != 0);
-    let mut wildcard = None;
-    for row in mine {
-        match fit(row.addr, src.ip()) {
-            Fit::Exact => return Some(row.pid),
-            Fit::Wildcard => wildcard = wildcard.or(Some(row.pid)),
-            Fit::No => {}
-        }
-    }
-    wildcard
+    rows.iter()
+        .filter(|r| r.port == src.port() && r.pid != 0)
+        .filter_map(|r| rank(r.addr, src.ip()).map(|rank| (rank, r.pid)))
+        .min_by_key(|(rank, _)| *rank)
+        .map(|(_, pid)| pid)
 }
 
 #[cfg(test)]

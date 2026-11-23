@@ -162,7 +162,7 @@ test-one:
 
 # The forked tun2proxy is outside the workspace (`exclude`): `make test` does not reach its tests, this does.
 test-fork:
-	$(CARGO) test --manifest-path third_party/tun2proxy/Cargo.toml
+	$(CARGO) test --locked --manifest-path third_party/tun2proxy/Cargo.toml
 
 test-cargo:
 	$(CARGO) test --workspace
