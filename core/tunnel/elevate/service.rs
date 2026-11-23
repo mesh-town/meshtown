@@ -76,6 +76,27 @@ pub(crate) fn next_step(pipe: PipeOpen, service: ServiceState, installed: bool) 
     }
 }
 
+/// Pause between opens of a busy pipe, and how many opens in all (about a second).
+/// Another process opening the pipe in a burst keeps every instance busy for a moment;
+/// that must not look like a service that stopped answering.
+pub(crate) const BUSY_PAUSE: Duration = Duration::from_millis(50);
+pub(crate) const BUSY_TRIES: u32 = 20;
+
+/// Opens the pipe, and opens it again after `BUSY_PAUSE` while it is busy, up to `BUSY_TRIES` opens.
+/// Another process opening the pipe in a burst must not look like a service that stopped answering.
+/// Any other answer comes back at once.
+pub(crate) async fn open_patiently<C>(
+    mut open: impl FnMut() -> (PipeOpen, Option<C>),
+) -> (PipeOpen, Option<C>) {
+    for _ in 1..BUSY_TRIES {
+        match open() {
+            (PipeOpen::Busy, _) => tokio::time::sleep(BUSY_PAUSE).await,
+            other => return other,
+        }
+    }
+    open()
+}
+
 /// What a failed open of the pipe means, by its OS error code.
 pub(crate) fn refusal(code: Option<i32>) -> PipeOpen {
     match code {
