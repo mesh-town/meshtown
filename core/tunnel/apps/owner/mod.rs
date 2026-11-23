@@ -6,6 +6,7 @@ use tun2proxy::Proto;
 
 use super::OwnerLookup;
 
+mod pick;
 #[cfg(windows)]
 mod win_image;
 #[cfg(windows)]

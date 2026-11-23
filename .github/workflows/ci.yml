@@ -65,6 +65,8 @@ jobs:
           tool: cargo-nextest
       - name: Test
         run: cargo nextest run --workspace --locked
+      - name: Test (forked tun2proxy, outside the workspace)
+        run: cargo test --manifest-path third_party/tun2proxy/Cargo.toml --locked
       - name: Test (no tray)
         if: runner.os == 'Linux'
         run: |

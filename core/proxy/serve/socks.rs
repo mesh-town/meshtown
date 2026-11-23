@@ -76,7 +76,8 @@ fn is_gateway(request: &socks5::Request) -> bool {
 
 /// The greeting (with its reply), the route mark of the login and the raw bytes of the request.
 async fn read_request_head(stream: &mut TcpStream) -> Result<(socks5::Login, Vec<u8>)> {
-    let login = socks5::negotiate_auth_method(stream).await?;
+    let peer = stream.peer_addr()?.ip();
+    let login = socks5::negotiate_auth_method(stream, peer).await?;
     Ok((login, socks5::read_request_bytes(stream).await?))
 }
 

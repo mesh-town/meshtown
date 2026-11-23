@@ -53,6 +53,8 @@ For an added network (`/api/net/{slot}/config`, see 1.11 in `WEB-API.md`):
   - `net.relay` is listed: a save through the API writes it to the file, and the node reads it only at start.
   - `tunnel.enabled` is not listed: it is applied at once (the node starts or stops the tunnel helper); where the
     build or the system has no helper, turning it on is rejected with the `not_available` code.
+  - `tunnel.apps` is not listed: it is applied at once, but the helper reads the list when it starts, so it takes
+    effect from the next time the tunnel is turned on.
   - `autostart.enabled` is not listed: the save itself creates or removes the login entry, so no restart is needed.
     Flipping the switch on the page changes nothing until the user presses Save.
 - `restart_pending` — fields that are saved but not yet applied (the node has not restarted). The page shows a
@@ -423,10 +425,11 @@ The whole `config` document. Units are seconds and bytes, with no human strings.
 | `autostart.available` | boolean | `false` | read-only | — | — | `false` without the tray build or when the login entry cannot be read; controls the switch's gray look |
 | `autostart.reason` | string | "" when available, otherwise "only in the desktop app with the tray icon" or "could not read the login entry: <error>" | read-only | — | — | caption under the switch |
 | `tunnel.enabled` | boolean | `false` | `true` or `false`; `true` with `available: false` → 422 `not_available` | no (applied at once; progress is the `tunnel` block of `GET /api/state`) | — | "Settings", the switch |
+| `tunnel.apps` | array of strings | `[]` | executable names (`chrome.exe`) or full paths; an empty list means all applications | no (live; read when the tunnel is next turned on) | — | — |
 | `tunnel.available` | boolean | `true` with the tunnel helper, otherwise `false` | read-only | — | — | gray look |
 | `tunnel.reason` | string | "" when available, otherwise "not available in this build or on this system" | read-only | — | the same | caption |
 
-`tunnel.enabled` is stored in the file. `tunnel.available`,
+`tunnel.enabled` and `tunnel.apps` are stored in the file. `tunnel.available`,
 `tunnel.reason`, `autostart.available` and `autostart.reason` are not: the node fills them on every start.
 
 `autostart.enabled` is stored in the file only as a mirror of the last choice made on the page. The file does not

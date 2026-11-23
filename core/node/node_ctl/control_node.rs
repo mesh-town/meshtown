@@ -39,11 +39,12 @@ fn apply_process_wide(live: &[&'static str], effective_settings: &Settings) {
     if live.contains(&"socks.strict") {
         apply_pac_strict(effective_settings, crate::proxy::set_pac_strict);
     }
-    if live.contains(&TUNNEL_PATH) {
-        apply_tunnel_wish(effective_settings);
-    }
+    // The list first: a request with both fields starts the tunnel with the new list.
     if live.contains(&TUNNEL_APPS_PATH) {
         apply_tunnel_apps(effective_settings);
+    }
+    if live.contains(&TUNNEL_PATH) {
+        apply_tunnel_wish(effective_settings);
     }
 }
 

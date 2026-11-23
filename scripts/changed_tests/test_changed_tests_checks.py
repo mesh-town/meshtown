@@ -39,6 +39,12 @@ class SelectChecks(unittest.TestCase):
         self.assertTrue(self._sel("core/invite.rs", '#[cfg(not(feature = "gui"))]\nfn f() {}\n').features_check)
         self.assertTrue(self._sel("core/Cargo.toml").features_check)
 
+    def test_third_party_selects_fork_tests(self):
+        self.assertTrue(self._sel("third_party/tun2proxy/src/router.rs").fork_tests)
+        self.assertFalse(self._sel("core/invite.rs").fork_tests)
+        sel = changed_tests.Selection(fork_tests=True)
+        self.assertIn(["make", "test-fork"], changed_tests.commands(sel))
+
     def test_plain_rs_does_not_select_features_check(self):
         self.assertFalse(self._sel("core/invite.rs", "fn f() { let feature = 1; }\n").features_check)
         self.assertFalse(self._sel("platforms/linux/gui/x.rs", "fn f() {}\n").features_check)

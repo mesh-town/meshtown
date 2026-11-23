@@ -1,7 +1,7 @@
 //! The SOCKS5 server's I/O: the greeting, reading the request, the reply. The frames and their parsing are in
 //! `super::frame`.
 
-use std::net::SocketAddrV4;
+use std::net::{IpAddr, SocketAddrV4};
 
 use anyhow::{bail, Context, Result};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -23,9 +23,10 @@ pub enum Login {
 /// The login that marks a connection as direct.
 pub const DIRECT_LOGIN: &str = "direct";
 
-/// Reads the client's greeting and answers it. A client that offers the login/password method gets it
-/// (the login must be `direct`, any password); otherwise "no authentication" if offered.
-pub async fn negotiate_auth_method<S>(stream: &mut S) -> Result<Login>
+/// Reads the client's greeting and answers it. A client that offers the login/password method gets it: the login
+/// `direct` marks the direct route when the client is on this machine (`peer` is loopback), any other login (or
+/// `direct` from elsewhere) takes the usual route, any password. Otherwise "no authentication" if offered.
+pub async fn negotiate_auth_method<S>(stream: &mut S, peer: IpAddr) -> Result<Login>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -35,14 +36,15 @@ where
             .write_all(&[VERSION, METHOD_USER_PASS])
             .await
             .context("reply to the greeting")?;
-        return read_login(stream).await;
+        return read_login(stream, peer).await;
     }
     answer_auth_method(stream, &methods).await?;
     Ok(Login::Usual)
 }
 
-/// The login/password sub-negotiation: version 1, login, password. Only the login `direct` passes.
-async fn read_login<S>(stream: &mut S) -> Result<Login>
+/// The login/password sub-negotiation: version 1, login, password. Any login is accepted; only `direct` from
+/// loopback changes the route.
+async fn read_login<S>(stream: &mut S, peer: IpAddr) -> Result<Login>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -50,15 +52,16 @@ where
     stream.read_exact(&mut ver).await.context("login")?;
     let login = read_counted(stream).await.context("login")?;
     let _password = read_counted(stream).await.context("password")?;
-    if ver[0] != 1 || login != DIRECT_LOGIN.as_bytes() {
+    if ver[0] != 1 {
         let _ = stream.write_all(&[1, 1]).await;
-        bail!("the login is not accepted");
+        bail!("the login sub-negotiation version is not 1");
     }
     stream
         .write_all(&[1, 0])
         .await
         .context("reply to the login")?;
-    Ok(Login::Direct)
+    let direct = login == DIRECT_LOGIN.as_bytes() && peer.to_canonical().is_loopback();
+    Ok(if direct { Login::Direct } else { Login::Usual })
 }
 
 /// A length byte and that many bytes.

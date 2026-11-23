@@ -3,6 +3,7 @@
 use std::ffi::c_void;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
+use super::pick::{pick_owner, Row};
 use tun2proxy::Proto;
 use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
 use windows_sys::Win32::NetworkManagement::IpHelper::{
@@ -12,28 +13,19 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 };
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 
-/// One row of a table: the local end and the owner.
-struct Row {
-    addr: IpAddr,
-    port: u16,
-    pid: u32,
-}
-
 /// The process id that owns the local end `src` of a connection of the given transport.
 pub(super) fn owner_pid(src: SocketAddr, proto: Proto) -> Option<u32> {
-    let rows = match (proto, src.is_ipv4()) {
-        (Proto::Tcp, true) => tcp4(),
-        (Proto::Tcp, false) => tcp6(),
-        (Proto::Udp, true) => udp4(),
-        (Proto::Udp, false) => udp6(),
+    let mut rows = match proto {
+        Proto::Tcp if src.is_ipv4() => tcp4(),
+        Proto::Udp if src.is_ipv4() => udp4(),
+        _ => Vec::new(),
     };
-    // A row bound to the unspecified address owns every local address; a row of the exact address wins.
-    let mine = |r: &&Row| r.port == src.port();
-    let rows: Vec<&Row> = rows.iter().filter(mine).collect();
-    let exact = rows.iter().find(|r| r.addr == src.ip());
-    exact
-        .or_else(|| rows.iter().find(|r| r.addr.is_unspecified()))
-        .map(|r| r.pid)
+    // A socket bound to `::` serves IPv4 too, so an IPv4 source is looked for in the IPv6 table as well.
+    rows.extend(match proto {
+        Proto::Tcp => tcp6(),
+        Proto::Udp => udp6(),
+    });
+    pick_owner(src, &rows)
 }
 
 /// The table's bytes, in words so the rows are aligned; grown until the system says it fits.

@@ -249,6 +249,11 @@ An old `transport.mode` key is still accepted and ignored. The log shows `deprec
   `available: false` (a build without the tunnel helper, or a system that has none), enabling is rejected with the
   code `not_available`, and only `false` gets into the file. The old key `full_tunnel` (it was always `false`) is
   ignored in a file and dropped on the next write, without a log line.
+- **`tunnel.apps` is in the file** (a list of strings, empty by default): the applications whose traffic the tunnel
+  sends into the mesh. An empty list means all applications. An entry is an executable name (`chrome.exe`) or a
+  full path; names match without regard to case. The field is live: a change is stored at once but the helper reads
+  the list when it starts, so it takes effect from the next time the tunnel is turned on. If one request sets both
+  `tunnel.apps` and `tunnel.enabled`, the tunnel starts with the new list.
 - **`autostart.enabled` is in the file and accepts `true`.** It stores the last choice made on the page. The file
   value alone never creates or removes the login entry; only a save from the page does. The page shows the value
   read from the system.
