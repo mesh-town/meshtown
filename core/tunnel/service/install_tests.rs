@@ -10,6 +10,7 @@ struct Fake {
     users: Vec<String>,
     calls: Vec<String>,
     sid_ok: bool,
+    reload_ok: bool,
 }
 
 impl Fake {
@@ -21,6 +22,7 @@ impl Fake {
             users,
             calls: Vec::new(),
             sid_ok: true,
+            reload_ok: true,
         }
     }
 
@@ -57,6 +59,11 @@ impl Env for Fake {
     fn start(&mut self) -> anyhow::Result<()> {
         self.note("start")
     }
+    fn reload(&mut self) -> anyhow::Result<()> {
+        self.note("reload")?;
+        anyhow::ensure!(self.reload_ok, "refused");
+        Ok(())
+    }
     fn restart(&mut self) -> anyhow::Result<()> {
         self.note("restart")
     }
@@ -85,11 +92,13 @@ fn outside_program_files_is_refused() {
     }
 }
 
+const RUNNING_EXE: &str = r"C:\Program Files\Mesh Town\meshtown.exe";
+
 #[test]
-fn known_user_on_running_service_is_not_restarted() {
+fn next_step_table() {
     let table = [
         (Svc::Running, true, Next::Nothing),
-        (Svc::Running, false, Next::Restart),
+        (Svc::Running, false, Next::Reload),
         (Svc::Stopped, true, Next::Start),
         (Svc::Stopped, false, Next::Start),
         (Svc::Absent, true, Next::Start),
@@ -98,15 +107,33 @@ fn known_user_on_running_service_is_not_restarted() {
     for (svc, known, want) in table {
         assert_eq!(next_step(svc, known), want, "{svc:?} known={known}");
     }
-    let exe = r"C:\Program Files\Mesh Town\meshtown.exe";
-    let mut env = Fake::new(exe, Svc::Running, &[SID]);
+}
+
+#[test]
+fn known_user_running_does_nothing() {
+    let mut env = Fake::new(RUNNING_EXE, Svc::Running, &[SID]);
     install(&mut env, SID).unwrap();
     assert_eq!(env.calls, ["state", "create", "wait"]);
-    let mut env = Fake::new(exe, Svc::Running, &[]);
+}
+
+#[test]
+fn new_user_reloads_running_service() {
+    let mut env = Fake::new(RUNNING_EXE, Svc::Running, &[]);
     install(&mut env, SID).unwrap();
     assert_eq!(
         env.calls,
-        ["state", "create", "set_users", "restart", "wait"]
+        ["state", "create", "set_users", "reload", "wait"]
+    );
+}
+
+#[test]
+fn reload_refused_falls_back_to_restart() {
+    let mut env = Fake::new(RUNNING_EXE, Svc::Running, &[]);
+    env.reload_ok = false;
+    install(&mut env, SID).unwrap();
+    assert_eq!(
+        env.calls,
+        ["state", "create", "set_users", "reload", "restart", "wait"]
     );
 }
 

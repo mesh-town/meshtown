@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::net::windows::named_pipe::{NamedPipeServer, PipeMode, ServerOptions};
+use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_util::sync::CancellationToken;
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
@@ -17,8 +18,10 @@ use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 
 use super::pipe::serve_connection;
+use super::policy::pipe_sddl;
 use super::proto::PIPE;
 use super::real::{Process, SystemRunner};
+use super::registry::read_users;
 use super::session::Sessions;
 
 /// The revision of the security descriptor string format.
@@ -124,17 +127,47 @@ async fn replace(pipe: &Pipe, server: &mut NamedPipeServer) -> NamedPipeServer {
     }
 }
 
-/// Takes connections until `stop`. `first` is the instance that was made before the service reported running.
+/// A request to read the users again; the sender is told when it is done.
+pub(crate) type Reload = std::sync::mpsc::Sender<()>;
+
+/// Makes the pipe from the users now on record and a waiting instance of it, the old one still in place until
+/// both are made: the name is never free for a moment.
+fn rebuild(pipe: &mut Pipe, server: &mut NamedPipeServer) -> anyhow::Result<()> {
+    let sddl =
+        pipe_sddl(&read_users()).ok_or_else(|| anyhow::anyhow!("no valid user is recorded"))?;
+    let fresh = Pipe::new(&sddl)?;
+    let next = fresh.instance(false)?;
+    *pipe = fresh;
+    *server = next;
+    Ok(())
+}
+
+/// Takes the users again; a failure leaves the old pipe in place. The sender is answered either way.
+fn reload(pipe: &mut Pipe, server: &mut NamedPipeServer, done: Reload) {
+    if let Err(e) = rebuild(pipe, server) {
+        tracing::error!("cannot read the users again, the old list stays: {e:#}");
+    }
+    let _ = done.send(());
+}
+
+/// Takes connections until `stop`, and reads the users again at each request on `reload_requests`. `first` is
+/// the instance that was made before the service reported running.
 pub(crate) async fn accept_loop(
     pipe: Pipe,
     first: NamedPipeServer,
     sessions: Arc<Sessions<SystemRunner>>,
     stop: CancellationToken,
+    mut reload_requests: UnboundedReceiver<Reload>,
 ) {
+    let mut pipe = pipe;
     let mut server = first;
     loop {
         let connected = tokio::select! {
             _ = stop.cancelled() => return,
+            Some(done) = reload_requests.recv() => {
+                reload(&mut pipe, &mut server, done);
+                continue;
+            }
             result = server.connect() => result,
         };
         if let Err(e) = connected {

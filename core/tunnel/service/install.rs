@@ -23,15 +23,17 @@ pub(crate) enum Svc {
 pub(crate) enum Next {
     Nothing,
     Start,
-    Restart,
+    /// The running service reads its users again; the process and the tunnels in it stay.
+    Reload,
 }
 
-/// A running service that already lets the user in is left alone: a restart takes down the tunnel of whoever
-/// is using it. A running service reads its users at start, so a new user needs the restart.
+/// A running service that already lets the user in is left alone. For a new user it is told to read its users
+/// again (`Reload`): a restart would take down the tunnel of whoever is using it. A restart is only the way
+/// out for a service that refuses the reload.
 pub(crate) fn next_step(svc: Svc, known_user: bool) -> Next {
     match (svc, known_user) {
         (Svc::Running, true) => Next::Nothing,
-        (Svc::Running, false) => Next::Restart,
+        (Svc::Running, false) => Next::Reload,
         (Svc::Absent | Svc::Stopped, _) => Next::Start,
     }
 }
@@ -50,6 +52,8 @@ pub(crate) trait Env {
     fn users(&mut self) -> anyhow::Result<Vec<String>>;
     fn set_users(&mut self, users: &[String]) -> anyhow::Result<()>;
     fn start(&mut self) -> anyhow::Result<()>;
+    /// Tells the running service to read its users again, and returns once it has.
+    fn reload(&mut self) -> anyhow::Result<()>;
     fn restart(&mut self) -> anyhow::Result<()>;
     /// Waits for the service to be running (up to 15 s).
     fn wait_running(&mut self) -> anyhow::Result<()>;
@@ -82,7 +86,11 @@ pub(crate) fn install(env: &mut impl Env, sid: &str) -> anyhow::Result<()> {
     match next_step(svc, known) {
         Next::Nothing => {}
         Next::Start => env.start()?,
-        Next::Restart => env.restart()?,
+        Next::Reload => {
+            if env.reload().is_err() {
+                env.restart()?;
+            }
+        }
     }
     env.wait_running()
 }

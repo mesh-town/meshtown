@@ -8,6 +8,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use anyhow::Context;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio_util::sync::CancellationToken;
 use windows_service::service::{
     ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus, ServiceType,
@@ -17,7 +18,7 @@ use windows_service::service_control_handler::{
 };
 use windows_service::service_dispatcher;
 
-use super::pipe_sys::{accept_loop, Pipe};
+use super::pipe_sys::{accept_loop, Pipe, Reload};
 use super::policy::pipe_sddl;
 use super::proto::SERVICE;
 use super::real::SystemRunner;
@@ -29,6 +30,9 @@ static RUNTIME: OnceLock<tokio::runtime::Handle> = OnceLock::new();
 
 /// How long the service manager is told a start or a stop may take.
 const PENDING: Duration = Duration::from_secs(20);
+
+/// How long the control to read the users again waits for the accept loop.
+const RELOAD_WAIT: Duration = Duration::from_secs(5);
 
 windows_service::define_windows_service!(ffi_service_main, service_main);
 
@@ -44,9 +48,14 @@ pub(crate) async fn run() -> anyhow::Result<()> {
 fn service_main(_arguments: Vec<OsString>) {
     let stop = CancellationToken::new();
     let signal = stop.clone();
+    let (reload_tx, reload_rx) = tokio::sync::mpsc::unbounded_channel::<Reload>();
     let on_control = move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
             signal.cancel();
+            ServiceControlHandlerResult::NoError
+        }
+        ServiceControl::ParamChange => {
+            ask_reload(&reload_tx);
             ServiceControlHandlerResult::NoError
         }
         ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
@@ -60,7 +69,7 @@ fn service_main(_arguments: Vec<OsString>) {
         ServiceState::StartPending,
         ServiceExitCode::Win32(0),
     );
-    let code = match serve(&status, stop) {
+    let code = match serve(&status, stop, reload_rx) {
         Ok(()) => ServiceExitCode::Win32(0),
         Err(e) => {
             tracing::error!("the tunnel service stops: {e:#}");
@@ -70,8 +79,21 @@ fn service_main(_arguments: Vec<OsString>) {
     report(&status, ServiceState::Stopped, code);
 }
 
+/// Asks the accept loop to read the users again and waits for it (up to `RELOAD_WAIT`), so that whoever sent
+/// the control finds the new list in force when the call returns.
+fn ask_reload(requests: &UnboundedSender<Reload>) {
+    let (done, answered) = std::sync::mpsc::channel();
+    if requests.send(done).is_ok() {
+        let _ = answered.recv_timeout(RELOAD_WAIT);
+    }
+}
+
 /// The life of the service from the first instance of the pipe to the end of the tunnel.
-fn serve(status: &ServiceStatusHandle, stop: CancellationToken) -> anyhow::Result<()> {
+fn serve(
+    status: &ServiceStatusHandle,
+    stop: CancellationToken,
+    reload_rx: UnboundedReceiver<Reload>,
+) -> anyhow::Result<()> {
     let runtime = RUNTIME.get().context("no runtime for the service")?;
     let sddl = pipe_sddl(&read_users()).context("no valid user is recorded for the service")?;
     let pipe = Pipe::new(&sddl).context("cannot make the access list of the pipe")?;
@@ -82,7 +104,7 @@ fn serve(status: &ServiceStatusHandle, stop: CancellationToken) -> anyhow::Resul
     };
     report(status, ServiceState::Running, ServiceExitCode::Win32(0));
     let sessions = Arc::new(Sessions::new(SystemRunner));
-    runtime.block_on(accept_loop(pipe, first, sessions.clone(), stop));
+    runtime.block_on(accept_loop(pipe, first, sessions.clone(), stop, reload_rx));
     report(status, ServiceState::StopPending, ServiceExitCode::Win32(0));
     runtime.block_on(sessions.shutdown());
     Ok(())
@@ -94,7 +116,11 @@ fn report(status: &ServiceStatusHandle, state: ServiceState, exit_code: ServiceE
         ServiceState::StartPending | ServiceState::StopPending
     );
     let accepted = match state {
-        ServiceState::Running => ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
+        ServiceState::Running => {
+            ServiceControlAccept::STOP
+                | ServiceControlAccept::SHUTDOWN
+                | ServiceControlAccept::PARAM_CHANGE
+        }
         _ => ServiceControlAccept::empty(),
     };
     let next = ServiceStatus {

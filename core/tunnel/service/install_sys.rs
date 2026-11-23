@@ -17,6 +17,9 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSidToSidW;
 use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::System::Services::{
+    ControlService, SERVICE_CONTROL_PARAMCHANGE, SERVICE_STATUS,
+};
 use windows_sys::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath};
 
 use super::install::{Env, Svc};
@@ -89,7 +92,8 @@ impl Sys {
     const ACCESS: ServiceAccess = ServiceAccess::QUERY_STATUS
         .union(ServiceAccess::START)
         .union(ServiceAccess::STOP)
-        .union(ServiceAccess::CHANGE_CONFIG);
+        .union(ServiceAccess::CHANGE_CONFIG)
+        .union(ServiceAccess::PAUSE_CONTINUE);
 
     /// The service, `None` when it is not there.
     fn open(&self) -> anyhow::Result<Option<Service>> {
@@ -216,6 +220,26 @@ impl Env for Sys {
             }
             other => other.context("cannot start the service"),
         }
+    }
+
+    fn reload(&mut self) -> anyhow::Result<()> {
+        let service = self.must_open()?;
+        // SAFETY: SERVICE_STATUS is plain data, all zeros is a valid value for the out parameter.
+        let mut status: SERVICE_STATUS = unsafe { std::mem::zeroed() };
+        // SAFETY: the handle is the open service, which outlives the call; `status` is a valid out pointer.
+        let ok = unsafe {
+            ControlService(
+                service.raw_handle() as _,
+                SERVICE_CONTROL_PARAMCHANGE,
+                &mut status,
+            )
+        };
+        anyhow::ensure!(
+            ok != 0,
+            "the service refused to read its users again: {}",
+            std::io::Error::last_os_error()
+        );
+        Ok(())
     }
 
     fn restart(&mut self) -> anyhow::Result<()> {
