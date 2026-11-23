@@ -38,6 +38,9 @@ mod follow_tests;
 #[path = "late_start_tests.rs"]
 mod late_start_tests;
 #[cfg(test)]
+#[path = "no_restore_tests.rs"]
+mod no_restore_tests;
+#[cfg(test)]
 #[path = "node_rebind_tests.rs"]
 mod node_rebind_tests;
 #[cfg(test)]

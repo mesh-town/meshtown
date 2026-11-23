@@ -10,6 +10,12 @@ pub(crate) trait Elevate: Send + Sync + 'static {
     /// the early window) arrives through the returned receiver; a helper that fails otherwise is seen through its
     /// control channel.
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError>;
+
+    /// Whether this elevation can run `--restore`. One that cannot (the Windows service) has no state file of its
+    /// own and nothing to put back, so a state file left by an earlier helper is only dropped.
+    fn restores(&self) -> bool {
+        true
+    }
 }
 
 // Windows asks the service instead (`ServiceStart`); this elevation is for the other systems.

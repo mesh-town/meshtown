@@ -22,6 +22,8 @@ pub(crate) struct FakeElevate {
     cancelled: Arc<AtomicUsize>,
     /// A cancel that does not succeed (the helper already runs as root): it counts, but answers `false`.
     cancel_fails: bool,
+    /// An elevation that cannot `--restore` (the Windows service).
+    no_restore: bool,
 }
 
 impl FakeElevate {
@@ -32,6 +34,7 @@ impl FakeElevate {
             late: Mutex::default(),
             cancelled: Arc::default(),
             cancel_fails: false,
+            no_restore: false,
         }
     }
 
@@ -47,6 +50,12 @@ impl FakeElevate {
         self
     }
 
+    /// This elevation cannot run `--restore`.
+    pub(crate) fn without_restore(mut self) -> Self {
+        self.no_restore = true;
+        self
+    }
+
     pub(crate) fn cancels(&self) -> usize {
         self.cancelled.load(Ordering::SeqCst)
     }
@@ -57,6 +66,10 @@ impl FakeElevate {
 }
 
 impl Elevate for FakeElevate {
+    fn restores(&self) -> bool {
+        !self.no_restore
+    }
+
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         self.calls.lock().unwrap().push(args.argv());
         self.answers.lock().unwrap().pop_front().unwrap_or(Ok(()))?;

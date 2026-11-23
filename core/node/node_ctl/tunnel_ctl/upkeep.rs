@@ -106,6 +106,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     pub(crate) fn check_start(&self) {
         let file = launch::state_path(&self.dir);
         match state::read(&file) {
+            Ok(found) if !helper_is_alive(&found) && !self.elevate.restores() => {
+                let _ = std::fs::remove_file(&file);
+                self.set(TunnelStatus::Off)
+            }
             Ok(found) if !helper_is_alive(&found) => self.set(TunnelStatus::NeedsRepair),
             _ => self.set(TunnelStatus::Off),
         }
@@ -119,6 +123,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             let why = std::io::Error::other("nothing to repair");
             return Err(ElevateError::Os(why));
         }
+        if !self.elevate.restores() {
+            return self.clear_without_helper().await;
+        }
         let args = launch::prepare_restore(&self.dir);
         let mut late = self.spawn(&args).await?;
         tokio::select! {
@@ -126,6 +133,13 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             refused = late.refused() => Err(refused),
             done = self.wait_state_gone(REPAIR_WAIT) => self.repaired(done).await,
         }
+    }
+
+    /// An elevation that cannot restore has nothing to put back: the file of an earlier helper is dropped.
+    async fn clear_without_helper(&self) -> Result<(), ElevateError> {
+        let _ = std::fs::remove_file(launch::state_path(&self.dir));
+        self.unbind(TunnelStatus::Off).await;
+        Ok(())
     }
 
     async fn repaired(&self, done: bool) -> Result<(), ElevateError> {

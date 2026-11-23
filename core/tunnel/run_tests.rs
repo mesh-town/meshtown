@@ -22,3 +22,9 @@ async fn start_error_file_is_written_on_failed_start() {
         "{said}"
     );
 }
+
+#[test]
+fn own_tunnel_address_matches_the_copy() {
+    let own = std::net::IpAddr::V4(crate::iface_bind::OWN_TUNNEL_V4);
+    assert_eq!(own, tun2proxy::TUN_IPV4);
+}
