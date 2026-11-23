@@ -54,8 +54,9 @@ VIAddVersionKey "LegalCopyright" "AGPL-3.0-only"
 !define MUI_FINISHPAGE_RUN_TEXT "Run ${APP}"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 
+; No page to choose the folder: the tunnel service runs the exe as SYSTEM only from Program Files, where an
+; ordinary user cannot replace it, so a copy installed elsewhere could not use VPN mode.
 !insertmacro MUI_PAGE_COMPONENTS
-!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
