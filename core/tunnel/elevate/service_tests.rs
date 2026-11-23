@@ -4,8 +4,8 @@ use super::command::ElevateError;
 use std::time::Duration;
 
 use super::service::{
-    answer_result, next_step, refusal, request_for, start_with, Machine, PipeOpen, ServiceStart,
-    ServiceState, Step, WAIT_STEP,
+    answer_result, next_step, open_patiently, refusal, request_for, start_with, Machine, PipeOpen,
+    ServiceStart, ServiceState, Step, BUSY_PAUSE, BUSY_TRIES, WAIT_STEP,
 };
 use super::system::Elevate;
 use crate::tunnel::args::{HelperArgs, RunSpec};
@@ -216,4 +216,48 @@ fn error_answer_fails_the_start() {
     let text = os_text(answer_result(r#"{"error":"another tunnel is already on"}"#));
     assert!(text.contains("another tunnel is already on"), "{text}");
     assert!(answer_result(r#"{"state":"starting","iface":""}"#).is_ok());
+}
+
+async fn count_opens(answers: Vec<PipeOpen>) -> (PipeOpen, u32, Duration) {
+    let began = tokio::time::Instant::now();
+    let mut calls = 0u32;
+    let (got, _) = open_patiently(|| {
+        let at = (calls as usize).min(answers.len() - 1);
+        calls += 1;
+        (answers[at], None::<()>)
+    })
+    .await;
+    (got, calls, began.elapsed())
+}
+
+#[tokio::test(start_paused = true)]
+async fn busy_pipe_is_opened_again() {
+    let own = PipeOpen::Open { server: 7 };
+    let (got, calls, took) = count_opens(vec![PipeOpen::Busy, PipeOpen::Busy, own]).await;
+    assert_eq!(got, own);
+    assert_eq!(calls, 3);
+    assert!(took >= BUSY_PAUSE * 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn busy_pipe_gives_up_after_the_tries() {
+    let (got, calls, _) = count_opens(vec![PipeOpen::Busy]).await;
+    assert_eq!(got, PipeOpen::Busy);
+    assert_eq!(calls, BUSY_TRIES);
+}
+
+#[tokio::test(start_paused = true)]
+async fn denied_and_missing_are_not_repeated() {
+    for answer in [PipeOpen::Denied, PipeOpen::Missing] {
+        let (got, calls, _) = count_opens(vec![answer]).await;
+        assert_eq!((got, calls), (answer, 1));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn open_pipe_is_not_repeated() {
+    let own = PipeOpen::Open { server: 7 };
+    let (got, calls, took) = count_opens(vec![own]).await;
+    assert_eq!((got, calls), (own, 1));
+    assert_eq!(took, Duration::ZERO);
 }

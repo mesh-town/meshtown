@@ -23,8 +23,8 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken}
 
 use super::command::ElevateError;
 use super::service::{
-    answer_result, next_step, os, refusal, start_with, Machine, PipeOpen, ServiceState, Step,
-    NOT_SERVICE, WAIT_STEP,
+    answer_result, next_step, open_patiently, os, refusal, start_with, Machine, PipeOpen,
+    ServiceState, Step, NOT_SERVICE, WAIT_STEP,
 };
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::policy::USER_PIPE_ACCESS;
@@ -157,7 +157,7 @@ async fn talk(client: NamedPipeClient, line: &str, limit: Duration) -> anyhow::R
 
 /// `status`, `stop` or `reload` to the service; the pipe must be served by the service itself.
 pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
-    let (pipe, client) = open_pipe();
+    let (pipe, client) = open_patiently(open_pipe).await;
     let step = next_step(pipe, service_state(), true);
     let client = match (step, client) {
         (Step::Send, Some(client)) => client,
