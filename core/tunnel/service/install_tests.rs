@@ -11,6 +11,7 @@ struct Fake {
     calls: Vec<String>,
     sid_ok: bool,
     reload_ok: bool,
+    restart_ok: bool,
 }
 
 impl Fake {
@@ -23,6 +24,7 @@ impl Fake {
             calls: Vec::new(),
             sid_ok: true,
             reload_ok: true,
+            restart_ok: true,
         }
     }
 
@@ -65,7 +67,9 @@ impl Env for Fake {
         Ok(())
     }
     fn restart(&mut self) -> anyhow::Result<()> {
-        self.note("restart")
+        self.note("restart")?;
+        anyhow::ensure!(self.restart_ok, "refused");
+        Ok(())
     }
     fn wait_running(&mut self) -> anyhow::Result<()> {
         self.note("wait")
@@ -134,6 +138,18 @@ fn reload_refused_falls_back_to_restart() {
     assert_eq!(
         env.calls,
         ["state", "create", "set_users", "reload", "restart", "wait"]
+    );
+}
+
+#[test]
+fn reload_and_restart_refused_is_an_error() {
+    let mut env = Fake::new(RUNNING_EXE, Svc::Running, &[]);
+    env.reload_ok = false;
+    env.restart_ok = false;
+    assert!(install(&mut env, SID).is_err());
+    assert_eq!(
+        env.calls,
+        ["state", "create", "set_users", "reload", "restart"]
     );
 }
 

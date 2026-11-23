@@ -87,7 +87,8 @@ pub(crate) fn install(env: &mut impl Env, sid: &str) -> anyhow::Result<()> {
         Next::Nothing => {}
         Next::Start => env.start()?,
         Next::Reload => {
-            if env.reload().is_err() {
+            if let Err(e) = env.reload() {
+                eprintln!("the service did not take the new user list, restarting it: {e:#}");
                 env.restart()?;
             }
         }
