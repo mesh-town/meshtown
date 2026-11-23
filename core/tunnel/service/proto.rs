@@ -12,6 +12,8 @@ pub(crate) const SERVICE: &str = "MeshTownTunnel";
 pub(crate) const MAX_REQUEST: usize = 65536;
 /// The answer to a `start` while another tunnel is on.
 pub(crate) const BUSY: &str = "another tunnel is already on";
+/// The answer to a `start` once the service has begun to stop.
+pub(crate) const CLOSING: &str = "the tunnel service is stopping";
 /// The answer to `stop` and `reload` from a program that did not start the tunnel.
 pub(crate) const NOT_OWNER: &str = "the tunnel was started by another program";
 

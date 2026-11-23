@@ -1,4 +1,4 @@
-use super::{is_sid, merge_users, pipe_sddl, under};
+use super::{is_sid, merge_users, pipe_sddl, under, USER_PIPE_ACCESS};
 
 #[test]
 fn sddl_is_system_and_users_only() {
@@ -67,4 +67,11 @@ fn merge_drops_repeats() {
     let both = vec![a.clone(), "S-1-5-21-1-2-3-1002".to_string()];
     assert_eq!(merge_users(&both, "S-1-5-21-1-2-3-1002"), both);
     assert_eq!(merge_users(&[a.clone(), a.clone()], &a), vec![a]);
+}
+
+#[test]
+fn user_pipe_access_cannot_create_instances() {
+    assert_eq!(USER_PIPE_ACCESS & 0x4, 0);
+    let sddl = pipe_sddl(&["S-1-5-21-1-2-3-1001".to_string()]).unwrap();
+    assert!(sddl.contains(&format!("{:#x}", USER_PIPE_ACCESS)));
 }

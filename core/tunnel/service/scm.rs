@@ -1,0 +1,116 @@
+//! `tunnel-service run` on Windows: the dispatcher of the service manager, the stop and shutdown signals, the
+//! report of the state. The service reports `RUNNING` only when the first instance of the pipe is made.
+
+#![cfg(windows)]
+
+use std::ffi::OsString;
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use anyhow::Context;
+use tokio_util::sync::CancellationToken;
+use windows_service::service::{
+    ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus, ServiceType,
+};
+use windows_service::service_control_handler::{
+    self, ServiceControlHandlerResult, ServiceStatusHandle,
+};
+use windows_service::service_dispatcher;
+
+use super::pipe_sys::{accept_loop, Pipe};
+use super::policy::pipe_sddl;
+use super::proto::SERVICE;
+use super::real::SystemRunner;
+use super::registry::read_users;
+use super::session::Sessions;
+
+/// The runtime of the process, for the thread the service manager calls the service on.
+static RUNTIME: OnceLock<tokio::runtime::Handle> = OnceLock::new();
+
+/// How long the service manager is told a start or a stop may take.
+const PENDING: Duration = Duration::from_secs(20);
+
+windows_service::define_windows_service!(ffi_service_main, service_main);
+
+/// Gives the process to the service manager until the service is stopped.
+pub(crate) async fn run() -> anyhow::Result<()> {
+    let _ = RUNTIME.set(tokio::runtime::Handle::current());
+    crate::node::output::spawn_blocking(|| service_dispatcher::start(SERVICE, ffi_service_main))
+        .await
+        .context("the service thread failed")?
+        .context("this command is started by the service manager, not by hand")
+}
+
+fn service_main(_arguments: Vec<OsString>) {
+    let stop = CancellationToken::new();
+    let signal = stop.clone();
+    let on_control = move |control| match control {
+        ServiceControl::Stop | ServiceControl::Shutdown => {
+            signal.cancel();
+            ServiceControlHandlerResult::NoError
+        }
+        ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
+        _ => ServiceControlHandlerResult::NotImplemented,
+    };
+    let Ok(status) = service_control_handler::register(SERVICE, on_control) else {
+        return;
+    };
+    report(
+        &status,
+        ServiceState::StartPending,
+        ServiceExitCode::Win32(0),
+    );
+    let code = match serve(&status, stop) {
+        Ok(()) => ServiceExitCode::Win32(0),
+        Err(e) => {
+            tracing::error!("the tunnel service stops: {e:#}");
+            ServiceExitCode::ServiceSpecific(1)
+        }
+    };
+    report(&status, ServiceState::Stopped, code);
+}
+
+/// The life of the service from the first instance of the pipe to the end of the tunnel.
+fn serve(status: &ServiceStatusHandle, stop: CancellationToken) -> anyhow::Result<()> {
+    let runtime = RUNTIME.get().context("no runtime for the service")?;
+    let sddl = pipe_sddl(&read_users()).context("no valid user is recorded for the service")?;
+    let pipe = Pipe::new(&sddl).context("cannot make the access list of the pipe")?;
+    let first = {
+        let _in_runtime = runtime.enter();
+        pipe.instance(true)
+            .context("cannot make the pipe (the name is taken?)")?
+    };
+    report(status, ServiceState::Running, ServiceExitCode::Win32(0));
+    let sessions = Arc::new(Sessions::new(SystemRunner));
+    runtime.block_on(accept_loop(pipe, first, sessions.clone(), stop));
+    report(status, ServiceState::StopPending, ServiceExitCode::Win32(0));
+    runtime.block_on(sessions.shutdown());
+    Ok(())
+}
+
+fn report(status: &ServiceStatusHandle, state: ServiceState, exit_code: ServiceExitCode) {
+    let pending = matches!(
+        state,
+        ServiceState::StartPending | ServiceState::StopPending
+    );
+    let accepted = match state {
+        ServiceState::Running => ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
+        _ => ServiceControlAccept::empty(),
+    };
+    let next = ServiceStatus {
+        service_type: ServiceType::OWN_PROCESS,
+        current_state: state,
+        controls_accepted: accepted,
+        exit_code,
+        checkpoint: u32::from(pending),
+        wait_hint: if pending {
+            PENDING
+        } else {
+            Duration::default()
+        },
+        process_id: None,
+    };
+    if let Err(e) = status.set_service_status(next) {
+        tracing::warn!("cannot report the state to the service manager: {e}");
+    }
+}

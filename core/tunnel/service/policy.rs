@@ -1,7 +1,9 @@
 //! What the service lets in: who may use the pipe, which program may be installed as the service.
 
-/// The access mask of a user on the pipe: read and write, without the right to create an instance of it.
-const USER_RIGHTS: &str = "0x12019b";
+/// The access of a user on the pipe: read and write, without the right to create an instance of it
+/// (`FILE_CREATE_PIPE_INSTANCE` is `FILE_APPEND_DATA`, `0x4`, which `FILE_GENERIC_WRITE` includes). The security
+/// descriptor grants exactly this, and the node opens the pipe with exactly this, not with `GENERIC_WRITE`.
+pub(crate) const USER_PIPE_ACCESS: u32 = 0x0012_019b;
 
 /// Whether `text` is a SID in its string form, `S-1-<authority>-<sub>…`, and nothing else (it goes into a
 /// security descriptor string, where any other character would add a rule).
@@ -23,7 +25,7 @@ pub(crate) fn pipe_sddl(users: &[String]) -> Option<String> {
     }
     let rules: String = users
         .iter()
-        .map(|sid| format!("(A;;{USER_RIGHTS};;;{sid})"))
+        .map(|sid| format!("(A;;{USER_PIPE_ACCESS:#x};;;{sid})"))
         .collect();
     Some(format!("D:P(A;;GA;;;SY){rules}"))
 }

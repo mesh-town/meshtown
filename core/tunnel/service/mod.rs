@@ -2,11 +2,24 @@
 //! a named pipe that only the system and the users let in at install time can open. This part is the logic and
 //! the protocol, without the system calls of the service manager and of the pipe.
 
-// The entry points that use it come with the service itself.
-#![allow(dead_code)]
+// Off Windows the service does not run: what only it uses (the pipe, the installer) stays for the tests.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 pub(crate) mod args;
+pub(crate) mod command;
+pub(crate) mod install;
+#[cfg(windows)]
+mod install_sys;
+pub(crate) mod pipe;
+#[cfg(windows)]
+mod pipe_sys;
 pub(crate) mod policy;
 pub(crate) mod proto;
 pub(crate) mod real;
+#[cfg(windows)]
+mod registry;
+#[cfg(windows)]
+mod scm;
 pub(crate) mod session;
+
+pub(crate) use command::run_command;

@@ -2,8 +2,10 @@
 ; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DWINTUN=<path to wintun.dll> -DOUTFILE=<path to the installer> installer.nsi
 ; (platforms/windows/build/installer.sh passes all four).
 ; The installer puts the exe, wintun.dll (the TUN mode loads it from the exe directory), the icon and the uninstaller under Program Files, adds shortcuts, an
-; Uninstall entry and a firewall rule. It installs no service and does not enable autostart: the program
-; does that itself from its settings page. User data (%APPDATA%\meshtown) is never touched.
+; Uninstall entry and a firewall rule. It does not install the tunnel service (MeshTownTunnel) and does not enable
+; autostart: the program does both itself, the service with one administrator prompt when the VPN is first
+; turned on. The installer only stops the service around the replacement of the files, starts it again if it was
+; there, and removes it on uninstall. User data (%APPDATA%\meshtown) is never touched.
 
 !ifndef VERSION
   !error "define VERSION: makensis -DVERSION=<x.y.z> ..."
@@ -102,6 +104,10 @@ Section "${APP}" SecMain
   SectionIn RO
   SetRegView 64
   SetShellVarContext all
+  ; The service first: StopApp would kill its process, and the service manager would start it again in the
+  ; middle of the copy (its failure action). A stopped service takes its tunnel down.
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  Pop $0
   Call StopApp
   StrCpy $WasRunning 0
   ${If} $0 == 1
@@ -113,6 +119,10 @@ Section "${APP}" SecMain
   File "/oname=wintun.dll" "${WINTUN}"
   File "meshtown.ico"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  ; The files are in place: the service, if there was one, runs the new program.
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Start-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  Pop $0
 
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\meshtown.exe" "tray" "$INSTDIR\meshtown.ico"
 
@@ -152,6 +162,11 @@ FunctionEnd
 Section "Uninstall"
   SetRegView 64
   SetShellVarContext all
+  ; The service goes before its files: stopped, then deleted (a failed stop or a missing service is not an error).
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  Pop $0
+  nsExec::Exec `sc.exe delete MeshTownTunnel`
+  Pop $0
   Call un.StopApp
 
   Delete "$INSTDIR\meshtown.exe"

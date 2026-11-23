@@ -137,6 +137,11 @@ async fn execute(
             g.allow("tunnel-helper", &[])?;
             crate::tunnel::run_helper(args).await
         }
+        #[cfg(feature = "tunnel")]
+        CliCommand::TunnelService(args) => {
+            g.allow("tunnel-service", &[])?;
+            crate::tunnel::service::run_command(args.command).await
+        }
         #[cfg(feature = "gui")]
         CliCommand::Tray(args) => {
             g.allow("tray", &[])?;
