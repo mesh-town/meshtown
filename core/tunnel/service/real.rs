@@ -41,7 +41,7 @@ unsafe impl Sync for Process {}
 
 #[cfg(windows)]
 impl Process {
-    fn open(pid: u32) -> Option<Self> {
+    pub(crate) fn open(pid: u32) -> Option<Self> {
         use windows_sys::Win32::System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
         };
@@ -77,7 +77,7 @@ pub(crate) struct Process(u32);
 
 #[cfg(not(windows))]
 impl Process {
-    fn open(pid: u32) -> Option<Self> {
+    pub(crate) fn open(pid: u32) -> Option<Self> {
         crate::tunnel::parent::pid_alive(pid).then_some(Self(pid))
     }
 }

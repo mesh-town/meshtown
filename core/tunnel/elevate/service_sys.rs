@@ -8,12 +8,16 @@ use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
+use tokio::net::windows::named_pipe::NamedPipeClient;
 use windows_service::service::{ServiceAccess, ServiceState as Scm};
 use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
-use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
+use windows_sys::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_FLAG_OVERLAPPED, OPEN_EXISTING, SECURITY_IDENTIFICATION,
+    SECURITY_SQOS_PRESENT,
+};
 use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -23,17 +27,44 @@ use super::service::{
     NOT_SERVICE, WAIT_STEP,
 };
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
+use crate::tunnel::service::policy::USER_PIPE_ACCESS;
 use crate::tunnel::service::proto::{MAX_REQUEST, PIPE, SERVICE};
 
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
 const EXCHANGE: Duration = Duration::from_secs(5);
 const EXCHANGE_STOP: Duration = Duration::from_secs(12);
 
-/// The pipe, and the open end of it if it opened.
+/// Opens the pipe with exactly the access the service's security descriptor grants (`GENERIC_WRITE` would ask for
+/// the right to create an instance too, and be refused). The server of the pipe must not act as this user:
+/// `SECURITY_IDENTIFICATION` allows identification only, no impersonation.
+fn open_handle() -> io::Result<HANDLE> {
+    let name: Vec<u16> = PIPE.encode_utf16().chain([0]).collect();
+    let flags = FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION;
+    // SAFETY: a NUL-terminated name, no security attributes, no template; the result is checked.
+    let handle = unsafe {
+        CreateFileW(
+            name.as_ptr(),
+            USER_PIPE_ACCESS,
+            0,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            flags,
+            std::ptr::null_mut(),
+        )
+    };
+    if handle == INVALID_HANDLE_VALUE {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(handle)
+}
+
+/// The pipe, and the open end of it if it opened. Needs a runtime context.
 fn open_pipe() -> (PipeOpen, Option<NamedPipeClient>) {
-    // The server of the pipe must not act as this user: tokio opens with `SECURITY_IDENTIFICATION` by default
-    // (identification only, no impersonation), and the options here leave that default as it is.
-    match ClientOptions::new().open(PIPE) {
+    let client = open_handle().and_then(|handle| {
+        // SAFETY: the handle is a pipe client end opened for overlapped use above, and passes to the client.
+        unsafe { NamedPipeClient::from_raw_handle(handle) }
+    });
+    match client {
         Ok(client) => {
             let server = server_pid(&client).unwrap_or(0);
             (PipeOpen::Open { server }, Some(client))

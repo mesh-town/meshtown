@@ -1,7 +1,9 @@
 //! What the service lets in: who may use the pipe, which program may be installed as the service.
 
-/// The access mask of a user on the pipe: read and write, without the right to create an instance of it.
-const USER_RIGHTS: &str = "0x12019b";
+/// The access of a user on the pipe: read and write, without the right to create an instance of it
+/// (`FILE_CREATE_PIPE_INSTANCE` is `FILE_APPEND_DATA`, `0x4`, which `FILE_GENERIC_WRITE` includes). The security
+/// descriptor grants exactly this, and the node opens the pipe with exactly this, not with `GENERIC_WRITE`.
+pub(crate) const USER_PIPE_ACCESS: u32 = 0x0012_019b;
 
 /// Whether `text` is a SID in its string form, `S-1-<authority>-<sub>…`, and nothing else (it goes into a
 /// security descriptor string, where any other character would add a rule).
@@ -9,6 +11,14 @@ pub(crate) fn is_sid(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let numbers = parts.iter().skip(2).all(|p| is_number(p));
     text.len() <= 184 && parts.len() >= 4 && parts[0] == "S" && parts[1] == "1" && numbers
+}
+
+/// Whether `text` is the SID of a user account, not of a group or a built-in identity: `S-1-5-21-a-b-c-RID`
+/// (local or domain) or `S-1-12-1-a-b-c-d` (Entra ID), eight parts.
+pub(crate) fn is_account_sid(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    let form = matches!(parts.get(2..4), Some(["5", "21"] | ["12", "1"]));
+    is_sid(text) && parts.len() == 8 && form
 }
 
 fn is_number(part: &str) -> bool {
@@ -23,7 +33,7 @@ pub(crate) fn pipe_sddl(users: &[String]) -> Option<String> {
     }
     let rules: String = users
         .iter()
-        .map(|sid| format!("(A;;{USER_RIGHTS};;;{sid})"))
+        .map(|sid| format!("(A;;{USER_PIPE_ACCESS:#x};;;{sid})"))
         .collect();
     Some(format!("D:P(A;;GA;;;SY){rules}"))
 }

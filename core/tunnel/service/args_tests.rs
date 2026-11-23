@@ -20,3 +20,15 @@ fn install_needs_a_sid() {
     assert!(parse(&["install", "--user", "WD"]).is_err());
     assert!(parse(&["install", "--user", "S-1-5-21-1-2-3"]).is_ok());
 }
+
+#[test]
+fn run_and_install_are_parsed() {
+    assert_eq!(parse(&["run"]).unwrap(), ServiceCommand::Run);
+    let sid = "S-1-5-21-1-2-3-1001";
+    let want = ServiceCommand::Install {
+        user: sid.to_string(),
+    };
+    assert_eq!(parse(&["install", "--user", sid]).unwrap(), want);
+    assert!(parse(&["run", "--user", sid]).is_err());
+    assert!(parse(&[]).is_err());
+}

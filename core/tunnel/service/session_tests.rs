@@ -7,7 +7,7 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use super::{Owner, Run, Runner, Sessions, Up};
-use crate::tunnel::service::proto::{BUSY, NOT_OWNER};
+use crate::tunnel::service::proto::{BUSY, CLOSING, NOT_OWNER};
 
 const START: &str = "start {\"socks\":1080,\"apps\":[]}";
 
@@ -193,4 +193,16 @@ async fn owner_reload_refreshes_iface() {
     assert_eq!(field(&status, "iface"), "Ethernet");
     let reloaded = s.handle(10, "reload").await;
     assert_eq!(field(&reloaded, "iface"), "Wi-Fi");
+}
+
+#[tokio::test]
+async fn start_after_shutdown_is_refused() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, START).await;
+    until("running", || fake.runs.load(Ordering::SeqCst) == 1).await;
+    s.shutdown().await;
+    assert_eq!(fake.ends.load(Ordering::SeqCst), 1);
+    assert_eq!(field(&s.handle(20, START).await, "error"), CLOSING);
+    assert_eq!(field(&s.handle(10, START).await, "error"), CLOSING);
+    assert_eq!(fake.runs.load(Ordering::SeqCst), 1);
 }

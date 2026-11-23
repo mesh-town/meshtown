@@ -8,7 +8,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use super::proto::{self, Request, BUSY, NOT_OWNER};
+use super::proto::{self, Request, BUSY, CLOSING, NOT_OWNER};
 use crate::tunnel::apps::AppList;
 use crate::tunnel::parent;
 
@@ -67,6 +67,8 @@ struct Inner<O> {
     state: State,
     iface: String,
     active: Option<Active<O>>,
+    /// The service is stopping: no tunnel starts any more.
+    closed: bool,
 }
 
 struct Shared<R: Runner> {
@@ -96,6 +98,7 @@ impl<R: Runner> Sessions<R> {
             state: State::Idle,
             iface: String::new(),
             active: None,
+            closed: false,
         };
         let shared = Shared {
             runner,
@@ -128,6 +131,24 @@ impl<R: Runner> Sessions<R> {
                 }
             }
         }
+    }
+
+    /// Takes the tunnel down, whoever owns it, and waits for the end of the run; the service is stopping.
+    pub(crate) async fn shutdown(&self) {
+        let active = self.close();
+        let Some((stop, mut done)) = active else {
+            return;
+        };
+        stop.cancel();
+        let _ = done.wait_for(|d| *d).await;
+    }
+
+    /// Marks the sessions closed; the tunnel that is on, if any (its stop and end).
+    fn close(&self) -> Option<(CancellationToken, watch::Receiver<bool>)> {
+        let mut inner = self.shared.lock();
+        inner.closed = true;
+        let active = inner.active.as_ref();
+        active.map(|a| (a.stop.clone(), a.done.clone()))
     }
 
     async fn stop(&self, pid: u32) -> String {
@@ -204,6 +225,9 @@ impl<R: Runner> Shared<R> {
     /// the run stays in `slot` for another try.
     fn try_start(self: &Arc<Self>, pid: u32, slot: &mut Option<Run>) -> Try {
         let mut inner = self.lock();
+        if inner.closed {
+            return Try::Done(proto::error_line(CLOSING));
+        }
         if let Some(active) = &inner.active {
             return self.busy_or_wait(active);
         }
