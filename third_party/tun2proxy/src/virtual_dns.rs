@@ -11,7 +11,9 @@ use std::{
 use tokio::sync::Mutex;
 use tproxy_config::IpCidr;
 
-const MAPPING_TIMEOUT: u64 = 60; // Mapping timeout in seconds
+// mesh town: 300 s instead of 60. Applications keep a virtual address longer than the 5 s TTL of the answer, and while
+// the tunnel is off nobody touches the entries, so a short life would drop them before the application asks again.
+const MAPPING_TIMEOUT: u64 = 300; // Mapping timeout in seconds
 
 struct NameCacheEntry {
     name: String,

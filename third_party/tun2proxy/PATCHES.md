@@ -13,3 +13,4 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
   run of the tunnel keeps the addresses the first one handed out; `VirtualDns::new` starts at a random address inside
   the pool, and the wrap-around skips the network address. Marked `// mesh town:` in the code.
 - `TUN_IPV4` (the address of the adapter the copy creates) is re-exported from `tproxy_config`. Marked `// mesh town:`.
+- `virtual_dns_of` picks the table for a run (`lib.rs`); `MAPPING_TIMEOUT` is 300 s, not 60. Marked `// mesh town:`.

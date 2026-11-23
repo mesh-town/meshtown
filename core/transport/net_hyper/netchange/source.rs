@@ -70,18 +70,27 @@ pub(crate) type Seen = (String, Vec<IpAddr>);
 
 /// The fingerprint without the node's own tunnel adapter: its addresses are left out, and a default route through
 /// it counts as the route of `prev` (the tunnel's coming up or going down is not a change of the network).
-/// Another VPN's interface is counted like any other.
+/// Another VPN's interface is counted like any other. Leaving the own adapters out never empties the fingerprint: when
+/// no usable address is left, the adapters with the tunnel's address count like any other (a physical network that
+/// happens to use that address is still a network).
 pub(crate) fn fingerprint_without_own(
     seen: &[Seen],
     default_route: Option<&str>,
     woke: Option<Instant>,
     prev: Option<&Fingerprint>,
 ) -> Option<Fingerprint> {
-    let addrs = seen
+    let route = route_before(default_route, prev);
+    let others = seen
         .iter()
-        .filter(|(name, addrs)| !is_own_interface(name, addrs))
-        .flat_map(|(_, addrs)| addrs.iter().copied());
-    fingerprint(addrs, route_before(default_route, prev), woke)
+        .filter(|(name, addrs)| !is_own_interface(name, addrs));
+    let without = fingerprint(others.flat_map(|(_, a)| a.iter().copied()), route, woke);
+    without.or_else(|| {
+        fingerprint(
+            seen.iter().flat_map(|(_, a)| a.iter().copied()),
+            route,
+            woke,
+        )
+    })
 }
 
 // On Windows the route is the string "0.0.0.0" whatever the adapter, so only the addresses give the event there.

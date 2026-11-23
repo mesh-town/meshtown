@@ -1,19 +1,42 @@
 use super::*;
+use crate::{ArgDns, Args, virtual_dns_of};
 use std::str::FromStr;
 
 fn pool(text: &str) -> IpCidr {
     IpCidr::from_str(text).unwrap()
 }
 
+fn args_with(dns: ArgDns, range: IpCidr) -> Args {
+    let mut args = Args::default();
+    args.dns = dns;
+    args.virtual_dns_pool = range;
+    args
+}
+
+/// Everything that touches the process-wide table is in this one test (the tests run in parallel).
 #[tokio::test]
-async fn virtual_dns_survives_a_second_run() {
+async fn two_runs_share_the_table() {
     let range = pool("198.19.64.0/24");
-    let first = shared(range);
+    let args = args_with(ArgDns::Virtual, range);
+    let first = virtual_dns_of(&args).unwrap();
     let ip = first.lock().await.find_or_allocate_ip("example.test".into()).unwrap();
-    let second = shared(range);
+    let second = virtual_dns_of(&args).unwrap();
     assert!(Arc::ptr_eq(&first, &second), "one table per process");
     let again = second.lock().await.find_or_allocate_ip("example.test".into()).unwrap();
-    assert_eq!(ip, again);
+    assert_eq!(ip, again, "the second run keeps the address of the first");
+    assert!(virtual_dns_of(&args_with(ArgDns::Direct, range)).is_none());
+    let other = pool("198.19.99.0/24");
+    let third = virtual_dns_of(&args_with(ArgDns::Virtual, other)).unwrap();
+    assert!(!Arc::ptr_eq(&first, &third), "another pool, another table");
+    let got = third.lock().await.find_or_allocate_ip("example.test".into()).unwrap();
+    assert!(got > other.first_address() && got < other.last_address());
+}
+
+#[test]
+fn virtual_dns_starts_are_random() {
+    let range = pool("198.18.0.0/15");
+    let starts: std::collections::HashSet<IpAddr> = (0..16).map(|_| VirtualDns::new(range).next_addr).collect();
+    assert!(starts.len() >= 2, "{starts:?}");
 }
 
 #[test]

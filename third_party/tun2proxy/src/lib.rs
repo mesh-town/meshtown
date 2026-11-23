@@ -207,6 +207,11 @@ where
     run_with_router(device, mtu, args, Arc::new(NoRouter), shutdown_token).await
 }
 
+// mesh town: one table for the process (see `virtual_dns::shared`), none unless the DNS is virtual.
+fn virtual_dns_of(args: &Args) -> Option<Arc<Mutex<VirtualDns>>> {
+    (args.dns == ArgDns::Virtual).then(|| virtual_dns::shared(args.virtual_dns_pool))
+}
+
 /// Like [`run`], but `router` picks the proxy credentials of every new session by its source address.
 pub async fn run_with_router<D>(
     device: D,
@@ -233,12 +238,7 @@ where
     let key = args.proxy.credentials.clone();
     let dns_addr = args.dns_addr;
     let ipv6_enabled = args.ipv6_enabled;
-    let virtual_dns = if args.dns == ArgDns::Virtual {
-        // mesh town: one table for the process (see `virtual_dns::shared`).
-        Some(virtual_dns::shared(args.virtual_dns_pool))
-    } else {
-        None
-    };
+    let virtual_dns = virtual_dns_of(&args);
 
     #[cfg(all(target_os = "linux", feature = "unshare"))]
     let socket_queue = match args.socket_transfer_fd {

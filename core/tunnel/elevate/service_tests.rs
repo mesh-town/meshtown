@@ -13,6 +13,11 @@ use crate::tunnel::args::{HelperArgs, RunSpec};
 const PID: u32 = 4242;
 
 #[test]
+fn service_start_cannot_restore() {
+    assert!(!ServiceStart.restores());
+}
+
+#[test]
 fn next_step_table() {
     use PipeOpen::{Busy, Denied, Missing, Open};
     use ServiceState::{Absent, Running, Starting, Stopped};

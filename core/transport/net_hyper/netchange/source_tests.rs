@@ -146,3 +146,42 @@ fn other_vpn_on_windows_is_a_change() {
         Some(NetEvent::Changed)
     );
 }
+
+#[test]
+fn tunnel_address_on_the_only_lan_is_a_network() {
+    let seen = [("Wi-Fi".to_string(), vec![v4(10, 0, 0, 33)])];
+    assert!(fingerprint_without_own(&seen, Some("Wi-Fi"), None, None).is_some());
+}
+
+#[test]
+fn moving_to_a_lan_with_tunnel_address_is_not_lost() {
+    let seen = [eth(v4(10, 0, 0, 33))];
+    assert_eq!(
+        event_after(&before(), &seen, "Ethernet"),
+        Some(NetEvent::Changed)
+    );
+}
+
+#[test]
+fn moving_to_a_lan_with_tunnel_address_on_windows_is_not_lost() {
+    let prev = fp(vec![v4(192, 168, 1, 5)], Some("0.0.0.0"), None);
+    let seen = [(GUID.to_string(), vec![v4(10, 0, 0, 33)])];
+    assert_eq!(
+        event_after(&prev, &seen, "0.0.0.0"),
+        Some(NetEvent::Changed)
+    );
+}
+
+#[test]
+fn route_to_other_physical_is_a_change() {
+    let prev = fp(
+        vec![v4(192, 168, 1, 5), v4(192, 168, 1, 7)],
+        Some("Ethernet"),
+        None,
+    );
+    let seen = [
+        eth(v4(192, 168, 1, 5)),
+        ("Wi-Fi".into(), vec![v4(192, 168, 1, 7)]),
+    ];
+    assert_eq!(event_after(&prev, &seen, "Wi-Fi"), Some(NetEvent::Changed));
+}
