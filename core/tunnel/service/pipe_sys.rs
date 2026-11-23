@@ -10,15 +10,20 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::net::windows::named_pipe::{NamedPipeServer, PipeMode, ServerOptions};
+use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_util::sync::CancellationToken;
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
-use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+use windows_sys::Win32::Security::{
+    SetKernelObjectSecurity, DACL_SECURITY_INFORMATION, SECURITY_ATTRIBUTES,
+};
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 
 use super::pipe::serve_connection;
+use super::policy::pipe_sddl;
 use super::proto::PIPE;
 use super::real::{Process, SystemRunner};
+use super::registry::read_users;
 use super::session::Sessions;
 
 /// The revision of the security descriptor string format.
@@ -60,7 +65,8 @@ impl Drop for Descriptor {
     }
 }
 
-/// Makes the instances of the pipe, all with the same access list.
+/// Makes the instances of the pipe. The access list is one for the whole pipe and is the one the first
+/// instance is made with; the instances are opened with the right to change it (`WRITE_DAC`).
 pub(crate) struct Pipe {
     descriptor: Descriptor,
 }
@@ -84,6 +90,7 @@ impl Pipe {
         options
             .first_pipe_instance(first)
             .reject_remote_clients(true)
+            .write_dac(true)
             .pipe_mode(PipeMode::Byte);
         let raw = (&mut attributes as *mut SECURITY_ATTRIBUTES).cast::<c_void>();
         // SAFETY: `raw` points at a valid `SECURITY_ATTRIBUTES` with a valid descriptor that outlives the call.
@@ -124,17 +131,59 @@ async fn replace(pipe: &Pipe, server: &mut NamedPipeServer) -> NamedPipeServer {
     }
 }
 
-/// Takes connections until `stop`. `first` is the instance that was made before the service reported running.
+/// A request to read the users again; the sender is told when it is done.
+pub(crate) type Reload = std::sync::mpsc::Sender<()>;
+
+/// Puts the access list of the users now on record on the live pipe. The access list is one for all instances
+/// of a name and is set by the first; an instance made with another list does not change it, so the list is
+/// changed on the waiting instance (its handle has `WRITE_DAC`). The instance itself stays: the name is never
+/// free for a moment.
+fn rebuild(pipe: &mut Pipe, server: &NamedPipeServer) -> anyhow::Result<()> {
+    let sddl =
+        pipe_sddl(&read_users()).ok_or_else(|| anyhow::anyhow!("no valid user is recorded"))?;
+    let fresh = Pipe::new(&sddl)?;
+    // SAFETY: the handle is the open pipe of `server`, opened with `WRITE_DAC`; the descriptor is valid and
+    // outlives the call, and only its access list is read.
+    let ok = unsafe {
+        SetKernelObjectSecurity(
+            server.as_raw_handle(),
+            DACL_SECURITY_INFORMATION,
+            fresh.descriptor.0,
+        )
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    *pipe = fresh;
+    Ok(())
+}
+
+/// Takes the users again; a failure leaves the old access list in place. The sender is answered either way.
+fn reload(pipe: &mut Pipe, server: &NamedPipeServer, done: Reload) {
+    if let Err(e) = rebuild(pipe, server) {
+        tracing::error!("cannot read the users again, the old list stays: {e:#}");
+    }
+    let _ = done.send(());
+}
+
+/// Takes connections until `stop`, and at each request on `reload_requests` puts the access list of the users
+/// now on record on the live pipe. `first` is the instance that was made before the service reported running.
 pub(crate) async fn accept_loop(
     pipe: Pipe,
     first: NamedPipeServer,
     sessions: Arc<Sessions<SystemRunner>>,
     stop: CancellationToken,
+    mut reload_requests: UnboundedReceiver<Reload>,
 ) {
+    let mut pipe = pipe;
     let mut server = first;
     loop {
         let connected = tokio::select! {
             _ = stop.cancelled() => return,
+            Some(done) = reload_requests.recv() => {
+                reload(&mut pipe, &server, done);
+                continue;
+            }
             result = server.connect() => result,
         };
         if let Err(e) = connected {
