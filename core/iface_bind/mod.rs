@@ -20,11 +20,14 @@ mod unix_flags;
     path = "os_other.rs"
 )]
 mod os;
+mod own_adapter;
 mod socket;
 mod types;
 
 #[cfg(test)]
 pub(crate) mod test_support;
 
+#[allow(unused_imports)] // the tunnel feature checks the address against the copy of tun2proxy
+pub(crate) use own_adapter::{is_own_adapter, is_own_interface, OWN_TUNNEL_V4};
 pub use socket::{bind_udp, bind_udp_at, check, connect_tcp, state_of};
 pub use types::{BindError, ExitIfaceInfo, IfaceState, OutIface};

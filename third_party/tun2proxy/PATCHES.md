@@ -9,3 +9,7 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
   and delegate with a router that never overrides anything.
 - The TCP/UDP session handlers pick the proxy manager by the router's credentials; the UDP gateway keeps one client
   (and one connection pool) per distinct credentials, so differently routed sessions never share a gateway stream.
+- `virtual_dns::shared`: the table of virtual DNS addresses is one per process and pool, not one per run, so a second
+  run of the tunnel keeps the addresses the first one handed out; `VirtualDns::new` starts at a random address inside
+  the pool, and the wrap-around skips the network address. Marked `// mesh town:` in the code.
+- `TUN_IPV4` (the address of the adapter the copy creates) is re-exported from `tproxy_config`. Marked `// mesh town:`.

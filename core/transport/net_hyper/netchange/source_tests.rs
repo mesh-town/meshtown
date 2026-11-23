@@ -72,3 +72,77 @@ fn step_maps_transitions() {
 fn step_from_none_to_none_is_silent() {
     assert_eq!(net_event_between(&None, &None), None);
 }
+
+fn eth(addr: IpAddr) -> Seen {
+    ("Ethernet".into(), vec![addr])
+}
+
+fn event_after(prev: &Option<Fingerprint>, seen: &[Seen], route: &str) -> Option<NetEvent> {
+    let next = fingerprint_without_own(seen, Some(route), None, prev.as_ref());
+    net_event_between(prev, &next)
+}
+
+fn before() -> Option<Fingerprint> {
+    fp(vec![v4(192, 168, 1, 5)], Some("Ethernet"), None)
+}
+
+#[test]
+fn own_tunnel_adapter_is_not_a_change() {
+    let seen = [
+        eth(v4(192, 168, 1, 5)),
+        ("wintun".into(), vec![v4(10, 0, 0, 2)]),
+    ];
+    assert_eq!(event_after(&before(), &seen, "wintun"), None);
+}
+
+#[test]
+fn physical_change_under_tunnel_is_a_change() {
+    let seen = [
+        eth(v4(192, 168, 1, 6)),
+        ("wintun".into(), vec![v4(10, 0, 0, 2)]),
+    ];
+    assert_eq!(
+        event_after(&before(), &seen, "wintun"),
+        Some(NetEvent::Changed)
+    );
+}
+
+#[test]
+fn other_vpn_route_is_a_change() {
+    for other in ["utun9", "wg0"] {
+        let seen = [
+            eth(v4(192, 168, 1, 5)),
+            (other.into(), vec![v4(10, 8, 0, 2)]),
+        ];
+        assert_eq!(
+            event_after(&before(), &seen, other),
+            Some(NetEvent::Changed),
+            "{other}"
+        );
+    }
+}
+
+const GUID: &str = "{00000000-0000-0000-AB08-CADB462E0DFA}";
+
+fn on_windows(physical: IpAddr, other: Seen) -> Option<NetEvent> {
+    let prev = fp(vec![v4(192, 168, 1, 5)], Some("0.0.0.0"), None);
+    event_after(&prev, &[eth(physical), other], "0.0.0.0")
+}
+
+#[test]
+fn own_tunnel_on_windows_is_not_a_change() {
+    let own = (GUID.into(), vec![v4(10, 0, 0, 33)]);
+    assert_eq!(on_windows(v4(192, 168, 1, 5), own), None);
+}
+
+#[test]
+fn other_vpn_on_windows_is_a_change() {
+    let other = (
+        "{11111111-0000-0000-AB08-CADB462E0DFA}".into(),
+        vec![v4(10, 8, 0, 2)],
+    );
+    assert_eq!(
+        on_windows(v4(192, 168, 1, 5), other),
+        Some(NetEvent::Changed)
+    );
+}

@@ -14,7 +14,7 @@ pub(crate) struct DefaultRoute {
 }
 
 fn is_tunnel_alias(alias: &str) -> bool {
-    is_tunnel_name(alias) || alias.to_ascii_lowercase().contains("wintun")
+    is_tunnel_name(alias) || crate::iface_bind::is_own_adapter(alias)
 }
 
 /// The route of the physical adapter: the lowest metric among those that are not a tunnel's.

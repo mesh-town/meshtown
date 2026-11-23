@@ -3,9 +3,12 @@ use hashlink::{LruCache, linked_hash_map::RawEntryMut};
 use std::{
     collections::HashMap,
     convert::TryInto,
+    hash::{BuildHasher, Hasher},
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    sync::{Arc, Mutex as StdMutex},
     time::{Duration, Instant},
 };
+use tokio::sync::Mutex;
 use tproxy_config::IpCidr;
 
 const MAPPING_TIMEOUT: u64 = 60; // Mapping timeout in seconds
@@ -27,11 +30,67 @@ pub struct VirtualDns {
     next_addr: IpAddr,
 }
 
+// mesh town: the table of one pool lives as long as the process, so a restart of the tunnel hands out the same
+// addresses for the same names (an application may keep an address from before the restart).
+static SHARED: StdMutex<Option<(IpAddr, IpAddr, Arc<Mutex<VirtualDns>>)>> = StdMutex::new(None);
+
+/// The table of this process for `pool`: made by the first call, the same one for every later call with that pool;
+/// another pool makes a new table.
+pub fn shared(pool: IpCidr) -> Arc<Mutex<VirtualDns>> {
+    let (first, last) = (pool.first_address(), pool.last_address());
+    let mut held = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((f, l, table)) = held.as_ref()
+        && (*f, *l) == (first, last)
+    {
+        return table.clone();
+    }
+    let table = Arc::new(Mutex::new(VirtualDns::new(pool)));
+    *held = Some((first, last, table.clone()));
+    table
+}
+
+fn to_number(addr: IpAddr) -> u128 {
+    match addr {
+        IpAddr::V4(ip) => u32::from(ip) as u128,
+        IpAddr::V6(ip) => u128::from(ip),
+    }
+}
+
+fn from_number(like: IpAddr, n: u128) -> IpAddr {
+    match like {
+        IpAddr::V4(_) => IpAddr::V4(Ipv4Addr::from(n as u32)),
+        IpAddr::V6(_) => IpAddr::V6(Ipv6Addr::from(n)),
+    }
+}
+
+/// The address `offset` places after the first one of the pool, taken modulo the addresses between the network
+/// address and the broadcast one (neither is handed out first).
+fn start_in(pool: &IpCidr, offset: u128) -> IpAddr {
+    let (first, last) = (pool.first_address(), pool.last_address());
+    let inside = to_number(last).saturating_sub(to_number(first)).saturating_sub(1);
+    if inside == 0 {
+        return first;
+    }
+    from_number(first, to_number(first) + 1 + offset % inside)
+}
+
+fn random_offset() -> u128 {
+    // The standard library seeds every `RandomState` from the system: no new dependency for a random number.
+    std::collections::hash_map::RandomState::new().build_hasher().finish() as u128
+}
+
 impl VirtualDns {
     pub fn new(ip_pool: IpCidr) -> Self {
+        // mesh town: a random start inside the pool, so after a restart of the process the addresses of
+        // before almost surely do not meet other names.
+        Self::starting_at(ip_pool, random_offset())
+    }
+
+    /// The table that hands out addresses from the `offset`-th inside the pool.
+    fn starting_at(ip_pool: IpCidr, offset: u128) -> Self {
         Self {
             trailing_dot: false,
-            next_addr: ip_pool.first_address(),
+            next_addr: start_in(&ip_pool, offset),
             name_to_ip: HashMap::default(),
             network_addr: ip_pool.first_address(),
             broadcast_addr: ip_pool.last_address(),
@@ -139,8 +198,8 @@ impl VirtualDns {
             }
             self.next_addr = Self::increment_ip(self.next_addr)?;
             if self.next_addr == self.broadcast_addr {
-                // Wrap around.
-                self.next_addr = self.network_addr;
+                // Wrap around. mesh town: past the network address, which is never handed out.
+                self.next_addr = Self::increment_ip(self.network_addr)?;
             }
             if self.next_addr == started_at {
                 return Err("Virtual IP space for DNS exhausted".into());
@@ -148,3 +207,7 @@ impl VirtualDns {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "virtual_dns_tests.rs"]
+mod tests;

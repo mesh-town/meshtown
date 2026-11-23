@@ -46,6 +46,8 @@ pub use {
 
 pub use general_api::{general_run_async, general_run_async_with_router};
 pub use router::{Proto, SessionRouter};
+// mesh town: the address of the adapter the copy sets up, for the code that must tell that adapter from others.
+pub use tproxy_config::TUN_IPV4;
 
 pub const FORCE_EXIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 
@@ -232,7 +234,8 @@ where
     let dns_addr = args.dns_addr;
     let ipv6_enabled = args.ipv6_enabled;
     let virtual_dns = if args.dns == ArgDns::Virtual {
-        Some(Arc::new(Mutex::new(VirtualDns::new(args.virtual_dns_pool))))
+        // mesh town: one table for the process (see `virtual_dns::shared`).
+        Some(virtual_dns::shared(args.virtual_dns_pool))
     } else {
         None
     };
