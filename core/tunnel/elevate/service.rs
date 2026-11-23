@@ -165,6 +165,10 @@ impl Elevate for ServiceStart {
         // never resolves; `LateRefusal::none` is not built on Linux.)
         start_through_service(&line).map(|()| LateRefusal::channel().1)
     }
+
+    fn restores(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(windows)]

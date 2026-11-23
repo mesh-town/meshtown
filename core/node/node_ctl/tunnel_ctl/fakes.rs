@@ -55,6 +55,10 @@ impl Elevate for LoggedElevate {
         }
         self.inner.spawn_helper(args)
     }
+
+    fn restores(&self) -> bool {
+        self.inner.restores()
+    }
 }
 
 /// The helper's channel: `status` answers the queued replies first, then `current` (`None` is no answer);

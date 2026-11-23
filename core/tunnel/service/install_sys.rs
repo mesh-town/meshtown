@@ -84,13 +84,16 @@ impl Sys {
         Ok(Self { manager })
     }
 
+    /// The rights on the service: one set for opening and for creating, so the restart after a failure
+    /// (which needs `START`) can be set on a service just created.
+    const ACCESS: ServiceAccess = ServiceAccess::QUERY_STATUS
+        .union(ServiceAccess::START)
+        .union(ServiceAccess::STOP)
+        .union(ServiceAccess::CHANGE_CONFIG);
+
     /// The service, `None` when it is not there.
     fn open(&self) -> anyhow::Result<Option<Service>> {
-        let access = ServiceAccess::QUERY_STATUS
-            | ServiceAccess::START
-            | ServiceAccess::STOP
-            | ServiceAccess::CHANGE_CONFIG;
-        match self.manager.open_service(SERVICE, access) {
+        match self.manager.open_service(SERVICE, Self::ACCESS) {
             Ok(service) => Ok(Some(service)),
             Err(e) if is_missing(&e) => Ok(None),
             Err(e) => Err(e).context("cannot open the service"),
@@ -182,12 +185,10 @@ impl Env for Sys {
                     .context("cannot rewrite the service")?;
                 service
             }
-            None => {
-                let access = ServiceAccess::CHANGE_CONFIG | ServiceAccess::QUERY_STATUS;
-                self.manager
-                    .create_service(&info(exe), access)
-                    .context("cannot create the service")?
-            }
+            None => self
+                .manager
+                .create_service(&info(exe), Self::ACCESS)
+                .context("cannot create the service")?,
         };
         service
             .update_failure_actions(failure_actions())
