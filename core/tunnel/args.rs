@@ -97,6 +97,7 @@ impl HelperArgs {
 
     /// The command line the helper is started with, subcommand name first. Only values of this struct end up in
     /// it, so no user-supplied text reaches the elevation prompt.
+    #[cfg_attr(windows, allow(dead_code))]
     pub(crate) fn argv(&self) -> Vec<String> {
         let path = |p: &Path| p.to_string_lossy().into_owned();
         let mut v = vec![
@@ -123,6 +124,12 @@ impl HelperArgs {
             v.push("--restore".into());
         }
         v
+    }
+
+    /// The SOCKS port and the apps file of a run; none for `--restore`.
+    pub(crate) fn run_parts(&self) -> Option<(u16, Option<&Path>)> {
+        let socks = self.socks?;
+        Some((socks, self.apps.as_deref()))
     }
 
     pub(crate) fn mode(self) -> Mode {

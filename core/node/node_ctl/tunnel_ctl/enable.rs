@@ -195,6 +195,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                 if reply.state == "running" {
                     return Ok(reply.iface);
                 }
+                if reply.state == "failed" {
+                    return Err(format!("the helper could not start: {}", reply.reason));
+                }
             }
             tokio::time::sleep(START_POLL).await;
         }

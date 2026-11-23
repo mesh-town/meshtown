@@ -3,7 +3,7 @@ use tokio_util::sync::CancellationToken;
 
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
-use super::client::{ask, Cmd};
+use super::client::{ask, parse_reply, Cmd};
 use super::control::{reply_mac, serve, Control};
 
 async fn live(token: &str) -> (u16, CancellationToken) {
@@ -137,4 +137,13 @@ async fn client_rejects_malformed_nonce() {
         let (port, _) = impostor(nonce, signed).await;
         assert!(ask(port, "tok", Cmd::Status).await.is_err(), "{nonce:?}");
     }
+}
+
+#[test]
+fn reply_reason_is_read_or_empty() {
+    let with = parse_reply(r#"{"state":"failed","iface":"","reason":"no adapter"}"#).unwrap();
+    assert_eq!(with.state, "failed");
+    assert_eq!(with.reason, "no adapter");
+    let without = parse_reply(r#"{"state":"running","iface":"en0"}"#).unwrap();
+    assert_eq!(without.reason, "");
 }

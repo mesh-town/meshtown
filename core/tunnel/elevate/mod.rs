@@ -6,6 +6,9 @@ mod fake;
 mod late;
 mod linux;
 mod macos;
+mod service;
+#[cfg(windows)]
+mod service_sys;
 mod system;
 mod windows;
 
@@ -15,6 +18,8 @@ pub(crate) use command::ElevateError;
 pub(crate) use fake::FakeElevate;
 #[allow(unused_imports)]
 pub(crate) use late::LateRefusal;
+#[allow(unused_imports)]
+pub(crate) use service::{ask as service_ask, ServiceStart};
 #[allow(unused_imports)]
 pub(crate) use system::{Elevate, SystemElevate};
 
@@ -27,6 +32,9 @@ mod late_tests;
 #[cfg(test)]
 #[path = "linux_tests.rs"]
 mod linux_tests;
+#[cfg(test)]
+#[path = "service_tests.rs"]
+mod service_tests;
 #[cfg(all(test, target_os = "windows"))]
 #[path = "windows_tests.rs"]
 mod windows_tests;

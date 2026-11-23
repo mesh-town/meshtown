@@ -11,6 +11,7 @@ use tokio::net::TcpStream;
 use super::control::{is_nonce, mac_matches, new_nonce, reply_mac, request_mac};
 
 /// How long a whole request may take.
+#[cfg_attr(windows, allow(dead_code))]
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// A command of the channel.
@@ -22,7 +23,7 @@ pub(crate) enum Cmd {
 }
 
 impl Cmd {
-    fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             Cmd::Status => "status",
             Cmd::Stop => "stop",
@@ -37,9 +38,12 @@ pub(crate) struct Reply {
     pub(crate) state: String,
     /// The physical interface the helper sees.
     pub(crate) iface: String,
+    /// Why a start failed (the service says it with `failed`); empty when there is nothing to say.
+    pub(crate) reason: String,
 }
 
 /// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Reply> {
     let exchange = exchange(control_port, token, cmd.word());
     let line = tokio::time::timeout(ASK_TIMEOUT, exchange)
@@ -48,6 +52,7 @@ pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Repl
     parse_reply(&line)
 }
 
+#[cfg_attr(windows, allow(dead_code))]
 async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
     let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await?;
     let (read, mut write) = stream.into_split();
@@ -67,6 +72,7 @@ async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
 }
 
 /// The JSON of an answer line `<json> <mac>`, if the signature is the helper's for this very request.
+#[cfg_attr(windows, allow(dead_code))]
 fn signed_json(token: &str, nonce_c: &str, cmd: &str, line: &str) -> Result<String> {
     let (json, mac) = line
         .trim_end()
@@ -80,7 +86,7 @@ fn signed_json(token: &str, nonce_c: &str, cmd: &str, line: &str) -> Result<Stri
     Ok(json.to_string())
 }
 
-fn parse_reply(line: &str) -> Result<Reply> {
+pub(crate) fn parse_reply(line: &str) -> Result<Reply> {
     let value: serde_json::Value = serde_json::from_str(line).context("bad answer")?;
     if let Some(why) = value.get("error") {
         anyhow::bail!("the helper refused: {why}");
@@ -90,5 +96,6 @@ fn parse_reply(line: &str) -> Result<Reply> {
     Ok(Reply {
         state,
         iface: text("iface").unwrap_or_default(),
+        reason: text("reason").unwrap_or_default(),
     })
 }

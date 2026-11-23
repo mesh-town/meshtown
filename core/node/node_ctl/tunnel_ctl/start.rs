@@ -4,11 +4,18 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::actor::{actor, install};
-use super::links::{ClientLink, NodeRebind, Restart, SystemRoute};
+#[cfg(not(windows))]
+use super::links::ClientLink as Link;
+#[cfg(windows)]
+use super::links::ServiceLink as Link;
+use super::links::{NodeRebind, Restart, SystemRoute};
 use super::TunnelCtl;
 use crate::config::config_file::fields::TUNNEL_AVAILABLE;
 use crate::config::config_file::RunConfig;
-use crate::tunnel::elevate::SystemElevate;
+#[cfg(windows)]
+use crate::tunnel::elevate::ServiceStart as Elevation;
+#[cfg(not(windows))]
+use crate::tunnel::elevate::SystemElevate as Elevation;
 
 /// What the run's settings say about the tunnel control.
 #[derive(Debug, PartialEq, Eq)]
@@ -46,10 +53,10 @@ pub(super) fn start_wish(plan: &Plan, available: bool) -> bool {
 pub(super) fn controller<T: Restart>(
     plan: &Plan,
     restart: T,
-) -> TunnelCtl<SystemElevate, ClientLink, NodeRebind<T>, SystemRoute> {
+) -> TunnelCtl<Elevation, Link, NodeRebind<T>, SystemRoute> {
     let ctl = TunnelCtl::new(
-        Arc::new(SystemElevate),
-        ClientLink,
+        Arc::new(Elevation),
+        Link,
         NodeRebind(restart),
         SystemRoute,
         plan.dir.clone(),

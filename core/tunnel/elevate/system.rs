@@ -12,6 +12,8 @@ pub(crate) trait Elevate: Send + Sync + 'static {
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError>;
 }
 
+// Windows asks the service instead (`ServiceStart`); this elevation is for the other systems.
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) struct SystemElevate;
 
 impl Elevate for SystemElevate {
@@ -26,6 +28,7 @@ use super::linux::spawn as spawn_late;
 
 /// The systems that answer within the call have nothing late.
 #[cfg(not(target_os = "linux"))]
+#[cfg_attr(windows, allow(dead_code))]
 fn spawn_late(exe: &std::path::Path, argv: &[String]) -> Result<LateRefusal, ElevateError> {
     spawn(exe, argv).map(|()| LateRefusal::none())
 }
