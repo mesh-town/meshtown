@@ -4,7 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, validStep, visibleRows, wizardPath,
+  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, tunnelBranch, validStep, visibleRows, wizardPath,
 } from "./wizard-steps.ts";
 
 const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
@@ -462,5 +462,17 @@ describe("the mode step (tunnel block present)", () => {
 
   it("given no answer to mode, then the cursor settles on mode", () => {
     assert.equal(settleStep(ctx({ os: "windows", tunnel: true }), "os"), "mode");
+  });
+});
+
+describe("tunnelBranch", () => {
+  const base = { tunnel: true, os: "windows", scope: "system", mode: "tunnel" };
+  it("true only for tunnel block + windows + non-browser scope + mode tunnel", () => {
+    assert.equal(tunnelBranch(ctx(base)), true);
+    assert.equal(tunnelBranch(ctx({ ...base, tunnel: false })), false);
+    assert.equal(tunnelBranch(ctx({ ...base, os: "mac" })), false);
+    assert.equal(tunnelBranch(ctx({ ...base, scope: "browser" })), false);
+    assert.equal(tunnelBranch(ctx({ ...base, mode: "proxy" })), false);
+    assert.equal(tunnelBranch(ctx({ ...base, mode: null })), false);
   });
 });

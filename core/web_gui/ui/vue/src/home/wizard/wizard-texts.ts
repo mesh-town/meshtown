@@ -14,6 +14,7 @@ export const WIZ_STEP_NAMES: Record<StepId, string> = {
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
 export const WIZ_FINISH = "Finish";
+export const WIZ_FINISH_NO_VPN = "Finish without VPN";
 
 export const WIZ_Q_OS = "Which system are you setting up?";
 export const WIZ_Q_DEVICE = "Which device are you connecting to the router?";
