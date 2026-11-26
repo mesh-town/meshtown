@@ -3,7 +3,7 @@
 // the banner with "Repair" after a crash. The node without a `tunnel` block gets nothing; where the VPN is not available only the banner can show.
 import { computed, inject, ref } from "vue";
 import {
-  APPS_SUMMARY_ALL, APPS_SUMMARY_COUNT, APPS_SUMMARY_LINK, TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, TUNNEL_SWITCH_LABEL, TUNNEL_SWITCH_NOTE,
+  APPS_SUMMARY_ALL, APPS_SUMMARY_COUNT, APPS_SUMMARY_NONE, APPS_SUMMARY_LINK, TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, TUNNEL_SWITCH_LABEL, TUNNEL_SWITCH_NOTE,
 } from "../common/pac-texts.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { appsMode } from "./apps-mode.ts";
@@ -16,7 +16,8 @@ const view = computed(() => tunnelView(store.state, appsMode(store.config?.tunne
 const available = computed(() => store.config?.tunnel?.available === true);
 const summary = computed(() => {
   const n = store.config?.tunnel?.apps?.length ?? 0;
-  return appsMode(store.config?.tunnel) === "all" || n === 0 ? APPS_SUMMARY_ALL : APPS_SUMMARY_COUNT(n);
+  if (appsMode(store.config?.tunnel) === "all") return APPS_SUMMARY_ALL;
+  return n === 0 ? APPS_SUMMARY_NONE : APPS_SUMMARY_COUNT(n);
 });
 const error = ref("");
 const busy = ref(false);
@@ -41,7 +42,7 @@ const onToggle = (e: Event): Promise<void> => run(() => setTunnel(store, (e.targ
       <span class="exit-label-text">{{ TUNNEL_SWITCH_LABEL }}</span>
     </label>
     <p class="hint" id="tunnel-state" :class="{ 'field-error-text': view.failed }">{{ view.label }}</p>
-    <p class="hint" id="tunnel-note">{{ TUNNEL_SWITCH_NOTE }}</p>
+    <p v-if="store.state?.tunnel?.status !== 'on'" class="hint" id="tunnel-note">{{ TUNNEL_SWITCH_NOTE }}</p>
     <p class="hint" id="tunnel-apps-summary">{{ summary }} <a href="#apps">{{ APPS_SUMMARY_LINK }}</a></p>
     </template>
     <p v-if="error" id="tunnel-error" class="field-error-text" role="alert">{{ error }}</p>

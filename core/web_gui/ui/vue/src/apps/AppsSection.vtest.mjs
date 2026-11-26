@@ -62,8 +62,8 @@ describe("AppsSection", () => {
   });
 
   it("only_mode_with_empty_list_cannot_save", async () => {
-    const { wrapper } = mountWith(["a.exe"]);
-    await wrapper.findAll(".app-remove")[0].trigger("click");
+    const { wrapper } = mountWith(undefined);
+    await wrapper.get("#apps-only").setValue(true);
     await flushPromises();
     expect(api).not.toHaveBeenCalled();
     expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");

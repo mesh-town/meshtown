@@ -3,13 +3,13 @@
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
 import { computed, inject, ref, watch } from "vue";
 import {
-  APPS_ADD, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+  APPS_ADD, APPS_ALL, APPS_LAST_HINT, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { appsMode } from "../apps-mode.ts";
 import { saveApps, withApp } from "../app-list.ts";
 
-const props = withDefaults(defineProps<{ needText?: string }>(), { needText: APPS_NEED_ONE });
+const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string }>(), { needText: APPS_NEED_ONE, idPrefix: "" });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
 const saved = store.config?.tunnel?.apps ?? [];
@@ -18,6 +18,7 @@ const list = ref<string[]>([...saved]);
 const typed = ref("");
 const error = ref("");
 const picker = ref<HTMLInputElement | null>(null);
+const pid = (id: string): string => props.idPrefix + id;
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
 
@@ -48,11 +49,11 @@ async function remove(i: number): Promise<void> {
 </script>
 
 <template>
-  <div id="app-list" class="app-list">
-    <h4 id="app-list-q">{{ APPS_QUESTION }}</h4>
-    <div role="radiogroup" aria-labelledby="app-list-q">
-      <label class="exit-row"><input type="radio" name="app-scope" id="apps-only" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
-      <label class="exit-row"><input type="radio" name="app-scope" id="apps-all" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
+  <div :id="pid('app-list')" class="app-list">
+    <h4 :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
+    <div role="radiogroup" :aria-labelledby="pid('app-list-q')">
+      <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-only')" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
+      <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-all')" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
     </div>
     <div v-if="only" id="app-editor">
       <form class="app-add" @submit.prevent="add(typed)">
@@ -63,10 +64,11 @@ async function remove(i: number): Promise<void> {
       </form>
       <ul id="app-rows" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">
-          <span class="app-name">{{ app }}</span> <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
+          <span class="app-name">{{ app }}</span> <span v-if="list.length === 1" class="hint app-last-hint">{{ APPS_LAST_HINT }}</span>
+          <button v-else type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
         </li>
       </ul>
-      <p v-if="!ready" class="hint" id="app-need-one">{{ props.needText }}</p>
+      <p v-if="!ready" class="hint" :id="pid('app-need-one')">{{ props.needText }}</p>
     </div>
     <p v-if="error" id="app-error" class="field-error-text" role="alert">{{ error }}</p>
   </div>
