@@ -246,9 +246,11 @@ async fn start_after_shutdown_is_refused() {
     until("running", || fake.runs.load(Ordering::SeqCst) == 1).await;
     s.shutdown().await;
     assert_eq!(fake.ends.load(Ordering::SeqCst), 1);
+    let before = fake.holds().len();
     assert_eq!(field(&s.handle(20, START).await, "error"), CLOSING);
     assert_eq!(field(&s.handle(10, START).await, "error"), CLOSING);
     assert_eq!(fake.runs.load(Ordering::SeqCst), 1);
+    assert_eq!(fake.holds().len(), before);
 }
 
 fn armed() -> Hold {
@@ -398,3 +400,6 @@ async fn resume_retries_until_armed() {
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(fake.holds().len(), 3);
 }
+
+#[path = "session_hold_tests.rs"]
+mod hold;
