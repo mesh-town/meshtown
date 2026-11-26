@@ -27,8 +27,20 @@ pub(super) fn apply_exit_stream_window(limits: &ExitLimits, s: &Settings) {
 }
 
 /// Hands `socks.strict` to `set` (the PAC flag of the proxy front); a parameter keeps tests off the global flag.
+/// The tunnel controller takes it too (its next start asks to keep the apps offline); a running tunnel is left be.
 pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
     set(s.process.socks_strict);
+    apply_tunnel_hold(s);
+}
+
+/// Hands `socks.strict` to the tunnel controller: the next start of the helper takes it.
+fn apply_tunnel_hold(s: &Settings) {
+    #[cfg(feature = "tunnel")]
+    if let Some(tunnel) = super::tunnel_handle() {
+        tunnel.set_hold(s.process.socks_strict);
+    }
+    #[cfg(not(feature = "tunnel"))]
+    let _ = s;
 }
 
 /// Hands `tunnel.enabled` to the tunnel controller (there is none without the feature or before it started).

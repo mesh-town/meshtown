@@ -19,7 +19,10 @@ fn release_text_by_answer() {
     );
     let refused = parse_reply(r#"{"error":"no hold"}"#);
     let why = super::release_outcome(refused).unwrap_err().to_string();
-    assert!(why.starts_with("cannot reach the VPN service: "), "{why}");
+    assert!(
+        why.starts_with("the VPN service refused to lift the protection: "),
+        "{why}"
+    );
     assert!(why.contains("no hold"), "{why}");
     let none = super::release_outcome(Err(anyhow::anyhow!("the tunnel service is not reachable")));
     assert!(none.unwrap_err().to_string().contains("not reachable"));
@@ -56,4 +59,19 @@ fn release_succeeds_only_on_a_state_line_for_the_release_word() {
             "{junk:?} -> {why}"
         );
     }
+}
+
+#[test]
+fn release_outcome_tells_refused_from_unreachable() {
+    use crate::tunnel::client::parse_reply;
+    let refused = super::release_outcome(parse_reply(r#"{"error":"not yours"}"#));
+    let why = refused.unwrap_err().to_string();
+    assert!(!why.contains("cannot reach"), "{why}");
+    assert!(why.contains("refused to lift the protection"), "{why}");
+    assert!(why.contains("not yours"), "{why}");
+    let gone = super::release_outcome(Err(anyhow::anyhow!("the pipe is missing")));
+    assert_eq!(
+        gone.unwrap_err().to_string(),
+        "cannot reach the VPN service: the pipe is missing"
+    );
 }

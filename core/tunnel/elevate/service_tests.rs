@@ -60,7 +60,30 @@ fn run_args(apps: Option<PathBuf>) -> HelperArgs {
         control: 2,
         token_file: PathBuf::from("token"),
         apps,
+        hold: false,
     })
+}
+
+fn held_args() -> HelperArgs {
+    HelperArgs::run(RunSpec {
+        socks: 1080,
+        parent: 1,
+        state: PathBuf::from("state"),
+        control: 2,
+        token_file: PathBuf::from("token"),
+        apps: None,
+        hold: true,
+    })
+}
+
+#[test]
+fn request_carries_hold_only_when_strict() {
+    let held = request_for(&held_args()).unwrap();
+    assert!(held.contains(r#""hold":true"#), "{held}");
+    let plain = request_for(&run_args(None)).unwrap();
+    assert!(!plain.contains("hold"), "{plain}");
+    assert!(held_args().argv().contains(&"--hold".to_string()));
+    assert!(!run_args(None).argv().contains(&"--hold".to_string()));
 }
 
 #[test]

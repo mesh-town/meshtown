@@ -11,7 +11,8 @@ fn tunnel_options_parse() {
 #[tokio::test]
 async fn start_error_file_is_written_on_failed_start() {
     let dir = crate::tunnel::args_tests::tempfile_dir("start-error-written");
-    let launch = crate::tunnel::launch::prepare(&dir, 1080, std::process::id(), &[]).unwrap();
+    let launch =
+        crate::tunnel::launch::prepare(&dir, 1080, std::process::id(), &[], false).unwrap();
     // No token to read: the start fails at once, and says why.
     crate::tunnel::launch::remove_token(&dir);
     assert!(super::run_helper(launch.args).await.is_err());

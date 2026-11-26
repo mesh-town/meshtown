@@ -28,6 +28,8 @@ pub(super) struct Plan {
     pub(super) enabled: bool,
     /// The helper's list at the start (`tunnel.apps` in mode `selected`, empty in mode `all`).
     pub(super) apps: Vec<String>,
+    /// `socks.strict` at the start: the helper asks to keep the apps offline while the VPN is on.
+    pub(super) hold: bool,
 }
 
 /// The plan of a run; `None` without a settings file (nowhere to keep the helper's files).
@@ -40,6 +42,7 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
         proxy_on: process.socks_enabled,
         enabled: process.tunnel_wish(),
         apps: process.helper_apps(),
+        hold: process.socks_strict,
     })
 }
 
@@ -64,6 +67,7 @@ pub(super) fn controller<T: Restart>(
     );
     ctl.set_proxy(plan.proxy_on);
     ctl.set_apps(plan.apps.clone());
+    ctl.set_hold(plan.hold);
     ctl
 }
 

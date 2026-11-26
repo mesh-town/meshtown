@@ -70,7 +70,7 @@ fn apps_file_is_passed_through() {
         "  ".to_string(),
         r"C:\Tools\curl.exe".to_string(),
     ];
-    let launch = super::launch::prepare(&dir, 1080, 42, &apps).unwrap();
+    let launch = super::launch::prepare(&dir, 1080, 42, &apps, false).unwrap();
     let argv = launch.args.argv();
     let at = argv
         .iter()
@@ -86,10 +86,25 @@ fn apps_file_is_passed_through() {
     assert!(
         matches!(w.args.mode(), Mode::Run(spec) if spec.apps.as_deref() == Some(file.as_path()))
     );
-    let none = super::launch::prepare(&dir, 1080, 42, &[]).unwrap();
+    let none = super::launch::prepare(&dir, 1080, 42, &[], false).unwrap();
     assert!(
         !none.args.argv().contains(&"--apps".to_string()),
         "no list, no flag"
     );
     assert!(!file.exists(), "the old list file is gone");
+}
+
+#[test]
+fn hold_flag_round_trips() {
+    let dir = tempfile_dir("hold-flag");
+    for hold in [true, false] {
+        let launch = super::launch::prepare(&dir, 1080, 42, &[], hold).unwrap();
+        let argv = launch.args.argv();
+        let w = parse(&argv[1..].iter().map(String::as_str).collect::<Vec<_>>())
+            .expect("the line parses back");
+        assert!(
+            matches!(w.args.mode(), Mode::Run(spec) if spec.hold == hold),
+            "{argv:?}"
+        );
+    }
 }

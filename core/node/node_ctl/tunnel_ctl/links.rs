@@ -20,6 +20,15 @@ pub(crate) trait HelperLink {
     async fn status(&self, session: &Session) -> anyhow::Result<Reply>;
     async fn stop(&self, session: &Session) -> anyhow::Result<Reply>;
     async fn reload(&self, session: &Session) -> anyhow::Result<Reply>;
+    /// Lifts the protection of the apps that the tunnel service keeps after a stop. Only the Windows service has
+    /// any: by default there is nothing to lift and nothing is asked.
+    async fn release(&self, _session: &Session) -> anyhow::Result<Reply> {
+        Ok(Reply {
+            state: "idle".into(),
+            iface: String::new(),
+            reason: String::new(),
+        })
+    }
 }
 
 /// The node's own sockets: they leave through the physical interface (`Some`) or are plain again (`None`). The
@@ -102,6 +111,10 @@ impl HelperLink for ServiceLink {
 
     async fn reload(&self, _: &Session) -> anyhow::Result<Reply> {
         service_ask(Cmd::Reload).await
+    }
+
+    async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
+        service_ask(Cmd::Release).await
     }
 }
 

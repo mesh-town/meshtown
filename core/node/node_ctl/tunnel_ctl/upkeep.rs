@@ -27,7 +27,12 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         match (self.status(), self.session()) {
             (TunnelStatus::On { .. }, Some(_)) if !self.proxy_on() => self.proxy_off().await,
             (TunnelStatus::On { iface }, Some(session)) => self.watch(&iface, &session).await,
-            // A stop that was not confirmed is tried again.
+            // A stop that was not confirmed is tried again; for a VPN that is wished off it is the `off` itself,
+            // so the outcome is `Off` and the protection is lifted.
+            (TunnelStatus::Error(_), Some(_)) if !self.wished() => {
+                self.disable().await;
+                self.count_unreadable();
+            }
             (TunnelStatus::Error(why), Some(_)) => {
                 self.fail(why).await;
                 self.count_unreadable();
