@@ -2,6 +2,7 @@
 
 use tokio_util::sync::CancellationToken;
 
+use super::hold::Hold;
 use super::session::{Owner, Run, Runner, Up};
 use crate::tunnel::{guard, run::tunnel_until, win_route};
 
@@ -26,6 +27,56 @@ impl Runner for SystemRunner {
 
     async fn refresh(&self, previous: String) -> String {
         guard::refreshed_iface(&previous).await
+    }
+
+    fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {
+        store::write(hold)
+    }
+
+    fn saved_hold(&self) -> Option<Hold> {
+        store::read()
+    }
+}
+
+/// The record of the protection: the value `Hold` of the service's key in the registry.
+#[cfg(windows)]
+mod store {
+    use super::Hold;
+    use crate::tunnel::service::registry::{delete_value, read_multi, write_multi};
+
+    const VALUE: &str = "Hold";
+
+    pub(super) fn write(hold: Option<&Hold>) -> anyhow::Result<()> {
+        match hold {
+            Some(hold) => write_multi(VALUE, &[hold.encode()]),
+            None => delete_value(VALUE),
+        }
+    }
+
+    /// The record; one that cannot be read is erased and counts as none.
+    pub(super) fn read() -> Option<Hold> {
+        let lines = read_multi(VALUE);
+        let first = lines.first()?;
+        let decoded = Hold::decode(first);
+        if decoded.is_none() {
+            tracing::warn!("the record of the protection cannot be read; erased");
+            let _ = delete_value(VALUE);
+        }
+        decoded
+    }
+}
+
+/// Off Windows the service does not run: there is no record.
+#[cfg(not(windows))]
+mod store {
+    use super::Hold;
+
+    pub(super) fn write(_hold: Option<&Hold>) -> anyhow::Result<()> {
+        anyhow::bail!("the tunnel service runs on Windows only")
+    }
+
+    pub(super) fn read() -> Option<Hold> {
+        None
     }
 }
 

@@ -1,15 +1,16 @@
-//! The list of the users of the service in the registry: `Users` (`REG_MULTI_SZ`) under the service's
-//! `Parameters` key, which only administrators can write to.
+//! The values of the service in the registry under its `Parameters` key, which only administrators can write to:
+//! the list of its users (`Users`, `REG_MULTI_SZ`) and other multi-line values by name.
 
 #![cfg(windows)]
 
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 
-use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
-    HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_MULTI_SZ, REG_OPTION_NON_VOLATILE,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+    HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WRITE, REG_MULTI_SZ,
+    REG_OPTION_NON_VOLATILE,
 };
 
 const PARAMETERS: &str = r"SYSTEM\CurrentControlSet\Services\MeshTownTunnel\Parameters";
@@ -83,12 +84,12 @@ impl Drop for Key {
     }
 }
 
-/// The SIDs recorded for the service; none when the value is not there or cannot be read.
-pub(crate) fn read_users() -> Vec<String> {
+/// The lines of the `REG_MULTI_SZ` value `value`; none when the value is not there or cannot be read.
+pub(crate) fn read_multi(value: &str) -> Vec<String> {
     let Some(key) = Key::open(KEY_READ) else {
         return Vec::new();
     };
-    let name = wide(USERS);
+    let name = wide(value);
     let (mut kind, mut bytes) = (0u32, 0u32);
     // SAFETY: the first call only asks for the size of the value.
     let asked = unsafe {
@@ -125,14 +126,15 @@ pub(crate) fn read_users() -> Vec<String> {
     parse_multi(&units)
 }
 
-pub(crate) fn write_users(users: &[String]) -> anyhow::Result<()> {
+/// Writes the lines as the `REG_MULTI_SZ` value `value`.
+pub(crate) fn write_multi(value: &str, lines: &[String]) -> anyhow::Result<()> {
     let key = Key::create()?;
-    let data = encode_multi(users);
+    let data = encode_multi(lines);
     // SAFETY: `data` is valid for `data.len() * 2` bytes; `key` is open for writing.
     let code = unsafe {
         RegSetValueExW(
             key.0,
-            wide(USERS).as_ptr(),
+            wide(value).as_ptr(),
             0,
             REG_MULTI_SZ,
             data.as_ptr().cast(),
@@ -141,7 +143,30 @@ pub(crate) fn write_users(users: &[String]) -> anyhow::Result<()> {
     };
     anyhow::ensure!(
         code == ERROR_SUCCESS,
-        "cannot write the users of the service (code {code})"
+        "cannot write the value {value} of the service (code {code})"
     );
     Ok(())
+}
+
+/// Deletes the value `value`; a value or a key that is not there is as good as deleted.
+pub(crate) fn delete_value(value: &str) -> anyhow::Result<()> {
+    let Some(key) = Key::open(KEY_SET_VALUE) else {
+        return Ok(());
+    };
+    // SAFETY: `key` is open for writing and the name is NUL-terminated.
+    let code = unsafe { RegDeleteValueW(key.0, wide(value).as_ptr()) };
+    anyhow::ensure!(
+        code == ERROR_SUCCESS || code == ERROR_FILE_NOT_FOUND,
+        "cannot delete the value {value} of the service (code {code})"
+    );
+    Ok(())
+}
+
+/// The SIDs recorded for the service; none when the value is not there or cannot be read.
+pub(crate) fn read_users() -> Vec<String> {
+    read_multi(USERS)
+}
+
+pub(crate) fn write_users(users: &[String]) -> anyhow::Result<()> {
+    write_multi(USERS, users)
 }

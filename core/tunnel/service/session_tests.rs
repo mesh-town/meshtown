@@ -7,9 +7,18 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use super::{Owner, Run, Runner, Sessions, Up};
+use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{BUSY, CLOSING, NOT_OWNER};
 
 const START: &str = "start {\"socks\":1080,\"apps\":[]}";
+const HELD: &str = "start {\"socks\":1080,\"apps\":[],\"hold\":true}";
+
+/// What the fake runner was asked, in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Call {
+    Hold(Option<Hold>),
+    Run,
+}
 
 struct Alive(u32, Arc<Mutex<HashSet<u32>>>);
 
@@ -30,6 +39,11 @@ struct Fake {
     closed: Arc<Mutex<HashSet<u32>>>,
     /// The interface `refresh` finds; none — the previous one.
     found: Arc<Mutex<Option<String>>>,
+    calls: Arc<Mutex<Vec<Call>>>,
+    /// The record of the protection.
+    saved: Arc<Mutex<Option<Hold>>>,
+    /// How many of the next `hold` calls are refused.
+    refuse: Arc<AtomicUsize>,
 }
 
 impl Runner for Fake {
@@ -49,6 +63,7 @@ impl Runner for Fake {
         up: Up,
     ) -> impl Future<Output = anyhow::Result<()>> + Send {
         let (runs, ends, fail) = (self.runs.clone(), self.ends.clone(), self.fail.clone());
+        self.calls.lock().unwrap().push(Call::Run);
         async move {
             runs.fetch_add(1, Ordering::SeqCst);
             if let Some(why) = fail.lock().unwrap().take() {
@@ -64,6 +79,35 @@ impl Runner for Fake {
 
     async fn refresh(&self, previous: String) -> String {
         self.found.lock().unwrap().clone().unwrap_or(previous)
+    }
+
+    fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {
+        self.calls.lock().unwrap().push(Call::Hold(hold.cloned()));
+        let refused = self
+            .refuse
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+        anyhow::ensure!(refused.is_err(), "the engine is not ready");
+        *self.saved.lock().unwrap() = hold.cloned();
+        Ok(())
+    }
+
+    fn saved_hold(&self) -> Option<Hold> {
+        self.saved.lock().unwrap().clone()
+    }
+}
+
+impl Fake {
+    fn calls(&self) -> Vec<Call> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    /// The `hold` calls only.
+    fn holds(&self) -> Vec<Option<Hold>> {
+        let hold = |call: Call| match call {
+            Call::Hold(h) => Some(h),
+            Call::Run => None,
+        };
+        self.calls().into_iter().filter_map(hold).collect()
     }
 }
 
@@ -202,7 +246,160 @@ async fn start_after_shutdown_is_refused() {
     until("running", || fake.runs.load(Ordering::SeqCst) == 1).await;
     s.shutdown().await;
     assert_eq!(fake.ends.load(Ordering::SeqCst), 1);
+    let before = fake.holds().len();
     assert_eq!(field(&s.handle(20, START).await, "error"), CLOSING);
     assert_eq!(field(&s.handle(10, START).await, "error"), CLOSING);
     assert_eq!(fake.runs.load(Ordering::SeqCst), 1);
+    assert_eq!(fake.holds().len(), before);
 }
+
+fn armed() -> Hold {
+    Hold::default()
+}
+
+#[tokio::test]
+async fn hold_armed_before_run() {
+    let (s, fake) = sessions(&[10]);
+    assert_eq!(field(&s.handle(10, HELD).await, "state"), "starting");
+    until("run", || fake.runs.load(Ordering::SeqCst) == 1).await;
+    assert_eq!(fake.calls(), vec![Call::Hold(Some(armed())), Call::Run]);
+}
+
+#[tokio::test]
+async fn arm_failure_refuses_start() {
+    let (s, fake) = sessions(&[10]);
+    fake.refuse.store(1, Ordering::SeqCst);
+    let said = field(&s.handle(10, HELD).await, "error");
+    assert_eq!(
+        said,
+        "cannot keep the VPN apps offline: the engine is not ready"
+    );
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    assert_eq!(fake.runs.load(Ordering::SeqCst), 0);
+    assert_eq!(field(&s.handle(0, "status").await, "state"), "off");
+}
+
+#[tokio::test]
+async fn owner_death_run_failure_and_shutdown_keep_hold() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    fake.live.lock().unwrap().remove(&10);
+    until("teardown", || fake.ends.load(Ordering::SeqCst) == 1).await;
+    *fake.fail.lock().unwrap() = Some("x");
+    s.handle(20, HELD).await;
+    until_state(&s, "failed").await;
+    s.handle(20, HELD).await;
+    until_state(&s, "running").await;
+    s.shutdown().await;
+    assert!(!fake.holds().contains(&None));
+}
+
+#[tokio::test]
+async fn stop_keeps_hold_when_owner_stops() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    assert_eq!(field(&s.handle(10, "stop").await, "state"), "off");
+    assert!(!fake.holds().contains(&None));
+}
+
+#[tokio::test]
+async fn stop_without_tunnel_keeps_hold() {
+    let (s, fake) = sessions(&[10]);
+    assert_eq!(field(&s.handle(99, "stop").await, "state"), "off");
+    assert!(fake.holds().is_empty());
+}
+
+#[tokio::test]
+async fn start_without_hold_clears() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    until("run", || fake.runs.load(Ordering::SeqCst) == 1).await;
+    assert_eq!(fake.calls(), vec![Call::Hold(None), Call::Run]);
+}
+
+#[tokio::test]
+async fn release_clears_hold_when_idle_or_owner_dead() {
+    let (s, fake) = sessions(&[10, 20]);
+    assert!(field(&s.handle(99, "release").await, "error").is_empty());
+    assert_eq!(fake.holds(), vec![None]);
+    s.handle(10, HELD).await;
+    fake.live.lock().unwrap().remove(&10);
+    assert!(field(&s.handle(20, "release").await, "error").is_empty());
+    assert_eq!(fake.holds().last(), Some(&None));
+}
+
+#[tokio::test]
+async fn release_by_non_owner_while_owner_alive_is_not_owner() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, HELD).await;
+    let before = fake.holds().len();
+    assert_eq!(field(&s.handle(20, "release").await, "error"), NOT_OWNER);
+    assert_eq!(fake.holds().len(), before);
+}
+
+#[tokio::test]
+async fn release_by_owner_keeps_tunnel() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    assert_eq!(field(&s.handle(10, "release").await, "state"), "running");
+    assert_eq!(fake.holds().last(), Some(&None));
+    assert_eq!(fake.ends.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn stranger_keeps_hold() {
+    let (s, fake) = sessions(&[10, 20]);
+    s.handle(10, HELD).await;
+    let before = fake.holds().len();
+    assert_eq!(field(&s.handle(20, "stop").await, "error"), NOT_OWNER);
+    assert_eq!(field(&s.handle(20, HELD).await, "error"), BUSY);
+    assert_eq!(field(&s.handle(20, START).await, "error"), BUSY);
+    assert_eq!(fake.holds().len(), before);
+}
+
+#[tokio::test]
+async fn start_keeps_matching_paths() {
+    let (s, fake) = sessions(&[10]);
+    let saved = Hold {
+        apps: Vec::new(),
+        paths: vec![r"c:\a\chrome.exe".to_string(), r"c:\a\tg.exe".to_string()],
+    };
+    *fake.saved.lock().unwrap() = Some(saved);
+    let start = r#"start {"socks":1080,"apps":["chrome.exe"],"hold":true}"#;
+    s.handle(10, start).await;
+    let want = Hold {
+        apps: vec!["chrome.exe".to_string()],
+        paths: vec![r"c:\a\chrome.exe".to_string()],
+    };
+    assert_eq!(fake.holds(), vec![Some(want)]);
+}
+
+#[tokio::test]
+async fn resume_arms_saved() {
+    let (s, fake) = sessions(&[]);
+    s.resume();
+    assert!(fake.calls().is_empty());
+    let saved = Hold {
+        apps: vec!["a.exe".to_string()],
+        paths: Vec::new(),
+    };
+    *fake.saved.lock().unwrap() = Some(saved.clone());
+    s.resume();
+    assert_eq!(fake.holds(), vec![Some(saved)]);
+}
+
+#[tokio::test]
+async fn resume_retries_until_armed() {
+    let (s, fake) = sessions(&[]);
+    *fake.saved.lock().unwrap() = Some(armed());
+    fake.refuse.store(2, Ordering::SeqCst);
+    s.resume();
+    until("three tries", || fake.holds().len() == 3).await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(fake.holds().len(), 3);
+}
+
+#[path = "session_hold_tests.rs"]
+mod hold;

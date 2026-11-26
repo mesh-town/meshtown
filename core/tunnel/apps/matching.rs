@@ -42,6 +42,14 @@ impl AppList {
         Self { entries }
     }
 
+    /// The entries as lines, in the spelling `parse` reads back.
+    pub(crate) fn lines(&self) -> Vec<String> {
+        let text = |entry: &Entry| match entry {
+            Entry::Name(text) | Entry::Path(text) => text.clone(),
+        };
+        self.entries.iter().map(text).collect()
+    }
+
     /// No applications chosen: every one goes into the mesh.
     pub(crate) fn is_empty(&self) -> bool {
         self.entries.is_empty()
