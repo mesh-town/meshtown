@@ -155,7 +155,7 @@ async fn talk(client: NamedPipeClient, line: &str, limit: Duration) -> anyhow::R
     Ok(answer)
 }
 
-/// `status`, `stop` or `reload` to the service; the pipe must be served by the service itself.
+/// `status`, `stop`, `reload` or `release` to the service; the pipe must be served by the service itself.
 pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
     let (pipe, client) = open_patiently(open_pipe).await;
     let step = next_step(pipe, service_state(), true);
@@ -165,7 +165,7 @@ pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
         _ => anyhow::bail!("the tunnel service is not reachable"),
     };
     let limit = match cmd {
-        Cmd::Stop => EXCHANGE_STOP,
+        Cmd::Stop | Cmd::Release => EXCHANGE_STOP,
         _ => EXCHANGE,
     };
     parse_reply(&talk(client, cmd.word(), limit).await?)

@@ -1,5 +1,5 @@
 //! Arguments of `tunnel-service`: `run` is the line the service manager starts, `install` sets the service up
-//! for one user.
+//! for one user, `release` lifts the hold on the VPN apps.
 
 use super::policy::is_sid;
 
@@ -19,6 +19,8 @@ pub(crate) enum ServiceCommand {
         #[arg(long, value_name = "SID", value_parser = sid)]
         user: String,
     },
+    /// Lift the hold that keeps the VPN apps offline while Mesh Town is stopped.
+    Release,
 }
 
 fn sid(text: &str) -> Result<String, String> {

@@ -32,3 +32,10 @@ fn run_and_install_are_parsed() {
     assert!(parse(&["run", "--user", sid]).is_err());
     assert!(parse(&[]).is_err());
 }
+
+#[test]
+fn release_parses() {
+    assert_eq!(parse(&["release"]).unwrap(), ServiceCommand::Release);
+    assert!(parse(&["release", "now"]).is_err());
+    assert!(parse(&["release", "--user", "S-1-5-21-1-2-3"]).is_err());
+}

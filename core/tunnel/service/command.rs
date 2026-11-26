@@ -1,5 +1,5 @@
 //! The entry of the `tunnel-service` subcommand: `run` for the service manager, `install` for the window that
-//! asks for administrator rights. Only on Windows.
+//! asks for administrator rights, `release` for the user who wants the VPN apps back online. Only on Windows.
 
 use super::args::ServiceCommand;
 
@@ -7,12 +7,33 @@ use super::args::ServiceCommand;
 #[cfg(not(windows))]
 const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
 
+/// What `release` says for the service's answer: the line to print, or why the service could not be reached.
+pub(crate) fn release_outcome(
+    answer: anyhow::Result<crate::tunnel::client::Reply>,
+) -> anyhow::Result<&'static str> {
+    match answer {
+        Ok(_) => Ok(RELEASED),
+        Err(e) => anyhow::bail!("cannot reach the VPN service: {e:#}"),
+    }
+}
+
+const RELEASED: &str = "The VPN apps can go online again.";
+
 #[cfg(windows)]
 pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     match command {
         ServiceCommand::Run => super::scm::run().await,
         ServiceCommand::Install { user } => install(user).await,
+        ServiceCommand::Release => release().await,
     }
+}
+
+/// Asks the running service, as the user and without a window, to lift the hold.
+#[cfg(windows)]
+async fn release() -> anyhow::Result<()> {
+    let answer = crate::tunnel::elevate::service_ask(crate::tunnel::client::Cmd::Release).await;
+    println!("{}", release_outcome(answer)?);
+    Ok(())
 }
 
 /// The calls of the service manager block, so they run off the runtime threads.
