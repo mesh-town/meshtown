@@ -24,9 +24,9 @@ pub(super) struct Plan {
     pub(super) dir: PathBuf,
     pub(super) socks_port: u16,
     pub(super) proxy_on: bool,
-    /// `tunnel.enabled` at the start: a wish to turn the tunnel on.
+    /// `tunnel.enabled` at the start: a wish to turn the tunnel on (off for `selected` with an empty list).
     pub(super) enabled: bool,
-    /// `tunnel.apps` at the start.
+    /// The helper's list at the start (`tunnel.apps` in mode `selected`, empty in mode `all`).
     pub(super) apps: Vec<String>,
 }
 
@@ -38,8 +38,8 @@ pub(super) fn start_plan(run_config: &RunConfig) -> Option<Plan> {
         dir: file.parent()?.to_path_buf(),
         socks_port: process.socks_port,
         proxy_on: process.socks_enabled,
-        enabled: process.tunnel_enabled,
-        apps: process.tunnel_apps.clone(),
+        enabled: process.tunnel_wish(),
+        apps: process.helper_apps(),
     })
 }
 

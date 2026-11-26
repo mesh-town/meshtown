@@ -1,6 +1,7 @@
 //! The process part of the settings (`ProcessSettings`): what the process host owns, not the node's network.
 //! What isn't here: the network fields (`net_settings.rs`) and JSON parsing (`parse.rs`).
 
+use super::apps_mode::AppsMode;
 use super::iface_filter::IfaceFilter;
 use super::settings::ListenAccess;
 use super::slot_store::NetSlotId;
@@ -23,7 +24,8 @@ pub struct ProcessSettings {
     pub log_ring_lines: u64, // log.ring_lines    — pass-through
     pub autostart_enabled: bool, // autostart.enabled — last choice from the page; the login entry in the system is the source of truth
     pub tunnel_enabled: bool, // tunnel.enabled — the user's wish; the tunnel controller makes it so
-    pub tunnel_apps: Vec<String>, // tunnel.apps — the applications whose traffic goes into the mesh; empty — all of them
+    pub tunnel_apps: Vec<String>, // tunnel.apps — the applications whose traffic goes into the mesh; kept when the mode is `all`
+    pub tunnel_apps_mode: AppsMode, // tunnel.apps_mode — all applications or only the listed ones; the list is kept in both modes
     pub node_memory_warn_mib: u64, // node.memory_warn_mib — memory guard summary threshold, MiB; 0 — off
     pub node_memory_exit_mib: u64, // node.memory_exit_mib — memory guard exit threshold, MiB; 0 — off
     pub exit_max_streams: u64, // exit.max_streams — open exit streams per process; 0 = by machine memory
@@ -49,11 +51,32 @@ impl Default for ProcessSettings {
             autostart_enabled: false,
             tunnel_enabled: false,
             tunnel_apps: Vec::new(),
+            tunnel_apps_mode: AppsMode::All,
             node_memory_warn_mib: NODE_MEMORY_WARN_MIB_DEFAULT,
             node_memory_exit_mib: 900,
             exit_max_streams: 0,
             exit_stream_window_kib: 0,
             node_recv_window_kib: DEFAULT_RECV_WINDOW_KIB,
         }
+    }
+}
+
+impl ProcessSettings {
+    /// The list for the tunnel helper: empty (every application) in mode `all`, the stored list in `selected`.
+    pub fn helper_apps(&self) -> Vec<String> {
+        match self.tunnel_apps_mode {
+            AppsMode::All => Vec::new(),
+            AppsMode::Selected => self.tunnel_apps.clone(),
+        }
+    }
+
+    /// `tunnel.enabled` as the controller should hear it: `selected` with an empty list turns nothing on
+    /// (the `true` stays in the file), so a hand-edited file never widens the VPN to every application.
+    pub fn tunnel_wish(&self) -> bool {
+        self.tunnel_enabled && !self.selected_without_apps()
+    }
+
+    fn selected_without_apps(&self) -> bool {
+        self.tunnel_apps_mode == AppsMode::Selected && self.tunnel_apps.is_empty()
     }
 }

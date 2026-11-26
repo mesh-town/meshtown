@@ -2,6 +2,7 @@
 // Pure functions; a node without the block (a build without the tunnel, an older node) has no tunnel view at all.
 
 import type { NodeState } from "../core/api-types-state.ts";
+import { appsMode, type AppsMode } from "./apps-mode.ts";
 import {
   TUNNEL_STATE_ERROR, TUNNEL_STATE_OFF, TUNNEL_STATE_ON, TUNNEL_STATE_ON_CHOSEN, TUNNEL_STATE_ON_IFACE, TUNNEL_STATE_STARTING,
 } from "../common/pac-texts.ts";
@@ -16,8 +17,11 @@ export interface TunnelView {
   repair: boolean;
 }
 
-/** `apps` is the saved `tunnel.apps` list the page reads from the settings; a non-empty one means only those apps. */
-export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, apps?: readonly string[] | null): TunnelView | null {
+/**
+ * `mode` is the saved apps mode the page reads from the settings; "all" when the settings are not loaded yet.
+ * A bare saved list is still accepted (a non-empty one means "selected") for callers that have no mode at hand.
+ */
+export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, mode: AppsMode | readonly string[] | null = "all"): TunnelView | null {
   const t = state?.tunnel;
   if (!t) return null;
   const failed = t.status === "error";
@@ -25,7 +29,7 @@ export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, 
   return {
     checked: t.enabled && !failed && !repair,
     disabled: t.status === "starting",
-    label: labelOf(t.status, t.iface, t.error, (apps?.length ?? 0) > 0),
+    label: labelOf(t.status, t.iface, t.error, modeOf(mode) === "selected"),
     failed,
     repair,
   };
@@ -35,4 +39,8 @@ function labelOf(status: string, iface: string | null, error: string | null, cho
   if (status === "starting") return TUNNEL_STATE_STARTING;
   if (status === "on") return iface ? TUNNEL_STATE_ON_IFACE(iface, chosen) : chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON;
   return status === "error" ? TUNNEL_STATE_ERROR(error) : TUNNEL_STATE_OFF;
+}
+
+function modeOf(mode: AppsMode | readonly string[] | null): AppsMode {
+  return Array.isArray(mode) ? appsMode({ apps: [...mode] }) : ((mode as AppsMode | null) ?? "all");
 }

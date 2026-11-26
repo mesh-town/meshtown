@@ -34,11 +34,31 @@ describe("AppsSection", () => {
     expect(api.mock.calls.at(-1)[2].config.tunnel.apps).toEqual(["b.exe"]);
   });
 
-  it("all_apps_writes_empty_list", async () => {
+  it("all_apps_writes_the_mode", async () => {
     const { wrapper } = mountWith(["a.exe"]);
     await wrapper.get("#apps-all").setValue(true);
     await flushPromises();
-    expect(api.mock.calls.at(-1)[2].config.tunnel.apps).toEqual([]);
+    const tunnel = api.mock.calls.at(-1)[2].config.tunnel;
+    expect(tunnel.apps_mode).toBe("all");
+    expect(tunnel.apps).toEqual(["a.exe"]); // the PUT carries the whole block; the stored list is untouched
+  });
+
+  it("lead_names_the_vpn", () => {
+    expect(mountWith(["a.exe"]).wrapper.get("#apps-lead").text()).toBe("Apps that go through Mesh Town while VPN is on.");
+  });
+
+  it("off_note_and_link_while_the_vpn_is_off", () => {
+    const { wrapper } = mountWith(["a.exe"]);
+    expect(wrapper.get("#apps-off-note").text()).toBe("VPN is off, so this list does nothing yet. Turn on VPN");
+    expect(wrapper.get("#apps-turn-on").text()).toBe("Turn on VPN");
+  });
+
+  it("link_opens_overview", () => {
+    expect(mountWith(["a.exe"]).wrapper.get("#apps-turn-on").attributes("href")).toBe("#home");
+  });
+
+  it("no_off_note_while_the_vpn_is_on", () => {
+    expect(mountWith(["a.exe"], true).wrapper.find("#apps-off-note").exists()).toBe(false);
   });
 
   it("only_mode_with_empty_list_cannot_save", async () => {

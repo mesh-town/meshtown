@@ -178,6 +178,7 @@ const BODY_TEXT: &str = r#"{
     },
     "tunnel": {
       "apps": [],
+      "apps_mode": "all",
       "available": true,
       "enabled": false,
       "reason": ""
