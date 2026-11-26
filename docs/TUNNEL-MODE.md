@@ -1,7 +1,7 @@
 # VPN mode
 
 The proxy only carries what an application sends to it. **VPN mode** (`tunnel.enabled` in the settings, the VPN
-switch on the node page and in the tray; off by default) sends the traffic of the computer through the node instead:
+switch on the node page, the Tunnel item in the tray; off by default) sends the traffic of the computer through the node instead:
 all TCP ports and UDP, and the name lookups, not only the ports of applications that were pointed at the proxy. While
 it is on, the node takes the default route and the DNS settings of the machine; turning it off (or stopping the node)
 puts them back.
