@@ -8,3 +8,30 @@ async fn off_windows_the_service_commands_fail() {
         assert!(err.to_string().contains("only on Windows"));
     }
 }
+
+#[test]
+fn release_text_by_answer() {
+    use crate::tunnel::client::parse_reply;
+    let ok = parse_reply(r#"{"state":"idle"}"#);
+    assert_eq!(
+        super::release_outcome(ok).unwrap(),
+        "The VPN apps can go online again."
+    );
+    let refused = parse_reply(r#"{"error":"no hold"}"#);
+    let why = super::release_outcome(refused).unwrap_err().to_string();
+    assert!(why.starts_with("cannot reach the VPN service: "), "{why}");
+    assert!(why.contains("no hold"), "{why}");
+    let none = super::release_outcome(Err(anyhow::anyhow!("the tunnel service is not reachable")));
+    assert!(none.unwrap_err().to_string().contains("not reachable"));
+}
+
+#[cfg(not(windows))]
+#[tokio::test]
+async fn release_off_windows() {
+    use super::super::args::ServiceCommand;
+    let err = super::run_command(ServiceCommand::Release)
+        .await
+        .unwrap_err();
+    assert_eq!(err.to_string(), super::ONLY_WINDOWS);
+    assert!(err.to_string().contains("only on Windows"));
+}

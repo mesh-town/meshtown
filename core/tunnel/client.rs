@@ -20,6 +20,9 @@ pub(crate) enum Cmd {
     Status,
     Stop,
     Reload,
+    /// Built only by the Windows `tunnel-service release` command.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Release,
 }
 
 impl Cmd {
@@ -28,6 +31,7 @@ impl Cmd {
             Cmd::Status => "status",
             Cmd::Stop => "stop",
             Cmd::Reload => "reload",
+            Cmd::Release => "release",
         }
     }
 }
