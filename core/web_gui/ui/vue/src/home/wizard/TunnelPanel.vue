@@ -28,8 +28,8 @@ async function turnOn(): Promise<void> {
 <template>
   <div v-if="view" id="tunnel-panel">
     <p class="hint">{{ MODE_TUNNEL_NOTE }}</p>
-    <AppList :need-text="APPS_NEED_ONE_OR_ALL" @ready="(v: boolean) => (appsReady = v)" />
-    <button v-if="!on" type="button" class="btn btn-primary" id="tunnel-turn-on" :disabled="view.disabled || busy || !appsReady" :aria-describedby="appsReady ? undefined : 'app-need-one'" @click="turnOn">{{ view.failed ? TUNNEL_TRY_AGAIN : TUNNEL_TURN_ON }}</button>
+    <AppList id-prefix="wz-" :need-text="APPS_NEED_ONE_OR_ALL" @ready="(v: boolean) => (appsReady = v)" />
+    <button v-if="!on" type="button" class="btn btn-primary" id="tunnel-turn-on" :disabled="view.disabled || busy || !appsReady" :aria-describedby="appsReady ? undefined : 'wz-app-need-one'" @click="turnOn">{{ view.failed ? TUNNEL_TRY_AGAIN : TUNNEL_TURN_ON }}</button>
     <p class="hint" id="tunnel-state" :class="{ 'field-error-text': view.failed }">{{ stateText }}</p>
     <p v-if="on" class="hint" id="tunnel-done">{{ TUNNEL_PANEL_DONE }}</p>
     <p v-if="error" id="tunnel-error" class="field-error-text" role="alert">{{ error }}</p>

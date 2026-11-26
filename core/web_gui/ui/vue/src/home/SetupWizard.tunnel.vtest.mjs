@@ -84,12 +84,12 @@ describe("SetupWizard > VPN branch", () => {
 
   it("only chosen apps with an empty list: the reason is text, not a tooltip", async () => {
     const wrapper = await toVpn();
-    await click(wrapper, "#apps-only");
-    expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
+    await click(wrapper, "#wz-apps-only");
+    expect(wrapper.get("#wz-app-need-one").text()).toBe("Add an app, or choose All apps");
     const btn = wrapper.get("#tunnel-turn-on");
     expect(btn.attributes("disabled")).toBeDefined();
     expect(btn.attributes("title")).toBeUndefined();
-    expect(btn.attributes("aria-describedby")).toBe("app-need-one");
+    expect(btn.attributes("aria-describedby")).toBe("wz-app-need-one");
   });
 
   it("state in words", async () => {

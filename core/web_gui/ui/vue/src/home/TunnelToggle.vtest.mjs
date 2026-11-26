@@ -68,3 +68,23 @@ describe("TunnelToggle apps summary", () => {
     expect(wrapper.get("#tunnel-apps-summary a").attributes("href")).toBe("#apps");
   });
 });
+
+describe("TunnelToggle apps summary by mode", () => {
+  const mountMode = (apps_mode, apps) => (mounted = mountSection(TunnelToggle, { state: baseState({ tunnel: tunnel() }), config: baseConfig({ tunnel: { available: true, apps_mode, apps } }) }));
+  it("selected_with_empty_list_says_no_apps_chosen", () => {
+    const { wrapper } = mountMode("selected", []);
+    expect(wrapper.get("#tunnel-apps-summary").text()).toMatch(/^No apps chosen/);
+  });
+  it("all_with_empty_list_says_all_apps", () => {
+    const { wrapper } = mountMode("all", []);
+    expect(wrapper.get("#tunnel-apps-summary").text()).toMatch(/^All apps/);
+  });
+});
+
+describe("TunnelToggle admin note", () => {
+  it("shown_when_off_hidden_when_on", () => {
+    expect(mountToggle(tunnel()).wrapper.find("#tunnel-note").exists()).toBe(true);
+    mounted.wrapper.unmount();
+    expect(mountToggle(tunnel({ enabled: true, status: "on" })).wrapper.find("#tunnel-note").exists()).toBe(false);
+  });
+});

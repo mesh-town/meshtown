@@ -6,6 +6,8 @@ import { api } from "../../core/api.ts";
 import { baseConfig, baseState, mountSection } from "../../testing/section.mjs";
 import AppList from "./AppList.vue";
 import TunnelPanel from "./TunnelPanel.vue";
+import AppsSection from "../../apps/AppsSection.vue";
+import { h } from "vue";
 
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
@@ -96,7 +98,7 @@ describe("AppList", () => {
   });
 
   it("row_text_has_a_space_before_remove", () => {
-    const { wrapper } = mountWith(AppList, ["curl.exe"]);
+    const { wrapper } = mountWith(AppList, ["curl.exe", "b.exe"]);
     expect(wrapper.get(".app-row").text()).toBe("curl.exe Remove");
   });
 
@@ -105,13 +107,47 @@ describe("AppList", () => {
     await flushPromises();
     const button = wrapper.get("#tunnel-turn-on");
     expect(button.element.disabled).toBe(true);
-    expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
+    expect(wrapper.get("#wz-app-need-one").text()).toBe("Add an app, or choose All apps");
     await wrapper.get("#app-name").setValue("a.exe");
     await wrapper.get("form").trigger("submit");
     await flushPromises();
     expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
-    await wrapper.get("#apps-all").setValue(true);
+    await wrapper.get("#wz-apps-all").setValue(true);
     await flushPromises();
     expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
+  });
+});
+
+describe("AppList last app and id prefix", () => {
+  it("single_app_in_only_mode_has_hint_and_no_remove", () => {
+    const { wrapper } = mountWith(AppList, ["curl.exe"], "selected");
+    expect(wrapper.findAll(".app-remove")).toHaveLength(0);
+    expect(wrapper.text()).toContain("To remove it, add another app or choose All apps");
+  });
+  it("two_apps_have_two_remove_buttons", () => {
+    const { wrapper } = mountWith(AppList, ["a.exe", "b.exe"], "selected");
+    expect(wrapper.findAll(".app-remove")).toHaveLength(2);
+    expect(wrapper.find(".app-last-hint").exists()).toBe(false);
+  });
+  it("all_mode_shows_no_rows", () => {
+    const { wrapper } = mountWith(AppList, ["curl.exe"], "all");
+    expect(wrapper.find("#app-editor").exists()).toBe(false);
+  });
+  it("id_prefix_renames_ids_and_labels", () => {
+    mounted = mountSection(AppList, { state: baseState({ tunnel }), config: baseConfig({ tunnel: { available: true, apps_mode: "selected" } }), props: { idPrefix: "wz-" } });
+    const w = mounted.wrapper;
+    for (const id of ["wz-app-list", "wz-app-list-q", "wz-apps-only", "wz-apps-all"]) expect(w.find("#" + id).exists()).toBe(true);
+    expect(w.find("#app-list").exists()).toBe(false);
+    expect(w.get("[role=radiogroup]").attributes("aria-labelledby")).toBe("wz-app-list-q");
+  });
+});
+
+describe("AppList ids across the wizard and the Apps tab", () => {
+  it("every_id_appears_once_when_both_are_mounted", () => {
+    const config = baseConfig({ tunnel: { enabled: false, available: true, reason: "", apps_mode: "selected", apps: ["a.exe"] } });
+    const Both = { render: () => h("div", [h(TunnelPanel), h(AppsSection)]) };
+    mounted = mountSection(Both, { state: baseState({ tunnel }), config });
+    const ids = [...mounted.wrapper.element.querySelectorAll("[id]")].map((e) => e.id);
+    for (const id of ["app-list", "apps-only", "apps-all", "app-list-q", "wz-app-list", "wz-apps-only", "wz-apps-all", "wz-app-list-q"]) expect(ids.filter((x) => x === id)).toHaveLength(1);
   });
 });

@@ -108,6 +108,8 @@ export const APPS_NEED_ONE = "Add at least one app.";
 export const APPS_NEED_ONE_OR_ALL = "Add an app, or choose All apps";
 export const APPS_LIVE_NOTE = "Applies the next time VPN turns on";
 export const APPS_SUMMARY_ALL = "All apps";
+export const APPS_SUMMARY_NONE = "No apps chosen — VPN stays off";
+export const APPS_LAST_HINT = "To remove it, add another app or choose All apps";
 export const APPS_SUMMARY_COUNT = (n: number): string => (n === 1 ? "1 app" : `${n} apps`);
 export const APPS_SUMMARY_LINK = "Change";
 export const APPS_SAVE_FAILED = "Couldn't save the app list. Try again.";
