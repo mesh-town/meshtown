@@ -7,6 +7,7 @@ import StepChoice from "./StepChoice.vue";
 import StrictChoice from "../StrictChoice.vue";
 import StepGuide from "./StepGuide.vue";
 import TunnelPanel from "./TunnelPanel.vue";
+import WhatDetails from "./WhatDetails.vue";
 import { browserTiles } from "./guide-content.ts";
 import type { WizardView } from "./use-wizard.ts";
 import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_NOTE } from "./mode-texts.ts";
@@ -34,7 +35,10 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
     <h3 :id="`wizard-q-${id}`" tabindex="-1">{{ title(id) }}</h3>
     <template v-if="id === 'scope'">
       <p v-if="!w.ctx.value.proxyOn" id="proxy-hint">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></p>
-      <StepChoice v-else group-id="scope-seg" label-id="wizard-q-scope" :options="whatOptions" :picked="w.what.value" @pick="(x) => w.pickWhat(x as 'browser' | 'proxy' | 'tunnel')" />
+      <template v-else>
+        <StepChoice group-id="scope-seg" label-id="wizard-q-scope" :options="whatOptions" :picked="w.what.value" @pick="(x) => w.pickWhat(x as 'browser' | 'proxy' | 'tunnel')" />
+        <WhatDetails :what="w.what.value" />
+      </template>
     </template>
     <StepChoice v-else-if="id === 'os'" group-id="os-seg" label-id="wizard-q-os" :options="osOptions" :picked="w.os.value" @pick="(o) => w.pickOs(o as typeof w.os.value)" />
     <TunnelPanel v-else-if="id === 'mode'" @proxy="w.pickWhat('proxy')" />

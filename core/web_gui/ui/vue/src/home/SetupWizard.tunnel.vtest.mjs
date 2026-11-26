@@ -23,6 +23,11 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.get("#wizard-q-scope").text()).toBe("What should go through Mesh Town?");
   });
 
+  it("the Details line sits in the scope row under the tiles", () => {
+    const { wrapper } = mount();
+    expect(wrapper.get('[data-step="scope"] details#what-details summary').text()).toBe("Details");
+  });
+
   it("a mac or linux page, or no tunnel block: two tiles", () => {
     for (const opts of [{ ua: MAC_CHROME }, { ua: LINUX_FIREFOX }, { config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
       const { wrapper } = mount(opts);

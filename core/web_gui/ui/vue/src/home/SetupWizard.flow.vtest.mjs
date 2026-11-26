@@ -291,6 +291,7 @@ describe("SetupWizard > proxy off", () => {
     expect(wrapper.get("#proxy-hint").text()).toContain("The browser proxy is off");
     expect(wrapper.get("#proxy-hint a").attributes("href")).toBe("#settings");
     expect(wrapper.find("#scope-seg").exists()).toBe(false);
+    expect(wrapper.find("#what-details").exists()).toBe(false);
     expect(wrapper.find("#wizard-skip").exists()).toBe(false);
     expect(wrapper.get("#wizard-next").text()).toBe("Finish");
     await click(wrapper, "#wizard-next");
