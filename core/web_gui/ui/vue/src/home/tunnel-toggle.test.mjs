@@ -10,7 +10,7 @@ describe("tunnelView", () => {
   it("starting_disables_switch", () => {
     const v = tunnelView(state({ status: "starting", iface: null }));
     assert.equal(v.disabled, true);
-    assert.equal(v.label, "Waiting for administrator rights…");
+    assert.equal(v.label, "Turning on… If Windows asks, allow the change.");
   });
 
   it("needs_repair_shows_banner", () => {
