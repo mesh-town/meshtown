@@ -175,6 +175,7 @@ async fn tick_retry_does_not_release() {
         "{:?}",
         rig.events()
     );
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
 }
 
 #[tokio::test(start_paused = true)]
@@ -261,4 +262,64 @@ async fn strict_failure_suffix_only_with_hold() {
         TunnelStatus::Error(why) => assert!(!why.contains("stay offline"), "{why}"),
         other => panic!("{other:?}"),
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn offline_note_once_and_not_when_off() {
+    let note = " The VPN apps stay offline until you turn the VPN off.";
+    let rig = fresh("note-once");
+    rig.ctl.set_hold(true);
+    rig.ctl.enable().await;
+    live_state_file(&rig);
+    rig.link.stop_fails.store(true, Ordering::SeqCst);
+    rig.ctl.fail("x".into()).await;
+    rig.ctl.tick().await;
+    rig.ctl.tick().await;
+    match rig.ctl.status() {
+        TunnelStatus::Error(why) => assert_eq!(why.matches(note).count(), 1, "{why}"),
+        other => panic!("{other:?}"),
+    }
+
+    let rig = fresh("note-off");
+    rig.ctl.set_hold(true);
+    rig.ctl.enable().await;
+    off(&rig);
+    rig.ctl.fail("x".into()).await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error("x".into()));
+    assert_eq!(
+        rig.events().last().unwrap(),
+        "release",
+        "{:?}",
+        rig.events()
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn release_error_then_off_clears() {
+    let rig = fresh("release-error-clears");
+    rig.ctl.enable().await;
+    rig.link.release_fails.store(true, Ordering::SeqCst);
+    off(&rig);
+    rig.ctl.disable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    rig.link.release_fails.store(false, Ordering::SeqCst);
+    rig.ctl.disable().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+    assert_eq!(
+        rig.events().last().unwrap(),
+        "release",
+        "{:?}",
+        rig.events()
+    );
+
+    // The same error, then the wish is "on": the start goes through.
+    let rig = fresh("release-error-on");
+    rig.ctl.enable().await;
+    rig.link.release_fails.store(true, Ordering::SeqCst);
+    off(&rig);
+    rig.ctl.disable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    rig.ctl.shared.set_wish(true);
+    rig.ctl.enable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::On { .. }));
 }

@@ -78,6 +78,12 @@ impl TunnelHandle {
         self.shared.set_hold(hold);
     }
 
+    /// The strictness the next start will ask for (tests).
+    #[cfg(test)]
+    pub(crate) fn hold(&self) -> bool {
+        self.shared.hold()
+    }
+
     /// The lists `wish` saw, oldest first (tests).
     #[cfg(test)]
     pub(crate) fn wish_snapshots(&self) -> Vec<Vec<String>> {

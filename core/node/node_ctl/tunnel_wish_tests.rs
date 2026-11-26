@@ -132,3 +132,25 @@ async fn list_edit_after_a_failed_start_does_not_retry() {
     ctl.apply_config(&settings, &["tunnel.apps"]);
     assert!(handle.wish_snapshots().is_empty());
 }
+
+/// The live `socks.strict` edit reaches the controller through `apply_config`, without a wish or a restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn live_strict_reaches_tunnel_handle() {
+    let stub = tunnel_stub();
+    let _turn = stub.turn.lock().await;
+    stub.wishes.lock().unwrap().clear();
+    let handle = crate::node::node_ctl::tunnel_handle().expect("the stub is installed");
+    let ctl = NodeCtl::new_without_network(&Settings::default());
+    let mut settings = Settings::default();
+    settings.process.socks_strict = true;
+    ctl.apply_config(&settings, &["socks.strict"]);
+    let after_on = handle.hold();
+    settings.process.socks_strict = false;
+    ctl.apply_config(&settings, &["socks.strict"]);
+    let after_off = handle.hold();
+    crate::proxy::set_pac_strict(false);
+    handle.set_hold(false);
+    assert!(after_on, "the next start asks for the hold");
+    assert!(!after_off, "the hold is dropped again");
+    assert!(stub.wishes.lock().unwrap().is_empty(), "no wish is sent");
+}
