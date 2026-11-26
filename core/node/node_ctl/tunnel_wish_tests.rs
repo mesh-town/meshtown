@@ -78,7 +78,7 @@ async fn selected_with_empty_list_turns_nothing_on() {
     assert_eq!(stub.wishes_after_wait(1).await, [false]);
 }
 
-/// Only the mode changes: the controller still hears the new list and the wish that follows from it.
+/// Only the mode changes: the wish that follows from it reaches the controller.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn apps_mode_change_alone_reaches_the_controller() {
     let stub = tunnel_stub();
@@ -86,10 +86,49 @@ async fn apps_mode_change_alone_reaches_the_controller() {
     let handle = crate::node::node_ctl::tunnel_handle().expect("the stub is installed");
     let ctl = NodeCtl::new_without_network(&Settings::default());
     let mut settings = wish(true);
+    settings.process.tunnel_apps_mode = AppsMode::Selected;
+    ctl.apply_config(
+        &settings,
+        &["tunnel.enabled", "tunnel.apps", "tunnel.apps_mode"],
+    );
+    handle.clear_wish_snapshots();
+    settings.process.tunnel_apps_mode = AppsMode::All;
+    ctl.apply_config(&settings, &["tunnel.apps_mode"]);
+    assert_eq!(handle.wish_snapshots(), [Vec::<String>::new()]);
+}
+
+/// Emptying the list in the selected mode turns a running tunnel off.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn apps_emptied_in_selected_mode_turns_the_tunnel_off() {
+    let stub = tunnel_stub();
+    let _turn = stub.turn.lock().await;
+    stub.wishes.lock().unwrap().clear();
+    let ctl = NodeCtl::new_without_network(&Settings::default());
+    let mut settings = wish(true);
+    settings.process.tunnel_apps_mode = AppsMode::Selected;
+    settings.process.tunnel_apps = vec!["a.exe".to_string()];
+    ctl.apply_config(
+        &settings,
+        &["tunnel.enabled", "tunnel.apps", "tunnel.apps_mode"],
+    );
+    assert_eq!(stub.wishes_after_wait(1).await, [true]);
+    stub.wishes.lock().unwrap().clear();
+    settings.process.tunnel_apps = Vec::new();
+    ctl.apply_config(&settings, &["tunnel.apps"]);
+    assert_eq!(stub.wishes_after_wait(1).await, [false]);
+}
+
+/// A failed start is not retried by an edit of the list: the wish has not changed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_edit_after_a_failed_start_does_not_retry() {
+    let stub = tunnel_stub();
+    let _turn = stub.turn.lock().await;
+    let handle = crate::node::node_ctl::tunnel_handle().expect("the stub is installed");
+    let ctl = NodeCtl::new_without_network(&Settings::default());
+    let mut settings = wish(true);
+    ctl.apply_config(&settings, &["tunnel.enabled"]);
+    handle.clear_wish_snapshots();
     settings.process.tunnel_apps = vec!["a.exe".to_string()];
     ctl.apply_config(&settings, &["tunnel.apps"]);
-    handle.clear_wish_snapshots();
-    settings.process.tunnel_apps_mode = AppsMode::Selected;
-    ctl.apply_config(&settings, &["tunnel.apps_mode"]);
-    assert_eq!(handle.wish_snapshots(), [vec!["a.exe".to_string()]]);
+    assert!(handle.wish_snapshots().is_empty());
 }

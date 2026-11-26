@@ -44,12 +44,23 @@ fn apply_process_wide(live: &[&'static str], effective_settings: &Settings) {
     if live.contains(&TUNNEL_APPS_PATH) || live.contains(&TUNNEL_APPS_MODE_PATH) {
         apply_tunnel_apps(effective_settings);
     }
-    if live.contains(&TUNNEL_PATH)
-        || live.contains(&TUNNEL_APPS_PATH)
-        || live.contains(&TUNNEL_APPS_MODE_PATH)
-    {
+    if live.contains(&TUNNEL_PATH) || list_edit_changes_wish(live, effective_settings) {
         apply_tunnel_wish(effective_settings);
     }
+}
+
+/// A list or mode edit alone repeats the wish only when it differs from the controller's:
+/// otherwise a failed start would be retried by every edit of the list.
+fn list_edit_changes_wish(live: &[&'static str], s: &Settings) -> bool {
+    if !(live.contains(&TUNNEL_APPS_PATH) || live.contains(&TUNNEL_APPS_MODE_PATH)) {
+        return false;
+    }
+    #[cfg(feature = "tunnel")]
+    if let Some(tunnel) = super::tunnel_handle() {
+        return tunnel.desired() != s.process.tunnel_wish();
+    }
+    let _ = s;
+    true
 }
 
 impl NodeCtl {

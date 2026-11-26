@@ -342,4 +342,21 @@ mod put_apps_mode {
         assert_eq!(process.tunnel_apps_mode.as_str(), "all");
         cleanup(&dir);
     }
+
+    #[test]
+    fn put_apps_alone_keeps_mode_all() {
+        // given: the default state, mode all
+        let dir = temp_dir();
+        let mut state = new_state(&dir);
+        let rev = state.file_report.rev;
+        // when: only the list is written
+        let patch = json!({"tunnel": {"apps": ["chrome.exe"]}});
+        let (status, v) = body_json(state.put(&put_body(rev, patch), &StubNode::new()));
+        // then: the list is stored, the mode stays all
+        assert_eq!(status, StatusCode::OK, "{v}");
+        let process = &state.file_settings.process;
+        assert_eq!(process.tunnel_apps, vec!["chrome.exe"]);
+        assert_eq!(process.tunnel_apps_mode.as_str(), "all");
+        cleanup(&dir);
+    }
 }

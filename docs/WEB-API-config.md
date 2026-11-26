@@ -53,7 +53,7 @@ For an added network (`/api/net/{slot}/config`, see 1.11 in `WEB-API.md`):
   - `net.relay` is listed: a save through the API writes it to the file, and the node reads it only at start.
   - `tunnel.enabled` is not listed: it is applied at once (the node starts or stops the tunnel helper); where the
     build or the system has no helper, turning it on is rejected with the `not_available` code.
-  - `tunnel.apps` and `tunnel.apps_mode` are not listed: it is applied at once, but the helper reads the list when it starts, so it takes
+  - `tunnel.apps` and `tunnel.apps_mode` are not listed: they are applied at once, but the helper reads the list when it starts, so it takes
     effect from the next time the tunnel is turned on.
   - `autostart.enabled` is not listed: the save itself creates or removes the login entry, so no restart is needed.
     Flipping the switch on the page changes nothing until the user presses Save.
