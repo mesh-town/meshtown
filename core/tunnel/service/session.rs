@@ -8,6 +8,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
+use super::hold::Hold;
 use super::proto::{self, Request, BUSY, CLOSING, NOT_OWNER};
 use crate::tunnel::apps::AppList;
 use crate::tunnel::parent;
@@ -21,6 +22,8 @@ pub(crate) trait Owner: Send + Sync + 'static {
 pub(crate) struct Run {
     pub(crate) socks: u16,
     pub(crate) apps: AppList,
+    /// The programs stay offline while the tunnel is not up: the service arms the protection first.
+    pub(crate) hold: bool,
 }
 
 /// Tells the session that the run found the physical interface and is going up.
@@ -47,6 +50,10 @@ pub(crate) trait Runner: Send + Sync + 'static {
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
     /// The physical interface again, `previous` if it cannot be found.
     fn refresh(&self, previous: String) -> impl Future<Output = String> + Send;
+    /// `Some`: arm the protection of the programs (again) and record it; `None`: lift it and erase the record.
+    fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()>;
+    /// The record of the protection; none if there is none or it cannot be read.
+    fn saved_hold(&self) -> Option<Hold>;
 }
 
 enum State {
@@ -69,6 +76,8 @@ struct Inner<O> {
     active: Option<Active<O>>,
     /// The service is stopping: no tunnel starts any more.
     closed: bool,
+    /// Changes with every decision about the protection: a retry to arm it from the record gives way to a newer one.
+    decided: u64,
 }
 
 struct Shared<R: Runner> {
@@ -99,6 +108,7 @@ impl<R: Runner> Sessions<R> {
             iface: String::new(),
             active: None,
             closed: false,
+            decided: 0,
         };
         let shared = Shared {
             runner,
@@ -117,7 +127,10 @@ impl<R: Runner> Sessions<R> {
             Ok(Request::Status) => self.shared.status(),
             Ok(Request::Stop) => self.stop(client_pid).await,
             Ok(Request::Reload) => self.reload(client_pid).await,
-            Ok(Request::Start { socks, apps }) => self.start(client_pid, Run { socks, apps }).await,
+            Ok(Request::Release) => self.shared.release(client_pid),
+            Ok(Request::Start { socks, apps, hold }) => {
+                self.start(client_pid, Run { socks, apps, hold }).await
+            }
         }
     }
 
@@ -131,6 +144,20 @@ impl<R: Runner> Sessions<R> {
                 }
             }
         }
+    }
+
+    /// Arms the protection from the record left by the last run, if there is one; when the system is not ready
+    /// for it yet, tries again every period until it is, or until a start or a release decides otherwise.
+    pub(crate) fn resume(&self) {
+        let Some(saved) = self.shared.runner.saved_hold() else {
+            return;
+        };
+        let decided = self.shared.lock().decided;
+        if self.shared.arm(&saved).is_ok() {
+            return;
+        }
+        let shared = self.shared.clone();
+        crate::node::output::spawn(async move { shared.rearm(saved, decided).await });
     }
 
     /// Takes the tunnel down, whoever owns it, and waits for the end of the run; the service is stopping.
@@ -196,6 +223,62 @@ impl<R: Runner> Shared<R> {
         proto::state_line(state, &inner.iface, reason)
     }
 
+    /// Arms the protection from `hold`; a failure is logged.
+    fn arm(&self, hold: &Hold) -> anyhow::Result<()> {
+        let armed = self.runner.hold(Some(hold));
+        if let Err(why) = &armed {
+            tracing::warn!("cannot arm the protection of the VPN apps: {why:#}");
+        }
+        armed
+    }
+
+    async fn rearm(&self, hold: Hold, decided: u64) {
+        loop {
+            tokio::time::sleep(self.period).await;
+            let inner = self.lock();
+            if inner.closed || inner.decided != decided || self.arm(&hold).is_ok() {
+                return;
+            }
+        }
+    }
+
+    /// `release`: lifts the protection and leaves the tunnel alone. Without a tunnel, or with one whose owner is
+    /// dead, anyone may; otherwise only the owner.
+    fn release(&self, pid: u32) -> String {
+        let mut inner = self.lock();
+        let stranger = inner
+            .active
+            .as_ref()
+            .is_some_and(|a| a.owner.alive() && a.pid != pid);
+        if stranger {
+            return proto::error_line(NOT_OWNER);
+        }
+        inner.decided += 1;
+        match self.runner.hold(None) {
+            Ok(()) => {
+                drop(inner);
+                self.status()
+            }
+            Err(why) => proto::error_line(&format!(
+                "cannot lift the protection of the VPN apps: {why:#}"
+            )),
+        }
+    }
+
+    /// The protection for a start with `run`, decided before the tunnel comes up: armed with the record of the
+    /// run, or lifted. The error answer when the system refuses.
+    fn decide(&self, inner: &mut Inner<R::Owner>, run: &Run) -> Result<(), String> {
+        inner.decided += 1;
+        if !run.hold {
+            let lifted = self.runner.hold(None);
+            return lifted
+                .map_err(|why| format!("cannot lift the protection of the VPN apps: {why:#}"));
+        }
+        let record = Hold::for_start(&run.apps, self.runner.saved_hold());
+        let armed = self.runner.hold(Some(&record));
+        armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
+    }
+
     /// `stop` without a tunnel: it is off for anyone, and a failure is acknowledged.
     fn idle_off(&self) -> String {
         let mut inner = self.lock();
@@ -234,6 +317,9 @@ impl<R: Runner> Shared<R> {
         let (Some(owner), Some(run)) = (self.runner.owner(pid), slot.take()) else {
             return Try::Done(proto::error_line("cannot open the process of the client"));
         };
+        if let Err(why) = self.decide(&mut inner, &run) {
+            return Try::Done(proto::error_line(&why));
+        }
         let (stop, (done, finished)) = (CancellationToken::new(), watch::channel(false));
         let owner = Arc::new(owner);
         inner.state = State::Starting;

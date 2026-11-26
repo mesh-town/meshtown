@@ -104,6 +104,10 @@ fn serve(
     };
     report(status, ServiceState::Running, ServiceExitCode::Win32(0));
     let sessions = Arc::new(Sessions::new(SystemRunner));
+    {
+        let _in_runtime = runtime.enter();
+        sessions.resume();
+    }
     runtime.block_on(accept_loop(pipe, first, sessions.clone(), stop, reload_rx));
     report(status, ServiceState::StopPending, ServiceExitCode::Win32(0));
     runtime.block_on(sessions.shutdown());

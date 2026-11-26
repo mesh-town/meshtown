@@ -7,6 +7,7 @@
 
 pub(crate) mod args;
 pub(crate) mod command;
+pub(crate) mod hold;
 pub(crate) mod install;
 #[cfg(windows)]
 mod install_sys;

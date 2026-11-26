@@ -23,7 +23,12 @@ pub(crate) enum Request {
     Status,
     Stop,
     Reload,
-    Start { socks: u16, apps: AppList },
+    Release,
+    Start {
+        socks: u16,
+        apps: AppList,
+        hold: bool,
+    },
 }
 
 #[derive(Deserialize)]
@@ -32,6 +37,8 @@ struct StartBody {
     socks: u16,
     #[serde(default)]
     apps: Vec<String>,
+    #[serde(default)]
+    hold: bool,
 }
 
 /// The request in `line` (its line end is ignored); the error is the text for the client.
@@ -42,6 +49,7 @@ pub(crate) fn parse(line: &str) -> Result<Request, String> {
         ("status", "") => Ok(Request::Status),
         ("stop", "") => Ok(Request::Stop),
         ("reload", "") => Ok(Request::Reload),
+        ("release", "") => Ok(Request::Release),
         ("start", body) if !body.is_empty() => start(body),
         _ => Err("unknown command".to_string()),
     }
@@ -57,6 +65,7 @@ fn start(body: &str) -> Result<Request, String> {
     Ok(Request::Start {
         socks: body.socks,
         apps,
+        hold: body.hold,
     })
 }
 
