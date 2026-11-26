@@ -30,12 +30,35 @@ impl Runner for SystemRunner {
     }
 
     fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {
-        store::write(hold)
+        let Some(hold) = hold else {
+            store::write(None)?;
+            wall::lift();
+            return Ok(());
+        };
+        wall::arm(hold, Box::new(|record| store::write(Some(record))))?;
+        store::write(Some(hold))
     }
 
     fn saved_hold(&self) -> Option<Hold> {
         store::read()
     }
+}
+
+/// The filters of the protection.
+#[cfg(windows)]
+use super::fence_watch as wall;
+
+/// Off Windows there are no filters; the record alone is written.
+#[cfg(not(windows))]
+mod wall {
+    use super::Hold;
+    use crate::tunnel::service::fence::Record;
+
+    pub(super) fn arm(_hold: &Hold, _record: Record) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    pub(super) fn lift() {}
 }
 
 /// The record of the protection: the value `Hold` of the service's key in the registry.
