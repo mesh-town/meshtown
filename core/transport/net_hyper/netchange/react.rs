@@ -7,7 +7,7 @@ use crate::transport::net::transport::{NET_CHANGED, NET_LOST};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::watch;
-use tokio::time::{sleep_until, Instant};
+use tokio::time::{sleep, sleep_until, Instant};
 
 /// Hold-off from the first event: a burst of OS events merges into one reaction.
 pub const SETTLE_WINDOW: Duration = Duration::from_millis(500);
@@ -22,17 +22,60 @@ pub(crate) trait NetReact: Send + Sync {
     fn resume(&self) -> BoxFuture<'_, Result<(), String>>;
 }
 
-/// Waits for an event; `None` — time to exit (stop, or the source ran dry).
+/// How often a suspended DHT re-reads the network on its own, without waiting for a watcher event.
+pub const RECHECK_ASLEEP: Duration = Duration::from_secs(15);
+
+/// What the wait for the next event ended with.
+enum Wait {
+    Event(NetEvent),
+    /// The source ran dry.
+    Dry,
+    /// `stop`, or its sender is gone.
+    Stopped,
+}
+
+/// Ticks every `RECHECK_ASLEEP` while asleep; never while awake.
+async fn recheck_tick(asleep: bool) {
+    if !asleep {
+        return std::future::pending().await;
+    }
+    sleep(RECHECK_ASLEEP).await;
+}
+
+/// One round of the wait: an event, a stop, or a recheck tick (`Tick` — time to recheck).
+enum Round {
+    Done(Wait),
+    Tick,
+}
+
+async fn wait_round(
+    events: &mut dyn NetEvents,
+    stop: &mut watch::Receiver<bool>,
+    asleep: bool,
+) -> Round {
+    tokio::select! {
+        e = events.next() => Round::Done(e.map_or(Wait::Dry, Wait::Event)),
+        r = stop.changed() => { let _ = r; Round::Done(Wait::Stopped) }
+        _ = recheck_tick(asleep) => Round::Tick,
+    }
+}
+
+/// Waits for an event; while asleep also rechecks the network every `RECHECK_ASLEEP`.
 async fn wait_event(
     events: &mut dyn NetEvents,
     stop: &mut watch::Receiver<bool>,
-) -> Option<NetEvent> {
+    asleep: bool,
+) -> Wait {
     if *stop.borrow() {
-        return None;
+        return Wait::Stopped;
     }
-    tokio::select! {
-        e = events.next() => e,
-        r = stop.changed() => { let _ = r; None }
+    loop {
+        if let Round::Done(w) = wait_round(events, stop, asleep).await {
+            return w;
+        }
+        if let Some(NetEvent::Changed) = events.recheck().await {
+            return Wait::Event(NetEvent::Changed);
+        }
     }
 }
 
@@ -92,6 +135,28 @@ async fn changed(react: &dyn NetReact, asleep: &mut bool) {
     );
 }
 
+/// The source ended on its own: a suspended DHT must not stay suspended for good.
+async fn source_ended(react: &dyn NetReact, asleep: bool) {
+    say("hyper", "network watcher stopped");
+    if asleep {
+        warn_on_err("resume failed", react.resume().await);
+        say("hyper", "network watcher stopped while suspended: resumed");
+    }
+}
+
+fn warn_on_err(what: &str, r: Result<(), String>) {
+    if let Err(e) = r {
+        warn(what, &e);
+    }
+}
+
+async fn react_to(event: NetEvent, react: &dyn NetReact, asleep: &mut bool) {
+    match event {
+        NetEvent::Lost => lost(react, asleep).await,
+        NetEvent::Changed => changed(react, asleep).await,
+    }
+}
+
 /// The reaction loop; exits on `stop`, on a dropped sender, or when the source ran dry.
 pub(crate) async fn react_loop(
     mut events: Box<dyn NetEvents>,
@@ -99,10 +164,14 @@ pub(crate) async fn react_loop(
     mut stop: watch::Receiver<bool>,
 ) {
     let mut asleep = false;
-    while let Some(first) = wait_event(events.as_mut(), &mut stop).await {
-        match coalesce_event_burst(first, events.as_mut()).await {
-            NetEvent::Lost => lost(react.as_ref(), &mut asleep).await,
-            NetEvent::Changed => changed(react.as_ref(), &mut asleep).await,
+    loop {
+        match wait_event(events.as_mut(), &mut stop, asleep).await {
+            Wait::Stopped => return,
+            Wait::Dry => return source_ended(react.as_ref(), asleep).await,
+            Wait::Event(first) => {
+                let event = coalesce_event_burst(first, events.as_mut()).await;
+                react_to(event, react.as_ref(), &mut asleep).await;
+            }
         }
     }
 }

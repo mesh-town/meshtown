@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::transport::net::transport::{NET_CHANGED, NET_LOST};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -14,11 +15,20 @@ enum Call {
     Resume,
 }
 
-struct ChanEvents(mpsc::UnboundedReceiver<NetEvent>);
+/// Events from a channel; `recheck` answers `answer` and counts its calls.
+struct ChanEvents {
+    rx: mpsc::UnboundedReceiver<NetEvent>,
+    answer: Option<NetEvent>,
+    rechecks: Arc<AtomicUsize>,
+}
 
 impl NetEvents for ChanEvents {
     fn next(&mut self) -> BoxFuture<'_, Option<NetEvent>> {
-        Box::pin(async { self.0.recv().await })
+        Box::pin(async { self.rx.recv().await })
+    }
+    fn recheck(&mut self) -> BoxFuture<'_, Option<NetEvent>> {
+        self.rechecks.fetch_add(1, Ordering::SeqCst);
+        Box::pin(async { self.answer })
     }
 }
 
@@ -71,13 +81,23 @@ struct Rig {
     stop: watch::Sender<bool>,
     rec: Recorder,
     task: JoinHandle<()>,
+    rechecks: Arc<AtomicUsize>,
 }
 
 fn rig(rec: Recorder) -> Rig {
+    rig_with(rec, None)
+}
+
+fn rig_with(rec: Recorder, answer: Option<NetEvent>) -> Rig {
+    let rechecks = Arc::new(AtomicUsize::new(0));
     let (tx, rx) = mpsc::unbounded_channel();
     let (stop, stop_rx) = watch::channel(false);
     let task = crate::node::output::spawn(react_loop(
-        Box::new(ChanEvents(rx)),
+        Box::new(ChanEvents {
+            rx,
+            answer,
+            rechecks: rechecks.clone(),
+        }),
         Arc::new(rec.clone()),
         stop_rx,
     ));
@@ -86,6 +106,7 @@ fn rig(rec: Recorder) -> Rig {
         stop,
         rec,
         task,
+        rechecks,
     }
 }
 
@@ -236,5 +257,43 @@ async fn source_end_ends_loop() {
     let r = rig(Recorder::default());
     drop(r.tx);
     sleep(Duration::from_secs(1)).await;
+    assert!(r.task.is_finished());
+}
+
+#[tokio::test(start_paused = true)]
+async fn lost_then_recheck_finds_network_resumes() {
+    let r = rig_with(Recorder::default(), Some(NetEvent::Changed));
+    r.tx.send(NetEvent::Lost).unwrap();
+    sleep(RECHECK_ASLEEP - Duration::from_secs(1)).await;
+    assert!(!r.rec.calls().contains(&Call::Resume));
+    sleep(Duration::from_secs(1) + SETTLE_WINDOW + Duration::from_secs(1)).await;
+    assert_eq!(r.rec.calls().last(), Some(&Call::Resume));
+}
+
+#[tokio::test(start_paused = true)]
+async fn recheck_without_network_stays_suspended() {
+    let r = rig_with(Recorder::default(), None);
+    r.tx.send(NetEvent::Lost).unwrap();
+    sleep(RECHECK_ASLEEP * 4 + Duration::from_secs(1)).await;
+    assert!(!r.rec.calls().contains(&Call::Resume));
+    assert!(r.rechecks.load(Ordering::SeqCst) >= 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_recheck_while_awake() {
+    let r = rig_with(Recorder::default(), Some(NetEvent::Changed));
+    sleep(Duration::from_secs(60)).await;
+    assert_eq!(r.rechecks.load(Ordering::SeqCst), 0);
+    assert!(r.rec.calls().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn source_end_while_asleep_resumes() {
+    let r = rig(Recorder::default());
+    r.tx.send(NetEvent::Lost).unwrap();
+    sleep(Duration::from_secs(2)).await;
+    drop(r.tx);
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(r.rec.calls().last(), Some(&Call::Resume));
     assert!(r.task.is_finished());
 }
