@@ -35,3 +35,25 @@ async fn release_off_windows() {
     assert_eq!(err.to_string(), super::ONLY_WINDOWS);
     assert!(err.to_string().contains("only on Windows"));
 }
+
+#[test]
+fn release_succeeds_only_on_a_state_line_for_the_release_word() {
+    use crate::tunnel::client::{parse_reply, Cmd};
+    assert_eq!(Cmd::Release.word(), "release");
+    for junk in [
+        "",
+        "\n",
+        "garbage",
+        "{}",
+        r#"{"state":5}"#,
+        r#"{"iface":"en0"}"#,
+    ] {
+        let why = super::release_outcome(parse_reply(junk))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            why.starts_with("cannot reach the VPN service: "),
+            "{junk:?} -> {why}"
+        );
+    }
+}
