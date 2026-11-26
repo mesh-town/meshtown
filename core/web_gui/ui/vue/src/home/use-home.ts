@@ -35,8 +35,8 @@ import {
 import type { ExitSaveResult, HomeDeps, HomeForm, SetupMark } from "./home-actions.ts";
 import { activeTabOf, cardOrder, configFieldAccess, HOME_ORDER, homeMode, netRowView, nodeNameFieldValue, statePanel, statusChips } from "./home-view.ts";
 import type { CardKey, HomeMode, HomeTab, NetRowView, PanelCtx, StatusChip, StatePanelView } from "./home-view.ts";
-import { ringView } from "./ring-view.ts";
-import type { RingView } from "./ring-view.ts";
+import { singlePanelCtx } from "./vpn-route.ts";
+import { ringView, type RingView } from "./ring-view.ts";
 import { joinProgress } from "./join-progress.ts";
 import type { JoinProgress, JoinSent } from "./join-progress.ts";
 import { exitServerHint, membersCountText, netStatusText } from "./home-words.ts";
@@ -236,7 +236,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   const candidates = computed(() => (multi.value ? groups.value.flatMap((g) => g.items) : leadCandidates.value));
   const joinSent = ref<JoinSent | null>(null);
   const progress = computed(() => joinProgress(store.state, joinSent.value, store.absence ?? null));
-  const panel = computed(() => warnPanel(statePanel(store.state, store.absence ?? null, progress.value, multi.value ? panelCtx(store) : undefined), warning.value));
+  const panel = computed(() => warnPanel(statePanel(store.state, store.absence ?? null, progress.value, multi.value ? panelCtx(store) : singlePanelCtx(store)), warning.value));
   const networkLabel = computed(() => netOf(store)?.label || null);
   const exitServer = computed((): ExitServerView => {
     const checked = !!getPath(netConfig(store, store.lead) as ConfigDocument | null, "exit.enabled");
