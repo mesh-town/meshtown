@@ -4,28 +4,33 @@ import { computed, inject } from "vue";
 import { detectBrowser, type StepValue } from "./browser-setup.ts";
 import {
   BROWSER_FIREFOX, BROWSER_LABEL, BROWSER_OTHER, FIREFOX_STEPS, OTHER_BROWSER_EASIEST, OTHER_BROWSER_EXTENSION,
-  OTHER_BROWSER_NO_PROXY, OTHER_BROWSER_SAFARI, OS_LABEL, PAC_ADDR_LABEL, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, SCOPE_BROWSER,
-  SCOPE_QUESTION, SCOPE_SYSTEM, WIZARD_AGAIN,
+  OTHER_BROWSER_NO_PROXY, OTHER_BROWSER_SAFARI, OS_LABEL, PAC_ADDR_LABEL, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, WIZARD_AGAIN,
 } from "../common/pac-texts.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { isRouter } from "../lan/nets-view.ts";
 import ManualSetup from "./ManualSetup.vue";
 import { PAC_OS_LIST, copyAriaLabel } from "./pac-setup.ts";
 import {
-  HOME_COPIED, HOME_COPY_ADDR, HOME_COPY_PORT, HOME_COPY_SHORT, HOME_LAN_LEAD_HOME, HOME_LAN_LEAD_MULTI,
+  HOME_CARD_TITLE_VPN, HOME_COPIED, HOME_COPY_ADDR, HOME_COPY_PORT, HOME_COPY_SHORT, HOME_LAN_LEAD_HOME, HOME_LAN_LEAD_MULTI,
   HOME_LAN_LEAD_SINGLE, HOME_LAN_TYPE, HOME_OS_GROUP_LABEL, HOME_PROXY_OFF, HOME_PROXY_OFF_LINK,
 } from "./home-card-texts.ts";
 import { useHomeContext } from "./use-home.ts";
 import TunnelToggle from "./TunnelToggle.vue";
 import TermText from "./wizard/TermText.vue";
+import { WHAT_PROXY } from "./wizard/mode-texts.ts";
+import { tunnelOffered } from "./wizard/what-options.ts";
+import { pickWhat, whatShown } from "./pick-what.ts";
+import WhatTiles from "./WhatTiles.vue";
 
 const COPY: Record<StepValue, [string, string]> = { pac: ["pac-copy-btn", HOME_COPY_ADDR], host: ["socks-copy-btn", HOME_COPY_ADDR], port: ["socks-copy-port-btn", HOME_COPY_PORT], lan: ["socks-copy-lan-btn", HOME_COPY_SHORT] };
 const OS_IDS: Record<string, string> = { mac: "os-mac", windows: "os-windows", linux: "os-linux", android: "os-android", ios: "os-ios" };
 const store = inject(STORE_KEY)!;
 const { form, proxy, ...h } = useHomeContext(store);
 const router = computed(() => isRouter(store.state ?? {}));
-const SCOPES: [NonNullable<typeof form.browser.scope>, string][] = [["browser", SCOPE_BROWSER], ["system", SCOPE_SYSTEM]];
 const scope = computed(() => form.browser.scope);
+const offered = computed(() => tunnelOffered(store));
+const what = computed(() => whatShown(form.browser, offered.value, store.state?.tunnel?.status === "on"));
+const viaTunnel = computed(() => what.value === "tunnel");
 const BROWSERS: ["firefox" | "other", string][] = [["firefox", BROWSER_FIREFOX], ["other", BROWSER_OTHER]];
 const detected = typeof navigator === "undefined" ? "firefox" : detectBrowser(navigator.userAgent || "");
 // Saved answer first (firefox stays firefox, anything else is "other"), then the browser the page runs in.
@@ -35,13 +40,15 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
 
 <template>
   <div class="card" id="home-proxy" role="region" aria-labelledby="home-proxy-title">
-    <h2 id="home-proxy-title">{{ PAC_TITLE }}</h2>
+    <h2 id="home-proxy-title">{{ offered ? HOME_CARD_TITLE_VPN : PAC_TITLE }}</h2>
     <p id="proxy-hint">
       <template v-if="!proxy.on">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></template>
       <template v-else>{{ proxy.intro }}</template>
     </p>
-    <TunnelToggle />
-    <template v-if="proxy.on">
+    <TunnelToggle v-if="!(proxy.on && offered)" />
+    <WhatTiles v-if="proxy.on" :offered="offered" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
+    <TunnelToggle v-if="proxy.on && viaTunnel" />
+    <template v-if="proxy.on && !viaTunnel">
       <p id="pac-row"><span><TermText :text="PAC_ADDR_LABEL" /></span> <code class="mono" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" :id="COPY.pac[0]" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : COPY.pac[1] }}</button></p>
       <p class="hint" id="pac-copy-note" :hidden="form.browser.noteKind !== 'pac' || !form.browser.note">{{ form.browser.note }}</p>
       <p class="hint" id="pac-why">{{ PAC_WHY }}</p>
@@ -50,10 +57,6 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
         <span id="proxy-lan">{{ LAN_LEAD[proxy.lanView.kind] }} <template v-for="(a, i) in proxy.lanView.items" :key="a.addr"><template v-if="i"> · </template><template v-if="proxy.lanView.kind === 'multi'">{{ a.title }} — </template><code class="mono lan-addr">{{ a.addr }}</code><template v-if="proxy.lanView.kind === 'legacy' || proxy.lanView.kind === 'single'">{{ " " }}<small class="lan-iface">({{ a.title }})</small></template></template>{{ HOME_LAN_TYPE }}</span> <button type="button" class="btn btn-sm" :id="COPY.lan[0]" :aria-label="copyAriaLabel('lan', form.browser.copied)" @click="h.copy('lan')">{{ form.browser.copied === "lan" ? HOME_COPIED : COPY.lan[1] }}</button><template v-if="proxy.lanView.hint"><br><span class="hint" id="proxy-lan-hint">{{ proxy.lanView.hint }}</span></template>
       </p>
       <p v-if="!form.exitChoice && router" class="hint" id="pac-no-exit">{{ PAC_NO_EXIT_NOTE }}</p>
-      <span id="scope-q">{{ SCOPE_QUESTION }}</span>
-      <div id="scope-seg" role="group" aria-labelledby="scope-q">
-        <button v-for="[id, name] in SCOPES" :key="id" type="button" class="btn btn-sm" :id="'scope-' + id" :aria-pressed="scope === id" @click="h.pickScope(id)">{{ name }}</button>
-      </div>
       <template v-if="scope === 'system'">
         <span id="os-label">{{ OS_LABEL }}</span>
         <div id="os-seg" role="group" :aria-label="HOME_OS_GROUP_LABEL">
@@ -75,13 +78,13 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
         </ol>
         <div v-else id="browser-other-steps">
           <p class="hint">{{ OTHER_BROWSER_NO_PROXY }}</p>
-          <p class="hint">{{ OTHER_BROWSER_EASIEST }} <button type="button" class="link-more" id="browser-to-system" @click="h.pickScope('system')">{{ SCOPE_SYSTEM }}</button> above.</p>
+          <p class="hint">{{ OTHER_BROWSER_EASIEST }} <button type="button" class="link-more" id="browser-to-system" @click="pickWhat(form, h.pickScope, 'proxy')">{{ WHAT_PROXY }}</button> above.</p>
           <p class="hint">{{ OTHER_BROWSER_EXTENSION }}</p>
           <p class="hint">{{ OTHER_BROWSER_SAFARI }}</p>
         </div>
       </template>
     </template>
-    <ManualSetup v-if="scope" />
+    <ManualSetup v-if="scope && !viaTunnel" />
     <p class="hint"><button type="button" class="link-more" @click="h.setMark('browser')">{{ WIZARD_AGAIN }}</button></p>
   </div>
 </template>

@@ -10,15 +10,11 @@ import TunnelPanel from "./TunnelPanel.vue";
 import WhatDetails from "./WhatDetails.vue";
 import { browserTiles } from "./guide-content.ts";
 import type { WizardView } from "./use-wizard.ts";
-import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_NOTE } from "./mode-texts.ts";
+import { whatOptions as tiles } from "./what-options.ts";
 import { WIZ_Q_DEVICE, WIZ_QUESTIONS } from "./wizard-texts.ts";
 
 const props = defineProps<{ w: WizardView }>();
-const whatOptions = computed(() => [
-  { id: "browser", domId: "scope-browser", label: WHAT_BROWSER, note: WHAT_BROWSER_NOTE },
-  { id: "proxy", domId: "scope-system", label: WHAT_PROXY, note: WHAT_PROXY_NOTE },
-  ...(props.w.ctx.value.tunnel ? [{ id: "tunnel", domId: "scope-tunnel", label: WHAT_TUNNEL, note: WHAT_TUNNEL_NOTE }] : []),
-]);
+const whatOptions = computed(() => tiles(!!props.w.ctx.value.tunnel));
 const osOptions = PAC_OS_LIST.map(([id, label]) => ({ id, domId: `os-${id}`, label }));
 const browserOptions = computed(() => browserTiles(props.w.os.value).map(([id, label]) => ({ id, domId: `browser-${id}`, label })));
 function title(id: string): string {

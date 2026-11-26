@@ -218,10 +218,8 @@ describe("stopping the node", () => {
 });
 
 describe("proxy scope choice", () => {
-  it("the question and the two answers", () => {
-    assert.equal(texts.SCOPE_QUESTION, `Where should ${NET_NAME} open sites?`);
-    assert.equal(texts.SCOPE_SYSTEM, "All apps on this computer");
-    assert.equal(texts.SCOPE_BROWSER, "Only in one browser");
+  it("the old question and answers are gone (the tiles of the wizard replaced them)", () => {
+    for (const k of ["SCOPE_QUESTION", "SCOPE_SYSTEM", "SCOPE_BROWSER"]) assert.ok(!(k in texts), k);
   });
 
   it("FIREFOX_STEPS — Settings, Network Settings, the automatic URL, OK; no copy step", () => {

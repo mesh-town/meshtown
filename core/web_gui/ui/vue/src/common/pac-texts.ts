@@ -59,9 +59,6 @@ export function stoppedNote(f: StopFacts, app: boolean): string {
 
 export const confirmStopText = (f: StopFacts): string => `Stop ${NET_NAME}? ` + stopOutcome(f) + STOP_BACK;
 
-export const SCOPE_QUESTION = `Where should ${NET_NAME} open sites?`;
-export const SCOPE_SYSTEM = "All apps on this computer";
-export const SCOPE_BROWSER = "Only in one browser";
 export const FIREFOX_STEPS: string[] = [
   "In Firefox open \"Settings\" → \"General\" and scroll down to \"Network Settings\".",
   "Click \"Settings…\".",
