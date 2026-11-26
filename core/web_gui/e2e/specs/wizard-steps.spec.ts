@@ -22,7 +22,7 @@ test.describe('the setup wizard of a node in a network', () => {
       await wizard.next();
       await wizard.expectCursor('guide');
       await expect.soft(wizard.rows).toHaveCount(4);
-      await expect.soft(wizard.rowHeading('scope')).toHaveText(WIZARD_TEXT.scopeQuestion);
+      await expect.soft(wizard.rowHeading('scope')).toHaveText(WIZARD_TEXT.whatQuestion);
       await expect.soft(wizard.tile('scope-browser')).toHaveAttribute('aria-pressed', 'true');
       await expect.soft(wizard.tile('browser-firefox')).toHaveAttribute('aria-pressed', 'true');
       await expect.soft(wizard.rowHeading('strict')).toHaveText(WIZARD_TEXT.strictQuestion);
