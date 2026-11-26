@@ -77,6 +77,11 @@
   #os-seg,#browser-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
   .choice-seg .btn[aria-pressed="true"],#browser-seg .btn[aria-pressed="true"],#os-seg .btn[aria-pressed="true"],#scope-seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);position:relative;}
   #scope-seg .btn[aria-pressed="true"]::before{content:"\2713\00a0";}
+  #scope-seg .btn:has(.tile-note){display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1 1 200px;height:auto;text-align:left;white-space:normal;padding-top:8px;padding-bottom:8px;}
+  #scope-seg .tile-note{font-size:12.5px;font-weight:400;color:inherit;opacity:.85;}
+  .what-details{margin-top:8px;color:var(--fg-muted);font-size:12.5px;}
+  .what-details summary{cursor:pointer;width:max-content;}
+  .what-details p{margin:6px 0 0;overflow-wrap:anywhere;}
   #proxy-steps,#pac-steps{margin:10px 0 0;padding-left:20px;} #proxy-steps li,#pac-steps li{margin-top:6px;} #proxy-steps .btn{margin-left:4px;}
   /* PAC address: label, code block and button in one row; on a narrow screen the button wraps under the address. */
   #pac-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;}

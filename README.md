@@ -105,7 +105,7 @@ Every option, the settings file and the node page: [docs/USAGE.md](docs/USAGE.md
 | A tunnel or relay service | An account with the provider, your traffic through its servers | No account, no provider in the middle |
 | A mesh network with a coordination server | An account or a self-hosted coordination server every device signs in to | The member list lives with the members |
 
-What you give up: Mesh Town connects TCP and UDP program ports, not whole IP networks — see [Limitations](#limitations).
+What you give up: Mesh Town connects TCP and UDP program ports, not whole IP networks (on Windows a VPN mode also takes whole programs) — see [Limitations](#limitations).
 
 ## Not for you if
 
@@ -157,10 +157,10 @@ More in [SECURITY.md](SECURITY.md).
 
 ## Limitations
 
-- TCP and UDP program ports on the device itself; no TUN, no subnet on desktops and routers. On Android the app
+- TCP and UDP program ports on the device itself; no subnet on desktops and routers, and no VPN mode on macOS and Linux (Windows has one). On Android the app
   takes the phone's traffic through the system VPN service and hands it to the node's proxy (tun2proxy).
-- A SOCKS5/HTTP proxy, not a system-wide tunnel: the program must be able to use a proxy or connect to
-  `127.0.0.1:<port>`.
+- On macOS and Linux a SOCKS5/HTTP proxy, not a system-wide tunnel: the program must be able to use a proxy or connect to
+  `127.0.0.1:<port>`. On Windows the VPN mode catches programs without proxy support.
 - The exit is picked from a list you set, one hop, no traffic accounting; IPv6 only through an exit.
 - Some mobile operators block direct connections between nodes.
 

@@ -22,7 +22,7 @@ test.describe('the setup wizard of a node in a network', () => {
       await wizard.next();
       await wizard.expectCursor('guide');
       await expect.soft(wizard.rows).toHaveCount(4);
-      await expect.soft(wizard.rowHeading('scope')).toHaveText(WIZARD_TEXT.scopeQuestion);
+      await expect.soft(wizard.rowHeading('scope')).toHaveText(WIZARD_TEXT.whatQuestion);
       await expect.soft(wizard.tile('scope-browser')).toHaveAttribute('aria-pressed', 'true');
       await expect.soft(wizard.tile('browser-firefox')).toHaveAttribute('aria-pressed', 'true');
       await expect.soft(wizard.rowHeading('strict')).toHaveText(WIZARD_TEXT.strictQuestion);
@@ -217,8 +217,8 @@ test.describe('the choice groups of the wizard', () => {
     await app.wizard.open();
     await app.wizard.next();
     await app.wizard.expectCursor('guide');
-    // "Mode" exists only on a build with the VPN; "When off" always follows the browser answer.
-    const counts = await Promise.all(['#mode-seg', '#strict-seg'].map(async (g) => [g, await page.locator(`${g} .btn`).count()] as const));
+    // The system group and "When off" are the choice groups on this screen.
+    const counts = await Promise.all(['#os-seg', '#strict-seg'].map(async (g) => [g, await page.locator(`${g} .btn`).count()] as const));
     expect(counts.some(([, n]) => n > 1), 'at least one choice group is on screen').toBe(true);
     for (const [group] of counts.filter(([, n]) => n > 1)) {
       const buttons = page.locator(`${group} .btn`);

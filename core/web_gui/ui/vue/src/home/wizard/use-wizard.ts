@@ -7,14 +7,13 @@ import type { Store } from "../../core/store.ts";
 import { lanMode } from "../../lan/nets-view.ts";
 import { detectOs, inAppPage, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
-import type { ProxyScope } from "../proxy-scope.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
-import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, shownScope, stepOf } from "./wizard-machine.ts";
+import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
-import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows } from "./wizard-steps.ts";
-import type { ModeId, NavKind, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
+import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows, whatOf } from "./wizard-steps.ts";
+import type { NavKind, WhatId, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
 
 export interface WizardView {
   step: ComputedRef<StepId>;
@@ -26,15 +25,13 @@ export interface WizardView {
   strip: ComputedRef<StripStep[]>;
   back: ComputedRef<boolean>;
   nav: ComputedRef<NavKind | null>;
-  scope: ComputedRef<ProxyScope | null>;
   os: ComputedRef<OsId>;
   browser: ComputedRef<WizBrowser>;
   guide: ComputedRef<Guide>;
   joined: ComputedRef<boolean>;
-  pickScope: (s: ProxyScope) => void;
-  mode: ComputedRef<ModeId | null>;
+  pickWhat: (w: WhatId) => void;
+  what: ComputedRef<WhatId>;
   pickOs: (o: OsId) => void;
-  pickMode: (m: ModeId) => void;
   pickBrowser: (b: WizBrowser) => void;
   goNext: () => void;
   goBack: () => void;
@@ -112,11 +109,9 @@ export function useWizard(store: Store): WizardView {
     progress: computed(() => stepProgress(ctx.value, step.value)),
     back: computed(() => screenOf(step.value) !== "choices" && prevStep(ctx.value, step.value) !== null),
     nav: computed(() => navKind(ctx.value, step.value)),
-    scope: computed(() => shownScope(state.value)),
     joined: computed(() => joinedLineOn(ctx.value, step.value)),
-    pickScope: (value) => dispatch({ kind: "scope", value }),
-    mode: computed(() => form.browser.mode),
-    pickMode: (value) => dispatch({ kind: "mode", value }),
+    pickWhat: (value) => dispatch({ kind: "what", value }),
+    what: computed(() => whatOf(ctx.value)),
     pickOs: (value) => dispatch({ kind: "os", value }),
     pickBrowser: (value) => dispatch({ kind: "browser", value }),
     goNext: () => dispatch({ kind: "next" }),

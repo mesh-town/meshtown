@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../../common/words.ts";
-import { SCOPE_QUESTION } from "../../common/pac-texts.ts";
 import { HOME_WIZARD_DONE, HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
+import * as what from "./mode-texts.ts";
 import * as texts from "./wizard-texts.ts";
 
 describe("progress and navigation", () => {
@@ -48,9 +48,9 @@ describe("questions", () => {
 
   it("WIZ_QUESTIONS maps each screen to its text", () => {
     assert.deepEqual(texts.WIZ_QUESTIONS, {
-      scope: SCOPE_QUESTION,
+      scope: `What should go through ${NET_NAME}?`,
       os: "Which system are you setting up?",
-      mode: `How should this computer use ${NET_NAME}?`,
+      mode: "Which apps should use VPN?",
       browser: "Which browser do you use?",
       strict: HOME_WIZARD_STRICT_Q,
       exit: HOME_WIZARD_STEP_EXIT,
@@ -59,7 +59,7 @@ describe("questions", () => {
   });
 
   it("the scope question names the product through NET_NAME", () => {
-    assert.equal(texts.WIZ_QUESTIONS.scope, `Where should ${NET_NAME} open sites?`);
+    assert.equal(texts.WIZ_QUESTIONS.scope, `What should go through ${NET_NAME}?`);
   });
 });
 
@@ -144,7 +144,7 @@ describe("only in one browser", () => {
 });
 
 describe("the product name", () => {
-  for (const file of ["wizard-texts.ts", "../../common/pac-texts.ts"]) {
+  for (const file of ["wizard-texts.ts", "mode-texts.ts", "../../common/pac-texts.ts"]) {
     it(`${file.split("/").at(-1)} never spells the name as a literal outside comments`, () => {
       const source = fs.readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
       const code = source.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.replace(/^\s*\/\/.*$/, "")).join("\n");
@@ -155,5 +155,17 @@ describe("the product name", () => {
   it("the texts that mention the product use the current NET_NAME", () => {
     assert.ok(texts.WIZ_ONE_BROWSER("Edge").includes(NET_NAME));
     assert.ok(texts.ALL_APPS_BROWSER_STEPS[2].includes(NET_NAME));
+  });
+});
+
+describe("the one question and its tiles", () => {
+  it("verbatim, the product name from NET_NAME", () => {
+    assert.equal(what.WHAT_QUESTION, `What should go through ${NET_NAME}?`);
+    assert.equal(what.WHAT_BROWSER, "One browser");
+    assert.equal(what.WHAT_PROXY, "Browsers and apps with a proxy setting (recommended)");
+    assert.equal(what.WHAT_TUNNEL, "Any app — VPN");
+    assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings. No administrator rights.");
+    assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messengers, the command line. Windows asks for administrator rights once.");
+    assert.equal(texts.WIZ_STEP_NAMES.mode, "VPN");
   });
 });

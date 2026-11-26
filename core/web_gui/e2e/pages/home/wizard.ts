@@ -6,6 +6,7 @@ import { NET_NAME } from '../glossary';
 export const WIZARD_TEXT = {
   title: `Set up ${NET_NAME}`,
   scopeQuestion: `Where should ${NET_NAME} open sites?`,
+  whatQuestion: `What should go through ${NET_NAME}?`,
   scopeSystem: 'All apps on this computer',
   scopeBrowser: 'Only in one browser',
   osQuestion: 'Which system are you setting up?',
@@ -74,7 +75,8 @@ export class HomeWizard {
     // no anchor: the summary of a details element has no role in the accessibility tree
     this.moreOptionsSummary = this.region.locator('details#more-options > summary');
     // no anchor: a term is a focusable span without a role; the hint has the tooltip role and is shown only while the term is hovered or focused
-    this.terms = this.region.locator('.term');
+    // the "Details" line under the tiles holds a term too, but it is collapsed; the terms of the instruction are the ones counted
+    this.terms = this.region.locator('.term:not(#what-details .term)');
     this.tooltip = this.region.getByRole('tooltip');
   }
 
