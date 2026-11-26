@@ -33,7 +33,7 @@ export const IOS_NO_APP = `There is no ${NET_NAME} app for iPhone and iPad. They
 
 export const MANUAL_TOGGLE = "Not working? Set up manually ▸";
 export const MANUAL_TOGGLE_OPEN = "Not working? Set up manually ▾";
-export const MANUAL_INTRO_BASE = "Some programs can't use the setup address. Enter the server and port by hand, proxy type \"SOCKS5\". First turn off the setup address if you entered it above.";
+export const MANUAL_INTRO_BASE = "Some programs can't use the setup address. Enter the server and port by hand, proxy type \"SOCKS5\". First turn off the setup address if you entered it above. A program set up this way opens nothing while " + NET_NAME + " is off, whatever you chose above.";
 export const MANUAL_TAIL_MAC = "First turn off \"Automatic Proxy Configuration\" if you turned it on following the steps above.";
 export const MANUAL_TAIL_LINUX = "If you turned on auto-config following the steps above, first switch it to manual mode.";
 export const MANUAL_TAIL_WINDOWS = "If you have already turned on proxy auto-config, turn it off first.";
@@ -43,9 +43,21 @@ export const MANUAL_BROWSER_HINT = "Firefox is configured separately — choose 
 export const MANUAL_BROWSER_HINT_NO_SAFARI = "Firefox is configured separately — choose it below. The steps are the same for Chrome and Edge.";
 export const WIZARD_AGAIN = "Open step-by-step setup";
 
-export const STOPPED_NOTE = `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds. To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`;
-export const STOPPED_NOTE_APP = `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds. To start it again, open the ${NET_NAME} app.`;
-export const CONFIRM_STOP_TEXT = `Stop ${NET_NAME}? While it is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds.`;
+export type StopFacts = { strict: boolean; vpn: boolean };
+
+const STOP_BACK = " After it starts, everything comes back in about 15 seconds.";
+
+function stopOutcome(f: StopFacts): string {
+  const site = f.strict ? "don't open (local addresses do)." : "open directly, without an exit.";
+  return `While ${NET_NAME} is stopped, sites in the browser ${site}${f.vpn ? " VPN turns off too: apps connect directly." : ""}`;
+}
+
+export function stoppedNote(f: StopFacts, app: boolean): string {
+  const restart = app ? ` To start it again, open the ${NET_NAME} app.` : ` To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`;
+  return stopOutcome(f) + STOP_BACK + restart;
+}
+
+export const confirmStopText = (f: StopFacts): string => `Stop ${NET_NAME}? ` + stopOutcome(f) + STOP_BACK;
 
 export const SCOPE_QUESTION = `Where should ${NET_NAME} open sites?`;
 export const SCOPE_SYSTEM = "All apps on this computer";
@@ -113,6 +125,9 @@ export const TUNNEL_REPAIR = "Repair";
 export const TUNNEL_SWITCH_LABEL = "VPN";
 export const TUNNEL_SWITCH_NOTE = "Windows asks for administrator rights once, the first time. After that VPN turns on by itself, also after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
+export const TUNNEL_PANEL_OFF = `VPN is off — nothing goes through ${NET_NAME} yet.`;
+export const TUNNEL_PANEL_DONE = "VPN is on. You can close this page.";
+export const TUNNEL_STOP_NOTE = `Good to know: when ${NET_NAME} stops, VPN turns off with it and apps connect directly, from your real location. VPN has no "keep closed" option yet.`;
 export const TUNNEL_STATE_STARTING = "Turning on… If Windows asks, allow the change.";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;

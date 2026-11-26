@@ -96,6 +96,7 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             json!("x"),
             "a list of up to 64 phrases, up to 260 characters each",
         ),
+        case("tunnel.apps_mode", json!("some"), "all or selected"),
     ]
 }
 
@@ -251,6 +252,7 @@ mod internal_lists {
             "autostart.enabled",
             "tunnel.enabled",
             "tunnel.apps",
+            "tunnel.apps_mode",
         ];
         let restart_paths = [
             "net.relay",
@@ -313,5 +315,48 @@ mod put_text_rows {
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
         let msg = v["fields"][0]["message"].as_str().unwrap_or_default();
         assert!(msg.starts_with("file has 5, expected"), "{msg}");
+    }
+}
+
+mod put_apps_mode {
+    use super::*;
+
+    #[test]
+    fn put_all_mode_keeps_the_stored_list() {
+        // given: a saved list in mode selected
+        let dir = temp_dir();
+        let mut state = new_state(&dir);
+        let node = StubNode::new();
+        let rev = state.file_report.rev;
+        let patch = json!({"tunnel": {"apps": ["chrome.exe"], "apps_mode": "selected"}});
+        let (status, v) = body_json(state.put(&put_body(rev, patch), &node));
+        assert_eq!(status, StatusCode::OK, "{v}");
+        // when: only the mode goes back to all
+        let rev = state.file_report.rev;
+        let patch = json!({"tunnel": {"apps_mode": "all"}});
+        let (status, v) = body_json(state.put(&put_body(rev, patch), &node));
+        // then: the list is as it was
+        assert_eq!(status, StatusCode::OK, "{v}");
+        let process = &state.file_settings.process;
+        assert_eq!(process.tunnel_apps, vec!["chrome.exe"]);
+        assert_eq!(process.tunnel_apps_mode.as_str(), "all");
+        cleanup(&dir);
+    }
+
+    #[test]
+    fn put_apps_alone_keeps_mode_all() {
+        // given: the default state, mode all
+        let dir = temp_dir();
+        let mut state = new_state(&dir);
+        let rev = state.file_report.rev;
+        // when: only the list is written
+        let patch = json!({"tunnel": {"apps": ["chrome.exe"]}});
+        let (status, v) = body_json(state.put(&put_body(rev, patch), &StubNode::new()));
+        // then: the list is stored, the mode stays all
+        assert_eq!(status, StatusCode::OK, "{v}");
+        let process = &state.file_settings.process;
+        assert_eq!(process.tunnel_apps, vec!["chrome.exe"]);
+        assert_eq!(process.tunnel_apps_mode.as_str(), "all");
+        cleanup(&dir);
     }
 }

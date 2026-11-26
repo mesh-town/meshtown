@@ -16,6 +16,7 @@
 //! relocation; `overrides` — command-line flags over the file; `run` — `prepare()`, assembling
 //! everything together for node start.
 
+mod apps_mode;
 mod field_set;
 pub(crate) mod fields;
 mod file_lock;
@@ -43,6 +44,7 @@ mod time;
 pub(crate) mod test_support;
 
 pub use crate::node::machine_memory::NODE_MEMORY_WARN_MIB_DEFAULT;
+pub use apps_mode::AppsMode;
 pub use field_set::{FieldSet, SetRefusal};
 pub(crate) use file_lock::FileLock;
 pub use iface_filter::IfaceFilter;

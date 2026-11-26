@@ -53,7 +53,7 @@ For an added network (`/api/net/{slot}/config`, see 1.11 in `WEB-API.md`):
   - `net.relay` is listed: a save through the API writes it to the file, and the node reads it only at start.
   - `tunnel.enabled` is not listed: it is applied at once (the node starts or stops the tunnel helper); where the
     build or the system has no helper, turning it on is rejected with the `not_available` code.
-  - `tunnel.apps` is not listed: it is applied at once, but the helper reads the list when it starts, so it takes
+  - `tunnel.apps` and `tunnel.apps_mode` are not listed: they are applied at once, but the helper reads the list when it starts, so it takes
     effect from the next time the tunnel is turned on.
   - `autostart.enabled` is not listed: the save itself creates or removes the login entry, so no restart is needed.
     Flipping the switch on the page changes nothing until the user presses Save.
@@ -405,7 +405,7 @@ The whole `config` document. Units are seconds and bytes, with no human strings.
 | `exit.stream_window_kib` | integer | 0 | 0…65536; `0` = by machine memory (128 on ≤128 MiB, off otherwise); non-zero values below 64 count as 64; process-wide, shared by all networks | no (on the fly; new streams only) | `core/exit/limits/`, `core/node/node_ctl/live_paths.rs` | no input field |
 | `exit.interface` | string or null | `null` (any network) | 1–64 bytes, no control characters; `null` = the regular routing table | no (on the fly; open connections keep their path) | `core/iface_bind/`, `core/node/node_ctl/live_paths.rs` | Network tab → Device settings → Send exit traffic through |
 | `socks.enabled` | boolean | `true` | — | **yes** (the port is taken at startup, `ARCHITECTURE.md`, "How the node works", item 1) | `core/node/config.rs`, `core/cli/commands.rs` (the `--no-socks` flag) | "Settings", the "Browser proxy" row — next to the port; "Home" → the "Browser proxy" card |
-| `socks.strict` | boolean | `false` | — | no (applies at once) | `core/proxy/pac.rs` | "Settings" → "Strict mode" |
+| `socks.strict` | boolean | `false` | — | no (applies at once) | `core/proxy/pac.rs` | "Settings" → "Keep sites closed when Mesh Town is off" |
 | `socks.port` | integer | 1080 | 1024…65535; a busy port — 422 | **yes** | `core/node/config.rs`, `core/cli/commands.rs` | "Settings" → "Proxy port (SOCKS5 and HTTP)"; the port belongs to the process (one proxy listener for all networks), not to a slot |
 | `proxy.net` | string: `main` or a network id | `"main"` | 6 characters a-z, 2-7 or `main`, otherwise 422; in the primary config a network id that is not on the node — 404 `unknown_net`, the file is untouched | no (the proxy switches to the named network's exit at once) | `core/proxy/front/`, `core/web_gui/routes/config.rs` | not shown |
 | `checks.enabled` | boolean | `true` | — | no | `core/node/config.rs`, `core/cli/commands.rs` (the `--set checks.enabled=false` option) | "Settings", the "Check sites from the list" row — next to the interval |
@@ -425,11 +425,12 @@ The whole `config` document. Units are seconds and bytes, with no human strings.
 | `autostart.available` | boolean | `false` | read-only | — | — | `false` without the tray build or when the login entry cannot be read; controls the switch's gray look |
 | `autostart.reason` | string | "" when available, otherwise "only in the desktop app with the tray icon" or "could not read the login entry: <error>" | read-only | — | — | caption under the switch |
 | `tunnel.enabled` | boolean | `false` | `true` or `false`; `true` with `available: false` → 422 `not_available` | no (applied at once; progress is the `tunnel` block of `GET /api/state`) | — | "Settings", the switch |
-| `tunnel.apps` | array of strings | `[]` | executable names (`chrome.exe`) or full paths; an empty list means all applications | no (live; read when the tunnel is next turned on) | — | — |
+| `tunnel.apps` | array of strings | `[]` | executable names (`chrome.exe`) or full paths; used when `tunnel.apps_mode` is `selected` (an empty list then turns nothing on), kept untouched in mode `all` | no (live; read when the tunnel is next turned on) | — | — |
+| `tunnel.apps_mode` | string | `"all"` | `all` or `selected`; anything else → 422 "all or selected" | no (live; read when the tunnel is next turned on) | — | — |
 | `tunnel.available` | boolean | `true` with the tunnel helper, otherwise `false` | read-only | — | — | gray look |
 | `tunnel.reason` | string | "" when available, otherwise "not available in this build or on this system" | read-only | — | the same | caption |
 
-`tunnel.enabled` and `tunnel.apps` are stored in the file. `tunnel.available`,
+`tunnel.enabled`, `tunnel.apps` and `tunnel.apps_mode` are stored in the file. `tunnel.available`,
 `tunnel.reason`, `autostart.available` and `autostart.reason` are not: the node fills them on every start.
 
 `autostart.enabled` is stored in the file only as a mirror of the last choice made on the page. The file does not

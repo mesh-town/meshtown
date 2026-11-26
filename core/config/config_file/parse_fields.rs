@@ -3,6 +3,7 @@
 
 use serde_json::Value;
 
+use super::apps_mode::AppsMode;
 use super::fields;
 use super::report::FieldError;
 use super::settings::Settings;
@@ -60,5 +61,15 @@ pub(super) fn build_settings(cfg: &Value, errs: &mut Vec<FieldError>) -> Setting
             errs,
         );
     }
+    infer_apps_mode(cfg, &mut s);
     s
+}
+
+/// A file without `tunnel.apps_mode` (written before the field existed): a stored list means `selected`,
+/// an empty one `all`. A written mode is taken as it is.
+fn infer_apps_mode(cfg: &Value, s: &mut Settings) {
+    if file_value_at(cfg, "tunnel", "apps_mode").is_some() || s.process.tunnel_apps.is_empty() {
+        return;
+    }
+    s.process.tunnel_apps_mode = AppsMode::Selected;
 }

@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
 import { EV_CHANGED } from "../core/bridge.ts";
-import { CONFIRM_STOP_TEXT } from "../common/pac-texts.ts";
+import { confirmStopText } from "../common/pac-texts.ts";
 import { NET_NAME } from "../common/words.ts";
 import {
   createSettingsForm,
@@ -142,15 +142,18 @@ describe("stopNode", () => {
     assert.ok(w.confirms[0].startsWith("Stop " + NET_NAME + "?"));
   });
 
-  it("confirm: the full CONFIRM_STOP_TEXT text — sites in the browser open directly", async () => {
+  it("confirm: without facts — the text of the default outcome", async () => {
     const w = setup({ script: [], confirm: false });
     await stopNode(w.form, w.deps);
     assert.equal(w.confirms.length, 1);
-    assert.equal(w.confirms[0], CONFIRM_STOP_TEXT);
-    assert.equal(
-      w.confirms[0],
-      `Stop ${NET_NAME}? While it is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds.`,
-    );
+    assert.equal(w.confirms[0], confirmStopText({ strict: false, vpn: false }));
+  });
+
+  it("confirm: with the facts strict and vpn — their text", async () => {
+    const w = setup({ script: [], confirm: false });
+    await stopNode(w.form, w.deps, { strict: true, vpn: true });
+    assert.equal(w.confirms[0], confirmStopText({ strict: true, vpn: true }));
+    assert.ok(w.confirms[0].includes("VPN turns off too"));
   });
 
   it("success: POST /api/actions/stop, events stopping then stopped", async () => {

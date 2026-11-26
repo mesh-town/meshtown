@@ -15,8 +15,10 @@ import ChoicesScreen from "./wizard/ChoicesScreen.vue";
 import StepExit from "./wizard/StepExit.vue";
 import StepJoin from "./wizard/StepJoin.vue";
 import StepStrip from "./wizard/StepStrip.vue";
+import { tunnelBranch } from "./wizard/wizard-steps.ts";
+import { tunnelView } from "./tunnel-toggle.ts";
 import { useWizard } from "./wizard/use-wizard.ts";
-import { WIZ_BACK, WIZ_FINISH, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
+import { WIZ_BACK, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
 
 const store = inject(STORE_KEY)!;
 const { hasNet, networkLabel } = useHomeContext(store);
@@ -26,6 +28,8 @@ const inApp = inAppPage();
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
+// In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
+const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ctx.value) && tunnelView(store.state)?.checked !== true);
 </script>
 
 <template>
@@ -50,6 +54,7 @@ const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOM
           <div v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">
             <button v-if="w.back.value" type="button" class="link-more" id="wizard-back" @click="w.goBack"><span aria-hidden="true">←</span> {{ WIZ_BACK }}</button>
             <button v-if="w.nav.value === 'skip'" type="button" class="link-more" id="wizard-skip" @click="w.skip">{{ WIZ_SKIP }}</button>
+            <button v-else-if="finishNoVpn" type="button" class="link-more" id="wizard-finish-novpn" @click="w.finish()">{{ WIZ_FINISH_NO_VPN }}</button>
             <button v-else-if="w.nav.value" type="button" class="btn btn-primary" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
           </div>
         </div>

@@ -90,7 +90,8 @@ const DEFAULTS_TEXT: &str = r#"{
     },
     "tunnel": {
       "enabled": false,
-      "apps": []
+      "apps": [],
+      "apps_mode": "all"
     }
   }
 }
@@ -199,7 +200,8 @@ const ALL_CHANGED_TEXT: &str = r#"{
       "enabled": true,
       "apps": [
         "chrome.exe"
-      ]
+      ],
+      "apps_mode": "selected"
     }
   }
 }
