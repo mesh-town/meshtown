@@ -63,3 +63,20 @@ async fn start_refused_lift_refuses_start() {
     tokio::time::sleep(Duration::from_millis(30)).await;
     assert_eq!(fake.runs.load(Ordering::SeqCst), 0);
 }
+
+#[tokio::test]
+async fn failed_start_keeps_resume_retrying() {
+    let (s, fake) = sessions(&[10]);
+    *fake.saved.lock().unwrap() = Some(old_record());
+    fake.refuse.store(2, Ordering::SeqCst);
+    s.resume();
+    let said = field(&s.handle(10, HELD).await, "error");
+    assert!(
+        said.starts_with("cannot keep the VPN apps offline:"),
+        "{said}"
+    );
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let holds = fake.holds();
+    assert!(holds.len() >= 3, "{holds:?}");
+    assert_eq!(holds.last(), Some(&Some(old_record())));
+}

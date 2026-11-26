@@ -146,20 +146,6 @@ impl<R: Runner> Sessions<R> {
         }
     }
 
-    /// Arms the protection from the record left by the last run, if there is one; when the system is not ready
-    /// for it yet, tries again every period until it is, or until a start or a release decides otherwise.
-    pub(crate) fn resume(&self) {
-        let Some(saved) = self.shared.runner.saved_hold() else {
-            return;
-        };
-        let decided = self.shared.lock().decided;
-        if self.shared.arm(&saved).is_ok() {
-            return;
-        }
-        let shared = self.shared.clone();
-        crate::node::output::spawn(async move { shared.rearm(saved, decided).await });
-    }
-
     /// Takes the tunnel down, whoever owns it, and waits for the end of the run; the service is stopping.
     pub(crate) async fn shutdown(&self) {
         let active = self.close();
@@ -221,62 +207,6 @@ impl<R: Runner> Shared<R> {
             State::Failed(why) => ("failed", why.as_str()),
         };
         proto::state_line(state, &inner.iface, reason)
-    }
-
-    /// Arms the protection from `hold`; a failure is logged.
-    fn arm(&self, hold: &Hold) -> anyhow::Result<()> {
-        let armed = self.runner.hold(Some(hold));
-        if let Err(why) = &armed {
-            tracing::warn!("cannot arm the protection of the VPN apps: {why:#}");
-        }
-        armed
-    }
-
-    async fn rearm(&self, hold: Hold, decided: u64) {
-        loop {
-            tokio::time::sleep(self.period).await;
-            let inner = self.lock();
-            if inner.closed || inner.decided != decided || self.arm(&hold).is_ok() {
-                return;
-            }
-        }
-    }
-
-    /// `release`: lifts the protection and leaves the tunnel alone. Without a tunnel, or with one whose owner is
-    /// dead, anyone may; otherwise only the owner.
-    fn release(&self, pid: u32) -> String {
-        let mut inner = self.lock();
-        let stranger = inner
-            .active
-            .as_ref()
-            .is_some_and(|a| a.owner.alive() && a.pid != pid);
-        if stranger {
-            return proto::error_line(NOT_OWNER);
-        }
-        inner.decided += 1;
-        match self.runner.hold(None) {
-            Ok(()) => {
-                drop(inner);
-                self.status()
-            }
-            Err(why) => proto::error_line(&format!(
-                "cannot lift the protection of the VPN apps: {why:#}"
-            )),
-        }
-    }
-
-    /// The protection for a start with `run`, decided before the tunnel comes up: armed with the record of the
-    /// run, or lifted. The error answer when the system refuses.
-    fn decide(&self, inner: &mut Inner<R::Owner>, run: &Run) -> Result<(), String> {
-        inner.decided += 1;
-        if !run.hold {
-            let lifted = self.runner.hold(None);
-            return lifted
-                .map_err(|why| format!("cannot lift the protection of the VPN apps: {why:#}"));
-        }
-        let record = Hold::for_start(&run.apps, self.runner.saved_hold());
-        let armed = self.runner.hold(Some(&record));
-        armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }
 
     /// `stop` without a tunnel: it is off for anyone, and a failure is acknowledged.
@@ -384,6 +314,9 @@ impl<R: Runner> Shared<R> {
         };
     }
 }
+
+#[path = "hold_flow.rs"]
+mod hold_flow;
 
 #[cfg(test)]
 #[path = "session_tests.rs"]
