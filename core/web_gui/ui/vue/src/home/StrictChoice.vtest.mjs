@@ -79,4 +79,46 @@ describe("StrictChoice", () => {
     expect(wrapper.find("#strict-error").exists()).toBe(false);
     expect(pressed(wrapper)).toEqual(["false", "true"]);
   });
+
+  describe("in the VPN branch", () => {
+    const ON_CHOSEN = "While Mesh Town is stopped, the chosen apps can't go online. Local addresses still work.";
+    const ON_ALL = "While Mesh Town is stopped, no app but Mesh Town can go online. Local addresses still work.";
+    const OFF_CHOSEN = "While Mesh Town is stopped, the chosen apps go online directly, from your real location.";
+    const OFF_ALL = "While Mesh Town is stopped, apps go online directly, from your real location.";
+    const LATER = "The change takes effect the next time the VPN turns on.";
+    const mountVpn = (strict, mode, tunnel = {}) => (mounted = mountSection(StrictChoice, {
+      props: { vpn: true },
+      state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080", strict }, tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel } }),
+      config: baseConfig({ socks: { enabled: true, port: 1080 }, tunnel: { available: true, apps_mode: mode, apps: mode === "selected" ? ["a.exe"] : [] } }),
+    }));
+
+    it.each([
+      [true, "selected", ON_CHOSEN],
+      [true, "all", ON_ALL],
+      [false, "selected", OFF_CHOSEN],
+      [false, "all", OFF_ALL],
+    ])("strict=%s mode=%s: the hint is verbatim", (strict, mode, text) => {
+      const { wrapper } = mountVpn(strict, mode);
+      expect(wrapper.get("#strict-hint").text()).toBe(text);
+      expect(wrapper.get("#strict-lead").text()).toBe("Choose what the apps do while Mesh Town is stopped.");
+      expect(wrapper.get("#strict-hint").text()).not.toContain("browser");
+    });
+
+    it("the 'next time' phrase shows only while the VPN is on or starting", () => {
+      expect(mountVpn(true, "all").wrapper.get("#strict-hint").text()).not.toContain("takes effect the next time");
+      mounted.wrapper.unmount();
+      expect(mountVpn(true, "all", { enabled: true, status: "on" }).wrapper.get("#strict-hint").text()).toBe(ON_ALL + " " + LATER);
+      mounted.wrapper.unmount();
+      expect(mountVpn(false, "selected", { enabled: true, status: "starting" }).wrapper.get("#strict-hint").text()).toBe(OFF_CHOSEN + " " + LATER);
+    });
+
+    it("the switch writes socks.strict", async () => {
+      api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
+      const { wrapper } = mountVpn(false, "all");
+      await wrapper.get("#strict-on").trigger("click");
+      await flushPromises();
+      const [, , body] = api.mock.calls.find((c) => c[0] === "PUT");
+      expect(body.config.socks.strict).toBe(true);
+    });
+  });
 });

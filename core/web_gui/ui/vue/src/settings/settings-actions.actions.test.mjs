@@ -153,7 +153,7 @@ describe("stopNode", () => {
     const w = setup({ script: [], confirm: false });
     await stopNode(w.form, w.deps, { strict: true, vpn: true });
     assert.equal(w.confirms[0], confirmStopText({ strict: true, vpn: true }));
-    assert.ok(w.confirms[0].includes("VPN turns off too"));
+    assert.ok(w.confirms[0].includes("The VPN apps stay offline"));
   });
 
   it("success: POST /api/actions/stop, events stopping then stopped", async () => {
