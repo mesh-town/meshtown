@@ -7,6 +7,7 @@
 
 pub(crate) mod args;
 pub(crate) mod command;
+pub(crate) mod fence;
 pub(crate) mod hold;
 pub(crate) mod install;
 #[cfg(windows)]
@@ -19,6 +20,7 @@ pub(crate) mod proto;
 pub(crate) mod real;
 #[cfg(windows)]
 mod registry;
+pub(crate) mod scan;
 #[cfg(windows)]
 mod scm;
 pub(crate) mod session;
