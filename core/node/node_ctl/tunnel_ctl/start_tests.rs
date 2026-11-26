@@ -32,12 +32,15 @@ fn start_plan_reads_the_settings_file() {
         proxy_on: true,
         enabled: true,
         apps: vec![],
+        hold: false,
     };
     assert_eq!(start_plan(&run), Some(plan));
     run.effective_settings.process.socks_enabled = false;
     run.effective_settings.process.tunnel_enabled = false;
     let plan = start_plan(&run).unwrap();
-    assert!(!plan.proxy_on && !plan.enabled);
+    assert!(!plan.proxy_on && !plan.enabled && !plan.hold);
+    run.effective_settings.process.socks_strict = true;
+    assert!(start_plan(&run).unwrap().hold);
 }
 
 fn planned(mode: AppsMode, apps: &[&str]) -> Plan {
@@ -131,8 +134,10 @@ fn controller_takes_the_plan() {
         proxy_on: false,
         enabled: true,
         apps: vec![],
+        hold: true,
     };
     let ctl = controller(&plan, NoSlots);
+    assert!(ctl.strict());
     assert!(!ctl.proxy_on());
     assert_eq!(ctl.socks(), 4321);
     assert_eq!(ctl.dir, dir);
@@ -149,6 +154,7 @@ async fn stale_enabled_does_not_start_helper() {
         proxy_on: false,
         enabled: true,
         apps: vec![],
+        hold: false,
     };
     assert!(!start_wish(&plan, false));
     assert!(start_wish(&plan, true));

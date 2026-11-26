@@ -169,10 +169,13 @@ fn apps_in(file: Option<&Path>) -> Vec<String> {
 
 /// The `start` line of a run; a restore has nothing to ask of the service.
 pub(crate) fn request_for(args: &HelperArgs) -> Result<String, ElevateError> {
-    let Some((socks, file)) = args.run_parts() else {
+    let Some((socks, file, hold)) = args.run_parts() else {
         return Err(os("the service has nothing to restore"));
     };
-    let body = serde_json::json!({ "socks": socks, "apps": apps_in(file) });
+    let mut body = serde_json::json!({ "socks": socks, "apps": apps_in(file) });
+    if hold {
+        body["hold"] = true.into();
+    }
     Ok(format!("start {body}"))
 }
 

@@ -20,6 +20,9 @@ pub(crate) struct RunSpec {
     pub(crate) token_file: PathBuf,
     /// The file with the applications that go into the mesh; none — all of them.
     pub(crate) apps: Option<PathBuf>,
+    /// Keep the chosen applications offline after the tunnel is stopped, until the VPN is turned off (the
+    /// Windows service does; the other platforms take the flag and ignore it).
+    pub(crate) hold: bool,
 }
 
 #[derive(clap::Args, Clone, Debug)]
@@ -63,6 +66,9 @@ pub(crate) struct HelperArgs {
     /// rest of the traffic goes out directly. No file, or an empty one — every application goes into the mesh.
     #[arg(long, value_name = "PATH", conflicts_with = "restore")]
     apps: Option<PathBuf>,
+    /// Keep the applications offline while the VPN is on, whatever happens to the tunnel; ignored off Windows.
+    #[arg(long, conflicts_with = "restore")]
+    hold: bool,
     /// Put the DNS back from the state file of a helper that died, and exit.
     #[arg(long)]
     restore: bool,
@@ -78,6 +84,7 @@ impl HelperArgs {
             control: Some(spec.control),
             token_file: Some(spec.token_file),
             apps: spec.apps,
+            hold: spec.hold,
             restore: false,
         }
     }
@@ -91,6 +98,7 @@ impl HelperArgs {
             control: None,
             token_file: None,
             apps: None,
+            hold: false,
             restore: true,
         }
     }
@@ -120,16 +128,19 @@ impl HelperArgs {
         if let Some(a) = &self.apps {
             v.extend(["--apps".into(), path(a)]);
         }
+        if self.hold {
+            v.push("--hold".into());
+        }
         if self.restore {
             v.push("--restore".into());
         }
         v
     }
 
-    /// The SOCKS port and the apps file of a run; none for `--restore`.
-    pub(crate) fn run_parts(&self) -> Option<(u16, Option<&Path>)> {
+    /// The SOCKS port, the apps file and the hold flag of a run; none for `--restore`.
+    pub(crate) fn run_parts(&self) -> Option<(u16, Option<&Path>, bool)> {
         let socks = self.socks?;
-        Some((socks, self.apps.as_deref()))
+        Some((socks, self.apps.as_deref(), self.hold))
     }
 
     pub(crate) fn mode(self) -> Mode {
@@ -141,6 +152,7 @@ impl HelperArgs {
                 control,
                 token_file,
                 apps: self.apps,
+                hold: self.hold,
             }),
             _ => Mode::Restore { state: self.state },
         }

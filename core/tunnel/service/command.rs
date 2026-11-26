@@ -13,9 +13,15 @@ pub(crate) fn release_outcome(
 ) -> anyhow::Result<&'static str> {
     match answer {
         Ok(_) => Ok(RELEASED),
-        Err(e) => anyhow::bail!("cannot reach the VPN service: {e:#}"),
+        Err(e) => match e.to_string().strip_prefix(REFUSED) {
+            Some(why) => anyhow::bail!("the VPN service refused to lift the protection: {why}"),
+            None => anyhow::bail!("cannot reach the VPN service: {e:#}"),
+        },
     }
 }
+
+/// How `parse_reply` words an `error` answer: the service was reached and said no.
+const REFUSED: &str = "the helper refused: ";
 
 const RELEASED: &str = "The VPN apps can go online again.";
 

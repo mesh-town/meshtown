@@ -69,6 +69,7 @@ pub(super) struct FakeLink {
     pub(super) reloaded: Arc<Mutex<Option<Reply>>>,
     pub(super) queued: Arc<Mutex<VecDeque<Reply>>>,
     pub(super) stop_fails: Arc<AtomicBool>,
+    pub(super) release_fails: Arc<AtomicBool>,
     pub(super) log: Log,
 }
 
@@ -101,6 +102,14 @@ impl HelperLink for FakeLink {
 
     async fn reload(&self, _: &Session) -> anyhow::Result<Reply> {
         self.answer("reload", &self.reloaded)
+    }
+
+    async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
+        self.log.lock().unwrap().push("release".into());
+        match self.release_fails.load(Ordering::SeqCst) {
+            true => Err(anyhow::anyhow!("the helper refused: \"no way\"")),
+            false => Ok(running("en0")),
+        }
     }
 }
 
@@ -201,6 +210,7 @@ impl Rig {
             reloaded: Arc::new(Mutex::new(Some(running("en0")))),
             queued: Arc::default(),
             stop_fails: Arc::default(),
+            release_fails: Arc::default(),
             log: log.clone(),
         };
         let dir = temp_dir(name);

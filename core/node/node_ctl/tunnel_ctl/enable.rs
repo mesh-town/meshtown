@@ -109,8 +109,14 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if !self.wished() {
             return Err(WITHDRAWN.into());
         }
-        let launch = launch::prepare(&self.dir, self.socks(), std::process::id(), &self.apps())
-            .map_err(|e| e.to_string())?;
+        let launch = launch::prepare(
+            &self.dir,
+            self.socks(),
+            std::process::id(),
+            &self.apps(),
+            self.strict(),
+        )
+        .map_err(|e| e.to_string())?;
         let session = Session {
             port: launch.control,
             token: launch.token,

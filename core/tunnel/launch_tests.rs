@@ -7,7 +7,7 @@ use super::launch::{prepare, prepare_restore, state_path};
 fn launch_token_file_0600() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile_dir("launch-mode");
-    let launch = prepare(&dir, 1080, 42, &[]).unwrap();
+    let launch = prepare(&dir, 1080, 42, &[], false).unwrap();
     let file = dir.join("tunnel.token");
     let mode = std::fs::metadata(&file).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o600);
@@ -27,8 +27,8 @@ fn launch_token_file_0600() {
 #[test]
 fn launch_replaces_old_token() {
     let dir = tempfile_dir("launch-replace");
-    let first = prepare(&dir, 1080, 42, &[]).unwrap();
-    let second = prepare(&dir, 1080, 42, &[]).unwrap();
+    let first = prepare(&dir, 1080, 42, &[], false).unwrap();
+    let second = prepare(&dir, 1080, 42, &[], false).unwrap();
     assert_ne!(first.token, second.token);
     let file = dir.join("tunnel.token");
     assert_eq!(read_token(&file).unwrap(), second.token);
@@ -50,6 +50,6 @@ fn stale_start_error_is_removed_before_launch() {
         super::launch::read_start_error(&dir).as_deref(),
         Some("old failure")
     );
-    prepare(&dir, 1080, 42, &[]).unwrap();
+    prepare(&dir, 1080, 42, &[], false).unwrap();
     assert_eq!(super::launch::read_start_error(&dir), None);
 }

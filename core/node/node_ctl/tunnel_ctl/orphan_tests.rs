@@ -130,6 +130,7 @@ fn harness<E: Elevate + 'static>(
         reloaded: Arc::new(Mutex::new(Some(running("en0")))),
         queued: Arc::default(),
         stop_fails: Arc::default(),
+        release_fails: Arc::default(),
         log: log.clone(),
     };
     let dir = temp_dir(name);

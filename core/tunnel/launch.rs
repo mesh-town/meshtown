@@ -64,12 +64,13 @@ pub(crate) fn remove_token(dir: &Path) {
 
 /// A start of a run: a new token and a free port; the old token file and start error are replaced.
 /// `apps` is the list of applications that go into the mesh: written to a file for the helper, or no file at all
-/// (and no `--apps`) when the list is empty.
+/// (and no `--apps`) when the list is empty. `hold`: the apps stay offline after the tunnel stops (`--hold`).
 pub(crate) fn prepare(
     dir: &Path,
     socks: u16,
     parent: u32,
     apps: &[String],
+    hold: bool,
 ) -> anyhow::Result<Launch> {
     let _ = std::fs::remove_file(start_error_beside(&state_path(dir)));
     let token = new_token()?;
@@ -84,6 +85,7 @@ pub(crate) fn prepare(
         control,
         token_file,
         apps,
+        hold,
     };
     Ok(Launch {
         args: HelperArgs::run(spec),

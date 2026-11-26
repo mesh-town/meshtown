@@ -96,6 +96,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.shared.apps()
     }
 
+    /// `socks.strict`: the next start asks the service to keep the apps offline until the VPN is turned off.
+    pub(crate) fn set_hold(&self, hold: bool) {
+        self.shared.set_hold(hold);
+    }
+
+    pub(super) fn strict(&self) -> bool {
+        self.shared.hold()
+    }
+
     pub(crate) fn set_proxy(&self, on: bool) {
         self.proxy_on.store(on, Ordering::SeqCst);
     }
@@ -155,23 +164,58 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// The tunnel is down for a reason: the helper is stopped, then the node's sockets are plain again and the
     /// status says why. While the stop is not confirmed the binding and the session stay (see `hold`).
     pub(super) async fn fail(&self, why: String) {
-        let clean = why.strip_suffix(&format!("; {STILL_UP}")).unwrap_or(&why);
-        self.settle(&why, TunnelStatus::Error(clean.to_string()))
-            .await;
+        let plain = why.strip_suffix(&format!("; {STILL_UP}")).unwrap_or(&why);
+        let said = self.with_offline_note(plain);
+        self.settle(&said, TunnelStatus::Error(said.clone())).await;
+    }
+
+    /// A strict tunnel that failed after the service took its start leaves the apps offline: the status says so.
+    fn with_offline_note(&self, why: &str) -> String {
+        match self.strict()
+            && self.wished()
+            && self.session().is_some()
+            && !why.ends_with(OFFLINE_NOTE)
+        {
+            true => format!("{why}{OFFLINE_NOTE}"),
+            false => why.to_string(),
+        }
     }
 
     /// Stops the helper and acts on the outcome: gone -> sockets plain, `on_gone`; crashed -> sockets plain and
     /// `NeedsRepair` (it left the DNS changed); not confirmed -> `hold`.
     pub(super) async fn settle(&self, why: &str, on_gone: TunnelStatus) {
         let session = self.session();
+        let session_of = session.clone();
         let outcome = match session {
             Some(session) => self.halt(&session).await,
             None => Halt::Gone,
         };
         match outcome {
-            Halt::Gone => self.unbind(on_gone).await,
+            Halt::Gone => {
+                self.unbind(on_gone).await;
+                self.lift_protection(session_of).await;
+            }
             Halt::Crashed => self.unbind(TunnelStatus::NeedsRepair).await,
             Halt::Held => self.hold(why.to_string()),
+        }
+    }
+
+    /// The VPN is off for good (the wish says so) and the helper is gone: the service stops keeping the apps
+    /// offline. A tunnel that only failed, while the wish is still "on", keeps the protection. A refusal is an
+    /// `Error` that tells the user how to get out.
+    pub(super) async fn lift_protection(&self, session: Option<Session>) {
+        if self.wished() {
+            return;
+        }
+        let session = session.unwrap_or(Session {
+            port: 0,
+            token: String::new(),
+        });
+        if let Err(e) = self.link.release(&session).await {
+            self.set(TunnelStatus::Error(format!(
+                "The VPN apps stay offline: {}. Turn the VPN on and off, or run \"meshtown tunnel-service release\".",
+                refusal_reason(&e)
+            )));
         }
     }
 
@@ -223,5 +267,17 @@ pub(super) fn joined(
 
 /// Why the tunnel is refused or stopped while the local proxy is off.
 pub(super) const PROXY_OFF: &str = "the local proxy (socks) is off — turn it on to use the tunnel";
+
+/// Appended to the reason of a strict tunnel that failed after the service took its start.
+const OFFLINE_NOTE: &str = " The VPN apps stay offline until you turn the VPN off.";
+
+/// The service's word on a refusal without the wrapping of the channel.
+fn refusal_reason(e: &anyhow::Error) -> String {
+    let text = format!("{e:#}");
+    text.strip_prefix("the helper refused: ")
+        .unwrap_or(&text)
+        .trim_matches('"')
+        .to_string()
+}
 
 const STILL_UP: &str = "the helper may still hold the tunnel";

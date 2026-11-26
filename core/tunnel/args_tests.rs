@@ -70,7 +70,7 @@ fn apps_file_is_passed_through() {
         "  ".to_string(),
         r"C:\Tools\curl.exe".to_string(),
     ];
-    let launch = super::launch::prepare(&dir, 1080, 42, &apps).unwrap();
+    let launch = super::launch::prepare(&dir, 1080, 42, &apps, false).unwrap();
     let argv = launch.args.argv();
     let at = argv
         .iter()
@@ -86,7 +86,7 @@ fn apps_file_is_passed_through() {
     assert!(
         matches!(w.args.mode(), Mode::Run(spec) if spec.apps.as_deref() == Some(file.as_path()))
     );
-    let none = super::launch::prepare(&dir, 1080, 42, &[]).unwrap();
+    let none = super::launch::prepare(&dir, 1080, 42, &[], false).unwrap();
     assert!(
         !none.args.argv().contains(&"--apps".to_string()),
         "no list, no flag"

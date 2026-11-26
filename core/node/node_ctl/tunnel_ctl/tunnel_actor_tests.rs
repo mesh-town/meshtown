@@ -26,7 +26,10 @@ async fn actor_serializes_enable_and_disable() {
     assert_eq!(ctl.status(), TunnelStatus::Off);
     let mut events = log.lock().unwrap().clone();
     events.retain(|e| e != "reload" && e != "status");
-    assert_eq!(events, ["rebind:en0", "spawn", "stop", "rebind:none"]);
+    assert_eq!(
+        events,
+        ["rebind:en0", "spawn", "stop", "rebind:none", "release"]
+    );
 }
 
 /// Blocks in `spawn_helper` until released: a start that waits for a password.
@@ -49,6 +52,7 @@ async fn enable_runs_spawn_off_the_runtime() {
         reloaded: Arc::new(Mutex::new(Some(running("en0")))),
         queued: Arc::default(),
         stop_fails: Arc::default(),
+        release_fails: Arc::default(),
         log: log.clone(),
     };
     let dir = super::fakes::temp_dir("off-runtime");

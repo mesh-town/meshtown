@@ -73,6 +73,11 @@ impl TunnelHandle {
         self.shared.set_apps(apps);
     }
 
+    /// The new `socks.strict`: the next start of the helper takes it; a running tunnel is left be.
+    pub(crate) fn set_hold(&self, hold: bool) {
+        self.shared.set_hold(hold);
+    }
+
     /// The lists `wish` saw, oldest first (tests).
     #[cfg(test)]
     pub(crate) fn wish_snapshots(&self) -> Vec<Vec<String>> {

@@ -21,6 +21,8 @@ pub(crate) struct Shared {
     desired: AtomicBool,
     /// `tunnel.apps`: the applications that go into the mesh; empty means all of them. The next start reads it.
     apps: Mutex<Vec<String>>,
+    /// `socks.strict`: the next start asks the helper to keep the apps offline until the VPN is turned off.
+    hold: AtomicBool,
 }
 
 impl Default for Shared {
@@ -33,6 +35,7 @@ impl Default for Shared {
             taken: AtomicUsize::new(0),
             desired: AtomicBool::new(false),
             apps: Mutex::new(Vec::new()),
+            hold: AtomicBool::new(false),
         }
     }
 }
@@ -58,6 +61,14 @@ impl Shared {
 
     pub(super) fn apps(&self) -> Vec<String> {
         self.apps.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub(super) fn set_hold(&self, hold: bool) {
+        self.hold.store(hold, Ordering::SeqCst);
+    }
+
+    pub(super) fn hold(&self) -> bool {
+        self.hold.load(Ordering::SeqCst)
     }
 
     /// The actor took a wish off its queue; `true` when no newer one waits behind it (only that one is acted on).

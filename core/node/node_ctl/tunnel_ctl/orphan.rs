@@ -161,9 +161,12 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         true
     }
 
-    async fn stop_late(&self, session: &Session) -> bool {
+    pub(super) async fn stop_late(&self, session: &Session) -> bool {
         match self.halt(session).await {
-            Halt::Gone => true,
+            Halt::Gone => {
+                self.lift_protection(Some(session.clone())).await;
+                true
+            }
             Halt::Crashed => {
                 self.set(TunnelStatus::NeedsRepair);
                 true

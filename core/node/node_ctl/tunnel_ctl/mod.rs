@@ -56,6 +56,9 @@ mod orphan_unbind_tests;
 #[path = "proxy_live_tests.rs"]
 mod proxy_live_tests;
 #[cfg(test)]
+#[path = "release_tests.rs"]
+mod release_tests;
+#[cfg(test)]
 #[path = "slot_wait_tests.rs"]
 mod slot_wait_tests;
 #[cfg(test)]
