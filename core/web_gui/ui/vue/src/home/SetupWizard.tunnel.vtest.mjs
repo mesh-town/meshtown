@@ -82,8 +82,9 @@ describe("SetupWizard > VPN branch", () => {
     expect(localStorage.getItem(MARK_DONE)).toBe("done");
   });
 
-  it("empty list: the reason is text, not a tooltip", async () => {
+  it("only chosen apps with an empty list: the reason is text, not a tooltip", async () => {
     const wrapper = await toVpn();
+    await click(wrapper, "#apps-only");
     expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
     const btn = wrapper.get("#tunnel-turn-on");
     expect(btn.attributes("disabled")).toBeDefined();
