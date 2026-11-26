@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import { CONFIRM_STOP_TEXT, STOPPED_NOTE } from "../common/pac-texts.ts";
+import { confirmStopText, stoppedNote } from "../common/pac-texts.ts";
 import { NET_NAME } from "../common/words.ts";
 import { ApiError, api } from "../core/api.ts";
 import { baseConfig, baseState, mountSection } from "../testing/section.mjs";
@@ -155,19 +155,32 @@ describe("SettingsSection", () => {
     expect(hint).not.toContain("node");
   });
 
-  it("the paragraph under the stop button is the full STOPPED_NOTE: what happens to the browser while the program is stopped", () => {
+  it("the paragraph under the stop button is the full stoppedNote: what happens to the browser while the program is stopped", () => {
     const { wrapper } = mountSettings();
     const note = wrapper.get("#stop-node-btn").element.nextElementSibling;
-    expect(note.textContent.trim()).toBe(STOPPED_NOTE);
+    expect(note.textContent.trim()).toBe(stoppedNote({ strict: false, vpn: false }, false));
   });
 
-  it("\"Stop\" asks for confirmation with the CONFIRM_STOP_TEXT text; on refusal there is no request", async () => {
+  it("\"Stop\" asks for confirmation with the confirmStopText text; on refusal there is no request", async () => {
     const ask = vi.fn(() => false);
     vi.stubGlobal("confirm", ask);
     const { wrapper } = mountSettings();
     await wrapper.get("#stop-node-btn").trigger("click");
     await flushPromises();
-    expect(ask).toHaveBeenCalledWith(CONFIRM_STOP_TEXT);
+    expect(ask).toHaveBeenCalledWith(confirmStopText({ strict: false, vpn: false }));
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it("with strict and the VPN on, the note and the dialog say so", async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    const config = baseConfig({ socks: { enabled: true, port: 1080 } });
+    const state = baseState({ socks: { ...baseState().socks, strict: true }, tunnel: { enabled: true, status: "on", iface: null, error: null } });
+    const { wrapper } = (mounted = mountSection(SettingsSection, { config, configMeta: META, configFile: { writable: true }, state }));
+    const facts = { strict: true, vpn: true };
+    expect(wrapper.get("#stop-node-btn").element.nextElementSibling.textContent.trim()).toBe(stoppedNote(facts, false));
+    await wrapper.get("#stop-node-btn").trigger("click");
+    await flushPromises();
+    expect(ask).toHaveBeenCalledWith(confirmStopText(facts));
   });
 });

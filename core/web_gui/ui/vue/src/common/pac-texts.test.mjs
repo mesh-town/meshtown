@@ -8,9 +8,9 @@ import { NET_NAME } from "./words.ts";
 import * as texts from "./pac-texts.ts";
 import {
   ANDROID_INTRO, ANDROID_STEPS, IOS_NO_APP,
-  CONFIRM_STOP_TEXT, HOST_COPY_ARIA, LINUX_SMALL, LINUX_STEPS, MAC_SMALL, MAC_STEPS, MANUAL_BROWSER_HINT, MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE,
+  HOST_COPY_ARIA, LINUX_SMALL, LINUX_STEPS, MAC_SMALL, MAC_STEPS, MANUAL_BROWSER_HINT, MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE,
   MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN, OS_LABEL, WIZARD_AGAIN,
-  PAC_ADDR_LABEL, PAC_COPY_ARIA, PAC_COPY_FALLBACK, PAC_INTRO, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, STOPPED_NOTE,
+  PAC_ADDR_LABEL, PAC_COPY_ARIA, PAC_COPY_FALLBACK, PAC_INTRO, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, confirmStopText, stoppedNote,
   WINDOWS_SMALL, WINDOWS_STEPS,
 } from "./pac-texts.ts";
 
@@ -130,8 +130,9 @@ describe("manual setup", () => {
     it("MANUAL_INTRO_BASE — for programs without the setup address: server, port, SOCKS5", () => {
       assert.equal(
         MANUAL_INTRO_BASE,
-        "Some programs can't use the setup address. Enter the server and port by hand, proxy type \"SOCKS5\". First turn off the setup address if you entered it above.",
+        `Some programs can't use the setup address. Enter the server and port by hand, proxy type "SOCKS5". First turn off the setup address if you entered it above. A program set up this way opens nothing while ${NET_NAME} is off, whatever you chose above.`,
       );
+      assert.ok(MANUAL_INTRO_BASE.endsWith(" whatever you chose above."));
     });
 
     it("MANUAL_TAIL_MAC — turn off \"Automatic Proxy Configuration\" if it was turned on by the steps above", () => {
@@ -180,22 +181,39 @@ describe("labels of the \"Copy address\" buttons for screen readers", () => {
 });
 
 describe("stopping the node", () => {
-  it("STOPPED_NOTE — what the browser sees while the node is stopped, and how to start again", () => {
-    assert.equal(
-      STOPPED_NOTE,
-      `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds. To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`,
-    );
+  const OPEN = `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit.`;
+  const CLOSED = `While ${NET_NAME} is stopped, sites in the browser don't open (local addresses do).`;
+  const VPN = " VPN turns off too: apps connect directly.";
+  const BACK = " After it starts, everything comes back in about 15 seconds.";
+  const TRAY = ` To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`;
+  const APP = ` To start it again, open the ${NET_NAME} app.`;
+  const cases = [
+    [{ strict: false, vpn: false }, OPEN],
+    [{ strict: true, vpn: false }, CLOSED],
+    [{ strict: false, vpn: true }, OPEN + VPN],
+    [{ strict: true, vpn: true }, CLOSED + VPN],
+  ];
+
+  it.each(cases)("%j — the note (tray and app) and the dialog say only the real outcome", (f, outcome) => {
+    assert.equal(stoppedNote(f, false), outcome + BACK + TRAY);
+    assert.equal(stoppedNote(f, true), outcome + BACK + APP);
+    assert.equal(confirmStopText(f), `Stop ${NET_NAME}? ` + outcome + BACK);
   });
 
-  it("the stop texts say nothing about forbidden or unblocked sites", () => {
-    for (const t of [STOPPED_NOTE, texts.STOPPED_NOTE_APP, CONFIRM_STOP_TEXT]) assert.ok(!/vpn|block|bypass/i.test(t), t);
+  it("without the VPN no word about vpn, block or bypass; the other mode is not mentioned", () => {
+    for (const strict of [false, true]) {
+      for (const t of [stoppedNote({ strict, vpn: false }, false), stoppedNote({ strict, vpn: false }, true), confirmStopText({ strict, vpn: false })]) {
+        assert.ok(!/vpn|block|bypass/i.test(t), t);
+        if (strict) assert.ok(!t.includes("directly, without an exit"), t);
+        else assert.ok(!/strict|don't open/.test(t), t);
+      }
+    }
   });
 
-  it("CONFIRM_STOP_TEXT — warning in the confirmation dialog", () => {
-    assert.equal(
-      CONFIRM_STOP_TEXT,
-      `Stop ${NET_NAME}? While it is stopped, sites in the browser open directly, without an exit; in strict mode they don't open at all (local addresses do). After it starts, everything comes back in about 15 seconds.`,
-    );
+  it("with the VPN the sentence appears exactly once", () => {
+    for (const t of [stoppedNote({ strict: true, vpn: true }, false), confirmStopText({ strict: false, vpn: true })]) {
+      assert.equal(t.split("VPN turns off too: apps connect directly.").length, 2, t);
+    }
   });
 });
 

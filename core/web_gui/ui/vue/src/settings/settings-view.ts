@@ -2,6 +2,7 @@
  * save bar. No markup and no Vue. */
 
 import type { ConfigDocument, ConfigFileInfo, ConfigMeta, FieldError, NodeState } from "../core/api-types.ts";
+import type { StopFacts } from "../common/pac-texts.ts";
 import { forDevice } from "../common/device.ts";
 import { CLI_FIXED_NOTE, upperFirst } from "../common/words.ts";
 import type { Store } from "../core/store.ts";
@@ -215,4 +216,10 @@ export function saveBarView({ dirty: isDirty, meta, configFile, requested, busy,
     restartOffered: slots.length > 0 && !requested,
     messageShown: text === RESTART_STARTED && !pending ? "" : text,
   };
+}
+
+/** What the stop note and dialog need to know: the strict PAC answer and whether the VPN tunnel is up or coming up. */
+export function stopFacts(state: NodeState | null | undefined): StopFacts {
+  const status = state?.tunnel?.status;
+  return { strict: state?.socks?.strict === true, vpn: status === "on" || status === "starting" };
 }
