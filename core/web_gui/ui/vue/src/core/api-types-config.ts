@@ -60,6 +60,8 @@ export interface UnavailableFeature {
 /** `tunnel`: `apps` are the programs whose traffic goes through the network (names or full paths); empty or no key — all apps. */
 export interface TunnelConfig extends UnavailableFeature {
   apps?: string[];
+  /** Which apps use the VPN: `all` (the list is kept but ignored) or only the `selected` ones. A node without the key means: by the list. */
+  apps_mode?: "all" | "selected";
 }
 
 /** Dotted path of a config field: `"socks.port"`, `"route.exits"`… */

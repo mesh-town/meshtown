@@ -1,5 +1,5 @@
 // The list of apps for the tunnel: what a typed name or a picked file turns into, and the `tunnel.apps` write.
-// "All apps" is an empty list in the config.
+// The mode ("all" or "selected") is saved next to the list, so "All apps" keeps the names.
 
 import { fieldErrorText, saveConfigFields } from "../core/save-config.ts";
 import type { Store } from "../core/store.ts";
@@ -16,9 +16,9 @@ export function withApp(list: string[], raw: string): string[] {
   return name && !known ? [...list, name] : list;
 }
 
-/** Saves `tunnel.apps`; returns an error text, or "" when the node took the write. */
-export async function saveApps(store: Store, apps: string[]): Promise<string> {
-  const changes = { "tunnel.apps": apps };
+/** Saves the mode and, for "selected", the list; "all" leaves the saved list alone. Returns an error text, or "" when the node took the write. */
+export async function saveApps(store: Store, all: boolean, apps: string[]): Promise<string> {
+  const changes = all ? { "tunnel.apps_mode": "all" } : { "tunnel.apps": apps, "tunnel.apps_mode": "selected" };
   const res = await saveConfigFields(store, changes);
   return res.ok ? "" : fieldErrorText(res.error, changes);
 }

@@ -6,24 +6,25 @@ import {
   APPS_ADD, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
+import { appsMode } from "../apps-mode.ts";
 import { saveApps, withApp } from "../app-list.ts";
 
 const props = withDefaults(defineProps<{ needText?: string }>(), { needText: APPS_NEED_ONE });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
-const saved = store.config?.tunnel?.apps ?? null;
-const only = ref(saved === null || saved.length > 0);
-const list = ref<string[]>(saved ? [...saved] : []);
+const saved = store.config?.tunnel?.apps ?? [];
+const only = ref(appsMode(store.config?.tunnel) === "selected");
+const list = ref<string[]>([...saved]);
 const typed = ref("");
 const error = ref("");
 const picker = ref<HTMLInputElement | null>(null);
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
 
-// An empty list in "Only the apps I choose" is not written: an empty list in the config means all apps.
+// An empty list in "Only the apps I choose" is not written: there would be nothing to go through the VPN.
 async function save(): Promise<void> {
   if (only.value && list.value.length === 0) return;
-  error.value = await saveApps(store, only.value ? list.value : []);
+  error.value = await saveApps(store, !only.value, list.value);
 }
 async function pickScope(all: boolean): Promise<void> {
   only.value = !all;
@@ -62,8 +63,7 @@ async function remove(i: number): Promise<void> {
       </form>
       <ul id="app-rows" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">
-          <span class="app-name">{{ app }}</span>
-          <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
+          <span class="app-name">{{ app }}</span> <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
         </li>
       </ul>
       <p v-if="!ready" class="hint" id="app-need-one">{{ props.needText }}</p>
