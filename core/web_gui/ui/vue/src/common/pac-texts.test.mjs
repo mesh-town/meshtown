@@ -315,7 +315,18 @@ describe("the tunnel texts", () => {
     for (const t of tunnel) assert.ok(!/block|bypass|web only/i.test(t), t);
   });
 
-  it("the switch note warns about the password at every start", () => {
-    assert.match(texts.TUNNEL_SWITCH_NOTE, /administrator password/);
+  it("the switch note says rights are asked once", () => {
+    assert.match(texts.TUNNEL_SWITCH_NOTE, /once/);
+    assert.match(texts.TUNNEL_SWITCH_NOTE, /after a restart/);
+    assert.doesNotMatch(texts.TUNNEL_SWITCH_NOTE, /password/);
+    assert.match(texts.TUNNEL_STATE_STARTING, /allow the change/);
+  });
+
+  it("no VPN text on the page calls it a tunnel", () => {
+    for (const [name, v] of Object.entries(texts)) {
+      if (!/^(MODE_|TUNNEL_)/.test(name)) continue;
+      const outs = typeof v === "function" ? [v("x"), v(null)] : [v];
+      for (const o of outs) assert.doesNotMatch(String(o), /tunnel/i, name);
+    }
   });
 });

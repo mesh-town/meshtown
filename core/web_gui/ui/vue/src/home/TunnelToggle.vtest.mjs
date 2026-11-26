@@ -19,18 +19,19 @@ const mountToggle = (t) => (mounted = mountSection(TunnelToggle, { state: baseSt
 const mountUnavailable = (t) => (mounted = mountSection(TunnelToggle, { state: baseState({ tunnel: t }), config: baseConfig({ tunnel: { available: false } }) }));
 
 describe("TunnelToggle", () => {
-  it("off: an unchecked enabled switch and the password note", () => {
+  it("off: an unchecked enabled switch and the note that rights are asked once", () => {
     const { wrapper } = mountToggle(tunnel());
     expect(wrapper.get("#tunnel-switch").element.checked).toBe(false);
     expect(wrapper.get("#tunnel-switch").element.disabled).toBe(false);
-    expect(wrapper.get("#tunnel-note").text()).toMatch(/administrator password/);
+    expect(wrapper.get("#tunnel-note").text()).toMatch(/once/);
+    expect(wrapper.get(".exit-label-text").text()).toBe("VPN");
     expect(wrapper.find("#tunnel-repair-banner").exists()).toBe(false);
   });
 
   it("starting: the switch is disabled and the state says what is awaited", () => {
     const { wrapper } = mountToggle(tunnel({ enabled: true, status: "starting" }));
     expect(wrapper.get("#tunnel-switch").element.disabled).toBe(true);
-    expect(wrapper.get("#tunnel-state").text()).toBe("Waiting for administrator rights…");
+    expect(wrapper.get("#tunnel-state").text()).toBe("Turning on… If Windows asks, allow the change.");
   });
 
   it("needs_repair: the banner with Repair posts to the repair route", async () => {
