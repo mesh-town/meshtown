@@ -25,6 +25,9 @@ pub(crate) trait NetReact: Send + Sync {
 /// How often a suspended DHT re-reads the network on its own, without waiting for a watcher event.
 pub const RECHECK_ASLEEP: Duration = Duration::from_secs(15);
 
+/// A DHT suspended this long without any recheck seeing a network is resumed anyway.
+pub const FORCE_RESUME_ASLEEP: Duration = Duration::from_secs(180);
+
 /// What the wait for the next event ended with.
 enum Wait {
     Event(NetEvent),
@@ -32,6 +35,8 @@ enum Wait {
     Dry,
     /// `stop`, or its sender is gone.
     Stopped,
+    /// Asleep for `FORCE_RESUME_ASLEEP` and no network seen.
+    Forced,
 }
 
 /// Ticks every `RECHECK_ASLEEP` while asleep; never while awake.
@@ -64,17 +69,20 @@ async fn wait_round(
 async fn wait_event(
     events: &mut dyn NetEvents,
     stop: &mut watch::Receiver<bool>,
-    asleep: bool,
+    since: Option<Instant>,
 ) -> Wait {
     if *stop.borrow() {
         return Wait::Stopped;
     }
     loop {
-        if let Round::Done(w) = wait_round(events, stop, asleep).await {
+        if let Round::Done(w) = wait_round(events, stop, since.is_some()).await {
             return w;
         }
         if let Some(NetEvent::Changed) = events.recheck().await {
             return Wait::Event(NetEvent::Changed);
+        }
+        if since.is_some_and(|t| t.elapsed() >= FORCE_RESUME_ASLEEP) {
+            return Wait::Forced;
         }
     }
 }
@@ -98,34 +106,52 @@ fn warn(what: &str, err: &str) {
     say("hyper", format!("{what}: {err}"));
 }
 
-async fn lost(react: &dyn NetReact, asleep: &mut bool) {
-    if *asleep {
+async fn lost(react: &dyn NetReact, asleep: &mut Option<Instant>) {
+    if asleep.is_some() {
         return;
     }
     let n = react.close_sessions(CODE_NET_CHANGED, NET_LOST.as_bytes());
     match react.suspend().await {
-        Ok(()) => *asleep = true,
+        Ok(()) => *asleep = Some(Instant::now()),
         Err(e) => warn("suspend failed", &e),
     }
     say("hyper", format!("network lost: closed {n} sessions"));
 }
 
 /// Closes the sessions and restarts the network side; how many sessions were closed.
-async fn react_to_change(react: &dyn NetReact, asleep: &mut bool) -> usize {
+async fn react_to_change(react: &dyn NetReact, asleep: &mut Option<Instant>) -> usize {
     let n = react.close_sessions(CODE_NET_CHANGED, NET_CHANGED.as_bytes());
-    if !*asleep {
+    if asleep.is_none() {
         if let Err(e) = react.suspend().await {
             warn("suspend failed", &e);
         }
     }
-    if let Err(e) = react.resume().await {
-        warn("resume failed", &e);
-    }
-    *asleep = false;
+    resume_or_stay_asleep(react, asleep).await;
     n
 }
 
-async fn changed(react: &dyn NetReact, asleep: &mut bool) {
+/// Awake after a successful `resume`; a failed one keeps the DHT asleep so that the rechecks go on.
+async fn resume_or_stay_asleep(react: &dyn NetReact, asleep: &mut Option<Instant>) {
+    match react.resume().await {
+        Ok(()) => *asleep = None,
+        Err(e) => {
+            warn("resume failed", &e);
+            *asleep = Some(Instant::now());
+        }
+    }
+}
+
+/// Nothing saw a network for too long: resume anyway (awake without a network is the state before `Lost`).
+async fn forced_resume(react: &dyn NetReact, asleep: &mut Option<Instant>) {
+    let secs = FORCE_RESUME_ASLEEP.as_secs();
+    say(
+        "hyper",
+        format!("no network seen for {secs} s while suspended: resuming anyway"),
+    );
+    resume_or_stay_asleep(react, asleep).await;
+}
+
+async fn changed(react: &dyn NetReact, asleep: &mut Option<Instant>) {
     let t0 = Instant::now();
     let n = react_to_change(react, asleep).await;
     let ms = t0.elapsed().as_millis();
@@ -136,9 +162,9 @@ async fn changed(react: &dyn NetReact, asleep: &mut bool) {
 }
 
 /// The source ended on its own: a suspended DHT must not stay suspended for good.
-async fn source_ended(react: &dyn NetReact, asleep: bool) {
+async fn source_ended(react: &dyn NetReact, asleep: Option<Instant>) {
     say("hyper", "network watcher stopped");
-    if asleep {
+    if asleep.is_some() {
         warn_on_err("resume failed", react.resume().await);
         say("hyper", "network watcher stopped while suspended: resumed");
     }
@@ -150,7 +176,7 @@ fn warn_on_err(what: &str, r: Result<(), String>) {
     }
 }
 
-async fn react_to(event: NetEvent, react: &dyn NetReact, asleep: &mut bool) {
+async fn react_to(event: NetEvent, react: &dyn NetReact, asleep: &mut Option<Instant>) {
     match event {
         NetEvent::Lost => lost(react, asleep).await,
         NetEvent::Changed => changed(react, asleep).await,
@@ -163,10 +189,11 @@ pub(crate) async fn react_loop(
     react: Arc<dyn NetReact>,
     mut stop: watch::Receiver<bool>,
 ) {
-    let mut asleep = false;
+    let mut asleep: Option<Instant> = None;
     loop {
         match wait_event(events.as_mut(), &mut stop, asleep).await {
             Wait::Stopped => return,
+            Wait::Forced => forced_resume(react.as_ref(), &mut asleep).await,
             Wait::Dry => return source_ended(react.as_ref(), asleep).await,
             Wait::Event(first) => {
                 let event = coalesce_event_burst(first, events.as_mut()).await;
