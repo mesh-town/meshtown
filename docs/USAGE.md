@@ -422,11 +422,11 @@ get <domain>       — request https://<domain>/ through its own SOCKS5
 exit on | exit off — turn working as an exit on or off
 ```
 
-## Tunnel mode
+## VPN mode
 
-Besides the proxy, the node can send the traffic of the whole computer through itself (the Tunnel switch, off by
-default; it asks for the administrator password at every start). What it does, how to turn it off and what Repair
-is: [TUNNEL-MODE.md](TUNNEL-MODE.md).
+On Windows, besides the proxy, the node can send the traffic of the computer, or of the apps you choose, through
+itself (the VPN switch, off by default; one UAC prompt installs the service, later starts need none). What it does,
+how to turn it off and what Repair is: [TUNNEL-MODE.md](TUNNEL-MODE.md).
 
 ## Site checks
 
