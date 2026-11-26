@@ -49,7 +49,8 @@ const STOP_BACK = " After it starts, everything comes back in about 15 seconds."
 
 function stopOutcome(f: StopFacts): string {
   const site = f.strict ? "don't open (local addresses do)." : "open directly, without an exit.";
-  return `While ${NET_NAME} is stopped, sites in the browser ${site}${f.vpn ? " VPN turns off too: apps connect directly." : ""}`;
+  const vpn = f.strict ? ` The VPN apps stay offline until ${NET_NAME} starts again.` : " VPN turns off too: apps connect directly.";
+  return `While ${NET_NAME} is stopped, sites in the browser ${site}${f.vpn ? vpn : ""}`;
 }
 
 export function stoppedNote(f: StopFacts, app: boolean): string {
@@ -122,7 +123,6 @@ export const TUNNEL_SWITCH_NOTE = "Windows asks for administrator rights once, t
 export const TUNNEL_STATE_OFF = "Off";
 export const TUNNEL_PANEL_OFF = `VPN is off — nothing goes through ${NET_NAME} yet.`;
 export const TUNNEL_PANEL_DONE = "VPN is on. You can close this page.";
-export const TUNNEL_STOP_NOTE = `Good to know: when ${NET_NAME} stops, VPN turns off with it and apps connect directly, from your real location. VPN has no "keep closed" option yet.`;
 export const TUNNEL_STATE_STARTING = "Turning on… If Windows asks, allow the change.";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;

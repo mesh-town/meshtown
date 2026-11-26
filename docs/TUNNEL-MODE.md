@@ -35,3 +35,9 @@ puts them back.
   so there is nothing to put back after a crash. If the node page still shows that the tunnel needs repair, the Repair
   button (`POST /api/tunnel/repair`) only clears that status, with no password or prompt; when the status is not
   "needs repair" the request is answered with `409`. See also [TUNNEL-HELPER.md](TUNNEL-HELPER.md).
+
+## Protection while Mesh Town is stopped
+
+With "Keep sites closed" on, the chosen apps (or all apps but Mesh Town in the "All apps" mode) stay offline while
+Mesh Town is stopped; local addresses keep working. With it off, they go online directly. If Mesh Town won't start
+and the VPN apps stay offline, run "meshtown tunnel-service release".

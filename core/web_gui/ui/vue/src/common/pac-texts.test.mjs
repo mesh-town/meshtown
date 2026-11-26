@@ -184,6 +184,7 @@ describe("stopping the node", () => {
   const OPEN = `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit.`;
   const CLOSED = `While ${NET_NAME} is stopped, sites in the browser don't open (local addresses do).`;
   const VPN = " VPN turns off too: apps connect directly.";
+  const VPN_STRICT = ` The VPN apps stay offline until ${NET_NAME} starts again.`;
   const BACK = " After it starts, everything comes back in about 15 seconds.";
   const TRAY = ` To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`;
   const APP = ` To start it again, open the ${NET_NAME} app.`;
@@ -191,7 +192,7 @@ describe("stopping the node", () => {
     [{ strict: false, vpn: false }, OPEN],
     [{ strict: true, vpn: false }, CLOSED],
     [{ strict: false, vpn: true }, OPEN + VPN],
-    [{ strict: true, vpn: true }, CLOSED + VPN],
+    [{ strict: true, vpn: true }, CLOSED + VPN_STRICT],
   ];
 
   it.each(cases)("%j — the note (tray and app) and the dialog say only the real outcome", (f, outcome) => {
@@ -211,9 +212,9 @@ describe("stopping the node", () => {
   });
 
   it("with the VPN the sentence appears exactly once", () => {
-    for (const t of [stoppedNote({ strict: true, vpn: true }, false), confirmStopText({ strict: false, vpn: true })]) {
-      assert.equal(t.split("VPN turns off too: apps connect directly.").length, 2, t);
-    }
+    assert.equal(stoppedNote({ strict: false, vpn: true }, false).split("VPN turns off too: apps connect directly.").length, 2);
+    assert.equal(confirmStopText({ strict: true, vpn: true }).split("The VPN apps stay offline until Mesh Town starts again.").length, 2);
+    assert.ok(!confirmStopText({ strict: true, vpn: true }).includes("turns off too"));
   });
 });
 

@@ -45,7 +45,7 @@ describe("fields", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.strict");
       assert.equal(f.kind, "toggle");
       assert.equal(f.title, "Keep sites closed when Mesh Town is off");
-      assert.equal(f.desc, "Browsers set up with the setup address open nothing while Mesh Town or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. Does not apply to VPN or to a proxy entered by hand.");
+      assert.equal(f.desc, "Browsers set up with the setup address open nothing while Mesh Town or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. In VPN mode the chosen apps also stay offline while Mesh Town is stopped. Does not apply to a proxy entered by hand.");
       assert.deepEqual(collectChanges({ "socks.strict": true }, MAIN_FIELDS), { "socks.strict": true });
     });
 

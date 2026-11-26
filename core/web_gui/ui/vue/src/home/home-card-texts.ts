@@ -101,3 +101,11 @@ export const HOME_PANEL_DIRECT = "Open sites as usual";
 // ThisComputerCard
 export const HOME_COMPUTER_TITLE = "This computer";
 export const HOME_COMPUTER_ALLOW = "Allow other members to open sites through this computer";
+
+// The same question under the VPN answer: what the chosen apps do while the node is stopped.
+export const HOME_WIZARD_STRICT_VPN_LEAD = "Choose what the apps do while " + NET_NAME + " is stopped.";
+export const HOME_WIZARD_STRICT_VPN_ON_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps can't go online. Local addresses still work.";
+export const HOME_WIZARD_STRICT_VPN_ON_ALL = "While " + NET_NAME + " is stopped, no app but " + NET_NAME + " can go online. Local addresses still work.";
+export const HOME_WIZARD_STRICT_VPN_OFF_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps go online directly, from your real location.";
+export const HOME_WIZARD_STRICT_VPN_OFF_ALL = "While " + NET_NAME + " is stopped, apps go online directly, from your real location.";
+export const HOME_WIZARD_STRICT_VPN_LATER = "The change takes effect the next time the VPN turns on.";

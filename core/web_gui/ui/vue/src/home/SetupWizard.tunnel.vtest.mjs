@@ -1,9 +1,12 @@
 /* The wizard offers the VPN tile only where the VPN can be turned on (`tunnel.available`) and the page is open on Windows. */
 
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "../core/api.ts";
 import { baseConfig, baseState } from "../testing/section.mjs";
 import { LINUX_FIREFOX, MAC_CHROME, WINDOWS_EDGE, click, mountWizard, rows, unmountWizard } from "../testing/wizard.mjs";
+
+vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
 const TUNNEL = { enabled: false, status: "off", iface: null, error: null };
 const STATE = () => baseState({ tunnel: TUNNEL, socks: { enabled: true, listen: "127.0.0.1:1080" } });
@@ -37,12 +40,12 @@ describe("SetupWizard > the one question", () => {
     }
   });
 
-  it("the VPN tile opens the VPN panel without the system and the strict rows", async () => {
+  it("the VPN tile opens the VPN panel without the system row; the strict choice sits inside the panel", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
     expect(wrapper.find("#tunnel-turn-on").exists()).toBe(true);
     expect(wrapper.find("#os-seg").exists()).toBe(false);
-    expect(wrapper.find("#strict-choice").exists()).toBe(false);
+    expect(wrapper.find("#tunnel-panel #strict-choice").exists()).toBe(true);
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
     expect(rows(wrapper)).toEqual(["scope", "mode"]);
   });
@@ -105,9 +108,14 @@ describe("SetupWizard > VPN branch", () => {
     expect(wrapper.find("#wizard-finish-novpn").exists()).toBe(false);
   });
 
-  it("stop note", async () => {
+  it("the VPN panel has the strict choice and no stop note; choosing strict writes socks.strict", async () => {
     const wrapper = await toVpn();
-    expect(wrapper.get("#tunnel-stop-note").text()).toContain("apps connect directly");
+    expect(wrapper.find("#tunnel-stop-note").exists()).toBe(false);
+    expect(wrapper.find("#tunnel-panel #strict-choice").exists()).toBe(true);
+    api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
+    await click(wrapper, "#strict-on");
+    const put = api.mock.calls.filter((c) => c[0] === "PUT").map((c) => c[2].config?.socks?.strict);
+    expect(put).toContain(true);
   });
 });
 
