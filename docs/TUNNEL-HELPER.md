@@ -1,5 +1,11 @@
 # The tunnel helper (`meshtown tunnel-helper`)
 
+> **Where this page applies.** The tunnel helper described below is the path of the builds that start the tunnel
+> through a one-off elevation (a password window on macOS, `pkexec` on Linux). VPN mode itself is available on
+> Windows only, and there the tunnel is not brought up by this helper: the `MeshTownTunnel` Windows service (running
+> as SYSTEM, installed with one UAC prompt) does it, and the node talks to it over the named pipe
+> `\\.\pipe\MeshTownTunnel`. See [TUNNEL-MODE.md](TUNNEL-MODE.md).
+
 A hidden subcommand, not meant to be typed by hand: the node starts it with administrator rights when the system-wide
 tunnel is turned on. It is part of the builds with the `tunnel` feature (the default one); the console builds
 (`--no-default-features --features net-hyper`) do not have it.
