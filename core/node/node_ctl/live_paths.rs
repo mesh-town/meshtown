@@ -35,17 +35,17 @@ pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
 pub(super) fn apply_tunnel_wish(s: &Settings) {
     #[cfg(feature = "tunnel")]
     if let Some(tunnel) = super::tunnel_handle() {
-        tunnel.wish(s.process.tunnel_enabled);
+        tunnel.wish(s.process.tunnel_wish());
     }
     #[cfg(not(feature = "tunnel"))]
     let _ = s;
 }
 
-/// Hands `tunnel.apps` to the tunnel controller: the next start of the helper takes the list.
+/// Hands `tunnel.apps` (as the mode shapes it) to the tunnel controller: the next start of the helper takes the list.
 pub(super) fn apply_tunnel_apps(s: &Settings) {
     #[cfg(feature = "tunnel")]
     if let Some(tunnel) = super::tunnel_handle() {
-        tunnel.set_apps(s.process.tunnel_apps.clone());
+        tunnel.set_apps(s.process.helper_apps());
     }
     #[cfg(not(feature = "tunnel"))]
     let _ = s;
@@ -55,7 +55,7 @@ pub(super) fn apply_tunnel_apps(s: &Settings) {
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 16] = [
+const HANDLES: [(&str, Handle); 17] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
@@ -101,6 +101,8 @@ const HANDLES: [(&str, Handle); 16] = [
     ("tunnel.enabled", |_, _| {}),
     // Likewise for `tunnel.apps`: `apply_config` hands the list to the controller.
     ("tunnel.apps", |_, _| {}),
+    // And for `tunnel.apps_mode`: it changes what the controller is handed as the list.
+    ("tunnel.apps_mode", |_, _| {}),
     // The proxy front reads the setting itself; nothing to push into the node.
     ("proxy.net", |_, _| {}),
 ];

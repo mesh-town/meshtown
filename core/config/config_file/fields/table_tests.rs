@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
-    // then: 43 rows, no repeats
-    assert_eq!(FIELDS.len(), 43);
+    // then: 44 rows, no repeats
+    assert_eq!(FIELDS.len(), 44);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -241,8 +241,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 37 stored paths, 6 computed, 43 rows in all
-        assert_eq!(stored, 37, "stored rows");
+        // then: 38 stored paths, 6 computed, 44 rows in all
+        assert_eq!(stored, 38, "stored rows");
         assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }
@@ -409,4 +409,16 @@ fn tunnel_apps_is_live() {
     // then: it is a live field, not one that waits for a restart
     assert_eq!(row.mode, Mode::Live);
     assert!(!super::super::restart_paths().contains(&"tunnel.apps"));
+}
+
+#[test]
+fn tunnel_apps_mode_is_live() {
+    // given: the mode changes what the tunnel controller is handed, so it applies at once
+    let row = FIELDS
+        .iter()
+        .find(|f| f.field_path == "tunnel.apps_mode")
+        .unwrap();
+    // then: it is a live field, not one that waits for a restart
+    assert_eq!(row.mode, Mode::Live);
+    assert!(!super::super::restart_paths().contains(&"tunnel.apps_mode"));
 }

@@ -363,6 +363,9 @@ mod former_transport_keys {
 #[path = "parse_secret_tests.rs"]
 mod corrupted_identity_secret;
 
+#[path = "parse_apps_mode_tests.rs"]
+mod apps_mode;
+
 #[test]
 fn tunnel_apps_round_trip() {
     use crate::config::config_file::render::render_config_file;

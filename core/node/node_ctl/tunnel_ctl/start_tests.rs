@@ -8,7 +8,7 @@ use super::super::fakes::{temp_dir, Rig};
 use super::super::links::{Restart, Restarter};
 use super::super::TunnelStatus;
 use super::{controller, start_plan, start_wish, Plan};
-use crate::config::config_file::{self, CliOverrides, ConfigSource, RunConfig};
+use crate::config::config_file::{self, AppsMode, CliOverrides, ConfigSource, RunConfig};
 use crate::tunnel::elevate::FakeElevate;
 use crate::tunnel::state::{now_secs, write, DnsBackup, TunnelState};
 
@@ -38,6 +38,39 @@ fn start_plan_reads_the_settings_file() {
     run.effective_settings.process.tunnel_enabled = false;
     let plan = start_plan(&run).unwrap();
     assert!(!plan.proxy_on && !plan.enabled);
+}
+
+fn planned(mode: AppsMode, apps: &[&str]) -> Plan {
+    let mut run = run_config();
+    run.file_report.path = Some(temp_dir("plan-mode").join("settings.toml"));
+    let process = &mut run.effective_settings.process;
+    process.tunnel_enabled = true;
+    process.tunnel_apps_mode = mode;
+    process.tunnel_apps = apps.iter().map(|a| a.to_string()).collect();
+    start_plan(&run).unwrap()
+}
+
+#[test]
+fn all_mode_hands_an_empty_list_with_stored_apps() {
+    let plan = planned(AppsMode::All, &["chrome.exe"]);
+    assert!(
+        plan.apps.is_empty(),
+        "the stored list is kept, not handed over"
+    );
+    assert!(start_wish(&plan, true));
+}
+
+#[test]
+fn selected_mode_hands_the_list() {
+    let plan = planned(AppsMode::Selected, &["chrome.exe"]);
+    assert_eq!(plan.apps, ["chrome.exe"]);
+    assert!(start_wish(&plan, true));
+}
+
+#[test]
+fn selected_with_empty_list_turns_nothing_on() {
+    let plan = planned(AppsMode::Selected, &[]);
+    assert!(!plan.enabled && !start_wish(&plan, true));
 }
 
 fn rig(name: &str) -> Rig {
