@@ -27,11 +27,20 @@ export function isPhoneOs(os: OsId): boolean {
   return os === "android" || os === "ios";
 }
 
+/** Whether the path has the mode step and the VPN was chosen in it. */
+export function tunnelBranch(ctx: WizardCtx): boolean {
+  return hasModeStep(ctx) && ctx.mode === "tunnel";
+}
+
+function hasModeStep(ctx: WizardCtx): boolean {
+  return !!ctx.tunnel && ctx.scope !== "browser" && ctx.os === "windows";
+}
+
 function scopePath(ctx: WizardCtx): StepId[] {
   const withOs: StepId[] = ctx.scope === "browser" ? [] : ["os"];
   const withBrowser: StepId[] = ctx.scope === "browser" && !isPhoneOs(ctx.os) ? ["browser"] : [];
-  const withMode: StepId[] = ctx.tunnel && ctx.scope !== "browser" && ctx.os === "windows" ? ["mode"] : [];
-  const tunnelMode = withMode.length > 0 && ctx.mode === "tunnel";
+  const withMode: StepId[] = hasModeStep(ctx) ? ["mode"] : [];
+  const tunnelMode = tunnelBranch(ctx);
   const withStrict: StepId[] = isPhoneOs(ctx.os) || tunnelMode ? [] : ["strict"];
   const withGuide: StepId[] = tunnelMode ? [] : ["guide"];
   return ["scope", ...withOs, ...withMode, ...withBrowser, ...withStrict, ...withGuide];
