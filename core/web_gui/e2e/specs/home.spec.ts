@@ -65,13 +65,13 @@ test('76-home-pac-card: the browser card — the PAC auto-config address is visi
     await expect.soft(card.copyButton).toHaveText('Copy address');
   });
 
-  await test.step('the scope question offers "Only in one browser" and "All apps on this computer"', async () => {
-    await expect.soft(card.card.getByText(WIZARD_TEXT.scopeQuestion)).toBeVisible();
-    await expect.soft(card.scopeSystem).toHaveText(WIZARD_TEXT.scopeSystem);
-    await expect.soft(card.scopeBrowser).toHaveText(WIZARD_TEXT.scopeBrowser);
+  await test.step('the question offers the tiles of the wizard "One browser" and "Browsers and apps with a proxy setting"', async () => {
+    await expect.soft(card.card.getByText(WIZARD_TEXT.whatQuestion)).toBeVisible();
+    await expect.soft(card.scopeSystem).toContainText(WIZARD_TEXT.proxyTile);
+    await expect.soft(card.scopeBrowser).toContainText(WIZARD_TEXT.browserTile);
   });
 
-  await test.step('before the scope answer there are no steps; "All apps on this computer" shows them', async () => {
+  await test.step('before the scope answer there are no steps; the proxy tile shows them', async () => {
     await expect.soft(card.osGroup).toHaveCount(0);
     await card.pickScope('system');
   });

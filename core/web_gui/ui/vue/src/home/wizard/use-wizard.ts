@@ -7,9 +7,9 @@ import type { Store } from "../../core/store.ts";
 import { lanMode } from "../../lan/nets-view.ts";
 import { detectOs, inAppPage, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
-import { tunnelView } from "../tunnel-toggle.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
+import { tunnelOffered } from "./what-options.ts";
 import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
 import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows, whatOf } from "./wizard-steps.ts";
@@ -55,7 +55,7 @@ export function useWizard(store: Store): WizardView {
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
     hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
-    tunnel: tunnelView(store.state) !== null && store.config?.tunnel?.available === true, uaOs: detectOs(userAgent()),
+    tunnel: tunnelOffered(store), uaOs: detectOs(userAgent()),
   }));
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));

@@ -2,8 +2,8 @@
  * the setup step, the "how sites open right now" panel, the place of the join card, the card order. */
 
 import {
-  ABSENCE_HINT, ABSENCE_TEXT, START_HINT_APP, CLI_FIXED_NOTE, EXIT_DOWN_TAIL, ROUTE_DIRECT_TEXT, ROUTE_LINE_APP_DIRECT, ROUTE_LINE_DIRECT,
-  peerLabel, routeLineAppViaText, routeLineViaText, routeViaText,
+  ABSENCE_HINT, ABSENCE_TEXT, START_HINT_APP, CLI_FIXED_NOTE, EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT, ROUTE_DIRECT_TEXT, ROUTE_VPN_NO_EXIT_TEXT, ROUTE_LINE_APP_DIRECT, ROUTE_LINE_DIRECT,
+  peerLabel, routeLineAppViaText, routeLineViaText, routeViaText, routeViaVpnText,
 } from "../common/words.ts";
 import type { Absence } from "../core/store.ts";
 import type { ChosenExit, ConfigDocument, ConfigMeta, NetBrief, NodeState, PeerInfo, SlotSlice } from "../core/api-types.ts";
@@ -122,13 +122,16 @@ export interface PanelCtx {
   linkDown?: (peerId: string) => boolean;
   /** The header verdict; a red one means sites will not open, whatever the leading network says. */
   head?: RouteHead | null;
+  /** The VPN is on: which apps it carries. Texts of one network only. */
+  vpn?: "all" | "selected" | null;
 }
 
 function directPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   if (ctx?.multi) return { ...panel("green", NETS_DIRECT, HOME_DIRECT_PICK) };
   const some = exitCandidates(state, [], []).length > 0;
   const line = inAppPage() ? ROUTE_LINE_APP_DIRECT : ROUTE_LINE_DIRECT;
-  return { ...panel("green", inAppPage() ? line : ROUTE_DIRECT_TEXT, some ? HOME_DIRECT_PICK : HOME_DIRECT_NONE), line };
+  const main = ctx?.vpn && !inAppPage() ? ROUTE_VPN_NO_EXIT_TEXT : ROUTE_DIRECT_TEXT;
+  return { ...panel("green", inAppPage() ? line : main, some ? HOME_DIRECT_PICK : HOME_DIRECT_NONE), line };
 }
 
 function linkTail(peer: PeerInfo | undefined): string {
@@ -155,7 +158,8 @@ function exitPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   if (net !== null) return { ...panel("green", netsViaText(who, net), linkTail(peer)) };
   const app = inAppPage();
   const line = app ? routeLineAppViaText(who) : routeLineViaText(who);
-  return { ...panel("green", app ? line : routeViaText(who), linkTail(peer)), line };
+  const via = ctx?.vpn ? routeViaVpnText(who, ctx.vpn) : routeViaText(who);
+  return { ...panel("green", app ? line : via, linkTail(peer)), line };
 }
 
 function multiUnavailable(exit: ChosenExit, who: string, ctx: PanelCtx): StatePanelView | null {
@@ -170,7 +174,7 @@ function unavailablePanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanel
   const multi = ctx?.multi && exits.length === 1 ? multiUnavailable(exits[0], peerLabel(exits[0], false, state.peers || []), ctx) : null;
   if (multi) return multi;
   const who = exits.length === 1 ? offlinePeerText(peerLabel(exits[0], false, state.peers || [])) : HOME_EXITS_OFFLINE;
-  return panel("red", who + " — " + EXIT_DOWN_TAIL, "", ["pick-other", "direct"]);
+  return panel("red", who + " — " + (state.socks?.strict === true ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL), "", ["pick-other", "direct"]);
 }
 
 const ROUTE_PANELS = new Map<string | undefined, (state: Partial<NodeState>, ctx?: PanelCtx) => StatePanelView>([["exit", exitPanel], ["unavailable", unavailablePanel]]);

@@ -90,6 +90,9 @@ export const HOME_WIZARD_STRICT_ON_HINT = "Nothing opens until " + NET_NAME + " 
 export const HOME_PHONE_TITLE = "This phone";
 export const HOME_NAME_SAVE = "Save";
 
+// BrowserCard
+export const HOME_CARD_TITLE_VPN = "How this computer uses " + NET_NAME;
+
 // StatePanel
 export const HOME_PANEL_ARIA = "How sites open right now";
 export const HOME_PANEL_PICK_OTHER = "Choose another exit";

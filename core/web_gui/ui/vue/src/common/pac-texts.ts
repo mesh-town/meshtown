@@ -33,7 +33,7 @@ export const IOS_NO_APP = `There is no ${NET_NAME} app for iPhone and iPad. They
 
 export const MANUAL_TOGGLE = "Not working? Set up manually ▸";
 export const MANUAL_TOGGLE_OPEN = "Not working? Set up manually ▾";
-export const MANUAL_INTRO_BASE = "Some programs can't use the setup address. Enter the server and port by hand, proxy type \"SOCKS5\". First turn off the setup address if you entered it above. A program set up this way opens nothing while " + NET_NAME + " is off, whatever you chose above.";
+export const MANUAL_INTRO_BASE = "Some programs can't use the setup address. Enter the server and port by hand, proxy type \"SOCKS5\". First turn off the setup address if you entered it above. A program set up this way opens nothing while " + NET_NAME + " is off; the \"Keep sites closed\" choice does not apply to it.";
 export const MANUAL_TAIL_MAC = "First turn off \"Automatic Proxy Configuration\" if you turned it on following the steps above.";
 export const MANUAL_TAIL_LINUX = "If you turned on auto-config following the steps above, first switch it to manual mode.";
 export const MANUAL_TAIL_WINDOWS = "If you have already turned on proxy auto-config, turn it off first.";
@@ -59,9 +59,6 @@ export function stoppedNote(f: StopFacts, app: boolean): string {
 
 export const confirmStopText = (f: StopFacts): string => `Stop ${NET_NAME}? ` + stopOutcome(f) + STOP_BACK;
 
-export const SCOPE_QUESTION = `Where should ${NET_NAME} open sites?`;
-export const SCOPE_SYSTEM = "All apps on this computer";
-export const SCOPE_BROWSER = "Only in one browser";
 export const FIREFOX_STEPS: string[] = [
   "In Firefox open \"Settings\" → \"General\" and scroll down to \"Network Settings\".",
   "Click \"Settings…\".",

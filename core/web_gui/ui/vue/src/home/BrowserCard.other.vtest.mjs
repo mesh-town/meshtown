@@ -2,7 +2,8 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
-import { FIREFOX_STEPS, SCOPE_SYSTEM } from "../common/pac-texts.ts";
+import { FIREFOX_STEPS } from "../common/pac-texts.ts";
+import { WHAT_PROXY } from "./wizard/mode-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
@@ -64,7 +65,7 @@ describe("BrowserCard > browser choice", () => {
     localStorage.setItem("meshtown.proxyBrowser", "other");
     const w = mountCard();
     const link = w.get("#browser-other-steps .link-more");
-    expect(link.text()).toBe(SCOPE_SYSTEM);
+    expect(link.text()).toBe(WHAT_PROXY);
     await link.trigger("click");
     expect(localStorage.getItem("meshtown.proxyScope")).toBe("system");
     expect(w.find("#os-seg").exists()).toBe(true);

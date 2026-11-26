@@ -130,9 +130,9 @@ describe("manual setup", () => {
     it("MANUAL_INTRO_BASE — for programs without the setup address: server, port, SOCKS5", () => {
       assert.equal(
         MANUAL_INTRO_BASE,
-        `Some programs can't use the setup address. Enter the server and port by hand, proxy type "SOCKS5". First turn off the setup address if you entered it above. A program set up this way opens nothing while ${NET_NAME} is off, whatever you chose above.`,
+        `Some programs can't use the setup address. Enter the server and port by hand, proxy type "SOCKS5". First turn off the setup address if you entered it above. A program set up this way opens nothing while ${NET_NAME} is off; the "Keep sites closed" choice does not apply to it.`,
       );
-      assert.ok(MANUAL_INTRO_BASE.endsWith(" whatever you chose above."));
+      assert.ok(MANUAL_INTRO_BASE.endsWith(" does not apply to it."));
     });
 
     it("MANUAL_TAIL_MAC — turn off \"Automatic Proxy Configuration\" if it was turned on by the steps above", () => {
@@ -218,10 +218,8 @@ describe("stopping the node", () => {
 });
 
 describe("proxy scope choice", () => {
-  it("the question and the two answers", () => {
-    assert.equal(texts.SCOPE_QUESTION, `Where should ${NET_NAME} open sites?`);
-    assert.equal(texts.SCOPE_SYSTEM, "All apps on this computer");
-    assert.equal(texts.SCOPE_BROWSER, "Only in one browser");
+  it("the old question and answers are gone (the tiles of the wizard replaced them)", () => {
+    for (const k of ["SCOPE_QUESTION", "SCOPE_SYSTEM", "SCOPE_BROWSER"]) assert.ok(!(k in texts), k);
   });
 
   it("FIREFOX_STEPS — Settings, Network Settings, the automatic URL, OK; no copy step", () => {

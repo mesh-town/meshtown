@@ -44,7 +44,7 @@ export class HomeProxyCard {
     this.osPressed = this.osGroup.getByRole('button', { pressed: true });
   }
 
-  /** Answers "Where should Mesh Town open sites?" on the Overview card so that the system steps or the Firefox steps appear. */
+  /** Answers "What should go through Mesh Town?" on the Overview card so that the system steps or the Firefox steps appear. */
   async pickScope(scope: 'system' | 'browser'): Promise<void> {
     await (scope === 'system' ? this.scopeSystem : this.scopeBrowser).click();
   }

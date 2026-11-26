@@ -4,7 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import { defineComponent, h, provide } from "vue";
-import { FIREFOX_STEPS, SCOPE_BROWSER, SCOPE_QUESTION, SCOPE_SYSTEM } from "../common/pac-texts.ts";
+import { FIREFOX_STEPS } from "../common/pac-texts.ts";
+import { WHAT_BROWSER, WHAT_PROXY, WHAT_QUESTION } from "./wizard/mode-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
@@ -30,11 +31,9 @@ const pressed = (wrapper) => ["system", "browser"].filter((id) => wrapper.get("#
 describe("BrowserCard > scope question", () => {
   it("no answer: the question, two buttons, the address; no steps of either kind, no manual link", () => {
     const wrapper = mountCard();
-    expect(wrapper.get("#scope-q").text()).toBe(SCOPE_QUESTION);
-    expect(wrapper.get("#scope-system").text()).toBe(SCOPE_SYSTEM);
-    expect(wrapper.get("#scope-browser").text()).toBe(SCOPE_BROWSER);
-    expect(wrapper.get("#scope-system").text()).toBe("All apps on this computer");
-    expect(wrapper.get("#scope-browser").text()).toBe("Only in one browser");
+    expect(wrapper.get("#scope-q").text()).toBe(WHAT_QUESTION);
+    expect(wrapper.get("#scope-system").text()).toContain(WHAT_PROXY);
+    expect(wrapper.get("#scope-browser").text()).toContain(WHAT_BROWSER);
     expect(pressed(wrapper)).toEqual([]);
     expect(wrapper.get("#pac-url-text").text()).toBe("http://127.0.0.1:1080/proxy.pac");
     for (const id of ["#pac-steps", "#os-seg", "#firefox-steps", "#manual-toggle", "#proxy-setup"]) {

@@ -31,6 +31,8 @@ export function peerName(p: NamedPeer): string {
 
 /** The tail of the phrase "the exit is offline": when the exit is unreachable, some browsers go direct. */
 export const EXIT_DOWN_TAIL = "sites may not open or may open directly";
+/** The same tail when the strict choice is on: there is no direct fallback. */
+export const EXIT_DOWN_TAIL_STRICT = "sites don't open";
 
 const nameKey = (p: NamedPeer): string => (p.name || "").trim().toLowerCase();
 
@@ -101,6 +103,12 @@ export const ROUTE_DIRECT_TEXT = "In the browser, sites open directly";
 
 export function routeViaText(label: string): string {
   return "In the browser, sites open via " + label;
+}
+
+// With the VPN on, the panel speaks of the apps, not of the browser.
+export const ROUTE_VPN_NO_EXIT_TEXT = "VPN is on, but no exit is chosen — apps connect directly";
+export function routeViaVpnText(label: string, apps: "all" | "selected"): string {
+  return (apps === "all" ? "All apps open sites via " : "The chosen apps open sites via ") + label;
 }
 
 // The short phrase for the header: a browser says what sites do, the app names the exit.
