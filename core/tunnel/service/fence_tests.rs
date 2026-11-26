@@ -75,3 +75,50 @@ fn permits_outrank_blocks() {
         assert!(lowest > highest, "{lowest} <= {highest}");
     }
 }
+
+#[test]
+fn block_rules_cover_both_families() {
+    for record in [hold(&[], &[]), hold(&[r"c:\a\one.exe"], &[])] {
+        for rule in rules(&record, OWN, TUN) {
+            let want = match rule.conds.as_slice() {
+                [Cond::Local(_)] | [Cond::Remote(IpAddr::V4(_), _)] => (true, false),
+                [Cond::Remote(IpAddr::V6(_), _)] => (false, true),
+                _ => (true, true),
+            };
+            assert_eq!(rule.families(), want, "{rule:?}");
+        }
+    }
+}
+
+#[test]
+fn permits_are_exactly_the_plan() {
+    let v4 = |a, b, c, d, len| Cond::Remote(IpAddr::V4(Ipv4Addr::new(a, b, c, d)), len);
+    let v6 = |first, len| Cond::Remote(IpAddr::V6(Ipv6Addr::new(first, 0, 0, 0, 0, 0, 0, 0)), len);
+    let mut want = vec![
+        v4(127, 0, 0, 0, 8),
+        v4(10, 0, 0, 0, 8),
+        v4(172, 16, 0, 0, 12),
+        v4(192, 168, 0, 0, 16),
+        v4(169, 254, 0, 0, 16),
+        v4(224, 0, 0, 0, 4),
+        v4(255, 255, 255, 255, 32),
+        Cond::Remote(IpAddr::V6(Ipv6Addr::LOCALHOST), 128),
+        v6(0xfe80, 10),
+        v6(0xfc00, 7),
+        v6(0xff00, 8),
+        Cond::Local(TUN),
+    ]
+    .into_iter()
+    .map(|c| vec![c])
+    .collect::<Vec<_>>();
+    let exact = |rules: &[Rule], want: &[Vec<Cond>]| {
+        let got: Vec<&Vec<Cond>> = permits(rules).iter().map(|r| &r.conds).collect();
+        assert_eq!(got.len(), want.len(), "{got:?}");
+        assert!(want.iter().all(|w| got.contains(&w)), "{got:?}");
+    };
+    exact(&rules(&hold(&[r"c:\a\one.exe"], &[]), OWN, TUN), &want);
+    want.push(vec![Cond::App(OWN.to_string())]);
+    want.push(vec![Cond::Udp, Cond::LocalPort(68), Cond::RemotePort(67)]);
+    want.push(vec![Cond::RemotePort(53)]);
+    exact(&rules(&hold(&[], &[]), OWN, TUN), &want);
+}

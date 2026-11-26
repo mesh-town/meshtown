@@ -31,9 +31,7 @@ impl Runner for SystemRunner {
 
     fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {
         let Some(hold) = hold else {
-            store::write(None)?;
-            wall::lift();
-            return Ok(());
+            return wall::lift(|| store::write(None));
         };
         wall::arm(hold, Box::new(|record| store::write(Some(record))))?;
         store::write(Some(hold))
@@ -58,7 +56,9 @@ mod wall {
         Ok(())
     }
 
-    pub(super) fn lift() {}
+    pub(super) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
+        erase()
+    }
 }
 
 /// The record of the protection: the value `Hold` of the service's key in the registry.

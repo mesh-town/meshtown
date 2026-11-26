@@ -108,14 +108,33 @@ fn scan_once(state: &Mutex<State>, record: &Record) {
     let Some(fence) = state.fence.as_mut().filter(|_| unchanged) else {
         return;
     };
-    match fence.engine.replace(&[], &block_paths(&found)) {
-        Ok(ids) => fence.ids.extend(ids),
-        Err(why) => return tracing::warn!("cannot fence a program that started: {why:#}"),
+    let closed = close_each(fence, found);
+    if closed.is_empty() {
+        return;
     }
-    state.hold.paths.extend(found);
+    state.hold.paths.extend(closed);
     if let Err(why) = record(&state.hold) {
         tracing::warn!("cannot record the protection: {why:#}");
     }
+}
+
+/// Fences the programs one by one; the paths whose filters stand (one that cannot be fenced is not "known").
+fn close_each(fence: &mut Fence, found: Vec<String>) -> Vec<String> {
+    let mut closed = Vec::new();
+    for path in found {
+        match fence
+            .engine
+            .replace(&[], &block_paths(std::slice::from_ref(&path)))
+        {
+            Ok(ids) if ids.is_empty() => {}
+            Ok(ids) => {
+                fence.ids.extend(ids);
+                closed.push(path);
+            }
+            Err(why) => tracing::warn!("cannot fence a program that started: {why:#}"),
+        }
+    }
+    closed
 }
 
 /// The full paths of the executables of the running processes that can be opened.
@@ -161,7 +180,18 @@ pub(super) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Lifts the protection: the engine is closed, the system removes the filters.
-pub(super) fn lift() {
-    *ARMED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+/// Lifts the protection: `erase` wipes the record under the lock the scanner writes it under, so the scanner
+/// cannot write it back; then the engine is closed and the system removes the filters. When `erase` fails the
+/// protection stays and the error goes up.
+pub(super) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
+    let mut slot = ARMED.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(armed) = slot.as_ref() else {
+        return erase();
+    };
+    let mut state = lock(&armed.state);
+    erase()?;
+    state.fence = None;
+    drop(state);
+    *slot = None;
+    Ok(())
 }

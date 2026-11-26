@@ -8,7 +8,8 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::core::GUID;
 
-use super::fence::{Cond, Rule};
+use super::fence::Rule;
+use super::fence_cond::{conditions, Arena};
 use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HANDLE};
 use windows_sys::Win32::NetworkManagement::WindowsFilteringPlatform as wfp;
 use windows_sys::Win32::System::Rpc::RPC_C_AUTHN_WINNT;
@@ -17,13 +18,12 @@ use windows_sys::Win32::System::Rpc::RPC_C_AUTHN_WINNT;
 const SUBLAYER: GUID = GUID::from_u128(0x6f1d5b0e_7c1a_4a56_9d57_3b1f2d0c8a41);
 const NAME: &str = "Mesh Town VPN apps";
 
-/// How the record is written when the scanner finds a program.
-fn wide(text: &str) -> Vec<u16> {
+pub(super) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 
 /// A system call that returns `0` when it worked and a code (the `HRESULT` of the platform) when not.
-fn check(call: &str, code: u32) -> anyhow::Result<()> {
+pub(super) fn check(call: &str, code: u32) -> anyhow::Result<()> {
     anyhow::ensure!(code == ERROR_SUCCESS, "{call} failed with {code:#010x}");
     Ok(())
 }
@@ -107,8 +107,13 @@ impl Engine {
         Ok(ids)
     }
 
-    /// The filters of a rule: none when a block cannot name its program (logged), an error for a permit.
+    /// The filters of a rule, one per layer it works on: none when a block cannot name its program (logged).
+    /// Any refusal of the platform is an error, and the transaction is rolled back.
     fn add_rule(&self, rule: &Rule) -> anyhow::Result<Vec<u64>> {
+        let mut arena = Arena::default();
+        let Some(mut conds) = conditions(rule, &mut arena)? else {
+            return Ok(Vec::new());
+        };
         let (v4, v6) = rule.families();
         let layers = [
             (v4, wfp::FWPM_LAYER_ALE_AUTH_CONNECT_V4),
@@ -116,24 +121,18 @@ impl Engine {
         ];
         let mut ids = Vec::new();
         for (_, layer) in layers.iter().filter(|(on, _)| *on) {
-            match self.add_filter(rule, *layer) {
-                Ok(id) => ids.push(id),
-                Err(why) if !rule.permit => {
-                    tracing::warn!("a program stays unfenced: {why:#}");
-                    return Ok(Vec::new());
-                }
-                Err(why) => return Err(why),
-            }
+            ids.push(self.add_filter(rule, &mut conds, *layer)?);
         }
         Ok(ids)
     }
 
-    fn add_filter(&self, rule: &Rule, layer: GUID) -> anyhow::Result<u64> {
-        let mut arena = Arena::default();
-        let mut conds = Vec::new();
-        for cond in &rule.conds {
-            conds.push(condition(cond, &mut arena)?);
-        }
+    /// One filter on `layer`; what `conds` point to must outlive the call.
+    fn add_filter(
+        &self,
+        rule: &Rule,
+        conds: &mut [wfp::FWPM_FILTER_CONDITION0],
+        layer: GUID,
+    ) -> anyhow::Result<u64> {
         let mut name = wide(NAME);
         let kind = if rule.permit {
             wfp::FWP_ACTION_PERMIT
@@ -161,8 +160,8 @@ impl Engine {
             ..Default::default()
         };
         let mut id = 0u64;
-        // SAFETY: the engine is open; the filter, its conditions, `name` and what the conditions point to (kept
-        // in `arena`) outlive the call; no security descriptor.
+        // SAFETY: the engine is open; the filter, its conditions, `name` and what the conditions point to (the
+        // caller's arena) outlive the call; no security descriptor.
         let code = unsafe { wfp::FwpmFilterAdd0(self.0, &filter, null_mut(), &mut id) };
         check("FwpmFilterAdd0", code)?;
         Ok(id)
@@ -173,127 +172,5 @@ fn display(name: &mut [u16]) -> wfp::FWPM_DISPLAY_DATA0 {
     wfp::FWPM_DISPLAY_DATA0 {
         name: name.as_mut_ptr(),
         description: null_mut(),
-    }
-}
-
-/// What the conditions of one filter point to; it must live until the filter is added.
-#[derive(Default)]
-struct Arena {
-    // Boxed on purpose: a condition points into the box, which must not move when the vector grows.
-    #[allow(clippy::vec_box)]
-    v4: Vec<Box<wfp::FWP_V4_ADDR_AND_MASK>>,
-    #[allow(clippy::vec_box)]
-    v6: Vec<Box<wfp::FWP_V6_ADDR_AND_MASK>>,
-    app_ids: Vec<AppId>,
-}
-
-/// The identity of a program for the platform, from its file; freed by the platform's own call.
-struct AppId(*mut wfp::FWP_BYTE_BLOB);
-
-impl AppId {
-    fn of(path: &str) -> anyhow::Result<Self> {
-        let name = wide(path);
-        let mut blob: *mut wfp::FWP_BYTE_BLOB = null_mut();
-        // SAFETY: `name` is NUL-terminated and outlives the call; the out pointer is valid.
-        let code = unsafe { wfp::FwpmGetAppIdFromFileName0(name.as_ptr(), &mut blob) };
-        check("FwpmGetAppIdFromFileName0", code).map_err(|e| anyhow::anyhow!("{path}: {e}"))?;
-        Ok(Self(blob))
-    }
-}
-
-impl Drop for AppId {
-    fn drop(&mut self) {
-        let mut blob = self.0.cast::<core::ffi::c_void>();
-        // SAFETY: the blob was allocated by the platform in `of` and is freed once.
-        unsafe { wfp::FwpmFreeMemory0(&mut blob) };
-    }
-}
-
-fn value<T>(kind: wfp::FWP_DATA_TYPE, fill: T) -> wfp::FWP_CONDITION_VALUE0
-where
-    T: FnOnce() -> wfp::FWP_CONDITION_VALUE0_0,
-{
-    wfp::FWP_CONDITION_VALUE0 {
-        r#type: kind,
-        Anonymous: fill(),
-    }
-}
-
-fn equal(field: GUID, to: wfp::FWP_CONDITION_VALUE0) -> wfp::FWPM_FILTER_CONDITION0 {
-    wfp::FWPM_FILTER_CONDITION0 {
-        fieldKey: field,
-        matchType: wfp::FWP_MATCH_EQUAL,
-        conditionValue: to,
-    }
-}
-
-fn uint16(field: GUID, n: u16) -> wfp::FWPM_FILTER_CONDITION0 {
-    equal(
-        field,
-        value(wfp::FWP_UINT16, || wfp::FWP_CONDITION_VALUE0_0 {
-            uint16: n,
-        }),
-    )
-}
-
-fn condition(cond: &Cond, arena: &mut Arena) -> anyhow::Result<wfp::FWPM_FILTER_CONDITION0> {
-    Ok(match cond {
-        Cond::App(path) => app(path, arena)?,
-        Cond::Remote(ip, len) => remote(*ip, *len, arena),
-        Cond::RemotePort(port) => uint16(wfp::FWPM_CONDITION_IP_REMOTE_PORT, *port),
-        Cond::LocalPort(port) => uint16(wfp::FWPM_CONDITION_IP_LOCAL_PORT, *port),
-        Cond::Local(ip) => {
-            let to = value(wfp::FWP_UINT32, || wfp::FWP_CONDITION_VALUE0_0 {
-                uint32: u32::from(*ip),
-            });
-            equal(wfp::FWPM_CONDITION_IP_LOCAL_ADDRESS, to)
-        }
-        Cond::Udp => {
-            let to = value(wfp::FWP_UINT8, || wfp::FWP_CONDITION_VALUE0_0 { uint8: 17 });
-            equal(wfp::FWPM_CONDITION_IP_PROTOCOL, to)
-        }
-    })
-}
-
-fn app(path: &str, arena: &mut Arena) -> anyhow::Result<wfp::FWPM_FILTER_CONDITION0> {
-    let id = AppId::of(path)?;
-    let blob = id.0;
-    arena.app_ids.push(id);
-    let to = value(wfp::FWP_BYTE_BLOB_TYPE, || wfp::FWP_CONDITION_VALUE0_0 {
-        byteBlob: blob,
-    });
-    Ok(equal(wfp::FWPM_CONDITION_ALE_APP_ID, to))
-}
-
-fn remote(ip: std::net::IpAddr, len: u8, arena: &mut Arena) -> wfp::FWPM_FILTER_CONDITION0 {
-    let field = wfp::FWPM_CONDITION_IP_REMOTE_ADDRESS;
-    match ip {
-        std::net::IpAddr::V4(ip) => {
-            let mask = u32::MAX.checked_shl(32 - u32::from(len)).unwrap_or(0);
-            arena.v4.push(Box::new(wfp::FWP_V4_ADDR_AND_MASK {
-                addr: u32::from(ip),
-                mask,
-            }));
-            let at: *mut _ = arena.v4.last_mut().map_or(null_mut(), |b| &mut **b);
-            equal(
-                field,
-                value(wfp::FWP_V4_ADDR_MASK, || wfp::FWP_CONDITION_VALUE0_0 {
-                    v4AddrMask: at,
-                }),
-            )
-        }
-        std::net::IpAddr::V6(ip) => {
-            arena.v6.push(Box::new(wfp::FWP_V6_ADDR_AND_MASK {
-                addr: ip.octets(),
-                prefixLength: len,
-            }));
-            let at: *mut _ = arena.v6.last_mut().map_or(null_mut(), |b| &mut **b);
-            equal(
-                field,
-                value(wfp::FWP_V6_ADDR_MASK, || wfp::FWP_CONDITION_VALUE0_0 {
-                    v6AddrMask: at,
-                }),
-            )
-        }
     }
 }
