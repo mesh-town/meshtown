@@ -13,6 +13,7 @@ import {
   fileBanner,
   saveBarView,
   RESTART_STARTED,
+  stopFacts,
 } from "./settings-view.ts";
 
 describe("metaHas", () => {
@@ -388,3 +389,20 @@ function bar({ dirty = false, pending = [], requested = false, busy = false, con
     message: msg(text),
   });
 }
+
+describe("stopFacts", () => {
+  it("strict: true only for socks.strict === true", () => {
+    assert.equal(stopFacts({ socks: { strict: true } }).strict, true);
+    assert.equal(stopFacts({ socks: { strict: false } }).strict, false);
+    assert.equal(stopFacts({ socks: {} }).strict, false);
+    assert.equal(stopFacts({}).strict, false);
+    assert.equal(stopFacts(null).strict, false);
+  });
+
+  it("vpn: true for on and starting only", () => {
+    for (const [status, want] of [["on", true], ["starting", true], ["off", false], ["error", false], ["needs_repair", false]]) {
+      assert.equal(stopFacts({ tunnel: { status } }).vpn, want, status);
+    }
+    assert.equal(stopFacts({ socks: {} }).vpn, false);
+  });
+});

@@ -1,7 +1,8 @@
 /* Actions of the "Settings" section over the `form` state (save, restart,
  * stop, token). Without Vue: `api`, `confirm`, the timer, `busTarget` — via `deps`. */
 
-import { CONFIRM_STOP_TEXT } from "../common/pac-texts.ts";
+import { confirmStopText } from "../common/pac-texts.ts";
+import type { StopFacts } from "../common/pac-texts.ts";
 import { api as coreApi } from "../core/api.ts";
 import type { ApiErrorLike, ApiFn } from "../core/api.ts";
 import type { ChangedWhat } from "../core/bridge.ts";
@@ -53,7 +54,6 @@ export type RestartOutcome = "restarted" | "failed" | "skipped";
 const ALL_FIELDS: readonly Field[] = [...MAIN_FIELDS, ...EXPERT_FIELDS, ...PAGE_FIELDS];
 const SAVED_MS = 4000;
 const CONFIRM_ROTATE = SETTINGS_CONFIRM_ROTATE;
-const CONFIRM_STOP = CONFIRM_STOP_TEXT;
 
 // Globals are taken at call time, not at import: tests run in node without a DOM.
 export const defaultSettingsDeps: SettingsDeps = {
@@ -250,9 +250,9 @@ export function onPendingEmpty(form: SettingsForm): void {
 // A declined confirmation is silent; an error is a line in `form.message`; the `stopped` word sets the strip in
 // the shell (`shell/use-shell.js`). `stopping` goes before the request so polling pauses, `state` after a
 // failed request so polling resumes.
-export async function stopNode(form: SettingsForm, deps: Partial<SettingsDeps>): Promise<boolean> {
+export async function stopNode(form: SettingsForm, deps: Partial<SettingsDeps>, facts: StopFacts = { strict: false, vpn: false }): Promise<boolean> {
   const d = resolveSettingsDeps(deps);
-  if (!d.confirm(CONFIRM_STOP)) return false;
+  if (!d.confirm(confirmStopText(facts))) return false;
   notify(d, "stopping");
   try {
     await d.api("POST", "/api/actions/stop", {});

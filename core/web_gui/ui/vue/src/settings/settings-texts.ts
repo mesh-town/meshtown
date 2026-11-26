@@ -2,7 +2,8 @@
 
 import { NET_NAME } from "../common/words.ts";
 import { forDevice } from "../common/device.ts";
-import { STOPPED_NOTE, STOPPED_NOTE_APP } from "../common/pac-texts.ts";
+import { stoppedNote } from "../common/pac-texts.ts";
+import type { StopFacts } from "../common/pac-texts.ts";
 import { inAppPage } from "../home/browser-setup.ts";
 
 // --- Page ---
@@ -32,7 +33,7 @@ export const SETTINGS_SAME_NETS_LINK = "change";
 // --- Field row, token ---
 export const SETTINGS_RESTART_BADGE = "after restart";
 export const SETTINGS_TOKEN_TITLE = "Persistent " + NET_NAME + " token";
-export const stoppedNoteText = (): string => (inAppPage() ? STOPPED_NOTE_APP : STOPPED_NOTE);
+export const stoppedNoteText = (f: StopFacts): string => stoppedNote(f, inAppPage());
 export const SETTINGS_TOKEN_DESC_APP = "Used by scripts. You don't need it to sign in: use your password.";
 export const settingsTokenDescText = (): string => (inAppPage() ? SETTINGS_TOKEN_DESC_APP : SETTINGS_TOKEN_DESC);
 export const SETTINGS_TOKEN_DESC = "Used by the tray icon and scripts. You don't need it to sign in: use your password or the link with a temporary token that Mesh Town prints at startup.";
@@ -68,8 +69,8 @@ export const SETTINGS_DESC_TUNNEL = "Apps from the Apps tab go through " + NET_N
 export const SETTINGS_TITLE_SOCKS_ENABLED = "Browser proxy";
 export const SETTINGS_DESC_SOCKS_ENABLED = "Turns on the browser proxy.";
 export const SETTINGS_TITLE_SOCKS_PORT = "Proxy port (SOCKS5 and HTTP)";
-export const SETTINGS_TITLE_SOCKS_STRICT = "Strict mode";
-export const SETTINGS_DESC_SOCKS_STRICT = "When " + NET_NAME + " isn't running, sites stay closed instead of opening directly — for services that refuse sign-ins from another country.";
+export const SETTINGS_TITLE_SOCKS_STRICT = "Keep sites closed when " + NET_NAME + " is off";
+export const SETTINGS_DESC_SOCKS_STRICT = "Browsers set up with the setup address open nothing while " + NET_NAME + " or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. Does not apply to VPN or to a proxy entered by hand.";
 export const SETTINGS_TITLE_SOCKS_ACCESS = "Who can use the proxy";
 export const SETTINGS_TITLE_CHECKS_ENABLED = "Check sites from the list";
 export const SETTINGS_TITLE_CHECKS_INTERVAL = "How often to check sites";

@@ -5,6 +5,7 @@ import { flushPromises } from "@vue/test-utils";
 import { api } from "../core/api.ts";
 import { baseState, mountSection, PEER_FULL } from "../testing/section.mjs";
 import ExitCard from "./ExitCard.vue";
+import { HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_HINT_STRICT } from "./home-card-texts.ts";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
@@ -57,6 +58,15 @@ describe("ExitCard", () => {
     const peers = baseState().peers.map((p) => ({ ...p, exit: false }));
     const { wrapper } = mountExit(baseState({ peers }));
     expect(wrapper.find("#exit-searching").exists()).toBe(false);
+  });
+
+  it("the list hint follows strict mode", () => {
+    const { wrapper } = mountExit();
+    expect(wrapper.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT);
+    mounted.wrapper.unmount();
+    const strict = mountExit(baseState({ socks: { ...baseState().socks, strict: true } })).wrapper;
+    expect(strict.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT_STRICT);
+    expect(HOME_EXIT_LIST_HINT_STRICT).not.toBe(HOME_EXIT_LIST_HINT);
   });
 
   it("choice status — role=status and empty until a choice is made", () => {

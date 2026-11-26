@@ -21,7 +21,7 @@ import TokenRow from "./TokenRow.vue";
 import type { SaveOutcome } from "./settings-actions.ts";
 import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, fieldErrorLine, socksAccessDesc } from "./settings-fields.ts";
 import type { Field } from "./settings-fields.ts";
-import { fieldCaption, fieldLabel } from "./settings-view.ts";
+import { fieldCaption, fieldLabel, stopFacts } from "./settings-view.ts";
 import NetworksBlock from "../lan/NetworksBlock.vue";
 import { blockWhere, sameNetsLine } from "../lan/nets-view.ts";
 import {
@@ -111,7 +111,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
       <h2>{{ SETTINGS_NET_TITLE }}</h2>
       <p v-if="hasKeyNet && !excluded" class="addlink" id="net-join-slot"><a class="quiet" id="settings-add-net-link" :href="peersHash('add')">{{ ADD_NET_LINK }}</a></p>
       <button type="button" class="btn btn-danger" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
-      <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText() }}</p>
+      <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
       <DeletedBanner />
       <p v-if="multi" id="settings-leave-multi" class="hint">{{ SETTINGS_LEAVE_DELETE_MULTI }}</p>
       <div v-else-if="store.state && store.state.network && !excluded" id="settings-leave-row">

@@ -44,8 +44,8 @@ describe("fields", () => {
     it("socks.strict: a switch right after the port, with the explanation", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.strict");
       assert.equal(f.kind, "toggle");
-      assert.equal(f.title, "Strict mode");
-      assert.equal(f.desc, "When Mesh Town isn't running, sites stay closed instead of opening directly — for services that refuse sign-ins from another country.");
+      assert.equal(f.title, "Keep sites closed when Mesh Town is off");
+      assert.equal(f.desc, "Browsers set up with the setup address open nothing while Mesh Town or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. Does not apply to VPN or to a proxy entered by hand.");
       assert.deepEqual(collectChanges({ "socks.strict": true }, MAIN_FIELDS), { "socks.strict": true });
     });
 

@@ -10,7 +10,7 @@ import {
 } from "./settings-actions.ts";
 import type { RestartOutcome, SaveOutcome, SettingsDeps, SettingsForm } from "./settings-actions.ts";
 import type { Field, RawValue } from "./settings-fields.ts";
-import { failedAfterAsk, fieldView, fileBanner, restartTargets, saveBarView } from "./settings-view.ts";
+import { failedAfterAsk, fieldView, fileBanner, restartTargets, saveBarView, stopFacts } from "./settings-view.ts";
 import type { FieldView, FileBanner, SaveBarView } from "./settings-view.ts";
 
 export interface Settings {
@@ -66,7 +66,7 @@ export function useSettings(store: Store, deps: Partial<SettingsDeps> = defaultS
       askedBoot = store.state?.boot_id ?? null;
       return restartNode(form, store, d);
     },
-    stop: () => stopNode(form, d),
+    stop: () => stopNode(form, d, stopFacts(store.state)),
     rotate: () => rotateToken(form, d),
     toggleToken: () => toggleToken(form, d),
   };

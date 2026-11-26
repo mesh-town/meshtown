@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { API_ERROR_TEXT } from "../core/api.ts";
 import { coreApiBadTokenText } from "../core/core-texts.ts";
 import { secondAdminHintText, SECOND_ADMIN_HINT } from "../members/members-texts.ts";
-import { STOPPED_NOTE, STOPPED_NOTE_APP } from "./pac-texts.ts";
+import { stoppedNote } from "./pac-texts.ts";
 import { settingsTokenDescText, SETTINGS_TOKEN_DESC, stoppedNoteText } from "../settings/settings-texts.ts";
 import { shellBadOriginText, SHELL_BAD_ORIGIN } from "../shell/shell-texts.ts";
 
@@ -49,11 +49,13 @@ describe("app variants of the texts", () => {
     assert.equal(settingsTokenDescText(), SETTINGS_TOKEN_DESC);
   });
 
-  it("the note under Stop: the app variant in the app, the clock variant on a desktop", () => {
-    given(APP_UA);
-    assert.equal(stoppedNoteText(), STOPPED_NOTE_APP);
-    clean(STOPPED_NOTE_APP);
-    given(DESKTOP_UA);
-    assert.equal(stoppedNoteText(), STOPPED_NOTE);
+  it("the note under Stop: the app variant in the app, the clock variant on a desktop, both follow the facts", () => {
+    for (const f of [{ strict: false, vpn: false }, { strict: true, vpn: true }]) {
+      given(APP_UA);
+      assert.equal(stoppedNoteText(f), stoppedNote(f, true));
+      clean(stoppedNoteText(f));
+      given(DESKTOP_UA);
+      assert.equal(stoppedNoteText(f), stoppedNote(f, false));
+    }
   });
 });
