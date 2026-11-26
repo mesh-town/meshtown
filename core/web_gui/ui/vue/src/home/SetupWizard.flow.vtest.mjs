@@ -41,8 +41,11 @@ describe("SetupWizard > start", () => {
     expect(step(wrapper)).toBe("choices");
     expect(rows(wrapper)).toEqual(["scope", "browser", "strict", "guide"]);
     expect(progress(wrapper)).toBe("Step 6 of 6");
-    expect(wrapper.get("#wizard-q-scope").text()).toBe("Where should Mesh Town open sites?");
-    expect(tiles(wrapper, "scope-seg")).toEqual(["Only in one browser", "All apps on this computer"]);
+    expect(wrapper.get("#wizard-q-scope").text()).toBe("What should go through Mesh Town?");
+    const scopeTiles = tiles(wrapper, "scope-seg");
+    expect(scopeTiles).toHaveLength(2);
+    expect(scopeTiles[0]).toMatch(/^One browser/);
+    expect(scopeTiles[1]).toMatch(/^Browsers and apps with a proxy setting \(recommended\)/);
     expect(pressedTiles(wrapper, "scope-seg")).toEqual(["browser"]);
     expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
     expect(wrapper.get("#wizard-q-guide").text()).toBe("Set up Firefox");

@@ -1,7 +1,7 @@
 /* Texts of the step-by-step setup: progress, navigation, questions, guide titles and per-browser steps. */
 
-import { MODE_QUESTION, SCOPE_QUESTION } from "../../common/pac-texts.ts";
 import { NET_NAME } from "../../common/words.ts";
+import { WHAT_QUESTION } from "./mode-texts.ts";
 import type { StepId, WizBrowser } from "./wizard-steps.ts";
 import { HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
 
@@ -9,7 +9,7 @@ export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}
 export const WIZ_BACK = "Back";
 export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
-  join: "Join", scope: "Apps", os: "System", mode: "Mode", browser: "Browser", strict: "When off", guide: "Set up", exit: "Exit", connect: "Connect",
+  join: "Join", scope: "Apps", os: "System", mode: "VPN", browser: "Browser", strict: "When off", guide: "Set up", exit: "Exit", connect: "Connect",
 };
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
@@ -20,9 +20,9 @@ export const WIZ_Q_OS = "Which system are you setting up?";
 export const WIZ_Q_DEVICE = "Which device are you connecting to the router?";
 export const WIZ_Q_BROWSER = "Which browser do you use?";
 export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = {
-  scope: SCOPE_QUESTION,
+  scope: WHAT_QUESTION,
   os: WIZ_Q_OS,
-  mode: MODE_QUESTION,
+  mode: "Which apps should use VPN?",
   browser: WIZ_Q_BROWSER,
   strict: HOME_WIZARD_STRICT_Q,
   exit: HOME_WIZARD_STEP_EXIT,

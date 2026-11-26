@@ -1,41 +1,67 @@
-/* The wizard offers the "mode" row only where the VPN can be turned on (`tunnel.available`). */
+/* The wizard offers the VPN tile only where the VPN can be turned on (`tunnel.available`) and the page is open on Windows. */
 
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { baseConfig, baseState } from "../testing/section.mjs";
-import { click, mountWizard, rows, unmountWizard } from "../testing/wizard.mjs";
+import { LINUX_FIREFOX, MAC_CHROME, WINDOWS_EDGE, click, mountWizard, rows, unmountWizard } from "../testing/wizard.mjs";
 
 const TUNNEL = { enabled: false, status: "off", iface: null, error: null };
+const STATE = () => baseState({ tunnel: TUNNEL, socks: { enabled: true, listen: "127.0.0.1:1080" } });
 let mounted;
-const mount = (available) => (mounted = mountWizard({
-  mark: "browser", scope: "system", state: baseState({ tunnel: TUNNEL, socks: { enabled: true, listen: "127.0.0.1:1080" } }), config: baseConfig({ tunnel: { available } }),
+const mount = (opts = {}) => (mounted = mountWizard({
+  mark: "browser", scope: "system", ua: WINDOWS_EDGE, state: STATE(), config: baseConfig({ tunnel: { available: true } }), ...opts,
 }));
+const tileNotes = (wrapper) => wrapper.findAll("#scope-seg .tile-note").map((n) => n.text());
 
 afterEach(() => unmountWizard(mounted));
 
-describe("SetupWizard > mode row", () => {
-  it("shown for Windows when the VPN is available", async () => {
-    const { wrapper } = mount(true);
-    await click(wrapper, "#os-windows");
-    expect(rows(wrapper)).toContain("mode");
+describe("SetupWizard > the one question", () => {
+  it("Windows and an available VPN: three tiles with a line inside each", () => {
+    const { wrapper } = mount();
+    expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
+    expect(tileNotes(wrapper)).toHaveLength(3);
+    expect(wrapper.get("#wizard-q-scope").text()).toBe("What should go through Mesh Town?");
   });
 
-  it("no mode row when the VPN is not available, even for Windows", async () => {
-    const { wrapper } = mount(false);
-    await click(wrapper, "#os-windows");
-    expect(rows(wrapper)).not.toContain("mode");
+  it("a mac or linux page, or no tunnel block: two tiles", () => {
+    for (const opts of [{ ua: MAC_CHROME }, { ua: LINUX_FIREFOX }, { config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
+      const { wrapper } = mount(opts);
+      expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system"]);
+      expect(tileNotes(wrapper)).toHaveLength(2);
+      unmountWizard(mounted);
+    }
+  });
+
+  it("the VPN tile opens the VPN panel without the system and the strict rows", async () => {
+    const { wrapper } = mount();
+    await click(wrapper, "#scope-tunnel");
+    expect(wrapper.find("#tunnel-turn-on").exists()).toBe(true);
+    expect(wrapper.find("#os-seg").exists()).toBe(false);
+    expect(wrapper.find("#strict-choice").exists()).toBe(false);
+    expect(wrapper.find("#mode-seg").exists()).toBe(false);
+    expect(rows(wrapper)).toEqual(["scope", "mode"]);
+  });
+
+  it("the proxy tile shows the system and strict rows, no mode tiles", async () => {
+    const { wrapper } = mount();
+    await click(wrapper, "#scope-system");
+    expect(wrapper.find("#os-seg").exists()).toBe(true);
+    expect(wrapper.find("#strict-choice").exists()).toBe(true);
+    expect(wrapper.find("#mode-seg").exists()).toBe(false);
+  });
+
+  it("the third step of the VPN branch is named VPN", async () => {
+    const { wrapper } = mount();
+    await click(wrapper, "#scope-tunnel");
+    expect(wrapper.findAll("#wizard-strip .strip-step").at(-1).text()).toContain("VPN");
   });
 });
 
 describe("SetupWizard > VPN branch", () => {
   const MARK_DONE = "meshtown.homeSetup";
   async function toVpn(state) {
-    mounted = mountWizard({
-      mark: "browser", scope: "system", config: baseConfig({ tunnel: { available: true } }),
-      state: state ?? baseState({ tunnel: TUNNEL, socks: { enabled: true, listen: "127.0.0.1:1080" } }),
-    });
-    await click(mounted.wrapper, "#os-windows");
-    await click(mounted.wrapper, "#mode-tunnel");
+    mount({ state: state ?? STATE() });
+    await click(mounted.wrapper, "#scope-tunnel");
     return mounted.wrapper;
   }
 
@@ -76,5 +102,16 @@ describe("SetupWizard > VPN branch", () => {
   it("stop note", async () => {
     const wrapper = await toVpn();
     expect(wrapper.get("#tunnel-stop-note").text()).toContain("apps connect directly");
+  });
+});
+
+describe("SetupWizard > back to the proxy", () => {
+  it("the proxy link of the VPN panel presses the proxy tile and opens the system and strict rows", async () => {
+    mount({ state: baseState({ tunnel: { enabled: false, status: "error", iface: null, error: "no" }, socks: { enabled: true, listen: "127.0.0.1:1080" } }) });
+    const { wrapper } = mounted;
+    await click(wrapper, "#scope-tunnel");
+    await click(wrapper, "#tunnel-use-proxy");
+    expect(wrapper.get("#scope-system").attributes("aria-pressed")).toBe("true");
+    expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
   });
 });

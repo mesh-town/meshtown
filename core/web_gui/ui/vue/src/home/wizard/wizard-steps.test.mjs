@@ -4,7 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, tunnelBranch, validStep, visibleRows, wizardPath,
+  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, validStep, visibleRows, wizardPath,
 } from "./wizard-steps.ts";
 
 const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
@@ -422,57 +422,5 @@ describe("on a router", () => {
 
   it("given no router, no scope and the cursor on guide, then the cursor goes back to the start", () => {
     assert.notEqual(validStep(ctx({ scope: null }), "guide", "browser"), "guide");
-  });
-});
-
-describe("the mode step (tunnel block present)", () => {
-  it("system_scope_adds_mode_step", () => {
-    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true })), ["join", "exit", "scope", "os", "mode", "strict", "guide"]);
-  });
-
-  it("browser_scope_has_no_mode_step", () => {
-    assert.ok(!wizardPath(ctx({ os: "windows", tunnel: true, scope: "browser" })).includes("mode"));
-  });
-
-  it("given no tunnel block, then there is no mode step", () => {
-    assert.ok(!wizardPath(ctx({ tunnel: false })).includes("mode"));
-  });
-
-  it("mode_step_only_on_windows", () => {
-    assert.ok(wizardPath(ctx({ tunnel: true, os: "windows" })).includes("mode"));
-    for (const os of ["mac", "linux", "android", "ios"]) assert.ok(!wizardPath(ctx({ tunnel: true, os })).includes("mode"), os);
-  });
-
-  it("given a phone and a router, then there is no mode step", () => {
-    assert.ok(!wizardPath(ctx({ tunnel: true, os: "android" })).includes("mode"));
-    assert.ok(!wizardPath(ctx({ os: "windows", tunnel: true, router: true })).includes("mode"));
-  });
-
-  it("given the tunnel chosen, then the path skips the PAC guide", () => {
-    assert.deepEqual(wizardPath(ctx({ os: "windows", tunnel: true, mode: "tunnel" })), ["join", "exit", "scope", "os", "mode"]);
-  });
-
-  it("mode_is_unanswered_until_chosen", () => {
-    const open = ctx({ os: "windows", tunnel: true });
-    assert.equal(navKind(open, "mode"), null);
-    assert.equal(navKind({ ...open, mode: "tunnel" }, "mode"), "finish");
-    assert.equal(settleStep(open, "mode"), "mode");
-    assert.equal(settleStep({ ...open, mode: "tunnel" }, "mode"), "mode");
-  });
-
-  it("given no answer to mode, then the cursor settles on mode", () => {
-    assert.equal(settleStep(ctx({ os: "windows", tunnel: true }), "os"), "mode");
-  });
-});
-
-describe("tunnelBranch", () => {
-  const base = { tunnel: true, os: "windows", scope: "system", mode: "tunnel" };
-  it("true only for tunnel block + windows + non-browser scope + mode tunnel", () => {
-    assert.equal(tunnelBranch(ctx(base)), true);
-    assert.equal(tunnelBranch(ctx({ ...base, tunnel: false })), false);
-    assert.equal(tunnelBranch(ctx({ ...base, os: "mac" })), false);
-    assert.equal(tunnelBranch(ctx({ ...base, scope: "browser" })), false);
-    assert.equal(tunnelBranch(ctx({ ...base, mode: "proxy" })), false);
-    assert.equal(tunnelBranch(ctx({ ...base, mode: null })), false);
   });
 });

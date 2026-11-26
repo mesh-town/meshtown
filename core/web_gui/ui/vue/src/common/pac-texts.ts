@@ -98,10 +98,6 @@ export const LINUX_SMALL: string[] = [
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
 
-export const MODE_QUESTION = `How should this computer use ${NET_NAME}?`;
-export const MODE_PROXY = "Proxy (recommended)";
-export const MODE_PROXY_NOTE = `Apps with a proxy setting (browsers and many others) go through ${NET_NAME}. You paste one address into their settings. No administrator rights; the rest of the computer works as before.`;
-export const MODE_TUNNEL = "VPN";
 export const MODE_TUNNEL_NOTE = `The apps you pick go through ${NET_NAME} on their own, nothing to paste. Works for any app, even without a proxy setting: games, messengers, the command line. Windows will ask for administrator rights once, when you first turn it on.`;
 export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
 export const APPS_ONLY = "Only the apps I choose";

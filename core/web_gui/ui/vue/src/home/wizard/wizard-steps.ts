@@ -18,7 +18,7 @@ export interface WizardCtx {
   os: OsId;
   skipped: boolean;
   router: boolean;
-  /** The node reports a `tunnel` block: only then (and only on Windows) the wizard asks how apps reach the network. */
+  /** The node reports a VPN and the page is open on Windows: only then the question has the VPN tile. */
   tunnel?: boolean;
   mode?: ModeId | null;
 }
@@ -27,23 +27,25 @@ export function isPhoneOs(os: OsId): boolean {
   return os === "android" || os === "ios";
 }
 
-/** Whether the path has the mode step and the VPN was chosen in it. */
+/** The VPN was chosen in the one question: only a node that reports a VPN, on a system that has it. */
 export function tunnelBranch(ctx: WizardCtx): boolean {
-  return hasModeStep(ctx) && ctx.mode === "tunnel";
+  return !!ctx.tunnel && ctx.scope === "system" && ctx.mode === "tunnel";
 }
 
-function hasModeStep(ctx: WizardCtx): boolean {
-  return !!ctx.tunnel && ctx.scope !== "browser" && ctx.os === "windows";
+export type WhatId = "browser" | "proxy" | "tunnel";
+
+/** The tile of the one question that is pressed now. */
+export function whatOf(ctx: WizardCtx): WhatId {
+  if (ctx.scope === "browser") return "browser";
+  return tunnelBranch(ctx) ? "tunnel" : "proxy";
 }
 
 function scopePath(ctx: WizardCtx): StepId[] {
-  const withOs: StepId[] = ctx.scope === "browser" ? [] : ["os"];
-  const withBrowser: StepId[] = ctx.scope === "browser" && !isPhoneOs(ctx.os) ? ["browser"] : [];
-  const withMode: StepId[] = hasModeStep(ctx) ? ["mode"] : [];
-  const tunnelMode = tunnelBranch(ctx);
-  const withStrict: StepId[] = isPhoneOs(ctx.os) || tunnelMode ? [] : ["strict"];
-  const withGuide: StepId[] = tunnelMode ? [] : ["guide"];
-  return ["scope", ...withOs, ...withMode, ...withBrowser, ...withStrict, ...withGuide];
+  if (tunnelBranch(ctx)) return ["scope", "mode"];
+  const phone = isPhoneOs(ctx.os);
+  const strict: StepId[] = phone ? [] : ["strict"];
+  if (ctx.scope === "browser") return ["scope", ...(phone ? [] : ["browser" as StepId]), ...strict, "guide"];
+  return ["scope", "os", ...strict, "guide"];
 }
 
 export function wizardPath(ctx: WizardCtx): StepId[] {
@@ -106,7 +108,6 @@ export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
   if (cur === path[path.length - 1]) return "finish";
   if (cur === "exit") return "next";
   if (cur === "scope") return !ctx.proxyOn ? "next" : ctx.scope === null ? "skip" : null;
-  if (cur === "mode") return ctx.mode === "tunnel" ? "next" : null;
   return cur === "guide" ? "next" : null;
 }
 

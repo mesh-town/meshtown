@@ -61,6 +61,7 @@
   }
   @media (max-width:599px){
     #scope-seg .btn,#browser-seg .btn,#os-seg .btn{min-height:44px;}
+    #scope-seg .btn:has(.tile-note){flex-basis:100%;}
   }
   @media (max-width:720px){
     #tabs .tab .chip{margin-left:3px;padding:0 5px;font-size:11px;}

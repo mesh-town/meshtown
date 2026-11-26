@@ -12,7 +12,7 @@ const env = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, mark: n
 const state = (over = {}) => ({ scope: null, os: null, pick: null, ...freshCursor(), ...over });
 
 const EVENTS = [
-  ...["system", "browser"].map((value) => ({ kind: "scope", value })),
+  ...["proxy", "browser", "tunnel"].map((value) => ({ kind: "what", value })),
   ...["mac", "windows", "android"].map((value) => ({ kind: "os", value })),
   ...["safari", "chrome", "firefox", "edge", "other"].map((value) => ({ kind: "browser", value })),
   { kind: "next" }, { kind: "back" }, { kind: "skip" }, { kind: "toSystem" },
@@ -36,7 +36,7 @@ function rowsPressed(s, e) {
   return { rows, os, browser };
 }
 
-const TOUCHED = { scope: ["scope"], os: ["os"], browser: ["pick"], toSystem: ["scope"] };
+const TOUCHED = { what: ["scope"], os: ["os"], browser: ["pick"], toSystem: ["scope"] };
 
 function check(before, after, e, ev) {
   const ctx = ctxOf(after, e);
@@ -85,7 +85,7 @@ describe("wizard machine: chains of events", () => {
 describe("wizard machine: the cases of the dossier", () => {
   it("given one browser, Safari, then Set up for all apps, then the instruction is for all apps and has no browser row", () => {
     const past = env({ mark: "browser" });
-    const s = run(state(), past, [{ kind: "scope", value: "browser" }, { kind: "browser", value: "safari" }, { kind: "toSystem" }]);
+    const s = run(state(), past, [{ kind: "what", value: "browser" }, { kind: "browser", value: "safari" }, { kind: "toSystem" }]);
     assert.equal(guideOf(s, past).title, "Set up all apps on macOS");
     assert.equal(stepOf(s, past), "guide");
     assert.ok(!visibleRows(ctxOf(s, env()), "guide").includes("browser"));
@@ -118,7 +118,7 @@ describe("wizard machine: the cases of the dossier", () => {
     assert.equal(ctxOf(fresh, env()).scope, "browser");
     assert.equal(shownBrowser(fresh, env()), "firefox");
     assert.equal(guideOf(fresh, env()).title, "Set up Firefox");
-    const system = run(fresh, env(), [{ kind: "scope", value: "system" }]);
+    const system = run(fresh, env(), [{ kind: "what", value: "proxy" }]);
     assert.equal(system.scope, "system");
     assert.notEqual(guideOf(system, env()).title, "Set up Firefox");
     assert.equal(run(fresh, env(), [{ kind: "next" }]).scope, null, "no answer is stored without a click");
@@ -127,7 +127,7 @@ describe("wizard machine: the cases of the dossier", () => {
 
   it("given the proxy off and on again, then the cursor is where it was", () => {
     const past = env({ mark: "browser" });
-    const s = run(state(), past, [{ kind: "scope", value: "system" }]);
+    const s = run(state(), past, [{ kind: "what", value: "proxy" }]);
     assert.equal(stepOf(s, past), "guide");
     assert.equal(stepOf(s, env({ proxyOn: false, mark: "browser" })), "scope");
     assert.equal(stepOf(s, past), "guide");
@@ -181,38 +181,5 @@ describe("wizard machine: on a router", () => {
 
   it("given a router, then the detected system is shown until one is chosen", () => {
     assert.equal(shownOs(state({ scope: "browser" }), router), "mac");
-  });
-});
-
-describe("the mode step", () => {
-  const tenv = env({ tunnel: true });
-  const at = (s) => stepOf(s, tenv);
-
-  it("mode_tunnel_then_error_shows_pac", () => {
-    const base = state({ scope: "system", os: "windows", at: "mode" });
-    const tunnel = applyEvent(base, tenv, { kind: "mode", value: "tunnel" });
-    assert.equal(at(tunnel), "mode");
-    assert.ok(!wizardPath(ctxOf(tunnel, tenv)).includes("guide"));
-    const proxy = applyEvent(tunnel, tenv, { kind: "mode", value: "proxy" });
-    assert.equal(at(proxy), "guide");
-  });
-
-  it("manual_windows_then_vpn_stays_on_mode", () => {
-    const e = env({ tunnel: true });
-    let s = state({ at: "scope" });
-    for (const ev of [{ kind: "scope", value: "system" }, { kind: "os", value: "windows" }]) s = applyEvent(s, e, ev);
-    assert.equal(stepOf(s, e), "mode");
-    s = applyEvent(s, e, { kind: "mode", value: "tunnel" });
-    assert.equal(stepOf(s, e), "mode");
-    assert.equal(applyEvent(s, e, { kind: "next" }).at, "mode", "the last step: next stays");
-  });
-
-  it("given Proxy settings, then the next step is the PAC guide", () => {
-    const base = state({ scope: "system", os: "windows", at: "mode" });
-    assert.equal(at(applyEvent(base, tenv, { kind: "mode", value: "proxy" })), "guide");
-  });
-
-  it("given the answers up to os and a tunnel block, then the start is the mode question", () => {
-    assert.equal(at(state({ scope: "system", os: "windows", at: "mode" })), "mode");
   });
 });
