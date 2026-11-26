@@ -250,10 +250,17 @@ An old `transport.mode` key is still accepted and ignored. The log shows `deprec
   code `not_available`, and only `false` gets into the file. The old key `full_tunnel` (it was always `false`) is
   ignored in a file and dropped on the next write, without a log line.
 - **`tunnel.apps` is in the file** (a list of strings, empty by default): the applications whose traffic the tunnel
-  sends into the mesh. An empty list means all applications. An entry is an executable name (`chrome.exe`) or a
+  sends into the mesh when `tunnel.apps_mode` is `selected`. An entry is an executable name (`chrome.exe`) or a
   full path; names match without regard to case. The field is live: a change is stored at once but the helper reads
   the list when it starts, so it takes effect from the next time the tunnel is turned on. If one request sets both
   `tunnel.apps` and `tunnel.enabled`, the tunnel starts with the new list.
+- **`tunnel.apps_mode` is in the file** (`all` by default, or `selected`; live like `tunnel.apps`). With `all` every
+  application goes through the tunnel and the stored `tunnel.apps` list is kept in the file, unused, so switching
+  back to `selected` finds it. With `selected` only the listed applications go through; `selected` with an empty list
+  turns nothing on (`tunnel.enabled: true` stays in the file, the tunnel stays off). A file written before the field
+  existed has no key: a non-empty `tunnel.apps` reads as `selected`, an empty one as `all`; the next write adds the
+  key. A wrong value is a field error and reads as `all`. An older build ignores the key and treats any non-empty
+  list as `selected`, so rolling back loses the mode.
 - **`autostart.enabled` is in the file and accepts `true`.** It stores the last choice made on the page. The file
   value alone never creates or removes the login entry; only a save from the page does. The page shows the value
   read from the system.

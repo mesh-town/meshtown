@@ -3,6 +3,7 @@
 
 use crate::node::net_names;
 
+use super::super::apps_mode::AppsMode;
 use super::super::settings::ListenAccess;
 use super::kinds_ifaces::{ExitIface, IfaceNames};
 use super::kinds_list::{NetNames, NetSync, OpenedList, PeerList, PublishedList};
@@ -76,6 +77,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("autostart.reason", ReadOnly, &Computed(Block::Process)),
     row!("tunnel.enabled", Live, slot!(process.tunnel_enabled, TUNNEL_KIND)),
     row!("tunnel.apps", Live, slot!(process.tunnel_apps, TextList { max_items: 64, max_chars: 260 })),
+    row!("tunnel.apps_mode", Live, slot!(process.tunnel_apps_mode, Choice { parse: AppsMode::parse, name: AppsMode::as_str, expected: "all or selected" })),
     row!("tunnel.available", ReadOnly, &Computed(Block::Process)),
     row!("tunnel.reason", ReadOnly, &Computed(Block::Process)),
 ];

@@ -6,6 +6,7 @@ use crate::transport::net::{NodeSecret, PeerId};
 use std::path::{Path, PathBuf};
 
 use super::settings::Settings;
+use super::AppsMode;
 use super::{LoadedConfigFile, ParsedConfigFile, SecretRead};
 use super::{NetSettings, ProcessSettings};
 use crate::ports_sharing::types::Proto;
@@ -57,6 +58,7 @@ pub(super) fn sample_settings() -> Settings {
             autostart_enabled: false,
             tunnel_enabled: false,
             tunnel_apps: vec![],
+            tunnel_apps_mode: AppsMode::All,
         },
         net: NetSettings {
             node_name: Some("ginger-pool".to_string()),
@@ -106,6 +108,16 @@ fn changed_published() -> Vec<crate::ports_sharing::types::Published> {
     ]
 }
 
+fn changed_opened() -> Vec<crate::ports_sharing::types::Opened> {
+    let (proto, node, port, local) = (Proto::Tcp, peer_of(12), 80, 8081);
+    vec![crate::ports_sharing::types::Opened {
+        proto,
+        node,
+        port,
+        local,
+    }]
+}
+
 /// Returns settings where EVERY field differs from `Settings::default()`, except `net.transports`
 /// (only `hyper` is built, and it is also the default). The literal is complete, without `..`:
 /// a new field in the `Settings` struct breaks compilation until it is added here.
@@ -131,6 +143,7 @@ pub(crate) fn all_changed() -> Settings {
             autostart_enabled: true,
             tunnel_enabled: true,
             tunnel_apps: vec!["chrome.exe".to_string()],
+            tunnel_apps_mode: AppsMode::Selected,
         },
         net: NetSettings {
             node_name: Some("台所 \"1\"".to_string()),
@@ -146,12 +159,7 @@ pub(crate) fn all_changed() -> Settings {
             probe_full_cycle: true,
             route_exits: vec![peer_of(9), peer_of(10)],
             ports_published: changed_published(),
-            ports_opened: vec![crate::ports_sharing::types::Opened {
-                proto: Proto::Tcp,
-                node: peer_of(12),
-                port: 80,
-                local: 8081,
-            }],
+            ports_opened: changed_opened(),
             net_choice: crate::transport::net::NetChoice {
                 transports: vec!["hyper".to_string()],
                 discovery: vec!["cache".to_string(), "invite".to_string()],

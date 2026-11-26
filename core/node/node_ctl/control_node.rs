@@ -30,6 +30,7 @@ fn cached_snapshot(cache: Option<&Collected>) -> NodeSnapshot {
 /// The process-wide tunnel switch: it does not wait for a node.
 const TUNNEL_PATH: &str = "tunnel.enabled";
 const TUNNEL_APPS_PATH: &str = "tunnel.apps";
+const TUNNEL_APPS_MODE_PATH: &str = "tunnel.apps_mode";
 
 /// Hands the live paths that belong to the process, not to a node, to their owners.
 fn apply_process_wide(live: &[&'static str], effective_settings: &Settings) {
@@ -40,10 +41,13 @@ fn apply_process_wide(live: &[&'static str], effective_settings: &Settings) {
         apply_pac_strict(effective_settings, crate::proxy::set_pac_strict);
     }
     // The list first: a request with both fields starts the tunnel with the new list.
-    if live.contains(&TUNNEL_APPS_PATH) {
+    if live.contains(&TUNNEL_APPS_PATH) || live.contains(&TUNNEL_APPS_MODE_PATH) {
         apply_tunnel_apps(effective_settings);
     }
-    if live.contains(&TUNNEL_PATH) {
+    if live.contains(&TUNNEL_PATH)
+        || live.contains(&TUNNEL_APPS_PATH)
+        || live.contains(&TUNNEL_APPS_MODE_PATH)
+    {
         apply_tunnel_wish(effective_settings);
     }
 }
@@ -157,7 +161,7 @@ impl NodeCtl {
             if st.node.is_none() {
                 for p in live
                     .iter()
-                    .filter(|p| **p != TUNNEL_PATH && **p != TUNNEL_APPS_PATH)
+                    .filter(|p| ![TUNNEL_PATH, TUNNEL_APPS_PATH, TUNNEL_APPS_MODE_PATH].contains(p))
                 {
                     if !st.pending.contains(p) {
                         st.pending.push(p);
