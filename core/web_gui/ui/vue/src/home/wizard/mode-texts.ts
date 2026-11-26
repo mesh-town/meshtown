@@ -11,6 +11,8 @@ export const WHAT_TUNNEL = "Any app — VPN";
 export const WHAT_TUNNEL_NOTE = "For apps that ignore proxy settings: games, messengers, the command line. Windows asks for administrator rights once.";
 
 export const WHAT_DETAILS_LABEL = "Details";
+export const WHAT_DETAILS_MORE = "Which mode to choose";
+export const WHICH_MODE_URL = "https://github.com/mesh-town/meshtown/blob/main/docs/USAGE.md#which-mode-to-choose";
 const WHAT_DETAILS_NO_ADDRESS = "the local proxy";
 const WHAT_DETAILS: Record<"browser" | "proxy" | "tunnel", string> = {
   browser: "The browser gets the setup address (a PAC file) or {addr}, SOCKS5. Nothing changes in the system.",

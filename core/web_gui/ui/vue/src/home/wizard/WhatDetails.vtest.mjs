@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { baseConfig, baseState } from "../../testing/section.mjs";
 import { WINDOWS_EDGE, click, mountWizard, unmountWizard } from "../../testing/wizard.mjs";
-import { whatDetailsText } from "./mode-texts.ts";
+import { WHAT_DETAILS_MORE, WHICH_MODE_URL, whatDetailsText } from "./mode-texts.ts";
 
 const LISTEN = "127.0.0.1:1091";
 const STATE = () => baseState({ tunnel: { enabled: false, status: "off", iface: null, error: null }, socks: { enabled: true, listen: LISTEN } });
@@ -49,5 +49,19 @@ describe("WhatDetails", () => {
     const term = wrapper.get("#what-details-text .term");
     expect(term.text()).toContain("PAC");
     expect(term.find(".term-tip").exists()).toBe(true);
+  });
+
+  it("the link to the mode page: address, new tab, noopener, text; stays after a tile change", async () => {
+    const { wrapper } = mount();
+    const check = () => {
+      const a = wrapper.get("#what-details-more");
+      expect(a.attributes("href")).toBe(WHICH_MODE_URL);
+      expect(a.attributes("target")).toBe("_blank");
+      expect(a.attributes("rel")).toContain("noopener");
+      expect(a.text()).toBe(WHAT_DETAILS_MORE);
+    };
+    check();
+    await click(wrapper, "#scope-browser");
+    check();
   });
 });

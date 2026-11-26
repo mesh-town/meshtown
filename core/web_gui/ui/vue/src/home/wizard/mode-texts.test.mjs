@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../../common/words.ts";
-import { WHAT_DETAILS_LABEL, whatDetailsText } from "./mode-texts.ts";
+import { WHAT_DETAILS_LABEL, WHICH_MODE_URL, whatDetailsText } from "./mode-texts.ts";
 
 const LISTEN = "127.0.0.1:1080";
 const BROWSER = "The browser gets the setup address (a PAC file) or the proxy 127.0.0.1:1080, SOCKS5. Nothing changes in the system.";
@@ -43,5 +43,11 @@ describe("whatDetailsText", () => {
     const source = fs.readFileSync(fileURLToPath(new URL("./mode-texts.ts", import.meta.url)), "utf8");
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
     assert.ok(!code.includes(NET_NAME));
+  });
+
+  it("the page link ends with the USAGE anchor and the heading exists", () => {
+    assert.ok(WHICH_MODE_URL.endsWith("/docs/USAGE.md#which-mode-to-choose"));
+    const usage = fs.readFileSync(fileURLToPath(new URL("../../../../../../../docs/USAGE.md", import.meta.url)), "utf8");
+    assert.ok(usage.split("\n").includes("## Which mode to choose"));
   });
 });

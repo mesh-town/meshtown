@@ -2,8 +2,10 @@
 
 What Mesh Town does not do in the 0.3.x line, in detail. The short list is in [README.md](../README.md#limitations).
 
-- **No TUN and no capture of all system traffic.** Mesh Town gives a local SOCKS5/HTTP proxy and published TCP and UDP ports;
-  a program must be able to use a proxy itself (`socks5h://`, a browser setting) or connect to `127.0.0.1:<port>`.
+- **A VPN mode only on Windows.** On macOS and Linux there is no VPN mode: Mesh Town gives a local SOCKS5/HTTP proxy and
+  published ports, and a program must support a proxy itself (`socks5h://`, a browser setting) or connect to
+  `127.0.0.1:<port>`. On Windows the VPN mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)) catches all TCP, UDP and name lookups of
+  the chosen apps or of all apps; without it a program needs proxy support of its own.
 - **Published ports are TCP or UDP**, and only for programs listening on the publishing computer itself (UDP: on
   `127.0.0.1` only). The opening computer also opens a UDP port on its own `127.0.0.1` only.
 - **Published UDP ports ride on reliable streams, with limits.**
