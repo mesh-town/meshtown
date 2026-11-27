@@ -35,3 +35,30 @@ fn empty_list_sends_everything() {
         assert!(apps.sends(r"C:\anything\at_all.exe"));
     }
 }
+
+#[test]
+fn bundle_matches_helper_inside() {
+    let apps = list("Google Chrome.app\n");
+    let helper = "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper";
+    assert!(apps.sends(helper));
+    assert!(apps.sends("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"));
+    assert!(!apps.sends("/Applications/Firefox.app/Contents/MacOS/firefox"));
+}
+
+#[test]
+fn bundle_needs_whole_component() {
+    let apps = list("Chrome.app\n");
+    assert!(!apps.sends("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"));
+    assert!(apps.sends("/Applications/Tools/Chrome.app/Contents/MacOS/x"));
+}
+
+#[test]
+fn plain_name_and_path_unchanged() {
+    let apps = list("curl\n/usr/bin/curl\ncurl.exe\nC:\\Tools\\curl.exe\n");
+    assert!(apps.sends("/opt/bin/curl"));
+    assert!(apps.sends("/usr/bin/curl"));
+    assert!(apps.sends(r"D:\x\curl.exe"));
+    assert!(apps.sends(r"C:\Tools\curl.exe"));
+    assert!(!apps.sends(r"C:\Tools\wget.exe"));
+    assert_eq!(apps.lines().len(), 4);
+}

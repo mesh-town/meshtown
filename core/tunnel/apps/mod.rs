@@ -2,8 +2,9 @@
 //! routing decision that follows from the two.
 //!
 //! What it does: the pure match of an executable path against the list (`matching`), the decision per session
-//! (`route`), and, on Windows only, the owner of a connection from the system's connection tables (`owner`).
-//! What it does not do: it does not touch the network; off Windows the owner is never known and the list is not
+//! (`route`), and, on Windows and macOS, the owner of a connection from the system's connection tables or process
+//! tables (`owner`).
+//! What it does not do: it does not touch the network; elsewhere the owner is never known and the list is not
 //! consulted (everything goes into the mesh, as without a list).
 
 mod matching;
