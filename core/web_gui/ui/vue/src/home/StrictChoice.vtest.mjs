@@ -112,6 +112,12 @@ describe("StrictChoice", () => {
       expect(mountVpn(false, "selected", { enabled: true, status: "starting" }).wrapper.get("#strict-hint").text()).toBe(OFF_CHOSEN + " " + LATER);
     });
 
+    it("the tiles name apps, not sites", () => {
+      const { wrapper } = mountVpn(false, "all");
+      expect(wrapper.get("#strict-off").text()).toBe("Let apps go online directly");
+      expect(wrapper.get("#strict-on").text()).toBe("Keep apps offline");
+    });
+
     it("the switch writes socks.strict", async () => {
       api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
       const { wrapper } = mountVpn(false, "all");

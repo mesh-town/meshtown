@@ -5,7 +5,7 @@ import { STORE_KEY } from "../core/store.ts";
 import { fieldErrorText, saveConfigFields } from "../core/save-config.ts";
 import { appsMode } from "./apps-mode.ts";
 import {
-  HOME_WIZARD_STRICT_VPN_LATER, HOME_WIZARD_STRICT_VPN_LEAD, HOME_WIZARD_STRICT_VPN_OFF_ALL, HOME_WIZARD_STRICT_VPN_OFF_CHOSEN,
+  HOME_WIZARD_STRICT_VPN_LATER, HOME_WIZARD_STRICT_VPN_OFF, HOME_WIZARD_STRICT_VPN_ON, HOME_WIZARD_STRICT_VPN_LEAD, HOME_WIZARD_STRICT_VPN_OFF_ALL, HOME_WIZARD_STRICT_VPN_OFF_CHOSEN,
   HOME_WIZARD_STRICT_VPN_ON_ALL, HOME_WIZARD_STRICT_VPN_ON_CHOSEN, HOME_WIZARD_STRICT_LEAD, HOME_WIZARD_STRICT_OFF, HOME_WIZARD_STRICT_OFF_HINT, HOME_WIZARD_STRICT_ON, HOME_WIZARD_STRICT_ON_HINT,
 } from "./home-card-texts.ts";
 import StepChoice from "./wizard/StepChoice.vue";
@@ -19,10 +19,10 @@ const error = ref("");
 let inFlight = 0;
 watch(fromState, (v) => { if (!inFlight) shown.value = v; });
 
-const options = [
-  { id: "off", domId: "strict-off", label: HOME_WIZARD_STRICT_OFF },
-  { id: "on", domId: "strict-on", label: HOME_WIZARD_STRICT_ON },
-];
+const options = computed(() => [
+  { id: "off", domId: "strict-off", label: props.vpn ? HOME_WIZARD_STRICT_VPN_OFF : HOME_WIZARD_STRICT_OFF },
+  { id: "on", domId: "strict-on", label: props.vpn ? HOME_WIZARD_STRICT_VPN_ON : HOME_WIZARD_STRICT_ON },
+]);
 const chosenOnly = computed(() => appsMode(store.config?.tunnel) === "selected");
 const vpnActive = computed(() => store.state?.tunnel?.enabled === true || store.state?.tunnel?.status === "starting");
 const lead = computed(() => (props.vpn ? HOME_WIZARD_STRICT_VPN_LEAD : HOME_WIZARD_STRICT_LEAD));

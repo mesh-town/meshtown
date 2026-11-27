@@ -41,12 +41,12 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
 <template>
   <div class="card" id="home-proxy" role="region" aria-labelledby="home-proxy-title">
     <h2 id="home-proxy-title">{{ offered ? HOME_CARD_TITLE_VPN : PAC_TITLE }}</h2>
-    <p id="proxy-hint">
+    <p v-if="!(proxy.on && viaTunnel)" id="proxy-hint">
       <template v-if="!proxy.on">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></template>
       <template v-else>{{ proxy.intro }}</template>
     </p>
     <TunnelToggle v-if="!(proxy.on && offered)" />
-    <WhatTiles v-if="proxy.on" :offered="offered" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
+    <WhatTiles v-if="proxy.on" :offered="offered" :running="store.state?.tunnel?.status === 'on'" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
     <TunnelToggle v-if="proxy.on && viaTunnel" />
     <template v-if="proxy.on && !viaTunnel">
       <p id="pac-row"><span><TermText :text="PAC_ADDR_LABEL" /></span> <code class="mono" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" :id="COPY.pac[0]" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : COPY.pac[1] }}</button></p>

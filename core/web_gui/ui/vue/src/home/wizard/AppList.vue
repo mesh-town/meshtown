@@ -55,14 +55,14 @@ async function remove(i: number): Promise<void> {
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-only')" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-all')" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
     </div>
-    <div v-if="only" id="app-editor">
+    <div v-if="only" :id="pid('app-editor')">
       <form class="app-add" @submit.prevent="add(typed)">
-        <input id="app-name" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="APPS_INPUT_PLACEHOLDER" v-model="typed" autocomplete="off" spellcheck="false">
-        <button type="submit" class="btn btn-sm" id="app-add">{{ APPS_ADD }}</button>
-        <button type="button" class="btn btn-sm" id="app-browse" @click="picker?.click()">{{ APPS_BROWSE }}</button>
-        <input ref="picker" id="app-file" type="file" accept=".exe" hidden @change="onFile">
+        <input :id="pid('app-name')" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="APPS_INPUT_PLACEHOLDER" v-model="typed" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn btn-sm" :id="pid('app-add')">{{ APPS_ADD }}</button>
+        <button type="button" class="btn btn-sm" :id="pid('app-browse')" @click="picker?.click()">{{ APPS_BROWSE }}</button>
+        <input ref="picker" :id="pid('app-file')" type="file" accept=".exe" hidden @change="onFile">
       </form>
-      <ul id="app-rows" class="app-rows">
+      <ul :id="pid('app-rows')" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">
           <span class="app-name">{{ app }}</span> <span v-if="list.length === 1" class="hint app-last-hint">{{ APPS_LAST_HINT }}</span>
           <button v-else type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
@@ -70,6 +70,6 @@ async function remove(i: number): Promise<void> {
       </ul>
       <p v-if="!ready" class="hint" :id="pid('app-need-one')">{{ props.needText }}</p>
     </div>
-    <p v-if="error" id="app-error" class="field-error-text" role="alert">{{ error }}</p>
+    <p v-if="error" :id="pid('app-error')" class="field-error-text" role="alert">{{ error }}</p>
   </div>
 </template>

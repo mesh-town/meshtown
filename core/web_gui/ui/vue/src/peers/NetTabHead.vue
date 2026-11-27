@@ -31,6 +31,6 @@ async function invite(name: string): Promise<void> {
     <button v-else type="button" class="btn btn-primary" id="peers-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ PEERS_INVITE_ONE }}</button>
   </div>
   <InviteNameDialog v-if="!note" ref="nameDialog" :slot="slot" @confirm="invite" />
-  <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" />
+  <InviteShareDialog ref="shareDialog" id-prefix="peers-" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" />
   <p v-if="status" class="hint" id="peers-invite-status" role="status">{{ status }}</p>
 </template>

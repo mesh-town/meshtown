@@ -13,7 +13,7 @@ import {
 } from "./invite-share-texts.ts";
 import { UPDATE_DOWNLOAD_URL } from "./update-texts.ts";
 
-const props = defineProps<{ text: string; qr: string; name: string; warning: string }>();
+const props = withDefaults(defineProps<{ text: string; qr: string; name: string; warning: string; idPrefix?: string }>(), { idPrefix: "" });
 const id = useId();
 const dialog = ref<HTMLDialogElement>();
 const emit = defineEmits<{ closed: [] }>();
@@ -55,30 +55,30 @@ defineExpose({ open, close });
       <li>{{ mode === "qr" ? INVITE_SHARE_SCAN : INVITE_SHARE_PASTE }}</li>
     </ol>
     <div class="invite-share-modes" role="group" :aria-label="INVITE_SHARE_GROUP">
-      <button type="button" class="btn" :class="{ 'btn-primary': mode === 'text' }" id="invite-share-text-btn" :aria-pressed="mode === 'text'" @click="mode = 'text'">
+      <button type="button" class="btn" :class="{ 'btn-primary': mode === 'text' }" :id="idPrefix + 'invite-share-text-btn'" :aria-pressed="mode === 'text'" @click="mode = 'text'">
         <InviteShareIcon kind="copy" />
         {{ INVITE_SHARE_AS_TEXT }}
       </button>
-      <button type="button" class="btn" :class="{ 'btn-primary': mode === 'qr' }" id="invite-share-qr-btn" :aria-pressed="mode === 'qr'" @click="mode = 'qr'">
+      <button type="button" class="btn" :class="{ 'btn-primary': mode === 'qr' }" :id="idPrefix + 'invite-share-qr-btn'" :aria-pressed="mode === 'qr'" @click="mode = 'qr'">
         <InviteShareIcon kind="qr" />
         {{ INVITE_SHARE_AS_QR }}
       </button>
     </div>
-    <div v-if="mode === 'text'" class="invite-share-body" id="invite-share-text">
-      <p class="hint"><code class="mono invite-value" id="invite-value" :aria-label="HOME_INVITE_VALUE_ARIA">{{ text }}</code></p>
+    <div v-if="mode === 'text'" class="invite-share-body" :id="idPrefix + 'invite-share-text'">
+      <p class="hint"><code class="mono invite-value" :id="idPrefix + 'invite-value'" :aria-label="HOME_INVITE_VALUE_ARIA">{{ text }}</code></p>
       <div class="btn-row">
-        <button type="button" class="btn" id="invite-share-copy" @click="copyText">{{ INVITE_SHARE_COPY }}</button>
-        <span v-if="copy" class="hint" id="invite-share-copy-status" role="status">{{ copy === "done" ? INVITE_SHARE_COPIED : INVITE_SHARE_MANUAL }}</span>
+        <button type="button" class="btn" :id="idPrefix + 'invite-share-copy'" @click="copyText">{{ INVITE_SHARE_COPY }}</button>
+        <span v-if="copy" class="hint" :id="idPrefix + 'invite-share-copy-status'" role="status">{{ copy === "done" ? INVITE_SHARE_COPIED : INVITE_SHARE_MANUAL }}</span>
       </div>
     </div>
-    <div v-else class="invite-share-body" id="invite-share-qr">
-      <img v-if="qr" id="invite-qr" class="invite-qr" :src="qr" :alt="HOME_INVITE_QR_ALT">
-      <p v-else-if="text" id="invite-qr-too-long" class="hint">{{ HOME_INVITE_QR_TOO_LONG }}</p>
+    <div v-else class="invite-share-body" :id="idPrefix + 'invite-share-qr'">
+      <img v-if="qr" :id="idPrefix + 'invite-qr'" class="invite-qr" :src="qr" :alt="HOME_INVITE_QR_ALT">
+      <p v-else-if="text" :id="idPrefix + 'invite-qr-too-long'" class="hint">{{ HOME_INVITE_QR_TOO_LONG }}</p>
     </div>
     <p class="hint">{{ INVITE_SHARE_NOTE }}</p>
-    <p class="hint hint-warn" id="invite-reach-warning" :hidden="!warning">{{ warning }}</p>
+    <p class="hint hint-warn" :id="idPrefix + 'invite-reach-warning'" :hidden="!warning">{{ warning }}</p>
     <div class="dialog-actions">
-      <button type="button" class="btn btn-primary" id="invite-share-close" @click="close">{{ INVITE_SHARE_CLOSE }}</button>
+      <button type="button" class="btn btn-primary" :id="idPrefix + 'invite-share-close'" @click="close">{{ INVITE_SHARE_CLOSE }}</button>
     </div>
   </dialog>
 </template>

@@ -83,6 +83,6 @@ watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], 
         </span>
       </li>
     </ul>
-    <InviteShareDialog ref="shareDialog" :text="kept.shown.value?.text ?? ''" :qr="kept.shown.value?.qr ?? ''" :name="kept.shown.value?.name ?? ''" warning="" @closed="kept.forget" />
+    <InviteShareDialog ref="shareDialog" id-prefix="pending-" :text="kept.shown.value?.text ?? ''" :qr="kept.shown.value?.qr ?? ''" :name="kept.shown.value?.name ?? ''" warning="" @closed="kept.forget" />
   </section>
 </template>

@@ -28,7 +28,7 @@ async function invite(name: string): Promise<void> {
 <template>
   <div v-if="hasNet" class="card" :class="{ 'card-full': full }" id="home-invite" role="region" aria-labelledby="home-invite-title">
     <h2 id="home-invite-title">{{ HOME_INVITE_TITLE }}</h2>
-    <p v-if="note" class="hint" id="peers-invite-note">{{ note }}</p>
+    <p v-if="note" class="hint" id="home-invite-note">{{ note }}</p>
     <template v-else>
       <div class="btn-row"><button type="button" :class="quiet ? 'btn' : 'btn btn-primary'" id="netkey-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button></div>
       <InviteNameDialog ref="nameDialog" :slot="store.lead" @confirm="invite" />

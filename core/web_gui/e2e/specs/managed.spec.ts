@@ -294,7 +294,7 @@ test.describe('--role member (you are an ordinary member)', () => {
     await test.step('Home: the invite card has the same note and no button', async () => {
       await app.tabs.open('home');
       const home = app.tabs.panel('home');
-      await expect(home.locator('#peers-invite-note')).toContainText(WORDS.inviteNote);
+      await expect(home.locator('#home-invite-note')).toContainText(WORDS.inviteNote);
       await expect(home.locator('#netkey-invite-btn')).toHaveCount(0);
     });
   });
