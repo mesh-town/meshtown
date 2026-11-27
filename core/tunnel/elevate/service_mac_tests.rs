@@ -215,3 +215,22 @@ fn refusal_before_proto() {
         (PipeOpen::Denied, ServiceState::Running(PID))
     );
 }
+
+#[test]
+fn eacces_asks_install_once() {
+    use std::io::ErrorKind;
+    assert_eq!(super::refusal(ErrorKind::PermissionDenied), Peer::Denied);
+    assert_eq!(super::refusal(ErrorKind::NotFound), Peer::Missing);
+    assert_eq!(super::refusal(ErrorKind::ConnectionRefused), Peer::Missing);
+    // Even with the daemon loaded, a socket that does not let the user in is replaced (one window), not waited for.
+    let raw = Raw {
+        peer: Peer::Denied,
+        loaded: true,
+        plist: true,
+    };
+    assert_eq!(classify(raw).0, PipeOpen::Denied);
+    let mut m = Fake::new(raw);
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 1);
+    assert!(m.sent.is_empty());
+}
