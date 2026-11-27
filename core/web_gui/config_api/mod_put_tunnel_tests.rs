@@ -4,7 +4,7 @@ use super::*;
 #[cfg(not(windows))]
 use crate::transport::net::NodeSecret;
 
-#[cfg(all(feature = "tunnel", windows))]
+#[cfg(all(feature = "tunnel", any(windows, target_os = "macos")))]
 #[test]
 fn put_tunnel_enabled_is_taken() {
     let dir = temp_dir();
@@ -18,7 +18,7 @@ fn put_tunnel_enabled_is_taken() {
     cleanup(&dir);
 }
 
-#[cfg(all(not(feature = "tunnel"), windows))]
+#[cfg(all(not(feature = "tunnel"), any(windows, target_os = "macos")))]
 #[test]
 fn put_tunnel_enabled_is_not_available() {
     let dir = temp_dir();
@@ -38,9 +38,9 @@ fn put_tunnel_enabled_is_not_available() {
     cleanup(&dir);
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 #[test]
-fn put_tunnel_enabled_refused_off_windows() {
+fn put_tunnel_enabled_refused_elsewhere() {
     let dir = temp_dir();
     let mut state = new_state(&dir);
     let node = StubNode::new();
@@ -49,21 +49,27 @@ fn put_tunnel_enabled_refused_off_windows() {
     let (status, v) = body_json(state.put(&body, &node));
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(v["error"], "not_available");
-    assert_eq!(v["message"], "VPN mode is available on Windows only");
+    assert_eq!(
+        v["message"],
+        "VPN mode is available on Windows and macOS only"
+    );
     assert!(!state.file_settings.process.tunnel_enabled);
     cleanup(&dir);
 }
 
 #[test]
-fn tunnel_available_only_on_windows() {
+fn tunnel_available_on_windows_and_macos() {
     let dir = temp_dir();
     let state = new_state(&dir);
     let body = state.config_get_body();
     let tunnel = &body["config"]["tunnel"];
-    let want = cfg!(all(feature = "tunnel", windows));
+    let want = cfg!(all(feature = "tunnel", any(windows, target_os = "macos")));
     assert_eq!(tunnel["available"], want, "{tunnel:?}");
-    if !cfg!(windows) {
-        assert_eq!(tunnel["reason"], "VPN mode is available on Windows only");
+    if !cfg!(any(windows, target_os = "macos")) {
+        assert_eq!(
+            tunnel["reason"],
+            "VPN mode is available on Windows and macOS only"
+        );
     }
     cleanup(&dir);
 }

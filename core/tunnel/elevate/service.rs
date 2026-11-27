@@ -1,4 +1,4 @@
-//! Windows: the node asks the tunnel service (one for the machine, running with system rights) through its named
+//! Windows (macOS: `service_mac`): the node asks the tunnel service (one for the machine, running with system rights) through its named
 //! pipe instead of starting a helper with a UAC window each time. The window is shown once, to install the
 //! service. What decides the next move is pure and tested on every host; the system calls are in `service_sys`.
 
@@ -198,16 +198,19 @@ impl Elevate for ServiceStart {
 #[cfg(windows)]
 pub(crate) use super::service_sys::{ask, start_through_service};
 
-/// The service exists only on Windows.
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(crate) use super::service_mac_sys::{ask, start_through_service};
+
+/// The service exists only on Windows and macOS.
+#[cfg(not(any(windows, target_os = "macos")))]
 fn start_through_service(_line: &str) -> Result<(), ElevateError> {
     Err(ElevateError::NoAgent)
 }
 
 /// The answer of the service to `cmd`.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) async fn ask(
     _cmd: crate::tunnel::client::Cmd,
 ) -> anyhow::Result<crate::tunnel::client::Reply> {
-    anyhow::bail!("the tunnel service exists only on Windows")
+    anyhow::bail!("the tunnel service exists only on Windows and macOS")
 }
