@@ -60,7 +60,7 @@
     .exit-row input,.port-audience-row input{width:20px;height:20px;}
   }
   @media (max-width:599px){
-    #scope-seg .btn,#browser-seg .btn,#os-seg .btn{min-height:44px;}
+    .choice-seg .btn,#browser-seg .btn,#os-seg .btn{min-height:44px;}
     #scope-seg .btn:has(.tile-note){flex-basis:100%;}
   }
   @media (max-width:720px){
