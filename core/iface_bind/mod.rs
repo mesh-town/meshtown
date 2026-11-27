@@ -20,6 +20,8 @@ mod unix_flags;
     path = "os_other.rs"
 )]
 mod os;
+// Its users live in the net-hyper transport.
+#[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
 mod own_adapter;
 mod socket;
 mod types;
