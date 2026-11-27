@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The card with join requests: nodes that asked to join and wait for confirmations. Shows the label of the invite and the
 // count; reports `pick("admit" | "block" | "unblock", id)` and does nothing else (the parent asks and calls the API).
+import Card from "../common/ui/Card.vue";
 import MemberMenu from "./MemberMenu.vue";
 import { ACTION_ADMIT, BADGE_PENDING, PENDING_TITLE, admitAria, labelLine } from "./members-texts.ts";
 import type { MemberRow } from "./members-types.ts";
@@ -15,8 +16,7 @@ const itemsOf = (r: MemberRow) => menuItems(r, { me: props.me });
 </script>
 
 <template>
-  <section v-if="rows.length > 0" id="members-pending-list" class="card" role="region" aria-labelledby="members-pending-title">
-    <h2 id="members-pending-title">{{ PENDING_TITLE }}</h2>
+  <Card v-if="rows.length > 0" id="members-pending-list" title-id="members-pending-title" :title="PENDING_TITLE">
     <ul class="peer-list" role="list">
       <li v-for="r in rows" :key="r.id_full" class="peer-row" :data-pending="r.id_full">
         <span class="dot" :class="r.online ? 'dot-green' : 'dot-grey'" aria-hidden="true"></span>
@@ -28,5 +28,5 @@ const itemsOf = (r: MemberRow) => menuItems(r, { me: props.me });
         </span>
       </li>
     </ul>
-  </section>
+  </Card>
 </template>

@@ -15,6 +15,10 @@ import { configFieldAccess, nodeNameFieldValue } from "../home/home-view.ts";
 import { getPath } from "../settings/settings-fields.ts";
 import { MENU_DELETE_NETWORK } from "../members/members-managed-texts.ts";
 import { canDeleteNet } from "../members/managed-ctx.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Card from "../common/ui/Card.vue";
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 import ExitIfaceField from "./ExitIfaceField.vue";
 import ExitLoadField from "./ExitLoadField.vue";
 import { PEERS_NO_STORE } from "./peers-texts.ts";
@@ -77,29 +81,36 @@ defineExpose({ focusName: (): void => input.value?.focus() });
 </script>
 
 <template>
-  <div class="card" id="you-block" role="region" aria-labelledby="you-title">
-    <h2 id="you-title">{{ youTitle(net) }}</h2>
-    <label class="field-label" for="you-name">{{ youNameLabel(net) }}</label>
-    <input id="you-name" ref="input" v-model="draft" type="text" class="input" :placeholder="YOU_NAME_PLACEHOLDER" :disabled="nameAccess.readOnly" @focus="focused = true" @input="nameStatus = NO_STATUS" @blur="onBlur" @keydown.enter.prevent="onEnter">
-    <p v-if="sameFrom" class="hint"><a href="#" id="you-same-name" @click.prevent="useSame">{{ youSameName(netName(store.nets, first)) }}</a></p>
-    <p class="hint">{{ youNameHint(net) }}</p>
-    <p class="setting-desc cli-note" id="you-name-cli-note" :hidden="!nameAccess.cliNote">{{ nameAccess.cliNote }}</p>
-    <p class="field-status" :class="nameStatus.cls" id="you-name-status" role="status" :hidden="!nameStatus.text">{{ nameStatus.text }}</p>
-    <template v-if="!inApp">
-    <label class="toggle-inline home-exit-toggle">
-      <span class="toggle-inline-text">{{ youExitLabel(net) }}</span>
-      <span class="toggle"><input id="you-exit-toggle" type="checkbox" :checked="exitOn" :disabled="exitAccess.readOnly" @change="onToggle"><span class="toggle-track"></span></span>
-    </label>
-    <p class="hint" id="you-exit-hint">{{ exitOn ? exitServerHint(true, net) : youExitOff(net) }}</p>
-    <p class="setting-desc cli-note" id="you-exit-cli-note" :hidden="!exitAccess.cliNote">{{ exitAccess.cliNote }}</p>
-    <p class="field-status" :class="exitStatus.cls" id="you-exit-status" role="status" :hidden="!exitStatus.text">{{ exitStatus.text }}</p>
-    <ExitIfaceField v-if="exitOn" :slot="slot" />
-    <ExitLoadField v-if="exitOn" :slot="slot" />
-    </template>
-    <p class="hint you-leave-hint">{{ youLeaveHint(net) }}</p>
-    <div class="btn-row">
-      <button type="button" class="btn btn-danger" id="you-leave" @click="emit('leave')">{{ YOU_LEAVE_BTN }}</button>
-      <button v-if="canDelete" type="button" class="btn btn-danger" id="you-delete-net-btn" @click="emit('delete')">{{ MENU_DELETE_NETWORK }}</button>
-    </div>
-  </div>
+  <Card id="you-block" title-id="you-title" :title="youTitle(net)">
+    <Stack>
+      <Stack gap="s">
+        <Field :label="youNameLabel(net)" for-id="you-name" :hint="youNameHint(net)">
+          <input id="you-name" ref="input" v-model="draft" type="text" class="input" :placeholder="YOU_NAME_PLACEHOLDER" :disabled="nameAccess.readOnly" @focus="focused = true" @input="nameStatus = NO_STATUS" @blur="onBlur" @keydown.enter.prevent="onEnter">
+          <p v-if="sameFrom" class="hint"><a href="#" id="you-same-name" @click.prevent="useSame">{{ youSameName(netName(store.nets, first)) }}</a></p>
+        </Field>
+        <p class="setting-desc cli-note" id="you-name-cli-note" :hidden="!nameAccess.cliNote">{{ nameAccess.cliNote }}</p>
+        <p class="field-status" :class="nameStatus.cls" id="you-name-status" role="status" :hidden="!nameStatus.text">{{ nameStatus.text }}</p>
+      </Stack>
+      <template v-if="!inApp">
+        <Stack gap="s">
+          <label class="toggle-inline home-exit-toggle">
+            <span class="toggle-inline-text">{{ youExitLabel(net) }}</span>
+            <span class="toggle"><input id="you-exit-toggle" type="checkbox" :checked="exitOn" :disabled="exitAccess.readOnly" @change="onToggle"><span class="toggle-track"></span></span>
+          </label>
+          <p class="hint" id="you-exit-hint">{{ exitOn ? exitServerHint(true, net) : youExitOff(net) }}</p>
+          <p class="setting-desc cli-note" id="you-exit-cli-note" :hidden="!exitAccess.cliNote">{{ exitAccess.cliNote }}</p>
+          <p class="field-status" :class="exitStatus.cls" id="you-exit-status" role="status" :hidden="!exitStatus.text">{{ exitStatus.text }}</p>
+        </Stack>
+        <ExitIfaceField v-if="exitOn" :slot="slot" />
+        <ExitLoadField v-if="exitOn" :slot="slot" />
+      </template>
+      <Stack gap="s" class="ui-nested">
+        <p class="hint">{{ youLeaveHint(net) }}</p>
+        <ButtonRow>
+          <button type="button" class="btn btn-danger" id="you-leave" @click="emit('leave')">{{ YOU_LEAVE_BTN }}</button>
+          <button v-if="canDelete" type="button" class="btn btn-danger ui-btn-delete" id="you-delete-net-btn" @click="emit('delete')">{{ MENU_DELETE_NETWORK }}</button>
+        </ButtonRow>
+      </Stack>
+    </Stack>
+  </Card>
 </template>

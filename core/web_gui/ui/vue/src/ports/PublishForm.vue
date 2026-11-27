@@ -38,11 +38,11 @@ async function add(): Promise<void> {
   <div>
     <div class="row-inline">
       <input id="port-add-port" v-model="portValue" type="number" class="input input-port" min="1" max="65535" :placeholder="PORTS_PORT_PLACEHOLDER">
-      <select id="port-add-proto" v-model="proto" class="input" :aria-label="PORTS_PROTO_LABEL">
+      <select id="port-add-proto" v-model="proto" class="input port-add-proto" :aria-label="PORTS_PROTO_LABEL">
         <option value="tcp">{{ PORTS_PROTO_TCP }}</option>
         <option value="udp">{{ PORTS_PROTO_UDP }}</option>
       </select>
-      <input id="port-add-name" v-model="nameValue" type="text" class="input" maxlength="64" :placeholder="PORTS_NAME_PLACEHOLDER">
+      <input id="port-add-name" v-model="nameValue" type="text" class="input port-add-name" maxlength="64" :placeholder="PORTS_NAME_PLACEHOLDER">
       <button id="port-add-btn" type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ PORTS_PUBLISH }}</button>
     </div>
     <AudiencePicker v-model:mode="mode" v-model:selected="selected" id-prefix="port-add-" :candidates="candidates" />

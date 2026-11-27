@@ -44,7 +44,6 @@
 /* The header of the open network: name + badge and the line under it on the left, the invite button on the right (under it on a phone). */
 .tabhead{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:0 0 12px;min-width:0}
 .tabhead-main{flex:1 1 260px;min-width:0}
-.tabhead > #peers-invite-note{flex:1 1 100%;margin:0}
 .tabhead-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
 .tabhead-name .net-badge{margin-left:0}
 .tabhead-line{margin:2px 0 0;color:var(--fg-muted);font-size:12.5px;overflow-wrap:anywhere}
@@ -67,17 +66,8 @@
 @media (max-width:600px){.kinds{grid-template-columns:1fr}}
 
 /* Publish port form: the protocol select keeps its own width, the name field takes a row of its own on a phone. */
-#port-add-proto{flex:0 0 auto;min-width:76px;}
-@media (max-width:480px){#port-add-name{flex:1 1 100%;}}
+.row-inline .port-add-proto{flex:0 0 auto;min-width:76px;}
+@media (max-width:480px){.row-inline .port-add-name{flex:1 1 100%;}}
 .opencell .input{padding:4px 8px;font-size:12.5px;line-height:18px;}
 /* Device settings: even spacing between blocks. */
-#you-block .field-label:not(:first-of-type){margin-top:14px;}
-#you-block .toggle-inline{margin-top:14px;}
-#you-block .home-exit-toggle{display:flex;}
 /* The exit load block: a gap above the turned-away table and the limit field, the warning as a padded strip. */
-#exit-load-table,#exit-load label.field-label{margin-top:14px;}
-#exit-load .exit-load-row{margin-top:4px;}
-#exit-load .exit-load-warning{padding:6px 8px;border-radius:6px;}
-.you-leave-hint{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);}
-/* "Delete network for everyone": filled red, so it stands apart from "Leave network". */
-#you-delete-net-btn,#you-delete-net-btn:hover,#settings-delete-net-btn,#settings-delete-net-btn:hover{background:var(--red);border-color:var(--red);color:var(--bg-elev);}

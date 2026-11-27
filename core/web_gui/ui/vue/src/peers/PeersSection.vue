@@ -3,6 +3,7 @@
 // member list (each row with its "⋯" menu), the line under the list, the groups of nodes that are not in / no longer
 // in the member list. Shared services: the ports. Device settings: this computer's name, exit and the way out.
 // A computer that is out of the network sees the "excluded" card instead, a join in progress its own card.
+import Stack from "../common/ui/Stack.vue";
 import { computed, inject, nextTick, ref, watch } from "vue";
 import { isRefused, membersOf, netName, networkSlots, peersSlots, refusedFlag, stateOf } from "../core/slots.ts";
 import { saveExitIn } from "../core/exit-via.ts";
@@ -184,18 +185,20 @@ async function exitVia(idFull: string): Promise<void> {
       <p v-if="banner && banner.slot === slot" class="hint net-banner" id="peers-net-banner" role="status">{{ banner.text }} <button type="button" class="btn btn-sm" id="peers-net-banner-ok" @click="clearBanner">{{ BANNER_OK }}</button></p>
       <NetSubTabs :slot="slot" :active="store.netSub" :subs="subs" />
       <div id="net-subpanel" role="tabpanel" :aria-labelledby="'net-sub-' + store.netSub">
-        <template v-if="store.netSub === 'members'">
+        <Stack v-if="store.netSub === 'members'">
           <div class="card">
-            <ul class="peer-list" id="peers-list" role="list">
-              <PeerRow v-for="p in rows" :key="p.id_full || p.id" :peer="p" :state="state!" :chosen="chosen" :member="memberOf(p)" :list="members" :me="me" :multi="multi" @exit-via="exitVia" @member-pick="onPick" />
-            </ul>
-            <p class="field-status" :class="status.cls" id="peers-exit-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+            <Stack gap="s">
+              <ul class="peer-list" id="peers-list" role="list">
+                <PeerRow v-for="p in rows" :key="p.id_full || p.id" :peer="p" :state="state!" :chosen="chosen" :member="memberOf(p)" :list="members" :me="me" :multi="multi" @exit-via="exitVia" @member-pick="onPick" />
+              </ul>
+              <p class="field-status" :class="status.cls" id="peers-exit-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+            </Stack>
           </div>
           <PendingList :rows="parts.pending" :me="me" @pick="pick" />
           <PendingInvites :slot="slot" :me-admin="!!menuCtx.meAdmin" :refresh-key="members?.counts.pending" :issue-revision="store.inviteRevisions[slot]" />
           <ExcludedList :lines="excludedLines" />
           <UnlistedList :rows="parts.unlisted" @pick="pick" />
-        </template>
+        </Stack>
         <PortsSection v-else-if="store.netSub === 'services'" :key="slot" :slot="slot" />
         <YouBlock v-else ref="you" :key="slot" :slot="slot" @leave="pick('leave', me)" @delete="pick('delete-network', me)" />
       </div>

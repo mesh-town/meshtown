@@ -4,6 +4,8 @@ import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import { isMulti, netConfig, netName, stateOf } from "../core/slots.ts";
 import type { NetPort, PeerInfo, PortProto } from "../core/api-types.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 import NetPortRow from "./NetPortRow.vue";
 import OwnPortRow from "./OwnPortRow.vue";
 import PublishForm from "./PublishForm.vue";
@@ -70,8 +72,8 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
 </script>
 
 <template>
-  <div class="card">
-    <h2>{{ PORTS_NET_TITLE }}</h2>
+  <Card :title="PORTS_NET_TITLE">
+   <Stack gap="m">
     <div class="table-scroll">
       <table class="data stack" :aria-label="PORTS_NET_TITLE">
         <thead><tr><th>{{ PORTS_COL_PEER }}</th><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_BROWSER }}</th><th>{{ PORTS_COL_PROGRAMS }}</th></tr></thead>
@@ -86,9 +88,10 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     </div>
     <p v-if="sameName.size" class="hint">{{ PORTS_SAME_NAME_HINT }}</p>
     <p v-for="h in PORTS_NET_HINTS" :key="h" class="hint">{{ h }}</p>
-  </div>
-  <div class="card">
-    <h2>{{ PORTS_MINE_TITLE }}</h2>
+   </Stack>
+  </Card>
+  <Card :title="PORTS_MINE_TITLE">
+   <Stack gap="m">
     <div class="table-scroll">
       <table class="data stack" :aria-label="PORTS_MINE_TITLE">
         <thead><tr><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_NAME }}</th><th>{{ PORTS_COL_AUDIENCE }}</th><th>{{ PORTS_COL_STATUS }}</th><th></th></tr></thead>
@@ -106,5 +109,6 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     <p id="port-add-error" class="field-error-text" role="alert" :hidden="!addError">{{ addError }}</p>
     <p id="ports-status" class="field-status" :class="saveStatus.cls" role="status" :hidden="!saveStatus.text">{{ saveStatus.text }}</p>
     <p class="hint">{{ PORTS_MINE_HINT }}</p>
-  </div>
+   </Stack>
+  </Card>
 </template>

@@ -6,6 +6,8 @@ import {
   DIAG_ABOUT_TITLE, DIAG_ADD_BTN, DIAG_CONNECTION_TITLE, DIAG_COPY_BTN, DIAG_MANUAL_HINT, DIAG_MANUAL_TITLE, DIAG_PEER_ADDRESSES_LABEL,
   DIAG_PEER_ADDRESSES_PLACEHOLDER, DIAG_SELF_ADDRESSES_LABEL, DIAG_SPECIALIST_TITLE, DIAG_STORE_MISSING,
 } from "./diag-texts.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 import type { Diagnostics } from "./use-diagnostics.ts";
 
 const props = defineProps<{ diag: Diagnostics }>();
@@ -18,10 +20,10 @@ const onToggle = (ev: Event): void => { form.specOpen = (ev.target as HTMLDetail
 </script>
 
 <template>
-  <details class="card" id="diag-specialist" :open="form.specOpen" @toggle="onToggle">
+  <details class="card diag-specialist" id="diag-specialist" :open="form.specOpen" @toggle="onToggle">
     <summary class="setting-title">{{ DIAG_SPECIALIST_TITLE }}</summary>
     <template v-if="hasNetwork">
-      <h3 id="tp-table-title">{{ DIAG_CONNECTION_TITLE }}</h3>
+      <h3 id="tp-table-title" class="exit-group-title">{{ DIAG_CONNECTION_TITLE }}</h3>
       <table class="kv-table" id="tp-table" aria-labelledby="tp-table-title">
         <tbody>
           <tr v-for="row in transport" :key="row.label">
@@ -31,8 +33,8 @@ const onToggle = (ev: Event): void => { form.specOpen = (ev.target as HTMLDetail
         </tbody>
       </table>
       <NetKeyCard :diag="props.diag" />
-      <div class="card">
-        <h2>{{ DIAG_MANUAL_TITLE }}</h2>
+      <Card :title="DIAG_MANUAL_TITLE">
+       <Stack gap="m">
         <div class="two-col">
           <div>
             <textarea class="mono" id="self-addresses" readonly :aria-label="DIAG_SELF_ADDRESSES_LABEL" :value="selfAddresses"></textarea>
@@ -46,11 +48,11 @@ const onToggle = (ev: Event): void => { form.specOpen = (ev.target as HTMLDetail
           </div>
         </div>
         <p class="hint">{{ DIAG_MANUAL_HINT }}</p>
-      </div>
+       </Stack>
+      </Card>
     </template>
-    <div class="card" id="about">
-      <h2>{{ DIAG_ABOUT_TITLE }}</h2>
-      <p v-for="line in about" :key="line" class="hint">{{ line }}</p>
-    </div>
+    <Card id="about" :title="DIAG_ABOUT_TITLE">
+      <Stack gap="m"><p v-for="line in about" :key="line" class="hint">{{ line }}</p></Stack>
+    </Card>
   </details>
 </template>

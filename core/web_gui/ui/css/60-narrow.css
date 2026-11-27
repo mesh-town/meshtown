@@ -8,7 +8,7 @@
     .setting-control{justify-content:flex-start;}
     /* The tab strip: five items share the width; "More" opens a list below it. */
     .layout{grid-template-columns:minmax(0,1fr);max-width:none;}
-    #tabs{
+    .side-tabs{
       position:sticky;
       top:0;
       flex-direction:row;
@@ -60,12 +60,12 @@
     .exit-row input,.port-audience-row input{width:20px;height:20px;}
   }
   @media (max-width:720px){
-    #tabs .tab .chip{margin-left:3px;padding:0 5px;font-size:11px;}
-    #tabs .tab:has(.chip){flex:1.3 1 0;}
+    .side-tabs .tab .chip{margin-left:3px;padding:0 5px;font-size:11px;}
+    .side-tabs .tab:has(.chip){flex:1.3 1 0;}
   }
   @media (max-width:599px){
-    #net-subtabs{flex-wrap:nowrap;overflow-x:auto;}
-    #net-subtabs .home-tab{flex:0 0 auto;white-space:nowrap;padding:6px 8px;font-size:13px;}
+    .net-subtabs{flex-wrap:nowrap;overflow-x:auto;}
+    .net-subtabs .home-tab{flex:0 0 auto;white-space:nowrap;padding:6px 8px;font-size:13px;}
     .ntabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
     .ntab{min-width:0;}
     .ntab .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

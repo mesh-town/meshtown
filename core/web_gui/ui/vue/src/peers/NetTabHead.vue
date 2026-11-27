@@ -27,7 +27,7 @@ async function invite(name: string): Promise<void> {
       <h3 class="tabhead-name">{{ name }}<span class="badge net-badge">{{ PEERS_MANAGED_BADGE }}</span></h3>
       <p class="tabhead-line" id="peers-net-line">{{ peersNetLine(who) }}<template v-if="admins"> · <span id="admins-line">{{ admins }}</span></template></p>
     </div>
-    <p v-if="note" class="hint" id="peers-invite-note">{{ note }}</p>
+    <p v-if="note" class="hint tabhead-note" id="peers-invite-note">{{ note }}</p>
     <button v-else type="button" class="btn btn-primary" id="peers-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ PEERS_INVITE_ONE }}</button>
   </div>
   <InviteNameDialog v-if="!note" ref="nameDialog" :slot="slot" @confirm="invite" />

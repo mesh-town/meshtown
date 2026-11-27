@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The screen of a computer that is no longer in the network: what happened and the way back (a new invite).
 // Only shows the text and reports the click; switching to Home and focusing the invite field is the parent's job.
+import Stack from "../common/ui/Stack.vue";
 import { excludedByText } from "./excluded-by.ts";
 import { forDevice } from "../common/device.ts";
 import {
@@ -21,8 +22,12 @@ const id = (name: string): string => (props.members ? "members-removed-" : "excl
 <template>
   <section :id="id('card')" class="card excluded-card" role="status">
     <h2>{{ excludedTitle(variant, net) }}</h2>
-    <p>{{ body() }}</p>
-    <p v-if="showReason()" id="excluded-reason">{{ reason === null ? EXCLUDED_NO_REASON : EXCLUDED_REASON_LABEL + reason }}</p>
-    <button v-if="!formOpen" :id="id('join')" type="button" class="btn btn-primary" @click="$emit('join')">{{ EXCLUDED_JOIN }}</button>
+    <Stack gap="l">
+      <Stack gap="s">
+        <p>{{ body() }}</p>
+        <p v-if="showReason()" id="excluded-reason">{{ reason === null ? EXCLUDED_NO_REASON : EXCLUDED_REASON_LABEL + reason }}</p>
+      </Stack>
+      <button v-if="!formOpen" :id="id('join')" type="button" class="btn btn-primary ui-self-start" @click="$emit('join')">{{ EXCLUDED_JOIN }}</button>
+    </Stack>
   </section>
 </template>
