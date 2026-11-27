@@ -1,11 +1,118 @@
-//! Installing and removing the service on macOS.
+//! Installing and removing the service on macOS, as decisions over an environment: in which order the files are
+//! written and the daemon is loaded, and when the running one is left alone. The files and `launchctl` are in
+//! `install_sys.rs`; here is only what a test can run with a stand-in.
 
-use crate::tunnel::service::command::ONLY_WINDOWS;
+use crate::cli::exit::UsageError;
+use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
 
-pub(crate) fn install(_user: &str) -> anyhow::Result<()> {
-    anyhow::bail!(ONLY_WINDOWS)
+#[path = "plist.rs"]
+mod plist;
+#[path = "install_sys.rs"]
+mod sys;
+
+/// The world `install` and `uninstall` work in.
+pub(crate) trait Env {
+    fn is_root(&self) -> bool;
+    /// The path of this program.
+    fn exe(&self) -> anyhow::Result<String>;
+    /// Runs this program again as root with `argv`, behind the password window.
+    fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()>;
+    fn make_data_dir(&mut self) -> anyhow::Result<()>;
+    fn users(&mut self) -> anyhow::Result<Vec<String>>;
+    fn set_users(&mut self, users: &[String]) -> anyhow::Result<()>;
+    /// Whether the installed service program is the same file as `exe`.
+    fn helper_is(&mut self, exe: &str) -> anyhow::Result<bool>;
+    /// Puts a copy of `exe` in place of the service program: root's, 0755, swapped in by a rename.
+    fn copy_helper(&mut self, exe: &str) -> anyhow::Result<()>;
+    /// Writes the plist the same way: root's, 0644.
+    fn write_plist(&mut self, text: &str) -> anyhow::Result<()>;
+    fn loaded(&mut self) -> anyhow::Result<bool>;
+    /// Unloads the daemon; one that is not loaded is not an error.
+    fn bootout(&mut self) -> anyhow::Result<()>;
+    fn bootstrap(&mut self) -> anyhow::Result<()>;
+    /// Waits for the service's socket (up to 15 s).
+    fn wait_socket(&mut self) -> anyhow::Result<()>;
+    fn wall_open(&mut self) -> anyhow::Result<()>;
+    /// Removes a file or a folder; one that is not there is not an error.
+    fn remove(&mut self, path: &str) -> anyhow::Result<()>;
+}
+
+/// The folders that must be root's with mode 0755 (outermost first): the service trusts what it reads from
+/// them, so nobody else may write there. They run from below `/Library/Application Support` down to `data`.
+pub(crate) fn secured_dirs(data: &str) -> Vec<String> {
+    let stop = std::path::Path::new("/Library/Application Support");
+    let mut dirs: Vec<String> = std::path::Path::new(data)
+        .ancestors()
+        .take_while(|p| *p != stop)
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    dirs.reverse();
+    dirs
+}
+
+fn usage(text: &str) -> anyhow::Error {
+    UsageError(text.to_string()).into()
+}
+
+/// The user id in `text`; zero (root needs no entry) and anything not a number are refused.
+fn parse_uid(text: &str) -> anyhow::Result<u32> {
+    match text.parse::<u32>() {
+        Ok(uid) if uid > 0 => Ok(uid),
+        _ => Err(usage("the user must be a numeric user id above zero")),
+    }
+}
+
+/// Installs the service for the user `user` (a user id) and waits for its socket. The running service is left
+/// alone when the program is the same and the user is already let in; a new user only joins the list, which the
+/// service reads at every connection.
+pub(crate) fn install_with(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
+    let uid = parse_uid(user)?.to_string();
+    let exe = env.exe()?;
+    let loaded = env.loaded()?;
+    let same = env.helper_is(&exe)?;
+    env.make_data_dir()?;
+    let users = env.users()?;
+    if !users.contains(&uid) {
+        let all = [users, vec![uid]].concat();
+        env.set_users(&all)?;
+    }
+    if !same {
+        env.copy_helper(&exe)?;
+    }
+    env.write_plist(&plist::plist_text(HELPER))?;
+    match same && loaded {
+        true => Ok(()),
+        false => restart(env),
+    }
+}
+
+fn restart(env: &mut impl Env) -> anyhow::Result<()> {
+    env.bootout()?;
+    env.bootstrap()?;
+    env.wait_socket()
+}
+
+/// Takes the service away. Without root it asks for the password and runs itself again.
+pub(crate) fn uninstall_with(env: &mut impl Env) -> anyhow::Result<()> {
+    if !env.is_root() {
+        return env.ask_admin(&["tunnel-service".to_string(), "uninstall".to_string()]);
+    }
+    env.bootout()?;
+    env.wall_open()?;
+    for path in [PLIST, HELPER, DATA, SOCKET] {
+        env.remove(path)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn install(user: &str) -> anyhow::Result<()> {
+    install_with(&mut sys::Sys, user)
 }
 
 pub(crate) fn uninstall() -> anyhow::Result<()> {
-    anyhow::bail!(ONLY_WINDOWS)
+    uninstall_with(&mut sys::Sys)
 }
+
+#[cfg(test)]
+#[path = "install_tests.rs"]
+mod tests;
