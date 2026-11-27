@@ -196,16 +196,39 @@ impl DomainList {
 }
 
 /// Prints the events of the shared replica: reconciliation results, swarm neighbors (the domain list is not in it);
-/// counts insertions in `changes`.
+/// counts insertions in `changes`. Writes to the own replica (the domain list) count as local changes too.
 pub async fn log_events(list: DomainList, changes: Arc<crate::node::DocChanges>) {
-    let mut events = list.shared_replica().subscribe();
+    let mut shared = list.shared_replica().subscribe();
+    let mut own = list.own_replica().subscribe();
     loop {
-        match events.recv().await {
-            Ok(event) => log_event(event, &changes),
-            Err(RecvError::Lagged(_)) => changes.bump_remote(),
-            Err(RecvError::Closed) => return,
+        let open = tokio::select! {
+            r = shared.recv() => on_shared(r, &changes),
+            r = own.recv() => on_own(r, &changes),
+        };
+        if !open {
+            return;
         }
     }
+}
+
+/// An event of the shared replica; `false` when the channel is closed.
+fn on_shared(received: Result<ReplicaEvent, RecvError>, changes: &crate::node::DocChanges) -> bool {
+    match received {
+        Ok(event) => log_event(event, changes),
+        Err(RecvError::Lagged(_)) => changes.bump_remote(),
+        Err(RecvError::Closed) => return false,
+    }
+    true
+}
+
+/// An event of the own replica: only our writes matter; `false` when the channel is closed.
+fn on_own(received: Result<ReplicaEvent, RecvError>, changes: &crate::node::DocChanges) -> bool {
+    match received {
+        Ok(ReplicaEvent::LocalChange) | Err(RecvError::Lagged(_)) => changes.bump_local(),
+        Ok(_) => {}
+        Err(RecvError::Closed) => return false,
+    }
+    true
 }
 
 /// One replica event: a counter or a log line.

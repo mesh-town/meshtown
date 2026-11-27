@@ -1,0 +1,161 @@
+//! macOS: the `pf` anchor, the hold and the saved DNS as files in the service's data directory, the process by pid.
+
+use std::path::Path;
+
+use crate::tunnel::dns;
+use crate::tunnel::service::hold::Hold;
+use crate::tunnel::service::mac;
+use crate::tunnel::service::proto::DATA;
+use crate::tunnel::state::{create_new, DnsBackup};
+
+/// The name of the file with the DNS as it was before the tunnel.
+const DNS_FILE: &str = "dns";
+/// The name of the file with the hold.
+const HOLD_FILE: &str = "hold";
+
+/// What is kept from before the tunnel until it ends.
+pub(super) struct Memo {
+    dns: DnsBackup,
+}
+
+/// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start) and the wall is
+/// opened, as the tunnel itself keeps the programs off the open network.
+pub(super) fn remember() -> Memo {
+    let dir = Path::new(DATA);
+    let dns = dns::backup();
+    if let Err(e) = write_file(&dir.join(DNS_FILE), &dns) {
+        tracing::warn!("cannot save the DNS settings: {e}");
+    }
+    if let Err(e) = mac::wall::open() {
+        tracing::warn!("cannot open the wall: {e:#}");
+    }
+    Memo { dns }
+}
+
+/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again.
+pub(super) fn restore(memo: Memo, failed: bool) {
+    restore_in(
+        Path::new(DATA),
+        memo,
+        failed,
+        dns::restore,
+        mac::wall::close,
+    );
+}
+
+/// `restore` on the data directory `dir`, with the DNS and the wall as `put` and `close`.
+fn restore_in(
+    dir: &Path,
+    memo: Memo,
+    failed: bool,
+    put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
+    close: impl FnOnce(&Hold) -> anyhow::Result<()>,
+) {
+    if failed {
+        let _ = put(&memo.dns);
+    }
+    let _ = std::fs::remove_file(dir.join(DNS_FILE));
+    let Some(hold) = store::read_in(dir) else {
+        return;
+    };
+    if let Err(e) = close(&hold) {
+        tracing::warn!("cannot close the wall again: {e:#}");
+    }
+}
+
+/// At the start of the service: a DNS file left by a service that died is put back once and removed.
+pub(crate) fn restore_stale_dns() {
+    restore_stale_in(Path::new(DATA), dns::restore);
+}
+
+/// The file `dns` of `dir`, if there: `put` it back, then remove it (whether or not that worked: once).
+fn restore_stale_in(dir: &Path, put: impl FnOnce(&DnsBackup) -> std::io::Result<()>) {
+    let path = dir.join(DNS_FILE);
+    let Some(saved) = read_file::<DnsBackup>(&path) else {
+        let _ = std::fs::remove_file(&path);
+        return;
+    };
+    if let Err(e) = put(&saved) {
+        tracing::warn!("cannot put the DNS settings back: {e}");
+    }
+    let _ = std::fs::remove_file(&path);
+}
+
+/// A new file of `path` with `value` as JSON; the old one is removed first, a link is not followed.
+fn write_file<T: serde::Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
+    use std::io::Write;
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let json = serde_json::to_vec(value).map_err(std::io::Error::other)?;
+    create_new(path)?.write_all(&json)
+}
+
+/// The value in the file; none if there is no file or it is not a value of this kind.
+fn read_file<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// The `pf` anchor: shut with the record, opened without it.
+pub(super) mod wall {
+    use super::mac;
+    use crate::tunnel::service::fence::Record;
+    use crate::tunnel::service::hold::Hold;
+
+    /// The record is written first: if the anchor cannot be loaded, the next start of the service tries again.
+    pub(crate) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
+        record(hold)?;
+        mac::wall::close(hold)
+    }
+
+    pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
+        mac::wall::open()?;
+        erase()
+    }
+}
+
+/// The record of the protection: the file `hold` of the data directory.
+pub(super) mod store {
+    use std::path::Path;
+
+    use super::{read_file, write_file, Hold, DATA, HOLD_FILE};
+
+    pub(crate) fn write(hold: Option<&Hold>) -> anyhow::Result<()> {
+        Ok(write_in(Path::new(DATA), hold)?)
+    }
+
+    /// The record; one that cannot be read is erased and counts as none.
+    pub(crate) fn read() -> Option<Hold> {
+        read_in(Path::new(DATA))
+    }
+
+    pub(super) fn write_in(dir: &Path, hold: Option<&Hold>) -> std::io::Result<()> {
+        let path = dir.join(HOLD_FILE);
+        match hold {
+            Some(hold) => write_file(&path, hold),
+            None => match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            },
+        }
+    }
+
+    pub(super) fn read_in(dir: &Path) -> Option<Hold> {
+        let path = dir.join(HOLD_FILE);
+        if !path.exists() {
+            return None;
+        }
+        let decoded = read_file::<Hold>(&path);
+        if decoded.is_none() {
+            tracing::warn!("the record of the protection cannot be read; erased");
+            let _ = std::fs::remove_file(&path);
+        }
+        decoded
+    }
+}
+
+#[cfg(test)]
+#[path = "macos_tests.rs"]
+mod tests;

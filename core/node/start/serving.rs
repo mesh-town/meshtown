@@ -112,7 +112,8 @@ pub(super) async fn setup_serving(
         domain_list.clone(),
         boot.id,
         net.route_exits.clone(),
-    );
+    )
+    .with_strict(std::sync::Arc::new(crate::proxy::pac_strict));
     let proxy = proxy_config_of(&route, net);
     log_exit_and_blocked(cfg, net);
 

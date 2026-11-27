@@ -326,6 +326,23 @@ mod target {
         }
     }
 
+    mod switched_to_offline_exits_not_strict {
+        use super::*;
+
+        #[tokio::test]
+        async fn new_socks_connection_goes_directly() {
+            // given: the target's chosen exits are offline and the mode is not strict
+            let w = setup(Opts::to(Aim::Nothing)).await;
+            w.front.set_target(Some(w.offline_lenient.clone()));
+
+            // when: a client connects to the echo site
+            let mut stream = w.connect().await;
+
+            // then: the node opened it itself and the bytes come back
+            assert_echoes(&mut stream).await;
+        }
+    }
+
     mod cleared {
         use super::*;
 
@@ -823,6 +840,8 @@ struct World {
     settings: ProcessSettings,
     direct: ProxyConfig,
     offline: ProxyConfig,
+    /// Same node as `offline`, but the mode is not strict.
+    offline_lenient: ProxyConfig,
     _nodes: [RunningNode; 2],
 }
 
@@ -830,9 +849,10 @@ async fn setup(opts: Opts) -> World {
     let echo = echo_site().await;
     let (direct_node, offline_node) = two_nodes().await;
     let overrides = Arc::new(HashMap::from([(ECHO_NAME.to_string(), echo)]));
-    let (direct, offline) = (
-        config_of(&direct_node, &overrides),
-        config_of(&offline_node, &overrides),
+    let (direct, offline, offline_lenient) = (
+        config_of(&direct_node, &overrides, true),
+        config_of(&offline_node, &overrides, true),
+        config_of(&offline_node, &overrides, false),
     );
     let port = free_port();
     let settings = settings(port);
@@ -847,6 +867,7 @@ async fn setup(opts: Opts) -> World {
         settings,
         direct,
         offline,
+        offline_lenient,
         _nodes: [direct_node, offline_node],
     }
 }
@@ -869,7 +890,11 @@ async fn two_nodes() -> (RunningNode, RunningNode) {
 }
 
 /// The proxy configuration of a node; the echo name leads to the echo site.
-fn config_of(node: &RunningNode, overrides: &Arc<HashMap<String, SocketAddr>>) -> ProxyConfig {
+fn config_of(
+    node: &RunningNode,
+    overrides: &Arc<HashMap<String, SocketAddr>>,
+    strict: bool,
+) -> ProxyConfig {
     let silent_doh = SocketAddr::from(([127, 0, 0, 1], 1));
     let resolver = Resolver::new(
         silent_doh,
@@ -878,7 +903,7 @@ fn config_of(node: &RunningNode, overrides: &Arc<HashMap<String, SocketAddr>>) -
     );
     ProxyConfig {
         direct_iface: Default::default(),
-        route: node.route.clone(),
+        route: node.route.clone().with_strict(Arc::new(move || strict)),
         stack: node.stack.clone(),
         pool: PeerConnPool::default(),
         resolver: Arc::new(resolver.expect("a resolver with a stub address")),

@@ -70,15 +70,7 @@
   .hero-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   .hero-row .input{flex:1;min-width:200px;}
 
-  /* Browser switch and numbered steps; a step value comes with a copy button. */
-  #scope-seg,#browser-seg,#os-seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
-  #scope-seg .btn,#browser-seg .btn,#os-seg .btn{flex:1 1 auto;min-width:0;min-height:40px;border-radius:7px;border-color:var(--control-border);}
-  #os-seg .btn{padding-left:6px;padding-right:6px;}
-  #os-seg,#browser-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
-  .choice-seg .btn[aria-pressed="true"],#browser-seg .btn[aria-pressed="true"],#os-seg .btn[aria-pressed="true"],#scope-seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);position:relative;}
-  #scope-seg .btn[aria-pressed="true"]::before{content:"\2713\00a0";}
-  #scope-seg .btn:has(.tile-note){display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1 1 200px;height:auto;text-align:left;white-space:normal;padding-top:8px;padding-bottom:8px;}
-  #scope-seg .tile-note{font-size:12.5px;font-weight:400;color:inherit;opacity:.85;}
+  /* Choice groups (browser switch, tiles) live in 45-ui.css. */
   .what-details{margin-top:8px;color:var(--fg-muted);font-size:12.5px;}
   .what-details summary{cursor:pointer;width:max-content;}
   .what-details p{margin:6px 0 0;overflow-wrap:anywhere;}

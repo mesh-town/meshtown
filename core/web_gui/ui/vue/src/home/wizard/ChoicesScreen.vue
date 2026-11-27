@@ -4,7 +4,7 @@ import { computed, inject } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { HOME_PROXY_OFF, HOME_PROXY_OFF_LINK } from "../home-card-texts.ts";
 import { PAC_OS_LIST } from "../pac-setup.ts";
-import StepChoice from "./StepChoice.vue";
+import ChoiceGroup from "../../common/ui/ChoiceGroup.vue";
 import StrictChoice from "../StrictChoice.vue";
 import StepGuide from "./StepGuide.vue";
 import TunnelPanel from "./TunnelPanel.vue";
@@ -34,13 +34,13 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
     <template v-if="id === 'scope'">
       <p v-if="!w.ctx.value.proxyOn" id="proxy-hint">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></p>
       <template v-else>
-        <StepChoice group-id="scope-seg" label-id="wizard-q-scope" :options="whatOptions" :picked="w.what.value" @pick="(x) => w.pickWhat(x as 'browser' | 'proxy' | 'tunnel')" />
+        <ChoiceGroup group-id="scope-seg" label-id="wizard-q-scope" :options="whatOptions" :picked="w.what.value" @pick="(x) => w.pickWhat(x as 'browser' | 'proxy' | 'tunnel')" />
         <WhatDetails :what="w.what.value" />
       </template>
     </template>
-    <StepChoice v-else-if="id === 'os'" group-id="os-seg" label-id="wizard-q-os" :options="osOptions" :picked="w.os.value" @pick="(o) => w.pickOs(o as typeof w.os.value)" />
+    <ChoiceGroup v-else-if="id === 'os'" group-id="os-seg" label-id="wizard-q-os" layout="grid" :options="osOptions" :picked="w.os.value" @pick="(o) => w.pickOs(o as typeof w.os.value)" />
     <TunnelPanel v-else-if="id === 'mode'" @proxy="w.pickWhat('proxy')" />
-    <StepChoice v-else-if="id === 'browser'" group-id="browser-seg" label-id="wizard-q-browser" :options="browserOptions" :picked="w.browser.value" @pick="(b) => w.pickBrowser(b as typeof w.browser.value)" />
+    <ChoiceGroup v-else-if="id === 'browser'" group-id="browser-seg" label-id="wizard-q-browser" layout="grid" :options="browserOptions" :picked="w.browser.value" @pick="(b) => w.pickBrowser(b as typeof w.browser.value)" />
     <StrictChoice v-else-if="id === 'strict'" />
     <StepGuide v-else :guide="w.guide.value" @to-system="w.toSystem" />
   </section>

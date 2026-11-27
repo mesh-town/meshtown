@@ -44,8 +44,8 @@ pub(crate) async fn open_udp_route_for(
 
 /// Chooses the route of a UDP association. It writes the `route` line.
 pub(crate) async fn open_udp_route(cfg: &ProxyConfig) -> Result<UdpRoute, UdpRefusal> {
-    let route = match cfg.route.choose_now().await {
-        Ok(route) => route,
+    let (route, offline_fallback) = match cfg.route.choose_noted().await {
+        Ok(chosen) => chosen,
         Err(e) => {
             say("udp", format!("{e:#}"));
             return Err(failure(ProxyOutcome::refused(
@@ -62,7 +62,12 @@ pub(crate) async fn open_udp_route(cfg: &ProxyConfig) -> Result<UdpRoute, UdpRef
         }
     };
     let Some(candidates) = candidates else {
-        say("route", "udp → direct");
+        let note = if offline_fallback {
+            " (chosen exits are offline)"
+        } else {
+            ""
+        };
+        say("route", format!("udp → direct{note}"));
         return Ok(UdpRoute::Direct);
     };
     say(
