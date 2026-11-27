@@ -3,9 +3,10 @@
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
 import { computed, inject, ref, watch } from "vue";
 import {
-  APPS_ADD, APPS_ALL, APPS_LAST_HINT, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+  APPS_ADD, APPS_ALL, APPS_LAST_HINT, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
+import { detectOs } from "../browser-setup.ts";
 import { appsMode } from "../apps-mode.ts";
 import { saveApps, withApp } from "../app-list.ts";
 
@@ -18,6 +19,8 @@ const list = ref<string[]>([...saved]);
 const typed = ref("");
 const error = ref("");
 const picker = ref<HTMLInputElement | null>(null);
+const os = detectOs(typeof navigator === "undefined" ? "" : navigator.userAgent || "");
+const placeholder = os === "mac" ? APPS_INPUT_PLACEHOLDER_MAC : APPS_INPUT_PLACEHOLDER;
 const pid = (id: string): string => props.idPrefix + id;
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
@@ -57,10 +60,10 @@ async function remove(i: number): Promise<void> {
     </div>
     <div v-if="only" :id="pid('app-editor')">
       <form class="app-add" @submit.prevent="add(typed)">
-        <input :id="pid('app-name')" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="APPS_INPUT_PLACEHOLDER" v-model="typed" autocomplete="off" spellcheck="false">
+        <input :id="pid('app-name')" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="placeholder" v-model="typed" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn btn-sm" :id="pid('app-add')">{{ APPS_ADD }}</button>
-        <button type="button" class="btn btn-sm" :id="pid('app-browse')" @click="picker?.click()">{{ APPS_BROWSE }}</button>
-        <input ref="picker" :id="pid('app-file')" type="file" accept=".exe" hidden @change="onFile">
+        <button v-if="os === 'windows'" type="button" class="btn btn-sm" :id="pid('app-browse')" @click="picker?.click()">{{ APPS_BROWSE }}</button>
+        <input v-if="os === 'windows'" ref="picker" :id="pid('app-file')" type="file" accept=".exe" hidden @change="onFile">
       </form>
       <ul :id="pid('app-rows')" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">

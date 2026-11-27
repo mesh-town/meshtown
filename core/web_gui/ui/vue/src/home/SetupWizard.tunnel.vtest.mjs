@@ -1,4 +1,4 @@
-/* The wizard offers the VPN tile only where the VPN can be turned on (`tunnel.available`) and the page is open on Windows. */
+/* The wizard offers the VPN tile only where the VPN can be turned on (`tunnel.available`) and the page is open on Windows or macOS. */
 
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -31,8 +31,13 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.get('[data-step="scope"] details#what-details summary').text()).toBe("Details");
   });
 
-  it("a mac or linux page, or no tunnel block: two tiles", () => {
-    for (const opts of [{ ua: MAC_CHROME }, { ua: LINUX_FIREFOX }, { config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
+  it("offered_on_macos", () => {
+    const { wrapper } = mount({ ua: MAC_CHROME });
+    expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
+  });
+
+  it("not_offered_on_linux, with no tunnel block either: two tiles", () => {
+    for (const opts of [{ ua: LINUX_FIREFOX }, { config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
       const { wrapper } = mount(opts);
       expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system"]);
       expect(tileNotes(wrapper)).toHaveLength(2);

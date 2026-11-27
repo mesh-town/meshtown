@@ -1,0 +1,107 @@
+//! macOS: the node asks the tunnel service (a LaunchDaemon, one for the machine) through its local socket. The
+//! password window is shown only to install it, or to replace a service that speaks another protocol. What the
+//! raw look at the socket means is decided here, purely and on every host; the system calls are in
+//! `service_mac_sys`. The moves themselves (`next_step`, `start_with`) are those of Windows.
+
+// The macOS build uses all of it, the others only the tested parts.
+#![allow(dead_code)]
+
+use std::io;
+
+use super::service::{PipeOpen, ServiceState};
+use crate::tunnel::service::proto::{NOT_ALLOWED, PROTO};
+
+/// What the service said to `status`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    /// Nothing usable (no answer in time, or not a JSON line).
+    None,
+    /// The service does not serve this user.
+    NotAllowed,
+    /// The service answered with this protocol version (0 when the line has none).
+    Version(u32),
+}
+
+/// What connecting to the socket came to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Peer {
+    Missing,
+    Denied,
+    Connected {
+        /// The process that holds the other end.
+        pid: u32,
+        /// Its effective user.
+        euid: u32,
+        answer: Answer,
+    },
+}
+
+/// Everything one look at the system found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Raw {
+    pub(crate) peer: Peer,
+    /// `launchctl print system/<label>` succeeded.
+    pub(crate) loaded: bool,
+    /// The property list of the daemon is on disk.
+    pub(crate) plist: bool,
+}
+
+/// What a failed connect means.
+pub(crate) fn refusal(kind: io::ErrorKind) -> Peer {
+    match kind {
+        io::ErrorKind::PermissionDenied => Peer::Denied,
+        _ => Peer::Missing,
+    }
+}
+
+/// The meaning of the service's answer to `status`.
+pub(crate) fn answer_of(text: &str) -> Answer {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        return Answer::None;
+    };
+    if value.get("error").and_then(|e| e.as_str()) == Some(NOT_ALLOWED) {
+        return Answer::NotAllowed;
+    }
+    let proto = value.get("proto").and_then(|p| p.as_u64());
+    Answer::Version(proto.and_then(|p| u32::try_from(p).ok()).unwrap_or(0))
+}
+
+/// The pair `next_step` takes. Only a root process may be the service: a socket held by another user is not it.
+pub(crate) fn classify(raw: Raw) -> (PipeOpen, ServiceState) {
+    match raw.peer {
+        Peer::Connected { pid, euid, .. } if euid != 0 => {
+            (PipeOpen::Open { server: pid }, ServiceState::Absent)
+        }
+        Peer::Connected { pid, answer, .. } => (answered(pid, answer), running(pid, answer)),
+        Peer::Denied => (PipeOpen::Denied, ServiceState::Absent),
+        Peer::Missing => (PipeOpen::Missing, daemon(raw)),
+    }
+}
+
+fn answered(pid: u32, answer: Answer) -> PipeOpen {
+    match answer {
+        Answer::NotAllowed => PipeOpen::Denied,
+        Answer::Version(v) if v != PROTO => PipeOpen::Denied,
+        _ => PipeOpen::Open { server: pid },
+    }
+}
+
+fn running(pid: u32, answer: Answer) -> ServiceState {
+    match answer {
+        Answer::None => ServiceState::Starting,
+        _ => ServiceState::Running(pid),
+    }
+}
+
+/// The daemon when nobody answers at the socket: loaded and coming up, installed and not loaded, or not there.
+fn daemon(raw: Raw) -> ServiceState {
+    match (raw.loaded, raw.plist) {
+        (true, _) => ServiceState::Starting,
+        (false, true) => ServiceState::Stopped,
+        (false, false) => ServiceState::Absent,
+    }
+}
+
+#[cfg(test)]
+#[path = "service_mac_tests.rs"]
+mod tests;

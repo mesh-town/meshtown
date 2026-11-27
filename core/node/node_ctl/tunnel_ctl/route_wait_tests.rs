@@ -76,6 +76,7 @@ async fn other_failure_not_retried() {
         state: "failed".into(),
         iface: String::new(),
         reason: "the helper could not start".into(),
+        proto: 0,
     });
     rig.ctl.enable().await;
     let said = rig.ctl.status();

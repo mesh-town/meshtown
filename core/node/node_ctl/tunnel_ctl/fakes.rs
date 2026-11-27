@@ -21,6 +21,7 @@ pub(super) fn running(iface: &str) -> Reply {
         state: "running".into(),
         iface: iface.into(),
         reason: String::new(),
+        proto: 0,
     }
 }
 

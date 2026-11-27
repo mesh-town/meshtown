@@ -1,4 +1,4 @@
-/* The Overview card asks the same question as the wizard: two tiles, on Windows with an available VPN three;
+/* The Overview card asks the same question as the wizard: two tiles, on Windows or macOS with an available VPN three;
  * the VPN tile shows the VPN panel instead of the proxy address, and the repair banner stays where the VPN is not offered. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

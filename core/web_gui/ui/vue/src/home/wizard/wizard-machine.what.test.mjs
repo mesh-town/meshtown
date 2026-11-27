@@ -43,15 +43,16 @@ describe("the what event", () => {
 
 describe("ctxOf: the VPN flag", () => {
   const s = state({ scope: "system" });
-  it("only when the node reports it and the page is open on Windows", () => {
+  it("only when the node reports it and the page is open on Windows or macOS", () => {
     assert.equal(ctxOf(s, env()).tunnel, true);
     assert.equal(ctxOf(s, env({ tunnel: false })).tunnel, false);
-    assert.equal(ctxOf(s, env({ uaOs: "mac" })).tunnel, false);
+    assert.equal(ctxOf(s, env({ uaOs: "mac" })).tunnel, true);
+    assert.equal(ctxOf(s, env({ uaOs: "android" })).tunnel, false);
     assert.equal(ctxOf(s, env({ uaOs: "linux" })).tunnel, false);
   });
 
-  it("a stored VPN answer on a mac page gives the proxy path", () => {
-    const mac = state({ scope: "system", mode: "tunnel", at: "scope" });
-    assert.ok(wizardPath(ctxOf(mac, env({ uaOs: "mac" }))).includes("os"));
+  it("a stored VPN answer on a linux page gives the proxy path", () => {
+    const linux = state({ scope: "system", mode: "tunnel", at: "scope" });
+    assert.ok(wizardPath(ctxOf(linux, env({ uaOs: "linux" }))).includes("os"));
   });
 });

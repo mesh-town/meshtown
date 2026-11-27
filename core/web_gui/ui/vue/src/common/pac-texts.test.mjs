@@ -336,7 +336,7 @@ describe("the tunnel texts", () => {
     assert.match(texts.TUNNEL_SWITCH_NOTE, /once/);
     assert.match(texts.TUNNEL_SWITCH_NOTE, /after a restart/);
     assert.doesNotMatch(texts.TUNNEL_SWITCH_NOTE, /password/);
-    assert.match(texts.TUNNEL_STATE_STARTING, /allow the change/);
+    assert.match(texts.TUNNEL_STATE_STARTING, /allow it/);
   });
 
   it("no VPN text on the page calls it a tunnel", () => {
