@@ -1,4 +1,4 @@
-use super::{install_with as install, secured_dirs, uninstall_with, Env};
+use super::{install_with as install, parse_users, secured_dirs, uninstall_with, Env};
 use crate::cli::exit::UsageError;
 use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
 
@@ -72,6 +72,9 @@ impl Env for Fake {
     fn wall_open(&mut self) -> anyhow::Result<()> {
         self.note("wall open")
     }
+    fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {
+        self.note(&format!("remove empty {path}"))
+    }
     fn remove(&mut self, path: &str) -> anyhow::Result<()> {
         self.note(&format!("remove {path}"))
     }
@@ -142,6 +145,7 @@ fn uninstall_removes_all_and_opens_wall() {
         format!("remove {PLIST}"),
         format!("remove {HELPER}"),
         format!("remove {DATA}"),
+        "remove empty /Library/Application Support/Mesh Town".to_string(),
         format!("remove {SOCKET}"),
     ];
     assert_eq!(env.calls, want);
@@ -162,4 +166,27 @@ fn data_dirs_are_secured_with_their_parents() {
         "/Library/Application Support/Mesh Town/tunnel",
     ];
     assert_eq!(secured_dirs(DATA), want);
+}
+
+#[test]
+fn same_binary_not_loaded_bootstraps() {
+    let mut env = Fake::new(true, false, &["501"]);
+    install(&mut env, "501").unwrap();
+    assert_eq!(
+        env.calls,
+        ["data dir", "plist 0644", "bootout", "bootstrap", "wait"]
+    );
+}
+
+#[test]
+fn users_read_error_is_not_empty_list() {
+    use std::io::{Error, ErrorKind};
+    let gone = Err(Error::from(ErrorKind::NotFound));
+    assert!(parse_users(gone).unwrap().is_empty());
+    let denied = Err(Error::from(ErrorKind::PermissionDenied));
+    assert!(parse_users(denied).is_err());
+    assert_eq!(
+        parse_users(Ok("501\n502\n".to_string())).unwrap(),
+        ["501", "502"]
+    );
 }

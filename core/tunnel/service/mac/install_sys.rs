@@ -11,7 +11,7 @@ use anyhow::Context;
 
 use super::Env;
 use crate::cli::exit::UsageError;
-use crate::tunnel::elevate::admin_spawn;
+use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
 
 const LAUNCHCTL: &str = "/bin/launchctl";
@@ -101,7 +101,7 @@ impl Env for Sys {
     fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()> {
         let exe = std::env::current_exe().context("cannot tell where this program is")?;
         let refused = |e: crate::tunnel::elevate::ElevateError| UsageError(format!("{e}"));
-        admin_spawn(&exe, argv).map_err(|e| refused(e).into())
+        admin_run(&exe, argv).map_err(|e| refused(e).into())
     }
 
     fn make_data_dir(&mut self) -> anyhow::Result<()> {
@@ -112,8 +112,7 @@ impl Env for Sys {
     }
 
     fn users(&mut self) -> anyhow::Result<Vec<String>> {
-        let text = fs::read_to_string(format!("{DATA}/users")).unwrap_or_default();
-        Ok(text.lines().map(str::to_string).collect())
+        super::parse_users(fs::read_to_string(format!("{DATA}/users")))
     }
 
     fn set_users(&mut self, users: &[String]) -> anyhow::Result<()> {
@@ -166,6 +165,12 @@ impl Env for Sys {
 
     fn wall_open(&mut self) -> anyhow::Result<()> {
         crate::tunnel::service::mac::wall::open()
+    }
+
+    fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {
+        // A folder that is not empty is somebody else's too: it stays.
+        let _ = fs::remove_dir(path);
+        Ok(())
     }
 
     fn remove(&mut self, path: &str) -> anyhow::Result<()> {

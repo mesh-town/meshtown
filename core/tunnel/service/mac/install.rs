@@ -2,6 +2,8 @@
 //! written and the daemon is loaded, and when the running one is left alone. The files and `launchctl` are in
 //! `install_sys.rs`; here is only what a test can run with a stand-in.
 
+use anyhow::Context;
+
 use crate::cli::exit::UsageError;
 use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
 
@@ -34,6 +36,8 @@ pub(crate) trait Env {
     fn wait_socket(&mut self) -> anyhow::Result<()>;
     fn wall_open(&mut self) -> anyhow::Result<()>;
     /// Removes a file or a folder; one that is not there is not an error.
+    /// Removes a folder only when it is empty; one that is not there or not empty is left.
+    fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()>;
     fn remove(&mut self, path: &str) -> anyhow::Result<()>;
 }
 
@@ -48,6 +52,16 @@ pub(crate) fn secured_dirs(data: &str) -> Vec<String> {
         .collect();
     dirs.reverse();
     dirs
+}
+
+/// The users in the file just read: no file is no users, any other failure is an error, because the list is
+/// written back and a failed read taken for an empty list would drop the users that were let in.
+pub(crate) fn parse_users(read: std::io::Result<String>) -> anyhow::Result<Vec<String>> {
+    match read {
+        Ok(text) => Ok(text.lines().map(str::to_string).collect()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e).context("cannot read the list of users"),
+    }
 }
 
 fn usage(text: &str) -> anyhow::Error {
@@ -99,10 +113,11 @@ pub(crate) fn uninstall_with(env: &mut impl Env) -> anyhow::Result<()> {
     }
     env.bootout()?;
     env.wall_open()?;
-    for path in [PLIST, HELPER, DATA, SOCKET] {
+    for path in [PLIST, HELPER, DATA] {
         env.remove(path)?;
     }
-    Ok(())
+    env.remove_empty_dir(&secured_dirs(DATA)[0])?;
+    env.remove(SOCKET)
 }
 
 pub(crate) fn install(user: &str) -> anyhow::Result<()> {
