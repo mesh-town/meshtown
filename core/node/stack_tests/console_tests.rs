@@ -84,6 +84,18 @@ mod route {
             );
         }
 
+        #[tokio::test]
+        async fn prints_direct_for_offline_exits_when_not_strict() {
+            let fx = setup(Front::Targeting(Path::OfflineExitNotStrict)).await;
+
+            let said = fx.when_route("lenient-target.console-test.example").await;
+
+            assert_eq!(
+                said,
+                ["lenient-target.console-test.example → direct (chosen exits are offline)"]
+            );
+        }
+
         /// The target changes under the console: the next command sees the new path.
         #[tokio::test]
         async fn follows_the_target_when_it_is_replaced() {
@@ -162,6 +174,7 @@ mod socks {
 enum Path {
     Direct,
     OfflineExit,
+    OfflineExitNotStrict,
 }
 
 enum Front {
@@ -249,9 +262,11 @@ impl Fixture {
 fn route_of(node: &crate::node::RunningNode, path: Path) -> RouteCtx {
     let exits = match path {
         Path::Direct => Vec::new(),
-        Path::OfflineExit => vec![offline_peer()],
+        Path::OfflineExit | Path::OfflineExitNotStrict => vec![offline_peer()],
     };
+    let strict = !matches!(path, Path::OfflineExitNotStrict);
     RouteCtx::new(node.members.clone(), node.domains.clone(), node.id, exits)
+        .with_strict(std::sync::Arc::new(move || strict))
 }
 
 /// A peer that is not a member of the node's network.

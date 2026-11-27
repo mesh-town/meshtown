@@ -153,7 +153,14 @@ describe("diagnosticChecks > exit", () => {
     const exits = [{ id: "a", name: "First" }, { id: "b", name: "Second" }];
     const r = pick(snapshot({ route: { state: "unavailable", exits } }), "exit");
     assert.equal(r.level, "bad");
-    assert.equal(r.text, "First is offline — sites may not open or may open directly");
+    assert.equal(r.text, "First is offline — sites open directly and see where you really are");
+  });
+
+  it("unavailable in strict mode — sites don't open, bad", () => {
+    const exits = [{ id: "a", name: "First" }];
+    const r = pick(snapshot({ socks: { strict: true }, route: { state: "unavailable", exits } }), "exit");
+    assert.equal(r.level, "bad");
+    assert.equal(r.text, "First is offline — sites don't open");
   });
 
   it("exit whose name is shared with another member — \"name (id)\" tells them apart", () => {
@@ -175,7 +182,7 @@ describe("diagnosticChecks > exit", () => {
 
   it("unavailable with empty exits — \"The chosen member is offline…\"", () => {
     const r = pick(snapshot({ route: { state: "unavailable", exits: [] } }), "exit");
-    assert.equal(r.text, "The chosen member is offline — sites may not open or may open directly");
+    assert.equal(r.text, "The chosen member is offline — sites open directly and see where you really are");
   });
 });
 

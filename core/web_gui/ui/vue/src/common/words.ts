@@ -30,7 +30,7 @@ export function peerName(p: NamedPeer): string {
 }
 
 /** The tail of the phrase "the exit is offline": when the exit is unreachable, some browsers go direct. */
-export const EXIT_DOWN_TAIL = "sites may not open or may open directly";
+export const EXIT_DOWN_TAIL = "sites open directly and see where you really are";
 /** The same tail when the strict choice is on: there is no direct fallback. */
 export const EXIT_DOWN_TAIL_STRICT = "sites don't open";
 

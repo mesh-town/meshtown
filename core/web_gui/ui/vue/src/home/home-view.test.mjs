@@ -150,7 +150,7 @@ describe("statePanel", () => {
       });
       const p = statePanel(state);
       assert.equal(p.level, "red");
-      assert.equal(p.main, "peer-one is offline — sites may not open or may open directly");
+      assert.equal(p.main, "peer-one is offline — sites open directly and see where you really are");
       assert.deepEqual(p.actions, ["pick-other", "direct"]);
     });
 
@@ -166,7 +166,7 @@ describe("statePanel", () => {
       });
       const p = statePanel(state);
       assert.equal(p.level, "red");
-      assert.equal(p.main, "The chosen members are offline — sites may not open or may open directly");
+      assert.equal(p.main, "The chosen members are offline — sites open directly and see where you really are");
       assert.deepEqual(p.actions, ["pick-other", "direct"]);
     });
   });

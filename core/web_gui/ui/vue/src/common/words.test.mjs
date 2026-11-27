@@ -124,7 +124,7 @@ describe("upperFirst and exitViaText", () => {
 
 describe("EXIT_DOWN_TAIL", () => {
   it("tail of the phrase \"<name> is offline — …\": true for any browser (Safari and Chromium on Linux go direct)", () => {
-    assert.equal(EXIT_DOWN_TAIL, "sites may not open or may open directly");
+    assert.equal(EXIT_DOWN_TAIL, "sites open directly and see where you really are");
   });
 
   it("does not promise that sites definitely won't open", () => {
