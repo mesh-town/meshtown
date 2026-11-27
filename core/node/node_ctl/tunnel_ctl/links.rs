@@ -79,7 +79,7 @@ pub(crate) trait Route {
 }
 
 /// The real channel.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
 pub(crate) struct ClientLink;
 
 impl HelperLink for ClientLink {
@@ -96,8 +96,8 @@ impl HelperLink for ClientLink {
     }
 }
 
-/// The channel to the tunnel service (Windows): the pipe takes no session, the service is one for the machine.
-#[cfg_attr(not(windows), allow(dead_code))]
+/// The channel to the tunnel service (Windows, macOS): the pipe takes no session, the service is one for the machine.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) struct ServiceLink;
 
 impl HelperLink for ServiceLink {

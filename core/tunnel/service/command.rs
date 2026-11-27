@@ -1,10 +1,10 @@
 //! The entry of the `tunnel-service` subcommand: `run` for the service manager, `install` for the window that
-//! asks for administrator rights, `release` for the user who wants the VPN apps back online. Only on Windows.
+//! asks for administrator rights, `release` for the user who wants the VPN apps back online. Windows and macOS.
 
 use super::args::ServiceCommand;
 
-/// What is said off Windows.
-#[cfg(not(windows))]
+/// What is said off Windows and macOS.
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
 
 /// What `release` says for the service's answer: the line to print, or why the service could not be reached.
@@ -35,7 +35,7 @@ pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
 }
 
 /// Asks the running service, as the user and without a window, to lift the hold.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 async fn release() -> anyhow::Result<()> {
     let answer = crate::tunnel::elevate::service_ask(crate::tunnel::client::Cmd::Release).await;
     println!("{}", release_outcome(answer)?);
@@ -57,7 +57,7 @@ pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     match command {
         ServiceCommand::Run => super::mac::serve::run().await,
         ServiceCommand::Install { user } => super::mac::install::install(&user),
-        ServiceCommand::Release => anyhow::bail!(ONLY_WINDOWS),
+        ServiceCommand::Release => release().await,
     }
 }
 

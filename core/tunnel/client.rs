@@ -20,8 +20,8 @@ pub(crate) enum Cmd {
     Status,
     Stop,
     Reload,
-    /// Built only by the Windows `tunnel-service release` command.
-    #[cfg_attr(not(windows), allow(dead_code))]
+    /// Built only by the `tunnel-service release` command (Windows, macOS).
+    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
     Release,
 }
 
@@ -44,6 +44,8 @@ pub(crate) struct Reply {
     pub(crate) iface: String,
     /// Why a start failed (the service says it with `failed`); empty when there is nothing to say.
     pub(crate) reason: String,
+    /// The version of the service protocol (`status` of the service says it; no field, 0).
+    pub(crate) proto: u32,
 }
 
 /// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
@@ -101,5 +103,10 @@ pub(crate) fn parse_reply(line: &str) -> Result<Reply> {
         state,
         iface: text("iface").unwrap_or_default(),
         reason: text("reason").unwrap_or_default(),
+        proto: value
+            .get("proto")
+            .and_then(|p| p.as_u64())
+            .and_then(|p| u32::try_from(p).ok())
+            .unwrap_or(0),
     })
 }

@@ -1,0 +1,197 @@
+use std::time::Duration;
+
+use super::super::command::ElevateError;
+use super::super::service::{
+    next_step, start_with, Machine, PipeOpen, ServiceState, Step, NOT_SERVICE, NOT_STARTED,
+    WAIT_STEP,
+};
+use super::{classify, Answer, Peer, Raw};
+use crate::tunnel::service::proto::PROTO;
+
+const PID: u32 = 4242;
+
+fn connected(euid: u32, answer: Answer) -> Raw {
+    let peer = Peer::Connected {
+        pid: PID,
+        euid,
+        answer,
+    };
+    Raw {
+        peer,
+        loaded: false,
+        plist: false,
+    }
+}
+
+fn missing(loaded: bool, plist: bool) -> Raw {
+    Raw {
+        peer: Peer::Missing,
+        loaded,
+        plist,
+    }
+}
+
+/// A machine that looks the same every time and counts what is done to it.
+struct Fake {
+    raw: Raw,
+    now: Duration,
+    installs: u32,
+    sent: Vec<String>,
+}
+
+impl Fake {
+    fn new(raw: Raw) -> Self {
+        Self {
+            raw,
+            now: Duration::ZERO,
+            installs: 0,
+            sent: Vec::new(),
+        }
+    }
+}
+
+impl Machine for Fake {
+    fn look(&mut self) -> (PipeOpen, ServiceState) {
+        classify(self.raw)
+    }
+
+    fn send(&mut self, line: &str) -> Result<(), ElevateError> {
+        self.sent.push(line.to_string());
+        Ok(())
+    }
+
+    fn install(&mut self) -> Result<(), ElevateError> {
+        self.installs += 1;
+        Ok(())
+    }
+
+    fn elapsed(&self) -> Duration {
+        self.now
+    }
+
+    fn pause(&mut self) {
+        self.now += WAIT_STEP;
+    }
+}
+
+#[test]
+fn not_root_peer_fails() {
+    let mut m = Fake::new(connected(1000, Answer::Version(PROTO)));
+    let err = start_with(&mut m, "start {}").unwrap_err();
+    assert!(err.to_string().contains(NOT_SERVICE), "{err}");
+    assert!(m.sent.is_empty());
+    assert_eq!(m.installs, 0);
+}
+
+#[test]
+fn old_proto_asks_install_once() {
+    let mut m = Fake::new(connected(0, Answer::Version(0)));
+    let err = start_with(&mut m, "start {}").unwrap_err();
+    assert!(err.to_string().contains(NOT_STARTED), "{err}");
+    assert_eq!(m.installs, 1);
+    assert!(m.sent.is_empty());
+}
+
+#[test]
+fn not_allowed_asks_install_once() {
+    let raw = connected(0, Answer::NotAllowed);
+    assert_eq!(
+        next_step(classify(raw).0, classify(raw).1, false),
+        Step::Install
+    );
+    let mut m = Fake::new(raw);
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 1);
+    // After the install the service lets the user in: the request goes.
+    m.raw = connected(0, Answer::Version(PROTO));
+    start_with(&mut m, "start {}").unwrap();
+    assert_eq!(m.sent, ["start {}"]);
+}
+
+#[test]
+fn same_proto_sends_without_window() {
+    let mut m = Fake::new(connected(0, Answer::Version(PROTO)));
+    start_with(&mut m, "start {\"socks\":1}").unwrap();
+    assert_eq!(m.installs, 0);
+    assert_eq!(m.sent, ["start {\"socks\":1}"]);
+}
+
+#[test]
+fn loaded_no_socket_waits() {
+    let raw = missing(true, true);
+    assert_eq!(classify(raw), (PipeOpen::Missing, ServiceState::Starting));
+    let mut m = Fake::new(raw);
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 0);
+}
+
+#[test]
+fn plist_not_loaded_installs() {
+    let raw = missing(false, true);
+    assert_eq!(classify(raw), (PipeOpen::Missing, ServiceState::Stopped));
+    let mut m = Fake::new(raw);
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 1);
+}
+
+#[test]
+fn nothing_installs() {
+    let raw = missing(false, false);
+    assert_eq!(classify(raw), (PipeOpen::Missing, ServiceState::Absent));
+    let mut m = Fake::new(raw);
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 1);
+}
+
+#[test]
+fn answer_lines_are_read() {
+    use super::answer_of;
+    let not_allowed = format!(
+        "{{\"error\":\"{}\"}}",
+        crate::tunnel::service::proto::NOT_ALLOWED
+    );
+    assert_eq!(answer_of(&not_allowed), Answer::NotAllowed);
+    assert_eq!(answer_of("{\"state\":\"idle\"}"), Answer::Version(0));
+    assert_eq!(
+        answer_of("{\"state\":\"idle\",\"proto\":1}"),
+        Answer::Version(1)
+    );
+    assert_eq!(answer_of("garbage"), Answer::None);
+}
+
+#[test]
+fn quiet_root_peer_is_starting() {
+    assert_eq!(
+        classify(connected(0, Answer::None)),
+        (PipeOpen::Open { server: PID }, ServiceState::Starting)
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn ask_refuses_non_root_server() {
+    use super::super::service_mac_sys::ask_at;
+    use crate::tunnel::client::Cmd;
+    use tokio::io::AsyncReadExt;
+    // SAFETY: `geteuid` takes no arguments and cannot fail.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // the test is its own server: it is root, nothing to refuse
+    }
+    let dir = std::env::temp_dir().join(format!("mt-ask-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("s.sock");
+    let listener = tokio::net::UnixListener::bind(&path).unwrap();
+    let server = tokio::spawn(async move {
+        let (mut conn, _) = listener.accept().await.unwrap();
+        let mut got = Vec::new();
+        conn.read_to_end(&mut got).await.unwrap();
+        got
+    });
+    let err = ask_at(&path, Cmd::Status).await.unwrap_err();
+    assert_eq!(err.to_string(), NOT_SERVICE);
+    assert!(
+        server.await.unwrap().is_empty(),
+        "a line left for a server that is not root"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
