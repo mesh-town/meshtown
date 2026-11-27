@@ -34,15 +34,31 @@ pub(super) fn remember() -> Memo {
 
 /// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again.
 pub(super) fn restore(memo: Memo, failed: bool) {
-    let dir = Path::new(DATA);
+    restore_in(
+        Path::new(DATA),
+        memo,
+        failed,
+        dns::restore,
+        mac::wall::close,
+    );
+}
+
+/// `restore` on the data directory `dir`, with the DNS and the wall as `put` and `close`.
+fn restore_in(
+    dir: &Path,
+    memo: Memo,
+    failed: bool,
+    put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
+    close: impl FnOnce(&Hold) -> anyhow::Result<()>,
+) {
     if failed {
-        let _ = dns::restore(&memo.dns);
+        let _ = put(&memo.dns);
     }
     let _ = std::fs::remove_file(dir.join(DNS_FILE));
-    let Some(hold) = store::read() else {
+    let Some(hold) = store::read_in(dir) else {
         return;
     };
-    if let Err(e) = mac::wall::close(&hold) {
+    if let Err(e) = close(&hold) {
         tracing::warn!("cannot close the wall again: {e:#}");
     }
 }

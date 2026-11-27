@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::path::PathBuf;
 
-use super::{restore_stale_in, store, write_file, DNS_FILE, HOLD_FILE};
+use super::{restore_in, restore_stale_in, store, write_file, Memo, DNS_FILE, HOLD_FILE};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::state::{DnsBackup, ServiceDns};
 
@@ -61,5 +61,59 @@ fn stale_dns_restored_once() {
     assert_eq!(calls.get(), 1);
     assert!(!dir.join(DNS_FILE).exists());
     restore_stale_in(&dir, |_| panic!("nothing is left to put back"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn memo() -> Memo {
+    Memo {
+        dns: DnsBackup::Services(Vec::new()),
+    }
+}
+
+/// Runs `restore_in` on `dir`; the calls of the DNS and of the wall are counted.
+fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
+    let puts = Cell::new(0);
+    let closed = std::cell::RefCell::new(Vec::new());
+    let put = |_: &DnsBackup| {
+        puts.set(puts.get() + 1);
+        Ok(())
+    };
+    let close = |hold: &Hold| {
+        closed.borrow_mut().push(hold.clone());
+        Ok(())
+    };
+    restore_in(dir, memo(), failed, put, close);
+    (puts.get(), closed.into_inner())
+}
+
+#[test]
+fn restore_after_tunnel() {
+    let dir = dir("after");
+    write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
+    assert_eq!(run_restore(&dir, false), (0, Vec::new()));
+    assert!(!dir.join(DNS_FILE).exists());
+
+    write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
+    assert_eq!(run_restore(&dir, true), (1, Vec::new()));
+    assert!(!dir.join(DNS_FILE).exists());
+
+    store::write_in(&dir, Some(&hold())).unwrap();
+    assert_eq!(run_restore(&dir, false), (0, vec![hold()]));
+    assert_eq!(run_restore(&dir, true), (1, vec![hold()]));
+    assert_eq!(store::read_in(&dir), Some(hold()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn stale_dns_unreadable_or_failed_is_removed() {
+    let dir = dir("stale-bad");
+    let path = dir.join(DNS_FILE);
+    std::fs::write(&path, "not a backup").unwrap();
+    restore_stale_in(&dir, |_| panic!("an unreadable file is not put back"));
+    assert!(!path.exists());
+
+    write_file(&path, &memo().dns).unwrap();
+    restore_stale_in(&dir, |_| Err(std::io::Error::other("refused")));
+    assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

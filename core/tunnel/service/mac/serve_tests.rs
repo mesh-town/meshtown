@@ -96,3 +96,17 @@ async fn serves_status_over_socket() {
     stop.cancel();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn accept_loop_returns_on_stop() {
+    let dir = dir("stop");
+    let listener = sys::bind(&dir.join("s.sock")).unwrap();
+    let sessions = Arc::new(Sessions::new(SystemRunner));
+    let stop = CancellationToken::new();
+    let looped =
+        crate::node::output::spawn(accept_loop(listener, dir.clone(), sessions, stop.clone()));
+    stop.cancel();
+    let done = tokio::time::timeout(std::time::Duration::from_secs(5), looped).await;
+    assert!(done.is_ok(), "the loop kept running after the stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}
