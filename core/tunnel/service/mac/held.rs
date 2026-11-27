@@ -1,0 +1,207 @@
+//! The hold tunnel of the service: while the VPN is stopped, the programs that are not on the list leave through
+//! the physical interface by the service's own SOCKS server (`direct`), and tun2proxy sends only them there.
+//! It runs on its own OS thread with its own runtime, so `start` and `stop` are synchronous.
+
+use std::future::Future;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::pin::Pin;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use anyhow::{anyhow, Result};
+use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
+
+use crate::node::output::say;
+use crate::tunnel::apps::AppList;
+use crate::tunnel::service::hold::Hold;
+use crate::tunnel::service::proto::DATA;
+use crate::tunnel::service::real::macos::{write_file, DNS_FILE};
+use crate::tunnel::state::DnsBackup;
+use crate::tunnel::{dns, guard, run};
+
+use super::direct;
+
+/// How long the loop waits for the network or after a failed run.
+const PAUSE: Duration = Duration::from_secs(1);
+/// How long `stop` waits for the tunnel to give the routes and the DNS back.
+const STOP_WAIT: Duration = Duration::from_secs(10);
+
+type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
+
+/// What the loop touches outside itself; tests put their own in.
+pub(super) struct Seams {
+    /// The physical interface now; none while there is no network.
+    pub(super) iface: Box<dyn Fn() -> Fut<Option<String>> + Send + Sync>,
+    /// The tunnel to the SOCKS address with the list, until the token is cancelled.
+    pub(super) tunnel:
+        Box<dyn Fn(SocketAddr, AppList, CancellationToken) -> Fut<Result<()>> + Send + Sync>,
+    pub(super) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
+    pub(super) restore: Box<dyn Fn(&DnsBackup) + Send + Sync>,
+    pub(super) pause: Duration,
+    pub(super) stop_wait: Duration,
+    pub(super) dns_file: PathBuf,
+}
+
+impl Seams {
+    fn system() -> Self {
+        Self {
+            iface: Box::new(|| Box::pin(async { guard::physical_iface().await.ok() })),
+            tunnel: Box::new(|addr, apps, stop| {
+                Box::pin(run::tunnel_until(addr.port(), apps, stop))
+            }),
+            backup: Box::new(dns::backup),
+            restore: Box::new(|saved| {
+                if let Err(e) = dns::restore(saved) {
+                    tracing::warn!("cannot put the DNS settings back: {e}");
+                }
+            }),
+            pause: PAUSE,
+            stop_wait: STOP_WAIT,
+            dns_file: Path::new(DATA).join(DNS_FILE),
+        }
+    }
+}
+
+/// A live hold tunnel: the list it was started with, its token and the signal of its end.
+pub(super) struct Running {
+    apps: Vec<String>,
+    stop: CancellationToken,
+    ended: mpsc::Receiver<()>,
+}
+
+pub(super) type State = Mutex<Option<Running>>;
+
+static HELD: State = Mutex::new(None);
+
+/// Starts the hold tunnel for the list of `hold`; the same list while it runs: nothing, another: it is restarted.
+pub(crate) fn start(hold: &Hold) {
+    start_with(&HELD, Arc::new(Seams::system()), hold);
+}
+
+/// Stops the hold tunnel and waits for it to leave; none running is fine.
+pub(crate) fn stop() -> Result<()> {
+    stop_with(&HELD, STOP_WAIT)
+}
+
+pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold) {
+    let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
+    if slot.as_ref().is_some_and(|r| r.apps == hold.apps) {
+        return;
+    }
+    if let Err(e) = stop_locked(&mut slot, seams.stop_wait) {
+        say("hold", format!("cannot restart the hold tunnel: {e:#}"));
+        return;
+    }
+    *slot = Some(spawn_thread(seams, hold.apps.clone()));
+}
+
+pub(super) fn stop_with(state: &State, wait: Duration) -> Result<()> {
+    let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
+    stop_locked(&mut slot, wait)
+}
+
+/// A tunnel that does not leave in time stays on record: it is still running.
+fn stop_locked(slot: &mut Option<Running>, wait: Duration) -> Result<()> {
+    let Some(running) = slot.take() else {
+        return Ok(());
+    };
+    running.stop.cancel();
+    match running.ended.recv_timeout(wait) {
+        Err(RecvTimeoutError::Timeout) => {
+            *slot = Some(running);
+            Err(anyhow!("the hold tunnel did not stop in {wait:?}"))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn spawn_thread(seams: Arc<Seams>, apps: Vec<String>) -> Running {
+    let stop = CancellationToken::new();
+    let (done, ended) = mpsc::channel();
+    let token = stop.clone();
+    let list = apps.clone();
+    std::thread::spawn(move || {
+        run_thread(seams, list, token);
+        let _ = done.send(());
+    });
+    Running { apps, stop, ended }
+}
+
+fn run_thread(seams: Arc<Seams>, apps: Vec<String>, stop: CancellationToken) {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build();
+    match runtime {
+        Ok(runtime) => runtime.block_on(cycle(&seams, &apps, &stop)),
+        Err(e) => say("hold", format!("no runtime for the hold tunnel: {e}")),
+    }
+}
+
+/// The waiting is over when `stop` is cancelled; false then.
+async fn pause(seams: &Seams, stop: &CancellationToken) -> bool {
+    tokio::select! {
+        () = stop.cancelled() => false,
+        () = tokio::time::sleep(seams.pause) => true,
+    }
+}
+
+async fn cycle(seams: &Seams, apps: &[String], stop: &CancellationToken) {
+    while !stop.is_cancelled() {
+        let Some(iface) = (seams.iface)().await else {
+            pause(seams, stop).await;
+            continue;
+        };
+        run_once(seams, &iface, apps, stop).await;
+        pause(seams, stop).await;
+    }
+}
+
+/// One run of the tunnel on `iface`: the SOCKS server, the DNS copy, the tunnel, then the clean-up.
+async fn run_once(seams: &Seams, iface: &str, apps: &[String], stop: &CancellationToken) {
+    let run = stop.child_token();
+    let Some((addr, server)) = serve_on(iface, &run).await else {
+        return;
+    };
+    let dns = (seams.backup)();
+    if let Err(e) = write_file(&seams.dns_file, &dns) {
+        tracing::warn!("cannot save the DNS settings: {e}");
+    }
+    let list = AppList::parse(&apps.join("\n"));
+    let result = (seams.tunnel)(addr, list, run.clone()).await;
+    run.cancel();
+    let _ = server.await;
+    if let Err(e) = &result {
+        say("hold", format!("the hold tunnel ended: {e:#}"));
+        (seams.restore)(&dns);
+    }
+    let _ = std::fs::remove_file(&seams.dns_file);
+}
+
+/// The SOCKS server on the loopback for the interface; its address and the task.
+async fn serve_on(
+    iface: &str,
+    run: &CancellationToken,
+) -> Option<(SocketAddr, tokio::task::JoinHandle<()>)> {
+    let config = direct::exit_config(iface);
+    let listener = TcpListener::bind("127.0.0.1:0").await;
+    let (config, listener) = match (config, listener) {
+        (Ok(config), Ok(listener)) => (config, listener),
+        (config, listener) => {
+            say(
+                "hold",
+                format!("no SOCKS server: {:?} {:?}", config.err(), listener.err()),
+            );
+            return None;
+        }
+    };
+    let addr = listener.local_addr().ok()?;
+    let task = crate::node::output::spawn(direct::serve(listener, config, run.clone()));
+    Some((addr, task))
+}
+
+#[cfg(test)]
+#[path = "held_tests.rs"]
+mod tests;

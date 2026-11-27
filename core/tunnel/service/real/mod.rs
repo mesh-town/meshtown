@@ -1,7 +1,7 @@
 //! The service's own `Runner`; what differs by platform is in one module per platform.
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(in crate::tunnel::service) mod macos;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod other;
 #[cfg(not(windows))]

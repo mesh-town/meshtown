@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Context, Result};
 use tokio::net::{TcpListener, TcpStream};
@@ -21,6 +21,9 @@ use crate::proxy::socks5::{self, Login, Request, Target};
 use crate::site_checks::doh::{self, Resolver, DEFAULT_DOH};
 use crate::site_checks::reachability::{CheckConfig, DEFAULT_USER_AGENT};
 use crate::transport::net::PeerId;
+
+/// The pause after a failed `accept`, so that a persistent error does not spin the loop.
+const ACCEPT_PAUSE: Duration = Duration::from_millis(50);
 
 /// The reply code "connection not allowed by ruleset".
 const REP_NOT_ALLOWED: u8 = 2;
@@ -47,6 +50,7 @@ pub(super) async fn serve(listener: TcpListener, config: ExitConfig, stop: Cance
             accepted = listener.accept() => accepted,
         };
         let Ok((stream, _)) = accepted else {
+            tokio::time::sleep(ACCEPT_PAUSE).await;
             continue;
         };
         let (config, stop) = (config.clone(), stop.clone());

@@ -9,7 +9,7 @@ use crate::tunnel::service::proto::DATA;
 use crate::tunnel::state::{create_new, DnsBackup};
 
 /// The name of the file with the DNS as it was before the tunnel.
-const DNS_FILE: &str = "dns";
+pub(in crate::tunnel::service) const DNS_FILE: &str = "dns";
 /// The name of the file with the hold.
 const HOLD_FILE: &str = "hold";
 
@@ -82,7 +82,10 @@ fn restore_stale_in(dir: &Path, put: impl FnOnce(&DnsBackup) -> std::io::Result<
 }
 
 /// A new file of `path` with `value` as JSON; the old one is removed first, a link is not followed.
-fn write_file<T: serde::Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
+pub(in crate::tunnel::service) fn write_file<T: serde::Serialize>(
+    path: &Path,
+    value: &T,
+) -> std::io::Result<()> {
     use std::io::Write;
     match std::fs::remove_file(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
