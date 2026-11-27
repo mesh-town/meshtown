@@ -82,7 +82,7 @@ fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
         closed.borrow_mut().push(hold.clone());
         Ok(())
     };
-    restore_in(dir, memo(), failed, put, close);
+    restore_in(dir, memo(), (failed, true), put, close);
     (puts.get(), closed.into_inner())
 }
 
@@ -116,4 +116,32 @@ fn stale_dns_unreadable_or_failed_is_removed() {
     restore_stale_in(&dir, |_| Err(std::io::Error::other("refused")));
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn restore_while_stopping_closes_the_wall_for_all_apps() {
+    let dir = dir("stopping");
+    let held = Hold {
+        apps: vec!["curl".into()],
+        paths: vec![],
+    };
+    store::write_in(&dir, Some(&held)).unwrap();
+    write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
+    let closed = std::cell::RefCell::new(Vec::new());
+    restore_in(
+        &dir,
+        memo(),
+        (false, false),
+        |_| Ok(()),
+        |hold| {
+            closed.borrow_mut().push(hold.clone());
+            Ok(())
+        },
+    );
+    let closed = closed.into_inner();
+    assert_eq!(closed.len(), 1);
+    assert!(closed[0].apps.is_empty());
+    assert!(!dir.join(DNS_FILE).exists());
+    assert_eq!(store::read_in(&dir).unwrap().apps, ["curl"]);
+    assert_eq!(run_restore(&dir, false).1[0].apps, ["curl"]);
 }

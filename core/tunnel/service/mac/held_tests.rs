@@ -1,0 +1,361 @@
+//! Tests for the hold tunnel loop (`held.rs`): the network, the tunnel and the DNS are stubs; the SOCKS server is real.
+
+use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use super::*;
+
+const SHORT: Duration = Duration::from_millis(10);
+
+/// What the stubs saw.
+#[derive(Default)]
+struct Seen {
+    net_asks: AtomicUsize,
+    ifaces: Mutex<Vec<String>>,
+    restores: AtomicUsize,
+    runs: Mutex<Vec<(SocketAddr, AppList)>>,
+}
+
+fn net_of(iface: &str) -> Net {
+    Net {
+        iface: iface.to_string(),
+        router: "192.168.1.1".parse().unwrap(),
+    }
+}
+
+fn dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("mt-held-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn hold(apps: &[&str]) -> Hold {
+    let apps = apps.iter().map(|a| a.to_string()).collect();
+    Hold {
+        apps,
+        paths: vec![],
+    }
+}
+
+/// The stubs: `no_net` answers "no network" first, `fail_first` makes the first run end with an error and
+/// `deaf` makes the tunnel ignore the cancel.
+fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bool) -> Arc<Seams> {
+    let (net, run, saved) = (seen.clone(), seen.clone(), seen.clone());
+    Arc::new(Seams {
+        net: Box::new(move || {
+            let asks = net.net_asks.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async move { (asks >= no_net).then(|| net_of("lo0")) })
+        }),
+        poll: Duration::from_secs(3600),
+        tunnel: Box::new(move |addr, apps, stop, iface| {
+            run.ifaces.lock().unwrap().push(iface);
+            let first = {
+                let mut runs = run.runs.lock().unwrap();
+                runs.push((addr, apps));
+                runs.len() == 1
+            };
+            Box::pin(async move {
+                if deaf {
+                    return std::future::pending().await;
+                }
+                if fail_first && first {
+                    return Err(anyhow!("tun2proxy failed"));
+                }
+                stop.cancelled().await;
+                Ok(())
+            })
+        }),
+        backup: Box::new(|| DnsBackup::None),
+        restore: Box::new(move |_| {
+            saved.restores.fetch_add(1, Ordering::SeqCst);
+        }),
+        pause: SHORT,
+        stop_wait: Duration::from_secs(5),
+        dns_file: dir(name).join("dns"),
+    })
+}
+
+fn wait_for(what: &str, cond: impl Fn() -> bool) {
+    let until = Instant::now() + Duration::from_secs(5);
+    while !cond() {
+        assert!(Instant::now() < until, "timed out: {what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn run_count(seen: &Seen) -> usize {
+    seen.runs.lock().unwrap().len()
+}
+
+#[test]
+fn runs_until_stop() {
+    let seen = Arc::new(Seen::default());
+    let seams = seams("runs", &seen, 0, false, false);
+    let file = seams.dns_file.clone();
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    let (addr, list) = seen.runs.lock().unwrap()[0].clone();
+    assert_eq!(addr.ip(), std::net::Ipv4Addr::LOCALHOST);
+    assert_eq!(list, AppList::parse("a.exe"));
+    assert!(TcpStream::connect(addr).is_ok());
+    assert!(file.exists());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert!(!file.exists());
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    assert!(TcpStream::connect(addr).is_err());
+}
+
+#[test]
+fn waits_for_route() {
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    start_with(&state, seams("route", &seen, 2, false, false), &hold(&[]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert_eq!(seen.net_asks.load(Ordering::SeqCst), 3);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert_eq!(run_count(&seen), 1);
+}
+
+#[test]
+fn dead_thread_restarts_on_same_apps() {
+    let seen = Arc::new(Seen::default());
+    let mut stubs = seams("dead", &seen, 0, false, false);
+    let run = seen.clone();
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, _| {
+        let first = {
+            let mut runs = run.runs.lock().unwrap();
+            runs.push((addr, apps));
+            runs.len() == 1
+        };
+        assert!(!first, "the first run panics");
+        Box::pin(async move {
+            stop.cancelled().await;
+            Ok(())
+        })
+    });
+    let state = State::default();
+    start_with(&state, stubs.clone(), &hold(&["a.exe"]));
+    wait_for("the thread died", || {
+        state.lock().unwrap().as_ref().is_some_and(|r| !r.alive())
+    });
+    start_with(&state, stubs, &hold(&["a.exe"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn restarts_after_tunnel_error() {
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    start_with(&state, seams("error", &seen, 0, true, false), &hold(&[]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn same_apps_once_new_apps_restart() {
+    let seen = Arc::new(Seen::default());
+    let seams = seams("apps", &seen, 0, false, false);
+    let state = State::default();
+    start_with(&state, seams.clone(), &hold(&["a.exe"]));
+    wait_for("the first run", || run_count(&seen) == 1);
+    start_with(&state, seams.clone(), &hold(&["a.exe"]));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(run_count(&seen), 1);
+    start_with(&state, seams, &hold(&["b.exe"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(seen.runs.lock().unwrap()[1].1, AppList::parse("b.exe"));
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_err());
+}
+
+#[test]
+fn stop_when_idle_is_ok() {
+    assert!(stop_with(&State::default(), SHORT).is_ok());
+}
+
+/// The stubs with their own pause and wait of `stop`.
+fn seams_timed(
+    name: &str,
+    seen: &Arc<Seen>,
+    flags: (usize, bool, bool),
+    pause: Duration,
+    stop_wait: Duration,
+) -> Arc<Seams> {
+    let mut seams = seams(name, seen, flags.0, flags.1, flags.2);
+    let own = Arc::get_mut(&mut seams).unwrap();
+    own.pause = pause;
+    own.stop_wait = stop_wait;
+    seams
+}
+
+#[test]
+fn stop_times_out() {
+    // given: a tunnel that ignores the cancel
+    let seen = Arc::new(Seen::default());
+    let wait = Duration::from_millis(100);
+    let seams = seams_timed("deaf", &seen, (0, false, true), SHORT, wait);
+    let state = State::default();
+    start_with(&state, seams.clone(), &hold(&["a"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    // when/then: stop gives up
+    assert!(stop_with(&state, wait).is_err());
+    // and another list does not start a second tunnel over the live one
+    start_with(&state, seams, &hold(&["b"]));
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(run_count(&seen), 1);
+    // and the record is kept: stop fails again
+    assert!(stop_with(&state, wait).is_err());
+}
+
+#[test]
+fn pauses_between_attempts() {
+    // given: no network at all, a pause of 200 ms
+    let seen = Arc::new(Seen::default());
+    let ms = Duration::from_millis;
+    let state = State::default();
+    let seams = seams_timed(
+        "nonet",
+        &seen,
+        (usize::MAX, false, false),
+        ms(200),
+        ms(5000),
+    );
+    start_with(&state, seams, &hold(&[]));
+    std::thread::sleep(ms(500));
+    // then: the network is asked a few times, not in a spin
+    assert!(seen.net_asks.load(Ordering::SeqCst) <= 5);
+    stop_with(&state, ms(5000)).unwrap();
+    // given: a first run that fails, a pause of 500 ms
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    let seams = seams_timed("again", &seen, (0, true, false), ms(500), ms(5000));
+    start_with(&state, seams, &hold(&[]));
+    wait_for("the first run", || run_count(&seen) == 1);
+    std::thread::sleep(ms(100));
+    // then: the second run waits for the pause
+    assert_eq!(run_count(&seen), 1);
+    wait_for("the second run", || run_count(&seen) == 2);
+    stop_with(&state, ms(5000)).unwrap();
+}
+
+/// The stubs with the answers of the network in turn (the last one repeats) and a short poll.
+fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Option<Net>>) -> Arc<Seams> {
+    let mut seams = seams(name, seen, 0, false, false);
+    let own = Arc::get_mut(&mut seams).unwrap();
+    let asks = seen.clone();
+    own.poll = SHORT;
+    own.net = Box::new(move || {
+        let at = asks.net_asks.fetch_add(1, Ordering::SeqCst);
+        let answer = script[at.min(script.len() - 1)].clone();
+        Box::pin(async move { answer })
+    });
+    seams
+}
+
+#[test]
+fn restarts_on_network_change() {
+    let seen = Arc::new(Seen::default());
+    let (a, b) = (Some(net_of("en0")), Some(net_of("en1")));
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("change", &seen, vec![a.clone(), a, b]),
+        &hold(&["a"]),
+    );
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en1"]);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn same_network_keeps_tunnel() {
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("same", &seen, vec![Some(net_of("en0"))]),
+        &hold(&["a"]),
+    );
+    wait_for("five polls", || seen.net_asks.load(Ordering::SeqCst) >= 6);
+    assert_eq!(run_count(&seen), 1);
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn network_lost_then_back() {
+    let seen = Arc::new(Seen::default());
+    let a = Some(net_of("en0"));
+    let script = vec![a.clone(), a.clone(), None, None, a];
+    let state = State::default();
+    start_with(&state, scripted("lost", &seen, script), &hold(&["a"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en0"]);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn utun_primary_is_not_a_change() {
+    let seen = Arc::new(Seen::default());
+    let script = vec![Some(net_of("en0")), Some(net_of("utun9"))];
+    let state = State::default();
+    start_with(&state, scripted("utun", &seen, script), &hold(&["a"]));
+    wait_for("six polls", || seen.net_asks.load(Ordering::SeqCst) >= 7);
+    assert_eq!(run_count(&seen), 1);
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn utun_primary_before_start_waits() {
+    let seen = Arc::new(Seen::default());
+    let utun = Net {
+        iface: "utun9".to_string(),
+        router: "198.18.0.1".parse().unwrap(),
+    };
+    let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
+    let state = State::default();
+    start_with(&state, scripted("utun-first", &seen, script), &hold(&["a"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0"]);
+    assert!(seen.net_asks.load(Ordering::SeqCst) >= 3);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn network_change_waits_for_the_old_tunnel() {
+    let seen = Arc::new(Seen::default());
+    let mut a = net_of("en0");
+    let mut b = net_of("en0");
+    a.router = "192.168.1.1".parse().unwrap();
+    b.router = "10.0.0.1".parse().unwrap();
+    let mut stubs = scripted("wait", &seen, vec![Some(a.clone()), Some(a), Some(b)]);
+    let log: Arc<Mutex<Vec<String>>> = Arc::default();
+    let (runs, entries) = (seen.clone(), log.clone());
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface| {
+        entries.lock().unwrap().push(format!("up {iface}"));
+        runs.runs.lock().unwrap().push((addr, apps));
+        let entries = entries.clone();
+        Box::pin(async move {
+            stop.cancelled().await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            entries.lock().unwrap().push(format!("down {iface}"));
+            Ok(())
+        })
+    });
+    let state = State::default();
+    start_with(&state, stubs, &hold(&["a"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}

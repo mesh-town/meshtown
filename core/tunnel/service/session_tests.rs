@@ -42,6 +42,8 @@ struct Fake {
     calls: Arc<Mutex<Vec<Call>>>,
     /// The record of the protection.
     saved: Arc<Mutex<Option<Hold>>>,
+    /// What `closing` answered once each run was told to stop.
+    closing: Arc<Mutex<Vec<bool>>>,
     /// How many of the next `hold` calls are refused.
     refuse: Arc<AtomicUsize>,
 }
@@ -63,6 +65,7 @@ impl Runner for Fake {
         up: Up,
     ) -> impl Future<Output = anyhow::Result<()>> + Send {
         let (runs, ends, fail) = (self.runs.clone(), self.ends.clone(), self.fail.clone());
+        let closing = self.closing.clone();
         self.calls.lock().unwrap().push(Call::Run);
         async move {
             runs.fetch_add(1, Ordering::SeqCst);
@@ -71,6 +74,7 @@ impl Runner for Fake {
             }
             up.ready("Ethernet".to_string());
             stop.cancelled().await;
+            closing.lock().unwrap().push(up.closing());
             tokio::time::sleep(Duration::from_millis(20)).await;
             ends.fetch_add(1, Ordering::SeqCst);
             Ok(())
@@ -403,3 +407,23 @@ async fn resume_retries_until_armed() {
 
 #[path = "session_hold_tests.rs"]
 mod hold;
+
+#[tokio::test]
+async fn closing_only_while_shutting_down() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    until("running", || fake.runs.load(Ordering::SeqCst) == 1).await;
+    s.shutdown().await;
+    assert_eq!(*fake.closing.lock().unwrap(), [true]);
+
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    s.handle(10, "stop").await;
+    assert_eq!(*fake.closing.lock().unwrap(), [false]);
+
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    fake.live.lock().unwrap().remove(&10);
+    until("teardown", || fake.ends.load(Ordering::SeqCst) == 1).await;
+    assert_eq!(*fake.closing.lock().unwrap(), [false]);
+}

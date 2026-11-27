@@ -48,6 +48,11 @@ puts them back.
 ## Protection while Mesh Town is stopped
 
 With "Keep sites closed" on, the chosen apps (or all apps but Mesh Town in the "All apps" mode) stay offline while
-Mesh Town is stopped; local addresses keep working. On macOS the firewall cannot tell programs apart, so while Mesh Town
-is stopped and the protection is on, the whole outgoing traffic of the computer is closed except the local network. With it off, they go online directly. If Mesh Town won't start
+Mesh Town is stopped; local addresses keep working. With it off, they go online directly. If Mesh Town won't start
 and the VPN apps stay offline, run "meshtown tunnel-service release".
+
+On macOS the firewall cannot tell programs apart, so the two modes differ. In "All apps" everything is closed
+except the local network while Mesh Town is stopped. In "Selected apps" the programs on the list are closed, and
+the other programs go out directly through the service, also after the network changes (for example to another
+Wi-Fi): the service follows the primary interface and its router and rebuilds its hold within a few seconds. Programs
+run by the system administrator account (root) and programs whose owner cannot be identified are not held.

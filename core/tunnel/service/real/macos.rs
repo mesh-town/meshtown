@@ -9,7 +9,7 @@ use crate::tunnel::service::proto::DATA;
 use crate::tunnel::state::{create_new, DnsBackup};
 
 /// The name of the file with the DNS as it was before the tunnel.
-const DNS_FILE: &str = "dns";
+pub(in crate::tunnel::service) const DNS_FILE: &str = "dns";
 /// The name of the file with the hold.
 const HOLD_FILE: &str = "hold";
 
@@ -32,12 +32,13 @@ pub(super) fn remember() -> Memo {
     Memo { dns }
 }
 
-/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again.
-pub(super) fn restore(memo: Memo, failed: bool) {
+/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again,
+/// for all programs when the service is stopping (`reclose` false): no hold tunnel will run to let the rest out.
+pub(super) fn restore(memo: Memo, failed: bool, reclose: bool) {
     restore_in(
         Path::new(DATA),
         memo,
-        failed,
+        (failed, reclose),
         dns::restore,
         mac::wall::close,
     );
@@ -47,7 +48,7 @@ pub(super) fn restore(memo: Memo, failed: bool) {
 fn restore_in(
     dir: &Path,
     memo: Memo,
-    failed: bool,
+    (failed, reclose): (bool, bool),
     put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
     close: impl FnOnce(&Hold) -> anyhow::Result<()>,
 ) {
@@ -57,6 +58,15 @@ fn restore_in(
     let _ = std::fs::remove_file(dir.join(DNS_FILE));
     let Some(hold) = store::read_in(dir) else {
         return;
+    };
+    // The service is stopping: the wall closes for all programs, as no hold tunnel will run to let the rest out.
+    let hold = if reclose {
+        hold
+    } else {
+        Hold {
+            apps: Vec::new(),
+            ..hold
+        }
     };
     if let Err(e) = close(&hold) {
         tracing::warn!("cannot close the wall again: {e:#}");
@@ -82,7 +92,10 @@ fn restore_stale_in(dir: &Path, put: impl FnOnce(&DnsBackup) -> std::io::Result<
 }
 
 /// A new file of `path` with `value` as JSON; the old one is removed first, a link is not followed.
-fn write_file<T: serde::Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
+pub(in crate::tunnel::service) fn write_file<T: serde::Serialize>(
+    path: &Path,
+    value: &T,
+) -> std::io::Result<()> {
     use std::io::Write;
     match std::fs::remove_file(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
@@ -113,6 +126,21 @@ pub(super) mod wall {
     pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
         mac::wall::open()?;
         erase()
+    }
+}
+
+/// Stops the hold tunnel of the service before the tunnel of the node starts; none running is fine.
+pub(super) fn stop_held() -> anyhow::Result<()> {
+    mac::held::stop()
+}
+
+/// The start of the node's tunnel failed: the hold on record is kept up again (the tail of `restore`).
+pub(super) fn rehold() {
+    let Some(hold) = store::read() else {
+        return;
+    };
+    if let Err(e) = mac::wall::close(&hold) {
+        tracing::warn!("cannot close the wall again: {e:#}");
     }
 }
 

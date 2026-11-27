@@ -7,7 +7,15 @@ pub(super) fn remember() -> RouteMemo {
     win_route::remember()
 }
 
-pub(super) fn restore(memo: RouteMemo, _failed: bool) {
+/// Windows has no hold tunnel: nothing to stop.
+pub(super) fn stop_held() -> anyhow::Result<()> {
+    Ok(())
+}
+
+/// Nothing is held up again.
+pub(super) fn rehold() {}
+
+pub(super) fn restore(memo: RouteMemo, _failed: bool, _reclose: bool) {
     win_route::restore(memo);
 }
 

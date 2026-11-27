@@ -30,6 +30,15 @@ pub(crate) async fn run() -> anyhow::Result<()> {
     crate::node::output::spawn(stop_on_signal(stop.clone()));
     accept_loop(listener, PathBuf::from(DATA), sessions.clone(), stop).await;
     sessions.shutdown().await;
+    match crate::node::output::spawn_blocking(super::held::stop).await {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
+            crate::node::output::say("hold", format!("cannot stop the hold tunnel: {e:#}"))
+        }
+        Err(e) => {
+            crate::node::output::say("hold", format!("the stop of the hold tunnel failed: {e}"))
+        }
+    }
     Ok(())
 }
 

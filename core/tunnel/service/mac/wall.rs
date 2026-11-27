@@ -26,9 +26,18 @@ pub(super) trait Pf {
     fn release(&self, token: &str) -> anyhow::Result<()>;
 }
 
+/// What runs the hold tunnel: it lets the programs that are not on the list out while the wall stands.
+pub(super) trait Held {
+    /// Starts the hold tunnel for the list of `hold` (the same list while it runs: nothing).
+    fn start(&self, hold: &Hold);
+    /// Stops the hold tunnel and waits for it to leave; an error means it still runs.
+    fn stop(&self) -> anyhow::Result<()>;
+}
+
 /// The text of the anchor. Every permit is `quick`, or the last block would outweigh it.
-/// Programs chosen or not (answer (a) of the open question), the whole way out is closed.
-pub(super) fn rules(_hold: &Hold) -> String {
+/// With a list of chosen programs the hold tunnel's device and the service's own sockets (root) pass too:
+/// the programs off the list leave through the tunnel, the listed ones are caught by the last block.
+pub(super) fn rules(hold: &Hold) -> String {
     let mut lines = vec!["pass out quick on lo0 all".to_string()];
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
@@ -36,6 +45,10 @@ pub(super) fn rules(_hold: &Hold) -> String {
     }
     lines.push("pass out quick proto { udp tcp } to any port 53".to_string());
     lines.push("pass out quick proto udp from any port 67:68 to any port 67:68".to_string());
+    if !hold.apps.is_empty() {
+        lines.push("pass out quick on utun all".to_string());
+        lines.push("pass out quick proto { tcp udp } all user root".to_string());
+    }
     lines.push("block drop out quick all".to_string());
     lines.join("\n") + "\n"
 }
@@ -69,12 +82,12 @@ fn ensure_anchor_evaluated<P: Pf>(pf: &P) -> anyhow::Result<()> {
 }
 
 /// The protection over a filter; `token` is the reference `enable` gave, kept while the protection stands.
-pub(super) struct Wall<P: Pf> {
+pub(super) struct Wall<P: Pf + Held> {
     pf: P,
     token: Mutex<Option<String>>,
 }
 
-impl<P: Pf> Wall<P> {
+impl<P: Pf + Held> Wall<P> {
     pub(super) const fn new(pf: P) -> Self {
         Self {
             pf,
@@ -89,14 +102,42 @@ impl<P: Pf> Wall<P> {
         if token.is_none() {
             *token = Some(self.pf.enable()?);
         }
+        if !hold.apps.is_empty() {
+            Held::start(&self.pf, hold);
+            return Ok(());
+        }
+        // The wall for all programs blocks the hold tunnel's way out; a failed stop is the next start's to report.
+        if let Err(e) = Held::stop(&self.pf) {
+            tracing::warn!("cannot stop the hold tunnel: {e:#}");
+        }
         Ok(())
     }
 
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
+        Held::stop(&self.pf)?;
         let flushed = self.pf.flush();
         let released = token.take().map_or(Ok(()), |t| self.pf.release(&t));
         flushed.and(released)
+    }
+}
+
+impl Held for sys::SysPf {
+    fn start(&self, hold: &Hold) {
+        blocking(|| super::held::start(hold));
+    }
+
+    fn stop(&self) -> anyhow::Result<()> {
+        blocking(super::held::stop)
+    }
+}
+
+/// Runs `f`, which may wait for a thread, without holding up the other tasks of a multi-thread runtime.
+fn blocking<T>(f: impl FnOnce() -> T) -> T {
+    use tokio::runtime::{Handle, RuntimeFlavor};
+    match Handle::try_current().map(|h| h.runtime_flavor()) {
+        Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(f),
+        _ => f(),
     }
 }
 
