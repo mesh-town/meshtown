@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use super::*;
 
@@ -167,7 +168,57 @@ fn close_selected_starts_held_after_load() {
 fn close_all_apps_does_not_start_held() {
     let fake = Fake::default();
     Wall::new(fake.clone()).close(&Hold::default()).unwrap();
-    assert_eq!(count(&fake, "held"), 0);
+    assert_eq!(count(&fake, "held.start"), 0);
+}
+
+#[test]
+fn close_all_apps_stops_held() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(names(&fake).last().map(String::as_str), Some("held.stop"));
+    assert!(names(&fake).contains(&"enable".to_string()));
+}
+
+#[test]
+fn close_all_apps_keeps_wall_when_held_does_not_stop() {
+    let fake = Fake::failing("held.stop");
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "load"), 1);
+    assert_eq!(count(&fake, "release") + count(&fake, "flush"), 0);
+}
+
+#[test]
+fn blocking_runs_directly_on_current_thread() {
+    assert_eq!(blocking(|| 7), 7);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    assert_eq!(rt.block_on(async { blocking(|| 7) }), 7);
+}
+
+#[test]
+fn blocking_frees_the_worker_on_multi_thread() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let seen = rt.block_on(async {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        crate::node::output::spawn(async move {
+            let flag = Arc::new(AtomicBool::new(false));
+            let set = flag.clone();
+            crate::node::output::spawn(async move { set.store(true, SeqCst) });
+            let seen = blocking(|| {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                flag.load(SeqCst)
+            });
+            let _ = tx.send(seen);
+        });
+        rx.await.unwrap()
+    });
+    assert!(seen);
 }
 
 #[test]
@@ -264,7 +315,14 @@ fn close_loads_main_rules_when_anchor_missing() {
     Wall::new(fake.clone()).close(&Hold::default()).unwrap();
     assert_eq!(
         names(&fake),
-        ["main_rules", "load_main", "main_rules", "load", "enable"]
+        [
+            "main_rules",
+            "load_main",
+            "main_rules",
+            "load",
+            "enable",
+            "held.stop"
+        ]
     );
 }
 
@@ -281,7 +339,7 @@ fn close_fails_when_anchor_never_evaluated() {
 fn close_skips_main_load_when_anchor_present() {
     let fake = Fake::default();
     Wall::new(fake.clone()).close(&Hold::default()).unwrap();
-    assert_eq!(names(&fake), ["main_rules", "load", "enable"]);
+    assert_eq!(names(&fake), ["main_rules", "load", "enable", "held.stop"]);
 }
 
 #[test]

@@ -8,6 +8,23 @@ use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::session::{Run, Runner, Up};
 use crate::tunnel::{guard, run::tunnel_until};
 
+/// The start of the node's tunnel: the hold tunnel stops first (its device would count as another tunnel);
+/// if the interface cannot be found then, the hold is put up again and the error is the start's.
+async fn take_over(
+    stop_held: impl FnOnce() -> anyhow::Result<()> + Send + 'static,
+    iface: impl std::future::Future<Output = anyhow::Result<String>>,
+    rehold: impl FnOnce() + Send + 'static,
+) -> anyhow::Result<String> {
+    crate::node::output::spawn_blocking(stop_held).await??;
+    match iface.await {
+        Ok(iface) => Ok(iface),
+        Err(e) => {
+            crate::node::output::spawn_blocking(rehold).await?;
+            Err(e)
+        }
+    }
+}
+
 /// The system: what the service uses outside tests.
 pub(crate) struct SystemRunner;
 
@@ -19,14 +36,12 @@ impl Runner for SystemRunner {
     }
 
     async fn run(&self, run: Run, stop: CancellationToken, up: Up) -> anyhow::Result<()> {
-        crate::node::output::spawn_blocking(stop_held).await??;
-        let iface = match guard::physical_iface().await {
-            Ok(iface) => iface,
-            Err(e) => {
-                crate::node::output::spawn_blocking(rehold).await?;
-                return Err(e.into());
-            }
-        };
+        let iface = take_over(
+            stop_held,
+            async { Ok(guard::physical_iface().await?) },
+            rehold,
+        )
+        .await?;
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;
@@ -50,3 +65,7 @@ impl Runner for SystemRunner {
         store::read()
     }
 }
+
+#[cfg(test)]
+#[path = "runner_tests.rs"]
+mod tests;

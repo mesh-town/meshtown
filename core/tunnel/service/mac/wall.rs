@@ -104,6 +104,11 @@ impl<P: Pf + Held> Wall<P> {
         }
         if !hold.apps.is_empty() {
             Held::start(&self.pf, hold);
+            return Ok(());
+        }
+        // The wall for all programs blocks the hold tunnel's way out; a failed stop is the next start's to report.
+        if let Err(e) = Held::stop(&self.pf) {
+            tracing::warn!("cannot stop the hold tunnel: {e:#}");
         }
         Ok(())
     }
