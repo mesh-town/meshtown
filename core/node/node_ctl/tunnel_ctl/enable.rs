@@ -9,6 +9,7 @@ use super::notes::{joined_note, WAITING_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, LateRefusal};
+use crate::tunnel::guard::GuardError;
 use crate::tunnel::{launch, HelperArgs};
 
 /// How long the helper has to answer `status` after the start (the password window is part of it).
@@ -95,11 +96,22 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.unbind_reaping(TunnelStatus::Off).await
     }
 
+    /// Why the route lookup failed. Only a missing default route is waited for (see `tick`); another tunnel
+    /// holding the route is reported as it is.
+    fn route_refused(&self, e: GuardError) -> String {
+        if !matches!(e, GuardError::NoRoute) {
+            return e.to_string();
+        }
+        self.lock().no_route = true;
+        joined_note(&e.to_string(), WAITING_NOTE)
+    }
+
     async fn bring_up(&self) -> Result<String, String> {
-        let phys = self.route.physical_iface().await.map_err(|e| {
-            self.lock().no_route = true;
-            joined_note(&e.to_string(), WAITING_NOTE)
-        })?;
+        let phys = self
+            .route
+            .physical_iface()
+            .await
+            .map_err(|e| self.route_refused(e))?;
         let seen = self.shared.tells();
         match self.rebind_unless_off(Some(&phys)).await {
             Some(true) => {}

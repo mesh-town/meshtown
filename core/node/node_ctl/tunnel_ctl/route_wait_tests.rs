@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 
 use super::fakes::Rig;
 use super::TunnelStatus;
-use crate::tunnel::elevate::FakeElevate;
+use crate::tunnel::elevate::{ElevateError, FakeElevate};
 
 const WAITING: &str =
     "there is no default route. Mesh Town turns the VPN on once the network is back.";
@@ -106,4 +106,48 @@ async fn offline_note_gets_period() {
     rig.ctl.fail("the helper stopped answering.".into()).await;
     let want = format!("the helper stopped answering.{note}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_then_refusal_not_retried() {
+    let refused = FakeElevate::answering(vec![Err(ElevateError::Refused)]);
+    let rig = Rig::new("route-wait-refused", refused, Ok("en0".into()));
+    rig.no_route.store(true, Ordering::SeqCst);
+    rig.ctl.enable().await;
+    rig.no_route.store(false, Ordering::SeqCst);
+    // The network is back, the start is made again and the password window is refused.
+    rig.ctl.tick().await;
+    assert_eq!(rig.elevate.calls().len(), 1);
+    let status = rig.ctl.status();
+    assert!(matches!(&status, TunnelStatus::Error(w) if !w.contains("network is back")));
+    assert!(!rig.ctl.lock().no_route);
+    rig.ctl.tick().await;
+    rig.ctl.tick().await;
+    assert_eq!(rig.elevate.calls().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_still_none_keeps_status_quiet() {
+    let rig = offline("route-wait-quiet");
+    rig.ctl.enable().await;
+    let rx = rig.ctl.subscribe();
+    rig.ctl.tick().await;
+    assert!(!rx.has_changed().unwrap());
+}
+
+#[tokio::test(start_paused = true)]
+async fn other_tunnel_not_retried() {
+    let rig = Rig::new(
+        "route-wait-other-tunnel",
+        FakeElevate::default(),
+        Err("utun4".into()),
+    );
+    rig.ctl.enable().await;
+    let said =
+        TunnelStatus::Error("another tunnel (utun4) already carries the default route".into());
+    assert_eq!(rig.ctl.status(), said);
+    assert!(!rig.ctl.lock().no_route);
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), said);
+    assert!(rig.elevate.calls().is_empty());
 }
