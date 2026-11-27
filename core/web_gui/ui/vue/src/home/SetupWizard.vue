@@ -21,6 +21,7 @@ import { tunnelBranch } from "./wizard/wizard-steps.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 import { useWizard } from "./wizard/use-wizard.ts";
 import { WIZ_BACK, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
+import Card from "../common/ui/Card.vue";
 
 const store = inject(STORE_KEY)!;
 const { hasNet, networkLabel } = useHomeContext(store);
@@ -63,9 +64,8 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
       </div></div>
     </template>
   </div>
-  <div v-if="inApp && hasNet" class="card" id="home-phone-card" role="region" aria-labelledby="home-phone-title">
-    <h2 id="home-phone-title">{{ HOME_PHONE_TITLE }}</h2>
+  <Card v-if="inApp && hasNet" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
     <NodeNameField with-save />
-  </div>
+  </Card>
   <InviteCard v-if="hasNet" quiet />
 </template>

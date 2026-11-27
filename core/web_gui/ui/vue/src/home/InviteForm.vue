@@ -13,6 +13,9 @@ import { netTitle } from "./invite-join-actions.ts";
 import type { InviteOutcome } from "./invite-join-actions.ts";
 import { highlightParts } from "./join-actions.ts";
 import type { InviteFormIds, InviteJoin } from "./use-invite-join.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 
 const props = defineProps<{ join: InviteJoin; ids: InviteFormIds; title?: string; button?: string; busy?: string }>();
 const emit = defineEmits<{ done: [outcome: InviteOutcome, slot: string | null]; start: [] }>();
@@ -43,25 +46,26 @@ async function go(): Promise<void> {
 </script>
 
 <template>
-  <div class="invite-form">
+  <Stack gap="s" class="invite-form">
     <h3 v-if="title && ids.title" :id="ids.title" class="invite-form-title">{{ title }}</h3>
-    <label class="field-label" :for="ids.input">{{ HOME_JOIN_FIELD_LABEL }}</label>
-    <input :ref="setInput" type="text" class="input mono input-wide" :class="{ 'field-error': form.inviteError }" :id="ids.input" v-model="form.inviteInput" autocomplete="off" spellcheck="false" :aria-describedby="describedBy" :placeholder="HOME_JOIN_PLACEHOLDER">
+    <Field :label="HOME_JOIN_FIELD_LABEL" :for-id="ids.input">
+      <input :ref="setInput" type="text" class="input mono input-wide" :class="{ 'field-error': form.inviteError }" :id="ids.input" v-model="form.inviteInput" autocomplete="off" spellcheck="false" :aria-describedby="describedBy" :placeholder="HOME_JOIN_PLACEHOLDER">
+    </Field>
     <p class="field-error-text" :id="ids.error" role="alert" :aria-label="HOME_JOIN_ERROR_ARIA" :hidden="!form.inviteError"><template v-for="(part, i) in errorParts" :key="i"><mark v-if="part.highlighted" class="key-error-word">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p>
     <p v-if="preview" class="hint kind-preview" :id="ids.preview" role="status">{{ preview }}</p>
     <p v-if="showNote" class="hint place-note" :id="ids.note">{{ note }}<template v-if="noteLink">{{ " " }}<a href="#" class="link-more" @click.prevent="open(noteLink.slot)">{{ noteLink.text }}</a></template></p>
     <slot name="hint"></slot>
     <p class="hint">{{ HOME_JOIN_PASTE_HINT }}</p>
-    <div class="btn-row">
+    <ButtonRow>
       <button type="button" class="btn btn-primary" :id="ids.button" :disabled="!!form.busy" @click="go">{{ form.busy ? busy ?? HOME_JOIN_BUSY : button ?? HOME_BUTTON_JOIN }}</button>
       <a v-if="inAppPage()" class="btn invite-scan" role="button" :href="SCAN_INVITE_URL">{{ HOME_JOIN_SCAN }}</a>
       <slot name="actions"></slot>
-    </div>
+    </ButtonRow>
     <p v-if="ids.status" class="hint" :id="ids.status" :hidden="!form.status">{{ form.status }}</p>
     <slot name="after"></slot>
     <div v-if="outcome === 'here' && form.dupSlot" :id="ids.dup" role="status">
       <p class="hint">{{ duplicateText(dupName) }}</p>
       <button type="button" class="btn" :id="ids.open" @click="open(form.dupSlot)">{{ openNetText(dupName) }}</button>
     </div>
-  </div>
+  </Stack>
 </template>

@@ -10,7 +10,7 @@
      beside them; the first screen keeps the name field, the exit switch and the intro line of the instructions above 800 px. */
   @media (min-width:1100px){
     .mini-row{grid-template-columns:2fr 1fr;}
-    .mini-row > #home-proxy{grid-column:1;grid-row:1;}
+    .mini-row > .home-proxy-card{grid-column:1;grid-row:1;}
     .mini-row > :nth-child(2){grid-column:1;grid-row:2;}
     .mini-row > :nth-child(3){grid-column:2;grid-row:1 / span 2;}
   }
@@ -76,18 +76,15 @@
   }
   #wizard-q:focus{outline:none;}
   .wizard-card{position:relative;}
-  #home-exit-server{margin-top:12px;}
   .term{position:relative;border-bottom:1px dotted var(--fg-muted);cursor:help;}
   .term:focus-visible{outline:2px solid var(--accent);}
   .term-tip{display:none;position:absolute;left:var(--tip-shift,0);top:100%;margin-top:4px;z-index:10;background:var(--bg-elev);color:var(--fg);border:1px solid var(--control-border);border-radius:6px;max-width:min(280px,calc(100vw - 48px));width:max-content;padding:6px 8px;font-size:13px;}
   .term:hover .term-tip,.term:focus .term-tip{display:block;}
   .input-wide{width:100%;}
   #wizard-connect-step{color:var(--fg-muted);} #wizard-connect-step .step-num{background:var(--grey);color:var(--bg-elev);}
-  .wizard-card + #home-phone-card{margin-top:-2px;}
   .name-row{display:flex;gap:8px;align-items:center;} .name-row .input{flex:1;min-width:0;}
 
   .home-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--border);}
-  .hint + .home-tabs{margin-top:var(--tabs-gap);}
   .home-tab{font:inherit;font-size:14px;padding:6px 14px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:8px 8px 0 0;background:none;color:var(--fg-muted);cursor:pointer;}
   .home-tab:hover{background:var(--accent-soft);color:var(--accent);}
   .home-tab.active{background:var(--accent-soft);color:var(--accent);font-weight:600;border-bottom-color:var(--accent);cursor:default;}
@@ -101,12 +98,10 @@
   .join-progress .spinner{margin-right:0;}
   .join-progress-main{font-size:20px;font-weight:600;}
   .join-progress-sub{font-size:13px;color:var(--fg-muted);margin-top:4px;}
-  #home-nets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;}
-  #home-nets > h2{grid-column:1/-1;}
+  .home-nets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;}
   .home-net-row{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px;color:inherit;text-decoration:none;cursor:pointer;min-width:0;border-radius:6px;}
   .home-net-row:hover{background:var(--grey-bg);}
   .home-net-row:focus-visible{background:var(--grey-bg);outline:2px solid var(--accent);outline-offset:-2px;}
   .home-net-row .net-row-title,.home-net-row .net-row-summary{overflow-wrap:anywhere;hyphens:none;max-width:100%;}
-  @media (max-width:599px){#home-nets{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}}
-  #scope-q,#browser-label{display:block;margin-top:14px;font-size:13px;}
+  @media (max-width:599px){.home-nets-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}}
   .exit-group-title,#tp-table-title{font-size:13.5px;font-weight:600;margin:12px 0 2px;padding-left:10px;}

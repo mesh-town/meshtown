@@ -22,6 +22,8 @@ import { WHAT_PROXY } from "./wizard/mode-texts.ts";
 import { tunnelOffered } from "./wizard/what-options.ts";
 import { pickWhat, whatShown } from "./pick-what.ts";
 import WhatTiles from "./WhatTiles.vue";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 
 const COPY: Record<StepValue, [string, string]> = { pac: ["pac-copy-btn", HOME_COPY_ADDR], host: ["socks-copy-btn", HOME_COPY_ADDR], port: ["socks-copy-port-btn", HOME_COPY_PORT], lan: ["socks-copy-lan-btn", HOME_COPY_SHORT] };
 const OS_IDS: Record<string, string> = { mac: "os-mac", windows: "os-windows", linux: "os-linux", android: "os-android", ios: "os-ios" };
@@ -42,8 +44,8 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
 </script>
 
 <template>
-  <div class="card" id="home-proxy" role="region" aria-labelledby="home-proxy-title">
-    <h2 id="home-proxy-title">{{ offered ? HOME_CARD_TITLE_VPN : PAC_TITLE }}</h2>
+  <Card class="home-proxy-card" id="home-proxy" title-id="home-proxy-title" :title="offered ? HOME_CARD_TITLE_VPN : PAC_TITLE">
+    <Stack gap="m">
     <p v-if="!(proxy.on && viaTunnel)" id="proxy-hint">
       <template v-if="!proxy.on">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></template>
       <template v-else>{{ proxy.intro }}</template>
@@ -52,7 +54,7 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
     <WhatTiles v-if="proxy.on" :offered="offered" :running="store.state?.tunnel?.status === 'on'" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
     <TunnelToggle v-if="proxy.on && viaTunnel" />
     <template v-if="proxy.on && !viaTunnel">
-      <p id="pac-row"><span><TermText :text="PAC_ADDR_LABEL" /></span> <code class="mono" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" :id="COPY.pac[0]" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : COPY.pac[1] }}</button></p>
+      <p class="pac-row" id="pac-row"><span><TermText :text="PAC_ADDR_LABEL" /></span> <code class="mono pac-url" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" :id="COPY.pac[0]" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : COPY.pac[1] }}</button></p>
       <p class="hint" id="pac-copy-note" :hidden="form.browser.noteKind !== 'pac' || !form.browser.note">{{ form.browser.note }}</p>
       <p class="hint" id="pac-why">{{ PAC_WHY }}</p>
       <p v-if="!form.exitChoice && !router" class="hint" id="pac-no-exit">{{ PAC_NO_EXIT_NOTE }}</p>
@@ -61,16 +63,16 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
       </p>
       <p v-if="!form.exitChoice && router" class="hint" id="pac-no-exit">{{ PAC_NO_EXIT_NOTE }}</p>
       <template v-if="scope === 'system'">
-        <span id="os-label">{{ OS_LABEL }}</span>
+        <span class="ui-label" id="os-label">{{ OS_LABEL }}</span>
         <ChoiceGroup group-id="os-seg" :label="HOME_OS_GROUP_LABEL" layout="grid" :options="osChoices" :picked="proxy.os" @pick="(id) => h.pickOs(id as Parameters<typeof h.pickOs>[0])" />
-        <ol v-if="proxy.pac.steps.length" id="pac-steps">
+        <ol v-if="proxy.pac.steps.length" class="steps-list" id="pac-steps">
           <li v-for="(t, i) in proxy.pac.steps" :key="i">{{ t }}</li>
         </ol>
         <p class="hint" id="pac-os-note" :hidden="!proxy.pac.note">{{ proxy.pac.note }}</p>
         <p v-for="(t, i) in proxy.pac.small" :key="i" class="hint pac-small">{{ t }}</p>
       </template>
       <template v-else-if="scope === 'browser'">
-        <span id="browser-label">{{ BROWSER_LABEL }}</span>
+        <span class="ui-label" id="browser-label">{{ BROWSER_LABEL }}</span>
         <ChoiceGroup group-id="browser-seg" label-id="browser-label" layout="grid" :options="browserChoices" :picked="browserKind" @pick="(id) => h.pickWizBrowser(id as Parameters<typeof h.pickWizBrowser>[0])" />
         <ol v-if="browserKind === 'firefox'" id="firefox-steps">
           <li v-for="(t, i) in FIREFOX_STEPS" :key="i">{{ t }}</li>
@@ -85,5 +87,6 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
     </template>
     <ManualSetup v-if="scope && !viaTunnel" />
     <p class="hint"><button type="button" class="link-more" @click="h.setMark('browser')">{{ WIZARD_AGAIN }}</button></p>
-  </div>
+    </Stack>
+  </Card>
 </template>
