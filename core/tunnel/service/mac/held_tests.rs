@@ -311,6 +311,23 @@ fn utun_primary_is_not_a_change() {
     start_with(&state, scripted("utun", &seen, script), &hold(&["a"]));
     wait_for("six polls", || seen.net_asks.load(Ordering::SeqCst) >= 7);
     assert_eq!(run_count(&seen), 1);
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn utun_primary_before_start_waits() {
+    let seen = Arc::new(Seen::default());
+    let utun = Net {
+        iface: "utun9".to_string(),
+        router: "198.18.0.1".parse().unwrap(),
+    };
+    let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
+    let state = State::default();
+    start_with(&state, scripted("utun-first", &seen, script), &hold(&["a"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0"]);
+    assert!(seen.net_asks.load(Ordering::SeqCst) >= 3);
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
 
@@ -325,8 +342,8 @@ fn network_change_waits_for_the_old_tunnel() {
     let log: Arc<Mutex<Vec<String>>> = Arc::default();
     let (runs, entries) = (seen.clone(), log.clone());
     Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface| {
-        runs.runs.lock().unwrap().push((addr, apps));
         entries.lock().unwrap().push(format!("up {iface}"));
+        runs.runs.lock().unwrap().push((addr, apps));
         let entries = entries.clone();
         Box::pin(async move {
             stop.cancelled().await;
