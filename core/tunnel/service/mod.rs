@@ -18,6 +18,8 @@ pub(crate) mod hold;
 pub(crate) mod install;
 #[cfg(windows)]
 mod install_sys;
+#[cfg(target_os = "macos")]
+mod mac;
 pub(crate) mod pipe;
 #[cfg(windows)]
 mod pipe_sys;
