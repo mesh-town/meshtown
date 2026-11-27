@@ -1,0 +1,27 @@
+//! The service's own `Runner`; what differs by platform is in one module per platform.
+
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(not(any(windows, target_os = "macos")))]
+mod other;
+#[cfg(not(windows))]
+mod pid;
+mod runner;
+#[cfg(windows)]
+mod windows;
+
+#[cfg(target_os = "macos")]
+use macos as platform;
+#[cfg(not(any(windows, target_os = "macos")))]
+use other as platform;
+#[cfg(windows)]
+use windows as platform;
+
+#[cfg(target_os = "macos")]
+pub(crate) use macos::restore_stale_dns;
+#[cfg(not(windows))]
+pub(crate) use pid::Process;
+#[cfg_attr(not(windows), allow(unused_imports))]
+pub(crate) use runner::SystemRunner;
+#[cfg(windows)]
+pub(crate) use windows::Process;

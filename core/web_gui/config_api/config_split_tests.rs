@@ -259,7 +259,7 @@ fn get_body_config_part_is_fixed() {
         false => BODY_TEXT
             .replace(
                 "\"available\": true,\n      \"enabled\": false,\n      \"reason\": \"\"",
-                "\"available\": false,\n      \"enabled\": false,\n      \"reason\": \"VPN mode is available on Windows only\"",
+                "\"available\": false,\n      \"enabled\": false,\n      \"reason\": \"VPN mode is available on Windows and macOS only\"",
             ),
     };
     assert_eq!(text, want);

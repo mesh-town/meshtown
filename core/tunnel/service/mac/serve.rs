@@ -1,0 +1,100 @@
+//! The service loop on macOS: the socket, who is let in, the connections, the signals.
+
+#[path = "serve_sys.rs"]
+mod sys;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use anyhow::Context;
+use tokio::io::AsyncWriteExt;
+use tokio::net::{UnixListener, UnixStream};
+use tokio_util::sync::CancellationToken;
+
+use crate::tunnel::service::pipe::serve_connection;
+use crate::tunnel::service::proto::{error_line, DATA, NOT_ALLOWED, SOCKET};
+use crate::tunnel::service::real::{self, SystemRunner};
+use crate::tunnel::service::session::{Runner, Sessions};
+
+/// The file of the data directory with the users of the service, one uid to a line.
+const USERS_FILE: &str = "users";
+
+/// The service: puts back what a service that died left, takes connections until a signal, then takes the
+/// tunnel down.
+pub(crate) async fn run() -> anyhow::Result<()> {
+    real::restore_stale_dns();
+    let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;
+    let sessions = Arc::new(Sessions::new(SystemRunner));
+    sessions.resume();
+    let stop = CancellationToken::new();
+    crate::node::output::spawn(stop_on_signal(stop.clone()));
+    accept_loop(listener, PathBuf::from(DATA), sessions.clone(), stop).await;
+    sessions.shutdown().await;
+    Ok(())
+}
+
+/// Takes connections until `stop`; the users are read again for every one.
+async fn accept_loop<R: Runner>(
+    listener: UnixListener,
+    data: PathBuf,
+    sessions: Arc<Sessions<R>>,
+    stop: CancellationToken,
+) {
+    loop {
+        let accepted = tokio::select! {
+            _ = stop.cancelled() => return,
+            accepted = listener.accept() => accepted,
+        };
+        match accepted {
+            Ok((stream, _)) => {
+                crate::node::output::spawn(serve(stream, data.clone(), sessions.clone()));
+            }
+            Err(e) => {
+                tracing::warn!("the connection failed: {e}");
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            }
+        }
+    }
+}
+
+/// One connection: a user who is let in is served, any other is told so.
+async fn serve<R: Runner>(mut stream: UnixStream, data: PathBuf, sessions: Arc<Sessions<R>>) {
+    let Some((uid, pid)) = sys::peer(&stream) else {
+        return;
+    };
+    if !admits(uid, &read_users(&data)) {
+        let line = format!("{}\n", error_line(NOT_ALLOWED));
+        let _ = stream.write_all(line.as_bytes()).await;
+        return;
+    }
+    let handle = |pid: u32, line: String| async move { sessions.handle(pid, &line).await };
+    serve_connection(stream, pid, handle).await;
+}
+
+/// Root and the users on record are let in.
+fn admits(uid: u32, users: &[u32]) -> bool {
+    uid == 0 || users.contains(&uid)
+}
+
+/// The uids in the file `users` of `data`; a line that is not a number is skipped, no file means no users.
+fn read_users(data: &Path) -> Vec<u32> {
+    let text = std::fs::read_to_string(data.join(USERS_FILE)).unwrap_or_default();
+    text.lines().filter_map(|l| l.trim().parse().ok()).collect()
+}
+
+async fn stop_on_signal(stop: CancellationToken) {
+    use tokio::signal::unix::{signal, SignalKind};
+    let Ok(mut term) = signal(SignalKind::terminate()) else {
+        return;
+    };
+    tokio::select! {
+        _ = term.recv() => {}
+        _ = tokio::signal::ctrl_c() => {}
+        _ = stop.cancelled() => return,
+    }
+    stop.cancel();
+}
+
+#[cfg(test)]
+#[path = "serve_tests.rs"]
+mod tests;

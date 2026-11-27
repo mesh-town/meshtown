@@ -74,14 +74,14 @@ test(
     await expect.poll(() => routeState(api), { timeout: STATE_TIMEOUT_MS }).toBe('unavailable');
 
     const routeText = app.homePanel.routeState;
-    const expectedText = `${STRANGER_LABEL} is offline — sites may not open or may open directly`;
+    const expectedText = `${STRANGER_LABEL} is offline — sites open directly and see where you really are`;
 
     await test.step('DOM: #route-state is visible when unavailable', async () => {
       // The page polls the state itself (~2 s) — wait for the text against the fresh route.state.
       await expect(routeText).toBeVisible({ timeout: DOM_TIMEOUT_MS });
     });
 
-    await test.step('#route-state: the verbatim text "<id> is offline — sites may not open or may open directly"', async () => {
+    await test.step('#route-state: the verbatim text "<id> is offline — sites open directly and see where you really are"', async () => {
       await expect(routeText).toHaveText(expectedText, { timeout: DOM_TIMEOUT_MS });
     });
 

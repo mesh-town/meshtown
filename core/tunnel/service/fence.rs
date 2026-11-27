@@ -66,7 +66,7 @@ impl Rule {
 }
 
 /// The networks that stay reachable: this machine and the local networks.
-fn local_networks() -> Vec<(IpAddr, u8)> {
+pub(crate) fn local_networks() -> Vec<(IpAddr, u8)> {
     let v4 = |a, b, c, d, len| (IpAddr::V4(Ipv4Addr::new(a, b, c, d)), len);
     let v6 = |first: u16, len| (IpAddr::V6(Ipv6Addr::new(first, 0, 0, 0, 0, 0, 0, 0)), len);
     vec![

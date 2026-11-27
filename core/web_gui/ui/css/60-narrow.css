@@ -59,10 +59,6 @@
     .btn-sm,.member-menu-btn{min-height:32px;}
     .exit-row input,.port-audience-row input{width:20px;height:20px;}
   }
-  @media (max-width:599px){
-    #scope-seg .btn,#browser-seg .btn,#os-seg .btn{min-height:44px;}
-    #scope-seg .btn:has(.tile-note){flex-basis:100%;}
-  }
   @media (max-width:720px){
     #tabs .tab .chip{margin-left:3px;padding:0 5px;font-size:11px;}
     #tabs .tab:has(.chip){flex:1.3 1 0;}
@@ -79,5 +75,5 @@
     .btn-x.btn-text{padding:6px;line-height:20px;}
     .chip{line-height:20px;padding-top:5px;padding-bottom:5px;}
     .domain-card-others .site-more,.site-more{padding:3px 2px;line-height:20px;}
-    #wizard-strip button{min-width:32px;min-height:32px;}
+    .ui-steps__item > *{min-width:32px;min-height:32px;}
   }

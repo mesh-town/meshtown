@@ -47,7 +47,6 @@
   .toggle input:disabled ~ .toggle-track{opacity:.5;}
   .toggle input:disabled{cursor:default;}
   .toggle-inline{display:inline-flex;align-items:center;gap:8px;font-size:13px;}
-  #home-start-choice h1{font-size:19px;font-weight:600;margin:0 0 6px;} #home-start-choice > .hint{margin:0 0 14px;} #home-start-choice > .btn-row{margin-top:0;} #home-start-choice #join-card{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
   .exit-row,.port-audience-row{display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 10px;margin:2px 0;font-size:13px;border:1px solid transparent;border-radius:8px;cursor:pointer;}
   .exit-row input,.port-audience-row input{margin:0;flex-shrink:0;}
   .exit-row:has(input:checked),.port-audience-row:has(input:checked){border-color:var(--accent);background:var(--accent-soft);}
@@ -151,9 +150,6 @@ details.removed>summary{cursor:pointer;color:var(--fg-muted);}
 .more-options > summary::-webkit-details-marker{display:none;}
 .more-options > summary::before{content:"\25B8  ";}
 .more-options[open] > summary::before{content:"\25BE  ";}
-/* The strict-mode row of the setup wizard: the lead, the two tiles, the hint of the pressed tile. */
-.strict-choice > .hint{margin:0 0 8px;}
-.strict-choice > #strict-seg + .hint{margin:8px 0 0;}
 td.domain-actions .btn-x + .btn-x{margin-left:6px;}
 td.domain-actions .btn-x.btn-text{line-height:20px;}
 @media (min-width:721px){

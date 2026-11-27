@@ -1,0 +1,65 @@
+  /* The component kit: styles by class (`ui-*`), see vue/src/common/ui. */
+
+  /* Choice group: one button of a few is picked. Row — plain buttons; tiles — a title with a note; grid — short names. */
+  .ui-choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .ui-choice .btn{flex:1 1 auto;min-width:0;min-height:40px;border-radius:7px;border-color:var(--control-border);}
+  .ui-choice .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);position:relative;}
+  .ui-choice--grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
+  .ui-choice--grid .btn{padding-left:6px;padding-right:6px;}
+  /* The check mark of the picked tile sits in its corner over a reserved padding, so picking never changes a tile's size. */
+  .ui-choice--tiles .btn[aria-pressed="true"]::after{content:"\2713";position:absolute;top:8px;right:10px;}
+  .ui-choice--tiles .btn:has(.tile-note){display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1 1 200px;height:auto;text-align:left;white-space:normal;padding-top:8px;padding-bottom:8px;padding-right:28px;}
+  .ui-choice--tiles .tile-note{font-size:12.5px;font-weight:400;color:inherit;opacity:.85;}
+  @media (max-width:599px){
+    .ui-choice .btn{min-height:44px;}
+    .ui-choice--tiles .btn:has(.tile-note){flex-basis:100%;}
+  }
+
+  .ui-button-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .ui-button-row .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+
+  /* Step strip: numbered steps in one row (a column in a wide container); done, current, open (clickable) and locked states. */
+  .ui-steps{display:flex;align-items:center;list-style:none;margin:10px 0 0;padding:0;gap:0;}
+  .ui-steps__item{display:flex;align-items:center;min-width:0;margin:0;}
+  .ui-steps__item + .ui-steps__item::before{content:"";display:block;width:16px;min-width:6px;flex:0 1 16px;height:1px;background:var(--border);margin:0 6px;}
+  .ui-steps__item > *{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;color:var(--fg-muted);background:none;border:0;padding:2px 0;white-space:nowrap;}
+  .ui-steps button{cursor:pointer;} .ui-steps button:hover .ui-steps__name{color:var(--fg);} .ui-steps button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px;}
+  .ui-steps__dot{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--control-border);font-size:12px;font-weight:600;}
+  .ui-steps .done{color:var(--green);} .ui-steps .done .ui-steps__dot{border-color:var(--green);color:var(--green);}
+  .ui-steps .open .ui-steps__dot{border-color:var(--fg-muted);}
+  .ui-steps .current > *{color:var(--fg);font-weight:600;} .ui-steps .current .ui-steps__dot{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);}
+  .ui-steps .locked .ui-steps__dot{border-style:dashed;} .ui-steps .locked .ui-steps__name{font-weight:400;}
+  @media (max-width:520px){ .ui-steps__item:not(.current) .ui-steps__name{display:none;} .ui-steps__item + .ui-steps__item::before{width:8px;flex-basis:8px;margin:0 4px;} }
+  @container (min-width:600px){
+    .ui-steps{flex-direction:column;align-items:flex-start;margin-top:12px;}
+    .ui-steps__item{flex-direction:column;align-items:flex-start;}
+    .ui-steps__item + .ui-steps__item::before{width:1px;height:14px;min-width:0;flex:none;margin:0 0 0 11px;}
+    .ui-steps__item:not(.current) .ui-steps__name{display:inline;}
+    .ui-steps__item > *{white-space:normal;text-align:left;}
+  }
+
+  /* In a button row: this button and the ones after it go to the far end. */
+  .ui-push-end{margin-left:auto;}
+
+  /* Stack: the space between children is the gap only. */
+  .ui-stack{display:flex;flex-direction:column;}
+  .ui-stack--s{gap:6px;}
+  .ui-stack--m{gap:10px;}
+  .ui-stack--l{gap:16px;}
+  .ui-stack > *,.ui-stack > .ui-choice{margin:0;}
+
+  /* Pieces of a card body: a caption line, a numbered list of steps, the address row, a nested block set off by a rule. */
+  .ui-label{display:block;font-size:13px;}
+  .ui-self-start{align-self:flex-start;}
+  .ui-nested{padding-top:14px;border-top:1px solid var(--border);}
+  .steps-list{margin:0;padding-left:20px;} .steps-list li + li{margin-top:6px;} .steps-list .btn{margin-left:4px;}
+  /* PAC address: label, code block and button in one row; on a narrow screen the button wraps under the address. */
+  .pac-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;}
+  .pac-url{font-size:12px;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;}
+  @media (max-width:480px){.pac-row .btn{min-height:40px;}}
+
+  .ui-field{display:flex;flex-direction:column;gap:4px;}
+  .ui-field-label{font-weight:600;}
+  .ui-field-hint,.ui-field-error{margin:0;}
+  .ui-field-error{color:var(--red);font-size:12.5px;}
+  .ui-card-title{margin:0 0 10px;}

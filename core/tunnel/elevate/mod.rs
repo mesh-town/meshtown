@@ -7,6 +7,9 @@ mod late;
 mod linux;
 mod macos;
 mod service;
+mod service_mac;
+#[cfg(target_os = "macos")]
+mod service_mac_sys;
 #[cfg(windows)]
 mod service_sys;
 mod system;
@@ -18,6 +21,12 @@ pub(crate) use command::ElevateError;
 pub(crate) use fake::FakeElevate;
 #[allow(unused_imports)]
 pub(crate) use late::LateRefusal;
+#[cfg(target_os = "macos")]
+#[allow(unused_imports)]
+pub(crate) use macos::run as admin_run;
+#[cfg(target_os = "macos")]
+#[allow(unused_imports)]
+pub(crate) use macos::spawn as admin_spawn;
 #[allow(unused_imports)]
 pub(crate) use service::{ask as service_ask, ServiceStart};
 #[allow(unused_imports)]

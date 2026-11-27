@@ -14,6 +14,7 @@ async fn failed_start_is_reported_at_once() {
         state: "failed".into(),
         iface: String::new(),
         reason: "no adapter".into(),
+        proto: 0,
     });
     let began = tokio::time::Instant::now();
     rig.ctl.enable().await;

@@ -17,6 +17,10 @@ import type { InviteOutcome } from "./invite-join-actions.ts";
 import { ADD_NET_LIMIT_INVITE } from "./invite-join-texts.ts";
 import { useArrival, useInviteJoin } from "./use-invite-join.ts";
 import type { InviteFormIds } from "./use-invite-join.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Card from "../common/ui/Card.vue";
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 import {
   ADD_NET_BTN, ADD_NET_BUSY, ADD_NET_CANCEL, ADD_NET_CREATE_BTN, ADD_NET_CREATE_LABEL, ADD_NET_CREATE_PLACEHOLDER,
   ADD_NET_TAB_CREATE, ADD_NET_TAB_JOIN, ADD_NET_TABS_LABEL, ADD_NET_TITLE,
@@ -87,8 +91,8 @@ function cancelled(): void {
 </script>
 
 <template>
-  <div class="card" id="add-net-card" role="region" aria-labelledby="add-net-title">
-    <div class="step-head"><h2 id="add-net-title">{{ ADD_NET_TITLE }}</h2></div>
+  <Card id="add-net-card" title-id="add-net-title" :title="ADD_NET_TITLE">
+    <Stack gap="m">
     <div v-if="!limited" class="home-tabs" role="tablist" :aria-label="ADD_NET_TABS_LABEL">
       <button type="button" class="home-tab" :class="{ active: !creating }" id="add-net-tab-join" role="tab" :aria-selected="!creating ? 'true' : 'false'" @click="pickMode('join')">{{ ADD_NET_TAB_JOIN }}</button>
       <button type="button" class="home-tab" :class="{ active: creating }" id="add-net-tab-create" role="tab" :aria-selected="creating ? 'true' : 'false'" @click="pickMode('create')">{{ ADD_NET_TAB_CREATE }}</button>
@@ -100,17 +104,19 @@ function cancelled(): void {
         <button v-if="outcome !== 'waiting'" type="button" class="btn" id="add-net-cancel" @click="cancel">{{ ADD_NET_CANCEL }}</button>
       </template>
     </InviteForm>
-    <div v-else id="add-net-create-box">
-      <label class="field-label" for="add-net-label-input">{{ ADD_NET_CREATE_LABEL }}</label>
-      <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="add-net-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="ADD_NET_CREATE_PLACEHOLDER">
+    <Stack v-else id="add-net-create-box" gap="s">
+      <Field :label="ADD_NET_CREATE_LABEL" for-id="add-net-label-input">
+        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="add-net-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="ADD_NET_CREATE_PLACEHOLDER">
+      </Field>
       <p class="field-error-text" id="add-net-label-error" role="alert" :hidden="!form.labelError">{{ form.labelError }}</p>
-      <div class="btn-row">
+      <ButtonRow>
         <button type="button" class="btn btn-primary" id="add-net-btn" :disabled="!!form.busy" @click="create">{{ form.busy ? ADD_NET_BUSY : ADD_NET_CREATE_BTN }}</button>
         <button v-if="outcome !== 'waiting'" type="button" class="btn" id="add-net-cancel" @click="cancel">{{ ADD_NET_CANCEL }}</button>
-      </div>
-    </div>
+      </ButtonRow>
+    </Stack>
     <div v-if="outcome === 'waiting' && form.slot" id="add-net-waiting">
       <JoiningCard :slot="form.slot" @cancelled="cancelled" />
     </div>
-  </div>
+    </Stack>
+  </Card>
 </template>

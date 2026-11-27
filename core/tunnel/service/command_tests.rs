@@ -1,4 +1,4 @@
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 #[tokio::test]
 async fn off_windows_the_service_commands_fail() {
     use super::super::args::ServiceCommand;
@@ -28,7 +28,7 @@ fn release_text_by_answer() {
     assert!(none.unwrap_err().to_string().contains("not reachable"));
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 #[tokio::test]
 async fn release_off_windows() {
     use super::super::args::ServiceCommand;

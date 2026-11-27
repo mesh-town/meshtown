@@ -30,6 +30,8 @@ import { useNarrow } from "../common/use-narrow.ts";
 import { useFavicon } from "./use-favicon.ts";
 import { SHELL_NO_STORE } from "./shell-texts.ts";
 import { useShell } from "./use-shell.ts";
+import { useGallery } from "./use-gallery.ts";
+import UiGallery from "../common/ui/UiGallery.vue";
 
 const views = computed(() => sectionViews(inAppPage(), store.config?.tunnel?.available === true));
 const narrow = useNarrow();
@@ -48,6 +50,7 @@ if (!injected) throw new Error(SHELL_NO_STORE);
 const store: Store = injected;
 const { conn, status, strip, identity, ready, applyToken, reloadConfig, resume } = useShell(store);
 useFavicon(store);
+const gallery = useGallery();
 // Join requests waiting for this admin to let them in, summed over the networks.
 const votes = computed(() => totalVotes(store));
 const votesHref = computed(() => votesTarget(store));
@@ -79,11 +82,12 @@ function onLoggedIn(): void {
             class="tab-panel"
             role="tabpanel"
             :aria-labelledby="'tab-' + v.id"
-            :hidden="store.activeSection !== v.id"
+            :hidden="gallery || store.activeSection !== v.id"
           >
             <h2 v-if="v.title" class="tab-title">{{ viewTitle(v, narrow) }}</h2>
             <component :is="VIEWS[v.id]" />
           </section>
+          <UiGallery v-if="gallery" />
         </main>
       </div>
     </div>

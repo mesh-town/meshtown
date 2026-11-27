@@ -4,17 +4,17 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::actor::{actor, install};
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 use super::links::ClientLink as Link;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use super::links::ServiceLink as Link;
 use super::links::{NodeRebind, Restart, SystemRoute};
 use super::TunnelCtl;
 use crate::config::config_file::fields::TUNNEL_AVAILABLE;
 use crate::config::config_file::RunConfig;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use crate::tunnel::elevate::ServiceStart as Elevation;
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 use crate::tunnel::elevate::SystemElevate as Elevation;
 
 /// What the run's settings say about the tunnel control.

@@ -46,3 +46,9 @@ fn reads_release() {
     assert_eq!(parse("release\r\n"), Ok(Request::Release));
     assert_eq!(parse("release x"), Err("unknown command".to_string()));
 }
+
+#[test]
+fn state_line_carries_proto() {
+    let line = super::state_line("off", "", "");
+    assert!(line.contains(r#""proto":1"#), "{line}");
+}
