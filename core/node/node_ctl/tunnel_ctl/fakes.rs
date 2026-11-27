@@ -179,11 +179,26 @@ impl Rebind for TellingRebind {
     }
 }
 
-pub(super) struct FakeRoute(pub(super) Result<String, String>);
+/// The route lookup: `route` is the answer (an `Err` names another tunnel); while `gone` is set there is no
+/// default route at all.
+pub(super) struct FakeRoute {
+    route: Result<String, String>,
+    pub(super) gone: Arc<AtomicBool>,
+}
+
+impl FakeRoute {
+    pub(super) fn new(route: Result<String, String>) -> Self {
+        let gone = Arc::default();
+        Self { route, gone }
+    }
+}
 
 impl Route for FakeRoute {
     async fn physical_iface(&self) -> Result<String, GuardError> {
-        match &self.0 {
+        if self.gone.load(Ordering::SeqCst) {
+            return Err(GuardError::NoRoute);
+        }
+        match &self.route {
             Ok(name) => Ok(name.clone()),
             Err(tunnel) => Err(GuardError::OtherTunnel(tunnel.clone())),
         }
@@ -198,6 +213,8 @@ pub(super) struct Rig {
     pub(super) log: Log,
     pub(super) dir: PathBuf,
     pub(super) restores: Arc<AtomicBool>,
+    /// Set while the default route is missing.
+    pub(super) no_route: Arc<AtomicBool>,
 }
 
 impl Rig {
@@ -221,11 +238,13 @@ impl Rig {
             state: crate::tunnel::launch::state_path(&dir),
             restores: restores.clone(),
         };
+        let route = FakeRoute::new(route);
+        let no_route = route.gone.clone();
         let ctl = TunnelCtl::new(
             Arc::new(logged),
             link.clone(),
             FakeRebind(log.clone()),
-            FakeRoute(route),
+            route,
             dir.clone(),
             1080,
         );
@@ -236,6 +255,7 @@ impl Rig {
             log,
             dir,
             restores,
+            no_route,
         }
     }
 

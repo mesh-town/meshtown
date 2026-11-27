@@ -123,7 +123,7 @@ async fn enable_fails_when_restart_never_taken() {
         Arc::new(logged),
         rig.link.clone(),
         RefusedRebind,
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         rig.dir.clone(),
         1080,
     );

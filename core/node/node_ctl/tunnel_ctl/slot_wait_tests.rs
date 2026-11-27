@@ -75,7 +75,7 @@ fn ctl_on(rig: &Rig, slots: &Slots, iface: &str) -> Arc<Ctl> {
         state: crate::tunnel::launch::state_path(&rig.dir),
         restores: rig.restores.clone(),
     };
-    let route = FakeRoute(Ok(iface.into()));
+    let route = FakeRoute::new(Ok(iface.into()));
     let rebind = NodeRebind(slots.clone());
     let ctl = TunnelCtl::new(
         Arc::new(logged),

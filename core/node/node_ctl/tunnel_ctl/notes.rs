@@ -1,0 +1,15 @@
+//! The words appended to a tunnel status when it says why the VPN is down.
+
+/// Appended to the reason of a strict tunnel that failed after the service took its start.
+pub(super) const OFFLINE_NOTE: &str = " The VPN apps stay offline until you turn the VPN off.";
+
+/// Appended to the reason of a start that found no default route: the node starts again by itself.
+pub(super) const WAITING_NOTE: &str = " Mesh Town turns the VPN on once the network is back.";
+
+/// `why` followed by `note` (which begins with a space), with a full stop between them when the reason has none.
+pub(super) fn joined_note(why: &str, note: &str) -> String {
+    match why.ends_with(['.', '!', '?']) {
+        true => format!("{why}{note}"),
+        false => format!("{why}.{note}"),
+    }
+}

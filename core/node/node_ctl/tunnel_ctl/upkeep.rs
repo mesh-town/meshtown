@@ -37,7 +37,20 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                 self.fail(why).await;
                 self.count_unreadable();
             }
+            (TunnelStatus::Error(_), None) if self.waits_for_route() => self.start_on_route().await,
             _ => {}
+        }
+    }
+
+    /// The VPN is wished and the last start found no default route.
+    fn waits_for_route(&self) -> bool {
+        self.wished() && self.lock().no_route
+    }
+
+    /// A start that found no default route is made again as soon as there is one; the start is the usual one.
+    async fn start_on_route(&self) {
+        if self.route.physical_iface().await.is_ok() {
+            self.enable().await;
         }
     }
 

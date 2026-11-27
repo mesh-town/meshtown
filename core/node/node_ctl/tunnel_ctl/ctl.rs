@@ -8,6 +8,7 @@ use tokio::sync::watch;
 
 use super::halt::Halt;
 use super::links::{HelperLink, Rebind, Route, Session};
+use super::notes::{joined_note, OFFLINE_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
 use super::wishes::Shared;
@@ -41,6 +42,8 @@ pub(super) struct Inner {
     pub(super) unreadable: u32,
     /// A start taken back while the helper's start was still going on (see `orphan`).
     pub(super) orphan: Option<Orphan>,
+    /// The last start failed for want of a default route: `tick` starts again once there is one.
+    pub(super) no_route: bool,
 }
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
@@ -58,6 +61,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             misses: 0,
             unreadable: 0,
             orphan: None,
+            no_route: false,
         };
         let (feed, _) = watch::channel(TunnelStatus::Off);
         Self {
@@ -176,7 +180,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             && self.session().is_some()
             && !why.ends_with(OFFLINE_NOTE)
         {
-            true => format!("{why}{OFFLINE_NOTE}"),
+            true => joined_note(why, OFFLINE_NOTE),
             false => why.to_string(),
         }
     }
@@ -267,9 +271,6 @@ pub(super) fn joined(
 
 /// Why the tunnel is refused or stopped while the local proxy is off.
 pub(super) const PROXY_OFF: &str = "the local proxy (socks) is off — turn it on to use the tunnel";
-
-/// Appended to the reason of a strict tunnel that failed after the service took its start.
-const OFFLINE_NOTE: &str = " The VPN apps stay offline until you turn the VPN off.";
 
 /// The service's word on a refusal without the wrapping of the channel.
 fn refusal_reason(e: &anyhow::Error) -> String {

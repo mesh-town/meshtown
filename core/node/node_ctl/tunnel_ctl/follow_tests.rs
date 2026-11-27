@@ -27,7 +27,7 @@ async fn follow_fails_when_rebind_refused() {
         rig.elevate.clone(),
         rig.link.clone(),
         QueuedRebind(rig.log.clone(), answers),
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         rig.dir.clone(),
         1080,
     );

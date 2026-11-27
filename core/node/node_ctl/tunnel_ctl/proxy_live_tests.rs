@@ -138,7 +138,7 @@ async fn pending_socks_port_reaches_helper() {
         rig.ctl.elevate.clone(),
         rig.link.clone(),
         rebind,
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         rig.dir.clone(),
         1080,
     );
@@ -168,7 +168,7 @@ async fn proxy_off_after_rebind_fails_the_start() {
         rig.ctl.elevate.clone(),
         rig.link.clone(),
         rebind,
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         rig.dir.clone(),
         1080,
     );

@@ -134,7 +134,7 @@ fn harness<E: Elevate + 'static>(
         log: log.clone(),
     };
     let dir = temp_dir(name);
-    let route = FakeRoute(Ok("en0".into()));
+    let route = FakeRoute::new(Ok("en0".into()));
     let rebind = FakeRebind(log.clone());
     let ctl = TunnelCtl::new(
         Arc::new(elevate),
@@ -281,7 +281,7 @@ async fn off_after_refusal_is_off_at_once() {
     let elevate = FakeElevate::answering(vec![Err(ElevateError::Refused)]);
     let link = Rig::new("off-refusal", FakeElevate::default(), Ok("en0".into())).link;
     let dir = temp_dir("off-refusal-ctl");
-    let route = FakeRoute(Ok("en0".into()));
+    let route = FakeRoute::new(Ok("en0".into()));
     let ctl = Arc::new(TunnelCtl::new(
         Arc::new(elevate),
         link,

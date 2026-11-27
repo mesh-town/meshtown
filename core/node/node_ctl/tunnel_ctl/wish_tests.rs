@@ -67,7 +67,7 @@ async fn off_during_proxy_wait_never_spawns() {
         rig.ctl.elevate.clone(),
         rig.link.clone(),
         rebind,
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         rig.dir.clone(),
         1080,
     );

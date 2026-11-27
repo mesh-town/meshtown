@@ -244,7 +244,7 @@ async fn strict_failure_suffix_only_with_hold() {
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
     rig.ctl.fail("the helper stopped answering".into()).await;
-    let want = format!("the helper stopped answering{note}");
+    let want = format!("the helper stopped answering.{note}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
 
     let rig = fresh("suffix-plain");
