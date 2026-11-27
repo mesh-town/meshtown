@@ -6,10 +6,18 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
-use super::command::{osascript_failure, osascript_plan, ElevateError};
+use super::command::{osascript_failure, osascript_plan, osascript_wait_plan, ElevateError};
 
 pub(crate) fn spawn(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
-    let plan = osascript_plan(exe, argv);
+    osascript(osascript_plan(exe, argv))
+}
+
+/// Runs the program with administrator rights and waits for it; its failure is the error.
+pub(crate) fn run(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
+    osascript(osascript_wait_plan(exe, argv))
+}
+
+fn osascript(plan: super::command::Plan) -> Result<(), ElevateError> {
     let out = Command::new("/usr/bin/osascript")
         .args(&plan.args)
         .output()

@@ -23,7 +23,7 @@ impl Runner for SystemRunner {
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;
-        restore(memo);
+        restore(memo, outcome.is_err());
         outcome
     }
 

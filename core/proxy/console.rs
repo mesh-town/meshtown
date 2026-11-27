@@ -68,16 +68,20 @@ async fn say_route(console: &ProxyConsole, domain: &str) {
         );
         return;
     };
-    match route_ctx.choose_now().await {
-        Ok(Route::Direct) => say("route", format!("{domain} → direct")),
-        Ok(Route::Exits(candidates)) => {
+    match route_ctx.choose_noted().await {
+        Ok((Route::Direct, true)) => say(
+            "route",
+            format!("{domain} → direct (chosen exits are offline)"),
+        ),
+        Ok((Route::Direct, false)) => say("route", format!("{domain} → direct")),
+        Ok((Route::Exits(candidates), _)) => {
             let first = route::first_exit(&candidates);
             say(
                 "route",
                 format!("{domain} → exit {}", short_peer_id(&first)),
             );
         }
-        Ok(Route::Refuse(reason)) => say("route", format!("{domain} → refused: {reason}")),
+        Ok((Route::Refuse(reason), _)) => say("route", format!("{domain} → refused: {reason}")),
         Err(e) => say("route", format!("{domain}: {e:#}")),
     }
 }

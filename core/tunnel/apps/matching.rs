@@ -12,6 +12,8 @@ enum Entry {
     Name(String),
     /// A full path: that file only.
     Path(String),
+    /// A bundle (`Some App.app`, or its full path): any program inside it, helpers included.
+    Bundle(String),
 }
 
 /// The text of a path in one spelling: lower case, `\` for separators.
@@ -23,6 +25,17 @@ fn file_name(path: &str) -> &str {
     path.rsplit('\\').next().unwrap_or(path)
 }
 
+/// Whether `image` lies inside the bundle: a bare bundle name is one folder of its path, a path of a bundle is
+/// the start of it.
+fn in_bundle(image: &str, bundle: &str) -> bool {
+    if bundle.contains('\\') {
+        return image
+            .strip_prefix(bundle)
+            .is_some_and(|rest| rest.starts_with('\\'));
+    }
+    image.split('\\').any(|part| part == bundle)
+}
+
 impl AppList {
     /// The list from its lines: blank lines and lines starting with `#` are skipped.
     pub(crate) fn parse(text: &str) -> Self {
@@ -32,7 +45,9 @@ impl AppList {
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
             .map(normal)
             .map(|l| {
-                if l.contains('\\') {
+                if l.ends_with(".app") {
+                    Entry::Bundle(l)
+                } else if l.contains('\\') {
                     Entry::Path(l)
                 } else {
                     Entry::Name(l)
@@ -45,7 +60,7 @@ impl AppList {
     /// The entries as lines, in the spelling `parse` reads back.
     pub(crate) fn lines(&self) -> Vec<String> {
         let text = |entry: &Entry| match entry {
-            Entry::Name(text) | Entry::Path(text) => text.clone(),
+            Entry::Name(text) | Entry::Path(text) | Entry::Bundle(text) => text.clone(),
         };
         self.entries.iter().map(text).collect()
     }
@@ -64,6 +79,7 @@ impl AppList {
         self.entries.iter().any(|entry| match entry {
             Entry::Name(name) => file_name(&image) == name,
             Entry::Path(path) => &image == path,
+            Entry::Bundle(bundle) => in_bundle(&image, bundle),
         })
     }
 }

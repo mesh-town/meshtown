@@ -2,7 +2,7 @@
  * computer name, the ports question, the "Three steps" setup, the status panel. */
 
 import { forDevice } from "../common/device.ts";
-import { EXIT_DOWN_TAIL, NET_NAME } from "../common/words.ts";
+import { NET_NAME } from "../common/words.ts";
 
 // HomeSection
 export const HOME_LOADING = "Loading…";
@@ -28,7 +28,7 @@ export const HOME_EXIT_DIRECT = "Directly, without an exit";
 export const HOME_EXIT_SEARCHING = "Looking for other members… The list fills in by itself as they are found.";
 export const HOME_EXIT_NONE = "No other member offers their connection as an exit yet, so sites open directly.";
 export const HOME_EXIT_LIST_HINT_STRICT = "Sites go through the one member you choose. If that member goes offline, sites stay closed until you choose another.";
-export const HOME_EXIT_LIST_HINT = "Sites go through the one member you choose. If that member goes offline, " + EXIT_DOWN_TAIL + " until you choose another.";
+export const HOME_EXIT_LIST_HINT = "Sites go through the one member you choose. If that member goes offline, sites open directly or stay closed \u2014 as you chose for \u201cWhen " + NET_NAME + " is off\u201d \u2014 until you choose another.";
 export const HOME_FIND_LEAD = "Not sure which member to use? Check a site:";
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";

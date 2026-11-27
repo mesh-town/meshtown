@@ -7,7 +7,7 @@ pub(super) fn remember() -> RouteMemo {
     win_route::remember()
 }
 
-pub(super) fn restore(memo: RouteMemo) {
+pub(super) fn restore(memo: RouteMemo, _failed: bool) {
     win_route::restore(memo);
 }
 
