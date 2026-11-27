@@ -97,12 +97,13 @@ export const LINUX_SMALL: string[] = [
 ];
 
 export const MODE_TUNNEL_NOTE_RUNNING = `The apps you pick go through ${NET_NAME} on their own, nothing to paste. Works for any app, even without a proxy setting: games, messengers, the command line.`;
-export const MODE_TUNNEL_NOTE = `${MODE_TUNNEL_NOTE_RUNNING} Windows will ask for administrator rights once, when you first turn it on.`;
+export const MODE_TUNNEL_NOTE = `${MODE_TUNNEL_NOTE_RUNNING} The system will ask for administrator rights once, when you first turn it on.`;
 export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
 export const APPS_ONLY = "Only the apps I choose";
 export const APPS_ALL = "All apps";
 export const APPS_INPUT_LABEL = "App name or full path";
 export const APPS_INPUT_PLACEHOLDER = "chatapp.exe";
+export const APPS_INPUT_PLACEHOLDER_MAC = "Chat App.app";
 export const APPS_ADD = "Add";
 export const APPS_BROWSE = "Browse…";
 export const APPS_REMOVE = "Remove";
@@ -120,11 +121,11 @@ export const TUNNEL_USE_PROXY = "Use proxy settings instead";
 export const TUNNEL_TRY_AGAIN = "Try again";
 export const TUNNEL_REPAIR = "Repair";
 export const TUNNEL_SWITCH_LABEL = "VPN";
-export const TUNNEL_SWITCH_NOTE = "Windows asks for administrator rights once, the first time. After that VPN turns on by itself, also after a restart.";
+export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that VPN turns on by itself, also after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
 export const TUNNEL_PANEL_OFF = `VPN is off — nothing goes through ${NET_NAME} yet.`;
 export const TUNNEL_PANEL_DONE = "VPN is on. You can close this page.";
-export const TUNNEL_STATE_STARTING = "Turning on… If Windows asks, allow the change.";
+export const TUNNEL_STATE_STARTING = "Turning on… If the system asks, allow it.";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_IFACE = (iface: string, chosen = false): string => `${chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON} (${iface})`;

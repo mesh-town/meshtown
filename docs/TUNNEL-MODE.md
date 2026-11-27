@@ -6,15 +6,24 @@ all TCP ports and UDP, and the name lookups, not only the ports of applications 
 it is on, the node takes the default route and the DNS settings of the machine; turning it off (or stopping the node)
 puts them back.
 
-- **VPN mode is available on Windows only.** On macOS and Linux the node reports `tunnel.available = false` with
-  the reason "VPN mode is available on Windows only", the switch is shown as unavailable, and a settings change that
-  turns `tunnel.enabled` on is rejected. Use the proxy there.
+- **VPN mode is available on Windows and macOS.** On Linux the node reports `tunnel.available = false`, the switch
+  is shown as unavailable, and a settings change that turns `tunnel.enabled` on is rejected. Use the proxy there.
 - **On Windows the prompt comes once.** The first start installs the `MeshTownTunnel` service with one UAC prompt;
   after that the service, running as SYSTEM, sets up and takes down the tunnel when the node asks, with no prompt,
   also after a restart of the computer while `tunnel.enabled` is on. Declining the prompt leaves the mode off and the
   settings unchanged. The service runs `meshtown.exe` only from Program Files, where the installer puts it.
+- **On macOS the password comes once too.** The first start asks for the administrator password in one system window
+  and installs the service `app.meshtown.tunnel` (a LaunchDaemon, with a copy of the program in
+  `/Library/PrivilegedHelperTools/`). After that the service sets up and takes down the tunnel when the node asks, with
+  no window, also after a restart of the computer. When a new version needs a newer service, the password is asked once
+  more. To remove the service run `meshtown tunnel-service uninstall` **before** `brew uninstall meshtown`. If Mesh Town
+  is already removed and the protection below keeps the computer offline, run
+  `sudo /Library/PrivilegedHelperTools/app.meshtown.tunnel tunnel-service uninstall`.
+- **On macOS apps are matched by program name** (`Chat App.app`), found through the process that owns the connection.
+  Safari's network traffic is done by a separate system process outside `Safari.app`, so a line in the list does not
+  catch it; use "All apps" for Safari.
 - **All apps, or only the apps you choose.** "All apps" sends everything through the node; "Only the apps I choose"
-  sends only the applications on the list (matched by the name of their exe, for example `curl.exe`); the rest go
+  sends only the applications on the list (matched by the name of their exe on Windows, for example `curl.exe`, or by the name of their `.app` on macOS); the rest go
   directly. The choice is made in the setup wizard right after the VPN step and on the Apps tab of the node page.
   A changed list takes effect the next time the VPN is turned on.
 - **On Windows the tunnel is one for the whole computer.** When two people use the same computer and switch without
@@ -39,5 +48,6 @@ puts them back.
 ## Protection while Mesh Town is stopped
 
 With "Keep sites closed" on, the chosen apps (or all apps but Mesh Town in the "All apps" mode) stay offline while
-Mesh Town is stopped; local addresses keep working. With it off, they go online directly. If Mesh Town won't start
+Mesh Town is stopped; local addresses keep working. On macOS the firewall cannot tell programs apart, so while Mesh Town
+is stopped and the protection is on, the whole outgoing traffic of the computer is closed except the local network. With it off, they go online directly. If Mesh Town won't start
 and the VPN apps stay offline, run "meshtown tunnel-service release".
