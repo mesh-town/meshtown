@@ -22,9 +22,11 @@ const id = (name: string): string => (props.members ? "members-removed-" : "excl
 <template>
   <section :id="id('card')" class="card excluded-card" role="status">
     <h2>{{ excludedTitle(variant, net) }}</h2>
-    <Stack gap="s">
-      <p>{{ body() }}</p>
-      <p v-if="showReason()" id="excluded-reason">{{ reason === null ? EXCLUDED_NO_REASON : EXCLUDED_REASON_LABEL + reason }}</p>
+    <Stack gap="l">
+      <Stack gap="s">
+        <p>{{ body() }}</p>
+        <p v-if="showReason()" id="excluded-reason">{{ reason === null ? EXCLUDED_NO_REASON : EXCLUDED_REASON_LABEL + reason }}</p>
+      </Stack>
       <button v-if="!formOpen" :id="id('join')" type="button" class="btn btn-primary ui-self-start" @click="$emit('join')">{{ EXCLUDED_JOIN }}</button>
     </Stack>
   </section>
