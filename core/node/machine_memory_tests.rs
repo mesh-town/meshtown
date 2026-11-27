@@ -166,6 +166,7 @@ mod line {
         assert!(unknown.ends_with("recv window 4096 KiB"), "got: {unknown}");
     }
 
+    #[cfg(feature = "net-hyper")] // the settings file exists only with net-hyper
     #[test]
     fn default_line_says_256() {
         let key = crate::config::config_file::ProcessSettings::default().node_recv_window_kib;
@@ -175,6 +176,7 @@ mod line {
     }
 }
 
+#[cfg(feature = "net-hyper")] // the settings file exists only with net-hyper
 mod recv_window {
     use super::*;
     use crate::config::config_file::ProcessSettings;
