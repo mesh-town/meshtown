@@ -118,7 +118,6 @@
   .setting-control select{width:auto;min-width:180px;max-width:260px;}
   .setting-control .btn-sm{padding:7px 14px;font-size:13px;line-height:20px;}
   .card > .setting-row:last-child{padding-bottom:0;}
-  #settings-expert-details > h3.setting-title{margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--fg-muted);}
 
 
 /* Network members: badges, the row menu, the vote banner, the removed list, the out-of-network card. */
@@ -137,10 +136,7 @@
 .warn-card{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-fg);}
 details.removed>summary{cursor:pointer;color:var(--fg-muted);}
 .excluded-card{border-left:4px solid var(--red);}
-.excluded-card > .btn{display:inline-block;margin-top:14px;}
 .vote-reason{margin:6px 0;font-style:italic;overflow-wrap:anywhere;}
-.member-dialog label[for="member-reason"]{display:block;margin:12px 0 4px;}
-.member-dialog input#member-reason{width:100%;box-sizing:border-box;margin-bottom:8px;}
 .badge-admin{background:var(--grey-bg);color:var(--fg-muted);}
 .badge-busy{background:var(--orange-bg);color:var(--orange);}
 .exit-busy{color:var(--orange);}
@@ -153,8 +149,8 @@ details.removed>summary{cursor:pointer;color:var(--fg-muted);}
 td.domain-actions .btn-x + .btn-x{margin-left:6px;}
 td.domain-actions .btn-x.btn-text{line-height:20px;}
 @media (min-width:721px){
-  #peers-list .peer-who{flex:0 1 38%;}
-  #peers-list .peer-meta{flex:1 1 0;min-width:0;}
+  .peer-cols .peer-who{flex:0 1 38%;}
+  .peer-cols .peer-meta{flex:1 1 0;min-width:0;}
 }
 details.removed>ul:not(.peer-list){margin:8px 0 0;padding-left:18px;}
 .table-scroll + .row-inline{margin-top:12px;}

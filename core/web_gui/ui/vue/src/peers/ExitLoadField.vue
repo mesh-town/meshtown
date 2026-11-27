@@ -2,6 +2,8 @@
 // The load of this computer as an exit: open connections, the overload warning, who was turned away and the
 // "Connection limit" field. The limit is a process-wide setting kept in the config of the main network, so it is
 // saved there from the tab of any network.
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 import { computed, inject, ref, watch } from "vue";
 import { fieldErrorText, saveConfigFields } from "../core/save-config.ts";
 import { stateOf } from "../core/slots.ts";
@@ -59,17 +61,17 @@ const onEnter = (ev: KeyboardEvent): void => (ev.target as HTMLInputElement).blu
 </script>
 
 <template>
-  <div v-if="load" id="exit-load">
+  <Stack v-if="load" id="exit-load" gap="s">
     <p class="hint" id="exit-load-streams">{{ exitStreamsLine(load) }}</p>
     <p v-if="warning" class="hint badge-busy exit-load-warning" id="exit-load-warning" role="status">{{ warning }}</p>
-    <div v-if="refusedAny" id="exit-load-table">
+    <Stack v-if="refusedAny" id="exit-load-table" gap="s">
       <p class="field-label">{{ EXIT_TURNED_AWAY_TITLE }}</p>
       <p v-for="(row, i) in rows" :key="i" class="hint exit-load-row">{{ row }}</p>
-    </div>
-    <label class="field-label" for="exit-load-limit">{{ EXIT_LIMIT_LABEL }}</label>
-    <input id="exit-load-limit" v-model="draft" type="text" inputmode="numeric" class="input" :disabled="access.readOnly" @focus="focused = true" @input="status = NO_STATUS" @blur="onBlur" @keydown.enter.prevent="onEnter">
-    <p class="hint">{{ exitLimitHint(load.limit_auto) }}</p>
+    </Stack>
+    <Field :label="EXIT_LIMIT_LABEL" for-id="exit-load-limit" :hint="exitLimitHint(load.limit_auto)">
+      <input id="exit-load-limit" v-model="draft" type="text" inputmode="numeric" class="input" :disabled="access.readOnly" @focus="focused = true" @input="status = NO_STATUS" @blur="onBlur" @keydown.enter.prevent="onEnter">
+    </Field>
     <p class="setting-desc cli-note" id="exit-load-cli-note" :hidden="!access.cliNote">{{ access.cliNote }}</p>
     <p class="field-status" :class="status.cls" id="exit-load-status" role="status" :hidden="!status.text">{{ status.text }}</p>
-  </div>
+  </Stack>
 </template>
