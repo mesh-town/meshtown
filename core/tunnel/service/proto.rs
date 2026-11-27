@@ -9,7 +9,6 @@ pub(crate) const PIPE: &str = r"\\.\pipe\MeshTownTunnel";
 /// The name of the service in the service manager.
 pub(crate) const SERVICE: &str = "MeshTownTunnel";
 /// The version of the protocol the service and the node speak; a service that answers otherwise is old.
-#[cfg_attr(windows, allow(dead_code))]
 pub(crate) const PROTO: u32 = 1;
 /// The answer to a connection from a user the service was not installed for.
 #[cfg_attr(windows, allow(dead_code))]
@@ -92,7 +91,8 @@ fn start(body: &str) -> Result<Request, String> {
 
 /// The answer line with the state of the tunnel.
 pub(crate) fn state_line(state: &str, iface: &str, reason: &str) -> String {
-    serde_json::json!({ "state": state, "iface": iface, "reason": reason }).to_string()
+    serde_json::json!({ "state": state, "iface": iface, "reason": reason, "proto": PROTO })
+        .to_string()
 }
 
 /// The answer line with an error.

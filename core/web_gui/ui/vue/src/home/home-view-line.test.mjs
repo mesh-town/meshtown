@@ -36,7 +36,7 @@ describe("statePanel line", () => {
     it("the exit is offline — line equals main, the name without an id", () => {
       const route = { state: "unavailable", exits: [{ id: "bbbb2222", id_full: "B".repeat(64), name: "peer-one" }] };
       const p = statePanel(given(BROWSER_UA, snap({ route })).w);
-      assert.equal(p.main, "peer-one is offline — sites may not open or may open directly");
+      assert.equal(p.main, "peer-one is offline — sites open directly and see where you really are");
       assert.equal(p.line, p.main);
     });
   });
@@ -57,7 +57,7 @@ describe("statePanel line", () => {
     it("the exit is offline — the text as in a browser, line equals main", () => {
       const route = { state: "unavailable", exits: [{ id: "bbbb2222", id_full: "B".repeat(64), name: "peer-one" }] };
       const p = statePanel(given(APP_UA, snap({ route })).w);
-      assert.equal(p.main, "peer-one is offline — sites may not open or may open directly");
+      assert.equal(p.main, "peer-one is offline — sites open directly and see where you really are");
       assert.equal(p.line, p.main);
     });
   });

@@ -1,6 +1,6 @@
 /* Texts of the "Diagnostics" section: status lights, events, the summary for help, details for specialists, the network key. */
 
-import { EXIT_DOWN_TAIL, NET_NAME } from "../common/words.ts";
+import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT, NET_NAME } from "../common/words.ts";
 import { plural } from "../common/locale.ts";
 
 // --- Shared by components ---
@@ -113,8 +113,8 @@ export function diagPeersOnlineText(online: number, total: number): string {
   return online + " of " + total + " " + noun + " online";
 }
 
-export function diagExitUnavailableText(name: string): string {
-  return name + " is offline — " + EXIT_DOWN_TAIL;
+export function diagExitUnavailableText(name: string, strict: boolean): string {
+  return name + " is offline — " + (strict ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL);
 }
 
 export function diagProxyOnText(listen: string | null): string {
