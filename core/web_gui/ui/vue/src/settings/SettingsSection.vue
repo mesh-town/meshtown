@@ -3,6 +3,9 @@ import { computed, inject, nextTick, ref } from "vue";
 import { NET_NAME } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { isMulti } from "../core/slots.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 import DeletedBanner from "../members/DeletedBanner.vue";
 import { canDeleteNet } from "../members/managed-ctx.ts";
 import { MENU_DELETE_NETWORK } from "../members/members-managed-texts.ts";
@@ -69,77 +72,91 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
 
 <template>
   <div id="settings-root" ref="root">
+    <Stack gap="l">
     <p class="hint">{{ SETTINGS_RESTART_NOTE }}</p>
-    <div id="settings-main">
-      <div v-if="!ready" class="card"><p class="hint">{{ SETTINGS_LOADING }}</p></div>
+    <Stack id="settings-main" gap="l">
+      <Card v-if="!ready"><p class="hint">{{ SETTINGS_LOADING }}</p></Card>
       <template v-else>
-        <div id="settings-conflict-slot">
+        <Stack id="settings-conflict-slot" gap="l" :hidden="!s.form.conflict">
           <div v-if="s.form.conflict" class="card card-danger">
-            <h2>{{ SETTINGS_CONFLICT_TITLE }}</h2>
-            <p class="hint">{{ SETTINGS_CONFLICT_HINT }}</p>
-            <div class="btn-row">
-              <button type="button" class="btn" id="settings-conflict-reload-btn" @click="s.reload">{{ SETTINGS_CONFLICT_RELOAD }}</button>
-              <button type="button" class="btn btn-primary" id="settings-conflict-overwrite-btn" @click="overwrite">{{ SETTINGS_CONFLICT_OVERWRITE }}</button>
-            </div>
+            <Stack>
+              <h2>{{ SETTINGS_CONFLICT_TITLE }}</h2>
+              <p class="hint">{{ SETTINGS_CONFLICT_HINT }}</p>
+              <ButtonRow>
+                <button type="button" class="btn" id="settings-conflict-reload-btn" @click="s.reload">{{ SETTINGS_CONFLICT_RELOAD }}</button>
+                <button type="button" class="btn btn-primary" id="settings-conflict-overwrite-btn" @click="overwrite">{{ SETTINGS_CONFLICT_OVERWRITE }}</button>
+              </ButtonRow>
+            </Stack>
           </div>
-        </div>
-        <div v-if="banner" id="settings-file-banner" role="region" :aria-label="SETTINGS_FILE_LABEL">
+        </Stack>
+        <div v-if="banner" id="settings-file-banner" role="region" :aria-label="SETTINGS_FILE_LABEL"><Stack gap="l">
           <div v-if="banner.broken" class="card card-danger">
-            <h2>{{ SETTINGS_BROKEN_TITLE }}</h2>
-            <p class="hint">{{ banner.broken.message }}</p>
-            <p class="hint">{{ SETTINGS_BROKEN_HINT }} <code class="mono">{{ SETTINGS_BAD_FILE_NAME }}</code>.</p>
+            <Stack gap="s">
+              <h2>{{ SETTINGS_BROKEN_TITLE }}</h2>
+              <p class="hint">{{ banner.broken.message }}</p>
+              <p class="hint">{{ SETTINGS_BROKEN_HINT }} <code class="mono">{{ SETTINGS_BAD_FILE_NAME }}</code>.</p>
+            </Stack>
           </div>
           <div v-if="banner.fieldErrors && banner.fieldErrors.length" class="card card-muted">
-            <p class="hint">{{ SETTINGS_FIELD_ERRORS_HINT }}</p>
-            <ul class="file-errors-list">
-              <li v-for="fe in banner.fieldErrors" :key="fe.path">{{ fieldErrorLine(fe) }}</li>
-            </ul>
+            <Stack gap="s">
+              <p class="hint">{{ SETTINGS_FIELD_ERRORS_HINT }}</p>
+              <ul class="file-errors-list">
+                <li v-for="fe in banner.fieldErrors" :key="fe.path">{{ fieldErrorLine(fe) }}</li>
+              </ul>
+            </Stack>
           </div>
-        </div>
-        <div class="card" id="settings-main-card">
-          <h2>{{ SETTINGS_MAIN_TITLE }}</h2>
-          <div id="settings-node-name-row"><p v-if="multi" id="settings-name-per-net" class="hint">{{ SETTINGS_NAME_PER_NET }}</p><NodeNameField v-else id-base="settings-node-name" /></div>
-          <template v-for="f in mainFields" :key="f.path">
-            <SettingField :field="f" :view="s.view(f)" @edit="s.edit" />
-            <NetworksBlock v-if="f.path === 'socks.access' && where === 'main'" context="settings" />
-          </template>
-        </div>
+        </Stack></div>
+        <Card id="settings-main-card" :title="SETTINGS_MAIN_TITLE">
+          <Stack gap="s">
+            <div id="settings-node-name-row"><p v-if="multi" id="settings-name-per-net" class="hint">{{ SETTINGS_NAME_PER_NET }}</p><NodeNameField v-else id-base="settings-node-name" /></div>
+            <template v-for="f in mainFields" :key="f.path">
+              <SettingField :field="f" :view="s.view(f)" @edit="s.edit" />
+              <NetworksBlock v-if="f.path === 'socks.access' && where === 'main'" context="settings" />
+            </template>
+          </Stack>
+        </Card>
       </template>
-    </div>
+    </Stack>
 
-    <div class="card" id="settings-net-card">
-      <h2>{{ SETTINGS_NET_TITLE }}</h2>
-      <p v-if="hasKeyNet && !excluded" class="addlink" id="net-join-slot"><a class="quiet" id="settings-add-net-link" :href="peersHash('add')">{{ ADD_NET_LINK }}</a></p>
-      <button type="button" class="btn btn-danger" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
-      <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
-      <DeletedBanner />
-      <p v-if="multi" id="settings-leave-multi" class="hint">{{ SETTINGS_LEAVE_DELETE_MULTI }}</p>
-      <div v-else-if="store.state && store.state.network && !excluded" id="settings-leave-row">
-        <h3 class="setting-title">{{ SETTINGS_LEAVE_TITLE }}</h3>
-        <p class="hint">{{ leaveHint(store.state.network.label) }}</p>
-        <button type="button" class="btn btn-danger" id="settings-leave-btn" @click="pick('leave', meId(store.state))">{{ SETTINGS_LEAVE_BTN }}</button>
-        <button v-if="canDelete" type="button" class="btn btn-danger" id="settings-delete-net-btn" @click="pick('delete-network', meId(store.state))">{{ MENU_DELETE_NETWORK }}</button>
-      </div>
-      <p id="settings-leave-status" role="status" class="field-status" :class="leaveStatus.cls">{{ leaveStatus.text }}</p>
-      <ConfirmDialog ref="dialog" />
-    </div>
+    <Card id="settings-net-card" :title="SETTINGS_NET_TITLE">
+      <Stack>
+        <p v-if="hasKeyNet && !excluded" class="addlink" id="net-join-slot"><a class="quiet" id="settings-add-net-link" :href="peersHash('add')">{{ ADD_NET_LINK }}</a></p>
+        <button type="button" class="btn btn-danger ui-self-start" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
+        <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
+        <DeletedBanner />
+        <p v-if="multi" id="settings-leave-multi" class="hint">{{ SETTINGS_LEAVE_DELETE_MULTI }}</p>
+        <Stack v-else-if="store.state && store.state.network && !excluded" id="settings-leave-row" gap="s" class="ui-nested">
+          <h3 class="setting-title">{{ SETTINGS_LEAVE_TITLE }}</h3>
+          <p class="hint">{{ leaveHint(store.state.network.label) }}</p>
+          <ButtonRow>
+            <button type="button" class="btn btn-danger" id="settings-leave-btn" @click="pick('leave', meId(store.state))">{{ SETTINGS_LEAVE_BTN }}</button>
+            <button v-if="canDelete" type="button" class="btn btn-danger ui-btn-delete" id="settings-delete-net-btn" @click="pick('delete-network', meId(store.state))">{{ MENU_DELETE_NETWORK }}</button>
+          </ButtonRow>
+        </Stack>
+        <p id="settings-leave-status" role="status" class="field-status" :class="leaveStatus.cls" :hidden="!leaveStatus.text">{{ leaveStatus.text }}</p>
+        <ConfirmDialog ref="dialog" />
+      </Stack>
+    </Card>
 
     <template v-if="ready">
       <div id="settings-expert">
         <details class="card" id="settings-expert-details" :open="s.form.expertOpen" @toggle="onToggle">
           <summary class="setting-title">{{ SETTINGS_EXPERT_TITLE }}</summary>
-          <SettingField v-for="f in EXPERT_FIELDS" :key="f.path" :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
-          <h3 class="setting-title">{{ SETTINGS_PAGE_TITLE }}</h3>
-          <template v-for="f in PAGE_FIELDS" :key="f.path">
-            <SettingField :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
-            <NetworksBlock v-if="f.path === 'web.access' && where === 'page'" context="settings" />
-            <p v-if="f.path === 'web.access' && sameNets" id="same-nets" class="nets-same">{{ sameNets }} <button type="button" id="same-nets-link" class="nets-link" @click="showSameNets">{{ SETTINGS_SAME_NETS_LINK }}</button></p>
-          </template>
-          <PasswordRow :revision="store.configRev ?? 0" @loggedout="reloadPage" />
-          <TokenRow :revealed="s.form.tokenRevealed" :token="s.form.token" @toggle="s.toggleToken" @rotate="s.rotate" />
+          <Stack gap="s">
+            <SettingField v-for="f in EXPERT_FIELDS" :key="f.path" :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
+            <h3 class="ui-subtitle">{{ SETTINGS_PAGE_TITLE }}</h3>
+            <template v-for="f in PAGE_FIELDS" :key="f.path">
+              <SettingField :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
+              <NetworksBlock v-if="f.path === 'web.access' && where === 'page'" context="settings" />
+              <p v-if="f.path === 'web.access' && sameNets" id="same-nets" class="nets-same">{{ sameNets }} <button type="button" id="same-nets-link" class="nets-link" @click="showSameNets">{{ SETTINGS_SAME_NETS_LINK }}</button></p>
+            </template>
+            <PasswordRow :revision="store.configRev ?? 0" @loggedout="reloadPage" />
+            <TokenRow :revealed="s.form.tokenRevealed" :token="s.form.token" @toggle="s.toggleToken" @rotate="s.rotate" />
+          </Stack>
         </details>
       </div>
       <SettingsSaveBar :bar="bar" :message-cls="s.form.message.cls" @save="save" @reset="s.reset" @restart="s.restart" />
     </template>
+    </Stack>
   </div>
 </template>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // "Send exit traffic through": which interface the exit connections of this computer are bound to.
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 import { computed, inject, ref } from "vue";
 import { fieldErrorText, saveSlotFields } from "../core/save-config.ts";
 import { netConfig, stateOf } from "../core/slots.ts";
@@ -39,11 +41,13 @@ async function onChange(ev: Event): Promise<void> {
 </script>
 
 <template>
-  <label class="field-label" for="you-exit-iface">{{ forDevice(EXIT_IFACE_LABEL) }}</label>
-  <select id="you-exit-iface" class="input" :value="current ?? ''" :disabled="access.readOnly" @change="onChange">
-    <option v-for="[value, label] in options" :key="value" :value="value">{{ label }}</option>
-  </select>
-  <p class="hint">{{ exitIfaceHint() }}</p>
-  <p class="hint warn" id="you-exit-iface-state" role="status" :hidden="!stateText">{{ stateText }}</p>
-  <p class="field-status" :class="status.cls" id="you-exit-iface-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+  <Stack gap="s">
+    <Field :label="forDevice(EXIT_IFACE_LABEL)" for-id="you-exit-iface" :hint="exitIfaceHint()">
+      <select id="you-exit-iface" class="input" :value="current ?? ''" :disabled="access.readOnly" @change="onChange">
+        <option v-for="[value, label] in options" :key="value" :value="value">{{ label }}</option>
+      </select>
+    </Field>
+    <p class="hint warn" id="you-exit-iface-state" role="status" :hidden="!stateText">{{ stateText }}</p>
+    <p class="field-status" :class="status.cls" id="you-exit-iface-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+  </Stack>
 </template>

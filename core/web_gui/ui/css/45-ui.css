@@ -47,6 +47,10 @@
   .ui-stack--m{gap:10px;}
   .ui-stack--l{gap:16px;}
   .ui-stack > *,.ui-stack > .ui-choice{margin:0;}
+  .ui-stack > .dialog-actions{margin-top:0;}
+  .ui-stack > h2,.ui-stack > h3,.ui-stack > h2.member-dialog-title{margin:0;}
+  /* A hidden stack or row takes no space (their `display:flex` would otherwise beat the attribute). */
+  .ui-stack[hidden],.ui-button-row[hidden]{display:none;}
 
   /* Pieces of a card body: a caption line, a numbered list of steps, the address row, a nested block set off by a rule. */
   .ui-label{display:block;font-size:13px;}
@@ -63,3 +67,11 @@
   .ui-field-hint,.ui-field-error{margin:0;}
   .ui-field-error{color:var(--red);font-size:12.5px;}
   .ui-card-title{margin:0 0 10px;}
+
+  /* A small caption over a group of settings, a full-width item in a wrapping row, the filled red button of the heaviest action. */
+  .ui-subtitle{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--fg-muted);}
+  .ui-full-row{flex-basis:100%;min-width:0;overflow-wrap:anywhere;}
+  .ui-btn-delete,.ui-btn-delete:hover{background:var(--red);border-color:var(--red);color:var(--bg-elev);}
+  .member-dialog .ui-field .input{width:100%;box-sizing:border-box;}
+  .tabhead > .tabhead-note{flex:1 1 100%;margin:0;}
+  .exit-load-warning{padding:6px 8px;border-radius:6px;}

@@ -4,6 +4,9 @@
 // component answer false. Does not call the API: the caller acts on the answer. Cancel takes the focus on open.
 // A spec with `field` also draws a one-line reason input; `reason()` gives its cleaned text for the last opening.
 // A spec with `alt` draws a second action button; `alt()` tells whether the last opening was closed with it.
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 import { computed, nextTick, onUnmounted, ref } from "vue";
 import type { DialogSpec } from "./dialog-specs.ts";
 import { cleanReason } from "./member-reason.ts";
@@ -74,21 +77,20 @@ defineExpose({ ask, reason, alt });
 
 <template>
   <dialog ref="dlg" class="member-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-body" @close="onClose" @click="onBackdrop" @keydown="onKey">
-    <template v-if="spec">
+    <Stack v-if="spec" gap="s">
       <h2 id="confirm-title" class="member-dialog-title">{{ spec.title }}</h2>
       <div id="confirm-body">
         <p v-for="(line, i) in spec.body" :key="i">{{ line }}</p>
         <p v-if="spec.hint" class="hint">{{ spec.hint }}</p>
       </div>
-      <template v-if="spec.field">
-        <label for="member-reason">{{ spec.field.label }}</label>
+      <Field v-if="spec.field" :label="spec.field.label" for-id="member-reason">
         <input id="member-reason" v-model="draft" type="text" class="input" :maxlength="spec.field.max" autocomplete="off" @keydown.enter.prevent />
-      </template>
-      <div class="dialog-actions">
+      </Field>
+      <ButtonRow class="dialog-actions">
         <button id="member-confirm-yes" type="button" class="btn" :class="spec.danger ? 'btn-danger' : 'btn-primary'" @click="finish('yes')" :disabled="locked">{{ spec.action }}</button>
         <button v-if="spec.alt" id="member-confirm-alt" type="button" class="btn" :class="{ 'btn-danger': spec.alt.danger }" @click="finish('alt')">{{ spec.alt.label }}</button>
         <button id="member-confirm-cancel" ref="cancelBtn" type="button" class="btn" :class="{ 'btn-primary': spec.danger }" autofocus @click="finish('no')">{{ DIALOG_CANCEL }}</button>
-      </div>
-    </template>
+      </ButtonRow>
+    </Stack>
   </dialog>
 </template>

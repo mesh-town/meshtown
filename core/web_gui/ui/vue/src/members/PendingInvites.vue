@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // "Pending invites": the open invites of a managed network, for admins only. A label ("for whom") is an admin's note;
 // the admin who made the invite edits it in place, for the others it is read-only.
+import Card from "../common/ui/Card.vue";
 import { nextTick, ref, watch } from "vue";
 import { api } from "../core/api.ts";
 import { INVITE_SHARE_COPIED } from "../home/invite-share-texts.ts";
@@ -59,8 +60,7 @@ watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], 
 </script>
 
 <template>
-  <section v-if="meAdmin" id="pending-invites" class="card" role="region" aria-labelledby="pending-invites-title">
-    <h2 id="pending-invites-title">{{ INVITES_TITLE }}</h2>
+  <Card v-if="meAdmin" id="pending-invites" title-id="pending-invites-title" :title="INVITES_TITLE">
     <p v-if="loaded && invites.length === 0" class="hint" id="pending-invites-empty">{{ INVITES_EMPTY }}</p>
     <ul v-else class="peer-list" role="list">
       <li v-for="i in invites" :key="i.hash" class="peer-row invite-row" :data-invite="i.hash">
@@ -84,5 +84,5 @@ watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], 
       </li>
     </ul>
     <InviteShareDialog ref="shareDialog" id-prefix="pending-" :text="kept.shown.value?.text ?? ''" :qr="kept.shown.value?.qr ?? ''" :name="kept.shown.value?.name ?? ''" warning="" @closed="kept.forget" />
-  </section>
+  </Card>
 </template>
