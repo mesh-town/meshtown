@@ -72,6 +72,13 @@ pub(super) struct Running {
     ended: mpsc::Receiver<()>,
 }
 
+impl Running {
+    /// The thread is still there: its end is neither announced nor, by a panic, silently dropped.
+    fn alive(&self) -> bool {
+        matches!(self.ended.try_recv(), Err(mpsc::TryRecvError::Empty))
+    }
+}
+
 pub(super) type State = Mutex<Option<Running>>;
 
 static HELD: State = Mutex::new(None);
@@ -88,7 +95,10 @@ pub(crate) fn stop() -> Result<()> {
 
 pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold) {
     let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
-    if slot.as_ref().is_some_and(|r| r.apps == hold.apps) {
+    if slot
+        .as_ref()
+        .is_some_and(|r| r.apps == hold.apps && r.alive())
+    {
         return;
     }
     if let Err(e) = stop_locked(&mut slot, seams.stop_wait) {

@@ -112,6 +112,33 @@ fn waits_for_route() {
 }
 
 #[test]
+fn dead_thread_restarts_on_same_apps() {
+    let seen = Arc::new(Seen::default());
+    let mut stubs = seams("dead", &seen, 0, false, false);
+    let run = seen.clone();
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop| {
+        let first = {
+            let mut runs = run.runs.lock().unwrap();
+            runs.push((addr, apps));
+            runs.len() == 1
+        };
+        assert!(!first, "the first run panics");
+        Box::pin(async move {
+            stop.cancelled().await;
+            Ok(())
+        })
+    });
+    let state = State::default();
+    start_with(&state, stubs.clone(), &hold(&["a.exe"]));
+    wait_for("the thread died", || {
+        state.lock().unwrap().as_ref().is_some_and(|r| !r.alive())
+    });
+    start_with(&state, stubs, &hold(&["a.exe"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
 fn restarts_after_tunnel_error() {
     let seen = Arc::new(Seen::default());
     let state = State::default();

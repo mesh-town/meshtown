@@ -2,7 +2,7 @@
 
 use tokio_util::sync::CancellationToken;
 
-use super::platform::{remember, restore, store, wall};
+use super::platform::{rehold, remember, restore, stop_held, store, wall};
 use super::Process;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::session::{Run, Runner, Up};
@@ -19,7 +19,14 @@ impl Runner for SystemRunner {
     }
 
     async fn run(&self, run: Run, stop: CancellationToken, up: Up) -> anyhow::Result<()> {
-        let iface = guard::physical_iface().await?;
+        crate::node::output::spawn_blocking(stop_held).await??;
+        let iface = match guard::physical_iface().await {
+            Ok(iface) => iface,
+            Err(e) => {
+                crate::node::output::spawn_blocking(rehold).await?;
+                return Err(e.into());
+            }
+        };
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;

@@ -68,6 +68,22 @@ impl Pf for Fake {
     }
 }
 
+impl Held for Fake {
+    fn start(&self, _hold: &Hold) {
+        self.log.borrow_mut().push("held.start".into());
+    }
+    fn stop(&self) -> anyhow::Result<()> {
+        self.call("held.stop", "held.stop".into())
+    }
+}
+
+fn selected() -> Hold {
+    Hold {
+        apps: vec!["curl".into()],
+        paths: vec![],
+    }
+}
+
 fn count(fake: &Fake, prefix: &str) -> usize {
     fake.log
         .borrow()
@@ -117,20 +133,65 @@ fn open_without_close_is_ok() {
     let fake = Fake::default();
     let wall = Wall::new(fake.clone());
     wall.open().unwrap();
-    assert_eq!(*fake.log.borrow(), ["flush"]);
+    assert_eq!(*fake.log.borrow(), ["held.stop", "flush"]);
 }
 
 #[test]
-fn selected_apps_per_answer() {
-    let all = Fake::default();
-    Wall::new(all.clone()).close(&Hold::default()).unwrap();
-    let chosen = Fake::default();
-    let hold = Hold {
-        apps: vec!["curl".into()],
-        paths: vec![],
-    };
-    Wall::new(chosen.clone()).close(&hold).unwrap();
-    assert_eq!(*all.log.borrow(), *chosen.log.borrow());
+fn selected_passes_tunnel_and_root() {
+    let extra = [
+        "pass out quick on utun all",
+        "pass out quick proto { tcp udp } all user root",
+    ];
+    let all = rules(&Hold::default());
+    let chosen = rules(&selected());
+    let lines: Vec<&str> = chosen.lines().collect();
+    let n = lines.len();
+    assert_eq!(lines[n - 1], "block drop out quick all");
+    assert_eq!(lines[n - 3..n - 1], extra);
+    assert_eq!(all.lines().count() + 2, n);
+    assert!(extra.iter().all(|l| !all.contains(l)));
+    assert!(lines[..n - 3].iter().all(|l| all.contains(l)));
+}
+
+#[test]
+fn close_selected_starts_held_after_load() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&selected()).unwrap();
+    let calls = names(&fake);
+    let at = |name: &str| calls.iter().position(|c| c == name).unwrap();
+    assert!(at("load") < at("enable") && at("enable") < at("held.start"));
+    assert_eq!(calls.last().map(String::as_str), Some("held.start"));
+}
+
+#[test]
+fn close_all_apps_does_not_start_held() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "held"), 0);
+}
+
+#[test]
+fn open_stops_held_before_flush() {
+    let fake = Fake::default();
+    let wall = Wall::new(fake.clone());
+    wall.close(&selected()).unwrap();
+    wall.open().unwrap();
+    let calls = fake.log.borrow();
+    assert_eq!(
+        &calls[calls.len() - 3..],
+        ["held.stop", "flush", "release 77"]
+    );
+}
+
+#[test]
+fn open_fails_when_held_does_not_stop() {
+    let fake = Fake::default();
+    let wall = Wall::new(fake.clone());
+    wall.close(&selected()).unwrap();
+    *fake.fail.borrow_mut() = Some("held.stop");
+    assert!(wall.open().is_err());
+    assert_eq!(count(&fake, "flush"), 0);
+    assert_eq!(count(&fake, "release"), 0);
 }
 
 #[test]

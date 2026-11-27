@@ -119,6 +119,21 @@ pub(super) mod wall {
     }
 }
 
+/// Stops the hold tunnel of the service before the tunnel of the node starts; none running is fine.
+pub(super) fn stop_held() -> anyhow::Result<()> {
+    mac::held::stop()
+}
+
+/// The start of the node's tunnel failed: the hold on record is kept up again (the tail of `restore`).
+pub(super) fn rehold() {
+    let Some(hold) = store::read() else {
+        return;
+    };
+    if let Err(e) = mac::wall::close(&hold) {
+        tracing::warn!("cannot close the wall again: {e:#}");
+    }
+}
+
 /// The record of the protection: the file `hold` of the data directory.
 pub(super) mod store {
     use std::path::Path;
