@@ -31,7 +31,7 @@ describe("TunnelToggle", () => {
   it("starting: the switch is disabled and the state says what is awaited", () => {
     const { wrapper } = mountToggle(tunnel({ enabled: true, status: "starting" }));
     expect(wrapper.get("#tunnel-switch").element.disabled).toBe(true);
-    expect(wrapper.get("#tunnel-state").text()).toBe("Turning on… If Windows asks, allow the change.");
+    expect(wrapper.get("#tunnel-state").text()).toBe("Turning on… If the system asks, allow it.");
   });
 
   it("needs_repair: the banner with Repair posts to the repair route", async () => {

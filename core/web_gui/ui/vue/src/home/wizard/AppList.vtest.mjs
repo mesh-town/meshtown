@@ -11,8 +11,13 @@ import { h } from "vue";
 
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
+const WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const setUa = (value) => Object.defineProperty(navigator, "userAgent", { value, configurable: true });
+
 let mounted;
 afterEach(() => {
+  Reflect.deleteProperty(navigator, "userAgent");
   mounted.wrapper.unmount();
   api.mockReset();
 });
@@ -41,6 +46,7 @@ describe("AppList", () => {
   });
 
   it("browse_takes_the_file_name", async () => {
+    setUa(WIN_UA);
     const { wrapper } = mountWith(AppList, undefined, "selected");
     const input = wrapper.get("#app-file");
     expect(input.attributes("accept")).toBe(".exe");
@@ -50,6 +56,25 @@ describe("AppList", () => {
     await flushPromises();
     expect(rows(wrapper)).toEqual(["game.exe"]);
     expect(lastPut()[2].config.tunnel.apps).toEqual(["game.exe"]);
+  });
+
+  it("picker_only_on_windows", () => {
+    setUa(MAC_UA);
+    const mac = mountWith(AppList, undefined, "selected");
+    expect(mac.wrapper.find("#app-file").exists()).toBe(false);
+    expect(mac.wrapper.find("#app-browse").exists()).toBe(false);
+    mac.wrapper.unmount();
+    setUa(WIN_UA);
+    expect(mountWith(AppList, undefined, "selected").wrapper.find("#app-browse").exists()).toBe(true);
+  });
+
+  it("placeholder_per_os", () => {
+    setUa(WIN_UA);
+    const win = mountWith(AppList, undefined, "selected");
+    expect(win.wrapper.get("#app-name").attributes("placeholder")).toBe("chatapp.exe");
+    win.wrapper.unmount();
+    setUa(MAC_UA);
+    expect(mountWith(AppList, undefined, "selected").wrapper.get("#app-name").attributes("placeholder")).toBe("Chat App.app");
   });
 
   it("removes_a_row", async () => {

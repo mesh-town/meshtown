@@ -10,7 +10,7 @@ import { WHAT_DETAILS_LABEL, WHICH_MODE_URL, whatDetailsText } from "./mode-text
 const LISTEN = "127.0.0.1:1080";
 const BROWSER = "The browser gets the setup address (a PAC file) or the proxy 127.0.0.1:1080, SOCKS5. Nothing changes in the system.";
 const PROXY = `The setup address is a PAC file served by ${NET_NAME}; it points to the local proxy 127.0.0.1:1080 (SOCKS5 and HTTP). Only apps that read the system proxy follow it; games, some messengers and command-line tools connect directly. TCP only.`;
-const TUNNEL = `A Windows service (MeshTownTunnel) adds a virtual network adapter and sends the chosen apps to ${NET_NAME}: all TCP ports, UDP and name lookups. Apps are matched by .exe name; the rest connect directly. Does not start while another VPN is on. One VPN per computer.`;
+const TUNNEL = `A system service adds a virtual network adapter and sends the chosen apps to ${NET_NAME}: all TCP ports, UDP and name lookups. Apps are matched by program name (.exe on Windows, .app on macOS); the rest connect directly. Does not start while another VPN is on. One VPN per computer.`;
 
 describe("whatDetailsText", () => {
   it("the label is \"Details\"", () => {

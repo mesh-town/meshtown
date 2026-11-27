@@ -6,6 +6,7 @@ import type { LanMode } from "../../lan/nets-view.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 import { browserTiles, defaultBrowser, guideFor } from "./guide-content.ts";
 import type { Guide } from "./guide-content.ts";
+import { tunnelOs } from "./tunnel-os.ts";
 import { nextStep, prevStep, reanchor, screenOf, settleStep, stripSteps, validStep, visibleRows, wizardPath } from "./wizard-steps.ts";
 import type { ModeId, StepId, WhatId, WizBrowser, WizardCtx } from "./wizard-steps.ts";
 
@@ -71,7 +72,7 @@ export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true && env.uaOs === "windows", mode: s.mode ?? null };
+  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true && tunnelOs(env.uaOs), mode: s.mode ?? null };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {
