@@ -79,8 +79,8 @@ pub(super) async fn open_chosen_route(
     port: u16,
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
-    let route = match cfg.route.choose_now().await {
-        Ok(route) => route,
+    let (route, offline_fallback) = match cfg.route.choose_noted().await {
+        Ok(chosen) => chosen,
         Err(e) => {
             say(tag, format!("{e:#}"));
             return Err(OpenRefused::new(ProxyOutcome::refused(
@@ -98,7 +98,12 @@ pub(super) async fn open_chosen_route(
         }
     };
     let Some(candidates) = candidates else {
-        say("route", format!("{target_text}:{port} → direct"));
+        let note = if offline_fallback {
+            " (chosen exits are offline)"
+        } else {
+            ""
+        };
+        say("route", format!("{target_text}:{port} → direct{note}"));
         return open_direct_tcp(cfg, target, port, tag).await;
     };
     let first = route::first_exit(&candidates);
