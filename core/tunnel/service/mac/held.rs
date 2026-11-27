@@ -35,6 +35,10 @@ const POLL: Duration = Duration::from_secs(2);
 /// How long `stop` waits for the tunnel to give the routes and the DNS back.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
+/// The tunnel seam: SOCKS address, list, token, interface.
+type TunnelSeam =
+    Box<dyn Fn(SocketAddr, AppList, CancellationToken, String) -> Fut<Result<()>> + Send + Sync>;
+
 type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
@@ -42,9 +46,7 @@ pub(super) struct Seams {
     /// The network now (primary interface and router); none while there is no network.
     pub(super) net: Box<dyn Fn() -> Fut<Option<Net>> + Send + Sync>,
     /// The tunnel to the SOCKS address with the list on the interface, until the token is cancelled.
-    pub(super) tunnel: Box<
-        dyn Fn(SocketAddr, AppList, CancellationToken, String) -> Fut<Result<()>> + Send + Sync,
-    >,
+    pub(super) tunnel: TunnelSeam,
     /// How often a live tunnel compares the network with the one it was built for.
     pub(super) poll: Duration,
     pub(super) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
