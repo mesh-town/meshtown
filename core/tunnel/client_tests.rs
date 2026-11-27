@@ -147,3 +147,15 @@ fn reply_reason_is_read_or_empty() {
     let without = parse_reply(r#"{"state":"running","iface":"en0"}"#).unwrap();
     assert_eq!(without.reason, "");
 }
+
+#[test]
+fn reply_without_proto_is_zero() {
+    let reply = parse_reply(r#"{"state":"idle"}"#).unwrap();
+    assert_eq!(reply.proto, 0);
+}
+
+#[test]
+fn reply_with_proto() {
+    let reply = parse_reply(r#"{"state":"idle","proto":1}"#).unwrap();
+    assert_eq!(reply.proto, 1);
+}

@@ -105,7 +105,7 @@ impl HelperArgs {
 
     /// The command line the helper is started with, subcommand name first. Only values of this struct end up in
     /// it, so no user-supplied text reaches the elevation prompt.
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
     pub(crate) fn argv(&self) -> Vec<String> {
         let path = |p: &Path| p.to_string_lossy().into_owned();
         let mut v = vec![

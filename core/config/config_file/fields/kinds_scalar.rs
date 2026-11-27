@@ -96,9 +96,12 @@ pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
     )
 ));
 
-/// Whether the VPN mode is offered: the helper exists and the system is Windows. Elsewhere the setting is still
-/// read from the file (a wish), but nothing offers or starts it.
-pub(crate) const TUNNEL_AVAILABLE: bool = cfg!(all(feature = "tunnel", target_os = "windows"));
+/// Whether the VPN mode is offered: the helper exists and the system is Windows or macOS. Elsewhere the setting
+/// is still read from the file (a wish), but nothing offers or starts it.
+pub(crate) const TUNNEL_AVAILABLE: bool = cfg!(all(
+    feature = "tunnel",
+    any(target_os = "windows", target_os = "macos")
+));
 
 /// The kind of `tunnel.enabled`: a switch where the helper exists (the `tunnel` feature on a desktop system),
 /// off-only elsewhere.

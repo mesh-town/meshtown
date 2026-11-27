@@ -4,6 +4,7 @@ import type { Store } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
 import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_NOTE, WHAT_TUNNEL_NOTE_RUNNING } from "./mode-texts.ts";
+import { tunnelOs } from "./tunnel-os.ts";
 import type { WhatId } from "./wizard-steps.ts";
 
 export interface WhatOption {
@@ -24,7 +25,7 @@ export function whatOptions(tunnel: boolean, running = false): WhatOption[] {
 
 const userAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
 
-/** The VPN can be turned on from this page: the node has the block, reports it available, and the page runs on Windows. */
+/** The VPN can be turned on from this page: the node has the block, reports it available, and the page runs on Windows or macOS. */
 export function tunnelOffered(store: Store): boolean {
-  return tunnelView(store.state) !== null && store.config?.tunnel?.available === true && detectOs(userAgent()) === "windows";
+  return tunnelView(store.state) !== null && store.config?.tunnel?.available === true && tunnelOs(detectOs(userAgent()));
 }
