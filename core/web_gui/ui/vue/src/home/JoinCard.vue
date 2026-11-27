@@ -20,6 +20,9 @@ import {
 } from "./home-card-texts.ts";
 import { HOME_BUTTON_JOIN } from "./home-flow-texts.ts";
 import { REJOIN_TITLE } from "./invite-join-texts.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Field from "../common/ui/Field.vue";
+import Stack from "../common/ui/Stack.vue";
 
 const props = defineProps<{ join?: JoinView | null; quiet?: boolean }>();
 const emit = defineEmits<{ attempt: [] }>();
@@ -60,6 +63,7 @@ const statusText = computed(() => (refusedText(refusal.info.value) === null && !
 <template>
   <div id="join-card" role="region" aria-labelledby="join-card-title">
     <div class="step-head"><h2 id="join-card-title">{{ heading }}</h2></div>
+    <Stack gap="m">
     <div id="join-box" :hidden="!showJoin">
       <InviteForm :join="j.invite" :ids="ids" :button="button" @done="arrived" @start="attempt">
         <template #hint>
@@ -72,14 +76,18 @@ const statusText = computed(() => (refusedText(refusal.info.value) === null && !
     </div>
     <a href="#" class="link-more" id="create-toggle" v-if="hasNet" @click.prevent="j.toggleCreate">{{ HOME_CREATE_TOGGLE }}</a>
     <div id="create-box" :hidden="!showCreate">
-      <label class="field-label" for="create-label-input">{{ HOME_CREATE_LABEL }}</label>
-      <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="create-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="HOME_CREATE_PLACEHOLDER">
+      <Stack gap="s">
+      <Field :label="HOME_CREATE_LABEL" for-id="create-label-input">
+        <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="create-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="HOME_CREATE_PLACEHOLDER">
+      </Field>
       <p class="field-error-text" id="create-label-error" role="alert" :aria-label="HOME_CREATE_ERROR_ARIA" :hidden="!form.labelError">{{ form.labelError }}</p>
-      <div class="btn-row">
+      <ButtonRow>
         <button type="button" :class="['btn', { 'btn-primary': !hasNet }]" id="create-btn" :disabled="!!form.busy" @click="j.create">{{ form.busy === "create" ? HOME_CREATE_BUSY : HOME_CREATE_BTN }}</button>
-      </div>
+      </ButtonRow>
+      </Stack>
     </div>
     <p class="hint" id="join-status" :hidden="!statusText">{{ statusText }}</p>
     <p v-if="!refusedNow" class="hint" id="join-wait" role="status" :hidden="!waitText">{{ waitText }}</p>
+    </Stack>
   </div>
 </template>

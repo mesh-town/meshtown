@@ -51,7 +51,7 @@ async function startCreate(): Promise<void> {
         <button type="button" :class="j.form.choice ? 'btn' : 'btn btn-primary'" id="home-start-join-btn" aria-controls="join-card" :aria-expanded="j.form.choice === 'join'" :aria-pressed="j.form.choice === 'join'" @click="startJoin">{{ HOME_WIZARD_JOIN_BTN }}</button>
         <button type="button" class="btn" id="home-start-create-btn" aria-controls="join-card" :aria-expanded="j.form.choice === 'create'" :aria-pressed="j.form.choice === 'create'" @click="startCreate">{{ HOME_WIZARD_CREATE_BTN }}</button>
       </ButtonRow>
-      <JoinCard v-if="j.form.choice" :join="j" quiet @attempt="refusal.dismiss" />
+      <JoinCard v-if="j.form.choice" class="ui-nested" :join="j" quiet @attempt="refusal.dismiss" />
     </template>
   </Stack>
 </template>

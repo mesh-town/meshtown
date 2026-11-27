@@ -13,6 +13,8 @@ import {
 } from "./home-card-texts.ts";
 import { NETS_EXIT_ALL, NETS_EXIT_NONE_IN, NETS_EXIT_NOT_OFFERED, NETS_EXIT_NO_NET } from "./nets-texts.ts";
 import { useHomeContext } from "./use-home.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 
 defineProps<{ bare?: boolean }>();
 const store = inject(STORE_KEY)!;
@@ -20,8 +22,9 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
 </script>
 
 <template>
-  <div :class="{ card: !bare }" id="home-exit" :role="bare ? undefined : 'region'" :aria-labelledby="bare ? undefined : 'home-exit-title'">
-    <h2 v-if="!bare" id="home-exit-title">{{ HOME_EXIT_TITLE }} <span v-if="multi" class="hint exit-all-nets">{{ NETS_EXIT_ALL }}</span></h2>
+  <Card :bare="bare" id="home-exit" title-id="home-exit-title">
+    <template #title>{{ HOME_EXIT_TITLE }} <span v-if="multi" class="hint exit-all-nets">{{ NETS_EXIT_ALL }}</span></template>
+    <Stack gap="m">
     <p class="hint" id="exit-explain">{{ HOME_EXIT_EXPLAIN }}</p>
     <p v-if="warning" id="exit-warning" class="alert">{{ warning.hint }}</p>
     <div id="exit-list">
@@ -54,5 +57,6 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
         <template v-else-if="findView.kind === 'ok'"><span class="find-exit-domain">{{ findOkText(findView.domain) }}</span> <button v-for="item in findView.items" :key="item.idFull" type="button" class="btn btn-sm" :data-exit-via="item.idFull" @click="h.chooseExit(h.viaValue(item.idFull))">{{ exitViaText(item.label) }}</button></template>
       </p>
     </template>
-  </div>
+    </Stack>
+  </Card>
 </template>
