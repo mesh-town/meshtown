@@ -20,6 +20,8 @@ pub(crate) enum NetEvent {
 /// Event source; `None` — the source ran dry.
 pub(crate) trait NetEvents: Send {
     fn next(&mut self) -> BoxFuture<'_, Option<NetEvent>>;
+    /// A fresh OS read (not the monitor's cached state); the event relative to the last known network, if any.
+    fn recheck(&mut self) -> BoxFuture<'_, Option<NetEvent>>;
 }
 
 /// Network information used to decide whether it "really changed".
@@ -131,22 +133,36 @@ impl NetwatchSource {
         })
     }
 
+    /// Compares the state with `prev` and remembers it; shared by `next` and `recheck`.
+    fn event_from(&mut self, state: &State) -> Option<NetEvent> {
+        let now = fingerprint_of_state(state, self.prev.as_ref());
+        let event = net_event_between(&self.prev, &now);
+        self.prev = now;
+        event
+    }
+
     async fn next_event(&mut self) -> Option<NetEvent> {
         loop {
             self.watcher.updated().await.ok()?;
-            let now = fingerprint_of_state(&self.watcher.get(), self.prev.as_ref());
-            let event = net_event_between(&self.prev, &now);
-            self.prev = now;
-            if event.is_some() {
-                return event;
+            let state = self.watcher.get();
+            if let Some(event) = self.event_from(&state) {
+                return Some(event);
             }
         }
+    }
+
+    async fn recheck_event(&mut self) -> Option<NetEvent> {
+        let state = State::new().await;
+        self.event_from(&state)
     }
 }
 
 impl NetEvents for NetwatchSource {
     fn next(&mut self) -> BoxFuture<'_, Option<NetEvent>> {
         Box::pin(self.next_event())
+    }
+    fn recheck(&mut self) -> BoxFuture<'_, Option<NetEvent>> {
+        Box::pin(self.recheck_event())
     }
 }
 
