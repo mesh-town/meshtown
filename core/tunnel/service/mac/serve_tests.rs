@@ -28,7 +28,7 @@ fn start(dir: &std::path::Path) -> (PathBuf, CancellationToken) {
     let listener = sys::bind(&socket).unwrap();
     let sessions = Arc::new(Sessions::new(SystemRunner));
     let stop = CancellationToken::new();
-    tokio::spawn(accept_loop(
+    crate::node::output::spawn(accept_loop(
         listener,
         dir.to_path_buf(),
         sessions,
