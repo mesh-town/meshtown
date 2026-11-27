@@ -25,6 +25,11 @@ fn stub_resolver() -> Arc<Resolver> {
 /// A server of the module on the loopback with the given host overrides; returns its address.
 async fn server_with(overrides: HashMap<String, SocketAddr>) -> (SocketAddr, CancellationToken) {
     let config = local_exit_config(stub_resolver(), Arc::new(overrides), OutIface::default());
+    server_on(config).await
+}
+
+/// A server of the module on the loopback with a ready config; returns its address.
+async fn server_on(config: ExitConfig) -> (SocketAddr, CancellationToken) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let stop = CancellationToken::new();
@@ -202,4 +207,20 @@ async fn udp_associate_not_supported() {
 async fn resolver_bound_to_iface() {
     let config = exit_config("en0").unwrap();
     assert_eq!(config.resolver.bound_name().as_deref(), Some("en0"));
+}
+
+#[tokio::test]
+async fn connect_bound_to_config_iface() {
+    // given: the config of the service bound to an interface that does not exist
+    let target = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let tail = ipv4_tail(target.local_addr().unwrap());
+    let config = exit_config("nosuch0").expect("config for a missing interface");
+    let (server, _stop) = server_on(config).await;
+    // when: a direct CONNECT to the loopback target
+    let (_client, code) = ask(server, Some("direct"), CMD_CONNECT, &tail).await;
+    // then: the connection is not opened past the interface
+    assert_eq!(code, socks5::REP_HOST_UNREACHABLE);
+    assert!(timeout(Duration::from_millis(300), target.accept())
+        .await
+        .is_err());
 }
