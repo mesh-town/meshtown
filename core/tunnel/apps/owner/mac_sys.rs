@@ -13,14 +13,15 @@ pub(super) const INFO_WORDS: usize = 160;
 pub(super) fn pids() -> Vec<i32> {
     // SAFETY: a null buffer asks for the size; the second call gets a buffer of the size it is told.
     unsafe {
-        let bytes = libc::proc_listallpids(std::ptr::null_mut(), 0);
-        if bytes <= 0 {
+        // The wrapper returns the number of ids, not bytes; the table may grow between the two calls.
+        let count = libc::proc_listallpids(std::ptr::null_mut(), 0);
+        if count <= 0 {
             return Vec::new();
         }
-        let mut ids = vec![0i32; bytes as usize / 4 + 32];
+        let mut ids = vec![0i32; count as usize + 32];
         let size = (ids.len() * 4) as libc::c_int;
         let got = libc::proc_listallpids(ids.as_mut_ptr().cast::<c_void>(), size);
-        ids.truncate(got.max(0) as usize / 4);
+        ids.truncate(got.max(0) as usize);
         ids.retain(|pid| *pid > 0);
         ids
     }

@@ -78,3 +78,30 @@ fn port_byte_order() {
     assert!(parse_row(&udp, udp.len(), Proto::Tcp, 7).is_none());
     assert!(parse_row(&udp, 10, Proto::Udp, 7).is_none());
 }
+
+#[test]
+fn pids_include_launchd() {
+    assert!(mac_sys::pids().contains(&1));
+}
+
+#[test]
+fn rejects_foreign_kind_and_unset_family() {
+    let net = u16::from_ne_bytes(5000u16.to_be_bytes());
+    let generic = fake(6, 0, net, INI_IPV4, INI_LADDR + 12, &[10, 0, 0, 2]);
+    assert!(parse_row(&generic, generic.len(), Proto::Tcp, 7).is_none());
+    let unset = fake(6, SOCKINFO_TCP, net, 0, INI_LADDR + 12, &[10, 0, 0, 2]);
+    assert!(parse_row(&unset, unset.len(), Proto::Tcp, 7).is_none());
+}
+
+#[test]
+fn system_owner_names_own_exe() {
+    use crate::tunnel::apps::OwnerLookup;
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let owners = super::super::SystemOwners::default();
+    let image = owners
+        .image_of(client.local_addr().unwrap(), Proto::Tcp)
+        .unwrap();
+    let exe = std::env::current_exe().unwrap().canonicalize().unwrap();
+    assert_eq!(std::path::Path::new(&image).canonicalize().unwrap(), exe);
+}

@@ -62,3 +62,14 @@ fn plain_name_and_path_unchanged() {
     assert!(!apps.sends(r"C:\Tools\wget.exe"));
     assert_eq!(apps.lines().len(), 4);
 }
+
+#[test]
+fn bundle_full_path_matches_inside() {
+    let apps = list("/Applications/Google Chrome.app\n");
+    assert!(apps.sends("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"));
+    assert!(apps.sends(
+        "/Applications/Google Chrome.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper"
+    ));
+    assert!(!apps.sends("/Applications/Google Chrome.app.bak/Contents/MacOS/x"));
+    assert!(!apps.sends("/Other/Google Chrome.app/Contents/MacOS/x"));
+}

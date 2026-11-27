@@ -12,7 +12,7 @@ enum Entry {
     Name(String),
     /// A full path: that file only.
     Path(String),
-    /// A bundle (`Some App.app`): any program with that folder in its path, helpers inside the bundle included.
+    /// A bundle (`Some App.app`, or its full path): any program inside it, helpers included.
     Bundle(String),
 }
 
@@ -23,6 +23,17 @@ fn normal(text: &str) -> String {
 
 fn file_name(path: &str) -> &str {
     path.rsplit('\\').next().unwrap_or(path)
+}
+
+/// Whether `image` lies inside the bundle: a bare bundle name is one folder of its path, a path of a bundle is
+/// the start of it.
+fn in_bundle(image: &str, bundle: &str) -> bool {
+    if bundle.contains('\\') {
+        return image
+            .strip_prefix(bundle)
+            .is_some_and(|rest| rest.starts_with('\\'));
+    }
+    image.split('\\').any(|part| part == bundle)
 }
 
 impl AppList {
@@ -68,7 +79,7 @@ impl AppList {
         self.entries.iter().any(|entry| match entry {
             Entry::Name(name) => file_name(&image) == name,
             Entry::Path(path) => &image == path,
-            Entry::Bundle(bundle) => image.split('\\').any(|part| part == bundle),
+            Entry::Bundle(bundle) => in_bundle(&image, bundle),
         })
     }
 }
