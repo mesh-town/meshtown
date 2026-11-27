@@ -2,6 +2,9 @@
 import { computed, inject } from "vue";
 import { diagnosticRows } from "./diag-checks.ts";
 import { STORE_KEY } from "../core/store.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
+import ButtonRow from "../common/ui/ButtonRow.vue";
 import DiagChecks from "./DiagChecks.vue";
 import DiagSpecialist from "./DiagSpecialist.vue";
 import {
@@ -19,14 +22,13 @@ const checks = computed(() => diagnosticRows(store));
 
 <template>
   <div id="diagnostics-root">
-    <div v-if="store.state === null" class="card"><p class="hint">{{ DIAG_LOADING }}</p></div>
+    <Card v-if="store.state === null"><p class="hint">{{ DIAG_LOADING }}</p></Card>
     <template v-else>
-      <div class="card">
-        <h2>{{ DIAG_STATE_TITLE }}</h2>
+      <Card :title="DIAG_STATE_TITLE">
         <DiagChecks :checks="checks" />
-      </div>
-      <div class="card">
-        <h2>{{ DIAG_EVENTS_TITLE }}</h2>
+      </Card>
+      <Card :title="DIAG_EVENTS_TITLE">
+       <Stack gap="m">
         <ul v-if="events.length" class="diag-list" role="list" :aria-label="DIAG_EVENTS_TITLE">
           <li v-for="e in events" :key="e.seq" class="event-row">
             <span class="mono">{{ e.time }}</span> <span class="badge">{{ e.tag }}</span> <span>{{ e.text }}</span>
@@ -34,14 +36,17 @@ const checks = computed(() => diagnosticRows(store));
         </ul>
         <p v-else class="hint" role="status">{{ DIAG_EVENTS_EMPTY }}</p>
         <p class="hint"><a href="#log">{{ DIAG_FULL_LOG_LINK }}</a></p>
-      </div>
-      <div class="card">
-        <div class="btn-row">
+       </Stack>
+      </Card>
+      <Card>
+       <Stack gap="m">
+        <ButtonRow>
           <button type="button" class="btn" id="diag-summary-btn" :disabled="form.summary.busy" @click="copySummary">{{ DIAG_SUMMARY_BTN }}</button>
-        </div>
+        </ButtonRow>
         <p v-if="form.summary.status" class="hint" role="status">{{ form.summary.status }}</p>
         <textarea v-if="form.summary.fallback" class="mono" readonly :aria-label="DIAG_SUMMARY_LABEL" :value="form.summary.fallback"></textarea>
-      </div>
+       </Stack>
+      </Card>
       <DiagSpecialist :diag="d" />
     </template>
   </div>

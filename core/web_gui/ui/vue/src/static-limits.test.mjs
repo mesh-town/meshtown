@@ -22,9 +22,8 @@ const COMPILER_MARK = /(?<![\w$.])Function\(/;
 const SOURCE_FILE = /\.(js|ts|vue)$/;
 const TEST_FILE = /\.(test|vtest)\./;
 
-// Selectors by `#id` in the page styles: new styling goes by class (`ui-*`), so the count may only fall. Every step that
-// moves a card to the component kit lowers this number to the new remainder.
-const ID_SELECTOR_CEILING = 22;
+// Selectors by `#id` in the page styles: none are left. Do not add a new `#id` to the CSS, style by the class of a kit component.
+const ID_SELECTOR_CEILING = 0;
 const ID_SELECTOR = /#[A-Za-z_][\w-]*/g;
 
 const walk = (dir) =>

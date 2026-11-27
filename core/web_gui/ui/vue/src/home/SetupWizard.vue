@@ -43,15 +43,15 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
       <div class="wizard-body"><div class="wizard-layout">
         <StepStrip id="wizard-strip" :steps="w.strip.value" :has-net="hasNet" @go="w.goStep" />
         <Stack gap="m" class="wizard-main">
-          <p id="wizard-progress" class="sr-only">{{ WIZ_PROGRESS(w.progress.value.n, w.progress.value.m) }}</p>
-          <p v-if="w.joined.value" id="wizard-joined">{{ HOME_WIZARD_JOINED }}{{ quotedNet(networkLabel) }}</p>
+          <p id="wizard-progress" class="sr-only wizard-progress">{{ WIZ_PROGRESS(w.progress.value.n, w.progress.value.m) }}</p>
+          <p v-if="w.joined.value" id="wizard-joined" class="wizard-joined">{{ HOME_WIZARD_JOINED }}{{ quotedNet(networkLabel) }}</p>
           <Stack gap="m" id="wizard-screen" :data-step="w.screen.value">
             <ChoicesScreen v-if="w.screen.value === 'choices'" :w="w" />
             <template v-else>
-              <h3 v-if="w.step.value !== 'join'" id="wizard-q" tabindex="-1">{{ question }}</h3>
+              <h3 v-if="w.step.value !== 'join'" id="wizard-q" class="wizard-q" tabindex="-1">{{ question }}</h3>
               <StepJoin v-if="w.step.value === 'join'" />
               <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" />
-              <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step">{{ HOME_WIZARD_STEP_CONNECT }}</p>
+              <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step" class="wizard-connect-step">{{ HOME_WIZARD_STEP_CONNECT }}</p>
             </template>
           </Stack>
           <ButtonRow v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">

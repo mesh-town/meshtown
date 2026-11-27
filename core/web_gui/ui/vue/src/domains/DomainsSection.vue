@@ -6,6 +6,8 @@ import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import NoNetwork from "../common/NoNetwork.vue";
 import { useNarrow } from "../common/use-narrow.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 import DomainCards from "./DomainCards.vue";
 import DomainRow from "./DomainRow.vue";
 import {
@@ -48,9 +50,10 @@ async function exitVia(idFull: string): Promise<void> {
   <p v-if="!store.state" class="hint" id="domains-loading">{{ DOMAINS_LOADING }}</p>
   <template v-else>
     <NoNetwork v-if="!store.state.network" />
-    <div v-else class="card">
+    <Card v-else>
+     <Stack gap="m">
       <div class="row-inline">
-        <input v-model="newDomain" type="text" class="input" :class="{ 'field-error': actions.ui.addError }" id="domain-add-input" :aria-label="DOMAINS_ADDRESS_LABEL" aria-describedby="domain-add-error" :placeholder="DOMAINS_ADDRESS_PLACEHOLDER">
+        <input v-model="newDomain" type="text" class="input domain-add-input" :class="{ 'field-error': actions.ui.addError }" id="domain-add-input" :aria-label="DOMAINS_ADDRESS_LABEL" aria-describedby="domain-add-error" :placeholder="DOMAINS_ADDRESS_PLACEHOLDER">
         <button type="button" class="btn btn-primary" id="domain-add-btn" @click="add">{{ DOMAINS_ADD }}</button>
         <span class="spacer"></span>
         <button type="button" class="btn" id="domains-check-all-btn" :disabled="checkAllOff" @click="actions.checkAll">{{ checkAllLabel(checkAllOff) }}</button>
@@ -77,12 +80,13 @@ async function exitVia(idFull: string): Promise<void> {
           </tbody>
         </table>
       </div>
-      <details id="domains-legend" class="hint">
+      <details id="domains-legend" class="hint domains-legend">
         <summary>{{ DOMAINS_LEGEND_TITLE }}</summary>
         <ul>
           <li v-for="e in LEGEND" :key="e.text"><span class="badge" :class="e.cls">{{ e.text }}</span> — {{ e.note }}</li>
         </ul>
       </details>
-    </div>
+     </Stack>
+    </Card>
   </template>
 </template>

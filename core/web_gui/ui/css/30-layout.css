@@ -9,7 +9,7 @@
   .content-col{min-width:0;}
 
   /* Side tabs; on a narrow screen (the media query below) they become a horizontal strip. */
-  #tabs{
+  .side-tabs{
     margin:0;
     padding:18px 10px;
     display:flex;

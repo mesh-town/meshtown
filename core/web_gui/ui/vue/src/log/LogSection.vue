@@ -8,6 +8,8 @@ import { GAP_TEXT, chipTags, downloadUrl, effectiveLogNet, formatLogTime, lineNe
 import {
   LOG_AUTOSCROLL, LOG_DOWNLOAD, LOG_LOADING, LOG_NETWORK_LABEL, LOG_PAUSE, LOG_RESUME, LOG_SEARCH_EMPTY, LOG_SEARCH_PLACEHOLDER, LOG_STORE_MISSING, LOG_TAG_ALL, LOG_WINDOW_LABEL,
 } from "./log-texts.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 import { useLogFeed } from "./use-log-feed.ts";
 
 const AT_BOTTOM_PX = 24;
@@ -60,7 +62,8 @@ watch([shown, autoscroll], scrollDown, { flush: "post" });
 </script>
 
 <template>
-  <div v-if="store.state" class="card">
+  <Card v-if="store.state">
+   <Stack gap="m">
     <div v-if="netFilters.length" class="log-toolbar">
       <span class="hint">{{ LOG_NETWORK_LABEL }}</span>
       <div class="chips" id="log-nets">
@@ -93,6 +96,7 @@ watch([shown, autoscroll], scrollDown, { flush: "post" });
       <div v-if="search && shown.length === 0" class="log-empty" id="log-search-empty">{{ LOG_SEARCH_EMPTY }}</div>
     </div>
     <p class="hint" id="log-ring-hint">{{ hint }}</p>
-  </div>
-  <div v-else class="card"><p class="hint">{{ LOG_LOADING }}</p></div>
+   </Stack>
+  </Card>
+  <Card v-else><p class="hint">{{ LOG_LOADING }}</p></Card>
 </template>

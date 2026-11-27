@@ -40,7 +40,7 @@ const marked = (id: string): boolean => id === "settings" && props.dirty;
 </script>
 
 <template>
-  <nav id="tabs" ref="nav" role="tablist">
+  <nav id="tabs" class="side-tabs" ref="nav" role="tablist">
     <div v-if="!inApp && !narrow" class="tabs-brand"><span class="brand-name">{{ NET_NAME }}</span></div>
     <a
       v-for="v in split.main"
