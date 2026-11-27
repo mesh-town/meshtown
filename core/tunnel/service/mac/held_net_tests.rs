@@ -11,3 +11,10 @@ fn parses_primary_and_router() {
     assert!(parse_primary("<dictionary> {\n  PrimaryInterface : en0\n}\n").is_none());
     assert!(parse_primary("  No such key\n").is_none());
 }
+
+#[test]
+fn silent_command_gives_none_in_time() {
+    let started = Instant::now();
+    assert!(primary_with("/bin/sleep", &["5"], Duration::from_millis(300)).is_none());
+    assert!(started.elapsed() < Duration::from_secs(1));
+}

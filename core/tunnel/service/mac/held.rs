@@ -59,7 +59,14 @@ pub(super) struct Seams {
 impl Seams {
     fn system() -> Self {
         Self {
-            net: Box::new(|| Box::pin(async { net::primary() })),
+            net: Box::new(|| {
+                Box::pin(async {
+                    crate::node::output::spawn_blocking(net::primary)
+                        .await
+                        .ok()
+                        .flatten()
+                })
+            }),
             tunnel: Box::new(|addr, apps, stop, _| {
                 Box::pin(run::tunnel_until(addr.port(), apps, stop))
             }),
@@ -172,7 +179,7 @@ async fn pause(seams: &Seams, stop: &CancellationToken) -> bool {
 
 async fn cycle(seams: &Seams, apps: &[String], stop: &CancellationToken) {
     while !stop.is_cancelled() {
-        let Some(net) = (seams.net)().await else {
+        let Some(net) = (seams.net)().await.filter(|n| !n.is_tunnel()) else {
             pause(seams, stop).await;
             continue;
         };
@@ -188,7 +195,12 @@ async fn network_changed(seams: &Seams, built: &Net, run: &CancellationToken) {
             () = run.cancelled() => return,
             () = tokio::time::sleep(seams.poll) => {}
         }
-        if (seams.net)().await.as_ref() != Some(built) {
+        let now = (seams.net)().await;
+        // A tunnel device in the lead is not another network: the hold's own device must not count.
+        if now.as_ref().is_some_and(Net::is_tunnel) {
+            continue;
+        }
+        if now.as_ref() != Some(built) {
             return;
         }
     }

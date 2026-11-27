@@ -119,23 +119,29 @@ fn stale_dns_unreadable_or_failed_is_removed() {
 }
 
 #[test]
-fn restore_while_stopping_does_not_close_the_wall() {
+fn restore_while_stopping_closes_the_wall_for_all_apps() {
     let dir = dir("stopping");
-    store::write_in(&dir, Some(&Hold::default())).unwrap();
+    let held = Hold {
+        apps: vec!["curl".into()],
+        paths: vec![],
+    };
+    store::write_in(&dir, Some(&held)).unwrap();
     write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
-    let closed = std::cell::Cell::new(0);
+    let closed = std::cell::RefCell::new(Vec::new());
     restore_in(
         &dir,
         memo(),
         (false, false),
         |_| Ok(()),
-        |_| {
-            closed.set(closed.get() + 1);
+        |hold| {
+            closed.borrow_mut().push(hold.clone());
             Ok(())
         },
     );
-    assert_eq!(closed.get(), 0);
+    let closed = closed.into_inner();
+    assert_eq!(closed.len(), 1);
+    assert!(closed[0].apps.is_empty());
     assert!(!dir.join(DNS_FILE).exists());
-    assert!(store::read_in(&dir).is_some());
-    assert_eq!(run_restore(&dir, false).1.len(), 1);
+    assert_eq!(store::read_in(&dir).unwrap().apps, ["curl"]);
+    assert_eq!(run_restore(&dir, false).1[0].apps, ["curl"]);
 }

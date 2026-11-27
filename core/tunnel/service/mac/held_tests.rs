@@ -302,3 +302,43 @@ fn network_lost_then_back() {
     assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en0"]);
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
+
+#[test]
+fn utun_primary_is_not_a_change() {
+    let seen = Arc::new(Seen::default());
+    let script = vec![Some(net_of("en0")), Some(net_of("utun9"))];
+    let state = State::default();
+    start_with(&state, scripted("utun", &seen, script), &hold(&["a"]));
+    wait_for("six polls", || seen.net_asks.load(Ordering::SeqCst) >= 7);
+    assert_eq!(run_count(&seen), 1);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn network_change_waits_for_the_old_tunnel() {
+    let seen = Arc::new(Seen::default());
+    let mut a = net_of("en0");
+    let mut b = net_of("en0");
+    a.router = "192.168.1.1".parse().unwrap();
+    b.router = "10.0.0.1".parse().unwrap();
+    let mut stubs = scripted("wait", &seen, vec![Some(a.clone()), Some(a), Some(b)]);
+    let log: Arc<Mutex<Vec<String>>> = Arc::default();
+    let (runs, entries) = (seen.clone(), log.clone());
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface| {
+        runs.runs.lock().unwrap().push((addr, apps));
+        entries.lock().unwrap().push(format!("up {iface}"));
+        let entries = entries.clone();
+        Box::pin(async move {
+            stop.cancelled().await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            entries.lock().unwrap().push(format!("down {iface}"));
+            Ok(())
+        })
+    });
+    let state = State::default();
+    start_with(&state, stubs, &hold(&["a"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}

@@ -33,7 +33,7 @@ pub(super) fn remember() -> Memo {
 }
 
 /// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again,
-/// unless the service is stopping (`reclose` false): then the hold tunnel would only be started to be stopped.
+/// for all programs when the service is stopping (`reclose` false): no hold tunnel will run to let the rest out.
 pub(super) fn restore(memo: Memo, failed: bool, reclose: bool) {
     restore_in(
         Path::new(DATA),
@@ -56,8 +56,17 @@ fn restore_in(
         let _ = put(&memo.dns);
     }
     let _ = std::fs::remove_file(dir.join(DNS_FILE));
-    let Some(hold) = store::read_in(dir).filter(|_| reclose) else {
+    let Some(hold) = store::read_in(dir) else {
         return;
+    };
+    // The service is stopping: the wall closes for all programs, as no hold tunnel will run to let the rest out.
+    let hold = if reclose {
+        hold
+    } else {
+        Hold {
+            apps: Vec::new(),
+            ..hold
+        }
     };
     if let Err(e) = close(&hold) {
         tracing::warn!("cannot close the wall again: {e:#}");
