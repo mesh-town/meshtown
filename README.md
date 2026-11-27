@@ -181,7 +181,8 @@ and the macOS bundle: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Documentation
 
-- [docs/USAGE.md](docs/USAGE.md) — running the node, the settings file, invites, several networks, proxy and exit, relay, the node page, the log.
+- [docs/USAGE.md](docs/USAGE.md) — running the node, the settings file, invites, several networks, proxy and exit, relay, the log.
+- [docs/NODE-PAGE.md](docs/NODE-PAGE.md) — the node page: tabs, signing in, access and password reset, the API and the demo node.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — modules, protocols, data flow.
 - [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md) — the settings file.
 - [docs/WEB-API.md](docs/WEB-API.md), [docs/WEB-API-config.md](docs/WEB-API-config.md),
