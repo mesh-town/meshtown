@@ -83,4 +83,20 @@ test.describe('ui kit', () => {
       }
     });
   });
+
+  test('step strip keeps one row height', async ({ app, page }) => {
+    await atEveryWidth(app, page, async (width) => {
+      const items = page.locator('#ui-gallery .ui-steps__item > *');
+      await expect(items, 'steps in the gallery strip').toHaveCount(4);
+      const list = await boxes(items);
+      for (const box of list) {
+        expect.soft(Math.abs(box.height - list[0].height), `${width}px: step height ${box.height} differs from ${list[0].height}`).toBeLessThanOrEqual(EPS);
+      }
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          expect.soft(separation(list[i], list[j]), `${width}px: steps ${i} and ${j} overlap`).toBeGreaterThanOrEqual(-EPS);
+        }
+      }
+    });
+  });
 });

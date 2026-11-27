@@ -2,6 +2,8 @@
 // The first wizard screen: join a network with an invite or create one. The form is driven by `useJoin`.
 import { computed, inject, nextTick } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
+import ButtonRow from "../../common/ui/ButtonRow.vue";
+import Stack from "../../common/ui/Stack.vue";
 import JoinCard from "../JoinCard.vue";
 import { PROGRESS_HEAD, joinProgress } from "../join-progress.ts";
 import { refusedLead } from "../join-wait.ts";
@@ -36,7 +38,7 @@ async function startCreate(): Promise<void> {
 </script>
 
 <template>
-  <div id="home-start-choice">
+  <Stack gap="m" id="home-start-choice">
     <div v-if="running" class="join-progress" role="status" aria-live="polite">
       <span class="spinner spinner-big" aria-hidden="true"></span>
       <div><div class="join-progress-main" id="home-start-title">{{ running.main }}</div><div class="join-progress-sub">{{ running.sub }}</div></div>
@@ -45,11 +47,11 @@ async function startCreate(): Promise<void> {
       <h3 id="home-start-title">{{ HOME_WIZARD_NOT_JOINED }}</h3>
       <p v-if="progress" class="field-error-text" id="join-refused" role="status" aria-live="polite"><strong v-if="lead">{{ lead }}</strong>{{ lead ? " " : "" }}{{ progress.main }}</p>
       <p class="hint">{{ HOME_WIZARD_INVITE_HINT }}</p>
-      <div class="btn-row">
+      <ButtonRow>
         <button type="button" :class="j.form.choice ? 'btn' : 'btn btn-primary'" id="home-start-join-btn" aria-controls="join-card" :aria-expanded="j.form.choice === 'join'" :aria-pressed="j.form.choice === 'join'" @click="startJoin">{{ HOME_WIZARD_JOIN_BTN }}</button>
         <button type="button" class="btn" id="home-start-create-btn" aria-controls="join-card" :aria-expanded="j.form.choice === 'create'" :aria-pressed="j.form.choice === 'create'" @click="startCreate">{{ HOME_WIZARD_CREATE_BTN }}</button>
-      </div>
+      </ButtonRow>
       <JoinCard v-if="j.form.choice" :join="j" quiet @attempt="refusal.dismiss" />
     </template>
-  </div>
+  </Stack>
 </template>

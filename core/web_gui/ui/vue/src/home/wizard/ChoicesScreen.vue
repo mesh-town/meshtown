@@ -4,6 +4,7 @@ import { computed, inject } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { HOME_PROXY_OFF, HOME_PROXY_OFF_LINK } from "../home-card-texts.ts";
 import { PAC_OS_LIST } from "../pac-setup.ts";
+import Stack from "../../common/ui/Stack.vue";
 import ChoiceGroup from "../../common/ui/ChoiceGroup.vue";
 import StrictChoice from "../StrictChoice.vue";
 import StepGuide from "./StepGuide.vue";
@@ -29,7 +30,7 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
 </script>
 
 <template>
-  <section v-for="id in w.rows.value" :key="id" :class="['wizard-row', { answered: answeredRow(id) }]" :data-step="id">
+  <Stack gap="l"><Stack v-for="id in w.rows.value" :key="id" gap="m" :class="['wizard-row', { answered: answeredRow(id) }]" :data-step="id">
     <h3 :id="`wizard-q-${id}`" tabindex="-1">{{ title(id) }}</h3>
     <template v-if="id === 'scope'">
       <p v-if="!w.ctx.value.proxyOn" id="proxy-hint">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></p>
@@ -43,5 +44,5 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
     <ChoiceGroup v-else-if="id === 'browser'" group-id="browser-seg" label-id="wizard-q-browser" layout="grid" :options="browserOptions" :picked="w.browser.value" @pick="(b) => w.pickBrowser(b as typeof w.browser.value)" />
     <StrictChoice v-else-if="id === 'strict'" />
     <StepGuide v-else :guide="w.guide.value" @to-system="w.toSystem" />
-  </section>
+  </Stack></Stack>
 </template>

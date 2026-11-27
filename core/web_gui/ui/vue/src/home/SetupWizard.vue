@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // The step-by-step setup: a strip of steps, all the questions on one page, then the exit screen, Back / Next. The path and the answers live in `useWizard`.
 import { computed, inject } from "vue";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Stack from "../common/ui/Stack.vue";
+import StepStrip from "../common/ui/StepStrip.vue";
 import { quotedNet } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { inAppPage } from "./browser-setup.ts";
@@ -14,7 +17,6 @@ import { useHomeContext } from "./use-home.ts";
 import ChoicesScreen from "./wizard/ChoicesScreen.vue";
 import StepExit from "./wizard/StepExit.vue";
 import StepJoin from "./wizard/StepJoin.vue";
-import StepStrip from "./wizard/StepStrip.vue";
 import { tunnelBranch } from "./wizard/wizard-steps.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 import { useWizard } from "./wizard/use-wizard.ts";
@@ -38,11 +40,11 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
     <div v-if="startFailed" class="wizard-step failed"><h3>{{ HOME_WIZARD_JOINED_NOT_RUNNING }}</h3></div>
     <template v-else>
       <div class="wizard-body"><div class="wizard-layout">
-        <StepStrip :steps="w.strip.value" :has-net="hasNet" @go="w.goStep" />
-        <div class="wizard-main">
+        <StepStrip id="wizard-strip" :steps="w.strip.value" :has-net="hasNet" @go="w.goStep" />
+        <Stack gap="m" class="wizard-main">
           <p id="wizard-progress" class="sr-only">{{ WIZ_PROGRESS(w.progress.value.n, w.progress.value.m) }}</p>
           <p v-if="w.joined.value" id="wizard-joined">{{ HOME_WIZARD_JOINED }}{{ quotedNet(networkLabel) }}</p>
-          <div id="wizard-screen" :data-step="w.screen.value">
+          <Stack gap="m" id="wizard-screen" :data-step="w.screen.value">
             <ChoicesScreen v-if="w.screen.value === 'choices'" :w="w" />
             <template v-else>
               <h3 v-if="w.step.value !== 'join'" id="wizard-q" tabindex="-1">{{ question }}</h3>
@@ -50,14 +52,14 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
               <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" />
               <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step">{{ HOME_WIZARD_STEP_CONNECT }}</p>
             </template>
-          </div>
-          <div v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">
+          </Stack>
+          <ButtonRow v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">
             <button v-if="w.back.value" type="button" class="link-more" id="wizard-back" @click="w.goBack"><span aria-hidden="true">←</span> {{ WIZ_BACK }}</button>
-            <button v-if="w.nav.value === 'skip'" type="button" class="link-more" id="wizard-skip" @click="w.skip">{{ WIZ_SKIP }}</button>
+            <button v-if="w.nav.value === 'skip'" type="button" id="wizard-skip" class="link-more ui-push-end" @click="w.skip">{{ WIZ_SKIP }}</button>
             <button v-else-if="finishNoVpn" type="button" class="link-more" id="wizard-finish-novpn" @click="w.finish()">{{ WIZ_FINISH_NO_VPN }}</button>
-            <button v-else-if="w.nav.value" type="button" class="btn btn-primary" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
-          </div>
-        </div>
+            <button v-else-if="w.nav.value" type="button" class="btn btn-primary ui-push-end" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
+          </ButtonRow>
+        </Stack>
       </div></div>
     </template>
   </div>
