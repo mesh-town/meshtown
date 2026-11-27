@@ -36,6 +36,35 @@ function separation(a: Box, b: Box): number {
   return Math.max(dx, dy);
 }
 
+interface Measured { stacks: number; gaps: { size: string; gap: number; text: string }[]; rows: { a: Box; b: Box; text: string }[] }
+
+// Gaps between visible children of every `.ui-stack` and the button pairs of every `.ui-button-row`, inside the visible `.card`s.
+async function measure(page: Page): Promise<Measured> {
+  return page.evaluate(() => {
+    const shown = (el: Element): DOMRect | null => (getComputedStyle(el).display === 'none' ? null : el.getBoundingClientRect());
+    const out = { stacks: 0, gaps: [] as { size: string; gap: number; text: string }[], rows: [] as { a: Box; b: Box; text: string }[] };
+    for (const card of document.querySelectorAll('.card')) {
+      if (!shown(card) || card.getBoundingClientRect().height === 0) continue;
+      for (const stack of card.querySelectorAll('.ui-stack')) {
+        if (!shown(stack) || stack.getBoundingClientRect().height === 0) continue;
+        out.stacks++;
+        const size = /ui-stack--(\w)/.exec(stack.className)?.[1] ?? '';
+        const kids = [...stack.children].map((k) => [k, shown(k)] as const).filter((x): x is [Element, DOMRect] => !!x[1] && x[1].height > 0);
+        kids.forEach(([k, r], i) => {
+          if (i) out.gaps.push({ size, gap: r.top - kids[i - 1][1].bottom, text: (k.id || k.className).toString() });
+        });
+      }
+      for (const row of card.querySelectorAll('.ui-button-row')) {
+        const bs = [...row.querySelectorAll('button, a.btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+        for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+          out.rows.push({ a: bs[i], b: bs[j], text: row.parentElement?.id ?? '' });
+        }
+      }
+    }
+    return out;
+  });
+}
+
 test.describe('ui kit', () => {
   test('picking a tile keeps every tile box', async ({ app, page }) => {
     await atEveryWidth(app, page, async (width) => {
@@ -146,29 +175,6 @@ test.describe('ui kit', () => {
   test('settings and peers keep one gap between blocks', async ({ app, page, targetKind }) => {
     test.skip(targetKind === 'node', 'the card set depends on the demo state');
     const subs = new NetSubTabs(page);
-    const measure = (): Promise<{ stacks: number; gaps: { size: string; gap: number; text: string }[]; rows: { a: Box; b: Box; text: string }[] }> => page.evaluate(() => {
-      const shown = (el: Element): DOMRect | null => (getComputedStyle(el).display === 'none' ? null : el.getBoundingClientRect());
-      const out = { stacks: 0, gaps: [] as { size: string; gap: number; text: string }[], rows: [] as { a: Box; b: Box; text: string }[] };
-      for (const card of document.querySelectorAll('.card')) {
-        if (!shown(card) || card.getBoundingClientRect().height === 0) continue;
-        for (const stack of card.querySelectorAll('.ui-stack')) {
-          if (!shown(stack) || stack.getBoundingClientRect().height === 0) continue;
-          out.stacks++;
-          const size = /ui-stack--(\w)/.exec(stack.className)?.[1] ?? '';
-          const kids = [...stack.children].map((k) => [k, shown(k)] as const).filter((x): x is [Element, DOMRect] => !!x[1] && x[1].height > 0);
-          kids.forEach(([k, r], i) => {
-            if (i) out.gaps.push({ size, gap: r.top - kids[i - 1][1].bottom, text: (k.id || k.className).toString() });
-          });
-        }
-        for (const row of card.querySelectorAll('.ui-button-row')) {
-          const bs = [...row.querySelectorAll('button, a.btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
-          for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-            out.rows.push({ a: bs[i], b: bs[j], text: row.parentElement?.id ?? '' });
-          }
-        }
-      }
-      return out;
-    });
     for (const width of WIDTHS) {
       await app.resize({ width, height: 900 });
       const views: [string, () => Promise<void>][] = [
@@ -178,7 +184,32 @@ test.describe('ui kit', () => {
       ];
       for (const [name, open] of views) {
         await open();
-        const report = await measure();
+        const report = await measure(page);
+        expect(report.stacks, `${width}px ${name}: stacks inside the cards`).toBeGreaterThan(0);
+        for (const g of report.gaps) {
+          expect.soft(Math.abs(g.gap - STACK_GAPS[g.size]), `${width}px ${name}: gap before ${g.text} in a ${g.size} stack: ${g.gap}`).toBeLessThanOrEqual(EPS);
+        }
+        for (const r of report.rows) {
+          expect.soft(separation(r.a, r.b), `${width}px ${name}: buttons of a row in ${r.text} are closer than ${MIN_GAP}px`).toBeGreaterThanOrEqual(MIN_GAP - EPS);
+        }
+      }
+    }
+  });
+
+  test('remaining sections keep one gap between blocks', async ({ app, page, targetKind }) => {
+    test.skip(targetKind === 'node', 'the card set depends on the demo state');
+    const subs = new NetSubTabs(page);
+    for (const width of WIDTHS) {
+      await app.resize({ width, height: 900 });
+      const views: [string, () => Promise<void>][] = [
+        ['services', async () => { await app.tabs.open('peers'); await subs.open('services'); await expect(page.locator('#ports-own-tbody')).toBeAttached(); }],
+        ['domains', async () => { await app.tabs.open('domains'); await expect(page.locator('#domain-add-btn')).toBeVisible(); }],
+        ['log', async () => { await app.tabs.open('log'); await expect(page.locator('#logwin')).toBeVisible(); }],
+        ['network', async () => { await app.tabs.open('network'); await expect(page.locator('#diagnostics-root')).toBeVisible(); }],
+      ];
+      for (const [name, open] of views) {
+        await open();
+        const report = await measure(page);
         expect(report.stacks, `${width}px ${name}: stacks inside the cards`).toBeGreaterThan(0);
         for (const g of report.gaps) {
           expect.soft(Math.abs(g.gap - STACK_GAPS[g.size]), `${width}px ${name}: gap before ${g.text} in a ${g.size} stack: ${g.gap}`).toBeLessThanOrEqual(EPS);

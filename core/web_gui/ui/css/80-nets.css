@@ -66,8 +66,8 @@
 @media (max-width:600px){.kinds{grid-template-columns:1fr}}
 
 /* Publish port form: the protocol select keeps its own width, the name field takes a row of its own on a phone. */
-#port-add-proto{flex:0 0 auto;min-width:76px;}
-@media (max-width:480px){#port-add-name{flex:1 1 100%;}}
+.row-inline .port-add-proto{flex:0 0 auto;min-width:76px;}
+@media (max-width:480px){.row-inline .port-add-name{flex:1 1 100%;}}
 .opencell .input{padding:4px 8px;font-size:12.5px;line-height:18px;}
 /* Device settings: even spacing between blocks. */
 /* The exit load block: a gap above the turned-away table and the limit field, the warning as a padded strip. */

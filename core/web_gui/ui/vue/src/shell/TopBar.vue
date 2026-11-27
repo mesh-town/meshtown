@@ -13,7 +13,7 @@ const badgeText = (n: number): string => (narrow.value ? stripVoteShortText(n) :
 <template>
   <header class="topbar">
     <p id="status-line" class="status" :role="status.alert ? 'alert' : 'status'">
-      <span class="dot" :class="'dot-' + status.level" aria-hidden="true"></span><span class="status-text" :title="status.text">{{ status.text }}</span><a v-if="votes > 0" id="strip-vote" :href="href">{{ badgeText(votes) }}</a>
+      <span class="dot" :class="'dot-' + status.level" aria-hidden="true"></span><span class="status-text" :title="status.text">{{ status.text }}</span><a v-if="votes > 0" id="strip-vote" class="strip-vote" :href="href">{{ badgeText(votes) }}</a>
     </p>
   </header>
 </template>

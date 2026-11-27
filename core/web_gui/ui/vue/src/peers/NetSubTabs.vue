@@ -32,7 +32,7 @@ function arrow(event: KeyboardEvent, index: number): void {
 </script>
 
 <template>
-  <div class="home-tabs" id="net-subtabs" role="tablist" :aria-label="NET_SUBS_LABEL">
+  <div class="home-tabs net-subtabs" id="net-subtabs" role="tablist" :aria-label="NET_SUBS_LABEL">
     <button
       v-for="(sub, i) in subs"
       :id="'net-sub-' + sub"
