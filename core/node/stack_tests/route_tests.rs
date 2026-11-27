@@ -303,4 +303,31 @@ mod strictness {
         assert_eq!(after, Route::Direct);
         node.shutdown().await;
     }
+
+    /// The node wires the live process-wide `socks.strict` flag into its own `RouteCtx` (no `.with_strict`).
+    /// Other tests that start a node or apply settings also write that flag, so each step retries a bounded
+    /// number of times: a wiring bug (always strict, or never strict) never produces the awaited answer.
+    #[tokio::test]
+    async fn node_route_follows_live_socks_strict() {
+        let node = running_node().await;
+        node.route.set_chosen_exits(vec![pair(7)]);
+
+        let strict = settle(&node, true, Route::Refuse("chosen exits are offline")).await;
+        let loose = settle(&node, false, Route::Direct).await;
+
+        crate::proxy::set_pac_strict(false);
+        assert!(strict, "strict flag on: the node route refuses");
+        assert!(loose, "strict flag off: the node route goes direct");
+        node.shutdown().await;
+    }
+
+    async fn settle(node: &crate::node::RunningNode, strict: bool, want: Route) -> bool {
+        for _ in 0..50 {
+            crate::proxy::set_pac_strict(strict);
+            if node.route.choose_now().await.unwrap() == want {
+                return true;
+            }
+        }
+        false
+    }
 }

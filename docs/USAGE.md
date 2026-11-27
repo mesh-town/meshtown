@@ -436,8 +436,8 @@ The proxy modes are the default and need no administrator rights. The VPN mode e
 |---|---|---|---|---|---|---|
 | One browser (setup address or extension) | To try it out; leaves the system alone | The sites of that browser | Every other program | Not needed | Not strict: direct; strict: closed | Not strict: direct; strict: closed |
 | System proxy settings (setup address) | All browsers and programs that read the system proxy | Their TCP connections to sites | Programs without system proxy support (games, some messengers, the console, services), UDP, local addresses | Not needed | As above | As above |
-| SOCKS5 set by hand | One program with its own proxy field | Only that program | Everything else | Not needed | Always closed; strictness does not apply | Closed |
-| VPN (Windows only) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One Windows prompt at the first start; later the service runs by itself, also after a reboot | The VPN is removed and everything goes direct | Closed |
+| SOCKS5 set by hand | One program with its own proxy field | Only that program | Everything else | Not needed | Always closed; strictness does not apply | Not strict: direct; strict: closed |
+| VPN (Windows only) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One Windows prompt at the first start; later the service runs by itself, also after a reboot | The VPN is removed and everything goes direct | Not strict: direct; strict: closed |
 
 Limits of the VPN mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 

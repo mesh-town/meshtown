@@ -156,6 +156,13 @@ describe("diagnosticChecks > exit", () => {
     assert.equal(r.text, "First is offline — sites open directly and see where you really are");
   });
 
+  it("unavailable in strict mode — sites don't open, bad", () => {
+    const exits = [{ id: "a", name: "First" }];
+    const r = pick(snapshot({ socks: { strict: true }, route: { state: "unavailable", exits } }), "exit");
+    assert.equal(r.level, "bad");
+    assert.equal(r.text, "First is offline — sites don't open");
+  });
+
   it("exit whose name is shared with another member — \"name (id)\" tells them apart", () => {
     const exits = [{ id: "b", name: "Active", active: true }];
     const peers = [{ id: "b", name: "Active", online: true }, { id: "c", name: "active ", online: true }];
