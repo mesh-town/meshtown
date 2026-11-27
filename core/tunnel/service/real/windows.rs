@@ -15,7 +15,7 @@ pub(super) fn stop_held() -> anyhow::Result<()> {
 /// Nothing is held up again.
 pub(super) fn rehold() {}
 
-pub(super) fn restore(memo: RouteMemo, _failed: bool) {
+pub(super) fn restore(memo: RouteMemo, _failed: bool, _reclose: bool) {
     win_route::restore(memo);
 }
 

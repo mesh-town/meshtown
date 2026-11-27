@@ -28,11 +28,19 @@ pub(crate) struct Run {
 
 /// Tells the session that the run found the physical interface and is going up.
 #[derive(Clone)]
-pub(crate) struct Up(Arc<dyn Fn(String) + Send + Sync>);
+pub(crate) struct Up {
+    ready: Arc<dyn Fn(String) + Send + Sync>,
+    closing: Arc<dyn Fn() -> bool + Send + Sync>,
+}
 
 impl Up {
     pub(crate) fn ready(&self, iface: String) {
-        (self.0)(iface)
+        (self.ready)(iface)
+    }
+
+    /// The service is stopping: nothing is to be set up again after the tunnel.
+    pub(crate) fn closing(&self) -> bool {
+        (self.closing)()
     }
 }
 
@@ -295,13 +303,17 @@ impl<R: Runner> Shared<R> {
 
     fn up(self: &Arc<Self>) -> Up {
         let this = self.clone();
-        Up(Arc::new(move |iface| {
-            let mut inner = this.lock();
-            if matches!(inner.state, State::Starting) {
-                inner.state = State::Running;
-                inner.iface = iface;
-            }
-        }))
+        let sessions = self.clone();
+        Up {
+            ready: Arc::new(move |iface| {
+                let mut inner = this.lock();
+                if matches!(inner.state, State::Starting) {
+                    inner.state = State::Running;
+                    inner.iface = iface;
+                }
+            }),
+            closing: Arc::new(move || sessions.lock().closed),
+        }
     }
 
     fn finish(&self, result: anyhow::Result<()>) {

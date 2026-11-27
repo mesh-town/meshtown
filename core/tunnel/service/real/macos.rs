@@ -32,12 +32,13 @@ pub(super) fn remember() -> Memo {
     Memo { dns }
 }
 
-/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again.
-pub(super) fn restore(memo: Memo, failed: bool) {
+/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again,
+/// unless the service is stopping (`reclose` false): then the hold tunnel would only be started to be stopped.
+pub(super) fn restore(memo: Memo, failed: bool, reclose: bool) {
     restore_in(
         Path::new(DATA),
         memo,
-        failed,
+        (failed, reclose),
         dns::restore,
         mac::wall::close,
     );
@@ -47,7 +48,7 @@ pub(super) fn restore(memo: Memo, failed: bool) {
 fn restore_in(
     dir: &Path,
     memo: Memo,
-    failed: bool,
+    (failed, reclose): (bool, bool),
     put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
     close: impl FnOnce(&Hold) -> anyhow::Result<()>,
 ) {
@@ -55,7 +56,7 @@ fn restore_in(
         let _ = put(&memo.dns);
     }
     let _ = std::fs::remove_file(dir.join(DNS_FILE));
-    let Some(hold) = store::read_in(dir) else {
+    let Some(hold) = store::read_in(dir).filter(|_| reclose) else {
         return;
     };
     if let Err(e) = close(&hold) {

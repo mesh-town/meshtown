@@ -14,8 +14,16 @@ const SHORT: Duration = Duration::from_millis(10);
 #[derive(Default)]
 struct Seen {
     net_asks: AtomicUsize,
+    ifaces: Mutex<Vec<String>>,
     restores: AtomicUsize,
     runs: Mutex<Vec<(SocketAddr, AppList)>>,
+}
+
+fn net_of(iface: &str) -> Net {
+    Net {
+        iface: iface.to_string(),
+        router: "192.168.1.1".parse().unwrap(),
+    }
 }
 
 fn dir(name: &str) -> PathBuf {
@@ -38,11 +46,13 @@ fn hold(apps: &[&str]) -> Hold {
 fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bool) -> Arc<Seams> {
     let (net, run, saved) = (seen.clone(), seen.clone(), seen.clone());
     Arc::new(Seams {
-        iface: Box::new(move || {
+        net: Box::new(move || {
             let asks = net.net_asks.fetch_add(1, Ordering::SeqCst);
-            Box::pin(async move { (asks >= no_net).then(|| "lo0".to_string()) })
+            Box::pin(async move { (asks >= no_net).then(|| net_of("lo0")) })
         }),
-        tunnel: Box::new(move |addr, apps, stop| {
+        poll: Duration::from_secs(3600),
+        tunnel: Box::new(move |addr, apps, stop, iface| {
+            run.ifaces.lock().unwrap().push(iface);
             let first = {
                 let mut runs = run.runs.lock().unwrap();
                 runs.push((addr, apps));
@@ -116,7 +126,7 @@ fn dead_thread_restarts_on_same_apps() {
     let seen = Arc::new(Seen::default());
     let mut stubs = seams("dead", &seen, 0, false, false);
     let run = seen.clone();
-    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop| {
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, _| {
         let first = {
             let mut runs = run.runs.lock().unwrap();
             runs.push((addr, apps));
@@ -234,4 +244,61 @@ fn pauses_between_attempts() {
     assert_eq!(run_count(&seen), 1);
     wait_for("the second run", || run_count(&seen) == 2);
     stop_with(&state, ms(5000)).unwrap();
+}
+
+/// The stubs with the answers of the network in turn (the last one repeats) and a short poll.
+fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Option<Net>>) -> Arc<Seams> {
+    let mut seams = seams(name, seen, 0, false, false);
+    let own = Arc::get_mut(&mut seams).unwrap();
+    let asks = seen.clone();
+    own.poll = SHORT;
+    own.net = Box::new(move || {
+        let at = asks.net_asks.fetch_add(1, Ordering::SeqCst);
+        let answer = script[at.min(script.len() - 1)].clone();
+        Box::pin(async move { answer })
+    });
+    seams
+}
+
+#[test]
+fn restarts_on_network_change() {
+    let seen = Arc::new(Seen::default());
+    let (a, b) = (Some(net_of("en0")), Some(net_of("en1")));
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("change", &seen, vec![a.clone(), a, b]),
+        &hold(&["a"]),
+    );
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en1"]);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn same_network_keeps_tunnel() {
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("same", &seen, vec![Some(net_of("en0"))]),
+        &hold(&["a"]),
+    );
+    wait_for("five polls", || seen.net_asks.load(Ordering::SeqCst) >= 6);
+    assert_eq!(run_count(&seen), 1);
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn network_lost_then_back() {
+    let seen = Arc::new(Seen::default());
+    let a = Some(net_of("en0"));
+    let script = vec![a.clone(), a.clone(), None, None, a];
+    let state = State::default();
+    start_with(&state, scripted("lost", &seen, script), &hold(&["a"]));
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en0"]);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
 }

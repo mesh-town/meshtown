@@ -20,12 +20,18 @@ use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::DATA;
 use crate::tunnel::service::real::macos::{write_file, DNS_FILE};
 use crate::tunnel::state::DnsBackup;
-use crate::tunnel::{dns, guard, run};
+use crate::tunnel::{dns, run};
 
 use super::direct;
 
+#[path = "held_net.rs"]
+mod net;
+use net::Net;
+
 /// How long the loop waits for the network or after a failed run.
 const PAUSE: Duration = Duration::from_secs(1);
+/// How often a live tunnel looks at the network.
+const POLL: Duration = Duration::from_secs(2);
 /// How long `stop` waits for the tunnel to give the routes and the DNS back.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
@@ -33,11 +39,14 @@ type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
 pub(super) struct Seams {
-    /// The physical interface now; none while there is no network.
-    pub(super) iface: Box<dyn Fn() -> Fut<Option<String>> + Send + Sync>,
-    /// The tunnel to the SOCKS address with the list, until the token is cancelled.
-    pub(super) tunnel:
-        Box<dyn Fn(SocketAddr, AppList, CancellationToken) -> Fut<Result<()>> + Send + Sync>,
+    /// The network now (primary interface and router); none while there is no network.
+    pub(super) net: Box<dyn Fn() -> Fut<Option<Net>> + Send + Sync>,
+    /// The tunnel to the SOCKS address with the list on the interface, until the token is cancelled.
+    pub(super) tunnel: Box<
+        dyn Fn(SocketAddr, AppList, CancellationToken, String) -> Fut<Result<()>> + Send + Sync,
+    >,
+    /// How often a live tunnel compares the network with the one it was built for.
+    pub(super) poll: Duration,
     pub(super) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
     pub(super) restore: Box<dyn Fn(&DnsBackup) + Send + Sync>,
     pub(super) pause: Duration,
@@ -48,10 +57,11 @@ pub(super) struct Seams {
 impl Seams {
     fn system() -> Self {
         Self {
-            iface: Box::new(|| Box::pin(async { guard::physical_iface().await.ok() })),
-            tunnel: Box::new(|addr, apps, stop| {
+            net: Box::new(|| Box::pin(async { net::primary() })),
+            tunnel: Box::new(|addr, apps, stop, _| {
                 Box::pin(run::tunnel_until(addr.port(), apps, stop))
             }),
+            poll: POLL,
             backup: Box::new(dns::backup),
             restore: Box::new(|saved| {
                 if let Err(e) = dns::restore(saved) {
@@ -160,19 +170,33 @@ async fn pause(seams: &Seams, stop: &CancellationToken) -> bool {
 
 async fn cycle(seams: &Seams, apps: &[String], stop: &CancellationToken) {
     while !stop.is_cancelled() {
-        let Some(iface) = (seams.iface)().await else {
+        let Some(net) = (seams.net)().await else {
             pause(seams, stop).await;
             continue;
         };
-        run_once(seams, &iface, apps, stop).await;
+        run_once(seams, &net, apps, stop).await;
         pause(seams, stop).await;
     }
 }
 
-/// One run of the tunnel on `iface`: the SOCKS server, the DNS copy, the tunnel, then the clean-up.
-async fn run_once(seams: &Seams, iface: &str, apps: &[String], stop: &CancellationToken) {
+/// Returns when the network is no longer `built`, or `run` is cancelled.
+async fn network_changed(seams: &Seams, built: &Net, run: &CancellationToken) {
+    loop {
+        tokio::select! {
+            () = run.cancelled() => return,
+            () = tokio::time::sleep(seams.poll) => {}
+        }
+        if (seams.net)().await.as_ref() != Some(built) {
+            return;
+        }
+    }
+}
+
+/// One run of the tunnel on the network `net`: the SOCKS server, the DNS copy, the tunnel, then the clean-up.
+/// A change of the network cancels the tunnel the usual way (it gives routes and DNS back); the loop builds it again.
+async fn run_once(seams: &Seams, net: &Net, apps: &[String], stop: &CancellationToken) {
     let run = stop.child_token();
-    let Some((addr, server)) = serve_on(iface, &run).await else {
+    let Some((addr, server)) = serve_on(&net.iface, &run).await else {
         return;
     };
     let dns = (seams.backup)();
@@ -180,7 +204,15 @@ async fn run_once(seams: &Seams, iface: &str, apps: &[String], stop: &Cancellati
         tracing::warn!("cannot save the DNS settings: {e}");
     }
     let list = AppList::parse(&apps.join("\n"));
-    let result = (seams.tunnel)(addr, list, run.clone()).await;
+    let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone());
+    tokio::pin!(tunnel);
+    let result = tokio::select! {
+        result = &mut tunnel => result,
+        () = network_changed(seams, net, &run) => {
+            run.cancel();
+            tunnel.await
+        }
+    };
     run.cancel();
     let _ = server.await;
     if let Err(e) = &result {

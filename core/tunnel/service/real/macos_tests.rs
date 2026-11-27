@@ -82,7 +82,7 @@ fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
         closed.borrow_mut().push(hold.clone());
         Ok(())
     };
-    restore_in(dir, memo(), failed, put, close);
+    restore_in(dir, memo(), (failed, true), put, close);
     (puts.get(), closed.into_inner())
 }
 
@@ -116,4 +116,26 @@ fn stale_dns_unreadable_or_failed_is_removed() {
     restore_stale_in(&dir, |_| Err(std::io::Error::other("refused")));
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn restore_while_stopping_does_not_close_the_wall() {
+    let dir = dir("stopping");
+    store::write_in(&dir, Some(&Hold::default())).unwrap();
+    write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
+    let closed = std::cell::Cell::new(0);
+    restore_in(
+        &dir,
+        memo(),
+        (false, false),
+        |_| Ok(()),
+        |_| {
+            closed.set(closed.get() + 1);
+            Ok(())
+        },
+    );
+    assert_eq!(closed.get(), 0);
+    assert!(!dir.join(DNS_FILE).exists());
+    assert!(store::read_in(&dir).is_some());
+    assert_eq!(run_restore(&dir, false).1.len(), 1);
 }
