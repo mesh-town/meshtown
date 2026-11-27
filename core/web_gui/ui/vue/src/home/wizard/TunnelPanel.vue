@@ -2,7 +2,7 @@
 // Under the "VPN" answer of the wizard: the app list, the button, the state, and the way back to the proxy settings on a failure.
 import { computed, inject, ref } from "vue";
 import {
-  APPS_NEED_ONE_OR_ALL, MODE_TUNNEL_NOTE, TUNNEL_PANEL_DONE, TUNNEL_PANEL_OFF, TUNNEL_STATE_OFF, TUNNEL_TRY_AGAIN, TUNNEL_TURN_ON, TUNNEL_USE_PROXY,
+  APPS_NEED_ONE_OR_ALL, MODE_TUNNEL_NOTE, MODE_TUNNEL_NOTE_RUNNING, TUNNEL_PANEL_DONE, TUNNEL_PANEL_OFF, TUNNEL_STATE_OFF, TUNNEL_TRY_AGAIN, TUNNEL_TURN_ON, TUNNEL_USE_PROXY,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { setTunnel } from "../tunnel-actions.ts";
@@ -28,7 +28,7 @@ async function turnOn(): Promise<void> {
 
 <template>
   <div v-if="view" id="tunnel-panel">
-    <p class="hint">{{ MODE_TUNNEL_NOTE }}</p>
+    <p class="hint">{{ store.state?.tunnel?.status === "on" ? MODE_TUNNEL_NOTE_RUNNING : MODE_TUNNEL_NOTE }}</p>
     <AppList id-prefix="wz-" :need-text="APPS_NEED_ONE_OR_ALL" @ready="(v: boolean) => (appsReady = v)" />
     <StrictChoice vpn />
     <button v-if="!on" type="button" class="btn btn-primary" id="tunnel-turn-on" :disabled="view.disabled || busy || !appsReady" :aria-describedby="appsReady ? undefined : 'wz-app-need-one'" @click="turnOn">{{ view.failed ? TUNNEL_TRY_AGAIN : TUNNEL_TURN_ON }}</button>

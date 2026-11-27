@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The questions page of the setup wizard: the rows down to the cursor, one under another; a row opens the next one when answered.
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { STORE_KEY } from "../../core/store.ts";
 import { HOME_PROXY_OFF, HOME_PROXY_OFF_LINK } from "../home-card-texts.ts";
 import { PAC_OS_LIST } from "../pac-setup.ts";
 import StepChoice from "./StepChoice.vue";
@@ -14,7 +15,8 @@ import { whatOptions as tiles } from "./what-options.ts";
 import { WIZ_Q_DEVICE, WIZ_QUESTIONS } from "./wizard-texts.ts";
 
 const props = defineProps<{ w: WizardView }>();
-const whatOptions = computed(() => tiles(!!props.w.ctx.value.tunnel));
+const store = inject(STORE_KEY)!;
+const whatOptions = computed(() => tiles(!!props.w.ctx.value.tunnel, store.state?.tunnel?.status === "on"));
 const osOptions = PAC_OS_LIST.map(([id, label]) => ({ id, domId: `os-${id}`, label }));
 const browserOptions = computed(() => browserTiles(props.w.os.value).map(([id, label]) => ({ id, domId: `browser-${id}`, label })));
 function title(id: string): string {

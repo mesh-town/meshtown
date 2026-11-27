@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
-import { PAC_TITLE } from "../common/pac-texts.ts";
+import { PAC_INTRO, PAC_TITLE } from "../common/pac-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
@@ -79,5 +79,18 @@ describe("BrowserCard > the one question", () => {
     const w = mountCard({ available: false, status: "needs_repair" });
     expect(tileIds(w)).toEqual(["scope-browser", "scope-system"]);
     expect(w.find("#tunnel-repair-banner").exists()).toBe(true);
+  });
+  it("the proxy intro line is there only with a browser tile; the VPN tile has none", async () => {
+    const w = mountCard();
+    await w.get("#scope-system").trigger("click");
+    expect(w.get("#proxy-hint").text()).toBe(PAC_INTRO);
+    await w.get("#scope-tunnel").trigger("click");
+    expect(w.find("#proxy-hint").exists()).toBe(false);
+  });
+
+  it("the VPN tile names administrator rights only while the VPN is off", () => {
+    expect(mountCard({ status: "off" }).get("#scope-tunnel").text()).toContain("administrator rights");
+    mounted.unmount();
+    expect(mountCard({ status: "on" }).get("#scope-tunnel").text()).not.toContain("administrator rights");
   });
 });

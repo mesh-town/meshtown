@@ -8,7 +8,8 @@ export const WHAT_BROWSER_NOTE = "To try it out, or to leave the rest of the com
 export const WHAT_PROXY = "Browsers and apps with a proxy setting (recommended)";
 export const WHAT_PROXY_NOTE = "One address to paste into the system settings. No administrator rights.";
 export const WHAT_TUNNEL = "Any app — VPN";
-export const WHAT_TUNNEL_NOTE = "For apps that ignore proxy settings: games, messengers, the command line. Windows asks for administrator rights once.";
+export const WHAT_TUNNEL_NOTE_RUNNING = "For apps that ignore proxy settings: games, messengers, the command line.";
+export const WHAT_TUNNEL_NOTE = WHAT_TUNNEL_NOTE_RUNNING + " Windows asks for administrator rights once.";
 
 export const WHAT_DETAILS_LABEL = "Details";
 export const WHAT_DETAILS_MORE = "Which mode to choose";

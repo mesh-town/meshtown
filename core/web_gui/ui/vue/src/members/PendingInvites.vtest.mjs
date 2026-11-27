@@ -131,8 +131,8 @@ describe("PendingInvites", () => {
       await links(KEPT.hash)[1].trigger("click");
       await flushPromises();
       expect(wrapper.get("dialog").element.open).toBe(true);
-      expect(wrapper.get("#invite-qr").attributes("src")).toContain("data:image/svg+xml");
-      await wrapper.get("#invite-share-close").trigger("click");
+      expect(wrapper.get("#pending-invite-qr").attributes("src")).toContain("data:image/svg+xml");
+      await wrapper.get("#pending-invite-share-close").trigger("click");
       await flushPromises();
       expect(wrapper.html()).not.toContain(FULL);
     });
@@ -175,8 +175,8 @@ describe("PendingInvites", () => {
       await links(KEPT.hash)[0].trigger("click");
       await flushPromises();
       expect(wrapper.get("dialog").element.open).toBe(true);
-      expect(wrapper.get("#invite-value").text()).toBe(FULL);
-      await wrapper.get("#invite-share-close").trigger("click");
+      expect(wrapper.get("#pending-invite-value").text()).toBe(FULL);
+      await wrapper.get("#pending-invite-share-close").trigger("click");
       await flushPromises();
       expect(wrapper.html()).not.toContain(FULL);
     });

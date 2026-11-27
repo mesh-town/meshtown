@@ -1,5 +1,5 @@
 /* The invite card on Home (`#home-invite`) in a Managed network: a member who is not an admin gets the plaque
- * `Only admins can invite people to "<net>". Ask <a> or <b> to send an invite.` (`#peers-invite-note`) instead of the button
+ * `Only admins can invite people to "<net>". Ask <a> or <b> to send an invite.` (`#home-invite-note`) instead of the button
  * an admin can open the invite dialog. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -35,7 +35,7 @@ describe("an admin", () => {
     expect(card.button().exists()).toBe(true);
     const dialog = await openInviteDialog(card.root());
     expect(dialog.get(INVITE_NAME).element.value).not.toBe("");
-    expect(card.root().find("#peers-invite-note").exists()).toBe(false);
+    expect(card.root().find("#home-invite-note").exists()).toBe(false);
   });
 });
 
@@ -44,7 +44,7 @@ async function open(node) {
   const root = () => wrapper.get("#home-invite");
   return {
     root,
-    note: () => root().get("#peers-invite-note").text().replace(/\s+/g, " ").trim(),
+    note: () => root().get("#home-invite-note").text().replace(/\s+/g, " ").trim(),
     button: () => root().find("#netkey-invite-btn"),
   };
 }

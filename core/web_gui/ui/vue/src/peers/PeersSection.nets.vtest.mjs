@@ -241,7 +241,7 @@ describe("the invite on the second tab", () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
     await page.whenInviteClicked();
     expect(page.wrapper.get("dialog.invite-share-dialog [aria-label='Invite to send']").text()).toBe(SECRET);
-    expect(page.wrapper.get("#invite-share-copy").text()).toBe("Copy");
+    expect(page.wrapper.get("#peers-invite-share-copy").text()).toBe("Copy");
   });
 
   it("when the node cannot make it, says that the invite is not ready", async () => {

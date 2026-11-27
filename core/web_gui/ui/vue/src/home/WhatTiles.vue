@@ -7,9 +7,9 @@ import { WHAT_QUESTION } from "./wizard/mode-texts.ts";
 import { whatOptions } from "./wizard/what-options.ts";
 import type { WhatId } from "./wizard/wizard-steps.ts";
 
-const props = defineProps<{ offered: boolean; picked: WhatId | null }>();
+const props = defineProps<{ offered: boolean; picked: WhatId | null; running?: boolean }>();
 const emit = defineEmits<{ pick: [id: WhatId] }>();
-const options = computed(() => whatOptions(props.offered));
+const options = computed(() => whatOptions(props.offered, props.running));
 </script>
 
 <template>

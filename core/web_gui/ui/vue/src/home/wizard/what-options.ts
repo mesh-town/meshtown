@@ -3,7 +3,7 @@
 import type { Store } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
-import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_NOTE } from "./mode-texts.ts";
+import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_NOTE, WHAT_TUNNEL_NOTE_RUNNING } from "./mode-texts.ts";
 import type { WhatId } from "./wizard-steps.ts";
 
 export interface WhatOption {
@@ -13,13 +13,13 @@ export interface WhatOption {
   note: string;
 }
 
-/** The tiles in order; the VPN tile only where the VPN is offered. */
-export function whatOptions(tunnel: boolean): WhatOption[] {
+/** The tiles in order; the VPN tile only where the VPN is offered. The administrator-rights line goes once the VPN is running (`running`). */
+export function whatOptions(tunnel: boolean, running = false): WhatOption[] {
   const base: WhatOption[] = [
     { id: "browser", domId: "scope-browser", label: WHAT_BROWSER, note: WHAT_BROWSER_NOTE },
     { id: "proxy", domId: "scope-system", label: WHAT_PROXY, note: WHAT_PROXY_NOTE },
   ];
-  return tunnel ? [...base, { id: "tunnel", domId: "scope-tunnel", label: WHAT_TUNNEL, note: WHAT_TUNNEL_NOTE }] : base;
+  return tunnel ? [...base, { id: "tunnel", domId: "scope-tunnel", label: WHAT_TUNNEL, note: running ? WHAT_TUNNEL_NOTE_RUNNING : WHAT_TUNNEL_NOTE }] : base;
 }
 
 const userAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
