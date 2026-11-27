@@ -12,6 +12,10 @@ mod sys;
 
 /// What the packet filter is asked to do.
 pub(super) trait Pf {
+    /// The main rule set as the filter evaluates it (`pfctl -s rules`).
+    fn main_rules(&self) -> anyhow::Result<String>;
+    /// Loads the main rule set from the system file again.
+    fn load_main(&self) -> anyhow::Result<()>;
     /// Replaces the rules of the anchor with `rules`.
     fn load(&self, rules: &str) -> anyhow::Result<()>;
     /// Turns the filter on; returns the token that gives the reference back.
@@ -36,6 +40,28 @@ pub(super) fn rules(_hold: &Hold) -> String {
     lines.join("\n") + "\n"
 }
 
+const ANCHOR_LINE: &str = "anchor \"com.apple/*\"";
+
+/// Makes sure the main rule set evaluates our anchor. An empty main set (nothing loaded since boot) is
+/// replaced by the system file; a foreign set without the anchor is left alone and the protection is
+/// refused, as it is when the anchor is still missing (it would stand on paper only).
+fn ensure_anchor_evaluated<P: Pf>(pf: &P) -> anyhow::Result<()> {
+    let main = pf.main_rules()?;
+    if main.contains(ANCHOR_LINE) {
+        return Ok(());
+    }
+    anyhow::ensure!(
+        main.trim().is_empty(),
+        "the packet filter runs another rule set that does not evaluate the anchor com.apple/*, so the protection cannot work"
+    );
+    pf.load_main()?;
+    anyhow::ensure!(
+        pf.main_rules()?.contains(ANCHOR_LINE),
+        "the packet filter's main rules do not evaluate the anchor com.apple/*, so the protection cannot work"
+    );
+    Ok(())
+}
+
 /// The protection over a filter; `token` is the reference `enable` gave, kept while the protection stands.
 pub(super) struct Wall<P: Pf> {
     pf: P,
@@ -52,6 +78,7 @@ impl<P: Pf> Wall<P> {
 
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
+        ensure_anchor_evaluated(&self.pf)?;
         self.pf.load(&rules(hold))?;
         if token.is_none() {
             *token = Some(self.pf.enable()?);

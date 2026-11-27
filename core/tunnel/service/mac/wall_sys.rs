@@ -55,6 +55,20 @@ pub(super) fn parse_token(text: &str) -> Option<String> {
 }
 
 impl Pf for SysPf {
+    /// Without the notes `pfctl` prints on every call ("No ALTQ support in kernel").
+    fn main_rules(&self) -> anyhow::Result<String> {
+        let text = pfctl(&["-s", "rules"], None)?;
+        Ok(text
+            .lines()
+            .filter(|l| !l.contains("ALTQ"))
+            .collect::<Vec<_>>()
+            .join("\n"))
+    }
+
+    fn load_main(&self) -> anyhow::Result<()> {
+        pfctl(&["-f", "/etc/pf.conf"], None).map(drop)
+    }
+
     fn load(&self, rules: &str) -> anyhow::Result<()> {
         pfctl(&["-a", ANCHOR, "-f", "-"], Some(rules)).map(drop)
     }
