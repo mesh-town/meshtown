@@ -9,6 +9,9 @@ import InviteNameDialog from "./InviteNameDialog.vue";
 import InviteShareDialog from "./InviteShareDialog.vue";
 import { useInvite } from "./use-invite.ts";
 import { useInviteNote } from "../peers/invite-note.ts";
+import ButtonRow from "../common/ui/ButtonRow.vue";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 
 defineProps<{ full?: boolean; quiet?: boolean }>();
 const store = inject(STORE_KEY)!;
@@ -26,11 +29,11 @@ async function invite(name: string): Promise<void> {
 </script>
 
 <template>
-  <div v-if="hasNet" class="card" :class="{ 'card-full': full }" id="home-invite" role="region" aria-labelledby="home-invite-title">
-    <h2 id="home-invite-title">{{ HOME_INVITE_TITLE }}</h2>
+  <Card v-if="hasNet" :class="{ 'card-full': full }" id="home-invite" title-id="home-invite-title" :title="HOME_INVITE_TITLE">
+    <Stack gap="s">
     <p v-if="note" class="hint" id="home-invite-note">{{ note }}</p>
     <template v-else>
-      <div class="btn-row"><button type="button" :class="quiet ? 'btn' : 'btn btn-primary'" id="netkey-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button></div>
+      <ButtonRow><button type="button" :class="quiet ? 'btn' : 'btn btn-primary'" id="netkey-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button></ButtonRow>
       <InviteNameDialog ref="nameDialog" :slot="store.lead" @confirm="invite" />
     </template>
     <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" />
@@ -38,5 +41,6 @@ async function invite(name: string): Promise<void> {
     <p class="hint" id="home-net-status" :hidden="!netStatus">{{ netStatus }}</p>
     <p v-if="!note" class="hint" id="invite-hint">{{ HOME_INVITE_HINT }}</p>
     <p class="hint" id="invite-status" role="status" :hidden="!(status || notice)">{{ status || notice }}</p>
-  </div>
+    </Stack>
+  </Card>
 </template>

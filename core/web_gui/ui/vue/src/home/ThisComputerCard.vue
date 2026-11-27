@@ -8,6 +8,8 @@ import NodeNameField from "./NodeNameField.vue";
 import { HOME_COMPUTER_ALLOW, HOME_COMPUTER_TITLE } from "./home-card-texts.ts";
 import { inAppPage } from "./browser-setup.ts";
 import { useHomeContext } from "./use-home.ts";
+import Card from "../common/ui/Card.vue";
+import Stack from "../common/ui/Stack.vue";
 
 defineProps<{ bare?: boolean }>();
 const inApp = inAppPage();
@@ -21,12 +23,12 @@ async function onToggle(ev: Event): Promise<void> {
 </script>
 
 <template>
-  <div :class="{ card: !bare }" :id="bare ? undefined : 'home-computer'" :role="bare ? undefined : 'region'" :aria-labelledby="bare ? undefined : 'home-computer-title'">
-    <h2 v-if="!bare" id="home-computer-title">{{ forDevice(HOME_COMPUTER_TITLE) }}</h2>
+  <Card :bare="bare" :id="bare ? undefined : 'home-computer'" title-id="home-computer-title" :title="forDevice(HOME_COMPUTER_TITLE)">
+    <Stack gap="m">
     <div id="home-name">
       <NodeNameField :with-save="inApp" />
     </div>
-    <div v-if="!inApp" id="home-exit-server">
+    <Stack v-if="!inApp" id="home-exit-server" gap="s">
       <label class="toggle-inline home-exit-toggle">
         <span class="toggle-inline-text">{{ forDevice(HOME_COMPUTER_ALLOW) }}</span>
         <span class="toggle"><input type="checkbox" id="field-exit-enabled" :checked="exitServer.checked" :disabled="exitServer.readOnly" @change="onToggle"><span class="toggle-track"></span></span>
@@ -34,6 +36,7 @@ async function onToggle(ev: Event): Promise<void> {
       <p class="hint">{{ exitServer.hint }}</p>
       <p class="setting-desc cli-note" id="field-exit-enabled-cli-note" :hidden="!exitServer.cliNote">{{ exitServer.cliNote }}</p>
       <p class="field-status" :class="form.exitServerStatus.cls" id="field-exit-enabled-status" role="status" :hidden="!form.exitServerStatus.text">{{ form.exitServerStatus.text }}</p>
-    </div>
-  </div>
+    </Stack>
+    </Stack>
+  </Card>
 </template>

@@ -83,4 +83,62 @@ test.describe('ui kit', () => {
       }
     });
   });
+
+  test('step strip keeps one row height', async ({ app, page }) => {
+    await atEveryWidth(app, page, async (width) => {
+      const items = page.locator('#ui-gallery .ui-steps__item > *');
+      await expect(items, 'steps in the gallery strip').toHaveCount(4);
+      const list = await boxes(items);
+      for (const box of list) {
+        expect.soft(Math.abs(box.height - list[0].height), `${width}px: step height ${box.height} differs from ${list[0].height}`).toBeLessThanOrEqual(EPS);
+      }
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          expect.soft(separation(list[i], list[j]), `${width}px: steps ${i} and ${j} overlap`).toBeGreaterThanOrEqual(-EPS);
+        }
+      }
+    });
+  });
+
+  test('home cards keep one gap between blocks', async ({ app, page, targetKind }) => {
+    test.skip(targetKind === 'node', 'the card set depends on the demo state');
+    interface Report { stacks: number; gaps: { size: string; gap: number; text: string }[]; rows: { a: Box; b: Box; text: string }[] }
+    for (const width of WIDTHS) {
+      await app.resize({ width, height: 900 });
+      await page.evaluate(() => { location.hash = '#home'; });
+      const overview = page.locator('#home-tab-main');
+      await expect(overview, 'the Overview tab').toBeVisible();
+      await overview.click();
+      await expect(page.locator('#home-root .card').first(), 'cards on Home').toBeVisible();
+      const report: Report = await page.evaluate(() => {
+        const shown = (el: Element): DOMRect | null => (getComputedStyle(el).display === 'none' ? null : el.getBoundingClientRect());
+        const out: Report = { stacks: 0, gaps: [], rows: [] };
+        for (const card of document.querySelectorAll('#home-root .card')) {
+          if (!shown(card)) continue;
+          for (const stack of card.querySelectorAll('.ui-stack')) {
+            out.stacks++;
+            const size = /ui-stack--(\w)/.exec(stack.className)?.[1] ?? '';
+            const kids = [...stack.children].map((k) => [k, shown(k)] as const).filter((x): x is [Element, DOMRect] => !!x[1] && x[1].height > 0);
+            kids.forEach(([k, r], i) => {
+              if (i) out.gaps.push({ size, gap: r.top - kids[i - 1][1].bottom, text: (k.id || k.className).toString() });
+            });
+          }
+          for (const row of card.querySelectorAll('.ui-button-row')) {
+            const bs = [...row.querySelectorAll('button, a.btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+            for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+              out.rows.push({ a: bs[i], b: bs[j], text: row.parentElement?.id ?? '' });
+            }
+          }
+        }
+        return out;
+      });
+      expect(report.stacks, `${width}px: stacks inside the Home cards`).toBeGreaterThan(0);
+      for (const g of report.gaps) {
+        expect.soft(Math.abs(g.gap - STACK_GAPS[g.size]), `${width}px: gap before ${g.text} in a ${g.size} stack: ${g.gap}`).toBeLessThanOrEqual(EPS);
+      }
+      for (const r of report.rows) {
+        expect.soft(separation(r.a, r.b), `${width}px: buttons of a row in ${r.text} are closer than ${MIN_GAP}px`).toBeGreaterThanOrEqual(MIN_GAP - EPS);
+      }
+    }
+  });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The guide screen: the PAC address with copying, the numbered steps for the chosen system and browser, extras.
 import { computed, inject } from "vue";
+import ButtonRow from "../../common/ui/ButtonRow.vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { isRouter, routerPacUrl } from "../../lan/nets-view.ts";
 import NetworksSummary from "../../lan/NetworksSummary.vue";
@@ -43,6 +44,6 @@ const showAddress = computed(() => !router.value || routerPacUrl(store.state ?? 
     </ol>
     <p v-for="(t, i) in guide.browserSmall" :key="'b' + i" class="hint pac-small"><TermText :text="t" /></p>
   </template>
-  <button v-if="guide.toSystem" type="button" class="btn" id="guide-to-system" @click="$emit('toSystem')">{{ WIZ_TO_SYSTEM }}</button>
+  <ButtonRow v-if="guide.toSystem"><button type="button" class="btn" id="guide-to-system" @click="$emit('toSystem')">{{ WIZ_TO_SYSTEM }}</button></ButtonRow>
   <MoreOptions v-if="guide.more" />
 </template>

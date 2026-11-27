@@ -61,7 +61,7 @@ describe("SetupWizard > the one question", () => {
   it("the third step of the VPN branch is named VPN", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
-    expect(wrapper.findAll("#wizard-strip .strip-step").at(-1).text()).toContain("VPN");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("VPN");
   });
 });
 

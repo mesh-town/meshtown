@@ -75,5 +75,5 @@
     .btn-x.btn-text{padding:6px;line-height:20px;}
     .chip{line-height:20px;padding-top:5px;padding-bottom:5px;}
     .domain-card-others .site-more,.site-more{padding:3px 2px;line-height:20px;}
-    #wizard-strip button{min-width:32px;min-height:32px;}
+    .ui-steps__item > *{min-width:32px;min-height:32px;}
   }
