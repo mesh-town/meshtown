@@ -31,7 +31,7 @@ export const GLOSSARY = {
   exitRefused: 'Not available as an exit',
   /** Hint under the exit list on Home (single choice). */
   exitListHint:
-    'Sites go through the one member you choose. If that member goes offline, sites may not open or may open directly until you choose another.',
+    'Sites go through the one member you choose. If that member goes offline, sites open directly or stay closed — as you chose for “When Mesh Town is off” — until you choose another.',
   /** The first line of the Home setup after joining the network (without a network label). */
   wizardJoined: '✓ You joined the network',
   /** A field set at startup (`--cli-override`): the common part of the note. On Home, and for a field without an effective value, it is "… — can't be changed here"; in Settings, for a field with a value, it is "in file: … · currently in effect: … — set at startup…". */

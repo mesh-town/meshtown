@@ -47,13 +47,10 @@ fn applescript_escape(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-/// `osascript` arguments that run the helper detached with administrator rights: the shell line is quoted word by
-/// word, then the whole line is escaped as an AppleScript string. Output goes to `/dev/null` and the helper is put
-/// in the background, otherwise `osascript` would wait for it to exit.
-pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
+fn osascript_args(exe: &Path, argv: &[String], tail: &str) -> Plan {
     let mut words = vec![shell_quote(&exe.to_string_lossy())];
     words.extend(argv.iter().map(|a| shell_quote(a)));
-    let line = format!("{} >/dev/null 2>&1 &", words.join(" "));
+    let line = format!("{}{tail}", words.join(" "));
     let script = format!(
         "do shell script \"{}\" with administrator privileges",
         applescript_escape(&line)
@@ -62,6 +59,20 @@ pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
         program: "osascript".into(),
         args: vec!["-e".into(), script],
     }
+}
+
+/// `osascript` arguments that run the helper detached with administrator rights: the shell line is quoted word by
+/// word, then the whole line is escaped as an AppleScript string. Output goes to `/dev/null` and the helper is put
+/// in the background, otherwise `osascript` would wait for it to exit.
+pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
+    osascript_args(exe, argv, " >/dev/null 2>&1 &")
+}
+
+/// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an
+/// error with the program's stderr.
+#[cfg(target_os = "macos")]
+pub(crate) fn osascript_wait_plan(exe: &Path, argv: &[String]) -> Plan {
+    osascript_args(exe, argv, "")
 }
 
 /// `osascript` failed: error -128 is "User canceled".

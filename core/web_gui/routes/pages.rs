@@ -40,6 +40,7 @@ pub(super) const PAGES: &[(&str, &str, &[u8])] = &[
     ("/css/20-home.css", CSS, gz!("css/20-home.css")),
     ("/css/30-layout.css", CSS, gz!("css/30-layout.css")),
     ("/css/40-forms.css", CSS, gz!("css/40-forms.css")),
+    ("/css/45-ui.css", CSS, gz!("css/45-ui.css")),
     ("/css/50-sections.css", CSS, gz!("css/50-sections.css")),
     ("/css/60-narrow.css", CSS, gz!("css/60-narrow.css")),
     ("/css/70-extras.css", CSS, gz!("css/70-extras.css")),

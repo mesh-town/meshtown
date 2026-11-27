@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The one question on the Overview card: the same tiles as in the setup wizard, with the "Details" line under them.
 import { computed } from "vue";
-import StepChoice from "./wizard/StepChoice.vue";
+import ChoiceGroup from "../common/ui/ChoiceGroup.vue";
 import WhatDetails from "./wizard/WhatDetails.vue";
 import { WHAT_QUESTION } from "./wizard/mode-texts.ts";
 import { whatOptions } from "./wizard/what-options.ts";
@@ -14,6 +14,6 @@ const options = computed(() => whatOptions(props.offered, props.running));
 
 <template>
   <span id="scope-q">{{ WHAT_QUESTION }}</span>
-  <StepChoice group-id="scope-seg" label-id="scope-q" :options="options" :picked="picked" @pick="(x) => emit('pick', x as WhatId)" />
+  <ChoiceGroup group-id="scope-seg" label-id="scope-q" :options="options" :picked="picked" @pick="(x) => emit('pick', x as WhatId)" />
   <WhatDetails v-if="picked" :what="picked" />
 </template>

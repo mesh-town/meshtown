@@ -1,0 +1,31 @@
+  /* The component kit: styles by class (`ui-*`), see vue/src/common/ui. */
+
+  /* Choice group: one button of a few is picked. Row — plain buttons; tiles — a title with a note; grid — short names. */
+  .ui-choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .ui-choice .btn{flex:1 1 auto;min-width:0;min-height:40px;border-radius:7px;border-color:var(--control-border);}
+  .ui-choice .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);position:relative;}
+  .ui-choice--grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
+  .ui-choice--grid .btn{padding-left:6px;padding-right:6px;}
+  /* The check mark of the picked tile sits in its corner over a reserved padding, so picking never changes a tile's size. */
+  .ui-choice--tiles .btn[aria-pressed="true"]::after{content:"\2713";position:absolute;top:8px;right:10px;}
+  .ui-choice--tiles .btn:has(.tile-note){display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1 1 200px;height:auto;text-align:left;white-space:normal;padding-top:8px;padding-bottom:8px;padding-right:28px;}
+  .ui-choice--tiles .tile-note{font-size:12.5px;font-weight:400;color:inherit;opacity:.85;}
+  @media (max-width:599px){
+    .ui-choice .btn{min-height:44px;}
+    .ui-choice--tiles .btn:has(.tile-note){flex-basis:100%;}
+  }
+
+  .ui-button-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+
+  /* Stack: the space between children is the gap only. */
+  .ui-stack{display:flex;flex-direction:column;}
+  .ui-stack--s{gap:6px;}
+  .ui-stack--m{gap:10px;}
+  .ui-stack--l{gap:16px;}
+  .ui-stack > *,.ui-stack > .ui-choice{margin:0;}
+
+  .ui-field{display:flex;flex-direction:column;gap:4px;}
+  .ui-field-label{font-weight:600;}
+  .ui-field-hint,.ui-field-error{margin:0;}
+  .ui-field-error{color:var(--red);font-size:12.5px;}
+  .ui-card-title{margin:0 0 10px;}

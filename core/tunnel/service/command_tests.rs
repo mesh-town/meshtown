@@ -1,4 +1,4 @@
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 #[tokio::test]
 async fn off_windows_the_service_commands_fail() {
     use super::super::args::ServiceCommand;

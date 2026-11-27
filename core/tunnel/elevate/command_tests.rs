@@ -91,6 +91,24 @@ fn osascript_quotes_args() {
     assert_eq!(shell_split(line), want);
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn osascript_wait_plan_does_not_detach() {
+    let exe = Path::new("/Applications/Mesh Town's \"App\"/meshtown $(id)");
+    let plan = osascript_wait_plan(exe, &argv());
+    let line = applescript_unescape(&plan.args[1]);
+    assert!(!line.contains(" &"));
+    assert!(!line.contains("/dev/null"));
+    let line = line.strip_prefix("do shell script \"").unwrap_or(&line);
+    let mut want = vec![exe.to_string_lossy().into_owned()];
+    want.extend(argv());
+    let word = shell_split(
+        line.strip_suffix("\" with administrator privileges")
+            .unwrap_or(line),
+    );
+    assert_eq!(word, want);
+}
+
 #[test]
 fn linux_root_skips_pkexec() {
     let exe = Path::new("/usr/bin/meshtown");

@@ -59,6 +59,7 @@ pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
         ServiceCommand::Run => super::mac::serve::run().await,
         ServiceCommand::Install { user } => super::mac::install::install(&user),
         ServiceCommand::Release => release().await,
+        ServiceCommand::Uninstall => super::mac::install::uninstall(),
     }
 }
 
