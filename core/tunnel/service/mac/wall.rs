@@ -42,12 +42,18 @@ pub(super) fn rules(_hold: &Hold) -> String {
 
 const ANCHOR_LINE: &str = "anchor \"com.apple/*\"";
 
+/// Whether a line of the main set starts with our anchor (`scrub-anchor` with the same path does not count).
+fn evaluates_anchor(main: &str) -> bool {
+    main.lines()
+        .any(|l| l.trim_start().starts_with(ANCHOR_LINE))
+}
+
 /// Makes sure the main rule set evaluates our anchor. An empty main set (nothing loaded since boot) is
 /// replaced by the system file; a foreign set without the anchor is left alone and the protection is
 /// refused, as it is when the anchor is still missing (it would stand on paper only).
 fn ensure_anchor_evaluated<P: Pf>(pf: &P) -> anyhow::Result<()> {
     let main = pf.main_rules()?;
-    if main.contains(ANCHOR_LINE) {
+    if evaluates_anchor(&main) {
         return Ok(());
     }
     anyhow::ensure!(
@@ -56,7 +62,7 @@ fn ensure_anchor_evaluated<P: Pf>(pf: &P) -> anyhow::Result<()> {
     );
     pf.load_main()?;
     anyhow::ensure!(
-        pf.main_rules()?.contains(ANCHOR_LINE),
+        evaluates_anchor(&pf.main_rules()?),
         "the packet filter's main rules do not evaluate the anchor com.apple/*, so the protection cannot work"
     );
     Ok(())

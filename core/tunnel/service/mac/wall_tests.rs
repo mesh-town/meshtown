@@ -231,3 +231,20 @@ fn close_leaves_foreign_main_rules_alone() {
     assert!(err.to_string().contains("another rule set"), "{err}");
     assert_eq!(names(&fake), ["main_rules"]);
 }
+
+#[test]
+fn close_refuses_main_with_scrub_anchor_only() {
+    let fake = Fake::default();
+    *fake.main.borrow_mut() =
+        vec!["scrub-anchor \"com.apple/*\" all fragment reassemble\npass out all\n"];
+    let err = Wall::new(fake.clone()).close(&Hold::default()).unwrap_err();
+    assert!(err.to_string().contains("another rule set"), "{err}");
+    assert_eq!(names(&fake), ["main_rules"]);
+}
+
+#[test]
+fn close_main_rules_failure_changes_nothing() {
+    let fake = Fake::failing("main_rules");
+    assert!(Wall::new(fake.clone()).close(&Hold::default()).is_err());
+    assert_eq!(names(&fake), ["main_rules"]);
+}
