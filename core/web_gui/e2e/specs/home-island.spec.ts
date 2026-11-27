@@ -17,10 +17,10 @@ test('62-home-state-panel: the status panel — "via a member", "offline", "Open
     await expect.soft(panel.routeState).toContainText(GLOSSARY.routeBrowserPrefix + 'via', { timeout: DOM_TIMEOUT_MS });
   });
 
-  await test.step('the exit is offline — "… is offline — sites may not open or may open directly"', async () => {
+  await test.step('the exit is offline — "… is offline — sites open directly and see where you really are"', async () => {
     const put = await putRouteExits(api, [STRANGER_ID]);
     expect(put.status, 'PUT route.exits').toBe(200);
-    await expect.soft(panel.routeState).toHaveText(`${STRANGER_LABEL} is offline — sites may not open or may open directly`, { timeout: DOM_TIMEOUT_MS });
+    await expect.soft(panel.routeState).toHaveText(`${STRANGER_LABEL} is offline — sites open directly and see where you really are`, { timeout: DOM_TIMEOUT_MS });
   });
 
   await test.step('"Open sites as usual" — the text "directly", route.exits == []', async () => {

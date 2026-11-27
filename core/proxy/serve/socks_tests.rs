@@ -21,6 +21,11 @@ const CMD_UDP: u8 = 3;
 
 /// A config whose route refuses: the only chosen exit is the node itself, so no candidate is left.
 async fn refusing_config() -> ProxyConfig {
+    config_with_strict(true).await
+}
+
+/// Like `refusing_config`, with the strictness set explicitly.
+async fn config_with_strict(strict: bool) -> ProxyConfig {
     let key = crate::members::network_key::NetworkKey::generate().unwrap();
     let node = crate::node::start_node(crate::node::NodeConfig::for_loopback_test(key))
         .await
@@ -38,7 +43,8 @@ async fn refusing_config() -> ProxyConfig {
             node.domains.clone(),
             node.id,
             vec![node.id],
-        ),
+        )
+        .with_strict(Arc::new(move || strict)),
         stack: node.stack.clone(),
         pool: PeerConnPool::default(),
         resolver: Arc::new(resolver),
@@ -142,4 +148,24 @@ async fn direct_login_reaches_gateway_without_exits() {
     let code = ask(&mut client, true, CMD_CONNECT, ([240, 0, 0, 1], 7300)).await;
     // then: the node answers as the gateway itself
     assert_eq!(code, socks5::REP_OK);
+}
+
+#[tokio::test]
+async fn non_strict_offline_exits_connect_directly() {
+    // given: no chosen exit is online, the mode is not strict, and a local listener
+    let target = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = target.local_addr().unwrap().port();
+    // when: a client without the login `direct` connects to it
+    let mut client = client_of(config_with_strict(false).await).await;
+    let code = ask(&mut client, false, CMD_CONNECT, ([127, 0, 0, 1], port)).await;
+    // then: the node opened it itself and the bytes reach the listener
+    assert_eq!(code, socks5::REP_OK);
+    let (mut seen, _) = timeout(WAIT, target.accept()).await.unwrap().unwrap();
+    client.write_all(b"ping").await.unwrap();
+    let mut got = [0u8; 4];
+    timeout(WAIT, seen.read_exact(&mut got))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&got, b"ping");
 }

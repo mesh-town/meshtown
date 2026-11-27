@@ -211,3 +211,65 @@ mod shared_replica {
         assert!(list.list().await.unwrap().is_empty());
     }
 }
+
+mod log_events_counters {
+    //! `log_events` on mem replicas: which writes raise the `local` counter of `DocChanges`.
+    use super::*;
+    use crate::node::DocChanges;
+    use crate::transport::net::mem::MemSyncNet;
+    use crate::transport::net::sync_backend::{SyncBackend, SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
+    use crate::transport::net::NodeSecret;
+    use std::time::{Duration, Instant};
+
+    async fn local_grows_past(changes: &DocChanges, before: u64) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while changes.local_and_remote_counts().0 <= before {
+            assert!(Instant::now() < deadline, "local counter did not grow");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    async fn started() -> (DomainList, Arc<DocChanges>, tokio::task::JoinHandle<()>) {
+        let net = MemSyncNet::new();
+        let ctx = SyncCtx {
+            secret: NodeSecret::from_bytes(&[3; 32]),
+            network_seed: [9; 32],
+            store_dir: None,
+        };
+        let backend = net.backend(ctx);
+        let shared = backend.open_replica(REPLICA_NET).await.unwrap();
+        let own = backend.open_replica(REPLICA_DOMAINS).await.unwrap();
+        let list = DomainList::open(shared, own).await.unwrap();
+        let changes = Arc::new(DocChanges::default());
+        let task =
+            crate::transport::net::task_label::spawn(log_events(list.clone(), changes.clone()));
+        // Keep the backend and the net alive for the task's lifetime.
+        std::mem::forget((net, backend));
+        tokio::task::yield_now().await;
+        (list, changes, task)
+    }
+
+    #[tokio::test]
+    async fn own_list_remove_bumps_local_counter() {
+        let (list, changes, task) = started().await;
+        let before = changes.local_and_remote_counts().0;
+        list.add("a.example.com").await.unwrap();
+        local_grows_past(&changes, before).await;
+        let before = changes.local_and_remote_counts().0;
+        list.remove("a.example.com").await.unwrap();
+        local_grows_past(&changes, before).await;
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn shared_events_still_counted() {
+        let (list, changes, task) = started().await;
+        let before = changes.local_and_remote_counts().0;
+        list.shared_replica()
+            .set_own(b"k/1", Bytes::from_static(b"val"))
+            .await
+            .unwrap();
+        local_grows_past(&changes, before).await;
+        task.abort();
+    }
+}

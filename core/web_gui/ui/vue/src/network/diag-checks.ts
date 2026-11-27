@@ -88,18 +88,18 @@ function peersRow(peers: PeerInfo[] | undefined): CheckRow {
   return row("peers", level, diagPeersOnlineText(online, others.length), "#peers");
 }
 
-function unavailableText(exits: ChosenExit[], peers: PeerInfo[]): string {
+function unavailableText(exits: ChosenExit[], peers: PeerInfo[], strict: boolean): string {
   const name = exits.length ? peerLabel(exits[0], false, peers) : DIAG_EXIT_DEFAULT_NAME;
-  return diagExitUnavailableText(name);
+  return diagExitUnavailableText(name, strict);
 }
 
-function exitRow(route: RouteState | undefined, peers: PeerInfo[]): CheckRow {
+function exitRow(route: RouteState | undefined, peers: PeerInfo[], strict: boolean): CheckRow {
   if (!route) return noData("exit", DIAG_EXIT_LABEL);
   const exits = route.exits || [];
   if (route.state === "direct") {
     return row("exit", "ok", ROUTE_DIRECT_TEXT);
   }
-  if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers));
+  if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers, strict));
   if (route.state === "exit") {
     const active = exits.find((e) => e.active);
     const via = active ? peerLabel(active, false, peers) : DIAG_EXIT_VIA_DEFAULT;
@@ -122,7 +122,7 @@ export function diagnosticChecks(state: DiagState): CheckRow[] {
     ...head,
     directoryRow(st.transport),
     peersRow(st.peers),
-    exitRow(st.route, st.peers || []),
+    exitRow(st.route, st.peers || [], st.socks?.strict === true),
     proxyRow(st.socks),
   ];
 }

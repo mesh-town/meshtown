@@ -92,7 +92,12 @@ pub struct RouteCtx {
     doc_source: DomainList,
     me: PeerId,
     chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<Vec<PeerId>>>,
+    /// Live strictness: read on every choice, so a change applies to the next connection.
+    strict: StrictSource,
 }
+
+/// Source of the live "strict" flag (`socks.strict`).
+pub type StrictSource = std::sync::Arc<dyn Fn() -> bool + Send + Sync>;
 
 impl RouteCtx {
     pub fn new(
@@ -118,7 +123,14 @@ impl RouteCtx {
             doc_source,
             me,
             chosen_exits,
+            strict: std::sync::Arc::new(|| true),
         }
+    }
+
+    /// Sets where the strict flag comes from (the default is always strict: offline exits refuse).
+    pub fn with_strict(mut self, strict: StrictSource) -> RouteCtx {
+        self.strict = strict;
+        self
     }
 
     /// The member list of this node.
@@ -162,14 +174,24 @@ impl RouteCtx {
 
     /// Chooses a route now. The domain is not involved — one decision for all connections; the same decision
     /// closes an already open connection through an exit if it is removed from the list (`wait_until_exit_dropped`).
+    /// When no chosen exit is online and the mode is not strict, the answer is `Direct`.
     pub async fn choose_now(&self) -> Result<Route> {
+        Ok(self.choose_noted().await?.0)
+    }
+
+    /// Like `choose_now`, plus a flag: `true` when `Direct` is the fallback for offline exits (not strict).
+    pub async fn choose_noted(&self) -> Result<(Route, bool)> {
         let chosen = self.chosen_exits();
         if chosen.is_empty() {
-            return Ok(Route::Direct);
+            return Ok((Route::Direct, false));
         }
         let online = self.members.ids();
         let serving =
             node_state::read_exit_flags(self.doc_source.shared_replica().as_ref()).await?;
-        Ok(choose_route(&chosen, self.me, &online, &serving))
+        let route = choose_route(&chosen, self.me, &online, &serving);
+        if matches!(route, Route::Refuse(_)) && !(self.strict)() {
+            return Ok((Route::Direct, true));
+        }
+        Ok((route, false))
     }
 }
