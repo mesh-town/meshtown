@@ -3,8 +3,9 @@
 
 use super::args::ServiceCommand;
 
-/// What is said off Windows and macOS.
-#[cfg(not(any(windows, target_os = "macos")))]
+/// What is said where the service is not (yet) there.
+#[cfg(not(windows))]
+#[allow(dead_code)]
 pub(crate) const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
 
 /// What `release` says for the service's answer: the line to print, or why the service could not be reached.

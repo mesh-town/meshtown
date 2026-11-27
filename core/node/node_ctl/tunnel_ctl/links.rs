@@ -27,6 +27,7 @@ pub(crate) trait HelperLink {
             state: "idle".into(),
             iface: String::new(),
             reason: String::new(),
+            proto: 0,
         })
     }
 }

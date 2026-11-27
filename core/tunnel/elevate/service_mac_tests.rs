@@ -181,7 +181,7 @@ async fn ask_refuses_non_root_server() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("s.sock");
     let listener = tokio::net::UnixListener::bind(&path).unwrap();
-    let server = tokio::spawn(async move {
+    let server = crate::node::output::spawn(async move {
         let (mut conn, _) = listener.accept().await.unwrap();
         let mut got = Vec::new();
         conn.read_to_end(&mut got).await.unwrap();
@@ -194,4 +194,24 @@ async fn ask_refuses_non_root_server() {
         "a line left for a server that is not root"
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn refusal_before_proto() {
+    use super::answer_of;
+    let no_proto = format!(
+        "{{\"error\":\"{}\"}}",
+        crate::tunnel::service::proto::NOT_ALLOWED
+    );
+    let with_proto = format!(
+        "{{\"error\":\"{}\",\"proto\":0}}",
+        crate::tunnel::service::proto::NOT_ALLOWED
+    );
+    // The refusal has no `proto`; it must not read as version 0 ("old service").
+    assert_eq!(answer_of(&no_proto), Answer::NotAllowed);
+    assert_eq!(answer_of(&with_proto), Answer::NotAllowed);
+    assert_eq!(
+        classify(connected(0, Answer::NotAllowed)),
+        (PipeOpen::Denied, ServiceState::Running(PID))
+    );
 }

@@ -157,6 +157,7 @@ fn starting() -> crate::tunnel::client::Reply {
         state: "starting".into(),
         iface: "en0".into(),
         reason: String::new(),
+        proto: 0,
     }
 }
 
