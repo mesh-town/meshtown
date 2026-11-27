@@ -144,11 +144,67 @@ fn stop_when_idle_is_ok() {
     assert!(stop_with(&State::default(), SHORT).is_ok());
 }
 
+/// The stubs with their own pause and wait of `stop`.
+fn seams_timed(
+    name: &str,
+    seen: &Arc<Seen>,
+    flags: (usize, bool, bool),
+    pause: Duration,
+    stop_wait: Duration,
+) -> Arc<Seams> {
+    let mut seams = seams(name, seen, flags.0, flags.1, flags.2);
+    let own = Arc::get_mut(&mut seams).unwrap();
+    own.pause = pause;
+    own.stop_wait = stop_wait;
+    seams
+}
+
 #[test]
 fn stop_times_out() {
+    // given: a tunnel that ignores the cancel
+    let seen = Arc::new(Seen::default());
+    let wait = Duration::from_millis(100);
+    let seams = seams_timed("deaf", &seen, (0, false, true), SHORT, wait);
+    let state = State::default();
+    start_with(&state, seams.clone(), &hold(&["a"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    // when/then: stop gives up
+    assert!(stop_with(&state, wait).is_err());
+    // and another list does not start a second tunnel over the live one
+    start_with(&state, seams, &hold(&["b"]));
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(run_count(&seen), 1);
+    // and the record is kept: stop fails again
+    assert!(stop_with(&state, wait).is_err());
+}
+
+#[test]
+fn pauses_between_attempts() {
+    // given: no network at all, a pause of 200 ms
+    let seen = Arc::new(Seen::default());
+    let ms = Duration::from_millis;
+    let state = State::default();
+    let seams = seams_timed(
+        "nonet",
+        &seen,
+        (usize::MAX, false, false),
+        ms(200),
+        ms(5000),
+    );
+    start_with(&state, seams, &hold(&[]));
+    std::thread::sleep(ms(500));
+    // then: the network is asked a few times, not in a spin
+    assert!(seen.net_asks.load(Ordering::SeqCst) <= 5);
+    stop_with(&state, ms(5000)).unwrap();
+    // given: a first run that fails, a pause of 500 ms
     let seen = Arc::new(Seen::default());
     let state = State::default();
-    start_with(&state, seams("deaf", &seen, 0, false, true), &hold(&[]));
-    wait_for("the tunnel runs", || run_count(&seen) == 1);
-    assert!(stop_with(&state, Duration::from_millis(100)).is_err());
+    let seams = seams_timed("again", &seen, (0, true, false), ms(500), ms(5000));
+    start_with(&state, seams, &hold(&[]));
+    wait_for("the first run", || run_count(&seen) == 1);
+    std::thread::sleep(ms(100));
+    // then: the second run waits for the pause
+    assert_eq!(run_count(&seen), 1);
+    wait_for("the second run", || run_count(&seen) == 2);
+    stop_with(&state, ms(5000)).unwrap();
 }
