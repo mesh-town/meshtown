@@ -22,6 +22,11 @@ const COMPILER_MARK = /(?<![\w$.])Function\(/;
 const SOURCE_FILE = /\.(js|ts|vue)$/;
 const TEST_FILE = /\.(test|vtest)\./;
 
+// Selectors by `#id` in the page styles: new styling goes by class (`ui-*`), so the count may only fall. Every step that
+// moves a card to the component kit lowers this number to the new remainder.
+const ID_SELECTOR_CEILING = 112;
+const ID_SELECTOR = /#[A-Za-z_][\w-]*/g;
+
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
@@ -74,5 +79,14 @@ describe("14-static-limits: size of embedded files, innerHTML and window", () =>
   it("14-static-limits: no window/globalThis in the vue/src sources without exceptions", () => {
     const stray = strayLines((line) => line.includes("window.") || line.includes("globalThis."));
     assert.deepEqual(stray, [], "accesses to window/globalThis in vue/src");
+  });
+
+  it("14-static-limits: id selectors in css do not grow", () => {
+    const count = filesWith("css", ".css").flatMap((n) => {
+      const text = fs.readFileSync(path.join(WEB_DIR, n), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      const preludes = [...text.matchAll(/([^{}]*)\{/g)].map((m) => m[1].trim()).filter((p) => !p.startsWith("@"));
+      return preludes.flatMap((p) => p.match(ID_SELECTOR) ?? []);
+    }).length;
+    assert.ok(count <= ID_SELECTOR_CEILING, `id selectors in css: ${count}, ceiling ${ID_SELECTOR_CEILING} — style by class`);
   });
 });
