@@ -241,7 +241,8 @@ mod log_events_counters {
         let own = backend.open_replica(REPLICA_DOMAINS).await.unwrap();
         let list = DomainList::open(shared, own).await.unwrap();
         let changes = Arc::new(DocChanges::default());
-        let task = tokio::spawn(log_events(list.clone(), changes.clone()));
+        let task =
+            crate::transport::net::task_label::spawn(log_events(list.clone(), changes.clone()));
         // Keep the backend and the net alive for the task's lifetime.
         std::mem::forget((net, backend));
         tokio::task::yield_now().await;
