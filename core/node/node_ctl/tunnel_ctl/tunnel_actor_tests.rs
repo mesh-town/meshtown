@@ -60,7 +60,7 @@ async fn enable_runs_spawn_off_the_runtime() {
         Arc::new(BlockingElevate(Mutex::new(gate))),
         link,
         FakeRebind(log),
-        FakeRoute(Ok("en0".into())),
+        FakeRoute::new(Ok("en0".into())),
         dir,
         1080,
     );

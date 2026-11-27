@@ -1,0 +1,109 @@
+//! A start that found no default route is made again once there is one; no other failure is repeated.
+
+use std::sync::atomic::Ordering;
+
+use super::fakes::Rig;
+use super::TunnelStatus;
+use crate::tunnel::elevate::FakeElevate;
+
+const WAITING: &str =
+    "there is no default route. Mesh Town turns the VPN on once the network is back.";
+
+fn offline(name: &str) -> Rig {
+    let rig = Rig::new(name, FakeElevate::default(), Ok("en0".into()));
+    rig.no_route.store(true, Ordering::SeqCst);
+    rig
+}
+
+fn has_hold(rig: &Rig, call: usize) -> bool {
+    rig.elevate.calls()[call].contains(&"--hold".to_string())
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_then_route_starts_on_tick() {
+    let rig = offline("route-wait-start");
+    rig.ctl.set_hold(true);
+    rig.ctl.enable().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(WAITING.into()));
+    assert!(rig.elevate.calls().is_empty());
+    rig.no_route.store(false, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert_eq!(
+        rig.ctl.status(),
+        TunnelStatus::On {
+            iface: "en0".into()
+        }
+    );
+    assert!(has_hold(&rig, 0));
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_strict_flag_follows_current_strict() {
+    let rig = offline("route-wait-strict");
+    rig.ctl.enable().await;
+    rig.ctl.set_hold(true);
+    rig.no_route.store(false, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert!(has_hold(&rig, 0));
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_wish_off_no_retry() {
+    let rig = offline("route-wait-off");
+    rig.ctl.enable().await;
+    rig.ctl.shared.set_wish(false);
+    rig.ctl.disable().await;
+    rig.no_route.store(false, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+    assert!(rig.elevate.calls().is_empty());
+    assert!(!rig.ctl.lock().no_route);
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_route_still_none_stays_error() {
+    let rig = offline("route-wait-none");
+    rig.ctl.enable().await;
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(WAITING.into()));
+    assert!(rig.elevate.calls().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn other_failure_not_retried() {
+    let rig = Rig::new("route-wait-other", FakeElevate::default(), Ok("en0".into()));
+    *rig.link.current.lock().unwrap() = Some(crate::tunnel::client::Reply {
+        state: "failed".into(),
+        iface: String::new(),
+        reason: "the helper could not start".into(),
+    });
+    rig.ctl.enable().await;
+    let said = rig.ctl.status();
+    assert!(matches!(said, TunnelStatus::Error(_)));
+    let started = rig.elevate.calls().len();
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), said);
+    assert_eq!(rig.elevate.calls().len(), started);
+}
+
+#[tokio::test(start_paused = true)]
+async fn offline_note_gets_period() {
+    let note = " The VPN apps stay offline until you turn the VPN off.";
+    let rig = Rig::new(
+        "route-wait-period",
+        FakeElevate::default(),
+        Ok("en0".into()),
+    );
+    rig.ctl.set_hold(true);
+    rig.ctl.enable().await;
+    rig.ctl.fail("the helper stopped answering".into()).await;
+    let want = format!("the helper stopped answering.{note}");
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+
+    let rig = Rig::new("route-wait-dot", FakeElevate::default(), Ok("en0".into()));
+    rig.ctl.set_hold(true);
+    rig.ctl.enable().await;
+    rig.ctl.fail("the helper stopped answering.".into()).await;
+    let want = format!("the helper stopped answering.{note}");
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+}

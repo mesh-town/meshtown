@@ -71,7 +71,7 @@ fn rig(name: &str, cancel_works: bool) -> Rig {
     let rebind = StuckRebind {
         plain_calls: plain_calls.clone(),
     };
-    let route = FakeRoute(Ok("en0".into()));
+    let route = FakeRoute::new(Ok("en0".into()));
     let dir = temp_dir(name);
     let ctl = TunnelCtl::new(
         Arc::new(held),

@@ -8,6 +8,7 @@ mod ctl;
 mod enable;
 mod halt;
 mod links;
+mod notes;
 mod orphan;
 mod proxy_live;
 mod start;
@@ -58,6 +59,9 @@ mod proxy_live_tests;
 #[cfg(test)]
 #[path = "release_tests.rs"]
 mod release_tests;
+#[cfg(test)]
+#[path = "route_wait_tests.rs"]
+mod route_wait_tests;
 #[cfg(test)]
 #[path = "slot_wait_tests.rs"]
 mod slot_wait_tests;
