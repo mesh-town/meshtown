@@ -24,7 +24,7 @@ const TEST_FILE = /\.(test|vtest)\./;
 
 // Selectors by `#id` in the page styles: new styling goes by class (`ui-*`), so the count may only fall. Every step that
 // moves a card to the component kit lowers this number to the new remainder.
-const ID_SELECTOR_CEILING = 112;
+const ID_SELECTOR_CEILING = 72;
 const ID_SELECTOR = /#[A-Za-z_][\w-]*/g;
 
 const walk = (dir) =>

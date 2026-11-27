@@ -9,6 +9,7 @@ import {
   HOME_WIZARD_STRICT_VPN_ON_ALL, HOME_WIZARD_STRICT_VPN_ON_CHOSEN, HOME_WIZARD_STRICT_LEAD, HOME_WIZARD_STRICT_OFF, HOME_WIZARD_STRICT_OFF_HINT, HOME_WIZARD_STRICT_ON, HOME_WIZARD_STRICT_ON_HINT,
 } from "./home-card-texts.ts";
 import ChoiceGroup from "../common/ui/ChoiceGroup.vue";
+import Stack from "../common/ui/Stack.vue";
 
 const props = defineProps<{ vpn?: boolean }>();
 const store = inject(STORE_KEY)!;
@@ -49,10 +50,10 @@ async function choose(id: string): Promise<void> {
 </script>
 
 <template>
-  <div id="strict-choice" class="strict-choice">
+  <Stack gap="s" id="strict-choice" class="strict-choice">
     <p id="strict-lead" class="hint">{{ lead }}</p>
     <ChoiceGroup group-id="strict-seg" label-id="wizard-q-strict" :options="options" :picked="shown ? 'on' : 'off'" @pick="choose" />
     <p id="strict-hint" class="hint">{{ hint }}</p>
     <p v-if="error" id="strict-error" class="field-error-text" role="alert">{{ error }}</p>
-  </div>
+  </Stack>
 </template>

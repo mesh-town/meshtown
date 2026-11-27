@@ -6,6 +6,8 @@ import Card from "./Card.vue";
 import ChoiceGroup from "./ChoiceGroup.vue";
 import Field from "./Field.vue";
 import Stack from "./Stack.vue";
+import StepStrip from "./StepStrip.vue";
+import type { StripStep } from "../../home/wizard/wizard-steps.ts";
 
 const tiles = [
   { id: "a", domId: "gal-tile-a", label: "Browser only", note: "Only the browser goes through the network." },
@@ -14,6 +16,7 @@ const tiles = [
 ];
 const grid = ["macOS", "Windows", "Linux", "iOS", "Android"].map((n) => ({ id: n, domId: `gal-os-${n}`, label: n }));
 const pair = [{ id: "on", domId: "gal-pair-on", label: "On" }, { id: "off", domId: "gal-pair-off", label: "Off" }];
+const strip: StripStep[] = [{ id: "join", state: "done" }, { id: "scope", state: "current" }, { id: "exit", state: "open" }, { id: "connect", state: "locked" }];
 const picked = ref<Record<string, string | null>>({ tiles: "a", grid: "Linux", pair: "off" });
 const pick = (group: string, id: string): void => { picked.value[group] = id; };
 </script>
@@ -40,6 +43,9 @@ const pick = (group: string, id: string): void => { picked.value[group] = id; };
         <p class="hint">Two</p>
         <p class="hint">Three</p>
       </Stack>
+    </Card>
+    <Card title="Step strip">
+      <StepStrip id="gal-strip-list" id-prefix="gal-strip" :steps="strip" :has-net="false" />
     </Card>
     <Card title="Field">
       <Field label="Name" for-id="gal-name" hint="Shown to the other devices." error="This name is taken.">
