@@ -8,6 +8,27 @@ use crate::tunnel::apps::AppList;
 pub(crate) const PIPE: &str = r"\\.\pipe\MeshTownTunnel";
 /// The name of the service in the service manager.
 pub(crate) const SERVICE: &str = "MeshTownTunnel";
+/// The version of the protocol the service and the node speak; a service that answers otherwise is old.
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) const PROTO: u32 = 1;
+/// The answer to a connection from a user the service was not installed for.
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) const NOT_ALLOWED: &str = "this user may not use the tunnel service";
+/// The label of the LaunchDaemon.
+#[cfg(target_os = "macos")]
+pub(crate) const LABEL: &str = "app.meshtown.tunnel";
+/// The service program, a copy of the node's executable.
+#[cfg(target_os = "macos")]
+pub(crate) const HELPER: &str = "/Library/PrivilegedHelperTools/app.meshtown.tunnel";
+/// The property list that starts the service at boot.
+#[cfg(target_os = "macos")]
+pub(crate) const PLIST: &str = "/Library/LaunchDaemons/app.meshtown.tunnel.plist";
+/// The socket the service listens on.
+#[cfg(target_os = "macos")]
+pub(crate) const SOCKET: &str = "/var/run/meshtown-tunnel.sock";
+/// The service's data: the users it serves, the hold, the saved DNS.
+#[cfg(target_os = "macos")]
+pub(crate) const DATA: &str = "/Library/Application Support/Mesh Town/tunnel";
 /// A request line longer than this is not ours.
 pub(crate) const MAX_REQUEST: usize = 65536;
 /// The answer to a `start` while another tunnel is on.

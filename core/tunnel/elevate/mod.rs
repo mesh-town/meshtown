@@ -18,6 +18,9 @@ pub(crate) use command::ElevateError;
 pub(crate) use fake::FakeElevate;
 #[allow(unused_imports)]
 pub(crate) use late::LateRefusal;
+#[cfg(target_os = "macos")]
+#[allow(unused_imports)]
+pub(crate) use macos::spawn as admin_spawn;
 #[allow(unused_imports)]
 pub(crate) use service::{ask as service_ask, ServiceStart};
 #[allow(unused_imports)]

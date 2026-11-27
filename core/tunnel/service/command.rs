@@ -5,7 +5,7 @@ use super::args::ServiceCommand;
 
 /// What is said off Windows.
 #[cfg(not(windows))]
-const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
+pub(crate) const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
 
 /// What `release` says for the service's answer: the line to print, or why the service could not be reached.
 pub(crate) fn release_outcome(
@@ -52,7 +52,16 @@ async fn install(user: String) -> anyhow::Result<()> {
     done.await?
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
+    match command {
+        ServiceCommand::Run => super::mac::serve::run().await,
+        ServiceCommand::Install { user } => super::mac::install::install(&user),
+        ServiceCommand::Release => anyhow::bail!(ONLY_WINDOWS),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     let _ = command;
     anyhow::bail!(ONLY_WINDOWS)
