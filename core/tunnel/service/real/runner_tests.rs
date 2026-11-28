@@ -49,3 +49,22 @@ async fn take_over_reholds_without_network() {
     assert!(result.is_err());
     assert_eq!(calls, ["stop", "iface", "rehold"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn refresh_reclaims_before_reading_iface() {
+    let log = Log::default();
+    let (a, b) = (log.clone(), log.clone());
+    let got = refresh_with(
+        move || {
+            note(&a, "reclaim");
+            true
+        },
+        async move {
+            note(&b, "iface");
+            "en0".to_string()
+        },
+    )
+    .await;
+    assert_eq!(got, "en0");
+    assert_eq!(*log.lock().unwrap(), ["reclaim", "iface"]);
+}

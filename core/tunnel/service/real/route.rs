@@ -43,6 +43,36 @@ pub(super) fn ensure_default(
     add(net.router).map(|()| true)
 }
 
+/// The tunnel's gateway: the `--tun-gateway` default of `tun2proxy`, which `tproxy-config` sets the default route to.
+const TUN_GATEWAY: &str = "10.0.0.1";
+
+fn is_tunnel(iface: &str) -> bool {
+    iface.starts_with("utun")
+}
+
+/// The default route goes back to the tunnel when the tunnel is up (its gateway lies on a `utun`) and the default is
+/// missing or on a physical interface, as a DHCP lease after a network change leaves it. A default on another
+/// `utun` is another tunnel's and is left. `change` runs `route -n <args>`; a refused `change` falls back to
+/// `delete default` and `add default`.
+pub(super) fn reclaim_default(
+    get: impl FnOnce() -> Option<String>,
+    gateway_iface: impl FnOnce() -> Option<String>,
+    mut change: impl FnMut(&[&str]) -> std::io::Result<()>,
+) -> std::io::Result<bool> {
+    let current = get().and_then(|text| parse_default(&text));
+    if current.is_some_and(|route| is_tunnel(&route.interface)) {
+        return Ok(false);
+    }
+    if !gateway_iface().is_some_and(|iface| is_tunnel(&iface)) {
+        return Ok(false);
+    }
+    if change(&["change", "default", TUN_GATEWAY]).is_err() {
+        change(&["delete", "default"])?;
+        change(&["add", "default", TUN_GATEWAY])?;
+    }
+    Ok(true)
+}
+
 fn route(args: &[&str]) -> std::io::Result<std::process::Output> {
     Command::new("/sbin/route").args(args).output()
 }
@@ -53,13 +83,31 @@ fn get_default() -> Option<String> {
 }
 
 fn add_default(router: IpAddr) -> std::io::Result<()> {
-    let out = route(&["-n", "add", "default", &router.to_string()])?;
+    run_route(&["add", "default", &router.to_string()])
+}
+
+fn run_route(args: &[&str]) -> std::io::Result<()> {
+    let mut full = vec!["-n"];
+    full.extend_from_slice(args);
+    let out = route(&full)?;
     if out.status.success() {
         return Ok(());
     }
     Err(std::io::Error::other(
         String::from_utf8_lossy(&out.stderr).trim().to_string(),
     ))
+}
+
+/// The network changed under a running tunnel: the default route goes back into it. Blocks.
+pub(crate) fn reclaim_default_route() -> bool {
+    let gateway_iface = || {
+        let out = route(&["-n", "get", TUN_GATEWAY]).ok()?;
+        parse_default(&String::from_utf8_lossy(&out.stdout)).map(|route| route.interface)
+    };
+    reclaim_default(get_default, gateway_iface, run_route).unwrap_or_else(|e| {
+        tracing::warn!("cannot put the default route back into the tunnel: {e}");
+        false
+    })
 }
 
 /// At the start of the service: a missing default route is put back. Blocks.

@@ -15,6 +15,14 @@ pub(super) fn stop_held() -> anyhow::Result<()> {
 /// Nothing is held up again.
 pub(super) fn rehold() {}
 
+/// The route is not taken back by the service here.
+pub(super) fn reclaim_default() -> bool {
+    false
+}
+
+/// Nothing to check after the tunnel.
+pub(super) fn ensure_default() {}
+
 pub(super) fn restore(memo: RouteMemo, _failed: bool, _reclose: bool) {
     win_route::restore(memo);
 }
