@@ -17,6 +17,9 @@ struct Fake {
     saved: Rc<RefCell<Option<String>>>,
     /// Whether the filter holds the saved token (false: the token is void or the filter is on for others).
     on: Rc<RefCell<bool>>,
+    /// The interfaces the system has, and the devices the hold tunnel was started on.
+    ifaces: Rc<RefCell<Vec<String>>>,
+    tuns: Rc<RefCell<Vec<String>>>,
 }
 
 impl Default for Fake {
@@ -27,6 +30,8 @@ impl Default for Fake {
             main: Rc::new(RefCell::new(vec![MAIN_OK])),
             saved: Rc::default(),
             on: Rc::new(RefCell::new(true)),
+            ifaces: Rc::default(),
+            tuns: Rc::default(),
         }
     }
 }
@@ -76,6 +81,9 @@ impl Pf for Fake {
     fn holds(&self, _token: &str) -> bool {
         *self.on.borrow()
     }
+    fn interfaces(&self) -> Vec<String> {
+        self.ifaces.borrow().clone()
+    }
     fn saved_token(&self) -> Option<String> {
         self.saved.borrow().clone()
     }
@@ -86,7 +94,8 @@ impl Pf for Fake {
 }
 
 impl Held for Fake {
-    fn start(&self, _hold: &Hold) {
+    fn start(&self, _hold: &Hold, tun: &str) {
+        self.tuns.borrow_mut().push(tun.to_string());
         self.log.borrow_mut().push("held.start".into());
     }
     fn stop(&self) -> anyhow::Result<()> {
@@ -111,7 +120,7 @@ fn count(fake: &Fake, prefix: &str) -> usize {
 
 #[test]
 fn rules_block_last_pass_local() {
-    let text = rules(&Hold::default());
+    let text = rules(&Hold::default(), "utun12");
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines.last(), Some(&"block drop out quick all"));
     assert!(lines[..lines.len() - 1]
@@ -157,12 +166,12 @@ fn open_without_close_is_ok() {
 #[test]
 fn selected_passes_tunnel_and_root() {
     let extra = [
-        "pass out quick on utun all flags any",
+        "pass out quick on utun12 all flags any",
         "pass out quick proto tcp all user root flags any",
         "pass out quick proto udp all user root",
     ];
-    let all = rules(&Hold::default());
-    let chosen = rules(&selected());
+    let all = rules(&Hold::default(), "utun12");
+    let chosen = rules(&selected(), "utun12");
     let lines: Vec<&str> = chosen.lines().collect();
     let n = lines.len();
     assert_eq!(lines[n - 1], "block drop out quick all");
@@ -282,7 +291,7 @@ fn names(fake: &Fake) -> Vec<String> {
 
 #[test]
 fn rules_family_matches_address() {
-    let text = rules(&Hold::default());
+    let text = rules(&Hold::default(), "utun12");
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
         let line = format!("pass out quick {family} to {addr}/{len} flags any");
@@ -389,7 +398,7 @@ fn close_main_rules_failure_changes_nothing() {
 #[test]
 fn pass_rules_take_any_flags() {
     for hold in [Hold::default(), selected()] {
-        let text = rules(&hold);
+        let text = rules(&hold, "utun12");
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.last(), Some(&"block drop out quick all"));
         for line in lines.iter().filter(|l| l.starts_with("pass")) {
@@ -508,4 +517,38 @@ fn open_releases_remembered_token_without_asking() {
     wall.open().unwrap();
     assert!(fake.log.borrow().contains(&"release 77".to_string()));
     assert_eq!(*fake.saved.borrow(), None);
+}
+
+#[test]
+fn free_utun_skips_taken() {
+    let names = |l: &[&str]| l.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    assert_eq!(free_utun(&names(&["utun3", "lo0"])), "utun10");
+    assert_eq!(free_utun(&names(&["utun3", "utun10", "utun11"])), "utun12");
+}
+
+#[test]
+fn rules_pass_named_tunnel() {
+    let text = rules(&selected(), "utun12");
+    assert!(text
+        .lines()
+        .any(|l| l == "pass out quick on utun12 all flags any"));
+    assert!(!text.contains("on utun "));
+}
+
+#[test]
+fn rules_without_apps_have_no_tunnel_pass() {
+    let text = rules(&Hold::default(), "utun12");
+    assert!(!text.contains("utun"));
+}
+
+#[test]
+fn close_keeps_the_tunnel_name_while_it_runs() {
+    let fake = Fake::default();
+    *fake.ifaces.borrow_mut() = vec!["utun10".into()];
+    let wall = Wall::new(fake.clone());
+    wall.close(&selected()).unwrap();
+    // The tunnel's own device now exists: the name must not move on.
+    fake.ifaces.borrow_mut().push("utun11".into());
+    wall.close(&selected()).unwrap();
+    assert_eq!(*fake.tuns.borrow(), ["utun11", "utun11"]);
 }

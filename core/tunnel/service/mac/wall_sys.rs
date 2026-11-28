@@ -124,6 +124,10 @@ impl Pf for SysPf {
         pfctl(&["-s", "References"], None).is_ok_and(|t| holds_in(&t, token))
     }
 
+    fn interfaces(&self) -> Vec<String> {
+        interface_names()
+    }
+
     fn saved_token(&self) -> Option<String> {
         read_token_in(Path::new(DATA))
     }
@@ -131,4 +135,25 @@ impl Pf for SysPf {
     fn save_token(&self, token: Option<&str>) -> anyhow::Result<()> {
         write_token_in(Path::new(DATA), token).context("keep the pf token")
     }
+}
+
+/// The names of the interfaces the system has now (`if_nameindex`); none when the call fails.
+fn interface_names() -> Vec<String> {
+    let mut names = Vec::new();
+    // SAFETY: `if_nameindex` returns an array ended by an entry with index 0 and name null; it is read only up
+    // to that entry and handed back to `if_freenameindex` once.
+    unsafe {
+        let list = libc::if_nameindex();
+        if list.is_null() {
+            return names;
+        }
+        let mut entry = list;
+        while (*entry).if_index != 0 && !(*entry).if_name.is_null() {
+            let name = std::ffi::CStr::from_ptr((*entry).if_name);
+            names.push(name.to_string_lossy().into_owned());
+            entry = entry.add(1);
+        }
+        libc::if_freenameindex(list);
+    }
+    names
 }
