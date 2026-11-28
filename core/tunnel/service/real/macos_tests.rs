@@ -75,6 +75,7 @@ fn stale_dns_restored_once() {
 fn memo() -> Memo {
     Memo {
         dns: DnsBackup::Services(Vec::new()),
+        adopted: false,
     }
 }
 
@@ -98,7 +99,11 @@ fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
 fn restore_after_tunnel() {
     let dir = dir("after");
     write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
-    assert_eq!(run_restore(&dir, false), (0, Vec::new()));
+    assert_eq!(
+        run_restore(&dir, false),
+        (0, Vec::new()),
+        "a clean stop of our own copy puts nothing"
+    );
     assert!(!dir.join(DNS_FILE).exists());
 
     write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
@@ -291,4 +296,24 @@ fn remember_without_stale_file_backs_up_system() {
     assert_eq!(got.dns, tunnel_dns());
     assert_eq!(read_back(&dir.join(DNS_FILE)), Some(tunnel_dns()));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn restore_puts_adopted_dns_after_clean_stop() {
+    let dir = dir("adopt-stop");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    let memo = remember_in(
+        &dir,
+        || panic!("the system DNS is the tunnel's"),
+        &AtomicBool::new(false),
+    );
+    let put_with = std::cell::RefCell::new(Vec::new());
+    let put = |got: &DnsBackup| {
+        put_with.borrow_mut().push(got.clone());
+        Ok(())
+    };
+    restore_in(&dir, memo, (false, true), put, |_| Ok(()));
+    assert_eq!(put_with.into_inner(), vec![self::memo().dns]);
+    assert!(!path.exists());
 }

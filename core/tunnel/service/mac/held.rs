@@ -6,6 +6,7 @@ use std::future::Future;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -18,7 +19,7 @@ use crate::node::output::say;
 use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::DATA;
-use crate::tunnel::service::real::macos::{write_file, DNS_FILE};
+use crate::tunnel::service::real::macos::{adopt_or_backup, DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::state::DnsBackup;
 use crate::tunnel::{dns, run};
 
@@ -54,6 +55,8 @@ pub(super) struct Seams {
     pub(super) pause: Duration,
     pub(super) stop_wait: Duration,
     pub(super) dns_file: PathBuf,
+    /// Raised when a copy of the DNS is taken: a stale file's put-back then stands aside.
+    pub(super) started: &'static AtomicBool,
 }
 
 impl Seams {
@@ -80,6 +83,7 @@ impl Seams {
             pause: PAUSE,
             stop_wait: STOP_WAIT,
             dns_file: Path::new(DATA).join(DNS_FILE),
+            started: &TUNNEL_STARTED,
         }
     }
 }
@@ -213,10 +217,7 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], stop: &Cancellation
     let Some((addr, server)) = serve_on(&net.iface, &run).await else {
         return;
     };
-    let dns = (seams.backup)();
-    if let Err(e) = write_file(&seams.dns_file, &dns) {
-        tracing::warn!("cannot save the DNS settings: {e}");
-    }
+    let (dns, adopted) = adopt_or_backup(&seams.dns_file, &seams.backup, seams.started);
     let list = AppList::parse(&apps.join("\n"));
     let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone());
     tokio::pin!(tunnel);
@@ -231,6 +232,8 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], stop: &Cancellation
     let _ = server.await;
     if let Err(e) = &result {
         say("hold", format!("the hold tunnel ended: {e:#}"));
+    }
+    if result.is_err() || adopted {
         (seams.restore)(&dns);
     }
     let _ = std::fs::remove_file(&seams.dns_file);

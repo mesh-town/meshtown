@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::*;
+use crate::tunnel::service::real::macos::write_file;
+use crate::tunnel::state::ServiceDns;
 
 const SHORT: Duration = Duration::from_millis(10);
 
@@ -76,6 +78,7 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
         pause: SHORT,
         stop_wait: Duration::from_secs(5),
         dns_file: dir(name).join("dns"),
+        started: Box::leak(Box::new(AtomicBool::new(false))),
     })
 }
 
@@ -358,4 +361,29 @@ fn network_change_waits_for_the_old_tunnel() {
     assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
     assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
     stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn held_adopts_stale_dns_file() {
+    let seen = Arc::new(Seen::default());
+    let mut seams = seams("adopt", &seen, 0, false, false);
+    let stale = DnsBackup::Services(vec![ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: vec!["1.1.1.1".to_string()],
+    }]);
+    write_file(&seams.dns_file, &stale).unwrap();
+    let own = Arc::get_mut(&mut seams).unwrap();
+    own.backup = Box::new(|| panic!("the system DNS is the tunnel's"));
+    let put = Arc::new(Mutex::new(Vec::new()));
+    let seen_put = put.clone();
+    own.restore = Box::new(move |got| seen_put.lock().unwrap().push(got.clone()));
+    let (file, started) = (seams.dns_file.clone(), seams.started);
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]));
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert!(started.load(Ordering::SeqCst));
+    assert!(file.exists());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert_eq!(*put.lock().unwrap(), vec![stale]);
+    assert!(!file.exists());
 }
