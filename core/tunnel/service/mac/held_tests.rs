@@ -48,6 +48,7 @@ fn hold(apps: &[&str]) -> Hold {
 /// `deaf` makes the tunnel ignore the cancel.
 fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bool) -> Arc<Seams> {
     let (net, run, saved) = (seen.clone(), seen.clone(), seen.clone());
+    let base = dir(name);
     Arc::new(Seams {
         net: Box::new(move || {
             let asks = net.net_asks.fetch_add(1, Ordering::SeqCst);
@@ -80,7 +81,8 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
         }),
         pause: SHORT,
         stop_wait: Duration::from_secs(5),
-        dns_file: dir(name).join("dns"),
+        dns_file: base.join("dns"),
+        tun_file: base.join("hold-tun"),
         started: Box::leak(Box::new(AtomicBool::new(false))),
     })
 }
@@ -454,4 +456,32 @@ fn held_end_puts_dns_back() {
     stop_with(&state, Duration::from_secs(5)).unwrap();
     assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     assert!(!file.exists());
+}
+
+#[test]
+fn held_marks_its_device_while_it_runs() {
+    let seen = Arc::new(Seen::default());
+    let seams = seams("mark", &seen, 0, false, false);
+    let file = seams.tun_file.clone();
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]), "utun12");
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "utun12");
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert!(!file.exists());
+}
+
+#[test]
+fn failed_tunnel_clears_the_mark() {
+    let seen = Arc::new(Seen::default());
+    let mut seams = seams("mark-fail", &seen, 0, false, false);
+    let own = Arc::get_mut(&mut seams).unwrap();
+    own.tunnel = Box::new(|_, _, _, _, _| Box::pin(async { Err(anyhow!("tun2proxy failed")) }));
+    own.pause = Duration::from_secs(3600);
+    let file = seams.tun_file.clone();
+    std::fs::write(&file, "utun9").unwrap();
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]), "utun12");
+    wait_for("the mark is cleared", || !file.exists());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
 }

@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::tunnel::dns;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::mac;
-use crate::tunnel::service::proto::DATA;
+use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::state::{create_new, DnsBackup};
 
 /// The name of the file with the DNS as it was before the tunnel.
@@ -131,6 +131,7 @@ const STALE_RETRY: Retry = Retry {
 /// At the start of the service: a DNS file left by a service that died is put back in the background, every
 /// two seconds for a minute (the network may not be up yet after a reboot), and removed.
 pub(crate) fn restore_stale_dns() {
+    erase_mark(&Path::new(DATA).join(HOLD_TUN_FILE));
     let spawned = std::thread::Builder::new()
         .name("stale-dns".into())
         .spawn(|| restore_stale_in(Path::new(DATA), dns::restore, STALE_RETRY, &TUNNEL_STARTED));
@@ -192,6 +193,18 @@ pub(in crate::tunnel::service) fn write_file<T: serde::Serialize>(
     }
     let json = serde_json::to_vec(value).map_err(std::io::Error::other)?;
     create_new(path)?.write_all(&json)
+}
+
+/// Records the device of the hold tunnel: the bare name, readable by the node.
+pub(in crate::tunnel::service) fn write_mark(path: &Path, tun: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    erase_mark(path);
+    create_new(path)?.write_all(tun.as_bytes())
+}
+
+/// Removes the record of the hold tunnel's device; none is fine.
+pub(in crate::tunnel::service) fn erase_mark(path: &Path) {
+    let _ = std::fs::remove_file(path);
 }
 
 /// The value in the file; none if there is no file or it is not a value of this kind.

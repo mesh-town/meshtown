@@ -28,6 +28,9 @@ pub(crate) const SOCKET: &str = "/var/run/meshtown-tunnel.sock";
 /// The service's data: the users it serves, the hold, the saved DNS.
 #[cfg(target_os = "macos")]
 pub(crate) const DATA: &str = "/Library/Application Support/Mesh Town/tunnel";
+/// The file in `DATA` with the device name of the hold tunnel while it runs (the node reads it).
+#[cfg(target_os = "macos")]
+pub(crate) const HOLD_TUN_FILE: &str = "hold-tun";
 /// A request line longer than this is not ours.
 pub(crate) const MAX_REQUEST: usize = 65536;
 /// The answer to a `start` while another tunnel is on.

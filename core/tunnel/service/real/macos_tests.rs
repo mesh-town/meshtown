@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::{
-    remember_in, restore_in, restore_stale_in, store, write_file, Memo, Retry, DNS_FILE, HOLD_FILE,
+    erase_mark, remember_in, restore_in, restore_stale_in, store, write_file, Memo, Retry,
+    DNS_FILE, HOLD_FILE,
 };
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::state::{DnsBackup, ServiceDns};
@@ -350,5 +351,18 @@ fn mismatched_readback_keeps_file() {
         |_| Ok(()),
     );
     assert!(path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mark_is_replaced_and_erased() {
+    let dir = dir("mark");
+    let path = dir.join("hold-tun");
+    super::write_mark(&path, "utun9").unwrap();
+    super::write_mark(&path, "utun11").unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "utun11");
+    erase_mark(&path);
+    assert!(!path.exists());
+    erase_mark(&path);
     let _ = std::fs::remove_dir_all(&dir);
 }

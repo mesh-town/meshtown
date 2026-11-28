@@ -18,8 +18,10 @@ use tokio_util::sync::CancellationToken;
 use crate::node::output::say;
 use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
-use crate::tunnel::service::proto::DATA;
-use crate::tunnel::service::real::macos::{adopt_or_backup, put_back, DNS_FILE, TUNNEL_STARTED};
+use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
+use crate::tunnel::service::real::macos::{
+    adopt_or_backup, erase_mark, put_back, write_mark, DNS_FILE, TUNNEL_STARTED,
+};
 use crate::tunnel::state::DnsBackup;
 use crate::tunnel::{dns, run};
 
@@ -59,6 +61,8 @@ pub(super) struct Seams {
     pub(super) pause: Duration,
     pub(super) stop_wait: Duration,
     pub(super) dns_file: PathBuf,
+    /// Where the device name of the running tunnel is recorded for the node.
+    pub(super) tun_file: PathBuf,
     /// Raised when a copy of the DNS is taken: a stale file's put-back then stands aside.
     pub(super) started: &'static AtomicBool,
 }
@@ -83,6 +87,7 @@ impl Seams {
             pause: PAUSE,
             stop_wait: STOP_WAIT,
             dns_file: Path::new(DATA).join(DNS_FILE),
+            tun_file: Path::new(DATA).join(HOLD_TUN_FILE),
             started: &TUNNEL_STARTED,
         }
     }
@@ -225,6 +230,9 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &C
         return;
     };
     let dns = adopt_or_backup(&seams.dns_file, &seams.backup, seams.started);
+    if let Err(e) = write_mark(&seams.tun_file, tun) {
+        say("hold", format!("cannot record the tunnel device: {e}"));
+    }
     let list = AppList::parse(&apps.join("\n"));
     let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone(), tun.to_string());
     tokio::pin!(tunnel);
@@ -237,6 +245,7 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &C
     };
     run.cancel();
     let _ = server.await;
+    erase_mark(&seams.tun_file);
     if let Err(e) = &result {
         say("hold", format!("the hold tunnel ended: {e:#}"));
     }

@@ -24,35 +24,57 @@ fn no_default_route_is_refused() {
 #[test]
 fn own_tunnel_route_takes_primary() {
     assert_eq!(
-        classify_with(Some("utun4"), Some("en0")),
+        classify_with(Some("utun10"), Some("en0"), Some("utun10")),
         Ok("en0".to_string())
+    );
+}
+
+#[test]
+fn foreign_utun_with_physical_primary_is_refused() {
+    assert_eq!(
+        classify_with(Some("utun4"), Some("en0"), Some("utun10")),
+        Err(GuardError::OtherTunnel("utun4".to_string()))
+    );
+}
+
+#[test]
+fn no_hold_mark_is_refused() {
+    assert_eq!(
+        classify_with(Some("utun4"), Some("en0"), None),
+        Err(GuardError::OtherTunnel("utun4".to_string()))
     );
 }
 
 #[test]
 fn foreign_vpn_is_refused() {
     assert_eq!(
-        classify_with(Some("utun4"), Some("utun7")),
-        Err(GuardError::OtherTunnel("utun4".to_string()))
+        classify_with(Some("utun10"), Some("utun7"), Some("utun10")),
+        Err(GuardError::OtherTunnel("utun10".to_string()))
     );
 }
 
 #[test]
 fn no_primary_is_refused() {
     assert_eq!(
-        classify_with(Some("utun4"), None),
-        Err(GuardError::OtherTunnel("utun4".to_string()))
+        classify_with(Some("utun10"), None, Some("utun10")),
+        Err(GuardError::OtherTunnel("utun10".to_string()))
     );
 }
 
 #[test]
 fn physical_default_ignores_primary() {
     assert_eq!(
-        classify_with(Some("en0"), Some("en1")),
+        classify_with(Some("en0"), Some("en1"), None),
         Ok("en0".to_string())
     );
-    assert_eq!(classify_with(Some("en0"), None), Ok("en0".to_string()));
-    assert_eq!(classify_with(None, Some("en0")), Err(GuardError::NoRoute));
+    assert_eq!(
+        classify_with(Some("en0"), None, None),
+        Ok("en0".to_string())
+    );
+    assert_eq!(
+        classify_with(None, Some("en0"), None),
+        Err(GuardError::NoRoute)
+    );
 }
 
 #[cfg(target_os = "macos")]
@@ -62,14 +84,17 @@ async fn tunnel_route_asks_primary_only_then() {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
 
-    let got = classify_route(Some("utun4".into()), || Some("en0".into())).await;
+    let got = classify_route(Some("utun10".into()), || {
+        (Some("en0".into()), Some("utun10".into()))
+    })
+    .await;
     assert_eq!(got, Ok("en0".to_string()));
 
     let asked = Arc::new(AtomicBool::new(false));
     let flag = asked.clone();
     let got = classify_route(Some("en0".into()), move || {
         flag.store(true, Ordering::SeqCst);
-        Some("en1".into())
+        (Some("en1".into()), Some("utun10".into()))
     })
     .await;
     assert_eq!(got, Ok("en0".to_string()));
