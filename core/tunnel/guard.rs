@@ -65,20 +65,26 @@ pub(crate) fn classify_with(
 #[cfg(target_os = "macos")]
 async fn classify_now() -> Result<String, GuardError> {
     let default = netwatch::interfaces::default_route_interface().await;
-    classify_route(default, || {
+    let dir = std::path::PathBuf::from(super::service::proto::DATA);
+    classify_route(default, reads(dir)).await
+}
+
+/// What a tunnel route is checked against: the primary interface and the hold tunnel's device recorded in `dir`.
+#[cfg(target_os = "macos")]
+pub(crate) fn reads(
+    dir: std::path::PathBuf,
+) -> impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static {
+    move || {
         (
             super::service::mac::held::net::primary().map(|n| n.iface),
-            read_mark(),
+            read_mark(&dir.join(super::service::proto::HOLD_TUN_FILE)),
         )
-    })
-    .await
+    }
 }
 
 /// The device of the hold tunnel as the service recorded it; none if there is no record.
 #[cfg(target_os = "macos")]
-fn read_mark() -> Option<String> {
-    let path = std::path::Path::new(super::service::proto::DATA)
-        .join(super::service::proto::HOLD_TUN_FILE);
+fn read_mark(path: &std::path::Path) -> Option<String> {
     let text = std::fs::read_to_string(path).ok()?;
     let name = text.trim();
     (!name.is_empty()).then(|| name.to_string())

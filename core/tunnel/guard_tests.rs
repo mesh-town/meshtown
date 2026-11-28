@@ -100,3 +100,21 @@ async fn tunnel_route_asks_primary_only_then() {
     assert_eq!(got, Ok("en0".to_string()));
     assert!(!asked.load(Ordering::SeqCst));
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn hold_mark_is_read_from_the_service_folder() {
+    use super::guard::reads;
+    use super::service::proto::HOLD_TUN_FILE;
+
+    let dir = std::env::temp_dir().join(format!("mt-guard-mark-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let own = |dir: &std::path::Path| reads(dir.to_path_buf())().1;
+    assert_eq!(own(&dir), None);
+    std::fs::write(dir.join(HOLD_TUN_FILE), "").unwrap();
+    assert_eq!(own(&dir), None);
+    std::fs::write(dir.join(HOLD_TUN_FILE), "utun10\n").unwrap();
+    assert_eq!(own(&dir), Some("utun10".to_string()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
