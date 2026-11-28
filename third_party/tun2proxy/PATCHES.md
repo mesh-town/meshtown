@@ -14,3 +14,6 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
   the pool, and the wrap-around skips the network address. Marked `// mesh town:` in the code.
 - `TUN_IPV4` (the address of the adapter the copy creates) is re-exported from `tproxy_config`. Marked `// mesh town:`.
 - `virtual_dns_of` picks the table for a run (`lib.rs`); `MAPPING_TIMEOUT` is 300 s, not 60. Marked `// mesh town:`.
+- `ipstack` is taken from an upstream revision (`github.com/narrowlink/ipstack`, `1aa64c27e276`, version `1.0.2-dev`) instead
+  of the 1.0.1 release: it carries half-close handling for TCP (data in a segment with FIN, reply after the client shuts
+  down its write side, timeouts in `CloseWait`/`LastAck`). Go back to the crates.io release once one `>= 1.0.2` is out.

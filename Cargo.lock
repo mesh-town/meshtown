@@ -1060,9 +1060,9 @@ dependencies = [
 
 [[package]]
 name = "etherparse"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aeebdb565da33451794551a771bd0b4e6f416d3182adc3ed2837f614d6168f9a"
+checksum = "c78ea1640fbca18d7d2c7459be6db63705ca8cce8a18be4045f4ad7a1e7c4311"
 dependencies = [
  "arrayvec",
 ]
@@ -1600,7 +1600,7 @@ dependencies = [
  "ipnet",
  "jni 0.22.4",
  "once_cell",
- "rand 0.10.3",
+ "rand 0.10.4",
  "ring",
  "thiserror 2.0.21",
  "tinyvec",
@@ -1853,14 +1853,15 @@ checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
 
 [[package]]
 name = "ipstack"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e889a45c1ce3e97268ad2249951528563ec1d02a120fecbd4db690beac34f7fd"
+version = "1.0.2-dev"
+source = "git+https://github.com/narrowlink/ipstack?rev=1aa64c27e27676ed07d1373c1d46f9b11261650e#1aa64c27e27676ed07d1373c1d46f9b11261650e"
 dependencies = [
  "ahash",
+ "atomic-waker",
+ "bitflags",
  "etherparse",
  "log",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
@@ -2094,7 +2095,7 @@ dependencies = [
 [[package]]
 name = "libudx"
 version = "1.7.3"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "libc",
  "portable-atomic",
@@ -2147,9 +2148,9 @@ dependencies = [
 
 [[package]]
 name = "log"
-version = "0.4.34"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 dependencies = [
  "serde_core",
 ]
@@ -2246,7 +2247,7 @@ dependencies = [
  "portable-atomic",
  "postcard",
  "qrcode",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_pcg",
  "ring",
  "rustix",
@@ -2903,7 +2904,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 [[package]]
 name = "peeroxide-dht"
 version = "1.7.3"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "blake2",
  "chacha20 0.9.1",
@@ -3205,9 +3206,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20 0.10.2",
  "getrandom 0.4.3",
@@ -4136,7 +4137,7 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 [[package]]
 name = "townjump-dht"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -4146,7 +4147,7 @@ dependencies = [
 [[package]]
 name = "townjump-dht-peeroxide"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "libudx",
  "peeroxide-dht",
@@ -4160,7 +4161,7 @@ dependencies = [
 [[package]]
 name = "townjump-keys"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -4171,7 +4172,7 @@ dependencies = [
 [[package]]
 name = "townjump-lan"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "getrandom 0.3.4",
  "if-addrs",
@@ -4183,7 +4184,7 @@ dependencies = [
 [[package]]
 name = "townjump-logger"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "tokio",
 ]
@@ -4191,7 +4192,7 @@ dependencies = [
 [[package]]
 name = "townjump-pipe"
 version = "0.1.27"
-source = "git+https://github.com/mesh-town/townjump?rev=0d3b1ca2c3844862860f6497f6f4abcbf7045f2e#0d3b1ca2c3844862860f6497f6f4abcbf7045f2e"
+source = "git+https://github.com/mesh-town/townjump?rev=82bdfec95ba5df439d62038e46cd5c0c34a4df5e#82bdfec95ba5df439d62038e46cd5c0c34a4df5e"
 dependencies = [
  "portable-atomic",
  "tokio",
