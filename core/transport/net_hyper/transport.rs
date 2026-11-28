@@ -52,7 +52,6 @@ mod relay_api_tests;
 mod relayed_dial_tests;
 
 use dialer::NodeDialer;
-use listen::run_listen;
 #[cfg(test)]
 pub(crate) use relay::DialFaults;
 
