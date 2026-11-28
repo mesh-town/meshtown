@@ -88,7 +88,7 @@ Exact enum values and field notes, by group.
 - `peers[].id_full` — the full identifier of **each** node, not only the own one (unlike `node.id_full`). It is
   needed as a `route.exits` value when choosing exits on the page and in the tray (the checkbox puts `p.id_full`
   into the list), not only for the tooltip. Other rows do not show it in the page text.
-- `peers[].role` — `"admin"` or `"member"`; present only in a Managed network.
+- `peers[].role` — `"admin"` or `"member"`; present once the node has the network's admin list (absent before the node is up).
 - `peers[].path`: `"direct"`, `"relay"`, `null` (no path, or it is this node).
 - `peers[].exit`: on the own row, `true`/`false` — whether exit is enabled on this node. On other rows,
   `true`/`false` — as announced by the node itself (the `node/exit/` key in the shared network document); `null` —
