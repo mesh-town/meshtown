@@ -30,7 +30,7 @@ export async function inspectKey(api: ApiFn, key: string): Promise<InspectRespon
 
 const named = (label: string | null): string => (label ? `Network "${label}"` : "Network");
 
-export const previewText = (reply: InspectResponse): string => `${named(reply.label)} · Managed: admins decide who joins`;
+export const previewText = (reply: InspectResponse): string => `${named(reply.label)} · Admins decide who joins`;
 
 /** `preview` is the one-line text for the string in the field, empty while there is none; a stale answer is dropped. */
 export function useInspectPreview(getKey: () => string, api: ApiFn = defaultApi, timers: InspectTimers = pageTimers): { preview: Ref<string>; reply: Ref<InspectResponse | null> } {

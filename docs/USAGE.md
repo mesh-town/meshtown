@@ -190,7 +190,7 @@ invite [for whom] — a new single-use invite string for this network (valid for
 
 On the page, the "Invite a member" button on "Home" puts the same string on the clipboard.
 
-## Managed networks
+## Networks and admins
 
 A network is administered: admins decide who is in and who is out. Only an admin can invite a person,
 remove a member, make another member an admin or delete the network. Everyone else sees the member list and
@@ -230,7 +230,7 @@ It sees which admin removed it.
 All members leave the network, this computer too; it cannot be undone. A member that was offline leaves the network by
 itself when it learns about it.
 
-**What a regular member sees.** The network name, the line `Managed network · Admins: …`, the `Admin` badge on rows,
+**What a regular member sees.** The network name, the line `You and 5 others · 4 online · Admins: …` (who is in and online, then the admins), the `Admin` badge on rows,
 and a greyed `Remove from network (admins only)`. A member can still leave the network and block a node on this
 computer. The HTTP shape of all this is in [WEB-API.md](WEB-API.md) (sections 1.3, 1.11 and, in [WEB-API-members.md](WEB-API-members.md), 1.12).
 

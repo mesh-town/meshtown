@@ -227,7 +227,7 @@ key into the config and raise `rev`.
   network.
 - `network/join` answers 409 `net_already_added` (with `slot`) when another slot has the network; see 1.11 in
   `WEB-API.md`.
-- Joining a Managed network by an invite that was not made by an administrator is refused after the answer:
+- Joining a network by an invite that was not made by an administrator is refused after the answer:
   `node.invite_join` becomes `{"state":"refused","message":…}` (there is no HTTP code for it).
 - `network/inspect`, `network/delete` and the member action `members/admin` also exist under `/api/net/{slot}/…`.
 
@@ -243,7 +243,7 @@ key into the config and raise `rev`.
 | `POST /api/network/join` | `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya"}` | 202 `{"label":"our-gaming-room","restart":true}`; for an invite — 202 `{"label":…,"restart":false,"waiting":true}` | Joining someone else's network by a key or an invite; see "Join, create, inspect" below. |
 | `POST /api/network/create` | `{"label":"our gaming room"}` | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya","label":"our-gaming-room","restart":true}` | Creating your own network; see "Join, create, inspect" below. |
 | `POST /api/network/inspect` | `{"key":"<key or mesh-invite2-… string>"}` | 200 `{"label":"our-gaming-room","id_hex":"9c1e…"}` | Tells what a pasted key or invite is before joining; see "Join, create, inspect" below. |
-| `POST /api/network/delete` | `{"confirm":true}` | 200, the member list as for `members/leave` | Deleting a network for everyone, by an administrator. Without `confirm: true` — 422 `invalid`. 409 `not_admin`, `network_deleted`. See "Managed networks: members and deletion" below. |
+| `POST /api/network/delete` | `{"confirm":true}` | 200, the member list as for `members/leave` | Deleting a network for everyone, by an administrator. Without `confirm: true` — 422 `invalid`. 409 `not_admin`, `network_deleted`. See "Members and deletion" below. |
 | `GET /api/network/invite` | — | 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}` | The "Invite a member" button: issues a **new single-use** invite on every call; see "Invites" below. |
 | `GET /api/network/key` | — | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya"}` | The page calls it only on the network key's "Show" button (the key lives in page memory until the network changes); to share the network use an invite (`GET /api/network/invite`). Returns the whole key — for embedding and debugging. |
 | `POST /api/token/rotate` | empty | 200 `{"token":"…","url":"http://127.0.0.1:7777/?token=…"}` | A new persistent token (the tray and scripts read it from the `web-token` file). The old one stops working at once, and the page rewrites its own `sessionStorage`. It also invalidates all cookie sessions **except the request's own**: a session opened by exchanging a leaked token would otherwise outlive the revocation. |
@@ -285,7 +285,7 @@ Accepted: the human-readable key form, the machine form `mesh2-<base32>`, and a 
 **`POST /api/network/create`** creates your own network. Body `{"label":"our gaming room"}`.
 
 - Response 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya","label":"our-gaming-room","restart":true}`.
-- The network is always a Managed one. Its key carries the creator's node id
+- Every network is administered. Its key carries the creator's node id
   (`label--word-word-group-<52 characters>`), the creator is its first administrator, and the page advises
   making a second member an administrator.
 - The full key comes in this response. After that only `GET /api/network/key` and the invite
@@ -322,7 +322,7 @@ label (`null` if none) and the network identifier.
 - 409 `busy` while the node is not in the network (first run, a restart after a network change).
 
 
-### Managed networks: members and deletion
+### Members and deletion
 
 In a network (`{base}` as in section 1.12, `WEB-API-members.md`):
 

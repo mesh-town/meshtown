@@ -59,12 +59,12 @@ Refusals are 409 with `error` set to the code:
 
 A write failure is 500 `internal`.
 
-`members/admin`, `network/delete` and the administrator refusals are described in "Managed networks: members and deletion" in `WEB-API-config.md`.
+`members/admin`, `network/delete` and the administrator refusals are described in "Members and deletion" in `WEB-API-config.md`.
 
 **What each action means.** Body and reply are as above; only the effect differs.
 
 - `exclude` — an admin decision to remove the node (details in
-  "Managed networks: members and deletion" in `WEB-API-config.md`). The page calls it "Remove from network…".
+  "Members and deletion" in `WEB-API-config.md`). The page calls it "Remove from network…".
 - `unexclude` — withdraws this node's own `exclude` entry in the shared document; other members' entries stay. It is
   `changed:false` when there is nothing to withdraw; there is no "nothing to withdraw" refusal. The page calls it
   "Withdraw proposal".
