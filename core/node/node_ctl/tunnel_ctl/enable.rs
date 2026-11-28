@@ -205,18 +205,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
-    /// The helper's own word on a failed start. A missing default route, or one held by another tunnel, is told
-    /// the same way as when the node finds it itself: the start is made again once the route is physical (see
-    /// `tick`); other reasons are final.
+    /// The helper's own word on a failed start. A missing default route is told the same way as when the node
+    /// finds it itself: the start is made again once there is a route (see `tick`); other reasons are final.
     fn helper_refused(&self, reason: &str) -> String {
         let said = format!("the helper could not start: {reason}");
-        let note = match reason {
-            r if r == GuardError::NoRoute.to_string() => WAITING_NOTE,
-            r if r.starts_with("another tunnel (") => OTHER_TUNNEL_NOTE,
-            _ => return said,
-        };
+        if reason != GuardError::NoRoute.to_string() {
+            return said;
+        }
         self.lock().no_route = true;
-        joined_note(&said, note)
+        joined_note(&said, WAITING_NOTE)
     }
 
     /// The interface once the helper runs; the helper's own word on a failed start ends the wait at once.

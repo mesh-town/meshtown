@@ -199,7 +199,7 @@ async fn helper_no_route_waits_for_route() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn helper_other_tunnel_is_waited_for() {
+async fn helper_other_tunnel_is_final() {
     let rig = Rig::new(
         "helper-other-tunnel",
         FakeElevate::default(),
@@ -210,12 +210,10 @@ async fn helper_other_tunnel_is_waited_for() {
         "another tunnel (utun4) already carries the default route",
     );
     rig.ctl.enable().await;
-    assert!(rig.ctl.waits_for_route());
-    let want = format!(
-        "the helper could not start: another tunnel (utun4) already carries the default route.{}",
-        super::notes::OTHER_TUNNEL_NOTE
-    );
-    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+    assert!(!rig.ctl.waits_for_route());
+    let want =
+        "the helper could not start: another tunnel (utun4) already carries the default route";
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want.into()));
 }
 
 #[tokio::test(start_paused = true)]
