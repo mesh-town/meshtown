@@ -6,6 +6,8 @@ pub(in crate::tunnel::service) mod macos;
 mod other;
 #[cfg(not(windows))]
 mod pid;
+#[cfg(target_os = "macos")]
+mod route;
 mod runner;
 #[cfg(windows)]
 mod windows;
@@ -21,6 +23,8 @@ use windows as platform;
 pub(crate) use macos::restore_stale_dns;
 #[cfg(not(windows))]
 pub(crate) use pid::Process;
+#[cfg(target_os = "macos")]
+pub(crate) use route::restore_default_route;
 #[cfg_attr(not(windows), allow(unused_imports))]
 pub(crate) use runner::SystemRunner;
 #[cfg(windows)]

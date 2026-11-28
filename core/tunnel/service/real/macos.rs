@@ -1,6 +1,8 @@
 //! macOS: the `pf` anchor, the hold and the saved DNS as files in the service's data directory, the process by pid.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use crate::tunnel::dns;
 use crate::tunnel::service::hold::Hold;
@@ -16,23 +18,50 @@ const HOLD_FILE: &str = "hold";
 /// What is kept from before the tunnel until it ends.
 pub(super) struct Memo {
     dns: DnsBackup,
+    /// The copy came from a file left by a service that died, not from the system.
+    adopted: bool,
 }
 
 /// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start) and the wall is
 /// opened, as the tunnel itself keeps the programs off the open network.
 pub(super) fn remember() -> Memo {
-    let dir = Path::new(DATA);
-    let dns = dns::backup();
-    if let Err(e) = write_file(&dir.join(DNS_FILE), &dns) {
-        tracing::warn!("cannot save the DNS settings: {e}");
-    }
+    let memo = remember_in(Path::new(DATA), dns::backup, &TUNNEL_STARTED);
     if let Err(e) = mac::wall::open() {
         tracing::warn!("cannot open the wall: {e:#}");
     }
-    Memo { dns }
+    memo
 }
 
-/// After the tunnel: a failed one puts the DNS back; the file goes; a hold on record shuts the wall again,
+/// Raised when a tunnel starts: the background put-back of a stale DNS file then stops for good.
+pub(in crate::tunnel::service) static TUNNEL_STARTED: AtomicBool = AtomicBool::new(false);
+
+/// `remember` on `dir`, the system DNS being `system`.
+fn remember_in(dir: &Path, system: impl FnOnce() -> DnsBackup, started: &AtomicBool) -> Memo {
+    let (dns, adopted) = adopt_or_backup(&dir.join(DNS_FILE), system, started);
+    Memo { dns, adopted }
+}
+
+/// The DNS from before the tunnel, and whether it was adopted. A readable file `path` left by a service that
+/// died is the DNS from before (the system now shows the DNS of the last tunnel): the copy is taken from it, the
+/// file stays, and `started` is raised so that the background put-back leaves both alone. Otherwise the copy is
+/// taken from `system` and saved in the file.
+pub(in crate::tunnel::service) fn adopt_or_backup(
+    path: &Path,
+    system: impl FnOnce() -> DnsBackup,
+    started: &AtomicBool,
+) -> (DnsBackup, bool) {
+    started.store(true, Ordering::SeqCst);
+    if let Some(dns) = read_file::<DnsBackup>(path) {
+        return (dns, true);
+    }
+    let dns = system();
+    if let Err(e) = write_file(path, &dns) {
+        tracing::warn!("cannot save the DNS settings: {e}");
+    }
+    (dns, false)
+}
+
+/// After the tunnel: a failed one, or one that adopted a stale copy (the tunnel's own copy is of the tunnel's DNS), puts the DNS back; the file goes; a hold on record shuts the wall again,
 /// for all programs when the service is stopping (`reclose` false): no hold tunnel will run to let the rest out.
 pub(super) fn restore(memo: Memo, failed: bool, reclose: bool) {
     restore_in(
@@ -52,7 +81,7 @@ fn restore_in(
     put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
     close: impl FnOnce(&Hold) -> anyhow::Result<()>,
 ) {
-    if failed {
+    if failed || memo.adopted {
         let _ = put(&memo.dns);
     }
     let _ = std::fs::remove_file(dir.join(DNS_FILE));
@@ -73,22 +102,67 @@ fn restore_in(
     }
 }
 
-/// At the start of the service: a DNS file left by a service that died is put back once and removed.
-pub(crate) fn restore_stale_dns() {
-    restore_stale_in(Path::new(DATA), dns::restore);
+/// How often and for how long a stale DNS file is put back.
+struct Retry {
+    tries: u32,
+    pause: Duration,
 }
 
-/// The file `dns` of `dir`, if there: `put` it back, then remove it (whether or not that worked: once).
-fn restore_stale_in(dir: &Path, put: impl FnOnce(&DnsBackup) -> std::io::Result<()>) {
+const STALE_RETRY: Retry = Retry {
+    tries: 30,
+    pause: Duration::from_secs(2),
+};
+
+/// At the start of the service: a DNS file left by a service that died is put back in the background, every
+/// two seconds for a minute (the network may not be up yet after a reboot), and removed.
+pub(crate) fn restore_stale_dns() {
+    let spawned = std::thread::Builder::new()
+        .name("stale-dns".into())
+        .spawn(|| restore_stale_in(Path::new(DATA), dns::restore, STALE_RETRY, &TUNNEL_STARTED));
+    if let Err(e) = spawned {
+        tracing::warn!("cannot start the DNS restore: {e}");
+    }
+}
+
+/// The file `dns` of `dir`, if there: `put` it back until it works or `retry` runs out, then remove it. A file
+/// that changed meanwhile, or a tunnel that started (`started`), takes it over: it is left alone.
+fn restore_stale_in(
+    dir: &Path,
+    mut put: impl FnMut(&DnsBackup) -> std::io::Result<()>,
+    retry: Retry,
+    started: &AtomicBool,
+) {
     let path = dir.join(DNS_FILE);
-    let Some(saved) = read_file::<DnsBackup>(&path) else {
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let Ok(saved) = serde_json::from_str::<DnsBackup>(&text) else {
         let _ = std::fs::remove_file(&path);
         return;
     };
-    if let Err(e) = put(&saved) {
-        tracing::warn!("cannot put the DNS settings back: {e}");
+    let same = || {
+        !started.load(Ordering::SeqCst)
+            && std::fs::read_to_string(&path).is_ok_and(|now| now == text)
+    };
+    for n in 1..=retry.tries {
+        if !same() {
+            return;
+        }
+        let put_back = put(&saved);
+        if let Err(e) = &put_back {
+            crate::node::output::say(
+                "dns",
+                format!("cannot put the DNS settings back (try {n}): {e}"),
+            );
+        }
+        if (put_back.is_ok() || n == retry.tries) && same() {
+            let _ = std::fs::remove_file(&path);
+        }
+        if put_back.is_ok() {
+            return;
+        }
+        std::thread::sleep(retry.pause);
     }
-    let _ = std::fs::remove_file(&path);
 }
 
 /// A new file of `path` with `value` as JSON; the old one is removed first, a link is not followed.
