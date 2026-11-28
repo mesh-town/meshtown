@@ -25,7 +25,7 @@ use crate::tunnel::{dns, run};
 use super::direct;
 
 #[path = "held_net.rs"]
-mod net;
+pub(in crate::tunnel::service) mod net;
 use net::Net;
 
 /// How long the loop waits for the network or after a failed run.

@@ -23,6 +23,7 @@ const USERS_FILE: &str = "users";
 /// tunnel down.
 pub(crate) async fn run() -> anyhow::Result<()> {
     real::restore_stale_dns();
+    let _ = crate::node::output::spawn_blocking(real::restore_default_route).await;
     let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;
     let sessions = Arc::new(Sessions::new(SystemRunner));
     sessions.resume();
