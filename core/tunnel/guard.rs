@@ -43,16 +43,20 @@ pub(crate) fn classify(default_iface: Option<&str>) -> Result<String, GuardError
     }
 }
 
-/// `classify` when the system's primary interface is known too. A default route on a tunnel while the primary
-/// service is a physical interface is our own hold tunnel (it leaves the primary service alone); the primary
-/// interface is then the physical one. A foreign VPN on NetworkExtension is the primary service itself.
+/// `classify` when the system's primary interface and the device of our own hold tunnel (`own`) are known too.
+/// A default route on a tunnel that is our hold tunnel's device, while the primary service is a physical
+/// interface (the hold tunnel leaves the primary service alone), is ours; the primary interface is then the
+/// physical one. Any other tunnel, a foreign VPN included, is refused.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn classify_with(
     default_iface: Option<&str>,
     primary: Option<&str>,
+    own: Option<&str>,
 ) -> Result<String, GuardError> {
     match (default_iface, primary) {
-        (Some(d), Some(p)) if is_tunnel_name(d) && !is_tunnel_name(p) => Ok(p.to_string()),
+        (Some(d), Some(p)) if is_tunnel_name(d) && !is_tunnel_name(p) && own == Some(d) => {
+            Ok(p.to_string())
+        }
         _ => classify(default_iface),
     }
 }
@@ -61,27 +65,45 @@ pub(crate) fn classify_with(
 #[cfg(target_os = "macos")]
 async fn classify_now() -> Result<String, GuardError> {
     let default = netwatch::interfaces::default_route_interface().await;
-    classify_route(default, || {
-        super::service::mac::held::net::primary().map(|n| n.iface)
-    })
-    .await
+    let dir = std::path::PathBuf::from(super::service::proto::DATA);
+    classify_route(default, reads(dir)).await
 }
 
-/// The default route `default`: when it is a tunnel's, `primary` (blocking, run off the runtime) names the primary
-/// interface; otherwise `primary` is not asked.
+/// What a tunnel route is checked against: the primary interface and the hold tunnel's device recorded in `dir`.
+#[cfg(target_os = "macos")]
+pub(crate) fn reads(
+    dir: std::path::PathBuf,
+) -> impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static {
+    move || {
+        (
+            super::service::mac::held::net::primary().map(|n| n.iface),
+            read_mark(&dir.join(super::service::proto::HOLD_TUN_FILE)),
+        )
+    }
+}
+
+/// The device of the hold tunnel as the service recorded it; none if there is no record.
+#[cfg(target_os = "macos")]
+fn read_mark(path: &std::path::Path) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let name = text.trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The default route `default`: when it is a tunnel's, `read` (blocking, run off the runtime) names the primary
+/// interface and the hold tunnel's device; otherwise `read` is not called.
 #[cfg(target_os = "macos")]
 pub(crate) async fn classify_route(
     default: Option<String>,
-    primary: impl FnOnce() -> Option<String> + Send + 'static,
+    read: impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static,
 ) -> Result<String, GuardError> {
     if !default.as_deref().is_some_and(is_tunnel_name) {
         return classify(default.as_deref());
     }
-    let primary = crate::node::output::spawn_blocking(primary)
+    let (primary, own) = crate::node::output::spawn_blocking(read)
         .await
-        .ok()
-        .flatten();
-    classify_with(default.as_deref(), primary.as_deref())
+        .unwrap_or_default();
+    classify_with(default.as_deref(), primary.as_deref(), own.as_deref())
 }
 
 #[cfg(all(not(windows), not(target_os = "macos")))]
