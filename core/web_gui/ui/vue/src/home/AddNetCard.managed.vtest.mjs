@@ -21,7 +21,7 @@ const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";
 const CREATE_TAB = "Create";
 const INSPECT = "/api/network/inspect";
-const MANAGED_LINE = 'Network "work" · Managed: admins decide who joins';
+const MANAGED_LINE = 'Network "work" · Admins decide who joins';
 const MANAGED_BANNER =
   'You created "work" and you\'re its admin. Nobody else is here yet: use Invite to "work" to add a member. ' +
   "Once someone joins, make a second member an admin (⋯ → Make admin): a network without an admin can't be managed.";
@@ -81,7 +81,7 @@ describe("a pasted invite", () => {
     expect(card.inspectCount()).toBe(0);
   });
 
-  it("then says that a Managed network is decided by admins", async () => {
+  it("then says that admins decide who joins", async () => {
     const card = await setup();
     answersInspect(card.node, { label: "work", id_hex: "ab12" });
     await card.when.typed(INVITE);
@@ -95,7 +95,7 @@ describe("a pasted invite", () => {
     answersInspect(card.node, { label: null, id_hex: "ab12" });
     await card.when.typed(INVITE);
     await card.when.pauseOver();
-    expect(card.get("#add-net-kind-preview").text()).toBe("Network · Managed: admins decide who joins");
+    expect(card.get("#add-net-kind-preview").text()).toBe("Network · Admins decide who joins");
   });
 
   it("an emptied field takes the line away", async () => {

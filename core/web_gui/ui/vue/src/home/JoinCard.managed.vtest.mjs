@@ -12,7 +12,7 @@ vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }))
 const INVITE = "mesh-invite2-ABCDEFGH";
 const INSPECT = "/api/network/inspect";
 const CREATE = "/api/network/create";
-const MANAGED_LINE = 'Network "work" · Managed: admins decide who joins';
+const MANAGED_LINE = 'Network "work" · Admins decide who joins';
 const MANAGED_STATUS =
   'You created "work" and you\'re its admin. Nobody else is here yet: use Invite to "work" to add a member. ' +
   "Once someone joins, make a second member an admin (⋯ → Make admin): a network without an admin can't be managed.";
@@ -63,7 +63,7 @@ describe("a pasted invite", () => {
     expect(card.bodiesTo(INSPECT)).toEqual([]);
   });
 
-  it("then says that a Managed network is decided by admins", async () => {
+  it("then says that admins decide who joins", async () => {
     const card = await setup(nodeAnswering({ inspect: { label: "work", id_hex: "ab12" } }));
     await card.when.inviteTyped(INVITE);
     await card.when.pauseOver();
