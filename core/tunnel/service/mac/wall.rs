@@ -24,6 +24,12 @@ pub(super) trait Pf {
     fn flush(&self) -> anyhow::Result<()>;
     /// Gives the reference taken by `enable` back.
     fn release(&self, token: &str) -> anyhow::Result<()>;
+    /// Whether the filter still holds the reference `token` (`pfctl -s References`).
+    fn holds(&self, token: &str) -> bool;
+    /// The token kept from a run of the service that died before it gave it back.
+    fn saved_token(&self) -> Option<String>;
+    /// Keeps the token (or, with none, forgets it) so that the next run of the service can give it back.
+    fn save_token(&self, token: Option<&str>) -> anyhow::Result<()>;
 }
 
 /// What runs the hold tunnel: it lets the programs that are not on the list out while the wall stands.
@@ -34,20 +40,25 @@ pub(super) trait Held {
     fn stop(&self) -> anyhow::Result<()>;
 }
 
-/// The text of the anchor. Every permit is `quick`, or the last block would outweigh it.
+/// The text of the anchor. Every permit is `quick`, or the last block would outweigh it. Every permit that can
+/// carry TCP flags says `flags any`: the default (`flags S/SA`) lets only the opening SYN through, so the
+/// SYN-ACK answering an incoming connection and the packets of connections opened before would hit the block.
+/// UDP permits take no flags (`pf` accepts them for TCP only).
 /// With a list of chosen programs the hold tunnel's device and the service's own sockets (root) pass too:
 /// the programs off the list leave through the tunnel, the listed ones are caught by the last block.
 pub(super) fn rules(hold: &Hold) -> String {
-    let mut lines = vec!["pass out quick on lo0 all".to_string()];
+    let mut lines = vec!["pass out quick on lo0 all flags any".to_string()];
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
-        lines.push(format!("pass out quick {family} to {addr}/{len}"));
+        lines.push(format!("pass out quick {family} to {addr}/{len} flags any"));
     }
-    lines.push("pass out quick proto { udp tcp } to any port 53".to_string());
+    lines.push("pass out quick proto tcp to any port 53 flags any".to_string());
+    lines.push("pass out quick proto udp to any port 53".to_string());
     lines.push("pass out quick proto udp from any port 67:68 to any port 67:68".to_string());
     if !hold.apps.is_empty() {
-        lines.push("pass out quick on utun all".to_string());
-        lines.push("pass out quick proto { tcp udp } all user root".to_string());
+        lines.push("pass out quick on utun all flags any".to_string());
+        lines.push("pass out quick proto tcp all user root flags any".to_string());
+        lines.push("pass out quick proto udp all user root".to_string());
     }
     lines.push("block drop out quick all".to_string());
     lines.join("\n") + "\n"
@@ -95,12 +106,27 @@ impl<P: Pf + Held> Wall<P> {
         }
     }
 
+    /// The token of this run, or else the one a dead run left in the file.
+    fn token_or_saved(&self, token: &mut Option<String>) {
+        if token.is_none() {
+            *token = self.pf.saved_token();
+        }
+    }
+
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
         self.pf.load(&rules(hold))?;
+        // A token from the file is adopted only while the filter still holds it: after a reboot it is void.
         if token.is_none() {
-            *token = Some(self.pf.enable()?);
+            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
+        }
+        if token.is_none() {
+            let taken = self.pf.enable()?;
+            if let Err(e) = self.pf.save_token(Some(&taken)) {
+                tracing::warn!("cannot keep the pf token: {e:#}");
+            }
+            *token = Some(taken);
         }
         if !hold.apps.is_empty() {
             Held::start(&self.pf, hold);
@@ -116,9 +142,23 @@ impl<P: Pf + Held> Wall<P> {
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
+        let from_memory = token.is_some();
+        self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
-        let released = token.take().map_or(Ok(()), |t| self.pf.release(&t));
+        let released = match token.take() {
+            // A token from the file that the filter does not know is nothing to give back; only the file goes.
+            Some(t) if !from_memory && !self.pf.holds(&t) => self.pf.save_token(None),
+            Some(t) => self.release_and_forget(&t),
+            None => Ok(()),
+        };
         flushed.and(released)
+    }
+
+    /// The file goes whether or not the release worked: a token the filter does not know must not wedge every later try.
+    fn release_and_forget(&self, token: &str) -> anyhow::Result<()> {
+        let released = self.pf.release(token);
+        let forgotten = self.pf.save_token(None);
+        released.and(forgotten)
     }
 }
 

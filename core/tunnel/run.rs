@@ -3,6 +3,7 @@
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use tokio_util::sync::CancellationToken;
@@ -75,18 +76,69 @@ async fn keep_tunnel(spec: &RunSpec, token: &str, iface: &str) -> anyhow::Result
     tunnel_until(spec.socks, list, stop).await
 }
 
+/// Whether the frames of the TUN device carry the 4-byte packet information (the address family) before the
+/// packet: on macOS the `utun` device always does, elsewhere it is a bare IP packet.
+const fn packet_information() -> bool {
+    cfg!(target_os = "macos")
+}
+
+/// A start that fails sooner than this is taken for a hiccup of the system (the network state not yet readable).
+const EARLY: Duration = Duration::from_secs(3);
+/// How many times such a start is tried again, and the pause before each try.
+const RETRIES: u32 = 2;
+const RETRY_PAUSE: Duration = Duration::from_secs(1);
+
 /// The tunnel itself through tun2proxy, up to `stop` or an error; whatever the end, `stop` is cancelled after it.
+/// A start that fails early is tried again (see `retry_early`).
 pub(crate) async fn tunnel_until(
     socks: u16,
     apps: AppList,
     stop: CancellationToken,
 ) -> anyhow::Result<()> {
+    let attempt = || once(socks, apps.clone(), stop.clone());
+    let result = retry_early(RETRIES, EARLY, RETRY_PAUSE, &stop, attempt).await;
+    stop.cancel();
+    result.context("the tunnel failed")
+}
+
+async fn once(socks: u16, apps: AppList, stop: CancellationToken) -> anyhow::Result<()> {
     let router = router_for(apps);
     let args = tun2proxy_args(socks)?;
-    let result =
-        tun2proxy::general_run_async_with_router(args, MTU, false, router, stop.clone()).await;
-    stop.cancel();
-    result.map(|_| ()).context("the tunnel failed")
+    tun2proxy::general_run_async_with_router(args, MTU, packet_information(), router, stop)
+        .await
+        .map(|_| ())
+        .map_err(Into::into)
+}
+
+/// Runs `attempt`; a failure within `early` of its start, with `stop` not cancelled, is followed by `pause` and
+/// another try, `retries` times at most. Any other end is the result.
+async fn retry_early<F, Fut>(
+    retries: u32,
+    early: Duration,
+    pause: Duration,
+    stop: &CancellationToken,
+    mut attempt: F,
+) -> anyhow::Result<()>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = anyhow::Result<()>>,
+{
+    let mut left = retries;
+    loop {
+        let began = Instant::now();
+        let result = attempt().await;
+        if result.is_ok() || stop.is_cancelled() || left == 0 || began.elapsed() >= early {
+            return result;
+        }
+        left -= 1;
+        if let Err(e) = &result {
+            tracing::warn!("the tunnel failed to start (retries left: {left}): {e:#}");
+        }
+        tokio::select! {
+            () = stop.cancelled() => return result,
+            () = tokio::time::sleep(pause) => {}
+        }
+    }
 }
 
 /// The applications the run was asked for; off Windows (where the owner of a connection is not looked up), or
