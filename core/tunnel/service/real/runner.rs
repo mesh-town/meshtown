@@ -38,6 +38,12 @@ async fn refresh_with(
     iface.await
 }
 
+/// The end of the tunnel: the routes and the DNS are put back, then the default route is made sure of.
+async fn wind_down(restore: impl FnOnce(), ensure: impl FnOnce() + Send + 'static) {
+    restore();
+    let _ = crate::node::output::spawn_blocking(ensure).await;
+}
+
 /// The system: what the service uses outside tests.
 pub(crate) struct SystemRunner;
 
@@ -58,8 +64,8 @@ impl Runner for SystemRunner {
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;
-        restore(memo, outcome.is_err(), !up.closing());
-        let _ = crate::node::output::spawn_blocking(ensure_default).await;
+        let (failed, reclose) = (outcome.is_err(), !up.closing());
+        wind_down(|| restore(memo, failed, reclose), ensure_default).await;
         outcome
     }
 

@@ -68,3 +68,11 @@ async fn refresh_reclaims_before_reading_iface() {
     assert_eq!(got, "en0");
     assert_eq!(*log.lock().unwrap(), ["reclaim", "iface"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn wind_down_restores_then_ensures_default() {
+    let log = Log::default();
+    let (a, b) = (log.clone(), log.clone());
+    wind_down(move || note(&a, "restore"), move || note(&b, "ensure")).await;
+    assert_eq!(*log.lock().unwrap(), ["restore", "ensure"]);
+}

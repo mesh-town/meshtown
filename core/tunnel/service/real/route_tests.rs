@@ -71,7 +71,7 @@ fn table(iface: &str) -> String {
 fn reclaim(
     default: Option<String>,
     gateway: Option<&str>,
-    refuse_change: bool,
+    refused: &[&str],
 ) -> (bool, Vec<String>) {
     let calls = std::cell::RefCell::new(Vec::new());
     let done = reclaim_default(
@@ -79,9 +79,9 @@ fn reclaim(
         || gateway.map(str::to_string),
         |args| {
             calls.borrow_mut().push(args.join(" "));
-            match (refuse_change, args[0]) {
-                (true, "change") => Err(std::io::Error::other("refused")),
-                _ => Ok(()),
+            match refused.contains(&args[0]) {
+                true => Err(std::io::Error::other("refused")),
+                false => Ok(()),
             }
         },
     );
@@ -90,40 +90,50 @@ fn reclaim(
 
 #[test]
 fn reclaims_physical_default_under_tunnel() {
-    let got = reclaim(Some(table("en0")), Some("utun4"), false);
+    let got = reclaim(Some(table("en0")), Some("utun4"), &[]);
     assert_eq!(got, (true, vec!["change default 10.0.0.1".to_string()]));
 }
 
 #[test]
-fn reclaims_missing_default_under_tunnel() {
-    let got = reclaim(Some(MISSING.to_string()), Some("utun4"), false);
-    assert_eq!(got, (true, vec!["change default 10.0.0.1".to_string()]));
+fn reclaims_missing_default_when_change_and_delete_refused() {
+    let (done, calls) = reclaim(
+        Some(MISSING.to_string()),
+        Some("utun4"),
+        &["change", "delete"],
+    );
+    assert!(done);
+    let want = [
+        "change default 10.0.0.1",
+        "delete default",
+        "add default 10.0.0.1",
+    ];
+    assert_eq!(calls, want);
 }
 
 #[test]
 fn leaves_own_tunnel_default() {
-    let got = reclaim(Some(UTUN_ROUTE.to_string()), Some("utun4"), false);
+    let got = reclaim(Some(UTUN_ROUTE.to_string()), Some("utun4"), &[]);
     assert_eq!(got, (false, vec![]));
 }
 
 #[test]
 fn leaves_other_tunnel_default() {
-    let got = reclaim(Some(table("utun7")), Some("utun4"), false);
+    let got = reclaim(Some(table("utun7")), Some("utun4"), &[]);
     assert_eq!(got, (false, vec![]));
 }
 
 #[test]
 fn no_tunnel_no_reclaim() {
     assert_eq!(
-        reclaim(Some(table("en0")), Some("en0"), false),
+        reclaim(Some(table("en0")), Some("en0"), &[]),
         (false, vec![])
     );
-    assert_eq!(reclaim(Some(table("en0")), None, false), (false, vec![]));
+    assert_eq!(reclaim(Some(table("en0")), None, &[]), (false, vec![]));
 }
 
 #[test]
 fn failed_change_falls_back_to_delete_add() {
-    let (done, calls) = reclaim(Some(table("en0")), Some("utun4"), true);
+    let (done, calls) = reclaim(Some(table("en0")), Some("utun4"), &["change"]);
     assert!(done);
     let want = [
         "change default 10.0.0.1",

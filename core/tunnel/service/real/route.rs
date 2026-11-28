@@ -67,7 +67,8 @@ pub(super) fn reclaim_default(
         return Ok(false);
     }
     if change(&["change", "default", TUN_GATEWAY]).is_err() {
-        change(&["delete", "default"])?;
+        // A default that is not in the table cannot be deleted, and that is no failure.
+        let _ = change(&["delete", "default"]);
         change(&["add", "default", TUN_GATEWAY])?;
     }
     Ok(true)
