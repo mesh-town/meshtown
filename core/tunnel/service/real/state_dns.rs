@@ -10,8 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::tunnel::dns;
 use crate::tunnel::state::DnsBackup;
 
-/// The address tun2proxy writes as the DNS server of the tunnel (its default `--tun-gateway`).
-const TUN_GATEWAY: &str = "10.0.0.1";
+use super::TUN_GATEWAY;
 const KEY_PREFIX: &str = "State:/Network/Service/";
 
 /// What to do with one key.

@@ -6,6 +6,10 @@ pub(in crate::tunnel::service) mod macos;
 mod other;
 #[cfg(not(windows))]
 mod pid;
+/// The tunnel's gateway: the `--tun-gateway` default of `tun2proxy`. `tproxy-config` sets the default route to it
+/// and writes it as the DNS server of the tunnel.
+#[cfg(target_os = "macos")]
+pub(super) const TUN_GATEWAY: &str = "10.0.0.1";
 #[cfg(target_os = "macos")]
 mod route;
 mod runner;
