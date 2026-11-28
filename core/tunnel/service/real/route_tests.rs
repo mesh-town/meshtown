@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::net::IpAddr;
 
-use super::{ensure_default, parse_default, reclaim_default, DefaultRoute};
+use super::{ensure_default, parse_default, reclaim_default, route_result, DefaultRoute};
 use crate::tunnel::service::mac::held::net::Net;
 
 const PRESENT: &str = "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>\n";
@@ -75,9 +75,22 @@ fn reclaim(
     primary: Option<Net>,
     refused: &[&str],
 ) -> (bool, Vec<String>) {
+    let (done, calls) = reclaim_after(default, UTUN_ROUTE, gateway, primary, refused);
+    (done.unwrap(), calls)
+}
+
+/// As `reclaim`, with the table read after the move given and the raw result returned.
+fn reclaim_after(
+    default: Option<String>,
+    after: &str,
+    gateway: Option<&str>,
+    primary: Option<Net>,
+    refused: &[&str],
+) -> (std::io::Result<bool>, Vec<String>) {
     let calls = std::cell::RefCell::new(Vec::new());
+    let mut reads = vec![Some(after.to_string()), default];
     let done = reclaim_default(
-        || default,
+        || reads.pop().unwrap(),
         || gateway.map(str::to_string),
         || primary,
         |args| {
@@ -90,9 +103,10 @@ fn reclaim(
             }
         },
     );
-    (done.unwrap(), calls.into_inner())
+    (done, calls.into_inner())
 }
 
+const UNBIND: &str = "delete -ifscope en0 default";
 const SCOPED: &str = "add -ifscope en0 default 192.168.1.1";
 const CHANGE: &str = "change default 10.0.0.1";
 const ADD: &str = "add default 10.0.0.1";
@@ -104,13 +118,13 @@ fn calls(list: &[&str]) -> Vec<String> {
 #[test]
 fn reclaims_missing_default_with_add() {
     let got = reclaim(Some(MISSING.to_string()), Some("utun4"), net("en0"), &[]);
-    assert_eq!(got, (true, calls(&[SCOPED, ADD])));
+    assert_eq!(got, (true, calls(&[ADD, SCOPED])));
 }
 
 #[test]
 fn reclaims_physical_default_under_tunnel() {
     let got = reclaim(Some(table("en0")), Some("utun4"), net("en0"), &[]);
-    assert_eq!(got, (true, calls(&[SCOPED, CHANGE])));
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE, SCOPED])));
 }
 
 #[test]
@@ -121,25 +135,25 @@ fn scoped_add_refused_still_moves_default() {
         net("en0"),
         &["add -ifscope"],
     );
-    assert_eq!(got, (true, calls(&[SCOPED, CHANGE])));
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE, SCOPED])));
 }
 
 #[test]
 fn no_primary_skips_scoped_route() {
     let got = reclaim(Some(table("en0")), Some("utun4"), None, &[]);
-    assert_eq!(got, (true, calls(&[CHANGE])));
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE])));
 }
 
 #[test]
 fn tunnel_primary_skips_scoped_route() {
     let got = reclaim(Some(table("en0")), Some("utun4"), net("utun7"), &[]);
-    assert_eq!(got, (true, calls(&[CHANGE])));
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE])));
 }
 
 #[test]
 fn failed_change_falls_back_to_delete_add() {
     let got = reclaim(Some(table("en0")), Some("utun4"), net("en0"), &["change"]);
-    let want = calls(&[SCOPED, CHANGE, "delete default", ADD]);
+    let want = calls(&[UNBIND, CHANGE, "delete default", ADD, SCOPED]);
     assert_eq!(got, (true, want));
 }
 
@@ -193,6 +207,82 @@ fn scoped_route_uses_primary_router() {
         router: "10.1.1.1".parse().unwrap(),
     });
     let got = reclaim(Some(table("en0")), Some("utun4"), primary, &[]);
-    let want = calls(&["add -ifscope en1 default 10.1.1.1", CHANGE]);
+    let want = calls(&[UNBIND, CHANGE, "add -ifscope en1 default 10.1.1.1"]);
     assert_eq!(got, (true, want));
+}
+
+#[test]
+fn routing_socket_error_with_zero_exit_is_error() {
+    let text = "route: writing to routing socket: Address already in use";
+    assert!(route_result(true, text).is_err());
+    assert!(route_result(true, "").is_ok());
+    assert!(route_result(false, "x").is_err());
+}
+
+#[test]
+fn physical_default_drops_scoped_route_before_change() {
+    let got = reclaim(Some(table("en0")), Some("utun4"), net("en0"), &[]);
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE, SCOPED])));
+}
+
+#[test]
+fn scoped_route_added_after_missing_default() {
+    let got = reclaim(Some(MISSING.to_string()), Some("utun4"), net("en0"), &[]);
+    assert_eq!(got, (true, calls(&[ADD, SCOPED])));
+}
+
+#[test]
+fn default_still_physical_after_move_is_error() {
+    let (done, _) = reclaim_after(
+        Some(table("en0")),
+        &table("en0"),
+        Some("utun4"),
+        net("en0"),
+        &[],
+    );
+    assert!(done.unwrap_err().to_string().contains("stayed on en0"));
+}
+
+#[test]
+fn scoped_delete_refused_still_moves_default() {
+    let got = reclaim(
+        Some(table("en0")),
+        Some("utun4"),
+        net("en0"),
+        &["delete -ifscope"],
+    );
+    assert_eq!(got, (true, calls(&[UNBIND, CHANGE, SCOPED])));
+}
+
+#[test]
+fn default_missing_after_move_is_error() {
+    let (done, _) = reclaim_after(Some(table("en0")), MISSING, Some("utun4"), net("en0"), &[]);
+    assert!(done.unwrap_err().to_string().contains("missing"));
+}
+
+#[test]
+fn failed_move_still_restores_scoped_route() {
+    let refused = &["change", "add default"];
+    let (done, got) = reclaim_after(
+        Some(table("en0")),
+        UTUN_ROUTE,
+        Some("utun4"),
+        net("en0"),
+        refused,
+    );
+    assert!(done.is_err());
+    assert_eq!(got, calls(&[UNBIND, CHANGE, "delete default", ADD, SCOPED]));
+}
+
+#[test]
+fn failed_add_on_missing_default_still_restores_scoped_route() {
+    let (done, got) = reclaim_after(
+        Some(MISSING.to_string()),
+        UTUN_ROUTE,
+        Some("utun4"),
+        net("en0"),
+        &["add default"],
+    );
+    assert!(done.is_err());
+    assert_eq!(got, calls(&[ADD, SCOPED]));
 }
