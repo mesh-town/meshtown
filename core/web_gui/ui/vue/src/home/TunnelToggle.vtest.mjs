@@ -24,7 +24,7 @@ describe("TunnelToggle", () => {
     expect(wrapper.get("#tunnel-switch").element.checked).toBe(false);
     expect(wrapper.get("#tunnel-switch").element.disabled).toBe(false);
     expect(wrapper.get("#tunnel-note").text()).toMatch(/once/);
-    expect(wrapper.get(".exit-label-text").text()).toBe("VPN");
+    expect(wrapper.get(".exit-label-text").text()).toBe("Virtual network");
     expect(wrapper.find("#tunnel-repair-banner").exists()).toBe(false);
   });
 

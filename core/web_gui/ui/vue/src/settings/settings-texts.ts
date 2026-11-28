@@ -64,13 +64,13 @@ export const SETTINGS_WEB_LOCALNET = "From this computer and the local network";
 export const SETTINGS_DESC_SOCKS_ACCESS =
   "In local network mode the proxy has no password: any device on your network (and guest Wi-Fi, if it isn't separated) can use it. Takes effect after " + NET_NAME + " restarts.";
 export const SETTINGS_TITLE_AUTOSTART = "Start at login";
-export const SETTINGS_TITLE_TUNNEL = "VPN mode";
+export const SETTINGS_TITLE_TUNNEL = "Virtual network";
 export const SETTINGS_DESC_TUNNEL = "Apps from the Apps tab go through " + NET_NAME + "; with All apps — all traffic.";
 export const SETTINGS_TITLE_SOCKS_ENABLED = "Browser proxy";
 export const SETTINGS_DESC_SOCKS_ENABLED = "Turns on the browser proxy.";
 export const SETTINGS_TITLE_SOCKS_PORT = "Proxy port (SOCKS5 and HTTP)";
 export const SETTINGS_TITLE_SOCKS_STRICT = "Keep sites closed when " + NET_NAME + " is off";
-export const SETTINGS_DESC_SOCKS_STRICT = "Browsers set up with the setup address open nothing while " + NET_NAME + " or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. In VPN mode the chosen apps also stay offline while " + NET_NAME + " is stopped. Does not apply to a proxy entered by hand.";
+export const SETTINGS_DESC_SOCKS_STRICT = "Browsers set up with the setup address open nothing while " + NET_NAME + " or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. In the virtual network, the chosen apps also stay offline while " + NET_NAME + " is stopped. Does not apply to a proxy entered by hand.";
 export const SETTINGS_TITLE_SOCKS_ACCESS = "Who can use the proxy";
 export const SETTINGS_TITLE_CHECKS_ENABLED = "Check sites from the list";
 export const SETTINGS_TITLE_CHECKS_INTERVAL = "How often to check sites";

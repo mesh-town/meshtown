@@ -48,9 +48,9 @@ describe("questions", () => {
 
   it("WIZ_QUESTIONS maps each screen to its text", () => {
     assert.deepEqual(texts.WIZ_QUESTIONS, {
-      scope: `What should go through ${NET_NAME}?`,
+      scope: `How to use ${NET_NAME}`,
       os: "Which system are you setting up?",
-      mode: "Which apps should use VPN?",
+      mode: "Which apps should use the virtual network?",
       browser: "Which browser do you use?",
       strict: HOME_WIZARD_STRICT_Q,
       exit: HOME_WIZARD_STEP_EXIT,
@@ -59,7 +59,7 @@ describe("questions", () => {
   });
 
   it("the scope question names the product through NET_NAME", () => {
-    assert.equal(texts.WIZ_QUESTIONS.scope, `What should go through ${NET_NAME}?`);
+    assert.equal(texts.WIZ_QUESTIONS.scope, `How to use ${NET_NAME}`);
   });
 });
 
@@ -160,13 +160,13 @@ describe("the product name", () => {
 
 describe("the one question and its tiles", () => {
   it("verbatim, the product name from NET_NAME", () => {
-    assert.equal(what.WHAT_QUESTION, `What should go through ${NET_NAME}?`);
-    assert.equal(what.WHAT_BROWSER, "One browser");
-    assert.equal(what.WHAT_PROXY, "Browsers and apps with a proxy setting");
-    assert.equal(what.WHAT_TUNNEL, "Any app — VPN");
+    assert.equal(what.WHAT_QUESTION, `How to use ${NET_NAME}`);
+    assert.equal(what.WHAT_BROWSER, "In one browser");
+    assert.equal(what.WHAT_PROXY, "As a system proxy");
+    assert.equal(what.WHAT_TUNNEL, "As a virtual network");
     assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings.");
     assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messengers, the command line.");
     assert.equal(what.WHAT_TUNNEL_ADMIN, "Administrator rights required.");
-    assert.equal(texts.WIZ_STEP_NAMES.mode, "VPN");
+    assert.equal(texts.WIZ_STEP_NAMES.mode, "Virtual network");
   });
 });

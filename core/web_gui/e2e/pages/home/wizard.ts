@@ -5,9 +5,9 @@ import { NET_NAME } from '../glossary';
 /** Texts of the step-by-step setup that specs compare verbatim. */
 export const WIZARD_TEXT = {
   title: `Set up ${NET_NAME}`,
-  whatQuestion: `What should go through ${NET_NAME}?`,
-  proxyTile: 'Browsers and apps with a proxy setting',
-  browserTile: 'One browser',
+  whatQuestion: `How to use ${NET_NAME}`,
+  proxyTile: 'As a system proxy',
+  browserTile: 'In one browser',
   osQuestion: 'Which system are you setting up?',
   browserQuestion: 'Which browser do you use?',
   strictQuestion: 'When Mesh Town is off',

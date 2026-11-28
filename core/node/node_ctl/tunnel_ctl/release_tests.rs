@@ -202,7 +202,7 @@ async fn release_error_sets_error() {
     rig.link.release_fails.store(true, Ordering::SeqCst);
     off(&rig);
     rig.ctl.disable().await;
-    let want = "The VPN apps stay offline: no way. Turn the VPN on and off, or run \"meshtown tunnel-service release\".";
+    let want = "Apps in the virtual network stay offline: no way. Turn the virtual network on and off, or run \"meshtown tunnel-service release\".";
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want.into()));
 }
 
@@ -239,7 +239,7 @@ async fn orphan_late_on_does_not_release() {
 
 #[tokio::test(start_paused = true)]
 async fn strict_failure_suffix_only_with_hold() {
-    let note = " The VPN apps stay offline until you turn the VPN off.";
+    let note = " Apps in the virtual network stay offline until you turn the virtual network off.";
     let rig = fresh("suffix-strict");
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
@@ -266,7 +266,7 @@ async fn strict_failure_suffix_only_with_hold() {
 
 #[tokio::test(start_paused = true)]
 async fn offline_note_once_and_not_when_off() {
-    let note = " The VPN apps stay offline until you turn the VPN off.";
+    let note = " Apps in the virtual network stay offline until you turn the virtual network off.";
     let rig = fresh("note-once");
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;

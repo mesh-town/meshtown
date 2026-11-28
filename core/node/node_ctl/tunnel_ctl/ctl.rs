@@ -217,7 +217,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         });
         if let Err(e) = self.link.release(&session).await {
             self.set(TunnelStatus::Error(format!(
-                "The VPN apps stay offline: {}. Turn the VPN on and off, or run \"meshtown tunnel-service release\".",
+                "Apps in the virtual network stay offline: {}. Turn the virtual network on and off, or run \"meshtown tunnel-service release\".",
                 refusal_reason(&e)
             )));
         }

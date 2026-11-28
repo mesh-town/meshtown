@@ -51,7 +51,7 @@ fn put_tunnel_enabled_refused_elsewhere() {
     assert_eq!(v["error"], "not_available");
     assert_eq!(
         v["message"],
-        "VPN mode is available on Windows and macOS only"
+        "The virtual network is available on Windows and macOS only"
     );
     assert!(!state.file_settings.process.tunnel_enabled);
     cleanup(&dir);
@@ -68,7 +68,7 @@ fn tunnel_available_on_windows_and_macos() {
     if !cfg!(any(windows, target_os = "macos")) {
         assert_eq!(
             tunnel["reason"],
-            "VPN mode is available on Windows and macOS only"
+            "The virtual network is available on Windows and macOS only"
         );
     }
     cleanup(&dir);

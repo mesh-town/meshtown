@@ -85,7 +85,7 @@ describe("StrictChoice", () => {
     const ON_ALL = "While Mesh Town is stopped, no app but Mesh Town can go online. Local addresses still work.";
     const OFF_CHOSEN = "While Mesh Town is stopped, the chosen apps go online directly, from your real location.";
     const OFF_ALL = "While Mesh Town is stopped, apps go online directly, from your real location.";
-    const LATER = "The change takes effect the next time the VPN turns on.";
+    const LATER = "The change takes effect the next time the virtual network turns on.";
     const mountVpn = (strict, mode, tunnel = {}) => (mounted = mountSection(StrictChoice, {
       props: { vpn: true },
       state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080", strict }, tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel } }),
