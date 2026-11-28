@@ -25,6 +25,8 @@ pub(crate) enum Cmd {
         port: u16,
     },
     Repair(oneshot::Sender<Result<(), String>>),
+    /// The list or the strictness changed: while no tunnel runs, the service is told.
+    Hold,
 }
 
 /// The way to the actor: commands in, status out.
@@ -71,11 +73,13 @@ impl TunnelHandle {
     /// The new `tunnel.apps`: the next start of the helper takes it.
     pub(crate) fn set_apps(&self, apps: Vec<String>) {
         self.shared.set_apps(apps);
+        let _ = self.cmds.send(Cmd::Hold);
     }
 
     /// The new `socks.strict`: the next start of the helper takes it; a running tunnel is left be.
     pub(crate) fn set_hold(&self, hold: bool) {
         self.shared.set_hold(hold);
+        let _ = self.cmds.send(Cmd::Hold);
     }
 
     /// The strictness the next start will ask for (tests).
@@ -197,6 +201,7 @@ where
         Cmd::Wish(_) if ctl.wished() => ctl.enable().await,
         Cmd::Wish(_) => ctl.disable().await,
         Cmd::Proxy { on, port } => ctl.proxy_applied(on, port).await,
+        Cmd::Hold => ctl.push_hold().await,
         Cmd::Repair(reply) => {
             let _ = reply.send(ctl.repair().await.map_err(|e| e.to_string()));
         }

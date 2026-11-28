@@ -9,7 +9,7 @@ use crate::cli::commands::access::settings_io::Route;
 use crate::cli::commands::client::{print_json, Node};
 use crate::cli::exit::UsageError;
 use crate::cli::program_name::program_name;
-use crate::config::config_file::{FieldSet, SetRefusal};
+use crate::config::config_file::{load_config_file, FieldSet, LoadedConfigFile, SetRefusal};
 use crate::node::output::NET_NAME;
 
 pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
@@ -20,9 +20,60 @@ pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
         Route::File(file) => {
             save(&file, &set)?;
             eprintln!("{}", saved_note(&set, &file));
+            if let Some(note) = hold_note(&set, &file, tell_service) {
+                eprintln!("{note}");
+            }
             Ok(())
         }
     }
+}
+
+/// The settings the tunnel service keeps its protection by.
+const HOLD_PATHS: [&str; 3] = ["tunnel.apps", "tunnel.apps_mode", "socks.strict"];
+
+/// What is said when the service did not take the new settings.
+const HOLD_NOT_TAKEN: &str = "the VPN helper did not take it now; it applies at the next start";
+
+/// After a save into the file: when `set` changed what the service protects by, `send` hands it the list and the
+/// strictness the file now holds (it answers whether the service took them); the note is the line to print.
+pub(super) fn hold_note(
+    set: &FieldSet,
+    file: &std::path::Path,
+    send: impl FnOnce(&[String], bool) -> bool,
+) -> Option<&'static str> {
+    if !HOLD_PATHS.contains(&set.path()) {
+        return None;
+    }
+    let LoadedConfigFile::Parsed(p) = load_config_file(file) else {
+        return None;
+    };
+    let process = &p.settings.process;
+    let taken = send(&process.helper_apps(), process.socks_strict);
+    (!taken).then_some(HOLD_NOT_TAKEN)
+}
+
+/// Asks the tunnel service for the `hold` (a separate thread and runtime: the command runs inside one). Where
+/// there is no service there is nothing to tell, so nothing is noted.
+#[cfg(all(feature = "tunnel", any(windows, target_os = "macos")))]
+fn tell_service(apps: &[String], hold: bool) -> bool {
+    use crate::tunnel::{client::Cmd, elevate::service_ask};
+    let cmd = Cmd::hold(apps, hold);
+    let sent = std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()?;
+                rt.block_on(service_ask(cmd))
+            })
+            .join()
+    });
+    matches!(sent, Ok(Ok(_)))
+}
+
+#[cfg(not(all(feature = "tunnel", any(windows, target_os = "macos"))))]
+fn tell_service(_apps: &[String], _hold: bool) -> bool {
+    true
 }
 
 fn refusal(r: SetRefusal) -> anyhow::Error {

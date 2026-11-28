@@ -136,6 +136,7 @@ impl<R: Runner> Sessions<R> {
             Ok(Request::Stop) => self.stop(client_pid).await,
             Ok(Request::Reload) => self.reload(client_pid).await,
             Ok(Request::Release) => self.shared.release(client_pid),
+            Ok(Request::Hold { apps, hold }) => self.shared.update_hold(&apps, hold),
             Ok(Request::Start { socks, apps, hold }) => {
                 self.start(client_pid, Run { socks, apps, hold }).await
             }

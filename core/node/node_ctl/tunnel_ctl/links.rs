@@ -23,12 +23,21 @@ pub(crate) trait HelperLink {
     /// Lifts the protection of the apps that the tunnel service keeps after a stop. Only the Windows service has
     /// any: by default there is nothing to lift and nothing is asked.
     async fn release(&self, _session: &Session) -> anyhow::Result<Reply> {
-        Ok(Reply {
-            state: "idle".into(),
-            iface: String::new(),
-            reason: String::new(),
-            proto: 0,
-        })
+        Ok(idle_reply())
+    }
+    /// Tells the tunnel service the new list and strictness while no tunnel runs; only the service keeps a
+    /// protection, so by default nothing is asked.
+    async fn hold(&self, _apps: &[String], _hold: bool) -> anyhow::Result<Reply> {
+        Ok(idle_reply())
+    }
+}
+
+fn idle_reply() -> Reply {
+    Reply {
+        state: "idle".into(),
+        iface: String::new(),
+        reason: String::new(),
+        proto: 0,
     }
 }
 
@@ -116,6 +125,10 @@ impl HelperLink for ServiceLink {
 
     async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
         service_ask(Cmd::Release).await
+    }
+
+    async fn hold(&self, apps: &[String], hold: bool) -> anyhow::Result<Reply> {
+        service_ask(Cmd::hold(apps, hold)).await
     }
 }
 

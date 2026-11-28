@@ -53,6 +53,7 @@ fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStat
         match cmd {
             Cmd::Wish(on) => stub.wishes.lock().unwrap().push(on),
             Cmd::Proxy { on, port } => stub.proxies.lock().unwrap().push((on, port)),
+            Cmd::Hold => {}
             Cmd::Repair(reply) => {
                 stub.repairs.fetch_add(1, Ordering::SeqCst);
                 let refused = stub.refuse_repair.load(Ordering::SeqCst);

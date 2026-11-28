@@ -4,6 +4,7 @@
 use std::time::{Duration, Instant};
 
 use super::{Inner, Run, Runner, Sessions, Shared};
+use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{self, NOT_OWNER};
 use crate::tunnel::service::session::Owner;
@@ -90,5 +91,42 @@ impl<R: Runner> Shared<R> {
         let record = Hold::for_start(&run.apps, self.runner.saved_hold());
         let armed = self.runner.hold(Some(&record));
         armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
+    }
+
+    /// `hold`: the list or the strictness changed while the VPN is off. A tunnel that is on keeps its list until
+    /// the next start; without it the record follows: lifted for `hold == false`, otherwise renewed with the new
+    /// list, and only when a record is there (the command updates the protection, it does not turn it on).
+    pub(super) fn update_hold(&self, apps: &AppList, hold: bool) -> String {
+        let mut inner = self.lock();
+        if inner.active.is_some() {
+            drop(inner);
+            return self.status();
+        }
+        let done = self.renew(apps, hold);
+        if matches!(done, Ok(true)) {
+            inner.decided += 1;
+        }
+        drop(inner);
+        match done {
+            Ok(_) => self.status(),
+            Err(why) => proto::error_line(&why),
+        }
+    }
+
+    /// Whether the record was changed.
+    fn renew(&self, apps: &AppList, hold: bool) -> Result<bool, String> {
+        let lift =
+            |why: anyhow::Error| format!("cannot lift the protection of the VPN apps: {why:#}");
+        if !hold {
+            return self.runner.hold(None).map(|_| true).map_err(lift);
+        }
+        let Some(saved) = self.runner.saved_hold() else {
+            return Ok(false);
+        };
+        let record = Hold::for_start(apps, Some(saved));
+        let armed = self.runner.hold(Some(&record));
+        armed
+            .map(|_| true)
+            .map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }
 }

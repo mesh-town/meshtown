@@ -80,3 +80,64 @@ async fn failed_start_keeps_resume_retrying() {
     assert!(holds.len() >= 3, "{holds:?}");
     assert_eq!(holds.last(), Some(&Some(old_record())));
 }
+
+const HOLD_NEW: &str = r#"hold {"apps":["new.exe"],"hold":true}"#;
+
+#[tokio::test]
+async fn hold_updates_saved_record() {
+    let (s, fake) = sessions(&[]);
+    // given: no record, so the command does not turn the protection on
+    assert_eq!(field(&s.handle(99, HOLD_NEW).await, "state"), "off");
+    assert!(fake.holds().is_empty());
+    // when: a record is there
+    *fake.saved.lock().unwrap() = Some(old_record());
+    s.handle(99, HOLD_NEW).await;
+    // then: it carries the new list
+    let want = Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: Vec::new(),
+    };
+    assert_eq!(fake.holds(), vec![Some(want)]);
+}
+
+#[tokio::test]
+async fn hold_false_lifts() {
+    let (s, fake) = sessions(&[]);
+    *fake.saved.lock().unwrap() = Some(old_record());
+    let said = s
+        .handle(99, r#"hold {"apps":["new.exe"],"hold":false}"#)
+        .await;
+    assert_eq!(field(&said, "state"), "off");
+    assert_eq!(fake.holds(), vec![None]);
+}
+
+#[tokio::test]
+async fn hold_ignored_while_tunnel_runs() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    let before = fake.holds().len();
+    *fake.saved.lock().unwrap() = Some(old_record());
+    let said = s.handle(99, r#"hold {"apps":[],"hold":false}"#).await;
+    assert_eq!(field(&said, "state"), "running");
+    assert_eq!(fake.holds().len(), before);
+}
+
+#[tokio::test]
+async fn hold_stops_pending_rearm() {
+    // given: the first arming from the record is refused, so `resume` leaves a retry behind
+    let (s, fake) = sessions(&[]);
+    *fake.saved.lock().unwrap() = Some(old_record());
+    fake.refuse.store(1, Ordering::SeqCst);
+    s.resume();
+    // when: a `hold` lifts the protection before the retry comes
+    let lifted = s
+        .handle(99, r#"hold {"apps":["new.exe"],"hold":false}"#)
+        .await;
+    assert_eq!(field(&lifted, "state"), "off");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    // then: the retry gave way, the old record did not come back
+    let holds = fake.holds();
+    assert_eq!(holds.last(), Some(&None), "{holds:?}");
+    no_old_after(&holds, &None);
+}

@@ -10,7 +10,7 @@ pub(crate) const PIPE: &str = r"\\.\pipe\MeshTownTunnel";
 pub(crate) const SERVICE: &str = "MeshTownTunnel";
 /// The version of the protocol the service and the node speak; a service that answers otherwise is old.
 /// Raise it when the service changes: an installed service is replaced only then.
-pub(crate) const PROTO: u32 = 2;
+pub(crate) const PROTO: u32 = 3;
 /// The answer to a connection from a user the service was not installed for.
 #[cfg_attr(windows, allow(dead_code))]
 pub(crate) const NOT_ALLOWED: &str = "this user may not use the tunnel service";
@@ -53,6 +53,11 @@ pub(crate) enum Request {
         apps: AppList,
         hold: bool,
     },
+    /// The list and the strictness changed while no tunnel runs: the saved protection follows.
+    Hold {
+        apps: AppList,
+        hold: bool,
+    },
 }
 
 #[derive(Deserialize)]
@@ -75,6 +80,7 @@ pub(crate) fn parse(line: &str) -> Result<Request, String> {
         ("reload", "") => Ok(Request::Reload),
         ("release", "") => Ok(Request::Release),
         ("start", body) if !body.is_empty() => start(body),
+        ("hold", body) if !body.is_empty() => hold(body),
         _ => Err("unknown command".to_string()),
     }
 }
@@ -88,6 +94,27 @@ fn start(body: &str) -> Result<Request, String> {
     let apps = AppList::parse(&body.apps.join("\n"));
     Ok(Request::Start {
         socks: body.socks,
+        apps,
+        hold: body.hold,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HoldBody {
+    #[serde(default)]
+    apps: Vec<String>,
+    #[serde(default)]
+    hold: bool,
+}
+
+fn hold(body: &str) -> Result<Request, String> {
+    let body: HoldBody = serde_json::from_str(body).map_err(|_| "bad hold request")?;
+    if body.apps.iter().any(|a| a.contains(['\r', '\n'])) {
+        return Err("bad hold request".to_string());
+    }
+    let apps = AppList::parse(&body.apps.join("\n"));
+    Ok(Request::Hold {
         apps,
         hold: body.hold,
     })

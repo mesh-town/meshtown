@@ -50,5 +50,31 @@ fn reads_release() {
 #[test]
 fn state_line_carries_proto() {
     let line = super::state_line("off", "", "");
-    assert!(line.contains(r#""proto":2"#), "{line}");
+    assert!(line.contains(r#""proto":3"#), "{line}");
+}
+
+#[test]
+fn hold_request_parses() {
+    let got = parse(r#"hold {"apps":["a.exe"],"hold":true}"#).expect("a hold");
+    let apps = AppList::parse("a.exe");
+    assert_eq!(got, Request::Hold { apps, hold: true });
+    let plain = parse(r#"hold {"apps":[]}"#).expect("a hold");
+    assert!(matches!(plain, Request::Hold { hold: false, .. }));
+    assert!(parse("hold").is_err());
+    assert!(parse(r#"hold {"apps":["a\nb"]}"#).is_err());
+    assert!(parse(r#"hold {"apps":[],"x":1}"#).is_err());
+}
+
+#[test]
+fn hold_word_round_trips() {
+    let apps = vec!["a.exe".to_string(), "b c.exe".to_string()];
+    let line = crate::tunnel::client::Cmd::hold(&apps, true).word();
+    let got = parse(&line).expect("the word parses");
+    assert_eq!(
+        got,
+        Request::Hold {
+            apps: AppList::parse(&apps.join("\n")),
+            hold: true
+        }
+    );
 }

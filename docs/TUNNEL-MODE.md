@@ -55,4 +55,5 @@ On macOS the firewall cannot tell programs apart, so the two modes differ. In "A
 except the local network while Mesh Town is stopped. In "Selected apps" the programs on the list are closed, and
 the other programs go out directly through the service, also after the network changes (for example to another
 Wi-Fi): the service follows the primary interface and its router and rebuilds its hold within a few seconds. Programs
-run by the system administrator account (root) and programs whose owner cannot be identified are not held.
+run by the system administrator account (root) pass in "All apps" and are not held there; in "Selected apps" a program
+from the list is held whoever runs it, root included. Programs whose owner cannot be identified are not held.
