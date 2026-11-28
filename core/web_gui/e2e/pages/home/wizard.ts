@@ -6,7 +6,7 @@ import { NET_NAME } from '../glossary';
 export const WIZARD_TEXT = {
   title: `Set up ${NET_NAME}`,
   whatQuestion: `What should go through ${NET_NAME}?`,
-  proxyTile: 'Browsers and apps with a proxy setting (recommended)',
+  proxyTile: 'Browsers and apps with a proxy setting',
   browserTile: 'One browser',
   osQuestion: 'Which system are you setting up?',
   browserQuestion: 'Which browser do you use?',

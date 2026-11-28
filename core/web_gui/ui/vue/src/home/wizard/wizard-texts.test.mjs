@@ -162,10 +162,11 @@ describe("the one question and its tiles", () => {
   it("verbatim, the product name from NET_NAME", () => {
     assert.equal(what.WHAT_QUESTION, `What should go through ${NET_NAME}?`);
     assert.equal(what.WHAT_BROWSER, "One browser");
-    assert.equal(what.WHAT_PROXY, "Browsers and apps with a proxy setting (recommended)");
+    assert.equal(what.WHAT_PROXY, "Browsers and apps with a proxy setting");
     assert.equal(what.WHAT_TUNNEL, "Any app — VPN");
-    assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings. No administrator rights.");
-    assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messengers, the command line. The system asks for administrator rights once.");
+    assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings.");
+    assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messengers, the command line.");
+    assert.equal(what.WHAT_TUNNEL_ADMIN, "Administrator rights required.");
     assert.equal(texts.WIZ_STEP_NAMES.mode, "VPN");
   });
 });
