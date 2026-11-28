@@ -2,10 +2,10 @@
 
 use super::factory::factory_for;
 use super::hints::HintBook;
+use super::listen::run_listen;
 use super::relay::RelayDial;
 use super::{
-    dht_error_to_net_error, run_listen, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE,
-    DIAL_SLOTS,
+    dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE, DIAL_SLOTS,
 };
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::NodeSecret;

@@ -32,6 +32,7 @@ mod dialer;
 mod factory;
 mod held;
 mod hints;
+mod listen;
 mod own_addr;
 mod phases;
 mod race;
@@ -51,6 +52,7 @@ mod relay_api_tests;
 mod relayed_dial_tests;
 
 use dialer::NodeDialer;
+use listen::run_listen;
 #[cfg(test)]
 pub(crate) use relay::DialFaults;
 
@@ -133,12 +135,6 @@ fn new_session() -> NetResult<u64> {
     let mut bytes = [0u8; 8];
     crate::members::network_key::fill_random(&mut bytes).map_err(NetError::Other)?;
     Ok(u64::from_be_bytes(bytes))
-}
-
-/// Server announcement; the outcome is in `ListenOutcome`.
-async fn run_listen(state: watch::Sender<ListenOutcome>, server: PeeroxideServer, kp: KeyPair) {
-    let res = server.listen(kp).await.map_err(|e| e.to_string());
-    state.send_replace(Some(res));
 }
 
 impl HyperTransport {
