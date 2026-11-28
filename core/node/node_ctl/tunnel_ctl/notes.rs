@@ -8,6 +8,11 @@ pub(super) const OFFLINE_NOTE: &str =
 pub(super) const WAITING_NOTE: &str =
     " Mesh Town turns the virtual network on once the network is back.";
 
+/// Appended to the reason of a start that found another tunnel on the default route: the node starts again by
+/// itself once that tunnel is gone.
+pub(super) const OTHER_TUNNEL_NOTE: &str =
+    " Mesh Town turns the virtual network on once that tunnel is gone.";
+
 /// `why` followed by `note` (which begins with a space), with a full stop between them when the reason has none.
 pub(super) fn joined_note(why: &str, note: &str) -> String {
     match why.ends_with(['.', '!', '?']) {

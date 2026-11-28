@@ -136,18 +136,30 @@ async fn no_route_still_none_keeps_status_quiet() {
     assert!(!rx.has_changed().unwrap());
 }
 
+const OTHER: &str = "another tunnel (utun4) already carries the default route. Mesh Town turns the virtual network on once that tunnel is gone.";
+
+fn blocked(name: &str) -> Rig {
+    Rig::new(name, FakeElevate::default(), Err("utun4".into()))
+}
+
 #[tokio::test(start_paused = true)]
-async fn other_tunnel_not_retried() {
-    let rig = Rig::new(
-        "route-wait-other-tunnel",
-        FakeElevate::default(),
-        Err("utun4".into()),
-    );
+async fn other_tunnel_start_is_made_again_once_it_is_gone() {
+    let rig = blocked("route-wait-other-gone");
     rig.ctl.enable().await;
-    let said =
-        TunnelStatus::Error("another tunnel (utun4) already carries the default route".into());
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(OTHER.into()));
+    assert!(rig.elevate.calls().is_empty());
+    rig.other_gone.store(true, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::On { .. }));
+}
+
+#[tokio::test(start_paused = true)]
+async fn other_tunnel_still_there_is_not_started() {
+    let rig = blocked("route-wait-other-still");
+    rig.ctl.enable().await;
+    let said = TunnelStatus::Error(OTHER.into());
     assert_eq!(rig.ctl.status(), said);
-    assert!(!rig.ctl.lock().no_route);
+    rig.ctl.tick().await;
     rig.ctl.tick().await;
     assert_eq!(rig.ctl.status(), said);
     assert!(rig.elevate.calls().is_empty());
@@ -187,9 +199,29 @@ async fn helper_no_route_waits_for_route() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn helper_other_tunnel_is_waited_for() {
+    let rig = Rig::new(
+        "helper-other-tunnel",
+        FakeElevate::default(),
+        Ok("en0".into()),
+    );
+    helper_says(
+        &rig,
+        "another tunnel (utun4) already carries the default route",
+    );
+    rig.ctl.enable().await;
+    assert!(rig.ctl.waits_for_route());
+    let want = format!(
+        "the helper could not start: another tunnel (utun4) already carries the default route.{}",
+        super::notes::OTHER_TUNNEL_NOTE
+    );
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+}
+
+#[tokio::test(start_paused = true)]
 async fn helper_other_failure_is_not_retried() {
     let rig = Rig::new("helper-other", FakeElevate::default(), Ok("en0".into()));
-    helper_says(&rig, "another tunnel holds the default route");
+    helper_says(&rig, "the tunnel device is busy");
     rig.ctl.enable().await;
     let said = rig.ctl.status();
     assert!(matches!(said, TunnelStatus::Error(_)));
