@@ -552,3 +552,33 @@ fn close_keeps_the_tunnel_name_while_it_runs() {
     wall.close(&selected()).unwrap();
     assert_eq!(*fake.tuns.borrow(), ["utun11", "utun11"]);
 }
+
+#[test]
+fn the_tunnel_name_is_forgotten_only_when_held_stops() {
+    let fake = Fake::default();
+    let wall = Wall::new(fake.clone());
+    let say =
+        |taken: &[&str]| *fake.ifaces.borrow_mut() = taken.iter().map(|n| n.to_string()).collect();
+    let stop_fails = |on: bool| *fake.fail.borrow_mut() = on.then_some("held.stop");
+    wall.close(&selected()).unwrap();
+    say(&["utun10"]);
+    // A stop that fails leaves the tunnel on its device: the name stays.
+    stop_fails(true);
+    wall.close(&Hold::default()).unwrap();
+    stop_fails(false);
+    wall.close(&selected()).unwrap();
+    // A stop that works frees the name; the old device is still listed, so the next one is another.
+    wall.close(&Hold::default()).unwrap();
+    wall.close(&selected()).unwrap();
+    say(&["utun10", "utun11"]);
+    stop_fails(true);
+    assert!(wall.open().is_err());
+    stop_fails(false);
+    wall.close(&selected()).unwrap();
+    wall.open().unwrap();
+    wall.close(&selected()).unwrap();
+    assert_eq!(
+        *fake.tuns.borrow(),
+        ["utun10", "utun10", "utun11", "utun11", "utun12"]
+    );
+}
