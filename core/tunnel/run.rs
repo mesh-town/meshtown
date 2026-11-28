@@ -85,8 +85,8 @@ const fn packet_information() -> bool {
 /// A start that fails sooner than this is taken for a hiccup of the system (the network state not yet readable).
 const EARLY: Duration = Duration::from_secs(3);
 /// How many times such a start is tried again, and the pause before each try.
-const RETRIES: u32 = 2;
-const RETRY_PAUSE: Duration = Duration::from_secs(1);
+const RETRIES: u32 = 5;
+const RETRY_PAUSE: Duration = Duration::from_secs(2);
 
 /// The tunnel itself through tun2proxy, up to `stop` or an error; whatever the end, `stop` is cancelled after it.
 /// A start that fails early is tried again (see `retry_early`).
@@ -95,15 +95,30 @@ pub(crate) async fn tunnel_until(
     apps: AppList,
     stop: CancellationToken,
 ) -> anyhow::Result<()> {
-    let attempt = || once(socks, apps.clone(), stop.clone());
+    tunnel_named(socks, apps, stop, None).await
+}
+
+/// `tunnel_until` on the device called `tun` (`utunN`); none: the system picks the name.
+pub(crate) async fn tunnel_named(
+    socks: u16,
+    apps: AppList,
+    stop: CancellationToken,
+    tun: Option<String>,
+) -> anyhow::Result<()> {
+    let attempt = || once(socks, apps.clone(), stop.clone(), tun.as_deref());
     let result = retry_early(RETRIES, EARLY, RETRY_PAUSE, &stop, attempt).await;
     stop.cancel();
     result.context("the tunnel failed")
 }
 
-async fn once(socks: u16, apps: AppList, stop: CancellationToken) -> anyhow::Result<()> {
+async fn once(
+    socks: u16,
+    apps: AppList,
+    stop: CancellationToken,
+    tun: Option<&str>,
+) -> anyhow::Result<()> {
     let router = router_for(apps);
-    let args = tun2proxy_args(socks)?;
+    let args = tun2proxy_args(socks, tun)?;
     tun2proxy::general_run_async_with_router(args, MTU, packet_information(), router, stop)
         .await
         .map(|_| ())
@@ -155,11 +170,11 @@ fn router_for(list: AppList) -> Arc<dyn tun2proxy::SessionRouter> {
     Arc::new(AppRouter::new(list, apps::owner::SystemOwners::default()))
 }
 
-/// The tun2proxy options: the node's SOCKS port, virtual DNS, UDP through the node's UDP gateway, routes and DNS.
-pub(crate) fn tun2proxy_args(socks: u16) -> anyhow::Result<tun2proxy::Args> {
+/// The tun2proxy options (the device name only when `tun` is given): the node's SOCKS port, virtual DNS, UDP through the node's UDP gateway, routes and DNS.
+pub(crate) fn tun2proxy_args(socks: u16, tun: Option<&str>) -> anyhow::Result<tun2proxy::Args> {
     use clap::Parser;
     let proxy = format!("socks5://127.0.0.1:{socks}");
-    let line = [
+    let mut line = vec![
         "tun2proxy",
         "--proxy",
         proxy.as_str(),
@@ -173,6 +188,9 @@ pub(crate) fn tun2proxy_args(socks: u16) -> anyhow::Result<tun2proxy::Args> {
         "240.0.0.1:7300",
         "--exit-on-fatal-error",
     ];
+    if let Some(name) = tun {
+        line.extend(["--tun", name]);
+    }
     tun2proxy::Args::try_parse_from(line).map_err(|e| anyhow::anyhow!("tunnel options: {e}"))
 }
 

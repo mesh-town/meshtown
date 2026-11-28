@@ -36,9 +36,10 @@ const POLL: Duration = Duration::from_secs(2);
 /// How long `stop` waits for the tunnel to give the routes and the DNS back.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
-/// The tunnel seam: SOCKS address, list, token, interface.
-type TunnelSeam =
-    Box<dyn Fn(SocketAddr, AppList, CancellationToken, String) -> Fut<Result<()>> + Send + Sync>;
+/// The tunnel seam: SOCKS address, list, token, physical interface, name of the tunnel device.
+type TunnelSeam = Box<
+    dyn Fn(SocketAddr, AppList, CancellationToken, String, String) -> Fut<Result<()>> + Send + Sync,
+>;
 
 type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
@@ -70,8 +71,8 @@ impl Seams {
                         .flatten()
                 })
             }),
-            tunnel: Box::new(|addr, apps, stop, _| {
-                Box::pin(run::tunnel_until(addr.port(), apps, stop))
+            tunnel: Box::new(|addr, apps, stop, _, tun| {
+                Box::pin(run::tunnel_named(addr.port(), apps, stop, Some(tun)))
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
@@ -106,9 +107,10 @@ pub(super) type State = Mutex<Option<Running>>;
 
 static HELD: State = Mutex::new(None);
 
-/// Starts the hold tunnel for the list of `hold`; the same list while it runs: nothing, another: it is restarted.
-pub(crate) fn start(hold: &Hold) {
-    start_with(&HELD, Arc::new(Seams::system()), hold);
+/// Starts the hold tunnel on the device `tun` for the list of `hold`; the same list while it runs: nothing,
+/// another: it is restarted.
+pub(crate) fn start(hold: &Hold, tun: &str) {
+    start_with(&HELD, Arc::new(Seams::system()), hold, tun);
 }
 
 /// Stops the hold tunnel and waits for it to leave; none running is fine.
@@ -116,7 +118,7 @@ pub(crate) fn stop() -> Result<()> {
     stop_with(&HELD, STOP_WAIT)
 }
 
-pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold) {
+pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold, tun: &str) {
     let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
     if slot
         .as_ref()
@@ -128,7 +130,7 @@ pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold) {
         say("hold", format!("cannot restart the hold tunnel: {e:#}"));
         return;
     }
-    *slot = Some(spawn_thread(seams, hold.apps.clone()));
+    *slot = Some(spawn_thread(seams, hold.apps.clone(), tun.to_string()));
 }
 
 pub(super) fn stop_with(state: &State, wait: Duration) -> Result<()> {
@@ -151,26 +153,32 @@ fn stop_locked(slot: &mut Option<Running>, wait: Duration) -> Result<()> {
     }
 }
 
-fn spawn_thread(seams: Arc<Seams>, apps: Vec<String>) -> Running {
+fn spawn_thread(seams: Arc<Seams>, apps: Vec<String>, tun: String) -> Running {
     let stop = CancellationToken::new();
     let (done, ended) = mpsc::channel();
     let token = stop.clone();
     let list = apps.clone();
     std::thread::spawn(move || {
-        run_thread(seams, list, token);
+        run_thread(seams, list, tun, token);
         let _ = done.send(());
     });
     Running { apps, stop, ended }
 }
 
-fn run_thread(seams: Arc<Seams>, apps: Vec<String>, stop: CancellationToken) {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build();
-    match runtime {
-        Ok(runtime) => runtime.block_on(cycle(&seams, &apps, &stop)),
+fn run_thread(seams: Arc<Seams>, apps: Vec<String>, tun: String, stop: CancellationToken) {
+    match hold_runtime() {
+        Ok(runtime) => runtime.block_on(cycle(&seams, &apps, &tun, &stop)),
         Err(e) => say("hold", format!("no runtime for the hold tunnel: {e}")),
     }
+}
+
+/// The runtime of the hold tunnel: multi-thread with one worker. The TCP streams of the userspace stack call
+/// `block_in_place` when they are dropped, which panics on a current-thread runtime and aborts the service.
+fn hold_runtime() -> std::io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
 }
 
 /// The waiting is over when `stop` is cancelled; false then.
@@ -181,13 +189,13 @@ async fn pause(seams: &Seams, stop: &CancellationToken) -> bool {
     }
 }
 
-async fn cycle(seams: &Seams, apps: &[String], stop: &CancellationToken) {
+async fn cycle(seams: &Seams, apps: &[String], tun: &str, stop: &CancellationToken) {
     while !stop.is_cancelled() {
         let Some(net) = (seams.net)().await.filter(|n| !n.is_tunnel()) else {
             pause(seams, stop).await;
             continue;
         };
-        run_once(seams, &net, apps, stop).await;
+        run_once(seams, &net, apps, tun, stop).await;
         pause(seams, stop).await;
     }
 }
@@ -212,14 +220,14 @@ async fn network_changed(seams: &Seams, built: &Net, run: &CancellationToken) {
 
 /// One run of the tunnel on the network `net`: the SOCKS server, the DNS copy, the tunnel, then the clean-up.
 /// A change of the network cancels the tunnel the usual way (it gives routes and DNS back); the loop builds it again.
-async fn run_once(seams: &Seams, net: &Net, apps: &[String], stop: &CancellationToken) {
+async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &CancellationToken) {
     let run = stop.child_token();
     let Some((addr, server)) = serve_on(&net.iface, &run).await else {
         return;
     };
     let (dns, adopted) = adopt_or_backup(&seams.dns_file, &seams.backup, seams.started);
     let list = AppList::parse(&apps.join("\n"));
-    let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone());
+    let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone(), tun.to_string());
     tokio::pin!(tunnel);
     let result = tokio::select! {
         result = &mut tunnel => result,

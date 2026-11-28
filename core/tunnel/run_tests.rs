@@ -7,7 +7,7 @@ use super::{packet_information, retry_early, tun2proxy_args};
 
 #[test]
 fn tunnel_options_parse() {
-    let args = tun2proxy_args(1080).expect("the fixed options are valid");
+    let args = tun2proxy_args(1080, None).expect("the fixed options are valid");
     assert!(args.setup);
     assert!(args.ipv6_enabled);
     assert_eq!(args.udpgw_server, Some("240.0.0.1:7300".parse().unwrap()));
@@ -122,4 +122,15 @@ async fn cancel_during_pause_ends_without_retry() {
     let result = result.expect("a cancel during the pause ends the retries");
     assert!(result.is_err());
     assert_eq!(tries.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn tun2proxy_args_with_name() {
+    let args = tun2proxy_args(1080, Some("utun12")).unwrap();
+    assert_eq!(args.tun.as_deref(), Some("utun12"));
+}
+
+#[test]
+fn tun2proxy_args_without_name() {
+    assert_eq!(tun2proxy_args(1080, None).unwrap().tun, None);
 }

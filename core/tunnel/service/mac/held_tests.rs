@@ -17,6 +17,7 @@ const SHORT: Duration = Duration::from_millis(10);
 struct Seen {
     net_asks: AtomicUsize,
     ifaces: Mutex<Vec<String>>,
+    tuns: Mutex<Vec<String>>,
     restores: AtomicUsize,
     runs: Mutex<Vec<(SocketAddr, AppList)>>,
 }
@@ -53,8 +54,9 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
             Box::pin(async move { (asks >= no_net).then(|| net_of("lo0")) })
         }),
         poll: Duration::from_secs(3600),
-        tunnel: Box::new(move |addr, apps, stop, iface| {
+        tunnel: Box::new(move |addr, apps, stop, iface, tun| {
             run.ifaces.lock().unwrap().push(iface);
+            run.tuns.lock().unwrap().push(tun);
             let first = {
                 let mut runs = run.runs.lock().unwrap();
                 runs.push((addr, apps));
@@ -100,7 +102,7 @@ fn runs_until_stop() {
     let seams = seams("runs", &seen, 0, false, false);
     let file = seams.dns_file.clone();
     let state = State::default();
-    start_with(&state, seams, &hold(&["a.exe"]));
+    start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     let (addr, list) = seen.runs.lock().unwrap()[0].clone();
     assert_eq!(addr.ip(), std::net::Ipv4Addr::LOCALHOST);
@@ -117,7 +119,12 @@ fn runs_until_stop() {
 fn waits_for_route() {
     let seen = Arc::new(Seen::default());
     let state = State::default();
-    start_with(&state, seams("route", &seen, 2, false, false), &hold(&[]));
+    start_with(
+        &state,
+        seams("route", &seen, 2, false, false),
+        &hold(&[]),
+        "utun10",
+    );
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     assert_eq!(seen.net_asks.load(Ordering::SeqCst), 3);
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -129,7 +136,7 @@ fn dead_thread_restarts_on_same_apps() {
     let seen = Arc::new(Seen::default());
     let mut stubs = seams("dead", &seen, 0, false, false);
     let run = seen.clone();
-    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, _| {
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, _, _| {
         let first = {
             let mut runs = run.runs.lock().unwrap();
             runs.push((addr, apps));
@@ -142,11 +149,11 @@ fn dead_thread_restarts_on_same_apps() {
         })
     });
     let state = State::default();
-    start_with(&state, stubs.clone(), &hold(&["a.exe"]));
+    start_with(&state, stubs.clone(), &hold(&["a.exe"]), "utun10");
     wait_for("the thread died", || {
         state.lock().unwrap().as_ref().is_some_and(|r| !r.alive())
     });
-    start_with(&state, stubs, &hold(&["a.exe"]));
+    start_with(&state, stubs, &hold(&["a.exe"]), "utun10");
     wait_for("the second run", || run_count(&seen) == 2);
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
@@ -155,7 +162,12 @@ fn dead_thread_restarts_on_same_apps() {
 fn restarts_after_tunnel_error() {
     let seen = Arc::new(Seen::default());
     let state = State::default();
-    start_with(&state, seams("error", &seen, 0, true, false), &hold(&[]));
+    start_with(
+        &state,
+        seams("error", &seen, 0, true, false),
+        &hold(&[]),
+        "utun10",
+    );
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -167,12 +179,12 @@ fn same_apps_once_new_apps_restart() {
     let seen = Arc::new(Seen::default());
     let seams = seams("apps", &seen, 0, false, false);
     let state = State::default();
-    start_with(&state, seams.clone(), &hold(&["a.exe"]));
+    start_with(&state, seams.clone(), &hold(&["a.exe"]), "utun10");
     wait_for("the first run", || run_count(&seen) == 1);
-    start_with(&state, seams.clone(), &hold(&["a.exe"]));
+    start_with(&state, seams.clone(), &hold(&["a.exe"]), "utun10");
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(run_count(&seen), 1);
-    start_with(&state, seams, &hold(&["b.exe"]));
+    start_with(&state, seams, &hold(&["b.exe"]), "utun10");
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(seen.runs.lock().unwrap()[1].1, AppList::parse("b.exe"));
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -206,12 +218,12 @@ fn stop_times_out() {
     let wait = Duration::from_millis(100);
     let seams = seams_timed("deaf", &seen, (0, false, true), SHORT, wait);
     let state = State::default();
-    start_with(&state, seams.clone(), &hold(&["a"]));
+    start_with(&state, seams.clone(), &hold(&["a"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     // when/then: stop gives up
     assert!(stop_with(&state, wait).is_err());
     // and another list does not start a second tunnel over the live one
-    start_with(&state, seams, &hold(&["b"]));
+    start_with(&state, seams, &hold(&["b"]), "utun10");
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(run_count(&seen), 1);
     // and the record is kept: stop fails again
@@ -231,7 +243,7 @@ fn pauses_between_attempts() {
         ms(200),
         ms(5000),
     );
-    start_with(&state, seams, &hold(&[]));
+    start_with(&state, seams, &hold(&[]), "utun10");
     std::thread::sleep(ms(500));
     // then: the network is asked a few times, not in a spin
     assert!(seen.net_asks.load(Ordering::SeqCst) <= 5);
@@ -240,7 +252,7 @@ fn pauses_between_attempts() {
     let seen = Arc::new(Seen::default());
     let state = State::default();
     let seams = seams_timed("again", &seen, (0, true, false), ms(500), ms(5000));
-    start_with(&state, seams, &hold(&[]));
+    start_with(&state, seams, &hold(&[]), "utun10");
     wait_for("the first run", || run_count(&seen) == 1);
     std::thread::sleep(ms(100));
     // then: the second run waits for the pause
@@ -272,6 +284,7 @@ fn restarts_on_network_change() {
         &state,
         scripted("change", &seen, vec![a.clone(), a, b]),
         &hold(&["a"]),
+        "utun10",
     );
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en1"]);
@@ -287,6 +300,7 @@ fn same_network_keeps_tunnel() {
         &state,
         scripted("same", &seen, vec![Some(net_of("en0"))]),
         &hold(&["a"]),
+        "utun10",
     );
     wait_for("five polls", || seen.net_asks.load(Ordering::SeqCst) >= 6);
     assert_eq!(run_count(&seen), 1);
@@ -300,7 +314,12 @@ fn network_lost_then_back() {
     let a = Some(net_of("en0"));
     let script = vec![a.clone(), a.clone(), None, None, a];
     let state = State::default();
-    start_with(&state, scripted("lost", &seen, script), &hold(&["a"]));
+    start_with(
+        &state,
+        scripted("lost", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en0"]);
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -311,7 +330,12 @@ fn utun_primary_is_not_a_change() {
     let seen = Arc::new(Seen::default());
     let script = vec![Some(net_of("en0")), Some(net_of("utun9"))];
     let state = State::default();
-    start_with(&state, scripted("utun", &seen, script), &hold(&["a"]));
+    start_with(
+        &state,
+        scripted("utun", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
     wait_for("six polls", || seen.net_asks.load(Ordering::SeqCst) >= 7);
     assert_eq!(run_count(&seen), 1);
     assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
@@ -327,7 +351,12 @@ fn utun_primary_before_start_waits() {
     };
     let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
     let state = State::default();
-    start_with(&state, scripted("utun-first", &seen, script), &hold(&["a"]));
+    start_with(
+        &state,
+        scripted("utun-first", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     assert_eq!(*seen.ifaces.lock().unwrap(), ["en0"]);
     assert!(seen.net_asks.load(Ordering::SeqCst) >= 3);
@@ -344,7 +373,7 @@ fn network_change_waits_for_the_old_tunnel() {
     let mut stubs = scripted("wait", &seen, vec![Some(a.clone()), Some(a), Some(b)]);
     let log: Arc<Mutex<Vec<String>>> = Arc::default();
     let (runs, entries) = (seen.clone(), log.clone());
-    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface| {
+    Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface, _| {
         entries.lock().unwrap().push(format!("up {iface}"));
         runs.runs.lock().unwrap().push((addr, apps));
         let entries = entries.clone();
@@ -356,7 +385,7 @@ fn network_change_waits_for_the_old_tunnel() {
         })
     });
     let state = State::default();
-    start_with(&state, stubs, &hold(&["a"]));
+    start_with(&state, stubs, &hold(&["a"]), "utun10");
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
     assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
@@ -379,11 +408,32 @@ fn held_adopts_stale_dns_file() {
     own.restore = Box::new(move |got| seen_put.lock().unwrap().push(got.clone()));
     let (file, started) = (seams.dns_file.clone(), seams.started);
     let state = State::default();
-    start_with(&state, seams, &hold(&["a.exe"]));
+    start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     assert!(started.load(Ordering::SeqCst));
     assert!(file.exists());
     stop_with(&state, Duration::from_secs(5)).unwrap();
     assert_eq!(*put.lock().unwrap(), vec![stale]);
     assert!(!file.exists());
+}
+
+#[test]
+fn held_tunnel_gets_the_name() {
+    let seen = Arc::new(Seen::default());
+    let state = State::default();
+    start_with(
+        &state,
+        seams("name", &seen, 0, false, false),
+        &hold(&["a"]),
+        "utun12",
+    );
+    wait_for("the run", || run_count(&seen) == 1);
+    assert_eq!(*seen.tuns.lock().unwrap(), ["utun12"]);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn hold_runtime_allows_block_in_place() {
+    let runtime = hold_runtime().unwrap();
+    runtime.block_on(async { tokio::task::block_in_place(|| {}) });
 }
