@@ -15,7 +15,7 @@ struct Fake {
     main: Rc<RefCell<Vec<&'static str>>>,
     /// The token file of the data directory: shared by the clones, so a new `Wall` over a clone sees it.
     saved: Rc<RefCell<Option<String>>>,
-    /// Whether the filter is on.
+    /// Whether the filter holds the saved token (false: the token is void or the filter is on for others).
     on: Rc<RefCell<bool>>,
 }
 
@@ -73,7 +73,7 @@ impl Pf for Fake {
     fn release(&self, token: &str) -> anyhow::Result<()> {
         self.call("release", format!("release {token}"))
     }
-    fn enabled(&self) -> bool {
+    fn holds(&self, _token: &str) -> bool {
         *self.on.borrow()
     }
     fn saved_token(&self) -> Option<String> {
@@ -449,4 +449,52 @@ fn token_file_round_trip() {
     assert_eq!(sys::read_token_in(&dir), None);
     sys::write_token_in(&dir, None).unwrap();
     assert!(!dir.join("pf-token").exists());
+}
+
+#[test]
+fn stale_token_with_foreign_pf_enables_anew() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    *fake.on.borrow_mut() = false;
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 1);
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn open_with_stale_token_releases_nothing() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    *fake.on.borrow_mut() = false;
+    Wall::new(fake.clone()).open().unwrap();
+    assert_eq!(count(&fake, "release"), 0);
+    assert_eq!(*fake.saved.borrow(), None);
+}
+
+#[test]
+fn saved_live_token_is_reused() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 0);
+}
+
+#[test]
+fn holds_in_finds_token_field() {
+    let out = "No ALTQ support in kernel\nTOKENS:\nPID  Process Name  TOKEN  TIMESTAMP\n\
+               1234  pfctl  18446744073709551615  1 hours ago\n";
+    assert!(sys::holds_in(out, "18446744073709551615"));
+    assert!(!sys::holds_in(out, "99"));
+    assert!(!sys::holds_in(out, "1844674407"));
+    assert!(!sys::holds_in("", "5"));
+}
+
+#[test]
+fn open_forgets_token_even_if_release_fails() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    *fake.fail.borrow_mut() = Some("release");
+    assert!(Wall::new(fake.clone()).open().is_err());
+    assert_eq!(*fake.saved.borrow(), None);
+    assert!(fake.log.borrow().contains(&"release 77".to_string()));
 }

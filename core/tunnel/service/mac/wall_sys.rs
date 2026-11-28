@@ -79,6 +79,15 @@ pub(super) fn parse_token(text: &str) -> Option<String> {
     (!token.is_empty()).then_some(token)
 }
 
+/// Whether the output of `pfctl -s References` lists `token`: it must equal a whole field of a line
+/// (`PID  Process Name  TOKEN  TIMESTAMP`), not a part of one.
+pub(super) fn holds_in(output: &str, token: &str) -> bool {
+    !token.is_empty()
+        && output
+            .lines()
+            .any(|l| l.split_whitespace().any(|field| field == token))
+}
+
 impl Pf for SysPf {
     /// Without the notes `pfctl` prints on every call ("No ALTQ support in kernel").
     fn main_rules(&self) -> anyhow::Result<String> {
@@ -111,8 +120,8 @@ impl Pf for SysPf {
         pfctl(&["-X", token], None).map(drop)
     }
 
-    fn enabled(&self) -> bool {
-        pfctl(&["-s", "info"], None).is_ok_and(|t| t.contains("Status: Enabled"))
+    fn holds(&self, token: &str) -> bool {
+        pfctl(&["-s", "References"], None).is_ok_and(|t| holds_in(&t, token))
     }
 
     fn saved_token(&self) -> Option<String> {

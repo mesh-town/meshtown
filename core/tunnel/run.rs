@@ -131,6 +131,9 @@ where
             return result;
         }
         left -= 1;
+        if let Err(e) = &result {
+            tracing::warn!("the tunnel failed to start (retries left: {left}): {e:#}");
+        }
         tokio::select! {
             () = stop.cancelled() => return result,
             () = tokio::time::sleep(pause) => {}

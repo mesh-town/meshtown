@@ -98,3 +98,28 @@ async fn early_failure_then_success_ends_ok() {
     assert!(result.is_ok());
     assert_eq!(tries.load(Ordering::SeqCst), 2);
 }
+
+#[tokio::test]
+async fn cancel_during_pause_ends_without_retry() {
+    let stop = CancellationToken::new();
+    let tries = AtomicU32::new(0);
+    let run = retry_early(
+        2,
+        Duration::from_secs(60),
+        Duration::from_secs(60),
+        &stop,
+        || {
+            tries.fetch_add(1, Ordering::SeqCst);
+            async { Err(anyhow::anyhow!("down")) }
+        },
+    );
+    // The cancel comes while the run sleeps in its pause.
+    let cancel = async {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        stop.cancel();
+    };
+    let (result, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(5), run), cancel);
+    let result = result.expect("a cancel during the pause ends the retries");
+    assert!(result.is_err());
+    assert_eq!(tries.load(Ordering::SeqCst), 1);
+}

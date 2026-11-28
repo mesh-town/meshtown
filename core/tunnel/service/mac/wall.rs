@@ -24,8 +24,8 @@ pub(super) trait Pf {
     fn flush(&self) -> anyhow::Result<()>;
     /// Gives the reference taken by `enable` back.
     fn release(&self, token: &str) -> anyhow::Result<()>;
-    /// Whether the filter is on now (`pfctl -s info`).
-    fn enabled(&self) -> bool;
+    /// Whether the filter still holds the reference `token` (`pfctl -s References`).
+    fn holds(&self, token: &str) -> bool;
     /// The token kept from a run of the service that died before it gave it back.
     fn saved_token(&self) -> Option<String>;
     /// Keeps the token (or, with none, forgets it) so that the next run of the service can give it back.
@@ -117,9 +117,9 @@ impl<P: Pf + Held> Wall<P> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
         self.pf.load(&rules(hold))?;
-        // A token from the file is adopted only while the filter is still on: after a reboot it is void.
-        if token.is_none() && self.pf.enabled() {
-            *token = self.pf.saved_token();
+        // A token from the file is adopted only while the filter still holds it: after a reboot it is void.
+        if token.is_none() {
+            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
         }
         if token.is_none() {
             let taken = self.pf.enable()?;
@@ -142,9 +142,15 @@ impl<P: Pf + Held> Wall<P> {
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
+        let from_memory = token.is_some();
         self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
-        let released = token.take().map_or(Ok(()), |t| self.release_and_forget(&t));
+        let released = match token.take() {
+            // A token from the file that the filter does not know is nothing to give back; only the file goes.
+            Some(t) if !from_memory && !self.pf.holds(&t) => self.pf.save_token(None),
+            Some(t) => self.release_and_forget(&t),
+            None => Ok(()),
+        };
         flushed.and(released)
     }
 
