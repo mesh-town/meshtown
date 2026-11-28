@@ -28,7 +28,7 @@ const WAIT: Duration = Duration::from_secs(2);
 
 /// The network now; none while there is no primary interface or the system does not answer in time.
 /// Blocks: callers run it off the tunnel's runtime.
-pub(in crate::tunnel::service) fn primary() -> Option<Net> {
+pub(in crate::tunnel) fn primary() -> Option<Net> {
     primary_with("/usr/sbin/scutil", &[], WAIT)
 }
 

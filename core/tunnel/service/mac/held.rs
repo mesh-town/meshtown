@@ -19,14 +19,14 @@ use crate::node::output::say;
 use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::DATA;
-use crate::tunnel::service::real::macos::{adopt_or_backup, DNS_FILE, TUNNEL_STARTED};
+use crate::tunnel::service::real::macos::{adopt_or_backup, put_back, DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::state::DnsBackup;
 use crate::tunnel::{dns, run};
 
 use super::direct;
 
 #[path = "held_net.rs"]
-pub(in crate::tunnel::service) mod net;
+pub(in crate::tunnel) mod net;
 use net::Net;
 
 /// How long the loop waits for the network or after a failed run.
@@ -41,6 +41,9 @@ type TunnelSeam = Box<
     dyn Fn(SocketAddr, AppList, CancellationToken, String, String) -> Fut<Result<()>> + Send + Sync,
 >;
 
+/// The DNS put-back seam: the copy goes in, the system says whether it took.
+type RestoreSeam = Box<dyn Fn(&DnsBackup) -> std::io::Result<()> + Send + Sync>;
+
 type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
@@ -52,7 +55,7 @@ pub(super) struct Seams {
     /// How often a live tunnel compares the network with the one it was built for.
     pub(super) poll: Duration,
     pub(super) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
-    pub(super) restore: Box<dyn Fn(&DnsBackup) + Send + Sync>,
+    pub(super) restore: RestoreSeam,
     pub(super) pause: Duration,
     pub(super) stop_wait: Duration,
     pub(super) dns_file: PathBuf,
@@ -76,11 +79,7 @@ impl Seams {
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
-            restore: Box::new(|saved| {
-                if let Err(e) = dns::restore(saved) {
-                    tracing::warn!("cannot put the DNS settings back: {e}");
-                }
-            }),
+            restore: Box::new(dns::restore),
             pause: PAUSE,
             stop_wait: STOP_WAIT,
             dns_file: Path::new(DATA).join(DNS_FILE),
@@ -225,7 +224,7 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &C
     let Some((addr, server)) = serve_on(&net.iface, &run).await else {
         return;
     };
-    let (dns, adopted) = adopt_or_backup(&seams.dns_file, &seams.backup, seams.started);
+    let dns = adopt_or_backup(&seams.dns_file, &seams.backup, seams.started);
     let list = AppList::parse(&apps.join("\n"));
     let tunnel = (seams.tunnel)(addr, list, run.clone(), net.iface.clone(), tun.to_string());
     tokio::pin!(tunnel);
@@ -241,10 +240,7 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &C
     if let Err(e) = &result {
         say("hold", format!("the hold tunnel ended: {e:#}"));
     }
-    if result.is_err() || adopted {
-        (seams.restore)(&dns);
-    }
-    let _ = std::fs::remove_file(&seams.dns_file);
+    put_back(&seams.dns_file, &dns, &seams.restore, &seams.backup);
 }
 
 /// The SOCKS server on the loopback for the interface; its address and the task.
