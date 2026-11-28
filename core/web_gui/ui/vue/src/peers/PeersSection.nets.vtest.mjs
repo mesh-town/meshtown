@@ -39,7 +39,7 @@ describe("one network", () => {
     const page = await openOne();
     expect(page.tabHead().get("button").text()).toBe("Invite a member");
     expect(page.tabHead().get("h3").text()).toContain("friends");
-    expect(page.tabHead().get(".net-badge").text()).toBe("Managed");
+    expect(page.tabHead().find(".net-badge").exists()).toBe(false);
     const position = page.tabHead().element.compareDocumentPosition(page.list().element);
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING, "the header comes before the list").toBeTruthy();
   });
@@ -111,7 +111,7 @@ describe("two networks", () => {
       const page = await openTwo();
       expect(page.tabHead().get("button").text()).toBe("Invite a member");
       expect(page.tabHead().get("h3").text()).toContain("friends");
-      expect(page.tabHead().get(".net-badge").text()).toBe("Managed");
+      expect(page.tabHead().find(".net-badge").exists()).toBe(false);
       expect(page.tabHead().get("#peers-net-line").text()).toContain("You and 2 others · 1 online");
     });
 
