@@ -51,26 +51,50 @@ fn is_tunnel(iface: &str) -> bool {
 
 /// The default route goes back to the tunnel when the tunnel is up (its gateway lies on a `utun`) and the default is
 /// missing or on a physical interface, as a DHCP lease after a network change leaves it. A default on another
-/// `utun` is another tunnel's and is left. `change` runs `route -n <args>`; a refused `change` falls back to
-/// `delete default` and `add default`.
+/// `utun` is another tunnel's and is left. Before the move the interface-scoped default of the primary network is
+/// added again (the kernel drops it with the address; sockets bound to the interface need it); a refusal of that
+/// step is only logged. `change` runs `route -n <args>`; a missing default is added directly, a refused `change`
+/// falls back to `delete default` and `add default`.
 pub(super) fn reclaim_default(
     get: impl FnOnce() -> Option<String>,
     gateway_iface: impl FnOnce() -> Option<String>,
+    primary: impl FnOnce() -> Option<Net>,
     mut change: impl FnMut(&[&str]) -> std::io::Result<()>,
 ) -> std::io::Result<bool> {
     let current = get().and_then(|text| parse_default(&text));
-    if current.is_some_and(|route| is_tunnel(&route.interface)) {
+    if current
+        .as_ref()
+        .is_some_and(|route| is_tunnel(&route.interface))
+    {
         return Ok(false);
     }
     if !gateway_iface().is_some_and(|iface| is_tunnel(&iface)) {
         return Ok(false);
     }
+    restore_scoped_default(primary, &mut change);
+    if current.is_none() {
+        change(&["add", "default", TUN_GATEWAY])?;
+        return Ok(true);
+    }
     if change(&["change", "default", TUN_GATEWAY]).is_err() {
-        // A default that is not in the table cannot be deleted, and that is no failure.
         let _ = change(&["delete", "default"]);
         change(&["add", "default", TUN_GATEWAY])?;
     }
     Ok(true)
+}
+
+/// `add -ifscope <iface> default <router>` for the primary network; nothing when it is missing or a tunnel.
+fn restore_scoped_default(
+    primary: impl FnOnce() -> Option<Net>,
+    change: &mut impl FnMut(&[&str]) -> std::io::Result<()>,
+) {
+    let Some(net) = primary().filter(|net| !net.is_tunnel()) else {
+        return;
+    };
+    let router = net.router.to_string();
+    if let Err(e) = change(&["add", "-ifscope", &net.iface, "default", &router]) {
+        tracing::debug!("scoped default route not added: {e}");
+    }
 }
 
 fn route(args: &[&str]) -> std::io::Result<std::process::Output> {
@@ -104,7 +128,7 @@ pub(crate) fn reclaim_default_route() -> bool {
         let out = route(&["-n", "get", TUN_GATEWAY]).ok()?;
         parse_default(&String::from_utf8_lossy(&out.stdout)).map(|route| route.interface)
     };
-    reclaim_default(get_default, gateway_iface, run_route).unwrap_or_else(|e| {
+    reclaim_default(get_default, gateway_iface, net::primary, run_route).unwrap_or_else(|e| {
         tracing::warn!("cannot put the default route back into the tunnel: {e}");
         false
     })
