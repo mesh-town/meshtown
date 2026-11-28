@@ -54,3 +54,24 @@ fn physical_default_ignores_primary() {
     assert_eq!(classify_with(Some("en0"), None), Ok("en0".to_string()));
     assert_eq!(classify_with(None, Some("en0")), Err(GuardError::NoRoute));
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn tunnel_route_asks_primary_only_then() {
+    use super::guard::classify_route;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    let got = classify_route(Some("utun4".into()), || Some("en0".into())).await;
+    assert_eq!(got, Ok("en0".to_string()));
+
+    let asked = Arc::new(AtomicBool::new(false));
+    let flag = asked.clone();
+    let got = classify_route(Some("en0".into()), move || {
+        flag.store(true, Ordering::SeqCst);
+        Some("en1".into())
+    })
+    .await;
+    assert_eq!(got, Ok("en0".to_string()));
+    assert!(!asked.load(Ordering::SeqCst));
+}

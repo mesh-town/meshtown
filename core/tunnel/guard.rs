@@ -58,21 +58,39 @@ pub(crate) fn classify_with(
 }
 
 /// `classify` of the default route; on macOS a tunnel there is checked against the primary service.
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 async fn classify_now() -> Result<String, GuardError> {
     let default = netwatch::interfaces::default_route_interface().await;
-    #[cfg(target_os = "macos")]
-    if default.as_deref().is_some_and(is_tunnel_name) {
-        let primary = crate::node::output::spawn_blocking(super::service::mac::held::net::primary)
-            .await
-            .ok()
-            .flatten();
-        return classify_with(
-            default.as_deref(),
-            primary.as_ref().map(|n| n.iface.as_str()),
-        );
+    classify_route(default, || {
+        super::service::mac::held::net::primary().map(|n| n.iface)
+    })
+    .await
+}
+
+/// The default route `default`: when it is a tunnel's, `primary` (blocking, run off the runtime) names the primary
+/// interface; otherwise `primary` is not asked.
+#[cfg(target_os = "macos")]
+pub(crate) async fn classify_route(
+    default: Option<String>,
+    primary: impl FnOnce() -> Option<String> + Send + 'static,
+) -> Result<String, GuardError> {
+    if !default.as_deref().is_some_and(is_tunnel_name) {
+        return classify(default.as_deref());
     }
-    classify(default.as_deref())
+    let primary = crate::node::output::spawn_blocking(primary)
+        .await
+        .ok()
+        .flatten();
+    classify_with(default.as_deref(), primary.as_deref())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
+async fn classify_now() -> Result<String, GuardError> {
+    classify(
+        netwatch::interfaces::default_route_interface()
+            .await
+            .as_deref(),
+    )
 }
 
 /// The physical interface of the default route now (before our own tunnel exists).
