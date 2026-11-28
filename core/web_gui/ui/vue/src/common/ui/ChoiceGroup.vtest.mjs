@@ -31,6 +31,12 @@ describe("ChoiceGroup", () => {
     expect(wrapper.get("#opt-a .tile-note").text()).toBe("First note");
   });
 
+  it("renders a warn line only for an option that has one", () => {
+    const wrapper = setup("a", { options: [{ ...OPTIONS[0], warn: "Careful." }, { ...OPTIONS[1], note: "Second" }] });
+    expect(wrapper.get("#opt-a .tile-warn").text()).toBe("Careful.");
+    expect(wrapper.find("#opt-b .tile-warn").exists()).toBe(false);
+  });
+
   it("uses the grid layout and passes data attributes on request", () => {
     const options = [{ id: "m", domId: "os-m", label: "Mac", data: { "data-os": "m" } }];
     const wrapper = setup("m", { layout: "grid", options });

@@ -45,7 +45,7 @@ describe("SetupWizard > start", () => {
     const scopeTiles = tiles(wrapper, "scope-seg");
     expect(scopeTiles).toHaveLength(2);
     expect(scopeTiles[0]).toMatch(/^One browser/);
-    expect(scopeTiles[1]).toMatch(/^Browsers and apps with a proxy setting \(recommended\)/);
+    expect(scopeTiles[1]).toMatch(/^Browsers and apps with a proxy setting/);
     expect(pressedTiles(wrapper, "scope-seg")).toEqual(["browser"]);
     expect(pressedTiles(wrapper, "browser-seg")).toEqual(["firefox"]);
     expect(wrapper.get("#wizard-q-guide").text()).toBe("Set up Firefox");

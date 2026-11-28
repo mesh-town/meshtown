@@ -89,8 +89,8 @@ describe("BrowserCard > the one question", () => {
   });
 
   it("the VPN tile names administrator rights only while the VPN is off", () => {
-    expect(mountCard({ status: "off" }).get("#scope-tunnel").text()).toContain("administrator rights");
+    expect(mountCard({ status: "off" }).get("#scope-tunnel").text()).toContain("Administrator rights required.");
     mounted.unmount();
-    expect(mountCard({ status: "on" }).get("#scope-tunnel").text()).not.toContain("administrator rights");
+    expect(mountCard({ status: "on" }).get("#scope-tunnel").text()).not.toContain("Administrator rights");
   });
 });
