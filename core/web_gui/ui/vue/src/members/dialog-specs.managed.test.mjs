@@ -84,7 +84,7 @@ describe("ban-managed", () => {
   });
 
   it("the member that is my exit adds the usual last paragraph", () => {
-    const body = spec("ban-managed", { isMyExit: true }).body;
+    const body = spec("ban-managed", { isMyExit: true, strict: true }).body;
     assert.equal(body.at(-1), GENERIC_EXIT);
     assert.equal(body.length, 2);
   });

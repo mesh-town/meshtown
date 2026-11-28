@@ -33,8 +33,8 @@ export const SECOND_ADMIN_HINT =
 
 export const unblockAria = (name: string): string => "Unblock " + name;
 export const moreActionsLabel = (name: string): string => "More actions for " + name;
-export const isYourExitText = (name: string): string =>
-  name + " is your exit. If you continue, sites won't open until you choose another exit.";
+export const isYourExitText = (name: string, strict: boolean): string =>
+  name + " is your exit. If you continue, sites " + (strict ? "won't open" : "will open directly") + " until you choose another exit.";
 
 export const excludedSummary = (n: number): string => "No longer in the network (" + n + ")";
 export const unlistedSummary = (n: number): string => "Not in the member list (" + n + ")";

@@ -12,6 +12,7 @@ export interface DialogContext {
   name: string;
   net?: string | null;
   isMyExit?: boolean;
+  strict?: boolean; // `socks.strict`: no direct fallback; absent — false, as in the core
   label?: string | null; // the "for whom" label of the invite ("admit")
   multi?: boolean; // the page shows several networks ("leave")
   exitName?: string | null; // my exit, when it is a member of this network ("leave", several networks)
@@ -65,6 +66,6 @@ function leaveMulti(c: DialogContext): Omit<DialogSpec, "danger"> {
 
 export function dialogSpec(kind: DialogKind, ctx: DialogContext): DialogSpec {
   const built = BUILDERS[kind](ctx);
-  const extra = ctx.isMyExit && kind !== "leave" && !MANAGED_CALM.includes(kind) ? [isYourExitText(ctx.name)] : [];
+  const extra = ctx.isMyExit && kind !== "leave" && !MANAGED_CALM.includes(kind) ? [isYourExitText(ctx.name, ctx.strict === true)] : [];
   return { ...built, body: [...built.body, ...extra], danger: kind !== "admit" && !MANAGED_CALM_DANGER.includes(kind) };
 }

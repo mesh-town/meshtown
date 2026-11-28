@@ -51,7 +51,8 @@ describe("dialogs", () => {
   });
 
   it("the paragraph for a target that is my exit", () => {
-    assert.equal(t.isYourExitText("old-laptop"), "old-laptop is your exit. If you continue, sites won't open until you choose another exit.");
+    assert.equal(t.isYourExitText("old-laptop", true), "old-laptop is your exit. If you continue, sites won't open until you choose another exit.");
+    assert.equal(t.isYourExitText("old-laptop", false), "old-laptop is your exit. If you continue, sites will open directly until you choose another exit.");
   });
 
   it("the label of the reason field", () => {

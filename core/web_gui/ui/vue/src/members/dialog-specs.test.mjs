@@ -13,7 +13,8 @@ import { dialogSpec } from "./dialog-specs.ts";
 
 const KINDS = ["admit", "block", "leave"];
 const ctx = (over = {}) => ({ name: "old-laptop", net: "family", isMyExit: false, ...over });
-const EXIT_PARAGRAPH = "old-laptop is your exit. If you continue, sites won't open until you choose another exit.";
+const EXIT_PARAGRAPH = "old-laptop is your exit. If you continue, sites will open directly until you choose another exit.";
+const EXIT_PARAGRAPH_STRICT = "old-laptop is your exit. If you continue, sites won't open until you choose another exit.";
 
 describe("admit", () => {
   it("asks to confirm the member joining, and the join is immediate", () => {
@@ -147,6 +148,11 @@ describe("the target is my chosen exit", () => {
     const plain = spec(kind).body;
     const withExit = spec(kind, { isMyExit: true }).body;
     assert.deepEqual(withExit, [...plain, EXIT_PARAGRAPH]);
+  });
+
+  it.each(["admit", "block"])("%s: strict wording when `strict` is true", (kind) => {
+    assert.equal(spec(kind, { isMyExit: true, strict: true }).body.at(-1), EXIT_PARAGRAPH_STRICT);
+    assert.equal(spec(kind, { isMyExit: true, strict: false }).body.at(-1), EXIT_PARAGRAPH);
   });
 
   it("leave: no such paragraph (it is not about a member)", () => {
