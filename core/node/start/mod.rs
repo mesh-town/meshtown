@@ -40,6 +40,7 @@ use entry::wire_entry_points;
 use network::spawn_network;
 use serving::setup_serving;
 pub use transports::bind_ephemeral;
+pub(crate) use transports::AnnounceFailed;
 
 pub async fn start_node(cfg: NodeConfig) -> Result<RunningNode> {
     let mut boot = boot_endpoint(&cfg).await?;

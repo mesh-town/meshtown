@@ -162,12 +162,30 @@ async fn open_hyper(
     .await
     .map_err(|e| anyhow::anyhow!("transport hyper did not come up: {e}"))?;
     hyper.set_admit(Some(super::transports_hyper::auth_invite_only()));
-    hyper
-        .wait_listen_outcome()
-        .await
-        .map_err(|e| anyhow::anyhow!("transport hyper did not announce itself in the DHT: {e}"))?;
+    if let Err(e) = hyper.wait_listen_outcome().await {
+        Transport::close(&*hyper).await;
+        return Err(AnnounceFailed(e.to_string()).into());
+    }
     Ok(hyper)
 }
+
+/// The DHT announce of the `hyper` transport did not finish or was refused. A first start may try again
+/// on a new transport when this is in the error chain.
+#[derive(Debug)]
+#[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
+pub(crate) struct AnnounceFailed(pub(crate) String);
+
+impl std::fmt::Display for AnnounceFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "transport hyper did not announce itself in the DHT: {}",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for AnnounceFailed {}
 
 #[cfg(test)]
 #[path = "transports_tests.rs"]

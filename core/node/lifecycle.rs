@@ -17,9 +17,11 @@ use super::config::NodeConfig;
 use super::identity::IdentityState;
 use super::running::RunningNode;
 use super::start::start_node;
+use first_start::{first_start_retry, FIRST_START_TRIES};
 use start_race::start_unless_stopped;
 
 mod command;
+mod first_start;
 mod start_race;
 use command::{
     adopt_identity, after_command, apply_switch, fall_back_to_waiting, forget_network, CycleEnd,
@@ -158,6 +160,7 @@ async fn run_cycles(
     relaunch: &mut Relaunch,
 ) -> Result<CycleEnd> {
     let mut first_cycle = true;
+    let mut tries = 0u32;
     loop {
         if ctl.stop_requested() {
             return Ok(CycleEnd::Stopped);
@@ -166,6 +169,14 @@ async fn run_cycles(
         let node = match start_cycle(cfg, settings, ctl, first_cycle).await {
             Ok(Some(node)) => node,
             Ok(None) => return Ok(CycleEnd::Stopped),
+            Err(e) if first_cycle && first_start_retry(&e, tries) => {
+                tries += 1;
+                say(
+                    "node",
+                    format!("start failed: {e:#}; trying again ({tries} of {FIRST_START_TRIES})"),
+                );
+                continue;
+            }
             Err(e) if first_cycle => return Err(e),
             Err(e) => return Ok(CycleEnd::StartFailed(e)),
         };
