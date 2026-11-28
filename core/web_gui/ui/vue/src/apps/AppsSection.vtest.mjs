@@ -19,11 +19,13 @@ function mountWith(apps, enabled = false) {
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: body.rev + 1 }));
   return (mounted = mountSection(AppsSection, { state: baseState({ tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
 }
+// A control is off when it is disabled itself or sits in a disabled fieldset (the DOM here does not apply the second rule to `:disabled`).
+const off = (el) => el.disabled || el.closest("fieldset:disabled") !== null;
 const rows = (w) => w.findAll(".app-name").map((r) => r.text());
 
 describe("AppsSection", () => {
   it("adds_and_removes_an_app", async () => {
-    const { wrapper } = mountWith(["a.exe"]);
+    const { wrapper } = mountWith(["a.exe"], true);
     await wrapper.get("#app-name").setValue("b.exe");
     await wrapper.get("form").trigger("submit");
     await flushPromises();
@@ -35,7 +37,7 @@ describe("AppsSection", () => {
   });
 
   it("all_apps_writes_the_mode", async () => {
-    const { wrapper } = mountWith(["a.exe"]);
+    const { wrapper } = mountWith(["a.exe"], true);
     await wrapper.get("#apps-all").setValue(true);
     await flushPromises();
     const tunnel = api.mock.calls.at(-1)[2].config.tunnel;
@@ -62,11 +64,23 @@ describe("AppsSection", () => {
   });
 
   it("only_mode_with_empty_list_cannot_save", async () => {
-    const { wrapper } = mountWith(undefined);
+    const { wrapper } = mountWith(undefined, true);
     await wrapper.get("#apps-only").setValue(true);
     await flushPromises();
     expect(api).not.toHaveBeenCalled();
     expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
+  });
+
+  it("disabled_while_vpn_is_off", () => {
+    const { wrapper } = mountWith(["a.exe"], false);
+    for (const id of ["#apps-only", "#apps-all", "#app-name", "#app-add"]) expect(off(wrapper.get(id).element)).toBe(true);
+    expect(wrapper.find("#apps-off-note").exists()).toBe(true);
+  });
+
+  it("enabled_while_vpn_is_on", () => {
+    const { wrapper } = mountWith(["a.exe"], true);
+    for (const id of ["#apps-only", "#apps-all", "#app-name", "#app-add"]) expect(off(wrapper.get(id).element)).toBe(false);
+    expect(wrapper.find("#apps-off-note").exists()).toBe(false);
   });
 
   it("live_note_only_while_the_vpn_is_on", () => {

@@ -10,7 +10,7 @@ import { detectOs } from "../browser-setup.ts";
 import { appsMode } from "../apps-mode.ts";
 import { saveApps, withApp } from "../app-list.ts";
 
-const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string }>(), { needText: APPS_NEED_ONE, idPrefix: "" });
+const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string; disabled?: boolean }>(), { needText: APPS_NEED_ONE, idPrefix: "", disabled: false });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
 const saved = store.config?.tunnel?.apps ?? [];
@@ -53,6 +53,7 @@ async function remove(i: number): Promise<void> {
 
 <template>
   <div :id="pid('app-list')" class="app-list">
+    <fieldset class="app-list-fields" :disabled="props.disabled">
     <h4 :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
     <div role="radiogroup" :aria-labelledby="pid('app-list-q')">
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-only')" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
@@ -73,6 +74,7 @@ async function remove(i: number): Promise<void> {
       </ul>
       <p v-if="!ready" class="hint" :id="pid('app-need-one')">{{ props.needText }}</p>
     </div>
+    </fieldset>
     <p v-if="error" :id="pid('app-error')" class="field-error-text" role="alert">{{ error }}</p>
   </div>
 </template>
