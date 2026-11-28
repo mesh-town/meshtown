@@ -10,7 +10,7 @@ describe("transportRows", () => {
     const rows = transportRows(transport());
     assert.deepEqual(
       rows.map((r) => r.label),
-      ["NAT", "port for connections", "address directory", "member record"],
+      ["NAT", "port for connections", "address directory", "your entry in the directory"],
     );
   });
 
@@ -22,39 +22,39 @@ describe("transportRows", () => {
     assert.equal(valueOf(transport({ listen_udp: ["1.2.3.4:5", "6.7.8.9:1"] }), "port for connections"), "1.2.3.4:5, 6.7.8.9:1");
   });
 
-  it("no DHT — \"no entry point\"", () => {
-    assert.equal(valueOf(transport({ dht: { joined: false } }), "address directory"), "no entry point");
+  it("no DHT — \"not connected\"", () => {
+    assert.equal(valueOf(transport({ dht: { joined: false } }), "address directory"), "not connected");
   });
 
-  it("DHT present — \"connected, directory nodes: N; record refreshed S s ago\"", () => {
+  it("DHT present — \"connected, computers in the directory: N; entry refreshed S seconds ago\"", () => {
     const t = transport({ dht: { joined: true, nodes: 7, last_publish_sec: 12 } });
-    assert.equal(valueOf(t, "address directory"), "connected, directory nodes: 7; record refreshed 12 s ago");
+    assert.equal(valueOf(t, "address directory"), "connected, computers in the directory: 7; entry refreshed 12 seconds ago");
   });
 
-  it("DHT present, 0 nodes — \"connected\" without \"directory nodes\"", () => {
+  it("DHT present, 0 nodes — \"connected\" without \"computers in the directory\"", () => {
     const t = transport({ dht: { joined: true, nodes: 0, last_publish_sec: 4 } });
     const v = valueOf(t, "address directory");
-    assert.equal(v, "connected; record refreshed 4 s ago");
-    assert.doesNotMatch(v, /directory nodes/);
+    assert.equal(v, "connected; entry refreshed 4 seconds ago");
+    assert.doesNotMatch(v, /computers in the directory/);
   });
 
   it("DHT present, last_publish_sec null — without \"null\" and without a tail", () => {
     const t = transport({ dht: { joined: true, nodes: 7, last_publish_sec: null } });
     const v = valueOf(t, "address directory");
-    assert.equal(v, "connected, directory nodes: 7");
+    assert.equal(v, "connected, computers in the directory: 7");
     assert.doesNotMatch(v, /null|refreshed/);
   });
 
   it("record published — \"published, valid for another N s\"", () => {
-    assert.equal(valueOf(transport({ record: { published: true, ttl_sec: 300 } }), "member record"), "published, valid for another 300 s");
+    assert.equal(valueOf(transport({ record: { published: true, ttl_sec: 300 } }), "your entry in the directory"), "published, valid for another 300 s");
   });
 
   it("record published, no ttl — just \"published\"", () => {
-    assert.equal(valueOf(transport({ record: { published: true } }), "member record"), "published");
+    assert.equal(valueOf(transport({ record: { published: true } }), "your entry in the directory"), "published");
   });
 
   it("record not published", () => {
-    assert.equal(valueOf(transport({ record: { published: false } }), "member record"), "not published");
+    assert.equal(valueOf(transport({ record: { published: false } }), "your entry in the directory"), "not published");
   });
 
   it("transport did not arrive — no exception, four rows", () => {

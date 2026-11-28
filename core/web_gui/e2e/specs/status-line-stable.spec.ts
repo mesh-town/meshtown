@@ -36,7 +36,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         expect(before.statusHeight, 'the status line is one line before the click').toBeLessThan(before.lineHeight * 2);
 
         await app.exitCard.choiceById(exit!.id_full).click();
-        await expect(line).toContainText('Sites open via', { timeout: SETTLE_MS });
+        await expect(line).toContainText('Sites open through', { timeout: SETTLE_MS });
         const after = await measure();
 
         expect(after.statusHeight, 'the status line is one line after the click').toBeLessThan(after.lineHeight * 2);

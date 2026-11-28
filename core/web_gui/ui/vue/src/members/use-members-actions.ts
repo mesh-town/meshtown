@@ -58,7 +58,7 @@ export function useMembersActions(store: Store, slot: () => string = () => store
     const label = row && row.admission ? row.admission.label : null;
     const members = membersOf(store, from);
     const exitHere = kind === "delete-net" ? exitInNet(from, true) : null;
-    return { name: nameOf(idFull, from), label, net: net(from), isMyExit: exitHere ? true : chosenExitIds(store).includes(idFull), multi: multi(), exitName: exitHere || exitInNet(from), members: members?.counts.members };
+    return { name: nameOf(idFull, from), label, net: net(from), isMyExit: exitHere ? true : chosenExitIds(store).includes(idFull), strict: store.state?.socks?.strict === true, multi: multi(), exitName: exitHere || exitInNet(from), members: members?.counts.members };
   }
 
   // My exit, when it is a member of this network.

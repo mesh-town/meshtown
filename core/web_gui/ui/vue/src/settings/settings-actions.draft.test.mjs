@@ -76,7 +76,7 @@ describe("saveDraft", () => {
       const w = setup({ script: [put200({ restart_fields: ["socks.port"] })] });
       editField(w.form, "socks.port", "1081");
       await saveDraft(w.form, w.store, w.deps);
-      assert.deepEqual(plain(w.form.message), { text: "Saved. Takes effect after Mesh Town restarts.", cls: "saved" });
+      assert.deepEqual(plain(w.form.message), { text: "Saved. The change takes effect after Mesh Town restarts.", cls: "saved" });
     });
 
     it("a field outside \"after restart\" — just \"Saved\"", async () => {

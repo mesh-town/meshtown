@@ -48,13 +48,13 @@ describe("Shared services of the second network", () => {
       await wrapper.get("#port-add-audience-nodes").setValue();
       await wrapper.get("#port-add-btn").trigger("click");
       await settle();
-      expect(wrapper.get("#port-add-error").text()).toBe("Select at least one member.");
+      expect(wrapper.get("#port-add-error").text()).toBe("Choose at least one member.");
       expect(putPaths(node)).toEqual([]);
     });
 
-    it("the button reads \"Publish port\"", async () => {
+    it("the button reads \"Share port\"", async () => {
       const { wrapper } = await setup(NET_B);
-      expect(wrapper.get("#port-add-btn").text()).toBe("Publish port");
+      expect(wrapper.get("#port-add-btn").text()).toBe("Share port");
     });
   });
 
@@ -228,7 +228,7 @@ const openedOf = (node, path) => lastBody(node, path).config.ports.opened;
 const rowOf = (wrapper, text) => wrapper.findAll("#ports-net-tbody tr").find((r) => r.text().includes(text));
 const openButtonOf = (wrapper, text) => rowOf(wrapper, text).findAll("button").find((b) => b.text() === "Open on this computer");
 
-/** Fills the publish form (audience stays "All members") and presses "Publish port". */
+/** Fills the publish form (audience stays "All members") and presses "Share port". */
 async function when_publishing(wrapper, port, name) {
   await wrapper.get("#port-add-port").setValue(String(port));
   await wrapper.get("#port-add-name").setValue(name);

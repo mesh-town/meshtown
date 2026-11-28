@@ -2,10 +2,10 @@
 
 import { NET_NAME } from "../common/words.ts";
 
-export const LOGIN_TOO_MANY_TRIES = "Too many attempts. Try again a bit later.";
+export const LOGIN_TOO_MANY_TRIES = "Too many attempts. Try again later.";
 
 export function loginTooManyTriesInText(sec: number): string {
-  return "Too many attempts. Try again in " + sec + " s.";
+  return "Too many attempts. Try again in " + sec + (sec === 1 ? " second." : " seconds.");
 }
 
 export const LOGIN_WRONG_PASSWORD = "Wrong password";
@@ -17,7 +17,7 @@ export function loginHttpErrorText(status: number): string {
 
 export const NOPW_INTRO = "To set a password, you need a one-time link. " + NET_NAME + " prints it when you run the command below.";
 export const NOPW_ROUTER_NOTE = "On an OpenWrt router, " + NET_NAME + " runs as a service, so the command is:";
-export const NOPW_STEP_LINK = "The command prints a sign-in link — open it in this browser. The link is valid for 10 minutes and works once.";
+export const NOPW_STEP_LINK = "The command prints a sign-in link. Open it in this browser. The link is valid for 10 minutes and works once.";
 export const NOPW_STEP_SET = "The link opens a window where you create a password; after that you sign in with it.";
 export const NOPW_RUN_LOCAL = "On this computer, run in a terminal:";
 export const NOPW_COPY = "Copy";
@@ -38,7 +38,7 @@ export const SETUP_HINT = "The password protects this settings page. From now on
 export const SETUP_AGAIN_LABEL = "Password again";
 export const SETUP_MISMATCH = "Passwords don't match";
 export const SETUP_ACCESS_LABEL = "Who can access the settings page";
-export const SETUP_ACCESS_HINT = "You can change this later in \"Settings\". Note: this only concerns access to the " + NET_NAME + " settings, not to the network or traffic.";
+export const SETUP_ACCESS_HINT = "You can change this later in \"Settings\". This choice controls only access to the " + NET_NAME + " settings. It does not control access to the network or to traffic.";
 export const SETUP_CONTINUE = "Continue";
 export const LOGIN_SET_PASSWORD = "Set password";
 
@@ -51,14 +51,14 @@ export function setupPasswordFailedText(reason: string): string {
 }
 
 export function setupAccessFailedText(reason: string): string {
-  return "Password set, but access wasn't saved: " + reason + ". Click \"Continue\" again.";
+  return "Password set, but couldn't save the access choice: " + reason + ". Click \"Continue\" again.";
 }
 
 export function passwordSaveFailedText(reason: string): string {
   return "Couldn't save the password: " + reason;
 }
 
-export const PASSWORD_SAVED = "Password saved. Other open sessions were closed.";
+export const PASSWORD_SAVED = "Password saved. " + NET_NAME + " closed all other open sessions.";
 
 export function passwordLogoutFailedText(reason: string): string {
   return "Couldn't sign out: " + reason;
@@ -67,7 +67,7 @@ export function passwordLogoutFailedText(reason: string): string {
 export const PASSWORD_ROW_TITLE = "Page password";
 export const PASSWORD_IS_SET = "A password is set. Use it to sign in to this page.";
 export const PASSWORD_NOT_SET = "No password yet. The page opens only from the link " + NET_NAME + " prints at startup.";
-export const PASSWORD_NEEDS_RESTART = "The chosen page access will take effect after " + NET_NAME + " restarts.";
+export const PASSWORD_NEEDS_RESTART = "The access choice takes effect after " + NET_NAME + " restarts.";
 export const PASSWORD_NEW_LABEL = "New password";
 export const PASSWORD_CHANGE = "Change password";
 export const PASSWORD_LOGOUT = "Sign out";

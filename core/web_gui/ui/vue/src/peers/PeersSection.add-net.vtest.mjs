@@ -16,8 +16,8 @@ const INVITE = "mesh2-ABCDEFGH";
 const ADD_LINK = "Join or create another network";
 const CREATE_TAB = "Create";
 const JOINED = 'You joined "work".';
-const EXIT_TAIL = "Your exit hasn't changed: sites still open via peer-one (friends).";
-const CREATED = 'You created "work" and you\'re its admin. Nobody else is here yet: use Invite to "work" to add a member. Once someone joins, make a second member an admin (\u22ef \u2192 Make admin): a network without an admin can\'t be managed.';
+const EXIT_TAIL = "Your exit hasn't changed: sites still open through peer-one (friends).";
+const CREATED = 'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". When someone joins, make a second member an admin (\u22ef \u2192 Make admin). Nobody can manage a network that has no admin.';
 
 beforeEach(() => {
   localStorage.clear();

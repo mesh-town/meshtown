@@ -9,10 +9,10 @@ import { membersReply } from "../testing/members-fixtures.mjs";
 
 describe("statusLine", () => {
   describe("node not visible", () => {
-    it("awaitingToken — \"A new page link is needed\", takes priority over \"stopped\" and \"not responding\"", () => {
+    it("awaitingToken — \"You need a new link to this page\", takes priority over \"stopped\" and \"not responding\"", () => {
       const conn = createConn();
       conn.awaitingToken = true;
-      const want = { level: "grey", text: "A new page link is needed" };
+      const want = { level: "grey", text: "You need a new link to this page" };
       assert.deepEqual(statusLine(node("running"), conn), want);
       conn.stopped = true;
       assert.deepEqual(statusLine(node("running"), conn), want);
@@ -80,11 +80,11 @@ describe("statusLine", () => {
       assert.equal(got.text, "Sites open directly · family · 2 members online");
     });
 
-    it("exit with an active exit — \"Sites open via …\", the name without an id", () => {
+    it("exit with an active exit — \"Sites open through …\", the name without an id", () => {
       const route = { state: "exit", exits: [{ id: "bbbb2222", name: "peer-one", active: true }] };
       const got = statusLine(node("running", { route, peers: online(0), transport: dht(true) }), createConn());
       assert.equal(got.level, "green");
-      assert.match(got.text, /^Sites open via peer-one · family · /);
+      assert.match(got.text, /^Sites open through peer-one · family · /);
       assert.ok(!got.text.includes("bbbb2222"), got.text);
       assert.match(got.text, / · the other member is offline$/);
     });
@@ -299,7 +299,7 @@ describe("identityStrip", () => {
   it("file_preserved — the note about the preserved file, the network name, the reason", () => {
     const got = identityStrip(temporary("file_preserved"), { message: "can't be rewritten" });
     assert.equal(got.cls, "identity-strip-preserved");
-    assert.match(got.text, /^The settings file couldn't be updated, and Mesh Town left it as is/);
+    assert.match(got.text, /^Mesh Town couldn't update the settings file\. It did not change the file/);
     assert.match(got.text, /access to your Mesh Town network\. /);
     assert.match(got.text, /Can't be rewritten\. After a restart/);
   });

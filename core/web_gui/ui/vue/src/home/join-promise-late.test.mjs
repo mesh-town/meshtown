@@ -10,8 +10,8 @@ import { ApiError } from "../core/api.ts";
 import { joinNetwork } from "./join-actions.ts";
 import { setup } from "../testing/join-setup.mjs";
 
-const STALLED = "Something went wrong: Mesh Town didn't respond after joining the network. What happened is on the \"Log\" tab.";
-const STALLED_SILENT = "Something went wrong: Mesh Town didn't respond after joining the network. What happened is in the meshtown.log file next to the settings file or in the terminal window you started Mesh Town from.";
+const STALLED = "Mesh Town didn't respond after joining the network. Look in the \"Log\" tab for details.";
+const STALLED_SILENT = "Mesh Town didn't respond after joining the network. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
 
 describe("deadline failure and a late snapshot", () => {
   it("deadline → failure → a snapshot with a new boot_id, not stopping → status is empty", async () => {

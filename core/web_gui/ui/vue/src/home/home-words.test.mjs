@@ -24,7 +24,7 @@ describe("membersCountText", () => {
   it("a network with a label — the string starts with \"Network \"family\" · \"", () => {
     const s = state({ peers: [] });
     s.network = { ...s.network, label: "family" };
-    assert.equal(membersCountText(s), "Only you in \"family\" so far. Invite the people you trust.");
+    assert.equal(membersCountText(s), "Only you in \"family\" for now. Invite the people you trust.");
   });
 
   it("no label — a string without \"Network …\"", () => {
@@ -40,11 +40,11 @@ describe("membersCountText", () => {
 
   // `membersCountText` takes the whole `state` snapshot: "no network → null" can't be derived from `peers` alone.
   it("peers is empty — \"Only you in …\"", () => {
-    assert.equal(membersCountText(state({ peers: [] })), "Only you in \"home\" so far. Invite the people you trust.");
+    assert.equal(membersCountText(state({ peers: [] })), "Only you in \"home\" for now. Invite the people you trust.");
   });
 
   it("one peer (only your own row) — \"Only you in …\"", () => {
-    assert.equal(membersCountText(state({ peers: [self()] })), "Only you in \"home\" so far. Invite the people you trust.");
+    assert.equal(membersCountText(state({ peers: [self()] })), "Only you in \"home\" for now. Invite the people you trust.");
   });
 
   it("others are counted without you: three others, two online — \"you and 3 others, 2 online\"", () => {
@@ -173,19 +173,19 @@ describe("netStatusText", () => {
   });
 
   describe("others are known, all offline, address directory connected (offline)", () => {
-    it("one other member — \"The other member is offline — looking for them through the address directory.\"", () => {
+    it("one other member — \"The other member is offline. Mesh Town is looking for them in the address directory.\"", () => {
       const text = netStatusText(state({ peers: [self(), offline()], transport: dht(true, 0) }));
-      assert.equal(text, "The other member is offline — looking for them through the address directory.");
+      assert.equal(text, "The other member is offline. Mesh Town is looking for them in the address directory.");
     });
 
-    it("two other members — \"All other members are offline — looking for them through the address directory.\"", () => {
+    it("two other members — \"All other members are offline. Mesh Town is looking for them in the address directory.\"", () => {
       const text = netStatusText(state({ peers: [self(), offline(), offline()], transport: dht(true, 0) }));
-      assert.equal(text, "All other members are offline — looking for them through the address directory.");
+      assert.equal(text, "All other members are offline. Mesh Town is looking for them in the address directory.");
     });
 
     it("three other members — also \"All other…\" (n ≥ 2)", () => {
       const text = netStatusText(state({ peers: [self(), offline(), offline(), offline()], transport: dht(true, 0) }));
-      assert.match(text, /^All other members are offline — /);
+      assert.match(text, /^All other members are offline\. /);
     });
 
     it("900000 nodes in the directory — the number doesn't get into the text; no hint about the invite", () => {
@@ -218,7 +218,7 @@ describe("exitServerHint", () => {
   it("on — members of the network can exit via your internet, sites will see your address", () => {
     assert.equal(
       exitServerHint(true, "family"),
-      "On: members of the network \"family\" can open sites through your internet connection, and sites will see your address."
+      "On: members of the network \"family\" can open sites through your internet connection, and sites will see your IP address."
     );
   });
 
@@ -228,12 +228,12 @@ describe("exitServerHint", () => {
 
   it("no label — no empty quotes and no \"null\"", () => {
     const text = exitServerHint(true, null);
-    assert.equal(text, "On: members of the network can open sites through your internet connection, and sites will see your address.");
+    assert.equal(text, "On: members of the network can open sites through your internet connection, and sites will see your IP address.");
   });
 });
 
 // The texts are verbatim, not from `common/words.ts`: the test checks the words, not a reference to the constant.
-const ALONE_INVITE = "Click \"Invite a member\" and send the invite — the new member will appear here as soon as they connect.";
+const ALONE_INVITE = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
 const LOADING = "Loading network data…";
 
 function self() {

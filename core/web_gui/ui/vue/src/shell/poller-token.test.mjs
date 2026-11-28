@@ -1,4 +1,4 @@
-/* `poller.ts`: the token was changed ("Revoke" in this tab) while a request was in flight — a 401 does not break the connection. */
+/* `poller.ts`: the token was changed ("Replace" in this tab) while a request was in flight — a 401 does not break the connection. */
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";

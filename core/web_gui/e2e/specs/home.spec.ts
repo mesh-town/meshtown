@@ -82,7 +82,7 @@ test('76-home-pac-card: the browser card — the PAC auto-config address is visi
     await expect.soft(card.osPressed).toHaveCount(1);
   });
 
-  await test.step('the manual block is collapsed; "Not working? Set up manually ▸" expands it, with "Copy port" inside', async () => {
+  await test.step('the manual block is collapsed; "Not working? Set up by hand ▸" expands it, with "Copy port" inside', async () => {
     await expect.soft(card.manualSetup).toHaveCount(0);
     await card.manualToggle.click();
     await expect.soft(card.manualToggle).toHaveAttribute('aria-expanded', 'true');

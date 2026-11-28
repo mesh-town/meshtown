@@ -28,8 +28,8 @@ describe("formatSeen", () => {
   it("under a minute — \"just now\"", () => assert.equal(formatSeen(45), "just now"));
   it("a minute and more — in minutes", () => assert.equal(formatSeen(125), "2 min ago"));
   it("hours and days via agoText", () => {
-    assert.equal(formatSeen(3600 * 5), "5 h ago");
-    assert.equal(formatSeen(86400 * 3), "3 d ago");
+    assert.equal(formatSeen(3600 * 5), "5 hours ago");
+    assert.equal(formatSeen(86400 * 3), "3 days ago");
   });
 });
 
@@ -59,7 +59,7 @@ describe("peerMetaText", () => {
   it("offline — \"last seen N min ago\", without a timestamp — just \"offline\"", () => {
     assert.equal(peerMetaText(TWO, STATE), "offline · last seen 5 min ago");
     assert.equal(peerMetaText({ ...TWO, last_seen_sec: null }, STATE), "offline");
-    assert.equal(peerMetaText({ ...TWO, last_seen_sec: 7200 }, STATE), "offline · last seen 2 h ago");
+    assert.equal(peerMetaText({ ...TWO, last_seen_sec: 7200 }, STATE), "offline · last seen 2 hours ago");
     assert.equal(peerMetaText({ ...TWO, last_seen_sec: 10 }, STATE), "offline · last seen just now");
   });
 });

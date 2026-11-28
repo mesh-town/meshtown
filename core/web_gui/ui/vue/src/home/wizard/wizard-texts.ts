@@ -9,7 +9,7 @@ export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}
 export const WIZ_BACK = "Back";
 export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
-  join: "Join", scope: "Apps", os: "System", mode: "Virtual network", browser: "Browser", strict: "When off", guide: "Set up", exit: "Exit", connect: "Connect",
+  join: "Join", scope: "Apps", os: "System", mode: "Virtual network", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect",
 };
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
@@ -42,14 +42,14 @@ export const MANUAL_TOGGLE_HAND_OPEN = "Set up by hand (if the steps above didn'
 export const WIZ_ALL_APPS_TITLE = (os: string): string => `Set up all apps on ${os}`;
 export const ALL_APPS_BROWSERS_TITLE = "Browsers";
 export const ALL_APPS_BROWSER_STEPS: string[] = [
-  "Chrome, Edge, Safari, Opera, Brave and most other browsers use this system setting — there is nothing to change in them. If a browser was open, close it completely and open it again.",
-  "Firefox: open \"Settings\" → \"General\" → \"Network Settings\" → \"Settings…\" and make sure \"Use system proxy settings\" is selected (it is the default).",
+  "Chrome, Edge, Safari, Opera, Brave and most other browsers use this system setting — there is nothing to change in them. If a browser was open, close it completely. Then open it again.",
+  "Firefox: open \"Settings\" → \"General\" → \"Network Settings\" → \"Settings…\". Check that \"Use system proxy settings\" is selected (it is the default).",
   `Opera: turn off its built-in VPN — otherwise sites bypass ${NET_NAME}.`,
 ];
 export const ALL_APPS_LINUX_SMALL = "On Linux, Chrome and other Chromium-based browsers follow the GNOME or KDE proxy setting.";
 
 export const WIZ_ONE_BROWSER = (name: string): string =>
-  `${name} has no proxy setting of its own — it always uses the system one. To use ${NET_NAME} in ${name}, set it up for all apps on this computer.`;
+  `${name} has no proxy setting of its own. It always uses the system proxy setting. To use ${NET_NAME} in ${name}, set up all apps on this computer.`;
 export const WIZ_ONE_BROWSER_OTHER =
-  "Most browsers (Opera, Brave, Vivaldi, Arc, Yandex Browser) have no proxy setting of their own and use the system one — set up all apps on this computer. If your browser has its own proxy setting (Firefox-based browsers do), paste the PAC address into it instead.";
+  "Most browsers (Opera, Brave, Vivaldi, Arc, Yandex Browser) have no proxy setting of their own. They use the system proxy setting, so set up all apps on this computer. If your browser has its own proxy setting (Firefox-based browsers do), paste the setup address into it instead.";
 export const WIZ_TO_SYSTEM = "Set up for all apps";

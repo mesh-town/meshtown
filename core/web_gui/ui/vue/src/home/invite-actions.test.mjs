@@ -9,7 +9,7 @@ import { createInviteState, requestInvite, resetInviteIfNetChanged } from "./inv
 
 const SECRET = "mesh-invite2-SECRETSECRET";
 // The warning text as a literal (the full set of reach cases is in `invite-reach.test.mjs`).
-const WARN_ISSUER_ONLY = "Only this computer can let them in — don't turn it off until the new member joins.";
+const WARN_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
 
 describe("requestInvite", () => {
   describe("a successful request", () => {

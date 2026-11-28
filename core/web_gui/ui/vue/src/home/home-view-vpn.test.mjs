@@ -13,12 +13,12 @@ const via = () => snap({ state: "exit", exits: [EXIT] });
 const ctx = (vpn, over = {}) => ({ multi: false, netOf: () => null, vpn, ...over });
 
 describe("statePanel with the VPN on", () => {
-  it("all apps and an exit: \"All apps open sites via X\"", () => {
-    assert.equal(statePanel(via(), null, null, ctx("all")).main, "All apps open sites via peer-one");
+  it("all apps and an exit: \"All apps connect through X\"", () => {
+    assert.equal(statePanel(via(), null, null, ctx("all")).main, "All apps connect through peer-one");
   });
 
-  it("selected apps and an exit: \"The chosen apps open sites via X\"", () => {
-    assert.equal(statePanel(via(), null, null, ctx("selected")).main, "The chosen apps open sites via peer-one");
+  it("selected apps and an exit: \"The chosen apps connect through X\"", () => {
+    assert.equal(statePanel(via(), null, null, ctx("selected")).main, "The chosen apps connect through peer-one");
   });
 
   it("no exit: the VPN is on, apps connect directly", () => {
@@ -27,12 +27,12 @@ describe("statePanel with the VPN on", () => {
   });
 
   it("the header line stays as it was", () => {
-    assert.equal(statePanel(via(), null, null, ctx("all")).line, "Sites open via peer-one");
+    assert.equal(statePanel(via(), null, null, ctx("all")).line, "Sites open through peer-one");
   });
 
   it("no VPN: the texts are the old ones", () => {
     for (const vpn of [null, undefined]) {
-      assert.equal(statePanel(via(), null, null, ctx(vpn)).main, "In the browser, sites open via peer-one");
+      assert.equal(statePanel(via(), null, null, ctx(vpn)).main, "In the browser, sites open through peer-one");
       assert.equal(statePanel(snap({ state: "direct", exits: [] }), null, null, ctx(vpn)).main, "In the browser, sites open directly");
     }
   });

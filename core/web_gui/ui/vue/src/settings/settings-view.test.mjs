@@ -118,7 +118,7 @@ describe("fieldView", () => {
     it("web.enabled — its own reason about access to the page itself", () => {
       assert.equal(
         viewOf("web.enabled", {}).readonlyNote,
-        "Can only be turned off in the settings file — otherwise the page would lock itself out",
+        "You can turn this off only in the settings file. When it is off, this page does not open.",
       );
     });
 
@@ -158,7 +158,7 @@ describe("cliNoteText", () => {
       cliNoteText("socks.port", false, state, config),
       "set at startup — your edit will be saved to the file and take effect when you start Mesh Town without this command-line option",
     );
-    assert.equal(cliNoteText("socks.port", true, state, config), "set at startup — can't be changed here");
+    assert.equal(cliNoteText("socks.port", true, state, config), "set when Mesh Town started — you can't change it here");
   });
 
   it("listen 127.0.0.1:2000 — the file and the effective port", () => {
@@ -183,7 +183,7 @@ describe("cliNoteText", () => {
   });
 
   it("state null — does not crash, the text has no port", () => {
-    assert.equal(cliNoteText("socks.port", true, null, config), "set at startup — can't be changed here");
+    assert.equal(cliNoteText("socks.port", true, null, config), "set when Mesh Town started — you can't change it here");
   });
 
   it("the text changes when socks.listen appears in the snapshot", () => {
@@ -198,11 +198,11 @@ describe("savedMessageText", () => {
   const meta = meta_({ restart_fields: ["socks.port"], restart_pending: ["socks.enabled"] });
 
   it("a field from restart_fields — \"Takes effect after Mesh Town restarts\"", () => {
-    assert.equal(savedMessageText(meta, ["socks.port"]), "Saved. Takes effect after Mesh Town restarts.");
+    assert.equal(savedMessageText(meta, ["socks.port"]), "Saved. The change takes effect after Mesh Town restarts.");
   });
 
   it("a field from restart_pending — the same", () => {
-    assert.equal(savedMessageText(meta, ["socks.enabled"]), "Saved. Takes effect after Mesh Town restarts.");
+    assert.equal(savedMessageText(meta, ["socks.enabled"]), "Saved. The change takes effect after Mesh Town restarts.");
   });
 
   it("another field or an empty list — \"Saved\"", () => {

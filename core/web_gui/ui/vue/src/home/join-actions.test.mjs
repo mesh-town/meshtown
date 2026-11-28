@@ -61,7 +61,7 @@ describe("joinNetwork", () => {
       assert.deepEqual(w.calls, [["POST", "/api/network/join", { key: "mesh-invite2-abc" }]]);
       assert.equal(w.form.inviteInput, "");
       assert.match(w.form.status, /network "family"/);
-      assert.equal(w.form.status, "Done: Mesh Town is restarting and joining the network \"family\". The status will appear here in a few seconds.");
+      assert.equal(w.form.status, "Mesh Town is restarting and joining the network \"family\". The status will appear here in a few seconds.");
       assert.equal(w.form.busy, "");
     });
 
@@ -211,7 +211,7 @@ describe("createNetwork", () => {
       await createNetwork(w.form, w.store, w.deps);
       assert.deepEqual(w.notices, [], "the invite card's status stays empty after creation");
       assert.ok(w.form.status.startsWith("You created \"family\" and you're its admin."), w.form.status);
-      assert.doesNotMatch(w.form.status, /SECRET|null|Click|Invite a member/);
+      assert.doesNotMatch(w.form.status, /SECRET|null/);
     });
 
     it("node is already in a network — the setup mark is not written", async () => {

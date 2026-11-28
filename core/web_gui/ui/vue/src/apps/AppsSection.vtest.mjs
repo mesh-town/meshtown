@@ -51,7 +51,7 @@ describe("AppsSection", () => {
 
   it("off_note_and_link_while_the_vpn_is_off", () => {
     const { wrapper } = mountWith(["a.exe"]);
-    expect(wrapper.get("#apps-off-note").text()).toBe("The virtual network is off, so this list does nothing yet. Turn on the virtual network");
+    expect(wrapper.get("#apps-off-note").text()).toBe("The virtual network is off, so the apps in this list don't go through Mesh Town yet. Turn on the virtual network");
     expect(wrapper.get("#apps-turn-on").text()).toBe("Turn on the virtual network");
   });
 
@@ -84,6 +84,6 @@ describe("AppsSection", () => {
   });
 
   it("live_note_only_while_the_vpn_is_on", () => {
-    expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("Applies the next time the virtual network turns on");
+    expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("The change applies the next time the virtual network turns on.");
   });
 });

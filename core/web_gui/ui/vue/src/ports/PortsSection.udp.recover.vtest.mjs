@@ -14,7 +14,7 @@ const TEXT = {
   unsupported: "The member runs an old version: UDP is not supported",
   offline: "The member is offline",
   not_opened: "The member has not shared this port with you",
-  no_service: "Nothing is listening on the member's port",
+  no_service: "No app accepts connections on the member's port",
   timed_out: "The member did not answer in time",
   failed: "Couldn't reach the member's port",
 };

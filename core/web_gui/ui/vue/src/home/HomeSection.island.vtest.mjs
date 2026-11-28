@@ -141,7 +141,7 @@ describe("the network name in texts", () => {
 describe("the PAC address, proxy address and port are separate values", () => {
   const withProxy = () => makeNode({ state: demoState({ socks: { enabled: true, listen: LISTEN } }) });
 
-  it("home proxy address port split (proxy on): the PAC address is copied right away, the address and port from socks.listen — after \"Not working? Set up manually\", each button copies only its own", async () => {
+  it("home proxy address port split (proxy on): the PAC address is copied right away, the address and port from socks.listen — after \"Not working? Set up by hand\", each button copies only its own", async () => {
     const writes = trapClipboard();
     const { wrapper } = await mountPage(withProxy());
     const [host, port] = [LISTEN.slice(0, LISTEN.lastIndexOf(":")), LISTEN.slice(LISTEN.lastIndexOf(":") + 1)];

@@ -13,7 +13,7 @@ const DOMAINS = [
 let mounted;
 const mountDomains = (domains = DOMAINS) => (mounted = mountSection(DomainsSection, { state: baseState({ domains }) }));
 
-// peer-one is the active exit and opens example.org, three more exits open it too: "also via 3 more".
+// peer-one is the active exit and opens example.org, three more exits open it too: "also through 3 more".
 const extraPeer = (n) => ({ id: n.repeat(8), id_full: n.toUpperCase().repeat(64), name: "extra-" + n, country: null, version: null, online: true, path: "direct", rtt_ms: 30, exit: true });
 const manyState = () => {
   const extra = ["d", "e", "f"].map(extraPeer);
@@ -38,7 +38,7 @@ describe("DomainsSection", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].text()).toContain("example.org");
     expect(rows[0].text()).toContain("blocked by provider");
-    expect(rows[0].text()).toContain("opens via peer-one");
+    expect(rows[0].text()).toContain("opens through peer-one");
     expect(rows[1].text()).toContain("fresh.test");
   });
 
@@ -55,7 +55,7 @@ describe("DomainsSection", () => {
 
   it("sites are blocked for you but open for a member — the \"Exit via …\" button", () => {
     const { wrapper } = mountDomains();
-    expect(wrapper.get("tbody").text()).toContain("Exit via peer-one");
+    expect(wrapper.get("tbody").text()).toContain("Use peer-one as exit");
   });
 
   it("Details opens the member rows and flips aria-expanded", async () => {
@@ -78,7 +78,7 @@ describe("DomainsSection", () => {
     const { wrapper } = mounted;
     const more = wrapper.findAll("tbody button").find((b) => b.text() === "3 more");
     const details = wrapper.findAll("tbody button").find((b) => b.text() === "Details");
-    expect(wrapper.get(".domain-others").text()).toContain("also via 3 more");
+    expect(wrapper.get(".domain-others").text()).toContain("also through 3 more");
     expect(more.attributes("aria-expanded")).toBe("false");
     await more.trigger("click");
     expect(wrapper.find(".site-members").exists()).toBe(true);
@@ -92,13 +92,13 @@ describe("DomainsSection", () => {
 
   it("no counter — no button in the \"Other exits\" cell", () => {
     const { wrapper } = mountDomains();
-    expect(wrapper.get(".domain-others").text()).toContain("opens via peer-one");
+    expect(wrapper.get(".domain-others").text()).toContain("opens through peer-one");
     expect(wrapper.find(".domain-others .site-more").exists()).toBe(false);
   });
 
   it("recheck and remove glyphs are svg inside the buttons, labels unchanged", () => {
     const { wrapper } = mountDomains();
-    const recheck = wrapper.get('tbody button[aria-label="Recheck example.org"]');
+    const recheck = wrapper.get('tbody button[aria-label="Check example.org again"]');
     const remove = wrapper.get('tbody button[aria-label="Remove example.org"]');
     expect(recheck.find("svg").exists()).toBe(true);
     expect(remove.find("svg").exists()).toBe(true);
@@ -146,11 +146,11 @@ describe("DomainsSection", () => {
   it("wide: an action error is its own row under the site, not in the actions cell", async () => {
     api.mockRejectedValue(new ApiError(500, "boom", "Server said no"));
     const { wrapper } = mountDomains();
-    await wrapper.findAll("tbody button").find((b) => /^Recheck /.test(b.attributes("aria-label") || "")).trigger("click");
+    await wrapper.findAll("tbody button").find((b) => /^Check .* again$/.test(b.attributes("aria-label") || "")).trigger("click");
     await flushPromises();
     const row = wrapper.get("tr.domain-error");
     expect(row.get("td").attributes("colspan")).toBeTruthy();
-    expect(row.text()).toContain("Couldn't recheck example.org");
+    expect(row.text()).toContain("Couldn't check example.org");
     expect(wrapper.find(".domain-actions .field-error-text").exists()).toBe(false);
   });
 
@@ -159,12 +159,12 @@ describe("DomainsSection", () => {
     const items = wrapper.get("#domains-legend").findAll("li");
     expect(items).toHaveLength(8);
     expect(items[0].get(".badge").text()).toBe("opens");
-    expect(items[2].text()).toContain("your internet provider doesn't let the connection through");
+    expect(items[2].text()).toContain("your internet provider blocks the connection");
   });
 
   it("empty table — the hint \"No sites yet …\"", () => {
     const { wrapper } = mountDomains([]);
-    expect(wrapper.get("tbody").text()).toContain("No sites yet — enter an address above and click \"Add\"");
+    expect(wrapper.get("tbody").text()).toContain("No sites yet. Enter an address above. Click \"Add\".");
   });
 
   it("empty field + \"Add\" — no request, no error", async () => {

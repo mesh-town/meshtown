@@ -39,9 +39,9 @@ describe("InviteShareDialog", () => {
   it("shows the install link and the steps for the new member", async () => {
     const w = await opened();
     expect(w.get("ol a").attributes("href")).toBe(UPDATE_DOWNLOAD_URL);
-    expect(w.get("ol").text()).toContain("Open it and choose to join a network.");
+    expect(w.get("ol").text()).toContain("Open it. Choose “Join with an invite”.");
     expect(w.get("ol").text()).toContain("Paste the invite into “Invite you received”");
-    expect(w.text()).toContain("Works once, for 24 hours. Send it only to this person.");
+    expect(w.text()).toContain("The invite works once and is valid for 24 hours. Send it only to this person.");
   });
 
   it("shows the string by default, not the picture", async () => {

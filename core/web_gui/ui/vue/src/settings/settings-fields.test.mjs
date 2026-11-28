@@ -44,8 +44,8 @@ describe("fields", () => {
     it("socks.strict: a switch right after the port, with the explanation", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.strict");
       assert.equal(f.kind, "toggle");
-      assert.equal(f.title, "Keep sites closed when Mesh Town is off");
-      assert.equal(f.desc, "Browsers set up with the setup address open nothing while Mesh Town or your exit is unavailable, instead of opening sites directly. For services that refuse sign-ins from another country. In the virtual network, the chosen apps also stay offline while Mesh Town is stopped. Does not apply to a proxy entered by hand.");
+      assert.equal(f.title, "Never open sites directly");
+      assert.equal(f.desc, "A browser that uses the setup address opens no sites while Mesh Town or your exit is unavailable. Without this setting, it opens sites directly. Use this for services that refuse sign-ins from another country. When the virtual network is on, the chosen apps also can't connect while Mesh Town is stopped. This does not apply to a proxy you enter by hand.");
       assert.deepEqual(collectChanges({ "socks.strict": true }, MAIN_FIELDS), { "socks.strict": true });
     });
 
@@ -101,7 +101,7 @@ describe("fields", () => {
       assert.equal(f.dataType, "str");
       assert.deepEqual(f.options.map((o) => o[0]), ["localhost", "localnet"]);
       assert.ok(f.options.every((o) => /[a-z]/i.test(o[1])));
-      assert.match(f.desc, /this only concerns access to the Mesh Town settings, not to the network or traffic/i);
+      assert.match(f.desc, /This controls access to the Mesh Town settings only/i);
     });
 
     it("web.access goes into PUT /api/config via the shared collectChanges path", () => {
@@ -281,7 +281,7 @@ describe("network selection texts", () => {
     const f = MAIN_FIELDS.find((x) => x.path === "socks.access");
     assert.equal(
       f.desc,
-      "In local network mode the proxy has no password: any device on your network (and guest Wi-Fi, if it isn't separated) can use it. Takes effect after Mesh Town restarts.",
+      "In local network mode the proxy has no password. Any device on your local network can use it. A device on guest Wi-Fi can use it too, if guest Wi-Fi is not separate from your network. This change takes effect after Mesh Town restarts.",
     );
   });
 });

@@ -194,9 +194,9 @@ describe("netPhase and the loading deadline", () => {
 // Home's words take the phase from `netPhase`: a long-running node without a directory speaks by what it knows (no transport) or
 // "directory unavailable" (joined: false), a recent one — "Loading…". The full words of the fifth phase are in `no-catalog.test.mjs`.
 describe("netStatusText and the loading deadline", () => {
-  const OFFLINE_ONE = "The other member is offline — looking for them through the address directory.";
-  const OFFLINE_ALL = "All other members are offline — looking for them through the address directory.";
-  const NO_CATALOG_ALONE = "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without it.";
+  const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
+  const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
+  const NO_CATALOG_ALONE = "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
   const NO_CATALOG_ONE = "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
   const NO_CATALOG_ALL = "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
   const LOADING = "Loading network data…";

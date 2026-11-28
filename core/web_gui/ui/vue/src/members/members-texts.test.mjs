@@ -21,7 +21,7 @@ describe("marks and row lines", () => {
 describe("row actions and labels", () => {
   it("the main actions", () => {
     assert.equal(t.ACTION_UNBLOCK, "Unblock");
-    assert.equal(t.ACTION_ADMIT, "Confirm…");
+    assert.equal(t.ACTION_ADMIT, "Accept…");
   });
 
   it("aria-labels name the member", () => {
@@ -51,7 +51,8 @@ describe("dialogs", () => {
   });
 
   it("the paragraph for a target that is my exit", () => {
-    assert.equal(t.isYourExitText("old-laptop"), "old-laptop is your exit: after this, sites won't open until you choose another exit.");
+    assert.equal(t.isYourExitText("old-laptop", true), "old-laptop is your exit. If you continue, sites won't open until you choose another exit.");
+    assert.equal(t.isYourExitText("old-laptop", false), "old-laptop is your exit. If you continue, sites will open directly until you choose another exit.");
   });
 
   it("the label of the reason field", () => {
@@ -113,9 +114,9 @@ describe("the status under the list after leaving", () => {
 
 describe("signals that a request needs my confirmation", () => {
   it("the link in the header", () => {
-    assert.equal(t.stripVoteText(1), "1 request to confirm");
-    assert.equal(t.stripVoteText(5), "5 requests to confirm");
-    assert.equal(t.stripVoteShortText(3), "3 to confirm");
+    assert.equal(t.stripVoteText(1), "1 request to accept");
+    assert.equal(t.stripVoteText(5), "5 requests to accept");
+    assert.equal(t.stripVoteShortText(3), "3 to accept");
   });
 
   it("the counter on the tab", () => {
@@ -149,7 +150,7 @@ describe("the screen of an excluded computer", () => {
   it("the text and the button", () => {
     assert.equal(
       t.EXCLUDED_REMOVED_TEXT,
-      "An admin removed it. Sites no longer open through Mesh Town, and members can't reach this computer. If you think this is a mistake, ask a network admin for a new invite.",
+      "An admin removed this computer. Sites no longer open through Mesh Town. Members can't reach this computer. If you think this is a mistake, ask a network admin for a new invite.",
     );
     assert.equal(t.EXCLUDED_JOIN, "Join with another invite");
   });
@@ -166,7 +167,7 @@ describe("the hint for the only admin", () => {
   it("says what to do and where", () => {
     assert.equal(
       t.SECOND_ADMIN_HINT,
-      "You are the only network admin. Make another member an admin (⋯ → Make admin) so the network can still be managed if this computer is lost.",
+      "You are the only admin of this network. Make another member an admin (⋯ → Make admin). Then an admin can still manage the network if you lose this computer.",
     );
   });
 });

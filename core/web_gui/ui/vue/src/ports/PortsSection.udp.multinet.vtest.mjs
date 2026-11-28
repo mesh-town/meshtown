@@ -187,7 +187,7 @@ const puts = (node) => node.calls.filter((c) => c.method === "PUT");
 const putPaths = (node) => puts(node).map((c) => c.path);
 const publishedOf = (node, path) => puts(node).filter((c) => c.path === path).at(-1).body.config.ports.published;
 
-/** Fills the publish form with the given protocol and presses "Publish port"; the audience stays "All members". */
+/** Fills the publish form with the given protocol and presses "Share port"; the audience stays "All members". */
 async function when_publishing(wrapper, port, name, proto) {
   await wrapper.get("#port-add-port").setValue(String(port));
   await wrapper.get("#port-add-name").setValue(name);

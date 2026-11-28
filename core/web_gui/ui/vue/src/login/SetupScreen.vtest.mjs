@@ -52,7 +52,7 @@ describe("SetupScreen", () => {
   it("access choice explanation: only about access to the Mesh Town settings, not to the network and traffic", () => {
     stubNode();
     const w = mountSetup();
-    expect(w.text()).toContain("this only concerns access to the Mesh Town settings, not to the network or traffic");
+    expect(w.text()).toContain("This choice controls only access to the Mesh Town settings");
     const values = w.findAll("#setup-access option").map((o) => o.attributes("value"));
     expect(values).toEqual(["localnet", "localhost"]);
   });

@@ -17,7 +17,7 @@ import AddNetCard from "./AddNetCard.vue";
 const FRESH = "neta22";
 const INVITE = "mesh-invite2-ABCDEFGH";
 const WORD_KEY = "mesh2-ABCDEFGH";
-const LIMIT_ABOVE = "Mesh Town is in 8 networks, the most it can be in. To join a new one, leave a network first. You can still rejoin one of these.";
+const LIMIT_ABOVE = "Mesh Town is in 8 networks, the maximum. To join a new one, leave a network first. You can still rejoin one of these.";
 const LIMIT_REFUSED = "This is a new network, so it can't be added until you leave one.";
 
 let mounted;

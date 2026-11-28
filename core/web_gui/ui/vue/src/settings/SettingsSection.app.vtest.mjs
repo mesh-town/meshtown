@@ -12,7 +12,7 @@ vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }))
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
 const META = { read_only: [], restart_fields: [], restart_pending: [], cli_overrides: [] };
-const NOTE_APP = "While Mesh Town is stopped, sites in the browser open directly, without an exit. After it starts, everything comes back in about 15 seconds. To start it again, open the Mesh Town app.";
+const NOTE_APP = "While Mesh Town is stopped, sites in the browser open directly, without an exit. After Mesh Town starts, everything works again in about 15 seconds. To start it again, open the Mesh Town app.";
 let mounted;
 
 beforeEach(() => vi.useFakeTimers());
@@ -44,7 +44,7 @@ describe("Settings in the app", () => {
 
   it("the Leave hint says this phone", () => {
     const { wrapper } = setup(APP_UA);
-    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("Disconnect this phone from \"demo-network\" for good. You'll need a new invite to come back.");
+    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This phone leaves \"demo-network\" permanently. To join again, you need a new invite.");
   });
 });
 
@@ -58,7 +58,7 @@ describe("Settings on a desktop", () => {
 
   it("the Leave hint says this computer", () => {
     const { wrapper } = setup(DESKTOP_UA);
-    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("Disconnect this computer from \"demo-network\" for good. You'll need a new invite to come back.");
+    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This computer leaves \"demo-network\" permanently. To join again, you need a new invite.");
   });
 });
 

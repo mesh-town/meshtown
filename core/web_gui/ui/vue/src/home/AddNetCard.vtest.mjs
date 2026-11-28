@@ -20,7 +20,7 @@ import { resetNetBanner, useNetBanner } from "./add-net-banner.ts";
 const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";
 const STAY_BOTH = 'You stay in "friends" and "my devices". The new network gets its own tab in Networks.';
-const LIMIT = "Mesh Town is in 8 networks, the most it can be in. To join a new one, leave a network first. You can still rejoin one of these.";
+const LIMIT = "Mesh Town is in 8 networks, the maximum. To join a new one, leave a network first. You can still rejoin one of these.";
 const LIMIT_REFUSED = "This is a new network, so it can't be added until you leave one.";
 const NEW_INVITE = "mesh-invite2-ABCDEFGH";
 const JOINING = "Joining the network…";

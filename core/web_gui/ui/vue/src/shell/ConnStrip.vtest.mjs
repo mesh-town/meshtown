@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import ConnStrip from "./ConnStrip.vue";
 
-const BAD_TOKEN = { kind: "bad_token", text: "The page was opened from an old or incomplete link — open it again: the Mesh Town icon near the clock → \"Open Mesh Town…\". Or paste the new link:" };
+const BAD_TOKEN = { kind: "bad_token", text: "You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\". Or paste the new link:" };
 
 describe("ConnStrip", () => {
   describe("no strip", () => {
@@ -34,7 +34,7 @@ describe("ConnStrip", () => {
   describe("a token is needed", () => {
     it("the text, the address field and \"Open\"; the width via a class, not style", () => {
       const w = mountStrip(BAD_TOKEN);
-      expect(w.text()).toContain("The page was opened from an old or incomplete link — open it again: the Mesh Town icon near the clock → \"Open Mesh Town…\". Or paste the new link:");
+      expect(w.text()).toContain("You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\". Or paste the new link:");
       expect(w.get("#token-url-apply").text()).toBe("Open");
       const input = w.get("#token-url-input");
       expect(input.classes()).toContain("input-token");
@@ -85,8 +85,8 @@ describe("ConnStrip", () => {
 
   describe("settings changed in another tab", () => {
     it("\"Reload\" sends reload", async () => {
-      const w = mountStrip({ kind: "changed", text: "Settings were changed in another tab or by Mesh Town itself" });
-      expect(w.text()).toContain("Settings were changed in another tab or by Mesh Town itself");
+      const w = mountStrip({ kind: "changed", text: "Settings were changed in another browser tab or by Mesh Town itself Reload" });
+      expect(w.text()).toContain("Settings were changed in another browser tab or by Mesh Town itself Reload");
       await w.get("#conn-strip-reload").trigger("click");
       expect(w.emitted("reload")).toHaveLength(1);
     });

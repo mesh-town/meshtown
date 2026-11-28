@@ -34,12 +34,12 @@ describe("Settings: leaving the network", () => {
       const { wrapper } = mountSettings();
       const row = wrapper.get("#settings-leave-row");
       expect(row.text()).toContain("Leave network");
-      expect(row.get(".hint").text()).toBe("Disconnect this computer from \"demo-network\" for good. You'll need a new invite to come back.");
+      expect(row.get(".hint").text()).toBe("This computer leaves \"demo-network\" permanently. To join again, you need a new invite.");
     });
 
     it("a network with no name: the hint says \"the network\"", () => {
       const { wrapper } = mountSettings({ network: { id_hex: "net-aaaa", masked: "mesh2-••••-••••" } });
-      expect(wrapper.get("#settings-leave-row .hint").text()).toBe("Disconnect this computer from the network for good. You'll need a new invite to come back.");
+      expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This computer leaves the network permanently. To join again, you need a new invite.");
     });
 
     it("the button is a danger button \"Leave network…\"", () => {
@@ -161,7 +161,7 @@ describe("Settings: leaving the network", () => {
       await confirmLeave(wrapper);
       const text = wrapper.get("#settings-leave-status").text();
       expect(text.startsWith("You left the network \"demo-network\". ")).toBe(true);
-      expect(text).toContain("Mesh Town couldn't let the other members know");
+      expect(text).toContain("Mesh Town couldn't tell the other members");
     });
 
     it("the node did not leave (`left:false`): the store keeps its networks and the line stays empty", async () => {

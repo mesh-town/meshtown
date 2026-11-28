@@ -12,19 +12,19 @@ describe("leaveHint", () => {
   describe("in the app", () => {
     it("names this phone and the network", () => {
       given(APP_UA);
-      assert.equal(leaveHint("demo-network"), "Disconnect this phone from \"demo-network\" for good. You'll need a new invite to come back.");
+      assert.equal(leaveHint("demo-network"), "This phone leaves \"demo-network\" permanently. To join again, you need a new invite.");
     });
 
     it("a network with no name: \"the network\"", () => {
       given(APP_UA);
-      assert.equal(leaveHint(""), "Disconnect this phone from the network for good. You'll need a new invite to come back.");
+      assert.equal(leaveHint(""), "This phone leaves the network permanently. To join again, you need a new invite.");
     });
   });
 
   describe("on a desktop", () => {
     it("names this computer and the network, as before", () => {
       given(DESKTOP_UA);
-      assert.equal(leaveHint("demo-network"), "Disconnect this computer from \"demo-network\" for good. You'll need a new invite to come back.");
+      assert.equal(leaveHint("demo-network"), "This computer leaves \"demo-network\" permanently. To join again, you need a new invite.");
     });
   });
 });

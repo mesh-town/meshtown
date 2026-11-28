@@ -18,7 +18,7 @@ const mountPorts = () => (mounted = mountSection(PortsSection, {
 afterEach(() => { mounted.wrapper.unmount(); api.mockReset(); });
 
 describe("PortsSection", () => {
-  it("\"Unpublish\" — PUT without this port, \"Saved\"", async () => {
+  it("\"Stop sharing\" — PUT without this port, \"Saved\"", async () => {
     api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
     const { wrapper } = mountPorts();
     await wrapper.get('[data-port-unpublish="8080"]').trigger("click");
@@ -63,7 +63,7 @@ describe("PortsSection", () => {
       await wrapper.get("#port-add-audience-nodes").setValue();
       await wrapper.get("#port-add-btn").trigger("click");
       await flushPromises();
-      expect(wrapper.get("#port-add-error").text()).toBe("Select at least one member.");
+      expect(wrapper.get("#port-add-error").text()).toBe("Choose at least one member.");
       expect(api).not.toHaveBeenCalled();
       await wrapper.get('[data-port-audience-node="' + PEER_FULL + '"]').setValue(true);
       await wrapper.get("#port-add-btn").trigger("click");

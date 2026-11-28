@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { ifaceOptions, ifaceStateText } from "./exit-iface-view.ts";
 
-const ANY_LABEL = "Any network (system routing)";
-const REFUSED = "exit connections are refused";
+const ANY_LABEL = "Any connection (system default)";
+const REFUSED = "Mesh Town refuses exit connections";
 
 const net = (name, extra = {}) => ({ name, addrs: ["192.168.1.10"], default_route: false, present: true, open: false, by: "auto", ...extra });
 const EN0 = net("en0", { default_route: true });
@@ -88,7 +88,7 @@ describe("ifaceStateText", () => {
   });
 
   it("down: names the interface and says that exit connections are refused", () => {
-    expect(ifaceStateText({ name: "wg0", state: "down" })).toBe("wg0 is down — " + REFUSED);
+    expect(ifaceStateText({ name: "wg0", state: "down" })).toBe("wg0 is disconnected — " + REFUSED);
   });
 
   it("missing: says the interface is not on this computer and that exit connections are refused", () => {
@@ -96,7 +96,7 @@ describe("ifaceStateText", () => {
   });
 
   it("unsupported: says the system can't bind exit traffic to an interface", () => {
-    expect(ifaceStateText({ name: "wg0", state: "unsupported" })).toBe("This system can't bind exit traffic to an interface — " + REFUSED);
+    expect(ifaceStateText({ name: "wg0", state: "unsupported" })).toBe("This system can't send exit traffic through one chosen interface — " + REFUSED);
   });
 
   it("null (any network): nothing to warn about", () => {

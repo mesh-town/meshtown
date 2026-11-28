@@ -146,7 +146,7 @@ describe("diagnosticChecks > exit", () => {
     const exits = [{ id: "a", name: "First" }, { id: "b", name: "Active", active: true }];
     const r = pick(snapshot({ route: { state: "exit", exits } }), "exit");
     assert.equal(r.level, "ok");
-    assert.equal(r.text, "In the browser, sites open via Active");
+    assert.equal(r.text, "In the browser, sites open through Active");
   });
 
   it("unavailable — the name of the first of exits, bad", () => {
@@ -167,12 +167,12 @@ describe("diagnosticChecks > exit", () => {
     const exits = [{ id: "b", name: "Active", active: true }];
     const peers = [{ id: "b", name: "Active", online: true }, { id: "c", name: "active ", online: true }];
     const r = pick(snapshot({ route: { state: "exit", exits }, peers }), "exit");
-    assert.equal(r.text, "In the browser, sites open via Active (b)");
+    assert.equal(r.text, "In the browser, sites open through Active (b)");
   });
 
   it("exit without active — \"the chosen member\"", () => {
     const r = pick(snapshot({ route: { state: "exit", exits: [{ id: "a" }] } }), "exit");
-    assert.equal(r.text, "In the browser, sites open via the chosen member");
+    assert.equal(r.text, "In the browser, sites open through the chosen member");
   });
 
   it("no route — \"How sites open — no data\"", () => {

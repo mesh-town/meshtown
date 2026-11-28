@@ -106,8 +106,8 @@ describe("all apps on this computer", () => {
   it("the browsers block", () => {
     assert.equal(texts.ALL_APPS_BROWSERS_TITLE, "Browsers");
     assert.deepEqual(texts.ALL_APPS_BROWSER_STEPS, [
-      "Chrome, Edge, Safari, Opera, Brave and most other browsers use this system setting — there is nothing to change in them. If a browser was open, close it completely and open it again.",
-      "Firefox: open \"Settings\" → \"General\" → \"Network Settings\" → \"Settings…\" and make sure \"Use system proxy settings\" is selected (it is the default).",
+      "Chrome, Edge, Safari, Opera, Brave and most other browsers use this system setting — there is nothing to change in them. If a browser was open, close it completely. Then open it again.",
+      "Firefox: open \"Settings\" → \"General\" → \"Network Settings\" → \"Settings…\". Check that \"Use system proxy settings\" is selected (it is the default).",
       `Opera: turn off its built-in VPN — otherwise sites bypass ${NET_NAME}.`,
     ]);
   });
@@ -121,7 +121,7 @@ describe("only in one browser", () => {
   it("WIZ_ONE_BROWSER(name) says the browser uses the system setting and points to all apps", () => {
     assert.equal(
       texts.WIZ_ONE_BROWSER("Chrome"),
-      `Chrome has no proxy setting of its own — it always uses the system one. To use ${NET_NAME} in Chrome, set it up for all apps on this computer.`,
+      `Chrome has no proxy setting of its own. It always uses the system proxy setting. To use ${NET_NAME} in Chrome, set up all apps on this computer.`,
     );
   });
 
@@ -134,7 +134,7 @@ describe("only in one browser", () => {
   it("the text for an unnamed browser (Other)", () => {
     assert.equal(
       texts.WIZ_ONE_BROWSER_OTHER,
-      "Most browsers (Opera, Brave, Vivaldi, Arc, Yandex Browser) have no proxy setting of their own and use the system one — set up all apps on this computer. If your browser has its own proxy setting (Firefox-based browsers do), paste the PAC address into it instead.",
+      "Most browsers (Opera, Brave, Vivaldi, Arc, Yandex Browser) have no proxy setting of their own. They use the system proxy setting, so set up all apps on this computer. If your browser has its own proxy setting (Firefox-based browsers do), paste the setup address into it instead.",
     );
   });
 
@@ -165,7 +165,7 @@ describe("the one question and its tiles", () => {
     assert.equal(what.WHAT_PROXY, "As a system proxy");
     assert.equal(what.WHAT_TUNNEL, "As a virtual network");
     assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings.");
-    assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messengers, the command line.");
+    assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messaging apps, command-line tools.");
     assert.equal(what.WHAT_TUNNEL_ADMIN, "Administrator rights required.");
     assert.equal(texts.WIZ_STEP_NAMES.mode, "Virtual network");
   });

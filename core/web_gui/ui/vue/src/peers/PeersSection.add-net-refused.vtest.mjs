@@ -23,7 +23,7 @@ describe("the members refused the join", () => {
     expect(location.hash).toBe("#peers/add");
     await page.refuse();
     expect(location.hash).toBe("#peers/" + FRESH);
-    expect(page.tab().text()).toContain("refused");
+    expect(page.tab().text()).toContain("not accepted");
     expect(page.wrapper.get("#sec-peers #net-join-refused").text()).toBe(`Couldn't join. ${MESSAGE}`);
     expect(page.wrapper.get("#sec-peers #net-join-cancel").text()).toBe("Back");
   });

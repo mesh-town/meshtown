@@ -1,4 +1,4 @@
-/* "Exit via …" on the "Site checks" tab with two networks (A = `main`, B): the exit goes into the network that carries the browser proxy. */
+/* "Use … as exit" on the "Site checks" tab with two networks (A = `main`, B): the exit goes into the network that carries the browser proxy. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -34,7 +34,7 @@ async function setup({ proxy = "main", exitsB = [] } = {}) {
 }
 
 const puts = (node) => node.calls.filter((c) => c.method === "PUT");
-const exitButton = (wrapper) => wrapper.findAll("#domains-tbody button").find((b) => b.text().startsWith("Exit via"));
+const exitButton = (wrapper) => wrapper.findAll("#domains-tbody button").find((b) => b.text().startsWith("Use "));
 
 async function click(wrapper) {
   await exitButton(wrapper).trigger("click");
@@ -65,7 +65,7 @@ describe("DomainsSection exit button with two networks", () => {
 
   it("the exit chosen in B heads the Sites column while A leads", async () => {
     const { wrapper } = await setup({ proxy: NET_B, exitsB: [FULL_B] });
-    expect(wrapper.get("#domains-head-row").text()).toContain("Via phone");
+    expect(wrapper.get("#domains-head-row").text()).toContain("Through phone");
     expect(exitButton(wrapper)).toBeUndefined();
   });
 

@@ -12,15 +12,15 @@ afterEach(() => mounted?.wrapper.unmount());
 
 describe("NetworksSummary", () => {
   describe("proxy open for a network (socks.access=localnet)", () => {
-    it("automatic: \"The proxy is open for: Home network. The ISP network is closed automatically.\"", () => {
+    it("automatic: \"The proxy is open for: Home network. Mesh Town closes the proxy to the internet provider network automatically.\"", () => {
       const { wrapper } = setup(routerState());
-      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network. The ISP network is closed automatically.");
+      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network. Mesh Town closes the proxy to the internet provider network automatically.");
       expect(wrapper.get("#nets-summary b").text()).toBe("Home network");
     });
 
-    it("list set: \"Closed for: Guest network, ISP network.\"", () => {
+    it("list set: \"Closed for: Guest network, Internet provider network.\"", () => {
       const { wrapper } = setup(routerGuestState());
-      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network. Closed for: Guest network, ISP network.");
+      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network. Closed for: Guest network, Internet provider network.");
     });
 
     it("\"Edit\" expands the networks block in place, a second click collapses it; aria-expanded follows", async () => {
@@ -44,7 +44,7 @@ describe("NetworksSummary", () => {
       await settled();
       expect(lastPut(node).config.socks.ifaces).toEqual(["br-lan", "eth0"]);
       expect(wrapper.find("#nets-block").exists(), "the block collapsed").toBe(false);
-      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network, ISP network.");
+      expect(flat(wrapper.get("#nets-summary"))).toContain("The proxy is open for: Home network, Internet provider network.");
       expect(flat(wrapper.get("#nets-summary"))).not.toContain("closed automatically");
       expect(wrapper.get("#nets-saved-note").text()).toBe(SAVED_NOTE);
     });
@@ -58,7 +58,7 @@ describe("NetworksSummary", () => {
       expect(wrapper.get("#nets-open-btn").text()).toBe("Open for the home network");
     });
 
-    it("the button writes socks.access=localnet and shows \"Saved. Takes effect after Mesh Town restarts.\"", async () => {
+    it("the button writes socks.access=localnet and shows \"Saved. The change takes effect after Mesh Town restarts.\"", async () => {
       const { wrapper, node } = setup(routerState({ access: "localhost" }));
       await wrapper.get("#nets-open-btn").trigger("click");
       await settled();

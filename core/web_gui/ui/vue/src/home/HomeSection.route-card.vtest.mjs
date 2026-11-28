@@ -120,7 +120,7 @@ describe("Home route card in every error state is never the green direct card", 
 });
 
 describe("Home route card with a green \"via\" header", () => {
-  const VIA = "Sites open via exit-e (work)";
+  const VIA = "Sites open through exit-e (work)";
 
   it("proxy in a non-leading network, exit online: the card says what the header says, with a green dot", () => {
     const store = netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]);
@@ -135,7 +135,7 @@ describe("Home route card with a green \"via\" header", () => {
     const store = netsStore([net("main", "home", [X], [X], true), net("k7q2xa", "work", [Y], [], false)]);
     expect(routeLine(store)).toBeNull();
     const w = show(store);
-    expect(card(w).text()).toBe("Sites open via exit-d (home)");
+    expect(card(w).text()).toBe("Sites open through exit-d (home)");
     expect(dotOf(w).classes()).toContain("green");
   });
 

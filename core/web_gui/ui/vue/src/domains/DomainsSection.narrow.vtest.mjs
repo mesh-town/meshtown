@@ -29,7 +29,7 @@ const DOMAINS = [
 ];
 let mounted;
 
-// peer-one is the active exit and opens example.org, three more exits open it too: "also via 3 more".
+// peer-one is the active exit and opens example.org, three more exits open it too: "also through 3 more".
 const extraPeer = (n) => ({ id: n.repeat(8), id_full: n.toUpperCase().repeat(64), name: "extra-" + n, country: null, version: null, online: true, path: "direct", rtt_ms: 30, exit: true });
 const manyState = () => {
   const extra = ["d", "e", "f"].map(extraPeer);
@@ -58,7 +58,7 @@ describe("site checks", () => {
 
       it("the result line names the exit: \"Via peer-one: opens · …\"", () => {
         const card = cards(mountNarrow({ state: viaState() }).wrapper)[0];
-        expect(card.get(".domain-card-result").text()).toBe("Via peer-one: opens");
+        expect(card.get(".domain-card-result").text()).toBe("Through peer-one: opens");
       });
 
       it("without an exit the result line is \"For you: …\" with the own check", () => {
@@ -78,7 +78,7 @@ describe("site checks", () => {
         const card = cards(mountNarrow({ state: manyState() }).wrapper)[0];
         const more = buttonByText(card, "3 more");
         const details = buttonByText(card, "Details");
-        expect(card.get(".domain-card-others").text()).toContain("also via 3 more");
+        expect(card.get(".domain-card-others").text()).toContain("also through 3 more");
         expect(more.attributes("aria-expanded")).toBe("false");
         await more.trigger("click");
         expect(card.find(".site-members").exists()).toBe(true);
@@ -113,17 +113,17 @@ describe("site checks", () => {
     });
 
     describe("blocked at your exit, opens at another member", () => {
-      it("the card has an \"Exit via peer-two\" button with the explanation as its hint", () => {
+      it("the card has an \"Use peer-two as exit\" button with the explanation as its hint", () => {
         const card = cards(mountNarrow({ state: blockedViaState() }).wrapper)[0];
-        const use = card.findAll("button").filter((b) => b.text() === "Exit via peer-two");
+        const use = card.findAll("button").filter((b) => b.text() === "Use peer-two as exit");
         expect(use).toHaveLength(1);
         expect(use[0].attributes("title")).toBe("All sites will go through peer-two");
-        expect(card.get(".domain-card-others").text()).toContain("opens via peer-two");
+        expect(card.get(".domain-card-others").text()).toContain("opens through peer-two");
       });
 
       it("the other site has no such button", () => {
         const card = cards(mountNarrow({ state: blockedViaState() }).wrapper)[1];
-        expect(buttonTexts(card).filter((t) => t.startsWith("Exit via"))).toEqual([]);
+        expect(buttonTexts(card).filter((t) => t.startsWith("Use "))).toEqual([]);
       });
 
       it("nobody shares internet — no alternatives line", () => {
@@ -134,10 +134,10 @@ describe("site checks", () => {
 
       it("a click makes this member the only exit", async () => {
         const { wrapper, store } = mountNarrow({ state: blockedViaState() });
-        await buttonByText(cards(wrapper)[0], "Exit via peer-two").trigger("click");
+        await buttonByText(cards(wrapper)[0], "Use peer-two as exit").trigger("click");
         await flushPromises();
         expect(saveExitIn).toHaveBeenCalledWith(store, "main", PEER2_EXIT_FULL);
-        expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open via peer-two.");
+        expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through peer-two.");
       });
 
       it("the member rows in the details say \"Use as exit\" and \"✓ Your exit\"", async () => {
@@ -186,7 +186,7 @@ describe("site checks", () => {
       it("the same hint as in the table, and no cards", () => {
         const { wrapper } = mountNarrow({ domains: [] });
         expect(wrapper.findAll("div.domain-card")).toHaveLength(0);
-        expect(wrapper.text()).toContain("No sites yet — enter an address above and click \"Add\"");
+        expect(wrapper.text()).toContain("No sites yet. Enter an address above. Click \"Add\".");
       });
     });
 
@@ -210,7 +210,7 @@ describe("site checks", () => {
 
     it("the row buttons keep their svg glyphs with the hints \"Check again\" and \"Remove\" and the old accessible names", () => {
       const { wrapper } = mountNarrow({}, false);
-      const recheck = wrapper.get('table button[aria-label="Recheck example.org"]');
+      const recheck = wrapper.get('table button[aria-label="Check example.org again"]');
       expect(recheck.get("svg").attributes("aria-hidden")).toBe("true");
       expect(recheck.attributes("title")).toBe("Check again");
       const remove = wrapper.get('table button[aria-label="Remove example.org"]');

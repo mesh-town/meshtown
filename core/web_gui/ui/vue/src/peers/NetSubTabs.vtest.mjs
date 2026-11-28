@@ -1,4 +1,4 @@
-/* The sub-tabs of a network tab: Members, Shared services (ports), Device settings. A click or an arrow key writes
+/* The sub-tabs of a network tab: Members, Shared ports, Device settings. A click or an arrow key writes
  * the address `#peers/<slot>[/<sub>]`; the shell reads the choice back, so the component itself only shows `active`. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ describe("NetSubTabs", () => {
       const row = setup({ active: "members" });
       expect(row.get("#net-subtabs").attributes("role")).toBe("tablist");
       expect(row.get("#net-subtabs").attributes("aria-label")).toBe("Network sections");
-      expect(tabLabels(row)).toEqual(["Members", "Shared services (ports)", "Device settings"]);
+      expect(tabLabels(row)).toEqual(["Members", "Shared ports", "Device settings"]);
     });
 
     it("every tab has its own id and controls the shared panel", () => {
@@ -43,7 +43,7 @@ describe("NetSubTabs", () => {
   describe("the active tab", () => {
     it("is the only one selected, active and in the tab order", () => {
       const row = setup({ active: "services" });
-      expect(selected(row)).toEqual(["Shared services (ports)"]);
+      expect(selected(row)).toEqual(["Shared ports"]);
       expect(row.get("#net-sub-services").classes()).toContain("active");
       expect(row.findAll(".home-tab.active")).toHaveLength(1);
       expect(row.get("#net-sub-services").attributes("tabindex")).toBe("0");

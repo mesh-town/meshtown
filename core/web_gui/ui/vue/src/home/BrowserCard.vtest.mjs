@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
-import { MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE, MANUAL_TAIL_LINUX, MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN, PAC_ADDR_LABEL, PAC_INTRO, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, WIZARD_AGAIN } from "../common/pac-texts.ts";
+import { MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_LEAD, MANUAL_INTRO_REST, MANUAL_TAIL_LINUX, MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN, PAC_ADDR_LABEL, PAC_INTRO, PAC_NO_EXIT_NOTE, PAC_TITLE, PAC_WHY, WIZARD_AGAIN } from "../common/pac-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
@@ -80,7 +80,7 @@ describe("BrowserCard", () => {
 
       it("with lan — the address with the interface and a \"Copy\" button", () => {
         const { wrapper } = mountBrowser(lanState([{ addr: "192.168.1.7:1080", iface: "br-lan" }]));
-        expect(wrapper.get("#proxy-lan").text()).toContain("For other devices on the network: address 192.168.1.7:1080 (br-lan), type HTTP or SOCKS5");
+        expect(wrapper.get("#proxy-lan").text()).toContain("For other devices on the local network: address 192.168.1.7:1080 (br-lan), proxy type HTTP or SOCKS5");
         expect(wrapper.find("#proxy-lan-hint").exists()).toBe(false);
         expect(wrapper.get("#socks-copy-lan-btn").text()).toBe("Copy");
         expect(wrapper.get("#proxy-hint").text()).toBe(PAC_INTRO);
@@ -95,7 +95,7 @@ describe("BrowserCard", () => {
     });
 
     describe("manual block collapsed", () => {
-      it("there is a \"Not working? Set up manually ▸\" button with aria-expanded=false, no steps", () => {
+      it("there is a \"Not working? Set up by hand ▸\" button with aria-expanded=false, no steps", () => {
         const { wrapper } = mountBrowser();
         const toggle = wrapper.get("#manual-toggle");
         expect(toggle.text()).toBe(MANUAL_TOGGLE);
@@ -120,7 +120,7 @@ describe("BrowserCard", () => {
         expect(toggle.text()).toBe(MANUAL_TOGGLE_OPEN);
         const setup = wrapper.get("#proxy-setup");
         // in happy-dom the system is detected as Linux (userAgent without "Macintosh", "Windows" and "Android")
-        expect(introText(setup)).toBe(MANUAL_INTRO_BASE + " " + MANUAL_TAIL_LINUX);
+        expect(introText(setup)).toBe(MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_LINUX + " " + MANUAL_INTRO_REST);
         expect(setup.find("#browser-seg").exists()).toBe(true);
         expect(setup.find("#proxy-steps").exists()).toBe(true);
         expect(setup.get("#proxy-browser-hint").text()).toBe(MANUAL_BROWSER_HINT_NO_SAFARI); // there is no Safari button on Linux

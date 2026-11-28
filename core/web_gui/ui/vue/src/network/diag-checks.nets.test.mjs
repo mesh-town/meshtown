@@ -107,13 +107,13 @@ describe("diagnosticRows > two networks", () => {
     it("via a member of the network that holds the proxy — \"… via peer-one (friends)\"", () => {
       const route = { state: "exit", exits: [{ id: "bbbb2222", name: "peer-one", active: true }] };
       const store = twoNetStore({ routeA: route });
-      assert.equal(pick(diagnosticRows(store), "exit").text, "In the browser, sites open via peer-one (friends)");
+      assert.equal(pick(diagnosticRows(store), "exit").text, "In the browser, sites open through peer-one (friends)");
     });
 
     it("the proxy moved to the second network — the exit comes from that slot, named with its label", () => {
       const route = { state: "exit", exits: [{ id: "bbbb2222", name: "peer-one", active: true }] };
       const store = twoNetStore({ proxyIn: "k7q2xa", routeB: route, routeA: { state: "unavailable", exits: [] } });
-      assert.equal(pick(diagnosticRows(store), "exit").text, "In the browser, sites open via peer-one (my devices)");
+      assert.equal(pick(diagnosticRows(store), "exit").text, "In the browser, sites open through peer-one (my devices)");
     });
 
     it("the exit is unreachable — bad, names the member", () => {

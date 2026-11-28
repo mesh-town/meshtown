@@ -3,12 +3,12 @@
 
 import { agoText, failText } from "../common/words.ts";
 import {
-  DOMAINS_ACTION_ADD, DOMAINS_ACTION_CHECK_ALL, DOMAINS_ACTION_RECHECK, DOMAINS_ACTION_REMOVE, DOMAINS_ADD_HINT,
+  DOMAINS_ACTION_ADD, DOMAINS_ACTION_CHECK_ALL, DOMAINS_ACTION_REMOVE, DOMAINS_ADD_HINT,
   DOMAINS_CHECKING_ALL, DOMAINS_CHECK_ALL, DOMAINS_CHECK_ALL_CONFLICT, DOMAINS_NOTE_ANTIBOT, DOMAINS_NOTE_DNS_MISMATCH,
   DOMAINS_NOTE_DOWN, DOMAINS_NOTE_NETWORK_BLOCKED, DOMAINS_NOTE_OK, DOMAINS_NOTE_SITE_GEOBLOCK, DOMAINS_NOT_CHECKED,
   DOMAINS_UNKNOWN, DOMAINS_VERDICT_ANTIBOT, DOMAINS_VERDICT_DNS_MISMATCH, DOMAINS_VERDICT_DOWN,
   DOMAINS_NOTE_HERE, DOMAINS_TITLE_HERE, DOMAINS_VERDICT_HERE,
-  DOMAINS_VERDICT_NETWORK_BLOCKED, DOMAINS_VERDICT_OK, DOMAINS_VERDICT_SITE_GEOBLOCK, domainsCheckedAgoText, domainsUnknownCodeText,
+  DOMAINS_VERDICT_NETWORK_BLOCKED, DOMAINS_VERDICT_OK, DOMAINS_VERDICT_SITE_GEOBLOCK, domainsActionRecheckText, domainsCheckedAgoText, domainsUnknownCodeText,
 } from "./domains-texts.ts";
 import type { CheckInfo, ChosenExit, DomainInfo, NodeState, PeerInfo, Verdict } from "../core/api-types.ts";
 import type { NetBrief } from "../core/api-types-overview.ts";
@@ -102,7 +102,7 @@ export const CHECK_ALL_CONFLICT = DOMAINS_CHECK_ALL_CONFLICT;
 export const ADD_HINT = DOMAINS_ADD_HINT;
 
 export const addFailedText = (err: unknown): string => failText(DOMAINS_ACTION_ADD, err, ADD_HINT);
-export const recheckFailedText = (name: string, err: unknown): string => failText(DOMAINS_ACTION_RECHECK + name, err);
+export const recheckFailedText = (name: string, err: unknown): string => failText(domainsActionRecheckText(name), err);
 export const removeFailedText = (name: string, err: unknown): string => failText(DOMAINS_ACTION_REMOVE + name, err);
 export const checkAllFailedText = (err: unknown): string => failText(DOMAINS_ACTION_CHECK_ALL, err);
 

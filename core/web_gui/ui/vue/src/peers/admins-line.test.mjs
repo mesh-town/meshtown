@@ -15,7 +15,7 @@ describe("adminsLineText", () => {
       expect(adminsLineText([ME, ANNA], ME, { [ANNA]: "anna" })).toBe("Admins: you, anna");
     });
 
-    it("the only admin is just you", () => {
+    it("the only admin is only you", () => {
       expect(adminsLineText([ME], ME, {})).toBe("Admins: you");
     });
   });

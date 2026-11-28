@@ -16,7 +16,7 @@ export class SettingsFileBanner {
   constructor(page: Page) {
     this.root = page.getByRole('region', { name: 'Settings file' });
     this.brokenTitle = this.root.getByRole('heading', { name: "The settings file can't be read" });
-    this.fieldErrorsHint = this.root.getByText('Some of the settings in the file');
+    this.fieldErrorsHint = this.root.getByText("Mesh Town couldn't read some settings in the file");
   }
 
   /** Hint of the red banner: the error message starts with `prefix` (the banner heading also contains "can't be read", so the anchor is at the start). */

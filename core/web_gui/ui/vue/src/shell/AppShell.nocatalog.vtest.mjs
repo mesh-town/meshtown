@@ -92,7 +92,7 @@ describe("the directory is connected (joined: true), the node has been running f
     const page = await setup({ peers: selfAndOffline(1), joined: true });
 
     expect(page.header()).toMatch(/ · the other member is offline$/);
-    expect(page.status()).toBe("The other member is offline — looking for them through the address directory.");
+    expect(page.status()).toBe("The other member is offline. Mesh Town is looking for them in the address directory.");
   });
 
   it("only you in the network — the header \"invite members\", no \"Click \"Invite a member\"…\" status on \"Home\"", async () => {

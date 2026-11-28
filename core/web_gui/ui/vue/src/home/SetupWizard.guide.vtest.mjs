@@ -194,7 +194,7 @@ describe("SetupWizard > guide > extras", () => {
     const choice = wrapper.get("#strict-choice").element;
     expect(choice.closest("details"), "not inside a details block").toBeNull();
     expect(choice.closest("[data-step]").getAttribute("data-step")).toBe("strict");
-    expect(wrapper.get("#wizard-q-strict").text()).toBe("When Mesh Town is off");
+    expect(wrapper.get("#wizard-q-strict").text()).toBe("When Mesh Town is stopped");
     expect(choice.compareDocumentPosition(wrapper.get("#pac-steps").element) & Node.DOCUMENT_POSITION_FOLLOWING, "before the instruction").toBeTruthy();
     expect(wrapper.get("#guide-intro, #pac-steps").element.closest("[data-step]").getAttribute("data-step")).toBe("guide");
   });

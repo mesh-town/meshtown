@@ -121,7 +121,7 @@ describe("inside the Android app", () => {
       const card = wrapper.get("#home-phone-card");
       expect(card.get("label[for=field-node-name]").text()).toBe("This phone's name");
       expect(card.get("#field-node-name").element.value).toBe("finch-unwary");
-      expect(card.text()).toContain("Others see you by this name; leave it empty for a random one.");
+      expect(card.text()).toContain("Other members see this name. Leave the field empty to get a random name.");
       const save = saveButton(card);
       expect(save, "a Save button").toBeDefined();
       const follows = card.get("#field-node-name").element.compareDocumentPosition(save.element) & Node.DOCUMENT_POSITION_FOLLOWING;
@@ -164,7 +164,7 @@ describe("inside the Android app", () => {
     it("has no browser card", () => {
       setAppUserAgent();
       mounted = mountSection(HomeSection, { config: baseConfig(), state: baseState() });
-      expect(mounted.wrapper.text()).not.toContain("Set up manually");
+      expect(mounted.wrapper.text()).not.toContain("Set up by hand");
       expect(mounted.wrapper.text()).not.toContain("coming soon");
     });
 

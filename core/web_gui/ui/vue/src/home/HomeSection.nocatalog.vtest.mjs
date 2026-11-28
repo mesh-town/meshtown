@@ -13,7 +13,7 @@ const NO_CATALOG_ONE =
   "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
 const NO_CATALOG_ALL =
   "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
-const OFFLINE_ONE = "The other member is offline — looking for them through the address directory.";
+const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
 const LOADING = "Loading network data…";
 
 afterEach(unmountPage);
@@ -109,7 +109,7 @@ describe("the node has been running a while (120 s), the directory is connected 
     expect(page.statusText()).toBe("");
   });
 
-  it("one other member offline — \"The other member is offline — looking for them through the address directory.\"", async () => {
+  it("one other member offline — \"The other member is offline. Mesh Town is looking for them in the address directory.\"", async () => {
     const page = await setup({ peers: selfAndOffline(1), joined: true });
 
     expect(page.statusText()).toBe(OFFLINE_ONE);

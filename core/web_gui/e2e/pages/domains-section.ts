@@ -5,13 +5,13 @@ import { lastState } from './ready';
 
 /** The "Site checks" section: the header of the domain table. */
 export class DomainsSection {
-  /** Returns the header cells of the active (visible) tab: "Site", the browser path ("Via <name>" / "For you" with a second line), "Other exits" (only when some member shares internet), and an empty one for actions. */
+  /** Returns the header cells of the active (visible) tab: "Site", the browser path ("Through <name>" / "For you" with a second line), "Other exits" (only when some member shares internet), and an empty one for actions. */
   readonly headers: Locator;
 
   /** The regular "Check all" page button — the size reference. */
   readonly checkAllButton: Locator;
   /**
-   * The "Recheck" button of the table's first row. Its accessible name is "Recheck <site>"
+   * The "Check again" button of the table's first row. Its accessible name is "Check <site> again"
    * (`aria-label`, the visible content is an svg glyph); there are several rows with such a button, and `first()`
    * is deliberate: it takes a sample.
    */
@@ -22,7 +22,7 @@ export class DomainsSection {
   readonly addButton: Locator;
   /** On a narrow screen: one card per site (`div.domain-card`) instead of the table. */
   readonly cards: Locator;
-  /** The first card's "Check again" button (its accessible name is the text or "Recheck <site>"). */
+  /** The first card's "Check again" button (its accessible name is the text or "Check <site> again"). */
   readonly cardRecheckButton: Locator;
   /** The "Remove" buttons of all cards. */
   readonly cardRemoveButtons: Locator;
@@ -31,12 +31,12 @@ export class DomainsSection {
 
   constructor(private readonly page: Page) {
     this.checkAllButton = page.getByRole('button', { name: /Check all|Checking…/ });
-    this.rowRecheckButton = page.getByRole('table').getByRole('button', { name: /^Recheck / }).first();
+    this.rowRecheckButton = page.getByRole('table').getByRole('button', { name: /^Check .* again$/ }).first();
     // Hidden panels are not seen by getByRole — only the th of the open section are taken.
     this.panel = page.getByRole('tabpanel');
     this.headers = this.panel.getByRole('columnheader');
     this.cards = page.locator('div.domain-card');
-    this.cardRecheckButton = this.cards.getByRole('button', { name: /^(Check again|Recheck )/ }).first();
+    this.cardRecheckButton = this.cards.getByRole('button', { name: /^Check .* again$/ }).first();
     this.cardRemoveButtons = this.cards.getByRole('button', { name: /^Remove/ });
     this.addInput = page.getByRole('textbox', { name: 'Site address' });
     this.addButton = this.panel.getByRole('button', { name: 'Add', exact: true });
@@ -68,7 +68,7 @@ export class DomainsSection {
     const shown = exits.find((e) => e.active) ?? exits[0];
     // The name of a chosen exit without a name is "member <id>", as in the status line.
     const name = shown ? shown.name?.trim() || `member ${shown.id}` : '';
-    const path = shown ? `Via ${name} ${GLOSSARY.viaColumnSub}` : `${GLOSSARY.youColumn} ${GLOSSARY.youColumnSub}`;
+    const path = shown ? `Through ${name} ${GLOSSARY.viaColumnSub}` : `${GLOSSARY.youColumn} ${GLOSSARY.youColumnSub}`;
     const others = (state.peers ?? []).some((p) => !p.self && p.exit === true) ? [GLOSSARY.othersColumn] : [];
     return [GLOSSARY.siteColumn, path, ...others, ''];
   }

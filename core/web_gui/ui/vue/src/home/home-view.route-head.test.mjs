@@ -7,7 +7,7 @@ import { baseState } from "../testing/section.mjs";
 
 const ctx = (head) => ({ multi: true, netOf: () => "work", head });
 const RED = { level: "red", text: "Sites won't open" };
-const GREEN = { level: "green", text: "Sites open via x (work)" };
+const GREEN = { level: "green", text: "Sites open through x (work)" };
 
 describe("statePanel with ctx.head", () => {
   it("a red head: a red panel with the head text and the pick-other action", () => {

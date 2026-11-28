@@ -14,7 +14,7 @@ describe("SetupWizard > strip", () => {
   it("shows the named steps with the current one marked", () => {
     const { wrapper } = mount();
     expect(wrapper.get("#wizard-strip").attributes("aria-label")).toBe("Setup steps");
-    expect(names(wrapper)).toEqual(["✓Join", "✓Exit", "✓Apps", "✓System", "✓When off", "6Set up"]);
+    expect(names(wrapper)).toEqual(["✓Join", "✓Exit", "✓Apps", "✓System", "✓When stopped", "6Set up"]);
     expect(wrapper.get("#wizard-strip-guide").attributes("aria-current")).toBe("step");
   });
 

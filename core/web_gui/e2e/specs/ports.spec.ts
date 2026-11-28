@@ -14,7 +14,7 @@ interface UdpCfg {
   config?: { ports?: { published?: UdpEntry[]; opened?: UdpEntry[] } };
 }
 
-test('48-ports-tab: "Networks" → "Shared services (ports)": "Open" and "Close" a port of another member', async ({
+test('48-ports-tab: "Networks" → "Shared ports": "Open" and "Close" a port of another member', async ({
   app,
   api,
   page,
@@ -42,11 +42,11 @@ test('48-ports-tab: "Networks" → "Shared services (ports)": "Open" and "Close"
       .toEqual([Number(local)]);
   });
 
-  await test.step('the opened address has "Copy" and "Change number"; "Ports shared with you" comes before "My published ports"', async () => {
+  await test.step('the opened address has "Copy" and "Change port number"; "Ports shared with you" comes before "Ports I share"', async () => {
     await expect.soft(ports.copyLocalButton(row, local)).toHaveText('Copy');
     await expect.soft(ports.changeButton(row)).toBeVisible();
     const titles = await ports.cardTitles().allTextContents();
-    expect.soft(titles.indexOf('Ports shared with you'), 'order of the cards').toBeLessThan(titles.indexOf('My published ports'));
+    expect.soft(titles.indexOf('Ports shared with you'), 'order of the cards').toBeLessThan(titles.indexOf('Ports I share'));
     expect.soft(titles.indexOf('Ports shared with you'), 'the card exists').toBeGreaterThanOrEqual(0);
   });
 
@@ -57,7 +57,7 @@ test('48-ports-tab: "Networks" → "Shared services (ports)": "Open" and "Close"
   });
 });
 
-test('ports-web-address: "Networks" → "Shared services (ports)": a member\'s port has a link in the browser column and a "Copy" button (demo)', async ({
+test('ports-web-address: "Networks" → "Shared ports": a member\'s port has a link in the browser column and a "Copy" button (demo)', async ({
   app,
   page,
   targetKind,
@@ -73,9 +73,9 @@ test('ports-web-address: "Networks" → "Shared services (ports)": a member\'s p
   const link = row.getByRole('link');
   const url = (await link.getAttribute('href')) ?? '';
 
-  await test.step('the table has the columns Member, Port, In the browser, In other programs', async () => {
+  await test.step('the table has the columns Member, Port, In the browser, In other apps', async () => {
     const table = page.getByRole('table', { name: 'Ports shared with you' });
-    await expect.soft(table.getByRole('columnheader')).toHaveText(['Member', 'Port', 'In the browser', 'In other programs']);
+    await expect.soft(table.getByRole('columnheader')).toHaveText(['Member', 'Port', 'In the browser', 'In other apps']);
   });
 
   await test.step('the link is the member\'s .meshtown address, opens in a new tab and shows its own address', async () => {
@@ -93,7 +93,7 @@ test('ports-web-address: "Networks" → "Shared services (ports)": a member\'s p
   });
 });
 
-test('57-ports-publish-unpublish: "Networks" → "Shared services (ports)": publishing 8080 via the form, a row in "My published ports" and "Unpublish" (demo and real node)', async ({
+test('57-ports-publish-unpublish: "Networks" → "Shared ports": publishing 8080 via the form, a row in "Ports I share" and "Stop sharing" (demo and real node)', async ({
   app,
   api,
   page,
@@ -103,16 +103,16 @@ test('57-ports-publish-unpublish: "Networks" → "Shared services (ports)": publ
   await app.tabs.open('peers');
   await new NetSubTabs(page).open('services');
 
-  await test.step('"Publish port" 8080: a row in "My published ports" and an entry in ports.published', async () => {
+  await test.step('"Share port" 8080: a row in "Ports I share" and an entry in ports.published', async () => {
     await ports.publish('8080', 'webcheck-web');
-    await expect.soft(ports.ownBody, 'a row in "My published ports"').toContainText('8080', { timeout: 6000 });
+    await expect.soft(ports.ownBody, 'a row in "Ports I share"').toContainText('8080', { timeout: 6000 });
     await expect
       .poll(async () => (await cfg())?.published?.some((p) => p.port === 8080), { message: 'ports.published', timeout: 6000 })
       .toBe(true);
   });
 
-  await test.step('"Unpublish": no row, ports.published without 8080', async () => {
-    await ports.ownBody.getByRole('button', { name: 'Unpublish' }).click();
+  await test.step('"Stop sharing": no row, ports.published without 8080', async () => {
+    await ports.ownBody.getByRole('button', { name: 'Stop sharing' }).click();
     await expect.soft(ports.ownBody, 'the row is still there').not.toContainText('8080', { timeout: 6000 });
     await expect
       .poll(async () => (await cfg())?.published?.some((p) => p.port === 8080), { message: 'ports.published', timeout: 6000 })
@@ -120,7 +120,7 @@ test('57-ports-publish-unpublish: "Networks" → "Shared services (ports)": publ
   });
 });
 
-test('74-ports-publish-nodes: "Networks" → "Shared services (ports)": publishing 8081 only to the selected node peer-one, "Shared with" in the table and "Unpublish" (demo)', async ({
+test('74-ports-publish-nodes: "Networks" → "Shared ports": publishing 8081 only to the selected node peer-one, "Shared with" in the table and "Stop sharing" (demo)', async ({
   app,
   page,
   targetKind,
@@ -130,7 +130,7 @@ test('74-ports-publish-nodes: "Networks" → "Shared services (ports)": publishi
   await app.tabs.open('peers');
   await new NetSubTabs(page).open('services');
 
-  await test.step('"Selected members", tick peer-one, "Publish" 8081: PUT /api/config has an entry with its full id', async () => {
+  await test.step('"Selected members", tick peer-one, "Share port" 8081: PUT /api/config has an entry with its full id', async () => {
     await ports.audienceNodes.check();
     await ports.audienceNode('peer-one').check();
     await ports.addPort.fill('8081');
@@ -141,19 +141,19 @@ test('74-ports-publish-nodes: "Networks" → "Shared services (ports)": publishi
     expect.soft(Array.isArray(entry?.for) && (entry?.for as string[]).length === 1, JSON.stringify(entry)).toBe(true);
   });
 
-  await test.step('in "My published ports" "Shared with" = peer-one', async () => {
+  await test.step('in "Ports I share" "Shared with" = peer-one', async () => {
     const row = ports.ownBody.getByRole('row').filter({ hasText: '8081' });
     await expect.soft(row, 'column "Shared with"').toContainText('peer-one', { timeout: 6000 });
   });
 
-  await test.step('"Unpublish": no 8081 row', async () => {
+  await test.step('"Stop sharing": no 8081 row', async () => {
     const row = ports.ownBody.getByRole('row').filter({ hasText: '8081' });
-    await row.getByRole('button', { name: 'Unpublish' }).click();
+    await row.getByRole('button', { name: 'Stop sharing' }).click();
     await expect.soft(ports.ownBody, 'the row is still there').not.toContainText('8081', { timeout: 6000 });
   });
 });
 
-test('123-ports-udp: "Networks" → "Shared services (ports)": publishing UDP 8080 next to TCP 8080, the UDP badge, "Open" and "Close" of the shared UDP row, "Unpublish" (demo)', async ({
+test('123-ports-udp: "Networks" → "Shared ports": publishing UDP 8080 next to TCP 8080, the UDP badge, "Open" and "Close" of the shared UDP row, "Stop sharing" (demo)', async ({
   app,
   api,
   page,
@@ -165,7 +165,7 @@ test('123-ports-udp: "Networks" → "Shared services (ports)": publishing UDP 80
   await app.tabs.open('peers');
   await new NetSubTabs(page).open('services');
 
-  await test.step('"Publish" TCP 8080 and UDP 8080: two rows, the badge only on the UDP one, PUT has proto "udp"', async () => {
+  await test.step('"Share port" TCP 8080 and UDP 8080: two rows, the badge only on the UDP one, PUT has proto "udp"', async () => {
     await ports.publish('8080', 'udp-web');
     await expect(ports.ownRow('8080', 'tcp'), 'TCP row').toHaveCount(1, { timeout: 6000 });
     await expect(ports.addPort, 'the form is cleared after publishing').toHaveValue('');
@@ -191,11 +191,11 @@ test('123-ports-udp: "Networks" → "Shared services (ports)": publishing UDP 80
     await expect.poll(async () => (await cfg())?.opened, { message: 'ports.opened is empty', timeout: 6000 }).toEqual([]);
   });
 
-  await test.step('"Unpublish" of the UDP row leaves the TCP one', async () => {
-    await ports.ownRow('8080', 'udp').getByRole('button', { name: 'Unpublish' }).click();
+  await test.step('"Stop sharing" of the UDP row leaves the TCP one', async () => {
+    await ports.ownRow('8080', 'udp').getByRole('button', { name: 'Stop sharing' }).click();
     await expect.soft(ports.ownRow('8080', 'udp'), 'UDP row is still there').toHaveCount(0, { timeout: 6000 });
     await expect.soft(ports.ownRow('8080', 'tcp'), 'TCP row is gone too').toHaveCount(1);
-    await ports.ownRow('8080', 'tcp').getByRole('button', { name: 'Unpublish' }).click();
+    await ports.ownRow('8080', 'tcp').getByRole('button', { name: 'Stop sharing' }).click();
     await expect.poll(async () => (await cfg())?.published, { message: 'ports.published', timeout: 6000 }).toEqual([]);
   });
 });
@@ -237,5 +237,5 @@ test('ports-shared-wide: at 1280 the table keeps its header (demo)', async ({ ap
   await app.tabs.open('peers');
   await new NetSubTabs(page).open('services');
   const table = page.getByRole('table', { name: 'Ports shared with you' });
-  await expect.soft(table.getByRole('columnheader')).toHaveText(['Member', 'Port', 'In the browser', 'In other programs']);
+  await expect.soft(table.getByRole('columnheader')).toHaveText(['Member', 'Port', 'In the browser', 'In other apps']);
 });

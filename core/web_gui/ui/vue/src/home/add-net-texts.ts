@@ -1,6 +1,6 @@
 /* Texts of the "Join or create another network" form and of the banners shown after a network is added. */
 
-import { HOME_CREATE_BTN, HOME_CREATE_LABEL } from "./home-card-texts.ts";
+import { HOME_CREATE_BTN, HOME_CREATE_LABEL, HOME_INVITE_BTN } from "./home-card-texts.ts";
 
 /** The most networks the node holds at once. */
 export const MAX_NETS = 8;
@@ -17,14 +17,14 @@ export const ADD_NET_CREATE_BTN = HOME_CREATE_BTN;
 export const ADD_NET_CANCEL = "Cancel";
 export const ADD_NET_WAITING = "Joining the network…";
 export const ADD_NET_WAITING_SUB = "This takes up to a minute. Your other networks keep working.";
-export const JOIN_NO_ANSWER = "No answer yet — the network's host may be offline.";
+export const JOIN_NO_ANSWER = "No answer yet. The members listed in the invite may be offline.";
 export const JOIN_CANCEL_BTN = "Cancel";
 /** The button of a refused join: it gives the slot back. */
 export const JOIN_BACK_BTN = "Back";
 export const JOIN_CANCEL_FAILED = "Couldn't cancel — try again.";
 /** How long a join waits before the page says nobody has answered. */
 export const JOIN_NO_ANSWER_MS = 60_000;
-export const ADD_NET_LIMIT = `This invite is for a new network, and Mesh Town is already in ${MAX_NETS}. Leave a network, then paste the invite again.`;
+export const ADD_NET_LIMIT = `This invite is for a new network, and Mesh Town is already in ${MAX_NETS} networks. Leave a network. Then paste the invite again.`;
 export const ADD_NET_BUSY = "Adding…";
 export const ADD_NET_ACTION = "add the network";
 export const BANNER_OK = "OK";
@@ -45,12 +45,12 @@ export function stayText(names: string[]): string {
 export function joinedBanner(net: string, via: { peer: string; net: string } | null, admins?: string[]): string {
   const managed = admins && admins.length > 0 ? ` Only admins invite and remove members here. Admins: ${admins.join(", ")}.` : "";
   const base = `You joined "${net}".${managed}`;
-  return via ? `${base} Your exit hasn't changed: sites still open via ${via.peer} (${via.net}).` : base;
+  return via ? `${base} Your exit hasn't changed: sites still open through ${via.peer} (${via.net}).` : base;
 }
 
-const NOBODY_YET = (net: string): string => `Nobody else is here yet: use Invite to "${net}" to add a member.`;
+const NOBODY_YET = (net: string): string => `Nobody else is here yet. To add a member to "${net}", click "${HOME_INVITE_BTN}".`;
 
 /** The banner after creating a network: the creator is its admin and should name a second one. */
 export function createdBanner(net: string): string {
-  return `You created "${net}" and you're its admin. ${NOBODY_YET(net)} Once someone joins, make a second member an admin (⋯ → Make admin): a network without an admin can't be managed.`;
+  return `You created "${net}" and you're its admin. ${NOBODY_YET(net)} When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.`;
 }

@@ -21,7 +21,7 @@ describe("publishedAfterAdd", () => {
 
   it("a repeated port — an error text, no list", () => {
     const res = publishedAfterAdd([{ port: 80, name: "", for: "all" }], 80, "more");
-    assert.equal(res.error, "Port 80 is already published.");
+    assert.equal(res.error, "Port 80 is already shared.");
     assert.equal(res.list, undefined);
   });
 
@@ -51,7 +51,7 @@ describe("publishedAfterAdd: node list", () => {
 
   it("a repeated port is checked before an empty selection", () => {
     const res = publishedAfterAdd([{ port: 80, name: "", for: "all" }], 80, "", []);
-    assert.equal(res.error, "Port 80 is already published.");
+    assert.equal(res.error, "Port 80 is already shared.");
   });
 });
 
@@ -230,7 +230,7 @@ describe("publishedAfterEdit", () => {
 
   it("the port is not in the list — an error", () => {
     const res = publishedAfterEdit(before, 81, "x", "all");
-    assert.equal(res.error, "Port 81 is not published.");
+    assert.equal(res.error, "Port 81 is not shared.");
     assert.equal(res.list, undefined);
   });
 

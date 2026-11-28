@@ -23,8 +23,8 @@ const CREATE_TAB = "Create";
 const INSPECT = "/api/network/inspect";
 const MANAGED_LINE = 'Network "work" · Admins decide who joins';
 const MANAGED_BANNER =
-  'You created "work" and you\'re its admin. Nobody else is here yet: use Invite to "work" to add a member. ' +
-  "Once someone joins, make a second member an admin (⋯ → Make admin): a network without an admin can't be managed.";
+  'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". ' +
+  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.";
 
 let mounted;
 

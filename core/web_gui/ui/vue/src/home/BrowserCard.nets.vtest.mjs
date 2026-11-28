@@ -27,7 +27,7 @@ describe("BrowserCard > choice of networks", () => {
 
     it("one home network — \"For a phone and TV on the home network\", no interface names and no hint", () => {
       const { wrapper } = setup(routerState());
-      expect(flat(wrapper.get("#proxy-lan"))).toBe("For a phone and TV on the home network: address 192.168.88.1:1080, type HTTP or SOCKS5");
+      expect(flat(wrapper.get("#proxy-lan"))).toBe("For a phone and TV on the home network: address 192.168.88.1:1080, proxy type HTTP or SOCKS5");
       expect(wrapper.find("#proxy-lan-hint").exists()).toBe(false);
     });
 
@@ -38,9 +38,9 @@ describe("BrowserCard > choice of networks", () => {
   });
 
   describe("router, several networks open", () => {
-    it("names by role and addresses, the hint \"Use the address of the network the device is connected to.\"", () => {
+    it("names by role and addresses, the hint \"Choose the address from the same network as the device.\"", () => {
       const { wrapper } = setup(routerGuestState({ ifaces: ["br-lan", "br-guest"] }));
-      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices: Home network — 192.168.88.1:1080 · Guest network — 192.168.9.1:1080, type HTTP or SOCKS5");
+      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices: Home network — 192.168.88.1:1080 · Guest network — 192.168.9.1:1080, proxy type HTTP or SOCKS5");
       expect(wrapper.get("#proxy-lan-hint").text()).toBe(LAN_HINT_MULTI);
     });
 
@@ -66,7 +66,7 @@ describe("BrowserCard > choice of networks", () => {
       expect(wrapper.get("#proxy-hint").text()).toBe(PAC_INTRO);
       expect(wrapper.find("#nets-summary").exists()).toBe(false);
       // Open question: without kind "wifi" the laptop's default-route network is called "Home network".
-      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices on the network: address 192.168.1.23:1080 (Home network), type HTTP or SOCKS5");
+      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices on the local network: address 192.168.1.23:1080 (Home network), proxy type HTTP or SOCKS5");
     });
 
     it("old order: the \"While Exit via… is set\" note comes before the address line — the laptop setup doesn't change", () => {

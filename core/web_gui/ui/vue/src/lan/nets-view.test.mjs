@@ -38,7 +38,7 @@ describe("nets-view", () => {
       expect(openBySaved(provider, [], false)).toBe(true);
     });
 
-    it("list set: names from the list are open, with an explicit list the ISP network can be opened", () => {
+    it("list set: names from the list are open, with an explicit list the Internet provider network can be opened", () => {
       expect(openBySaved(home, ["br-lan"], true)).toBe(true);
       expect(openBySaved(provider, ["br-lan"], true)).toBe(false);
       expect(openBySaved(provider, ["br-lan", "eth0"], true)).toBe(true);
@@ -92,7 +92,7 @@ describe("nets-view", () => {
   describe("sameNetsLine: the line in the \"Page\" section when the block is in the main settings", () => {
     it("block in main and page \"local network\" — names of the networks open by the saved list", () => {
       expect(sameNetsLine(cfg("localnet", "localnet"), routerState())).toBe("From the same networks as the proxy: Home network.");
-      expect(sameNetsLine(cfg("localnet", "localnet", ["br-lan", "eth0"]), routerState())).toBe("From the same networks as the proxy: Home network, ISP network.");
+      expect(sameNetsLine(cfg("localnet", "localnet", ["br-lan", "eth0"]), routerState())).toBe("From the same networks as the proxy: Home network, Internet provider network.");
     });
 
     it("page \"this computer only\" or the block is not in main — no line", () => {
@@ -102,16 +102,16 @@ describe("nets-view", () => {
   });
 
   describe("summaryView: the \"The proxy is open for\" summary", () => {
-    it("automatic: home is open, a tail about the ISP network", () => {
-      expect(summaryView(routerState(), [])).toEqual({ open: ["Home network"], tail: " The ISP network is closed automatically." });
+    it("automatic: home is open, a tail about the Internet provider network", () => {
+      expect(summaryView(routerState(), [])).toEqual({ open: ["Home network"], tail: " Mesh Town closes the proxy to the internet provider network automatically." });
     });
 
     it("list set: the \"Closed for\" tail with the closed names in snapshot order", () => {
-      expect(summaryView(routerGuestState(), ["br-lan"])).toEqual({ open: ["Home network"], tail: " Closed for: Guest network, ISP network." });
+      expect(summaryView(routerGuestState(), ["br-lan"])).toEqual({ open: ["Home network"], tail: " Closed for: Guest network, Internet provider network." });
     });
 
     it("nothing closed — no tail", () => {
-      expect(summaryView(routerGuestState(), ["*"])).toEqual({ open: ["Home network", "Guest network", "ISP network"], tail: "" });
+      expect(summaryView(routerGuestState(), ["*"])).toEqual({ open: ["Home network", "Guest network", "Internet provider network"], tail: "" });
     });
   });
 
@@ -181,7 +181,7 @@ describe("nets-view", () => {
       const view = lanView(routerGuestState({ ifaces: ["br-lan", "br-guest"] }));
       expect(view.kind).toBe("multi");
       expect(view.items).toEqual([{ title: "Home network", addr: "192.168.88.1:1080" }, { title: "Guest network", addr: "192.168.9.1:1080" }]);
-      expect(view.hint).toBe("Use the address of the network the device is connected to.");
+      expect(view.hint).toBe("Choose the address from the same network as the device.");
     });
 
     it("the interface name is not shown in the line", () => {

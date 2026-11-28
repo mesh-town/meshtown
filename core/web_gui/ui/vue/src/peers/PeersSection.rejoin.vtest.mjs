@@ -50,7 +50,7 @@ describe("the tab of a removed computer", () => {
     await page.type("#rejoin-input", INVITE);
     await page.click("#rejoin-btn");
     expect(page.node.calls.filter((c) => c.method === "POST").map((c) => c.path)).toContain("/api/network/join");
-    expect(page.text("#rejoin-status")).toBe('Done: Mesh Town is restarting and joining the network "my devices". The status will appear here in a few seconds.');
+    expect(page.text("#rejoin-status")).toBe('Mesh Town is restarting and joining the network "my devices". The status will appear here in a few seconds.');
     expect(page.node.routes["POST /api/network/join"].slot).toBe(location.hash.slice("#peers/".length));
   });
 

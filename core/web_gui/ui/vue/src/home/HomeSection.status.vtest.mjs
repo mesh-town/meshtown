@@ -13,8 +13,8 @@ import { shown } from "../testing/dom.mjs";
 
 // Three network states on "Home": loading, "offline", a call to invite.
 const LOADING = "Loading network data…";
-const OFFLINE_ALL = "All other members are offline — looking for them through the address directory.";
-const OFFLINE_ONE = "The other member is offline — looking for them through the address directory.";
+const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
+const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
 const OLD_WORDS = ["Looking for members", "connecting", "Other members so far", "searching via"];
 const RAW_NODES = "5 node";
 
@@ -115,7 +115,7 @@ describe("the network status when no other member is online", () => {
 });
 
 describe("the network creator is alone (the snapshot has only their own row)", () => {
-  const ALONE = "Only you in \"demo-network\" so far. Invite the people you trust.";
+  const ALONE = "Only you in \"demo-network\" for now. Invite the people you trust.";
   const onlySelf = () => demoState().peers.filter((p) => p.self);
   const cases = [
     { tag: "dht-empty", peers: onlySelf(), transport: dht(true, 0) },
@@ -132,7 +132,7 @@ describe("the network creator is alone (the snapshot has only their own row)", (
       expect(status.text()).toBe("");
     });
 
-    it(`${c.tag}: the "Home" counter — \"Only you in the network so far. Invite the people you trust.\"`, async () => {
+    it(`${c.tag}: the "Home" counter — \"Only you in the network for now. Invite the people you trust.\"`, async () => {
       const { wrapper } = await mountPage(nodeOf({ peers: c.peers, transport: c.transport }));
 
       const count = wrapper.get("#home-members-count");
@@ -165,7 +165,7 @@ describe("loading network data (the address directory is not connected)", () => 
   it("only your own row — the counter says \"Only you in …\", it is the single call to action", async () => {
     const { wrapper } = await mountPage(nodeOf({ peers: onlySelf(), transport: dht(false) }));
 
-    expect(wrapper.get("#home-members-count").text()).toBe("Only you in \"demo-network\" so far. Invite the people you trust.");
+    expect(wrapper.get("#home-members-count").text()).toBe("Only you in \"demo-network\" for now. Invite the people you trust.");
   });
 
   it("your own row and an offline member — also \"Loading network data…\", not \"offline\"", async () => {
@@ -193,7 +193,7 @@ describe("loading network data (the address directory is not connected)", () => 
 });
 
 describe("the \"how sites open right now\" panel when the node is silent (store.absence)", () => {
-  const HINT = "Start it: the Mesh Town icon near the clock → \"Start Mesh Town\".";
+  const HINT = "To start it, click the Mesh Town icon near the clock and choose \"Start Mesh Town\".";
 
   it("the snapshot is \"stopping\", the node responds (absence null) — \"Mesh Town is stopping…\"", async () => {
     const { wrapper } = await mountPage(stoppingNode());

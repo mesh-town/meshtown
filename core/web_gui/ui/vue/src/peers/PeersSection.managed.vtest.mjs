@@ -81,7 +81,7 @@ describe("the invitation", () => {
         return { invite: "mesh-invite2-example" };
       };
       const { wrapper } = await open(node);
-      expect(wrapper.get("#pending-invites-empty").text()).toBe("No open invites");
+      expect(wrapper.get("#pending-invites-empty").text()).toBe("No pending invites");
       const dialog = await openInviteDialog(wrapper, "#peers-invite-btn");
       await dialog.get(INVITE_NAME).setValue(invite.for_whom);
       await submitInviteDialog(dialog);

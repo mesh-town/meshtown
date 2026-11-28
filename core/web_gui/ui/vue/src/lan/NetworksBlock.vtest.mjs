@@ -22,9 +22,9 @@ describe("NetworksBlock", () => {
       expect(wrapper.get("#nets-sub").text()).toBe(NETS_SUB);
     });
 
-    it("two rows: \"Home network\" is checked, \"ISP network\" is not checked and labeled \"closed automatically\"", () => {
+    it("two rows: \"Home network\" is checked, \"Internet provider network\" is not checked and labeled \"closed automatically\"", () => {
       const { wrapper } = setup(routerState());
-      expect(rowTitles(wrapper)).toEqual(["Home network", "ISP network"]);
+      expect(rowTitles(wrapper)).toEqual(["Home network", "Internet provider network"]);
       expect(wrapper.get("#net-br-lan").element.checked).toBe(true);
       expect(wrapper.get("#net-eth0").element.checked).toBe(false);
       expect(rowOf(wrapper, "eth0").get(".net-badge").text()).toBe("closed automatically");
@@ -64,7 +64,7 @@ describe("NetworksBlock", () => {
     });
   });
 
-  describe("the \"ISP network\" checkbox", () => {
+  describe("the \"Internet provider network\" checkbox", () => {
     it("checked and not saved: a warning under the row and \"Save\" is active", async () => {
       const { wrapper } = setup(routerState());
       await wrapper.get("#net-eth0").setValue(true);
@@ -115,7 +115,7 @@ describe("NetworksBlock", () => {
   });
 
   describe("saving", () => {
-    it("writes one list to socks.ifaces and web.ifaces, then \"Saved. Takes effect after Mesh Town restarts.\" and the router hint", async () => {
+    it("writes one list to socks.ifaces and web.ifaces, then \"Saved. The change takes effect after Mesh Town restarts.\" and the router hint", async () => {
       const { wrapper, node } = setup(routerState());
       await wrapper.get("#net-eth0").setValue(true);
       await wrapper.get("#nets-save").trigger("click");
@@ -173,7 +173,7 @@ describe("NetworksBlock", () => {
       expect(flat(wrapper)).not.toContain("closed automatically");
     });
 
-    it("all checkboxes cleared: \"Select at least one network.\" and \"Save\" is inactive", async () => {
+    it("all checkboxes cleared: \"Choose at least one network.\" and \"Save\" is inactive", async () => {
       const { wrapper } = setup(laptopVpnState({ access: "localnet" }));
       expect(wrapper.find("#nets-empty-hint").exists()).toBe(false);
       await wrapper.get("#net-en0").setValue(false);

@@ -38,7 +38,7 @@ describe("routeLine with an unavailable route", () => {
 
   it("exit in a non-leading slot with a working route: via the member and the network", () => {
     const store = netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]);
-    expect(routeLine(store)).toEqual({ level: "green", text: "Sites open via exit-e (work)" });
+    expect(routeLine(store)).toEqual({ level: "green", text: "Sites open through exit-e (work)" });
   });
 
   it("direct in a non-leading slot: no override", () => {

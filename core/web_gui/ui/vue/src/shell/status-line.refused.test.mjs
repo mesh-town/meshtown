@@ -7,7 +7,7 @@ import { statusLine } from "./status-line.ts";
 import { membersReply } from "../testing/members-fixtures.mjs";
 
 const REFUSED = { names: ["peer-one"] };
-const VIA = { level: "green", text: "Sites open via exit-e (work)" };
+const VIA = { level: "green", text: "Sites open through exit-e (work)" };
 const WONT = { level: "red", text: "Sites won't open" };
 
 describe("statusLine with a held admission refusal", () => {
@@ -44,7 +44,7 @@ describe("statusLine with a held admission refusal", () => {
   describe("a route override (several networks)", () => {
     it("green \"via\": the route decides, the refusal does not repaint the line", () => {
       const got = statusLine(joined({ peers: [SELF, OFFLINE], transport: dht(true) }), createConn(), null, VIA, REFUSED);
-      expect(got).toEqual({ level: "green", text: "Sites open via exit-e (work) · family · the other member is offline" });
+      expect(got).toEqual({ level: "green", text: "Sites open through exit-e (work) · family · the other member is offline" });
     });
 
     it("red \"won't open\" of the route: stays as the route says", () => {
@@ -80,7 +80,7 @@ describe("statusLine with a held admission refusal", () => {
     it("awaiting a page link: the grey token line", () => {
       const conn = createConn();
       conn.awaitingToken = true;
-      expect(statusLine(joined(), conn, null, null, REFUSED)).toEqual({ level: "grey", text: "A new page link is needed" });
+      expect(statusLine(joined(), conn, null, null, REFUSED)).toEqual({ level: "grey", text: "You need a new link to this page" });
     });
   });
 });

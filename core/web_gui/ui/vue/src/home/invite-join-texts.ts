@@ -11,10 +11,10 @@ export const NOTE_THIS_NET = "this network";
 const named = (net: string): string => (net === NOTE_THIS_NET ? net : `"${net}"`);
 
 export const NOTE_HERE = (net: string): string => `You're already in ${named(net)}.`;
-export const NOTE_REMOVED = (net: string): string => `This invite brings ${forDevice("this computer")} back to ${named(net)}.`;
+export const NOTE_REMOVED = (net: string): string => `This invite lets ${forDevice("this computer")} rejoin ${named(net)}.`;
 export const NOTE_EXCLUDED_MANAGED = (net: string): string =>
-  `This invite brings ${forDevice("this computer")} back to ${named(net)} if an admin of ${named(net)} made it.`;
-export const NOTE_NEW_AT_LIMIT = `This is a new network, and Mesh Town is already in ${MAX_NETS}, the most it can be in. Leave a network first.`;
+  `This invite lets ${forDevice("this computer")} rejoin ${named(net)} if an admin of ${named(net)} created it.`;
+export const NOTE_NEW_AT_LIMIT = `This is a new network, and Mesh Town is already in ${MAX_NETS} networks. This is the maximum. Leave a network first.`;
 
 /** The short error under the field of "Add" (the line above the field already says the rest). */
 export const ADD_NET_LIMIT_HERE = "This is a new network, so it can't be added until you leave one.";
@@ -23,7 +23,7 @@ export const ADD_NET_LIMIT_HERE = "This is a new network, so it can't be added u
 export const REFUSED_LEAD = (netQuoted: string): string => `Couldn't join${netQuoted}.`;
 
 export const ADD_NET_LIMIT_INVITE =
-  `Mesh Town is in ${MAX_NETS} networks, the most it can be in. To join a new one, leave a network first. You can still rejoin one of these.`;
+  `Mesh Town is in ${MAX_NETS} networks, the maximum. To join a new one, leave a network first. You can still rejoin one of these.`;
 
 export const REJOIN_TITLE = (net: string): string => `Join ${named(net)} again`;
 export const REJOIN_OTHER = "Join another network";

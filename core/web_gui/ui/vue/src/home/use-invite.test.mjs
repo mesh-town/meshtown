@@ -10,8 +10,8 @@ import { useInvite } from "./use-invite.ts";
 
 const SECRET = "mesh-invite2-SECRETSECRET";
 // The warning text as a literal: the contract catches a typo.
-const WARN_ISSUER_ONLY = "Only this computer can let them in — don't turn it off until the new member joins.";
-const WARN_ISSUER_AND_ONE = "Better not to turn this computer off until the new member joins.";
+const WARN_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
+const WARN_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
 const ISSUER_ONLY = { invite: SECRET, holders: 0, reach: "issuer_only" };
 
 describe("useInvite", () => {

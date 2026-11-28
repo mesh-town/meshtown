@@ -117,7 +117,7 @@ describe("failures", () => {
     const env = setup();
     env.reply["GET /api/state"] = () => { throw new ApiError(403, "forbidden", "x", { message: "foreign address" }); };
     await env.poller.pollOnce();
-    assert.deepEqual(plain(env.conn.strip), { kind: "bad_origin", text: "The page was opened from the wrong address — open it from the Mesh Town icon near the clock" });
+    assert.deepEqual(plain(env.conn.strip), { kind: "bad_origin", text: "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock." });
   });
 
   it("another HTTP response (422) — the node is alive, the failure counter is reset", async () => {

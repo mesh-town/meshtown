@@ -53,9 +53,9 @@ describe("JoinCard > the one invite form", () => {
     mounted = mountSection(JoinCard, { state: baseState() });
     mounted.store.nets = [brief("main", "family")];
     await send(mounted.wrapper);
-    expect(mounted.wrapper.get("#join-place-note").text()).toBe('This invite brings this computer back to "family".');
+    expect(mounted.wrapper.get("#join-place-note").text()).toBe('This invite lets this computer rejoin "family".');
     await press(mounted.wrapper);
-    expect(mounted.wrapper.get("#join-status").text()).toContain("Done");
+    expect(mounted.wrapper.get("#join-status").text()).toContain("restarting");
     expect(location.hash).toBe("");
   });
 

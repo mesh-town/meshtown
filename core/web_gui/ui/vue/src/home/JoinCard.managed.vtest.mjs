@@ -14,8 +14,8 @@ const INSPECT = "/api/network/inspect";
 const CREATE = "/api/network/create";
 const MANAGED_LINE = 'Network "work" · Admins decide who joins';
 const MANAGED_STATUS =
-  'You created "work" and you\'re its admin. Nobody else is here yet: use Invite to "work" to add a member. ' +
-  "Once someone joins, make a second member an admin (⋯ → Make admin): a network without an admin can't be managed.";
+  'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". ' +
+  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.";
 const NO_NET = { state: baseState({ network: null, peers: [] }) };
 
 let mounted;

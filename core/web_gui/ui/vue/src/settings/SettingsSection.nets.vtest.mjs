@@ -8,7 +8,7 @@ import { flat, lastPut, mountWithNode, settled } from "../testing/nets-mount.mjs
 import { laptopState, routerState } from "../testing/nets-states.mjs";
 import SettingsSection from "./SettingsSection.vue";
 
-const OLD_DESC = "any device on your network (and guest Wi-Fi, if it isn't separated)";
+const OLD_DESC = "Any device on your local network can use it";
 let mounted;
 afterEach(() => mounted?.wrapper.unmount());
 

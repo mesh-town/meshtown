@@ -82,7 +82,7 @@ describe("DomainsSection with two networks", () => {
       const row = cells(wrapper, "only-a.org");
       expect(row[0]).toBe("only-a.org");
       expect(row[1], "no own check").toContain("not checked yet");
-      expect(row[2]).toContain("opens via");
+      expect(row[2]).toContain("opens through");
     });
   });
 
@@ -155,9 +155,9 @@ describe("DomainsSection with two networks", () => {
   describe("\"Recheck\"", () => {
     it("asks every network that holds the site", async () => {
       const { wrapper, node } = await setup({ onlyA: true });
-      await wrapper.get("button[aria-label=\"Recheck example.org\"]").trigger("click");
+      await wrapper.get("button[aria-label=\"Check example.org again\"]").trigger("click");
       await settle();
-      await wrapper.get("button[aria-label=\"Recheck only-a.org\"]").trigger("click");
+      await wrapper.get("button[aria-label=\"Check only-a.org again\"]").trigger("click");
       await settle();
       expect(posts(node, "POST", "/actions/check-domain")).toEqual([CHECK_DOMAIN_A, CHECK_DOMAIN_B, CHECK_DOMAIN_A]);
     });

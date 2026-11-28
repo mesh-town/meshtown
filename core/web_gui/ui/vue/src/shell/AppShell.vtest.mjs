@@ -120,7 +120,7 @@ describe("AppShell", () => {
       answer({ state: () => baseState({ config_rev: 2 }), config: () => ({ config: baseConfig(), rev: 2 }) });
       const { wrapper } = await mountShell({ configRev: 1 });
       await flushPromises();
-      expect(wrapper.get("#conn-strip").text()).toContain("Settings were changed in another tab or by Mesh Town itself");
+      expect(wrapper.get("#conn-strip").text()).toContain("Settings were changed in another browser tab or by Mesh Town itself Reload");
       api.mockClear();
       await wrapper.get("#conn-strip-reload").trigger("click");
       await flushPromises();

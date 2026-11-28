@@ -20,7 +20,7 @@ describe("app variants of the texts", () => {
   it("the second-admin hint: phone in the app, computer on a desktop", () => {
     given(APP_UA);
     clean(secondAdminHintText());
-    assert.ok(secondAdminHintText().includes("if this phone is lost"));
+    assert.ok(secondAdminHintText().includes("if you lose this phone"));
     given(DESKTOP_UA);
     assert.equal(secondAdminHintText(), SECOND_ADMIN_HINT);
   });

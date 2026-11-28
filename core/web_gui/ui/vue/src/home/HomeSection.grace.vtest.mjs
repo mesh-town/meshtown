@@ -10,8 +10,8 @@ import { mountPage, unmountPage } from "../testing/page.mjs";
 import { shown } from "../testing/dom.mjs";
 
 const LOADING = "Loading network data…";
-const OFFLINE_ONE = "The other member is offline — looking for them through the address directory.";
-const OFFLINE_ALL = "All other members are offline — looking for them through the address directory.";
+const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
+const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
 
 afterEach(unmountPage);
 

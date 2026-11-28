@@ -25,7 +25,7 @@ describe("ExitCard", () => {
   });
 
   it("the paragraph about \"exit\" is visible in the normal mode, in bare and with an empty list", () => {
-    const phrase = "An exit is a member whose internet you use to open sites: sites see their address, not yours.";
+    const phrase = "An exit is a member whose internet you use to open sites: sites see their IP address, not yours.";
     expect(mountExit().wrapper.get("#exit-explain").text()).toBe(phrase);
     mounted.wrapper.unmount();
     const peers = baseState().peers.map((p) => ({ ...p, exit: false }));

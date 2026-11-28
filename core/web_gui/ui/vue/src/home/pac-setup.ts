@@ -1,7 +1,7 @@
 /* Browser connection steps by the PAC address: the list of systems for the switcher and the text block
  * (steps, small lines, placeholder) for the chosen system. Pure functions. */
 
-import { HOST_COPY_ARIA, MANUAL_BROWSER_HINT, MANUAL_BROWSER_HINT_NO_SAFARI, LINUX_SMALL, LINUX_STEPS, MANUAL_INTRO_BASE, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, MAC_SMALL, MAC_STEPS, PAC_COPY_ARIA, ANDROID_INTRO, ANDROID_STEPS, IOS_NO_APP, WINDOWS_SMALL, WINDOWS_STEPS } from "../common/pac-texts.ts";
+import { HOST_COPY_ARIA, MANUAL_BROWSER_HINT, MANUAL_BROWSER_HINT_NO_SAFARI, LINUX_SMALL, LINUX_STEPS, MANUAL_INTRO_BASE, MANUAL_INTRO_LEAD, MANUAL_INTRO_REST, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, MAC_SMALL, MAC_STEPS, PAC_COPY_ARIA, ANDROID_INTRO, ANDROID_STEPS, IOS_NO_APP, WINDOWS_SMALL, WINDOWS_STEPS } from "../common/pac-texts.ts";
 import type { BrowserId, OsId, StepValue } from "./browser-setup.ts";
 import { HOME_COPIED } from "./home-card-texts.ts";
 
@@ -21,10 +21,15 @@ const BLOCKS: Record<OsId, PacBlock> = {
   ios: { steps: [], small: [], note: IOS_NO_APP },
 };
 
+/** The system-specific tail goes before the instruction to enter the server. */
+function manualIntroWith(tail: string): string {
+  return MANUAL_INTRO_LEAD + " " + tail + " " + MANUAL_INTRO_REST;
+}
+
 const MANUAL_INTROS: Record<OsId, string> = {
-  mac: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_MAC,
-  linux: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_LINUX,
-  windows: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_WINDOWS,
+  mac: manualIntroWith(MANUAL_TAIL_MAC),
+  linux: manualIntroWith(MANUAL_TAIL_LINUX),
+  windows: manualIntroWith(MANUAL_TAIL_WINDOWS),
   android: MANUAL_INTRO_BASE,
   ios: MANUAL_INTRO_BASE,
 };

@@ -95,7 +95,7 @@ describe("mergePoll", () => {
 
 describe("texts and addresses", () => {
   it("ringHint with a log — the number of lines from the snapshot; without it — the fallback text \"2,000\"", () => {
-    assert.match(ringHint({ ring_lines: 50 }), /the last 50 lines\. It starts over when Mesh Town restarts\. To keep it, click "Download \.log"\./);
+    assert.match(ringHint({ ring_lines: 50 }), /keeps only the last 50 lines of the log, in memory\. When Mesh Town restarts, these lines are lost\. To keep the log, click "Download \.log"\./);
     assert.match(ringHint(undefined), /the last 2,000 lines/);
     assert.match(ringHint({ ring_lines: 20000 }), /the last 20,000 lines/);
   });

@@ -121,9 +121,9 @@ describe("onPendingEmpty", () => {
   it("does not touch someone else's text (\"Saved. Takes effect…\")", () => {
     const form = createSettingsForm();
     form.restartRequested = true;
-    form.message = { text: "Saved. Takes effect after Mesh Town restarts.", cls: "saved" };
+    form.message = { text: "Saved. The change takes effect after Mesh Town restarts.", cls: "saved" };
     onPendingEmpty(form);
-    assert.equal(form.message.text, "Saved. Takes effect after Mesh Town restarts.");
+    assert.equal(form.message.text, "Saved. The change takes effect after Mesh Town restarts.");
   });
 });
 
@@ -213,7 +213,7 @@ describe("rotateToken", () => {
   it("confirm warns that old links will stop working", async () => {
     const w = setup({ script: [], confirm: false });
     await rotateToken(w.form, w.deps);
-    assert.equal(w.confirms[0], "Old links to this page will stop working immediately; this tab will get the new token by itself. Continue?");
+    assert.equal(w.confirms[0], "Old links to this page will stop working immediately; this browser tab will get the new token automatically. Continue?");
   });
 
   it("success: POST /api/token/rotate, setToken with the new token, token revealed, the text \"New token…\"", async () => {
@@ -222,7 +222,7 @@ describe("rotateToken", () => {
     assert.equal(w.calls[0].path, "/api/token/rotate");
     assert.deepEqual(w.tokens, ["new-tok"]);
     assert.equal(w.form.tokenRevealed, true);
-    assert.deepEqual(plain(w.form.message), { text: "The new token has been issued and applied", cls: "saved" });
+    assert.deepEqual(plain(w.form.message), { text: "Mesh Town made a new token and now uses it", cls: "saved" });
   });
 
   it("rotation failure: token unchanged, nothing written, token not revealed", async () => {
@@ -233,10 +233,10 @@ describe("rotateToken", () => {
     assert.deepEqual(plain(w.form.message), { text: "Token not changed: disk full", cls: "field-error-text" });
   });
 
-  it("failure without text — \"Couldn't change the token — try again\"", async () => {
+  it("failure without text — \"Couldn't replace the token — try again\"", async () => {
     const w = setup({ script: [() => { throw Object.assign(new Error(""), { code: "x" }); }] });
     await rotateToken(w.form, w.deps);
-    assert.equal(w.form.message.text, "Couldn't change the token — try again");
+    assert.equal(w.form.message.text, "Couldn't replace the token — try again");
   });
 
   it("a response without a token — nothing changes", async () => {
@@ -244,7 +244,7 @@ describe("rotateToken", () => {
     await rotateToken(w.form, w.deps);
     assert.deepEqual(w.tokens, []);
     assert.equal(w.form.tokenRevealed, false);
-    assert.equal(w.form.message.text, "Couldn't change the token — try again");
+    assert.equal(w.form.message.text, "Couldn't replace the token — try again");
   });
 });
 

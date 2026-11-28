@@ -4,7 +4,7 @@
 import { forDevice } from "../common/device.ts";
 import { plural } from "../common/locale.ts";
 import type { NodeState, PeerInfo } from "../core/api-types.ts";
-import { ALONE_INVITE_TEXT, ALONE_TEXT, NET_LOADING_TEXT, NO_CATALOG_INVITE_TEXT, noCatalogOthersText, offlineOthersText, quotedNet } from "../common/words.ts";
+import { ALONE_INVITE_TEXT, ALONE_TEXT, NET_LOADING_TEXT, NET_NAME, NO_CATALOG_INVITE_TEXT, noCatalogOthersText, offlineOthersText, quotedNet } from "../common/words.ts";
 
 function allOnline(total: number): string {
   return total === 1 ? "online" : total === 2 ? "both online" : "all online";
@@ -47,7 +47,7 @@ function countText(source: PeersSource, peers: Pick<PeerInfo, "online" | "self">
 function alonePrefix(source: PeersSource): string {
   const label = netLabelOf(source);
   const net = quotedNet(label);
-  return net ? "Only you in" + net + " so far. Invite the people you trust." : ALONE_TEXT.charAt(0).toUpperCase() + ALONE_TEXT.slice(1);
+  return net ? "Only you in" + net + " for now. Invite the people you trust." : ALONE_TEXT.charAt(0).toUpperCase() + ALONE_TEXT.slice(1);
 }
 
 export type NetPhase = "online" | "loading" | "no_catalog" | "offline" | "alone";
@@ -89,7 +89,7 @@ const NET_STATUS = new Map<NetPhase, (n: number) => string | null>([
   ["online", () => null],
   ["loading", () => capitalize(NET_LOADING_TEXT)],
   ["no_catalog", (n) => (n === 0 ? NO_CATALOG_INVITE_TEXT : noCatalogOthersText(n))],
-  ["offline", (n) => capitalize(offlineOthersText(n)) + " — looking for them through the address directory."],
+  ["offline", (n) => capitalize(offlineOthersText(n)) + ". " + NET_NAME + " is looking for them in the address directory."],
   ["alone", () => ALONE_INVITE_TEXT],
 ]);
 
@@ -103,7 +103,7 @@ export function netStatusText(state: Partial<NodeState> | null | undefined): str
 export function exitServerHint(enabled: boolean, label: string | null): string {
   return enabled
     ? "On: members of the network" + quotedNet(label) +
-      " can open sites through your internet connection, and sites will see your address."
+      " can open sites through your internet connection, and sites will see your IP address."
     : forDevice("Off: no one can open sites through this computer.");
 }
 

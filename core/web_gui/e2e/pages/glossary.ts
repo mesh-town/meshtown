@@ -9,7 +9,7 @@ export const GLOSSARY = {
   youColumn: 'For you',
   /** Second line of the first column without a chosen exit. */
   youColumnSub: 'no exit chosen',
-  /** Second line of the first column with a chosen exit (the first line is `Via <name>`). */
+  /** Second line of the first column with a chosen exit (the first line is `Through <name>`). */
   viaColumnSub: 'your exit',
   /** Heading of the column with the other exits that open the site. */
   othersColumn: 'Other exits',
@@ -18,12 +18,12 @@ export const GLOSSARY = {
   /** Button of a member row: use this member as the exit (for an exit chosen by name — `: <name>`). Same idea as the tray submenu "Exit via {name}", but where the name is already shown, the button says "Use as exit". */
   exitViaButton: 'Use as exit',
   /** One phrase explaining the word "exit": shown in the exit choice card and on step 3 of the setup. */
-  exitExplain: 'An exit is a member whose internet you use to open sites: sites see their address, not yours.',
+  exitExplain: 'An exit is a member whose internet you use to open sites: sites see their IP address, not yours.',
   /** Row mark: the exit is chosen and working. */
   exitChosenOk: '✓ Your exit',
   /** Start of the Home panel text (same as in the tray). */
   routeBrowserPrefix: 'In the browser, sites open ',
-  /** Start of the short route phrase in the header status line (browser): "Sites open directly" / "Sites open via <name>". */
+  /** Start of the short route phrase in the header status line (browser): "Sites open directly" / "Sites open through <name>". */
   routeLinePrefix: 'Sites open ',
   /** Row mark: the exit is chosen but will not open sites right now. */
   exitChosenDown: 'Your exit — unavailable right now',
@@ -31,15 +31,15 @@ export const GLOSSARY = {
   exitRefused: 'Not available as an exit',
   /** Hint under the exit list on Home (single choice). */
   exitListHint:
-    'Sites go through the one member you choose. If that member goes offline, sites open directly or stay closed — as you chose for “When Mesh Town is off” — until you choose another.',
+    'Sites go through the one member you choose. If that member goes offline, sites open directly or don\'t open, as you chose in “When Mesh Town is stopped”. This lasts until you choose another member.',
   /** The first line of the Home setup after joining the network (without a network label). */
   wizardJoined: '✓ You joined the network',
-  /** A field set at startup (`--cli-override`): the common part of the note. On Home, and for a field without an effective value, it is "… — can't be changed here"; in Settings, for a field with a value, it is "in file: … · currently in effect: … — set at startup…". */
-  cliOverrideNote: 'set at startup',
+  /** A field set at startup (`--cli-override`): the common part of the note. On Home, and for a field without an effective value, it is "set when Mesh Town started — you can't change it here"; in Settings, for a field with a value, it is "in file: … · currently in effect: … — set at startup…". */
+  cliOverrideNote: /set at startup|set when Mesh Town started/,
   /** Connection strip: the page could not reach the node / the connection is back. */
   nodeNotResponding: `${NET_NAME} is not responding`,
-  /** Connection strip: 401 — the start of the text (full: "… open it again: the Mesh Town icon near the clock → "Open Mesh Town…". Or paste the new link:"). */
-  badTokenStrip: 'The page was opened from an old or incomplete link',
+  /** Connection strip: 401 — the start of the text (full: "… open it again: click the Mesh Town icon near the clock and choose "Open Mesh Town…". Or paste the new link:"). */
+  badTokenStrip: 'You opened this page from an old or incomplete link',
   /** Label of a member without a name: the column heading in the domain table (`member <id>`). */
   anonymousPeerPrefix: 'member ',
   /** Start of the own row's name in the member list. */
@@ -68,7 +68,7 @@ export function peerLabel(p: LabelPeer, withAnonymousTag = false, all: LabelPeer
 
 /** The hint above the member list while this computer is the only admin of the network (the id of its element is `#second-admin-hint`). */
 export const SECOND_ADMIN_HINT =
-  'You are the only network admin. Make another member an admin (⋯ → Make admin) so the network can still be managed if this computer is lost.';
+  'You are the only admin of this network. Make another member an admin (⋯ → Make admin). Then an admin can still manage the network if you lose this computer.';
 
 /** Texts of the member-list part of the Members sub-tab of the "Networks" tab (removing, blocks, leaving, waiting to join). */
 export const MEMBERS_WORDS = {

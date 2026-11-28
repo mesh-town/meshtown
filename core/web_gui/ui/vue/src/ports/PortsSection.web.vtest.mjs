@@ -11,10 +11,10 @@ vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }))
 
 const URL_80 = "http://finch.meshtown";
 const URL_8080 = "http://finch.meshtown:8080";
-const NOT_FOR_BROWSER_TITLE = "Browsers don't open this port. Use “Open on this computer” and a program for it.";
-const SAME_NAME_TITLE = "Another member has the same name, so this address ends with the start of this member's id.";
-const SAME_NAME_HINT = "Some members have the same name, so their addresses end with the start of the member's id.";
-const OPEN_TITLE = "Make this port available at 127.0.0.1 for programs other than the browser";
+const NOT_FOR_BROWSER_TITLE = "Browsers don't open this port. Use “Open on this computer” and an app for it.";
+const SAME_NAME_TITLE = "Another member has the same name, so this address ends with the first characters of this member's id.";
+const SAME_NAME_HINT = "Some members have the same name, so their addresses end with the first characters of the member's id.";
+const OPEN_TITLE = "Make this port available at 127.0.0.1 for apps other than the browser";
 
 let mounted;
 let written;
@@ -30,15 +30,15 @@ describe("the table", () => {
     const { wrapper } = when_shown([row({})]);
 
     expect(wrapper.get("table[aria-label='Ports shared with you']").classes()).toContain("stack");
-    expect(cellsOf(wrapper).map((td) => td.attributes("data-label"))).toEqual(["Member", "Port", "In the browser", "In other programs"]);
+    expect(cellsOf(wrapper).map((td) => td.attributes("data-label"))).toEqual(["Member", "Port", "In the browser", "In other apps"]);
   });
 
-  it("is titled \"Ports shared with you\" and has the columns Member, Port, In the browser, In other programs", () => {
+  it("is titled \"Ports shared with you\" and has the columns Member, Port, In the browser, In other apps", () => {
     const { wrapper } = when_shown([]);
 
     expect(wrapper.get("table[aria-label='Ports shared with you']").exists()).toBe(true);
     expect(wrapper.text()).toContain("Ports shared with you");
-    expect(headers(wrapper)).toEqual(["Member", "Port", "In the browser", "In other programs"]);
+    expect(headers(wrapper)).toEqual(["Member", "Port", "In the browser", "In other apps"]);
   });
 
   it("without rows says that no member has shared ports yet", () => {

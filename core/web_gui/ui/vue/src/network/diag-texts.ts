@@ -23,7 +23,7 @@ export const DIAG_COPY_BTN = "Copy";
 export const DIAG_PEER_ADDRESSES_LABEL = "The member's addresses";
 export const DIAG_PEER_ADDRESSES_PLACEHOLDER = "Paste the member's addresses";
 export const DIAG_ADD_BTN = "Add";
-export const DIAG_MANUAL_HINT = "Needed when this computer doesn't find other members through the address directory — for example, because of strict protection on the home network.";
+export const DIAG_MANUAL_HINT = "Use this when this computer can't find other members through the address directory. For example, strict protection on the home network can cause this.";
 export const DIAG_ABOUT_TITLE = "About";
 
 // --- Network key ---
@@ -31,7 +31,7 @@ export const DIAG_KEY_HIDE = "Hide";
 export const DIAG_KEY_SHOW = "Show";
 export const DIAG_KEY_TITLE = NET_NAME + " network key";
 export const DIAG_KEY_HINT_HEAD = "The key gives access to your ";
-export const DIAG_KEY_HINT_TAIL = " network, just like an invite: don't send it to a group chat. To invite someone, use \"Invite a member\" on the \"Home\" tab.";
+export const DIAG_KEY_HINT_TAIL = " network, as an invite does. Don't send it to a group chat. To invite someone, click \"Invite a member\" on the \"Home\" tab.";
 
 // --- Actions (diag-actions) ---
 export const DIAG_SUMMARY_COPIED = "Summary copied";
@@ -124,18 +124,18 @@ export function diagProxyOnText(listen: string | null): string {
 // --- Details (diag-details) ---
 export const DIAG_ROW_PORT = "port for connections";
 export const DIAG_ROW_DIRECTORY = "address directory";
-export const DIAG_ROW_RECORD = "member record";
-export const DIAG_DHT_NONE = "no entry point";
+export const DIAG_ROW_RECORD = "your entry in the directory";
+export const DIAG_DHT_NONE = "not connected";
 export const DIAG_DHT_CONNECTED = "connected";
 export const DIAG_RECORD_NONE = "not published";
 export const DIAG_RECORD_PUBLISHED = "published";
 
 export function diagDhtRefreshedText(sec: number): string {
-  return "; record refreshed " + sec + " s ago";
+  return "; entry refreshed " + sec + " " + plural(sec, "second", "seconds") + " ago";
 }
 
 export function diagDhtNodesText(nodes: number): string {
-  return ", directory nodes: " + nodes;
+  return ", computers in the directory: " + nodes;
 }
 
 export function diagRecordTtlText(ttlSec: number): string {

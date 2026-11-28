@@ -20,12 +20,12 @@ const REASON = "Couldn't update the member list: ";
 describe("leaveMultiBody", () => {
   it("in the app: this phone is disconnected from the network", () => {
     given(APP_UA);
-    assert.equal(leaveMultiBody("my devices"), "Disconnect this phone from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.");
+    assert.equal(leaveMultiBody("my devices"), "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
   });
 
   it("on a desktop: this computer, as before", () => {
     given(DESKTOP_UA);
-    assert.equal(leaveMultiBody("my devices"), "Disconnect this computer from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.");
+    assert.equal(leaveMultiBody("my devices"), "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
   });
 });
 
@@ -57,14 +57,14 @@ describe("the Leave dialog", () => {
     it("in the app: the body says this phone", () => {
       given(APP_UA);
       assert.deepEqual(leave({ multi: true, net: "my devices" }).body, [
-        "Disconnect this phone from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.",
+        "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.",
       ]);
     });
 
     it("on a desktop: the body says this computer", () => {
       given(DESKTOP_UA);
       assert.deepEqual(leave({ multi: true, net: "my devices" }).body, [
-        "Disconnect this computer from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.",
+        "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.",
       ]);
     });
   });

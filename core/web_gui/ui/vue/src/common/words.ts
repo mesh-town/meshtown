@@ -1,4 +1,5 @@
 import type { Absence } from "../core/store.ts";
+import { plural } from "./locale.ts";
 
 /** A member for a label: `id` and an optional `name` are enough (`PeerInfo`, `ChosenExit`, etc.). */
 interface NamedPeer {
@@ -18,7 +19,7 @@ interface ErrorWithBody {
 export const NET_NAME = "Mesh Town";
 
 // A note on a field set by a node startup flag (Home and Settings).
-export const CLI_FIXED_NOTE = "set at startup — can't be changed here";
+export const CLI_FIXED_NOTE = "set when " + NET_NAME + " started — you can't change it here";
 
 export function anonymousPeerLabel(p: NamedPeer): string {
   return "member " + p.id;
@@ -82,50 +83,52 @@ export function failText(action: string, err: unknown, hint: string = "try again
   return "Couldn't " + action + ": " + lowerFirst(reason);
 }
 
-// "just now" / "N min ago" / "N h ago" / "N d ago"; not a number — "".
+const unitsAgo = (n: number, one: string, other: string): string => n + " " + plural(n, one, other) + " ago";
+
+// "just now" / "N min ago" / "N hours ago" / "N days ago"; not a number — "".
 export function agoText(sec: unknown): string {
   if (typeof sec !== "number" || !Number.isFinite(sec)) return "";
   if (sec < 60) return "just now";
   if (sec < 3600) return Math.floor(sec / 60) + " min ago";
-  if (sec < 86400) return Math.floor(sec / 3600) + " h ago";
-  return Math.floor(sec / 86400) + " d ago";
+  if (sec < 86400) return unitsAgo(Math.floor(sec / 3600), "hour", "hours");
+  return unitsAgo(Math.floor(sec / 86400), "day", "days");
 }
 
 // The exit choice label: the single source.
 export const EXIT_VIA_HIM = "Use as exit";
 
 export function exitViaText(name: string): string {
-  return "Exit via " + name;
+  return "Use " + name + " as exit";
 }
 
 // Phrases about how sites open — as in the tray: they speak of the browser with the proxy.
 export const ROUTE_DIRECT_TEXT = "In the browser, sites open directly";
 
 export function routeViaText(label: string): string {
-  return "In the browser, sites open via " + label;
+  return "In the browser, sites open through " + label;
 }
 
 // With the virtual network on, the panel speaks of the apps, not of the browser.
-export const ROUTE_VPN_NO_EXIT_TEXT = "The virtual network is on, but no exit is chosen — apps connect directly";
+export const ROUTE_VPN_NO_EXIT_TEXT = "The virtual network is on, but you haven't chosen an exit — apps connect directly";
 export function routeViaVpnText(label: string, apps: "all" | "selected"): string {
-  return (apps === "all" ? "All apps open sites via " : "The chosen apps open sites via ") + label;
+  return (apps === "all" ? "All apps connect through " : "The chosen apps connect through ") + label;
 }
 
 // The short phrase for the header: a browser says what sites do, the app names the exit.
 export const ROUTE_LINE_DIRECT = "Sites open directly";
 export const ROUTE_LINE_APP_DIRECT = "Exit: none, sites open directly";
-export const routeLineViaText = (label: string): string => "Sites open via " + label;
+export const routeLineViaText = (label: string): string => "Sites open through " + label;
 export const routeLineAppViaText = (label: string): string => "Exit: " + label;
 
 // The page couldn't reach the node: the program is named by name, as in "{NET_NAME} is stopped".
 export const NOT_RESPONDING_TEXT = NET_NAME + " is not responding";
 
-const START_HINT = "Start it: the " + NET_NAME + " icon near the clock → \"Start " + NET_NAME + "\".";
-export const START_HINT_APP = "Start it: open the " + NET_NAME + " app.";
+const START_HINT = "To start it, click the " + NET_NAME + " icon near the clock and choose \"Start " + NET_NAME + "\".";
+export const START_HINT_APP = "To start it, open the " + NET_NAME + " app.";
 
 // The "the page gets no snapshots" texts — shared by the header and the Home panel.
 export const ABSENCE_TEXT: Record<Absence, string> = {
-  token: "A new page link is needed",
+  token: "You need a new link to this page",
   silent: NOT_RESPONDING_TEXT,
   stopped: NET_NAME + " is stopped",
 };
@@ -134,7 +137,7 @@ export const ABSENCE_HINT: Record<Absence, string> = { token: "", silent: START_
 
 // The creator of the network is alone: the header and Home use the same words.
 export const ALONE_TEXT = "only you for now";
-export const ALONE_INVITE_TEXT = "Click \"Invite a member\" and send the invite — the new member will appear here as soon as they connect.";
+export const ALONE_INVITE_TEXT = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
 
 // Three network states: the header and Home take their words from here.
 export const NET_LOADING_TEXT = "loading network data…";
@@ -146,7 +149,7 @@ export function offlineOthersText(n: number): string {
 
 // The address directory is unavailable after 60 s of running: lead to an invite.
 export const NO_CATALOG_SHORT = "members can't find you automatically";
-export const NO_CATALOG_INVITE_TEXT = NET_NAME + " can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without it.";
+export const NO_CATALOG_INVITE_TEXT = NET_NAME + " can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
 
 export function noCatalogOthersText(n: number): string {
   const first = offlineOthersText(n);

@@ -25,7 +25,7 @@ describe("two networks", () => {
 
     it("the header link says 3 requests and leads to the common list", async () => {
       const page = await openTwoNets({ a: oneRequest(), b: twoRequests() });
-      expect(page.linkText()).toBe("3 requests to confirm");
+      expect(page.linkText()).toBe("3 requests to accept");
       expect(page.linkHref(), "requests in both networks: no single tab to go to").toBe("#peers");
     });
   });
@@ -38,7 +38,7 @@ describe("two networks", () => {
 
     it("the header link leads to the tab of that network", async () => {
       const page = await openTwoNets({ a: noRequests(), b: twoRequests() });
-      expect(page.linkText()).toBe("2 requests to confirm");
+      expect(page.linkText()).toBe("2 requests to accept");
       expect(page.linkHref()).toBe("#peers/" + NET_B);
     });
   });
@@ -55,7 +55,7 @@ describe("two networks", () => {
     it("its requests add nothing to the sum", async () => {
       const page = await openTwoNets({ a: oneRequest(), b: twoRequests({ me_excluded: true }) });
       expect(page.chip()).toBe("1");
-      expect(page.linkText()).toBe("1 request to confirm");
+      expect(page.linkText()).toBe("1 request to accept");
     });
 
     it("when it is the only network with requests, no chip and no link", async () => {
@@ -70,7 +70,7 @@ describe("one network", () => {
   it("the chip and the link count its requests as before", async () => {
     const page = await openMembersPage({ members: twoRequests(), state: stateWith({ admitting: 2 }), tab: null });
     expect(page.text(CHIP)).toBe("2");
-    expect(page.text(LINK)).toBe("2 requests to confirm");
+    expect(page.text(LINK)).toBe("2 requests to accept");
     expect(page.attr(LINK, "href")).toBe("#peers");
   });
 

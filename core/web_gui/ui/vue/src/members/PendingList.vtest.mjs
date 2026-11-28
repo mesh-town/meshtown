@@ -1,5 +1,5 @@
 /* `members/PendingList.vue`: the card with join requests. Props: `rows` (pending `MemberRow`s), `me` (my id_full).
- * Emits `pick(key, idFull)`: "admit" from the "Confirm…" button, other keys from the `⋯` menu. No rows - nothing is rendered. */
+ * Emits `pick(key, idFull)`: "admit" from the "Accept…" button, other keys from the `⋯` menu. No rows - nothing is rendered. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
@@ -37,7 +37,7 @@ describe("PendingList", () => {
   it("the Confirm button reports admit", async () => {
     setup([pendingRow()]);
     const button = wrapper.get('[data-member-action="admit"]');
-    expect(button.text()).toBe("Confirm…");
+    expect(button.text()).toBe("Accept…");
     await button.trigger("click");
     expect(wrapper.emitted("pick")).toEqual([["admit", ID]]);
   });

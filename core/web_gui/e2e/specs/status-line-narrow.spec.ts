@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/index';
 
-// The header with two networks and the proxy in the second one: "Sites open via <member> (<network>)" is long.
+// The header with two networks and the proxy in the second one: "Sites open through <member> (<network>)" is long.
 // At 390 px it wraps instead of being cut with "…", and the page does not grow sideways.
 // The demo's proxy always sits in the first network, so the overview reply is rewritten (as in nets.spec.ts for the state).
 
@@ -9,7 +9,7 @@ const NARROW = { width: 390, height: 844 };
 const EXIT_ID = 'ab'.repeat(32);
 const LONG_MEMBER = 'office-gateway-frankfurt';
 const LONG_NET = 'family and friends network';
-const VIA = `Sites open via ${LONG_MEMBER} (${LONG_NET})`;
+const VIA = `Sites open through ${LONG_MEMBER} (${LONG_NET})`;
 const TEXT_TIMEOUT_MS = 10000;
 
 interface Peer {
@@ -54,7 +54,7 @@ test.describe('two networks (demo --nets 2), header at 390', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a real node has one network');
   test.use({ targetFlags: { extraArgs: ['--nets', '2'] }, viewport: NARROW });
 
-  test('status-line-narrow-390: a long "Sites open via … (…)" wraps inside the window: the text is not cut and the page has no horizontal scroll', async ({
+  test('status-line-narrow-390: a long "Sites open through … (…)" wraps inside the window: the text is not cut and the page has no horizontal scroll', async ({
     page,
     app,
     target,

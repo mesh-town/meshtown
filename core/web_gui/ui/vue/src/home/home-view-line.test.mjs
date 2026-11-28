@@ -17,11 +17,11 @@ describe("statePanel line", () => {
       assert.equal(p.line, "Sites open directly");
     });
 
-    it("an exit — main \"In the browser, sites open via peer-one\", line \"Sites open via peer-one\"", () => {
+    it("an exit — main \"In the browser, sites open through peer-one\", line \"Sites open through peer-one\"", () => {
       const { w } = given(BROWSER_UA, exitSnap());
       const p = statePanel(w);
-      assert.equal(p.main, "In the browser, sites open via peer-one");
-      assert.equal(p.line, "Sites open via peer-one");
+      assert.equal(p.main, "In the browser, sites open through peer-one");
+      assert.equal(p.line, "Sites open through peer-one");
     });
 
     it("an exit that shares its name with another member — the id tells them apart, in main and in line", () => {
@@ -29,8 +29,8 @@ describe("statePanel line", () => {
       const state = exitSnap();
       state.peers.push(twin);
       const p = statePanel(given(BROWSER_UA, state).w);
-      assert.equal(p.main, "In the browser, sites open via peer-one (bbbb2222)");
-      assert.equal(p.line, "Sites open via peer-one (bbbb2222)");
+      assert.equal(p.main, "In the browser, sites open through peer-one (bbbb2222)");
+      assert.equal(p.line, "Sites open through peer-one (bbbb2222)");
     });
 
     it("the exit is offline — line equals main, the name without an id", () => {

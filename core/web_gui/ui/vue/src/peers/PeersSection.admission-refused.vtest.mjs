@@ -38,24 +38,24 @@ describe("the plate on the tab", () => {
     const el = await plate(names(["a"]));
     const text = el.text();
     expect(text).toContain("This computer can't connect to");
-    expect(text).toContain("peer-a refuses to let it in, and no other member of");
+    expect(text).toContain("peer-a refuses to accept this computer, and no other member of");
     expect(text).toContain("Ask an admin of");
     expect(text).toContain("Until then, sites won't open through");
   });
 
   it("several names: the list", async () => {
     const el = await plate(names(["a", "b"]));
-    expect(el.text()).toContain("peer-a and peer-b refuse to let it in");
+    expect(el.text()).toContain("peer-a and peer-b refuse to accept this computer");
   });
 
   it("more than three names: three and `and N more`", async () => {
     const el = await plate(names(["a", "b", "c", "d", "e"]));
-    expect(el.text()).toContain("peer-a, peer-b, peer-c and 2 more refuse to let it in");
+    expect(el.text()).toContain("peer-a, peer-b, peer-c and 2 more refuse to accept this computer");
   });
 
   it("the reason \"unlisted\" gives no name: the plate says that members refuse", async () => {
     const el = await plate([peerOneRow(gone({ last_refusal: { side: "them", reason: "unlisted", at_unix: 1 } }))]);
-    expect(el.text()).toContain("refuse to let it in, and no other member is online.");
+    expect(el.text()).toContain("refuse to accept this computer, and no other member is online.");
     expect(el.text()).toContain("Ask an admin of");
   });
 

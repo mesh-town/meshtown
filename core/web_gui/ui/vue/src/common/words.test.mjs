@@ -98,8 +98,8 @@ describe("agoText", () => {
   it("boundaries", () => {
     assert.equal(agoText(59), "just now");
     assert.equal(agoText(60), "1 min ago");
-    assert.equal(agoText(3600), "1 h ago");
-    assert.equal(agoText(86400 * 3), "3 d ago");
+    assert.equal(agoText(3600), "1 hour ago");
+    assert.equal(agoText(86400 * 3), "3 days ago");
   });
   it("not a number — empty string", () => {
     assert.equal(agoText(null), "");
@@ -115,10 +115,10 @@ describe("upperFirst and exitViaText", () => {
     assert.equal(upperFirst(NET_NAME + " didn't respond in time"), "Mesh Town didn't respond in time");
   });
   it("exit label", () => {
-    assert.equal(exitViaText("Vasya"), "Exit via Vasya");
+    assert.equal(exitViaText("Vasya"), "Use Vasya as exit");
     assert.equal(EXIT_VIA_HIM, "Use as exit");
     assert.equal(ROUTE_DIRECT_TEXT, "In the browser, sites open directly");
-    assert.equal(routeViaText("Vasya"), "In the browser, sites open via Vasya");
+    assert.equal(routeViaText("Vasya"), "In the browser, sites open through Vasya");
   });
 });
 

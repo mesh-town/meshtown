@@ -63,14 +63,14 @@ describe("publish", () => {
     it("repeated: the UDP form error, false, no request", async () => {
       const w = setup({ published: [UDP_DNS] });
       assert.equal(await w.actions.publish(53, "again", "all", "udp"), false);
-      assert.equal(w.actions.addError.value, "UDP port 53 is already published.");
+      assert.equal(w.actions.addError.value, "UDP port 53 is already shared.");
       assert.equal(w.calls.length, 0);
     });
 
     it("repeated next to a TCP port of the same number: still the UDP error", async () => {
       const w = setup({ published: [TCP_DNS, UDP_DNS] });
       assert.equal(await w.actions.publish(53, "again", "all", "udp"), false);
-      assert.equal(w.actions.addError.value, "UDP port 53 is already published.");
+      assert.equal(w.actions.addError.value, "UDP port 53 is already shared.");
       assert.equal(w.calls.length, 0);
     });
 
@@ -108,7 +108,7 @@ describe("publish", () => {
     it("repeated next to a UDP port: the former TCP error", async () => {
       const w = setup({ published: [TCP_DNS, UDP_DNS] });
       assert.equal(await w.actions.publish(53, "again", "all", "tcp"), false);
-      assert.equal(w.actions.addError.value, "Port 53 is already published.");
+      assert.equal(w.actions.addError.value, "Port 53 is already shared.");
       assert.equal(w.calls.length, 0);
     });
   });
@@ -173,14 +173,14 @@ describe("edit", () => {
   it("UDP that is not published (only TCP of that number): the UDP error in editError, no request", async () => {
     const w = setup({ published: [TCP_DNS] });
     assert.equal(await w.actions.edit(53, "x", "all", "udp"), false);
-    assert.equal(w.actions.editError.value, "UDP port 53 is not published.");
+    assert.equal(w.actions.editError.value, "UDP port 53 is not shared.");
     assert.equal(w.calls.length, 0);
   });
 
   it("TCP that is not published (only UDP of that number): the former error in editError, no request", async () => {
     const w = setup({ published: [UDP_DNS] });
     assert.equal(await w.actions.edit(53, "x", "all"), false);
-    assert.equal(w.actions.editError.value, "Port 53 is not published.");
+    assert.equal(w.actions.editError.value, "Port 53 is not shared.");
     assert.equal(w.calls.length, 0);
   });
 

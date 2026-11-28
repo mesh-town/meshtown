@@ -9,8 +9,8 @@ import { statePanel } from "./home-view.ts";
 
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
-const HINT_APP = "Start it: open the Mesh Town app.";
-const HINT_DESKTOP = "Start it: the Mesh Town icon near the clock → \"Start Mesh Town\".";
+const HINT_APP = "To start it, open the Mesh Town app.";
+const HINT_DESKTOP = "To start it, click the Mesh Town icon near the clock and choose \"Start Mesh Town\".";
 
 describe("the Home panel when the node does not answer", () => {
   describe("in the app", () => {

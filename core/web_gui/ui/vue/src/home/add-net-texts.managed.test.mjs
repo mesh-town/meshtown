@@ -7,7 +7,7 @@ import { joinedBanner } from "./add-net-texts.ts";
 
 const MANAGED = 'You joined "work". Only admins invite and remove members here. Admins: anna, bob.';
 const VIA = { peer: "peer-one", net: "friends" };
-const TAIL = "Your exit hasn't changed: sites still open via peer-one (friends).";
+const TAIL = "Your exit hasn't changed: sites still open through peer-one (friends).";
 
 describe("joinedBanner", () => {
   describe("without admins", () => {

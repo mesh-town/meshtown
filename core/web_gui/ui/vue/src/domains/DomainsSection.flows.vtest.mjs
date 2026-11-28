@@ -22,7 +22,7 @@ async function openDomains(node) {
   return wrapper;
 }
 
-const recheckButton = (wrapper) => wrapper.findAll("table button").find((b) => /^Recheck /.test(b.attributes("aria-label") || ""));
+const recheckButton = (wrapper) => wrapper.findAll("table button").find((b) => /^Check .* again$/.test(b.attributes("aria-label") || ""));
 const firstRow = (wrapper) => wrapper.get("#domains-tbody tr");
 const checkAllButton = (wrapper) => wrapper.get("#domains-check-all-btn");
 
@@ -78,19 +78,19 @@ describe("domains open via peer", () => {
   it("blocked for you, opens for a member — the \"Exit via …\" button makes them the exit", async () => {
     const node = makeNode(openViaState());
     const wrapper = await openDomains(node);
-    const button = firstRow(wrapper).findAll("button").find((b) => /^Exit via /.test(b.text()));
+    const button = firstRow(wrapper).findAll("button").find((b) => /^Use \S+ as exit$/.test(b.text()));
     expect(shown(button.element)).toBe(true);
 
     await button.trigger("click");
     await settle();
     expect(node.config.route.exits).toEqual([DEMO_PEER_ONE.id_full]);
-    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open via " + DEMO_PEER_ONE.name + ".");
+    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through " + DEMO_PEER_ONE.name + ".");
   });
 
   it("the server refuses — the error text, no \"Done\"", async () => {
     const node = makeNode(openViaState(), { "PUT /api/config": () => ({ status: 422, body: { error: "invalid", message: "Not allowed" } }) });
     const wrapper = await openDomains(node);
-    const button = firstRow(wrapper).findAll("button").find((b) => /^Exit via /.test(b.text()));
+    const button = firstRow(wrapper).findAll("button").find((b) => /^Use \S+ as exit$/.test(b.text()));
     await button.trigger("click");
     await settle();
     const text = wrapper.get("#domains-exit-status").text();
@@ -105,7 +105,7 @@ describe("domains open via peer", () => {
     const use = wrapper.get(".site-members").findAll("button").find((b) => b.text() === "Use as exit");
     await use.trigger("click");
     await settle();
-    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open via " + DEMO_PEER_ONE.name + ".");
+    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through " + DEMO_PEER_ONE.name + ".");
   });
 });
 
@@ -114,7 +114,7 @@ describe("domains open via peer on a narrow screen", () => {
     stubNarrow(true);
     const node = makeNode(openViaState());
     const wrapper = await openDomains(node);
-    const button = wrapper.get("div.domain-card").findAll("button").find((b) => /^Exit via /.test(b.text()));
+    const button = wrapper.get("div.domain-card").findAll("button").find((b) => /^Use \S+ as exit$/.test(b.text()));
     await button.trigger("click");
     await settle();
     expect(node.config.route.exits).toEqual([DEMO_PEER_ONE.id_full]);
@@ -131,6 +131,6 @@ describe("domains element survives poll", () => {
     await polls(node, 2);
     expect(before.element.isConnected).toBe(true);
     expect(recheckButton(wrapper).element).toBe(before.element);
-    expect(recheckButton(wrapper).attributes("aria-label")).toMatch(/^Recheck \S+/);
+    expect(recheckButton(wrapper).attributes("aria-label")).toMatch(/^Check \S+ again$/);
   });
 });

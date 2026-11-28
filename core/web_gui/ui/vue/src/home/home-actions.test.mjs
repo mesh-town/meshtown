@@ -194,7 +194,7 @@ describe("copyValue", () => {
     const w = setup({ clipboard: null });
     assert.equal(await copyValue(w.form, "host", "127.0.0.1", w.deps), "fallback");
     assert.equal(w.form.browser.copied, "");
-    assert.equal(w.form.browser.note, "Clipboard unavailable — select the address in the step and copy it manually.");
+    assert.equal(w.form.browser.note, "Couldn't copy. Select the address in the step, then copy it by hand.");
   });
 
   it("there is a clipboard — \"copied\", the value is written, \"Copied\" goes out after 2000 ms", async () => {

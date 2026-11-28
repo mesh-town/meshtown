@@ -61,7 +61,7 @@ describe("PendingInvites", () => {
   it("no invites — a quiet empty line", async () => {
     api.mockResolvedValue(invitesReply([]));
     await open();
-    expect(wrapper.get("#pending-invites-empty").text()).toBe("No open invites");
+    expect(wrapper.get("#pending-invites-empty").text()).toBe("No pending invites");
   });
 
   it("not an admin: the section is not rendered and nothing is fetched", async () => {

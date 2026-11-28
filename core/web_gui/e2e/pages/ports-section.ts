@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** The "Shared services (ports)" sub-tab of a network (port publishing); open it with `NetSubTabs`. */
+/** The "Shared ports" sub-tab of a network (port publishing); open it with `NetSubTabs`. */
 export class PortsSection {
   readonly addPort: Locator;
   readonly addName: Locator;
@@ -16,11 +16,11 @@ export class PortsSection {
     this.addPort = page.getByRole('spinbutton', { name: 'port', exact: true });
     this.addName = page.getByRole('textbox', { name: 'name (optional)' });
     this.addProto = page.getByRole('combobox', { name: 'protocol' });
-    this.addButton = page.getByRole('button', { name: 'Publish port', exact: true });
+    this.addButton = page.getByRole('button', { name: 'Share port', exact: true });
     this.audienceAll = page.getByRole('radio', { name: 'All members' });
     this.audienceNodes = page.getByRole('radio', { name: 'Selected members' });
     // Tables are told apart by their accessible name (`aria-label` on `<table>`).
-    this.ownBody = page.getByRole('table', { name: 'My published ports' });
+    this.ownBody = page.getByRole('table', { name: 'Ports I share' });
     this.netRows = page
       .getByRole('table', { name: 'Ports shared with you' })
       .getByRole('row')
@@ -48,14 +48,14 @@ export class PortsSection {
   }
 
   changeButton(row: Locator): Locator {
-    return row.getByRole('button', { name: 'Change number', exact: true });
+    return row.getByRole('button', { name: 'Change port number', exact: true });
   }
 
   copyLocalButton(row: Locator, local: string): Locator {
     return row.getByRole('button', { name: `Copy address 127.0.0.1:${local}`, exact: true });
   }
 
-  /** The row of a published port in "My published ports" by number and protocol (the UDP one has a badge). */
+  /** The row of a published port in "Ports I share" by number and protocol (the UDP one has a badge). */
   ownRow(port: string, proto: 'tcp' | 'udp'): Locator {
     const rows = this.ownBody.getByRole('row').filter({ hasText: port });
     return proto === 'udp' ? rows.filter({ has: this.udpBadge }) : rows.filter({ hasNot: this.udpBadge });
