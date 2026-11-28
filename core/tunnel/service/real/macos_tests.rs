@@ -1,7 +1,10 @@
 use std::cell::Cell;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::{restore_in, restore_stale_in, store, write_file, Memo, Retry, DNS_FILE, HOLD_FILE};
+use super::{
+    remember_in, restore_in, restore_stale_in, store, write_file, Memo, Retry, DNS_FILE, HOLD_FILE,
+};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::state::{DnsBackup, ServiceDns};
 
@@ -57,10 +60,15 @@ fn stale_dns_restored_once() {
         calls.set(calls.get() + 1);
         Ok(())
     };
-    restore_stale_in(&dir, put, quick(3));
+    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
     assert_eq!(calls.get(), 1);
     assert!(!dir.join(DNS_FILE).exists());
-    restore_stale_in(&dir, |_| panic!("nothing is left to put back"), quick(3));
+    restore_stale_in(
+        &dir,
+        |_| panic!("nothing is left to put back"),
+        quick(3),
+        &AtomicBool::new(false),
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -113,10 +121,10 @@ fn stale_dns_unreadable_or_failed_is_removed() {
         &dir,
         |_| panic!("an unreadable file is not put back"),
         quick(3),
+        &AtomicBool::new(false),
     );
     assert!(!path.exists());
 
-    write_file(&path, &memo().dns).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -141,7 +149,7 @@ fn stale_dns_kept_until_put_succeeds() {
         }
         Ok(())
     };
-    restore_stale_in(&dir, put, quick(5));
+    restore_stale_in(&dir, put, quick(5), &AtomicBool::new(false));
     assert_eq!(calls.get(), 2);
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -157,7 +165,7 @@ fn stale_dns_gives_up_after_limit() {
         calls.set(calls.get() + 1);
         Err(std::io::Error::other("refused"))
     };
-    restore_stale_in(&dir, put, quick(3));
+    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
     assert_eq!(calls.get(), 3);
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -178,7 +186,7 @@ fn fresh_dns_file_not_removed_by_retry() {
         write_file(&path, &fresh).unwrap();
         Err(std::io::Error::other("refused"))
     };
-    restore_stale_in(&dir, put, quick(5));
+    restore_stale_in(&dir, put, quick(5), &AtomicBool::new(false));
     assert_eq!(calls.get(), 1);
     assert_eq!(read_back(&path), Some(fresh));
     let _ = std::fs::remove_dir_all(&dir);
@@ -214,4 +222,73 @@ fn restore_while_stopping_closes_the_wall_for_all_apps() {
     assert!(!dir.join(DNS_FILE).exists());
     assert_eq!(store::read_in(&dir).unwrap().apps, ["curl"]);
     assert_eq!(run_restore(&dir, false).1[0].apps, ["curl"]);
+}
+
+#[test]
+fn fresh_dns_file_kept_after_put_succeeds() {
+    let dir = dir("stale-fresh-ok");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    let fresh = DnsBackup::Services(vec![ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: vec!["9.9.9.9".to_string()],
+    }]);
+    let calls = Cell::new(0);
+    let put = |_: &DnsBackup| {
+        calls.set(calls.get() + 1);
+        write_file(&path, &fresh).unwrap();
+        Ok(())
+    };
+    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
+    assert_eq!(calls.get(), 1);
+    assert_eq!(read_back(&path), Some(fresh));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn tunnel_dns() -> DnsBackup {
+    DnsBackup::Services(vec![ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: vec!["10.0.0.1".to_string()],
+    }])
+}
+
+#[test]
+fn remember_adopts_stale_file() {
+    let dir = dir("adopt");
+    let path = dir.join(DNS_FILE);
+    let stale = memo().dns;
+    write_file(&path, &stale).unwrap();
+    let started = AtomicBool::new(false);
+    let got = remember_in(&dir, || panic!("the system DNS is the tunnel's"), &started);
+    assert_eq!(got.dns, stale);
+    assert_eq!(read_back(&path), Some(stale));
+    assert!(started.load(Ordering::SeqCst));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn retry_yields_to_tunnel() {
+    let dir = dir("yield");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    let started = AtomicBool::new(false);
+    let calls = Cell::new(0);
+    let put = |_: &DnsBackup| {
+        calls.set(calls.get() + 1);
+        started.store(true, Ordering::SeqCst);
+        Err(std::io::Error::other("refused"))
+    };
+    restore_stale_in(&dir, put, quick(5), &started);
+    assert_eq!(calls.get(), 1);
+    assert_eq!(read_back(&path), Some(memo().dns));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn remember_without_stale_file_backs_up_system() {
+    let dir = dir("backup");
+    let got = remember_in(&dir, tunnel_dns, &AtomicBool::new(false));
+    assert_eq!(got.dns, tunnel_dns());
+    assert_eq!(read_back(&dir.join(DNS_FILE)), Some(tunnel_dns()));
+    let _ = std::fs::remove_dir_all(&dir);
 }
