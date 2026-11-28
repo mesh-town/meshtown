@@ -67,19 +67,24 @@ fn table(iface: &str) -> String {
     format!("    gateway: 192.168.1.1\n  interface: {iface}\n")
 }
 
-/// Runs `reclaim_default`; the result and the `route` calls made are returned.
+/// Runs `reclaim_default`; the result and the `route` calls made are returned. A call is refused when it
+/// starts with one of the `refused` prefixes.
 fn reclaim(
     default: Option<String>,
     gateway: Option<&str>,
+    primary: Option<Net>,
     refused: &[&str],
 ) -> (bool, Vec<String>) {
     let calls = std::cell::RefCell::new(Vec::new());
     let done = reclaim_default(
         || default,
         || gateway.map(str::to_string),
+        || primary,
         |args| {
-            calls.borrow_mut().push(args.join(" "));
-            match refused.contains(&args[0]) {
+            let call = args.join(" ");
+            let refuse = refused.iter().any(|prefix| call.starts_with(prefix));
+            calls.borrow_mut().push(call);
+            match refuse {
                 true => Err(std::io::Error::other("refused")),
                 false => Ok(()),
             }
@@ -88,57 +93,74 @@ fn reclaim(
     (done.unwrap(), calls.into_inner())
 }
 
-#[test]
-fn reclaims_physical_default_under_tunnel() {
-    let got = reclaim(Some(table("en0")), Some("utun4"), &[]);
-    assert_eq!(got, (true, vec!["change default 10.0.0.1".to_string()]));
+const SCOPED: &str = "add -ifscope en0 default 192.168.1.1";
+const CHANGE: &str = "change default 10.0.0.1";
+const ADD: &str = "add default 10.0.0.1";
+
+fn calls(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| s.to_string()).collect()
 }
 
 #[test]
-fn reclaims_missing_default_when_change_and_delete_refused() {
-    let (done, calls) = reclaim(
-        Some(MISSING.to_string()),
+fn reclaims_missing_default_with_add() {
+    let got = reclaim(Some(MISSING.to_string()), Some("utun4"), net("en0"), &[]);
+    assert_eq!(got, (true, calls(&[SCOPED, ADD])));
+}
+
+#[test]
+fn reclaims_physical_default_under_tunnel() {
+    let got = reclaim(Some(table("en0")), Some("utun4"), net("en0"), &[]);
+    assert_eq!(got, (true, calls(&[SCOPED, CHANGE])));
+}
+
+#[test]
+fn scoped_add_refused_still_moves_default() {
+    let got = reclaim(
+        Some(table("en0")),
         Some("utun4"),
-        &["change", "delete"],
+        net("en0"),
+        &["add -ifscope"],
     );
-    assert!(done);
-    let want = [
-        "change default 10.0.0.1",
-        "delete default",
-        "add default 10.0.0.1",
-    ];
-    assert_eq!(calls, want);
+    assert_eq!(got, (true, calls(&[SCOPED, CHANGE])));
+}
+
+#[test]
+fn no_primary_skips_scoped_route() {
+    let got = reclaim(Some(table("en0")), Some("utun4"), None, &[]);
+    assert_eq!(got, (true, calls(&[CHANGE])));
+}
+
+#[test]
+fn tunnel_primary_skips_scoped_route() {
+    let got = reclaim(Some(table("en0")), Some("utun4"), net("utun7"), &[]);
+    assert_eq!(got, (true, calls(&[CHANGE])));
+}
+
+#[test]
+fn failed_change_falls_back_to_delete_add() {
+    let got = reclaim(Some(table("en0")), Some("utun4"), net("en0"), &["change"]);
+    let want = calls(&[SCOPED, CHANGE, "delete default", ADD]);
+    assert_eq!(got, (true, want));
 }
 
 #[test]
 fn leaves_own_tunnel_default() {
-    let got = reclaim(Some(UTUN_ROUTE.to_string()), Some("utun4"), &[]);
+    let got = reclaim(Some(UTUN_ROUTE.to_string()), Some("utun4"), net("en0"), &[]);
     assert_eq!(got, (false, vec![]));
 }
 
 #[test]
 fn leaves_other_tunnel_default() {
-    let got = reclaim(Some(table("utun7")), Some("utun4"), &[]);
+    let got = reclaim(Some(table("utun7")), Some("utun4"), net("en0"), &[]);
     assert_eq!(got, (false, vec![]));
 }
 
 #[test]
 fn no_tunnel_no_reclaim() {
+    let en0 = reclaim(Some(table("en0")), Some("en0"), net("en0"), &[]);
+    assert_eq!(en0, (false, vec![]));
     assert_eq!(
-        reclaim(Some(table("en0")), Some("en0"), &[]),
+        reclaim(Some(table("en0")), None, net("en0"), &[]),
         (false, vec![])
     );
-    assert_eq!(reclaim(Some(table("en0")), None, &[]), (false, vec![]));
-}
-
-#[test]
-fn failed_change_falls_back_to_delete_add() {
-    let (done, calls) = reclaim(Some(table("en0")), Some("utun4"), &["change"]);
-    assert!(done);
-    let want = [
-        "change default 10.0.0.1",
-        "delete default",
-        "add default 10.0.0.1",
-    ];
-    assert_eq!(calls, want);
 }
