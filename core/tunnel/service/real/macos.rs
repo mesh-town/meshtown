@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use super::state_dns;
 use crate::tunnel::dns;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::mac;
@@ -66,7 +67,7 @@ pub(super) fn restore(memo: Memo, _failed: bool, reclose: bool) {
         Path::new(DATA),
         memo,
         reclose,
-        (dns::restore, dns::backup),
+        (state_dns::put_dns, dns::backup),
         mac::wall::close,
     );
 }
@@ -134,7 +135,16 @@ pub(crate) fn restore_stale_dns() {
     erase_mark(&Path::new(DATA).join(HOLD_TUN_FILE));
     let spawned = std::thread::Builder::new()
         .name("stale-dns".into())
-        .spawn(|| restore_stale_in(Path::new(DATA), dns::restore, STALE_RETRY, &TUNNEL_STARTED));
+        .spawn(|| {
+            let dir = Path::new(DATA);
+            let stale = || restore_stale_in(dir, dns::restore, STALE_RETRY, &TUNNEL_STARTED);
+            state_dns::stale_start(
+                dir.join(DNS_FILE).exists(),
+                &TUNNEL_STARTED,
+                state_dns::heal,
+                stale,
+            )
+        });
     if let Err(e) = spawned {
         tracing::warn!("cannot start the DNS restore: {e}");
     }

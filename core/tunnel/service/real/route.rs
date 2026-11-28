@@ -43,8 +43,7 @@ pub(super) fn ensure_default(
     add(net.router).map(|()| true)
 }
 
-/// The tunnel's gateway: the `--tun-gateway` default of `tun2proxy`, which `tproxy-config` sets the default route to.
-const TUN_GATEWAY: &str = "10.0.0.1";
+use super::TUN_GATEWAY;
 
 fn is_tunnel(iface: &str) -> bool {
     iface.starts_with("utun")

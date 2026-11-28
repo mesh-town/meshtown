@@ -167,6 +167,14 @@ impl Env for Sys {
         crate::tunnel::service::mac::wall::open()
     }
 
+    fn put_dns_back(&mut self) -> anyhow::Result<()> {
+        use crate::tunnel::service::real::{macos::DNS_FILE, state_dns};
+        let saved = fs::read_to_string(Path::new(DATA).join(DNS_FILE));
+        let saved = saved.ok().and_then(|t| serde_json::from_str(&t).ok());
+        state_dns::dns_back(saved, state_dns::put_dns, state_dns::heal)
+            .context("cannot put the DNS back")
+    }
+
     fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {
         // A folder that is not empty is somebody else's too: it stays.
         let _ = fs::remove_dir(path);

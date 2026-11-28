@@ -35,6 +35,8 @@ pub(crate) trait Env {
     /// Waits for the service's socket (up to 15 s).
     fn wait_socket(&mut self) -> anyhow::Result<()>;
     fn wall_open(&mut self) -> anyhow::Result<()>;
+    /// Puts the saved DNS back (or heals the keys of the store when nothing was saved).
+    fn put_dns_back(&mut self) -> anyhow::Result<()>;
     /// Removes a file or a folder; one that is not there is not an error.
     /// Removes a folder only when it is empty; one that is not there or not empty is left.
     fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()>;
@@ -113,6 +115,9 @@ pub(crate) fn uninstall_with(env: &mut impl Env) -> anyhow::Result<()> {
     }
     env.bootout()?;
     env.wall_open()?;
+    if let Err(e) = env.put_dns_back() {
+        tracing::warn!("cannot put the DNS back: {e:#}");
+    }
     for path in [PLIST, HELPER, DATA] {
         env.remove(path)?;
     }

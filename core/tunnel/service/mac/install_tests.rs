@@ -8,6 +8,7 @@ struct Fake {
     same: bool,
     loaded: bool,
     users: Vec<String>,
+    dns_fails: bool,
     calls: Vec<String>,
 }
 
@@ -18,6 +19,7 @@ impl Fake {
             same,
             loaded,
             users: users.iter().map(|u| u.to_string()).collect(),
+            dns_fails: false,
             calls: Vec::new(),
         }
     }
@@ -71,6 +73,13 @@ impl Env for Fake {
     }
     fn wall_open(&mut self) -> anyhow::Result<()> {
         self.note("wall open")
+    }
+    fn put_dns_back(&mut self) -> anyhow::Result<()> {
+        self.note("dns back")?;
+        match self.dns_fails {
+            true => anyhow::bail!("no DNS"),
+            false => Ok(()),
+        }
     }
     fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {
         self.note(&format!("remove empty {path}"))
@@ -142,6 +151,7 @@ fn uninstall_removes_all_and_opens_wall() {
     let want = [
         "bootout".to_string(),
         "wall open".to_string(),
+        "dns back".to_string(),
         format!("remove {PLIST}"),
         format!("remove {HELPER}"),
         format!("remove {DATA}"),
@@ -149,6 +159,22 @@ fn uninstall_removes_all_and_opens_wall() {
         format!("remove {SOCKET}"),
     ];
     assert_eq!(env.calls, want);
+}
+
+#[test]
+fn uninstall_puts_dns_back_before_removing_data() {
+    let mut env = Fake::new(true, true, &["501"]);
+    uninstall_with(&mut env).unwrap();
+    let at = |what: &str| env.calls.iter().position(|c| c == what).unwrap();
+    assert!(at("dns back") < at(&format!("remove {DATA}")));
+}
+
+#[test]
+fn uninstall_goes_on_when_dns_put_back_fails() {
+    let mut env = Fake::new(true, true, &["501"]);
+    env.dns_fails = true;
+    uninstall_with(&mut env).unwrap();
+    assert_eq!(env.calls.last().unwrap(), &format!("remove {SOCKET}"));
 }
 
 #[test]

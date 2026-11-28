@@ -153,8 +153,8 @@ fn answer_lines_are_read() {
     assert_eq!(answer_of(&not_allowed), Answer::NotAllowed);
     assert_eq!(answer_of("{\"state\":\"idle\"}"), Answer::Version(0));
     assert_eq!(
-        answer_of("{\"state\":\"idle\",\"proto\":1}"),
-        Answer::Version(1)
+        answer_of("{\"state\":\"idle\",\"proto\":2}"),
+        Answer::Version(2)
     );
     assert_eq!(answer_of("garbage"), Answer::None);
 }
