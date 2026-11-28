@@ -18,7 +18,9 @@ const LISTEN_TRIES: u32 = 30;
 /// Overall limit for the whole announcement, retries included. A `listen` future that is dropped midway leaves the
 /// fork server in its starting phase (the next `listen` would fail with `ALREADY_LISTENING`), so a hung attempt is
 /// not retried on the same server: the error goes up and the slot start rebinds with a new transport.
-const LISTEN_DEADLINE: Duration = Duration::from_secs(20);
+/// Not shorter than the `LISTEN_TRIES` band (30 attempts, 1 s apart), so a long `SUSPENDED` ends as it always did,
+/// and half of the 60 s rebind window of a slot, so a second attempt still fits after a hung one.
+const LISTEN_DEADLINE: Duration = Duration::from_secs(30);
 /// The journal line about a postponed announcement is written at most this often.
 const SAY_EVERY: Duration = Duration::from_secs(5);
 
@@ -29,12 +31,19 @@ pub(super) async fn run_listen(
     kp: KeyPair,
     closed: watch::Receiver<bool>,
 ) {
-    let res = listen_with_deadline(
-        LISTEN_DEADLINE,
-        || server.listen(kp.clone()),
-        || *closed.borrow(),
-    )
-    .await;
+    announce(state, || server.listen(kp.clone()), closed).await;
+}
+
+/// The body of `run_listen` over any `listen`: retries under the overall limit and publishes the outcome.
+pub(super) async fn announce<F, Fut>(
+    state: watch::Sender<ListenOutcome>,
+    listen: F,
+    closed: watch::Receiver<bool>,
+) where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Result<(), DhtError>>,
+{
+    let res = listen_with_deadline(LISTEN_DEADLINE, listen, || *closed.borrow()).await;
     state.send_replace(Some(res));
 }
 
