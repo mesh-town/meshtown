@@ -49,7 +49,7 @@ const STOP_BACK = " After it starts, everything comes back in about 15 seconds."
 
 function stopOutcome(f: StopFacts): string {
   const site = f.strict ? "don't open (local addresses do)." : "open directly, without an exit.";
-  const vpn = f.strict ? ` The VPN apps stay offline until ${NET_NAME} starts again.` : " VPN turns off too: apps connect directly.";
+  const vpn = f.strict ? ` Apps in the virtual network stay offline until ${NET_NAME} starts again.` : " The virtual network turns off too: apps connect directly.";
   return `While ${NET_NAME} is stopped, sites in the browser ${site}${f.vpn ? vpn : ""}`;
 }
 
@@ -109,27 +109,27 @@ export const APPS_BROWSE = "Browse…";
 export const APPS_REMOVE = "Remove";
 export const APPS_NEED_ONE = "Add at least one app.";
 export const APPS_NEED_ONE_OR_ALL = "Add an app, or choose All apps";
-export const APPS_LIVE_NOTE = "Applies the next time VPN turns on";
+export const APPS_LIVE_NOTE = "Applies the next time the virtual network turns on";
 export const APPS_SUMMARY_ALL = "All apps";
-export const APPS_SUMMARY_NONE = "No apps chosen — VPN stays off";
+export const APPS_SUMMARY_NONE = "No apps chosen — the virtual network stays off";
 export const APPS_LAST_HINT = "To remove it, add another app or choose All apps";
 export const APPS_SUMMARY_COUNT = (n: number): string => (n === 1 ? "1 app" : `${n} apps`);
 export const APPS_SUMMARY_LINK = "Change";
 export const APPS_SAVE_FAILED = "Couldn't save the app list. Try again.";
-export const TUNNEL_TURN_ON = "Turn on VPN";
+export const TUNNEL_TURN_ON = "Turn on the virtual network";
 export const TUNNEL_USE_PROXY = "Use proxy settings instead";
 export const TUNNEL_TRY_AGAIN = "Try again";
 export const TUNNEL_REPAIR = "Repair";
-export const TUNNEL_SWITCH_LABEL = "VPN";
-export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that VPN turns on by itself, also after a restart.";
+export const TUNNEL_SWITCH_LABEL = "Virtual network";
+export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that the virtual network turns on by itself, also after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
-export const TUNNEL_PANEL_OFF = `VPN is off — nothing goes through ${NET_NAME} yet.`;
-export const TUNNEL_PANEL_DONE = "VPN is on. You can close this page.";
+export const TUNNEL_PANEL_OFF = `The virtual network is off — nothing goes through ${NET_NAME} yet.`;
+export const TUNNEL_PANEL_DONE = "The virtual network is on. You can close this page.";
 export const TUNNEL_STATE_STARTING = "Turning on… If the system asks, allow it.";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_IFACE = (iface: string, chosen = false): string => `${chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON} (${iface})`;
-export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on VPN.");
+export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on the virtual network.");
 export const TUNNEL_NO_RIGHTS = "Couldn't get administrator rights.";
 export const TUNNEL_BANNER_REPAIR = "Network settings from a previous run were not restored.";
-export const TUNNEL_ACTION_FAILED = "Couldn't change VPN. Try again.";
+export const TUNNEL_ACTION_FAILED = "Couldn't change the virtual network. Try again.";

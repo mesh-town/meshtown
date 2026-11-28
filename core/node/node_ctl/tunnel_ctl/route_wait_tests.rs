@@ -7,7 +7,7 @@ use super::TunnelStatus;
 use crate::tunnel::elevate::{ElevateError, FakeElevate};
 
 const WAITING: &str =
-    "there is no default route. Mesh Town turns the VPN on once the network is back.";
+    "there is no default route. Mesh Town turns the virtual network on once the network is back.";
 
 fn offline(name: &str) -> Rig {
     let rig = Rig::new(name, FakeElevate::default(), Ok("en0".into()));
@@ -89,7 +89,7 @@ async fn other_failure_not_retried() {
 
 #[tokio::test(start_paused = true)]
 async fn offline_note_gets_period() {
-    let note = " The VPN apps stay offline until you turn the VPN off.";
+    let note = " Apps in the virtual network stay offline until you turn the virtual network off.";
     let rig = Rig::new(
         "route-wait-period",
         FakeElevate::default(),

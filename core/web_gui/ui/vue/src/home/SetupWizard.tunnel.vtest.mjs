@@ -23,7 +23,7 @@ describe("SetupWizard > the one question", () => {
     const { wrapper } = mount();
     expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
     expect(tileNotes(wrapper)).toHaveLength(3);
-    expect(wrapper.get("#wizard-q-scope").text()).toBe("What should go through Mesh Town?");
+    expect(wrapper.get("#wizard-q-scope").text()).toBe("How to use Mesh Town");
   });
 
   it("the VPN tile carries the administrator-rights warning until the VPN runs", () => {
@@ -73,10 +73,10 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
   });
 
-  it("the third step of the VPN branch is named VPN", async () => {
+  it("the third step of the VPN branch is named Virtual network", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("VPN");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Virtual network");
   });
 });
 
@@ -88,12 +88,12 @@ describe("SetupWizard > VPN branch", () => {
     return mounted.wrapper;
   }
 
-  it("VPN off: Turn on VPN is the primary button, Finish is a link", async () => {
+  it("Virtual network off: Turn on the virtual network is the primary button, Finish is a link", async () => {
     const wrapper = await toVpn();
     expect(wrapper.get("#tunnel-turn-on").classes()).toContain("btn-primary");
     expect(wrapper.find("#wizard-next").exists()).toBe(false);
     const link = wrapper.get("#wizard-finish-novpn");
-    expect(link.text()).toBe("Finish without VPN");
+    expect(link.text()).toBe("Finish without the virtual network");
     expect(link.classes()).toContain("link-more");
     await link.trigger("click");
     await flushPromises();
@@ -112,11 +112,11 @@ describe("SetupWizard > VPN branch", () => {
 
   it("state in words", async () => {
     let wrapper = await toVpn();
-    expect(wrapper.get("#tunnel-state").text()).toBe("VPN is off — nothing goes through Mesh Town yet.");
+    expect(wrapper.get("#tunnel-state").text()).toBe("The virtual network is off — nothing goes through Mesh Town yet.");
     unmountWizard(mounted);
     const on = baseState({ tunnel: { enabled: true, status: "on", iface: null, error: null }, socks: { enabled: true, listen: "127.0.0.1:1080" } });
     wrapper = await toVpn(on);
-    expect(wrapper.get("#tunnel-done").text()).toBe("VPN is on. You can close this page.");
+    expect(wrapper.get("#tunnel-done").text()).toBe("The virtual network is on. You can close this page.");
     expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
     expect(wrapper.get("#wizard-next").text()).toBe("Finish");
     expect(wrapper.get("#wizard-next").classes()).toContain("btn-primary");

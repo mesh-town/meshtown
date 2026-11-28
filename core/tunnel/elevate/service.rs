@@ -19,7 +19,7 @@ use crate::tunnel::HelperArgs;
 pub(crate) const WAIT: Duration = Duration::from_secs(20);
 pub(crate) const WAIT_STEP: Duration = Duration::from_millis(500);
 pub(crate) const NOT_SERVICE: &str = "the pipe is not served by the tunnel service";
-pub(crate) const NOT_STARTED: &str = "the VPN service did not start";
+pub(crate) const NOT_STARTED: &str = "the virtual network service did not start";
 
 const ERROR_ACCESS_DENIED: i32 = 5;
 const ERROR_PIPE_BUSY: i32 = 231;

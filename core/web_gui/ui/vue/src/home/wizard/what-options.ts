@@ -1,4 +1,4 @@
-/* The tiles of the one question "What should go through Mesh Town?", shared by the setup wizard and the Overview card. */
+/* The tiles of the one question "How to use Mesh Town", shared by the setup wizard and the Overview card. */
 
 import type { Store } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";

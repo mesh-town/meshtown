@@ -2,12 +2,12 @@
 
 import { NET_NAME } from "../../common/words.ts";
 
-export const WHAT_QUESTION = `What should go through ${NET_NAME}?`;
-export const WHAT_BROWSER = "One browser";
+export const WHAT_QUESTION = `How to use ${NET_NAME}`;
+export const WHAT_BROWSER = "In one browser";
 export const WHAT_BROWSER_NOTE = "To try it out, or to leave the rest of the computer as it is.";
-export const WHAT_PROXY = "Browsers and apps with a proxy setting";
+export const WHAT_PROXY = "As a system proxy";
 export const WHAT_PROXY_NOTE = "One address to paste into the system settings.";
-export const WHAT_TUNNEL = "Any app — VPN";
+export const WHAT_TUNNEL = "As a virtual network";
 export const WHAT_TUNNEL_NOTE = "For apps that ignore proxy settings: games, messengers, the command line.";
 export const WHAT_TUNNEL_ADMIN = "Administrator rights required.";
 
@@ -18,7 +18,7 @@ const WHAT_DETAILS_NO_ADDRESS = "the local proxy";
 const WHAT_DETAILS: Record<"browser" | "proxy" | "tunnel", string> = {
   browser: "The browser gets the setup address (a PAC file) or {addr}, SOCKS5. Nothing changes in the system.",
   proxy: `The setup address is a PAC file served by ${NET_NAME}; it points to {addr} (SOCKS5 and HTTP). Only apps that read the system proxy follow it; games, some messengers and command-line tools connect directly. TCP only.`,
-  tunnel: `A system service adds a virtual network adapter and sends the chosen apps to ${NET_NAME}: all TCP ports, UDP and name lookups. Apps are matched by program name (.exe on Windows, .app on macOS); the rest connect directly. Does not start while another VPN is on. One VPN per computer.`,
+  tunnel: `A system service adds a virtual network adapter and sends the chosen apps to ${NET_NAME}: all TCP ports, UDP and name lookups. Apps are matched by program name (.exe on Windows, .app on macOS); the rest connect directly. Does not start while another VPN is on. Only one virtual network can run on a computer.`,
 };
 
 /** The longer explanation under the chosen tile; `listen` is the local proxy address like `127.0.0.1:1080`. */

@@ -177,7 +177,7 @@ fn install_is_asked_once() {
         false => (PipeOpen::Missing, ServiceState::Absent),
     });
     let result = start_with(&mut m, "start {}");
-    assert_eq!(os_text(result), "the VPN service did not start");
+    assert_eq!(os_text(result), "the virtual network service did not start");
     assert_eq!(m.installs, 1);
     assert!(m.sent.is_empty());
     let end = m.clock;

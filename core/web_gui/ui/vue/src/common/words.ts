@@ -105,8 +105,8 @@ export function routeViaText(label: string): string {
   return "In the browser, sites open via " + label;
 }
 
-// With the VPN on, the panel speaks of the apps, not of the browser.
-export const ROUTE_VPN_NO_EXIT_TEXT = "VPN is on, but no exit is chosen — apps connect directly";
+// With the virtual network on, the panel speaks of the apps, not of the browser.
+export const ROUTE_VPN_NO_EXIT_TEXT = "The virtual network is on, but no exit is chosen — apps connect directly";
 export function routeViaVpnText(label: string, apps: "all" | "selected"): string {
   return (apps === "all" ? "All apps open sites via " : "The chosen apps open sites via ") + label;
 }

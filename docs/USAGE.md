@@ -422,33 +422,33 @@ get <domain>       — request https://<domain>/ through its own SOCKS5
 exit on | exit off — turn working as an exit on or off
 ```
 
-## VPN mode
+## Virtual network mode
 
 On Windows, besides the proxy, the node can send the traffic of the computer, or of the apps you choose, through
-itself (the VPN switch, off by default; one UAC prompt installs the service, later starts need none). What it does,
+itself (the virtual network switch, off by default; one UAC prompt installs the service, later starts need none). What it does,
 how to turn it off and what Repair is: [TUNNEL-MODE.md](TUNNEL-MODE.md).
 
 ## Which mode to choose
 
-The proxy modes are the default and need no administrator rights. The VPN mode exists on Windows only.
+The proxy modes are the default and need no administrator rights. The virtual network mode exists on Windows only.
 
 | Mode | When to use it | What it catches | What bypasses it | Administrator rights | When Mesh Town is stopped | When the chosen exit is unreachable |
 |---|---|---|---|---|---|---|
 | One browser (setup address or extension) | To try it out; leaves the system alone | The sites of that browser | Every other program | Not needed | Not strict: direct; strict: closed | Not strict: direct; strict: closed |
 | System proxy settings (setup address) | All browsers and programs that read the system proxy | Their TCP connections to sites | Programs without system proxy support (games, some messengers, the console, services), UDP, local addresses | Not needed | As above | As above |
 | SOCKS5 set by hand | One program with its own proxy field | Only that program | Everything else | Not needed | Always closed; strictness does not apply | Not strict: direct; strict: closed |
-| VPN (Windows only) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One Windows prompt at the first start; later the service runs by itself, also after a reboot | The VPN is removed and everything goes direct | Not strict: direct; strict: closed |
+| Virtual network (Windows only) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One Windows prompt at the first start; later the service runs by itself, also after a reboot | The virtual network is removed and everything goes direct | Not strict: direct; strict: closed |
 
-Limits of the VPN mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
+Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 
 - It does not start while another VPN holds the default route.
-- There is one VPN per computer, shared by all users, including after "Switch user".
+- There is one virtual network per computer, shared by all users, including after "Switch user".
 - A changed list of apps takes effect at the next switch-on.
 - Apps are matched by exe name.
 
 Strictness: the setting "Keep sites closed when Mesh Town is off" (`socks.strict`, "Strict mode" in the wizard) acts
 only on the setup file (PAC), that is, on the modes "one browser" and "system proxy settings". A hand-set SOCKS5
-is always closed when Mesh Town is off; the VPN is removed on stop and everything goes direct. The setting itself:
+is always closed when Mesh Town is off; the virtual network is removed on stop and everything goes direct. The setting itself:
 [CONFIG-FILE.md](CONFIG-FILE.md).
 
 ## Site checks
