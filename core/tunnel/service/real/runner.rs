@@ -2,7 +2,9 @@
 
 use tokio_util::sync::CancellationToken;
 
-use super::platform::{rehold, remember, restore, stop_held, store, wall};
+use super::platform::{
+    ensure_default, reclaim_default, rehold, remember, restore, stop_held, store, wall,
+};
 use super::Process;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::session::{Run, Runner, Up};
@@ -25,6 +27,23 @@ async fn take_over(
     }
 }
 
+/// After a network change: the default route goes back into the tunnel first, then the interface is read.
+async fn refresh_with(
+    reclaim: impl FnOnce() -> bool + Send + 'static,
+    iface: impl std::future::Future<Output = String>,
+) -> String {
+    if let Ok(true) = crate::node::output::spawn_blocking(reclaim).await {
+        crate::node::output::say("route", "the default route went back into the tunnel");
+    }
+    iface.await
+}
+
+/// The end of the tunnel: the routes and the DNS are put back, then the default route is made sure of.
+async fn wind_down(restore: impl FnOnce(), ensure: impl FnOnce() + Send + 'static) {
+    restore();
+    let _ = crate::node::output::spawn_blocking(ensure).await;
+}
+
 /// The system: what the service uses outside tests.
 pub(crate) struct SystemRunner;
 
@@ -45,12 +64,13 @@ impl Runner for SystemRunner {
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;
-        restore(memo, outcome.is_err(), !up.closing());
+        let (failed, reclose) = (outcome.is_err(), !up.closing());
+        wind_down(|| restore(memo, failed, reclose), ensure_default).await;
         outcome
     }
 
     async fn refresh(&self, previous: String) -> String {
-        guard::refreshed_iface(&previous).await
+        refresh_with(reclaim_default, guard::refreshed_iface(&previous)).await
     }
 
     fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {

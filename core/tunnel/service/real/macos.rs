@@ -246,6 +246,17 @@ pub(super) fn rehold() {
     }
 }
 
+/// The network changed under the tunnel: the default route goes back into it; true when it was moved.
+pub(super) fn reclaim_default() -> bool {
+    super::route::reclaim_default_route()
+}
+
+/// After the tunnel: `tproxy-config` gives the default route back through the old gateway, which a network
+/// change may have made stale or absent.
+pub(super) fn ensure_default() {
+    super::route::restore_default_route();
+}
+
 /// The record of the protection: the file `hold` of the data directory.
 pub(super) mod store {
     use std::path::Path;
