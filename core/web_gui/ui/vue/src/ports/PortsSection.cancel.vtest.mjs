@@ -1,4 +1,4 @@
-/* The "Change number" mode of an opened port: it is visible, "Cancel" and Escape leave it without saving. */
+/* The "Change port number" mode of an opened port: it is visible, "Cancel" and Escape leave it without saving. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
@@ -31,17 +31,17 @@ function show() {
 }
 
 const button = (wrapper, text) => wrapper.findAll("#ports-net-tbody button").find((b) => b.text() === text);
-const startChange = async (wrapper) => button(wrapper, "Change number").trigger("click");
+const startChange = async (wrapper) => button(wrapper, "Change port number").trigger("click");
 const putCalls = () => api.mock.calls.filter(([method]) => method === "PUT");
 
 describe("the mode is visible", () => {
   it("the cell has the `changing` class and the caption; a plain row has neither", async () => {
     const wrapper = show();
     expect(wrapper.find(".opencell.changing").exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("New number on this device");
+    expect(wrapper.text()).not.toContain("New port number on this computer");
     await startChange(wrapper);
     expect(wrapper.find(".opencell.changing").exists()).toBe(true);
-    expect(wrapper.get(".opencell.changing").text()).toContain("New number on this device");
+    expect(wrapper.get(".opencell.changing").text()).toContain("New port number on this computer");
   });
 });
 
@@ -55,7 +55,7 @@ describe("Cancel", () => {
     expect(api).not.toHaveBeenCalled();
     expect(wrapper.find(FIELD).exists()).toBe(false);
     expect(wrapper.find(".opencell.changing").exists()).toBe(false);
-    expect(button(wrapper, "Change number")).toBeDefined();
+    expect(button(wrapper, "Change port number")).toBeDefined();
   });
 
   it("is a link button with the text \"Cancel\"", async () => {

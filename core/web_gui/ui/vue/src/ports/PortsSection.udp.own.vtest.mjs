@@ -1,4 +1,4 @@
-/* "My published ports" for the two protocols: TCP 53 and UDP 53 are two rows, the UDP one has a badge and an unchecked status,
+/* "Ports I share" for the two protocols: TCP 53 and UDP 53 are two rows, the UDP one has a badge and an unchecked status,
  * and every action (unpublish, edit, publish) works on its own protocol only. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -75,7 +75,7 @@ describe("own ports with the same number in TCP and UDP", () => {
     });
   });
 
-  describe("Unpublish", () => {
+  describe("Stop sharing", () => {
     it("on the UDP row sends the list without UDP; the TCP entry stays without a proto field", async () => {
       api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
       const { wrapper } = mountPorts();
@@ -212,19 +212,19 @@ describe("publishing through the form", () => {
   });
 
   describe("UDP 53 again", () => {
-    it("shows \"UDP port 53 is already published.\" and sends nothing", async () => {
+    it("shows \"UDP port 53 is already shared.\" and sends nothing", async () => {
       const { wrapper } = mountWith([TCP_ENTRY, UDP_ENTRY]);
       await publishVia(wrapper, "53", "udp");
-      expect(wrapper.get("#port-add-error").text()).toBe("UDP port 53 is already published.");
+      expect(wrapper.get("#port-add-error").text()).toBe("UDP port 53 is already shared.");
       expect(api).not.toHaveBeenCalled();
     });
   });
 
   describe("TCP 53 again", () => {
-    it("shows the former \"Port 53 is already published.\" and sends nothing", async () => {
+    it("shows the former \"Port 53 is already shared.\" and sends nothing", async () => {
       const { wrapper } = mountWith([TCP_ENTRY, UDP_ENTRY]);
       await publishVia(wrapper, "53", "tcp");
-      expect(wrapper.get("#port-add-error").text()).toBe("Port 53 is already published.");
+      expect(wrapper.get("#port-add-error").text()).toBe("Port 53 is already shared.");
       expect(api).not.toHaveBeenCalled();
     });
   });
@@ -244,7 +244,7 @@ describe("publishing through the form", () => {
       api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
       const { wrapper } = mountWith([UDP_ENTRY]);
       await publishVia(wrapper, "53", "udp");
-      expect(wrapper.get("#port-add-error").text()).toBe("UDP port 53 is already published.");
+      expect(wrapper.get("#port-add-error").text()).toBe("UDP port 53 is already shared.");
       await publishVia(wrapper, "54", "udp");
       expect(wrapper.get("#port-add-error").text()).toBe("");
     });

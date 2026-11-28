@@ -14,7 +14,7 @@ describe("PeerRow overloaded", () => {
   it("peer row shows orange dot and Overloaded badge", () => {
     const tips = {
       limit: "It has reached its connection limit.",
-      share: "Some members have reached their share of its connections.",
+      share: "Some members use all the connections it allows for each member.",
       memory: "It is low on memory and refuses new connections.",
       other: "It refuses some new connections.",
     };
@@ -47,6 +47,6 @@ describe("PeerRow overloaded", () => {
   it("own row says this computer turns members away", () => {
     const w = rowOf({ self: true, id_full: SELF_FULL, overloaded: "limit" });
     expect(w.get(".dot").classes()).toContain("dot-orange");
-    expect(w.get(".badge-busy").attributes("title")).toBe("This computer is turning members away.");
+    expect(w.get(".badge-busy").attributes("title")).toBe("This computer refuses connections from members.");
   });
 });

@@ -21,13 +21,13 @@ describe("joinNetwork, waiting without a label", () => {
   it("the app says phone", async () => {
     given(APP_UA);
     const status = await waitingStatus();
-    assert.ok(status.includes("let this phone in"), status);
+    assert.ok(status.includes("accept this phone"), status);
     assert.ok(!/computer/i.test(status), status);
   });
 
   it("the desktop keeps JOIN_WAITING", async () => {
     given(DESKTOP_UA);
     assert.equal(await waitingStatus(), JOIN_WAITING);
-    assert.ok(JOIN_WAITING.includes("let this computer in"));
+    assert.ok(JOIN_WAITING.includes("accept this computer"));
   });
 });

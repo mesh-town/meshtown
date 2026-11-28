@@ -9,8 +9,8 @@ import { WHAT_DETAILS_LABEL, WHICH_MODE_URL, whatDetailsText } from "./mode-text
 
 const LISTEN = "127.0.0.1:1080";
 const BROWSER = "The browser gets the setup address (a PAC file) or the proxy 127.0.0.1:1080, SOCKS5. Nothing changes in the system.";
-const PROXY = `The setup address is a PAC file served by ${NET_NAME}; it points to the local proxy 127.0.0.1:1080 (SOCKS5 and HTTP). Only apps that read the system proxy follow it; games, some messengers and command-line tools connect directly. TCP only.`;
-const TUNNEL = `A system service adds a virtual network adapter and sends the chosen apps to ${NET_NAME}: all TCP ports, UDP and name lookups. Apps are matched by program name (.exe on Windows, .app on macOS); the rest connect directly. Does not start while another VPN is on. Only one virtual network can run on a computer.`;
+const PROXY = `The setup address is a PAC file that ${NET_NAME} provides. It tells apps to use the local proxy 127.0.0.1:1080 (SOCKS5 and HTTP). Only apps that use the system proxy follow it. Games, some messaging apps and command-line tools connect directly. Only TCP traffic goes through ${NET_NAME}.`;
+const TUNNEL = `A system service adds a virtual network adapter. It sends the traffic of the chosen apps to ${NET_NAME}: all TCP ports, UDP and DNS. ${NET_NAME} finds the apps by program name (.exe on Windows, .app on macOS). Other apps connect directly. The virtual network does not start while another VPN is on: a computer can use only one VPN at a time.`;
 
 describe("whatDetailsText", () => {
   it("the label is \"Details\"", () => {
@@ -35,7 +35,7 @@ describe("whatDetailsText", () => {
         assert.ok(!text.includes("undefined") && !text.includes("{") && !text.includes("null"), text);
       }
       assert.ok(whatDetailsText("browser", listen).includes("or the local proxy, SOCKS5"));
-      assert.ok(whatDetailsText("proxy", listen).includes("points to the local proxy (SOCKS5"));
+      assert.ok(whatDetailsText("proxy", listen).includes("use the local proxy (SOCKS5"));
     }
   });
 

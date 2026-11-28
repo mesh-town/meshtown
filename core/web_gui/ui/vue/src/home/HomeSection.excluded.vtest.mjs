@@ -11,7 +11,7 @@ import { membersReply, selfRow } from "../testing/members-fixtures.mjs";
 
 afterEach(unmountPage);
 
-const REMOVED = "An admin removed it";
+const REMOVED = "An admin removed this computer";
 const squash = (el) => visibleText(el).replace(/\s+/g, " ").trim();
 
 describe("a banned computer on Home", () => {

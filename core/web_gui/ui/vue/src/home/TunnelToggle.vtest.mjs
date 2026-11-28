@@ -37,7 +37,7 @@ describe("TunnelToggle", () => {
   it("needs_repair: the banner with Repair posts to the repair route", async () => {
     api.mockResolvedValue(null);
     const { wrapper } = mountToggle(tunnel({ status: "needs_repair" }));
-    expect(wrapper.get("#tunnel-repair-banner").text()).toContain("Network settings from a previous run were not restored.");
+    expect(wrapper.get("#tunnel-repair-banner").text()).toContain("Mesh Town did not restore your network settings after its previous run.");
     await wrapper.get("#tunnel-repair").trigger("click");
     await flushPromises();
     expect(api).toHaveBeenCalledWith("POST", "/api/tunnel/repair");

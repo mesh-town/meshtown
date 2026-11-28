@@ -11,9 +11,9 @@ import * as joinActions from "./join-actions.ts";
 import { joinNetwork } from "./join-actions.ts";
 import { setup } from "../testing/join-setup.mjs";
 
-const STALLED = "Something went wrong: Mesh Town didn't respond after joining the network. What happened is on the \"Log\" tab.";
-const STALLED_SILENT = "Something went wrong: Mesh Town didn't respond after joining the network. What happened is in the meshtown.log file next to the settings file or in the terminal window you started Mesh Town from.";
-const PROMISED = /^Done: Mesh Town is restarting/;
+const STALLED = "Mesh Town didn't respond after joining the network. Look in the \"Log\" tab for details.";
+const STALLED_SILENT = "Mesh Town didn't respond after joining the network. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
+const PROMISED = /^Mesh Town is restarting/;
 const STATUSES = ["starting", "stopping", "offline", "online", undefined];
 const WORKING = STATUSES.filter((status) => status !== "stopping");
 
@@ -183,7 +183,7 @@ describe("promise after joining", () => {
       deadline(w);
       assert.equal(w.form.status, STALLED);
       assert.doesNotMatch(w.form.status, /[<>]|href/);
-      assert.match(w.form.status, /on the "Log" tab/);
+      assert.match(w.form.status, /in the "Log" tab/);
     });
   });
 });

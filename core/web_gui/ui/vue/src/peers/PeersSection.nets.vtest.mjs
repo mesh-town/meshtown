@@ -123,7 +123,7 @@ describe("two networks", () => {
     });
 
     it.each([
-      ["nobody else", [], "Just you"],
+      ["nobody else", [], "Only you"],
       ["one other, online", [laptop(true)], "You and 1 other · online"],
       ["one other, offline", [laptop(false)], "You and 1 other · 0 online"],
       ["two others, both online", [laptop(true), phone(true)], "You and 2 others · both online"],

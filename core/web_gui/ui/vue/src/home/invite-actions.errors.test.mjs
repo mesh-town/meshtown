@@ -17,13 +17,13 @@ async function failWith(fail, response) {
 
 const CASES = [
   ["409 busy keeps the \"isn't ready yet\" text", new ApiError(409, "busy", "busy"), /^The invite isn't ready yet/],
-  ["409 not_admin names the administrator", new ApiError(409, "not_admin", "x"), /^Only a network administrator can create invitations\.$/],
-  ["409 not_in_network says the device left", new ApiError(409, "not_in_network", "x"), /^This device is no longer in this network, so it can't create invitations\.$/],
-  ["422 invalid asks for a shorter name", new ApiError(422, "invalid", "x"), /^The name for this invitation is too long or has unsupported characters\. Use a shorter plain name\.$/],
-  ["no reply (network) says Mesh Town is unreachable", new ApiError(0, "network", "Failed to fetch"), /^Couldn't reach Mesh Town on this device\. Check that it is running, then try again\.$/],
-  ["404 quotes the message", new ApiError(404, "not_found", "no such route"), /^Couldn't create the invitation: no such route\.$/],
-  ["500 with a message quotes it", new ApiError(500, "internal", "disk is full"), /^Couldn't create the invitation: disk is full\.$/],
-  ["500 without a message asks to retry", new ApiError(500, "internal", ""), /^Couldn't create the invitation\. Try again in a minute\.$/],
+  ["409 not_admin names the administrator", new ApiError(409, "not_admin", "x"), /^Only a network admin can create invites\.$/],
+  ["409 not_in_network says the device left", new ApiError(409, "not_in_network", "x"), /^This computer is no longer in this network, so it can't create invites\.$/],
+  ["422 invalid asks for a shorter name", new ApiError(422, "invalid", "x"), /^The name for this invite is too long or has characters that are not allowed\. Use a shorter, simpler name\.$/],
+  ["no reply (network) says Mesh Town is unreachable", new ApiError(0, "network", "Failed to fetch"), /^Couldn't reach Mesh Town on this computer\. Check that it is running, then try again\.$/],
+  ["404 quotes the message", new ApiError(404, "not_found", "no such route"), /^Couldn't create the invite: no such route\.$/],
+  ["500 with a message quotes it", new ApiError(500, "internal", "disk is full"), /^Couldn't create the invite: disk is full\.$/],
+  ["500 without a message asks to retry", new ApiError(500, "internal", ""), /^Couldn't create the invite\. Try again in a minute\.$/],
 ];
 
 describe("requestInvite: the reply code picks the text", () => {

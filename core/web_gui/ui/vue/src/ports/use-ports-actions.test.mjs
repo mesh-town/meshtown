@@ -49,7 +49,7 @@ describe("publish", () => {
   it("a repeated port: a form error, no request", async () => {
     const w = setup();
     assert.equal(await w.actions.publish("80", ""), false);
-    assert.equal(w.actions.addError.value, "Port 80 is already published.");
+    assert.equal(w.actions.addError.value, "Port 80 is already shared.");
     assert.equal(w.calls.length, 0);
   });
 
@@ -207,7 +207,7 @@ describe("edit", () => {
   it("no such port: an error, no request", async () => {
     const w = setup();
     assert.equal(await w.actions.edit(99, "x", "all"), false);
-    assert.equal(w.actions.editError.value, "Port 99 is not published.");
+    assert.equal(w.actions.editError.value, "Port 99 is not shared.");
     assert.equal(w.calls.length, 0);
   });
 });
@@ -287,7 +287,7 @@ describe("which config is written", () => {
     it("a port published in this network is a form error, no request", async () => {
       const w = setup({ slot: SLOT });
       assert.equal(await w.actions.publish(9000, ""), false);
-      assert.equal(w.actions.addError.value, "Port 9000 is already published.");
+      assert.equal(w.actions.addError.value, "Port 9000 is already shared.");
       assert.equal(w.calls.length, 0);
     });
 
@@ -301,7 +301,7 @@ describe("which config is written", () => {
     it("edit of a port that only the main network has: an error, no request", async () => {
       const w = setup({ slot: SLOT });
       assert.equal(await w.actions.edit(80, "x", "all"), false);
-      assert.equal(w.actions.editError.value, "Port 80 is not published.");
+      assert.equal(w.actions.editError.value, "Port 80 is not shared.");
       assert.equal(w.calls.length, 0);
     });
 

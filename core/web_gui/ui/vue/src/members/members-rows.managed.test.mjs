@@ -105,7 +105,7 @@ describe("menuItems", () => {
     it("offers rename, give up, leave, delete the network", () => {
       const items = menuItems(selfRow({ admin: true }), adminCtx());
       assert.deepEqual(keys(items), ["rename", "give-up", "leave", "delete-network"]);
-      assert.deepEqual(items.map((i) => i.label), ["Rename", "Give up admin rights", "Leave network…", "Delete network for everyone…"]);
+      assert.deepEqual(items.map((i) => i.label), ["Rename", "Stop being an admin", "Leave network…", "Delete network for everyone…"]);
     });
 
     it("deleting the network is the red item", () => {
@@ -123,7 +123,7 @@ describe("menuItems", () => {
       const items = menuItems(selfRow({ admin: true }), adminCtx({ onlyAdmin: true }));
       const item = items.find((i) => i.key === "give-up");
       assert.equal(item.disabled, true);
-      assert.equal(item.label, "Give up admin rights (you're the only admin)");
+      assert.equal(item.label, "Stop being an admin (you're the only admin)");
       assert.deepEqual(keys(items), ["rename", "give-up", "leave", "delete-network"]);
     });
 

@@ -12,10 +12,10 @@ export const HOME_COPY_ADDR = "Copy address";
 export const HOME_COPY_PORT = "Copy port";
 export const HOME_COPY_SHORT = "Copy";
 export const HOME_COPIED = "Copied";
-export const HOME_LAN_LEAD_SINGLE = "For other devices on the network: address";
+export const HOME_LAN_LEAD_SINGLE = "For other devices on the local network: address";
 export const HOME_LAN_LEAD_HOME = "For a phone and TV on the home network: address";
 export const HOME_LAN_LEAD_MULTI = "For other devices:";
-export const HOME_LAN_TYPE = ", type HTTP or SOCKS5";
+export const HOME_LAN_TYPE = ", proxy type HTTP or SOCKS5";
 export const HOME_PROXY_OFF = "The browser proxy is off — turn it on in";
 export const HOME_PROXY_OFF_LINK = "\"Settings\"";
 export const HOME_OS_GROUP_LABEL = "Your system";
@@ -23,12 +23,12 @@ export const HOME_BROWSER_GROUP_LABEL = "Your browser";
 
 // ExitCard
 export const HOME_EXIT_TITLE = "Exit via…";
-export const HOME_EXIT_EXPLAIN = "An exit is a member whose internet you use to open sites: sites see their address, not yours.";
+export const HOME_EXIT_EXPLAIN = "An exit is a member whose internet you use to open sites: sites see their IP address, not yours.";
 export const HOME_EXIT_DIRECT = "Directly, without an exit";
-export const HOME_EXIT_SEARCHING = "Looking for other members… The list fills in by itself as they are found.";
+export const HOME_EXIT_SEARCHING = "Looking for other members… Members appear in the list when "+NET_NAME+" finds them.";
 export const HOME_EXIT_NONE = "No other member offers their connection as an exit yet, so sites open directly.";
-export const HOME_EXIT_LIST_HINT_STRICT = "Sites go through the one member you choose. If that member goes offline, sites stay closed until you choose another.";
-export const HOME_EXIT_LIST_HINT = "Sites go through the one member you choose. If that member goes offline, sites open directly or stay closed \u2014 as you chose for \u201cWhen " + NET_NAME + " is off\u201d \u2014 until you choose another.";
+export const HOME_EXIT_LIST_HINT_STRICT = "Sites go through the one member you choose. If that member goes offline, sites don't open until you choose another.";
+export const HOME_EXIT_LIST_HINT = "Sites go through the one member you choose. If that member goes offline, sites open directly or don't open, as you chose in “When " + NET_NAME + " is stopped”. This lasts until you choose another member.";
 export const HOME_FIND_LEAD = "Not sure which member to use? Check a site:";
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";
@@ -36,12 +36,12 @@ export const HOME_FIND_BTN = "Check";
 export const HOME_FIND_NO_NET = "Join a " + NET_NAME + " network to check sites through other members.";
 export const findCheckingText = (domain: string): string => "Checking " + domain + " with other members…";
 export const findEmptyText = (domain: string): string => domain + " doesn't open for any other member.";
-export const findOkText = (domain: string): string => domain + " opens via:";
+export const findOkText = (domain: string): string => domain + " opens through:";
 
 // InviteCard
 export const HOME_INVITE_TITLE = "Network invite";
 export const HOME_INVITE_BTN = "Invite a member";
-export const HOME_INVITE_HINT = "After you confirm the name, a window shows how to send the invite. It works once, for 24 hours — send it to one person in a private message.";
+export const HOME_INVITE_HINT = "After you create the invite, a window shows how to send it. The invite works once and is valid for 24 hours. Send it to one person in a private message.";
 export const HOME_INVITE_FOR_LABEL = "For whom (optional, only admins see it)";
 export const HOME_INVITE_VALUE_ARIA = "Invite to send";
 
@@ -66,7 +66,7 @@ export const HOME_CREATE_BTN = "Create network";
 export const HOME_NAME_LABEL = "This computer's name";
 export const HOME_NAME_LABEL_PHONE = "This phone's name";
 export const HOME_NAME_PLACEHOLDER = "for example, Home laptop";
-export const HOME_NAME_HINT = "Others see you by this name; leave it empty for a random one.";
+export const HOME_NAME_HINT = "Other members see this name. Leave the field empty to get a random name.";
 
 // SetupWizard
 export const HOME_WIZARD_HEAD_JOIN = "Join a " + NET_NAME + " network";
@@ -81,14 +81,14 @@ export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
 export const HOME_WIZARD_STEP_CONNECT = "Tap Connect at the bottom of the screen";
 export const HOME_WIZARD_MORE = "More options";
-export const HOME_WIZARD_STRICT_Q = "When " + NET_NAME + " is off";
-export const HOME_WIZARD_STRICT_LEAD = "While " + NET_NAME + " runs, sites see the location of your exit. Choose what the browser does when it can't reach " + NET_NAME + " or your exit — for example, after you quit " + NET_NAME + " or the exit goes offline.";
+export const HOME_WIZARD_STRICT_Q = "When " + NET_NAME + " is stopped";
+export const HOME_WIZARD_STRICT_LEAD = "While " + NET_NAME + " runs, sites see the location of your exit. Choose what the browser does when it can't reach " + NET_NAME + " or your exit. This happens, for example, when you quit " + NET_NAME + " or the exit goes offline.";
 export const HOME_WIZARD_STRICT_OFF = "Open sites directly";
 export const HOME_WIZARD_STRICT_OFF_HINT = "Sites keep working, but they see where you really are.";
 export const HOME_WIZARD_STRICT_ON = "Keep sites closed";
 export const HOME_WIZARD_STRICT_VPN_OFF = "Let apps go online directly";
 export const HOME_WIZARD_STRICT_VPN_ON = "Keep apps offline";
-export const HOME_WIZARD_STRICT_ON_HINT = "Nothing opens until " + NET_NAME + " and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.";
+export const HOME_WIZARD_STRICT_ON_HINT = "Sites don't open until " + NET_NAME + " and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.";
 export const HOME_PHONE_TITLE = "This phone";
 export const HOME_NAME_SAVE = "Save";
 
@@ -98,7 +98,7 @@ export const HOME_CARD_TITLE_VPN = "How this computer uses " + NET_NAME;
 // StatePanel
 export const HOME_PANEL_ARIA = "How sites open right now";
 export const HOME_PANEL_PICK_OTHER = "Choose another exit";
-export const HOME_PANEL_DIRECT = "Open sites as usual";
+export const HOME_PANEL_DIRECT = "Open sites directly";
 
 // ThisComputerCard
 export const HOME_COMPUTER_TITLE = "This computer";

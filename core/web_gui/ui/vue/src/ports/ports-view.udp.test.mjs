@@ -73,7 +73,7 @@ describe("publishedAfterAdd", () => {
 
     it("repeated: the UDP error text, no list", () => {
       const res = view.publishedAfterAdd([UDP_DNS], 53, "again", "all", "udp");
-      assert.equal(res.error, "UDP port 53 is already published.");
+      assert.equal(res.error, "UDP port 53 is already shared.");
       assert.equal(res.list, undefined);
     });
 
@@ -109,13 +109,13 @@ describe("publishedAfterAdd", () => {
 
     it("repeated: the former error text", () => {
       const res = view.publishedAfterAdd([TCP_DNS, UDP_DNS], 53, "again", "all", "tcp");
-      assert.equal(res.error, "Port 53 is already published.");
+      assert.equal(res.error, "Port 53 is already shared.");
       assert.equal(res.list, undefined);
     });
 
     it("an entry from the node without proto counts as TCP", () => {
       const res = view.publishedAfterAdd([TCP_DNS], 53, "again", "all");
-      assert.equal(res.error, "Port 53 is already published.");
+      assert.equal(res.error, "Port 53 is already shared.");
     });
   });
 });
@@ -138,13 +138,13 @@ describe("publishedAfterEdit", () => {
 
   it("UDP not published (only TCP of that number): the UDP error text, no list", () => {
     const res = view.publishedAfterEdit([TCP_DNS], 53, "x", "all", "udp");
-    assert.equal(res.error, "UDP port 53 is not published.");
+    assert.equal(res.error, "UDP port 53 is not shared.");
     assert.equal(res.list, undefined);
   });
 
   it("TCP not published (only UDP of that number): the former error text, no list", () => {
     const res = view.publishedAfterEdit([UDP_DNS], 53, "x", "all", "tcp");
-    assert.equal(res.error, "Port 53 is not published.");
+    assert.equal(res.error, "Port 53 is not shared.");
     assert.equal(res.list, undefined);
   });
 
@@ -282,7 +282,7 @@ describe("lastErrorText", () => {
     unsupported: "The member runs an old version: UDP is not supported",
     offline: "The member is offline",
     not_opened: "The member has not shared this port with you",
-    no_service: "Nothing is listening on the member's port",
+    no_service: "No app accepts connections on the member's port",
     timed_out: "The member did not answer in time",
     failed: "Couldn't reach the member's port",
   };

@@ -15,13 +15,13 @@ const TAIL = " · home · 1 member online";
 describe("statusLine with several networks", () => {
   it("exit in the leading network: via the member", () => {
     const l = line(netsStore([net("main", "home", [X], [X], true), net("k7q2xa", "work", [Y], [], false)]));
-    expect(l.text).toBe("Sites open via exit-d" + TAIL);
+    expect(l.text).toBe("Sites open through exit-d" + TAIL);
     expect(l.level).toBe("green");
   });
 
   it("exit in another network: via the member and the network", () => {
     const l = line(netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]));
-    expect(l.text).toBe("Sites open via exit-e (work)" + TAIL);
+    expect(l.text).toBe("Sites open through exit-e (work)" + TAIL);
     expect(l.level).toBe("green");
   });
 

@@ -1,5 +1,5 @@
 /* Shared services with several networks: the panel shows the ports of the network it is opened on and nothing of the others
- * ("My published ports", "Ports shared with you"), "Open" skips a local number already taken in any network and writes into
+ * ("Ports I share", "Ports shared with you"), "Open" skips a local number already taken in any network and writes into
  * the open network's config, errors are shown at the row. One network keeps its look and requests.
  * The whole page runs on a fake node with two networks: A = "friends" (the main slot), B = "my devices". */
 
@@ -95,7 +95,7 @@ describe("two networks", () => {
     it("a number taken in the first network is explained under the button before the click, naming who uses it", async () => {
       const { wrapper } = await setup(NET_B, taken(2080, { b: { rows: [netRow(ALICE, "alice", 80)] } }));
       const text = flat(rowOf(wrapper, "alice"));
-      expect(text).toContain("2080 is already used by peer-one (" + NET_A_NAME + ")");
+      expect(text).toContain("Port 2080 is already used by peer-one (" + NET_A_NAME + ")");
       expect(localField(rowOf(wrapper, "alice")).element.value).toBe("2081");
     });
 

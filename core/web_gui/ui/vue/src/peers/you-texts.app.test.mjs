@@ -11,12 +11,12 @@ const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/
 describe("youLeaveHint", () => {
   it("in the app: disconnect this phone, the other networks stay", () => {
     given(APP_UA);
-    assert.equal(youLeaveHint("my devices"), "Disconnect this phone from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.");
+    assert.equal(youLeaveHint("my devices"), "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
   });
 
   it("on a desktop: disconnect this computer, as before", () => {
     given(DESKTOP_UA);
-    assert.equal(youLeaveHint("my devices"), "Disconnect this computer from \"my devices\" for good. Your other networks stay. You'll need a new invite to come back.");
+    assert.equal(youLeaveHint("my devices"), "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
   });
 });
 

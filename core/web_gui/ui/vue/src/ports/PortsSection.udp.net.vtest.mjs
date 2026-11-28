@@ -239,7 +239,7 @@ describe("the member's last error", () => {
     ["unsupported", "The member runs an old version: UDP is not supported"],
     ["offline", "The member is offline"],
     ["not_opened", "The member has not shared this port with you"],
-    ["no_service", "Nothing is listening on the member's port"],
+    ["no_service", "No app accepts connections on the member's port"],
     ["timed_out", "The member did not answer in time"],
     ["failed", "Couldn't reach the member's port"],
   ];
@@ -259,7 +259,7 @@ describe("the member's last error", () => {
       expect(lastErrorOf(wrapper, UDP_KEY).exists()).toBe(false);
     });
 
-    it("the line is still there in the \"Change number\" view", async () => {
+    it("the line is still there in the \"Change port number\" view", async () => {
       const { wrapper } = mountNet([udpRow({ opened: listening(5353, "offline") })], [UDP_OPENED]);
       await wrapper.get('[data-port-change="' + UDP_KEY + '"]').trigger("click");
       expect(wrapper.find('[data-port-local="' + UDP_KEY + '"]').exists()).toBe(true);
@@ -297,7 +297,7 @@ describe("the member's last error", () => {
 
     it("no_service shows its text under the TCP key", () => {
       const { wrapper } = mountNet([tcpRow({ opened: listening(2053, "no_service") })], [TCP_OPENED]);
-      expect(lastErrorOf(wrapper, TCP_KEY).text()).toBe("Nothing is listening on the member's port");
+      expect(lastErrorOf(wrapper, TCP_KEY).text()).toBe("No app accepts connections on the member's port");
     });
 
     it("last_error null shows no line", () => {

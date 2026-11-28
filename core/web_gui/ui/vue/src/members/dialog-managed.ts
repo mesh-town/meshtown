@@ -26,7 +26,7 @@ function deleteNet(c: DialogContext): ManagedPart {
 
 export const MANAGED_BUILDERS: Record<ManagedKind, (c: DialogContext) => ManagedPart> = {
   "make-admin": (c) => ({ title: makeAdminTitle(c.name, net(c)), body: [makeAdminBody(c.name)], action: "Make admin" }),
-  "give-up": (c) => ({ title: giveUpTitle(net(c)), body: [GIVE_UP_BODY], action: "Give up" }),
+  "give-up": (c) => ({ title: giveUpTitle(net(c)), body: [GIVE_UP_BODY], action: "Stop being an admin" }),
   "ban-managed": (c) => ({ title: removeTitle(c.name, net(c)), body: [removeBody(c.name)], action: "Remove" }),
   "delete-net": deleteNet,
   "last-admin": (c) => ({

@@ -23,7 +23,7 @@ import {
 
 describe("the refused-admission plate without names", () => {
   it("ADMISSION_REFUSED_NONE names the network", () => {
-    assert.equal(ADMISSION_REFUSED_NONE("family"), 'Members of "family" refuse to let it in, and no other member is online.');
+    assert.equal(ADMISSION_REFUSED_NONE("family"), 'Members of "family" refuse to accept this computer, and no other member is online.');
   });
   it("the ask goes to an admin", () => {
     assert.ok(admissionRefusedAsk("family").startsWith('Ask an admin of "family" '));
@@ -32,7 +32,7 @@ describe("the refused-admission plate without names", () => {
 
 describe("peersWhoText", () => {
   describe("nobody else", () => {
-    it("is \"just you\"", () => assert.equal(peersWhoText(0, 0), "just you"));
+    it("is \"only you\"", () => assert.equal(peersWhoText(0, 0), "only you"));
   });
 
   describe("one other member", () => {
@@ -70,7 +70,7 @@ describe("peersTabTitle", () => {
 
 describe("tab head", () => {
   it("the grey line is the who-text with a capital", () => {
-    assert.equal(peersNetLine("just you"), "Just you");
+    assert.equal(peersNetLine("only you"), "Only you");
   });
 
   it("the grey line puts a dot between who is there and who is online", () => {

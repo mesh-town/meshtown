@@ -92,7 +92,7 @@ describe("SettingsSection", () => {
 
   it("the section starts with a hint about \"after restart\" fields", () => {
     const { wrapper } = mountSettings();
-    expect(wrapper.text()).toContain("Fields marked \"after restart\" take effect after Mesh Town restarts");
+    expect(wrapper.text()).toContain("Fields marked \"after restart\" take effect when Mesh Town restarts");
     expect(wrapper.text()).toContain("a \"Restart Mesh Town\" button appears at the bottom");
   });
 
@@ -103,7 +103,7 @@ describe("SettingsSection", () => {
     await wrapper.get("#settings-save-btn").trigger("click");
     await flushPromises();
     const text = wrapper.get("#settings-conflict-slot").text();
-    expect(text).toContain("They were changed in another tab or by Mesh Town itself. Choose which changes to keep.");
+    expect(text).toContain("The settings changed while you were editingThey were changed in another browser tab or by Mesh Town itself. Choose which changes to keep.Reload (your changes will be lost)Save my changes over them");
     expect(text).not.toContain("revision");
     expect(wrapper.get("#settings-expert-details summary").text()).toBe("Advanced");
   });
@@ -118,8 +118,8 @@ describe("SettingsSection", () => {
     const banner = mounted.wrapper.get("#settings-file-banner").text();
     expect(banner).toContain("The settings file can't be read");
     expect(banner).toContain("The settings file is damaged");
-    expect(banner).toContain("the old one will stay next to it under the name");
-    expect(banner).toContain("defaults are used for them");
+    expect(banner).toContain("The old file stays in the same folder under the name");
+    expect(banner).toContain("It uses default values for them");
     expect(banner).toContain("Proxy port (SOCKS5 and HTTP) (socks.port): not a number");
     expect(banner).toContain("node.name: empty");
   });

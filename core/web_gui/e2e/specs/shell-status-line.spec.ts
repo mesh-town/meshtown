@@ -7,7 +7,7 @@ const TEXT_TIMEOUT_MS = 10000;
 test.describe('65-shell-status-line', () => {
   test.skip(({ targetKind }) => targetKind !== 'demo', 'members with an exit are needed: only the demo provides them');
 
-  test('65-shell-status-line: header status line: exit chosen — "Sites open via <name>" with a green dot; an unknown exit — red dot; the same on "Log" and "Settings"', async ({
+  test('65-shell-status-line: header status line: exit chosen — "Sites open through <name>" with a green dot; an unknown exit — red dot; the same on "Log" and "Settings"', async ({
     app,
     api,
   }) => {
@@ -17,10 +17,10 @@ test.describe('65-shell-status-line', () => {
     test.skip(!exit, 'no member with an exit in the demo snapshot');
 
     try {
-      await test.step('exit chosen — "Sites open via <name> · <network> · N members online" and a green dot', async () => {
+      await test.step('exit chosen — "Sites open through <name> · <network> · N members online" and a green dot', async () => {
         const put = await putRouteExits(api, [exit!.id_full]);
         expect(put.status, `PUT body=${JSON.stringify(put.body)}`).toBe(200);
-        await expect(top.statusLine).toHaveText(new RegExp('^' + GLOSSARY.routeLinePrefix + 'via [^(]+ · '), { timeout: TEXT_TIMEOUT_MS });
+        await expect(top.statusLine).toHaveText(new RegExp('^' + GLOSSARY.routeLinePrefix + 'through [^(]+ · '), { timeout: TEXT_TIMEOUT_MS });
         await expect(top.statusLine).not.toContainText('In the browser');
         await expect(top.statusLine).not.toContainText(' more ');
         // no anchor: the dot is decoration (`aria-hidden`), it has no role or label

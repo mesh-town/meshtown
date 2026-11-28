@@ -52,7 +52,7 @@ describe("leaving the network", () => {
       await leave(page);
       expect(page.tabShown("peers")).toBe(true);
       expect(page.status()).toBe('You left the network "demo-network".');
-      expect(page.text("#sec-peers")).toContain('You haven\'t joined a Mesh Town network yet. Paste an invite from a member on the "Home" tab.');
+      expect(page.text("#sec-peers")).toContain('You haven\'t joined a Mesh Town network yet. On the "Home" tab, paste an invite from a member.');
       expect(page.has("[data-member-menu]")).toBe(false);
     });
 
@@ -74,7 +74,7 @@ describe("this computer was removed by an admin", () => {
   it("the Members tab shows the card instead of the list, with the title and the text", async () => {
     const page = await openMembersPage({ members: excludedMe(), state: stateWith({ me_excluded: true }) });
     expect(page.text("#excluded-card")).toContain('This computer was removed from the network "demo-network"');
-    expect(page.text("#excluded-card")).toContain("An admin removed it. Sites no longer open through Mesh Town");
+    expect(page.text("#excluded-card")).toContain("An admin removed this computer. Sites no longer open through Mesh Town");
     expect(page.attr("#excluded-card", "role")).toBe("status");
     expect(page.has("#peers-list")).toBe(false);
     expect(page.has("[data-member-menu]")).toBe(false);
@@ -112,7 +112,7 @@ describe("this computer was removed by an admin", () => {
     const members = membersReply({ rows: [selfRow(), refusing], me_excluded: true });
     const page = await openMembersPage({ members, state: stateWith({ me_excluded: true }) });
     expect(page.text("#excluded-card")).toContain('This computer was removed from the network "demo-network"');
-    expect(page.text("#excluded-card")).toContain("An admin removed it. Sites no longer open through Mesh Town");
+    expect(page.text("#excluded-card")).toContain("An admin removed this computer. Sites no longer open through Mesh Town");
     expect(page.text("#excluded-card")).not.toContain("You left the network");
   });
 
@@ -147,7 +147,7 @@ describe("the leave dialog with several networks", () => {
     it("names that network in the title and says the others stay", async () => {
       const dialog = await dialogOnSecond();
       expect(dialog.title()).toBe('Leave "my devices"?');
-      expect(dialog.body()).toContain('Disconnect this computer from "my devices" for good. Your other networks stay. You\'ll need a new invite to come back.');
+      expect(dialog.body()).toContain('This computer leaves "my devices" permanently. Your other networks stay. To join again, you need a new invite.');
       expect(dialog.yes()).toBe("Leave network");
       expect(dialog.cancel()).toBe("Cancel");
       expect(dialog.focusIsOnCancel()).toBe(true);

@@ -56,7 +56,7 @@ describe("api", () => {
       assert.ok(err instanceof ApiError, "ApiError expected");
       assert.equal(err.status, 401);
       assert.equal(err.code, "bad_token");
-      assert.equal(err.message, "The page was opened from an old or incomplete link — open it again: the Mesh Town icon near the clock → \"Open Mesh Town…\". Or paste the new link:");
+      assert.equal(err.message, "You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\". Or paste the new link:");
     });
 
     it("sends exactly one meshtown:changed {what:'token'} to the target", async () => {

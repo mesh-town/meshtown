@@ -12,7 +12,7 @@ export class HomeProxyCard {
   readonly addressText: Locator;
   /** "Copy address" in the PAC address line (the manual block has its own button with the same name). */
   readonly copyButton: Locator;
-  /** "Not working? Set up manually ▸" — expands the manual block (`aria-expanded`). */
+  /** "Not working? Set up by hand ▸" — expands the manual block (`aria-expanded`). */
   readonly manualToggle: Locator;
   /** The manual block: browser, steps, "Copy address" and "Copy port"; in the DOM only when expanded. */
   readonly manualSetup: Locator;

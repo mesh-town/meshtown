@@ -90,7 +90,7 @@ describe("statePanel", () => {
     it("state direct and there is an exit member — offers to choose it", () => {
       const p = statePanel(snap({ route: { state: "direct", exits: [] }, peers: [SELF, peer({ exit: true })] }));
       assert.equal(p.main, "In the browser, sites open directly");
-      assert.equal(p.sub, "Sites that don't open directly will open once you choose a member below.");
+      assert.equal(p.sub, "Sites that don't open directly will open when you choose a member below.");
     });
 
     it("state direct and no one allowed opening sites through them — an explanation instead of an offer", () => {
@@ -103,7 +103,7 @@ describe("statePanel", () => {
     it("green, the member is named by the active exit, without an id; online · through another member · 30 ms", () => {
       const p = statePanel(exitSnap({ path: "relay", rtt_ms: 30 }));
       assert.equal(p.level, "green");
-      assert.equal(p.main, "In the browser, sites open via peer-one");
+      assert.equal(p.main, "In the browser, sites open through peer-one");
       assert.equal(p.sub, "online · through another member · 30 ms");
     });
 
@@ -133,13 +133,13 @@ describe("statePanel", () => {
         { id: "cccc3333", id_full: "C", name: "second", active: false },
         { id: "bbbb2222", id_full: "B", name: "peer-one", active: true },
       ];
-      assert.equal(statePanel(state).main, "In the browser, sites open via peer-one");
+      assert.equal(statePanel(state).main, "In the browser, sites open through peer-one");
     });
 
     it("no active one — \"via the chosen member\"", () => {
       const state = exitSnap({});
       state.route.exits = [{ id: "bbbb2222", id_full: "B", name: "peer-one", active: false }];
-      assert.equal(statePanel(state).main, "In the browser, sites open via the chosen member");
+      assert.equal(statePanel(state).main, "In the browser, sites open through the chosen member");
     });
   });
 
@@ -300,7 +300,7 @@ describe("nodeNameFieldValue", () => {
 describe("configFieldAccess", () => {
   it("read_only and cli_overrides from configMeta; without meta — a free field", () => {
     const meta = { read_only: ["node.name"], cli_overrides: ["node.name"] };
-    assert.deepEqual(configFieldAccess(meta, "node.name"), { readOnly: true, cliNote: "set at startup — can't be changed here" });
+    assert.deepEqual(configFieldAccess(meta, "node.name"), { readOnly: true, cliNote: "set when Mesh Town started — you can't change it here" });
     assert.deepEqual(configFieldAccess(meta, "exit.enabled"), { readOnly: false, cliNote: "" });
     assert.deepEqual(configFieldAccess(null, "node.name"), { readOnly: false, cliNote: "" });
   });

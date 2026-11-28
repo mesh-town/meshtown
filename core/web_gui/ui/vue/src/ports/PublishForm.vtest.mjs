@@ -17,9 +17,9 @@ const mountForm = (peers = PEERS, publish = vi.fn(async () => true)) => {
 afterEach(() => wrapper.unmount());
 
 describe("PublishForm", () => {
-  it("the button reads \"Publish port\"", () => {
+  it("the button reads \"Share port\"", () => {
     mountForm();
-    expect(wrapper.get("#port-add-btn").text()).toBe("Publish port");
+    expect(wrapper.get("#port-add-btn").text()).toBe("Share port");
   });
 
   it("there is one audience choice, not a group per network", () => {
@@ -46,7 +46,7 @@ describe("PublishForm", () => {
     expect(wrapper.find('[data-port-audience-node="' + "A".repeat(64) + '"]').exists()).toBe(false);
   });
 
-  it("check a node and \"Publish port\" — publish(port, name, [id_full])", async () => {
+  it("check a node and \"Share port\" — publish(port, name, [id_full])", async () => {
     const publish = mountForm();
     await wrapper.get("#port-add-port").setValue("8081");
     await wrapper.get("#port-add-name").setValue("web");

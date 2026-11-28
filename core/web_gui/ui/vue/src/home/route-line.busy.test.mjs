@@ -21,10 +21,10 @@ describe("routeLine with an overloaded exit", () => {
   it("multi-network head is orange", () => {
     const head = routeLine(busyStore({ busy: true, overloaded: "limit" }));
     expect(head.level).toBe("orange");
-    expect(head.text).toBe("Sites open via exit-e (work) — overloaded");
+    expect(head.text).toBe("Sites open through exit-e (work) — overloaded");
     const panel = statePanel(baseState(), null, null, { multi: true, netOf: () => "work", head });
     expect(panel.level).toBe("orange");
-    expect(panel.main).toBe("Sites open via exit-e (work), but it is overloaded");
+    expect(panel.main).toBe("Sites open through exit-e (work), but it is overloaded");
     expect(panel.actions).toEqual(["pick-other"]);
     expect(routeLine(busyStore({ busy: false })).level).toBe("green");
   });

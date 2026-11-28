@@ -43,7 +43,7 @@ describe("the page in the app", () => {
   it("Members: the second-admin hint says phone", async () => {
     setUa(APP_UA);
     const { wrapper } = await mountPage(managedNode({ meRole: "admin", admins: [ME_FULL] }), { hash: "peers" });
-    expect(wrapper.get("#second-admin-hint").text()).toContain("if this phone is lost");
+    expect(wrapper.get("#second-admin-hint").text()).toContain("if you lose this phone");
   });
 
   it("Members: a plain member sees no computer", async () => {

@@ -26,7 +26,7 @@ describe("TopBar", () => {
     it("the link to the bans that wait for a confirmation still follows the text", () => {
       const w = mount(TopBar, { props: { status: { level: "red", text: WARNING, alert: true }, votes: 1 } });
       expect(w.get("#status-line").attributes("role")).toBe("alert");
-      expect(w.get("#strip-vote").text()).toBe("1 request to confirm");
+      expect(w.get("#strip-vote").text()).toBe("1 request to accept");
     });
   });
 

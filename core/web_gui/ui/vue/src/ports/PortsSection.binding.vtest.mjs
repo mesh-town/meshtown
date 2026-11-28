@@ -1,5 +1,5 @@
 /* A port whose local socket is still being taken (`state: "binding"`) shows a grey "opening…" badge instead of the
- * green "open" one, keeps "Close" and has no "Change number"; the next snapshot turns it green or shows the failure. */
+ * green "open" one, keeps "Close" and has no "Change port number"; the next snapshot turns it green or shows the failure. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";

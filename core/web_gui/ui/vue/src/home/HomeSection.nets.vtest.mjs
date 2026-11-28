@@ -140,16 +140,16 @@ describe("Home with two networks", () => {
   });
 
   describe("sites go through a member of the first network", () => {
-    it("the line names the member and the network: \"Sites open via p (friends)\"", async () => {
+    it("the line names the member and the network: \"Sites open through p (friends)\"", async () => {
       const { wrapper } = await setup({ exit: "active" });
-      expect(flat(wrapper.get("#sec-home"))).toContain("Sites open via p (friends)");
+      expect(flat(wrapper.get("#sec-home"))).toContain("Sites open through p (friends)");
     });
   });
 
   describe("sites go through a member of the network that comes first on the page", () => {
-    it("the line names that network: \"Sites open via p (my devices)\"", async () => {
+    it("the line names that network: \"Sites open through p (my devices)\"", async () => {
       const { wrapper } = await setup({ exit: "active", firstIsB: true });
-      expect(flat(wrapper.get("#sec-home"))).toContain("Sites open via p (my devices)");
+      expect(flat(wrapper.get("#sec-home"))).toContain("Sites open through p (my devices)");
     });
   });
 

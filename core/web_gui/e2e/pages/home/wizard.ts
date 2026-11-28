@@ -10,7 +10,7 @@ export const WIZARD_TEXT = {
   browserTile: 'In one browser',
   osQuestion: 'Which system are you setting up?',
   browserQuestion: 'Which browser do you use?',
-  strictQuestion: 'When Mesh Town is off',
+  strictQuestion: 'When Mesh Town is stopped',
 } as const;
 
 /** A screen of the wizard: the questions page, or one of the single steps. */

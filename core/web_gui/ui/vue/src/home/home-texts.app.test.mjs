@@ -18,9 +18,9 @@ describe("Home texts", () => {
   const cases = [
     ["HOME_JOIN_KEY_HINT", () => HOME_JOIN_KEY_HINT("family"), 'replaces "family" on this %s.'],
     ["HOME_NO_RETURN_HINT", () => HOME_NO_RETURN_HINT("family"), "This %s can't rejoin"],
-    ["waitingStatusText", () => waitingStatusText(' "family"'), "let this %s in"],
+    ["waitingStatusText", () => waitingStatusText(' "family"'), "accept this %s."],
     ["exitServerHint off", () => exitServerHint(false, null), "through this %s."],
-    ["NOTE_REMOVED", () => NOTE_REMOVED("family"), "brings this %s back"],
+    ["NOTE_REMOVED", () => NOTE_REMOVED("family"), "lets this %s rejoin"],
   ];
   it.each(cases)("%s: phone in the app, computer on a desktop", (_n, make, part) => {
     given(APP_UA);

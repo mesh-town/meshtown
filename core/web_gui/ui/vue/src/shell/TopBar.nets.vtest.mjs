@@ -18,7 +18,7 @@ describe("TopBar with two networks", () => {
     ]);
     const status = statusLine(store.state, createConn(), store.members, routeLine(store));
     const w = mount(TopBar, { props: { status } });
-    expect(w.get("[role=status]").text()).toMatch(/^Sites open via exit-e \(work\) · home/);
+    expect(w.get("[role=status]").text()).toMatch(/^Sites open through exit-e \(work\) · home/);
     expect(w.get(".dot").classes()).toContain("dot-green");
   });
 });

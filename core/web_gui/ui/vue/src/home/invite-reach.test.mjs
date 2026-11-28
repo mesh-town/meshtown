@@ -10,8 +10,8 @@ import { createStore } from "../core/store.ts";
 import { createInviteState, requestInvite, reachWarning } from "./invite-actions.ts";
 
 const SECRET = "mesh-invite2-SECRETSECRET";
-const WARN_ISSUER_ONLY = "Only this computer can let them in — don't turn it off until the new member joins.";
-const WARN_ISSUER_AND_ONE = "Better not to turn this computer off until the new member joins.";
+const WARN_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
+const WARN_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
 
 describe("reachWarning", () => {
   it("issuer_only — \"Only this computer can let them in…\"", () => {

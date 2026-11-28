@@ -12,7 +12,7 @@ import { membersCountText, netStatusText } from "./home-words.ts";
 
 const HEADER_TAIL = "members can't find you automatically";
 const ALONE =
-  "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without it.";
+  "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
 const ONE_OFFLINE =
   "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
 const ALL_OFFLINE =
@@ -105,17 +105,17 @@ describe("address directory unavailable: node running for a long time, joined: f
 
 describe("address directory connected (joined: true), node running for a long time — the usual words", () => {
   it("no others: Click \"Invite a member\" and send the invite…", () => {
-    const want = "Click \"Invite a member\" and send the invite — the new member will appear here as soon as they connect.";
+    const want = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
     assert.equal(setup({ others: 0, joined: true }).statusText(), want);
   });
 
-  it("one other offline: \"… — looking for them through the address directory.\"", () => {
-    const want = "The other member is offline — looking for them through the address directory.";
+  it("one other offline: \"…. Mesh Town is looking for them in the address directory.\"", () => {
+    const want = "The other member is offline. Mesh Town is looking for them in the address directory.";
     assert.equal(setup({ others: 1, joined: true }).statusText(), want);
   });
 
-  it("two others offline: \"All other members are offline — looking for them through the address directory.\"", () => {
-    const want = "All other members are offline — looking for them through the address directory.";
+  it("two others offline: \"All other members are offline. Mesh Town is looking for them in the address directory.\"", () => {
+    const want = "All other members are offline. Mesh Town is looking for them in the address directory.";
     assert.equal(setup({ others: 2, joined: true }).statusText(), want);
   });
 

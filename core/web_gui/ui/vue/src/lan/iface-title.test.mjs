@@ -15,7 +15,7 @@ const VM = "Network of virtual machines and containers";
 describe("ifaceTitle", () => {
   describe("naming table: name, explanation, name · address", () => {
     it.each([
-      ["router, default route", net("eth0", "192.168.1.100", { default_route: true }), true, ROUTER_NETS, "ISP network", PROVIDER_HINT, "eth0 · 192.168.1.100"],
+      ["router, default route", net("eth0", "192.168.1.100", { default_route: true }), true, ROUTER_NETS, "Internet provider network", PROVIDER_HINT, "eth0 · 192.168.1.100"],
       ["router, br-lan", net("br-lan", "192.168.88.1"), true, ROUTER_NETS, "Home network", HOME_HINT, "br-lan · 192.168.88.1"],
       ["router, lan", net("lan", "192.168.1.1"), true, [net("lan", "192.168.1.1"), net("wan", "10.0.0.2", { default_route: true })], "Home network", HOME_HINT, "lan · 192.168.1.1"],
       ["router, the only other network with a foreign name", net("br0", "192.168.50.1"), true, [net("br0", "192.168.50.1"), net("eth0", "192.168.1.100", { default_route: true })], "Home network", HOME_HINT, "br0 · 192.168.50.1"],
@@ -50,9 +50,9 @@ describe("ifaceTitle", () => {
   });
 
   describe("rule order: the first matching one wins", () => {
-    it("router, default route: \"ISP network\" before the guest name", () => {
+    it("router, default route: \"Internet provider network\" before the guest name", () => {
       const provider = net("eth0-guest", "192.168.1.100", { default_route: true });
-      expect(ifaceTitle(provider, true, [net("br-lan", "192.168.88.1"), provider]).title).toBe("ISP network");
+      expect(ifaceTitle(provider, true, [net("br-lan", "192.168.88.1"), provider]).title).toBe("Internet provider network");
     });
 
     it("br-guest on a laptop is guest, not \"virtual machines\" (guest before br-*)", () => {

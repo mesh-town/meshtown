@@ -74,7 +74,7 @@ describe("joinedBanner", () => {
     it("adds the tail: the exit has not changed, with the peer and its network", () => {
       assert.equal(
         joinedBanner("friends", { peer: "Anna", net: "my devices" }),
-        "You joined \"friends\". Your exit hasn't changed: sites still open via Anna (my devices).",
+        "You joined \"friends\". Your exit hasn't changed: sites still open through Anna (my devices).",
       );
     });
   });
@@ -84,7 +84,7 @@ describe("createdBanner", () => {
   it("says which network was created and where to invite from", () => {
     const text = createdBanner("family");
     assert.ok(text.startsWith("You created \"family\" and you're its admin."), text);
-    assert.ok(text.includes("Invite to \"family\""), text);
+    assert.ok(text.includes("click \"Invite a member\""), text);
   });
 });
 

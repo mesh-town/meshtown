@@ -8,10 +8,10 @@ const NET_B = "k7q2xa";
 
 describe("netSubViews", () => {
   describe("on a computer", () => {
-    it("three sections in order: Members, Shared services (ports), Device settings", () => {
+    it("three sections in order: Members, Shared ports, Device settings", () => {
       assert.deepEqual(netSubViews(false), [
         { id: "members", label: "Members" },
-        { id: "services", label: "Shared services (ports)" },
+        { id: "services", label: "Shared ports" },
         { id: "device", label: "Device settings" },
       ]);
     });

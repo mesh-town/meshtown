@@ -1,7 +1,7 @@
 /* Texts of the "Pending invites" section. */
 
 export const INVITES_TITLE = "Pending invites";
-export const INVITES_EMPTY = "No open invites";
+export const INVITES_EMPTY = "No pending invites";
 export const INVITES_NO_NAME = "no name";
 export const INVITES_SAVE = "Save";
 export const INVITES_COPY = "Copy invite";

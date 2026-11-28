@@ -17,14 +17,14 @@ const ok = { verdict: "ok" };
 const bad = { verdict: "network_blocked" };
 
 describe("agoText / checkTitle", () => {
-  it("scale boundary: 59 s — \"just now\", 60 s — \"1 min ago\", 7200 s — \"2 h ago\"", () => {
+  it("scale boundary: 59 s — \"just now\", 60 s — \"1 min ago\", 7200 s — \"2 hours ago\"", () => {
     assert.equal(agoText(59), "just now");
     assert.equal(agoText(60), "1 min ago");
-    assert.equal(agoText(7200), "2 h ago");
+    assert.equal(agoText(7200), "2 hours ago");
   });
   it("null or not a number — empty string", () => {
     assert.equal(agoText(null), "");
-    assert.equal(agoText(3 * 86400), "3 d ago");
+    assert.equal(agoText(3 * 86400), "3 days ago");
     assert.equal(agoText("x"), "");
   });
   it("with a reason — \"reason · checked N ago\"", () => {
@@ -60,7 +60,7 @@ describe("verdictView — mark labels", () => {
     assert.equal(v.cls, "badge-none");
   });
   it("checkTitle: no reason — only \"checked …\"; the reason is kept", () => {
-    assert.equal(checkTitle({ age_sec: 3 * 86400 }), "checked 3 d ago");
+    assert.equal(checkTitle({ age_sec: 3 * 86400 }), "checked 3 days ago");
     assert.equal(checkTitle({ reason: "TLS", age_sec: 61 }), "TLS · checked 1 min ago");
   });
 });
@@ -137,7 +137,7 @@ describe("you cell: doesn't open from here", () => {
     const m = youMark(row("main", { me: { verdict: "down" }, p1: ok }), [net("main", peers)]);
     assert.equal(m.text, "doesn't open from here");
     assert.equal(m.cls, VERDICT_BADGE.network_blocked);
-    assert.ok(m.title.startsWith("The site answers other members but not you"));
+    assert.ok(m.title.startsWith("The site opens for other members but not for you"));
   });
   it("you down and no member ok stays site is down", () => {
     const m = youMark(row("main", { me: { verdict: "down" }, p1: { verdict: "down" } }), [net("main", peers)]);

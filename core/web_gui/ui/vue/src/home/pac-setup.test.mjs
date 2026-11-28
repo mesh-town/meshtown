@@ -7,7 +7,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   ANDROID_INTRO, ANDROID_STEPS, HOST_COPY_ARIA, IOS_NO_APP, LINUX_SMALL, LINUX_STEPS, MAC_SMALL, MAC_STEPS, MANUAL_BROWSER_HINT,
-  MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, PAC_COPY_ARIA,
+  MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE, MANUAL_INTRO_LEAD, MANUAL_INTRO_REST, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, PAC_COPY_ARIA,
   WINDOWS_SMALL, WINDOWS_STEPS,
 } from "../common/pac-texts.ts";
 import { BROWSER_IDS } from "./browser-setup.ts";
@@ -100,27 +100,27 @@ describe("manualAvailable", () => {
 describe("manualIntro", () => {
   describe("macOS", () => {
     it("common part, a space and the tail about \"Automatic Proxy Configuration\"", () => {
-      assert.equal(manualIntro("mac"), MANUAL_INTRO_BASE + " " + MANUAL_TAIL_MAC);
-      assert.match(manualIntro("mac"), /Automatic Proxy Configuration.*steps above\.$/);
+      assert.equal(manualIntro("mac"), MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_MAC + " " + MANUAL_INTRO_REST);
+      assert.match(manualIntro("mac"), /Automatic Proxy Configuration.*steps above, turn it off first\./);
     });
   });
 
   describe("Linux", () => {
     it("common part, a space and the tail about switching auto-config to manual mode", () => {
-      assert.equal(manualIntro("linux"), MANUAL_INTRO_BASE + " " + MANUAL_TAIL_LINUX);
-      assert.ok(manualIntro("linux").startsWith(MANUAL_INTRO_BASE), "starts with the common part");
-      assert.ok(manualIntro("linux").endsWith(MANUAL_TAIL_LINUX), "ends with the Linux tail");
+      assert.equal(manualIntro("linux"), MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_LINUX + " " + MANUAL_INTRO_REST);
+      assert.ok(manualIntro("linux").startsWith(MANUAL_INTRO_LEAD), "starts with the common lead");
+      assert.ok(manualIntro("linux").endsWith(MANUAL_INTRO_REST), "ends with the common instruction");
+      assert.ok(manualIntro("linux").includes(MANUAL_TAIL_LINUX), "the Linux tail comes before the instruction");
     });
 
-    it("the mode item name is not quoted: GNOME 43 has \"Automatic\", 44+ has \"Automatically\"", () => {
-      assert.ok(!manualIntro("linux").includes("Automatically"), manualIntro("linux"));
-      assert.ok(!manualIntro("linux").includes("Automatic"), manualIntro("linux"));
+    it("the mode item is named as in the Linux steps: \"Automatic\"", () => {
+      assert.ok(manualIntro("linux").includes("\"Automatic\""), manualIntro("linux"));
     });
   });
 
   describe("Windows", () => {
     it("common part, a space and the tail about auto-config already turned on", () => {
-      assert.equal(manualIntro("windows"), MANUAL_INTRO_BASE + " " + MANUAL_TAIL_WINDOWS);
+      assert.equal(manualIntro("windows"), MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_WINDOWS + " " + MANUAL_INTRO_REST);
     });
   });
 
@@ -134,7 +134,7 @@ describe("manualIntro", () => {
   describe("each of the five systems", () => {
     it("starts with the common part: enter the server and port by hand — SOCKS5", () => {
       for (const [os] of PAC_OS_LIST) {
-        assert.ok(manualIntro(os).startsWith(MANUAL_INTRO_BASE), os);
+        assert.ok(manualIntro(os).startsWith(MANUAL_INTRO_LEAD), os);
         assert.ok(manualIntro(os).includes("SOCKS5"), os);
       }
     });

@@ -23,9 +23,9 @@ describe("StatePanel", () => {
     expect(w.emitted("pick-other")).toHaveLength(1);
   });
 
-  it("\"Open sites as usual\" emits direct, and there is no other button", async () => {
+  it("\"Open sites directly\" emits direct, and there is no other button", async () => {
     const w = mountPanel({ level: "yellow", main: "m", sub: "", actions: ["direct"] });
-    expect(w.findAll("button").map((b) => b.text())).toEqual(["Open sites as usual"]);
+    expect(w.findAll("button").map((b) => b.text())).toEqual(["Open sites directly"]);
     await w.get("button").trigger("click");
     expect(w.emitted("direct")).toHaveLength(1);
   });
@@ -131,7 +131,7 @@ describe("StatePanel > relaying line", () => {
   it("relaying line shown only when serving", () => {
     const on = mountWithRing({}, ringWith(true));
     const items = on.findAll(".ring-legend li").map((li) => li.text());
-    expect(items).toEqual(["Online: 1", "Relaying for other members"]);
+    expect(items).toEqual(["Online: 1", "Passing traffic for other members"]);
     expect(on.get(".ring-legend-relaying").classes()).not.toContain("ring-legend-online");
     const off = mountWithRing({}, ringWith(false));
     expect(off.findAll(".ring-legend li").map((li) => li.text())).toEqual(["Online: 1"]);

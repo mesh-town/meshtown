@@ -9,10 +9,10 @@ import * as connModule from "../shell/conn.ts";
 import { statusLine } from "../shell/status-line.ts";
 import { statePanel } from "./home-view.ts";
 
-const HINT = "Start it: the Mesh Town icon near the clock → \"Start Mesh Town\".";
+const HINT = "To start it, click the Mesh Town icon near the clock and choose \"Start Mesh Town\".";
 const NOT_RESPONDING = "Mesh Town is not responding";
 const STOPPED = "Mesh Town is stopped";
-const NEED_LINK = "A new page link is needed";
+const NEED_LINK = "You need a new link to this page";
 
 describe("statePanel with a reason for the node's silence", () => {
   describe("the node is silent (silent)", () => {
@@ -54,7 +54,7 @@ describe("statePanel with a reason for the node's silence", () => {
   });
 
   describe("a new link is needed (token)", () => {
-    it("grey \"A new page link is needed\", no hint and no buttons", () => {
+    it("grey \"You need a new link to this page\", no hint and no buttons", () => {
       const panel = statePanel(snap(), "token");
       assert.deepEqual(panel, { level: "grey", main: NEED_LINK, line: NEED_LINK, sub: "", actions: [] });
     });
@@ -72,7 +72,7 @@ describe("statePanel with a reason for the node's silence", () => {
       it(`${named}: exit chosen — green "via peer-one", no id`, () => {
         const panel = statePanel(exitSnap(), absent);
         assert.equal(panel.level, "green");
-        assert.equal(panel.main, "In the browser, sites open via peer-one");
+        assert.equal(panel.main, "In the browser, sites open through peer-one");
       });
 
       it(`${named}: "as usual" — green, no buttons`, () => {
@@ -103,7 +103,7 @@ describe("statePanel with a reason for the node's silence", () => {
 });
 
 describe("ABSENCE_TEXT and ABSENCE_HINT (common/words.ts)", () => {
-  it("ABSENCE_TEXT.token — \"A new page link is needed\"", () => {
+  it("ABSENCE_TEXT.token — \"You need a new link to this page\"", () => {
     assert.equal(absenceText().token, NEED_LINK);
   });
 
@@ -155,7 +155,7 @@ describe("the \"Home\" panel and the header status line say the same", () => {
     assert.equal(statePanel(null, absenceOf(conn)).main, NOT_RESPONDING, "panel");
   });
 
-  it("no snapshot, waiting for a new link — both say \"A new page link is needed\"", () => {
+  it("no snapshot, waiting for a new link — both say \"You need a new link to this page\"", () => {
     const conn = tokenConn();
     assert.equal(statusLine(null, conn).text, NEED_LINK, "header");
     assert.equal(statePanel(null, absenceOf(conn)).main, NEED_LINK, "panel");

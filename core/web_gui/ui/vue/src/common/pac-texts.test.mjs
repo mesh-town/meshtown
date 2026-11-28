@@ -22,7 +22,7 @@ describe("card header", () => {
   it("PAC_INTRO — enter the address once, no password needed", () => {
     assert.equal(
       PAC_INTRO,
-      `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} by itself whenever you choose an exit. No password needed.`,
+      `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`,
     );
   });
 });
@@ -33,11 +33,11 @@ describe("auto-config address", () => {
   });
 
   it("PAC_WHY — why the address is needed", () => {
-    assert.equal(PAC_WHY, `This is the address the browser uses to find out which sites to open through ${NET_NAME}.`);
+    assert.equal(PAC_WHY, `The browser uses this address to learn which sites to open through ${NET_NAME}.`);
   });
 
   it("PAC_COPY_FALLBACK — clipboard unavailable: without the words \"in the step\"", () => {
-    assert.equal(PAC_COPY_FALLBACK, "Clipboard unavailable — select the address and copy it manually.");
+    assert.equal(PAC_COPY_FALLBACK, "Couldn't copy. Select the address, then copy it by hand.");
     assert.ok(!PAC_COPY_FALLBACK.includes("in the step"), "the PAC address is outside the steps, there are no words \"in the step\"");
   });
 
@@ -62,14 +62,14 @@ describe("Windows steps", () => {
     assert.deepEqual(WINDOWS_STEPS, [
       "Open \"Settings\" → \"Network & internet\" → \"Proxy\".",
       "Next to \"Use setup script\", click \"Set up\".",
-      "Turn on \"Use setup script\", paste the address into \"Script address\" and click \"Save\".",
+      "Turn on \"Use setup script\". Paste the address into \"Script address\". Click \"Save\".",
       "If \"Use a proxy server\" under \"Manual proxy setup\" is on (for example, from earlier " + NET_NAME + " instructions), turn it off.",
     ]);
   });
 
   it("WINDOWS_SMALL — one small line for Windows 10", () => {
     assert.deepEqual(WINDOWS_SMALL, [
-      "On Windows 10: \"Settings\" → \"Network & Internet\" → \"Proxy\" — turn on \"Use setup script\", paste the address into \"Script address\" and click \"Save\".",
+      "On Windows 10: open \"Settings\" → \"Network & Internet\" → \"Proxy\". Turn on \"Use setup script\". Paste the address into \"Script address\". Click \"Save\".",
     ]);
   });
 });
@@ -78,48 +78,48 @@ describe("phone texts", () => {
   it("ANDROID_INTRO — on Android the phone joins by itself", () => {
     assert.equal(
       ANDROID_INTRO,
-      `On Android, ${NET_NAME} is an app — the phone joins the network by itself and doesn't need this computer.`,
+      `On Android, ${NET_NAME} is an app. The phone joins the network without this computer.`,
     );
   });
 
   it("ANDROID_STEPS — four steps after the app download line, verbatim", () => {
     assert.deepEqual(ANDROID_STEPS, [
-      "Open the downloaded file. If Android asks, allow installing apps from your browser.",
-      "On this computer, create an invite for the phone: \"Network invite\" below → \"Invite a member\". Send it to the phone — each invite works once.",
+      "Open the downloaded file. If Android asks, allow your browser to install apps.",
+      "On this computer, create an invite for the phone: \"Network invite\" below → \"Invite a member\". Send the invite to the phone. Each invite works once.",
       "In the app, tap \"Join with an invite\" and paste the invite.",
-      "Choose an exit and tap \"Connect\" at the bottom of the screen.",
+      "Choose an exit. Tap \"Connect\" at the bottom of the screen.",
     ]);
   });
 
   it("IOS_NO_APP — no app, but a router or a computer on the same Wi‑Fi works", () => {
     assert.equal(
       IOS_NO_APP,
-      `There is no ${NET_NAME} app for iPhone and iPad. They can still open sites through ${NET_NAME} on your router or on a computer on the same Wi‑Fi.`,
+      `There is no ${NET_NAME} app for iPhone and iPad. They can still open sites through ${NET_NAME} if it runs on your router or on a computer on the same Wi‑Fi.`,
     );
   });
 });
 
 describe("manual setup", () => {
   it("MANUAL_TOGGLE — expand button with an arrow", () => {
-    assert.equal(MANUAL_TOGGLE, "Not working? Set up manually ▸");
-    assert.equal(MANUAL_TOGGLE_OPEN, "Not working? Set up manually ▾");
+    assert.equal(MANUAL_TOGGLE, "Not working? Set up by hand ▸");
+    assert.equal(MANUAL_TOGGLE_OPEN, "Not working? Set up by hand ▾");
     assert.equal(WIZARD_AGAIN, "Open step-by-step setup");
-    assert.equal(MANUAL_BROWSER_HINT, "Firefox is configured separately — choose it below. The steps are the same for Chrome, Edge and Safari.");
+    assert.equal(MANUAL_BROWSER_HINT, "Firefox uses its own settings. Choose it below. The steps are the same for Chrome, Edge and Safari.");
   });
 
   describe("hint above the browser buttons — on macOS with Safari, on other systems without it", () => {
     it("MANUAL_BROWSER_HINT — the old text for macOS, Safari is named", () => {
-      assert.equal(MANUAL_BROWSER_HINT, "Firefox is configured separately — choose it below. The steps are the same for Chrome, Edge and Safari.");
+      assert.equal(MANUAL_BROWSER_HINT, "Firefox uses its own settings. Choose it below. The steps are the same for Chrome, Edge and Safari.");
       assert.ok(MANUAL_BROWSER_HINT.includes("Safari"));
     });
 
     it("MANUAL_BROWSER_HINT_NO_SAFARI — for Windows, Linux and phone: Safari is not named", () => {
-      assert.equal(MANUAL_BROWSER_HINT_NO_SAFARI, "Firefox is configured separately — choose it below. The steps are the same for Chrome and Edge.");
+      assert.equal(MANUAL_BROWSER_HINT_NO_SAFARI, "Firefox uses its own settings. Choose it below. The steps are the same for Chrome and Edge.");
       assert.ok(!MANUAL_BROWSER_HINT_NO_SAFARI.includes("Safari"), "there is no Safari button outside macOS — nothing to mention");
     });
 
     it("both hints start with the same Firefox phrase, but they are different texts", () => {
-      const firefox = "Firefox is configured separately — choose it below.";
+      const firefox = "Firefox uses its own settings. Choose it below.";
       assert.ok(MANUAL_BROWSER_HINT.startsWith(firefox));
       assert.ok(MANUAL_BROWSER_HINT_NO_SAFARI.startsWith(firefox));
       assert.notEqual(MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_BROWSER_HINT);
@@ -130,31 +130,30 @@ describe("manual setup", () => {
     it("MANUAL_INTRO_BASE — for programs without the setup address: server, port, SOCKS5", () => {
       assert.equal(
         MANUAL_INTRO_BASE,
-        `Some programs can't use the setup address. Enter the server and port by hand, proxy type "SOCKS5". First turn off the setup address if you entered it above. A program set up this way opens nothing while ${NET_NAME} is off; the "Keep sites closed" choice does not apply to it.`,
+        `Some apps can't use the setup address. Enter the server and port. Set the proxy type to "SOCKS5". An app set up this way can't connect while ${NET_NAME} is stopped. The "Keep sites closed" choice does not apply to it.`,
       );
       assert.ok(MANUAL_INTRO_BASE.endsWith(" does not apply to it."));
     });
 
     it("MANUAL_TAIL_MAC — turn off \"Automatic Proxy Configuration\" if it was turned on by the steps above", () => {
-      assert.equal(MANUAL_TAIL_MAC, "First turn off \"Automatic Proxy Configuration\" if you turned it on following the steps above.");
+      assert.equal(MANUAL_TAIL_MAC, "If you turned on \"Automatic Proxy Configuration\" in the steps above, turn it off first.");
     });
 
     it("MANUAL_TAIL_LINUX — switch auto-config to manual mode", () => {
       assert.equal(
         MANUAL_TAIL_LINUX,
-        "If you turned on auto-config following the steps above, first switch it to manual mode.",
+        "If you chose \"Automatic\" in the steps above, change it to \"Manual\" first.",
       );
     });
 
-    it("MANUAL_TAIL_LINUX — no mode item name: in GNOME 43 it is \"Automatic\", in 44+ \"Automatically\"", () => {
-      assert.ok(!MANUAL_TAIL_LINUX.includes("Automatically"), "the old quoted item is gone");
-      assert.ok(!MANUAL_TAIL_LINUX.includes("Automatic"), "and the GNOME 43 form is not quoted either");
+    it("MANUAL_TAIL_LINUX — names the item of the Linux steps: \"Automatic\"", () => {
+      assert.ok(MANUAL_TAIL_LINUX.includes("\"Automatic\""), "the item is named as in the steps above");
+      assert.ok(LINUX_STEPS[1].includes("\"Automatic\""), "the same item is in the Linux steps");
     });
 
-    it("MANUAL_TAIL_WINDOWS — no Windows steps above: without the word \"above\" and without menu item names", () => {
-      assert.equal(MANUAL_TAIL_WINDOWS, "If you have already turned on proxy auto-config, turn it off first.");
-      assert.ok(!MANUAL_TAIL_WINDOWS.includes("above"), "there is nothing to refer to in the Windows steps");
-      assert.ok(!MANUAL_TAIL_WINDOWS.includes("\""), "Windows item names are not verified on a real machine — not quoted");
+    it("MANUAL_TAIL_WINDOWS — names the item of the Windows steps: \"Use setup script\"", () => {
+      assert.equal(MANUAL_TAIL_WINDOWS, "If you turned on \"Use setup script\" in the steps above, turn it off first.");
+      assert.ok(WINDOWS_STEPS[2].includes("\"Use setup script\""), "the same item is in the Windows steps");
     });
 
     it("the old shared MANUAL_INTRO is no longer among the exports", () => {
@@ -165,28 +164,28 @@ describe("manual setup", () => {
 
 describe("labels of the \"Copy address\" buttons for screen readers", () => {
   it("PAC_COPY_ARIA — copies the PAC address", () => {
-    assert.equal(PAC_COPY_ARIA, "Copy address of the PAC file");
+    assert.equal(PAC_COPY_ARIA, "Copy the setup address (PAC)");
   });
 
   it("HOST_COPY_ARIA — copies the proxy address (manual block)", () => {
-    assert.equal(HOST_COPY_ARIA, "Copy address of the proxy");
+    assert.equal(HOST_COPY_ARIA, "Copy the proxy address");
   });
 
-  it("the labels differ, but start with the visible button text \"Copy address\"", () => {
+  it("the labels differ, but both start with \"Copy the\" and name the address", () => {
     assert.notEqual(PAC_COPY_ARIA, HOST_COPY_ARIA);
     for (const label of [PAC_COPY_ARIA, HOST_COPY_ARIA]) {
-      assert.ok(label.startsWith("Copy address"), "the screen reader name contains the visible label: " + label);
+      assert.ok(label.startsWith("Copy the") && label.includes("address"), "the screen reader name is a clear command: " + label);
     }
   });
 });
 
 describe("stopping the node", () => {
   const OPEN = `While ${NET_NAME} is stopped, sites in the browser open directly, without an exit.`;
-  const CLOSED = `While ${NET_NAME} is stopped, sites in the browser don't open (local addresses do).`;
+  const CLOSED = `While ${NET_NAME} is stopped, sites in the browser don't open. Local addresses still open.`;
   const VPN = " The virtual network turns off too: apps connect directly.";
   const VPN_STRICT = ` Apps in the virtual network stay offline until ${NET_NAME} starts again.`;
-  const BACK = " After it starts, everything comes back in about 15 seconds.";
-  const TRAY = ` To start it again, use the ${NET_NAME} icon near the clock → "Start ${NET_NAME}".`;
+  const BACK = " After Mesh Town starts, everything works again in about 15 seconds.";
+  const TRAY = ` To start it again, click the ${NET_NAME} icon near the clock and choose "Start ${NET_NAME}".`;
   const APP = ` To start it again, open the ${NET_NAME} app.`;
   const cases = [
     [{ strict: false, vpn: false }, OPEN],
@@ -225,15 +224,15 @@ describe("proxy scope choice", () => {
 
   it("FIREFOX_STEPS — Settings, Network Settings, the automatic URL, OK; no copy step", () => {
     assert.deepEqual(texts.FIREFOX_STEPS, [
-      "In Firefox open \"Settings\" → \"General\" and scroll down to \"Network Settings\".",
+      "In Firefox, open \"Settings\" → \"General\". Scroll to \"Network Settings\".",
       "Click \"Settings…\".",
-      "Choose \"Automatic proxy configuration URL\" and paste the address into the field below it.",
+      "Choose \"Automatic proxy configuration URL\". Paste the address into the field below it.",
       "Click \"OK\".",
     ]);
   });
 
   it("the Other-browser texts point to the system setting and to a proxy extension", () => {
-    assert.match(texts.OTHER_BROWSER_NO_PROXY, /use the system one/);
+    assert.match(texts.OTHER_BROWSER_NO_PROXY, /use the system proxy setting/);
     assert.match(texts.OTHER_BROWSER_EXTENSION, /proxy extension/);
     assert.match(texts.OTHER_BROWSER_SAFARI, /Safari has no proxy extensions/);
   });
@@ -242,10 +241,10 @@ describe("proxy scope choice", () => {
 describe("macOS steps", () => {
   it("MAC_STEPS — five steps verbatim, no copy step (OK in Latin letters, as in the system)", () => {
     assert.deepEqual(MAC_STEPS, [
-      "Open \"System Settings\" → \"Network\" and choose your connection (Wi‑Fi or Ethernet).",
-      "Click \"Details…\" and open \"Proxies\".",
+      "Open \"System Settings\" → \"Network\". Choose your connection (Wi‑Fi or Ethernet).",
+      "Click \"Details…\". Open \"Proxies\".",
       `If \"SOCKS proxy\" is on (for example, from earlier ${NET_NAME} instructions), turn it off.`,
-      "Turn on \"Automatic Proxy Configuration\" (in some versions — \"Auto Proxy Configuration\") and paste the address into the \"URL\" field.",
+      "Turn on \"Automatic Proxy Configuration\" (in some versions, \"Auto Proxy Configuration\"). Paste the address into the \"URL\" field.",
       "Click \"OK\".",
     ]);
   });
@@ -263,21 +262,21 @@ describe("Linux steps", () => {
     assert.equal(LINUX_STEPS.length, 3, "one less than before: the copy step moved out of the list");
     assert.deepEqual(LINUX_STEPS.slice(0, 2), [
       "Open \"Settings\" → \"Network\" → \"Proxy\".",
-      "Turn on \"Network Proxy\", choose \"Automatic\" in the \"Configuration\" list and paste the address into the \"Configuration URL\" field.",
+      "Turn on \"Network Proxy\". In the \"Configuration\" list, choose \"Automatic\". Paste the address into the \"Configuration URL\" field.",
     ]);
   });
 
-  it("LINUX_STEPS[2] — \"Save\" in the window header and a caveat: GNOME 44 has no such button", () => {
+  it("LINUX_STEPS[2] — \"Save\" in the window header and a caveat: GNOME 44 has no \"Save\" button", () => {
     assert.equal(
       LINUX_STEPS[2],
-      "Click \"Save\" in the window header. GNOME 44 has no such button — the address is applied immediately.",
+      "Click \"Save\" in the window header. GNOME 44 has no \"Save\" button: the address takes effect immediately.",
     );
   });
 
   it("LINUX_SMALL[0] — GNOME 43 and earlier: the path through the gear, \"Automatic\", \"Configuration URL\", no \"Save\"", () => {
     assert.equal(
       LINUX_SMALL[0],
-      "On GNOME 43 and earlier: \"Settings\" → \"Network\" → the \"Network Proxy\" row → the gear; choose \"Automatic\" and paste the address into the \"Configuration URL\" field. There is no \"Save\" button — the address is applied immediately.",
+      "On GNOME 43 and earlier: open \"Settings\" → \"Network\". In the \"Network Proxy\" row, click the gear. Choose \"Automatic\". Paste the address into the \"Configuration URL\" field. There is no \"Save\" button: the address takes effect immediately.",
     );
   });
 

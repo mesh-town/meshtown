@@ -10,7 +10,7 @@ import { pacBlock } from "./pac-setup.ts";
 import { PAC_INTRO } from "../common/pac-texts.ts";
 import { laptopState, routerGuestState, routerState } from "../testing/nets-states.mjs";
 
-const BROWSER_WARN = "This is a system-wide setting: other programs that use it will also go through Mesh Town.";
+const BROWSER_WARN = "This setting applies to the whole computer. Other apps that use it will also go through Mesh Town.";
 
 const UA = {
   chromeMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -298,7 +298,7 @@ describe("proxyState", () => {
 describe("router and network choice: the auto-config address and paragraph", () => {
   const CHROME = UA.chromeMac;
   // The constant PAC_INTRO_ROUTER is checked in nets-texts.test.mjs.
-  const PAC_INTRO_ROUTER = "Enter this address once in the proxy settings of a phone or computer connected to the router. After that, the browser opens sites through Mesh Town by itself whenever you choose an exit. No password needed.";
+  const PAC_INTRO_ROUTER = "Enter this address once in the proxy settings of a phone or computer connected to the router. After that, the browser opens sites through Mesh Town automatically whenever you choose an exit. You don't need a password.";
 
   describe("router, the proxy is open to the home network", () => {
     it("proxyView.pacUrl — the home network address from socks.lan, not socks.pac_url", () => {

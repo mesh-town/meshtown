@@ -23,7 +23,7 @@ describe("status texts", () => {
   const cases = [
     ["blockedStatus", () => t.blockedStatus("old-laptop"), "old-laptop is blocked on this"],
     ["leftNetworkStatus", () => t.leftNetworkStatus("net", false), "may still see this %s in their list"],
-    ["deleteNetBody", () => deleteNetBody(3, "net"), "this %s too."],
+    ["deleteNetBody", () => deleteNetBody(3, "net"), "including this %s."],
   ];
   it.each(cases)("%s: the app says phone, the desktop says computer", (_n, make, part) => {
     given(APP_UA);

@@ -11,8 +11,8 @@ import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { baseConfig } from "../testing/section.mjs";
 
 const REFUSED_TEXT = "Local port 5353 is already in use";
-const DOWN_TEXT = "wg0 is down — exit connections are refused";
-const MISSING_TEXT = "wg9 is not on this computer — exit connections are refused";
+const DOWN_TEXT = "wg0 is disconnected — Mesh Town refuses exit connections";
+const MISSING_TEXT = "wg9 is not on this computer — Mesh Town refuses exit connections";
 const NETWORKS = [
   { name: "en0", addrs: ["192.168.1.10"], default_route: true, present: true, open: false, by: "auto" },
   { name: "wg0", addrs: ["10.8.0.2"], default_route: false, kind: "tunnel", present: true, open: false, by: "auto" },

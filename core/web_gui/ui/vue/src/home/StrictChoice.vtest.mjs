@@ -27,13 +27,13 @@ describe("StrictChoice", () => {
   it("the lead, two tiles and the hint of the pressed one", async () => {
     api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
     const { wrapper } = mountChoice(false);
-    expect(wrapper.get("#strict-lead").text()).toBe("While Mesh Town runs, sites see the location of your exit. Choose what the browser does when it can't reach Mesh Town or your exit — for example, after you quit Mesh Town or the exit goes offline.");
+    expect(wrapper.get("#strict-lead").text()).toBe("While Mesh Town runs, sites see the location of your exit. Choose what the browser does when it can't reach Mesh Town or your exit. This happens, for example, when you quit Mesh Town or the exit goes offline.");
     expect(wrapper.get("#strict-off").text()).toBe("Open sites directly");
     expect(wrapper.get("#strict-on").text()).toBe("Keep sites closed");
     expect(wrapper.get("#strict-hint").text()).toBe("Sites keep working, but they see where you really are.");
     await wrapper.get("#strict-on").trigger("click");
     await flushPromises();
-    expect(wrapper.get("#strict-hint").text()).toBe("Nothing opens until Mesh Town and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.");
+    expect(wrapper.get("#strict-hint").text()).toBe("Sites don't open until Mesh Town and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.");
   });
 
   it.each([[false, ["true", "false"]], [true, ["false", "true"]], [undefined, ["true", "false"]]])("state strict=%s: tiles pressed %j", (strict, expected) => {

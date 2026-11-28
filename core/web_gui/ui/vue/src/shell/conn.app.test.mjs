@@ -9,8 +9,8 @@ import { createConn, onBadOrigin, onBadToken, onStopping } from "./conn.ts";
 
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
-const STOPPED_APP = "Mesh Town is stopped — start it: open the Mesh Town app. You don't need to refresh the page.";
-const STOPPED_DESKTOP = "Mesh Town is stopped — start it: the Mesh Town icon near the clock → \"Start Mesh Town\". You don't need to refresh the page.";
+const STOPPED_APP = "Mesh Town is stopped. To start it, open the Mesh Town app. You don't need to reload the page.";
+const STOPPED_DESKTOP = "Mesh Town is stopped. To start it, click the Mesh Town icon near the clock and choose \"Start Mesh Town\". You don't need to reload the page.";
 
 describe("onStopping", () => {
   it("in the app: the strip says to open the Mesh Town app", () => {
@@ -52,7 +52,7 @@ describe("the other strips in the app", () => {
     const conn = createConn();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     onBadOrigin(conn, null);
-    assert.equal(conn.strip.text, "The page was opened from the wrong address — open it from the Mesh Town app");
+    assert.equal(conn.strip.text, "You opened this page from the wrong address. Open it from the Mesh Town app.");
   });
 
   it("onBadToken says to open the app", () => {

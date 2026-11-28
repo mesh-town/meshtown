@@ -1,4 +1,4 @@
-/* The sub-tabs inside a network tab of "Networks", the whole page on a fake node: Members, Shared services (ports), Device settings.
+/* The sub-tabs inside a network tab of "Networks", the whole page on a fake node: Members, Shared ports, Device settings.
  * Contract: the row is `#net-subtabs` (`#net-sub-<sub>`), the panel `#net-subpanel`; the pane is chosen by `store.netSub`.
  * No sub-tabs without a network, on an excluded computer, during a join and on the "+" tab. */
 
@@ -67,7 +67,7 @@ describe("no network", () => {
 describe("one network", () => {
   it("one network — three subtabs", async () => {
     const page = await open(oneNode(), "peers");
-    expect(page.subLabels()).toEqual(["Members", "Shared services (ports)", "Device settings"]);
+    expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
   });
 
   it("one network: Leave and Delete in Device settings", async () => {
@@ -80,7 +80,7 @@ describe("one network", () => {
 describe("two and eight networks", () => {
   it("two networks — three subtabs under the head", async () => {
     const page = await openTwo("peers/" + NET_B);
-    expect(page.subLabels()).toEqual(["Members", "Shared services (ports)", "Device settings"]);
+    expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
   });
 
   it("eight — subtabs and full +", async () => {

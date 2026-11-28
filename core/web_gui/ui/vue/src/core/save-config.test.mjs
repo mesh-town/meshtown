@@ -108,7 +108,7 @@ describe("saveConfigFields", () => {
       const res = await saveConfigFields(w.store, { x: 1 }, w.deps);
       assert.equal(res.ok, false);
       assert.equal(res.error.code, "no_config");
-      assert.equal(res.error.message, "Settings haven't been loaded yet");
+      assert.equal(res.error.message, "The page has not loaded the settings yet");
       assert.equal(w.calls.length, 0);
     });
   });

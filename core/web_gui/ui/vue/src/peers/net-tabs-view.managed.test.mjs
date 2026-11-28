@@ -46,7 +46,7 @@ describe("a broken slot", () => {
   it("refused still wins over broken", () => {
     const { store } = setup([{ id: MAIN }, { id: "k7q2xa", brief: { id_hex: null, status: "broken" }, state: { node: { invite_join: { state: "refused" } } } }]);
     const tab = netTabs(store).find((t) => t.slot === "k7q2xa");
-    expect(tab.sub).toBe("refused");
+    expect(tab.sub).toBe("not accepted");
   });
 });
 

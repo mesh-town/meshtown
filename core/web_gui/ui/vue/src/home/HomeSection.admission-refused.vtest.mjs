@@ -20,8 +20,8 @@ describe("the plate on Home", () => {
     expect(page.wrapper.find("#admission-refused").exists()).toBe(false);
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
     const plate = page.wrapper.get("#home-root #admission-refused");
-    expect(plate.text()).toContain("peer-one refuses to let it in");
-    expect(plate.text()).toContain("to let this computer in.");
+    expect(plate.text()).toContain("peer-one refuses to accept this computer");
+    expect(plate.text()).toContain("to accept this computer.");
   });
 
   it("the flag is off and the list shows a refusal: no plate", async () => {
@@ -33,6 +33,6 @@ describe("the plate on Home", () => {
   it("the flag is on and nobody refuses by name: the plate has no names", async () => {
     const page = await openMembersPage({ members: membersReply({ rows: [selfRow(), peerOneRow({ online: false })] }), state: stateWith({ admission_refused: true }), tab: "home" });
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
-    expect(page.wrapper.get("#home-root #admission-refused").text()).toContain("refuse to let it in, and no other member is online.");
+    expect(page.wrapper.get("#home-root #admission-refused").text()).toContain("refuse to accept this computer, and no other member is online.");
   });
 });

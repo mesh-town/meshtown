@@ -1,4 +1,4 @@
-/* "Ports shared with you": the section order and the opened-port cell ("Copy", "Change number"). */
+/* "Ports shared with you": the section order and the opened-port cell ("Copy", "Change port number"). */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
@@ -36,16 +36,16 @@ function show() {
 const buttonNamed = (wrapper, text) => wrapper.findAll("#ports-net-tbody button").find((b) => b.text() === text);
 
 describe("the order of the cards", () => {
-  it("\"Ports shared with you\" comes before \"My published ports\"", () => {
+  it("\"Ports shared with you\" comes before \"Ports I share\"", () => {
     const titles = show().findAll("h2").map((h) => h.text());
 
     expect(titles.indexOf("Ports shared with you")).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf("Ports shared with you")).toBeLessThan(titles.indexOf("My published ports"));
+    expect(titles.indexOf("Ports shared with you")).toBeLessThan(titles.indexOf("Ports I share"));
   });
 });
 
 describe("an opened port", () => {
-  it("shows the address with \"Copy\", the \"open\" badge, \"Close\" and \"Change number\"", () => {
+  it("shows the address with \"Copy\", the \"open\" badge, \"Close\" and \"Change port number\"", () => {
     const wrapper = show();
     const cell = wrapper.findAll("#ports-net-tbody td")[3];
 
@@ -53,7 +53,7 @@ describe("an opened port", () => {
     expect(cell.get(".badge").text()).toBe("open");
     expect(cell.get("[aria-label='Copy address 127.0.0.1:2080']").text()).toBe("Copy");
     expect(buttonNamed(wrapper, "Close")).toBeDefined();
-    expect(buttonNamed(wrapper, "Change number").classes()).toContain("linkbtn");
+    expect(buttonNamed(wrapper, "Change port number").classes()).toContain("linkbtn");
   });
 
   it("\"Copy\" writes 127.0.0.1:<local> and says \"Copied\"", async () => {
@@ -67,11 +67,11 @@ describe("an opened port", () => {
     expect(copy.text()).toBe("Copied");
   });
 
-  it("\"Change number\" shows the field with the current number; \"Open on this computer\" sends the new one", async () => {
+  it("\"Change port number\" shows the field with the current number; \"Open on this computer\" sends the new one", async () => {
     api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
     const wrapper = show();
 
-    await buttonNamed(wrapper, "Change number").trigger("click");
+    await buttonNamed(wrapper, "Change port number").trigger("click");
     const input = wrapper.get("input[aria-label='port number on this computer']");
     expect(input.element.value).toBe("2080");
     expect(wrapper.find("#ports-net-tbody .badge-ok").exists()).toBe(true);

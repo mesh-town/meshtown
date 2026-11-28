@@ -13,8 +13,8 @@ const SECRET = "mesh-invite2-SECRETSECRET";
 const VALUE = '[aria-label="Invite to send"]';
 const WARNING = "#invite-reach-warning";
 // Warning texts as literals: the contract catches a typo.
-const WARN_ISSUER_ONLY = "Only this computer can let them in — don't turn it off until the new member joins.";
-const WARN_ISSUER_AND_ONE = "Better not to turn this computer off until the new member joins.";
+const WARN_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
+const WARN_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
 let mounted;
 
 beforeEach(() => { api.mockReset().mockResolvedValue({ invite: SECRET }); });
@@ -234,12 +234,12 @@ describe("InviteCard: for whom", () => {
 });
 
 describe("InviteCard: only you in the network", () => {
-  const ALONE = "Only you in \"family\" so far. Invite the people you trust.";
+  const ALONE = "Only you in \"family\" for now. Invite the people you trust.";
   const FAMILY = { id_hex: "net-aaaa", label: "family" };
   const selfOnly = () => baseState().peers.filter((p) => p.self);
   const hidden = (wrapper, id) => wrapper.get(id).attributes("hidden") !== undefined;
 
-  it("the counter calls to invite: Only you in \"family\" so far. Invite the people you trust.", () => {
+  it("the counter calls to invite: Only you in \"family\" for now. Invite the people you trust.", () => {
     const { wrapper } = mountInvite(baseState({ network: FAMILY, peers: [] }));
     expect(wrapper.get("#home-members-count").text()).toBe(ALONE);
     expect(hidden(wrapper, "#home-members-count"), "the counter is visible").toBe(false);
@@ -275,13 +275,13 @@ describe("InviteCard: only you in the network", () => {
 });
 
 describe("InviteCard: the form and the hint", () => {
-  const HINT = "After you confirm the name, a window shows how to send the invite. It works once, for 24 hours — send it to one person in a private message.";
+  const HINT = "After you create the invite, a window shows how to send it. The invite works once and is valid for 24 hours. Send it to one person in a private message.";
 
-  it("the hint is two sentences: where the invite is shown, and how long it lives", () => {
+  it("the hint is three sentences: where the invite is shown, how long it works, and who gets it", () => {
     const { wrapper } = mountInvite();
     const text = wrapper.get("#invite-hint").text();
     expect(text).toBe(HINT);
-    expect(text.split(". ").length, "two sentences").toBe(2);
+    expect(text.split(". ").length, "three sentences").toBe(3);
   });
 });
 

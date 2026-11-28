@@ -32,7 +32,7 @@ function show(mode, status = "on") {
 }
 
 describe("Overview panel with the VPN on", () => {
-  it("all apps", () => expect(show("all").get("#route-state").text()).toBe("All apps open sites via peer-one"));
-  it("selected apps", () => expect(show("selected").get("#route-state").text()).toBe("The chosen apps open sites via peer-one"));
-  it("the VPN is off: the browser wording", () => expect(show("all", "off").get("#route-state").text()).toBe("In the browser, sites open via peer-one"));
+  it("all apps", () => expect(show("all").get("#route-state").text()).toBe("All apps connect through peer-one"));
+  it("selected apps", () => expect(show("selected").get("#route-state").text()).toBe("The chosen apps connect through peer-one"));
+  it("the VPN is off: the browser wording", () => expect(show("all", "off").get("#route-state").text()).toBe("In the browser, sites open through peer-one"));
 });

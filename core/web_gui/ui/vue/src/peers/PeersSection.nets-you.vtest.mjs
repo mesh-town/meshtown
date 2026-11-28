@@ -12,7 +12,7 @@ import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { SELF_FULL, baseConfig, baseState } from "../testing/section.mjs";
 
 const LEFT_B = 'You left the network "my devices".';
-const NOT_TOLD = "Mesh Town couldn't let the other members know, so for a while they may still see this computer in their list as offline. You don't need to do anything.";
+const NOT_TOLD = "Mesh Town couldn't tell the other members. For a while they may still see this computer in their list as offline. You don't need to do anything.";
 
 beforeEach(() => localStorage.clear());
 afterEach(unmountPage);

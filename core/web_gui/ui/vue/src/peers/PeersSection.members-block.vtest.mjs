@@ -45,7 +45,7 @@ describe("the dialog", () => {
     const page = await blockSetup({ exits: [PEER_FULL] });
     await page.openMenu(PEER_FULL);
     await page.pick("block");
-    expect(page.dialogBody()).toContain("peer-one is your exit: after this, sites won't open until you choose another exit.");
+    expect(page.dialogBody()).toContain("peer-one is your exit. If you continue, sites won't open until you choose another exit.");
   });
 });
 

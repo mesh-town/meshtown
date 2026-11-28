@@ -78,9 +78,9 @@ describe("copyValue, the PAC address", () => {
 
 describe("copyValue, other kinds on a clipboard refusal — the text is as before", () => {
   const cases = [
-    ["host", "127.0.0.1", "Clipboard unavailable — select the address in the step and copy it manually."],
-    ["port", "1080", "Clipboard unavailable — select the port in the step and copy it manually."],
-    ["lan", "192.168.8.1:1080", "Clipboard unavailable — select the address for other devices in the step and copy it manually."],
+    ["host", "127.0.0.1", "Couldn't copy. Select the address in the step, then copy it by hand."],
+    ["port", "1080", "Couldn't copy. Select the port in the step, then copy it by hand."],
+    ["lan", "192.168.8.1:1080", "Couldn't copy. Select the address for other devices in the step, then copy it by hand."],
   ];
   for (const [kind, value, note] of cases) {
     it(`${kind}: note "${note}", noteKind "${kind}"`, async () => {

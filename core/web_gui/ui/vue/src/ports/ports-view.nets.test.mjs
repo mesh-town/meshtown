@@ -77,13 +77,13 @@ describe("openedAfterOpen: taken numbers", () => {
 describe("localUsedText", () => {
   describe("one network", () => {
     it("names only the member", () => {
-      assert.equal(view.localUsedText(2080, { peerLabel: "peer-one", net: null }), "2080 is already used by peer-one");
+      assert.equal(view.localUsedText(2080, { peerLabel: "peer-one", net: null }), "Port 2080 is already used by peer-one");
     });
   });
 
   describe("two networks", () => {
     it("names the member and the network", () => {
-      assert.equal(view.localUsedText(2080, { peerLabel: "peer-one", net: "friends" }), "2080 is already used by peer-one (friends)");
+      assert.equal(view.localUsedText(2080, { peerLabel: "peer-one", net: "friends" }), "Port 2080 is already used by peer-one (friends)");
     });
   });
 });

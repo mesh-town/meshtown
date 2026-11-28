@@ -123,13 +123,13 @@ describe("strips by response code", () => {
     const conn = createConn();
     onBadToken(conn);
     assert.equal(conn.awaitingToken, true);
-    assert.deepEqual(conn.strip, { kind: "bad_token", text: "The page was opened from an old or incomplete link — open it again: the Mesh Town icon near the clock → \"Open Mesh Town…\". Or paste the new link:" });
+    assert.deepEqual(conn.strip, { kind: "bad_token", text: "You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\". Or paste the new link:" });
   });
 
   it("onBadOrigin with message — the text is single, message is not shown", () => {
     const conn = createConn();
     onBadOrigin(conn, { message: "foreign address" });
-    assert.deepEqual(conn.strip, { kind: "bad_origin", text: "The page was opened from the wrong address — open it from the Mesh Town icon near the clock" });
+    assert.deepEqual(conn.strip, { kind: "bad_origin", text: "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock." });
   });
 
   it("onBadOrigin without message or body — the same text", () => {
@@ -137,8 +137,8 @@ describe("strips by response code", () => {
     onBadOrigin(a, {});
     const b = createConn();
     onBadOrigin(b, null);
-    assert.equal(a.strip.text, "The page was opened from the wrong address — open it from the Mesh Town icon near the clock");
-    assert.equal(b.strip.text, "The page was opened from the wrong address — open it from the Mesh Town icon near the clock");
+    assert.equal(a.strip.text, "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock.");
+    assert.equal(b.strip.text, "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock.");
   });
 
   it("onBadOrigin writes to the console only on first entry and only the node's message", () => {
@@ -156,7 +156,7 @@ describe("strips by response code", () => {
     const conn = createConn();
     onStopping(conn);
     assert.equal(conn.stopped, true);
-    assert.deepEqual(conn.strip, { kind: "stopped", text: NET_NAME + " is stopped — start it: the " + NET_NAME + " icon near the clock → \"Start " + NET_NAME + "\". You don't need to refresh the page." });
+    assert.deepEqual(conn.strip, { kind: "stopped", text: NET_NAME + " is stopped. To start it, click the " + NET_NAME + " icon near the clock and choose \"Start " + NET_NAME + "\". You don't need to reload the page." });
   });
 });
 
@@ -185,7 +185,7 @@ describe("stripView", () => {
     conn.configChanged = true;
     const view = stripView(conn);
     assert.equal(view.kind, "changed");
-    assert.match(view.text, /Settings were changed in another tab or by Mesh Town itself/);
+    assert.match(view.text, /Settings were changed in another browser tab or by Mesh Town itself/);
   });
 
   it("the connection strip outranks configChanged", () => {

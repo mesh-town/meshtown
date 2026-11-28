@@ -31,9 +31,9 @@ export const PEERS_EDIT = "Rename";
 export const PEERS_CHOSEN_OK = "✓ Your exit";
 export const PEERS_CHOSEN_DOWN = "Your exit — unavailable right now";
 export const PEERS_OVERLOADED_BADGE = "Overloaded";
-export const PEERS_OVERLOADED_SELF = "This computer is turning members away.";
+export const PEERS_OVERLOADED_SELF = "This computer refuses connections from members.";
 export const PEERS_OVERLOADED_LIMIT = "It has reached its connection limit.";
-export const PEERS_OVERLOADED_SHARE = "Some members have reached their share of its connections.";
+export const PEERS_OVERLOADED_SHARE = "Some members use all the connections it allows for each member.";
 export const PEERS_OVERLOADED_MEMORY = "It is low on memory and refuses new connections.";
 export const PEERS_OVERLOADED_OTHER = "It refuses some new connections.";
 export const PEERS_REFUSED = "Not available as an exit";
@@ -47,7 +47,7 @@ export const PEERS_TAB_JOINING = "Joining the network…";
 export const PEERS_TAB_JOINING_SUB = "joining…";
 export const PEERS_ADMIN_BADGE = "Admin";
 export const PEERS_TAB_DELETED_SUB = "deleted";
-export const PEERS_TAB_REFUSED_SUB = "refused";
+export const PEERS_TAB_REFUSED_SUB = "not accepted";
 export const PEERS_TAB_BROKEN_SUB = "can't start";
 
 export const peersTabBrokenTitle = (net: string): string => `${net} — can't start: its saved settings can't be read`;
@@ -59,9 +59,9 @@ const PEERS_TAB_NO_CONN = "no connection";
 export const PEERS_NETS_HINT_OK = "OK";
 export const PEERS_NETS_HINT_KEY = "meshtown.netsHintSeen";
 
-// "just you" · "you and 1 other, online" · "you and 2 others, both online" · "you and 5 others, all online" · "you and 5 others, 3 online".
+// "only you" · "you and 1 other, online" · "you and 2 others, both online" · "you and 5 others, all online" · "you and 5 others, 3 online".
 export function peersWhoText(online: number, total: number): string {
-  if (total <= 0) return "just you";
+  if (total <= 0) return "only you";
   const others = `you and ${total} ${total === 1 ? "other" : "others"}, `;
   if (online !== total) return `${others}${online} online`;
   if (total === 1) return others + "online";
@@ -95,13 +95,13 @@ export const ADMISSION_REFUSED_DELAY_MS = 15_000;
 
 export const ADMISSION_REFUSED_TITLE = (net: string): string => forDevice("This computer can't connect to ") + `"${net}"`;
 const NO_ONE_ELSE = (net: string): string => `and no other member of "${net}" is online.`;
-export const ADMISSION_REFUSED_ONE = (name: string, net: string): string => `${name} refuses to let it in, ${NO_ONE_ELSE(net)}`;
-export const ADMISSION_REFUSED_MANY = (list: string, net: string): string => `${list} refuse to let it in, ${NO_ONE_ELSE(net)}`;
-export const ADMISSION_REFUSED_NONE = (net: string): string => `Members of "${net}" refuse to let it in, and no other member is online.`;
+export const ADMISSION_REFUSED_ONE = (name: string, net: string): string => forDevice(`${name} refuses to accept this computer, `) + NO_ONE_ELSE(net);
+export const ADMISSION_REFUSED_MANY = (list: string, net: string): string => forDevice(`${list} refuse to accept this computer, `) + NO_ONE_ELSE(net);
+export const ADMISSION_REFUSED_NONE = (net: string): string => forDevice(`Members of "${net}" refuse to accept this computer, `) + "and no other member is online.";
 const UNTIL_THEN = (net: string): string => ` Until then, sites won't open through "${net}".`;
-/** What to do: an admin lets the computer in. */
+/** What to do: an admin accepts the computer. */
 export function admissionRefusedAsk(net: string): string {
-  return `Ask an admin of "${net}" ` + forDevice("to let this computer in.") + UNTIL_THEN(net);
+  return `Ask an admin of "${net}" ` + forDevice("to accept this computer.") + UNTIL_THEN(net);
 }
 
 // 'a' · 'a and b' · 'a, b and c' · 'a, b, c and 2 more'
@@ -115,7 +115,7 @@ export function admissionRefusedList(names: string[]): string {
 
 // Sub-tabs of a network tab.
 export const NET_SUB_MEMBERS = "Members";
-export const NET_SUB_SERVICES = "Shared services (ports)";
+export const NET_SUB_SERVICES = "Shared ports";
 export const NET_SUB_DEVICE = "Device settings";
 export const NET_SUBS_LABEL = "Network sections";
 

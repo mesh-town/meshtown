@@ -5,7 +5,7 @@ import { HomeSection } from '../pages/home/section';
 import { TabsBar } from '../pages/tabs-bar';
 
 const NET_TITLE = 'webcheck-created-net';
-const EXPECTED_ALONE = 'Only you in "' + NET_TITLE + '" so far. Invite the people you trust.';
+const EXPECTED_ALONE = 'Only you in "' + NET_TITLE + '" for now. Invite the people you trust.';
 const EXPECTED_HINT = GLOSSARY.exitListHint;
 
 test.describe('27-home-create-network', () => {

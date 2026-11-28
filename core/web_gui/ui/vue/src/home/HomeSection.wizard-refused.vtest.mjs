@@ -25,7 +25,7 @@ describe("the plate on the Setup tab", () => {
   it("a refusal and nobody online: the plate is in Home", async () => {
     const page = await openWizard([selfRow(), peerOneRow({ online: false, last_refusal: them })]);
     expect(page.wrapper.get("#home-tabpanel").attributes("aria-labelledby")).toBe("home-tab-wizard");
-    expect(page.wrapper.get("#home-root #admission-refused").text()).toContain("peer-one refuses to let it in");
+    expect(page.wrapper.get("#home-root #admission-refused").text()).toContain("peer-one refuses to accept this computer");
   });
 
   it("the flag is off: no plate", async () => {

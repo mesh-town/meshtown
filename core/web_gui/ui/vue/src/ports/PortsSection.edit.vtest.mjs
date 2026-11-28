@@ -46,7 +46,7 @@ describe("PortsSection: editing a published port", () => {
     await wrapper.get("[data-port-edit-save]").trigger("click");
     await flushPromises();
     expect(wrapper.get("[data-port-edit-save]").exists()).toBe(true);
-    expect(wrapper.text()).toContain("Select at least one member.");
+    expect(wrapper.text()).toContain("Choose at least one member.");
     expect(api).not.toHaveBeenCalled();
   });
 

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import {
-  HOST_COPY_ARIA, MANUAL_INTRO_BASE, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN, PAC_COPY_ARIA,
+  HOST_COPY_ARIA, MANUAL_INTRO_LEAD, MANUAL_INTRO_REST, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN, PAC_COPY_ARIA,
   ANDROID_INTRO, IOS_NO_APP,
 } from "../common/pac-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
@@ -23,9 +23,9 @@ const WINDOWS_EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.
 const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 const ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const INTRO = {
-  mac: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_MAC,
-  linux: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_LINUX,
-  windows: MANUAL_INTRO_BASE + " " + MANUAL_TAIL_WINDOWS,
+  mac: MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_MAC + " " + MANUAL_INTRO_REST,
+  linux: MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_LINUX + " " + MANUAL_INTRO_REST,
+  windows: MANUAL_INTRO_LEAD + " " + MANUAL_TAIL_WINDOWS + " " + MANUAL_INTRO_REST,
 };
 let mounted;
 
@@ -45,9 +45,9 @@ describe("BrowserCard > manual block and the selected system", () => {
     it.each([
       ["iPhone", IPHONE_SAFARI, IOS_NO_APP],
       ["Android", ANDROID_CHROME, ANDROID_INTRO],
-    ])("%s: no \"Not working? Set up manually\" link and no manual block, the PAC address and the system note are in place", (_name, ua, note) => {
+    ])("%s: no \"Not working? Set up by hand\" link and no manual block, the PAC address and the system note are in place", (_name, ua, note) => {
       const { wrapper } = mountWith(ua);
-      expect(wrapper.find("#manual-toggle").exists(), "the \"Set up manually\" link").toBe(false);
+      expect(wrapper.find("#manual-toggle").exists(), "the \"Set up by hand\" link").toBe(false);
       expect(wrapper.find("#proxy-setup").exists(), "the manual block").toBe(false);
       expect(wrapper.get("#pac-url-text").text()).toBe(PAC_URL);
       expect(wrapper.get("#pac-os-note").text()).toBe(note);
@@ -111,7 +111,7 @@ describe("BrowserCard > manual block intro by system", () => {
   it("one intro per card: the common part appears exactly once", async () => {
     const { wrapper } = await mountExpanded(LINUX_FIREFOX);
     expect(wrapper.findAll("#proxy-manual-intro")).toHaveLength(1);
-    expect(introText(wrapper).split(MANUAL_INTRO_BASE)).toHaveLength(2);
+    expect(introText(wrapper).split(MANUAL_INTRO_REST)).toHaveLength(2);
   });
 });
 

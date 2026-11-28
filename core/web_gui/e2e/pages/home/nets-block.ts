@@ -23,8 +23,8 @@ export const NETS_TEXT = {
   hereNote:
     "This page is open through this network — you can't deselect it here. Open the page from another network or from this computer itself.",
   /** The intro paragraph of the Overview card on the router and the former one on the laptop. */
-  pacIntroRouter: `Enter this address once in the proxy settings of a phone or computer connected to the router. After that, the browser opens sites through ${NET_NAME} by itself whenever you choose an exit. No password needed.`,
-  pacIntroLaptop: `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} by itself whenever you choose an exit. No password needed.`,
+  pacIntroRouter: `Enter this address once in the proxy settings of a phone or computer connected to the router. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`,
+  pacIntroLaptop: `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`,
 } as const;
 
 /** Background color of an element as numbers: from `rgb(r, g, b)` or `rgba(r, g, b, a)`; transparent — `a = 0`. */

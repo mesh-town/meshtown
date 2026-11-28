@@ -24,11 +24,11 @@ const hanging = () => {
 };
 
 describe("recheck / remove", () => {
-  it("api refusal clears \"busy\" and sets \"Couldn't recheck …\"", async () => {
+  it("api refusal clears \"busy\" and sets \"Couldn't check …\"", async () => {
     const w = setup(async () => { throw new ApiError(500, "x", "Failure"); });
     await w.actions.recheck("a.org");
     assert.equal(w.ui.busy["a.org"], false);
-    assert.equal(w.ui.errors["a.org"], "Couldn't recheck a.org: failure");
+    assert.equal(w.ui.errors["a.org"], "Couldn't check a.org again: failure");
   });
 
   it("the error text is taken from the response body", async () => {

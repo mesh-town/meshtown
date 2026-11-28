@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { dialogSpec } from "./dialog-specs.ts";
 
 const NEW_KINDS = ["make-admin", "give-up", "ban-managed", "delete-net", "last-admin"];
-const GENERIC_EXIT = "boris is your exit: after this, sites won't open until you choose another exit.";
+const GENERIC_EXIT = "boris is your exit. If you continue, sites won't open until you choose another exit.";
 const ctx = (over = {}) => ({ name: "boris", net: "work", isMyExit: false, members: 4, ...over });
 
 describe("make-admin", () => {
@@ -45,15 +45,15 @@ describe("make-admin", () => {
 
 describe("give-up", () => {
   it("asks whether to give up the admin rights in the network", () => {
-    assert.equal(spec("give-up").title, 'Give up admin rights in "work"?');
+    assert.equal(spec("give-up").title, 'Stop being an admin of "work"?');
   });
 
   it("tells that the member stays and only another admin can bring the rights back", () => {
     assert.deepEqual(spec("give-up").body, ["You stay a member. Only another admin can make you an admin again."]);
   });
 
-  it("the main button is Give up", () => {
-    assert.equal(spec("give-up").action, "Give up");
+  it("the main button is Stop being an admin", () => {
+    assert.equal(spec("give-up").action, "Stop being an admin");
   });
 
   it("has no field and no exit paragraph", () => {
@@ -69,7 +69,7 @@ describe("ban-managed", () => {
 
   it("says the member is cut off at once and needs a new invite to return", () => {
     assert.deepEqual(spec("ban-managed").body, [
-      "boris is disconnected from all members right away. To come back, it needs a new invite from an admin.",
+      "Mesh Town disconnects boris from all members right away. To join again, boris needs a new invite from an admin.",
     ]);
   });
 
@@ -97,12 +97,12 @@ describe("delete-net", () => {
 
   it("counts the members who leave and says it cannot be undone", () => {
     assert.deepEqual(spec("delete-net").body, [
-      'All 4 members leave "work", this computer too. This can\'t be undone: to be together again, someone has to create a new network and invite everyone.',
+      'All members (4) leave "work", including this computer. You can\'t undo this. To connect again, someone must create a new network and invite everyone.',
     ]);
   });
 
   it("takes the number of members from the context", () => {
-    assert.ok(spec("delete-net", { members: 7 }).body[0].startsWith('All 7 members leave "work"'));
+    assert.ok(spec("delete-net", { members: 7 }).body[0].startsWith('All members (7) leave "work"'));
   });
 
   it("asks to type the network name", () => {
