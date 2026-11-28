@@ -164,3 +164,35 @@ fn no_tunnel_no_reclaim() {
         (false, vec![])
     );
 }
+
+#[test]
+fn missing_default_add_refused_is_error() {
+    let calls = std::cell::RefCell::new(Vec::new());
+    let result = reclaim_default(
+        || Some(MISSING.to_string()),
+        || Some("utun4".to_string()),
+        || None,
+        |args| {
+            let call = args.join(" ");
+            let refuse = call.starts_with("add default");
+            calls.borrow_mut().push(call);
+            match refuse {
+                true => Err(std::io::Error::other("File exists")),
+                false => Ok(()),
+            }
+        },
+    );
+    assert!(result.is_err());
+    assert_eq!(calls.into_inner(), ["add default 10.0.0.1"]);
+}
+
+#[test]
+fn scoped_route_uses_primary_router() {
+    let primary = Some(Net {
+        iface: "en1".to_string(),
+        router: "10.1.1.1".parse().unwrap(),
+    });
+    let got = reclaim(Some(table("en0")), Some("utun4"), primary, &[]);
+    let want = calls(&["add -ifscope en1 default 10.1.1.1", CHANGE]);
+    assert_eq!(got, (true, want));
+}
