@@ -76,6 +76,7 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
         backup: Box::new(|| DnsBackup::None),
         restore: Box::new(move |_| {
             saved.restores.fetch_add(1, Ordering::SeqCst);
+            Ok(())
         }),
         pause: SHORT,
         stop_wait: Duration::from_secs(5),
@@ -111,7 +112,7 @@ fn runs_until_stop() {
     assert!(file.exists());
     stop_with(&state, Duration::from_secs(5)).unwrap();
     assert!(!file.exists());
-    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     assert!(TcpStream::connect(addr).is_err());
 }
 
@@ -171,7 +172,7 @@ fn restarts_after_tunnel_error() {
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     stop_with(&state, Duration::from_secs(5)).unwrap();
-    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -288,7 +289,7 @@ fn restarts_on_network_change() {
     );
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en1"]);
-    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
 
@@ -388,7 +389,7 @@ fn network_change_waits_for_the_old_tunnel() {
     start_with(&state, stubs, &hold(&["a"]), "utun10");
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
-    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
 
@@ -402,10 +403,14 @@ fn held_adopts_stale_dns_file() {
     }]);
     write_file(&seams.dns_file, &stale).unwrap();
     let own = Arc::get_mut(&mut seams).unwrap();
-    own.backup = Box::new(|| panic!("the system DNS is the tunnel's"));
+    let system = stale.clone();
+    own.backup = Box::new(move || system.clone());
     let put = Arc::new(Mutex::new(Vec::new()));
     let seen_put = put.clone();
-    own.restore = Box::new(move |got| seen_put.lock().unwrap().push(got.clone()));
+    own.restore = Box::new(move |got| {
+        seen_put.lock().unwrap().push(got.clone());
+        Ok(())
+    });
     let (file, started) = (seams.dns_file.clone(), seams.started);
     let state = State::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun10");
@@ -436,4 +441,17 @@ fn held_tunnel_gets_the_name() {
 fn hold_runtime_allows_block_in_place() {
     let runtime = hold_runtime().unwrap();
     runtime.block_on(async { tokio::task::block_in_place(|| {}) });
+}
+
+#[test]
+fn held_end_puts_dns_back() {
+    let seen = Arc::new(Seen::default());
+    let seams = seams("end-put", &seen, 0, false, false);
+    let file = seams.dns_file.clone();
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]), "utun10");
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 1);
+    assert!(!file.exists());
 }

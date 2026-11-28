@@ -75,12 +75,11 @@ fn stale_dns_restored_once() {
 fn memo() -> Memo {
     Memo {
         dns: DnsBackup::Services(Vec::new()),
-        adopted: false,
     }
 }
 
 /// Runs `restore_in` on `dir`; the calls of the DNS and of the wall are counted.
-fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
+fn run_restore(dir: &std::path::Path) -> (usize, Vec<Hold>) {
     let puts = Cell::new(0);
     let closed = std::cell::RefCell::new(Vec::new());
     let put = |_: &DnsBackup| {
@@ -91,7 +90,7 @@ fn run_restore(dir: &std::path::Path, failed: bool) -> (usize, Vec<Hold>) {
         closed.borrow_mut().push(hold.clone());
         Ok(())
     };
-    restore_in(dir, memo(), (failed, true), put, close);
+    restore_in(dir, memo(), true, (put, || memo().dns), close);
     (puts.get(), closed.into_inner())
 }
 
@@ -100,19 +99,18 @@ fn restore_after_tunnel() {
     let dir = dir("after");
     write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
     assert_eq!(
-        run_restore(&dir, false),
-        (0, Vec::new()),
-        "a clean stop of our own copy puts nothing"
+        run_restore(&dir),
+        (1, Vec::new()),
+        "a clean stop puts the copy back too"
     );
     assert!(!dir.join(DNS_FILE).exists());
 
     write_file(&dir.join(DNS_FILE), &memo().dns).unwrap();
-    assert_eq!(run_restore(&dir, true), (1, Vec::new()));
+    assert_eq!(run_restore(&dir), (1, Vec::new()));
     assert!(!dir.join(DNS_FILE).exists());
 
     store::write_in(&dir, Some(&hold())).unwrap();
-    assert_eq!(run_restore(&dir, false), (0, vec![hold()]));
-    assert_eq!(run_restore(&dir, true), (1, vec![hold()]));
+    assert_eq!(run_restore(&dir), (1, vec![hold()]));
     assert_eq!(store::read_in(&dir), Some(hold()));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -214,8 +212,8 @@ fn restore_while_stopping_closes_the_wall_for_all_apps() {
     restore_in(
         &dir,
         memo(),
-        (false, false),
-        |_| Ok(()),
+        false,
+        (|_: &DnsBackup| Ok(()), || memo().dns),
         |hold| {
             closed.borrow_mut().push(hold.clone());
             Ok(())
@@ -226,7 +224,7 @@ fn restore_while_stopping_closes_the_wall_for_all_apps() {
     assert!(closed[0].apps.is_empty());
     assert!(!dir.join(DNS_FILE).exists());
     assert_eq!(store::read_in(&dir).unwrap().apps, ["curl"]);
-    assert_eq!(run_restore(&dir, false).1[0].apps, ["curl"]);
+    assert_eq!(run_restore(&dir).1[0].apps, ["curl"]);
 }
 
 #[test]
@@ -313,7 +311,44 @@ fn restore_puts_adopted_dns_after_clean_stop() {
         put_with.borrow_mut().push(got.clone());
         Ok(())
     };
-    restore_in(&dir, memo, (false, true), put, |_| Ok(()));
+    restore_in(&dir, memo, true, (put, || self::memo().dns), |_| Ok(()));
     assert_eq!(put_with.into_inner(), vec![self::memo().dns]);
     assert!(!path.exists());
+}
+
+#[test]
+fn clean_stop_puts_dns_back() {
+    let dir = dir("clean-put");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    assert_eq!(run_restore(&dir), (1, Vec::new()));
+    assert!(!path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn failed_put_keeps_file() {
+    let dir = dir("put-fails");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    let put = |_: &DnsBackup| Err(std::io::Error::other("refused"));
+    restore_in(&dir, memo(), true, (put, || memo().dns), |_| Ok(()));
+    assert!(path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mismatched_readback_keeps_file() {
+    let dir = dir("readback");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    restore_in(
+        &dir,
+        memo(),
+        true,
+        (|_: &DnsBackup| Ok(()), tunnel_dns),
+        |_| Ok(()),
+    );
+    assert!(path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
 }
