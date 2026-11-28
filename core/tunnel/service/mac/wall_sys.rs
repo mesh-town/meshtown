@@ -1,14 +1,39 @@
 //! The seam over the real `pfctl`.
 
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use anyhow::Context;
 
 use super::Pf;
+use crate::tunnel::service::proto::DATA;
+use crate::tunnel::state::create_new;
 
 const PFCTL: &str = "/sbin/pfctl";
 const ANCHOR: &str = "com.apple/meshtown";
+/// The file of the data directory that keeps the `pf` token across a death of the service.
+const TOKEN_FILE: &str = "pf-token";
+
+/// The token in the file of `dir`; none if there is no file or it holds anything but digits.
+pub(super) fn read_token_in(dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(dir.join(TOKEN_FILE)).ok()?;
+    let token = text.trim();
+    (!token.is_empty() && token.chars().all(|c| c.is_ascii_digit())).then(|| token.to_string())
+}
+
+/// Writes the token into the file of `dir` (a new file, a link is not followed); none removes the file.
+pub(super) fn write_token_in(dir: &Path, token: Option<&str>) -> std::io::Result<()> {
+    let path = dir.join(TOKEN_FILE);
+    match std::fs::remove_file(&path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    match token {
+        Some(token) => create_new(&path)?.write_all(token.as_bytes()),
+        None => Ok(()),
+    }
+}
 
 pub(super) struct SysPf;
 
@@ -84,5 +109,17 @@ impl Pf for SysPf {
 
     fn release(&self, token: &str) -> anyhow::Result<()> {
         pfctl(&["-X", token], None).map(drop)
+    }
+
+    fn enabled(&self) -> bool {
+        pfctl(&["-s", "info"], None).is_ok_and(|t| t.contains("Status: Enabled"))
+    }
+
+    fn saved_token(&self) -> Option<String> {
+        read_token_in(Path::new(DATA))
+    }
+
+    fn save_token(&self, token: Option<&str>) -> anyhow::Result<()> {
+        write_token_in(Path::new(DATA), token).context("keep the pf token")
     }
 }

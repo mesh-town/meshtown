@@ -13,6 +13,10 @@ struct Fake {
     log: Rc<RefCell<Vec<String>>>,
     fail: Rc<RefCell<Option<&'static str>>>,
     main: Rc<RefCell<Vec<&'static str>>>,
+    /// The token file of the data directory: shared by the clones, so a new `Wall` over a clone sees it.
+    saved: Rc<RefCell<Option<String>>>,
+    /// Whether the filter is on.
+    on: Rc<RefCell<bool>>,
 }
 
 impl Default for Fake {
@@ -21,6 +25,8 @@ impl Default for Fake {
             log: Rc::default(),
             fail: Rc::default(),
             main: Rc::new(RefCell::new(vec![MAIN_OK])),
+            saved: Rc::default(),
+            on: Rc::new(RefCell::new(true)),
         }
     }
 }
@@ -67,6 +73,16 @@ impl Pf for Fake {
     fn release(&self, token: &str) -> anyhow::Result<()> {
         self.call("release", format!("release {token}"))
     }
+    fn enabled(&self) -> bool {
+        *self.on.borrow()
+    }
+    fn saved_token(&self) -> Option<String> {
+        self.saved.borrow().clone()
+    }
+    fn save_token(&self, token: Option<&str>) -> anyhow::Result<()> {
+        *self.saved.borrow_mut() = token.map(str::to_string);
+        Ok(())
+    }
 }
 
 impl Held for Fake {
@@ -101,8 +117,9 @@ fn rules_block_last_pass_local() {
     assert!(lines[..lines.len() - 1]
         .iter()
         .all(|l| l.starts_with("pass out quick")));
-    assert!(lines.contains(&"pass out quick on lo0 all"));
-    assert!(text.contains("proto { udp tcp } to any port 53"));
+    assert!(lines.contains(&"pass out quick on lo0 all flags any"));
+    assert!(text.contains("proto tcp to any port 53 flags any"));
+    assert!(text.contains("proto udp to any port 53\n"));
     assert!(text.contains("proto udp from any port 67:68 to any port 67:68"));
     for (addr, len) in local_networks() {
         assert!(text.contains(&format!("to {addr}/{len}")), "{addr}/{len}");
@@ -140,18 +157,19 @@ fn open_without_close_is_ok() {
 #[test]
 fn selected_passes_tunnel_and_root() {
     let extra = [
-        "pass out quick on utun all",
-        "pass out quick proto { tcp udp } all user root",
+        "pass out quick on utun all flags any",
+        "pass out quick proto tcp all user root flags any",
+        "pass out quick proto udp all user root",
     ];
     let all = rules(&Hold::default());
     let chosen = rules(&selected());
     let lines: Vec<&str> = chosen.lines().collect();
     let n = lines.len();
     assert_eq!(lines[n - 1], "block drop out quick all");
-    assert_eq!(lines[n - 3..n - 1], extra);
-    assert_eq!(all.lines().count() + 2, n);
+    assert_eq!(lines[n - 4..n - 1], extra);
+    assert_eq!(all.lines().count() + 3, n);
     assert!(extra.iter().all(|l| !all.contains(l)));
-    assert!(lines[..n - 3].iter().all(|l| all.contains(l)));
+    assert!(lines[..n - 4].iter().all(|l| all.contains(l)));
 }
 
 #[test]
@@ -267,15 +285,15 @@ fn rules_family_matches_address() {
     let text = rules(&Hold::default());
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
-        let line = format!("pass out quick {family} to {addr}/{len}");
+        let line = format!("pass out quick {family} to {addr}/{len} flags any");
         assert!(text.lines().any(|l| l == line), "{line}");
     }
     assert!(text
         .lines()
-        .any(|l| l == "pass out quick inet to 10.0.0.0/8"));
+        .any(|l| l == "pass out quick inet to 10.0.0.0/8 flags any"));
     assert!(text
         .lines()
-        .any(|l| l == "pass out quick inet6 to fe80::/10"));
+        .any(|l| l == "pass out quick inet6 to fe80::/10 flags any"));
 }
 
 #[test]
@@ -366,4 +384,69 @@ fn close_main_rules_failure_changes_nothing() {
     let fake = Fake::failing("main_rules");
     assert!(Wall::new(fake.clone()).close(&Hold::default()).is_err());
     assert_eq!(names(&fake), ["main_rules"]);
+}
+
+#[test]
+fn pass_rules_take_any_flags() {
+    for hold in [Hold::default(), selected()] {
+        let text = rules(&hold);
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.last(), Some(&"block drop out quick all"));
+        for line in lines.iter().filter(|l| l.starts_with("pass")) {
+            // `pf` takes TCP flags on TCP and on rules without a protocol, not on UDP.
+            assert!(
+                line.contains("flags any") || line.contains("proto udp"),
+                "{line}"
+            );
+        }
+    }
+}
+
+#[test]
+fn token_survives_restart() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+    let reborn = Wall::new(fake.clone());
+    reborn.open().unwrap();
+    assert!(fake.log.borrow().contains(&"release 77".to_string()));
+    assert_eq!(*fake.saved.borrow(), None);
+}
+
+#[test]
+fn close_after_restart_adopts_the_saved_token() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 1);
+}
+
+#[test]
+fn close_after_reboot_enables_anew() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    *fake.on.borrow_mut() = false;
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 1);
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn open_without_token_file_releases_nothing() {
+    let fake = Fake::default();
+    Wall::new(fake.clone()).open().unwrap();
+    assert_eq!(count(&fake, "release"), 0);
+}
+
+#[test]
+fn token_file_round_trip() {
+    let dir = crate::tunnel::args_tests::tempfile_dir("pf-token-file");
+    assert_eq!(sys::read_token_in(&dir), None);
+    sys::write_token_in(&dir, Some("123")).unwrap();
+    sys::write_token_in(&dir, Some("456")).unwrap();
+    assert_eq!(sys::read_token_in(&dir).as_deref(), Some("456"));
+    std::fs::write(dir.join("pf-token"), "1; rm").unwrap();
+    assert_eq!(sys::read_token_in(&dir), None);
+    sys::write_token_in(&dir, None).unwrap();
+    assert!(!dir.join("pf-token").exists());
 }

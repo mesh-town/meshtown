@@ -1,4 +1,9 @@
-use super::tun2proxy_args;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
+
+use tokio_util::sync::CancellationToken;
+
+use super::{packet_information, retry_early, tun2proxy_args};
 
 #[test]
 fn tunnel_options_parse() {
@@ -28,4 +33,68 @@ async fn start_error_file_is_written_on_failed_start() {
 fn own_tunnel_address_matches_the_copy() {
     let own = std::net::IpAddr::V4(crate::iface_bind::OWN_TUNNEL_V4);
     assert_eq!(own, tun2proxy::TUN_IPV4);
+}
+
+#[test]
+fn packet_information_on_macos_only() {
+    assert_eq!(packet_information(), cfg!(target_os = "macos"));
+}
+
+/// Runs `retry_early` over a start that always fails; returns how many times it was tried.
+async fn failing_tries(early: Duration, stop: &CancellationToken) -> u32 {
+    let tries = AtomicU32::new(0);
+    let result = retry_early(2, early, Duration::from_millis(1), stop, || {
+        tries.fetch_add(1, Ordering::SeqCst);
+        async { Err(anyhow::anyhow!("down")) }
+    })
+    .await;
+    assert!(result.is_err());
+    tries.load(Ordering::SeqCst)
+}
+
+#[tokio::test]
+async fn early_failure_is_retried_twice() {
+    assert_eq!(
+        failing_tries(Duration::from_secs(60), &CancellationToken::new()).await,
+        3
+    );
+}
+
+#[tokio::test]
+async fn late_failure_is_not_retried() {
+    assert_eq!(
+        failing_tries(Duration::ZERO, &CancellationToken::new()).await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn cancelled_is_not_retried() {
+    let stop = CancellationToken::new();
+    stop.cancel();
+    assert_eq!(failing_tries(Duration::from_secs(60), &stop).await, 1);
+}
+
+#[tokio::test]
+async fn early_failure_then_success_ends_ok() {
+    let tries = AtomicU32::new(0);
+    let result = retry_early(
+        2,
+        Duration::from_secs(60),
+        Duration::from_millis(1),
+        &CancellationToken::new(),
+        || {
+            let n = tries.fetch_add(1, Ordering::SeqCst);
+            async move {
+                if n == 0 {
+                    Err(anyhow::anyhow!("down"))
+                } else {
+                    Ok(())
+                }
+            }
+        },
+    )
+    .await;
+    assert!(result.is_ok());
+    assert_eq!(tries.load(Ordering::SeqCst), 2);
 }
