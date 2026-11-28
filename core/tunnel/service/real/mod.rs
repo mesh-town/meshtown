@@ -9,6 +9,8 @@ mod pid;
 #[cfg(target_os = "macos")]
 mod route;
 mod runner;
+#[cfg(target_os = "macos")]
+pub(in crate::tunnel::service) mod state_dns;
 #[cfg(windows)]
 mod windows;
 

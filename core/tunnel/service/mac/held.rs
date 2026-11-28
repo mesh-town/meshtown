@@ -22,6 +22,7 @@ use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::macos::{
     adopt_or_backup, erase_mark, put_back, write_mark, DNS_FILE, TUNNEL_STARTED,
 };
+use crate::tunnel::service::real::state_dns;
 use crate::tunnel::state::DnsBackup;
 use crate::tunnel::{dns, run};
 
@@ -83,7 +84,7 @@ impl Seams {
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
-            restore: Box::new(dns::restore),
+            restore: Box::new(state_dns::put_dns),
             pause: PAUSE,
             stop_wait: STOP_WAIT,
             dns_file: Path::new(DATA).join(DNS_FILE),
