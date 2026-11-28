@@ -498,3 +498,14 @@ fn open_forgets_token_even_if_release_fails() {
     assert_eq!(*fake.saved.borrow(), None);
     assert!(fake.log.borrow().contains(&"release 77".to_string()));
 }
+
+#[test]
+fn open_releases_remembered_token_without_asking() {
+    let fake = Fake::default();
+    let wall = Wall::new(fake.clone());
+    wall.close(&Hold::default()).unwrap();
+    *fake.on.borrow_mut() = false;
+    wall.open().unwrap();
+    assert!(fake.log.borrow().contains(&"release 77".to_string()));
+    assert_eq!(*fake.saved.borrow(), None);
+}
