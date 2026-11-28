@@ -253,3 +253,36 @@ fn scoped_delete_refused_still_moves_default() {
     );
     assert_eq!(got, (true, calls(&[UNBIND, CHANGE, SCOPED])));
 }
+
+#[test]
+fn default_missing_after_move_is_error() {
+    let (done, _) = reclaim_after(Some(table("en0")), MISSING, Some("utun4"), net("en0"), &[]);
+    assert!(done.unwrap_err().to_string().contains("missing"));
+}
+
+#[test]
+fn failed_move_still_restores_scoped_route() {
+    let refused = &["change", "add default"];
+    let (done, got) = reclaim_after(
+        Some(table("en0")),
+        UTUN_ROUTE,
+        Some("utun4"),
+        net("en0"),
+        refused,
+    );
+    assert!(done.is_err());
+    assert_eq!(got, calls(&[UNBIND, CHANGE, "delete default", ADD, SCOPED]));
+}
+
+#[test]
+fn failed_add_on_missing_default_still_restores_scoped_route() {
+    let (done, got) = reclaim_after(
+        Some(MISSING.to_string()),
+        UTUN_ROUTE,
+        Some("utun4"),
+        net("en0"),
+        &["add default"],
+    );
+    assert!(done.is_err());
+    assert_eq!(got, calls(&[ADD, SCOPED]));
+}

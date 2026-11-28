@@ -73,11 +73,12 @@ pub(super) fn reclaim_default(
     if !gateway_iface().is_some_and(|iface| is_tunnel(&iface)) {
         return Ok(false);
     }
-    match &current {
-        None => change(&["add", "default", TUN_GATEWAY])?,
-        Some(route) => move_default(&route.interface, &mut change)?,
-    }
+    let moved = match &current {
+        None => change(&["add", "default", TUN_GATEWAY]),
+        Some(route) => move_default(&route.interface, &mut change),
+    };
     restore_scoped_default(primary, &mut change);
+    moved?;
     verify_in_tunnel(get().and_then(|text| parse_default(&text)))?;
     Ok(true)
 }
@@ -97,9 +98,14 @@ fn move_default(
 }
 
 fn verify_in_tunnel(route: Option<DefaultRoute>) -> std::io::Result<()> {
-    let Some(route) = route.filter(|route| !is_tunnel(&route.interface)) else {
-        return Ok(());
+    let Some(route) = route else {
+        return Err(std::io::Error::other(
+            "the default route is missing after the move",
+        ));
     };
+    if is_tunnel(&route.interface) {
+        return Ok(());
+    }
     Err(std::io::Error::other(format!(
         "the default route stayed on {}",
         route.interface
