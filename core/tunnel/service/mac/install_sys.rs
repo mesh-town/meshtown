@@ -171,10 +171,8 @@ impl Env for Sys {
         use crate::tunnel::service::real::{macos::DNS_FILE, state_dns};
         let saved = fs::read_to_string(Path::new(DATA).join(DNS_FILE));
         let saved = saved.ok().and_then(|t| serde_json::from_str(&t).ok());
-        match saved {
-            Some(dns) => state_dns::put_dns(&dns).context("cannot put the DNS back"),
-            None => state_dns::heal().context("cannot heal the DNS keys"),
-        }
+        state_dns::dns_back(saved, state_dns::put_dns, state_dns::heal)
+            .context("cannot put the DNS back")
     }
 
     fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {

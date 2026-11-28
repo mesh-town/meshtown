@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::RefCell;
 
 use super::*;
 
@@ -23,8 +23,8 @@ fn plan_removes_without_lease() {
 }
 
 #[test]
-fn plan_drops_gateway_from_lease() {
-    assert_eq!(plan(&v(&["10.0.0.1"]), &v(&["10.0.0.1"])), Heal::Remove);
+fn plan_keeps_gateway_given_by_lease() {
+    assert_eq!(plan(&v(&["10.0.0.1"]), &v(&["10.0.0.1"])), Heal::Keep);
 }
 
 #[test]
@@ -54,24 +54,133 @@ fn parses_getpacket_output() {
     assert!(parse_lease("options:\n").is_empty());
 }
 
+type Log = RefCell<Vec<&'static str>>;
+
+fn noting<'a>(log: &'a Log, what: &'static str) -> impl FnOnce() -> std::io::Result<()> + 'a {
+    move || {
+        log.borrow_mut().push(what);
+        Ok(())
+    }
+}
+
 #[test]
 fn stale_start_heals_without_file() {
-    let (healed, stale) = (Cell::new(0), Cell::new(0));
-    let heal = || {
-        healed.set(healed.get() + 1);
-        Ok(())
-    };
-    stale_start(false, &AtomicBool::new(false), heal, || stale.set(1));
-    assert_eq!((healed.get(), stale.get()), (1, 0));
+    let log = Log::default();
+    stale_start(false, &AtomicBool::new(false), noting(&log, "heal"), || {
+        log.borrow_mut().push("stale")
+    });
+    assert_eq!(*log.borrow(), ["heal"]);
 }
 
 #[test]
 fn stale_start_skips_heal_after_tunnel_started() {
-    let healed = Cell::new(false);
-    let heal = || {
-        healed.set(true);
+    let log = Log::default();
+    stale_start(false, &AtomicBool::new(true), noting(&log, "heal"), || {
+        log.borrow_mut().push("stale")
+    });
+    assert_eq!(*log.borrow(), ["stale"]);
+}
+
+#[test]
+fn stale_start_heals_after_stale_file() {
+    let log = Log::default();
+    stale_start(true, &AtomicBool::new(false), noting(&log, "heal"), || {
+        log.borrow_mut().push("stale")
+    });
+    assert_eq!(*log.borrow(), ["stale", "heal"]);
+}
+
+#[test]
+fn stale_start_skips_heal_when_tunnel_starts_during_stale() {
+    let (log, started) = (Log::default(), AtomicBool::new(false));
+    stale_start(true, &started, noting(&log, "heal"), || {
+        started.store(true, Ordering::SeqCst)
+    });
+    assert!(log.borrow().is_empty());
+}
+
+fn failing<'a>(
+    log: &'a Log,
+    what: &'static str,
+) -> impl FnOnce(&DnsBackup) -> std::io::Result<()> + 'a {
+    move |_| {
+        log.borrow_mut().push(what);
+        Err(std::io::Error::other("no"))
+    }
+}
+
+fn passing<'a>(
+    log: &'a Log,
+    what: &'static str,
+) -> impl FnOnce(&DnsBackup) -> std::io::Result<()> + 'a {
+    move |_| {
+        log.borrow_mut().push(what);
         Ok(())
-    };
-    stale_start(false, &AtomicBool::new(true), heal, || {});
-    assert!(!healed.get());
+    }
+}
+
+fn heal_fails(log: &Log) -> impl FnOnce() -> std::io::Result<()> + '_ {
+    || {
+        log.borrow_mut().push("heal");
+        Err(std::io::Error::other("no"))
+    }
+}
+
+#[test]
+fn put_dns_keeps_restore_result_when_heal_fails() {
+    let log = Log::default();
+    let got = put_dns_with(&DnsBackup::None, passing(&log, "restore"), heal_fails(&log));
+    assert!(got.is_ok());
+    assert_eq!(*log.borrow(), ["restore", "heal"]);
+}
+
+#[test]
+fn put_dns_reports_restore_failure() {
+    let log = Log::default();
+    let got = put_dns_with(
+        &DnsBackup::None,
+        failing(&log, "restore"),
+        noting(&log, "heal"),
+    );
+    assert!(got.is_err());
+    assert_eq!(*log.borrow(), ["restore", "heal"]);
+}
+
+#[test]
+fn dns_back_puts_saved_file() {
+    let log = Log::default();
+    let saved = Some(DnsBackup::None);
+    dns_back(saved, passing(&log, "put"), noting(&log, "heal")).unwrap();
+    assert_eq!(*log.borrow(), ["put"]);
+}
+
+#[test]
+fn dns_back_heals_without_file() {
+    let log = Log::default();
+    dns_back(None, passing(&log, "put"), noting(&log, "heal")).unwrap();
+    assert_eq!(*log.borrow(), ["heal"]);
+}
+
+const KEY: &str = "State:/Network/Service/ABC/DNS";
+
+#[test]
+fn heal_command_sets_servers() {
+    let got = heal_command(KEY, &Heal::Set(v(&["192.0.2.1", "192.0.2.2"])));
+    let want =
+        "d.init\nd.add ServerAddresses * 192.0.2.1 192.0.2.2\nset State:/Network/Service/ABC/DNS\n";
+    assert_eq!(got.as_deref(), Some(want));
+}
+
+#[test]
+fn heal_command_removes_key() {
+    let got = heal_command(KEY, &Heal::Remove);
+    assert_eq!(
+        got.as_deref(),
+        Some("remove State:/Network/Service/ABC/DNS\n")
+    );
+}
+
+#[test]
+fn heal_command_keeps() {
+    assert_eq!(heal_command(KEY, &Heal::Keep), None);
 }

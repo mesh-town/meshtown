@@ -22,19 +22,16 @@ pub(super) enum Heal {
     Remove,
 }
 
-/// The decision for a key with `servers`, the lease of its interface being `lease`.
+/// The decision for a key with `servers`, the lease of its interface being `lease`. A lease that itself hands out
+/// the tunnel's address (a router on that address) makes the key genuine: it stays.
 pub(super) fn plan(servers: &[String], lease: &[String]) -> Heal {
-    if !servers.iter().any(|s| s == TUN_GATEWAY) {
+    let is_gateway = |s: &String| s == TUN_GATEWAY;
+    if !servers.iter().any(is_gateway) || lease.iter().any(is_gateway) {
         return Heal::Keep;
     }
-    let own: Vec<String> = lease
-        .iter()
-        .filter(|s| *s != TUN_GATEWAY)
-        .cloned()
-        .collect();
-    match own.is_empty() {
+    match lease.is_empty() {
         true => Heal::Remove,
-        false => Heal::Set(own),
+        false => Heal::Set(lease.to_vec()),
     }
 }
 
@@ -120,15 +117,22 @@ fn heal_key(key: &str) -> std::io::Result<()> {
     let ipv4 = key.replace("/DNS", "/IPv4");
     let iface = parse_iface(&scutil(&format!("show {ipv4}\n"))?);
     let lease = iface.map(|i| lease_of(&i)).unwrap_or_default();
-    match plan(&servers, &lease) {
-        Heal::Keep => Ok(()),
-        Heal::Remove => scutil(&format!("remove {key}\n")).map(drop),
+    match heal_command(key, &plan(&servers, &lease)) {
+        None => Ok(()),
+        Some(input) => scutil(&input).map(drop),
+    }
+}
+
+/// The input of `scutil` for `what` on `key`; none for a key that stays.
+pub(super) fn heal_command(key: &str, what: &Heal) -> Option<String> {
+    match what {
+        Heal::Keep => None,
+        Heal::Remove => Some(format!("remove {key}\n")),
         Heal::Set(own) => {
-            let line = format!(
-                "d.init\nd.add ServerAddresses * {}\nset {key}\n",
-                own.join(" ")
-            );
-            scutil(&line).map(drop)
+            let servers = own.join(" ");
+            Some(format!(
+                "d.init\nd.add ServerAddresses * {servers}\nset {key}\n"
+            ))
         }
     }
 }
@@ -147,15 +151,19 @@ pub(in crate::tunnel::service) fn heal() -> std::io::Result<()> {
 }
 
 /// The start of the service: with no file `dns` and no tunnel started the keys are healed once with `heal`;
-/// otherwise `stale` puts the stale file back.
+/// with a file `stale` puts it back and the keys are healed after it, unless a tunnel started meanwhile.
 pub(in crate::tunnel::service) fn stale_start(
     has_file: bool,
     started: &AtomicBool,
     heal: impl FnOnce() -> std::io::Result<()>,
     stale: impl FnOnce(),
 ) {
-    if has_file || started.load(Ordering::SeqCst) {
-        return stale();
+    let up = || started.load(Ordering::SeqCst);
+    if has_file || up() {
+        stale();
+    }
+    if up() {
+        return;
     }
     if let Err(e) = heal() {
         tracing::warn!("cannot heal the DNS keys: {e}");
@@ -164,11 +172,31 @@ pub(in crate::tunnel::service) fn stale_start(
 
 /// The saved DNS goes back, then the keys in the store are healed; a failed heal is only logged.
 pub(in crate::tunnel::service) fn put_dns(saved: &DnsBackup) -> std::io::Result<()> {
-    let put = dns::restore(saved);
+    put_dns_with(saved, dns::restore, heal)
+}
+
+pub(super) fn put_dns_with(
+    saved: &DnsBackup,
+    restore: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
+    heal: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let put = restore(saved);
     if let Err(e) = heal() {
         tracing::warn!("cannot heal the DNS keys: {e}");
     }
     put
+}
+
+/// The saved file, if it could be read, is put back; without it the keys are healed.
+pub(in crate::tunnel::service) fn dns_back(
+    saved: Option<DnsBackup>,
+    put: impl FnOnce(&DnsBackup) -> std::io::Result<()>,
+    heal: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    match saved {
+        Some(dns) => put(&dns),
+        None => heal(),
+    }
 }
 
 #[cfg(test)]
