@@ -19,21 +19,21 @@ test.describe('Networks tab (demo --nets 2)', () => {
     await app.tabs.expectShown('peers');
   });
 
-  test('networks-tab-three-sections: a network tab has Members, Shared services (ports) and Device settings; each opens its own address', async ({ page }) => {
+  test('networks-tab-three-sections: a network tab has Members, Shared ports and Device settings; each opens its own address', async ({ page }) => {
     const subs = new NetSubTabs(page);
     const first = await slotOf(page, 0);
 
     await test.step('three sub-tabs, Members selected', async () => {
       await expect(subs.root).toBeVisible();
-      await expect(subs.root.getByRole('tab')).toHaveText(['Members', 'Shared services (ports)', 'Device settings']);
+      await expect(subs.root.getByRole('tab')).toHaveText(['Members', 'Shared ports', 'Device settings']);
       await expect(subs.tab('members')).toHaveAttribute('aria-selected', 'true');
       await expect(page.locator('#peers-list')).toBeVisible();
     });
 
-    await test.step('Shared services: the hash gets the tail and the ports are shown', async () => {
+    await test.step('Shared ports: the hash gets the tail and the ports are shown', async () => {
       await subs.open('services');
       await expect.poll(() => hash(page)).toBe(`#peers/${first}/services`);
-      await expect(page.getByRole('table', { name: 'My published ports' })).toBeVisible();
+      await expect(page.getByRole('table', { name: 'Ports I share' })).toBeVisible();
       await expect(page.locator('#peers-list')).toHaveCount(0);
     });
 
@@ -49,7 +49,7 @@ test.describe('Networks tab (demo --nets 2)', () => {
     });
   });
 
-  test('networks-tab-keeps-services: switching network keeps Shared services', async ({ page }) => {
+  test('networks-tab-keeps-services: switching network keeps Shared ports', async ({ page }) => {
     const subs = new NetSubTabs(page);
     const second = await slotOf(page, 1);
 
@@ -57,10 +57,10 @@ test.describe('Networks tab (demo --nets 2)', () => {
     await page.locator(`#peers-net-tabs [data-slot="${second}"]`).click();
     await expect.poll(() => hash(page)).toBe(`#peers/${second}/services`);
     await expect(subs.tab('services')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('table', { name: 'My published ports' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Ports I share' })).toBeVisible();
   });
 
-  test('networks-tab-publish-in-b: "Publish port" in the second network lists the port there and not in the first', async ({ page }) => {
+  test('networks-tab-publish-in-b: "Share port" in the second network lists the port there and not in the first', async ({ page }) => {
     const subs = new NetSubTabs(page);
     const ports = new PortsSection(page);
     const first = await slotOf(page, 0);
@@ -79,16 +79,16 @@ test.describe('Networks tab (demo --nets 2)', () => {
 
     await open(second);
     await expect(ports.ownBody).toContainText('8099');
-    await ports.ownBody.getByRole('button', { name: 'Unpublish' }).click();
+    await ports.ownBody.getByRole('button', { name: 'Stop sharing' }).click();
     await expect(ports.ownBody).not.toContainText('8099', { timeout: 6000 });
   });
 
-  test('networks-tab-old-ports-hash: #ports opens Shared services', async ({ page, app, target }) => {
+  test('networks-tab-old-ports-hash: #ports opens Shared ports', async ({ page, app, target }) => {
     const subs = new NetSubTabs(page);
     await page.goto(`${target.origin}/#ports`);
     await app.tabs.expectShown('peers');
     await expect(subs.tab('services')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('table', { name: 'My published ports' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Ports I share' })).toBeVisible();
   });
 
   test.describe('narrow 390', () => {

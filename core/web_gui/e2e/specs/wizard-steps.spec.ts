@@ -166,7 +166,7 @@ test.describe('layout of the wizard screens', () => {
     await wizard.toGuide('system', 'mac');
     await wizard.strip.locator('#wizard-strip-exit').click();
     await wizard.expectScreen('exit');
-    const hint = page.locator('#wizard-screen').getByText('Others see you by this name');
+    const hint = page.locator('#wizard-screen').getByText('Other members see this name');
     const row = page.locator('#wizard-screen .home-exit-toggle');
     await expect(row).toBeVisible();
     const [h, r] = [await hint.boundingBox(), await row.boundingBox()];

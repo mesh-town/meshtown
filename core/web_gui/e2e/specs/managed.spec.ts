@@ -26,8 +26,8 @@ const WORDS = {
   menuBlock: 'Block on this computer…',
   menuRename: 'Rename',
   menuLeave: 'Leave network…',
-  menuGiveUp: 'Give up admin rights',
-  menuGiveUpOnly: "Give up admin rights (you're the only admin)",
+  menuGiveUp: 'Stop being an admin',
+  menuGiveUpOnly: "Stop being an admin (you're the only admin)",
   menuDelete: 'Delete network for everyone…',
   titleCreator: 'The network creator stays an admin',
   titleOnlyAdmin: 'Make another member an admin first',
@@ -176,7 +176,7 @@ test.describe('--second-admin (you are an admin and the creator, peer-one is the
       });
     });
 
-    test('108-managed-last-admin: the creator keeps the role; with another admin around "Give up" works, as the only admin it is grey with the reason', async ({
+    test('108-managed-last-admin: the creator keeps the role; with another admin around "Stop being an admin" works, as the only admin it is grey with the reason', async ({
       app,
       page,
       api,
@@ -185,7 +185,7 @@ test.describe('--second-admin (you are an admin and the creator, peer-one is the
       const members = new MembersSection(page);
       await app.tabs.open('peers');
 
-      await test.step('given two admins: "Give up admin rights" is available', async () => {
+      await test.step('given two admins: "Stop being an admin" is available', async () => {
         await openOwnMenu(page);
         await expect(item(page, WORDS.menuGiveUp)).toBeEnabled();
         await page.keyboard.press('Escape');
@@ -212,7 +212,7 @@ test.describe('--second-admin (you are an admin and the creator, peer-one is the
         await expect(members.dialog).toBeHidden();
       });
 
-      await test.step('then "Give up admin rights" is grey and says to choose a successor', async () => {
+      await test.step('then "Stop being an admin" is grey and says to choose a successor', async () => {
         await openOwnMenu(page);
         const giveUp = item(page, WORDS.menuGiveUpOnly);
         await expect(giveUp).toBeDisabled();

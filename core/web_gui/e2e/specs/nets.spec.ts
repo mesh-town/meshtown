@@ -10,7 +10,7 @@ import { NETS_TEXT, NetsBlock, type Rgba } from '../pages/home/nets-block';
 const NARROW = { width: 390, height: 844 };
 const ROUTER_PAC = 'http://192.168.88.1:1080/proxy.pac';
 
-test('77-nets-router-wizard: a router with two networks — the Overview card and the setup instruction show the PAC address of the home network, the summary "The proxy is open for: Home network. The ISP network is closed automatically.", "Edit" expands the list, ticking the ISP network gives a yellow warning, the "you are here now" network cannot be unticked, no horizontal scroll at 390', async ({
+test('77-nets-router-wizard: a router with two networks — the Overview card and the setup instruction show the PAC address of the home network, the summary "The proxy is open for: Home network. Mesh Town closes the proxy to the internet provider network automatically.", "Edit" expands the list, ticking the Internet provider network gives a yellow warning, the "you are here now" network cannot be unticked, no horizontal scroll at 390', async ({
   page,
   target,
   app,
@@ -21,7 +21,7 @@ test('77-nets-router-wizard: a router with two networks — the Overview card an
   const wizard = app.wizard;
   const { homeNet, providerNet } = NETS_TEXT;
 
-  await test.step('given: the page sees a router with networks br-lan (open) and eth0 (ISP network, closed automatically); the Overview tab is open', async () => {
+  await test.step('given: the page sees a router with networks br-lan (open) and eth0 (Internet provider network, closed automatically); the Overview tab is open', async () => {
     await pretendState(page, routerState);
     await app.open(target.origin, target.token);
     await wizard.openOverview();
@@ -40,14 +40,14 @@ test('77-nets-router-wizard: a router with two networks — the Overview card an
     await expect.soft(app.proxyCard.hint).toHaveCount(0);
   });
 
-  await test.step('the summary "The proxy is open for: Home network. The ISP network is closed automatically." with an "Edit" button; the list is collapsed', async () => {
+  await test.step('the summary "The proxy is open for: Home network. Mesh Town closes the proxy to the internet provider network automatically." with an "Edit" button; the list is collapsed', async () => {
     await expect.soft(nets.summary).toBeVisible();
     await expect.soft(nets.summary).toContainText(NETS_TEXT.summaryAuto);
     await expect.soft(nets.editButton).toHaveAttribute('aria-expanded', 'false');
     await expect.soft(nets.block).toBeHidden();
   });
 
-  await test.step('"Edit" expands the list in place: the home network is ticked, the ISP network is not and is labeled "closed automatically", a note says the choice is automatic', async () => {
+  await test.step('"Edit" expands the list in place: the home network is ticked, the Internet provider network is not and is labeled "closed automatically", a note says the choice is automatic', async () => {
     await nets.editButton.click();
     await expect.soft(nets.editButton).toHaveAttribute('aria-expanded', 'true');
     await expect.soft(nets.block).toBeVisible();
@@ -60,7 +60,7 @@ test('77-nets-router-wizard: a router with two networks — the Overview card an
     await expect.soft(nets.saveButton, 'no changes yet').toBeDisabled();
   });
 
-  await test.step('ticking the ISP network: a yellow warning under the row, "Save" is enabled (we do not click the button)', async () => {
+  await test.step('ticking the Internet provider network: a yellow warning under the row, "Save" is enabled (we do not click the button)', async () => {
     await nets.checkbox(providerNet).check();
     await expect.soft(nets.warning('eth0')).toBeVisible();
     await expect.soft(nets.warning('eth0')).toHaveText(NETS_TEXT.warnProvider);
@@ -196,7 +196,7 @@ function net(name: string, addr: string, defaultRoute: boolean, open: boolean): 
   return { name, addrs: [addr], default_route: defaultRoute, present: true, open, by: 'auto' };
 }
 
-/** Returns the router state: br-lan is open by auto choice and is "you are here now", eth0 is the ISP network, closed automatically. */
+/** Returns the router state: br-lan is open by auto choice and is "you are here now", eth0 is the Internet provider network, closed automatically. */
 function routerState(body: StateDoc): StateDoc {
   return {
     ...body,

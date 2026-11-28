@@ -6,7 +6,7 @@ import { DomainsSection } from '../pages/domains-section';
 // the check is pure CSS and does not depend on the target, one target is enough.
 test.skip(({ targetKind }) => targetKind === 'node', 'a real node has no domain fixtures; the check is pure CSS');
 
-test('46-domains-buttons-desktop-size: the "Recheck"/"Remove" buttons in the domains table are the size of a regular page button on desktop, not a mini button', async ({
+test('46-domains-buttons-desktop-size: the "Check again"/"Remove" buttons in the domains table are the size of a regular page button on desktop, not a mini button', async ({
   app,
   page,
 }) => {
@@ -68,10 +68,10 @@ async function everySiteOpensEverywhere(page: Page): Promise<void> {
 }
 
 const CENTER_SPREAD_MAX = 2;
-// The height of the "Recheck"/"Remove" buttons before the glyphs shrank to 16 px (an 18 px glyph, padding and border).
+// The height of the "Check again"/"Remove" buttons before the glyphs shrank to 16 px (an 18 px glyph, padding and border).
 const BUTTON_HEIGHT = 34;
 
-test('133-domains-row-vertical-center: 1280: in a site row the name, the result mark, "N more", "Details", "Recheck" and "Remove" share one vertical center', async ({
+test('133-domains-row-vertical-center: 1280: in a site row the name, the result mark, "N more", "Details", "Check again" and "Remove" share one vertical center', async ({
   app,
   page,
 }) => {
@@ -86,7 +86,7 @@ test('133-domains-row-vertical-center: 1280: in a site row the name, the result 
     mark: row.locator('.badge').first(),
     more: row.locator('.site-more'),
     details: row.locator('td.domain-actions .btn-text'),
-    recheck: row.getByRole('button', { name: /^Recheck / }),
+    recheck: row.getByRole('button', { name: /^Check .* again$/ }),
     remove: row.getByRole('button', { name: /^Remove / }),
   };
   const centers: Record<string, number> = {};
@@ -107,7 +107,7 @@ test('134-domains-row-icons-16: 1280: the glyphs of the row buttons are 16×16 a
   const row = page.locator('tr.domain-row').first();
   await expect(row, 'no site row').toBeVisible({ timeout: 10000 });
 
-  for (const name of [/^Recheck /, /^Remove /]) {
+  for (const name of [/^Check .* again$/, /^Remove /]) {
     const button = row.getByRole('button', { name });
     const box = await button.boundingBox();
     expect.soft(Math.abs((box?.height ?? 0) - BUTTON_HEIGHT), `${name}: button height ${box?.height}`).toBeLessThanOrEqual(0.5);

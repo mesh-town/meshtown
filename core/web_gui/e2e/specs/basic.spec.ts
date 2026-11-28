@@ -16,7 +16,7 @@ test.describe('--cli-override node.name', () => {
         .poll(async () => {
           const home = (await app.homePanel.root.textContent()) ?? '';
           const settings = (await app.settings.root.textContent()) ?? '';
-          return `${home}\n${settings}`.includes(phrase);
+          return phrase.test(`${home}\n${settings}`);
         })
         .toBe(true);
     });

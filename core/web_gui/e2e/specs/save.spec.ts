@@ -34,7 +34,7 @@ test('11-save: PUT /api/config: a successful save is applied and shown on screen
 
   await test.step('the page shows success', async () => {
     await expect.soft(settings.savedMessage).toHaveClass(/saved/);
-    await expect.soft(settings.savedMessage).toHaveText('Saved. Takes effect after Mesh Town restarts.');
+    await expect.soft(settings.savedMessage).toHaveText('Saved. The change takes effect after Mesh Town restarts.');
   });
 
   // Scenario 2: an outside edit of checks.doh_server via a direct PUT while the page holds the old revision.
@@ -94,7 +94,7 @@ test('52-save-restart-button: after saving an "after restart" field, a "Restart 
 
   await test.step('saving an "after restart" field: the message, the button and the sticky bar stay', async () => {
     await settings.saveProviderDns(RESTART_VALUE);
-    await expect(settings.savedMessage).toHaveText('Saved. Takes effect after Mesh Town restarts.', {
+    await expect(settings.savedMessage).toHaveText('Saved. The change takes effect after Mesh Town restarts.', {
       timeout: SAVED_TIMEOUT_MS,
     });
     await expect.soft(settings.restartButton).toBeVisible();
@@ -102,7 +102,7 @@ test('52-save-restart-button: after saving an "after restart" field, a "Restart 
     await expect.soft(settings.saveBar).toBeInViewport();
     // The message does not fade after 4 s while the restart has not been done.
     await settings.waitPastSavedTimer();
-    await expect.soft(settings.savedMessage).toHaveText('Saved. Takes effect after Mesh Town restarts.');
+    await expect.soft(settings.savedMessage).toHaveText('Saved. The change takes effect after Mesh Town restarts.');
     await expect.soft(settings.restartButton).toBeVisible();
   });
 

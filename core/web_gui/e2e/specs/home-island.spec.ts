@@ -14,7 +14,7 @@ test('62-home-state-panel: the status panel — "via a member", "offline", "Open
 
   await test.step('an exit is chosen — "In the browser, sites open through …"', async () => {
     await app.exitCard.choiceById(other?.id_full ?? '').click();
-    await expect.soft(panel.routeState).toContainText(GLOSSARY.routeBrowserPrefix + 'via', { timeout: DOM_TIMEOUT_MS });
+    await expect.soft(panel.routeState).toContainText(GLOSSARY.routeBrowserPrefix + 'through', { timeout: DOM_TIMEOUT_MS });
   });
 
   await test.step('the exit is offline — "… is offline — sites open directly and see where you really are"', async () => {
