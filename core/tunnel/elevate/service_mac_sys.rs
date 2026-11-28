@@ -68,10 +68,10 @@ pub(crate) async fn ask_at(path: &Path, cmd: Cmd) -> anyhow::Result<Reply> {
         Cmd::Stop | Cmd::Release => EXCHANGE_STOP,
         _ => EXCHANGE,
     };
-    parse_reply(&talk(stream, cmd.word(), limit).await?)
+    parse_reply(&talk(stream, &cmd.word(), limit).await?)
 }
 
-/// `status`, `stop`, `reload` or `release` to the service.
+/// `status`, `stop`, `reload`, `release` or `hold` to the service.
 pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
     ask_at(Path::new(SOCKET), cmd).await
 }
@@ -90,7 +90,7 @@ async fn peer() -> Peer {
 }
 
 async fn status_of(stream: UnixStream) -> Answer {
-    match talk(stream, Cmd::Status.word(), EXCHANGE).await {
+    match talk(stream, &Cmd::Status.word(), EXCHANGE).await {
         Ok(text) => answer_of(&text),
         Err(_) => Answer::None,
     }

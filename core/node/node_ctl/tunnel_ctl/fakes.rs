@@ -105,6 +105,14 @@ impl HelperLink for FakeLink {
         self.answer("reload", &self.reloaded)
     }
 
+    async fn hold(&self, apps: &[String], hold: bool) -> anyhow::Result<Reply> {
+        self.log
+            .lock()
+            .unwrap()
+            .push(format!("hold:{}:{hold}", apps.join(",")));
+        Ok(running("en0"))
+    }
+
     async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
         self.log.lock().unwrap().push("release".into());
         match self.release_fails.load(Ordering::SeqCst) {

@@ -131,3 +131,40 @@ fn restart_note_is_empty_for_other_fields() {
     assert!(restart_notes(&reply, "probe.interval_sec").is_empty());
     assert!(restart_notes(&json!({}), "web.port").is_empty());
 }
+
+fn file_with(name: &str, path: &str, value: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let dir = scratch(name);
+    let file = dir.join("config.json");
+    save(&file, &field(path, value)).unwrap();
+    (dir, file)
+}
+
+#[test]
+fn config_set_offline_tells_service() {
+    let (dir, file) = file_with("hold-tell", "tunnel.apps", r#"["a.exe"]"#);
+    let set = field("tunnel.apps_mode", "selected");
+    save(&file, &set).unwrap();
+    save(&file, &field("socks.strict", "true")).unwrap();
+    let mut sent = None;
+    let note = hold_note(&set, &file, |apps, hold| {
+        sent = Some((apps.to_vec(), hold));
+        true
+    });
+    assert_eq!(note, None);
+    assert_eq!(sent, Some((vec!["a.exe".to_string()], true)));
+    // a setting the service does not care about is not sent
+    let other = field("probe.interval_sec", "20");
+    assert_eq!(hold_note(&other, &file, |_, _| panic!("sent")), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn config_set_offline_notes_absent_service() {
+    let (dir, file) = file_with("hold-absent", "socks.strict", "true");
+    let note = hold_note(&field("socks.strict", "true"), &file, |_, _| false);
+    assert_eq!(
+        note,
+        Some("the VPN helper did not take it now; it applies at the next start")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

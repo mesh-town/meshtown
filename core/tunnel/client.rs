@@ -15,7 +15,7 @@ use super::control::{is_nonce, mac_matches, new_nonce, reply_mac, request_mac};
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// A command of the channel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Cmd {
     Status,
     Stop,
@@ -23,15 +23,26 @@ pub(crate) enum Cmd {
     /// Built only by the `tunnel-service release` command (Windows, macOS).
     #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
     Release,
+    /// The new list and strictness for the saved protection (the service only; the body is the JSON of `hold`).
+    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+    Hold(String),
 }
 
 impl Cmd {
-    pub(crate) fn word(self) -> &'static str {
+    /// The `hold` command with `apps` and the strictness.
+    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+    pub(crate) fn hold(apps: &[String], hold: bool) -> Self {
+        Cmd::Hold(serde_json::json!({ "apps": apps, "hold": hold }).to_string())
+    }
+
+    /// The request line.
+    pub(crate) fn word(&self) -> std::borrow::Cow<'static, str> {
         match self {
-            Cmd::Status => "status",
-            Cmd::Stop => "stop",
-            Cmd::Reload => "reload",
-            Cmd::Release => "release",
+            Cmd::Status => "status".into(),
+            Cmd::Stop => "stop".into(),
+            Cmd::Reload => "reload".into(),
+            Cmd::Release => "release".into(),
+            Cmd::Hold(body) => format!("hold {body}").into(),
         }
     }
 }
@@ -51,7 +62,8 @@ pub(crate) struct Reply {
 /// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
 #[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
 pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Reply> {
-    let exchange = exchange(control_port, token, cmd.word());
+    let word = cmd.word();
+    let exchange = exchange(control_port, token, &word);
     let line = tokio::time::timeout(ASK_TIMEOUT, exchange)
         .await
         .context("the helper did not answer in time")??;
