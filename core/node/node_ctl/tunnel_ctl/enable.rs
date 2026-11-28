@@ -204,6 +204,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
+    /// The helper's own word on a failed start. A missing default route is told the same way as when the node
+    /// finds it itself: the start is made again once there is a route (see `tick`); other reasons are final.
+    fn helper_refused(&self, reason: &str) -> String {
+        let said = format!("the helper could not start: {reason}");
+        if reason != GuardError::NoRoute.to_string() {
+            return said;
+        }
+        self.lock().no_route = true;
+        joined_note(&said, WAITING_NOTE)
+    }
+
     /// The interface once the helper runs; the helper's own word on a failed start ends the wait at once.
     async fn poll_running(&self, session: &Session) -> Result<String, String> {
         loop {
@@ -215,7 +226,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                     return Ok(reply.iface);
                 }
                 if reply.state == "failed" {
-                    return Err(format!("the helper could not start: {}", reply.reason));
+                    return Err(self.helper_refused(&reply.reason));
                 }
             }
             tokio::time::sleep(START_POLL).await;

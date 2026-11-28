@@ -152,3 +152,51 @@ async fn other_tunnel_not_retried() {
     assert_eq!(rig.ctl.status(), said);
     assert!(rig.elevate.calls().is_empty());
 }
+
+fn helper_says(rig: &Rig, reason: &str) {
+    *rig.link.current.lock().unwrap() = Some(crate::tunnel::client::Reply {
+        state: "failed".into(),
+        iface: String::new(),
+        reason: reason.into(),
+        proto: 0,
+    });
+}
+
+fn helper_runs(rig: &Rig) {
+    *rig.link.current.lock().unwrap() = Some(crate::tunnel::client::Reply {
+        state: "running".into(),
+        iface: "en0".into(),
+        reason: String::new(),
+        proto: 0,
+    });
+}
+
+#[tokio::test(start_paused = true)]
+async fn helper_no_route_waits_for_route() {
+    let rig = Rig::new("helper-no-route", FakeElevate::default(), Ok("en0".into()));
+    helper_says(&rig, "there is no default route");
+    rig.ctl.enable().await;
+    let want = format!(
+        "the helper could not start: there is no default route.{}",
+        super::notes::WAITING_NOTE
+    );
+    assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
+    helper_runs(&rig);
+    rig.ctl.tick().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::On { .. }));
+}
+
+#[tokio::test(start_paused = true)]
+async fn helper_other_failure_is_not_retried() {
+    let rig = Rig::new("helper-other", FakeElevate::default(), Ok("en0".into()));
+    helper_says(&rig, "another tunnel holds the default route");
+    rig.ctl.enable().await;
+    let said = rig.ctl.status();
+    assert!(matches!(said, TunnelStatus::Error(_)));
+    assert!(!rig.ctl.lock().no_route);
+    helper_runs(&rig);
+    let started = rig.elevate.calls().len();
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), said);
+    assert_eq!(rig.elevate.calls().len(), started);
+}

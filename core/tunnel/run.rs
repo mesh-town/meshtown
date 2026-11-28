@@ -16,6 +16,9 @@ use super::{dns, guard, launch, parent, win_route};
 
 /// The MTU of the TUN device.
 const MTU: u16 = 1500;
+/// Sessions the tunnel carries at once. With `--exit-on-fatal-error` a session over the limit closes the whole
+/// tunnel instead of dropping the new one, so the default of 200 is far too low.
+const MAX_SESSIONS: usize = 1024;
 
 /// Runs what the command line asked for.
 pub(crate) async fn run_helper(args: HelperArgs) -> anyhow::Result<()> {
@@ -174,6 +177,7 @@ fn router_for(list: AppList) -> Arc<dyn tun2proxy::SessionRouter> {
 pub(crate) fn tun2proxy_args(socks: u16, tun: Option<&str>) -> anyhow::Result<tun2proxy::Args> {
     use clap::Parser;
     let proxy = format!("socks5://127.0.0.1:{socks}");
+    let max_sessions = MAX_SESSIONS.to_string();
     let mut line = vec![
         "tun2proxy",
         "--proxy",
@@ -187,6 +191,8 @@ pub(crate) fn tun2proxy_args(socks: u16, tun: Option<&str>) -> anyhow::Result<tu
         "--udpgw-server",
         "240.0.0.1:7300",
         "--exit-on-fatal-error",
+        "--max-sessions",
+        max_sessions.as_str(),
     ];
     if let Some(name) = tun {
         line.extend(["--tun", name]);

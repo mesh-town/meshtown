@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
-use super::{packet_information, retry_early, tun2proxy_args};
+use super::{packet_information, retry_early, tun2proxy_args, MAX_SESSIONS};
 
 #[test]
 fn tunnel_options_parse() {
@@ -133,4 +133,10 @@ fn tun2proxy_args_with_name() {
 #[test]
 fn tun2proxy_args_without_name() {
     assert_eq!(tun2proxy_args(1080, None).unwrap().tun, None);
+}
+
+#[test]
+fn tun2proxy_args_raise_session_limit() {
+    let args = tun2proxy_args(1080, None).unwrap();
+    assert_eq!(args.max_sessions, MAX_SESSIONS);
 }
