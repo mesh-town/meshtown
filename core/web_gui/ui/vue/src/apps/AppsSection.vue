@@ -17,7 +17,7 @@ const live = computed(() => store.state?.tunnel?.enabled === true);
    <Stack gap="m">
     <p class="hint" id="apps-lead">{{ APPS_TAB_LEAD }}</p>
     <p v-if="!live" class="hint" id="apps-off-note">{{ APPS_TAB_VPN_OFF }} <a href="#home" id="apps-turn-on">{{ APPS_TAB_TURN_ON }}</a></p>
-    <AppList :need-text="APPS_NEED_ONE_OR_ALL" />
+    <AppList :need-text="APPS_NEED_ONE_OR_ALL" :disabled="!live" />
     <p v-if="live" class="hint" id="apps-live-note">{{ APPS_LIVE_NOTE }}</p>
    </Stack>
   </Card>
