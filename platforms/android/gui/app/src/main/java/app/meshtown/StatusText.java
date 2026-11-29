@@ -155,7 +155,7 @@ final class StatusText {
             return new Line(NodeState.EXCLUDED_TEXT, 0);
         }
         if (!s.inNetwork) {
-            return new Line("Join or create a network first", 0);
+            return new Line("Join or create a town first", 0);
         }
         if (vpnOn) {
             return phase(s, pathReady).line(s);
@@ -196,7 +196,7 @@ final class StatusText {
 
     /** Menu item that wipes the app: it leaves the network when there is one. */
     static String resetMenuTitle(NodeState s) {
-        return hasNetwork(s) ? "Leave network and reset…" : "Reset app…";
+        return hasNetwork(s) ? "Leave town and reset…" : "Reset app…";
     }
 
     /** Dialog title; null when there is no network and the text alone asks the question. */
@@ -204,14 +204,14 @@ final class StatusText {
         if (!hasNetwork(s)) {
             return null;
         }
-        return s.networkName == null ? "Leave the network?" : "Leave the network \"" + s.networkName + "\"?";
+        return s.networkName == null ? "Leave this town?" : "Leave the town \"" + s.networkName + "\"?";
     }
 
     static String resetMessage(NodeState s) {
         if (!hasNetwork(s)) {
             return "Erase all Mesh Town settings on this phone?";
         }
-        String base = "This phone leaves the network and forgets its settings. "
+        String base = "This phone leaves your town and forgets its settings. "
                 + "To come back, you'll need a new invite from a member.";
         return isLastAdmin(s) ? base + "\n\n" + onlyAdminLine(s) : base;
     }
@@ -222,7 +222,7 @@ final class StatusText {
     }
 
     private static String onlyAdminLine(NodeState s) {
-        String net = s.networkName == null ? "this network" : "\"" + s.networkName + "\"";
+        String net = s.networkName == null ? "this town" : "\"" + s.networkName + "\"";
         return "You're the only admin of " + net + ". "
                 + "After the reset nobody can invite or remove members there. "
                 + "Make another member an admin first: Members \u2192 \u22EF \u2192 Make admin.";

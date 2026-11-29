@@ -67,7 +67,7 @@ final drop rule:
 
 ## Storage
 
-The node keeps its identity, the network key and the settings in `/data`. Give it a directory on a disk, so it
+The node keeps its identity, the town key and the settings in `/data`. Give it a directory on a disk, so it
 survives removing and re-creating the container. The source is a directory, not a file. Replace `disk1` with your disk's
 name (`/disk/print`):
 
@@ -76,7 +76,7 @@ name (`/disk/print`):
 ```
 
 If the directory does not exist yet, RouterOS creates it. Keep it: deleting it makes a new node out of the container.
-The settings file in it is secret (it holds the network key and the node secret).
+The settings file in it is secret (it holds the town key and the node secret).
 
 ## Install from the registry
 
@@ -125,7 +125,7 @@ The node prints a sign-in link to its output. Find it in the RouterOS log:
 
 The link looks like `http://172.17.0.2:7777/?token=...`. Open it as it is, in a browser on a computer in your LAN.
 The token works once and expires in 10 minutes; if it was missed, restart the container
-(`/container/stop meshtown`, then `/container/start meshtown`) for a new link. On the page, join a network with an
+(`/container/stop meshtown`, then `/container/start meshtown`) for a new link. On the page, join a town with an
 invite or create a new one.
 
 ## Page and proxy
@@ -153,16 +153,16 @@ addresses.
 Nothing else needs forwarding. The node's UDP port is random and only used for outgoing connections, so no UDP rule
 is required.
 
-## Network key and invite
+## Town key and invite
 
-To join a network without the page, put the key or the invite in the container's environment:
+To join a town without the page, put the key or the invite in the container's environment:
 
 ```
-/container/envs/add list=meshtown-env key=MESHTOWN_KEY value="<your network key>"
+/container/envs/add list=meshtown-env key=MESHTOWN_KEY value="<your town key>"
 /container/set meshtown envlist=meshtown-env
 ```
 
-`MESHTOWN_INVITE` works the same way for an invite. The key forms are described in [USAGE.md](USAGE.md#the-network-key).
+`MESHTOWN_INVITE` works the same way for an invite. The key forms are described in [USAGE.md](USAGE.md#the-town-key).
 Anyone who can read the router configuration sees environment values, so use the page for a key you want to keep
 private.
 

@@ -1,7 +1,9 @@
 # Mesh Town usage reference
 
-This is the reference for running a node: command-line options, the settings file, joining a network, the proxy and
+This is the reference for running a node: command-line options, the settings file, joining a town, the proxy and
 exit, site checks, the node page and the log. For a short introduction see [README.md](../README.md).
+
+In the API, the CLI and the settings file a town is called `network`.
 
 ## Running the node
 
@@ -14,14 +16,14 @@ tray type `meshtown-cli` instead, for example `meshtown-cli run …`. The hints 
 way it was started.
 
 ```sh
-meshtown network create our gaming room   # new network on the running node; this node is its admin (a second one goes to a new slot)
+meshtown network create our gaming room   # new town on the running node; this node is its admin (a second one goes to a new slot)
 meshtown network create --key-only [--raw] [LABEL]...   # only print a key, no running node: the settings file gives the admin
-meshtown network list                 # this computer's networks (--json for the node's reply)
-meshtown network key [--raw]          # the network key (--raw: the machine form mesh2-… of the same network)
+meshtown network list                 # this computer's towns (--json for the node's reply)
+meshtown network key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
 meshtown network inspect "<key or invite>"   # what a key or an invite is, without joining
-meshtown network delete --yes [--net NETWORK]   # delete the network for everyone (admins only)
-meshtown member list                  # the network members; admit, exclude, unexclude, block, unblock, admin: see Members
-meshtown join "<invite or key>" [--timeout SECONDS]   # join a network on the running node, or write it into the settings file
+meshtown network delete --yes [--net NETWORK]   # delete the town for everyone (admins only)
+meshtown member list                  # the members of the town; admit, exclude, unexclude, block, unblock, admin: see Members
+meshtown join "<invite or key>" [--timeout SECONDS]   # join a town on the running node, or write it into the settings file
 meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts connections from (see below)
 MESHTOWN_KEY="<key from network create --key-only or from an admin>" \
   meshtown run [--key KEY] [--invite TEXT] [--config PATH] [--no-config] [--set PATH=VALUE]... [--site SITE]... \
@@ -31,32 +33,32 @@ MESHTOWN_KEY="<key from network create --key-only or from an admin>" \
 
 ### Joining from the terminal
 
-`meshtown join "<invite or key>"` joins a network without opening the page. It finds a running node on the page port
+`meshtown join "<invite or key>"` joins a town without opening the page. It finds a running node on the page port
 (`--web-port`, otherwise `web.port` of the settings file, otherwise 7777) and asks it to join; with an invite it waits
-up to `--timeout` seconds (1 to 3600, default 120) for a member to answer. The network label is printed on
-stdout; progress and hints go to stderr. If this computer is already in another network, the new one is added as a
-separate network; if it is already in this one, the command says so and changes nothing.
+up to `--timeout` seconds (1 to 3600, default 120) for a member to answer. The town label is printed on
+stdout; progress and hints go to stderr. If this computer is already in another town, the new one is added as a
+separate town; if it is already in this one, the command says so and changes nothing.
 
-When no node answers on the port, `join` writes the network into the settings file itself: a key at once, an invite
+When no node answers on the port, `join` writes the town into the settings file itself: a key at once, an invite
 after a member answers (the same time limit). It holds the page port while it works, so a node started at that moment
 reports the port busy instead of running beside it; if the port is busy, run `join` again in a minute. Start the node
 afterwards with `meshtown run`, the service or the icon. A settings file that cannot be read is left untouched and the
-command fails. Exit codes: 0 joined (or already in the network), 1 refused, expired or timed out, 2 wrong usage.
+command fails. Exit codes: 0 joined (or already in the town), 1 refused, expired or timed out, 2 wrong usage.
 
-### The network key
+### The town key
 
-`--key` or `MESHTOWN_KEY` accepts a key of the form `label--word-word-group-<creator>` or a machine key `mesh2-…`. An older-format key (`mesh1-…`, or three words with a group) is no longer accepted; ask a network admin for a new invite. If neither
+`--key` or `MESHTOWN_KEY` accepts a key of the form `label--word-word-group-<creator>` or a machine key `mesh2-…`. An older-format key (`mesh1-…`, or three words with a group) is no longer accepted; ask a town admin for a new invite. If neither
 is given, the node reads the `network.key` field of the [settings file](#settings-file). If there is no key there
 either, `--no-config` makes this an error right away; otherwise the node starts anyway and waits for you to join a
-network from the page (see [First run without a key](#first-run-without-a-key)).
+town from the page (see [First run without a key](#first-run-without-a-key)).
 
 The key is split at the first `--`: the left part is the label, the right part is the random part, which is two words
 from the EFF list plus a group of 21 characters (digits and letters, except `i`, `l`, `o`, `u`).
 
-- **The label does not affect the key.** It is a caption for telling your networks apart, so a typo in the label does
-  not lead to another network. A label without a random part is an error; a random part without a label is fine.
+- **The label does not affect the key.** It is a caption for telling your towns apart, so a typo in the label does
+  not lead to another town. A label without a random part is an error; a random part without a label is fine.
 - In the random part, case, spaces instead of hyphens and underscores do not matter, and the letters `o`, `i` and `l`
-  are read as the digits `0` and `1`. A key copied from a screen with a mixed-up letter still opens the same network.
+  are read as the digits `0` and `1`. A key copied from a screen with a mixed-up letter still opens the same town.
 - A word that is not in the list is an error that names the word; this is how a typo made while copying is caught.
 - The random part has 130.8 bits of strength (two words, 25.8 bits, plus 21 characters, 105 bits). The key is
   derived instantly: a fast hash, no Argon2id and no large memory peak.
@@ -84,7 +86,7 @@ flash briefly at sign-in.
 
 ## Settings file
 
-The node settings live in `config.json`: the network key, the node secret (the permanent node ID is derived from it) and the run parameters. Each field is taken in the order "default → file → flag", **per field, not per
+The node settings live in `config.json`: the town key, the node secret (the permanent node ID is derived from it) and the run parameters. Each field is taken in the order "default → file → flag", **per field, not per
 file**: `--socks-port 1081` changes only the SOCKS5 port and everything else comes from the file. A flag applies to
 one run and does not change the file.
 
@@ -105,15 +107,15 @@ What the flags and the subcommand do:
 - `--set <path>=<value>` (repeatable) sets any stored field for this run only, such as `--set probe.interval_sec=20`;
   the value is JSON (`20`, `true`, `null`) or a plain string. The file is not changed. To store a value, run
   `meshtown config set <path> <value>`; `meshtown config get [<path>]` shows the values, from the running node or
-  from the file. A `--key` of another network is added as a separate network (see the invite section).
+  from the file. A `--key` of another town is added as a separate town (see the invite section).
 - `--no-config` neither reads nor writes the file and works on defaults and flags. It cannot be combined with
   `--config`.
 - `meshtown config path` prints the path to the settings file and runs nothing. At a normal start the path is also the
   first line of the log: `config: <path> (…)`.
 
-The file is secret because it holds the network key and the node secret. The node creates it with mode `0600`, and the
+The file is secret because it holds the town key and the node secret. The node creates it with mode `0600`, and the
 directory it creates with `0700`. Field formats, writing and versions are described in
-[CONFIG-FILE.md](CONFIG-FILE.md). Domain lists, cached member addresses and the shared network document are also stored
+[CONFIG-FILE.md](CONFIG-FILE.md). Domain lists, cached member addresses and the shared town document are also stored
 on disk next to the settings file.
 
 ## First run without a key
@@ -122,11 +124,11 @@ If the key comes from neither a flag, a variable nor the file, the node still st
 up. When the page is up the node prints the line `Mesh Town page: <address> — sign-in link…` (the address carries a
 one-time token while no password is set), then two more lines, and waits:
 
-    [node] You haven't joined a Mesh Town network yet. Open the Mesh Town page (its address is printed above) and click "Join with an invite" or "Create a new network".
+    [node] You haven't joined a Mesh Town network yet. Open the Mesh Town page (its address is printed above) and click "Join with an invite" or "Create a new town".
     [node] Got an invite? In another terminal run: meshtown join "<invite>"
 
-Join through the page with "Join with an invite" or "Create a new network" on the "Home" tab. The node then starts
-for real, without restarting the process. The node never creates a network on its own: a key appears only through a
+Join through the page with "Join with an invite" or "Create a new town" on the "Home" tab. The node then starts
+for real, without restarting the process. The node never creates a town on its own: a key appears only through a
 button on the page, `join` or `network create`.
 
 With `--no-config` and no key it is an error right away, without waiting. It is also an error right away if the page
@@ -147,12 +149,12 @@ the file. Names are not unique, so two nodes may end up with the same one.
 
 **Invite.** On a running node type `invite` in the console (or `invite <for whom>`, a caption for yourself of up to 64
 characters). The node prints a `mesh-invite2-…` string several hundred characters long. It is **single-use and valid
-for a day**. The string does not contain the network key. It holds a one-time secret, the network label and the
+for a day**. The string does not contain the town key. It holds a one-time secret, the town label and the
 addresses of up to five members; the new node receives the key from a member once that member has verified the secret.
 Whoever presents the string first joins; a second attempt is refused with "another node has already joined with
 this invite".
 
-An unused string stops being valid after a day and is removed from the shared network document (nodes clean up their
+An unused string stops being valid after a day and is removed from the shared town document (nodes clean up their
 entries once an hour and at start). Hand the string over in person anyway.
 
 The new node joins without waiting for a DHT lookup:
@@ -164,55 +166,55 @@ The new node joins without waiting for a DHT lookup:
   retrying, for up to a day. While it waits, the page and the tray are not up; join from the page if you need the
   interface at once.
 - The node writes the received key to the settings file itself, on its own (only `network.key`
-  changes), so after a restart it joins the network without an invite. With `--no-config` there is no file: the node
+  changes), so after a restart it joins the town without an invite. With `--no-config` there is no file: the node
   warns that the key is not saved and **does not print it**. It works until a restart, and then you need a new invite.
-- With `--key` of the same network the invite is not spent; with a key of another network it is an error.
-- If the settings file already holds a key of another network, the invite is spent and the received key is saved as a
-  separate network beside the main one (`nets/<id>/config.json` in the settings file folder). The main
-  network, its key and its file stay as they were, and the node starts both. An invite of a network the node already
+- With `--key` of the same town the invite is not spent; with a key of another town it is an error.
+- If the settings file already holds a key of another town, the invite is spent and the received key is saved as a
+  separate town beside the main one (`nets/<id>/config.json` in the settings file folder). The main
+  town, its key and its file stay as they were, and the node starts both. An invite of a town the node already
   has is not spent.
-- The same goes for `--key` of another network without an invite: the network is added beside the main one and the
-  file keeps its key. A key of a network that is already saved is used. One node holds up to 8 networks (see "Several networks on one node");
+- The same goes for `--key` of another town without an invite: the town is added beside the main one and the
+  file keeps its key. A key of a town that is already saved is used. One node holds up to 8 towns (see "Several towns on one node");
   past that the run is refused before it goes to the network, and the invite is not spent.
-- A network added this way runs with the main network's launch flags, except `--key`.
-  It starts with the sites of the main network's list and the ones typed with `--site`;
-  an added network joined by an invite also remembers the peer addresses from the invite, so it finds them at start.
-- The same join is available on the node page, in the "Invite from a network member" field. The answer comes at once,
+- A town added this way runs with the main town's launch flags, except `--key`.
+  It starts with the sites of the main town's list and the ones typed with `--site`;
+  an added town joined by an invite also remembers the peer addresses from the invite, so it finds them at start.
+- The same join is available on the node page, in the "Invite from a member" field. The answer comes at once,
   and "waiting for members" is shown under the field. The field accepts a key or an invite, told apart by the prefix.
-- One confirmation from a network member admits a new node. Nodes of an older version wait for a second
+- One confirmation from a member admits a new node. Nodes of an older version wait for a second
   confirmation and refuse such a node with `not admitted` until they are updated.
 
 Console command:
 
 ```
-invite [for whom] — a new single-use invite string for this network (valid for a day)
+invite [for whom] — a new single-use invite string for this town (valid for a day)
 ```
 
 On the page, the "Invite a member" button on "Home" puts the same string on the clipboard.
 
-## Networks and admins
+## Towns and admins
 
-A network is administered: admins decide who is in and who is out. Only an admin can invite a person,
-remove a member, make another member an admin or delete the network. Everyone else sees the member list and
-uses the network as usual.
+A town is administered: admins decide who is in and who is out. Only an admin can invite a person,
+remove a member, make another member an admin or delete the town. Everyone else sees the member list and
+uses the town as usual.
 
-The network creator is its first admin and the *root*. The root keeps the role for good and cannot be made a regular
+The town creator is its first admin and the *root*. The root keeps the role for good and cannot be made a regular
 member (excluding it or taking the role away is refused with `creator`).
 
 Right after creation the creator is the only admin. The page advises making a second member an admin, so that the
-network can still be managed if the creator's computer is lost.
+town can still be managed if the creator's computer is lost.
 
 A key or an invite in the older format is refused with a message that it comes from an older version.
 
-**Create.** On the page, "Add a network" (or "Join or create a network" when there is none) asks for a name and creates
-the network. The tray menu has the item `Add a network…`, which opens the same form.
+**Create.** On the page, "Add a town" (or "Join or create a town" when there is none) asks for a name and creates
+the town. The tray menu has the item `Add a town…`, which opens the same form.
 
-**Command line.** `meshtown network create <label>` creates a network on the running node and prints its key; when the
-node already has one, the new network goes to a second slot (`--net <slot>` names a slot explicitly). `network create
+**Command line.** `meshtown network create <label>` creates a town on the running node and prints its key; when the
+node already has one, the new town goes to a second slot (`--net <slot>` names a slot explicitly). `network create
 --key-only` needs no node: it creates the settings file when there is none and prints a key whose first admin is
 this computer; `--raw` prints the machine form. `network list` shows the slots, `network key` prints the saved key
-(`--raw` for the machine form of the same network), `network inspect` explains a key or an invite, and `network delete
---yes` deletes a network for everyone.
+(`--raw` for the machine form of the same town), `network inspect` explains a key or an invite, and `network delete
+--yes` deletes a town for everyone.
 
 **Invite.** Only an admin can issue an invite; for anyone else the button is replaced by
 a note naming the admins, and the tray item is disabled. An invite that was not made by an admin is
@@ -221,49 +223,49 @@ refused when it is redeemed.
 **Admins.** In the member list an admin opens a row's `⋯` menu and picks `Make admin` or
 `Make regular member`. An admin can give up their own role (`Give up admin rights`) unless they are the only
 one; the last admin cannot leave or give up the role, and is offered to make another member an admin
-or to delete the network. Make a second admin soon.
+or to delete the town. Make a second admin soon.
 
-**Remove.** An admin picks `Remove from network…` for a member. One admin's decision is enough. The removed node is disconnected from all members and needs a new invite to come back.
+**Remove.** An admin picks `Remove from town…` for a member. One admin's decision is enough. The removed node is disconnected from all members and needs a new invite to come back.
 It sees which admin removed it.
 
-**Delete for everyone.** `Delete network for everyone…` (the admin's own row) asks to type the network name.
-All members leave the network, this computer too; it cannot be undone. A member that was offline leaves the network by
+**Delete for everyone.** `Delete town for everyone…` (the admin's own row) asks to type the town name.
+All members leave the town, this computer too; it cannot be undone. A member that was offline leaves the town by
 itself when it learns about it.
 
-**What a regular member sees.** The network name, the line `You and 5 others · 4 online · Admins: …` (who is in and online, then the admins), the `Admin` badge on rows,
-and a greyed `Remove from network (admins only)`. A member can still leave the network and block a node on this
+**What a regular member sees.** The town name, the line `You and 5 others · 4 online · Admins: …` (who is in and online, then the admins), the `Admin` badge on rows,
+and a greyed `Remove from town (admins only)`. A member can still leave the town and block a node on this
 computer. The HTTP shape of all this is in [WEB-API.md](WEB-API.md) (sections 1.3, 1.11 and, in [WEB-API-members.md](WEB-API-members.md), 1.12).
 
-## Several networks on one node
+## Several towns on one node
 
-A node can be in up to 8 networks at once. Use it to keep devices apart: a network for your own devices, one for
-the family or friends, one per client or contractor. A member of one network learns nothing about another.
+A node can be in up to 8 towns at once. Use it to keep devices apart: a town for your own devices, one for
+the family or friends, one per client or contractor. A member of one town learns nothing about another.
 
-**Add a network.** On the page, "+" on the "Networks" tab: "Create" asks for a name, "Join" takes an invite. The
-tray has `Add a network…`. In a terminal: `meshtown network create <label>` (this computer becomes its admin) or
-`meshtown join "<invite>"`. Each added network lives in `nets/<id>/config.json` next to the main settings file and
-starts with the main network's launch flags except `--key`. The phone app joins a second network the same way; it
+**Add a town.** On the page, "+" on the "Towns" tab: "Create" asks for a name, "Join" takes an invite. The
+tray has `Add a town…`. In a terminal: `meshtown network create <label>` (this computer becomes its admin) or
+`meshtown join "<invite>"`. Each added town lives in `nets/<id>/config.json` next to the main settings file and
+starts with the main town's launch flags except `--key`. The phone app joins a second town the same way; it
 does not share ports.
 
-**Separate in each network:** the node's identity and name (set the name in the network's "Device settings"), the
-member list and admins, invites, shared ports ("Shared services (ports)" concerns one network), whether this node
-offers an exit to the network's members, and relay: a node relays only for members of the same network and uses
+**Separate in each town:** the node's identity and name (set the name in the town's "Device settings"), the
+member list and admins, invites, shared ports ("Shared services (ports)" concerns one town), whether this node
+offers an exit to the town's members, and relay: a node relays only for members of the same town and uses
 only them as relays.
 
-**Shared by all networks:** the local proxy on `127.0.0.1:1080` and its exit choice (`proxy.net` names the network
+**Shared by all towns:** the local proxy on `127.0.0.1:1080` and its exit choice (`proxy.net` names the town
 whose exit list it uses), the node page and the tray. Through the proxy, `http://<device-name>.meshtown` finds
-devices in every network this node is in, so a port a device shared with you in any of them opens the same way;
+devices in every town this node is in, so a port a device shared with you in any of them opens the same way;
 programs on your local network that use this proxy (`socks.access localnet`) see the same names. A local port
-number can be opened only once across all networks. Open http://meshtown/ to check that the browser goes through
+number can be opened only once across all towns. Open http://meshtown/ to check that the browser goes through
 Mesh Town and to see the ports shared with you.
 
-**Invite into the right network.** "Invite a member" and `invite` act on the network whose tab is open (`--net
-<network>` in the terminal). An invite names its network, and a node that joins by an invite is admitted at once.
-A node that joined with the network key instead waits as `pending` until a member confirms it on the page or with
+**Invite into the right town.** "Invite a member" and `invite` act on the town whose tab is open (`--net
+<network>` in the terminal). An invite names its town, and a node that joins by an invite is admitted at once.
+A node that joined with the town key instead waits as `pending` until a member confirms it on the page or with
 `meshtown member admit <member>`.
 
-**Leave or remove.** A member leaves one network without touching the others ("Device settings" → "Leave"). An
-admin removes a member from one network only; the member keeps its other networks.
+**Leave or remove.** A member leaves one town without touching the others ("Device settings" → "Leave"). An
+admin removes a member from one town only; the member keeps its other towns.
 
 Example — a contractor and one server: create `contractor` on the office PC, invite the contractor's laptop,
 publish port 8080 to "All members" of `contractor`. The laptop sees the office PC and that port, nothing from
@@ -271,12 +273,12 @@ publish port 8080 to "All members" of `contractor`. The laptop sees the office P
 
 ## Members
 
-`meshtown member` works with a network's members on the running node, with the same list and actions as the page.
+`meshtown member` works with a town's members on the running node, with the same list and actions as the page.
 
 ```sh
-meshtown member list                          # who is in the network
+meshtown member list                          # who is in the town
 meshtown member admit <member>                # let in a member who waits for admission
-meshtown member exclude <member> [--reason TEXT]   # remove a member from the network for everyone
+meshtown member exclude <member> [--reason TEXT]   # remove a member from the town for everyone
 meshtown member unexclude <member>            # withdraw the removal
 meshtown member block <member>                # refuse connections with a member, on this computer only
 meshtown member unblock <member>
@@ -302,13 +304,13 @@ prints the node's reply instead of the table.
 A name wins over an id start. When several members match, nothing is done: the command lists the candidates and exits
 with code 1, and you repeat it with a longer start of the id. An id that is not in the list is refused.
 
-`admit`, `exclude`, `unexclude` and `admin` need the network's admin role. `block` and `unblock` don't:
+`admit`, `exclude`, `unexclude` and `admin` need the town's admin role. `block` and `unblock` don't:
 a block is kept on this computer only. A refusal prints what the node said and what to do next, for example when you
 pick your own computer or try to take the role from the only admin. Repeating an action that is already done
 changes nothing and exits with code 0 (`Nothing changed: …`). `--reason` is up to 80 characters without control
 characters; the removed member and admins see it, other members do not. On a computer an admin removed,
-`status` prints `Excluded: <reason>` under the network line (`Excluded: no reason given` without one).
-`--net <network>` picks the network when the computer has several. Exit codes: 0 done, 1 refused by the
+`status` prints `Excluded: <reason>` under the town line (`Excluded: no reason given` without one).
+`--net <network>` picks the town when the computer has several. Exit codes: 0 done, 1 refused by the
 node or no such member, 2 wrong command line, 3 no node running.
 
 Admit the member who waits, on a node with its own settings file:
@@ -322,12 +324,12 @@ meshtown member admit laptop --config /etc/meshtown/config.json
 
 Nodes connect to each other directly, getting through their routers (NAT hole punching). When that does not
 work — some mobile operators and a few routers prevent it — the node reaches the other member through a third
-member of the same network, which relays the connection. Nothing has to be set up: relaying is on by default.
+member of the same town, which relays the connection. Nothing has to be set up: relaying is on by default.
 
-- **Who relays.** Any member of the network except one behind a NAT that gives every connection a different
+- **Who relays.** Any member of the town except one behind a NAT that gives every connection a different
   external port (a "random" NAT; some mobile operators do that). No public address is needed. A member starts
   relaying once it has learned its own NAT type, not immediately after start.
-- **Who may use it.** Only members of the same network; your node relays only for them.
+- **Who may use it.** Only members of the same town; your node relays only for them.
 - **What the relaying member sees.** The traffic is encrypted end to end. The relaying member sees which members
   it connects, when and how much they send, not the content.
 - **What the page shows.** In the member list and next to an exit, the path reads `direct` or
@@ -476,11 +478,11 @@ rejected by the check and no connection is opened.
 ## Published ports
 
 A member can publish a port of a program that runs on this computer and listens on `127.0.0.1`: a web page, an SSH
-server, a file share. All members of the network, or only the members you select, see the port and can open it.
+server, a file share. All members of the town, or only the members you select, see the port and can open it.
 No one else sees it or can open it.
 
-Everything is in the "Shared services (ports)" section of a network's tab on the "Networks" page, in two cards. It
-concerns that network only.
+Everything is in the "Shared services (ports)" section of a town's tab on the "Towns" page, in two cards. It
+concerns that town only.
 
 In "My published ports" enter a port (1 to 65535), an optional name (up to 64 characters) and "Shared with": "All
 members" or "Selected members", then press "Publish port".
@@ -488,7 +490,7 @@ members" or "Selected members", then press "Publish port".
 - Each row shows a status: "responding", "not responding" (nothing listens on the port) or "not checked yet".
 - "Edit" changes the name and the audience; "Unpublish" removes the publication.
 
-"Ports shared with you" lists the ports other members of this network published to you.
+"Ports shared with you" lists the ports other members of this town published to you.
 
 - Click an address to open it in a browser set up to use Mesh Town; type addresses with `http://`.
 - For other programs press "Open on this computer". The node starts a TCP listener on `127.0.0.1:<number>`, by
@@ -502,15 +504,15 @@ A port is TCP or UDP; choose the protocol when you publish. For a UDP port the n
 checked". If the publishing node is too old to serve UDP, the row says so after the first attempt.
 A TCP and a UDP port of the same number are two separate publications. UDP port limits and behavior: [Limitations](LIMITATIONS.md).
 
-The same data lives in the settings file, per network:
+The same data lives in the settings file, per town:
 
 - `ports.published` is a list of `{port, proto, name, for}`, where `for` is `"all"` or a list of full node ids;
 - `ports.opened` is a list of `{node, port, proto, local}`;
 - `proto` is `"tcp"` (the default when absent) or `"udp"`;
 - both lists hold up to 64 entries; `(proto, port)` is unique in `ports.published`, `(proto, local)` is unique in
-  `ports.opened` and across all the node's networks (see "Several networks on one node").
+  `ports.opened` and across all the node's towns (see "Several towns on one node").
 
-Opening a `local` port that another network of the node already uses is refused with 422 and the text
+Opening a `local` port that another town of the node already uses is refused with 422 and the text
 `local port L is already opened in network "<name>"` (`local UDP port L …` for UDP). Example: publish a DNS server
 listening on `127.0.0.1:53`, and open it on another member as `127.0.0.1:2053`:
 
@@ -543,12 +545,12 @@ Every line is `+<seconds>s [tag] text`. The tags:
 | `[hyper]` | the transport layer: connection closes with a reason, the network-change watcher (network lost or changed, sessions closed and resumed) |
 | `[hyperdht]` | discovery on the DHT: records read from it and the number of members found |
 | `[cache]` | the saved lists on disk: the address cache and member names (read and write problems), and removal of members not seen for a long time |
-| `[auth]` | the handshake with a neighbor by the network secret: success or refusal |
+| `[auth]` | the handshake with a neighbor by the town secret: success or refusal |
 | `[member]` | a verified member appearing or disappearing, with the short id, the neighbor's name in quotes if it sent one, and the member count |
 | `[path]` | the chosen connection path to a member and the round-trip time |
 | `[gossip]` | the group channel between members: inviting neighbors to it, re-invites |
 | `[probe]` | the speed probe to a member: size, path, outcome |
-| `[docs]` | the shared network document (checks, exit flag, country, program version): syncing with members, writing the node's own name |
+| `[docs]` | the shared town document (checks, exit flag, country, program version): syncing with members, writing the node's own name |
 | `[geo]` | detecting the node's own country (postponed when there is no network, or failed) |
 | `[domains]` | local list edits (the `--site` flag, console) and the output of `domains list` |
 | `[check]` | the result of checking one domain, the node's own or a neighbor's; `check` command errors |

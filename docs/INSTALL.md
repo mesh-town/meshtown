@@ -64,7 +64,7 @@ sudo apt install ./meshtown_amd64.deb
 Later updates come with `sudo apt update && sudo apt upgrade`. The package installs the service `meshtown` but leaves it
 stopped. Settings are in `/etc/meshtown/config.json`.
 
-To join an existing network, take a single-use invite from a member and run this once:
+To join an existing town, take a single-use invite from a member and run this once:
 
 ```sh
 sudo meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
@@ -74,7 +74,7 @@ Stop it with Ctrl+C once it reports joining, then run the node in the background
 `sudo systemctl enable --now meshtown`. On a desktop with the tray, do not enable the service: two nodes on one machine
 share their ports.
 
-`sudo apt remove meshtown` (or `apt purge`) removes the package; `/etc/meshtown/` with the network key stays.
+`sudo apt remove meshtown` (or `apt purge`) removes the package; `/etc/meshtown/` with the town key stays.
 The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update overwrites hand edits.
 
 ## Routers
@@ -94,14 +94,14 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   - OpenWrt 24.10 (`opkg`): `opkg update && opkg upgrade meshtown`
   - OpenWrt 25.12 (`apk`): `apk update && apk upgrade meshtown`
 
-  To join a network, ask a member for a single-use invite and run this once while the service is stopped:
+  To join a town, ask a member for a single-use invite and run this once while the service is stopped:
 
   ```sh
   /etc/init.d/meshtown stop
   meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
   ```
 
-  Stop it with Ctrl+C once it reports joining, then start the service; the network is saved in the settings file.
+  Stop it with Ctrl+C once it reports joining, then start the service; the town is saved in the settings file.
 
   Manual installation and details: [platforms/linux/build/openwrt/README.md](../platforms/linux/build/openwrt/README.md).
 
@@ -115,20 +115,20 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   `/opt/etc/init.d/S99meshtown` starts on boot. To update: `opkg update && opkg upgrade meshtown`. Not tested on a live
   KeeneticOS router yet.
 
-  To join a network, ask a member for a single-use invite and run this once while the service is stopped:
+  To join a town, ask a member for a single-use invite and run this once while the service is stopped:
 
   ```sh
   /opt/etc/init.d/S99meshtown stop
   meshtown run --config /opt/etc/meshtown/config.json --invite mesh-invite2-…
   ```
 
-  Stop it with Ctrl+C once it reports joining, then start the service; the network is saved in the settings file.
+  Stop it with Ctrl+C once it reports joining, then start the service; the town is saved in the settings file.
 
 - **MikroTik** (RouterOS 7.21 or newer, ARM, ARM64 or x86 model with the `container` package). The node runs as a
-  container from the image `ghcr.io/mesh-town/meshtown`; the commands for the network, the storage and the first start
+  container from the image `ghcr.io/mesh-town/meshtown`; the commands for the town, the storage and the first start
   are in [MIKROTIK.md](MIKROTIK.md). MIPS models cannot run containers.
 
-## Joining a network
+## Joining a town
 
 On a desktop, press **Join with an invite** on the node page and paste the string, or in a terminal:
 
@@ -136,12 +136,12 @@ On a desktop, press **Join with an invite** on the node page and paste the strin
 meshtown run --invite mesh-invite2-…
 ```
 
-Or with a network key: `meshtown join <key>` ([USAGE.md](USAGE.md) covers both). Servers and routers join with
+Or with a town key: `meshtown join <key>` ([USAGE.md](USAGE.md) covers both). Servers and routers join with
 `--config`, as described in their sections above.
 
 ## Other devices through the proxy
 
-Phones, tablets and other computers can reach the network through a node's proxy. Enter its automatic proxy
+Phones, tablets and other computers can reach the town through a node's proxy. Enter its automatic proxy
 configuration (PAC) address in their Wi-Fi or network settings:
 
 - On the desktop that runs the node: `http://127.0.0.1:1080/proxy.pac`.

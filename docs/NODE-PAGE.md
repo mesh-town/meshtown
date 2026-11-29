@@ -1,18 +1,18 @@
 # Node page
 
-The node page has a "Home" tab with the essentials (state, joining a network, exit choice, proxy hint, node name,
-permission to be an exit for other members) and five more tabs: "Networks", "Site checks",
+The node page has a "Home" tab with the essentials (state, joining a town, exit choice, proxy hint, node name,
+permission to be an exit for other members) and five more tabs: "Towns", "Site checks",
 "Diagnostics", "Log" and "Settings". The address changes by hash (`#peers`, `#settings`, and so on); on a narrow screen
 the tabs become a horizontal strip.
 
-The "Networks" tab has one tab per network and "+" to add a network (see "Several networks on one node"). A network's tab has three sections:
+The "Towns" tab has one tab per town and "+" to add a town (see "Several towns on one node"). A town's tab has three sections:
 
 - "Members": the member list, invitations and requests;
 - "Shared services (ports)": publishing and opening ports, see [Published ports](USAGE.md#published-ports);
-- "Device settings": your name in this network, offering an exit to its members, leaving or deleting the network.
+- "Device settings": your name in this town, offering an exit to its members, leaving or deleting the town.
 
 The address is `#peers/<network>/<section>` (`members`, `services`, `device`; without the last part, Members opens).
-The old `#ports` address opens the main network's Shared services. The mobile app shows only "Members" and
+The old `#ports` address opens the main town's Shared services. The mobile app shows only "Members" and
 "Device settings".
 
 The page is a Vue application. Its sources are in `core/web_gui/ui/vue`; the built result is one file,

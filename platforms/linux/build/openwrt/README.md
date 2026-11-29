@@ -27,7 +27,7 @@ The package puts these files on the router:
 - `/etc/init.d/meshtown`
 - `/lib/upgrade/keep.d/meshtown` (keeps `/etc/meshtown/` across `sysupgrade`)
 
-The node state (`config.json` with the network key, `web-token`, `docs-store/`) lives in `/etc/meshtown/`, which the
+The node state (`config.json` with the town key, `web-token`, `docs-store/`) lives in `/etc/meshtown/`, which the
 package never touches. Step 4 of the manual install (`/etc/sysupgrade.conf`) is **not** needed with the package.
 
 ### Supported architectures
@@ -63,7 +63,7 @@ to go back to an older one, use the manual install.
 
 This stops and disables the service and removes the package files. Two things stay:
 
-- `/etc/meshtown/` holds the network key and the node identity. Delete it by hand to forget the network.
+- `/etc/meshtown/` holds the town key and the node identity. Delete it by hand to forget the town.
 - The feed entry and key. Remove the `customfeeds.conf` / `customfeeds.list` line and the key file if you want.
 
 ### After sysupgrade
@@ -80,7 +80,7 @@ If `/usr/bin/meshtown` exists and no package owns it, `install.sh` says that it 
 - on `opkg` it uses `--force-overwrite`;
 - on `apk` it moves the new `/etc/init.d/meshtown` into place and restarts the service.
 
-`/etc/meshtown/` is not touched, so the network and settings are kept. The lines that step 4 of the manual install added
+`/etc/meshtown/` is not touched, so the town and settings are kept. The lines that step 4 of the manual install added
 to `/etc/sysupgrade.conf` do no harm. To remove them: `sed -i "/meshtown/d" /etc/sysupgrade.conf`.
 
 ### Feed keys
@@ -114,13 +114,13 @@ Requirements and conventions:
 |---|---|---|
 | binary | `/usr/bin/meshtown` | 0755, about 10 MB on the overlay |
 | service script | `/etc/init.d/meshtown` | 0755 |
-| config and all node state | `/etc/meshtown/` (`config.json` with the network key, `web-token`, `docs-store/`) | directory 0700, files 0600 |
+| config and all node state | `/etc/meshtown/` (`config.json` with the town key, `web-token`, `docs-store/`) | directory 0700, files 0600 |
 | autostart links | `/etc/rc.d/S99meshtown`, `/etc/rc.d/K01meshtown` (created by `enable`) | — |
 
 The service runs `meshtown run --config /etc/meshtown/config.json` as root. The script variables `EXIT_FLAG` and
 `SOCKS_FLAG` (both empty by default) carry the `--exit`/`--no-exit` and `--socks`/`--no-socks` flags.
 
-The script creates `/etc/meshtown/` itself. On the first start without a config, the node creates a new network and
+The script creates `/etc/meshtown/` itself. On the first start without a config, the node creates a new town and
 writes the key to `config.json`. Nothing lives in `/tmp`.
 
 ## Installation steps
@@ -163,11 +163,11 @@ Step 4, append to `/etc/sysupgrade.conf`. Without these lines the files are miss
 
 The `/etc/rc.d/*` links need separate lines: `sysupgrade -l` does not show them until they are added.
 
-### Joining an existing network
+### Joining an existing town
 
 Before the first `start` (or after `stop`), run:
 
-    /usr/bin/meshtown join --config /etc/meshtown/config.json <network key>
+    /usr/bin/meshtown join --config /etc/meshtown/config.json <town key>
 
 The key is written to `config.json`. Then `start`. The key looks like `word-word--…`; the node prints it when it creates a
 network. The `mesh1-…` format is accepted too. Do not put the key into the script: it would be visible in `ps` and in
@@ -202,7 +202,7 @@ you cannot write over a running file: write to a temporary name and `mv`:
 - That is why the line has `sleep 15` and `pidof` before `rm`. `pidof` must answer empty. `rm` while the process is
   alive is harmless: the file disappears after the process exits.
 - `disable` removes both links in `/etc/rc.d`.
-- The rollback keeps `/etc/meshtown/`: it holds the network key and the node secret. After `rm -rf /etc/meshtown`, the
+- The rollback keeps `/etc/meshtown/`: it holds the town key and the node secret. After `rm -rf /etc/meshtown`, the
   node gets a new identity on the next install.
 
 ## Proxy and exit
@@ -290,7 +290,7 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
 
 ## Good to know
 
-- **Log.** procd puts the node output into `logread` under the name `meshtown`. The new network key and the node page
+- **Log.** procd puts the node output into `logread` under the name `meshtown`. The new town key and the node page
   link with the token end up there in plain text, visible to everyone with access to the router. The log ring
   `logd -S 128` (128 KiB) holds about 3.5 hours at node idle (about 620 bytes a minute). To wipe it:
   `/etc/init.d/log restart`.
@@ -299,7 +299,7 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
 - **Clock.** The router has no RTC, so after boot the clock may be in the past until time sync runs. The node is alive
   then, but TLS connections fail ("certificate not valid yet"). Once the clock is right, they work by themselves within
   seconds, without `restart`. No time-change hook is needed. The same goes for a missing default route at start: the
-  node waits and joins the network once the route appears.
+  node waits and joins the town once the route appears.
 - **Node page.** It listens on port 7777 according to the access mode `web.access`:
   - `localnet` (default): all IPv4 addresses; lets in only `127.0.0.0/8` and the private addresses `10/8`, `172.16/12`,
     `192.168/16`, `169.254/16`;
@@ -328,16 +328,16 @@ The manual install touches only these places:
 | 1 | copy the binary | new file `/usr/bin/meshtown` (about 10 MB on the overlay) | `rm -f /usr/bin/meshtown` |
 | 2 | copy the script | new file `/etc/init.d/meshtown` | `rm -f /etc/init.d/meshtown` |
 | 3 | `enable` | two links `/etc/rc.d/S99meshtown`, `/etc/rc.d/K01meshtown` | `/etc/init.d/meshtown disable` |
-| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 off by flag, node page by access mode (default: all IPv4 addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the network key) |
+| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 off by flag, node page by access mode (default: all IPv4 addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the town key) |
 | 5 | lines in `/etc/sysupgrade.conf` | five lines appended to the end of the existing file (not an overwrite) | `sed -i "/meshtown/d" /etc/sysupgrade.conf` |
 
 Beyond the table:
 
 - **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), `ipwho.is` (country), DoH `1.1.1.1`.
-- **Log:** `logread` shows the new network key (first start) and the node page link with the token (every start).
+- **Log:** `logread` shows the new town key (first start) and the node page link with the token (every start).
 - **Overlay space:** about 10 MB of binary plus a growing `/etc/meshtown/docs-store/`. Its size and the NAND wear from
   the write rate are not measured.
-- **Joining an existing network** (`meshtown join`) writes the network key to `config.json`. It is a separate step.
+- **Joining an existing town** (`meshtown join`) writes the town key to `config.json`. It is a separate step.
 
 Unchanged: `/etc/config/*`, `uci`, firewall, routes, interfaces, packages (`opkg`), other services. The install needs
 neither `reboot` nor `sysupgrade`; reboot only to test autostart. It adds no firewall rules. Whether the node works
