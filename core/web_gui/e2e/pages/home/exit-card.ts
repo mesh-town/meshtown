@@ -13,7 +13,7 @@ export interface RadioRow {
 }
 
 /**
- * The "Exit via…" card on the first screen: the exit list (radio buttons), the hint,
+ * The "Choose an exit" card on the first screen: the exit list (radio buttons), the hint,
  * the route status line. Merges `ExitSection`, `HomeExit` and part of `HomeUx`.
  */
 export class HomeExitCard {
@@ -42,7 +42,7 @@ export class HomeExitCard {
     this.exitBoxes = this.choices;
     this.emptyHint = this.root.getByText('No other member offers');
     this.exitHint = page.getByText(/^Sites go through the one member you choose/);
-    this.card = page.getByRole('region', { name: 'Exit via…' });
+    this.card = page.getByRole('region', { name: 'Choose an exit' });
     // a list row is a `label` without a role; the box of the whole row is needed
     this.exitRows = this.root.locator('label');
     this.candidateRows = this.exitRows.filter({ hasNotText: GLOSSARY.directChoice });

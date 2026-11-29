@@ -7,6 +7,7 @@ use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route, Session};
 use super::notes::{joined_note, OTHER_TUNNEL_NOTE, WAITING_NOTE};
 use super::orphan::Orphan;
+use super::start_timing::Phases;
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, LateRefusal};
 use crate::tunnel::guard::GuardError;
@@ -35,14 +36,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if !self.proxy_on() {
             return self.set(TunnelStatus::Error(super::ctl::PROXY_OFF.into()));
         }
-        if !self.drain_orphan().await {
+        let mut phases = Phases::new();
+        let drained = self.drain_orphan().await;
+        phases.mark("orphan");
+        if !drained {
             return self.withdraw(true).await;
         }
         // The helper of the start taken back before did not come up well (`NeedsRepair`): no new window over it.
         if self.status() != TunnelStatus::Starting {
             return;
         }
-        match self.bring_up().await {
+        match self.bring_up(&mut phases).await {
             Ok(iface) => self.finish_start(iface),
             Err(why) if why == WITHDRAWN => self.withdraw(true).await,
             Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
@@ -60,6 +64,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             inner.misses = 0;
             inner.unreadable = 0;
             inner.no_route = false;
+            inner.lost = false;
             self.put(&mut inner, TunnelStatus::Starting);
         }
         free
@@ -107,19 +112,23 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         joined_note(&e.to_string(), note)
     }
 
-    async fn bring_up(&self) -> Result<String, String> {
+    async fn bring_up(&self, phases: &mut Phases) -> Result<String, String> {
         let phys = self
             .route
             .physical_iface()
             .await
             .map_err(|e| self.route_refused(e))?;
+        phases.mark("route");
         let seen = self.shared.tells();
-        match self.rebind_unless_off(Some(&phys)).await {
+        let rebound = self.rebind_unless_off(Some(&phys)).await;
+        phases.mark("restart");
+        match rebound {
             Some(true) => {}
             Some(false) => return Err(REBIND_FAILED.into()),
             None => return Err(WITHDRAWN.into()),
         }
         self.take_proxy_told(seen).await?;
+        phases.mark("proxy");
         if !self.wished() {
             return Err(WITHDRAWN.into());
         }
@@ -131,13 +140,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             self.strict(),
         )
         .map_err(|e| e.to_string())?;
+        phases.mark("prepare");
         let session = Session {
             port: launch.control,
             token: launch.token,
         };
         let mut late = self.spawned(&launch.args, &session).await?;
+        phases.mark("helper");
         self.lock().session = Some(session.clone());
-        self.wait_running(&session, &mut late).await
+        let running = self.wait_running(&session, &mut late).await;
+        phases.mark("running");
+        running
     }
 
     /// The helper's start, waited for until the wish is taken back: then the start is left to finish in `orphan`.
@@ -238,7 +251,11 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// sockets are plain again. A tunnel that needs repair stays so; a stop that is not confirmed keeps the
     /// binding and the session (`Error`), so that the next `disable` or `tick` can try again.
     pub(crate) async fn disable(&self) {
-        self.lock().no_route = false;
+        {
+            let mut inner = self.lock();
+            inner.no_route = false;
+            inner.lost = false;
+        }
         if self.status() == TunnelStatus::NeedsRepair {
             return;
         }

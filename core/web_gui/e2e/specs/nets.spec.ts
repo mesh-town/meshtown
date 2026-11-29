@@ -27,7 +27,9 @@ test('77-nets-router-wizard: a router with two networks — the Overview card an
     await wizard.openOverview();
   });
 
-  await test.step('the Overview card shows the PAC address of the home network (not 127.0.0.1) and the paragraph "…of a phone or computer connected to the router"', async () => {
+  await test.step('the Overview card has no address until the browser tile is picked, then shows the PAC address of the home network (not 127.0.0.1) and the paragraph "…of a phone or computer connected to the router"', async () => {
+    await expect.soft(app.proxyCard.addressText).toHaveCount(0);
+    await app.proxyCard.pickScope('browser');
     await expect.soft(app.proxyCard.addressText).toHaveText(ROUTER_PAC);
     await expect.soft(app.proxyCard.hint).toHaveText(NETS_TEXT.pacIntroRouter);
   });
@@ -108,8 +110,9 @@ test('78-nets-laptop-quiet: a laptop with one network — the setup instruction 
     await app.open(target.origin, target.token);
   });
 
-  await test.step('"Home → Overview": the browser card is in place with the old paragraph and the address (127.0.0.1), no networks block', async () => {
+  await test.step('"Home → Overview": the browser card is in place, after the browser tile with the old paragraph and the address (127.0.0.1), no networks block', async () => {
     await expect.soft(app.proxyCard.card).toBeVisible();
+    await app.proxyCard.pickScope('browser');
     await expect.soft(app.proxyCard.hint).toHaveText(NETS_TEXT.pacIntroLaptop);
     await expect.soft(app.proxyCard.addressText).toHaveText(/^http:\/\/127\.0\.0\.1:\d+\/proxy\.pac$/);
     await expect.soft(nets.block).toHaveCount(0);

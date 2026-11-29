@@ -60,7 +60,9 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
     }
     for w in &parts[..TAIL_WORDS] {
         if !is_tail_word(w) {
-            let message = format!("Looks like a typo in the word \"{w}\" — check it against what the network member sent.");
+            let message = format!(
+                "Looks like a typo in the word \"{w}\" — check it against what the member sent."
+            );
             return Err(anyhow::Error::new(BadWord {
                 word: w.to_string(),
                 message,
@@ -90,7 +92,7 @@ fn looks_like_tail(parts: &[&str]) -> bool {
 
 /// Shown for a key from an older Mesh Town.
 pub const LEGACY_KEY_TEXT: &str =
-    "This network key is from an older Mesh Town and no longer works. Ask a network admin for a new invite.";
+    "This town key is from an older Mesh Town and no longer works. Ask a town admin for a new invite.";
 
 /// The error of a key from an older Mesh Town; its text is `LEGACY_KEY_TEXT`.
 #[derive(Debug)]

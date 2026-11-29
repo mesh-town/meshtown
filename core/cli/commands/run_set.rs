@@ -25,7 +25,7 @@ fn reason(refusal: &SetRefusal, text: &str) -> String {
         SetRefusal::Unknown(_) if !text.contains('=') => "expected PATH=VALUE".to_string(),
         SetRefusal::Unknown(path) => format!("no such setting `{path}`"),
         SetRefusal::NetworkKey => format!(
-            "the network key is not set this way; use --key, or `{} join`",
+            "the town key is not set this way; use --key, or `{} join`",
             program_name()
         ),
         SetRefusal::ReadOnly("web.port") => "the page port is set with --web-port".to_string(),

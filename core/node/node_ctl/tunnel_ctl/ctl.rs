@@ -44,6 +44,8 @@ pub(super) struct Inner {
     pub(super) orphan: Option<Orphan>,
     /// The last start failed for want of a default route: `tick` starts again once there is one.
     pub(super) no_route: bool,
+    /// The service stopped answering under a wished VPN: `tick` starts again once it answers.
+    pub(super) lost: bool,
 }
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
@@ -62,6 +64,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             unreadable: 0,
             orphan: None,
             no_route: false,
+            lost: false,
         };
         let (feed, _) = watch::channel(TunnelStatus::Off);
         Self {

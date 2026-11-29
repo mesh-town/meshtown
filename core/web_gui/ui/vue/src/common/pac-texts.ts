@@ -9,7 +9,7 @@ export const PAC_INTRO = `Enter this address once in your computer's proxy setti
 export const PAC_ADDR_LABEL = "Setup address (PAC):";
 export const PAC_WHY = `The browser uses this address to learn which sites to open through ${NET_NAME}.`;
 export const PAC_COPY_FALLBACK = "Couldn't copy. Select the address, then copy it by hand.";
-export const PAC_NO_EXIT_NOTE = `While "Exit via…" is set to "Directly, without an exit", sites open directly. That's expected.`;
+export const PAC_NO_EXIT_NOTE = `While "Choose an exit" is set to "Directly, without an exit", sites open directly. That's expected.`;
 
 export const OS_LABEL = "Your system:";
 
@@ -98,8 +98,6 @@ export const LINUX_SMALL: string[] = [
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
 
-export const MODE_TUNNEL_NOTE_RUNNING = `The apps you choose go through ${NET_NAME} automatically. You don't need to paste anything. It works for any app, even an app with no proxy setting: games, messaging apps, command-line tools.`;
-export const MODE_TUNNEL_NOTE = `${MODE_TUNNEL_NOTE_RUNNING} The system asks for administrator rights once, the first time you turn it on.`;
 export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
 export const APPS_ONLY = "Only the apps I choose";
 export const APPS_ALL = "All apps";
@@ -107,6 +105,9 @@ export const APPS_INPUT_LABEL = "App name or full path";
 export const APPS_INPUT_PLACEHOLDER = "chatapp.exe";
 export const APPS_INPUT_PLACEHOLDER_MAC = "Chat App.app";
 export const APPS_ADD = "Add";
+export const APPS_FIND_LABEL = "Find an app";
+export const APPS_FIND_NONE = "No installed app matches.";
+export const APPS_ADD_BY_NAME = "Not in the list? Add by name or path";
 export const APPS_BROWSE = "Browse…";
 export const APPS_REMOVE = "Remove";
 export const APPS_NEED_ONE = "Add at least one app.";
@@ -114,7 +115,6 @@ export const APPS_NEED_ONE_OR_ALL = "Add an app, or choose All apps";
 export const APPS_LIVE_NOTE = "The change applies the next time the virtual network turns on.";
 export const APPS_SUMMARY_ALL = "All apps";
 export const APPS_SUMMARY_NONE = "No apps chosen — the virtual network stays off";
-export const APPS_LAST_HINT = "To remove it, add another app or choose All apps";
 export const APPS_SUMMARY_COUNT = (n: number): string => (n === 1 ? "1 app" : `${n} apps`);
 export const APPS_SUMMARY_LINK = "Change";
 export const APPS_SAVE_FAILED = "Couldn't save the app list. Try again.";
@@ -125,8 +125,20 @@ export const TUNNEL_REPAIR = "Repair";
 export const TUNNEL_SWITCH_LABEL = "Virtual network";
 export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that, the virtual network turns on automatically, including after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
-export const TUNNEL_PANEL_OFF = `The virtual network is off — nothing goes through ${NET_NAME} yet.`;
-export const TUNNEL_PANEL_DONE = "The virtual network is on. You can close this page.";
+export const VPN_POWER_OFF_TITLE = "The virtual network is off";
+export const VPN_POWER_OFF_NOTE = `Apps connect directly. Nothing goes through ${NET_NAME} yet. The system asks for administrator rights once.`;
+export const VPN_POWER_STARTING_TITLE = "Turning on…";
+export const VPN_POWER_STARTING_NOTE = "If the system asks for administrator rights, allow it.";
+export const VPN_POWER_ON_TITLE = "The virtual network is on";
+export const VPN_POWER_ON_ALL = (exit: string): string => `All apps go through ${exit}.`;
+export const VPN_POWER_ON_CHOSEN = (exit: string): string => `The apps you chose go through ${exit}.`;
+export const VPN_POWER_NO_EXIT_TITLE = "The virtual network is on — apps connect directly";
+export const VPN_POWER_NO_EXIT_NOTE = "To send them through another member, choose an exit.";
+export const VPN_POWER_NO_TOWN = "Join a town first: the virtual network sends apps through its members.";
+export const VPN_POWER_CHOOSE_EXIT = "Choose an exit";
+export const VPN_POWER_TURN_OFF = "Turn off";
+export const VPN_POWER_ERROR_TITLE = "Couldn't turn on the virtual network";
+export const VPN_POWER_ERROR_FALLBACK = "The system refused or the helper did not start.";
 export const TUNNEL_STATE_STARTING = "Turning on… If the system asks, allow it.";
 export const TUNNEL_STATE_ON = `On · all apps go through ${NET_NAME}`;
 export const TUNNEL_STATE_ON_CHOSEN = `On · the chosen apps go through ${NET_NAME}`;

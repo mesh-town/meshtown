@@ -68,7 +68,7 @@ pages/     page objects by page section — locators and actions, selectors only
   glossary.ts         page text dictionary, member label
   join-card.ts        the join card (JS moves it between Home and "Settings → Network")
   home/               Home: section (panel, card frames, first screen), net-card (network,
-                      invite, members), nets-block (network choice), exit-card ("Exit via…"), name-card
+                      invite, members), nets-block (network choice), exit-card ("Choose an exit"), name-card
                       (computer name, exit switch), proxy-card ("Connect the browser to Mesh Town")
   peers-section.ts, members-section.ts, ports-section.ts, network-section.ts, settings-section.ts,
   settings-file-banner.ts, domains-section.ts, log-section.ts   — one per tab

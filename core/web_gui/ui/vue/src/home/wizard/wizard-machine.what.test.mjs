@@ -22,7 +22,7 @@ describe("the what event", () => {
     const e = env();
     const s = state({ at: "scope" });
     assert.equal(stepOf(what(s, e, "proxy"), e), "guide");
-    assert.equal(stepOf(what(s, e, "tunnel"), e), "mode");
+    assert.equal(stepOf(what(s, e, "tunnel"), e), "on", "the Apps row is answered by default: the cursor opens the Turn on row");
   });
 
   it("from the VPN row the proxy tile leads to the instruction; from the instruction the VPN tile leads back", () => {
@@ -30,8 +30,8 @@ describe("the what event", () => {
     const vpn = what(state({ at: "scope" }), e, "tunnel");
     const proxy = what(vpn, e, "proxy");
     assert.equal(stepOf(proxy, e), "guide");
-    assert.equal(stepOf(what(proxy, e, "tunnel"), e), "mode");
-    assert.equal(applyEvent(vpn, e, { kind: "next" }).at, "mode", "the last step: next stays");
+    assert.equal(stepOf(what(proxy, e, "tunnel"), e), "on");
+    assert.equal(applyEvent(vpn, e, { kind: "next" }).at, "on", "the last step: next stays");
   });
 
   it("toSystem sets the proxy mode", () => {

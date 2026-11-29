@@ -15,8 +15,7 @@ const options = computed(() => whatOptions(props.offered, props.running));
 
 <template>
   <Stack gap="s">
-  <span class="ui-label" id="scope-q">{{ WHAT_QUESTION }}</span>
-  <ChoiceGroup group-id="scope-seg" label-id="scope-q" :options="options" :picked="picked" @pick="(x) => emit('pick', x as WhatId)" />
+  <ChoiceGroup group-id="scope-seg" :label="WHAT_QUESTION" :options="options" :picked="picked" @pick="(x) => emit('pick', x as WhatId)" />
   <WhatDetails v-if="picked" :what="picked" />
   </Stack>
 </template>

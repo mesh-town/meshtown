@@ -15,7 +15,7 @@ use crate::invite::rekey::redeem_or_rekey;
 use crate::invite::{check_fresh, same_network, ParsedInvite};
 use crate::members::network_key::NetworkKey;
 use crate::node::host::MAX_NETS;
-use crate::node::output::{say, NET_NAME};
+use crate::node::output::say;
 use crate::transport::net::{MemNet, NodeSecret};
 
 use super::run_invite_addnet::{
@@ -62,8 +62,8 @@ impl InviteUse {
 }
 
 const TEXT_WAITING: &str =
-    "Waiting for network members: as soon as anyone from the invite is online, \
-this computer will join the network.";
+    "Waiting for members of the town: as soon as anyone from the invite is online, \
+this computer will join the town.";
 
 /// Decides the fate of the invite before any trip to the network. A refusal does not spend the invite.
 pub(crate) fn plan_invite(
@@ -88,7 +88,7 @@ pub(crate) fn plan_invite(
         return Ok(InviteStep::KeepKey);
     }
     if net_limit_reached(slot_keys) {
-        anyhow::bail!("too many networks (limit {MAX_NETS}); the invite was not spent");
+        anyhow::bail!("too many towns (limit {MAX_NETS}); the invite was not spent");
     }
     check_fresh(&inv.head, now)?;
     Ok(InviteStep::AddNet(inv))
@@ -106,7 +106,7 @@ fn require_cli_key_matches_invite(inv: &ParsedInvite, key: &str) -> anyhow::Resu
         return Ok(true);
     }
     anyhow::bail!(
-        "the key from --key (or MESHTOWN_KEY) and the invite are from different {NET_NAME} networks; the invite was not spent"
+        "the key from --key (or MESHTOWN_KEY) and the invite are from different towns; the invite was not spent"
     )
 }
 
@@ -233,8 +233,7 @@ async fn attempt(
     redeem(&p.head, &p.peers, opts, note, transport, &owner).await
 }
 
-const REKEY_NOTE: &str =
-    "the network refused this computer's key as excluded; joined with a new key";
+const REKEY_NOTE: &str = "the town refused this computer's key as excluded; joined with a new key";
 
 /// A progress line: only when the pause between rounds has changed.
 fn report_progress(last: &AtomicU64, pr: Progress) {

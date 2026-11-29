@@ -273,9 +273,9 @@ Accepted: the human-readable key form, the machine form `mesh2-<base32>`, and a 
   - The addresses from the string apply only to this join and are not written to the config.
   - A new `join` call, network creation and node stop cancel the wait.
   - 422 `invalid_key` **without** `word`, with `message` as ready text for a person:
-    - an old-format string `mesh-invite1-…`: "This invite is of the old format (mesh-invite1-): it contained the network key, and such invites are no longer accepted. Ask a network member for a new invite from the updated program."
-    - an invite of the previous format: "This invite is of an older format: such invites are no longer accepted. Ask a network member for a new invite — from the updated program."
-    - a string older than a day: "This invite was issued more than a day ago and is no longer valid. Ask a network member for a new one."
+    - an old-format string `mesh-invite1-…`: "This invite is of the old format (mesh-invite1-): it contained the town key, and such invites are no longer accepted. Ask a member of the town for a new invite from the updated program."
+    - an invite of the previous format: "This invite is of an older format: such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program."
+    - a string older than a day: "This invite was issued more than a day ago and is no longer valid. Ask a member of the town for a new one."
     - a corrupted string.
   - A spent invite, one unknown to the members, or a foreign one gets no 422; the `refused` state appears in
     `node.invite_join`.
@@ -301,7 +301,7 @@ label (`null` if none) and the network identifier.
 - Nothing is joined or written. An invite is only parsed, never redeemed (not spent).
 - An unreadable key or invite is 422 `invalid_key`, as for `join`.
 - An older-format key (`mesh1-…` or three words with a group) and an older-format invite are
-  refused the same way, with "This network key is from an older Mesh Town and no longer works. Ask a network admin for a new invite." or "This invite is from an older Mesh Town. Ask a network admin for a new one.".
+  refused the same way, with "This town key is from an older Mesh Town and no longer works. Ask a town admin for a new invite." or "This invite is from an older Mesh Town. Ask a town admin for a new one.".
 
 ### Invites
 
@@ -345,8 +345,8 @@ In a network (`{base}` as in section 1.12, `WEB-API-members.md`):
 In `GET /api/state`, in the `node` section, the `invite_join` field is `null` (no join by invite) or an object
 `{"state": "waiting"|"refused", "message": "…", "label": "…"|null, "expires_unix": 1234567890}`:
 
-- `waiting` — the node is waiting for network members (the text "Waiting for network members: as soon as someone from the invite
-  is online, the node will join the network."); `expires_unix` — when the invite expires (issue + a day);
+- `waiting` — the node is waiting for members of the town (the text "Waiting for members of the town: as soon as anyone from the invite
+  is online, this computer will join the town."); `expires_unix` — when the invite expires (issue + a day);
 - `refused` — a final refusal, `message` is the text for a person: another node has already joined (the invite is
   single-use), the members do not know the invite (revoked, expired, string corrupted), the time ran out,
   a member answered with a key of another network. The page shows `message` as is.

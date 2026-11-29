@@ -14,10 +14,10 @@ afterEach(() => {
   api.mockReset();
 });
 
-function mountWith(apps, enabled = false) {
+function mountWith(apps, enabled = false, network = true) {
   const config = baseConfig({ tunnel: { enabled, available: true, reason: "", ...(apps ? { apps } : {}) } });
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: body.rev + 1 }));
-  return (mounted = mountSection(AppsSection, { state: baseState({ tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
+  return (mounted = mountSection(AppsSection, { state: baseState({ ...(network ? {} : { network: null }), tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
 }
 // A control is off when it is disabled itself or sits in a disabled fieldset (the DOM here does not apply the second rule to `:disabled`).
 const off = (el) => el.disabled || el.closest("fieldset:disabled") !== null;
@@ -49,18 +49,12 @@ describe("AppsSection", () => {
     expect(mountWith(["a.exe"]).wrapper.get("#apps-lead").text()).toBe("Apps that go through Mesh Town while the virtual network is on.");
   });
 
-  it("off_note_and_link_while_the_vpn_is_off", () => {
+  it("power_block_button_turns_the_vpn_on_and_there_is_no_link", async () => {
     const { wrapper } = mountWith(["a.exe"]);
-    expect(wrapper.get("#apps-off-note").text()).toBe("The virtual network is off, so the apps in this list don't go through Mesh Town yet. Turn on the virtual network");
-    expect(wrapper.get("#apps-turn-on").text()).toBe("Turn on the virtual network");
-  });
-
-  it("link_opens_overview", () => {
-    expect(mountWith(["a.exe"]).wrapper.get("#apps-turn-on").attributes("href")).toBe("#home");
-  });
-
-  it("no_off_note_while_the_vpn_is_on", () => {
-    expect(mountWith(["a.exe"], true).wrapper.find("#apps-off-note").exists()).toBe(false);
+    expect(wrapper.find('a[href="#home"]').exists()).toBe(false);
+    await wrapper.get("#tunnel-turn-on").trigger("click");
+    await flushPromises();
+    expect(api.mock.calls.at(-1)[2].config.tunnel.enabled).toBe(true);
   });
 
   it("only_mode_with_empty_list_cannot_save", async () => {
@@ -71,19 +65,25 @@ describe("AppsSection", () => {
     expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
   });
 
-  it("disabled_while_vpn_is_off", () => {
+  it("radios_stay_available_while_vpn_is_off", () => {
     const { wrapper } = mountWith(["a.exe"], false);
-    for (const id of ["#apps-only", "#apps-all", "#app-name", "#app-add"]) expect(off(wrapper.get(id).element)).toBe(true);
-    expect(wrapper.find("#apps-off-note").exists()).toBe(true);
+    for (const id of ["#apps-only", "#apps-all", "#app-name", "#app-add"]) expect(off(wrapper.get(id).element)).toBe(false);
+    expect(wrapper.find("#tunnel-turn-on").exists()).toBe(true);
   });
 
   it("enabled_while_vpn_is_on", () => {
     const { wrapper } = mountWith(["a.exe"], true);
     for (const id of ["#apps-only", "#apps-all", "#app-name", "#app-add"]) expect(off(wrapper.get(id).element)).toBe(false);
-    expect(wrapper.find("#apps-off-note").exists()).toBe(false);
+    expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
   });
 
   it("live_note_only_while_the_vpn_is_on", () => {
     expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("The change applies the next time the virtual network turns on.");
+  });
+
+  it("without_a_town_the_button_is_locked_and_the_reason_is_shown", () => {
+    const { wrapper } = mountWith(["a.exe"], false, false);
+    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(true);
+    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Join a town first: the virtual network sends apps through its members.");
   });
 });

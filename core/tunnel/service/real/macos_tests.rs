@@ -2,78 +2,25 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::{
-    erase_mark, remember_in, restore_in, restore_stale_in, store, write_file, Memo, Retry,
-    DNS_FILE, HOLD_FILE,
-};
+use super::{erase_mark, remember_in, restore_in, store, write_file, Memo, DNS_FILE};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::state::{DnsBackup, ServiceDns};
 
-fn dir(name: &str) -> PathBuf {
+pub(in crate::tunnel::service::real) fn dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mt-macos-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn hold() -> Hold {
+pub(in crate::tunnel::service::real) fn hold() -> Hold {
     Hold {
         apps: vec!["Safari.app".to_string()],
         paths: vec!["/Applications/Safari.app/Contents/MacOS/Safari".to_string()],
     }
 }
 
-#[test]
-fn hold_file_roundtrip() {
-    let dir = dir("hold");
-    assert_eq!(store::read_in(&dir), None);
-    store::write_in(&dir, Some(&hold())).unwrap();
-    assert_eq!(store::read_in(&dir), Some(hold()));
-    store::write_in(&dir, Some(&Hold::default())).unwrap();
-    assert_eq!(store::read_in(&dir), Some(Hold::default()));
-    store::write_in(&dir, None).unwrap();
-    assert_eq!(store::read_in(&dir), None);
-    store::write_in(&dir, None).unwrap();
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn unreadable_hold_is_erased() {
-    let dir = dir("bad-hold");
-    let path = dir.join(HOLD_FILE);
-    std::fs::write(&path, "not a record").unwrap();
-    assert_eq!(store::read_in(&dir), None);
-    assert!(!path.exists());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn stale_dns_restored_once() {
-    let dir = dir("dns");
-    let saved = DnsBackup::Services(vec![ServiceDns {
-        service: "Wi-Fi".to_string(),
-        servers: vec!["1.1.1.1".to_string()],
-    }]);
-    write_file(&dir.join(DNS_FILE), &saved).unwrap();
-    let calls = Cell::new(0);
-    let put = |got: &DnsBackup| {
-        assert_eq!(got, &saved);
-        calls.set(calls.get() + 1);
-        Ok(())
-    };
-    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
-    assert_eq!(calls.get(), 1);
-    assert!(!dir.join(DNS_FILE).exists());
-    restore_stale_in(
-        &dir,
-        |_| panic!("nothing is left to put back"),
-        quick(3),
-        &AtomicBool::new(false),
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn memo() -> Memo {
+pub(in crate::tunnel::service::real) fn memo() -> Memo {
     Memo {
         dns: DnsBackup::Services(Vec::new()),
     }
@@ -116,87 +63,7 @@ fn restore_after_tunnel() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn stale_dns_unreadable_or_failed_is_removed() {
-    let dir = dir("stale-bad");
-    let path = dir.join(DNS_FILE);
-    std::fs::write(&path, "not a backup").unwrap();
-    restore_stale_in(
-        &dir,
-        |_| panic!("an unreadable file is not put back"),
-        quick(3),
-        &AtomicBool::new(false),
-    );
-    assert!(!path.exists());
-
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn quick(tries: u32) -> Retry {
-    Retry {
-        tries,
-        pause: std::time::Duration::ZERO,
-    }
-}
-
-#[test]
-fn stale_dns_kept_until_put_succeeds() {
-    let dir = dir("stale-retry");
-    let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
-    let calls = Cell::new(0);
-    let put = |_: &DnsBackup| {
-        calls.set(calls.get() + 1);
-        if calls.get() == 1 {
-            assert!(path.exists(), "the file stays after a failure");
-            return Err(std::io::Error::other("refused"));
-        }
-        Ok(())
-    };
-    restore_stale_in(&dir, put, quick(5), &AtomicBool::new(false));
-    assert_eq!(calls.get(), 2);
-    assert!(!path.exists());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn stale_dns_gives_up_after_limit() {
-    let dir = dir("stale-limit");
-    let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
-    let calls = Cell::new(0);
-    let put = |_: &DnsBackup| {
-        calls.set(calls.get() + 1);
-        Err(std::io::Error::other("refused"))
-    };
-    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
-    assert_eq!(calls.get(), 3);
-    assert!(!path.exists());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn fresh_dns_file_not_removed_by_retry() {
-    let dir = dir("stale-fresh");
-    let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
-    let fresh = DnsBackup::Services(vec![ServiceDns {
-        service: "Wi-Fi".to_string(),
-        servers: vec!["9.9.9.9".to_string()],
-    }]);
-    let calls = Cell::new(0);
-    let put = |_: &DnsBackup| {
-        calls.set(calls.get() + 1);
-        write_file(&path, &fresh).unwrap();
-        Err(std::io::Error::other("refused"))
-    };
-    restore_stale_in(&dir, put, quick(5), &AtomicBool::new(false));
-    assert_eq!(calls.get(), 1);
-    assert_eq!(read_back(&path), Some(fresh));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn read_back(path: &std::path::Path) -> Option<DnsBackup> {
+pub(in crate::tunnel::service::real) fn read_back(path: &std::path::Path) -> Option<DnsBackup> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
@@ -228,27 +95,6 @@ fn restore_while_stopping_closes_the_wall_for_all_apps() {
     assert_eq!(run_restore(&dir).1[0].apps, ["curl"]);
 }
 
-#[test]
-fn fresh_dns_file_kept_after_put_succeeds() {
-    let dir = dir("stale-fresh-ok");
-    let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
-    let fresh = DnsBackup::Services(vec![ServiceDns {
-        service: "Wi-Fi".to_string(),
-        servers: vec!["9.9.9.9".to_string()],
-    }]);
-    let calls = Cell::new(0);
-    let put = |_: &DnsBackup| {
-        calls.set(calls.get() + 1);
-        write_file(&path, &fresh).unwrap();
-        Ok(())
-    };
-    restore_stale_in(&dir, put, quick(3), &AtomicBool::new(false));
-    assert_eq!(calls.get(), 1);
-    assert_eq!(read_back(&path), Some(fresh));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 fn tunnel_dns() -> DnsBackup {
     DnsBackup::Services(vec![ServiceDns {
         service: "Wi-Fi".to_string(),
@@ -270,30 +116,47 @@ fn remember_adopts_stale_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn retry_yields_to_tunnel() {
-    let dir = dir("yield");
-    let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
-    let started = AtomicBool::new(false);
-    let calls = Cell::new(0);
-    let put = |_: &DnsBackup| {
-        calls.set(calls.get() + 1);
-        started.store(true, Ordering::SeqCst);
-        Err(std::io::Error::other("refused"))
-    };
-    restore_stale_in(&dir, put, quick(5), &started);
-    assert_eq!(calls.get(), 1);
-    assert_eq!(read_back(&path), Some(memo().dns));
-    let _ = std::fs::remove_dir_all(&dir);
+fn plain_dns() -> DnsBackup {
+    DnsBackup::Services(vec![ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: vec!["1.1.1.1".to_string()],
+    }])
+}
+
+fn clean_dns() -> DnsBackup {
+    DnsBackup::Services(vec![ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: Vec::new(),
+    }])
 }
 
 #[test]
 fn remember_without_stale_file_backs_up_system() {
     let dir = dir("backup");
+    let got = remember_in(&dir, plain_dns, &AtomicBool::new(false));
+    assert_eq!(got.dns, plain_dns());
+    assert_eq!(read_back(&dir.join(DNS_FILE)), Some(plain_dns()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn backup_with_tunnel_address_is_not_the_prior_dns() {
+    let dir = dir("backup-tunnel");
     let got = remember_in(&dir, tunnel_dns, &AtomicBool::new(false));
-    assert_eq!(got.dns, tunnel_dns());
-    assert_eq!(read_back(&dir.join(DNS_FILE)), Some(tunnel_dns()));
+    assert_eq!(got.dns, clean_dns());
+    assert_eq!(read_back(&dir.join(DNS_FILE)), Some(clean_dns()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn adopted_file_with_tunnel_address_is_cleaned_in_memo_only() {
+    let dir = dir("adopt-tunnel");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &tunnel_dns()).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    let got = remember_in(&dir, || panic!("a file is there"), &AtomicBool::new(false));
+    assert_eq!(got.dns, clean_dns());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -342,15 +205,34 @@ fn failed_put_keeps_file() {
 fn mismatched_readback_keeps_file() {
     let dir = dir("readback");
     let path = dir.join(DNS_FILE);
-    write_file(&path, &memo().dns).unwrap();
+    let memo = Memo { dns: plain_dns() };
+    write_file(&path, &memo.dns).unwrap();
     restore_in(
         &dir,
-        memo(),
+        memo,
         true,
         (|_: &DnsBackup| Ok(()), tunnel_dns),
         |_| Ok(()),
     );
     assert!(path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn readback_with_extra_service_removes_file() {
+    let dir = dir("readback-extra");
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &plain_dns()).unwrap();
+    let DnsBackup::Services(mut now) = plain_dns() else {
+        unreachable!()
+    };
+    now.push(ServiceDns {
+        service: "VPN".to_string(),
+        servers: vec!["10.0.0.1".to_string()],
+    });
+    let read = || DnsBackup::Services(now);
+    super::put_back(&path, &plain_dns(), |_| Ok(()), read);
+    assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

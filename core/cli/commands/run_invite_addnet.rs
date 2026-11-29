@@ -84,7 +84,7 @@ pub(crate) fn plan_cli_key(source: &ConfigSource, cli_key: Option<&str>) -> anyh
     let slot_keys = saved_slot_keys(path);
     let net = plan_key_net(cli_key, peek_file_key(path).as_deref(), &slot_keys);
     if net == KeyNet::TooMany {
-        anyhow::bail!("too many networks (limit {MAX_NETS})");
+        anyhow::bail!("too many towns (limit {MAX_NETS})");
     }
     Ok(net)
 }

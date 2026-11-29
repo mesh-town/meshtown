@@ -43,7 +43,7 @@ describe("questions", () => {
   });
 
   it("WIZ_QUESTIONS has an entry for every screen with a question, none for join and guide", () => {
-    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "mode", "os", "scope", "strict"]);
+    assert.deepEqual(Object.keys(texts.WIZ_QUESTIONS).sort(), ["browser", "connect", "exit", "mode", "on", "os", "scope", "strict"]);
   });
 
   it("WIZ_QUESTIONS maps each screen to its text", () => {
@@ -51,6 +51,7 @@ describe("questions", () => {
       scope: `How to use ${NET_NAME}`,
       os: "Which system are you setting up?",
       mode: "Which apps should use the virtual network?",
+      on: "Last step: turn on the virtual network",
       browser: "Which browser do you use?",
       strict: HOME_WIZARD_STRICT_Q,
       exit: HOME_WIZARD_STEP_EXIT,
@@ -167,6 +168,8 @@ describe("the one question and its tiles", () => {
     assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings.");
     assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messaging apps, command-line tools.");
     assert.equal(what.WHAT_TUNNEL_ADMIN, "Administrator rights required.");
-    assert.equal(texts.WIZ_STEP_NAMES.mode, "Virtual network");
+    assert.equal(texts.WIZ_STEP_NAMES.mode, "Apps");
+    assert.equal(texts.WIZ_STEP_NAMES.scope, "How to use");
+    assert.equal(texts.WIZ_STEP_NAMES.on, "Turn on");
   });
 });

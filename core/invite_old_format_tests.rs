@@ -3,7 +3,7 @@
 use super::*;
 
 /// The T1 refusal text verbatim.
-const T1: &str = "This invite is of the old format (mesh-invite1-): it contained the network key, such invites are no longer accepted. Ask a network member for a new invite — from the updated program.";
+const T1: &str = "This invite is of the old format (mesh-invite1-): it contained the town key, such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
 
 mod parse_of_it {
     use super::*;

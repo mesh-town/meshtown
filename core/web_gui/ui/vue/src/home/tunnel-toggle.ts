@@ -10,6 +10,8 @@ import {
 export interface TunnelView {
   /** The switch position: the user asked for it and it did not fail. */
   checked: boolean;
+  /** The tunnel is really up: the node reported `on` (not merely asked for). */
+  running: boolean;
   /** No clicks while the node is turning the tunnel on. */
   disabled: boolean;
   label: string;
@@ -28,6 +30,7 @@ export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, 
   const repair = t.status === "needs_repair";
   return {
     checked: t.enabled && !failed && !repair,
+    running: t.status === "on",
     disabled: t.status === "starting",
     label: labelOf(t.status, t.iface, t.error, modeOf(mode) === "selected"),
     failed,

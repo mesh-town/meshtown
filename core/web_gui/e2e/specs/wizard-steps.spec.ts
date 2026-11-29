@@ -213,7 +213,7 @@ test.describe('layout of the wizard screens', () => {
 test.describe('the choice groups of the wizard', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
 
-  test('picked_choice_is_highlighted: in a choice group the pressed button has the accent background and its neighbour does not', async ({ app, page }) => {
+  test('picked_choice_is_highlighted: in a choice group the pressed button has the soft accent background and its neighbour does not', async ({ app, page }) => {
     await app.wizard.open();
     await app.wizard.next();
     await app.wizard.expectCursor('guide');
@@ -224,13 +224,13 @@ test.describe('the choice groups of the wizard', () => {
       const buttons = page.locator(`${group} .btn`);
       const fills = await buttons.evaluateAll((els) => {
         const probe = document.createElement('i');
-        probe.style.background = 'var(--accent)';
+        probe.style.background = 'var(--accent-soft)';
         document.body.append(probe);
-        const accent = getComputedStyle(probe).backgroundColor;
+        const soft = getComputedStyle(probe).backgroundColor;
         probe.remove();
-        return { accent, list: els.map((e) => [e.getAttribute('aria-pressed'), getComputedStyle(e).backgroundColor]) };
+        return { soft, list: els.map((e) => [e.getAttribute('aria-pressed'), getComputedStyle(e).backgroundColor]) };
       });
-      for (const [pressed, bg] of fills.list) expect.soft(bg === fills.accent, group).toBe(pressed === 'true');
+      for (const [pressed, bg] of fills.list) expect.soft(bg === fills.soft, group).toBe(pressed === 'true');
     }
   });
 });

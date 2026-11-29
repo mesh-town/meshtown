@@ -97,12 +97,35 @@ pub(crate) async fn classify_route(
     default: Option<String>,
     read: impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static,
 ) -> Result<String, GuardError> {
+    route_checked(default, read, false).await
+}
+
+/// `classify_route` once our own main tunnel is up: a tunnel device on the default route is taken as ours
+/// (the main tunnel or the node itself put it there), so only the primary interface from `read` matters; a
+/// tunnel or nothing as primary is refused as before.
+#[cfg(target_os = "macos")]
+pub(crate) async fn refreshed_route(
+    default: Option<String>,
+    read: impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static,
+) -> Result<String, GuardError> {
+    route_checked(default, read, true).await
+}
+
+/// Shared body: a tunnel default route is checked against `read`; `own_default` makes that device count as ours
+/// instead of the recorded hold tunnel's.
+#[cfg(target_os = "macos")]
+async fn route_checked(
+    default: Option<String>,
+    read: impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static,
+    own_default: bool,
+) -> Result<String, GuardError> {
     if !default.as_deref().is_some_and(is_tunnel_name) {
         return classify(default.as_deref());
     }
-    let (primary, own) = crate::node::output::spawn_blocking(read)
+    let (primary, mark) = crate::node::output::spawn_blocking(read)
         .await
         .unwrap_or_default();
+    let own = if own_default { default.clone() } else { mark };
     classify_with(default.as_deref(), primary.as_deref(), own.as_deref())
 }
 
@@ -128,7 +151,13 @@ pub(crate) async fn physical_iface() -> Result<String, GuardError> {
 pub(crate) async fn refreshed_iface(previous: &str) -> String {
     #[cfg(windows)]
     let now = super::win_route::physical_alias();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let now = {
+        let default = netwatch::interfaces::default_route_interface().await;
+        let dir = std::path::PathBuf::from(super::service::proto::DATA);
+        refreshed_route(default, reads(dir)).await
+    };
+    #[cfg(all(not(windows), not(target_os = "macos")))]
     let now = classify_now().await;
     now.unwrap_or_else(|_| previous.to_string())
 }

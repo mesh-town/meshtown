@@ -25,6 +25,14 @@ fn apps_mode_missing_empty_list_reads_all() {
 }
 
 #[test]
+fn apps_mode_selected_with_empty_list_is_accepted() {
+    let p = parse_text(&file(r#"{"apps": [], "apps_mode": "selected"}"#)).expect("parse");
+    assert!(p.field_errors.is_empty(), "{:?}", p.field_errors);
+    assert_eq!(p.settings.process.tunnel_apps_mode, AppsMode::Selected);
+    assert!(p.settings.process.tunnel_apps.is_empty());
+}
+
+#[test]
 fn apps_mode_all_keeps_the_stored_list() {
     let p = parse_text(&file(r#"{"apps": ["chrome.exe"], "apps_mode": "all"}"#)).expect("parse");
     assert!(p.field_errors.is_empty(), "{:?}", p.field_errors);

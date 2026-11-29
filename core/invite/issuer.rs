@@ -16,7 +16,7 @@ pub struct NotAdmin;
 
 impl fmt::Display for NotAdmin {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("only an admin can invite to this network")
+        f.write_str("only an admin can invite to this town")
     }
 }
 
@@ -28,7 +28,7 @@ pub struct OutOfNetwork;
 
 impl fmt::Display for OutOfNetwork {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("this computer is no longer in the network, so it cannot invite anyone")
+        f.write_str("this computer is no longer in the town, so it cannot invite anyone")
     }
 }
 

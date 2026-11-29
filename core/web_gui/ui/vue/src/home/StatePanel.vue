@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The "how sites open right now" panel: the text and buttons come from `panel` (`statePanel`).
-import { HOME_PANEL_ARIA, HOME_PANEL_DIRECT, HOME_PANEL_PICK_OTHER } from "./home-card-texts.ts";
+import { HOME_PANEL_ARIA, HOME_PANEL_DIRECT, HOME_PANEL_JOIN, HOME_PANEL_PICK_OTHER, HOME_PANEL_VPN_ON, HOME_PANEL_VPN_RETRY } from "./home-card-texts.ts";
 import { HOME_RING_RELAYING } from "./home-flow-texts.ts";
 import type { StatePanelView } from "./home-view.ts";
 import RingMark from "./RingMark.vue";
@@ -9,7 +9,7 @@ import type { RingView } from "./ring-view.ts";
 
 defineProps<{ panel: StatePanelView | null; ring?: RingView | null }>();
 const dims = useRingSize();
-defineEmits<{ (e: "pick-other"): void; (e: "direct"): void }>();
+defineEmits<{ (e: "pick-other"): void; (e: "direct"): void; (e: "vpn-on"): void; (e: "join"): void }>();
 </script>
 
 <template>
@@ -27,6 +27,8 @@ defineEmits<{ (e: "pick-other"): void; (e: "direct"): void }>();
       </ul>
       <div v-if="panel.actions.length" class="btn-row">
         <button v-if="panel.actions.includes('pick-other')" type="button" class="btn" @click="$emit('pick-other')">{{ HOME_PANEL_PICK_OTHER }}</button>
+        <button v-if="panel.actions.includes('vpn-on')" type="button" class="btn btn-primary" id="state-vpn-on" @click="$emit('vpn-on')">{{ panel.level === "red" ? HOME_PANEL_VPN_RETRY : HOME_PANEL_VPN_ON }}</button>
+        <button v-if="panel.actions.includes('join')" type="button" class="btn btn-primary" id="state-join" @click="$emit('join')">{{ HOME_PANEL_JOIN }}</button>
         <button v-if="panel.actions.includes('direct')" type="button" class="btn" @click="$emit('direct')">{{ HOME_PANEL_DIRECT }}</button>
       </div>
     </div>

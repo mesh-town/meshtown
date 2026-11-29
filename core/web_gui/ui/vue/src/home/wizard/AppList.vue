@@ -1,16 +1,18 @@
 <script setup lang="ts">
 // Which apps go through the network when the VPN is on: all of them, or the list the user keeps here.
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, onMounted, ref, watch } from "vue";
 import {
-  APPS_ADD, APPS_ALL, APPS_LAST_HINT, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+  APPS_ADD, APPS_ADD_BY_NAME, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";
 import { appsMode } from "../apps-mode.ts";
-import { saveApps, withApp } from "../app-list.ts";
+import { fetchInstalledApps, saveApps, withApp, withoutApp } from "../app-list.ts";
+import type { InstalledApp } from "../app-list.ts";
+import AppPicker from "./AppPicker.vue";
 
-const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string; disabled?: boolean }>(), { needText: APPS_NEED_ONE, idPrefix: "", disabled: false });
+const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string; disabled?: boolean; hideQuestion?: boolean; labelledby?: string }>(), { needText: APPS_NEED_ONE, idPrefix: "", disabled: false, hideQuestion: false, labelledby: "" });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
 const saved = store.config?.tunnel?.apps ?? [];
@@ -21,11 +23,17 @@ const error = ref("");
 const picker = ref<HTMLInputElement | null>(null);
 const os = detectOs(typeof navigator === "undefined" ? "" : navigator.userAgent || "");
 const placeholder = os === "mac" ? APPS_INPUT_PLACEHOLDER_MAC : APPS_INPUT_PLACEHOLDER;
+const installed = ref<InstalledApp[]>([]);
+const byName = ref(false);
+const pickable = computed(() => installed.value.length > 0 && !byName.value);
+onMounted(async () => {
+  if (os === "mac") installed.value = await fetchInstalledApps();
+});
 const pid = (id: string): string => props.idPrefix + id;
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
 
-// An empty list in "Only the apps I choose" is not written: there would be nothing to go through the VPN.
+// Opening "Only the apps I choose" with an empty list writes nothing; removing the last app does (see remove).
 async function save(): Promise<void> {
   if (only.value && list.value.length === 0) return;
   error.value = await saveApps(store, !only.value, list.value);
@@ -39,6 +47,10 @@ async function add(raw: string): Promise<void> {
   typed.value = "";
   await save();
 }
+async function onTick(name: string, on: boolean): Promise<void> {
+  list.value = on ? withApp(list.value, name) : withoutApp(list.value, name);
+  error.value = await saveApps(store, !only.value, list.value); // like remove: an empty list is kept
+}
 async function onFile(e: Event): Promise<void> {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -47,20 +59,22 @@ async function onFile(e: Event): Promise<void> {
 }
 async function remove(i: number): Promise<void> {
   list.value = list.value.filter((_, j) => j !== i);
-  await save();
+  error.value = await saveApps(store, !only.value, list.value); // an empty list is kept: the node reads it as "no apps chosen yet"
 }
 </script>
 
 <template>
   <div :id="pid('app-list')" class="app-list">
     <fieldset class="app-list-fields" :disabled="props.disabled">
-    <h4 :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
-    <div role="radiogroup" :aria-labelledby="pid('app-list-q')">
+    <h4 v-if="!props.hideQuestion" :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
+    <div role="radiogroup" :aria-labelledby="props.labelledby || pid('app-list-q')">
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-only')" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-all')" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
     </div>
     <div v-if="only" :id="pid('app-editor')">
-      <form class="app-add" @submit.prevent="add(typed)">
+      <AppPicker v-if="pickable" :installed="installed" :chosen="list" :id-prefix="props.idPrefix" @toggle="onTick" />
+      <button v-if="pickable" type="button" class="link-more" :id="pid('app-by-name')" @click="byName = true">{{ APPS_ADD_BY_NAME }}</button>
+      <form v-else class="app-add" @submit.prevent="add(typed)">
         <input :id="pid('app-name')" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="placeholder" v-model="typed" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn btn-sm" :id="pid('app-add')">{{ APPS_ADD }}</button>
         <button v-if="os === 'windows'" type="button" class="btn btn-sm" :id="pid('app-browse')" @click="picker?.click()">{{ APPS_BROWSE }}</button>
@@ -68,8 +82,7 @@ async function remove(i: number): Promise<void> {
       </form>
       <ul :id="pid('app-rows')" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">
-          <span class="app-name">{{ app }}</span> <span v-if="list.length === 1" class="hint app-last-hint">{{ APPS_LAST_HINT }}</span>
-          <button v-else type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
+          <span class="app-name">{{ app }}</span> <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
         </li>
       </ul>
       <p v-if="!ready" class="hint" :id="pid('app-need-one')">{{ props.needText }}</p>

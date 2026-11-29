@@ -5,7 +5,7 @@ import type { BrowserId, OsId } from "../browser-setup.ts";
 import type { SetupMark } from "../home-actions.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 
-export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect";
+export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect" | "on";
 export type ModeId = "proxy" | "tunnel";
 export type WizBrowser = BrowserId | "other";
 export type NavKind = "next" | "skip" | "finish" | "done";
@@ -21,6 +21,8 @@ export interface WizardCtx {
   /** The node reports a VPN and the page is open on Windows: only then the question has the VPN tile. */
   tunnel?: boolean;
   mode?: ModeId | null;
+  /** The virtual network is running (`tunnel.status === "on"`): the last step of the VPN branch is answered. */
+  vpnOn?: boolean;
 }
 
 export function isPhoneOs(os: OsId): boolean {
@@ -41,7 +43,7 @@ export function whatOf(ctx: WizardCtx): WhatId {
 }
 
 function scopePath(ctx: WizardCtx): StepId[] {
-  if (tunnelBranch(ctx)) return ["scope", "mode"];
+  if (tunnelBranch(ctx)) return ["scope", "mode", "on"];
   const phone = isPhoneOs(ctx.os);
   const strict: StepId[] = phone ? [] : ["strict"];
   if (ctx.scope === "browser") return ["scope", ...(phone ? [] : ["browser" as StepId]), ...strict, "guide"];
@@ -59,6 +61,7 @@ export function wizardPath(ctx: WizardCtx): StepId[] {
 function answered(ctx: WizardCtx, id: StepId): boolean {
   if (id === "scope") return ctx.proxyOn && ctx.scope !== null;
   if (id === "mode") return ctx.mode != null;
+  if (id === "on") return ctx.vpnOn === true;
   return id === "os" || id === "browser" || id === "strict";
 }
 
@@ -66,7 +69,7 @@ function answered(ctx: WizardCtx, id: StepId): boolean {
 export function settleStep(ctx: WizardCtx, from: StepId): StepId {
   const path = wizardPath(ctx);
   const rest = path.slice(Math.max(path.indexOf(from), 0));
-  return rest.find((id) => !answered(ctx, id)) ?? from;
+  return rest.find((id) => !answered(ctx, id)) ?? rest[rest.length - 1] ?? from;
 }
 
 export function startStep(ctx: WizardCtx, mark: string | null): StepId {
@@ -121,7 +124,7 @@ export type ScreenId = "choices" | "join" | "exit" | "connect";
 
 /** The screen a step lives on: the questions and the instruction share one page, the other steps have their own. */
 export function screenOf(step: StepId): ScreenId {
-  return step === "scope" || step === "os" || step === "mode" || step === "browser" || step === "strict" || step === "guide" ? "choices" : step;
+  return step === "scope" || step === "os" || step === "mode" || step === "on" || step === "browser" || step === "strict" || step === "guide" ? "choices" : step;
 }
 
 /** The rows of the questions page: the choice steps of the path from the first up to the cursor. */
@@ -144,6 +147,7 @@ export type StripState = "done" | "current" | "open" | "locked";
 export interface StripStep { id: StepId; state: StripState }
 
 function stripState(ctx: WizardCtx, id: StepId, i: number, at: number, visited: ReadonlySet<StepId>): StripState {
+  if (id === "on" && answered(ctx, id)) return "done";
   if (i === at) return "current";
   if (id === "join" && ctx.hasNet) return "done";
   if (i < at) return "done";

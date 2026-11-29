@@ -29,14 +29,14 @@ function mountCard(state = baseState(PROXY_ON)) {
 const pressed = (wrapper) => ["system", "browser"].filter((id) => wrapper.get("#scope-" + id).attributes("aria-pressed") === "true");
 
 describe("BrowserCard > scope question", () => {
-  it("no answer: the question, two buttons, the address; no steps of either kind, no manual link", () => {
+  it("no answer: only the tiles; no address, no intro, no steps of either kind, no manual link", () => {
     const wrapper = mountCard();
-    expect(wrapper.get("#scope-q").text()).toBe(WHAT_QUESTION);
+    expect(wrapper.get("#scope-seg").attributes("aria-label")).toBe(WHAT_QUESTION);
+    expect(wrapper.find("#scope-q").exists()).toBe(false);
     expect(wrapper.get("#scope-system").text()).toContain(WHAT_PROXY);
     expect(wrapper.get("#scope-browser").text()).toContain(WHAT_BROWSER);
     expect(pressed(wrapper)).toEqual([]);
-    expect(wrapper.get("#pac-url-text").text()).toBe("http://127.0.0.1:1080/proxy.pac");
-    for (const id of ["#pac-steps", "#os-seg", "#firefox-steps", "#manual-toggle", "#proxy-setup"]) {
+    for (const id of ["#pac-url-text", "#proxy-hint", "#pac-steps", "#os-seg", "#firefox-steps", "#manual-toggle", "#proxy-setup"]) {
       expect(wrapper.find(id).exists(), id).toBe(false);
     }
   });

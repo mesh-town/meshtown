@@ -15,6 +15,6 @@ pub(super) fn run(g: &Globals) -> anyhow::Result<()> {
         &node.net_path("network/delete"),
         Some(&json!({"confirm": true})),
     )?;
-    eprintln!("Network deleted for everyone.");
+    eprintln!("Town deleted for everyone.");
     Ok(())
 }

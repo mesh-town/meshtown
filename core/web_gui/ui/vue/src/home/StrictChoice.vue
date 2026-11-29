@@ -17,6 +17,8 @@ const fromState = computed(() => store.state?.socks?.strict === true);
 // What the tiles show: the node's answer, except for the moment of a write.
 const shown = ref(fromState.value);
 const error = ref("");
+// The "next time" note is about a change made now; it is not shown for an answer the user has not touched.
+const changed = ref(false);
 let inFlight = 0;
 watch(fromState, (v) => { if (!inFlight) shown.value = v; });
 
@@ -32,13 +34,14 @@ const hint = computed(() => (props.vpn ? vpnHint() : shown.value ? HOME_WIZARD_S
 function vpnHint(): string {
   const [on, off] = chosenOnly.value ? [HOME_WIZARD_STRICT_VPN_ON_CHOSEN, HOME_WIZARD_STRICT_VPN_OFF_CHOSEN] : [HOME_WIZARD_STRICT_VPN_ON_ALL, HOME_WIZARD_STRICT_VPN_OFF_ALL];
   const text = shown.value ? on : off;
-  return vpnActive.value ? text + " " + HOME_WIZARD_STRICT_VPN_LATER : text;
+  return vpnActive.value && changed.value ? text + " " + HOME_WIZARD_STRICT_VPN_LATER : text;
 }
 
 async function choose(id: string): Promise<void> {
   const strict = id === "on";
   const changes = { "socks.strict": strict };
   shown.value = strict;
+  changed.value = true;
   error.value = "";
   inFlight++;
   const res = await saveConfigFields(store, changes);

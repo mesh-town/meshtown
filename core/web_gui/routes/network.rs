@@ -52,7 +52,7 @@ fn network_present() -> Response {
     json_err(
         StatusCode::CONFLICT,
         "network_present",
-        "this tab already has a network: leave it first, or add a network",
+        "this tab already has a town: leave it first, or add a town",
     )
 }
 
@@ -149,7 +149,7 @@ pub(super) fn join_by_key_response(
         Err(e) => {
             return invalid_key_response(
                 &e,
-                "This doesn't look like an invite. Copy it from the network member again in full and paste it here.",
+                "This doesn't look like an invite. Copy it from a member again in full and paste it here.",
             )
         }
     };

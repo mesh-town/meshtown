@@ -12,7 +12,7 @@ use crate::members::network_key::NetworkKey;
 use crate::node::{start_node, NodeConfig, RunningNode};
 use crate::transport::net::{NodeSecret, PeerId};
 
-const REFUSAL: &str = "no longer in the network";
+const REFUSAL: &str = "no longer in the town";
 
 mod an_excluded_node_makes_no_invite {
     use super::*;

@@ -92,7 +92,7 @@ pub(crate) fn hints(reply: &Value) -> Vec<String> {
         flag("me_pending")
             .then(|| "This computer waits for an administrator to admit it".to_string()),
         flag("me_excluded")
-            .then(|| "An administrator removed this computer from the network".to_string()),
+            .then(|| "An administrator removed this computer from the town".to_string()),
     ];
     lines.into_iter().flatten().collect()
 }

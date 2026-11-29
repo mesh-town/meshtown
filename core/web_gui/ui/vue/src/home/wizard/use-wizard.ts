@@ -7,6 +7,7 @@ import type { Store } from "../../core/store.ts";
 import { lanMode } from "../../lan/nets-view.ts";
 import { detectOs, inAppPage, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
+import { tunnelView } from "../tunnel-toggle.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
 import { tunnelOffered } from "./what-options.ts";
@@ -45,7 +46,7 @@ export interface WizardView {
 function focusById(id: string): void {
   const el = document.getElementById(id);
   el?.focus({ preventScroll: true });
-  el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  (el?.closest(".wizard-row") ?? el)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 }
 
 const userAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
@@ -55,7 +56,7 @@ export function useWizard(store: Store): WizardView {
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
     hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
-    tunnel: tunnelOffered(store), uaOs: detectOs(userAgent()),
+    tunnel: tunnelOffered(store), vpnOn: tunnelView(store.state)?.running === true, uaOs: detectOs(userAgent()),
   }));
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));

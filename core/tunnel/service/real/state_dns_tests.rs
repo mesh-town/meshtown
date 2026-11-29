@@ -184,3 +184,73 @@ fn heal_command_removes_key() {
 fn heal_command_keeps() {
     assert_eq!(heal_command(KEY, &Heal::Keep), None);
 }
+
+fn keys() -> Vec<String> {
+    v(&["k1", "k2", "k3"])
+}
+
+#[test]
+fn heal_guarded_skips_keys_once_a_tunnel_started() {
+    let started = AtomicBool::new(false);
+    let calls = std::cell::Cell::new(0);
+    let one = |_: &str| {
+        calls.set(calls.get() + 1);
+        started.store(true, Ordering::SeqCst);
+        Ok(())
+    };
+    let got = heal_guarded(&keys(), &started, &Mutex::new(()), one);
+    assert!(got.is_ok());
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
+fn heal_guarded_counts_failures() {
+    let one = |key: &str| match key {
+        "k2" => Err(std::io::Error::other("refused")),
+        _ => Ok(()),
+    };
+    let got = heal_guarded(&keys(), &AtomicBool::new(false), &Mutex::new(()), one);
+    assert_eq!(got.unwrap_err().to_string(), "1 DNS keys not healed");
+}
+
+#[test]
+fn heal_guarded_waits_for_a_start_in_progress() {
+    let started = AtomicBool::new(false);
+    let gate = Mutex::new(());
+    let calls = std::sync::atomic::AtomicUsize::new(0);
+    let held = gate.lock().unwrap();
+    std::thread::scope(|scope| {
+        let walk = scope.spawn(|| {
+            let one = |_: &str| {
+                calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            };
+            heal_guarded(&keys(), &started, &gate, one)
+        });
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        started.store(true, Ordering::SeqCst);
+        drop(held);
+        assert!(walk.join().unwrap().is_ok());
+    });
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn dns_back_puts_the_copy_without_the_tunnel_address() {
+    let log = Log::default();
+    let saved = DnsBackup::Services(vec![crate::tunnel::state::ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: v(&["10.0.0.1", "1.1.1.1"]),
+    }]);
+    let want = DnsBackup::Services(vec![crate::tunnel::state::ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: v(&["1.1.1.1"]),
+    }]);
+    let put = |got: &DnsBackup| {
+        assert_eq!(got, &want);
+        log.borrow_mut().push("put");
+        Ok(())
+    };
+    dns_back(Some(saved), put, noting(&log, "heal")).unwrap();
+    assert_eq!(*log.borrow(), ["put"]);
+}

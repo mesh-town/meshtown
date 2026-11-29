@@ -41,7 +41,7 @@ fn top_help_speaks_english() {
             "Start:",
             "Global options:",
             "Run Mesh Town in this window, without an icon",
-            "List, create, show, inspect and delete the networks",
+            "Manage towns: create, join, leave, keys",
             "Show and change the settings",
             "Reset the Mesh Town page password",
             "Show who can reach the Mesh Town page and proxy",
@@ -120,7 +120,7 @@ fn footer_names_default() {
         "{help}"
     );
     assert!(
-        help.contains("Join a network with a member's invite:"),
+        help.contains("Join a town with a member's invite:"),
         "{help}"
     );
     assert!(help.contains("meshtown join \"<invite>\""), "{help}");

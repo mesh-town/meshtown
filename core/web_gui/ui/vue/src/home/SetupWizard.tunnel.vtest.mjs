@@ -62,7 +62,7 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#os-seg").exists()).toBe(false);
     expect(wrapper.find("#tunnel-panel #strict-choice").exists()).toBe(true);
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
-    expect(rows(wrapper)).toEqual(["scope", "mode"]);
+    expect(rows(wrapper)).toEqual(["scope", "mode", "on"]);
   });
 
   it("the proxy tile shows the system and strict rows, no mode tiles", async () => {
@@ -73,10 +73,16 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
   });
 
-  it("the third step of the VPN branch is named Virtual network", async () => {
+  it("the last step of the VPN branch is named Turn on, the middle one Apps", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Virtual network");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Turn on");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-2).text()).toContain("Apps");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-3).text()).toContain("How to use");
+    expect(wrapper.find("#wizard-q-on").text()).toBe("Last step: turn on the virtual network");
+    expect(wrapper.find("#wz-app-list-q").exists()).toBe(false);
+    expect(wrapper.get("#wz-app-list [role=radiogroup]").attributes("aria-labelledby")).toBe("wizard-q-mode");
+    expect(wrapper.find("#wizard-q-on + #vpn-power").exists() || wrapper.find('[data-step="on"] #vpn-power').exists()).toBe(true);
   });
 });
 
@@ -103,24 +109,39 @@ describe("SetupWizard > VPN branch", () => {
   it("only chosen apps with an empty list: the reason is text, not a tooltip", async () => {
     const wrapper = await toVpn();
     await click(wrapper, "#wz-apps-only");
-    expect(wrapper.get("#wz-app-need-one").text()).toBe("Add an app, or choose All apps");
+    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Add an app, or choose All apps");
     const btn = wrapper.get("#tunnel-turn-on");
     expect(btn.attributes("disabled")).toBeDefined();
     expect(btn.attributes("title")).toBeUndefined();
-    expect(btn.attributes("aria-describedby")).toBe("wz-app-need-one");
+    expect(btn.attributes("aria-describedby")).toBe("vpn-power-blocked");
+    await wrapper.get("#wz-app-name").setValue("a.exe");
+    await wrapper.get("#wz-app-list form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
   });
 
   it("state in words", async () => {
     let wrapper = await toVpn();
-    expect(wrapper.get("#tunnel-state").text()).toBe("The virtual network is off — nothing goes through Mesh Town yet.");
+    expect(wrapper.get("#tunnel-state").text()).toBe("The virtual network is off");
     unmountWizard(mounted);
-    const on = baseState({ tunnel: { enabled: true, status: "on", iface: null, error: null }, socks: { enabled: true, listen: "127.0.0.1:1080" } });
+    const exits = [{ id: "bob", id_full: "bob-full", name: "Bob", active: true }];
+    const on = baseState({ tunnel: { enabled: true, status: "on", iface: null, error: null }, route: { exits }, socks: { enabled: true, listen: "127.0.0.1:1080" } });
     wrapper = await toVpn(on);
-    expect(wrapper.get("#tunnel-done").text()).toBe("The virtual network is on. You can close this page.");
+    expect(wrapper.get("#tunnel-state").text()).toBe("The virtual network is on");
+    expect(wrapper.get("#vpn-power").text()).toContain("All apps go through Bob.");
     expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
     expect(wrapper.get("#wizard-next").text()).toBe("Finish");
     expect(wrapper.get("#wizard-next").classes()).toContain("btn-primary");
     expect(wrapper.find("#wizard-finish-novpn").exists()).toBe(false);
+  });
+
+  it("starting: only Turning on, no is-on text, Finish is not the main button", async () => {
+    const wrapper = await toVpn(baseState({ tunnel: { enabled: true, status: "starting", iface: null, error: null }, socks: { enabled: true, listen: "127.0.0.1:1080" } }));
+    expect(wrapper.get("#tunnel-state").text()).toBe("Turning on…");
+    expect(wrapper.get("#vpn-power").text()).not.toContain("is on");
+    expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
+    expect(wrapper.find("#wizard-next").exists()).toBe(false);
+    expect(wrapper.get("#wizard-finish-novpn").classes()).toContain("link-more");
   });
 
   it("the VPN panel has the strict choice and no stop note; choosing strict writes socks.strict", async () => {

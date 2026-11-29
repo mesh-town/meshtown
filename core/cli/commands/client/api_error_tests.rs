@@ -11,7 +11,7 @@ fn api_error_text_uses_message() {
     assert_eq!(e.code, "not_admin");
     let text = e.to_string();
     assert!(text.starts_with("only admins can do this. "), "{text}");
-    assert!(text.contains("administrator"), "{text}");
+    assert!(text.contains("admin of this town"), "{text}");
 }
 
 #[test]

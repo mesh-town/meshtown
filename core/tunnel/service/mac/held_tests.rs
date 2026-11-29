@@ -234,6 +234,46 @@ fn stop_times_out() {
 }
 
 #[test]
+fn start_after_a_slow_stop_replaces_the_cancelled_tunnel() {
+    // given: a tunnel that ignores the cancel until it is let go
+    let seen = Arc::new(Seen::default());
+    let wait = Duration::from_millis(100);
+    let mut seams = seams_timed(
+        "slow",
+        &seen,
+        (0, false, false),
+        SHORT,
+        Duration::from_secs(5),
+    );
+    let gate = Arc::new(AtomicBool::new(false));
+    let (run, open) = (seen.clone(), gate.clone());
+    Arc::get_mut(&mut seams).unwrap().tunnel = Box::new(move |addr, apps, _, _, _| {
+        run.runs.lock().unwrap().push((addr, apps));
+        let open = open.clone();
+        Box::pin(async move {
+            while !open.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            Ok(())
+        })
+    });
+    let state = State::default();
+    start_with(&state, seams.clone(), &hold(&["a"]), "utun10");
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    // when: stop gives up, then the tunnel is let go from another thread
+    assert!(stop_with(&state, wait).is_err());
+    let releaser = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        gate.store(true, Ordering::SeqCst);
+    });
+    start_with(&state, seams, &hold(&["a"]), "utun10");
+    releaser.join().unwrap();
+    // then: the same list started a second tunnel
+    wait_for("a second run", || run_count(&seen) >= 2);
+    assert!(stop_with(&state, Duration::from_secs(5)).is_ok());
+}
+
+#[test]
 fn pauses_between_attempts() {
     // given: no network at all, a pause of 200 ms
     let seen = Arc::new(Seen::default());

@@ -47,12 +47,12 @@ export class HomeSection {
     return box.y + box.height;
   }
 
-  /** Target check of the proxy card: demo — the browser card with the "Copy address" button (the PAC address), node — "Invite a member" on Home. */
+  /** Target check of the proxy card: demo — the browser card with the scope tiles (the PAC address appears only after a tile is picked), node — "Invite a member" on Home. */
   async expectTargetSpecific(targetKind: string, home: Locator): Promise<void> {
     if (targetKind === 'demo') {
-      await test.step('proxy is on: the browser card is in place and has "Copy address"', async () => {
+      await test.step('proxy is on: the browser card is in place and shows the scope tiles', async () => {
         await expect.soft(this.proxy.card).toHaveCount(1);
-        await expect.soft(this.proxy.copyButton).toBeVisible();
+        await expect.soft(this.proxy.tiles).toBeVisible();
       });
 
       return;

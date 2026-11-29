@@ -16,7 +16,7 @@ use crate::config::config_file::FileLock;
 /// Arguments of `join`.
 #[derive(clap::Args)]
 pub(crate) struct JoinArgs {
-    /// A member's invite (mesh-invite2-…) or a network key (words or mesh2-…).
+    /// A member's invite (mesh-invite2-…) or a town key (words or mesh2-…).
     #[arg(value_name = "INVITE_OR_KEY", help_heading = "Options")]
     pub(crate) text: String,
     /// How long to wait for a member to answer an invite, in seconds.
@@ -59,7 +59,7 @@ fn parse_text(text: &str) -> anyhow::Result<JoinText> {
 
 fn not_joinable_text() -> String {
     format!(
-        "this is neither an invite nor a network key. Ask a member of the network for an invite: `{} invite` on their node",
+        "this is neither an invite nor a town key. Ask a member of the town for an invite: `{} invite` on their node",
         program_name()
     )
 }
@@ -178,7 +178,7 @@ fn request_join(node: &Node, text: &str) -> anyhow::Result<Option<Value>> {
     match second {
         Attempt::Accepted(reply) => Ok(Some(reply)),
         Attempt::Already => Ok(None),
-        Attempt::NeedSlot => anyhow::bail!("the new network slot already has a network"),
+        Attempt::NeedSlot => anyhow::bail!("the new town slot already has a town"),
     }
 }
 
@@ -201,7 +201,7 @@ fn new_slot(node: &Node) -> anyhow::Result<String> {
     let reply = node.call("POST", "/api/nets", Some(&json!({})))?;
     let slot = reply["slot"].as_str();
     slot.map(str::to_string)
-        .ok_or_else(|| anyhow::anyhow!("the reply has no network slot"))
+        .ok_or_else(|| anyhow::anyhow!("the reply has no town slot"))
 }
 
 /// How long a key join waits for another `join` of a key on the same node to finish.
@@ -221,11 +221,11 @@ fn key_lock(node: &Node, text: &JoinText) -> Option<FileLock> {
 async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Result<()> {
     let _lock = key_lock(node, text);
     if already_joined(node, text)? {
-        eprintln!("already in this network");
+        eprintln!("already in this town");
         return Ok(());
     }
     let Some(reply) = request_join(node, args.text.trim())? else {
-        eprintln!("already in this network");
+        eprintln!("already in this town");
         return Ok(());
     };
     let label = reply["label"]
@@ -240,7 +240,7 @@ async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Res
             drop_slot_if_refused(node, &slot, &waited);
             waited?;
         }
-        _ => eprintln!("Joined; Mesh Town reconnects to the new network."),
+        _ => eprintln!("Joined; this computer reconnects to the new town."),
     }
     println!("{label}");
     Ok(())
@@ -302,7 +302,7 @@ fn slot_holds(nets: &Value, slot: &str, invite_net: &str) -> bool {
 
 /// Polls the slot once a second until the node joined, refused, or `timeout` seconds passed.
 async fn wait_joined(node: &Node, slot: &str, net: &str, timeout: u64) -> anyhow::Result<()> {
-    eprintln!("Waiting for network members…");
+    eprintln!("Waiting for members of the town…");
     let started = Instant::now();
     let mut reminded = 0;
     loop {

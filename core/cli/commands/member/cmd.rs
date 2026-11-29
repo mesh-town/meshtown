@@ -9,7 +9,7 @@ pub(crate) struct MemberArgs {
 
 #[derive(clap::Subcommand)]
 pub(crate) enum MemberCmd {
-    /// List the members of the network: who is in it, who waits for admission, who is online
+    /// List the members of the town: who is in it, who waits for admission, who is online
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member list [--net <NETWORK>] [--json]")]
     List,
     /// Admit a member who waits for admission (administrators only)
@@ -19,7 +19,7 @@ pub(crate) enum MemberCmd {
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
-    /// Remove a member from the network for everyone (administrators only)
+    /// Remove a member from the town for everyone (administrators only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member exclude <MEMBER> [--reason <TEXT>] [--net <NETWORK>] [--json]")]
     Exclude {
         /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).

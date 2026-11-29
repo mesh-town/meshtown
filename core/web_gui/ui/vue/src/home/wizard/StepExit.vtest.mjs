@@ -7,7 +7,7 @@ import StepExit from "./StepExit.vue";
 
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
-const COMPUTER_TITLE = "This computer";
+const COMPUTER_TITLE = "This computer (optional)";
 const WARNING = "Sites open directly until you choose a member above.";
 let mounted;
 
@@ -45,6 +45,17 @@ describe("StepExit", () => {
     it("warns in the app too", () => {
       const { wrapper } = setup({ inApp: true });
       expect(wrapper.get("#exit-direct-warn").text()).toBe(WARNING);
+    });
+  });
+
+  describe("order", () => {
+    it("the warning follows the exit list and comes before the \"This computer\" block", () => {
+      const { wrapper } = setup({ inApp: false });
+      const html = wrapper.html();
+      const at = (s) => html.indexOf(s);
+      expect(at('id="exit-direct-warn"')).toBeGreaterThan(at('id="exit-list"'));
+      expect(at('id="exit-direct-warn"')).toBeLessThan(at(COMPUTER_TITLE));
+      expect(wrapper.findAll("h4").map((h) => h.text())).toContain("This computer (optional)");
     });
   });
 
