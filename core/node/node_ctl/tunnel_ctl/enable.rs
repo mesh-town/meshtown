@@ -60,6 +60,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             inner.misses = 0;
             inner.unreadable = 0;
             inner.no_route = false;
+            inner.lost = false;
             self.put(&mut inner, TunnelStatus::Starting);
         }
         free
@@ -238,7 +239,11 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// sockets are plain again. A tunnel that needs repair stays so; a stop that is not confirmed keeps the
     /// binding and the session (`Error`), so that the next `disable` or `tick` can try again.
     pub(crate) async fn disable(&self) {
-        self.lock().no_route = false;
+        {
+            let mut inner = self.lock();
+            inner.no_route = false;
+            inner.lost = false;
+        }
         if self.status() == TunnelStatus::NeedsRepair {
             return;
         }

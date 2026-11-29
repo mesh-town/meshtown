@@ -38,6 +38,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
                 self.count_unreadable();
             }
             (TunnelStatus::Error(_), None) if self.waits_for_route() => self.start_on_route().await,
+            (TunnelStatus::Error(_), None) if self.wished() && self.lost() => {
+                self.reconnect().await
+            }
             _ => {}
         }
     }
@@ -50,6 +53,18 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// A start that found no physical default route is made again as soon as there is one; the start is the usual one.
     async fn start_on_route(&self) {
         if self.route.physical_iface().await.is_ok() {
+            self.enable().await;
+        }
+    }
+
+    fn lost(&self) -> bool {
+        self.lock().lost
+    }
+
+    /// The service was lost under a wished VPN: once it answers again the start is the usual one (it clears
+    /// `lost`, so the start is made once per loss; a failed one is an ordinary `Error`).
+    async fn reconnect(&self) {
+        if self.link.answers().await {
             self.enable().await;
         }
     }
@@ -80,7 +95,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         let missed = {
             let mut inner = self.lock();
             inner.misses += 1;
-            inner.misses >= MISS_LIMIT
+            let missed = inner.misses >= MISS_LIMIT;
+            inner.lost = inner.lost || missed;
+            missed
         };
         if missed {
             self.fail("the helper stopped answering".into()).await;
