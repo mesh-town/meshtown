@@ -102,6 +102,51 @@ async fn tunnel_route_asks_primary_only_then() {
 }
 
 #[cfg(target_os = "macos")]
+#[tokio::test]
+async fn refreshed_route_under_own_tunnel_takes_primary() {
+    use super::guard::refreshed_route;
+
+    let got = refreshed_route(Some("utun5".into()), || (Some("en1".into()), None)).await;
+    assert_eq!(got, Ok("en1".to_string()));
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn refreshed_route_with_tunnel_primary_is_refused() {
+    use super::guard::refreshed_route;
+
+    let got = refreshed_route(Some("utun5".into()), || (Some("utun7".into()), None)).await;
+    assert_eq!(got, Err(GuardError::OtherTunnel("utun5".to_string())));
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn refreshed_route_without_primary_is_refused() {
+    use super::guard::refreshed_route;
+
+    let got = refreshed_route(Some("utun5".into()), || (None, None)).await;
+    assert_eq!(got, Err(GuardError::OtherTunnel("utun5".to_string())));
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn refreshed_route_on_physical_default_does_not_read() {
+    use super::guard::refreshed_route;
+
+    let got = refreshed_route(
+        Some("en0".into()),
+        || -> (Option<String>, Option<String>) { panic!("must not read") },
+    )
+    .await;
+    assert_eq!(got, Ok("en0".to_string()));
+    let got = refreshed_route(None, || -> (Option<String>, Option<String>) {
+        panic!("must not read")
+    })
+    .await;
+    assert_eq!(got, Err(GuardError::NoRoute));
+}
+
+#[cfg(target_os = "macos")]
 #[test]
 fn hold_mark_is_read_from_the_service_folder() {
     use super::guard::reads;
