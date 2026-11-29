@@ -318,3 +318,5 @@ mod pf;
 mod token;
 #[path = "wall_tests_tun.rs"]
 mod tun;
+#[path = "wall_tests_watch.rs"]
+mod watch;

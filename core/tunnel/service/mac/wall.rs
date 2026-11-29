@@ -12,6 +12,8 @@ use crate::tunnel::service::hold::Hold;
 mod dns;
 #[path = "wall_sys.rs"]
 mod sys;
+#[path = "wall_watch.rs"]
+mod watch;
 
 /// What the packet filter is asked to do.
 pub(super) trait Pf {
@@ -129,7 +131,12 @@ pub(super) struct Wall<P: Pf + Held> {
     token: Mutex<Option<String>>,
     /// The device of the hold tunnel while it runs: the rules and the tunnel must agree on it.
     tun: Mutex<Option<String>>,
+    /// What the anchor was last loaded for while the wall stands: the list, the device and the loaded text.
+    last: Mutex<Option<Loaded>>,
 }
+
+/// The list, the device of the hold tunnel and the text of the anchor as loaded.
+type Loaded = (Hold, String, String);
 
 impl<P: Pf + Held> Wall<P> {
     pub(super) const fn new(pf: P) -> Self {
@@ -137,6 +144,7 @@ impl<P: Pf + Held> Wall<P> {
             pf,
             token: Mutex::new(None),
             tun: Mutex::new(None),
+            last: Mutex::new(None),
         }
     }
 
@@ -170,17 +178,9 @@ impl<P: Pf + Held> Wall<P> {
         let dns = self.pf.resolvers().ok();
         let text = rules(hold, &tun, dns.as_deref());
         self.load_text(&text, dns.is_some())?;
-        // A token from the file is adopted only while the filter still holds it: after a reboot it is void.
-        if token.is_none() {
-            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
-        }
-        if token.is_none() {
-            let taken = self.pf.enable()?;
-            if let Err(e) = self.pf.save_token(Some(&taken)) {
-                tracing::warn!("cannot keep the pf token: {e:#}");
-            }
-            *token = Some(taken);
-        }
+        self.take_filter(&mut token)?;
+        *self.last.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((hold.clone(), tun.clone(), text));
         if !hold.apps.is_empty() {
             Held::start(&self.pf, hold, &tun);
             return Ok(());
@@ -203,10 +203,27 @@ impl<P: Pf + Held> Wall<P> {
         self.pf.load(text)
     }
 
+    /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
+    /// (after a reboot it is void), else the filter is turned on and the new token kept.
+    fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
+        if token.is_none() {
+            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
+        }
+        if token.is_none() {
+            let taken = self.pf.enable()?;
+            if let Err(e) = self.pf.save_token(Some(&taken)) {
+                tracing::warn!("cannot keep the pf token: {e:#}");
+            }
+            *token = Some(taken);
+        }
+        Ok(())
+    }
+
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
         self.forget_tun();
+        *self.last.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let from_memory = token.is_some();
         self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
@@ -249,7 +266,9 @@ fn blocking<T>(f: impl FnOnce() -> T) -> T {
 static WALL: Wall<sys::SysPf> = Wall::new(sys::SysPf);
 
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
-    WALL.close(hold)
+    WALL.close(hold)?;
+    watch::start_ticker();
+    Ok(())
 }
 
 pub(crate) fn open() -> anyhow::Result<()> {
