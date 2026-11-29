@@ -13,6 +13,7 @@ mod notes;
 mod orphan;
 mod proxy_live;
 mod start;
+mod start_timing;
 mod status;
 mod upkeep;
 mod wishes;
@@ -69,6 +70,9 @@ mod route_wait_tests;
 #[cfg(test)]
 #[path = "slot_wait_tests.rs"]
 mod slot_wait_tests;
+#[cfg(test)]
+#[path = "start_timing_tests.rs"]
+mod start_timing_tests;
 #[cfg(test)]
 #[path = "tunnel_actor_tests.rs"]
 mod tunnel_actor_tests;
