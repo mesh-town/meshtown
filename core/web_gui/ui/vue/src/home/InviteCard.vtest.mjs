@@ -1,4 +1,4 @@
-/* The "Network invite" card: the invite is a secret, visible only in the card and only for its own network. */
+/* The "Invite to this town" card: the invite is a secret, visible only in the card and only for its own network. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
@@ -47,13 +47,13 @@ describe("InviteCard", () => {
 
   it("the title is always \"Network invite\", without \"null\"", () => {
     const { wrapper } = mountInvite(baseState({ network: { id_hex: "net-aaaa", label: null } }));
-    expect(wrapper.get("#home-invite-title").text()).toBe("Network invite");
+    expect(wrapper.get("#home-invite-title").text()).toBe("Invite to this town");
   });
 
   it("a network with a label and several members — the same title, the network name in the counter", () => {
     const { wrapper } = mountInvite(baseState({ network: { id_hex: "net-aaaa", label: "family" } }));
-    expect(wrapper.get("#home-invite-title").text()).toBe("Network invite");
-    expect(wrapper.get("#home-members-count").text()).toMatch(/^Network "family" · /);
+    expect(wrapper.get("#home-invite-title").text()).toBe("Invite to this town");
+    expect(wrapper.get("#home-members-count").text()).toMatch(/^Town "family" · /);
   });
 
   it("no network — no card", () => {
@@ -257,11 +257,11 @@ describe("InviteCard: only you in the network", () => {
       ["the directory is connected", { transport: { dht: { joined: true, nodes: 3, last_publish_sec: null } } }],
     ];
     for (const [name, extra] of phases) {
-      it(name + " — #home-net-status is hidden and empty: no \"Loading network data…\", no second call to invite", () => {
+      it(name + " — #home-net-status is hidden and empty: no \"Loading town data…\", no second call to invite", () => {
         const { wrapper } = mountInvite(baseState({ network: FAMILY, peers: selfOnly(), ...extra }));
         expect(hidden(wrapper, "#home-net-status"), "hidden").toBe(true);
         expect(wrapper.get("#home-net-status").text()).toBe("");
-        expect(wrapper.text()).not.toContain("Loading network data");
+        expect(wrapper.text()).not.toContain("Loading town data");
         expect(wrapper.text()).not.toContain("Click \"Invite a member\"");
       });
     }

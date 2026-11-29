@@ -33,7 +33,7 @@ export const GLOSSARY = {
   exitListHint:
     'Sites go through the one member you choose. If that member goes offline, sites open directly or don\'t open, as you chose in “When Mesh Town is stopped”. This lasts until you choose another member.',
   /** The first line of the Home setup after joining the network (without a network label). */
-  wizardJoined: '✓ You joined the network',
+  wizardJoined: '✓ You joined the town',
   /** A field set at startup (`--cli-override`): the common part of the note. On Home, and for a field without an effective value, it is "set when Mesh Town started — you can't change it here"; in Settings, for a field with a value, it is "in file: … · currently in effect: … — set at startup…". */
   cliOverrideNote: /set at startup|set when Mesh Town started/,
   /** Connection strip: the page could not reach the node / the connection is back. */
@@ -68,32 +68,32 @@ export function peerLabel(p: LabelPeer, withAnonymousTag = false, all: LabelPeer
 
 /** The hint above the member list while this computer is the only admin of the network (the id of its element is `#second-admin-hint`). */
 export const SECOND_ADMIN_HINT =
-  'You are the only admin of this network. Make another member an admin (⋯ → Make admin). Then an admin can still manage the network if you lose this computer.';
+  'You are the only admin of this town. Make another member an admin (⋯ → Make admin). Then an admin can still manage the town if you lose this computer.';
 
-/** Texts of the member-list part of the Members sub-tab of the "Networks" tab (removing, blocks, leaving, waiting to join). */
+/** Texts of the member-list part of the Members sub-tab of the "Towns" tab (removing, blocks, leaving, waiting to join). */
 export const MEMBERS_WORDS = {
   menuBlock: 'Block on this computer…',
-  menuRemove: 'Remove from network…',
-  menuLeave: 'Leave network…',
-  leaveTitle: 'Leave the network',
-  leaveAction: 'Leave network',
-  leftStatus: 'You left the network',
-  leftTitle: /^You left the network/,
+  menuRemove: 'Remove from town…',
+  menuLeave: 'Leave town…',
+  leaveTitle: 'Leave the town',
+  leaveAction: 'Leave town',
+  leftStatus: 'You left the town',
+  leftTitle: /^You left the town/,
   dialogCancel: 'Cancel',
   removeAction: 'Remove',
   unblock: 'Unblock',
   badgeBlocked: 'Blocked on this computer',
   chipLabelOf: (n: number): string => (n === 1 ? '1 request needs your confirmation' : `${n} requests need your confirmation`),
-  excludedSummary: (n: number): string => `No longer in the network (${n})`,
+  excludedSummary: (n: number): string => `No longer in the town (${n})`,
   removeTitle: (name: string, net: string): string => `Remove ${name} from "${net}"?`,
   blockTitle: (name: string): string => `Block ${name} on this computer?`,
   blockAction: (name: string): string => `Block ${name}`,
   moreActions: (name: string): string => `More actions for ${name}`,
-  removedStatus: (name: string): string => `${name} was removed from the network.`,
+  removedStatus: (name: string): string => `${name} was removed from the town.`,
   blockedStatus: (name: string): string => `${name} is blocked on this computer.`,
-  excludedTitle: /^This computer was removed from the network/,
+  excludedTitle: /^This computer was removed from the town/,
   excludedJoin: 'Join with another invite',
-  pendingTitle: 'Waiting to join the network',
+  pendingTitle: 'Waiting to join the town',
   badgePending: 'Waiting to join',
   admitAria: (name: string): string => `Confirm joining: ${name}`,
   labelLine: 'Invited as "Anna\'s laptop"',
@@ -102,5 +102,5 @@ export const MEMBERS_WORDS = {
   invitesSave: 'Save',
   invitedAsPete: '(invited as "Pete, phone")',
   admitTitle: (name: string): string => `Confirm ${name} joining?`,
-  admittedStatus: (name: string): string => `${name} joined the network.`,
+  admittedStatus: (name: string): string => `${name} joined the town.`,
 } as const;

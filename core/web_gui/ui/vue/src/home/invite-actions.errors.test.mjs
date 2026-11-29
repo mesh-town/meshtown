@@ -17,8 +17,8 @@ async function failWith(fail, response) {
 
 const CASES = [
   ["409 busy keeps the \"isn't ready yet\" text", new ApiError(409, "busy", "busy"), /^The invite isn't ready yet/],
-  ["409 not_admin names the administrator", new ApiError(409, "not_admin", "x"), /^Only a network admin can create invites\.$/],
-  ["409 not_in_network says the device left", new ApiError(409, "not_in_network", "x"), /^This computer is no longer in this network, so it can't create invites\.$/],
+  ["409 not_admin names the administrator", new ApiError(409, "not_admin", "x"), /^Only an admin of this town can create invites\.$/],
+  ["409 not_in_network says the device left", new ApiError(409, "not_in_network", "x"), /^This computer is no longer in this town, so it can't create invites\.$/],
   ["422 invalid asks for a shorter name", new ApiError(422, "invalid", "x"), /^The name for this invite is too long or has characters that are not allowed\. Use a shorter, simpler name\.$/],
   ["no reply (network) says Mesh Town is unreachable", new ApiError(0, "network", "Failed to fetch"), /^Couldn't reach Mesh Town on this computer\. Check that it is running, then try again\.$/],
   ["404 quotes the message", new ApiError(404, "not_found", "no such route"), /^Couldn't create the invite: no such route\.$/],

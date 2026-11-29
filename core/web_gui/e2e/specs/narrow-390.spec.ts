@@ -17,7 +17,7 @@ test('95-narrow-tabs-bar: 390×844: the strip has no horizontal overflow and no 
     await expect.soft(app.tabs.root, 'the logo block is still in the strip').not.toContainText('Mesh Town');
   });
 
-  await test.step('Home, Networks, Sites, Settings and "More ▾" are inside the window', async () => {
+  await test.step('Home, Towns, Sites, Settings and "More ▾" are inside the window', async () => {
     await expect.soft(app.tabs.moreButton, 'the "More ▾" button').toHaveText('More ▾');
     for (const section of ['home', 'peers', 'domains', 'settings'] as const) {
       await expect.soft(app.tabs.tab(section), `tab ${section} is visible`).toBeVisible();

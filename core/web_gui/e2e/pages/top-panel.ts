@@ -11,7 +11,7 @@ export class TopPanel {
   readonly oldHeader: Locator;
   /** The node status line: the `banner` header contains only it (renamed from `HomeFieldsExtra.statusLine`). */
   readonly statusLine: Locator;
-  /** "You haven't joined a Mesh Town network yet" — exactly, inside the status line. */
+  /** "You haven't joined a town yet" — exactly, inside the status line. */
   readonly noNetworkStatus: Locator;
 
   constructor(page: Page) {
@@ -20,8 +20,8 @@ export class TopPanel {
     this.oldHeader = page.getByRole('banner');
     // the status line is a live region `role="status"` in the column header (`banner`)
     this.statusLine = page.getByRole('banner').getByRole('status');
-    // the phrase also occurs in sections ("Networks") — look only inside the status line
-    this.noNetworkStatus = this.statusLine.filter({ hasText: new RegExp(`^\\s*You haven't joined a ${NET_NAME} network yet\\s*$`) });
+    // the phrase also occurs in sections ("Towns") — look only inside the status line
+    this.noNetworkStatus = this.statusLine.filter({ hasText: new RegExp(`^\\s*You haven't joined a town yet\\s*$`) });
   }
 
   /** Returns the top of the locator's box; no box — `null` (the element is not rendered). */

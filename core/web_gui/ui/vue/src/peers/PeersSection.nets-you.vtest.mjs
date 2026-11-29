@@ -1,7 +1,7 @@
-/* The "Networks" tab on a node with several networks: the "Rename" entry points and leaving a network.
- * Network A is `main` ("friends", peer-one and peer-two), network B is `k7q2xa` ("my devices", one other member: old-laptop).
- * Contract: with two or more networks "Rename" (the link of your row and the item of its menu) opens Device settings of the
- * network on show (`#peers/<slot>/device`) and focuses the name field of the "You in" block, `#you-name`; with one network it opens Home (`#home`) as before.
+/* The "Networks" tab on a node with several networks: the "Rename" entry points and leaving a town.
+ * Town A is `main` ("friends", peer-one and peer-two), town B is `k7q2xa` ("my devices", one other member: old-laptop).
+ * Contract: with two or more towns "Rename" (the link of your row and the item of its menu) opens Device settings of the
+ * town on show (`#peers/<slot>/device`) and focuses the name field of the "You in" block, `#you-name`; with one town it opens Home (`#home`) as before.
  * Leaving B sends one `POST /api/net/k7q2xa/members/leave {confirm:true}`, drops the tab of B and keeps the phrase under the list. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,15 +11,15 @@ import { NET_A, NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { SELF_FULL, baseConfig, baseState } from "../testing/section.mjs";
 
-const LEFT_B = 'You left the network "my devices".';
+const LEFT_B = 'You left the town "my devices".';
 const NOT_TOLD = "Mesh Town couldn't tell the other members. For a while they may still see this computer in their list as offline. You don't need to do anything.";
 
 beforeEach(() => localStorage.clear());
 afterEach(unmountPage);
 
 describe("rename", () => {
-  describe("two networks", () => {
-    it("the link of your row opens Device settings of the network on show and focuses the name field", async () => {
+  describe("two towns", () => {
+    it("the link of your row opens Device settings of the town on show and focuses the name field", async () => {
       const page = await setup({ hash: "peers/" + NET_B });
       await page.whenRenameLinkClicked();
       expect(location.hash).toBe("#peers/" + NET_B + "/device");
@@ -34,7 +34,7 @@ describe("rename", () => {
       expect(page.focusedId()).toBe("you-name");
     });
 
-    it("works on the first network too", async () => {
+    it("works on the first town too", async () => {
       const page = await setup();
       await page.whenRenameLinkClicked();
       expect(location.hash).toBe("#peers/main/device");
@@ -48,7 +48,7 @@ describe("rename", () => {
     });
   });
 
-  describe("one network", () => {
+  describe("one town", () => {
     it("the link of your row still leads to Home", async () => {
       const page = await setup({ nets: 1 });
       expect(page.renameLink().attributes("href")).toBe("#home");
@@ -58,26 +58,26 @@ describe("rename", () => {
       const page = await setup({ nets: 1 });
       await page.whenMenuItemPicked("rename");
       expect(location.hash).toBe("#home");
-      expect(page.has("#you-name"), "there is no \"You in\" block with one network").toBe(false);
+      expect(page.has("#you-name"), "there is no \"You in\" block with one town").toBe(false);
     });
   });
 });
 
-describe("leaving the second network", () => {
-  it("sends one confirmation to the address of that network and deletes nothing", async () => {
+describe("leaving the second town", () => {
+  it("sends one confirmation to the address of that town and deletes nothing", async () => {
     const page = await setup({ hash: "peers/" + NET_B });
     await page.whenLeaveConfirmed();
     expect(page.leaveBodies(NET_B)).toEqual([{ confirm: true }]);
-    expect(page.leaveBodies(NET_A), "the first network is not asked").toEqual([]);
+    expect(page.leaveBodies(NET_A), "the first town is not asked").toEqual([]);
     expect(page.callsOf("DELETE"), "no DELETE request").toEqual([]);
   });
 
-  it("drops the tab of that network and shows the first one", async () => {
+  it("drops the tab of that town and shows the first one", async () => {
     const page = await setup({ hash: "peers/" + NET_B });
     await page.whenLeaveConfirmed();
     expect(page.tabNames().join(" ")).not.toContain("my devices");
     expect(page.codes()).toContain("bbbb2222");
-    expect(page.codes(), "the members of the left network are gone").not.toContain("dddd4444");
+    expect(page.codes(), "the members of the left town are gone").not.toContain("dddd4444");
   });
 
   it("says that you left, and the phrase stays after the next poll", async () => {
@@ -102,7 +102,7 @@ describe("leaving the second network", () => {
       expect(page.statusIsError()).toBe(true);
     });
 
-    it("keeps the tab and the members of that network", async () => {
+    it("keeps the tab and the members of that town", async () => {
       const page = await setup({ hash: "peers/" + NET_B, refusal: "The node is busy, try again in a moment." });
       await page.whenLeaveConfirmed();
       expect(page.tabNames().join(" ")).toContain("my devices");
@@ -113,32 +113,32 @@ describe("leaving the second network", () => {
 });
 
 describe("leaving from Device settings", () => {
-  it("\"Leave network…\" of the second network sends one confirmation to its address", async () => {
+  it("\"Leave town…\" of the second town sends one confirmation to its address", async () => {
     const page = await setup({ hash: "peers/" + NET_B + "/device" });
     await page.whenLeaveFromDevice();
     expect(page.leaveBodies(NET_B)).toEqual([{ confirm: true }]);
-    expect(page.leaveBodies(NET_A), "the first network is not asked").toEqual([]);
+    expect(page.leaveBodies(NET_A), "the first town is not asked").toEqual([]);
   });
 });
 
-describe("leaving the only network", () => {
+describe("leaving the only town", () => {
   it("sends the confirmation to the plain address", async () => {
     const page = await setup({ nets: 1 });
     await page.whenLeaveConfirmed();
     expect(page.node.calls.filter((c) => c.method === "POST" && c.path === "/api/members/leave").map((c) => c.body)).toEqual([{ confirm: true }]);
   });
 
-  it("the tab shows that there is no network, and the phrase is the usual one", async () => {
+  it("the tab shows that there is no town, and the phrase is the usual one", async () => {
     const page = await setup({ nets: 1 });
     await page.whenLeaveConfirmed();
     await polls(page.node, 1);
-    expect(page.has("#sec-peers [data-no-network-msg]"), "the \"no network\" card").toBe(true);
+    expect(page.has("#sec-peers [data-no-network-msg]"), "the \"no town\" card").toBe(true);
     expect(page.has("#peers-list")).toBe(false);
-    expect(page.status()).toBe('You left the network "friends".');
+    expect(page.status()).toBe('You left the town "friends".');
   });
 });
 
-// A node with two networks (`nets: 2`) or with A alone (`nets: 1`), the page open on `hash`.
+// A node with two towns (`nets: 2`) or with A alone (`nets: 1`), the page open on `hash`.
 // `announced`: what the node says about telling the others (no value — what the fake node says); `refusal`: the leave of B is refused.
 async function setup({ nets = 2, hash = "peers", announced = null, refusal = null } = {}) {
   const node = createFakeNode(nets === 2 ? withB() : alone());
@@ -182,12 +182,12 @@ function saying(node, announced) {
   };
 }
 
-// The only network is left: the node holds no network now and its brief has no key and no label.
+// The only town is left: the node holds no town now and its brief has no key and no label.
 function leaveOfOnly(node) {
   node.state = { ...node.state, network: null, peers: [], members: null };
   node.id_hex = null;
   node.label = null;
-  node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a network" } };
+  node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a town" } };
   return { ...membersReply(), left: true, announced: true, nets: [goneBrief()] };
 }
 

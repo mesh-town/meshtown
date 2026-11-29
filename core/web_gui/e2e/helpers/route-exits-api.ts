@@ -2,7 +2,7 @@
 import type { MeshApi } from '../fixtures/api';
 import { expect } from '../fixtures/index';
 
-// An unknown id: no node with such an id is in the network (checks the refusal for an unknown id).
+// An unknown id: no node with such an id is in the town (checks the refusal for an unknown id).
 export const STRANGER_ID = '8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c';
 export const STRANGER_LABEL = STRANGER_ID.slice(0, 10);
 export const POLL_TIMEOUT_MS = 6000;

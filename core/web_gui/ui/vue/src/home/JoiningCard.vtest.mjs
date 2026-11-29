@@ -15,8 +15,8 @@ import JoiningCard from "./JoiningCard.vue";
 
 const WAITING = "neta22";
 const LEAVE_PATH = "/api/net/" + WAITING + "/members/leave";
-const JOINING = "Joining the network…";
-const MINUTE = "This takes up to a minute. Your other networks keep working.";
+const JOINING = "Joining the town…";
+const MINUTE = "This takes up to a minute. Your other towns keep working.";
 const NO_ANSWER = "No answer yet. The members listed in the invite may be offline.";
 const CANCEL_FAILED = "Couldn't cancel — try again.";
 const NO_ANSWER_MS = 60_000;

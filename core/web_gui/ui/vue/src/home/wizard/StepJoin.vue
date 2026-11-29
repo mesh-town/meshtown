@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The first wizard screen: join a network with an invite or create one. The form is driven by `useJoin`.
+// The first wizard screen: join a town with an invite or create one. The form is driven by `useJoin`.
 import { computed, inject, nextTick } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import ButtonRow from "../../common/ui/ButtonRow.vue";
@@ -10,7 +10,7 @@ import { refusedLead } from "../join-wait.ts";
 import { useJoin } from "../use-join.ts";
 import { useRefusalGate } from "../use-refusal-gate.ts";
 import {
-  HOME_WIZARD_CREATE_BTN, HOME_WIZARD_INVITE_HINT, HOME_WIZARD_JOIN_BTN, HOME_WIZARD_NOT_JOINED,
+  HOME_WIZARD_CREATE_BTN, HOME_WIZARD_INVITE_HINT, HOME_WIZARD_JOIN_BTN, HOME_WIZARD_NOT_JOINED, HOME_WIZARD_TOWN_EXPLAIN,
 } from "../home-card-texts.ts";
 
 const store = inject(STORE_KEY)!;
@@ -46,6 +46,7 @@ async function startCreate(): Promise<void> {
     <template v-else>
       <h3 id="home-start-title">{{ HOME_WIZARD_NOT_JOINED }}</h3>
       <p v-if="progress" class="field-error-text" id="join-refused" role="status" aria-live="polite"><strong v-if="lead">{{ lead }}</strong>{{ lead ? " " : "" }}{{ progress.main }}</p>
+      <p class="hint" id="wizard-town-explain">{{ HOME_WIZARD_TOWN_EXPLAIN }}</p>
       <p class="hint">{{ HOME_WIZARD_INVITE_HINT }}</p>
       <ButtonRow>
         <button type="button" :class="j.form.choice ? 'btn' : 'btn btn-primary'" id="home-start-join-btn" aria-controls="join-card" :aria-expanded="j.form.choice === 'join'" :aria-pressed="j.form.choice === 'join'" @click="startJoin">{{ HOME_WIZARD_JOIN_BTN }}</button>

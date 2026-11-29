@@ -1,5 +1,5 @@
 /* Texts of the Home logic (`.ts`): browser connection steps, the exit list, actions and the status panel,
- * invite, joining a network, join progress, the member ring. */
+ * invite, joining a town, join progress, the member ring. */
 
 import { forDevice } from "../common/device.ts";
 import { NET_NAME } from "../common/words.ts";
@@ -56,14 +56,14 @@ export const clipboardFallbackText = (kindWord: string): string =>
 
 // invite-actions.ts
 export const HOME_INVITE_UNAVAILABLE = "The invite isn't ready yet — " + NET_NAME +
-  " is still joining the network. Try again in a minute.";
-export const HOME_INVITE_NOT_ADMIN = "Only a network admin can create invites.";
-export const HOME_INVITE_NOT_IN_NETWORK = "This computer is no longer in this network, so it can't create invites.";
+  " is still joining the town. Try again in a minute.";
+export const HOME_INVITE_NOT_ADMIN = "Only an admin of this town can create invites.";
+export const HOME_INVITE_NOT_IN_NETWORK = "This computer is no longer in this town, so it can't create invites.";
 export const HOME_INVITE_BAD_NAME = "The name for this invite is too long or has characters that are not allowed. Use a shorter, simpler name.";
 export const HOME_INVITE_UNREACHABLE = "Couldn't reach " + NET_NAME + " on this computer. Check that it is running, then try again.";
 export const HOME_INVITE_FAILED_PLAIN = "Couldn't create the invite. Try again in a minute.";
 export const homeInviteFailed = (message: string): string => "Couldn't create the invite: " + message.replace(/[.\s]+$/, "") + ".";
-export const HOME_INVITE_STALE = "The network changed — click \"Invite a member\" again.";
+export const HOME_INVITE_STALE = "The town changed — click \"Invite a member\" again.";
 export const HOME_REACH_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
 export const HOME_REACH_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
 
@@ -71,31 +71,31 @@ export const HOME_REACH_ISSUER_AND_ONE = "If possible, keep this computer on unt
 export const HOME_INVITE_EMPTY = "Paste the invite first.";
 export const HOME_INVITE_INVALID = "This doesn't look like an invite. Copy the whole invite again and paste it here.";
 export const HOME_LABEL_EMPTY = "Enter a name, for example \"family\".";
-export const JOIN_STALLED = NET_NAME + " didn't respond after joining the network. Look in the \"Log\" tab for details.";
-export const JOIN_STALLED_SILENT = NET_NAME + " didn't respond after joining the network. Look in the meshtown.log file next to the settings file, or in the terminal window where you started " + NET_NAME + ".";
-export const JOIN_WAITING = "Invite sent. Waiting for a network member to come online and accept this computer. This page will update.";
+export const JOIN_STALLED = NET_NAME + " didn't respond after joining the town. Look in the \"Log\" tab for details.";
+export const JOIN_STALLED_SILENT = NET_NAME + " didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started " + NET_NAME + ".";
+export const JOIN_WAITING = "Invite sent. Waiting for a member of the town to come online and accept this computer. This page will update.";
 export const waitingStatusText = (netQuoted: string): string =>
   "Invite sent. Waiting for a member of" + netQuoted + forDevice(" to come online and accept this computer. This page will update.");
-export const HOME_JOIN_ACTION = "join the network";
-export const HOME_CREATE_FAILED = "Couldn't create the network — try again";
+export const HOME_JOIN_ACTION = "join the town";
+export const HOME_CREATE_FAILED = "Couldn't create the town — try again";
 export const joinedStatusText = (netQuoted: string): string =>
-  NET_NAME + " is restarting and joining the network" + netQuoted +
+  NET_NAME + " is restarting and joining the town" + netQuoted +
   ". The status will appear here in a few seconds.";
 
 // join-progress.ts, join-wait.ts
 export const SEARCH_SUB = "Waiting for the member who sent the invite (or another member listed in it) to come online. This usually takes up to a minute. Keep this page open.";
-export const ENTER_SUB = NET_NAME + " is restarting and joining the network. This takes a few seconds.";
-export const HOME_PROGRESS_SEARCHING = "Looking for the network…";
-export const HOME_PROGRESS_ENTERING = "Joining the network…";
-export const searchingMainText = (label: string): string => "Looking for the network" + label + "…";
-export const enteringMainText = (label: string): string => "Joining the network" + label + "…";
+export const ENTER_SUB = NET_NAME + " is restarting and joining the town. This takes a few seconds.";
+export const HOME_PROGRESS_SEARCHING = "Looking for the town…";
+export const HOME_PROGRESS_ENTERING = "Joining the town…";
+export const searchingMainText = (label: string): string => "Looking for the town" + label + "…";
+export const enteringMainText = (label: string): string => "Joining the town" + label + "…";
 export const inviteWaitingText = (netQuoted: string): string =>
-  "Waiting for members of the network" + netQuoted + " to come online. As soon as one of the members from the invite is online, " + NET_NAME + " will join the network.";
+  "Waiting for members of the town" + netQuoted + " to come online. As soon as one of the members from the invite is online, " + NET_NAME + " will join the town.";
 
 // ring-text.ts
 export const ringCenterMainText = (online: number, total: number): string => `${online} of ${total}`;
 export const HOME_RING_ALONE = "only you";
-export const HOME_RING_NO_NET = "no network";
+export const HOME_RING_NO_NET = "no town";
 export const ringViaGroupText = (n: number): string => `Exits: ${n}`;
 export const ringClientGroupText = (n: number): string => `Opening sites through you: ${n}`;
 export const ringOnlineGroupText = (n: number, alsoOnline = false): string => `${alsoOnline ? "Also online" : "Online"}: ${n}`;
@@ -110,6 +110,6 @@ export const HOME_RING_SINGLE_VIA_RELAYED = "your exit, online through another m
 export const HOME_RING_SINGLE_CLIENT = "opens sites through you";
 
 // use-join.ts
-export const HOME_TITLE_CREATE = "Create a new network";
+export const HOME_TITLE_CREATE = "Create a new town";
 export const HOME_TITLE_JOIN = "Join with an invite";
 export const HOME_BUTTON_JOIN = "Join";

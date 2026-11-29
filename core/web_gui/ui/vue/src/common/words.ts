@@ -140,7 +140,7 @@ export const ALONE_TEXT = "only you for now";
 export const ALONE_INVITE_TEXT = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
 
 // Three network states: the header and Home take their words from here.
-export const NET_LOADING_TEXT = "loading network data…";
+export const NET_LOADING_TEXT = "loading town data…";
 export const ALONE_INVITE_SHORT = "invite members";
 
 export function offlineOthersText(n: number): string {

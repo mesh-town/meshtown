@@ -24,13 +24,13 @@ describe("ExcludedCard in the app", () => {
     const text = wrapper.get("#excluded-card").text();
     expect(text).not.toContain("computer");
     expect(text).not.toContain("reset");
-    expect(text).not.toContain("Leave network");
+    expect(text).not.toContain("Leave town");
   });
 
   it("banned: the text says who can help and that a new invite is needed", () => {
     setup("banned");
     expect(wrapper.get("#excluded-card p").text()).toBe(
-      "An admin removed this phone. Sites no longer open through Mesh Town. Members can't reach this phone. If you think this is a mistake, ask a network admin for a new invite.",
+      "An admin removed this phone. Sites no longer open through Mesh Town. Members can't reach this phone. If you think this is a mistake, ask a town admin for a new invite.",
     );
   });
 

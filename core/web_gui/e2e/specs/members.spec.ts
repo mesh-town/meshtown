@@ -43,7 +43,7 @@ test('79-members-list: the Members section: the other rows have the "⋯" menu; 
   });
 });
 
-test('80-members-remove: "⋯" → "Remove from network…" → dialog (Esc returns the focus to "⋯") → "Remove" → the row moves to former members and the status says so', async ({
+test('80-members-remove: "⋯" → "Remove from town…" → dialog (Esc returns the focus to "⋯") → "Remove" → the row moves to former members and the status says so', async ({
   app,
   page,
   api,
@@ -123,7 +123,7 @@ test.describe('--second-admin', () => {
   test.use({ targetFlags: { extraArgs: ['--second-admin'] } });
   test.skip(({ targetKind }) => targetKind === 'node', 'leaving is checked on the demo node, whose member list is fixed; skipped before the target starts');
 
-  test('87-members-leave-settings: "Leave network…" in Settings → the dialog → the card "You left the network"', async ({ app, page, targetKind }) => {
+  test('87-members-leave-settings: "Leave town…" in Settings → the dialog → the card "You left the town"', async ({ app, page, targetKind }) => {
     test.skip(targetKind === 'node', 'leaving is checked on the demo node, whose member list is fixed');
     const members = new MembersSection(page);
     await app.tabs.open('settings');

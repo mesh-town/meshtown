@@ -60,8 +60,8 @@ describe("joinNetwork", () => {
       assert.equal(await joinNetwork(w.form, w.store, w.deps), "joined");
       assert.deepEqual(w.calls, [["POST", "/api/network/join", { key: "mesh-invite2-abc" }]]);
       assert.equal(w.form.inviteInput, "");
-      assert.match(w.form.status, /network "family"/);
-      assert.equal(w.form.status, "Mesh Town is restarting and joining the network \"family\". The status will appear here in a few seconds.");
+      assert.match(w.form.status, /town "family"/);
+      assert.equal(w.form.status, "Mesh Town is restarting and joining the town \"family\". The status will appear here in a few seconds.");
       assert.equal(w.form.busy, "");
     });
 
@@ -138,15 +138,15 @@ describe("joinNetwork", () => {
       );
     });
 
-    it("other error — \"Couldn't join the network: {reason}\"; empty text — \"— try again\"", async () => {
+    it("other error — \"Couldn't join the town: {reason}\"; empty text — \"— try again\"", async () => {
       const w = setup({ fail: new ApiError(500, "http_500", "The node returned error 500") });
       w.form.inviteInput = "k";
       await joinNetwork(w.form, w.store, w.deps);
-      assert.equal(inviteErrorText(w.form), "Couldn't join the network: the node returned error 500");
+      assert.equal(inviteErrorText(w.form), "Couldn't join the town: the node returned error 500");
       const v = setup({ fail: new Error("") });
       v.form.inviteInput = "k";
       await joinNetwork(v.form, v.store, v.deps);
-      assert.equal(inviteErrorText(v.form), "Couldn't join the network — try again");
+      assert.equal(inviteErrorText(v.form), "Couldn't join the town — try again");
     });
 
     it("after a refusal the button is free again, the setup mark is not written", async () => {
@@ -252,11 +252,11 @@ describe("createNetwork", () => {
       assert.equal(w.form.labelError, NET_NAME + " didn't respond in time");
     });
 
-    it("empty error text — \"Couldn't create the network — try again\"", async () => {
+    it("empty error text — \"Couldn't create the town — try again\"", async () => {
       const w = setup({ fail: new Error("") });
       w.form.label = "family";
       await createNetwork(w.form, w.store, w.deps);
-      assert.equal(w.form.labelError, "Couldn't create the network — try again");
+      assert.equal(w.form.labelError, "Couldn't create the town — try again");
     });
   });
 

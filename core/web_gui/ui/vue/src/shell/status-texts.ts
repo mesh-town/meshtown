@@ -5,8 +5,8 @@ import { plural } from "../common/locale.ts";
 
 export const STATUS_STARTING = NET_NAME + " is starting…";
 export const STATUS_STOPPING = NET_NAME + " is stopping…";
-export const STATUS_NOT_JOINED = "You haven't joined a " + NET_NAME + " network yet";
-export const STATUS_NETWORK_SEP = " · network ";
+export const STATUS_NOT_JOINED = "You haven't joined a town yet";
+export const STATUS_NETWORK_SEP = " · town ";
 export const STATUS_THIS_COMPUTER = "this computer";
 export const STATUS_HIM = "this computer";
 

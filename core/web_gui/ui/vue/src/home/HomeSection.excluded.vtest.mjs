@@ -31,7 +31,7 @@ describe("a banned computer on Home", () => {
     await settle();
     const text = visibleText(wrapper.get("#excluded-card").element).replace(/\s+/g, " ");
     expect(text).toContain(REMOVED);
-      expect(text).toContain("ask a network admin for a new invite");
+      expect(text).toContain("ask a town admin for a new invite");
     expect(text).not.toContain("contact a member");
   });
 
@@ -39,8 +39,8 @@ describe("a banned computer on Home", () => {
     const { wrapper } = await mountPage(managedExcludedNode(), { hash: "home" });
     await settle();
     const title = wrapper.get("#excluded-card h2").text();
-    expect(title).toBe(`This computer was removed from the network "${NET_NAME}"`);
-    expect(squash(wrapper.get("#status-line").element)).toBe(`Removed from the network "${NET_NAME}" by an admin \u2014 sites won't open through Mesh Town`);
+    expect(title).toBe(`This computer was removed from the town "${NET_NAME}"`);
+    expect(squash(wrapper.get("#status-line").element)).toBe(`Removed from the town "${NET_NAME}" by an admin \u2014 sites won't open through Mesh Town`);
     expect(title).not.toContain("banned");
   });
 

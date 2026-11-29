@@ -15,7 +15,7 @@ const split = (name: string): [string, string] => {
 </script>
 
 <template>
-  <nav class="ntabs" id="peers-net-tabs" aria-label="Networks">
+  <nav class="ntabs" id="peers-net-tabs" aria-label="Towns">
     <a v-for="t in tabs" :key="t.slot" class="ntab" :class="{ active: active === t.slot }" :href="peersHash(t.slot, sub)" :aria-current="active === t.slot ? 'page' : undefined" :title="t.title" :data-slot="t.slot">
       <span class="dot" :class="{ on: t.online }" aria-hidden="true"></span> <span class="lbl">{{ split(t.name)[0] }}</span> <span v-if="split(t.name)[1]" class="tail">{{ split(t.name)[1] }}</span> <span class="sub">{{ t.sub }}</span> <span v-if="t.votes > 0" class="cnt" :title="peersVotesTitle(t.votes)">{{ t.votes }}</span>
     </a>

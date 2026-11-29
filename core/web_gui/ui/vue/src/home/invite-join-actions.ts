@@ -64,5 +64,5 @@ export function placeNote(reply: InspectResponse, nets: NetBrief[], atLimit = fa
   const name = netTitle(nets, reply.slot, reply.label);
   if (reply.place === "here") return NOTE_HERE(name);
   if (reply.place === "return") return returnNote(reply, nets, name);
-  return reply.place === "new" && atLimit && kind !== "add" ? NOTE_NEW_AT_LIMIT : "";
+  return reply.place === "new" && atLimit && kind !== "add" ? NOTE_NEW_AT_LIMIT() : "";
 }

@@ -45,7 +45,7 @@ describe("buildSummary > whitelist", () => {
     const text = summaryOf(secretState());
     const lines = text.split("\n");
     assert.equal(lines[0], "Mesh Town 1.2.3");
-    assert.ok(lines.includes("✓ You're in the network \"home\""), text);
+    assert.ok(lines.includes("✓ You're in the town \"home\""), text);
     assert.ok(lines.some((l) => l.startsWith("✓ " + NET_NAME + " has been running")), text);
   });
 
@@ -66,7 +66,7 @@ describe("buildSummary > log", () => {
   it("log unavailable — the line \"log unavailable: …\", the status lights in place", () => {
     const text = summaryOf(secretState(), { logError: "The node responded with an error 500" });
     assert.ok(text.endsWith("log unavailable: The node responded with an error 500"), text);
-    assert.match(text, /✓ You're in the network/);
+    assert.match(text, /✓ You're in the town/);
   });
 });
 

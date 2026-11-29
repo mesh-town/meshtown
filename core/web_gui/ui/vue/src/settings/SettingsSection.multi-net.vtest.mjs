@@ -19,9 +19,9 @@ const B_LABEL = "my devices";
 const INTERVAL = "900";
 const NEW_PORT = "1081";
 const REFUSAL = "disk is full";
-const NAME_PER_NET = "Your name is set for each network: Networks → the network's tab → Device settings.";
-const CAPTION = "Applies to all your networks.";
-const PARTIAL = "some networks did not accept it";
+const NAME_PER_NET = "Your name is set for each town: Towns → the town's tab → Device settings.";
+const CAPTION = "Applies to all your towns.";
+const PARTIAL = "some towns did not accept it";
 
 afterEach(unmountPage);
 

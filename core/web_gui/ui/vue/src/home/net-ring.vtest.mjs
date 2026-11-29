@@ -30,6 +30,6 @@ describe("netRing", () => {
     const s = store({ a: stateOf([]), b: null });
     const ring = netRing(s, "other");
     expect(ring.members).toEqual([]);
-    expect(ring.center).toEqual({ main: "no network", sub: "" });
+    expect(ring.center).toEqual({ main: "no town", sub: "" });
   });
 });

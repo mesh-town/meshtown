@@ -1,4 +1,4 @@
-/* `leaveHint` (the hint under "Leave network…" in Settings) inside the Android app (the user agent carries `MeshTownApp/`):
+/* `leaveHint` (the hint under "Leave town…" in Settings) inside the Android app (the user agent carries `MeshTownApp/`):
  * this phone is disconnected. On a desktop the word stays "computer". */
 
 import { describe, it, vi } from "vitest";
@@ -17,7 +17,7 @@ describe("leaveHint", () => {
 
     it("a network with no name: \"the network\"", () => {
       given(APP_UA);
-      assert.equal(leaveHint(""), "This phone leaves the network permanently. To join again, you need a new invite.");
+      assert.equal(leaveHint(""), "This phone leaves the town permanently. To join again, you need a new invite.");
     });
   });
 

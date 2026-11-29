@@ -4,7 +4,7 @@ import { WIZARD_TEXT } from '../pages/home/wizard';
 import { SECTIONS } from '../pages/tabs-bar';
 
 const VIEWPORT = { width: 1280, height: 800 };
-const TAB_LABELS = ['Home', /^Networks\d*$/, 'Site checks', 'Diagnostics', 'Log', 'Settings'];
+const TAB_LABELS = ['Home', /^Towns\d*$/, 'Site checks', 'Diagnostics', 'Log', 'Settings'];
 
 test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Advanced" and without #nav', async ({
   app,
@@ -13,7 +13,7 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
 }) => {
   await app.resize(VIEWPORT);
   // On the public directory a real node shows the line "Loading network data…" for the first 60 s once other members are known
-  // (+1 line in "Network invite"; it is never shown while only you are in the network); the measurement is the settled
+  // (+1 line in "Network invite"; it is never shown while only you are in the town); the measurement is the settled
   // layout, so the transitional line is hidden.
   await page.locator('#home-net-status').evaluate((el) => ((el as HTMLElement).hidden = true));
 

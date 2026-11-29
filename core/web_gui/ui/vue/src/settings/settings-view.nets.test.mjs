@@ -8,7 +8,7 @@ import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, SHARED_PATHS } from "./setting
 import { fieldCaption, fieldLabel, restartTargets, saveBarView, sharedChanges } from "./settings-view.ts";
 
 const B = "k7q2xa";
-const CAPTION = "Applies to all your networks.";
+const CAPTION = "Applies to all your towns.";
 const MULTI_WEB_ACCESS = "Which connections of this computer can open this page (Wi-Fi, cable)";
 
 describe("sharedChanges", () => {

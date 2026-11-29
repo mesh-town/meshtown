@@ -27,7 +27,7 @@ describe("inside the Android app", () => {
 
     it("the first screen says the network is joined, with its name", () => {
       const { wrapper } = mountApp();
-      expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the network \"family\"");
+      expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the town \"family\"");
     });
 
     it("app path is join, exit, connect with Done", async () => {

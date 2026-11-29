@@ -1,5 +1,5 @@
-/* "Leave network" in Settings, in the card with the network next to "Stop": a block `#settings-leave-row` (a title, a hint and the
- * button `#settings-leave-btn` "Leave network…") that opens the same confirmation dialog as the Members tab. The line under it,
+/* "Leave town" in Settings, in the card with the network next to "Stop": a block `#settings-leave-row` (a title, a hint and the
+ * button `#settings-leave-btn` "Leave town…") that opens the same confirmation dialog as the Members tab. The line under it,
  * `p#settings-leave-status[role=status]`, shows the result and stays after the block itself is gone. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,19 +33,19 @@ describe("Settings: leaving the network", () => {
     it("says what leaving does and names the network", () => {
       const { wrapper } = mountSettings();
       const row = wrapper.get("#settings-leave-row");
-      expect(row.text()).toContain("Leave network");
+      expect(row.text()).toContain("Leave town");
       expect(row.get(".hint").text()).toBe("This computer leaves \"demo-network\" permanently. To join again, you need a new invite.");
     });
 
     it("a network with no name: the hint says \"the network\"", () => {
       const { wrapper } = mountSettings({ network: { id_hex: "net-aaaa", masked: "mesh2-••••-••••" } });
-      expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This computer leaves the network permanently. To join again, you need a new invite.");
+      expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This computer leaves the town permanently. To join again, you need a new invite.");
     });
 
-    it("the button is a danger button \"Leave network…\"", () => {
+    it("the button is a danger button \"Leave town…\"", () => {
       const { wrapper } = mountSettings();
       const button = wrapper.get("#settings-leave-btn");
-      expect(button.text()).toBe("Leave network…");
+      expect(button.text()).toBe("Leave town…");
       expect(button.classes()).toEqual(expect.arrayContaining(["btn", "btn-danger"]));
       expect(button.element.tagName).toBe("BUTTON");
     });
@@ -78,13 +78,13 @@ describe("Settings: leaving the network", () => {
     });
   });
 
-  describe("\"Leave network…\" is clicked", () => {
+  describe("\"Leave town…\" is clicked", () => {
     it("asks first: the dialog names the network and focuses Cancel; nothing is sent", async () => {
       const { wrapper } = mountSettings();
       await clickLeave(wrapper);
       expect(wrapper.get(DIALOG).element.hasAttribute("open")).toBe(true);
-      expect(wrapper.get("#confirm-title").text()).toBe("Leave the network \"demo-network\"?");
-      expect(wrapper.get("#member-confirm-yes").text()).toBe("Leave network");
+      expect(wrapper.get("#confirm-title").text()).toBe("Leave the town \"demo-network\"?");
+      expect(wrapper.get("#member-confirm-yes").text()).toBe("Leave town");
       expect(document.activeElement).toBe(wrapper.get("#member-confirm-cancel").element);
       expect(api).not.toHaveBeenCalled();
     });
@@ -114,7 +114,7 @@ describe("Settings: leaving the network", () => {
       await clickLeave(wrapper);
       await wrapper.get("#member-confirm-yes").trigger("click");
       await flushPromises();
-      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the network \"demo-network\".");
+      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the town \"demo-network\".");
     });
 
     it("the line stays after the block goes away", async () => {
@@ -126,7 +126,7 @@ describe("Settings: leaving the network", () => {
       store.state = withMembersSummary(baseState({ network: NET }), { me_excluded: true });
       await nextTick();
       expect(isShown(wrapper, "#settings-leave-row")).toBe(false);
-      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the network \"demo-network\".");
+      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the town \"demo-network\".");
     });
 
     it("the node refuses: its own sentence is shown under the block", async () => {
@@ -152,7 +152,7 @@ describe("Settings: leaving the network", () => {
       api.mockResolvedValue(leaveReply({ nets: [netBrief("k7q2xa", "my devices")] }));
       const { wrapper } = mountSettings();
       await confirmLeave(wrapper);
-      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the network \"demo-network\".");
+      expect(wrapper.get("#settings-leave-status").text()).toBe("You left the town \"demo-network\".");
     });
 
     it("a leave the node announced to nobody: the line adds a second sentence", async () => {
@@ -160,7 +160,7 @@ describe("Settings: leaving the network", () => {
       const { wrapper } = mountSettings();
       await confirmLeave(wrapper);
       const text = wrapper.get("#settings-leave-status").text();
-      expect(text.startsWith("You left the network \"demo-network\". ")).toBe(true);
+      expect(text.startsWith("You left the town \"demo-network\". ")).toBe(true);
       expect(text).toContain("Mesh Town couldn't tell the other members");
     });
 

@@ -10,7 +10,7 @@ import { setup } from "../testing/join-setup.mjs";
 const CREATE = "/api/network/create";
 const STATUS =
   'You created "family" and you\'re its admin. Nobody else is here yet. To add a member to "family", click "Invite a member". ' +
-  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.";
+  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a town that has no admin.";
 
 describe("createNetwork", () => {
   it("sends the trimmed name and nothing else", async () => {

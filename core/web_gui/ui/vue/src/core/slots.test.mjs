@@ -160,13 +160,13 @@ describe("netName", () => {
   });
 
   describe("label null, id_hex present", () => {
-    it("is Network <first 4 chars of id_hex>", () => {
+    it("is Town <first 4 chars of id_hex>", () => {
       const nets = [brief(B, { label: null, id_hex: "3f2a9c01deadbeef" })];
-      assert.equal(netName(nets, B), "Network 3f2a");
+      assert.equal(netName(nets, B), "Town 3f2a");
     });
     it("takes exactly four chars: a shorter or longer cut would differ", () => {
       const nets = [brief(B, { label: null, id_hex: "3f2a9c" })];
-      assert.equal(netName(nets, B), "Network 3f2a");
+      assert.equal(netName(nets, B), "Town 3f2a");
     });
   });
 
@@ -177,16 +177,16 @@ describe("netName", () => {
   });
 
   describe("a slot that is joining and holds no key yet", () => {
-    it("without a label is New network, not the slot id", () => {
-      assert.equal(netName([brief(B, { joining: true })], B), "New network");
+    it("without a label is New town, not the slot id", () => {
+      assert.equal(netName([brief(B, { joining: true })], B), "New town");
     });
     it("with a label is the label", () => {
       assert.equal(netName([brief(B, { joining: true, label: "friends" })], B), "friends");
     });
     it("two of them without labels get no suffix: there is no key to take it from", () => {
       const nets = [brief(B, { joining: true }), brief(C, { joining: true })];
-      assert.equal(netName(nets, B), "New network");
-      assert.equal(netName(nets, C), "New network");
+      assert.equal(netName(nets, B), "New town");
+      assert.equal(netName(nets, C), "New town");
     });
   });
 

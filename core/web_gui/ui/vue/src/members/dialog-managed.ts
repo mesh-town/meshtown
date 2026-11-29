@@ -1,4 +1,4 @@
-/* Dialogs of a managed network: roles, removal by an admin, deleting the network. */
+/* Dialogs of a managed network: roles, removal by an admin, deleting the town. */
 
 import {
   DELETE_NET_FIELD, GIVE_UP_BODY, LAST_ADMIN_BODY, deleteNetBody, deleteNetExitLine, deleteNetTitle, giveUpTitle, lastAdminTitle, makeAdminBody,
@@ -9,7 +9,7 @@ import type { DialogContext, DialogSpec } from "./dialog-specs.ts";
 export type ManagedKind = "make-admin" | "give-up" | "ban-managed" | "delete-net" | "last-admin";
 type ManagedPart = Omit<DialogSpec, "danger">;
 
-// The network name must be typed whole; a long name still fits the input.
+// The town name must be typed whole; a long name still fits the input.
 const NET_NAME_MAX = 200;
 
 const net = (c: DialogContext): string => c.net || "";
@@ -20,7 +20,7 @@ function deleteNet(c: DialogContext): ManagedPart {
     title: deleteNetTitle(net(c)),
     body: [deleteNetBody(c.members ?? 0, net(c)), ...exit],
     field: { label: DELETE_NET_FIELD, max: NET_NAME_MAX, match: net(c) },
-    action: "Delete network",
+    action: "Delete town",
   };
 }
 
@@ -33,7 +33,7 @@ export const MANAGED_BUILDERS: Record<ManagedKind, (c: DialogContext) => Managed
     title: lastAdminTitle(net(c)),
     body: [LAST_ADMIN_BODY],
     action: "Choose an admin",
-    alt: { label: "Delete network…", danger: true },
+    alt: { label: "Delete town…", danger: true },
   }),
 };
 

@@ -1,4 +1,4 @@
-/* The "loading network data" deadline and the fifth phase `no_catalog`:
+/* The "loading town data" deadline and the fifth phase `no_catalog`:
  * `netPhase` and `netStatusText` tell a recently started node (`node.uptime_sec` < 60 s, an unknown
  * uptime is also "recent") from a long-running one. A long-running node with `transport.dht.joined === false` — "the address directory
  * is unavailable" (`no_catalog`) if none of the others is online; "no transport in the snapshot" — "we don't know"
@@ -199,7 +199,7 @@ describe("netStatusText and the loading deadline", () => {
   const NO_CATALOG_ALONE = "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
   const NO_CATALOG_ONE = "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
   const NO_CATALOG_ALL = "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
-  const LOADING = "Loading network data…";
+  const LOADING = "Loading town data…";
   // `settled` — the text of a long-running node by the directory key: noTransport — "unknown", notJoined — "unavailable", joined — connected.
   const snapshots = [
     { others: "no others", peers: () => [self()], settled: { noTransport: ALONE_INVITE_TEXT, notJoined: NO_CATALOG_ALONE, joined: ALONE_INVITE_TEXT } },
@@ -224,17 +224,17 @@ describe("netStatusText and the loading deadline", () => {
             assert.equal(got, settled);
           });
 
-          it("node started 10 s ago — \"Loading network data…\"", () => {
+          it("node started 10 s ago — \"Loading town data…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over(), node: { uptime_sec: 10 } }));
             assert.equal(got, LOADING);
           });
 
-          it("node running for 59 s — still \"Loading network data…\"", () => {
+          it("node running for 59 s — still \"Loading town data…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over(), node: { uptime_sec: 59 } }));
             assert.equal(got, LOADING);
           });
 
-          it("deadline unknown (no node) — \"Loading network data…\"", () => {
+          it("deadline unknown (no node) — \"Loading town data…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over() }));
             assert.equal(got, LOADING);
           });

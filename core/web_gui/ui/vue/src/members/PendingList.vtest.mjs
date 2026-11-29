@@ -16,7 +16,7 @@ const setup = (rows) => (wrapper = mount(PendingList, { props: { rows, me: SELF_
 describe("PendingList", () => {
   it("shows the label and the badge", () => {
     setup([pendingRow({ admission: admissionInfo({ label: "Anna's laptop" }) })]);
-    expect(wrapper.get("#members-pending-list h2").text()).toBe("Waiting to join the network");
+    expect(wrapper.get("#members-pending-list h2").text()).toBe("Waiting to join the town");
     const row = wrapper.get("li");
     expect(row.get(".peer-name").text()).toBe("Anna's laptop");
     expect(row.get(".peer-badge").text()).toBe("Waiting to join");

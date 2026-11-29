@@ -4,7 +4,7 @@ import type { AppShell } from './app-shell';
 import { TabsBar } from './tabs-bar';
 
 /** Card region: the heading "Join with an invite" without a network, no card of this kind with one (a link to the "+" tab takes its place). */
-const CARD_NAME = /^(Join with an invite|Join or create another network)/;
+const CARD_NAME = /^(Join with an invite|Join or create another town)/;
 
 /**
  * The join card: the invite field, the "Join"/"Switch" button, the error line. The section draws it on

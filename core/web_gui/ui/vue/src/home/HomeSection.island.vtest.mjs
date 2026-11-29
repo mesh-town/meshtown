@@ -76,7 +76,7 @@ describe("the step-by-step setup after creating a network", () => {
     const { wrapper } = await mountPage(node);
     await createNet(wrapper, node);
 
-    expect(wizard(wrapper).text()).toContain("✓ You joined the network");
+    expect(wizard(wrapper).text()).toContain("✓ You joined the town");
     const screen = wizard(wrapper).get("#wizard-screen");
     expect(screen.attributes("data-step")).toBe("exit");
     expect(shown(screen.element)).toBe(true);

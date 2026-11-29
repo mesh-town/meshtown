@@ -97,7 +97,7 @@ function cancelled(): void {
       <button type="button" class="home-tab" :class="{ active: !creating }" id="add-net-tab-join" role="tab" :aria-selected="!creating ? 'true' : 'false'" @click="pickMode('join')">{{ ADD_NET_TAB_JOIN }}</button>
       <button type="button" class="home-tab" :class="{ active: creating }" id="add-net-tab-create" role="tab" :aria-selected="creating ? 'true' : 'false'" @click="pickMode('create')">{{ ADD_NET_TAB_CREATE }}</button>
     </div>
-    <p v-if="limited" class="hint" id="add-net-limit" role="status">{{ ADD_NET_LIMIT_INVITE }}</p>
+    <p v-if="limited" class="hint" id="add-net-limit" role="status">{{ ADD_NET_LIMIT_INVITE() }}</p>
     <p v-if="!limited" class="hint" id="add-net-stay">{{ stayText(names) }}</p>
     <InviteForm v-if="!creating" :join="invite" :ids="ids" :button="ADD_NET_BTN" :busy="ADD_NET_BUSY" @done="joined">
       <template #actions>

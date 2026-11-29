@@ -1,11 +1,11 @@
-/* `dialog-specs.ts`: the dialogs of a managed network. Peer dialogs: `dialog-specs.test.mjs`.
+/* `dialog-specs.ts`: the dialogs of a managed town. Peer dialogs: `dialog-specs.test.mjs`.
  *
  * Contract fixed by these tests:
  *  - New `DialogKind`s: "make-admin", "give-up", "ban-managed" (remove a member), "delete-net", "last-admin".
- *  - `ctx.net` is the network name WITHOUT quotes; the spec adds them. `ctx.name` — the target as shown in the list.
- *  - "delete-net" also takes `ctx.members` (how many members the network has: the `{N}` of the text) and, when the target
+ *  - `ctx.net` is the town name WITHOUT quotes; the spec adds them. `ctx.name` — the target as shown in the list.
+ *  - "delete-net" also takes `ctx.members` (how many members the town has: the `{N}` of the text) and, when the target
  *      of the red button is my exit, `ctx.isMyExit` with `ctx.exitName` (the exit as shown in the list).
- *  - Only "delete-net" has an input (`field: { label, max }`): the name of the network typed to confirm.
+ *  - Only "delete-net" has an input (`field: { label, max }`): the name of the town typed to confirm.
  *  - "last-admin" has a second action button next to the main one: `spec.alt = { label, danger }`; the cancel button is never part
  *      of a spec. No other kind has `alt`.
  *  - The generic "{name} is your exit" paragraph is added to "ban-managed", and to no other new kind. */
@@ -19,12 +19,12 @@ const GENERIC_EXIT = "boris is your exit. If you continue, sites won't open unti
 const ctx = (over = {}) => ({ name: "boris", net: "work", isMyExit: false, members: 4, ...over });
 
 describe("make-admin", () => {
-  it("asks whether to make the member an admin of the network", () => {
+  it("asks whether to make the member an admin of the town", () => {
     assert.equal(spec("make-admin").title, 'Make boris an admin of "work"?');
   });
 
   it("says what an admin can do", () => {
-    assert.deepEqual(spec("make-admin").body, ["boris will be able to invite and remove members, make others admins and delete the network."]);
+    assert.deepEqual(spec("make-admin").body, ["boris will be able to invite and remove members, make others admins and delete the town."]);
   });
 
   it("the main button is Make admin and it is not red", () => {
@@ -44,7 +44,7 @@ describe("make-admin", () => {
 });
 
 describe("give-up", () => {
-  it("asks whether to give up the admin rights in the network", () => {
+  it("asks whether to give up the admin rights in the town", () => {
     assert.equal(spec("give-up").title, 'Stop being an admin of "work"?');
   });
 
@@ -63,7 +63,7 @@ describe("give-up", () => {
 });
 
 describe("ban-managed", () => {
-  it("asks whether to remove the member from the network", () => {
+  it("asks whether to remove the member from the town", () => {
     assert.equal(spec("ban-managed").title, 'Remove boris from "work"?');
   });
 
@@ -91,13 +91,13 @@ describe("ban-managed", () => {
 });
 
 describe("delete-net", () => {
-  it("asks whether to delete the network for everyone", () => {
+  it("asks whether to delete the town for everyone", () => {
     assert.equal(spec("delete-net").title, 'Delete "work" for everyone?');
   });
 
   it("counts the members who leave and says it cannot be undone", () => {
     assert.deepEqual(spec("delete-net").body, [
-      'All members (4) leave "work", including this computer. You can\'t undo this. To connect again, someone must create a new network and invite everyone.',
+      'All members (4) leave "work", including this computer. You can\'t undo this. To connect again, someone must create a new town and invite everyone.',
     ]);
   });
 
@@ -105,26 +105,26 @@ describe("delete-net", () => {
     assert.ok(spec("delete-net", { members: 7 }).body[0].startsWith('All members (7) leave "work"'));
   });
 
-  it("asks to type the network name", () => {
+  it("asks to type the town name", () => {
     const { field } = spec("delete-net");
-    assert.equal(field.label, "Type the network name to confirm");
+    assert.equal(field.label, "Type the town name to confirm");
     assert.equal(typeof field.max, "number");
     assert.ok(field.max > 0, "the field takes no characters");
   });
 
-  it("the main button is a red Delete network", () => {
-    assert.equal(spec("delete-net").action, "Delete network");
+  it("the main button is a red Delete town", () => {
+    assert.equal(spec("delete-net").action, "Delete town");
     assert.equal(spec("delete-net").danger, true);
   });
 
-  describe("my exit is in this network", () => {
+  describe("my exit is in this town", () => {
     it("adds a last paragraph about sites opening directly", () => {
       // Open question: the context field of the exit's name is taken as `exitName`, the number of members as `members`.
       const body = spec("delete-net", { isMyExit: true, exitName: "anna" }).body;
       assert.equal(body.length, 2);
       assert.equal(
         body.at(-1),
-        "Your exit anna is in this network. After the network is deleted, sites will open directly until you choose another exit.",
+        "Your exit anna is in this town. After the town is deleted, sites will open directly until you choose another exit.",
       );
     });
 
@@ -142,13 +142,13 @@ describe("delete-net", () => {
 });
 
 describe("last-admin", () => {
-  it("tells this computer is the only admin of the network", () => {
+  it("tells this computer is the only admin of the town", () => {
     assert.equal(spec("last-admin").title, 'You\'re the only admin of "work"');
   });
 
   it("explains what leaving would cost and what to do first", () => {
     assert.deepEqual(spec("last-admin").body, [
-      "If you leave, nobody can invite or remove members there. Make another member an admin first, or delete the network for everyone.",
+      "If you leave, nobody can invite or remove members there. Make another member an admin first, or delete the town for everyone.",
     ]);
   });
 
@@ -157,8 +157,8 @@ describe("last-admin", () => {
     assert.equal(spec("last-admin").danger, false);
   });
 
-  it("the second button is a red Delete network…", () => {
-    assert.deepEqual(spec("last-admin").alt, { label: "Delete network…", danger: true });
+  it("the second button is a red Delete town…", () => {
+    assert.deepEqual(spec("last-admin").alt, { label: "Delete town…", danger: true });
   });
 });
 
@@ -170,7 +170,7 @@ describe("the other kinds", () => {
   });
 });
 
-describe("a network without a name", () => {
+describe("a town without a name", () => {
   it("leaves no 'undefined' in any text", () => {
     for (const kind of NEW_KINDS) {
       const text = JSON.stringify(dialogSpec(kind, { name: "boris", members: 4 }));

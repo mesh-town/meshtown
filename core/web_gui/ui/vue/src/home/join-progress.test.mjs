@@ -14,14 +14,14 @@ describe("joinProgress", () => {
     assert.equal(joinProgress(snap({}, { invite_join: null })), null);
   });
 
-  it("waiting without a name: \"Looking for the network…\" with a hint", () => {
+  it("waiting without a name: \"Looking for the town…\" with a hint", () => {
     const p = joinProgress(snap({}, { invite_join: info() }));
-    assert.deepEqual(p, { phase: "searching", main: "Looking for the network…", sub: SEARCH_SUB });
+    assert.deepEqual(p, { phase: "searching", main: "Looking for the town…", sub: SEARCH_SUB });
   });
 
   it("waiting with a network name — the name in quotes", () => {
     const p = joinProgress(snap({}, { invite_join: info({ label: "family" }) }));
-    assert.equal(p.main, "Looking for the network \"family\"…");
+    assert.equal(p.main, "Looking for the town \"family\"…");
   });
 
   it("refused — the node message verbatim, no hint", () => {
@@ -29,10 +29,10 @@ describe("joinProgress", () => {
     assert.deepEqual(p, { phase: "refused", main: "Already used.", sub: "" });
   });
 
-  it("join sent, same start — \"Joining the network…\"", () => {
+  it("join sent, same start — \"Joining the town…\"", () => {
     const p = joinProgress(snap(), { bootIdAtSend: "b1" });
     assert.equal(p.phase, "entering");
-    assert.equal(p.main, "Joining the network…");
+    assert.equal(p.main, "Joining the town…");
   });
 
   it("join sent, no snapshots (absence) or the node is starting — still joining", () => {
@@ -44,7 +44,7 @@ describe("joinProgress", () => {
   it("node answered with a new start — null; the name from the snapshot's network", () => {
     assert.equal(joinProgress(snap({ boot_id: "b2" }), { bootIdAtSend: "b1" }), null);
     const p = joinProgress(snap({ network: { label: "home" } }), { bootIdAtSend: "b1" });
-    assert.equal(p.main, "Joining the network \"home\"…");
+    assert.equal(p.main, "Joining the town \"home\"…");
   });
 
   it("response \"waiting for members\", no snapshot with invite_join yet — straight to \"Looking\", not \"Joining\"", () => {

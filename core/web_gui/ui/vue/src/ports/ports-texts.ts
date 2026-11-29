@@ -1,4 +1,4 @@
-// Texts of the "Shared ports" section: shared ports, network ports, form captions and errors.
+// Texts of the "Shared ports" section: shared ports, town ports, form captions and errors.
 
 import { forDevice } from "../common/device.ts";
 
@@ -84,7 +84,7 @@ export function portsCopyAddressLabel(address: string): string {
 export const PORTS_AUDIENCE_LABEL = "Shared with";
 export const PORTS_AUDIENCE_PICK_ALL = "All members";
 export const PORTS_AUDIENCE_PICK_NODES = "Selected members";
-export const PORTS_NO_PEERS = "There are no other members in the network yet";
+export const PORTS_NO_PEERS = "There are no other members in the town yet";
 
 export const PORTS_CHANGE_NUMBER = "Change port number";
 export const portsChangeHintText = (): string => forDevice("New port number on this computer");

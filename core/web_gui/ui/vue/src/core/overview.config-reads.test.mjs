@@ -137,7 +137,7 @@ describe("eachSlot", () => {
     it("is named by its key in the failure", async () => {
       const w = setupWrites({ fail: { [B]: failed("boom") }, bBrief: { label: null, id_hex: "3f2a77" } });
       const [f] = await eachSlot(w.store, [MAIN, B], w.write);
-      assert.equal(f.label, "Network 3f2a");
+      assert.equal(f.label, "Town 3f2a");
     });
   });
 

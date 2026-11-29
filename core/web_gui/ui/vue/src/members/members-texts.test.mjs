@@ -36,12 +36,12 @@ describe("the menu", () => {
     assert.equal(t.MENU_BLOCK, "Block on this computer…");
     assert.equal(t.MENU_UNBLOCK, "Unblock");
     assert.equal(t.MENU_RENAME, "Rename");
-    assert.equal(t.MENU_LEAVE, "Leave network…");
+    assert.equal(t.MENU_LEAVE, "Leave town…");
   });
 
   it("tooltips and descriptions", () => {
     assert.equal(t.TITLE_BLOCKED, "Already blocked");
-    assert.equal(t.AFFECTS_EVERYONE, "Affects everyone in the network");
+    assert.equal(t.AFFECTS_EVERYONE, "Affects everyone in the town");
   });
 });
 
@@ -62,8 +62,8 @@ describe("dialogs", () => {
 
 describe("the lists under the members", () => {
   it("excluded members", () => {
-    assert.equal(t.excludedSummary(1), "No longer in the network (1)");
-    assert.equal(t.excludedSummary(3), "No longer in the network (3)");
+    assert.equal(t.excludedSummary(1), "No longer in the town (1)");
+    assert.equal(t.excludedSummary(3), "No longer in the town (3)");
   });
 
   it("nodes that are not in the member list", () => {
@@ -73,11 +73,11 @@ describe("the lists under the members", () => {
 
 describe("the status under the list after an action", () => {
   it("a member was removed", () => {
-    assert.equal(t.bannedStatus("old-laptop"), "old-laptop was removed from the network.");
+    assert.equal(t.bannedStatus("old-laptop"), "old-laptop was removed from the town.");
   });
 
   it("a member left", () => {
-    assert.equal(t.leftStatus("old-laptop"), "old-laptop left the network.");
+    assert.equal(t.leftStatus("old-laptop"), "old-laptop left the town.");
   });
 
   it("a member was blocked", () => {
@@ -85,22 +85,22 @@ describe("the status under the list after an action", () => {
   });
 
   it("a member joined", () => {
-    assert.equal(t.admittedStatus("old-laptop"), "old-laptop joined the network.");
+    assert.equal(t.admittedStatus("old-laptop"), "old-laptop joined the town.");
   });
 });
 
 describe("the status under the list after leaving", () => {
   it("without the second argument: the sentence it always had", () => {
-    assert.equal(t.leftNetworkStatus("family"), 'You left the network "family".');
+    assert.equal(t.leftNetworkStatus("family"), 'You left the town "family".');
   });
 
   it("the others were not told: a second sentence follows", () => {
     const text = t.leftNetworkStatus("family", false);
-    assert.ok(text.startsWith('You left the network "family". '), text);
+    assert.ok(text.startsWith('You left the town "family". '), text);
     assert.ok(text.length > t.leftNetworkStatus("family").length);
   });
 
-  it.each([true, false])("announced %j, no network name: no quotes and no \"undefined\"", (announced) => {
+  it.each([true, false])("announced %j, no town name: no quotes and no \"undefined\"", (announced) => {
     for (const net of [undefined, "", "  "]) {
       const text = t.leftNetworkStatus(net, announced);
       assert.ok(!text.includes('"') && !text.includes("undefined"), text);
@@ -127,15 +127,15 @@ describe("signals that a request needs my confirmation", () => {
 });
 
 describe("the screen of an excluded computer", () => {
-  it("removed by an admin: the title names the network", () => {
-    assert.equal(t.excludedTitle("banned", "family"), 'This computer was removed from the network "family"');
+  it("removed by an admin: the title names the town", () => {
+    assert.equal(t.excludedTitle("banned", "family"), 'This computer was removed from the town "family"');
   });
 
-  it("left on its own: the title names the network", () => {
-    assert.equal(t.excludedTitle("left", "family"), 'You left the network "family"');
+  it("left on its own: the title names the town", () => {
+    assert.equal(t.excludedTitle("left", "family"), 'You left the town "family"');
   });
 
-  it.each(["banned", "left"])("%s: without a network name there are no quotes", (variant) => {
+  it.each(["banned", "left"])("%s: without a town name there are no quotes", (variant) => {
     for (const net of [undefined, "", "  "]) {
       const title = t.excludedTitle(variant, net);
       assert.ok(!title.includes('"') && !title.includes("undefined"), variant + " / " + String(net) + ": " + title);
@@ -144,13 +144,13 @@ describe("the screen of an excluded computer", () => {
   });
 
   it("the header line of a removed computer", () => {
-    assert.equal(t.bannedStatusText("family"), 'Removed from the network "family" by an admin — sites won\'t open through Mesh Town');
+    assert.equal(t.bannedStatusText("family"), 'Removed from the town "family" by an admin — sites won\'t open through Mesh Town');
   });
 
   it("the text and the button", () => {
     assert.equal(
       t.EXCLUDED_REMOVED_TEXT,
-      "An admin removed this computer. Sites no longer open through Mesh Town. Members can't reach this computer. If you think this is a mistake, ask a network admin for a new invite.",
+      "An admin removed this computer. Sites no longer open through Mesh Town. Members can't reach this computer. If you think this is a mistake, ask a town admin for a new invite.",
     );
     assert.equal(t.EXCLUDED_JOIN, "Join with another invite");
   });
@@ -158,7 +158,7 @@ describe("the screen of an excluded computer", () => {
 
 describe("join request texts", () => {
   it("fixed words", () => {
-    assert.equal(t.PENDING_TITLE, "Waiting to join the network");
+    assert.equal(t.PENDING_TITLE, "Waiting to join the town");
     assert.equal(t.labelLine("Anna"), 'Invited as "Anna"');
   });
 });
@@ -167,7 +167,7 @@ describe("the hint for the only admin", () => {
   it("says what to do and where", () => {
     assert.equal(
       t.SECOND_ADMIN_HINT,
-      "You are the only admin of this network. Make another member an admin (⋯ → Make admin). Then an admin can still manage the network if you lose this computer.",
+      "You are the only admin of this town. Make another member an admin (⋯ → Make admin). Then an admin can still manage the town if you lose this computer.",
     );
   });
 });

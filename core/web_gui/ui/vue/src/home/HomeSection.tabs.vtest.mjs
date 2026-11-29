@@ -55,7 +55,7 @@ describe("HomeSection > tabs, network exists, no label", () => {
     expect(tab(wrapper, "main").attributes("aria-selected")).toBe("true");
     await tab(wrapper, "wizard").trigger("click");
     expect(stepOf(wrapper)).toBe("exit");
-    expect(wrapper.get("#wizard-joined").text()).toContain("✓ You joined the network");
+    expect(wrapper.get("#wizard-joined").text()).toContain("✓ You joined the town");
     expect(wrapper.get("#wizard-next").text()).toBe("Next");
     await clickById(wrapper, "#wizard-next");
     expect(stepOf(wrapper)).toBe("choices");

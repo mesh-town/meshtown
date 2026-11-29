@@ -1,6 +1,6 @@
 /* The header and "Home" and the loading grace period: in one snapshot `#status-line` and `#home-net-status`
  * name the same network state. There is no address directory, the node has been running for a long time (`node.uptime_sec` ≥ 60 s) — the state is
- * from the node's knowledge; the node started recently (< 60 s) — "loading network data…". The whole page on a mock node. */
+ * from the node's knowledge; the node started recently (< 60 s) — "loading town data…". The whole page on a mock node. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_PEER_ONE, DEMO_PEER_TWO, demoConfig, demoState } from "../testing/demo-node.mjs";
@@ -19,11 +19,11 @@ describe("the node has been running for a long time (3600 s), no address directo
       expect(textOf(wrapper, "#home-net-status")).toMatch(/^All other members are offline/);
     });
 
-    it("the words \"loading network data\" are in neither the header nor \"Home\"", async () => {
+    it("the words \"loading town data\" are in neither the header nor \"Home\"", async () => {
       const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 3600 });
 
-      expect(textOf(wrapper, "#status-line").toLowerCase()).not.toContain("loading network data");
-      expect(textOf(wrapper, "#home-net-status").toLowerCase()).not.toContain("loading network data");
+      expect(textOf(wrapper, "#status-line").toLowerCase()).not.toContain("loading town data");
+      expect(textOf(wrapper, "#home-net-status").toLowerCase()).not.toContain("loading town data");
     });
   });
 
@@ -50,26 +50,26 @@ describe("the node has been running for a long time (3600 s), no address directo
 });
 
 describe("the node started recently (10 s), no address directory", () => {
-  it("two others offline — the header \"loading network data…\", \"Home\" \"Loading network data…\"", async () => {
+  it("two others offline — the header \"loading town data…\", \"Home\" \"Loading town data…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 10 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
-    expect(textOf(wrapper, "#home-net-status")).toBe("Loading network data…");
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
+    expect(textOf(wrapper, "#home-net-status")).toBe("Loading town data…");
   });
 
-  it("only you in the network — \"loading network data…\" in the header only, the status on \"Home\" is hidden", async () => {
+  it("only you in the network — \"loading town data…\" in the header only, the status on \"Home\" is hidden", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(0), uptime: 10 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
     expect(shown(wrapper.get("#home-net-status").element)).toBe(false);
   });
 });
 
 describe("the 60 s boundary, no address directory, two others offline", () => {
-  it("59 s — the header is still \"loading network data…\"", async () => {
+  it("59 s — the header is still \"loading town data…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 59 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
   });
 
   it("60 s — the header is already \"all other members are offline\"", async () => {

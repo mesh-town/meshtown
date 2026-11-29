@@ -26,7 +26,7 @@ export class DiagnosticsSection {
     this.summaryStatus = page.getByRole('status').filter({ hasText: /Summary|Clipboard/ });
     // `<summary>` has no role in Playwright: look it up by text (which is also the label of the collapsible block)
     this.specialist = page.getByText('Technical details', { exact: true });
-    this.keyCard = page.getByRole('region', { name: 'Mesh Town network key' });
+    this.keyCard = page.getByRole('region', { name: 'Town key' });
     this.keyShowButton = this.keyCard.getByRole('button', { name: 'Show', exact: true });
     this.keyHideButton = this.keyCard.getByRole('button', { name: 'Hide', exact: true });
     this.inviteButton = page.getByRole('button', { name: 'Invite a member' });

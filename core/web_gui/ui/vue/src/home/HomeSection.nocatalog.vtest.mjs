@@ -14,7 +14,7 @@ const NO_CATALOG_ONE =
 const NO_CATALOG_ALL =
   "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
 const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
-const LOADING = "Loading network data…";
+const LOADING = "Loading town data…";
 
 afterEach(unmountPage);
 
@@ -87,7 +87,7 @@ describe("the node has been running a while (120 s), the directory is not connec
 });
 
 describe("the node started recently (30 s), the directory is not connected", () => {
-  it("\"Loading network data…\", not \"directory unavailable\"", async () => {
+  it("\"Loading town data…\", not \"directory unavailable\"", async () => {
     const page = await setup({ peers: selfAndOffline(1), uptime: 30 });
 
     expect(page.statusText()).toBe(LOADING);

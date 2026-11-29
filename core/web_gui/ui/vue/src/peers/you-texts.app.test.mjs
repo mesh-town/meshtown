@@ -9,14 +9,14 @@ const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
 
 describe("youLeaveHint", () => {
-  it("in the app: disconnect this phone, the other networks stay", () => {
+  it("in the app: disconnect this phone, the other towns stay", () => {
     given(APP_UA);
-    assert.equal(youLeaveHint("my devices"), "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
+    assert.equal(youLeaveHint("my devices"), "This phone leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.");
   });
 
   it("on a desktop: disconnect this computer, as before", () => {
     given(DESKTOP_UA);
-    assert.equal(youLeaveHint("my devices"), "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
+    assert.equal(youLeaveHint("my devices"), "This computer leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.");
   });
 });
 

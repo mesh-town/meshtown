@@ -14,33 +14,33 @@ export const ACTION_UNBLOCK = "Unblock";
 export const MENU_BLOCK = "Block on this computer…";
 export const MENU_UNBLOCK = "Unblock";
 export const MENU_RENAME = "Rename";
-export const MENU_LEAVE = "Leave network…";
+export const MENU_LEAVE = "Leave town…";
 export const REASON_LABEL = "Reason (optional, members will see it)";
 export const TITLE_BLOCKED = "Already blocked";
-export const AFFECTS_EVERYONE = "Affects everyone in the network";
+export const AFFECTS_EVERYONE = "Affects everyone in the town";
 
 export const DIALOG_CANCEL = "Cancel";
 export const CHIP_TITLE = "Members need your confirmation";
-export const PENDING_TITLE = "Waiting to join the network";
+export const PENDING_TITLE = "Waiting to join the town";
 export const EXCLUDED_REMOVED_TEXT =
-  "An admin removed this computer. Sites no longer open through Mesh Town. Members can't reach this computer. If you think this is a mistake, ask a network admin for a new invite.";
-export const EXCLUDED_LEFT_TEXT = "To use " + NET_NAME + " again, join a network with an invite from one of its members.";
+  "An admin removed this computer. Sites no longer open through Mesh Town. Members can't reach this computer. If you think this is a mistake, ask a town admin for a new invite.";
+export const EXCLUDED_LEFT_TEXT = "To use " + NET_NAME + " again, join a town with an invite from one of its members.";
 export const EXCLUDED_JOIN = "Join with another invite";
 
 // The hint above the member list while the creator is the only admin.
 export const SECOND_ADMIN_HINT =
-  "You are the only admin of this network. Make another member an admin (⋯ → Make admin). Then an admin can still manage the network if you lose this computer.";
+  "You are the only admin of this town. Make another member an admin (⋯ → Make admin). Then an admin can still manage the town if you lose this computer.";
 
 export const unblockAria = (name: string): string => "Unblock " + name;
 export const moreActionsLabel = (name: string): string => "More actions for " + name;
 export const isYourExitText = (name: string, strict: boolean): string =>
   name + " is your exit. If you continue, sites " + (strict ? "won't open" : "will open directly") + " until you choose another exit.";
 
-export const excludedSummary = (n: number): string => "No longer in the network (" + n + ")";
+export const excludedSummary = (n: number): string => "No longer in the town (" + n + ")";
 export const unlistedSummary = (n: number): string => "Not in the member list (" + n + ")";
 
-export const bannedStatus = (name: string): string => name + " was removed from the network.";
-export const leftStatus = (name: string): string => name + " left the network.";
+export const bannedStatus = (name: string): string => name + " was removed from the town.";
+export const leftStatus = (name: string): string => name + " left the town.";
 /** The hint above the member list for the only admin: the phone in the app. */
 export const secondAdminHintText = (): string => forDevice(SECOND_ADMIN_HINT);
 export const blockedStatus = (name: string): string => name + forDevice(" is blocked on this computer.");
@@ -49,14 +49,14 @@ export const stripVoteShortText = (n: number): string => n + " to accept";
 export const stripVoteText = (n: number): string => (n === 1 ? "1 request to accept" : n + " requests to accept");
 export const chipLabel = (n: number): string => (n === 1 ? "1 request needs your confirmation" : n + " requests need your confirmation");
 
-export const admittedStatus = (name: string): string => name + " joined the network.";
+export const admittedStatus = (name: string): string => name + " joined the town.";
 export const labelLine = (label: string): string => "Invited as \"" + label + "\"";
 export const admitAria = (name: string): string => "Confirm joining: " + name;
 
 // `net` without quotes; absent or blank — no quoted part.
 const EXCLUDED_TITLES = {
-  left: "You left the network",
-  banned: "This computer was removed from the network",
+  left: "You left the town",
+  banned: "This computer was removed from the town",
 };
 export const EXCLUDED_REASON_LABEL = "Reason: ";
 export const EXCLUDED_NO_REASON = "No reason given.";
@@ -65,19 +65,19 @@ export function excludedTitle(variant: "banned" | "left", net?: string | null): 
   return forDevice(EXCLUDED_TITLES[variant]) + quotedNet(net);
 }
 
-// The header line of a computer that is no longer in the network; `net` without quotes.
+// The header line of a computer that is no longer in the town; `net` without quotes.
 export const bannedStatusText = (net?: string | null): string =>
-  "Removed from the network" + quotedNet(net) + " by an admin — sites won't open through " + NET_NAME;
+  "Removed from the town" + quotedNet(net) + " by an admin — sites won't open through " + NET_NAME;
 
-// Under the list after leaving: 'You left the network "x".'
+// Under the list after leaving: 'You left the town "x".'
 const NOT_TOLD_LEFT = "Mesh Town couldn't tell the other members. For a while they may still see this computer in their list as offline. You don't need to do anything.";
 export const leftNetworkStatus = (net?: string | null, announced = true): string =>
   excludedTitle("left", net) + "." + (announced ? "" : " " + forDevice(NOT_TOLD_LEFT));
 export const leaveMultiTitle = (net: string): string => `Leave "${net}"?`;
 export const leaveMultiBody = (net: string): string =>
-  forDevice(`This computer leaves "${net}" permanently. Your other networks stay. To join again, you need a new invite.`);
+  forDevice(`This computer leaves "${net}" permanently. Your other towns stay. To join again, you need a new invite.`);
 export const leaveExitLine = (exit: string): string =>
-  `Your exit ${exit} is in this network. After you leave, sites will open directly until you choose another exit.`;
+  `Your exit ${exit} is in this town. After you leave, sites will open directly until you choose another exit.`;
 
 // The line under the list after "Make admin".
 export const madeAdminStatus = (name: string, net: string): string => name + " is now an admin of " + quotedNet(net).trim();

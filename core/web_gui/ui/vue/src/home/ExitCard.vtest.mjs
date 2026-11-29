@@ -81,10 +81,10 @@ describe("ExitCard", () => {
     expect(wrapper.find("#find-exit-no-network").exists()).toBe(false);
   });
 
-  it("no network — a hint \"Join a Mesh Town network\" instead of the field", () => {
+  it("no network — a hint \"Join a town\" instead of the field", () => {
     const { wrapper } = mountExit(baseState({ network: null, peers: [] }));
     expect(wrapper.find("#find-exit-input").exists()).toBe(false);
-    expect(wrapper.get("#find-exit-no-network").text()).toContain("Join a Mesh Town network");
+    expect(wrapper.get("#find-exit-no-network").text()).toContain("Join a town");
   });
 
   it("empty input — \"Enter a site address…\", no request", async () => {

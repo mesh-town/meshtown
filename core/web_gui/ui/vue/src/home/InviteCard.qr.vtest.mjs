@@ -1,4 +1,4 @@
-/* The QR picture in the share window of the "Network invite" card (the "Send as QR code" choice): drawn by the node, shown as an <img>
+/* The QR picture in the share window of the "Invite to this town" card (the "Send as QR code" choice): drawn by the node, shown as an <img>
  * with a data URI; an invite too long for a code gets a note instead of a picture. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

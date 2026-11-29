@@ -6,7 +6,7 @@ import { createFakeNode } from "../testing/fake-node.mjs";
 import { NET_A, NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, unmountPage } from "../testing/page.mjs";
 
-const REASON = "This network can't start: its saved settings can't be read, for example a network key from an older version. Ask an admin for a new invite to join it again.";
+const REASON = "This town can't start: its saved settings can't be read, for example a town key from an older version. Ask an admin for a new invite to join it again.";
 
 beforeEach(() => localStorage.clear());
 afterEach(unmountPage);
@@ -45,13 +45,13 @@ describe("a broken slot", () => {
     expect(page.wrapper.get("#sec-peers").text()).not.toContain("Loading…");
   });
 
-  it("a live tab next to it shows its network", async () => {
+  it("a live tab next to it shows its town", async () => {
     const page = await open("peers/" + NET_A);
     expect(page.wrapper.find("#peers-broken-net").exists()).toBe(false);
     expect(page.wrapper.find("#peers-list").exists()).toBe(true);
   });
 
-  it("does not count the broken slot in the hint about several networks", async () => {
+  it("does not count the broken slot in the hint about several towns", async () => {
     const page = await open("peers/" + NET_A);
     expect(page.wrapper.find("#peers-nets-hint").exists()).toBe(false);
     expect(page.wrapper.get("#sec-peers").text()).not.toContain("You’re now in");

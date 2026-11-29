@@ -1,4 +1,4 @@
-/* The sub-tabs of a network tab: Members, Shared ports, Device settings. A click or an arrow key writes
+/* The sub-tabs of a town tab: Members, Shared ports, Device settings. A click or an arrow key writes
  * the address `#peers/<slot>[/<sub>]`; the shell reads the choice back, so the component itself only shows `active`. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ describe("NetSubTabs", () => {
     it("a labelled tablist with three role=tab buttons in order", () => {
       const row = setup({ active: "members" });
       expect(row.get("#net-subtabs").attributes("role")).toBe("tablist");
-      expect(row.get("#net-subtabs").attributes("aria-label")).toBe("Network sections");
+      expect(row.get("#net-subtabs").attributes("aria-label")).toBe("Town sections");
       expect(tabLabels(row)).toEqual(["Members", "Shared ports", "Device settings"]);
     });
 
@@ -74,7 +74,7 @@ describe("NetSubTabs", () => {
       expect(location.hash).toBe("#peers/" + NET_B);
     });
 
-    it("the first network is written as main", async () => {
+    it("the first town is written as main", async () => {
       const row = setup({ active: "members", slot: "main" });
       await row.get("#net-sub-services").trigger("click");
       expect(location.hash).toBe("#peers/main/services");

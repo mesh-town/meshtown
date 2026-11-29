@@ -23,7 +23,7 @@ describe("TabsNav on a narrow screen", () => {
 
     it("shows Home, Networks, Sites, Settings and the \"More ▾\" button", () => {
       const { nav } = setup({ active: "home" });
-      expect(tabLabels(nav)).toEqual(["Home", "Networks", "Sites", "Settings"]);
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Sites", "Settings"]);
       expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("More ▾");
     });
 
@@ -113,7 +113,7 @@ describe("TabsNav on a narrow screen", () => {
       const { nav } = setup({ active: "home" });
       expect(moreButton(nav)).toBeUndefined();
       expect(nav.find("[role=menu]").exists()).toBe(false);
-      expect(tabLabels(nav)).toEqual(["Home", "Networks", "Settings"]);
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Settings"]);
     });
   });
 
@@ -123,7 +123,7 @@ describe("TabsNav on a narrow screen", () => {
       media.change(false);
       await nav.vm.$nextTick();
       expect(nav.find(".tabs-brand").exists()).toBe(true);
-      expect(tabLabels(nav)).toEqual(["Home", "Networks", "Site checks", "Diagnostics", "Log", "Settings"]);
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"]);
       expect(moreButton(nav)).toBeUndefined();
     });
   });

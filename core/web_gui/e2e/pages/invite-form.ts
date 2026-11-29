@@ -10,7 +10,7 @@ const IDS: Record<InviteFormPlace, { input: string; button: string; error: strin
 };
 
 /**
- * One instance of the invite form: on Home / in the wizard (`home`), in "Join or create another network" (`add`, the "+" tab),
+ * One instance of the invite form: on Home / in the wizard (`home`), in "Join or create another town" (`add`, the "+" tab),
  * under the card of a network tab this computer is out of (`rejoin`). Several forms share the document, so every locator
  * takes the visible one.
  */
@@ -64,7 +64,7 @@ export class InviteForm {
   }
 }
 
-/** The tab row of the Networks section: one tab per visible network and the "+" tab. */
+/** The tab row of the Towns section: one tab per visible network and the "+" tab. */
 export class NetTabs {
   readonly row: Locator;
   readonly slotTabs: Locator;
@@ -91,7 +91,7 @@ export class NetTabs {
   }
 }
 
-/** The card of a computer that is out of a network, on Home (`excluded-*`) or on the Networks tab (`members-removed-*`). */
+/** The card of a computer that is out of a network, on Home (`excluded-*`) or on the Towns tab (`members-removed-*`). */
 export class OutOfNetCard {
   readonly card: Locator;
   readonly joinButton: Locator;

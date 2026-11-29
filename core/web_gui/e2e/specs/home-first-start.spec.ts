@@ -14,7 +14,7 @@ test.describe('71-first-start', () => {
   test('71-first-start: a node without a network — on "Home" a heading and two buttons, the forms appear on click, a snapshot without a network', async ({ app, api }) => {
     const net = app.netCard;
 
-    await test.step('the heading "You haven\'t joined a Mesh Town network yet" and both buttons are visible, no input fields', async () => {
+    await test.step('the heading "You haven\'t joined a town yet" and both buttons are visible, no input fields', async () => {
       await expect.soft(net.startTitle).toBeVisible();
       await expect.soft(net.startJoin).toBeVisible();
       await expect.soft(net.startCreate).toBeVisible();
@@ -28,7 +28,7 @@ test.describe('71-first-start', () => {
       await expect.soft(net.createLabelInput).toBeHidden();
     });
 
-    await test.step('click "Create a new network" — the name field is visible, the invite field is not', async () => {
+    await test.step('click "Create a new town" — the name field is visible, the invite field is not', async () => {
       await net.startCreate.click();
       await expect.soft(net.createLabelInput).toBeVisible();
       await expect.soft(app.joinCard.keyInput).toBeHidden();

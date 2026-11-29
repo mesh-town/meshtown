@@ -1,4 +1,4 @@
-// Texts of the "Networks" tab: connection, the old-version mark, action captions.
+// Texts of the "Towns" tab: connection, the old-version mark, action captions.
 
 import { forDevice } from "../common/device.ts";
 
@@ -38,12 +38,12 @@ export const PEERS_OVERLOADED_MEMORY = "It is low on memory and refuses new conn
 export const PEERS_OVERLOADED_OTHER = "It refuses some new connections.";
 export const PEERS_REFUSED = "Not available as an exit";
 
-// Several networks: the tab row, the tab header, the hint.
+// Several towns: the tab row, the tab header, the hint.
 export const PEERS_INVITE_ONE = "Invite a member";
-export const PEERS_TAB_ADD = "Join or create another network";
-export const PEERS_TAB_ADD_FULL = "Mesh Town can be in up to 8 networks at once";
+export const PEERS_TAB_ADD = "Join or create another town";
+export const PEERS_TAB_ADD_FULL = forDevice("This computer can be in up to 8 towns at once");
 export const PEERS_TAB_ADD_MARK = "+";
-export const PEERS_TAB_JOINING = "Joining the network…";
+export const PEERS_TAB_JOINING = "Joining the town…";
 export const PEERS_TAB_JOINING_SUB = "joining…";
 export const PEERS_ADMIN_BADGE = "Admin";
 export const PEERS_TAB_DELETED_SUB = "deleted";
@@ -53,8 +53,8 @@ export const PEERS_TAB_BROKEN_SUB = "can't start";
 export const peersTabBrokenTitle = (net: string): string => `${net} — can't start: its saved settings can't be read`;
 
 export const peersBrokenNet = (): string =>
-  "This network can't start: its saved settings can't be read, for example a network key from an older version. Ask an admin for a new invite to join it again.";
-export const PEERS_NEW_NET = "New network";
+  "This town can't start: its saved settings can't be read, for example a town key from an older version. Ask an admin for a new invite to join it again.";
+export const PEERS_NEW_NET = "New town";
 const PEERS_TAB_NO_CONN = "no connection";
 export const PEERS_NETS_HINT_OK = "OK";
 export const PEERS_NETS_HINT_KEY = "meshtown.netsHintSeen";
@@ -86,8 +86,8 @@ export function peersVotesTitle(n: number): string {
 }
 
 export function peersNetsHint(n: number, inApp = false): string {
-  const own = inApp ? `Your name and "Leave network"` : `Your name, "Let members open sites" and "Leave network"`;
-  return `You’re now in ${n} networks. Each network has its own tab here. ${own} are now in each network’s tab.`;
+  const own = inApp ? `Your name and "Leave town"` : `Your name, "Let members open sites" and "Leave town"`;
+  return `You’re now in ${n} towns. Each town has its own tab here. ${own} are now in each town’s tab.`;
 }
 
 /** How long the refusal has to stand before the plate shows: right after joining "0 online" is normal. */
@@ -113,11 +113,11 @@ export function admissionRefusedList(names: string[]): string {
   return shown.length === 0 ? (last ?? "") : `${shown.join(", ")} and ${last}`;
 }
 
-// Sub-tabs of a network tab.
+// Sub-tabs of a town tab.
 export const NET_SUB_MEMBERS = "Members";
 export const NET_SUB_SERVICES = "Shared ports";
 export const NET_SUB_DEVICE = "Device settings";
-export const NET_SUBS_LABEL = "Network sections";
+export const NET_SUBS_LABEL = "Town sections";
 
 // The small note after a member's name: how an admin labelled the invite this member came in with.
 // Nothing when there is no label or it only repeats the name.

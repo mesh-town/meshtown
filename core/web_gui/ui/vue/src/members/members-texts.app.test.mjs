@@ -10,12 +10,12 @@ const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/
 describe("excludedTitle", () => {
   it("in the app: a removal names the phone; left has no device word", () => {
     vi.stubGlobal("navigator", { userAgent: APP_UA });
-    assert.equal(excludedTitle("banned", "net"), "This phone was removed from the network \"net\"");
-    assert.equal(excludedTitle("left", "net"), "You left the network \"net\"");
+    assert.equal(excludedTitle("banned", "net"), "This phone was removed from the town \"net\"");
+    assert.equal(excludedTitle("left", "net"), "You left the town \"net\"");
   });
 
   it("on a desktop: the titles are as before", () => {
     vi.stubGlobal("navigator", { userAgent: DESKTOP_UA });
-    assert.equal(excludedTitle("banned", "net"), "This computer was removed from the network \"net\"");
+    assert.equal(excludedTitle("banned", "net"), "This computer was removed from the town \"net\"");
   });
 });

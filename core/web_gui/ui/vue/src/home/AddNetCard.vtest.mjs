@@ -1,4 +1,4 @@
-/* The "Join or create another network" card with its Join / Create tabs.
+/* The "Join or create another town" card with its Join / Create tabs.
  * The card runs on a fake node with two networks (A = `main` "friends", B = `k7q2xa` "my devices") and one empty slot that
  * `POST /api/nets` hands out; a network counts as taken once its slot holds a key (`id_hex`). */
 
@@ -19,12 +19,12 @@ import { resetNetBanner, useNetBanner } from "./add-net-banner.ts";
 
 const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";
-const STAY_BOTH = 'You stay in "friends" and "my devices". The new network gets its own tab in Networks.';
-const LIMIT = "Mesh Town is in 8 networks, the maximum. To join a new one, leave a network first. You can still rejoin one of these.";
-const LIMIT_REFUSED = "This is a new network, so it can't be added until you leave one.";
+const STAY_BOTH = 'You stay in "friends" and "my devices". The new town gets its own tab in Towns.';
+const LIMIT = "This computer is in 8 towns, the maximum. To join a new one, leave a town first. You can still rejoin one of these.";
+const LIMIT_REFUSED = "This is a new town, so it can't be added until you leave one.";
 const NEW_INVITE = "mesh-invite2-ABCDEFGH";
-const JOINING = "Joining the network…";
-const MINUTE = "This takes up to a minute. Your other networks keep working.";
+const JOINING = "Joining the town…";
+const MINUTE = "This takes up to a minute. Your other towns keep working.";
 const CREATE_TAB = "Create";
 const JOIN_TAB = "Join";
 
@@ -44,7 +44,7 @@ describe("the form", () => {
   describe("the card", () => {
     it("is titled and tells which networks you stay in", async () => {
       const card = await setup();
-      expect(card.text()).toContain("Join or create another network");
+      expect(card.text()).toContain("Join or create another town");
       expect(card.text()).toContain(STAY_BOTH);
     });
 
@@ -57,7 +57,7 @@ describe("the form", () => {
 
     it("has \"Add network\", \"Cancel\" and the Join and Create tabs", async () => {
       const card = await setup();
-      expect(card.controlTexts()).toEqual(expect.arrayContaining(["Add network", "Cancel", JOIN_TAB, CREATE_TAB]));
+      expect(card.controlTexts()).toEqual(expect.arrayContaining(["Add town", "Cancel", JOIN_TAB, CREATE_TAB]));
     });
 
     it("sends nothing until a button is pressed", async () => {
@@ -70,7 +70,7 @@ describe("the form", () => {
     const opts = withFreshSlot(twoNets());
     opts.slots = [opts.slots[0], opts.slots[2]];
     const card = await setup({ opts });
-    expect(card.text()).toContain('You stay in "friends". The new network gets its own tab in Networks.');
+    expect(card.text()).toContain('You stay in "friends". The new town gets its own tab in Towns.');
   });
 });
 
@@ -108,7 +108,7 @@ describe("a join that waits for members", () => {
       expect(card.visibleInput().attributes("placeholder")).toBe("Paste the invite here");
       expect(card.exists("#net-joining")).toBe(false);
       expect(card.text()).not.toContain(JOINING);
-      expect(card.controlTexts()).toEqual(expect.arrayContaining(["Add network", "Cancel"]));
+      expect(card.controlTexts()).toEqual(expect.arrayContaining(["Add town", "Cancel"]));
       expect(card.wrapper.find("#add-net-card").exists(), "the form stays open").toBe(true);
     });
   });
@@ -125,7 +125,7 @@ describe("eight networks", () => {
     const card = await setup({ opts: eightNets() });
     expect(card.text()).toContain(LIMIT);
     expect(card.visibleInputs()).toHaveLength(1);
-    expect(card.controlTexts()).toContain("Add network");
+    expect(card.controlTexts()).toContain("Add town");
     expect(card.controlTexts()).not.toContain(CREATE_TAB);
     expect(card.exists("#add-net-tab-create")).toBe(false);
     expect(card.postedPaths()).toEqual([]);
@@ -134,7 +134,7 @@ describe("eight networks", () => {
   it("refuses a word key before any request", async () => {
     const card = await setup({ opts: eightNets() });
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.alerts()).toEqual([LIMIT_REFUSED]);
     expect(card.postedPaths()).toEqual([]);
   });
@@ -152,7 +152,7 @@ describe("eight networks", () => {
     const card = await setup({ opts });
     card.node.routes["POST /api/network/join"] = { status: 409, body: { error: "too_many_nets", limit: 8 } };
     await card.when.typed(NEW_INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.alerts()).toEqual([LIMIT_REFUSED]);
     expect(card.postedPaths()).toEqual(["/api/network/join"]);
   });
@@ -163,7 +163,7 @@ describe("joining by invite", () => {
     const card = await setup();
     answersJoin(card.node);
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/join"]);
     expect(card.postedBodies()).toEqual([{}, { key: INVITE }]);
   });
@@ -172,13 +172,13 @@ describe("joining by invite", () => {
     const card = await setup();
     answersJoin(card.node);
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.wrapper.emitted("done")).toEqual([["joined", FRESH]]);
   });
 
   it("with an empty field says so and sends nothing", async () => {
     const card = await setup();
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.alerts()).toEqual(["Paste the invite first."]);
     expect(card.postedPaths()).toEqual([]);
   });
@@ -187,7 +187,7 @@ describe("joining by invite", () => {
     const card = await setup();
     answersJoin(card.node, { waiting: true });
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.wrapper.emitted("done")).toEqual([["waiting", FRESH]]);
     expect(card.text()).toContain(JOINING);
     expect(card.text()).toContain(MINUTE);
@@ -198,7 +198,7 @@ describe("joining by invite", () => {
     const message = 'The word "zebra" isn\'t in the dictionary';
     refusesJoin(card.node, 422, { error: "invalid_key", message, word: "zebra" });
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.marks()).toEqual(['"zebra"']);
     expect(card.alerts()).toEqual([message]);
   });
@@ -207,7 +207,7 @@ describe("joining by invite", () => {
     const card = await setup();
     refusesJoin(card.node, 409, { error: "net_already_added", slot: NET_B });
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.text()).toContain("You're already in \"my devices\" — this invite isn't needed. Keep it for someone else.");
     expect(card.controlTexts()).toContain('Open "my devices"');
   });
@@ -216,7 +216,7 @@ describe("joining by invite", () => {
     const card = await setup();
     refusesJoin(card.node, 409, { error: "net_already_added", slot: NET_B });
     await card.when.typed(INVITE);
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     await card.when.clicked('Open "my devices"');
     expect(location.hash).toBe("#peers/" + NET_B);
   });
@@ -226,7 +226,7 @@ describe("joining by invite", () => {
       const card = await setup({ opts: twoNets() });
       refusesNewSlotJoin(card.node, 422, { error: "invalid_key", message: "Not an invite" });
       await card.when.typed(INVITE);
-      await card.when.clicked("Add network");
+      await card.when.clicked("Add town");
       expect(card.alerts()).toEqual(["Not an invite"]);
       expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/join", "/api/net/" + FRESH + "/members/leave"]);
       expect(card.node.slotList.map((s) => s.id)).toEqual(["main", NET_B]);
@@ -238,7 +238,7 @@ describe("joining by invite", () => {
       const card = await setup();
       refusesJoin(card.node, 422, { error: "invalid_key", message: "Not an invite" });
       await card.when.typed(INVITE);
-      await card.when.clicked("Add network");
+      await card.when.clicked("Add town");
       expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/join"]);
       expect(card.node.slotList.map((s) => s.id)).toContain(FRESH);
     });
@@ -249,17 +249,17 @@ describe("creating a network", () => {
   it("the tabs swap the invite field for the name field, and back", async () => {
     const card = await setup();
     await card.when.clicked(CREATE_TAB);
-    expect(card.text()).toContain("Network name (members will see it in the invite)");
-    expect(card.controlTexts()).toEqual(expect.arrayContaining(["Create network", "Cancel", JOIN_TAB, CREATE_TAB]));
-    expect(card.controlTexts()).not.toContain("Add network");
+    expect(card.text()).toContain("Town name (members will see it in the invite)");
+    expect(card.controlTexts()).toEqual(expect.arrayContaining(["Create town", "Cancel", JOIN_TAB, CREATE_TAB]));
+    expect(card.controlTexts()).not.toContain("Add town");
     expect(card.visibleInputs()).toHaveLength(1);
     expect(card.exists("#add-net-label-input")).toBe(true);
     expect(card.exists("[id^=kind-]"), "no type choice").toBe(false);
     expect(card.wrapper.get("#add-net-tab-create").attributes("aria-selected")).toBe("true");
     await card.when.clicked(JOIN_TAB);
     expect(card.wrapper.get("#add-net-tab-join").attributes("aria-selected")).toBe("true");
-    expect(card.controlTexts()).toContain("Add network");
-    expect(card.controlTexts()).not.toContain("Create network");
+    expect(card.controlTexts()).toContain("Add town");
+    expect(card.controlTexts()).not.toContain("Create town");
     expect(card.visibleInput().attributes("placeholder")).toBe("Paste the invite here");
   });
 
@@ -268,7 +268,7 @@ describe("creating a network", () => {
     fresh(card.node).routes["POST /api/network/create"] = { key: "mesh2-secret", label: "work", restart: false };
     await card.when.clicked(CREATE_TAB);
     await card.when.typed("work");
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/create"]);
     expect(card.postedBodies()).toEqual([{}, { label: "work" }]);
     expect(card.wrapper.emitted("done")).toEqual([["created", FRESH]]);
@@ -279,7 +279,7 @@ describe("creating a network", () => {
     fresh(card.node).routes["POST /api/network/create"] = { key: "mesh2-secret", label: "work", restart: false };
     await card.when.clicked(CREATE_TAB);
     await card.when.typed("  work ");
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.exists("[id^=kind-]"), "no type choice").toBe(false);
     expect(card.postedBodies()).toEqual([{}, { label: "work" }]);
   });
@@ -290,7 +290,7 @@ describe("creating a network", () => {
     fresh(card.node).routes["POST /api/network/create"] = { status: 422, body: { error: "invalid", message: "name is taken" } };
     await card.when.clicked(CREATE_TAB);
     await card.when.typed("work");
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.alerts()).toEqual(["Name is taken"]);
     expect(useNetBanner().banner.value).toBeNull();
     expect(card.wrapper.emitted("done")).toEqual([["failed", null]]);
@@ -299,7 +299,7 @@ describe("creating a network", () => {
   it("with an empty name says so and sends nothing", async () => {
     const card = await setup();
     await card.when.clicked(CREATE_TAB);
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.alerts()).toEqual(['Enter a name, for example "family".']);
     expect(card.postedPaths()).toEqual([]);
   });
@@ -322,7 +322,7 @@ async function waiting(args) {
   const card = await setup(args);
   answersJoin(card.node, { waiting: true });
   await card.when.typed(INVITE);
-  await card.when.clicked("Add network");
+  await card.when.clicked("Add town");
   expect(card.exists("#net-joining"), "the waiting card is shown").toBe(true);
   return card;
 }

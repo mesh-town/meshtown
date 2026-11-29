@@ -52,7 +52,7 @@ describe("the node has been running for a long time (120 s), the directory is no
 
       expect(page.header()).toContain("members can't find you automatically");
       expect(page.status()).toBe("");
-      expect((page.header() + page.status()).toLowerCase()).not.toContain("loading network data");
+      expect((page.header() + page.status()).toLowerCase()).not.toContain("loading town data");
     });
 
     for (const n of [1, 2]) {
@@ -63,7 +63,7 @@ describe("the node has been running for a long time (120 s), the directory is no
         expect(page.header()).not.toContain("address directory");
         expect(page.status()).toContain("offline");
         expect(page.status().toLowerCase()).toContain("the address directory that helps members find each other is unavailable");
-        expect((page.header() + page.status()).toLowerCase()).not.toContain("loading network data");
+        expect((page.header() + page.status()).toLowerCase()).not.toContain("loading town data");
       });
     }
   });
@@ -79,11 +79,11 @@ describe("another is online, the directory is not connected (joined: false), the
 });
 
 describe("the node started recently (30 s), the directory is not connected", () => {
-  it("the header \"… · loading network data…\", \"Home\" \"Loading network data…\"", async () => {
+  it("the header \"… · loading town data…\", \"Home\" \"Loading town data…\"", async () => {
     const page = await setup({ peers: selfAndOffline(1), uptime: 30 });
 
-    expect(page.header()).toMatch(/ · loading network data…$/);
-    expect(page.status()).toBe("Loading network data…");
+    expect(page.header()).toMatch(/ · loading town data…$/);
+    expect(page.status()).toBe("Loading town data…");
   });
 });
 

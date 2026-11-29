@@ -25,7 +25,7 @@ function netLabelOf(source: PeersSource): string | null {
 
 function netPrefix(source: PeersSource): string {
   const label = netLabelOf(source);
-  return quotedNet(label) ? "Network" + quotedNet(label) + " · " : "";
+  return quotedNet(label) ? "Town" + quotedNet(label) + " · " : "";
 }
 
 // `peers` — an array of member rows or a whole snapshot; no network (no `network`) — null.
@@ -102,7 +102,7 @@ export function netStatusText(state: Partial<NodeState> | null | undefined): str
 // The explanation under the "Allow others…" switch.
 export function exitServerHint(enabled: boolean, label: string | null): string {
   return enabled
-    ? "On: members of the network" + quotedNet(label) +
+    ? "On: members of the town" + quotedNet(label) +
       " can open sites through your internet connection, and sites will see your IP address."
     : forDevice("Off: no one can open sites through this computer.");
 }

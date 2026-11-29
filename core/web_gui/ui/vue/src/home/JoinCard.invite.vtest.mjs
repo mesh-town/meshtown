@@ -98,7 +98,7 @@ describe("JoinCard > the one invite form", () => {
     mounted.store.nets = Array.from({ length: 8 }, (_, i) => brief(i === 0 ? "main" : "net" + i + "x", "n" + i));
     for (const n of mounted.store.nets) mounted.store.slots[n.id] = { state: baseState() };
     await send(mounted.wrapper);
-    expect(mounted.wrapper.get("#join-place-note").text()).toBe(NOTE_NEW_AT_LIMIT);
+    expect(mounted.wrapper.get("#join-place-note").text()).toBe(NOTE_NEW_AT_LIMIT());
     await press(mounted.wrapper);
     expect(mounted.wrapper.get("#join-key-error").attributes("hidden")).toBeUndefined();
     expect(mounted.wrapper.find("#join-place-note").exists()).toBe(false);

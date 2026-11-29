@@ -139,14 +139,14 @@ export async function leaveNet(api: ApiFn, slot: string): Promise<LeaveReply> {
 // Codes of a managed network: whole sentences, no prefix.
 const SENTENCES: Record<string, string> = {
   not_admin: "Only admins can do this.",
-  creator: "The creator of this network always stays an administrator.",
-  last_admin: "You're the only admin: make another member an admin or delete the network.",
+  creator: "The creator of this town always stays an administrator.",
+  last_admin: "You're the only admin: make another member an admin or delete the town.",
 };
 
 const REASONS: Record<string, string> = {
   self_target: "you can't remove your own computer",
   not_member: "that computer isn't in the member list",
-  left: "this computer has left the network",
+  left: "this computer has left the town",
   busy: NET_NAME + " is starting",
   invalid: "the member id is not valid",
   not_pending: "this member isn't waiting for admission",

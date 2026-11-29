@@ -81,7 +81,7 @@ describe("copySummary", () => {
     const w = setup({ api: async () => { throw new Error("The node responded with an error 500"); } });
     assert.equal(await copySummary(w.form, w.store, w.deps), "copied");
     assert.match(w.written[0], /log unavailable: The node responded with an error 500/);
-    assert.match(w.written[0], /✓ You're in the network/);
+    assert.match(w.written[0], /✓ You're in the town/);
   });
 
   it("the log refused without a message — \"log unavailable: no answer\"", async () => {
@@ -173,15 +173,15 @@ describe("toggleKey > show", () => {
   it("request error — \"failed\", the error text, full null", async () => {
     const w = setup({ api: async () => { throw new Error("The node is not responding"); } });
     assert.equal(await toggleKey(w.key, w.store, w.deps), "failed");
-    assert.equal(w.key.error, "Couldn't get the network key: the node is not responding");
+    assert.equal(w.key.error, "Couldn't get the town key: the node is not responding");
     assert.equal(w.key.full, null);
     assert.equal(w.key.shown, false);
   });
 
-  it("{key:null} — \"failed\", the error \"Mesh Town didn't return the network key…\"", async () => {
+  it("{key:null} — \"failed\", the error \"Mesh Town didn't return the town key…\"", async () => {
     const w = setup({ api: async () => ({ key: null }) });
     assert.equal(await toggleKey(w.key, w.store, w.deps), "failed");
-    assert.equal(w.key.error, NET_NAME + " didn't return the network key — try again");
+    assert.equal(w.key.error, NET_NAME + " didn't return the town key — try again");
     assert.equal(w.key.full, null);
   });
 });
@@ -191,7 +191,7 @@ describe("toggleKey > no network", () => {
     const w = setup();
     w.store.state = { ...w.store.state, network: null };
     assert.equal(await toggleKey(w.key, w.store, w.deps), "failed");
-    assert.equal(w.key.error, "You haven't joined the network — there is no key yet");
+    assert.equal(w.key.error, "You haven't joined a town — there is no key yet");
   });
 });
 
@@ -207,7 +207,7 @@ describe("toggleKey > network changed in flight", () => {
     assert.equal(w.key.full, null, "the key of the previous network must not remain");
     assert.equal(w.key.shown, false);
     assert.equal(w.key.netId, null);
-    assert.equal(w.key.error, "The network changed — click \"Show\" again.");
+    assert.equal(w.key.error, "The town changed — click \"Show\" again.");
   });
 
   it("the network disappeared in flight — also \"stale\"", async () => {

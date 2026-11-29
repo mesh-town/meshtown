@@ -116,7 +116,7 @@ function alreadyHere(form: JoinForm, body: ErrBody): JoinResult {
 }
 
 function atTheLimit(form: JoinForm): JoinResult {
-  form.inviteError = { message: ADD_NET_LIMIT, word: null };
+  form.inviteError = { message: ADD_NET_LIMIT(), word: null };
   return "limit";
 }
 

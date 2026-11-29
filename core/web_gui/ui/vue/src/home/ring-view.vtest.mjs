@@ -31,7 +31,7 @@ describe("ringView", () => {
   it("without members: green — \"only you\", red — \"no network\", legend is empty", () => {
     const empty = { peers: [], route: { state: "direct", exits: [] }, exit: { clients: [] } };
     expect(ringView(empty, "green").center).toEqual({ main: "only you", sub: "" });
-    expect(ringView(empty, "red").center).toEqual({ main: "no network", sub: "" });
+    expect(ringView(empty, "red").center).toEqual({ main: "no town", sub: "" });
     expect(ringView(empty, "green").legend).toEqual([]);
   });
 });

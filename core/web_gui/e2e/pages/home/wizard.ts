@@ -44,7 +44,7 @@ export class HomeWizard {
   readonly strip: Locator;
   /** "Step N of M". */
   readonly progress: Locator;
-  /** "✓ You joined the network …" — on the first screen after joining. */
+  /** "✓ You joined the town …" — on the first screen after joining. */
   readonly joined: Locator;
   readonly backButton: Locator;
   readonly nextButton: Locator;

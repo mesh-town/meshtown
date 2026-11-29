@@ -1,4 +1,4 @@
-/* The Join / Create tabs of the "Join or create another network" card: which one is active. */
+/* The Join / Create tabs of the "Join or create another town" card: which one is active. */
 
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

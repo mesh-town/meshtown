@@ -2,7 +2,7 @@
  * `dialog-specs.managed.test.mjs`).
  *
  *  - `dialogSpec(kind, ctx): { title, body: string[], hint?, action, danger }`; `kind`: "admit" | "block" | "leave".
- *    `ctx`: `{ name, net?, isMyExit?, label?, multi?, exitName? }` — `name`: the target as shown in the list; `net`: the network
+ *    `ctx`: `{ name, net?, isMyExit?, label?, multi?, exitName? }` — `name`: the target as shown in the list; `net`: the town
  *    name WITHOUT quotes (an absent or blank `net` drops the ' "..."' part, no "undefined" in any text).
  *  - The paragraph "{n} is your exit: ..." is the LAST entry of `body`, only when `isMyExit` is true and the kind is not "leave".
  *  - `danger` is true for all of them but "admit". No dialog here has a field. */
@@ -20,7 +20,7 @@ describe("admit", () => {
   it("asks to confirm the member joining, and the join is immediate", () => {
     const s = spec("admit");
     assert.equal(s.title, "Confirm old-laptop joining?");
-    assert.equal(s.body[0], 'old-laptop asked to join the network "family". After your confirmation it joins right away.');
+    assert.equal(s.body[0], 'old-laptop asked to join the town "family". After your confirmation it joins right away.');
     assert.equal(s.action, "Confirm old-laptop");
     assert.equal(s.danger, false);
   });
@@ -41,10 +41,10 @@ describe("block", () => {
     ]);
   });
 
-  it("says that only this computer is affected and points to \"Remove from network\"", () => {
+  it("says that only this computer is affected and points to \"Remove from town\"", () => {
     assert.equal(
       spec("block").hint,
-      'Only this computer is affected: old-laptop stays in the network and keeps working with other members. To remove it for everyone, choose "Remove from network" instead.',
+      'Only this computer is affected: old-laptop stays in the town and keeps working with other members. To remove it for everyone, choose "Remove from town" instead.',
     );
   });
 
@@ -55,8 +55,8 @@ describe("block", () => {
 });
 
 describe("leave", () => {
-  it("asks to leave the network, by its name", () => {
-    assert.equal(spec("leave").title, 'Leave the network "family"?');
+  it("asks to leave the town, by its name", () => {
+    assert.equal(spec("leave").title, 'Leave the town "family"?');
   });
 
   it("says that all members disconnect and a new invite is needed to come back", () => {
@@ -69,37 +69,37 @@ describe("leave", () => {
     assert.ok(!spec("leave").hint, "hint: " + spec("leave").hint);
   });
 
-  it("the button: \"Leave network\" (red)", () => {
-    assert.equal(spec("leave").action, "Leave network");
+  it("the button: \"Leave town\" (red)", () => {
+    assert.equal(spec("leave").action, "Leave town");
     assert.equal(spec("leave").danger, true);
   });
 });
 
-describe("leave in a page with several networks", () => {
+describe("leave in a page with several towns", () => {
   const MULTI = { multi: true, net: "my devices" };
-  const OTHERS_STAY = "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.";
+  const OTHERS_STAY = "This computer leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.";
 
-  it("the title is short and names the network", () => {
+  it("the title is short and names the town", () => {
     assert.equal(spec("leave", MULTI).title, 'Leave "my devices"?');
   });
 
-  it("the body says that the other networks stay", () => {
+  it("the body says that the other towns stay", () => {
     assert.deepEqual(spec("leave", MULTI).body, [OTHERS_STAY]);
   });
 
-  it("the button is still red \"Leave network\", no hint and no field", () => {
+  it("the button is still red \"Leave town\", no hint and no field", () => {
     const s = spec("leave", MULTI);
-    assert.equal(s.action, "Leave network");
+    assert.equal(s.action, "Leave town");
     assert.equal(s.danger, true);
     assert.ok(!s.hint, "hint: " + s.hint);
     assert.ok(!s.field, "field: " + JSON.stringify(s.field));
   });
 
-  describe("the exit is a member of this network", () => {
+  describe("the exit is a member of this town", () => {
     it("a second paragraph names the exit", () => {
       assert.deepEqual(spec("leave", { ...MULTI, exitName: "peer-one" }).body, [
         OTHERS_STAY,
-        "Your exit peer-one is in this network. After you leave, sites will open directly until you choose another exit.",
+        "Your exit peer-one is in this town. After you leave, sites will open directly until you choose another exit.",
       ]);
     });
 
@@ -109,7 +109,7 @@ describe("leave in a page with several networks", () => {
     });
   });
 
-  describe("the exit is in another network", () => {
+  describe("the exit is in another town", () => {
     it.each([undefined, null, ""])("exitName %j: no paragraph about the exit", (exitName) => {
       assert.deepEqual(spec("leave", { ...MULTI, exitName }).body, [OTHERS_STAY]);
     });
@@ -120,7 +120,7 @@ describe("leave in a page with several networks", () => {
   });
 });
 
-describe("leave in a page with one network is the same as before", () => {
+describe("leave in a page with one town is the same as before", () => {
   const PLAIN = spec("leave");
 
   it.each([{ multi: false }, { multi: undefined }, { exitName: null }])("context %j gives the plain spec", (over) => {
@@ -133,7 +133,7 @@ describe("leave in a page with one network is the same as before", () => {
   });
 
   it("the sentences are unchanged, word for word", () => {
-    assert.equal(PLAIN.title, 'Leave the network "family"?');
+    assert.equal(PLAIN.title, 'Leave the town "family"?');
     assert.deepEqual(PLAIN.body, [
       "This computer disconnects from all members, and sites stop opening through Mesh Town. To come back, you'll need a new invite from a member.",
     ]);
@@ -165,14 +165,14 @@ describe("the target is my chosen exit", () => {
 });
 
 describe("the names are taken from the context", () => {
-  it("another member and another network", () => {
+  it("another member and another town", () => {
     const other = spec("block", { name: "member cccc3333", net: "office" });
     assert.equal(other.title, "Block member cccc3333 on this computer?");
     assert.equal(other.action, "Block member cccc3333");
   });
 });
 
-describe("no network name in the context", () => {
+describe("no town name in the context", () => {
   it.each(["admit", "leave"])("%s: no empty quotes, no \"undefined\"", (kind) => {
     for (const net of [undefined, "", "   "]) {
       const s = spec(kind, { net });
@@ -202,7 +202,7 @@ describe("any kind", () => {
   });
 });
 
-// The spec of `kind` for the default context (a member "old-laptop" in the network "family").
+// The spec of `kind` for the default context (a member "old-laptop" in the town "family").
 function spec(kind, over = {}) {
   return dialogSpec(kind, ctx(over));
 }

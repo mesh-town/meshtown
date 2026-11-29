@@ -47,15 +47,15 @@ describe("statusLine", () => {
   });
 
   describe("no network", () => {
-    it("grey \"You haven't joined a Mesh Town network yet\"", () => {
+    it("grey \"You haven't joined a town yet\"", () => {
       const got = statusLine(node("running", { network: null }), createConn());
-      assert.deepEqual(got, { level: "grey", text: "You haven't joined a Mesh Town network yet" });
+      assert.deepEqual(got, { level: "grey", text: "You haven't joined a town yet" });
     });
 
-    it("the node is looking for the network by invite — \"Looking for the network \"…\"…\", as on Home", () => {
+    it("the node is looking for the network by invite — \"Looking for the town \"…\"…\", as on Home", () => {
       const invite = { state: "waiting", message: "", label: "home", expires_unix: 1 };
       const got = statusLine(node("running", { network: null, node: { status: "running", invite_join: invite } }), createConn());
-      assert.deepEqual(got, { level: "grey", text: "Looking for the network \"home\"…" });
+      assert.deepEqual(got, { level: "grey", text: "Looking for the town \"home\"…" });
     });
   });
 
@@ -69,7 +69,7 @@ describe("statusLine", () => {
 
     it("empty reason falls through to no network", () => {
       const got = statusLine(node("running", { network: null, node: { status: "running", start_error: "" } }), createConn());
-      assert.deepEqual(got, { level: "grey", text: "You haven't joined a Mesh Town network yet" });
+      assert.deepEqual(got, { level: "grey", text: "You haven't joined a town yet" });
     });
   });
 
@@ -113,14 +113,14 @@ describe("statusLine", () => {
         assert.equal(got.text, HEAD + "invite members");
       });
 
-      it("only the own row, directory not connected — \"loading network data…\", not \"invite\" and not \"only you so far\"", () => {
+      it("only the own row, directory not connected — \"loading town data…\", not \"invite\" and not \"only you so far\"", () => {
         const got = statusLine(node("running", { peers: [SELF], transport: dht(false) }), createConn());
-        assert.equal(got.text, HEAD + "loading network data…");
+        assert.equal(got.text, HEAD + "loading town data…");
       });
 
-      it("snapshot without transport — also \"loading network data…\"", () => {
+      it("snapshot without transport — also \"loading town data…\"", () => {
         const got = statusLine(node("running", { peers: [SELF] }), createConn());
-        assert.equal(got.text, HEAD + "loading network data…");
+        assert.equal(got.text, HEAD + "loading town data…");
       });
 
       it("one other member offline, directory connected — \"the other member is offline\"", () => {
@@ -133,9 +133,9 @@ describe("statusLine", () => {
         assert.equal(got.text, HEAD + "all other members are offline");
       });
 
-      it("other members offline, directory not connected — \"loading network data…\"", () => {
+      it("other members offline, directory not connected — \"loading town data…\"", () => {
         const got = statusLine(node("running", { peers: [SELF, OFFLINE, OFFLINE], transport: dht(false) }), createConn());
-        assert.equal(got.text, HEAD + "loading network data…");
+        assert.equal(got.text, HEAD + "loading town data…");
       });
 
       it("another member online, directory not connected — \"1 member online\": loading does not override connectivity", () => {
@@ -160,14 +160,14 @@ describe("statusLine of a computer removed by an admin", () => {
   it("red_line_when_me_excluded", () => {
     const got = statusLine(node("running", { members: { me_excluded: true } }), createConn());
     assert.equal(got.level, "red");
-    assert.match(got.text, /^Removed from the network "family" by an admin/);
+    assert.match(got.text, /^Removed from the town "family" by an admin/);
   });
 
   it("an excluded node with refusals shows the removed line", () => {
     const refused = { names: ["peer-one"] };
     const got = statusLine(node("running", { members: { me_excluded: true } }), createConn(), null, null, refused);
     assert.equal(got.level, "red");
-    assert.match(got.text, /^Removed from the network "family" by an admin/);
+    assert.match(got.text, /^Removed from the town "family" by an admin/);
     assert.doesNotMatch(got.text, /^Sites won't open/);
   });
 
@@ -191,7 +191,7 @@ describe("statusLine of a computer removed by an admin", () => {
 
   it("without a network the header says it is not joined", () => {
     const got = statusLine(node("running", { network: null }), createConn(), membersReply({ me_excluded: true }));
-    assert.deepEqual(got, { level: "grey", text: "You haven't joined a Mesh Town network yet" });
+    assert.deepEqual(got, { level: "grey", text: "You haven't joined a town yet" });
   });
 
   it("a node that does not answer is still reported as such", () => {
@@ -203,9 +203,9 @@ describe("statusLine of a computer removed by an admin", () => {
 describe("othersOnlineText", () => {
   // `peers` are functions: SELF/OFFLINE/ONLINE are declared at the bottom of the file, while `describe` reads the table when the module loads.
   const rows = [
-    { others: "no other rows (only the own one)", peers: () => [SELF], noTransport: "loading network data…", notJoined: "loading network data…", joined: "invite members" },
-    { others: "one other member offline", peers: () => [SELF, OFFLINE], noTransport: "loading network data…", notJoined: "loading network data…", joined: "the other member is offline" },
-    { others: "two other members offline", peers: () => [SELF, OFFLINE, OFFLINE], noTransport: "loading network data…", notJoined: "loading network data…", joined: "all other members are offline" },
+    { others: "no other rows (only the own one)", peers: () => [SELF], noTransport: "loading town data…", notJoined: "loading town data…", joined: "invite members" },
+    { others: "one other member offline", peers: () => [SELF, OFFLINE], noTransport: "loading town data…", notJoined: "loading town data…", joined: "the other member is offline" },
+    { others: "two other members offline", peers: () => [SELF, OFFLINE, OFFLINE], noTransport: "loading town data…", notJoined: "loading town data…", joined: "all other members are offline" },
     { others: "one other member online", peers: () => [SELF, ONLINE], noTransport: "1 member online", notJoined: "1 member online", joined: "1 member online" },
   ];
 
@@ -254,8 +254,8 @@ describe("othersOnlineText", () => {
       assert.equal(othersOnlineText({ peers: null, transport: dht(true) }), "invite members");
     });
 
-    it("peers empty, no directory — \"loading network data…\"", () => {
-      assert.equal(othersOnlineText({ peers: [] }), "loading network data…");
+    it("peers empty, no directory — \"loading town data…\"", () => {
+      assert.equal(othersOnlineText({ peers: [] }), "loading town data…");
     });
 
     it("an offline member without the self field is also another member: \"the other member is offline\"", () => {
@@ -300,13 +300,13 @@ describe("identityStrip", () => {
     const got = identityStrip(temporary("file_preserved"), { message: "can't be rewritten" });
     assert.equal(got.cls, "identity-strip-preserved");
     assert.match(got.text, /^Mesh Town couldn't update the settings file\. It did not change the file/);
-    assert.match(got.text, /access to your Mesh Town network\. /);
+    assert.match(got.text, /access to your town\. /);
     assert.match(got.text, /Can't be rewritten\. After a restart/);
   });
 
   it("file_preserved without a reason — the note and the consequence", () => {
     const got = identityStrip(temporary("file_preserved"), null);
-    assert.ok(got.text.endsWith("Mesh Town network. " + CONSEQUENCE), got.text);
+    assert.ok(got.text.endsWith("town. " + CONSEQUENCE), got.text);
   });
 
   it("any other reason — problem; field_errors joined with \"; \"", () => {

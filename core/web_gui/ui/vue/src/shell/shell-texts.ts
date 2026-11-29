@@ -6,7 +6,7 @@ import { inAppPage } from "../home/browser-setup.ts";
 export const SHELL_NO_STORE = "AppShell: store not provided (STORE_KEY)";
 
 export const SHELL_TAB_HOME = "Home";
-export const SHELL_TAB_PEERS = "Networks";
+export const SHELL_TAB_PEERS = "Towns";
 export const SHELL_TAB_APPS = "Apps";
 export const SHELL_TAB_DOMAINS = "Site checks";
 export const SHELL_TAB_DOMAINS_NARROW = "Sites";
@@ -31,5 +31,5 @@ export const SHELL_TAB_UNSAVED = "You have unsaved changes";
 // The node identity strip: the Rust test `identity_texts_match_page` reads these phrases verbatim.
 export const IDENTITY_DECLINED_NOTE = NET_NAME + " was started in a mode that doesn't remember this computer. ";
 export const IDENTITY_PROBLEM_NOTE = NET_NAME + " couldn't remember this computer: there is an error in the settings file. ";
-export const IDENTITY_PRESERVED_NOTE = NET_NAME + " couldn't update the settings file. It did not change the file, so nothing is lost. Don't delete this file: it may contain access to your " + NET_NAME + " network. ";
+export const IDENTITY_PRESERVED_NOTE = NET_NAME + " couldn't update the settings file. It did not change the file, so nothing is lost. Don't delete this file: it may contain access to your town. ";
 export const restartConsequenceText = (who: string): string => "After a restart, other members will see " + who + " as a new member.";

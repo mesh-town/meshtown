@@ -12,10 +12,10 @@ vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }))
 const INVITE = "mesh-invite2-ABCDEFGH";
 const INSPECT = "/api/network/inspect";
 const CREATE = "/api/network/create";
-const MANAGED_LINE = 'Network "work" · Admins decide who joins';
+const MANAGED_LINE = 'Town "work" · Admins decide who joins';
 const MANAGED_STATUS =
   'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". ' +
-  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.";
+  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a town that has no admin.";
 const NO_NET = { state: baseState({ network: null, peers: [] }) };
 
 let mounted;

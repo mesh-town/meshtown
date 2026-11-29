@@ -9,7 +9,7 @@ import {
 } from "./home-view.ts";
 
 describe("homeMode and wizardStep", () => {
-  describe("no network", () => {
+  describe("no town", () => {
     it("setup, step 1 — with any mark", () => {
       for (const mark of [null, "browser", "exit", "done"]) {
         assert.equal(homeMode(snap({ network: null }), mark), "wizard", "mark " + mark);
@@ -39,11 +39,11 @@ describe("homeMode and wizardStep", () => {
 
 describe("statePanel", () => {
   describe("join progress by invite", () => {
-    const searching = { phase: "searching", main: "Looking for the network…", sub: "waiting" };
+    const searching = { phase: "searching", main: "Looking for the town…", sub: "waiting" };
 
     it("searching and entering — a grey panel with a spinner, ahead of the node and route", () => {
       const p = statePanel({ node: { status: "online" }, network: { label: "x" } }, null, searching);
-      assert.deepEqual(p, { level: "grey", main: "Looking for the network…", line: "Looking for the network…", sub: "waiting", actions: [], busy: true });
+      assert.deepEqual(p, { level: "grey", main: "Looking for the town…", line: "Looking for the town…", sub: "waiting", actions: [], busy: true });
       assert.equal(statePanel(null, "silent", { ...searching, phase: "entering" }).busy, true);
     });
 

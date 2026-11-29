@@ -10,7 +10,7 @@ async function segmentBoxes(page: Page, seg: string): Promise<{ h: number; r: st
 }
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`81-contrast: ${theme}: setup screens, Networks and Home keep WCAG contrast (text 4.5, controls 3)`, async ({ app, page, targetKind }) => {
+  test(`81-contrast: ${theme}: setup screens, Towns and Home keep WCAG contrast (text 4.5, controls 3)`, async ({ app, page, targetKind }) => {
     test.skip(targetKind === 'node', 'the setup screens are shown the same way on a real node; the demo is enough');
     await page.emulateMedia({ colorScheme: theme });
     const wizard = app.wizard;
@@ -48,9 +48,9 @@ for (const theme of ['dark', 'light'] as const) {
       await measure(WIZARD, 'exit screen');
     });
 
-    await test.step('Networks tab and Home', async () => {
+    await test.step('Towns tab and Home', async () => {
       await app.tabs.open('peers');
-      await measure('#sec-peers', 'Networks tab');
+      await measure('#sec-peers', 'Towns tab');
       await app.tabs.open('home');
       await measure('#sec-home', 'Home');
     });

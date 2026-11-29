@@ -64,7 +64,7 @@ describe("address directory unavailable: node running for a long time, joined: f
 
     describe("member counter on Home", () => {
       it("those offline are still counted: \"you and 2 others, none online\"", () => {
-        assert.equal(membersCountText(setup({ others: 2 }).state), "Network \"family\" · you and 2 others, none online");
+        assert.equal(membersCountText(setup({ others: 2 }).state), "Town \"family\" · you and 2 others, none online");
       });
     });
 
@@ -125,12 +125,12 @@ describe("address directory connected (joined: true), node running for a long ti
 });
 
 describe("node started recently (30 s), no directory — still \"loading\"", () => {
-  it("Home: \"Loading network data…\"", () => {
-    assert.equal(setup({ others: 1, uptime: 30 }).statusText(), "Loading network data…");
+  it("Home: \"Loading town data…\"", () => {
+    assert.equal(setup({ others: 1, uptime: 30 }).statusText(), "Loading town data…");
   });
 
-  it("header: \"loading network data…\"", () => {
-    assert.equal(setup({ others: 1, uptime: 30 }).headerTail(), "loading network data…");
+  it("header: \"loading town data…\"", () => {
+    assert.equal(setup({ others: 1, uptime: 30 }).headerTail(), "loading town data…");
   });
 });
 
