@@ -60,14 +60,14 @@ The node page opens at `http://<router address>:7777/` from the home network (`b
 
 Entware has no process supervisor: if the node crashes, it stays stopped until the next start or reboot.
 
-The node state (`config.json` with the network key, the web token) is in `/opt/etc/meshtown/`; the package never
+The node state (`config.json` with the town key, the web token) is in `/opt/etc/meshtown/`; the package never
 touches it, so it survives updates and removal.
 
 Update:
 
     opkg update && opkg upgrade meshtown
 
-Remove (stops the service; the state directory stays, delete it by hand to forget the network):
+Remove (stops the service; the state directory stays, delete it by hand to forget the town):
 
     opkg remove meshtown
 
