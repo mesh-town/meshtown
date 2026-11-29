@@ -17,7 +17,7 @@ pub(in crate::tunnel::service) const DNS_FILE: &str = "dns";
 
 /// What is kept from before the tunnel until it ends.
 pub(super) struct Memo {
-    dns: DnsBackup,
+    pub(super) dns: DnsBackup,
 }
 
 /// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start) and the wall is
