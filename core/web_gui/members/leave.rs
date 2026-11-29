@@ -24,7 +24,7 @@ fn confirmed(map: &Map<String, Value>) -> bool {
 }
 
 const KEY_FROM_FLAG: &str =
-    "the network key comes from --key or MESHTOWN_KEY: restart without it to leave";
+    "the town key comes from --key or MESHTOWN_KEY: restart without it to leave";
 
 /// What the leave handler needs to know of a live slot before it acts.
 struct Standing {

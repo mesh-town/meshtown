@@ -67,7 +67,7 @@ function serverSide(node) {
     failWith(action, status, error, message) {
       node.routes["POST /api/members/" + action] = { status, body: { error, message } };
     },
-    // The list request itself fails: 409 `busy` (the node is not in a network now) / the network is gone.
+    // The list request itself fails: 409 `busy` (the node is not in a town now) / the network is gone.
     membersBusy() { node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a network" } }; },
     membersUnreachable() { node.routes["GET /api/members"] = () => { throw new TypeError("Failed to fetch"); }; },
     postedBodies: (action) => node.calls.filter((c) => c.method === "POST" && c.path === "/api/members/" + action).map((c) => c.body),

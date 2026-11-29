@@ -24,8 +24,8 @@ use crate::transport::net::{NodeSecret, PeerAddr};
 use crate::web_gui::{ActionError, InviteJoinState, InviteJoinView, PendingInvite, SaveKey};
 
 const TEXT_WAITING: &str =
-    "Waiting for network members: as soon as anyone from the invite is online, \
-this computer will join the network.";
+    "Waiting for members of the town: as soon as anyone from the invite is online, \
+this computer will join the town.";
 
 /// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` no longer has one).
 pub(super) struct InviteWait {

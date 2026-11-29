@@ -82,10 +82,10 @@ fn text_of(e: &RedeemError) -> String {
     match e {
         RedeemError::Used => "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one.".into(),
         RedeemError::Expired => TEXT_EXPIRED.into(),
-        RedeemError::Unknown => "Network members don't know this invite: it was revoked, it has expired or the string is damaged. Ask whoever sent it for a new one.".into(),
-        RedeemError::WrongNetwork => "A member answered with another network's key — the invite was not accepted.".into(),
+        RedeemError::Unknown => "Members of the town don't know this invite: it was revoked, it has expired or the string is damaged. Ask whoever sent it for a new one.".into(),
+        RedeemError::WrongNetwork => "A member answered with another town's key — the invite was not accepted.".into(),
         RedeemError::Excluded => "This computer can't rejoin this town. The invite wasn't used up — someone else can join with it.".into(),
-        RedeemError::NotFromAdmin => "This invite can't be used: whoever made it is not a network admin now. Ask a network admin for a new one.".into(),
+        RedeemError::NotFromAdmin => "This invite can't be used: whoever made it is not a town admin now. Ask a town admin for a new one.".into(),
         RedeemError::Bind(why) => format!("couldn't set up a connection for joining: {why}"),
     }
 }

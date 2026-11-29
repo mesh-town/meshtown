@@ -234,7 +234,7 @@ async fn attempt(
 }
 
 const REKEY_NOTE: &str =
-    "the network refused this computer's key as excluded; joined with a new key";
+    "the town refused this computer's key as excluded; joined with a new key";
 
 /// A progress line: only when the pause between rounds has changed.
 fn report_progress(last: &AtomicU64, pr: Progress) {

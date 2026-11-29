@@ -90,7 +90,7 @@ pub(crate) fn enter(node: &DemoNode, head: &InviteHead, save: SaveKey) -> Result
     };
     if let Err(e) = save(&key, None) {
         let t = node.state.lock().unwrap().t;
-        node.push_log(t, "node", format!("the network key was not saved: {e}"));
+        node.push_log(t, "node", format!("the town key was not saved: {e}"));
     }
     node.switch_network(&key);
     let mut st = node.state.lock().unwrap();

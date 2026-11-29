@@ -28,7 +28,7 @@ pub(super) fn fall_back_to_waiting(ctl: &NodeCtl, e: &anyhow::Error) {
     let reason = format!("{e:#}").trim_end_matches('.').to_string();
     say(
         "node",
-        format!("start failed: {reason}; the node is still waiting for a network"),
+        format!("start failed: {reason}; the node is still waiting for a town"),
     );
     ctl.fall_back_to_no_network(reason);
 }

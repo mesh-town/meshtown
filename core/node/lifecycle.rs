@@ -124,7 +124,7 @@ async fn wait_then_run(
                     Err(e) => {
                         say(
                             "node",
-                            format!("{e:#}; the node is still waiting for a network"),
+                            format!("{e:#}; the node is still waiting for a town"),
                         );
                         ctl.mark_no_network();
                     }
