@@ -5,8 +5,9 @@ import { APPS_LIVE_NOTE, APPS_NEED_ONE_OR_ALL } from "../common/pac-texts.ts";
 import { STORE_KEY } from "../core/store.ts";
 import AppList from "../home/wizard/AppList.vue";
 import Card from "../common/ui/Card.vue";
+import VpnPower from "../common/ui/VpnPower.vue";
 import Stack from "../common/ui/Stack.vue";
-import { APPS_TAB_LEAD, APPS_TAB_TURN_ON, APPS_TAB_VPN_OFF } from "./apps-texts.ts";
+import { APPS_TAB_LEAD } from "./apps-texts.ts";
 
 const store = inject(STORE_KEY)!;
 const live = computed(() => store.state?.tunnel?.enabled === true);
@@ -16,8 +17,8 @@ const live = computed(() => store.state?.tunnel?.enabled === true);
   <Card id="apps-section">
    <Stack gap="m">
     <p class="hint" id="apps-lead">{{ APPS_TAB_LEAD }}</p>
-    <p v-if="!live" class="hint" id="apps-off-note">{{ APPS_TAB_VPN_OFF }} <a href="#home" id="apps-turn-on">{{ APPS_TAB_TURN_ON }}</a></p>
-    <AppList :need-text="APPS_NEED_ONE_OR_ALL" :disabled="!live" />
+    <VpnPower context="apps" />
+    <AppList :need-text="APPS_NEED_ONE_OR_ALL" />
     <p v-if="live" class="hint" id="apps-live-note">{{ APPS_LIVE_NOTE }}</p>
    </Stack>
   </Card>

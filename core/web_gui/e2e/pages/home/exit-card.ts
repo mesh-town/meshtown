@@ -13,7 +13,7 @@ export interface RadioRow {
 }
 
 /**
- * The "Exit via…" card on the first screen: the exit list (radio buttons), the hint,
+ * The "Choose an exit" card on the first screen: the exit list (radio buttons), the hint,
  * the route status line. Merges `ExitSection`, `HomeExit` and part of `HomeUx`.
  */
 export class HomeExitCard {

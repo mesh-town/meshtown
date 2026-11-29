@@ -77,6 +77,7 @@ export const HOME_WIZARD_JOIN_BTN = "Join with an invite";
 export const HOME_WIZARD_CREATE_BTN = "Create a new town";
 export const HOME_WIZARD_TITLE = "Set up " + NET_NAME;
 export const HOME_WIZARD_JOINED = "✓ You joined the town";
+export const HOME_WIZARD_RESTART = "Restart " + NET_NAME + " and open this page again.";
 export const HOME_WIZARD_JOINED_NOT_RUNNING = "The town is saved, but " + NET_NAME + " isn't running yet";
 export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
