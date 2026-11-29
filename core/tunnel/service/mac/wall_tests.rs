@@ -19,6 +19,8 @@ struct Fake {
     on: Rc<RefCell<bool>>,
     /// The interfaces the system has, and the devices the hold tunnel was started on.
     ifaces: Rc<RefCell<Vec<String>>>,
+    /// Whether listing the interfaces fails.
+    unlistable: Rc<RefCell<bool>>,
     tuns: Rc<RefCell<Vec<String>>>,
 }
 
@@ -31,6 +33,7 @@ impl Default for Fake {
             saved: Rc::default(),
             on: Rc::new(RefCell::new(true)),
             ifaces: Rc::default(),
+            unlistable: Rc::default(),
             tuns: Rc::default(),
         }
     }
@@ -81,8 +84,9 @@ impl Pf for Fake {
     fn holds(&self, _token: &str) -> bool {
         *self.on.borrow()
     }
-    fn interfaces(&self) -> Vec<String> {
-        self.ifaces.borrow().clone()
+    fn interfaces(&self) -> anyhow::Result<Vec<String>> {
+        anyhow::ensure!(!*self.unlistable.borrow(), "interfaces cannot be listed");
+        Ok(self.ifaces.borrow().clone())
     }
     fn saved_token(&self) -> Option<String> {
         self.saved.borrow().clone()
@@ -581,4 +585,34 @@ fn the_tunnel_name_is_forgotten_only_when_held_stops() {
         *fake.tuns.borrow(),
         ["utun10", "utun10", "utun11", "utun11", "utun12"]
     );
+}
+
+#[test]
+fn close_fails_when_interfaces_cannot_be_listed() {
+    let fake = Fake::default();
+    *fake.unlistable.borrow_mut() = true;
+    assert!(Wall::new(fake.clone()).close(&selected()).is_err());
+    assert_eq!(count(&fake, "load"), 0);
+    assert_eq!(count(&fake, "enable"), 0);
+    assert_eq!(count(&fake, "held.start"), 0);
+}
+
+#[test]
+fn failed_interface_listing_does_not_pin_the_tunnel_name() {
+    let fake = Fake::default();
+    let wall = Wall::new(fake.clone());
+    *fake.unlistable.borrow_mut() = true;
+    assert!(wall.close(&selected()).is_err());
+    *fake.unlistable.borrow_mut() = false;
+    *fake.ifaces.borrow_mut() = vec!["utun10".into()];
+    wall.close(&selected()).unwrap();
+    assert_eq!(*fake.tuns.borrow(), ["utun11"]);
+    let loaded = fake.log.borrow().iter().any(|c| c.contains("on utun11 "));
+    assert!(loaded && !fake.log.borrow().iter().any(|c| c.contains("on utun10 ")));
+}
+
+#[test]
+fn interface_names_lists_loopback() {
+    let names = sys::interface_names().unwrap();
+    assert!(names.iter().any(|n| n == "lo0"), "{names:?}");
 }

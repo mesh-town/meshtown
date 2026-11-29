@@ -28,8 +28,8 @@ pub(super) trait Pf {
     fn holds(&self, token: &str) -> bool;
     /// The token kept from a run of the service that died before it gave it back.
     fn saved_token(&self) -> Option<String>;
-    /// The names of the network interfaces that exist now.
-    fn interfaces(&self) -> Vec<String>;
+    /// The names of the network interfaces that exist now; an error when the system cannot list them.
+    fn interfaces(&self) -> anyhow::Result<Vec<String>>;
     /// Keeps the token (or, with none, forgets it) so that the next run of the service can give it back.
     fn save_token(&self, token: Option<&str>) -> anyhow::Result<()>;
 }
@@ -129,10 +129,15 @@ impl<P: Pf + Held> Wall<P> {
     }
 
     /// The device name of the hold tunnel: the one it already runs on, else the first free one.
-    fn tun_name(&self) -> String {
+    /// A failed listing is an error and is not remembered: a name picked blind could be a taken one.
+    fn tun_name(&self) -> anyhow::Result<String> {
         let mut tun = self.tun.lock().unwrap_or_else(|e| e.into_inner());
-        tun.get_or_insert_with(|| free_utun(&self.pf.interfaces()))
-            .clone()
+        if let Some(name) = tun.as_ref() {
+            return Ok(name.clone());
+        }
+        let name = free_utun(&self.pf.interfaces()?);
+        *tun = Some(name.clone());
+        Ok(name)
     }
 
     fn forget_tun(&self) {
@@ -142,7 +147,7 @@ impl<P: Pf + Held> Wall<P> {
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
-        let tun = self.tun_name();
+        let tun = self.tun_name()?;
         self.pf.load(&rules(hold, &tun))?;
         // A token from the file is adopted only while the filter still holds it: after a reboot it is void.
         if token.is_none() {
