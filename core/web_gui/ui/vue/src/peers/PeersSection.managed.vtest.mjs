@@ -1,7 +1,7 @@
-/* The Members tab of a Managed network, the whole page on a fake node: the Admin badge, the line of admins (`#admins-line`),
- * the plaque instead of the invite button (`#peers-invite-note`), the "Delete network for everyone…" entry (`#you-delete-net-btn`
- * in the "You" block, which shows with several networks) and the card of an excluded computer with the admin's name.
- * Network "work" is the single one unless a test says two; names: this computer "finch-unwary", admins "anna" and (when listed) "bob". */
+/* The Members tab of a Managed town, the whole page on a fake node: the Admin badge, the line of admins (`#admins-line`),
+ * the plaque instead of the invite button (`#peers-invite-note`), the "Delete town for everyone…" entry (`#you-delete-net-btn`
+ * in the "You" block, which shows with several towns) and the card of an excluded computer with the admin's name.
+ * Town "work" is the single one unless a test says two; names: this computer "finch-unwary", admins "anna" and (when listed) "bob". */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INVITE_NAME, openInviteDialog, submitInviteDialog } from "../testing/invite-dialog.mjs";
@@ -16,7 +16,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
 
 describe("the Admin badge", () => {
-  it("is on every admin row in a Managed network, this computer's own row included", async () => {
+  it("is on every admin row in a Managed town, this computer's own row included", async () => {
     const page = await open(managedNode({ meRole: "admin", admins: [ME_FULL, ANNA_FULL] }));
     expect(page.badgesOf("finch-unwary")).toContain("Admin");
     expect(page.badgesOf("anna")).toContain("Admin");
@@ -48,7 +48,7 @@ describe("the line of admins", () => {
 });
 
 describe("the invitation", () => {
-  describe("a member of a Managed network", () => {
+  describe("a member of a Managed town", () => {
     it("sees the plaque with the admins, without the button", async () => {
       const page = await open(managedNode({ meRole: "member", admins: [ANNA_FULL, BOB_FULL] }));
       expect(page.inviteNote()).toBe('Only admins can invite people to "work". Ask anna or bob to send an invite.');
@@ -94,11 +94,11 @@ describe("the invitation", () => {
   });
 });
 
-describe("deleting the network", () => {
-  describe("an admin with several networks", () => {
+describe("deleting the town", () => {
+  describe("an admin with several towns", () => {
     it("sees the red entry in the You block", async () => {
       const page = await openTwoManaged({ meRole: "admin" });
-      expect(page.deleteButton().text()).toBe("Delete network for everyone…");
+      expect(page.deleteButton().text()).toBe("Delete town for everyone…");
       expect(page.deleteButton().classes()).toContain("btn-danger");
     });
 
@@ -109,7 +109,7 @@ describe("deleting the network", () => {
       expect(page.wrapper.get("#member-confirm-yes").attributes("disabled"), "not before the name is typed").toBeDefined();
     });
 
-    it("confirming sends the delete with confirm:true to this network", async () => {
+    it("confirming sends the delete with confirm:true to this town", async () => {
       const page = await openTwoManaged({ meRole: "admin" });
       await page.whenDeleteConfirmed();
       const sent = page.node.calls.filter((c) => c.method === "POST" && c.path.endsWith("/network/delete"));
@@ -120,7 +120,7 @@ describe("deleting the network", () => {
   });
 
   describe("after the deletion", () => {
-    it("the admin reads that the network is gone and dismisses it with OK", async () => {
+    it("the admin reads that the town is gone and dismisses it with OK", async () => {
       const page = await openTwoManaged({ meRole: "admin" });
       await page.whenDeleteConfirmed();
       expect(page.wrapper.get("#deleted-net-banner").text()).toContain('You deleted "work". All members have left it.');
@@ -170,7 +170,7 @@ function excludedNode(network) {
   return node;
 }
 
-// A node with the plain first network and the Managed "work" as the second one.
+// A node with the plain first town and the Managed "work" as the second one.
 function openTwoManaged({ meRole, admins }) {
   const state = managedState({ meRole, admins, network: { id_hex: "net-bbbb" } });
   const opts = twoNets({ label: NET_NAME, state, members: managedMembers(state), id_hex: "net-bbbb" });

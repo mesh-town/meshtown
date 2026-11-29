@@ -1,4 +1,4 @@
-/* `members-api.ts` for managed networks. Peer calls: `members-api.test.mjs`, `members-api.post.test.mjs`.
+/* `members-api.ts` for managed towns. Peer calls: `members-api.test.mjs`, `members-api.post.test.mjs`.
  *
  * Contract fixed by these tests:
  *  - `postAdmin(api, idFull, admin, slot = "main")`: `POST slotPath(slot, "members/admin")` with `{ id: idFull, admin }`;
@@ -6,7 +6,7 @@
  *      reply rejects with an Error.
  *  - `deleteNetwork(api, slot)`: one `POST slotPath(slot, "network/delete")` with `{ confirm: true }`; a rejection propagates.
  *  - `parseMembers` keeps `admins` (full ids), `me_admin` and the row's `admin`; a reply without them gets none of these
- *      keys (the parsed reply stays structurally equal to the raw one). There is no `kind`: every network is managed.
+ *      keys (the parsed reply stays structurally equal to the raw one). There is no `kind`: every town is managed.
  *  - `memberErrorText(err)` for an error with a code and no message of the node: `not_admin` and `last_admin`
  *      are whole sentences without the "Couldn't update the member list:" prefix; `not_member` keeps its old reason.
  *      A message of the node still wins and gets the old prefix. */
@@ -24,7 +24,7 @@ const managedReply = (over = {}) =>
   membersReply({ rows: [selfRow({ admin: true }), peerOneRow({ admin: false })], admins: [SELF_FULL], me_admin: true, ...over });
 
 describe("postAdmin", () => {
-  describe("the main network", () => {
+  describe("the main town", () => {
     it("posts { id, admin: true } to /api/members/admin", async () => {
       const { api, call } = setup({ reply: managedReply() });
       await postAdmin(api, PEER_FULL, true);
@@ -39,7 +39,7 @@ describe("postAdmin", () => {
     });
   });
 
-  describe("another network", () => {
+  describe("another town", () => {
     it("posts to /api/net/<slot>/members/admin", async () => {
       const { api, call } = setup({ reply: managedReply() });
       await postAdmin(api, PEER_FULL, true, NET_B);
@@ -77,7 +77,7 @@ describe("postAdmin", () => {
 });
 
 describe("deleteNetwork", () => {
-  describe("another network", () => {
+  describe("another town", () => {
     it("posts { confirm: true } to /api/net/<slot>/network/delete", async () => {
       const { api, call } = setup({ reply: {} });
       await deleteNetwork(api, NET_B);
@@ -86,7 +86,7 @@ describe("deleteNetwork", () => {
     });
   });
 
-  describe("the main network", () => {
+  describe("the main town", () => {
     it("posts to /api/network/delete", async () => {
       const { api, call } = setup({ reply: {} });
       await deleteNetwork(api, NET_A);
@@ -102,7 +102,7 @@ describe("deleteNetwork", () => {
   });
 });
 
-describe("parseMembers of a managed network", () => {
+describe("parseMembers of a managed town", () => {
   describe("a full managed reply", () => {
     it("keeps the admins and my role", () => {
       const parsed = parseMembers(managedReply());
@@ -157,14 +157,14 @@ describe("parseMembers of a managed network", () => {
 
 });
 
-describe("memberErrorText of a managed network", () => {
+describe("memberErrorText of a managed town", () => {
   const NEW_CODES = ["not_admin", "last_admin"];
 
   describe("only a code", () => {
     it("last_admin: tells what to do instead", () => {
       assert.equal(
         memberErrorText(new ApiError(409, "last_admin")),
-        "You're the only admin: make another member an admin or delete the network.",
+        "You're the only admin: make another member an admin or delete the town.",
       );
     });
 

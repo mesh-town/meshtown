@@ -1,13 +1,13 @@
-/* The "Leave network" row of Settings with a Managed network. A single network of an admin gets a red
- * "Delete network for everyone…" next to the leave button; with two or more networks the row is replaced by a pointer text
- * `To leave or delete a network, open Networks → its tab → Device settings.`; a plain member gets no delete button. After the
+/* The "Leave town" row of Settings with a Managed network. A single network of an admin gets a red
+ * "Delete town for everyone…" next to the leave button; with two or more networks the row is replaced by a pointer text
+ * `To leave or delete a town, open Towns → its tab → Device settings.`; a plain member gets no delete button. After the
  * deletion the admin sees `You deleted "<net>". All members have left it.` with OK. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ANNA_FULL, NET_NAME, managedNode } from "../testing/managed-fixtures.mjs";
 import { mountPage, settle, unmountPage } from "../testing/page.mjs";
 
-const DELETE_LABEL = "Delete network for everyone…";
+const DELETE_LABEL = "Delete town for everyone…";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());

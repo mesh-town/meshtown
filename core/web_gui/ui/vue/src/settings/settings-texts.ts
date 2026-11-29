@@ -20,11 +20,11 @@ export const SETTINGS_BROKEN_HINT = "If you save the settings here, " + NET_NAME
 export const SETTINGS_BAD_FILE_NAME = "config.json.bad-<date>";
 export const SETTINGS_FIELD_ERRORS_HINT = NET_NAME + " couldn't read some settings in the file. It uses default values for them:";
 export const SETTINGS_MAIN_TITLE = "General";
-export const SETTINGS_NET_TITLE = "Network";
-export const SETTINGS_LEAVE_TITLE = "Leave network";
-export const SETTINGS_LEAVE_BTN = "Leave network…";
+export const SETTINGS_NET_TITLE = "This town";
+export const SETTINGS_LEAVE_TITLE = "Leave town";
+export const SETTINGS_LEAVE_BTN = "Leave town…";
 export const leaveHint = (net?: string | null): string =>
-  forDevice("This computer leaves " + (net ? "\"" + net + "\"" : "the network") + " permanently. To join again, you need a new invite.");
+  forDevice("This computer leaves " + (net ? "\"" + net + "\"" : "the town") + " permanently. To join again, you need a new invite.");
 export const SETTINGS_STOP_PREFIX = "Stop ";
 export const SETTINGS_EXPERT_TITLE = "Advanced";
 export const SETTINGS_PAGE_TITLE = "Page";
@@ -86,7 +86,7 @@ export const SETTINGS_DESC_LOG_RING = "How many lines " + NET_NAME + " keeps in 
 export const SETTINGS_TITLE_WEB_ENABLED = NET_NAME + " web page";
 export const SETTINGS_TITLE_WEB_PORT = "Web page port";
 export const SETTINGS_TITLE_WEB_ACCESS = "Who can access the settings page";
-export const SETTINGS_DESC_WEB_ACCESS = "This controls access to the " + NET_NAME + " settings only, not to the network or traffic. A change takes effect immediately. One exception: if the page address is 127.0.0.1 and you allow the local network, the change takes effect after " + NET_NAME + " restarts.";
+export const SETTINGS_DESC_WEB_ACCESS = "This controls access to the " + NET_NAME + " settings only, not to the town or traffic. A change takes effect immediately. One exception: if the page address is 127.0.0.1 and you allow the local network, the change takes effect after " + NET_NAME + " restarts.";
 
 export function settingsFileValueText(value: string | number): string {
   return String(value) + " — set in the file";
@@ -122,9 +122,9 @@ export const SETTINGS_FAIL_ROTATE = "replace the token";
 export const SETTINGS_TOKEN_ROTATED = NET_NAME + " made a new token and now uses it";
 
 // --- Several networks ---
-export const SETTINGS_PARTIAL = "Saved, but some networks did not accept it:";
-export const SETTINGS_NAME_PER_NET = "Your name is set for each network: Networks \u2192 the network's tab \u2192 Device settings.";
-export const SETTINGS_ALL_NETS = "Applies to all your networks.";
-export const SETTINGS_STOP_ALL = "Stops all your networks. ";
-export const SETTINGS_LEAVE_DELETE_MULTI = "To leave or delete a network, open Networks \u2192 its tab \u2192 Device settings.";
+export const SETTINGS_PARTIAL = "Saved, but some towns did not accept it:";
+export const SETTINGS_NAME_PER_NET = "Your name is set for each town: Towns \u2192 the town's tab \u2192 Device settings.";
+export const SETTINGS_ALL_NETS = "Applies to all your towns.";
+export const SETTINGS_STOP_ALL = "Stops all your towns. ";
+export const SETTINGS_LEAVE_DELETE_MULTI = "To leave or delete a town, open Towns \u2192 its tab \u2192 Device settings.";
 export const SETTINGS_WEB_ACCESS_MULTI = "Which connections of this computer can open this page (Wi-Fi, cable)";

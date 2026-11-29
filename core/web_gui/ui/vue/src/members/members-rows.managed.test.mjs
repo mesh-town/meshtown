@@ -2,11 +2,11 @@
  *
  * Contract fixed by these tests (all functions are reachable through `members-view.ts`):
  *  - `menuItems(row, ctx)`, `ctx = { me, meAdmin?, isRoot?, onlyAdmin? }`: `meAdmin` — this computer is an admin,
- *      `isRoot(idFull) => boolean` — the row is the network creator, `onlyAdmin` — this computer is the only admin.
+ *      `isRoot(idFull) => boolean` — the row is the town creator, `onlyAdmin` — this computer is the only admin.
  *      Item keys: "make-admin", "make-member", "give-up", "delete-network", "exclude", "block", "unblock", "rename", "leave".
  *      No separator items; a disabled item has `disabled: true`.
  *      Someone else's row, I am an admin: ["make-admin" | "make-member" (the row is an admin), "exclude", "block"]; no other items. "make-member" is disabled on the creator; no `isRoot` — never disabled.
- *      Someone else's row, I am not an admin: "block" and a disabled "exclude" ("Remove from network (admins only)").
+ *      Someone else's row, I am not an admin: "block" and a disabled "exclude" ("Remove from town (admins only)").
  *      My row: an admin gets "rename", "give-up", "leave", "delete-network" (red); the only admin's "give-up" is disabled
  *        and says so in its label; a plain member gets "rename", "leave".
  *  - `isRoot(info, idFull)`: `info.root === idFull`; no `info`, no `root` field — false.
@@ -26,7 +26,7 @@ describe("menuItems", () => {
     it("offers make admin, remove, block, in this order", () => {
       const items = menuItems(peerOneRow({ admin: false }), adminCtx());
       assert.deepEqual(keys(items), ["make-admin", "exclude", "block"]);
-      assert.deepEqual(items.map((i) => i.label), ["Make admin", "Remove from network…", "Block on this computer…"]);
+      assert.deepEqual(items.map((i) => i.label), ["Make admin", "Remove from town…", "Block on this computer…"]);
     });
 
     it("every item is enabled", () => {
@@ -57,7 +57,7 @@ describe("menuItems", () => {
       assert.ok(!items[0].disabled, "make regular member is disabled for an ordinary admin");
     });
 
-    it("the network creator's make-regular-member item is disabled", () => {
+    it("the town creator's make-regular-member item is disabled", () => {
       const items = menuItems(peerOneRow({ admin: true }), adminCtx({ isRoot: (id) => id === PEER_FULL }));
       const item = items.find((i) => i.key === "make-member");
       assert.equal(item.disabled, true, "the creator can be made a regular member");
@@ -87,7 +87,7 @@ describe("menuItems", () => {
       assert.deepEqual(keys(items), ["block", "exclude"]);
       assert.equal(items[0].label, "Block on this computer…");
       assert.ok(!items[0].disabled, "block is disabled");
-      assert.equal(items[1].label, "Remove from network (admins only)");
+      assert.equal(items[1].label, "Remove from town (admins only)");
       assert.equal(items[1].disabled, true);
     });
 
@@ -102,13 +102,13 @@ describe("menuItems", () => {
   });
 
   describe("my own row, I am an admin", () => {
-    it("offers rename, give up, leave, delete the network", () => {
+    it("offers rename, give up, leave, delete the town", () => {
       const items = menuItems(selfRow({ admin: true }), adminCtx());
       assert.deepEqual(keys(items), ["rename", "give-up", "leave", "delete-network"]);
-      assert.deepEqual(items.map((i) => i.label), ["Rename", "Stop being an admin", "Leave network…", "Delete network for everyone…"]);
+      assert.deepEqual(items.map((i) => i.label), ["Rename", "Stop being an admin", "Leave town…", "Delete town for everyone…"]);
     });
 
-    it("deleting the network is the red item", () => {
+    it("deleting the town is the red item", () => {
       const items = menuItems(selfRow({ admin: true }), adminCtx());
       assert.equal(items.find((i) => i.key === "delete-network").danger, true);
       assert.ok(!items.find((i) => i.key === "give-up").disabled);
@@ -138,7 +138,7 @@ describe("menuItems", () => {
     it("offers rename and leave only", () => {
       const items = menuItems(selfRow({ admin: false }), memberCtx());
       assert.deepEqual(keys(items), ["rename", "leave"]);
-      assert.deepEqual(items.map((i) => i.label), ["Rename", "Leave network…"]);
+      assert.deepEqual(items.map((i) => i.label), ["Rename", "Leave town…"]);
     });
   });
 
@@ -157,7 +157,7 @@ describe("menuItems", () => {
 });
 
 describe("isRoot", () => {
-  describe("the network names its creator", () => {
+  describe("the town names its creator", () => {
     it("is true for the creator's id", () => {
       assert.equal(isRoot({ root: PEER_FULL }, PEER_FULL), true);
     });
@@ -167,13 +167,13 @@ describe("isRoot", () => {
     });
   });
 
-  describe("the network does not name a creator", () => {
+  describe("the town does not name a creator", () => {
     it("is false for everyone", () => {
       assert.equal(isRoot({ label: "work" }, PEER_FULL), false);
     });
   });
 
-  describe("there is no network", () => {
+  describe("there is no town", () => {
     it("is false for null and undefined", () => {
       assert.equal(isRoot(null, PEER_FULL), false);
       assert.equal(isRoot(undefined, PEER_FULL), false);

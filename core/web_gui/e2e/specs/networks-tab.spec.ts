@@ -9,7 +9,7 @@ const slotTabs = (page: Page) => page.locator('#peers-net-tabs a.ntab[data-slot]
 const slotOf = async (page: Page, index: number) => (await slotTabs(page).nth(index).getAttribute('data-slot'))!;
 const hash = (page: Page) => page.evaluate(() => location.hash);
 
-test.describe('Networks tab (demo --nets 2)', () => {
+test.describe('Towns tab (demo --nets 2)', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a real node has one network');
   test.use({ targetFlags: { extraArgs: ['--nets', '2'] } });
 

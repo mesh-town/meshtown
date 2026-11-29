@@ -36,7 +36,7 @@ describe("PeersSection", () => {
 
   it("no network — the NoNetwork message, no list", () => {
     const { wrapper } = mountPeers({ state: baseState({ network: null }) });
-    expect(wrapper.find("[data-no-network-msg]").text()).toContain("You haven't joined a Mesh Town network yet");
+    expect(wrapper.find("[data-no-network-msg]").text()).toContain("You haven't joined a town yet");
     expect(wrapper.find("[role=list]").exists()).toBe(false);
   });
 

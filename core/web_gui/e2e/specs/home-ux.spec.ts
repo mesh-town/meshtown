@@ -11,23 +11,23 @@ const EXPECTED_HINT = GLOSSARY.exitListHint;
 test.describe('27-home-create-network', () => {
   test.use({ targetFlags: { extraArgs: ['--no-network'] } });
 
-  test('27-home-create-network: "Create network": the form collapses, the join field is clean, the join card moves into the "Network" card on "Settings", the invite card says "Only you in …" and keeps #invite-status empty', async ({ app, page }) => {
+  test('27-home-create-network: "Create town": the form collapses, the join field is clean, the join card moves into the "Network" card on "Settings", the invite card says "Only you in …" and keeps #invite-status empty', async ({ app, page }) => {
     const net = app.netCard;
     await net.createNetwork(NET_TITLE);
 
-    await test.step('#create-box is collapsed, #join-key-input is gone and #join-key-error is hidden after "Create network"', async () => {
+    await test.step('#create-box is collapsed, #join-key-input is gone and #join-key-error is hidden after "Create town"', async () => {
       await expect.soft(net.createLabelInput).toBeHidden({ timeout: 6000 });
       await expect.soft(app.joinCard.keyInput).toHaveCount(0);
       await expect.soft(app.joinCard.keyError).toBeHidden();
     });
 
-    await test.step('"Settings" (#net-join-slot) links to the "+" tab ("Join or create another network") and "Home" has no join card', async () => {
+    await test.step('"Settings" (#net-join-slot) links to the "+" tab ("Join or create another town") and "Home" has no join card', async () => {
       await expect.soft(app.joinCard.addNetLink).toHaveCount(1);
-      await expect.soft(app.joinCard.addNetLink).toHaveText('Join or create another network');
+      await expect.soft(app.joinCard.addNetLink).toHaveText('Join or create another town');
       await expect.soft(app.joinCard.inHomeSlot).toHaveCount(0);
     });
 
-    await test.step('on "Home" the setup is on its second step: "✓ You joined the network", the exit screen', async () => {
+    await test.step('on "Home" the setup is on its second step: "✓ You joined the town", the exit screen', async () => {
       await expect.soft(app.wizard.joined).toContainText(GLOSSARY.wizardJoined);
       await expect.soft(app.wizard.progress).toHaveText(/^Step 2 of \d$/);
       await app.wizard.expectScreen('exit');

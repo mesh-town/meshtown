@@ -84,7 +84,7 @@ fn identity_texts_match_page() {
     );
     let page_texts = [
         (TemporaryReason::Declined, "NET_NAME + \" was started in a mode that doesn't remember this computer. \"".to_string()),
-        (TemporaryReason::FilePreserved, format!("NET_NAME + \" couldn't update the settings file. It did not change the file, so nothing is lost. Don't delete this file: it may contain access to your {0} network. \"", crate::node::output::NET_NAME)),
+        (TemporaryReason::FilePreserved, "NET_NAME + \" couldn't update the settings file. It did not change the file, so nothing is lost. Don't delete this file: it may contain access to your town. \"".to_string()),
         (TemporaryReason::FileProblem, "NET_NAME + \" couldn't remember this computer: there is an error in the settings file. \"".to_string()),
     ];
     for (reason, expected) in page_texts {

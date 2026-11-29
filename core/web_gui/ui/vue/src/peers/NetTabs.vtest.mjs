@@ -9,7 +9,7 @@ let wrapper;
 afterEach(() => wrapper && wrapper.unmount());
 
 describe("NetTabs", () => {
-  describe("no networks", () => {
+  describe("no towns", () => {
     it("shows only the \"+\" tab", () => {
       const row = render({ tabs: [] });
       expect(row.findAll("a")).toHaveLength(1);
@@ -17,10 +17,10 @@ describe("NetTabs", () => {
     });
   });
 
-  describe("two networks", () => {
-    it("is a labelled nav with a tab per network and the \"+\"", () => {
+  describe("two towns", () => {
+    it("is a labelled nav with a tab per town and the \"+\"", () => {
       const row = render({ tabs: [FRIENDS, DEVICES] });
-      expect(row.find("nav[aria-label=Networks]").exists()).toBe(true);
+      expect(row.find("nav[aria-label=Towns]").exists()).toBe(true);
       expect(row.findAll("a")).toHaveLength(3);
     });
 
@@ -68,7 +68,7 @@ describe("NetTabs", () => {
     });
   });
 
-  describe("online network", () => {
+  describe("online town", () => {
     it("shows the name, the online tail and the title", () => {
       const row = render({ tabs: [FRIENDS] });
       expect(tab(row, "friends").text()).toContain("friends");
@@ -107,7 +107,7 @@ describe("NetTabs", () => {
   });
 
   describe("same names", () => {
-    it("tells the networks apart by the short id in the label", () => {
+    it("tells the towns apart by the short id in the label", () => {
       const a = { ...FRIENDS, name: "friends · 3f2a" };
       const b = { ...DEVICES, name: "friends · 9c01" };
       const row = render({ tabs: [a, b] });
@@ -119,42 +119,42 @@ describe("NetTabs", () => {
   });
 
   describe("the \"+\" tab", () => {
-    it("has the title \"Join or create another network\"", () => {
-      expect(plusTab(render({ tabs: [FRIENDS, DEVICES] })).attributes("title")).toBe("Join or create another network");
+    it("has the title \"Join or create another town\"", () => {
+      expect(plusTab(render({ tabs: [FRIENDS, DEVICES] })).attributes("title")).toBe("Join or create another town");
     });
 
     it("has an accessible name, also at the limit", () => {
-      expect(plusTab(render({ tabs: [FRIENDS] })).attributes("aria-label")).toBe("Join or create another network");
-      expect(plusTab(render({ tabs: [FRIENDS], full: true })).attributes("aria-label")).toBe("Mesh Town can be in up to 8 networks at once");
+      expect(plusTab(render({ tabs: [FRIENDS] })).attributes("aria-label")).toBe("Join or create another town");
+      expect(plusTab(render({ tabs: [FRIENDS], full: true })).attributes("aria-label")).toBe("This computer can be in up to 8 towns at once");
     });
 
     it("at the limit explains why more cannot be added", () => {
       const row = render({ tabs: [FRIENDS, DEVICES], full: true });
-      expect(plusTab(row).attributes("title")).toBe("Mesh Town can be in up to 8 networks at once");
+      expect(plusTab(row).attributes("title")).toBe("This computer can be in up to 8 towns at once");
     });
   });
 
-  describe("a network being joined", () => {
+  describe("a town being joined", () => {
     it("is an inactive label with \"joining…\" and its own title", () => {
-      const row = render({ tabs: [FRIENDS], joining: [{ name: "New network" }] });
-      const joining = row.findAll("span").find((s) => s.text().includes("New network"));
-      expect(joining, "a label for the incoming network").toBeTruthy();
+      const row = render({ tabs: [FRIENDS], joining: [{ name: "New town" }] });
+      const joining = row.findAll("span").find((s) => s.text().includes("New town"));
+      expect(joining, "a label for the incoming town").toBeTruthy();
       expect(joining.text()).toContain("joining…");
-      expect(joining.attributes("title") ?? joining.element.closest("[title]")?.getAttribute("title")).toBe("Joining the network…");
+      expect(joining.attributes("title") ?? joining.element.closest("[title]")?.getAttribute("title")).toBe("Joining the town…");
     });
 
     it("is marked as disabled", () => {
-      const row = render({ tabs: [FRIENDS], joining: [{ name: "New network" }] });
+      const row = render({ tabs: [FRIENDS], joining: [{ name: "New town" }] });
       expect(row.find("span.ntab.dis").attributes("aria-disabled")).toBe("true");
     });
 
     it("is not a link", () => {
-      const row = render({ tabs: [FRIENDS], joining: [{ name: "New network" }] });
-      expect(row.findAll("a").some((a) => a.text().includes("New network"))).toBe(false);
+      const row = render({ tabs: [FRIENDS], joining: [{ name: "New town" }] });
+      expect(row.findAll("a").some((a) => a.text().includes("New town"))).toBe(false);
     });
 
     it("does not count as a tab with an address", () => {
-      const row = render({ tabs: [FRIENDS], joining: [{ name: "New network" }] });
+      const row = render({ tabs: [FRIENDS], joining: [{ name: "New town" }] });
       expect(row.findAll("a[href^=\"#peers/\"]")).toHaveLength(2);
     });
   });

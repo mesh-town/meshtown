@@ -10,8 +10,8 @@ const KEY = "mesh-invite2-alpha-beta-gamma";
 const OTHER = "mesh-invite2-delta-epsilon-zeta";
 const WORK = { label: "work", id_hex: "ab12" };
 const HOME = { label: "home", id_hex: "cd34" };
-const HOME_LINE = 'Network "home" · Admins decide who joins';
-const LINE = 'Network "work" · Admins decide who joins';
+const HOME_LINE = 'Town "home" · Admins decide who joins';
+const LINE = 'Town "work" · Admins decide who joins';
 
 describe("inspectKey", () => {
   it("posts the key to the inspect address and returns the node's answer", async () => {
@@ -50,7 +50,7 @@ describe("previewText", () => {
 
   describe("a network without a name", () => {
     it("no empty quotes", () => {
-      assert.equal(previewText({ ...WORK, label: null }), "Network · Admins decide who joins");
+      assert.equal(previewText({ ...WORK, label: null }), "Town · Admins decide who joins");
     });
   });
 });

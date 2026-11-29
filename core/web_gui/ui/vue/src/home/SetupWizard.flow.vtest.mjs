@@ -32,7 +32,7 @@ describe("SetupWizard > start", () => {
     await flushPromises();
     expect(cursor(wrapper)).toBe("exit");
     expect(progress(wrapper)).toBe("Step 2 of 6");
-    expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the network \"family\"");
+    expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the town \"family\"");
     expect(wrapper.find("#wizard-back").exists()).toBe(false);
   });
 
@@ -53,7 +53,7 @@ describe("SetupWizard > start", () => {
 
   it("shows the joined line on the exit screen only", async () => {
     const { wrapper } = mount({ mark: "exit", scope: "system", label: "family" });
-    expect(wrapper.get("#wizard-joined").text()).toContain("✓ You joined the network");
+    expect(wrapper.get("#wizard-joined").text()).toContain("✓ You joined the town");
     await click(wrapper, "#wizard-next");
     expect(wrapper.find("#wizard-joined").exists()).toBe(false);
   });

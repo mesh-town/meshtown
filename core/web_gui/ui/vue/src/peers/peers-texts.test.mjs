@@ -22,7 +22,7 @@ import {
 } from "./peers-texts.ts";
 
 describe("the refused-admission plate without names", () => {
-  it("ADMISSION_REFUSED_NONE names the network", () => {
+  it("ADMISSION_REFUSED_NONE names the town", () => {
     assert.equal(ADMISSION_REFUSED_NONE("family"), 'Members of "family" refuse to accept this computer, and no other member is online.');
   });
   it("the ask goes to an admin", () => {
@@ -80,11 +80,11 @@ describe("tab head", () => {
 });
 
 describe("peersNetsHint", () => {
-  it("names the number of networks", () => {
+  it("names the number of towns", () => {
     assert.equal(
       peersNetsHint(3),
-      "You’re now in 3 networks. Each network has its own tab here. " +
-        "Your name, \"Let members open sites\" and \"Leave network\" are now in each network’s tab.",
+      "You’re now in 3 towns. Each town has its own tab here. " +
+        "Your name, \"Let members open sites\" and \"Leave town\" are now in each town’s tab.",
     );
   });
 });
@@ -96,7 +96,7 @@ describe("peersNetsHint in the app", () => {
     vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android" });
     assert.equal(
       peersNetsHint(2, true),
-      "You’re now in 2 networks. Each network has its own tab here. Your name and \"Leave network\" are now in each network’s tab.",
+      "You’re now in 2 towns. Each town has its own tab here. Your name and \"Leave town\" are now in each town’s tab.",
     );
   });
 });
@@ -107,18 +107,18 @@ describe("the broken-network texts", () => {
     assert.equal(peersTabBrokenTitle("work"), "work — can't start: its saved settings can't be read");
     assert.equal(
       peersBrokenNet(),
-      "This network can't start: its saved settings can't be read, for example a network key from an older version. Ask an admin for a new invite to join it again.",
+      "This town can't start: its saved settings can't be read, for example a town key from an older version. Ask an admin for a new invite to join it again.",
     );
   });
 });
 
 describe("fixed strings", () => {
-  it("the invite button of a single network", () => assert.equal(PEERS_INVITE_ONE, "Invite a member"));
+  it("the invite button of a single town", () => assert.equal(PEERS_INVITE_ONE, "Invite a member"));
 
-  it("a network being joined", () => {
-    assert.equal(PEERS_TAB_JOINING, "Joining the network…");
+  it("a town being joined", () => {
+    assert.equal(PEERS_TAB_JOINING, "Joining the town…");
     assert.equal(PEERS_TAB_JOINING_SUB, "joining…");
-    assert.equal(PEERS_NEW_NET, "New network");
+    assert.equal(PEERS_NEW_NET, "New town");
   });
 
   it("the hint button and its storage key", () => {

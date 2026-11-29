@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { MEMBERS_WORDS as W } from './glossary';
 
-/** The member list of the Members sub-tab of the "Networks" tab: rows with the "⋯" menu, the second-admin hint, the group of former members, the confirmation dialog. */
+/** The member list of the Members sub-tab of the "Towns" tab: rows with the "⋯" menu, the second-admin hint, the group of former members, the confirmation dialog. */
 export class MembersSection {
   readonly list: Locator;
   readonly secondAdminHint: Locator;
@@ -20,7 +20,7 @@ export class MembersSection {
     this.secondAdminHint = page.locator('#second-admin-hint');
     this.dialog = page.getByRole('alertdialog');
     // no anchor: a closed <details> has no role with a name; the summary text is found inside it
-    this.excludedList = page.locator('details').filter({ hasText: 'No longer in the network' });
+    this.excludedList = page.locator('details').filter({ hasText: 'No longer in the town' });
     this.excludedCard = page.getByRole('status').filter({ has: page.getByRole('heading', { name: W.excludedTitle }) });
     this.leftCard = page.getByRole('status').filter({ has: page.getByRole('heading', { name: W.leftTitle }) });
     this.pendingList = page.locator('#members-pending-list');
@@ -82,7 +82,7 @@ export class MembersSection {
     return this.dialog.getByRole('button', { name: label, exact: true });
   }
 
-  /** The "Leave network…" button of the Settings tab (the own row of the member list has the same item in its menu). */
+  /** The "Leave town…" button of the Settings tab (the own row of the member list has the same item in its menu). */
   settingsLeaveButton(): Locator {
     return this.page.getByRole('tabpanel', { name: /^Settings/ }).getByRole('button', { name: W.menuLeave, exact: true });
   }
@@ -91,9 +91,9 @@ export class MembersSection {
     return this.row(name).getByText(text, { exact: true });
   }
 
-  /** The counter on the "Networks" tab. */
+  /** The counter on the "Towns" tab. */
   tabChip(count = 1): Locator {
-    return this.page.getByRole('tab', { name: /^Networks/ }).getByLabel(W.chipLabelOf(count));
+    return this.page.getByRole('tab', { name: /^Towns/ }).getByLabel(W.chipLabelOf(count));
   }
 
   /** The text of a status line under the list. */

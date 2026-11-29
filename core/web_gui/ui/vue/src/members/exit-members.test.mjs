@@ -4,9 +4,9 @@
  *  - `exitWarning(chosen, members, meExcluded)` looks at the chosen exits in the order of `chosen` and reports the first one whose row in
  *    `members` is excluded (`excluded.how === "left"` → kind "left", anything else → "banned") or blocked on this computer
  *    (`blocked_by_me` → kind "blocked").
- *    The result is `{ id, kind, text, hint }`, `text` is "Your exit {name} {was banned from the network | left the network | is blocked on
+ *    The result is `{ id, kind, text, hint }`, `text` is "Your exit {name} {was banned from the town | left the town | is blocked on
  *    this computer} — sites won't open until you choose another exit" (no final period); the name is the `displayNames` one.
- *    `hint` is the short line above the exit list: "{name} {was banned from the network | left the network | is blocked on this
+ *    `hint` is the short line above the exit list: "{name} {was banned from the town | left the town | is blocked on this
  *    computer}. Choose another exit below."
  *    `null` when nothing is wrong, when `meExcluded` is set (the whole computer is out then) or when `members` is null (no list).
  *  - `memberExits(candidates, members)` drops the excluded candidates and marks the blocked ones with `blocked: true`.
@@ -23,8 +23,8 @@ import { PEER2_FULL, PEER_FULL } from "../testing/section.mjs";
 import { excludedInfo, membersReply, peerOneRow, peerTwoRow, selfRow } from "../testing/members-fixtures.mjs";
 
 const TAIL = " — sites won't open until you choose another exit";
-const REMOVED_TEXT = "Your exit peer-one was banned from the network" + TAIL;
-const REMOVED_HINT = "peer-one was banned from the network. Choose another exit below.";
+const REMOVED_TEXT = "Your exit peer-one was banned from the town" + TAIL;
+const REMOVED_HINT = "peer-one was banned from the town. Choose another exit below.";
 const WARNING = { id: PEER_FULL, kind: "removed", text: REMOVED_TEXT, hint: REMOVED_HINT };
 
 const reply = (...rows) => membersReply({ rows: [selfRow(), ...rows] });
@@ -36,17 +36,17 @@ const candidate = (idFull, over = {}) => ({
 });
 
 describe("exitWarning", () => {
-  describe("the chosen exit was banned from the network", () => {
+  describe("the chosen exit was banned from the town", () => {
     it("reports kind removed with the sentence about the removal", () => {
       const warning = exitWarning([PEER_FULL], reply(removedOne()), false);
       assert.deepEqual(warning, WARNING);
     });
   });
 
-  describe("the chosen exit left the network on its own", () => {
+  describe("the chosen exit left the town on its own", () => {
     it("reports kind left with the sentence about leaving", () => {
       const warning = exitWarning([PEER_FULL], reply(leftOne()), false);
-      assert.deepEqual(warning, { id: PEER_FULL, kind: "left", text: "Your exit peer-one left the network" + TAIL, hint: "peer-one left the network. Choose another exit below." });
+      assert.deepEqual(warning, { id: PEER_FULL, kind: "left", text: "Your exit peer-one left the town" + TAIL, hint: "peer-one left the town. Choose another exit below." });
     });
   });
 
@@ -89,13 +89,13 @@ describe("exitWarning", () => {
     });
   });
 
-  describe("this computer is out of the network", () => {
+  describe("this computer is out of the town", () => {
     it("meExcluded: null — the whole computer is out, a separate card says so", () => {
       assert.equal(exitWarning([PEER_FULL], reply(removedOne()), true), null);
     });
   });
 
-  describe("there is no member list (an older node, no network)", () => {
+  describe("there is no member list (an older node, no town)", () => {
     it("null", () => {
       assert.equal(exitWarning([PEER_FULL], null, false), null);
     });

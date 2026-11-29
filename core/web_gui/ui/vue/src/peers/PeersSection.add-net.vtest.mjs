@@ -1,5 +1,5 @@
-/* Adding a network from the "Members" page: the "+" tab, always after the tabs of the networks, the form
- * (`#add-net-card`), the banner on the tab of the new network. The whole page runs on a fake node with A = `main` "friends",
+/* Adding a town from the "Members" page: the "+" tab, always after the tabs of the towns, the form
+ * (`#add-net-card`), the banner on the tab of the new town. The whole page runs on a fake node with A = `main` "friends",
  * B = `k7q2xa` "my devices" and one empty slot that `POST /api/nets` hands out; a join gives that slot the label "work". */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,11 +13,11 @@ import { PEER_FULL, baseConfig, baseState } from "../testing/section.mjs";
 
 const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";
-const ADD_LINK = "Join or create another network";
+const ADD_LINK = "Join or create another town";
 const CREATE_TAB = "Create";
 const JOINED = 'You joined "work".';
 const EXIT_TAIL = "Your exit hasn't changed: sites still open through peer-one (friends).";
-const CREATED = 'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". When someone joins, make a second member an admin (\u22ef \u2192 Make admin). Nobody can manage a network that has no admin.';
+const CREATED = 'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". When someone joins, make a second member an admin (\u22ef \u2192 Make admin). Nobody can manage a town that has no admin.';
 
 beforeEach(() => {
   localStorage.clear();
@@ -25,8 +25,8 @@ beforeEach(() => {
 });
 afterEach(unmountPage);
 
-describe("one network", () => {
-  it("shows the row: the tab of the network, active and leading to its list, and \"+\"", async () => {
+describe("one town", () => {
+  it("shows the row: the tab of the town, active and leading to its list, and \"+\"", async () => {
     const page = await openOne();
     expect(page.tabs()).toHaveLength(2);
     expect(page.selectedName()).toContain("friends");
@@ -63,8 +63,8 @@ describe("one network", () => {
   });
 });
 
-describe("several networks", () => {
-  it("the \"+\" tab shows only the form: no members, no header of a network", async () => {
+describe("several towns", () => {
+  it("the \"+\" tab shows only the form: no members, no header of a town", async () => {
     const page = await openTwo();
     await page.whenPlusClicked();
     expect(location.hash).toBe("#peers/add");
@@ -74,12 +74,12 @@ describe("several networks", () => {
     expect(page.selectedName()).toBe("+");
   });
 
-  it("has no \"Add another network\" link: the \"+\" tab does that", async () => {
+  it("has no \"Add another town\" link: the \"+\" tab does that", async () => {
     const page = await openTwo();
     expect(page.link().exists()).toBe(false);
   });
 
-  it("\"Cancel\" goes back to the first network", async () => {
+  it("\"Cancel\" goes back to the first town", async () => {
     const page = await openTwo("peers/add");
     await page.whenClicked("Cancel");
     await page.hashChanged();
@@ -89,14 +89,14 @@ describe("several networks", () => {
 });
 
 describe("the \"+\" tab has no sub-tabs", () => {
-  it("add — no subtabs, with one network", async () => {
+  it("add — no subtabs, with one town", async () => {
     const page = await openOne("peers/add");
     expect(page.card().exists()).toBe(true);
     expect(page.wrapper.find("#net-subtabs").exists(), "sub-tab row").toBe(false);
     expect(page.wrapper.find("#net-subpanel").exists(), "sub-tab panel").toBe(false);
   });
 
-  it("add — no subtabs, with two networks", async () => {
+  it("add — no subtabs, with two towns", async () => {
     const page = await openTwo("peers/add");
     expect(page.wrapper.find("#net-subtabs").exists(), "sub-tab row").toBe(false);
     expect(page.wrapper.find("#net-subpanel").exists(), "sub-tab panel").toBe(false);
@@ -104,21 +104,21 @@ describe("the \"+\" tab has no sub-tabs", () => {
 
   it("\"+\" opened from Shared services leaves the sub-tabs behind", async () => {
     const page = await openTwo("peers/main/services");
-    expect(page.wrapper.find("#net-subtabs").exists(), "precondition: sub-tabs on a network tab").toBe(true);
+    expect(page.wrapper.find("#net-subtabs").exists(), "precondition: sub-tabs on a town tab").toBe(true);
     await page.whenPlusClicked();
     expect(location.hash).toBe("#peers/add");
     expect(page.card().exists()).toBe(true);
     expect(page.wrapper.find("#net-subtabs").exists()).toBe(false);
   });
 
-  it("\"Cancel\" goes back to a network tab with its sub-tabs", async () => {
+  it("\"Cancel\" goes back to a town tab with its sub-tabs", async () => {
     const page = await openTwo("peers/add");
     await page.whenClicked("Cancel");
     await page.hashChanged();
     expect(page.wrapper.find("#net-subtabs").exists()).toBe(true);
   });
 
-  it("a joined network opens on Members, not on a section left from before", async () => {
+  it("a joined town opens on Members, not on a section left from before", async () => {
     const page = await openTwo("peers/add");
     await page.whenJoined();
     expect(location.hash).toBe("#peers/" + FRESH);
@@ -183,11 +183,11 @@ describe("joining by invite", () => {
   });
 
   describe("the node waits for members", () => {
-    it("shows the network as one tab \"New network · joining…\" and stays on the form", async () => {
+    it("shows the town as one tab \"New town · joining…\" and stays on the form", async () => {
       const page = await openTwo("peers/add", { waiting: true });
       await page.whenJoined();
-      expect(page.joiningTabs(), "one tab for the waiting network").toHaveLength(1);
-      expect(compact(page.joiningTabs()[0].text())).toMatch(/^New network\s*joining…$/);
+      expect(page.joiningTabs(), "one tab for the waiting town").toHaveLength(1);
+      expect(compact(page.joiningTabs()[0].text())).toMatch(/^New town\s*joining…$/);
       expect(page.joiningTabs()[0].attributes("href"), "the tab is a link to the slot").toBe("#peers/" + FRESH);
       expect(page.tabsText().match(/joining…/g)).toHaveLength(1);
       expect(location.hash).toBe("#peers/add");
@@ -202,31 +202,31 @@ describe("joining by invite", () => {
       expect(page.card().find("#add-net-cancel").exists(), "one Cancel on the screen").toBe(false);
     });
 
-    it("the tab of the waiting network shows the waiting card with Cancel, not the \"no network\" text", async () => {
+    it("the tab of the waiting town shows the waiting card with Cancel, not the \"no town\" text", async () => {
       const page = await openTwo("peers/add", { waiting: true });
       await page.whenJoined();
-      await page.whenTabClicked("New network");
+      await page.whenTabClicked("New town");
       expect(location.hash).toBe("#peers/" + FRESH);
-      expect(page.selectedName()).toContain("New network");
+      expect(page.selectedName()).toContain("New town");
       expect(page.wrapper.find("#sec-peers #net-joining").exists(), "the waiting card").toBe(true);
       expect(page.wrapper.find("#sec-peers #net-join-cancel").exists(), "Cancel").toBe(true);
-      expect(page.wrapper.find("[data-no-network-msg]").exists(), "no \"no network\" text").toBe(false);
+      expect(page.wrapper.find("[data-no-network-msg]").exists(), "no \"no town\" text").toBe(false);
       expect(page.card().exists(), "not the form").toBe(false);
     });
 
-    it("Cancel on the tab of the waiting network removes the tab and leaves the network", async () => {
+    it("Cancel on the tab of the waiting town removes the tab and leaves the town", async () => {
       const page = await openTwo("peers/add", { waiting: true });
       await page.whenJoined();
-      await page.whenTabClicked("New network");
+      await page.whenTabClicked("New town");
       await page.whenJoinCancelled();
       expect(page.joiningTabs()).toHaveLength(0);
-      expect(page.tabsText()).not.toContain("New network");
+      expect(page.tabsText()).not.toContain("New town");
       expect(page.wrapper.find("#sec-peers #net-joining").exists()).toBe(false);
       expect(page.posted().at(-1)).toEqual(["/api/net/" + FRESH + "/members/leave", { confirm: true }]);
-      expect(page.wrapper.find("#peers-list").exists(), "a network with members is on show").toBe(true);
+      expect(page.wrapper.find("#peers-list").exists(), "a town with members is on show").toBe(true);
     });
 
-    it("Cancel in the form on the \"add\" tab leaves the form open and empty, without a tab for the network", async () => {
+    it("Cancel in the form on the \"add\" tab leaves the form open and empty, without a tab for the town", async () => {
       const page = await openTwo("peers/add", { waiting: true });
       await page.whenJoined();
       await page.whenJoinCancelled();
@@ -238,7 +238,7 @@ describe("joining by invite", () => {
       expect(page.posted().at(-1)).toEqual(["/api/net/" + FRESH + "/members/leave", { confirm: true }]);
     });
 
-    it("when the network arrives, its tab opens by itself with the banner", async () => {
+    it("when the town arrives, its tab opens by itself with the banner", async () => {
       const page = await openTwo("peers/add", { waiting: true });
       await page.whenJoined();
       page.arrives();
@@ -264,7 +264,7 @@ describe("joining by invite", () => {
       expect(page.banner()).toBe(JOINED);
     });
 
-    it("when no poll saw the slot as joining, the network still arrives on its tab", async () => {
+    it("when no poll saw the slot as joining, the town still arrives on its tab", async () => {
       const page = await openTwo("peers/add", { waiting: "unseen" });
       await page.whenJoined();
       page.arrives();
@@ -275,7 +275,7 @@ describe("joining by invite", () => {
     });
   });
 
-  describe("the network is already added", () => {
+  describe("the town is already added", () => {
     it("says so and sends no more requests", async () => {
       const page = await openTwo("peers/add", { duplicate: true });
       await page.whenJoined();
@@ -284,7 +284,7 @@ describe("joining by invite", () => {
       expect(page.banner()).toBeNull();
     });
 
-    it("\"Open\" leads to the tab of that network", async () => {
+    it("\"Open\" leads to the tab of that town", async () => {
       const page = await openTwo("peers/add", { duplicate: true });
       await page.whenJoined();
       await page.whenClicked('Open "my devices"');
@@ -296,8 +296,8 @@ describe("joining by invite", () => {
   });
 });
 
-describe("creating a network", () => {
-  it("opens the tab of the new network with its own banner", async () => {
+describe("creating a town", () => {
+  it("opens the tab of the new town with its own banner", async () => {
     const page = await openTwo("peers/add");
     await page.whenCreated("work");
     expect(location.hash).toBe("#peers/" + FRESH);
@@ -315,7 +315,7 @@ const compact = (text) => text.replace(/\s+/g, " ").trim();
 // The fixture's published port has no audience; real entries always have one.
 const audienced = (opts) => ({ ...opts, config: baseConfig({ ports: { published: [{ port: 8080, for: "all" }], opened: [] } }) });
 
-// Network A holds an exit that is a member of A.
+// Town A holds an exit that is a member of A.
 function withExit(opts) {
   const exit = { id: "bbbb2222", id_full: PEER_FULL, name: "peer-one", country: "DE", exit: true, online: true, active: true };
   opts.state = { ...opts.state, route: { state: "exit", exits: [exit] } };
@@ -414,14 +414,14 @@ function pageOf(node, wrapper, store) {
     whenJoinCancelled: () => click(wrapper.get("#net-join-cancel")),
     async whenJoined() {
       await typed(INVITE);
-      await whenClicked("Add network");
+      await whenClicked("Add town");
       await hashChanged();
       await polls(node, 1);
     },
     async whenCreated(name) {
       await whenClicked(CREATE_TAB);
       await typed(name);
-      await whenClicked("Create network");
+      await whenClicked("Create town");
       await hashChanged();
       await polls(node, 1);
     },

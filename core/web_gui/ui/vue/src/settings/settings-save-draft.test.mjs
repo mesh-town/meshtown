@@ -195,7 +195,7 @@ describe("saveDraft over several networks", () => {
     it("the message names the network and the reason", async () => {
       const w = failingB();
       await saveDraft(w.form, w.store, w.deps);
-      assert.ok(w.form.message.text.startsWith("Saved, but some networks did not accept it:"), w.form.message.text);
+      assert.ok(w.form.message.text.startsWith("Saved, but some towns did not accept it:"), w.form.message.text);
       assert.ok(w.form.message.text.includes("\"my devices\": boom"), w.form.message.text);
       assert.equal(w.form.message.cls, "field-error-text");
     });

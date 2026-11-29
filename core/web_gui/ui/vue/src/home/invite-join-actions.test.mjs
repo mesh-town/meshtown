@@ -152,11 +152,11 @@ describe("placeNote", () => {
   it("new, no place, a key — nothing; new at the limit — the limit note", () => {
     assert.equal(placeNote(reply({ place: "new" }), nets), "");
     assert.equal(placeNote(reply({}), nets), "");
-    assert.equal(placeNote(reply({ place: "new" }), nets, true), NOTE_NEW_AT_LIMIT);
+    assert.equal(placeNote(reply({ place: "new" }), nets, true), NOTE_NEW_AT_LIMIT());
   });
   it("placeNote: no limit note in the add context", () => {
     assert.equal(placeNote(reply({ place: "new" }), nets, true, "add"), "");
-    assert.equal(placeNote(reply({ place: "new" }), nets, true, "rejoin"), NOTE_NEW_AT_LIMIT);
+    assert.equal(placeNote(reply({ place: "new" }), nets, true, "rejoin"), NOTE_NEW_AT_LIMIT());
     assert.equal(placeNote(reply({ place: "here", slot: "netb33" }), nets, true, "add"), NOTE_HERE("work"));
   });
   it("a slot that is not in the list — the node's label, then a placeholder without quotes", () => {

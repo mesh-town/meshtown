@@ -14,7 +14,7 @@ interface UdpCfg {
   config?: { ports?: { published?: UdpEntry[]; opened?: UdpEntry[] } };
 }
 
-test('48-ports-tab: "Networks" → "Shared ports": "Open" and "Close" a port of another member', async ({
+test('48-ports-tab: "Towns" → "Shared ports": "Open" and "Close" a port of another member', async ({
   app,
   api,
   page,
@@ -57,7 +57,7 @@ test('48-ports-tab: "Networks" → "Shared ports": "Open" and "Close" a port of 
   });
 });
 
-test('ports-web-address: "Networks" → "Shared ports": a member\'s port has a link in the browser column and a "Copy" button (demo)', async ({
+test('ports-web-address: "Towns" → "Shared ports": a member\'s port has a link in the browser column and a "Copy" button (demo)', async ({
   app,
   page,
   targetKind,
@@ -93,7 +93,7 @@ test('ports-web-address: "Networks" → "Shared ports": a member\'s port has a l
   });
 });
 
-test('57-ports-publish-unpublish: "Networks" → "Shared ports": publishing 8080 via the form, a row in "Ports I share" and "Stop sharing" (demo and real node)', async ({
+test('57-ports-publish-unpublish: "Towns" → "Shared ports": publishing 8080 via the form, a row in "Ports I share" and "Stop sharing" (demo and real node)', async ({
   app,
   api,
   page,
@@ -120,7 +120,7 @@ test('57-ports-publish-unpublish: "Networks" → "Shared ports": publishing 8080
   });
 });
 
-test('74-ports-publish-nodes: "Networks" → "Shared ports": publishing 8081 only to the selected node peer-one, "Shared with" in the table and "Stop sharing" (demo)', async ({
+test('74-ports-publish-nodes: "Towns" → "Shared ports": publishing 8081 only to the selected node peer-one, "Shared with" in the table and "Stop sharing" (demo)', async ({
   app,
   page,
   targetKind,
@@ -153,7 +153,7 @@ test('74-ports-publish-nodes: "Networks" → "Shared ports": publishing 8081 onl
   });
 });
 
-test('123-ports-udp: "Networks" → "Shared ports": publishing UDP 8080 next to TCP 8080, the UDP badge, "Open" and "Close" of the shared UDP row, "Stop sharing" (demo)', async ({
+test('123-ports-udp: "Towns" → "Shared ports": publishing UDP 8080 next to TCP 8080, the UDP badge, "Open" and "Close" of the shared UDP row, "Stop sharing" (demo)', async ({
   app,
   api,
   page,

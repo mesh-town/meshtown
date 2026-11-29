@@ -18,8 +18,8 @@ describe("the dialog", () => {
     await page.pick("block");
     page.expectDialog({ title: "Block peer-one on this computer?", action: "Block peer-one" });
     expect(page.dialogBody()).toContain("peer-one won't be able to connect to this computer or open sites through it. Its open connections to you are cut.");
-    expect(page.dialogBody()).toContain("Only this computer is affected: peer-one stays in the network and keeps working with other members.");
-    expect(page.dialogBody()).toContain('To remove it for everyone, choose "Remove from network" instead.');
+    expect(page.dialogBody()).toContain("Only this computer is affected: peer-one stays in the town and keeps working with other members.");
+    expect(page.dialogBody()).toContain('To remove it for everyone, choose "Remove from town" instead.');
   });
 
   it("Cancel sends nothing, closes the dialog and returns the focus to the toggle", async () => {
@@ -108,7 +108,7 @@ describe("an action is refused", () => {
   // NOTE: there is no text for failed actions; the test expects the message of the node under the list.
   it.each([
     [409, "busy", "The node is busy, try again"],
-    [409, "not_member", "That node is not a member of the network"],
+    [409, "not_member", "That node is not a member of the town"],
     [422, "invalid", "The id is not valid"],
     [500, "internal", "The block could not be saved"],
   ])("%i %s: the dialog is closed, the message of the node is under the list, the list stays", async (status, error, message) => {
@@ -124,13 +124,13 @@ describe("an action is refused", () => {
 
   it("409 left: the same, the message of the node is shown", async () => {
     const page = await blockSetup();
-    page.failWith("block", 409, "left", "This computer has left the network");
+    page.failWith("block", 409, "left", "This computer has left the town");
     await blockPeerOne(page);
-    expect(page.status()).toContain("This computer has left the network");
+    expect(page.status()).toContain("This computer has left the town");
     expect(page.statusLine()).not.toContain("is not responding");
   });
 
-  it("the network fails: the page says so under the list and the dialog is closed", async () => {
+  it("the town fails: the page says so under the list and the dialog is closed", async () => {
     const page = await blockSetup();
     page.node.routes["POST /api/members/block"] = () => { throw new TypeError("Failed to fetch"); };
     await blockPeerOne(page);

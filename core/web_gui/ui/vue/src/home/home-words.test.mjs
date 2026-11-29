@@ -21,7 +21,7 @@ describe("onlineCountText", () => {
 });
 
 describe("membersCountText", () => {
-  it("a network with a label — the string starts with \"Network \"family\" · \"", () => {
+  it("a network with a label — the string starts with \"Town \"family\" · \"", () => {
     const s = state({ peers: [] });
     s.network = { ...s.network, label: "family" };
     assert.equal(membersCountText(s), "Only you in \"family\" for now. Invite the people you trust.");
@@ -49,23 +49,23 @@ describe("membersCountText", () => {
 
   it("others are counted without you: three others, two online — \"you and 3 others, 2 online\"", () => {
     const peers = [self(), online(), online(), offline()];
-    assert.equal(membersCountText(state({ peers })), "Network \"home\" · you and 3 others, 2 online");
+    assert.equal(membersCountText(state({ peers })), "Town \"home\" · you and 3 others, 2 online");
   });
 
   it("two others, both online — \"you and 2 others, both online\"", () => {
-    assert.equal(membersCountText(state({ peers: [self(), online(), online()] })), "Network \"home\" · you and 2 others, both online");
+    assert.equal(membersCountText(state({ peers: [self(), online(), online()] })), "Town \"home\" · you and 2 others, both online");
   });
 
   it("three others, all online — \"you and 3 others, all online\"", () => {
-    assert.equal(membersCountText(state({ peers: [self(), online(), online(), online()] })), "Network \"home\" · you and 3 others, all online");
+    assert.equal(membersCountText(state({ peers: [self(), online(), online(), online()] })), "Town \"home\" · you and 3 others, all online");
   });
 
   it("one other, online — \"you and 1 other, online\"", () => {
-    assert.equal(membersCountText(state({ peers: [self(), online()] })), "Network \"home\" · you and 1 other, online");
+    assert.equal(membersCountText(state({ peers: [self(), online()] })), "Town \"home\" · you and 1 other, online");
   });
 
   it("two others, none online — your own online row is not counted", () => {
-    assert.equal(membersCountText(state({ peers: [self(), offline(), offline()] })), "Network \"home\" · you and 2 others, none online");
+    assert.equal(membersCountText(state({ peers: [self(), offline(), offline()] })), "Town \"home\" · you and 2 others, none online");
   });
 });
 
@@ -124,12 +124,12 @@ describe("netPhase", () => {
 describe("netStatusText", () => {
   it("no network — null", () => assert.equal(netStatusText(state({ network: null, peers: [] })), null));
 
-  describe("loading network data (address directory not connected)", () => {
-    it("only your own row in the snapshot — \"Loading network data…\"", () => {
+  describe("loading town data (address directory not connected)", () => {
+    it("only your own row in the snapshot — \"Loading town data…\"", () => {
       assert.equal(netStatusText(state({ peers: [self()], transport: dht(false) })), LOADING);
     });
 
-    it("peers is empty — the same \"Loading network data…\"", () => {
+    it("peers is empty — the same \"Loading town data…\"", () => {
       assert.equal(netStatusText(state({ peers: [], transport: dht(false) })), LOADING);
     });
 
@@ -218,7 +218,7 @@ describe("exitServerHint", () => {
   it("on — members of the network can exit via your internet, sites will see your address", () => {
     assert.equal(
       exitServerHint(true, "family"),
-      "On: members of the network \"family\" can open sites through your internet connection, and sites will see your IP address."
+      "On: members of the town \"family\" can open sites through your internet connection, and sites will see your IP address."
     );
   });
 
@@ -228,13 +228,13 @@ describe("exitServerHint", () => {
 
   it("no label — no empty quotes and no \"null\"", () => {
     const text = exitServerHint(true, null);
-    assert.equal(text, "On: members of the network can open sites through your internet connection, and sites will see your IP address.");
+    assert.equal(text, "On: members of the town can open sites through your internet connection, and sites will see your IP address.");
   });
 });
 
 // The texts are verbatim, not from `common/words.ts`: the test checks the words, not a reference to the constant.
 const ALONE_INVITE = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
-const LOADING = "Loading network data…";
+const LOADING = "Loading town data…";
 
 function self() {
   return { self: true, online: true };

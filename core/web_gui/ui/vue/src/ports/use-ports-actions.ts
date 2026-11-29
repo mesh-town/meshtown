@@ -81,7 +81,7 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
     else saveStatus.value = res.ok
       ? { text: CORE_SAVED, cls: "saved" }
       : { text: fieldErrorText(res.error, changes), cls: "field-error-text" };
-    // The rows of "My published ports" and "Network ports" come from the state: we ask the bridge to poll at once and once more a bit later.
+    // The rows of "My published ports" and "Town ports" come from the state: we ask the bridge to poll at once and once more a bit later.
     if (res.ok) refreshState();
     return res.ok;
   }

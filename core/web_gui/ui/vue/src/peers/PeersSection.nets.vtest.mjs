@@ -1,5 +1,5 @@
 /* The "Networks" tab on a node with several networks: the whole page on a fake node with two slots.
- * Network A is `main` ("friends", peer-one online, peer-two offline), network B is `k7q2xa` ("my devices", two other members online).
+ * Town A is `main` ("friends", peer-one online, peer-two offline), town B is `k7q2xa` ("my devices", two other members online).
  * Contract: the tab row is `.ntabs a` (the last one is the "+"), the header of the current tab is `#peers-tabhead`
  * (its button asks for an invite), the list and the status line are the ones of the single-network page.
  * One network: no tab row, "Invite a member" above the list, nothing is sent to `/api/net/…`. Two or more: the data and the
@@ -15,7 +15,7 @@ import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { PEER2_FULL, SELF_FULL, baseConfig, baseState } from "../testing/section.mjs";
 
 const HINT_KEY = "meshtown.netsHintSeen";
-const HINT = "You’re now in 2 networks.";
+const HINT = "You’re now in 2 towns.";
 const SECRET = "mesh-invite2-SECRETSECRET";
 const FULL_E = "E".repeat(64);
 
@@ -25,14 +25,14 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "clipboard");
 });
 
-describe("one network", () => {
+describe("one town", () => {
   it("has a row of its own tab, active, and \"+\"", async () => {
     const page = await openOne();
     expect(page.tabs()).toHaveLength(2);
     expect(page.tabs()[0].classes()).toContain("active");
     expect(page.tabs()[0].attributes("aria-current")).toBe("page");
     expect(page.tabs()[1].text()).toBe("+");
-    expect(page.wrapper.find("#peers-nets-hint").exists(), "no hint with one network").toBe(false);
+    expect(page.wrapper.find("#peers-nets-hint").exists(), "no hint with one town").toBe(false);
   });
 
   it("offers \"Invite a member\" above the list", async () => {
@@ -44,12 +44,12 @@ describe("one network", () => {
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING, "the header comes before the list").toBeTruthy();
   });
 
-  it("shows no hint about several networks", async () => {
+  it("shows no hint about several towns", async () => {
     const page = await openOne();
     expect(page.sectionText()).not.toContain(HINT);
   });
 
-  it("never asks for a network address, only the plain one", async () => {
+  it("never asks for a town address, only the plain one", async () => {
     const page = await openOne();
     await page.whenInviteClicked();
     expect(page.addressedPaths().filter((p) => p.startsWith("/api/net/"))).toEqual([]);
@@ -57,9 +57,9 @@ describe("one network", () => {
   });
 });
 
-describe("two networks", () => {
+describe("two towns", () => {
   describe("the row of tabs", () => {
-    it("has a tab per network and the \"+\"", async () => {
+    it("has a tab per town and the \"+\"", async () => {
       const page = await openTwo();
       expect(page.tabs()).toHaveLength(3);
       expect(page.tabNamed("friends").exists()).toBe(true);
@@ -67,12 +67,12 @@ describe("two networks", () => {
       expect(page.tabs()[2].attributes("href")).toBe("#peers/add");
     });
 
-    it("selects the first network when the address has no tab", async () => {
+    it("selects the first town when the address has no tab", async () => {
       const page = await openTwo();
       expect(page.selectedName()).toContain("friends");
     });
 
-    it("says how many members are online in each network", async () => {
+    it("says how many members are online in each town", async () => {
       const page = await openTwo();
       expect(page.tabNamed("friends").text()).toContain("1 online");
       expect(page.tabNamed("my devices").text()).toContain("2 online");
@@ -86,12 +86,12 @@ describe("two networks", () => {
       expect(page.tabNamed("my devices").attributes("title")).toBe("my devices — no connection");
     });
 
-    it("says \"no connection\" when the network is broken, whoever is online", async () => {
+    it("says \"no connection\" when the town is broken, whoever is online", async () => {
       const page = await openTwo({ patchB: bNet({ status: "broken" }) });
       expect(page.tabNamed("my devices").text()).toContain("no connection");
     });
 
-    it("counts the join requests of each network in a circle, not the number the summary gives", async () => {
+    it("counts the join requests of each town in a circle, not the number the summary gives", async () => {
       const page = await openTwo({ patchA: { members: oneRequest() }, patchB: bNet({ admitting: 7, rows: twoRequests() }) });
       expect(page.circleOf("friends").text()).toBe("1");
       expect(page.circleOf("friends").attributes("title")).toBe("1 to confirm");
@@ -107,7 +107,7 @@ describe("two networks", () => {
   });
 
   describe("the header of the tab", () => {
-    it("on the first network invites to it and tells who is there", async () => {
+    it("on the first town invites to it and tells who is there", async () => {
       const page = await openTwo();
       expect(page.tabHead().get("button").text()).toBe("Invite a member");
       expect(page.tabHead().get("h3").text()).toContain("friends");
@@ -115,7 +115,7 @@ describe("two networks", () => {
       expect(page.tabHead().get("#peers-net-line").text()).toContain("You and 2 others · 1 online");
     });
 
-    it("on the second network invites to that one", async () => {
+    it("on the second town invites to that one", async () => {
       const page = await openTwo({ hash: "peers/" + NET_B });
       expect(page.tabHead().get("button").text()).toBe("Invite a member");
       expect(page.tabHead().get("h3").text()).toContain("my devices");
@@ -136,10 +136,10 @@ describe("two networks", () => {
   });
 
   describe("the hint", () => {
-    it("is shown with the number of networks", async () => {
+    it("is shown with the number of towns", async () => {
       const page = await openTwo();
       expect(page.sectionText()).toContain(HINT);
-      expect(page.sectionText()).toContain("Each network has its own tab here.");
+      expect(page.sectionText()).toContain("Each town has its own tab here.");
     });
 
     it("\"OK\" hides it and remembers that it was seen", async () => {
@@ -163,12 +163,12 @@ describe("two networks", () => {
       expect(page.sectionText()).not.toContain(HINT);
     });
 
-    it("forgets it was seen when the node falls to one network", async () => {
+    it("forgets it was seen when the node falls to one town", async () => {
       localStorage.setItem(HINT_KEY, "1");
       const page = await openTwo();
       page.node.slotList = page.node.slotList.filter((s) => s.id !== NET_B);
       await polls(page.node, 2);
-      expect(page.tabs(), "only the network and \"+\" are left").toHaveLength(2);
+      expect(page.tabs(), "only the town and \"+\" are left").toHaveLength(2);
       expect(localStorage.getItem(HINT_KEY)).toBeNull();
     });
   });
@@ -182,23 +182,23 @@ describe("clicking the second tab", () => {
     expect(page.selectedName()).toContain("my devices");
   });
 
-  it("lists the members of that network, not of the first", async () => {
+  it("lists the members of that town, not of the first", async () => {
     const page = await openTwo();
     await page.whenTabClicked("my devices");
     expect(page.codes()).toContain("dddd4444");
     expect(page.codes()).not.toContain("bbbb2222");
   });
 
-  it("sends a member action to that network's address", async () => {
+  it("sends a member action to that town's address", async () => {
     const page = await openTwo({ patchB: bNet() });
     page.node.slotList[1].routes["POST /api/members/exclude"] = () => actionReply(bMembers([laptop(true), phone(true)]));
     await page.whenTabClicked("my devices");
     await page.whenMemberBanned(EXTRA_FULL);
     expect(page.posted("/api/net/" + NET_B + "/members/exclude")).toEqual([{ id: EXTRA_FULL }]);
-    expect(page.posted("/api/members/exclude"), "nothing for the first network").toEqual([]);
+    expect(page.posted("/api/members/exclude"), "nothing for the first town").toEqual([]);
   });
 
-  it("keeps the open section: on Shared services the second tab opens Shared services of that network", async () => {
+  it("keeps the open section: on Shared services the second tab opens Shared services of that town", async () => {
     const page = await openTwo({ hash: "peers/main/services" });
     await page.whenTabClicked("my devices");
     expect(location.hash).toBe("#peers/" + NET_B + "/services");
@@ -214,14 +214,14 @@ describe("clicking the second tab", () => {
     expect(page.wrapper.get("#you-block").text()).toContain("my devices");
   });
 
-  it("each network has its own sub-tabs row under its head", async () => {
+  it("each town has its own sub-tabs row under its head", async () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
     expect(page.wrapper.findAll("#net-subtabs")).toHaveLength(1);
     const after = page.tabHead().element.compareDocumentPosition(page.wrapper.get("#net-subtabs").element);
     expect(after & Node.DOCUMENT_POSITION_FOLLOWING, "the head comes before the sub-tabs").toBeTruthy();
   });
 
-  it("returns to the first network when the address goes back", async () => {
+  it("returns to the first town when the address goes back", async () => {
     const page = await openTwo();
     await page.whenTabClicked("my devices");
     await page.whenAddressBack();
@@ -231,7 +231,7 @@ describe("clicking the second tab", () => {
 });
 
 describe("the invite on the second tab", () => {
-  it("is asked once, from that network", async () => {
+  it("is asked once, from that town", async () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
     await page.whenInviteClicked();
     expect(page.invitePaths()).toEqual(["/api/net/" + NET_B + "/network/invite"]);
@@ -258,24 +258,24 @@ describe("the status under the list", () => {
     const page = await openTwo({ patchA: { members: oneRequest() } });
     page.node.routes["POST /api/members/exclude"] = () => actionReply(afterRemoval());
     await page.whenMemberBanned(PEER_ONE_FULL);
-    expect(page.status(), "the action on the first network left a line").not.toBe("");
+    expect(page.status(), "the action on the first town left a line").not.toBe("");
     await page.whenTabClicked("my devices");
     expect(page.status()).toBe("");
   });
 
-  it("after leaving the second network keeps the phrase on the first one", async () => {
+  it("after leaving the second town keeps the phrase on the first one", async () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
     await page.whenLeft();
-    expect(page.tabs(), "only the network and \"+\" are left").toHaveLength(2);
+    expect(page.tabs(), "only the town and \"+\" are left").toHaveLength(2);
     expect(page.codes()).toContain("bbbb2222");
-    expect(page.status()).toContain("You left the network");
+    expect(page.status()).toContain("You left the town");
     await polls(page.node, 1);
-    expect(page.status()).toContain("You left the network");
+    expect(page.status()).toContain("You left the town");
   });
 });
 
-describe("the first slot holds no network", () => {
-  it("shows the other network as the only tab and its members", async () => {
+describe("the first slot holds no town", () => {
+  it("shows the other town as the only tab and its members", async () => {
     const page = await openHiddenMain();
     expect(page.tabs()).toHaveLength(2);
     expect(page.tabs()[0].classes()).toContain("active");
@@ -283,13 +283,13 @@ describe("the first slot holds no network", () => {
     expect(page.tabHead().get("button").text()).toBe("Invite a member");
   });
 
-  it("asks the invite from the other network", async () => {
+  it("asks the invite from the other town", async () => {
     const page = await openHiddenMain();
     await page.whenInviteClicked();
     expect(page.invitePaths()).toEqual(["/api/net/" + NET_B + "/network/invite"]);
   });
 
-  it("shows the other network at #peers/main too", async () => {
+  it("shows the other town at #peers/main too", async () => {
     const page = await openHiddenMain("peers/main");
     expect(page.tabs()).toHaveLength(2);
     expect(page.codes()).toContain("dddd4444");
@@ -297,7 +297,7 @@ describe("the first slot holds no network", () => {
 });
 
 describe("networks with the same name", () => {
-  it("tell the tabs apart by the start of the network key", async () => {
+  it("tell the tabs apart by the start of the town key", async () => {
     const page = await openSameNames();
     expect(compact(page.tabs()[0].text())).toMatch(/friends · 3f2a/);
     expect(compact(page.tabs()[1].text())).toMatch(/friends · 9c01/);

@@ -51,14 +51,14 @@ describe("diagnosticChecks > no network", () => {
 });
 
 describe("diagnosticChecks > network", () => {
-  it("label present — \"You're in the network \\\"label\\\"\"", () => {
-    assert.equal(pick(snapshot(), "network").text, "You're in the network \"home\"");
+  it("label present — \"You're in the town \\\"label\\\"\"", () => {
+    assert.equal(pick(snapshot(), "network").text, "You're in the town \"home\"");
   });
 
-  it("label null — \"You're in a Mesh Town network\"", () => {
+  it("label null — \"You're in a town\"", () => {
     const r = pick(snapshot({ network: { label: null, masked: "m", id_hex: "i" } }), "network");
     assert.equal(r.level, "ok");
-    assert.equal(r.text, "You're in a Mesh Town network");
+    assert.equal(r.text, "You're in a town");
   });
 });
 

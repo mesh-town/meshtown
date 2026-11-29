@@ -1,4 +1,4 @@
-/* Leaving the network and being banned from it (written before the code: red until it exists): the whole page on a fake node.
+/* Leaving the town and being banned from it (written before the code: red until it exists): the whole page on a fake node.
  * Leaving: the dialog, `POST /api/members/leave {confirm:true}`, the page after it. Being out: the screen `#excluded-card`
  * (components: `members/ExcludedCard.vtest.mjs`) takes the place of the Members content and of the Home cards when
  * `me_excluded` is set in `/api/state.members` or in the member list (`/api/members` may even answer 404: the state is enough).
@@ -16,13 +16,13 @@ import { baseConfig, baseState } from "../testing/section.mjs";
 
 afterEach(unmountPage);
 
-describe("leaving the network", () => {
+describe("leaving the town", () => {
   describe("the dialog", () => {
     it("asks, says what happens, has no \"your exit\" paragraph even when it applies, and focuses Cancel", async () => {
       const page = await openMembersPage({ exits: [PEER_FULL] });
       await page.openMenu(SELF_FULL);
       await page.pick("leave");
-      page.expectDialog({ title: 'Leave the network "demo-network"?', action: "Leave network" });
+      page.expectDialog({ title: 'Leave the town "demo-network"?', action: "Leave town" });
       expect(page.dialogBody()).toContain("This computer disconnects from all members, and sites stop opening through Mesh Town.");
       expect(page.dialogBody()).toContain("To come back, you'll need a new invite from a member.");
       expect(page.dialogBody()).not.toContain("is your exit");
@@ -39,7 +39,7 @@ describe("leaving the network", () => {
     });
   });
 
-  describe("\"Leave network\"", () => {
+  describe("\"Leave town\"", () => {
     it("sends the confirmation to the leave endpoint", async () => {
       const page = await leftPage();
       await leave(page);
@@ -47,25 +47,25 @@ describe("leaving the network", () => {
       expect(page.isDialogOpen()).toBe(false);
     });
 
-    it("the Members tab says that you left the network and how to come back", async () => {
+    it("the Members tab says that you left the town and how to come back", async () => {
       const page = await leftPage();
       await leave(page);
       expect(page.tabShown("peers")).toBe(true);
-      expect(page.status()).toBe('You left the network "demo-network".');
-      expect(page.text("#sec-peers")).toContain('You haven\'t joined a Mesh Town network yet. On the "Home" tab, paste an invite from a member.');
+      expect(page.status()).toBe('You left the town "demo-network".');
+      expect(page.text("#sec-peers")).toContain('You haven\'t joined a town yet. On the "Home" tab, paste an invite from a member.');
       expect(page.has("[data-member-menu]")).toBe(false);
     });
 
-    it("the header says that the computer is not in a network", async () => {
+    it("the header says that the computer is not in a town", async () => {
       const page = await leftPage();
       await leave(page);
-      expect(page.statusLine()).toContain("You haven't joined a Mesh Town network yet");
+      expect(page.statusLine()).toContain("You haven't joined a town yet");
     });
 
     it("an answer \"changed: false\" (left already) looks the same", async () => {
       const page = await leftPage(false);
       await leave(page);
-      expect(page.status()).toBe('You left the network "demo-network".');
+      expect(page.status()).toBe('You left the town "demo-network".');
     });
   });
 });
@@ -73,7 +73,7 @@ describe("leaving the network", () => {
 describe("this computer was removed by an admin", () => {
   it("the Members tab shows the card instead of the list, with the title and the text", async () => {
     const page = await openMembersPage({ members: excludedMe(), state: stateWith({ me_excluded: true }) });
-    expect(page.text("#excluded-card")).toContain('This computer was removed from the network "demo-network"');
+    expect(page.text("#excluded-card")).toContain('This computer was removed from the town "demo-network"');
     expect(page.text("#excluded-card")).toContain("An admin removed this computer. Sites no longer open through Mesh Town");
     expect(page.attr("#excluded-card", "role")).toBe("status");
     expect(page.has("#peers-list")).toBe(false);
@@ -82,12 +82,12 @@ describe("this computer was removed by an admin", () => {
 
   it("the Home tab shows the same card", async () => {
     const page = await openMembersPage({ members: excludedMe(), state: stateWith({ me_excluded: true }), tab: "home" });
-    expect(page.text("#excluded-card")).toContain('This computer was removed from the network "demo-network"');
+    expect(page.text("#excluded-card")).toContain('This computer was removed from the town "demo-network"');
   });
 
   it("the header says it too", async () => {
     const page = await openMembersPage({ members: excludedMe(), state: stateWith({ me_excluded: true }) });
-    expect(page.statusLine()).toContain('Removed from the network "demo-network" by an admin — sites won\'t open through Mesh Town');
+    expect(page.statusLine()).toContain('Removed from the town "demo-network" by an admin — sites won\'t open through Mesh Town');
   });
 
   it("Home has no card button: the invite field is already open under the card", async () => {
@@ -111,9 +111,9 @@ describe("this computer was removed by an admin", () => {
     const refusing = peerOneRow({ online: false, last_refusal: { side: "them", reason: "excluded", at_unix: 1 } });
     const members = membersReply({ rows: [selfRow(), refusing], me_excluded: true });
     const page = await openMembersPage({ members, state: stateWith({ me_excluded: true }) });
-    expect(page.text("#excluded-card")).toContain('This computer was removed from the network "demo-network"');
+    expect(page.text("#excluded-card")).toContain('This computer was removed from the town "demo-network"');
     expect(page.text("#excluded-card")).toContain("An admin removed this computer. Sites no longer open through Mesh Town");
-    expect(page.text("#excluded-card")).not.toContain("You left the network");
+    expect(page.text("#excluded-card")).not.toContain("You left the town");
   });
 
   // NOTE: no `excluded` info on my own row (the reason is unknown): the card still shows, its wording is not asserted.
@@ -123,39 +123,39 @@ describe("this computer was removed by an admin", () => {
   });
 });
 
-describe("this computer left on its own (the node still reports the network)", () => {
+describe("this computer left on its own (the node still reports the town)", () => {
   it("the card has the \"left\" wording", async () => {
     const page = await openMembersPage({ members: leftMe(), state: stateWith({ me_excluded: true }) });
-    expect(page.text("#excluded-card")).toContain('You left the network "demo-network"');
-    expect(page.text("#excluded-card")).not.toContain("was banned from the network");
+    expect(page.text("#excluded-card")).toContain('You left the town "demo-network"');
+    expect(page.text("#excluded-card")).not.toContain("was banned from the town");
     expect(page.has("[data-member-menu]")).toBe(false);
   });
 });
 
-describe("somebody else left the network", () => {
-  it("is in the group \"No longer in the network\" with the line \"left the network\"", async () => {
+describe("somebody else left the town", () => {
+  it("is in the group \"No longer in the town\" with the line \"left the town\"", async () => {
     const gone = peerOneRow({ status: "excluded", online: false, denied_by_me: "excluded", excluded: excludedInfo({ how: "left", by: null }) });
     const page = await openMembersPage({ members: membersReply({ rows: [selfRow(), gone, peerTwoNamed()] }) });
     expect(page.listCodes()).toEqual([ME.code, "cccc3333"]);
-    expect(page.summaryOf("#excluded-list")).toBe("No longer in the network (1)");
-    expect(page.text("#excluded-list li")).toMatch(/^peer-one · left the network on \d{1,2} Oct$/);
+    expect(page.summaryOf("#excluded-list")).toBe("No longer in the town (1)");
+    expect(page.text("#excluded-list li")).toMatch(/^peer-one · left the town on \d{1,2} Oct$/);
   });
 });
 
-describe("the leave dialog with several networks", () => {
-  describe("on the tab of the second network", () => {
-    it("names that network in the title and says the others stay", async () => {
+describe("the leave dialog with several towns", () => {
+  describe("on the tab of the second town", () => {
+    it("names that town in the title and says the others stay", async () => {
       const dialog = await dialogOnSecond();
       expect(dialog.title()).toBe('Leave "my devices"?');
-      expect(dialog.body()).toContain('This computer leaves "my devices" permanently. Your other networks stay. To join again, you need a new invite.');
-      expect(dialog.yes()).toBe("Leave network");
+      expect(dialog.body()).toContain('This computer leaves "my devices" permanently. Your other towns stay. To join again, you need a new invite.');
+      expect(dialog.yes()).toBe("Leave town");
       expect(dialog.cancel()).toBe("Cancel");
       expect(dialog.focusIsOnCancel()).toBe(true);
     });
 
-    it("does not use the wording of the single network", async () => {
+    it("does not use the wording of the single town", async () => {
       const dialog = await dialogOnSecond();
-      expect(dialog.title()).not.toContain("Leave the network");
+      expect(dialog.title()).not.toContain("Leave the town");
       expect(dialog.body()).not.toContain("sites stop opening through Mesh Town");
     });
 
@@ -166,15 +166,15 @@ describe("the leave dialog with several networks", () => {
     });
   });
 
-  it("on the tab of the first network names that one", async () => {
+  it("on the tab of the first town names that one", async () => {
     const dialog = await dialogOnSecond({ hash: "peers" });
     expect(dialog.title()).toBe('Leave "friends"?');
   });
 
-  describe("your exit is in the network being left", () => {
+  describe("your exit is in the town being left", () => {
     it("says so, with the name of the exit, and what happens to the sites", async () => {
       const dialog = await dialogOnSecond({ exit: EXTRA_FULL });
-      expect(dialog.body()).toContain("Your exit old-laptop is in this network. After you leave, sites will open directly until you choose another exit.");
+      expect(dialog.body()).toContain("Your exit old-laptop is in this town. After you leave, sites will open directly until you choose another exit.");
     });
 
     it("does not add the common tail \"is your exit\"", async () => {
@@ -183,7 +183,7 @@ describe("the leave dialog with several networks", () => {
     });
   });
 
-  describe("your exit is in another network", () => {
+  describe("your exit is in another town", () => {
     it("the dialog does not mention the exit", async () => {
       const dialog = await dialogOnSecond({ exit: PEER_FULL });
       expect(dialog.body()).not.toContain("Your exit");
@@ -192,23 +192,23 @@ describe("the leave dialog with several networks", () => {
   });
 });
 
-describe("the leave dialog with one network", () => {
-  it("keeps the wording of the single network and does not talk about other networks", async () => {
+describe("the leave dialog with one town", () => {
+  it("keeps the wording of the single town and does not talk about other towns", async () => {
     const page = await openMembersPage();
     await page.openMenu(SELF_FULL);
     await page.pick("leave");
-    expect(page.dialogBody()).not.toContain("Your other networks stay");
+    expect(page.dialogBody()).not.toContain("Your other towns stay");
     expect(page.dialogBody()).not.toContain("Your exit");
-    page.expectDialog({ title: 'Leave the network "demo-network"?', action: "Leave network" });
+    page.expectDialog({ title: 'Leave the town "demo-network"?', action: "Leave town" });
   });
 });
 
-// The leave answer: the node is out of the network now — no network in the state, no member list.
+// The leave answer: the node is out of the town now — no town in the state, no member list.
 async function leftPage(changed = true) {
   const page = await openMembersPage();
   page.node.routes["POST /api/members/leave"] = () => {
     page.node.state = { ...stateWith(), network: null, peers: [] };
-    page.node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a network" } };
+    page.node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a town" } };
     return { ...membersReply(), changed };
   };
   return page;
@@ -229,7 +229,7 @@ const leftMe = () => membersReply({ rows: [mineExcluded("left", null), peerOneRo
 
 
 // Two networks: A is `main` ("friends"), B is `k7q2xa` ("my devices", its other member is old-laptop). `exit`: the chosen exit.
-// Opens the page on B (or on `hash`), picks "Leave network…" from your row and returns what the dialog shows.
+// Opens the page on B (or on `hash`), picks "Leave town…" from your row and returns what the dialog shows.
 async function dialogOnSecond({ hash = "peers/" + NET_B, exit = null } = {}) {
   const node = createFakeNode(twoNetsWithExit(exit));
   const { wrapper } = await mountPage(node, { hash });

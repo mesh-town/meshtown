@@ -10,7 +10,7 @@ export const exitStreamsLine = (load: Pick<ExitLoad, "streams" | "limit">): stri
   `Connections open through this computer: ${load.streams} of ${load.limit}`;
 
 export function exitLimitHint(limitAuto: number): string {
-  return `The most connections members can have open through this computer at once. 0 — chosen from this computer's memory (now ${limitAuto}). Applies at once, to all your networks.`;
+  return `The most connections members can have open through this computer at once. 0 — chosen from this computer's memory (now ${limitAuto}). Applies at once, to all your towns.`;
 }
 
 /** The warning for the reason the exit gives; `null` — nothing to warn about (no overload, or the reason is not the owner's). */
@@ -22,7 +22,7 @@ export function exitWarningText(reason: OverloadReason | null | undefined, limit
   return null;
 }
 
-export const exitOtherNetworksRow = (n: number): string => `Members of your other networks — ${n}`;
+export const exitOtherNetworksRow = (n: number): string => `Members of your other towns — ${n}`;
 
 /** Table rows: only members with refusals, most refused first; the name comes from `peers[]` by the full id. */
 export function exitTurnedAwayRows(load: ExitLoad, peers: PeerInfo[] | null | undefined): string[] {

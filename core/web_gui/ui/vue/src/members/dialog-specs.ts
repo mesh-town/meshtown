@@ -7,16 +7,16 @@ import { MANAGED_BUILDERS, MANAGED_CALM, MANAGED_CALM_DANGER, type ManagedKind }
 
 export type DialogKind = "admit" | "block" | "leave" | ManagedKind;
 
-// `name`: the target as shown in the list; `net`: the network name without quotes.
+// `name`: the target as shown in the list; `net`: the town name without quotes.
 export interface DialogContext {
   name: string;
   net?: string | null;
   isMyExit?: boolean;
   strict?: boolean; // `socks.strict`: no direct fallback; absent — false, as in the core
   label?: string | null; // the "for whom" label of the invite ("admit")
-  multi?: boolean; // the page shows several networks ("leave")
-  exitName?: string | null; // my exit, when it is a member of this network ("leave", several networks)
-  members?: number; // how many members the network has ("delete-net")
+  multi?: boolean; // the page shows several towns ("leave")
+  exitName?: string | null; // my exit, when it is a member of this town ("leave", several towns)
+  members?: number; // how many members the town has ("delete-net")
 }
 
 export interface DialogSpec {
@@ -36,7 +36,7 @@ const BUILDERS: Record<DialogKind, Builder> = {
   admit: (c) => ({
     title: "Confirm " + c.name + " joining?",
     body: [
-      c.name + " asked to join the network" + quotedNet(c.net) + ". After your confirmation it joins right away.",
+      c.name + " asked to join the town" + quotedNet(c.net) + ". After your confirmation it joins right away.",
       ...(c.label ? [labelLine(c.label)] : []),
     ],
     hint: "Confirm only if you recognise this computer. If unsure, ask the member who invited it.",
@@ -47,21 +47,21 @@ const BUILDERS: Record<DialogKind, Builder> = {
     body: [c.name + forDevice(" won't be able to connect to this computer or open sites through it. Its open connections to you are cut.")],
     hint:
       forDevice("Only this computer is affected: ") + c.name +
-      ' stays in the network and keeps working with other members. To remove it for everyone, choose "Remove from network" instead.',
+      ' stays in the town and keeps working with other members. To remove it for everyone, choose "Remove from town" instead.',
     action: "Block " + c.name,
   }),
   leave: (c) => (c.multi ? leaveMulti(c) : {
-    title: "Leave the network" + quotedNet(c.net) + "?",
+    title: "Leave the town" + quotedNet(c.net) + "?",
     body: [
       forDevice("This computer disconnects from all members, and sites stop opening through Mesh Town. To come back, you'll need a new invite from a member."),
     ],
-    action: "Leave network",
+    action: "Leave town",
   }),
 };
 
 function leaveMulti(c: DialogContext): Omit<DialogSpec, "danger"> {
   const net = c.net || "";
-  return { title: leaveMultiTitle(net), body: [leaveMultiBody(net), ...(c.exitName ? [leaveExitLine(c.exitName)] : [])], action: "Leave network" };
+  return { title: leaveMultiTitle(net), body: [leaveMultiBody(net), ...(c.exitName ? [leaveExitLine(c.exitName)] : [])], action: "Leave town" };
 }
 
 export function dialogSpec(kind: DialogKind, ctx: DialogContext): DialogSpec {

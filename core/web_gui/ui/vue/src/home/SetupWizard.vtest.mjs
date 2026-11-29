@@ -39,9 +39,9 @@ describe("SetupWizard > join screen, no network", () => {
   it("first screen: the \"You haven't joined\" panel, two buttons, no form, no navigation", () => {
     const { wrapper } = mount({ hasNet: false });
     expect(step(wrapper)).toBe("join");
-    expect(wrapper.get("#home-start-title").text()).toBe("You haven't joined a Mesh Town network yet");
+    expect(wrapper.get("#home-start-title").text()).toBe("You haven't joined a town yet");
     expect(wrapper.get("#home-start-join-btn").text()).toBe("Join with an invite");
-    expect(wrapper.get("#home-start-create-btn").text()).toBe("Create a new network");
+    expect(wrapper.get("#home-start-create-btn").text()).toBe("Create a new town");
     expect(wrapper.find("#join-card").exists()).toBe(false);
     expect(wrapper.find("#wizard-joined").exists()).toBe(false);
     expect(wrapper.find(".wizard-nav").exists()).toBe(false);

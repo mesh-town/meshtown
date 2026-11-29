@@ -19,6 +19,6 @@ async function pointer() {
 
 describe("with several networks", () => {
   it("leaving or deleting is in Device settings", async () => {
-    expect(await pointer()).toBe("To leave or delete a network, open Networks → its tab → Device settings.");
+    expect(await pointer()).toBe("To leave or delete a town, open Towns → its tab → Device settings.");
   });
 });

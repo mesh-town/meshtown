@@ -1,8 +1,8 @@
-/* The "You in <network>" block, the Device settings section of a network tab: the whole page on a fake node with two networks.
- * Network A is `main` ("friends"), this computer is called "alice-box" in it; network B is `k7q2xa` ("my devices"), the name there is
- * "bob-box". Contract: the block is `#you-block` (the Device settings section, `#peers/<slot>/device`, also with one network), the name field `#you-name`, the link that copies the name of the
- * first network `#you-same-name` (not on the first network), the switch "let members open sites" `#you-exit-toggle`.
- * Everything the block saves goes to the address of its own network and never to `PUT /api/config`. */
+/* The "You in <town>" block, the Device settings section of a town tab: the whole page on a fake node with two towns.
+ * Town A is `main` ("friends"), this computer is called "alice-box" in it; town B is `k7q2xa` ("my devices"), the name there is
+ * "bob-box". Contract: the block is `#you-block` (the Device settings section, `#peers/<slot>/device`, also with one town), the name field `#you-name`, the link that copies the name of the
+ * first town `#you-same-name` (not on the first town), the switch "let members open sites" `#you-exit-toggle`.
+ * Everything the block saves goes to the address of its own town and never to `PUT /api/config`. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -14,47 +14,47 @@ const PUT_B = "/api/net/" + NET_B + "/config";
 const NAME_A = "alice-box";
 const NAME_B = "bob-box";
 const STALE = "settings were changed in another tab";
-const ON_TEXT = 'On: members of the network "my devices" can open sites through your internet connection, and sites will see your IP address.';
-const OFF_TEXT = `Off: members of the network "my devices" can't open sites through your internet connection.`;
+const ON_TEXT = 'On: members of the town "my devices" can open sites through your internet connection, and sites will see your IP address.';
+const OFF_TEXT = `Off: members of the town "my devices" can't open sites through your internet connection.`;
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
 
-describe("on the first network", () => {
-  it("is titled with the name of the network", async () => {
+describe("on the first town", () => {
+  it("is titled with the name of the town", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
     expect(page.title()).toBe('You in "friends"');
   });
 
-  it("shows the name of this computer in that network", async () => {
+  it("shows the name of this computer in that town", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
     expect(page.nameField().element.value).toBe(NAME_A);
   });
 
-  it("has no link to use the name of the first network", async () => {
+  it("has no link to use the name of the first town", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
     expect(page.sameNameLink().exists()).toBe(false);
   });
 });
 
-describe("on the second network", () => {
-  it("is titled with the name of the network", async () => {
+describe("on the second town", () => {
+  it("is titled with the name of the town", async () => {
     const page = await openTwo();
     expect(page.title()).toBe('You in "my devices"');
   });
 
-  it("shows the name of this computer in that network, not in the first", async () => {
+  it("shows the name of this computer in that town, not in the first", async () => {
     const page = await openTwo();
     expect(page.nameField().element.value).toBe(NAME_B);
   });
 
-  it("offers to use the name of the first network", async () => {
+  it("offers to use the name of the first town", async () => {
     const page = await openTwo();
     expect(page.sameNameLink().text()).toBe('Use the same name as in "friends"');
   });
 });
 
-describe("one network", () => {
+describe("one town", () => {
   it("has the block in Device settings, with the name of this computer", async () => {
     const page = await openOne();
     expect(page.block().exists()).toBe(true);
@@ -66,7 +66,7 @@ describe("one network", () => {
     expect(page.sameNameLink().exists()).toBe(false);
   });
 
-  it("still offers the switch and \"Leave network…\"", async () => {
+  it("still offers the switch and \"Leave town…\"", async () => {
     const page = await openOne();
     expect(page.exitToggle().exists()).toBe(true);
     expect(page.leaveButton()).toBeTruthy();
@@ -103,19 +103,19 @@ describe("the block lives in Device settings only", () => {
   });
 });
 
-describe("the link to use the name of the first network", () => {
+describe("the link to use the name of the first town", () => {
   it("puts that name into the field", async () => {
     const page = await openTwo();
     await page.whenSameNameClicked();
     expect(page.nameField().element.value).toBe(NAME_A);
   });
 
-  it("saves it once, to the second network only", async () => {
+  it("saves it once, to the second town only", async () => {
     const page = await openTwo();
     await page.whenSameNameClicked();
     expect(page.puts(PUT_B)).toHaveLength(1);
     expect(page.puts(PUT_B)[0].config.node.name).toBe(NAME_A);
-    expect(page.puts("/api/config"), "nothing for the first network").toEqual([]);
+    expect(page.puts("/api/config"), "nothing for the first town").toEqual([]);
   });
 
   it("says that the name is saved", async () => {
@@ -127,14 +127,14 @@ describe("the link to use the name of the first network", () => {
 
 describe("the name field", () => {
   describe("a new name and Enter", () => {
-    it("saves it once, to the address of this network", async () => {
+    it("saves it once, to the address of this town", async () => {
       const page = await openTwo();
       await page.whenNameEntered("night-owl");
       expect(page.puts(PUT_B)).toHaveLength(1);
       expect(page.puts(PUT_B)[0].config.node.name).toBe("night-owl");
     });
 
-    it("does not touch the config of the first network", async () => {
+    it("does not touch the config of the first town", async () => {
       const page = await openTwo();
       await page.whenNameEntered("night-owl");
       expect(page.puts("/api/config")).toEqual([]);
@@ -199,18 +199,18 @@ describe("the name field", () => {
 });
 
 describe("the switch \"let members open sites through this computer\"", () => {
-  it("is on when the network lets members through, with the \"On\" caption", async () => {
+  it("is on when the town lets members through, with the \"On\" caption", async () => {
     const page = await openTwo();
     expect(page.exitToggle().element.checked).toBe(true);
     expect(page.exitHint()).toBe(ON_TEXT);
   });
 
-  it("turned off, saves exit.enabled=false to this network only", async () => {
+  it("turned off, saves exit.enabled=false to this town only", async () => {
     const page = await openTwo();
     await page.whenExitSwitched(false);
     expect(page.puts(PUT_B)).toHaveLength(1);
     expect(page.puts(PUT_B)[0].config.exit.enabled).toBe(false);
-    expect(page.puts("/api/config"), "nothing for the first network").toEqual([]);
+    expect(page.puts("/api/config"), "nothing for the first town").toEqual([]);
   });
 
   it("turned off, changes the caption to \"Off\"", async () => {
@@ -233,20 +233,20 @@ describe("the switch \"let members open sites through this computer\"", () => {
   });
 });
 
-describe("\"Leave network…\"", () => {
-  it("opens the window that asks to leave the second network", async () => {
+describe("\"Leave town…\"", () => {
+  it("opens the window that asks to leave the second town", async () => {
     const page = await openTwo();
     await page.whenLeaveClicked();
     expect(page.dialogTitle()).toBe('Leave "my devices"?');
   });
 
-  it("says in the window that the other networks stay", async () => {
+  it("says in the window that the other towns stay", async () => {
     const page = await openTwo();
     await page.whenLeaveClicked();
-    expect(page.dialogBody()).toContain("Your other networks stay.");
+    expect(page.dialogBody()).toContain("Your other towns stay.");
   });
 
-  it("on the first tab asks to leave the first network", async () => {
+  it("on the first tab asks to leave the first town", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
     await page.whenLeaveClicked();
     expect(page.dialogTitle()).toBe('Leave "friends"?');
@@ -297,7 +297,7 @@ async function openOne() {
 function pageOf(node, { wrapper, store }) {
   const click = async (w) => { await w.trigger("click"); await settle(); };
   const block = () => wrapper.find("#you-block");
-  const leaveButton = () => block().findAll("button").find((b) => compact(b.text()) === "Leave network…");
+  const leaveButton = () => block().findAll("button").find((b) => compact(b.text()) === "Leave town…");
   return {
     node, wrapper, store, block,
     title: () => compact(wrapper.get("#you-block h2").text()),

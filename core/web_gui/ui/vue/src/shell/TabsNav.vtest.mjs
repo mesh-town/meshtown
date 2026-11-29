@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import TabsNav from "./TabsNav.vue";
 
-const NAMES = ["Home", "Networks", "Site checks", "Diagnostics", "Log", "Settings"];
+const NAMES = ["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"];
 let wrapper;
 
 afterEach(() => {
@@ -23,7 +23,7 @@ describe("TabsNav", () => {
     it("there is no Ports tab, and #tab-peers is the Networks link", () => {
       wrapper = mountNav({ active: "home" });
       expect(wrapper.find("#tab-ports").exists()).toBe(false);
-      expect(wrapper.get("#tab-peers").text()).toBe("Networks");
+      expect(wrapper.get("#tab-peers").text()).toBe("Towns");
       expect(wrapper.get("#tab-peers").attributes("href")).toBe("#peers");
     });
 
@@ -39,7 +39,7 @@ describe("TabsNav", () => {
     it("aria-selected and class active only on it", () => {
       wrapper = mountNav({ active: "peers" });
       const selected = wrapper.findAll("[role=tab]").filter((t) => t.attributes("aria-selected") === "true");
-      expect(selected.map((t) => t.text())).toEqual(["Networks"]);
+      expect(selected.map((t) => t.text())).toEqual(["Towns"]);
       expect(wrapper.findAll(".tab.active")).toHaveLength(1);
       expect(wrapper.get("#tab-peers").classes()).toContain("active");
     });

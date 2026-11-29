@@ -8,7 +8,7 @@ const EXPECT_SHOWN_TIMEOUT_MS = 2000;
 /** Section → visible tab name; the only place where names are listed. */
 export const TAB_NAMES: Record<Section, string> = {
   home: 'Home',
-  peers: 'Networks',
+  peers: 'Towns',
   domains: 'Site checks',
   network: 'Diagnostics',
   log: 'Log',
@@ -47,7 +47,7 @@ export class TabsBar {
     return new RegExp(`^(${names})(\\s|$)`);
   }
 
-  /** The tab by name; "Networks" can carry the counter of requests that wait for this node ("Networks 1 request needs your confirmation"). On a narrow screen a "More" section is an item of the open menu. */
+  /** The tab by name; "Towns" can carry the counter of requests that wait for this node ("Towns 1 request needs your confirmation"). On a narrow screen a "More" section is an item of the open menu. */
   tab(section: Section): Locator {
     if (this.underMore(section)) {
       return this.page.locator(`#tab-${section}`);

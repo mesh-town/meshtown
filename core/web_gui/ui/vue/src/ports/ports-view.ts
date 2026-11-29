@@ -1,5 +1,5 @@
 /* Pure logic of the "Shared services (ports)" section (`ports-view.ts`): the lists `ports.published` and `ports.opened`,
- * the row status text, the key of the "Network ports" row. */
+ * the row status text, the key of the "Town ports" row. */
 
 import type { NetPort, OwnPort, PeerInfo, PortProto } from "../core/api-types.ts";
 import { netConfig, stateOf, visibleSlots } from "../core/slots.ts";
@@ -167,7 +167,7 @@ export function netRowKey(r: { node: string; port: number; proto?: PortProto }, 
   return (slot ? slot + "/" : "") + r.node + "/" + portKey(protoOf(r), r.port);
 }
 
-// The node label in "Network ports"; without a name — "member <id>".
+// The node label in "Town ports"; without a name — "member <id>".
 export function nodeLabel(r: Pick<NetPort, "node" | "node_name">): string {
   return r.node_name && r.node_name.trim() ? r.node_name : portsNodeLabelText(r.node);
 }

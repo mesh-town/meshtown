@@ -1,4 +1,4 @@
-/* The hint about several networks inside the app (the user agent carries `MeshTownApp/`): it does not name the sites switch,
+/* The hint about several towns inside the app (the user agent carries `MeshTownApp/`): it does not name the sites switch,
  * which the app does not have. A browser still reads the old wording. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,18 +15,18 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "userAgent");
 });
 
-describe("the hint of two networks", () => {
+describe("the hint of two towns", () => {
   it("in the app the hint leaves out the sites switch", async () => {
     setUa(APP_UA);
     const { wrapper } = await mountPage(createFakeNode(twoNets()), { hash: "peers" });
     const text = wrapper.get("#peers-nets-hint").text();
-    expect(text).toContain("You’re now in 2 networks.");
-    expect(text).toContain('Your name and "Leave network" are now in each network’s tab.');
+    expect(text).toContain("You’re now in 2 towns.");
+    expect(text).toContain('Your name and "Leave town" are now in each town’s tab.');
     expect(text).not.toContain("Let members open sites");
   });
 
   it("in a browser the hint is the one it always was", async () => {
     const { wrapper } = await mountPage(createFakeNode(twoNets()), { hash: "peers" });
-    expect(wrapper.get("#peers-nets-hint").text()).toContain('Your name, "Let members open sites" and "Leave network"');
+    expect(wrapper.get("#peers-nets-hint").text()).toContain('Your name, "Let members open sites" and "Leave town"');
   });
 });

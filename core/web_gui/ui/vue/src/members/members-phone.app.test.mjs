@@ -18,19 +18,19 @@ const TAIL = " — sites won't open until you choose another exit";
 const REASON = "Couldn't update the member list: ";
 
 describe("leaveMultiBody", () => {
-  it("in the app: this phone is disconnected from the network", () => {
+  it("in the app: this phone is disconnected from the town", () => {
     given(APP_UA);
-    assert.equal(leaveMultiBody("my devices"), "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
+    assert.equal(leaveMultiBody("my devices"), "This phone leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.");
   });
 
   it("on a desktop: this computer, as before", () => {
     given(DESKTOP_UA);
-    assert.equal(leaveMultiBody("my devices"), "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.");
+    assert.equal(leaveMultiBody("my devices"), "This computer leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.");
   });
 });
 
 describe("the Leave dialog", () => {
-  describe("one network", () => {
+  describe("one town", () => {
     it("in the app: this phone disconnects from all members", () => {
       given(APP_UA);
       assert.deepEqual(leave().body, [
@@ -40,8 +40,8 @@ describe("the Leave dialog", () => {
 
     it("in the app: the title and the button are the same", () => {
       given(APP_UA);
-      assert.equal(leave().title, "Leave the network \"family\"?");
-      assert.equal(leave().action, "Leave network");
+      assert.equal(leave().title, "Leave the town \"family\"?");
+      assert.equal(leave().action, "Leave town");
       assert.equal(leave().danger, true);
     });
 
@@ -53,18 +53,18 @@ describe("the Leave dialog", () => {
     });
   });
 
-  describe("several networks", () => {
+  describe("several towns", () => {
     it("in the app: the body says this phone", () => {
       given(APP_UA);
       assert.deepEqual(leave({ multi: true, net: "my devices" }).body, [
-        "This phone leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.",
+        "This phone leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.",
       ]);
     });
 
     it("on a desktop: the body says this computer", () => {
       given(DESKTOP_UA);
       assert.deepEqual(leave({ multi: true, net: "my devices" }).body, [
-        "This computer leaves \"my devices\" permanently. Your other networks stay. To join again, you need a new invite.",
+        "This computer leaves \"my devices\" permanently. Your other towns stay. To join again, you need a new invite.",
       ]);
     });
   });
@@ -94,9 +94,9 @@ describe("the reason of a failed member action (a code without a message)", () =
       assert.equal(memberErrorText(new ApiError(409, "self_target")), REASON + "you can't remove your own phone");
     });
 
-    it("left: this phone has left the network", () => {
+    it("left: this phone has left the town", () => {
       given(APP_UA);
-      assert.equal(memberErrorText(new ApiError(409, "left")), REASON + "this phone has left the network");
+      assert.equal(memberErrorText(new ApiError(409, "left")), REASON + "this phone has left the town");
     });
 
     it("not_member: still \"that computer\" — it is about somebody else's node", () => {
@@ -109,7 +109,7 @@ describe("the reason of a failed member action (a code without a message)", () =
     it.each([
       ["self_target", "you can't remove your own computer"],
       ["not_member", "that computer isn't in the member list"],
-      ["left", "this computer has left the network"],
+      ["left", "this computer has left the town"],
     ])("%s: %s", (code, reason) => {
       given(DESKTOP_UA);
       assert.equal(memberErrorText(new ApiError(409, code)), REASON + reason);

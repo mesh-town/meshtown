@@ -17,7 +17,7 @@ describe("forDevice", () => {
 
     it("a text without the word stays as it is", () => {
       given(DESKTOP_UA);
-      assert.equal(forDevice("Leave network"), "Leave network");
+      assert.equal(forDevice("Leave town"), "Leave town");
     });
 
     it("no navigator at all (a plain node run) counts as a desktop", () => {
@@ -49,7 +49,7 @@ describe("forDevice", () => {
 
     it("a text without the word stays as it is", () => {
       given(APP_UA);
-      assert.equal(forDevice("Leave network"), "Leave network");
+      assert.equal(forDevice("Leave town"), "Leave town");
     });
 
     it("an empty text stays empty", () => {

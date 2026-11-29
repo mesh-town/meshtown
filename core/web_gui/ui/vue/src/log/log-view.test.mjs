@@ -141,10 +141,10 @@ describe("log by network", () => {
   });
 
   describe("two networks", () => {
-    it("filters are All networks, then every network that holds a key", () => {
+    it("filters are All towns, then every network that holds a key", () => {
       const store = setup([net(NET_A, "friends", "aaaa"), net(NET_B, "my devices", "bbbb")]);
       assert.deepEqual(logNetFilters(store), [
-        { slot: null, label: "All networks" },
+        { slot: null, label: "All towns" },
         { slot: NET_A, label: "friends" },
         { slot: NET_B, label: "my devices" },
       ]);
@@ -163,7 +163,7 @@ describe("log by network", () => {
       assert.equal(effectiveLogNet(store, NET_B), NET_B);
       assert.equal(effectiveLogNet(store, null), null);
     });
-    it("the selected network that was left falls back to All networks (null)", () => {
+    it("the selected network that was left falls back to All towns (null)", () => {
       const store = setup([net(NET_A, "friends", "aaaa"), net(NET_B, "my devices", "bbbb"), net("m3n4pq", "work", "cccc")]);
       leave(store, NET_B);
       assert.equal(effectiveLogNet(store, NET_B), null);

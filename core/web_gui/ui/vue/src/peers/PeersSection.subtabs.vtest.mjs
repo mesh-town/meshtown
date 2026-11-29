@@ -1,6 +1,6 @@
-/* The sub-tabs inside a network tab of "Networks", the whole page on a fake node: Members, Shared ports, Device settings.
+/* The sub-tabs inside a town tab of "Networks", the whole page on a fake node: Members, Shared ports, Device settings.
  * Contract: the row is `#net-subtabs` (`#net-sub-<sub>`), the panel `#net-subpanel`; the pane is chosen by `store.netSub`.
- * No sub-tabs without a network, on an excluded computer, during a join and on the "+" tab. */
+ * No sub-tabs without a town, on an excluded computer, during a join and on the "+" tab. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -21,13 +21,13 @@ describe("each pane by store.netSub", () => {
     expect(page.selectedSub()).toBe("net-sub-members");
   });
 
-  it("services: the ports of this network, no member list", async () => {
+  it("services: the ports of this town, no member list", async () => {
     const page = await openTwo("peers/main/services");
     page.expectOnlyPane("#port-add-btn");
     expect(page.selectedSub()).toBe("net-sub-services");
   });
 
-  it("device: the block of this computer in the network, no member list", async () => {
+  it("device: the block of this computer in the town, no member list", async () => {
     const page = await openTwo("peers/main/device");
     page.expectOnlyPane("#you-block");
     expect(page.selectedSub()).toBe("net-sub-device");
@@ -49,14 +49,14 @@ describe("each pane by store.netSub", () => {
     expect(page.wrapper.get("#net-subpanel").attributes("aria-labelledby")).toBe("net-sub-services");
   });
 
-  it("the head of the network stays above the sub-tabs on every pane", async () => {
+  it("the head of the town stays above the sub-tabs on every pane", async () => {
     const page = await openTwo("peers/" + NET_B + "/services");
     expect(page.wrapper.find("#peers-tabhead").exists()).toBe(true);
   });
 });
 
-describe("no network", () => {
-  it("no network — no subtabs", async () => {
+describe("no town", () => {
+  it("no town — no subtabs", async () => {
     const page = await open(noNetworkNode(), "peers");
     expect(page.wrapper.find("[data-no-network-msg]").exists()).toBe(true);
     expect(page.has("#net-subtabs")).toBe(false);
@@ -64,8 +64,8 @@ describe("no network", () => {
   });
 });
 
-describe("one network", () => {
-  it("one network — three subtabs", async () => {
+describe("one town", () => {
+  it("one town — three subtabs", async () => {
     const page = await open(oneNode(), "peers");
     expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
   });
@@ -77,8 +77,8 @@ describe("one network", () => {
   });
 });
 
-describe("two and eight networks", () => {
-  it("two networks — three subtabs under the head", async () => {
+describe("two and eight towns", () => {
+  it("two towns — three subtabs under the head", async () => {
     const page = await openTwo("peers/" + NET_B);
     expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
   });
@@ -88,7 +88,7 @@ describe("two and eight networks", () => {
     expect(page.subLabels()).toHaveLength(3);
     const tabs = page.wrapper.findAll("#sec-peers .ntabs a");
     expect(tabs).toHaveLength(9);
-    expect(tabs.at(-1).attributes("aria-label")).toBe("Mesh Town can be in up to 8 networks at once");
+    expect(tabs.at(-1).attributes("aria-label")).toBe("This computer can be in up to 8 towns at once");
   });
 });
 

@@ -78,14 +78,14 @@ describe("phone texts", () => {
   it("ANDROID_INTRO — on Android the phone joins by itself", () => {
     assert.equal(
       ANDROID_INTRO,
-      `On Android, ${NET_NAME} is an app. The phone joins the network without this computer.`,
+      `On Android, ${NET_NAME} is an app. The phone joins the town without this computer.`,
     );
   });
 
   it("ANDROID_STEPS — four steps after the app download line, verbatim", () => {
     assert.deepEqual(ANDROID_STEPS, [
       "Open the downloaded file. If Android asks, allow your browser to install apps.",
-      "On this computer, create an invite for the phone: \"Network invite\" below → \"Invite a member\". Send the invite to the phone. Each invite works once.",
+      "On this computer, create an invite for the phone: \"Invite to this town\" below → \"Invite a member\". Send the invite to the phone. Each invite works once.",
       "In the app, tap \"Join with an invite\" and paste the invite.",
       "Choose an exit. Tap \"Connect\" at the bottom of the screen.",
     ]);

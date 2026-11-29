@@ -9,7 +9,7 @@ import AppShell from "./AppShell.vue";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
-const NAMES = ["Home", "Networks", "Site checks", "Diagnostics", "Log", "Settings"];
+const NAMES = ["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"];
 let mounted;
 
 beforeEach(() => {

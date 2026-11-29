@@ -22,7 +22,7 @@ describe("PublishForm", () => {
     expect(wrapper.get("#port-add-btn").text()).toBe("Share port");
   });
 
-  it("there is one audience choice, not a group per network", () => {
+  it("there is one audience choice, not a group per town", () => {
     mountForm();
     expect(wrapper.findAll("fieldset.port-audience")).toHaveLength(1);
     expect(wrapper.findAll("#port-add-audience-all")).toHaveLength(1);
@@ -72,6 +72,6 @@ describe("PublishForm", () => {
   it("no other members — a hint", async () => {
     mountForm([PEERS[1]]);
     await wrapper.get("#port-add-audience-nodes").setValue();
-  expect(wrapper.get("#port-add-audience-list").text()).toContain("There are no other members in the network yet");
+  expect(wrapper.get("#port-add-audience-list").text()).toContain("There are no other members in the town yet");
   });
 });

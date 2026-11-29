@@ -62,10 +62,10 @@ describe("diagnosticRows > two networks", () => {
       assert.equal(r.level, "ok");
     });
 
-    it("the second network wholly offline — \"my devices: no connection to the Mesh Town network\" (bad)", () => {
+    it("the second network wholly offline — \"my devices: no connection to the town\" (bad)", () => {
       const store = twoNetStore({ peersB: [self(), other("a", false), other("b", false)] });
       const r = rowWith(diagnosticRows(store), "my devices: no connection");
-      assert.equal(r.text, "my devices: no connection to the " + NET_NAME + " network");
+      assert.equal(r.text, "my devices: no connection to the town");
       assert.equal(r.level, "bad");
     });
 
@@ -126,11 +126,11 @@ describe("diagnosticRows > two networks", () => {
 });
 
 describe("netRows", () => {
-  it("no state — \"<net>: no connection to the Mesh Town network\" (bad)", () => {
+  it("no state — \"<net>: no connection to the town\" (bad)", () => {
     // Only the text and level of the row are checked, not its key.
     const rows = netRows({ id: "k7q2xa", label: "my devices" }, null);
     const r = rows.find((x) => x.text.startsWith("my devices: "));
-    assert.equal(r.text, "my devices: no connection to the " + NET_NAME + " network");
+    assert.equal(r.text, "my devices: no connection to the town");
     assert.equal(r.level, "bad");
   });
 });

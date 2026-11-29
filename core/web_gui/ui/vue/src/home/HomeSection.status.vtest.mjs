@@ -1,6 +1,6 @@
 /* The network status on "Home" on a stub node (moved from e2e: home-status 37, 38, 39): offline peers and DHT
  * are set by the snapshot data (for DemoNode these are the flags `--offline-peers`, `--dht-joined`, `--dht-nodes`).
- * Three states: loading network data (directory not connected), "offline" (others exist, directory connected),
+ * Three states: loading town data (directory not connected), "offline" (others exist, directory connected),
  * a call to invite (no others, directory connected).
  * Visibility is checked by the `hidden`/`style` attribute: happy-dom doesn't compute styles. The tail of the status line
  * "online …" (`#status-line`) is not asserted — it is changed by the branch `wt/ux-join-count`. */
@@ -12,7 +12,7 @@ import { mountPage, settle, unmountPage } from "../testing/page.mjs";
 import { shown } from "../testing/dom.mjs";
 
 // Three network states on "Home": loading, "offline", a call to invite.
-const LOADING = "Loading network data…";
+const LOADING = "Loading town data…";
 const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
 const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
 const OLD_WORDS = ["Looking for members", "connecting", "Other members so far", "searching via"];
@@ -98,7 +98,7 @@ describe("the network status when no other member is online", () => {
     expect(status.text()).toContain(OFFLINE_ONE);
   });
 
-  it("no transport in the snapshot — directory not connected: \"Loading network data…\"", async () => {
+  it("no transport in the snapshot — directory not connected: \"Loading town data…\"", async () => {
     const { wrapper } = await mountPage(nodeOf({ peers: offlinePeers(2) }));
 
     expect(wrapper.get("#home-net-status").text()).toContain(LOADING);
@@ -150,11 +150,11 @@ describe("the network creator is alone (the snapshot has only their own row)", (
   });
 });
 
-describe("loading network data (the address directory is not connected)", () => {
+describe("loading town data (the address directory is not connected)", () => {
   const onlySelf = () => demoState().peers.filter((p) => p.self);
   const selfAndOffline = () => [...onlySelf(), { ...DEMO_PEER_ONE, online: false }];
 
-  it("only your own row — no \"Loading network data…\" in the card: the status is hidden", async () => {
+  it("only your own row — no \"Loading town data…\" in the card: the status is hidden", async () => {
     const { wrapper } = await mountPage(nodeOf({ peers: onlySelf(), transport: dht(false) }));
 
     const status = wrapper.get("#home-net-status");
@@ -168,7 +168,7 @@ describe("loading network data (the address directory is not connected)", () => 
     expect(wrapper.get("#home-members-count").text()).toBe("Only you in \"demo-network\" for now. Invite the people you trust.");
   });
 
-  it("your own row and an offline member — also \"Loading network data…\", not \"offline\"", async () => {
+  it("your own row and an offline member — also \"Loading town data…\", not \"offline\"", async () => {
     const { wrapper } = await mountPage(nodeOf({ peers: selfAndOffline(), transport: dht(false) }));
 
     const status = wrapper.get("#home-net-status");

@@ -11,8 +11,8 @@ import * as joinActions from "./join-actions.ts";
 import { joinNetwork } from "./join-actions.ts";
 import { setup } from "../testing/join-setup.mjs";
 
-const STALLED = "Mesh Town didn't respond after joining the network. Look in the \"Log\" tab for details.";
-const STALLED_SILENT = "Mesh Town didn't respond after joining the network. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
+const STALLED = "Mesh Town didn't respond after joining the town. Look in the \"Log\" tab for details.";
+const STALLED_SILENT = "Mesh Town didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
 const PROMISED = /^Mesh Town is restarting/;
 const STATUSES = ["starting", "stopping", "offline", "online", undefined];
 const WORKING = STATUSES.filter((status) => status !== "stopping");

@@ -1,4 +1,4 @@
-/* "Exit via…" when the member list says something about the chosen exit: removed from the network, left, or blocked on this
+/* "Exit via…" when the member list says something about the chosen exit: removed from the town, left, or blocked on this
  * computer. The card shows a red alert above the list; a removed member is not offered any more; a blocked one is shown
  * but cannot be picked. The member list is `store.members` (`GET /api/members`); the chosen exit comes from the config. */
 
@@ -19,11 +19,11 @@ beforeEach(() => localStorage.clear());
 afterEach(() => mounted.wrapper.unmount());
 
 describe("ExitCard warning about the chosen exit", () => {
-  describe("the exit was banned from the network", () => {
+  describe("the exit was banned from the town", () => {
     it("an alert above the list says so", () => {
       const { wrapper } = mountExit({ chosen: [PEER_FULL], members: members({ one: removed() }) });
       const warning = wrapper.get("#exit-warning");
-      expect(warning.text()).toBe("peer-one was banned from the network. Choose another exit below.");
+      expect(warning.text()).toBe("peer-one was banned from the town. Choose another exit below.");
       expect(warning.attributes("role")).toBeUndefined();
       expect(warning.classes()).toContain("alert");
     });
@@ -45,11 +45,11 @@ describe("ExitCard warning about the chosen exit", () => {
     });
   });
 
-  describe("the exit left the network on its own", () => {
+  describe("the exit left the town on its own", () => {
     it("the alert says it left, and it is not offered", () => {
       const left = removed({ denied_by_me: "left", excluded: excludedInfo({ how: "left", by: null }) });
       const { wrapper } = mountExit({ chosen: [PEER_FULL], members: members({ one: left }) });
-      expect(wrapper.get("#exit-warning").text()).toBe("peer-one left the network. Choose another exit below.");
+      expect(wrapper.get("#exit-warning").text()).toBe("peer-one left the town. Choose another exit below.");
       expect(choiceIds(wrapper)).toEqual([PEER2_FULL]);
     });
   });
@@ -113,7 +113,7 @@ describe("ExitCard warning about the chosen exit", () => {
       expect(wrapper.find("#exit-warning").exists()).toBe(false);
       store.members = members({ one: removed() });
       await nextTick();
-      expect(wrapper.get("#exit-warning").text()).toBe("peer-one was banned from the network. Choose another exit below.");
+      expect(wrapper.get("#exit-warning").text()).toBe("peer-one was banned from the town. Choose another exit below.");
       store.members = members();
       await nextTick();
       expect(wrapper.find("#exit-warning").exists()).toBe(false);

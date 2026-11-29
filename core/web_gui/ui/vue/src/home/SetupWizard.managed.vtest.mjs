@@ -1,4 +1,4 @@
-/* The join screen: "Create a new network" opens a create form with no choice of type, and the request carries the name only. */
+/* The join screen: "Create a new town" opens a create form with no choice of type, and the request carries the name only. */
 
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -56,7 +56,7 @@ describe("JoinCard", () => {
     const waiting = mountJoin({ state: baseState({ network: null, peers: [], node }) });
     const el = waiting.wrapper.get("#join-wait");
     expect(el.attributes("hidden")).toBeUndefined();
-    expect(el.text()).toBe("Waiting for members of the network \"family\" to come online. As soon as one of the members from the invite is online, Mesh Town will join the network.");
+    expect(el.text()).toBe("Waiting for members of the town \"family\" to come online. As soon as one of the members from the invite is online, Mesh Town will join the town.");
     waiting.store.state.node.invite_join = { ...info, state: "refused", message: "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one." };
     await waiting.wrapper.vm.$nextTick();
     const refused = waiting.wrapper.get("#join-wait");

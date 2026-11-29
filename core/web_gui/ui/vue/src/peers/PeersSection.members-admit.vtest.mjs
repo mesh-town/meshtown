@@ -29,7 +29,7 @@ describe("a node waits to join", () => {
     expect(page.postedBodies("admit")).toEqual([]);
     await page.confirmDialog();
     expect(page.postedBodies("admit")).toEqual([{ id: ID }]);
-    expect(page.status()).toBe("eeee5555 joined the network.");
+    expect(page.status()).toBe("eeee5555 joined the town.");
     expect(page.has("#members-pending-list")).toBe(false);
   });
 

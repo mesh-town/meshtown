@@ -1,7 +1,7 @@
 /* The exit-owner block of the Device settings section (`ExitLoadField`), checked on the whole page on a fake node.
- * Contract: the block is `#exit-load` (only when `exit.load` is in the snapshot of the network), the count `#exit-load-streams`, the
+ * Contract: the block is `#exit-load` (only when `exit.load` is in the snapshot of the town), the count `#exit-load-streams`, the
  * warning `#exit-load-warning`, the table `#exit-load-table`, the field `#exit-load-limit`, its status `#exit-load-status`.
- * The limit is saved to the config of the main network, from the tab of any network. */
+ * The limit is saved to the config of the main town, from the tab of any town. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -38,7 +38,7 @@ describe("ExitLoadField", () => {
     expect(rows).toEqual([
       "peer-one — 6 of 16 connections",
       "DDDDDDDD — 3 of 5 connections",
-      "Members of your other networks — 4",
+      "Members of your other towns — 4",
     ]);
     expect(page.text("#exit-load-table")).toContain("Turned away in the last 10 minutes");
     const calm = await open({ load: { ...LOAD, overloaded: null, refused: 0, members: [], elsewhere_refused: 0 } });
@@ -60,7 +60,7 @@ describe("ExitLoadField", () => {
     expect(none.wrapper.find("#exit-load-warning").exists()).toBe(false);
   });
 
-  it("saves exit.max_streams to the primary config from an added network tab", async () => {
+  it("saves exit.max_streams to the primary config from an added town tab", async () => {
     const page = await open({ load: LOAD, hash: "peers/" + NET_B + "/device", twoNetworks: true });
     await page.type("500");
     expect(page.puts("/api/config")).toHaveLength(1);

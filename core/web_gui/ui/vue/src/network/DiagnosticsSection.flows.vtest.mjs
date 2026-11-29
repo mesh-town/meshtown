@@ -25,18 +25,18 @@ async function openSpecialist(wrapper) {
 const headingsNamed = (wrapper, name) => wrapper.findAll("h1,h2,h3,h4,h5,h6").filter((h) => h.text().trim() === name);
 
 describe("texts of the join and key cards when a network exists", () => {
-  it("Settings offers \"Join or create another network\" instead of a switch, the \"Mesh Town network key\" card with a \"Show\" button", async () => {
+  it("Settings offers \"Join or create another town\" instead of a switch, the \"town key\" card with a \"Show\" button", async () => {
     const { wrapper } = await mountPage(makeNode());
     await openTab(wrapper, "settings");
 
     expect(headingsNamed(wrapper, "Switch to another network")).toHaveLength(0);
     expect(wrapper.find("#join-card").exists()).toBe(false);
-    expect(wrapper.get("#net-join-slot a").text()).toBe("Join or create another network");
+    expect(wrapper.get("#net-join-slot a").text()).toBe("Join or create another town");
 
     await openTab(wrapper, "network");
     await openSpecialist(wrapper);
     const card = wrapper.get('[aria-labelledby="net-key-title"]');
-    expect(card.get("h2").text()).toBe("Mesh Town network key");
+    expect(card.get("h2").text()).toBe("Town key");
     expect(shown(card.element)).toBe(true);
     const show = card.findAll("button").filter((b) => b.text().trim() === "Show");
     expect(show).toHaveLength(1);

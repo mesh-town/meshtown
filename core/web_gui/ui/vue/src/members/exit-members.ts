@@ -19,8 +19,8 @@ export interface ExitWarning {
 
 const TAIL = " — sites won't open until you choose another exit";
 const WARNING_TAIL: Record<ExitWarningKind, string> = {
-  removed: "was banned from the network",
-  left: "left the network",
+  removed: "was banned from the town",
+  left: "left the town",
   blocked: "is blocked on this computer",
 };
 

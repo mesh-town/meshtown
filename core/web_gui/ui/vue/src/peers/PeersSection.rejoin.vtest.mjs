@@ -1,5 +1,5 @@
-/* The tab of a network this computer is out of: the card's button opens the one invite form under the card, in the same tab.
- * Network A is `main` ("friends"), network B is `k7q2xa` ("my devices"); in B the other members removed this computer or banned it. */
+/* The tab of a town this computer is out of: the card's button opens the one invite form under the card, in the same tab.
+ * Town A is `main` ("friends"), town B is `k7q2xa` ("my devices"); in B the other members removed this computer or banned it. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -9,10 +9,10 @@ import { mountPage, settle, unmountPage } from "../testing/page.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
 
 const INVITE = "mesh-invite2-ABCDEFGH";
-const CORE_TEXT = "This computer can't rejoin this network. The invite wasn't used up \u2014 someone else can join with it.";
+const CORE_TEXT = "This computer can't rejoin this town. The invite wasn't used up \u2014 someone else can join with it.";
 const LEAD = "Couldn't join \"my devices\". ";
 const APP_AGENT = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
-const REFUSED = "The members of the network refused this computer.";
+const REFUSED = "The members of the town refused this computer.";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -50,7 +50,7 @@ describe("the tab of a removed computer", () => {
     await page.type("#rejoin-input", INVITE);
     await page.click("#rejoin-btn");
     expect(page.node.calls.filter((c) => c.method === "POST").map((c) => c.path)).toContain("/api/network/join");
-    expect(page.text("#rejoin-status")).toBe('Mesh Town is restarting and joining the network "my devices". The status will appear here in a few seconds.');
+    expect(page.text("#rejoin-status")).toBe('Mesh Town is restarting and joining the town "my devices". The status will appear here in a few seconds.');
     expect(page.node.routes["POST /api/network/join"].slot).toBe(location.hash.slice("#peers/".length));
   });
 

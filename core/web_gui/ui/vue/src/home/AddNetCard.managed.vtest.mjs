@@ -21,10 +21,10 @@ const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";
 const CREATE_TAB = "Create";
 const INSPECT = "/api/network/inspect";
-const MANAGED_LINE = 'Network "work" · Admins decide who joins';
+const MANAGED_LINE = 'Town "work" · Admins decide who joins';
 const MANAGED_BANNER =
   'You created "work" and you\'re its admin. Nobody else is here yet. To add a member to "work", click "Invite a member". ' +
-  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a network that has no admin.";
+  "When someone joins, make a second member an admin (⋯ → Make admin). Nobody can manage a town that has no admin.";
 
 let mounted;
 
@@ -46,7 +46,7 @@ describe("creating a network", () => {
     answersCreate(card.node);
     await card.when.clicked(CREATE_TAB);
     await card.when.typed("work");
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.postedPaths()).toEqual(["/api/nets", "/api/net/" + FRESH + "/network/create"]);
     expect(card.postedBodies()).toEqual([{}, { label: "work" }]);
     expect(card.wrapper.emitted("done")).toEqual([["created", FRESH]]);
@@ -57,14 +57,14 @@ describe("creating a network", () => {
     answersCreate(card.node);
     await card.when.clicked(CREATE_TAB);
     await card.when.typed("work");
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(useNetBanner().banner.value).toEqual({ slot: FRESH, text: MANAGED_BANNER });
   });
 
   it("an empty name is refused as before, nothing is sent", async () => {
     const card = await setup();
     await card.when.clicked(CREATE_TAB);
-    await card.when.clicked("Create network");
+    await card.when.clicked("Create town");
     expect(card.alerts()).toEqual(['Enter a name, for example "family".']);
     expect(card.postedPaths()).toEqual([]);
   });
@@ -95,7 +95,7 @@ describe("a pasted invite", () => {
     answersInspect(card.node, { label: null, id_hex: "ab12" });
     await card.when.typed(INVITE);
     await card.when.pauseOver();
-    expect(card.get("#add-net-kind-preview").text()).toBe("Network · Admins decide who joins");
+    expect(card.get("#add-net-kind-preview").text()).toBe("Town · Admins decide who joins");
   });
 
   it("an emptied field takes the line away", async () => {
@@ -122,7 +122,7 @@ describe("a pasted invite", () => {
     answersJoin(card.node);
     await card.when.typed(INVITE);
     await card.when.pauseOver();
-    await card.when.clicked("Add network");
+    await card.when.clicked("Add town");
     expect(card.joinBodies()).toEqual([{ key: INVITE }]);
     expect(card.wrapper.emitted("done")).toEqual([["joined", FRESH]]);
   });
@@ -144,7 +144,7 @@ describe("a pasted invite", () => {
       answersJoin(card.node);
       await card.when.typed(INVITE);
       await card.when.pauseOver();
-      await card.when.clicked("Add network");
+      await card.when.clicked("Add town");
       expect(card.joinBodies()).toEqual([{ key: INVITE }]);
       expect(card.wrapper.emitted("done")).toEqual([["joined", FRESH]]);
     });

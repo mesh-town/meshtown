@@ -28,7 +28,7 @@ export async function inspectKey(api: ApiFn, key: string): Promise<InspectRespon
   }
 }
 
-const named = (label: string | null): string => (label ? `Network "${label}"` : "Network");
+const named = (label: string | null): string => (label ? `Town "${label}"` : "Town");
 
 export const previewText = (reply: InspectResponse): string => `${named(reply.label)} · Admins decide who joins`;
 

@@ -37,7 +37,7 @@ describe("SECTION_VIEWS", () => {
 
   it("tab labels: the peers section is called Networks", () => {
     assert.deepEqual(SECTION_VIEWS.map((v) => v.tab), [
-      "Home", "Networks", "Apps", "Site checks", "Diagnostics", "Log", "Settings",
+      "Home", "Towns", "Apps", "Site checks", "Diagnostics", "Log", "Settings",
     ]);
   });
 

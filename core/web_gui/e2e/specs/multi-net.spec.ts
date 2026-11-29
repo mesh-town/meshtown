@@ -24,8 +24,8 @@ test.describe('two networks (demo --nets 2)', () => {
     test.describe(vp.name, () => {
       test.use({ viewport: { width: vp.width, height: vp.height } });
 
-      test(`multi-net-members-row-${vp.width}: Networks shows the tab row and "+"; the second tab sets #peers/<slot>, "Back" returns to the first`, async ({ page, app, target }) => {
-        await test.step('given: Networks is open', async () => {
+      test(`multi-net-members-row-${vp.width}: Towns shows the tab row and "+"; the second tab sets #peers/<slot>, "Back" returns to the first`, async ({ page, app, target }) => {
+        await test.step('given: Towns is open', async () => {
           await app.open(target.origin, target.token);
           await page.goto(`${target.origin}/#peers`);
           await app.tabs.expectShown('peers');
@@ -56,7 +56,7 @@ test.describe('two networks (demo --nets 2)', () => {
         });
       });
 
-      test(`multi-net-add-tab-${vp.width}: "+" opens the "Join or create another network" card, "Cancel" returns to a network tab`, async ({ page, app, target }) => {
+      test(`multi-net-add-tab-${vp.width}: "+" opens the "Join or create another town" card, "Cancel" returns to a network tab`, async ({ page, app, target }) => {
         await app.open(target.origin, target.token);
         await page.goto(`${target.origin}/#peers`);
         await app.tabs.expectShown('peers');
@@ -64,7 +64,7 @@ test.describe('two networks (demo --nets 2)', () => {
         await test.step('"+" opens the form', async () => {
           await addTab(page).click();
           await expect.poll(() => hash(page)).toBe('#peers/add');
-          await expect(page.getByRole('heading', { name: 'Join or create another network' })).toBeVisible();
+          await expect(page.getByRole('heading', { name: 'Join or create another town' })).toBeVisible();
           await expect(page.locator('#peers-list')).toHaveCount(0);
           await expect(page.locator('#add-net-input:visible')).toBeVisible();
         });
@@ -95,7 +95,7 @@ test.describe('two networks (demo --nets 2)', () => {
         await test.step('Settings: the add-network card is there, the join card is not', async () => {
           await page.goto(`${target.origin}/#settings`);
           await app.tabs.expectShown('settings');
-          await expect(page.locator('#net-join-slot a[href="#peers/add"]')).toHaveText('Join or create another network');
+          await expect(page.locator('#net-join-slot a[href="#peers/add"]')).toHaveText('Join or create another town');
           await expect(page.locator('#join-card')).toHaveCount(0);
         });
       });
@@ -103,7 +103,7 @@ test.describe('two networks (demo --nets 2)', () => {
   }
 });
 
-test('multi-net-single-network: with one network Networks shows its tab and "+"', async ({ page, app, target }) => {
+test('multi-net-single-network: with one network Towns shows its tab and "+"', async ({ page, app, target }) => {
   await app.open(target.origin, target.token);
   await page.goto(`${target.origin}/#peers`);
   await app.tabs.expectShown('peers');

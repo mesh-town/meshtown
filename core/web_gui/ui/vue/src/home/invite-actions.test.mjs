@@ -56,7 +56,7 @@ describe("requestInvite", () => {
       w.release();
       assert.equal(await pending, "stale");
       assert.equal(w.inv.text, "");
-      assert.match(w.inv.status, /^The network changed — click "Invite a member" again\.$/);
+      assert.match(w.inv.status, /^The town changed — click "Invite a member" again\.$/);
       assert.deepEqual(w.written, []);
     });
 

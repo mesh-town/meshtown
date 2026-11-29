@@ -45,7 +45,7 @@ describe("a regular start", () => {
 
 describe("--no-network", () => {
   const noNetwork = () => makeNode({ state: demoState({ network: null, peers: [], domains: [], ports: { published: [], network: [] } }) });
-  const headings = (wrapper) => wrapper.findAll("h1,h2,h3,h4").filter((h) => h.text().trim() === "You haven't joined a Mesh Town network yet");
+  const headings = (wrapper) => wrapper.findAll("h1,h2,h3,h4").filter((h) => h.text().trim() === "You haven't joined a town yet");
   const button = (wrapper, name) => wrapper.findAll("button").filter((b) => b.text().trim() === name);
 
   it("the page is alive, the selection panel and status are visible", async () => {
@@ -54,12 +54,12 @@ describe("--no-network", () => {
     expect(wrapper.find("#sec-home").exists()).toBe(true);
     expect(headings(wrapper).map((h) => shown(h.element))).toContain(true);
     expect(button(wrapper, "Join with an invite").map((b) => shown(b.element))).toContain(true);
-    expect(button(wrapper, "Create a new network").map((b) => shown(b.element))).toContain(true);
+    expect(button(wrapper, "Create a new town").map((b) => shown(b.element))).toContain(true);
     const status = wrapper.get("#status-line");
     expect(shown(status.element)).toBe(true);
-    expect(status.text()).toMatch(/^\s*You haven't joined a Mesh Town network yet\s*$/);
+    expect(status.text()).toMatch(/^\s*You haven't joined a town yet\s*$/);
     await openTab(wrapper, "peers");
-    expect(wrapper.get("#sec-peers").text()).toContain("You haven't joined a Mesh Town network yet");
+    expect(wrapper.get("#sec-peers").text()).toContain("You haven't joined a town yet");
   });
 });
 
@@ -165,18 +165,18 @@ describe("the header and \"Home\" say the same about how many members are in the
   const self = () => demoState().peers.filter((p) => p.self);
   const peerOneOffline = () => [...self(), { ...DEMO_PEER_ONE, online: false }];
 
-  // A demo snapshot without the `transport` block: the address directory is not connected — this is the "loading network data" phase.
-  it("the snapshot has only its own row, no directory — the header ends with \"loading network data…\", the \"Home\" counter stays \"Only you in …\"", async () => {
+  // A demo snapshot without the `transport` block: the address directory is not connected — this is the "loading town data" phase.
+  it("the snapshot has only its own row, no directory — the header ends with \"loading town data…\", the \"Home\" counter stays \"Only you in …\"", async () => {
     const { wrapper } = await mountPage(makeNode({ state: demoState({ peers: self() }) }));
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
     expect(textOf(wrapper, "#home-members-count")).toContain("Only you in");
   });
 
-  it("its own row and one offline member, no directory — the header \"loading network data…\", the counter \"you and 1 other, none online\"", async () => {
+  it("its own row and one offline member, no directory — the header \"loading town data…\", the counter \"you and 1 other, none online\"", async () => {
     const { wrapper } = await mountPage(makeNode({ state: demoState({ peers: peerOneOffline() }) }));
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
     expect(textOf(wrapper, "#home-members-count")).toContain("you and 1 other, none online");
   });
 
@@ -201,18 +201,18 @@ describe("three network states: the header and \"Home\" say the same", () => {
   });
 
   describe("the address directory is not connected", () => {
-    it("only its own row — the header \"loading network data…\", \"Home\" has no status", async () => {
+    it("only its own row — the header \"loading town data…\", \"Home\" has no status", async () => {
       const { wrapper } = await setup({ peers: selfOnly(), transport: dht(false) });
 
-      expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
+      expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
       expect(textOf(wrapper, "#home-net-status")).toBe("");
     });
 
     it("offline members are known — the same: loading overrides \"offline\"", async () => {
       const { wrapper } = await setup({ peers: selfAndOffline(2), transport: dht(false) });
 
-      expect(textOf(wrapper, "#status-line")).toMatch(/ · loading network data…$/);
-      expect(textOf(wrapper, "#home-net-status")).toBe("Loading network data…");
+      expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
+      expect(textOf(wrapper, "#home-net-status")).toBe("Loading town data…");
     });
   });
 

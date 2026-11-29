@@ -10,11 +10,11 @@ describe("ringCenter", () => {
     });
 
     it("red level — \"no network\"", () => {
-      expect(ringCenter([], "red")).toEqual({ main: "no network", sub: "" });
+      expect(ringCenter([], "red")).toEqual({ main: "no town", sub: "" });
     });
 
     it("grey level — \"no network\"", () => {
-      expect(ringCenter([], "grey")).toEqual({ main: "no network", sub: "" });
+      expect(ringCenter([], "grey")).toEqual({ main: "no town", sub: "" });
     });
   });
 

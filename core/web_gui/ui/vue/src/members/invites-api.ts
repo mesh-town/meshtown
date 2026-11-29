@@ -68,7 +68,7 @@ const SENTENCES: Record<string, string> = {
   not_admin: "Only admins can do this.",
   not_found: "This invite has been used or has expired, or can no longer be shown.",
   invalid: "That label is not valid.",
-  busy: "The network is starting, try again in a moment.",
+  busy: "The town is starting, try again in a moment.",
 };
 
 // A human sentence for a failed call: the known code first, then the node's message.

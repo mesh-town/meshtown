@@ -71,7 +71,7 @@ async function visibleNets(api: MeshApi): Promise<string[]> {
   return (res.body?.nets ?? []).filter((n) => n.id_hex !== null).map((n) => n.id);
 }
 
-/** The "+" tab of the Networks page: the card that joins or creates another network. */
+/** The "+" tab of the Towns page: the card that joins or creates another town. */
 async function openAddTab(app: AppShell, page: Page): Promise<void> {
   await app.tabs.open('peers');
   await new NetTabs(page).addTab.click();
@@ -82,7 +82,7 @@ test.describe('invite into a new network (demo, two networks)', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a new network needs the demo registry; a real node has one network');
   test.use({ targetFlags: { extraArgs: ['--nets', '2'] } });
 
-  test('110-invite-new-slot: an invite to another network pasted in the "+" tab takes a new slot and opens its tab', async ({ app, page, api, request, target }) => {
+  test('110-invite-new-slot: an invite to another town pasted in the "+" tab takes a new slot and opens its tab', async ({ app, page, api, request, target }) => {
     const tabs = new NetTabs(page);
     const form = new InviteForm(page, 'add');
     const { invite, emptySlot } = await inviteToNewNetwork(api, request, target);
@@ -176,7 +176,7 @@ test('111-invite-already-here: your own invite on the "+" tab says "already in",
     await expect(page.getByText(/Open "/).filter({ visible: true }), 'one "Open" on the screen').toHaveCount(1);
   });
 
-  await test.step('"Open" leads to the Networks tab of that network', async () => {
+  await test.step('"Open" leads to the Towns tab of that network', async () => {
     await form.openButton.click();
     await app.tabs.expectShown('peers');
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('#peers/main');
@@ -253,7 +253,7 @@ test.describe('the setup wizard (demo --no-network)', () => {
     });
 
     await test.step('the wizard says the computer joined, and the node reports a network', async () => {
-      await expect(app.wizard.joined).toContainText('✓ You joined the network');
+      await expect(app.wizard.joined).toContainText('✓ You joined the town');
       await expect(app.wizard.progress).toHaveText(/^Step 2 of \d$/);
       await expect.poll(async () => (await api.getJson<{ network?: unknown }>('/api/state')).body?.network).toBeTruthy();
     });
@@ -264,7 +264,7 @@ test.describe('the setup wizard (demo --no-network)', () => {
   });
 });
 
-test.describe('an invite pasted on the "+" tab into another network (demo, two networks)', () => {
+test.describe('an invite pasted on the "+" tab into another town (demo, two networks)', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a new network needs the demo registry; a real node has one network');
   test.use({ targetFlags: { extraArgs: ['--nets', '2'] } });
 
@@ -350,7 +350,7 @@ test.describe('an invite in the address, no network yet (demo --no-network)', ()
     await expect(form.input).toHaveValue(invite);
     await expect(form.kindPreview).toBeVisible();
     await form.submit();
-    await expect(app.wizard.joined).toContainText('✓ You joined the network');
+    await expect(app.wizard.joined).toContainText('✓ You joined the town');
   });
 });
 

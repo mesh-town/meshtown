@@ -125,7 +125,7 @@ describe("SettingsSection", () => {
   });
 
   describe("joining another network", () => {
-    it("with a network in the slot, the \"Join or create another network\" link to the \"+\" tab instead of the join card", async () => {
+    it("with a network in the slot, the \"Join or create another town\" link to the \"+\" tab instead of the join card", async () => {
       const { wrapper, store } = mountSettings();
       store.nets = [{ id: "main", label: "friends", id_hex: "ab12cd34", joining: false }];
       await flushPromises();
@@ -133,7 +133,7 @@ describe("SettingsSection", () => {
       expect(slot.find("#join-card").exists()).toBe(false);
       expect(slot.find("#add-net-card").exists()).toBe(false);
       const link = slot.get("a");
-      expect(link.text()).toBe("Join or create another network");
+      expect(link.text()).toBe("Join or create another town");
       expect(link.attributes("href")).toBe("#peers/add");
     });
 

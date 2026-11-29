@@ -22,10 +22,10 @@ export const WINDOWS_STEPS: string[] = [
 export const WINDOWS_SMALL: string[] = [
   "On Windows 10: open \"Settings\" → \"Network & Internet\" → \"Proxy\". Turn on \"Use setup script\". Paste the address into \"Script address\". Click \"Save\".",
 ];
-export const ANDROID_INTRO = `On Android, ${NET_NAME} is an app. The phone joins the network without this computer.`;
+export const ANDROID_INTRO = `On Android, ${NET_NAME} is an app. The phone joins the town without this computer.`;
 export const ANDROID_STEPS: string[] = [
   "Open the downloaded file. If Android asks, allow your browser to install apps.",
-  "On this computer, create an invite for the phone: \"Network invite\" below → \"Invite a member\". Send the invite to the phone. Each invite works once.",
+  "On this computer, create an invite for the phone: \"Invite to this town\" below → \"Invite a member\". Send the invite to the phone. Each invite works once.",
   "In the app, tap \"Join with an invite\" and paste the invite.",
   "Choose an exit. Tap \"Connect\" at the bottom of the screen.",
 ];

@@ -29,9 +29,9 @@ export const DIAG_ABOUT_TITLE = "About";
 // --- Network key ---
 export const DIAG_KEY_HIDE = "Hide";
 export const DIAG_KEY_SHOW = "Show";
-export const DIAG_KEY_TITLE = NET_NAME + " network key";
-export const DIAG_KEY_HINT_HEAD = "The key gives access to your ";
-export const DIAG_KEY_HINT_TAIL = " network, as an invite does. Don't send it to a group chat. To invite someone, click \"Invite a member\" on the \"Home\" tab.";
+export const DIAG_KEY_TITLE = "Town key";
+export const DIAG_KEY_HINT_HEAD = "The key gives access to your town";
+export const DIAG_KEY_HINT_TAIL = ", as an invite does. Don't send it to a group chat. To invite someone, click \"Invite a member\" on the \"Home\" tab.";
 
 // --- Actions (diag-actions) ---
 export const DIAG_SUMMARY_COPIED = "Summary copied";
@@ -41,14 +41,14 @@ export const DIAG_ADDRESSES_FALLBACK = "Clipboard unavailable — select the add
 export const DIAG_NO_LOG_DATA = "no data";
 export const DIAG_NO_ANSWER = "no answer";
 export const DIAG_PEER_ADDR_EMPTY = "Paste the member's addresses — one per line";
-export const DIAG_KEY_MISSING = NET_NAME + " didn't return the network key — try again";
-export const DIAG_KEY_STALE = "The network changed — click \"Show\" again.";
-export const DIAG_NO_NETWORK_KEY = "You haven't joined the network — there is no key yet";
+export const DIAG_KEY_MISSING = NET_NAME + " didn't return the town key — try again";
+export const DIAG_KEY_STALE = "The town changed — click \"Show\" again.";
+export const DIAG_NO_NETWORK_KEY = "You haven't joined a town — there is no key yet";
 export const DIAG_FAIL_ADD_ADDRESSES = "add the addresses";
-export const DIAG_FAIL_GET_KEY = "get the network key";
+export const DIAG_FAIL_GET_KEY = "get the town key";
 
 // --- Status lights (diag-checks) ---
-export const DIAG_NO_NETWORK = "You haven't joined the network — paste an invite or create a network on \"Home\"";
+export const DIAG_NO_NETWORK = "You haven't joined a town — paste an invite or create a town on \"Home\"";
 export const DIAG_NO_DATA = " — no data";
 export const DIAG_NODE_STARTING = NET_NAME + " is starting…";
 export const DIAG_NODE_STOPPING = NET_NAME + " is stopping…";
@@ -57,7 +57,7 @@ export const DIAG_DIRECTORY_LABEL = "Address directory";
 export const DIAG_DIRECTORY_OK = "The address directory is connected — members can find you";
 export const DIAG_DIRECTORY_WARN = "The address directory is not connected — members may not find you";
 export const DIAG_PEERS_LABEL = "Members";
-export const DIAG_PEERS_ALONE = "Nobody else is in the network yet — invite a member on \"Home\"";
+export const DIAG_PEERS_ALONE = "Nobody else is in the town yet — invite a member on \"Home\"";
 export const DIAG_PEERS_NONE_ONLINE = "No members are online";
 export const DIAG_EXIT_DEFAULT_NAME = "The chosen member";
 export const DIAG_EXIT_LABEL = "How sites open";
@@ -67,7 +67,7 @@ export const DIAG_PROXY_OFF = "The browser proxy is off";
 const DIAG_ROUTE_WONT_OPEN_PREFIX = "In the browser, sites won’t open through ";
 
 export function diagNetNoConnectionText(net: string): string {
-  return net + ": no connection to the " + NET_NAME + " network";
+  return net + ": no connection to the town";
 }
 
 export function diagNetAloneText(net: string): string {
@@ -102,10 +102,10 @@ export function diagRunningUptimeText(uptime: string): string {
   return NET_NAME + " has been running for " + uptime;
 }
 
-export const DIAG_NETWORK_JOINED_NO_LABEL = "You're in a " + NET_NAME + " network";
+export const DIAG_NETWORK_JOINED_NO_LABEL = "You're in a town";
 
 export function diagNetworkJoinedText(name: string): string {
-  return "You're in the network " + name;
+  return "You're in the town " + name;
 }
 
 export function diagPeersOnlineText(online: number, total: number): string {

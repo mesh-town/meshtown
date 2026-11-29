@@ -4,8 +4,8 @@
  * `…-leave.vtest.mjs` (leaving, the excluded screen).
  *
  * Contract of the page (see `testing/members-page.mjs` for the helpers):
- *  - the page asks `GET /api/members` after every accepted `/api/state` that has a network; the failure of that request never
- *    shows "not responding" (404 / 409 → no list at all; a network error → the previous list stays);
+ *  - the page asks `GET /api/members` after every accepted `/api/state` that has a town; the failure of that request never
+ *    shows "not responding" (404 / 409 → no list at all; a town error → the previous list stays);
  *  - a row `#peers-list > li` gets the menu toggle `button[data-member-menu=<id_full>]`; the menu is
  *    `[role=menu] [role=menuitem][data-member-item=block|exclude|rename|leave|waiting|…]`;
  *  - the badge is `.peer-badge`, extra lines are `.peer-line`, the row's main action is `[data-member-action=confirm|unblock]`;
@@ -43,7 +43,7 @@ describe("a node of an older version (no member list: GET /api/members answers 4
   });
 });
 
-describe("a node that is not in a network", () => {
+describe("a node that is not in a town", () => {
   it("the page does not ask for the member list", async () => {
     const state = { ...stateWith(), network: null, peers: [] };
     const page = await openMembersPage({ state, tab: null });
@@ -65,13 +65,13 @@ describe("a node with the member list", () => {
   it("the menu of another member for an admin: make admin, remove, block", async () => {
     const page = await openMembersPage({ members: threeMembers({ me_admin: true }) });
     await page.openMenu(PEER_FULL);
-    expect(page.menuLabels()).toEqual(["Make admin", "Remove from network…", "Block on this computer…"]);
+    expect(page.menuLabels()).toEqual(["Make admin", "Remove from town…", "Block on this computer…"]);
   });
 
-  it("the menu of your own row: rename, leave the network", async () => {
+  it("the menu of your own row: rename, leave the town", async () => {
     const page = await openMembersPage();
     await page.openMenu(SELF_FULL);
-    expect(page.menuLabels()).toEqual(["Rename", "Leave network…"]);
+    expect(page.menuLabels()).toEqual(["Rename", "Leave town…"]);
   });
 
   it("an ordinary row has no badge and no removal text", async () => {
@@ -102,7 +102,7 @@ describe("the toggles survive polling", () => {
     const page = await openMembersPage({ members: threeMembers({ me_admin: true }) });
     await page.openMenu(PEER_FULL);
     await page.waitPolls(1);
-    expect(page.menuLabels()).toEqual(["Make admin", "Remove from network…", "Block on this computer…"]);
+    expect(page.menuLabels()).toEqual(["Make admin", "Remove from town…", "Block on this computer…"]);
   });
 });
 
@@ -144,7 +144,7 @@ describe("a node that is not in the member list (status unlisted)", () => {
   });
 });
 
-describe("a node of the network that is missing from the member list", () => {
+describe("a node of the town that is missing from the member list", () => {
   // `state.peers` knows peer-two, the reply of `/api/members` does not list it (yet).
   const withoutTwo = () => membersReply({ rows: [selfRow(), peerOneRow()] });
 
@@ -185,7 +185,7 @@ describe("the list request fails", () => {
     expect(page.statusLine()).not.toContain(NOT_RESPONDING);
   });
 
-  it("the network fails for this request only: the last list stays, the header does not say \"not responding\"", async () => {
+  it("the town fails for this request only: the last list stays, the header does not say \"not responding\"", async () => {
     const page = await openMembersPage({ legacy: true });
     page.membersUnreachable();
     await page.waitPolls(2);

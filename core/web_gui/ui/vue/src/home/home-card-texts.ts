@@ -33,13 +33,13 @@ export const HOME_FIND_LEAD = "Not sure which member to use? Check a site:";
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";
 export const HOME_FIND_BTN = "Check";
-export const HOME_FIND_NO_NET = "Join a " + NET_NAME + " network to check sites through other members.";
+export const HOME_FIND_NO_NET = "Join a town to check sites through other members.";
 export const findCheckingText = (domain: string): string => "Checking " + domain + " with other members…";
 export const findEmptyText = (domain: string): string => domain + " doesn't open for any other member.";
 export const findOkText = (domain: string): string => domain + " opens through:";
 
 // InviteCard
-export const HOME_INVITE_TITLE = "Network invite";
+export const HOME_INVITE_TITLE = "Invite to this town";
 export const HOME_INVITE_BTN = "Invite a member";
 export const HOME_INVITE_HINT = "After you create the invite, a window shows how to send it. The invite works once and is valid for 24 hours. Send it to one person in a private message.";
 export const HOME_INVITE_FOR_LABEL = "For whom (optional, only admins see it)";
@@ -49,18 +49,18 @@ export const HOME_INVITE_VALUE_ARIA = "Invite to send";
 export const HOME_JOIN_FIELD_LABEL = "Invite you received";
 export const HOME_JOIN_PLACEHOLDER = "Paste the invite here";
 export const HOME_JOIN_ERROR_ARIA = "Invite error";
-export const HOME_JOIN_KEY_HINT = (net: string): string => `This is a network key, not an invite. Joining with it replaces "${net}"` + forDevice(" on this computer.");
+export const HOME_JOIN_KEY_HINT = (net: string): string => `This is a town key, not an invite. Joining with it replaces "${net}"` + forDevice(" on this computer.");
 export const HOME_JOIN_PASTE_HINT = "Paste the entire invite. If a word has a typo, " + NET_NAME + " will highlight it.";
 export const HOME_ASK_MEMBER_HINT = (net: string): string => `Ask any member of "${net}" for a new invite and paste it here.`;
 export const HOME_ASK_ADMIN_HINT = (net: string): string => `Ask an admin of "${net}" for a new invite and paste it here.`;
-export const HOME_NO_RETURN_HINT = (net: string): string => forDevice("This computer can't rejoin ") + `"${net}". To keep using Mesh Town, paste an invite to another network.`;
+export const HOME_NO_RETURN_HINT = (net: string): string => forDevice("This computer can't rejoin ") + `"${net}". To keep using Mesh Town, paste an invite to another town.`;
 export const HOME_JOIN_BUSY = "Joining…";
-export const HOME_CREATE_TOGGLE = "No invite? Create a new " + NET_NAME + " network";
-export const HOME_CREATE_LABEL = "Network name (members will see it in the invite)";
+export const HOME_CREATE_TOGGLE = "No invite? Create a new town";
+export const HOME_CREATE_LABEL = "Town name (members will see it in the invite)";
 export const HOME_CREATE_PLACEHOLDER = "for example, family";
-export const HOME_CREATE_ERROR_ARIA = "Network name error";
+export const HOME_CREATE_ERROR_ARIA = "Town name error";
 export const HOME_CREATE_BUSY = "Creating…";
-export const HOME_CREATE_BTN = "Create network";
+export const HOME_CREATE_BTN = "Create town";
 
 // NodeNameField
 export const HOME_NAME_LABEL = "This computer's name";
@@ -69,14 +69,15 @@ export const HOME_NAME_PLACEHOLDER = "for example, Home laptop";
 export const HOME_NAME_HINT = "Other members see this name. Leave the field empty to get a random name.";
 
 // SetupWizard
-export const HOME_WIZARD_HEAD_JOIN = "Join a " + NET_NAME + " network";
-export const HOME_WIZARD_NOT_JOINED = "You haven't joined a " + NET_NAME + " network yet";
-export const HOME_WIZARD_INVITE_HINT = "Got an invite? Join that network. No invite? Create your own network and invite people you trust.";
+export const HOME_WIZARD_HEAD_JOIN = "Join a town";
+export const HOME_WIZARD_NOT_JOINED = "You haven't joined a town yet";
+export const HOME_WIZARD_INVITE_HINT = "Got an invite? Join that town. No invite? Create your own town and invite people you trust.";
+export const HOME_WIZARD_TOWN_EXPLAIN = "A town is a private group of computers. Only its members can reach each other.";
 export const HOME_WIZARD_JOIN_BTN = "Join with an invite";
-export const HOME_WIZARD_CREATE_BTN = "Create a new network";
+export const HOME_WIZARD_CREATE_BTN = "Create a new town";
 export const HOME_WIZARD_TITLE = "Set up " + NET_NAME;
-export const HOME_WIZARD_JOINED = "✓ You joined the network";
-export const HOME_WIZARD_JOINED_NOT_RUNNING = "The network is saved, but " + NET_NAME + " isn't running yet";
+export const HOME_WIZARD_JOINED = "✓ You joined the town";
+export const HOME_WIZARD_JOINED_NOT_RUNNING = "The town is saved, but " + NET_NAME + " isn't running yet";
 export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
 export const HOME_WIZARD_STEP_CONNECT = "Tap Connect at the bottom of the screen";

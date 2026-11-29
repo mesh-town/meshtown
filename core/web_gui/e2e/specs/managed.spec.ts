@@ -21,21 +21,21 @@ const WORDS = {
   adminsLine: 'Admins:',
   menuMakeAdmin: 'Make admin',
   menuMakeMember: 'Make regular member',
-  menuRemove: 'Remove from network…',
-  menuRemoveAdminsOnly: 'Remove from network (admins only)',
+  menuRemove: 'Remove from town…',
+  menuRemoveAdminsOnly: 'Remove from town (admins only)',
   menuBlock: 'Block on this computer…',
   menuRename: 'Rename',
-  menuLeave: 'Leave network…',
+  menuLeave: 'Leave town…',
   menuGiveUp: 'Stop being an admin',
   menuGiveUpOnly: "Stop being an admin (you're the only admin)",
-  menuDelete: 'Delete network for everyone…',
-  titleCreator: 'The network creator stays an admin',
+  menuDelete: 'Delete town for everyone…',
+  titleCreator: 'The town creator stays an admin',
   titleOnlyAdmin: 'Make another member an admin first',
   titleAdminsOnly: 'Only admins can do this',
   inviteNote: 'Only admins can invite people to',
   dialogCancel: 'Cancel',
-  deleteField: 'Type the network name to confirm',
-  deleteAction: 'Delete network',
+  deleteField: 'Type the town name to confirm',
+  deleteAction: 'Delete town',
   makeAdminAction: 'Make admin',
   makeAdminTitle: (name: string, net: string): string => `Make ${name} an admin of "${net}"?`,
   makeAdminStatus: (name: string): string => `${name} is now an admin of`,
@@ -46,7 +46,7 @@ test.describe('the create form (no network yet)', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the create form is checked on the demo node, which starts without a network here');
   test.use({ targetFlags: { extraArgs: ['--no-network'] } });
 
-  test('104-create-network-without-type: the form has no choice of type; "Create network" sends only the name; the new network shows the second-admin hint', async ({
+  test('104-create-network-without-type: the form has no choice of type; "Create town" sends only the name; the new network shows the second-admin hint', async ({
     app,
     page,
   }) => {
@@ -59,7 +59,7 @@ test.describe('the create form (no network yet)', () => {
       await expect(page.locator('label.kcard')).toHaveCount(0);
     });
 
-    await test.step('"Create network" sends the name and nothing else', async () => {
+    await test.step('"Create town" sends the name and nothing else', async () => {
       const created = page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/network/create');
       await app.netCard.createButton.click();
       expect((await created).postDataJSON()).toEqual({ label: 'Office' });
@@ -220,7 +220,7 @@ test.describe('--second-admin (you are an admin and the creator, peer-one is the
       });
     });
 
-    test('109-managed-delete-network: "Delete network for everyone…" needs the network name typed; afterwards the network is empty', async ({
+    test('109-managed-delete-network: "Delete town for everyone…" needs the network name typed; afterwards the network is empty', async ({
       app,
       page,
       api,

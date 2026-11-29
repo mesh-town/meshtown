@@ -120,7 +120,7 @@ describe("menuItems", () => {
   });
 
   describe("my own row", () => {
-    it("starts with rename and ends with leave the network (dangerous)", () => {
+    it("starts with rename and ends with leave the town (dangerous)", () => {
       const items = view(menuItems(selfRow(), { me: ME }));
       assert.deepEqual(items, [RENAME, LEAVE]);
     });
@@ -144,7 +144,7 @@ describe("menuItems", () => {
 const item = (key, label, over = {}) => ({ key, label, danger: false, disabled: false, title: "", ...over });
 const BLOCK = item("block", "Block on this computer…");
 const RENAME = item("rename", "Rename");
-const LEAVE = item("leave", "Leave network…", { danger: true });
+const LEAVE = item("leave", "Leave town…", { danger: true });
 
 const keys = (items) => items.map((it) => it.key);
 

@@ -30,7 +30,7 @@ describe("Home with two networks", () => {
 
     it("titles the card \"Your networks\" and has no separate open button in a row", async () => {
       const { wrapper } = await setup();
-      expect(wrapper.get("#home-nets-title").text()).toBe("Your networks");
+      expect(wrapper.get("#home-nets-title").text()).toBe("Your towns");
       expect(wrapper.get("#home-nets").attributes("aria-labelledby")).toBe("home-nets-title");
       expect(wrapper.findAll("#home-nets .btn")).toHaveLength(0);
       expect(wrapper.findAll("#home-nets a")).toHaveLength(2);
@@ -67,7 +67,7 @@ describe("Home with two networks", () => {
     it("keeps the exit card and says one exit serves all the networks", async () => {
       const { wrapper } = await setup();
       expect(wrapper.get("#home-exit-title").text()).toContain("Exit via…");
-      expect(flat(wrapper.get("#home-exit"))).toContain("(one exit for all your networks)");
+      expect(flat(wrapper.get("#home-exit"))).toContain("(one exit for all your towns)");
     });
 
     it("hides the paragraph \"Sites go through the one member you choose…\" and keeps the explanation of an exit", async () => {

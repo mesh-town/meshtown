@@ -14,12 +14,12 @@ describe("inviteWaitText", () => {
 
   it("waiting without a label — a hint without the network name", () => {
     assert.equal(inviteWaitText(info()),
-      "Waiting for members of the network to come online. As soon as one of the members from the invite is online, Mesh Town will join the network.");
+      "Waiting for members of the town to come online. As soon as one of the members from the invite is online, Mesh Town will join the town.");
   });
 
   it("waiting with a label — the network name in quotes", () => {
     assert.equal(inviteWaitText(info({ label: "family" })),
-      "Waiting for members of the network \"family\" to come online. As soon as one of the members from the invite is online, Mesh Town will join the network.");
+      "Waiting for members of the town \"family\" to come online. As soon as one of the members from the invite is online, Mesh Town will join the town.");
   });
 
   it("refused because the invite was used — the core text (RedeemError::Used) verbatim", () => {

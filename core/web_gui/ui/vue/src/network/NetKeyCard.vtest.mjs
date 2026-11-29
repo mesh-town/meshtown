@@ -23,9 +23,9 @@ describe("NetKeyCard", () => {
     expect(keyBtn(wrapper).text()).toBe("Show");
   });
 
-  it("the \"Network key\" title, h3 \"Connection status\" above the table", () => {
+  it("the \"Town key\" title, h3 \"Connection status\" above the table", () => {
     const { wrapper } = mountDiag();
-    expect(wrapper.get("#net-key-title").text()).toBe("Mesh Town network key");
+    expect(wrapper.get("#net-key-title").text()).toBe("Town key");
     expect(wrapper.get("#diag-specialist h3").text()).toBe("Connection status");
   });
 
@@ -47,7 +47,7 @@ describe("NetKeyCard", () => {
     const { wrapper } = mountDiag();
     await keyBtn(wrapper).trigger("click");
     await flushPromises();
-    expect(wrapper.get("#net-key-card [role=status]").text()).toBe("Couldn't get the network key: the node responded with an error 500");
+    expect(wrapper.get("#net-key-card [role=status]").text()).toBe("Couldn't get the town key: the node responded with an error 500");
     expect(keyText(wrapper)).toBe("mesh2-••••-••••");
   });
 

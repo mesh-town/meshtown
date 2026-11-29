@@ -56,13 +56,13 @@ describe("statusLine with a held admission refusal", () => {
   describe("older branches win over the refusal", () => {
     it("no network: grey \"not joined\"", () => {
       const got = statusLine(joined({ network: null }), createConn(), null, null, REFUSED);
-      expect(got).toEqual({ level: "grey", text: "You haven't joined a Mesh Town network yet" });
+      expect(got).toEqual({ level: "grey", text: "You haven't joined a town yet" });
     });
 
     it("excluded: the red ban line", () => {
       const got = statusLine(joined({ members: { me_excluded: true } }), createConn(), null, null, REFUSED);
       expect(got.level).toBe("red");
-      expect(got.text).toMatch(/^Removed from the network "family"/);
+      expect(got.text).toMatch(/^Removed from the town "family"/);
     });
 
     it("starting and stopping: grey wait lines", () => {

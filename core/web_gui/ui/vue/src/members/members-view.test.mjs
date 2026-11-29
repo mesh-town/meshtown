@@ -168,9 +168,9 @@ describe("excludedRowLine", () => {
   });
 
   describe("left on their own", () => {
-    it("says that the member left the network", () => {
+    it("says that the member left the town", () => {
       const row = extraRow({ status: "excluded", excluded: excludedInfo({ how: "left", by: EXTRA_FULL }) });
-      assert.equal(excludedRowLine(row, names, "UTC"), "old-laptop · left the network on 19 Oct");
+      assert.equal(excludedRowLine(row, names, "UTC"), "old-laptop · left the town on 19 Oct");
     });
   });
 });
