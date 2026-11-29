@@ -173,7 +173,7 @@ async fn run_cycles(
                 let mut snapshot = cfg.clone();
                 snapshot.proxy_face = ctl.proxy_face();
                 let settings = &*settings;
-                async move { start_cycle(&snapshot, settings, ctl, first_cycle).await }
+                Box::pin(async move { start_cycle(&snapshot, settings, ctl, first_cycle).await })
             },
         )
         .await;
