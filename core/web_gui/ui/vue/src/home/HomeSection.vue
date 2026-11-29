@@ -48,7 +48,7 @@ const { excluded, variant, net, reason } = useExcluded(store);
         </template>
         <template v-else>
           <UpdateBanner />
-          <StatePanel :panel="panel" :ring="ring" @pick-other="home.pickOther" @direct="home.chooseDirect" />
+          <StatePanel :panel="panel" :ring="ring" @pick-other="home.pickOther" @direct="home.chooseDirect" @vpn-on="home.turnVpnOn" @join="home.openSetup" />
           <div v-if="chips.length" class="net-chips" id="home-chips">
             <a v-for="c in chips" :key="c.slot" class="chip net-chip" :href="peersHash(c.slot)" :title="c.short">{{ c.text }}</a>
           </div>

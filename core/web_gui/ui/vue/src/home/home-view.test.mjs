@@ -317,3 +317,10 @@ describe("activeTabOf", () => {
     assert.equal(activeTabOf("wizard", "normal"), "wizard");
   });
 });
+
+describe("statePanel without a town", () => {
+  it("offers the \"join\" action; with a town there is none", () => {
+    assert.ok(statePanel(snap({ network: null })).actions.includes("join"));
+    assert.ok(!statePanel(snap()).actions.includes("join"));
+  });
+});

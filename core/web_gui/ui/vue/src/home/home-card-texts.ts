@@ -22,7 +22,7 @@ export const HOME_OS_GROUP_LABEL = "Your system";
 export const HOME_BROWSER_GROUP_LABEL = "Your browser";
 
 // ExitCard
-export const HOME_EXIT_TITLE = "Exit via…";
+export const HOME_EXIT_TITLE = "Choose an exit";
 export const HOME_EXIT_EXPLAIN = "An exit is a member whose internet you use to open sites: sites see their IP address, not yours.";
 export const HOME_EXIT_DIRECT = "Directly, without an exit";
 export const HOME_EXIT_SEARCHING = "Looking for other members… Members appear in the list when "+NET_NAME+" finds them.";
@@ -112,3 +112,13 @@ export const HOME_WIZARD_STRICT_VPN_ON_ALL = "While " + NET_NAME + " is stopped,
 export const HOME_WIZARD_STRICT_VPN_OFF_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps go online directly, from your real location.";
 export const HOME_WIZARD_STRICT_VPN_OFF_ALL = "While " + NET_NAME + " is stopped, apps go online directly, from your real location.";
 export const HOME_WIZARD_STRICT_VPN_LATER = "The change takes effect the next time the virtual network turns on.";
+
+// The state panel when the virtual network is wanted but not running.
+export const HOME_PANEL_JOIN = "Join a town";
+export const HOME_PANEL_VPN_ON = "Turn on the virtual network";
+export const HOME_PANEL_VPN_RETRY = "Try again";
+export const HOME_VPN_OFF_MAIN = "The virtual network is off — apps connect directly";
+export const HOME_VPN_OFF_SUB = (exit: string): string => `Turn it on to send apps through ${exit}.`;
+export const HOME_VPN_OFF_SUB_NO_EXIT = "Turn it on, then choose an exit below.";
+export const HOME_VPN_STARTING = "Turning on the virtual network…";
+export const HOME_VPN_FAILED = "Couldn't turn on the virtual network";

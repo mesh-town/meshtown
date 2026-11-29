@@ -24,6 +24,8 @@ export class HomeProxyCard {
   readonly osPressed: Locator;
 
   /** The scope question's two buttons: "In the whole system" and "Only in the browser". */
+  /** The tiles of the one question: the only thing shown before a tile is chosen. */
+  readonly tiles: Locator;
   readonly scopeSystem: Locator;
   readonly scopeBrowser: Locator;
 
@@ -31,6 +33,7 @@ export class HomeProxyCard {
     this.card = page.getByRole('region', { name: 'Connect the browser to Mesh Town', exact: true });
     // anchor — id: the hint paragraph has no role or label; its bottom is measured
     this.hint = page.locator('#proxy-hint');
+    this.tiles = page.locator('#scope-seg');
     // anchor — id: the address, the copy buttons and the manual block have neither roles nor unique labels
     this.addressText = page.locator('#pac-url-text');
     this.copyButton = page.locator('#pac-copy-btn');

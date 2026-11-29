@@ -1,7 +1,7 @@
 /* The "Connect the browser" card on a router and on a laptop with a choice of networks: the PAC address and
  * the intro paragraph, the line of addresses for other devices. The rest is in `BrowserCard.vtest.mjs`. */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PAC_INTRO } from "../common/pac-texts.ts";
 import { LAN_HINT_MULTI, PAC_INTRO_ROUTER } from "../lan/nets-texts.ts";
 import { flat, mountWithNode } from "../testing/nets-mount.mjs";
@@ -9,6 +9,8 @@ import { laptopState, routerGuestState, routerState } from "../testing/nets-stat
 import BrowserCard from "./BrowserCard.vue";
 
 let mounted;
+// The address shows once a proxy tile is chosen.
+beforeEach(() => { localStorage.clear(); localStorage.setItem("meshtown.proxyScope", "system"); localStorage.setItem("meshtown.proxyMode", "proxy"); });
 afterEach(() => mounted?.wrapper.unmount());
 
 describe("BrowserCard > choice of networks", () => {

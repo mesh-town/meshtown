@@ -4,7 +4,7 @@
 
 import type { OsId } from "./browser-setup.ts";
 import type { WizardAnswers } from "./wizard/wizard-machine.ts";
-import type { WizBrowser } from "./wizard/wizard-steps.ts";
+import type { ModeId, WizBrowser } from "./wizard/wizard-steps.ts";
 
 export type ProxyScope = "system" | "browser";
 
@@ -14,6 +14,7 @@ interface ScopeStorage {
 }
 
 const SCOPE_KEY = "meshtown.proxyScope";
+const MODE_KEY = "meshtown.proxyMode";
 const OS_KEY = "meshtown.proxyOs";
 const BROWSER_KEY = "meshtown.proxyBrowser";
 const OS_IDS: string[] = ["mac", "windows", "linux", "android", "ios"];
@@ -45,6 +46,10 @@ export function writeProxyScope(scope: ProxyScope, storage: ScopeStorage | null)
   write(storage, SCOPE_KEY, scope);
 }
 
+export function saveMode(mode: ModeId, storage: ScopeStorage | null): void {
+  write(storage, MODE_KEY, mode);
+}
+
 export function saveOs(os: OsId, storage: ScopeStorage | null): void {
   write(storage, OS_KEY, os);
 }
@@ -59,5 +64,6 @@ export function loadAnswers(storage: ScopeStorage | null): WizardAnswers {
     scope: readProxyScope(storage),
     os: readKnown(storage, OS_KEY, OS_IDS) as OsId | null,
     pick: readKnown(storage, BROWSER_KEY, BROWSER_IDS) as WizBrowser | null,
+    mode: readKnown(storage, MODE_KEY, ["proxy", "tunnel"]) as ModeId | null,
   };
 }

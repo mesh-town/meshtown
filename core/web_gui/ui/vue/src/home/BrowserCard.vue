@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Connect the browser": the PAC address with copying, the system and steps, the manual block (SOCKS5) under a disclosure.
-import { computed, inject } from "vue";
+import { computed, inject, ref } from "vue";
 import { detectBrowser, type StepValue } from "./browser-setup.ts";
 import {
   BROWSER_FIREFOX, BROWSER_LABEL, BROWSER_OTHER, FIREFOX_STEPS, OTHER_BROWSER_EASIEST, OTHER_BROWSER_EXTENSION,
@@ -16,7 +16,11 @@ import {
   HOME_LAN_LEAD_SINGLE, HOME_LAN_TYPE, HOME_OS_GROUP_LABEL, HOME_PROXY_OFF, HOME_PROXY_OFF_LINK,
 } from "./home-card-texts.ts";
 import { useHomeContext } from "./use-home.ts";
-import TunnelToggle from "./TunnelToggle.vue";
+import VpnPower from "../common/ui/VpnPower.vue";
+import { TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR } from "../common/pac-texts.ts";
+import { tunnelView } from "./tunnel-toggle.ts";
+import { repairTunnel } from "./tunnel-actions.ts";
+import AppsSummary from "./AppsSummary.vue";
 import TermText from "./wizard/TermText.vue";
 import { WHAT_PROXY } from "./wizard/mode-texts.ts";
 import { tunnelOffered } from "./wizard/what-options.ts";
@@ -34,6 +38,16 @@ const scope = computed(() => form.browser.scope);
 const offered = computed(() => tunnelOffered(store));
 const what = computed(() => whatShown(form.browser, offered.value, store.state?.tunnel?.status === "on"));
 const viaTunnel = computed(() => what.value === "tunnel");
+// The power block where the VPN tile is chosen, or where the proxy is off and the VPN is the only thing left to switch.
+const showVpn = computed(() => offered.value && (viaTunnel.value || !proxy.value.on));
+const repair = computed(() => tunnelView(store.state)?.repair === true);
+const repairing = ref(false);
+const repairError = ref("");
+async function runRepair(): Promise<void> {
+  repairing.value = true;
+  repairError.value = await repairTunnel();
+  repairing.value = false;
+}
 const BROWSERS: ["firefox" | "other", string][] = [["firefox", BROWSER_FIREFOX], ["other", BROWSER_OTHER]];
 const osChoices = PAC_OS_LIST.map(([id, label]) => ({ id, domId: OS_IDS[id], label, data: { "data-os": id } }));
 const browserChoices = BROWSERS.map(([id, label]) => ({ id, domId: "browser-" + id, label }));
@@ -46,14 +60,19 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
 <template>
   <Card class="home-proxy-card" id="home-proxy" title-id="home-proxy-title" :title="offered ? HOME_CARD_TITLE_VPN : PAC_TITLE">
     <Stack gap="m">
-    <p v-if="!(proxy.on && viaTunnel)" id="proxy-hint">
-      <template v-if="!proxy.on">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></template>
-      <template v-else>{{ proxy.intro }}</template>
-    </p>
-    <TunnelToggle v-if="!(proxy.on && offered)" />
+    <p v-if="!proxy.on" id="proxy-hint">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></p>
+    <div v-if="repair" id="tunnel-repair-banner" class="banner" role="alert">
+      <span>{{ TUNNEL_BANNER_REPAIR }}</span>
+      <button type="button" class="btn btn-sm" id="tunnel-repair" :disabled="repairing" @click="runRepair">{{ TUNNEL_REPAIR }}</button>
+    </div>
+    <p v-if="repairError" id="tunnel-error" class="field-error-text" role="alert">{{ repairError }}</p>
     <WhatTiles v-if="proxy.on" :offered="offered" :running="store.state?.tunnel?.status === 'on'" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
-    <TunnelToggle v-if="proxy.on && viaTunnel" />
-    <template v-if="proxy.on && !viaTunnel">
+    <template v-if="showVpn">
+      <VpnPower context="home" @exit="h.pickOther" />
+      <AppsSummary />
+    </template>
+    <template v-if="proxy.on && what && !viaTunnel">
+      <p id="proxy-hint">{{ proxy.intro }}</p>
       <p class="pac-row" id="pac-row"><span><TermText :text="PAC_ADDR_LABEL" /></span> <code class="mono pac-url" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" :id="COPY.pac[0]" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : COPY.pac[1] }}</button></p>
       <p class="hint" id="pac-copy-note" :hidden="form.browser.noteKind !== 'pac' || !form.browser.note">{{ form.browser.note }}</p>
       <p class="hint" id="pac-why">{{ PAC_WHY }}</p>
@@ -85,7 +104,7 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
         </div>
       </template>
     </template>
-    <ManualSetup v-if="scope && !viaTunnel" />
+    <ManualSetup v-if="what && scope && !viaTunnel" />
     <p class="hint"><button type="button" class="link-more" @click="h.setMark('browser')">{{ WIZARD_AGAIN }}</button></p>
     </Stack>
   </Card>

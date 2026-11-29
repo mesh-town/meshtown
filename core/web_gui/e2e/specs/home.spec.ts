@@ -17,12 +17,12 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
   // layout, so the transitional line is hidden.
   await page.locator('#home-net-status').evaluate((el) => ((el as HTMLElement).hidden = true));
 
-  await test.step('the bottom of the exit, name and members fields and of the browser card intro line fits in 800px', async () => {
+  await test.step('the bottom of the exit, name and members fields and of the browser card tiles fits in 800px', async () => {
     const fields = {
       'exit (#field-exit-enabled)': app.nameCard.exitToggle,
       'name (#field-node-name)': app.nameCard.nameField,
       '#home-exit': app.exitCard.card,
-      '#proxy-hint (browser card intro line)': app.proxyCard.hint,
+      '#scope-seg (browser card tiles)': app.proxyCard.tiles,
     };
     for (const [name, loc] of Object.entries(fields)) {
       await expect.soft(loc, `element not in the DOM: ${name}`).toHaveCount(1);
@@ -30,7 +30,7 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
     }
   });
 
-  await test.step('the "Exit via…" card explains the word "exit" in one visible phrase', async () => {
+  await test.step('the "Choose an exit" card explains the word "exit" in one visible phrase', async () => {
     await expect(app.exitCard.card.getByText(GLOSSARY.exitExplain)).toBeVisible();
   });
 
