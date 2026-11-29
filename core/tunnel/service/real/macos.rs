@@ -2,7 +2,9 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
+use super::dns_copy::{covers, without_tunnel};
 pub(super) use super::macos_hold::{rehold, stop_held, store, wall};
 pub(crate) use super::stale_dns::restore_stale_dns;
 use super::state_dns;
@@ -33,6 +35,10 @@ pub(super) fn remember() -> Memo {
 /// Raised when a tunnel starts: the background put-back of a stale DNS file then stops for good.
 pub(in crate::tunnel::service) static TUNNEL_STARTED: AtomicBool = AtomicBool::new(false);
 
+/// Held while `started` is raised and while a stale put-back (or a key heal) checks it and acts, so a tunnel
+/// never starts between the check and the write.
+pub(in crate::tunnel::service) static START_GATE: Mutex<()> = Mutex::new(());
+
 /// `remember` on `dir`, the system DNS being `system`.
 fn remember_in(dir: &Path, system: impl FnOnce() -> DnsBackup, started: &AtomicBool) -> Memo {
     let dns = adopt_or_backup(&dir.join(DNS_FILE), system, started);
@@ -48,15 +54,21 @@ pub(in crate::tunnel::service) fn adopt_or_backup(
     system: impl FnOnce() -> DnsBackup,
     started: &AtomicBool,
 ) -> DnsBackup {
-    started.store(true, Ordering::SeqCst);
+    raise(started);
     if let Some(dns) = read_file::<DnsBackup>(path) {
-        return dns;
+        return without_tunnel(dns);
     }
-    let dns = system();
+    let dns = without_tunnel(system());
     if let Err(e) = write_file(path, &dns) {
         tracing::warn!("cannot save the DNS settings: {e}");
     }
     dns
+}
+
+/// Raises `started` under `START_GATE`.
+fn raise(started: &AtomicBool) {
+    let _gate = START_GATE.lock().unwrap_or_else(PoisonError::into_inner);
+    started.store(true, Ordering::SeqCst);
 }
 
 /// After the tunnel, however it ended: the DNS is put back and the file goes once the system shows the copy; a
@@ -71,7 +83,7 @@ pub(super) fn restore(memo: Memo, _failed: bool, reclose: bool) {
     );
 }
 
-/// The DNS `dns` is put back and the file `path` goes, but only once `read` (the system now) shows the same copy;
+/// The DNS `dns` is put back and the file `path` goes, but only once `read` (the system now) covers the copy;
 /// a failed or unconfirmed put leaves the file for the next start of the service.
 pub(in crate::tunnel::service) fn put_back(
     path: &Path,
@@ -83,7 +95,7 @@ pub(in crate::tunnel::service) fn put_back(
         tracing::warn!("cannot put the DNS settings back: {e}");
         return;
     }
-    if read() == *dns {
+    if covers(dns, &read()) {
         let _ = std::fs::remove_file(path);
     }
 }

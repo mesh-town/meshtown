@@ -6,10 +6,12 @@ use std::io::Write;
 use std::net::IpAddr;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use crate::tunnel::dns;
 use crate::tunnel::state::DnsBackup;
 
+use super::macos::{START_GATE, TUNNEL_STARTED};
 use super::TUN_GATEWAY;
 const KEY_PREFIX: &str = "State:/Network/Service/";
 
@@ -143,6 +145,35 @@ pub(in crate::tunnel::service) fn heal() -> std::io::Result<()> {
         .iter()
         .filter(|k| heal_key(k).is_err())
         .count();
+    match failed {
+        0 => Ok(()),
+        n => Err(std::io::Error::other(format!("{n} DNS keys not healed"))),
+    }
+}
+
+/// `heal` for the start of the service. A key left by a service that died is healed here too (until the tunnel
+/// writes the key it sits on the lease's servers, as intended); a key the tunnel already writes is not: each key
+/// is read and written under `START_GATE`, and the walk stops once `TUNNEL_STARTED` is up.
+pub(in crate::tunnel::service) fn heal_at_start() -> std::io::Result<()> {
+    let listed = scutil("list State:/Network/Service/[^/]+/DNS\n")?;
+    heal_guarded(&parse_keys(&listed), &TUNNEL_STARTED, &START_GATE, heal_key)
+}
+
+/// Heals each of `keys` with `one`, each under `gate`, skipping the rest once `started` is raised.
+pub(super) fn heal_guarded(
+    keys: &[String],
+    started: &AtomicBool,
+    gate: &Mutex<()>,
+    mut one: impl FnMut(&str) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let mut failed = 0;
+    for key in keys {
+        let _held = gate.lock().unwrap_or_else(PoisonError::into_inner);
+        if started.load(Ordering::SeqCst) {
+            break;
+        }
+        failed += usize::from(one(key).is_err());
+    }
     match failed {
         0 => Ok(()),
         n => Err(std::io::Error::other(format!("{n} DNS keys not healed"))),

@@ -13,6 +13,8 @@ mod pid;
 #[cfg(target_os = "macos")]
 pub(super) const TUN_GATEWAY: &str = "10.0.0.1";
 #[cfg(target_os = "macos")]
+mod dns_copy;
+#[cfg(target_os = "macos")]
 mod route;
 mod runner;
 #[cfg(target_os = "macos")]
