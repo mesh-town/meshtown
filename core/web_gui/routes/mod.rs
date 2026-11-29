@@ -17,6 +17,7 @@ use super::http::{body_limit, reject_chunked};
 use super::{guard, App};
 
 mod actions;
+mod apps;
 mod auth;
 mod auth_password;
 mod config;
@@ -134,6 +135,10 @@ fn register_host(router: Router<Arc<App>>) -> Router<Arc<App>> {
 /// Routes of the process: registered once, without a slot prefix.
 fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
     router
+        .route(
+            "/api/apps/installed",
+            get(apps::installed_handler).fallback(bad_method),
+        )
         .route("/api/log", get(log::log_handler).fallback(bad_method))
         .route(
             "/api/log/download",
@@ -266,6 +271,10 @@ fn register_token(router: Router<Arc<App>>) -> Router<Arc<App>> {
         post(token_rotate::token_rotate_handler).fallback(bad_method),
     )
 }
+
+#[cfg(test)]
+#[path = "apps_tests.rs"]
+mod apps_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

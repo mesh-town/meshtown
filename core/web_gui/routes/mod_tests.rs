@@ -28,7 +28,8 @@ const NET_PATHS: [&str; 19] = [
     "members/leave",
 ];
 
-const PROCESS_PATHS: [&str; 13] = [
+const PROCESS_PATHS: [&str; 14] = [
+    "/api/apps/installed",
     "/api/log",
     "/api/log/download",
     "/api/actions/stop",
@@ -102,15 +103,15 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
         prefixed += usize::from(path_exists(&router, &slotted).await);
     }
     // then
-    assert_eq!(found, 13, "process paths");
+    assert_eq!(found, 14, "process paths");
     assert_eq!(prefixed, 0, "process paths under a slot prefix");
 }
 
 #[test]
-fn the_route_count_is_sixty_three() {
+fn the_route_count_is_sixty_four() {
     assert_eq!(
         PAGES.len() + 2 * NET_PATHS.len() + PROCESS_PATHS.len(),
-        63,
+        64,
         "pages, network paths twice, process paths"
     );
 }
