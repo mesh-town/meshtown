@@ -58,20 +58,27 @@ test('76-home-pac-card: the browser card — the PAC auto-config address is visi
   test.skip(targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
   const card = app.proxyCard;
 
-  await test.step('an address like http://127.0.0.1:<port>/proxy.pac is visible, with "Copy address" next to it', async () => {
+  await test.step('before a tile is picked there is no address, no "Copy address" and no intro paragraph; the card has no "How to use" question', async () => {
     await expect.soft(card.card).toHaveCount(1);
+    await expect.soft(card.addressText).toHaveCount(0);
+    await expect.soft(card.copyButton).toHaveCount(0);
+    await expect.soft(card.hint).toHaveCount(0);
+    await expect.soft(card.card.getByText(WIZARD_TEXT.whatQuestion)).toHaveCount(0);
+  });
+
+  await test.step('the card offers the tiles of the wizard "In one browser" and "As a system proxy"', async () => {
+    await expect.soft(card.scopeSystem).toContainText(WIZARD_TEXT.proxyTile);
+    await expect.soft(card.scopeBrowser).toContainText(WIZARD_TEXT.browserTile);
+  });
+
+  await test.step('after the "In one browser" tile the address like http://127.0.0.1:<port>/proxy.pac is visible, with "Copy address" next to it', async () => {
+    await card.pickScope('browser');
     await expect.soft(card.addressText).toBeVisible();
     await expect.soft(card.addressText).toHaveText(/^http:\/\/127\.0\.0\.1:\d+\/proxy\.pac$/);
     await expect.soft(card.copyButton).toHaveText('Copy address');
   });
 
-  await test.step('the question offers the tiles of the wizard "In one browser" and "As a system proxy"', async () => {
-    await expect.soft(card.card.getByText(WIZARD_TEXT.whatQuestion)).toBeVisible();
-    await expect.soft(card.scopeSystem).toContainText(WIZARD_TEXT.proxyTile);
-    await expect.soft(card.scopeBrowser).toContainText(WIZARD_TEXT.browserTile);
-  });
-
-  await test.step('before the scope answer there are no steps; the proxy tile shows them', async () => {
+  await test.step('before the system tile there are no system steps; the proxy tile shows them', async () => {
     await expect.soft(card.osGroup).toHaveCount(0);
     await card.pickScope('system');
   });
