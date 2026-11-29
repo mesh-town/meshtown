@@ -42,7 +42,7 @@ export class HomeExitCard {
     this.exitBoxes = this.choices;
     this.emptyHint = this.root.getByText('No other member offers');
     this.exitHint = page.getByText(/^Sites go through the one member you choose/);
-    this.card = page.getByRole('region', { name: 'Exit via…' });
+    this.card = page.getByRole('region', { name: 'Choose an exit' });
     // a list row is a `label` without a role; the box of the whole row is needed
     this.exitRows = this.root.locator('label');
     this.candidateRows = this.exitRows.filter({ hasNotText: GLOSSARY.directChoice });

@@ -9,7 +9,7 @@ export const PAC_INTRO = `Enter this address once in your computer's proxy setti
 export const PAC_ADDR_LABEL = "Setup address (PAC):";
 export const PAC_WHY = `The browser uses this address to learn which sites to open through ${NET_NAME}.`;
 export const PAC_COPY_FALLBACK = "Couldn't copy. Select the address, then copy it by hand.";
-export const PAC_NO_EXIT_NOTE = `While "Exit via…" is set to "Directly, without an exit", sites open directly. That's expected.`;
+export const PAC_NO_EXIT_NOTE = `While "Choose an exit" is set to "Directly, without an exit", sites open directly. That's expected.`;
 
 export const OS_LABEL = "Your system:";
 

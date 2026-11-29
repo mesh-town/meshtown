@@ -42,7 +42,7 @@ describe("auto-config address", () => {
   });
 
   it("PAC_NO_EXIT_NOTE — while \"Directly\" is chosen, sites open directly", () => {
-    assert.equal(PAC_NO_EXIT_NOTE, `While "Exit via…" is set to "Directly, without an exit", sites open directly. That's expected.`);
+    assert.equal(PAC_NO_EXIT_NOTE, `While "Choose an exit" is set to "Directly, without an exit", sites open directly. That's expected.`);
   });
 });
 

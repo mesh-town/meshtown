@@ -66,7 +66,7 @@ describe("Home with two networks", () => {
 
     it("keeps the exit card and says one exit serves all the networks", async () => {
       const { wrapper } = await setup();
-      expect(wrapper.get("#home-exit-title").text()).toContain("Exit via…");
+      expect(wrapper.get("#home-exit-title").text()).toContain("Choose an exit");
       expect(flat(wrapper.get("#home-exit"))).toContain("(one exit for all your towns)");
     });
 
