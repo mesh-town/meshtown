@@ -7,13 +7,18 @@
 //! What it does not do: it does not touch the network; elsewhere the owner is never known and the list is not
 //! consulted (everything goes into the mesh, as without a list).
 
+mod installed;
 mod matching;
 pub(crate) mod owner;
 mod route;
 
+pub(crate) use installed::{default_roots, installed_apps};
 pub(crate) use matching::AppList;
 pub(crate) use route::{load, AppRouter, OwnerLookup};
 
+#[cfg(test)]
+#[path = "installed_tests.rs"]
+mod installed_tests;
 #[cfg(test)]
 #[path = "match_tests.rs"]
 mod match_tests;
