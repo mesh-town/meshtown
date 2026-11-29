@@ -116,3 +116,32 @@ fn open_releases_remembered_token_without_asking() {
     assert!(fake.log.borrow().contains(&"release 77".to_string()));
     assert_eq!(*fake.saved.borrow(), None);
 }
+
+fn restarted_with_saved_token() -> (Fake, Wall<Fake>) {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    let wall = Wall::new(fake.clone());
+    (fake, wall)
+}
+
+#[test]
+fn open_after_restart_releases_the_saved_live_token() {
+    let (fake, wall) = restarted_with_saved_token();
+    wall.open().unwrap();
+    assert_eq!(count(&fake, "flush"), 1);
+    assert!(fake.log.borrow().contains(&"release 5".to_string()));
+    assert_eq!(*fake.saved.borrow(), None);
+    assert_eq!(count(&fake, "enable"), 0);
+}
+
+#[test]
+fn restart_close_then_open_gives_the_saved_token_back() {
+    let (fake, wall) = restarted_with_saved_token();
+    wall.close(&selected()).unwrap();
+    assert_eq!(count(&fake, "enable"), 0);
+    assert_eq!(count(&fake, "load"), 1);
+    wall.open().unwrap();
+    assert!(fake.log.borrow().contains(&"release 5".to_string()));
+    assert!(!fake.log.borrow().contains(&"release 77".to_string()));
+    assert_eq!(*fake.saved.borrow(), None);
+}
