@@ -1,7 +1,5 @@
 //! macOS: the record of the protection (the hold) and the `pf` wall it keeps shut.
 
-use std::path::Path;
-
 use super::macos::{read_file, write_file};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::mac;
