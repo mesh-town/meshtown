@@ -3,8 +3,10 @@
   /* Choice group: one button of a few is picked. Row — plain buttons; tiles — a title with a note; grid — short names. */
   .ui-choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
   .ui-choice .btn{flex:1 1 auto;min-width:0;min-height:40px;border-radius:7px;border-color:var(--control-border);}
-  .ui-choice .btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border:2px solid var(--accent);position:relative;}
-  .ui-choice:not(.ui-choice--tiles) .btn[aria-pressed="true"]::before{content:"\2713";margin-right:6px;}
+  .ui-choice .btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);position:relative;}
+  /* The check mark has its place in every button of a row, so picking never changes a button's size. */
+  .ui-choice:not(.ui-choice--tiles) .btn::before{content:"\2713";margin-right:6px;visibility:hidden;}
+  .ui-choice:not(.ui-choice--tiles) .btn[aria-pressed="true"]::before{visibility:visible;}
   .ui-choice--grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
   .ui-choice--grid .btn{padding-left:6px;padding-right:6px;}
   /* The check mark of the picked tile sits in its corner over a reserved padding, so picking never changes a tile's size. */
