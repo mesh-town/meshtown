@@ -13,7 +13,7 @@ use crate::config::docs_store;
 use crate::exit::traffic_store::exit_traffic_path_beside;
 use crate::members::network_key::{self, NetworkKeyInput};
 use crate::members::peer_names;
-use crate::node::output::{say, NET_NAME};
+use crate::node::output::say;
 use crate::node::NodeConfig;
 use crate::transport::peers_cache;
 
@@ -86,9 +86,8 @@ impl Relaunch {
         key_text: &str,
         prev: &Settings,
     ) -> anyhow::Result<(Settings, NodeConfig)> {
-        let parsed = network_key::parse_user_input(key_text).with_context(|| {
-            format!("the key of the new {NET_NAME} network could not be parsed")
-        })?;
+        let parsed = network_key::parse_user_input(key_text)
+            .with_context(|| "the key of the new town could not be parsed")?;
         let mut s = match &self.file {
             None => prev.clone(),
             Some(file) => file.reload(prev).unwrap_or_else(|reason| {

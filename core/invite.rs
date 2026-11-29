@@ -221,7 +221,7 @@ fn me_out_of_network(src: &Source) -> bool {
 /// Does not touch the document — `Issued::commit` does that.
 pub fn make(src: &Source, for_whom: Option<&str>) -> Result<Issued> {
     if src.stack.is_closed() {
-        bail!("{NET_NAME} was restarted into another network — the invite command is unavailable until the process restarts");
+        bail!("{NET_NAME} was restarted into another town — the invite command is unavailable until the process restarts");
     }
     if me_out_of_network(src) {
         return Err(OutOfNetwork.into());

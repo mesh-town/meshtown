@@ -33,7 +33,7 @@ impl NodeCtl {
                 Phase::Stopping => return Err(super::gates::busy_stopping()),
             }
             let Some(key) = st.effective_settings.net.network_key.clone() else {
-                return Err(ActionError::Internal("network key is unknown".to_string()));
+                return Err(ActionError::Internal("town key is unknown".to_string()));
             };
             st.phase = Phase::Starting;
             st.start_error = None;

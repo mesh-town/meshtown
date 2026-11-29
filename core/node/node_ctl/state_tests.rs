@@ -99,17 +99,16 @@ async fn no_network_is_offline_and_busy() {
     assert_eq!(ctl.snapshot().node.status, NodeStatus::Offline);
     assert_eq!(
         ctl.invite_pending(None).err(),
-        Some(ActionError::Busy(format!(
-            "this computer has not joined the {0} network yet",
-            crate::node::output::NET_NAME
-        )))
+        Some(ActionError::Busy(
+            "this computer has not joined a town yet".to_string(),
+        ))
     );
     assert_eq!(
         ctl.find_exit("example.com"),
-        Err(ActionError::Busy(format!(
-            "this computer has not joined the {0} network yet: paste an invite from a network member or create your own",
-            crate::node::output::NET_NAME
-        )))
+        Err(ActionError::Busy(
+            "this computer has not joined a town yet: paste an invite from a member or create your own"
+            .to_string(),
+        ))
     );
 }
 

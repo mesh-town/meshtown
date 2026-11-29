@@ -110,7 +110,7 @@ mod more_networks_than_the_limit {
             let line = fx
                 .not_started_line(id)
                 .unwrap_or_else(|| panic!("no line for {id}"));
-            let want = format!("limit of {MAX_NETS} networks");
+            let want = format!("limit of {MAX_NETS} towns");
             assert!(line.contains(&want), "{line}");
         }
         for id in started {
@@ -154,7 +154,7 @@ mod copy_of_a_slot_folder {
         // then: the one that sorts later is refused and names the other one
         let line = fx.not_started_line(&second).expect("a line for the copy");
         assert!(
-            line.contains(&format!("same network as slot {first}")),
+            line.contains(&format!("same town as slot {first}")),
             "{line}"
         );
         assert_eq!(fx.not_started_line(&first), None);

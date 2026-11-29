@@ -155,7 +155,7 @@ mod not_found {
         fn says_nothing_matched_in_your_networks() {
             let body = body_of(&not_found("x", &[]));
             assert!(
-                body.contains("didn&#39;t find a member with this name in your networks"),
+                body.contains("didn&#39;t find a member with this name in your towns"),
                 "{body}"
             );
         }

@@ -6,7 +6,7 @@ use super::RedeemError;
 fn excluded_text_is_for_a_computer_that_cannot_rejoin() {
     assert_eq!(
         RedeemError::Excluded.to_string(),
-        "This computer can't rejoin this network. The invite wasn't used up — someone else can join with it."
+        "This computer can't rejoin this town. The invite wasn't used up — someone else can join with it."
     );
 }
 

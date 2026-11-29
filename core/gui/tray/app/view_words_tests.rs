@@ -21,7 +21,7 @@ mod open_text {
         #[test]
         fn outside_network_offers_join() {
             let view = view(NodeState::Running, TrayColor::Grey, PageState::Ready);
-            assert_eq!(page_text(view), "Join or create a network…");
+            assert_eq!(page_text(view), "Join or create a town…");
         }
 
         #[test]
@@ -113,7 +113,7 @@ mod status_line {
             let route = RouteLine::Via("peer-one".to_string());
             assert_eq!(
                 node_status_menu_line(view, &route),
-                "You haven't joined a Mesh Town network yet"
+                "You haven't joined a town yet"
             );
         }
     }

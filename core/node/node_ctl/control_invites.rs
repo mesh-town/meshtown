@@ -73,7 +73,7 @@ pub(super) fn internal(e: anyhow::Error) -> MemberError {
 pub(super) fn admins_of(
     v: Option<&Arc<Verdicts>>,
 ) -> Result<(PeerId, BTreeSet<PeerId>), MemberError> {
-    let not_admin = || refused("not_admin", "only admins can do this in this network");
+    let not_admin = || refused("not_admin", "only admins can do this in this town");
     let v = v.ok_or_else(not_admin)?;
     if !v.ledger.is_admin(&v.me) {
         return Err(not_admin());

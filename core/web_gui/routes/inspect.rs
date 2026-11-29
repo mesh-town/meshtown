@@ -14,7 +14,8 @@ use crate::web_gui::App;
 use super::helpers::{body_obj, invalid_key_response, map_string_field};
 use super::join_target::place_of;
 
-const NOT_AN_INVITE: &str = "This doesn't look like an invite. Copy it from the network member again in full and paste it here.";
+const NOT_AN_INVITE: &str =
+    "This doesn't look like an invite. Copy it from a member again in full and paste it here.";
 
 fn answer(label: Option<String>, id_hex: String) -> Response {
     let body = json!({"label": label, "id_hex": id_hex});

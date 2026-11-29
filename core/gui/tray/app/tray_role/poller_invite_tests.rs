@@ -50,7 +50,7 @@ fn not_admin_reason_reads_as_the_failed_note() {
     let note = InviteNote::Failed(REASON_NOT_ADMIN);
     assert_eq!(
         crate::gui::tray::app::tray_actions::invite_item_text(note),
-        "Couldn't copy the invite: only admins can invite to this network"
+        "Couldn't copy the invite: only admins can invite to this town"
     );
 }
 
