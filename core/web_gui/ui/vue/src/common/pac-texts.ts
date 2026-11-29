@@ -129,8 +129,9 @@ export const VPN_POWER_STARTING_NOTE = "If the system asks for administrator rig
 export const VPN_POWER_ON_TITLE = "The virtual network is on";
 export const VPN_POWER_ON_ALL = (exit: string): string => `All apps go through ${exit}.`;
 export const VPN_POWER_ON_CHOSEN = (exit: string): string => `The apps you chose go through ${exit}.`;
-export const VPN_POWER_NO_EXIT_TITLE = "The virtual network is on, but you haven't chosen an exit";
-export const VPN_POWER_NO_EXIT_NOTE = "Apps connect directly until you choose an exit.";
+export const VPN_POWER_NO_EXIT_TITLE = "The virtual network is on — apps connect directly";
+export const VPN_POWER_NO_EXIT_NOTE = "To send them through another member, choose an exit.";
+export const VPN_POWER_NO_TOWN = "Join a town first: the virtual network sends apps through its members.";
 export const VPN_POWER_CHOOSE_EXIT = "Choose an exit";
 export const VPN_POWER_TURN_OFF = "Turn off";
 export const VPN_POWER_ERROR_TITLE = "Couldn't turn on the virtual network";

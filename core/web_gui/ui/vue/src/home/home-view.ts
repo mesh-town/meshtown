@@ -145,6 +145,11 @@ function vpnOffPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView 
   return { level: "orange", main: HOME_VPN_OFF_MAIN, line: HOME_VPN_OFF_MAIN, sub, actions: ["vpn-on"] };
 }
 
+/** The panel already offers to turn the VPN on or says it is turning on: the power block would only repeat it. */
+export function panelCoversVpn(p: StatePanelView): boolean {
+  return p.actions.includes("vpn-on") || (p.busy === true && p.main === HOME_VPN_STARTING);
+}
+
 function directPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   if (ctx?.multi) return { ...panel("green", NETS_DIRECT, HOME_DIRECT_PICK) };
   const some = exitCandidates(state, [], []).length > 0;

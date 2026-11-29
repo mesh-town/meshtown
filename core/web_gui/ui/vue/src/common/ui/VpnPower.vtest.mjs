@@ -58,8 +58,8 @@ describe("VpnPower", () => {
 
   it("on without an exit: the title says so and Choose an exit is the only action", async () => {
     const { wrapper } = mount({ enabled: true, status: "on" });
-    expect(title(wrapper)).toBe("The virtual network is on, but you haven't chosen an exit");
-    expect(wrapper.text()).toContain("Apps connect directly until you choose an exit.");
+    expect(title(wrapper)).toBe("The virtual network is on — apps connect directly");
+    expect(wrapper.text()).toContain("To send them through another member, choose an exit.");
     expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
     await wrapper.get("#tunnel-choose-exit").trigger("click");
     expect(wrapper.emitted("exit")).toHaveLength(1);
@@ -75,5 +75,14 @@ describe("VpnPower", () => {
     wrapper.unmount();
     ({ wrapper } = mount({ status: "error", error: "no rights" }, { props: { context: "home" } }));
     expect(wrapper.find("#tunnel-use-proxy").exists()).toBe(false);
+  });
+
+  it("quiet hides off, starting and error but keeps on and no-exit", () => {
+    const quiet = (tunnel, exits = []) => { const { wrapper } = mount(tunnel, { exits, props: { quiet: true } }); const shown = wrapper.find("#vpn-power").exists(); wrapper.unmount(); return shown; };
+    expect(quiet({})).toBe(false);
+    expect(quiet({ enabled: true, status: "starting" })).toBe(false);
+    expect(quiet({ status: "error", error: "x" })).toBe(false);
+    expect(quiet({ enabled: true, status: "on" })).toBe(true);
+    expect(quiet({ enabled: true, status: "on" }, EXIT)).toBe(true);
   });
 });

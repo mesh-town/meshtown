@@ -17,7 +17,8 @@ import {
 } from "./home-card-texts.ts";
 import { useHomeContext } from "./use-home.ts";
 import VpnPower from "../common/ui/VpnPower.vue";
-import { TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR } from "../common/pac-texts.ts";
+import { panelCoversVpn } from "./home-view.ts";
+import { TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, VPN_POWER_NO_TOWN } from "../common/pac-texts.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 import { repairTunnel } from "./tunnel-actions.ts";
 import AppsSummary from "./AppsSummary.vue";
@@ -68,7 +69,7 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
     <p v-if="repairError" id="tunnel-error" class="field-error-text" role="alert">{{ repairError }}</p>
     <WhatTiles v-if="proxy.on" :offered="offered" :running="store.state?.tunnel?.status === 'on'" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
     <template v-if="showVpn">
-      <VpnPower context="home" @exit="h.pickOther" />
+      <VpnPower context="home" :quiet="panelCoversVpn(h.panel.value)" :blocked="store.state?.network ? undefined : VPN_POWER_NO_TOWN" @exit="h.pickOther" />
       <AppsSummary />
     </template>
     <template v-if="proxy.on && what && !viaTunnel">

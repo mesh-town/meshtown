@@ -87,3 +87,16 @@ describe("Overview panel with the VPN tile chosen and the VPN not running", () =
     expect(w.get(".state-panel").classes()).toContain("ring-level-red");
   });
 });
+
+describe("the power block beside the panel", () => {
+  it("VPN tile, network off: one turn-on button on the page, no power block", () => {
+    const w = showWanted("off");
+    expect(w.findAll("#state-vpn-on")).toHaveLength(1);
+    expect(w.find("#tunnel-turn-on").exists()).toBe(false);
+    expect(w.find("#vpn-power").exists()).toBe(false);
+  });
+
+  it("network on: the power block stays", () => {
+    expect(show("all", "on").find("#vpn-power").exists()).toBe(true);
+  });
+});

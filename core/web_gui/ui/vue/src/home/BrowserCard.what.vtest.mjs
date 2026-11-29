@@ -48,7 +48,7 @@ describe("BrowserCard > the one question", () => {
   it("the VPN tile shows the VPN panel and no proxy address", async () => {
     const w = mountCard();
     await w.get("#scope-tunnel").trigger("click");
-    expect(w.find("#vpn-power").exists()).toBe(true);
+    expect(w.find("#vpn-power").exists()).toBe(false); // the state panel above carries the turn-on button
     expect(w.find("#pac-url-text").exists()).toBe(false);
     expect(pressed(w)).toEqual(["scope-tunnel"]);
   });
@@ -75,7 +75,7 @@ describe("BrowserCard > the one question", () => {
     expect(w.find("#vpn-power").exists()).toBe(false);
   });
 
-  it("after the form is recreated with the VPN off, the VPN tile is still chosen and the power block is there", async () => {
+  it("after the form is recreated with the VPN off, the VPN tile is still chosen and the power block stays quiet", async () => {
     const w = mountCard();
     await w.get("#scope-tunnel").trigger("click");
     await w.vm.$nextTick();
@@ -83,7 +83,7 @@ describe("BrowserCard > the one question", () => {
     mounted.unmount();
     const again = mountCard();
     expect(pressed(again)).toEqual(["scope-tunnel"]);
-    expect(again.find("#vpn-power").exists()).toBe(true);
+    expect(again.find("#vpn-power").exists()).toBe(false);
   });
 
   it("before a tile is chosen: only the tiles, no address and no proxy intro", () => {

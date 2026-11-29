@@ -14,10 +14,10 @@ afterEach(() => {
   api.mockReset();
 });
 
-function mountWith(apps, enabled = false) {
+function mountWith(apps, enabled = false, network = true) {
   const config = baseConfig({ tunnel: { enabled, available: true, reason: "", ...(apps ? { apps } : {}) } });
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: body.rev + 1 }));
-  return (mounted = mountSection(AppsSection, { state: baseState({ tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
+  return (mounted = mountSection(AppsSection, { state: baseState({ ...(network ? {} : { network: null }), tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
 }
 // A control is off when it is disabled itself or sits in a disabled fieldset (the DOM here does not apply the second rule to `:disabled`).
 const off = (el) => el.disabled || el.closest("fieldset:disabled") !== null;
@@ -79,5 +79,11 @@ describe("AppsSection", () => {
 
   it("live_note_only_while_the_vpn_is_on", () => {
     expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("The change applies the next time the virtual network turns on.");
+  });
+
+  it("without_a_town_the_button_is_locked_and_the_reason_is_shown", () => {
+    const { wrapper } = mountWith(["a.exe"], false, false);
+    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(true);
+    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Join a town first: the virtual network sends apps through its members.");
   });
 });

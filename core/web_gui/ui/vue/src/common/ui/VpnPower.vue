@@ -12,7 +12,7 @@ import { appsMode } from "../../home/apps-mode.ts";
 import { setTunnel } from "../../home/tunnel-actions.ts";
 import { tunnelView } from "../../home/tunnel-toggle.ts";
 
-const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string }>();
+const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string; quiet?: boolean }>();
 const emit = defineEmits<{ exit: []; proxy: [] }>();
 const store = inject(STORE_KEY)!;
 const view = computed(() => tunnelView(store.state));
@@ -42,6 +42,8 @@ const NOTES: Record<Kind, () => string> = {
 };
 const title = computed(() => TITLES[kind.value]());
 const note = computed(() => NOTES[kind.value]());
+// `quiet`: the panel above already speaks about the network, so only the on and no-exit states keep their block.
+const hidden = computed(() => props.quiet === true && (kind.value === "off" || kind.value === "starting" || kind.value === "error"));
 const canTurnOff = computed(() => kind.value === "on" && props.context !== "wizard");
 
 async function run(enabled: boolean): Promise<void> {
@@ -53,7 +55,7 @@ async function run(enabled: boolean): Promise<void> {
 </script>
 
 <template>
-  <div v-if="view" id="vpn-power" class="vpn-power" :class="`vpn-power--${kind}`" :data-context="context" :data-state="kind">
+  <div v-if="view && !hidden" id="vpn-power" class="vpn-power" :class="`vpn-power--${kind}`" :data-context="context" :data-state="kind">
     <div class="vpn-power__text">
       <p id="tunnel-state" class="vpn-power__title"><span v-if="kind === 'starting'" class="spinner" aria-hidden="true"></span>{{ title }}</p>
       <p class="hint vpn-power__note" :class="{ 'field-error-text': kind === 'error' }" :role="kind === 'error' ? 'alert' : undefined">{{ note }}</p>
