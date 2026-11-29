@@ -2,6 +2,8 @@
 
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel::service) mod macos;
+#[cfg(target_os = "macos")]
+mod macos_hold;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod other;
 #[cfg(not(windows))]
@@ -13,6 +15,8 @@ pub(super) const TUN_GATEWAY: &str = "10.0.0.1";
 #[cfg(target_os = "macos")]
 mod route;
 mod runner;
+#[cfg(target_os = "macos")]
+mod stale_dns;
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel::service) mod state_dns;
 #[cfg(windows)]
