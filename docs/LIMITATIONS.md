@@ -42,12 +42,12 @@ What Mesh Town does not do in the 0.3.x line, in detail. The short list is in [R
   directly; some mobile operators block that, and then the node reaches the others from that network only through
   another member that relays the connection.
 - **Relay needs a member that can serve it.** Any member can serve as a relay except one behind a NAT that gives every
-  connection a different external port (a "random" NAT); phones count too. If no member of a network qualifies, a
+  connection a different external port (a "random" NAT); phones count too. If no member of a town qualifies, a
   failed direct connection has no fallback. A relay reached only by its key, without an address (behind a NAT with
   stable ports), can take a long time to connect: a dial by key may time out and be retried.
 - **A public member that moves behind a NAT keeps advertising its old address** until the node is restarted.
 - **No traffic accounting or speed limits** per member, and no limit on simultaneous connections.
-- **Access is by network and by port.** There are no finer rules: a member of a network sees its whole member list,
+- **Access is by town and by port.** There are no finer rules: a member of a town sees its whole member list,
   and a shared port is open to all members or to a list of nodes. There is no audit log of who opened what; the
   node's own log (`[port]`, `[exit]`) is local.
 - **One hop only.** Client → your node → a member → the site; chains of two or more members are not supported.
