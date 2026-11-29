@@ -98,8 +98,6 @@ export const LINUX_SMALL: string[] = [
   "On KDE: \"System Settings\" → \"Network & Connectivity\" → \"Wi‑Fi & Internet\" (in Plasma 5 — \"Network Settings\") → \"Proxy\" → \"Use proxy configuration URL\".",
 ];
 
-export const MODE_TUNNEL_NOTE_RUNNING = `The apps you choose go through ${NET_NAME} automatically. You don't need to paste anything. It works for any app, even an app with no proxy setting: games, messaging apps, command-line tools.`;
-export const MODE_TUNNEL_NOTE = `${MODE_TUNNEL_NOTE_RUNNING} The system asks for administrator rights once, the first time you turn it on.`;
 export const APPS_QUESTION = `Which apps go through ${NET_NAME}?`;
 export const APPS_ONLY = "Only the apps I choose";
 export const APPS_ALL = "All apps";

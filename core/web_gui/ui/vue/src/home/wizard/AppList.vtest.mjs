@@ -24,10 +24,10 @@ afterEach(() => {
 
 const tunnel = { enabled: false, status: "off", iface: null, error: null };
 // `mode` "selected" with no list opens an empty "Only the apps I choose"; no mode and no list is a node with no choice made.
-function mountWith(Component, apps, mode) {
+function mountWith(Component, apps, mode, props) {
   const config = baseConfig({ tunnel: { enabled: false, available: true, reason: "", ...(apps ? { apps } : {}), ...(mode ? { apps_mode: mode } : {}) } });
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: body.rev + 1 }));
-  return (mounted = mountSection(Component, { state: baseState({ tunnel }), config }));
+  return (mounted = mountSection(Component, { state: baseState({ tunnel }), config, props }));
 }
 const rows = (w) => w.findAll(".app-name").map((r) => r.text());
 const lastPut = () => api.mock.calls.at(-1);
@@ -127,19 +127,11 @@ describe("AppList", () => {
     expect(wrapper.get(".app-row").text()).toBe("curl.exe Remove");
   });
 
-  it("turn_on_is_disabled_without_apps", async () => {
-    const { wrapper } = mountWith(TunnelPanel, undefined, "selected");
-    await flushPromises();
-    const button = wrapper.get("#tunnel-turn-on");
-    expect(button.element.disabled).toBe(true);
-    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Add an app, or choose All apps");
-    await wrapper.get("#wz-app-name").setValue("a.exe");
-    await wrapper.get("form").trigger("submit");
-    await flushPromises();
-    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
-    await wrapper.get("#wz-apps-all").setValue(true);
-    await flushPromises();
-    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
+  it("hideQuestion_drops_the_h4_and_labels_the_group_by_the_given_id", () => {
+    const { wrapper } = mountWith(AppList, undefined, "selected", { hideQuestion: true, labelledby: "wizard-q-mode", idPrefix: "wz-" });
+    expect(wrapper.find("h4").exists()).toBe(false);
+    expect(wrapper.find("#wz-app-list-q").exists()).toBe(false);
+    expect(wrapper.get('[role="radiogroup"]').attributes("aria-labelledby")).toBe("wizard-q-mode");
   });
 });
 
@@ -180,6 +172,6 @@ describe("AppList ids across the wizard and the Apps tab", () => {
     const Both = { render: () => h("div", [h(TunnelPanel), h(AppsSection)]) };
     mounted = mountSection(Both, { state: baseState({ tunnel }), config });
     const ids = [...mounted.wrapper.element.querySelectorAll("[id]")].map((e) => e.id);
-    for (const id of ["app-list", "apps-only", "apps-all", "app-list-q", "wz-app-list", "wz-apps-only", "wz-apps-all", "wz-app-list-q"]) expect(ids.filter((x) => x === id)).toHaveLength(1);
+    for (const id of ["app-list", "apps-only", "apps-all", "app-list-q", "wz-app-list", "wz-apps-only", "wz-apps-all"]) expect(ids.filter((x) => x === id)).toHaveLength(1);
   });
 });

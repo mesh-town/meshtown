@@ -9,7 +9,7 @@ export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}
 export const WIZ_BACK = "Back";
 export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
-  join: "Join", scope: "Apps", os: "System", mode: "Virtual network", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect",
+  join: "Join", scope: "How to use", os: "System", mode: "Apps", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect", on: "Turn on",
 };
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
@@ -23,6 +23,7 @@ export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = 
   scope: WHAT_QUESTION,
   os: WIZ_Q_OS,
   mode: "Which apps should use the virtual network?",
+  on: "Last step: turn on the virtual network",
   browser: WIZ_Q_BROWSER,
   strict: HOME_WIZARD_STRICT_Q,
   exit: HOME_WIZARD_STEP_EXIT,

@@ -62,7 +62,7 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#os-seg").exists()).toBe(false);
     expect(wrapper.find("#tunnel-panel #strict-choice").exists()).toBe(true);
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
-    expect(rows(wrapper)).toEqual(["scope", "mode"]);
+    expect(rows(wrapper)).toEqual(["scope", "mode", "on"]);
   });
 
   it("the proxy tile shows the system and strict rows, no mode tiles", async () => {
@@ -73,10 +73,16 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
   });
 
-  it("the third step of the VPN branch is named Virtual network", async () => {
+  it("the last step of the VPN branch is named Turn on, the middle one Apps", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Virtual network");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Turn on");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-2).text()).toContain("Apps");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-3).text()).toContain("How to use");
+    expect(wrapper.find("#wizard-q-on").text()).toBe("Last step: turn on the virtual network");
+    expect(wrapper.find("#wz-app-list-q").exists()).toBe(false);
+    expect(wrapper.get("#wz-app-list [role=radiogroup]").attributes("aria-labelledby")).toBe("wizard-q-mode");
+    expect(wrapper.find("#wizard-q-on + #vpn-power").exists() || wrapper.find('[data-step="on"] #vpn-power').exists()).toBe(true);
   });
 });
 
@@ -108,6 +114,10 @@ describe("SetupWizard > VPN branch", () => {
     expect(btn.attributes("disabled")).toBeDefined();
     expect(btn.attributes("title")).toBeUndefined();
     expect(btn.attributes("aria-describedby")).toBe("vpn-power-blocked");
+    await wrapper.get("#wz-app-name").setValue("a.exe");
+    await wrapper.get("#wz-app-list form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(false);
   });
 
   it("state in words", async () => {
