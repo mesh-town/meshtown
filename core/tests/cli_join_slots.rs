@@ -48,7 +48,7 @@ fn repeated_key_of_the_second_slot_adds_no_slot() {
         // then: "already", no new slot, no slot without a network
         assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
         assert!(
-            stderr(&out).contains("already in this network"),
+            stderr(&out).contains("already in this town"),
             "{}",
             stderr(&out)
         );
@@ -108,7 +108,7 @@ fn slot_made_for_a_network_already_present_is_removed() {
     // then: "already", exit 0, and the slot was removed
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains("already in this network"),
+        stderr(&out).contains("already in this town"),
         "{}",
         stderr(&out)
     );

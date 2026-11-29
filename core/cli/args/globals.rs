@@ -18,7 +18,7 @@ pub(crate) struct Globals {
     /// Port of the Mesh Town page on 127.0.0.1 (default: from the settings file, then 7777; 0 picks a free port for run).
     #[arg(long, global = true, value_name = "PORT", help_heading = HEADING)]
     pub(crate) web_port: Option<u16>,
-    /// The network to act on, by its label, its id or the start of its id (default: the first network).
+    /// The town to act on, by its label, its id or the start of its id (default: the first town).
     #[arg(long, global = true, value_name = "NETWORK", help_heading = HEADING)]
     pub(crate) net: Option<String>,
     /// Print the node's reply as one line of JSON.

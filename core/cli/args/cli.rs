@@ -87,19 +87,19 @@ pub(crate) enum CliCommand {
     /// Run Mesh Town in this window, without an icon
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown run [OPTIONS]")]
     Run(crate::cli::commands::RunArgs),
-    /// Join a network with a member's invite or a network key
+    /// Join a town with a member's invite or a town key
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown join [--timeout <SECONDS>] <INVITE_OR_KEY>")]
     Join(crate::cli::commands::JoinArgs),
-    /// Show the networks of the running Mesh Town and whether they are online
+    /// Show the towns of the running Mesh Town and whether they are online
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown status [--wait-online [--timeout <SECONDS>]]")]
     Status(crate::cli::commands::StatusArgs),
     /// Stop the running Mesh Town
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown stop")]
     Stop(crate::cli::commands::StopArgs),
-    /// Print a single-use invite to the network, to hand to one person
+    /// Print a single-use invite to the town, to hand to one person
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown invite [--for <NOTE>]")]
     Invite(crate::cli::commands::InviteArgs),
-    /// Leave the network and delete its data on this computer
+    /// Leave the town and delete its data on this computer
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown leave --yes")]
     Leave(crate::cli::commands::LeaveArgs),
     // group: access
@@ -111,11 +111,11 @@ pub(crate) enum CliCommand {
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown config <COMMAND>")]
     Config(crate::cli::commands::config::ConfigArgs),
     // group: member
-    /// List the members of the network and admit, remove, block or make administrators
+    /// List the members of the town and admit, remove, block or make administrators
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown member <COMMAND>")]
     Member(crate::cli::commands::member::MemberArgs),
     // group: network
-    /// List, create, show, inspect and delete the networks of this computer
+    /// Manage towns: create, join, leave, keys.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown network <COMMAND>")]
     Network(crate::cli::commands::network::NetworkArgs),
     /// Reset the Mesh Town page password and print a one-time sign-in link

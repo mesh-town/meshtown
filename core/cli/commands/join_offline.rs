@@ -67,7 +67,7 @@ pub(super) async fn run_offline(g: &Globals, text: JoinText, timeout: u64) -> an
     let joined = match tokio::time::timeout(limit, join_offline(&source, text, now)).await {
         Ok(done) => done?,
         Err(_) => anyhow::bail!(
-            "no network member answered within {timeout} s; try again when one is online"
+            "no member of the town answered within {timeout} s; try again when one is online"
         ),
     };
     report(&joined);
@@ -76,7 +76,7 @@ pub(super) async fn run_offline(g: &Globals, text: JoinText, timeout: u64) -> an
 
 fn report(joined: &Joined) {
     if joined.already {
-        eprintln!("already in this network");
+        eprintln!("already in this town");
         return;
     }
     println!("{}", joined.label);
@@ -159,7 +159,7 @@ async fn join_key(source: &ConfigSource, path: &Path, key: &str, now: u64) -> an
         return Ok(true);
     }
     let net = plan_cli_key(source, Some(key))?;
-    anyhow::ensure!(net != KeyNet::Unreadable, "the network key does not parse");
+    anyhow::ensure!(net != KeyNet::Unreadable, "the town key does not parse");
     let overrides = CliOverrides {
         network_key: Some(key.to_string()),
         ..CliOverrides::default()
@@ -169,7 +169,7 @@ async fn join_key(source: &ConfigSource, path: &Path, key: &str, now: u64) -> an
         persist_key(&mut run, key, now)?;
         anyhow::ensure!(
             key_saved(path, key),
-            "the network key was not saved to {}",
+            "the town key was not saved to {}",
             path.display()
         );
     }
@@ -210,7 +210,7 @@ async fn join_invite(
     );
     anyhow::ensure!(
         matches!(kept, Ok(InviteStep::KeepKey)),
-        "the network key was not saved to {}; the invite is spent — ask for a new one",
+        "the town key was not saved to {}; the invite is spent — ask for a new one",
         path.display()
     );
     Ok(false)

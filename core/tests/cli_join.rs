@@ -58,7 +58,7 @@ fn join_same_key_again_says_already() {
     // then: exit 0, "already", nothing reconnects
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains("already in this network"),
+        stderr(&out).contains("already in this town"),
         "{}",
         stderr(&out)
     );

@@ -12,15 +12,15 @@ use super::{
 };
 
 /// The refusal text for an invite of the old format (with the network key inside).
-const TEXT_OLD_INVITE: &str = "This invite is of the old format (mesh-invite1-): it contained the network key, \
-    such invites are no longer accepted. Ask a network member for a new invite — from the updated program.";
+const TEXT_OLD_INVITE: &str = "This invite is of the old format (mesh-invite1-): it contained the town key, \
+    such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
 
 /// The refusal text for an invite of format 3 (issued by an older program).
 pub const TEXT_V3_INVITE: &str =
-    "This invite is from an older Mesh Town. Ask a network admin for a new one.";
+    "This invite is from an older Mesh Town. Ask a town admin for a new one.";
 
 /// The refusal text for an invite of format 2 (issued by an older program).
-pub const TEXT_V2_INVITE: &str = "This invite uses an older format: such invites are no longer accepted. Ask a network member for a new invite — from the updated program.";
+pub const TEXT_V2_INVITE: &str = "This invite uses an older format: such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
 
 /// Whether the string (after trimming whitespace) starts with `INVITE_PREFIX` or `OLD_INVITE_PREFIX` in
 /// any case — without parsing and without checking for broken data, only telling a key from
@@ -75,7 +75,7 @@ fn managed_root(kind: u8, root: &[u8; 32]) -> Result<PeerId> {
         bail!("an invite in a different format (4/{kind}) — update the program");
     }
     let root = PeerId::from_bytes(root).map_err(|_| {
-        anyhow!("invite is damaged: the network creator key is not valid — ask for a new one")
+        anyhow!("invite is damaged: the town creator key is not valid — ask for a new one")
     })?;
     Ok(root)
 }

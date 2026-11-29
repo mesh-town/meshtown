@@ -22,7 +22,7 @@ pub(super) fn run(g: &Globals) -> anyhow::Result<()> {
 fn rows(nets: &Value) -> anyhow::Result<Vec<Vec<String>>> {
     let list = nets["nets"]
         .as_array()
-        .ok_or_else(|| anyhow::anyhow!("the reply has no list of networks"))?;
+        .ok_or_else(|| anyhow::anyhow!("the reply has no list of towns"))?;
     Ok(list.iter().map(row).collect())
 }
 

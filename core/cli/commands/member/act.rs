@@ -72,7 +72,7 @@ fn done_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
         MemberCmd::List => String::new(),
         MemberCmd::Admit { .. } => format!("Admitted {label}."),
-        MemberCmd::Exclude { .. } => format!("Removed {label} from the network."),
+        MemberCmd::Exclude { .. } => format!("Removed {label} from the town."),
         MemberCmd::Unexclude { .. } => format!("Withdrew the removal of {label}."),
         MemberCmd::Block { .. } => format!("Blocked {label} on this computer."),
         MemberCmd::Unblock { .. } => format!("Unblocked {label}."),
@@ -86,7 +86,7 @@ fn already_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
         MemberCmd::List => String::new(),
         MemberCmd::Admit { .. } => format!("{label} is already admitted."),
-        MemberCmd::Exclude { .. } => format!("{label} is already removed from the network."),
+        MemberCmd::Exclude { .. } => format!("{label} is already removed from the town."),
         MemberCmd::Unexclude { .. } => format!("{label} is not removed."),
         MemberCmd::Block { .. } => format!("{label} is already blocked."),
         MemberCmd::Unblock { .. } => format!("{label} is not blocked."),

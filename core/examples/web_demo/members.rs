@@ -9,7 +9,7 @@ use crate::node::{DemoNetworkOptions, DemoPeer};
 /// Stands for the demo node's own id inside the list (its real id follows `boot_id`, which can change).
 pub(crate) const ME: &str = "me";
 
-const LOST_MSG: &str = "this computer is no longer in the network";
+const LOST_MSG: &str = "this computer is no longer in the town";
 
 pub(crate) struct Exit {
     pub(crate) how: &'static str,

@@ -82,7 +82,7 @@ impl DemoMembers {
     pub(crate) fn gate(&self, act: &MemberActionReq) -> Result<(), MemberError> {
         let roles = &self.roles;
         if roles.closed {
-            return Err(refused("network_deleted", "this network has been deleted"));
+            return Err(refused("network_deleted", "this town has been deleted"));
         }
         if self.me_excluded {
             return Ok(());

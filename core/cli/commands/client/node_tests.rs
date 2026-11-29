@@ -47,20 +47,20 @@ fn pick_net_id_hex_prefix_from_4() {
 #[test]
 fn pick_net_prefix_of_3_is_refused() {
     let text = pick_net(&two_nets(), "ab1").expect_err("too short");
-    assert!(text.starts_with("no network matches \"ab1\""), "{text}");
+    assert!(text.starts_with("no town matches \"ab1\""), "{text}");
 }
 
 #[test]
 fn pick_net_two_matches_lists_networks() {
     let text = pick_net(&two_nets(), "ab").expect_err("too short");
-    assert!(text.contains("no network matches"), "{text}");
+    assert!(text.contains("no town matches"), "{text}");
     let both = json!({"nets": [
         {"id": "a", "label": "Same", "id_hex": "1111"},
         {"id": "b", "label": "same", "id_hex": "2222"},
     ]});
     let text = pick_net(&both, "SAME").expect_err("two matches");
     assert!(
-        text.contains("matches several networks: Same (a), same (b)"),
+        text.contains("matches several towns: Same (a), same (b)"),
         "{text}"
     );
 }
@@ -70,7 +70,7 @@ fn pick_net_none_lists_networks() {
     let text = pick_net(&two_nets(), "zzzz").expect_err("none");
     assert_eq!(
         text,
-        "no network matches \"zzzz\"; networks: Home (main), Work (n2)"
+        "no town matches \"zzzz\"; towns: Home (main), Work (n2)"
     );
 }
 

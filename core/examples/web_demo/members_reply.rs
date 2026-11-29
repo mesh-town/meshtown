@@ -164,7 +164,7 @@ pub(crate) fn build_reply(m: &DemoMembers, boot_id: &str, changed: Option<bool>)
 fn ensure_online(demo: &DemoNode, st: &DemoState) -> Result<(), MemberError> {
     if demo.no_network || st.status != NodeStatus::Online {
         return Err(MemberError::Action(ActionError::Busy(
-            "the node is not in a network".to_string(),
+            "the node is not in a town".to_string(),
         )));
     }
     Ok(())

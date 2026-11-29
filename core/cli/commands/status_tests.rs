@@ -22,7 +22,7 @@ fn lines_for_two_nets_with_exit_and_proxy() {
 fn line_for_node_without_network() {
     let net = json!({"id": "main", "label": null, "id_hex": null, "status": "no_key",
                      "peers_online": 0, "peers_total": 0});
-    assert_eq!(status_lines(&[net]), ["(no network)\tno_key\t0/0 online"]);
+    assert_eq!(status_lines(&[net]), ["(no town)\tno_key\t0/0 online"]);
 }
 
 fn nets_reply(status: &str, id_hex: Value) -> Value {
@@ -46,7 +46,7 @@ fn wait_step_without_network_fails() {
     let nets = nets_reply("no_key", Value::Null);
     assert_eq!(
         wait_step(Ok(&nets), None),
-        WaitStep::Fail("no network to wait for".into())
+        WaitStep::Fail("no town to wait for".into())
     );
 }
 

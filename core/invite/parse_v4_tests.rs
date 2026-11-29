@@ -111,7 +111,7 @@ mod v4_refusals {
         // then
         let text = format!("{err:#}");
         assert!(
-            text.contains("invite is damaged") && text.contains("network creator key is not valid"),
+            text.contains("invite is damaged") && text.contains("town creator key is not valid"),
             "{text}"
         );
     }

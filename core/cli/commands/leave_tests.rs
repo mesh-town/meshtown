@@ -34,5 +34,5 @@ fn label_without_net_is_the_first_network() {
 
 #[test]
 fn label_of_nothing_is_a_plain_word() {
-    assert_eq!(label_text(None), "the network");
+    assert_eq!(label_text(None), "the town");
 }
