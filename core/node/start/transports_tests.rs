@@ -157,3 +157,86 @@ fn hyper_opts_carry_the_window_in_force() {
     assert_eq!(built.recv_window_bytes, 1_048_576);
     crate::node::machine_memory::set_recv_window_in_force(0);
 }
+
+/// A stub whose `close` counts its calls and, with `hang`, never finishes.
+#[cfg(feature = "net-hyper")]
+struct CloseProbe {
+    closes: std::sync::atomic::AtomicUsize,
+    hang: bool,
+}
+
+#[cfg(feature = "net-hyper")]
+impl Transport for CloseProbe {
+    fn kind(&self) -> &'static str {
+        "probe"
+    }
+    fn me(&self) -> crate::transport::net::PeerId {
+        unimplemented!()
+    }
+    fn local_addr(&self) -> crate::transport::net::PeerAddr {
+        unimplemented!()
+    }
+    fn can_reach(&self, _to: &crate::transport::net::PeerAddr) -> bool {
+        unimplemented!()
+    }
+    fn add_hints(&self, _addr: &crate::transport::net::PeerAddr) {}
+    fn set_relays(&self, _relays: &[crate::transport::net::RelayRef]) {}
+    fn serve(&self, _svcs: &[crate::transport::net::ServiceId]) {}
+    fn connect(
+        &self,
+        _to: &crate::transport::net::PeerAddr,
+        _svc: crate::transport::net::ServiceId,
+    ) -> crate::transport::net::BoxFuture<
+        '_,
+        crate::transport::net::NetResult<Arc<dyn crate::transport::net::PeerConn>>,
+    > {
+        unimplemented!()
+    }
+    fn accept(
+        &self,
+    ) -> crate::transport::net::BoxFuture<
+        '_,
+        Option<(
+            crate::transport::net::ServiceId,
+            Arc<dyn crate::transport::net::PeerConn>,
+        )>,
+    > {
+        unimplemented!()
+    }
+    fn net_info(&self) -> crate::transport::net::NetInfo {
+        unimplemented!()
+    }
+    fn close(&self) -> crate::transport::net::BoxFuture<'_, ()> {
+        self.closes
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let hang = self.hang;
+        Box::pin(async move {
+            if hang {
+                std::future::pending::<()>().await;
+            }
+        })
+    }
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(start_paused = true)]
+async fn close_abandoned_closes_the_transport() {
+    let probe = CloseProbe {
+        closes: Default::default(),
+        hang: false,
+    };
+    close_abandoned(&probe).await;
+    assert_eq!(probe.closes.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(start_paused = true)]
+async fn close_abandoned_gives_up_after_the_wait() {
+    let probe = CloseProbe {
+        closes: Default::default(),
+        hang: true,
+    };
+    let start = tokio::time::Instant::now();
+    close_abandoned(&probe).await;
+    assert_eq!(start.elapsed(), ABANDONED_CLOSE_WAIT);
+}
