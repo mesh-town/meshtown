@@ -102,9 +102,9 @@ pub(super) struct Running {
 }
 
 impl Running {
-    /// The thread is still there: its end is neither announced nor, by a panic, silently dropped.
+    /// The thread is still there and not told to leave: its end is neither announced nor, by a panic, silently dropped.
     fn alive(&self) -> bool {
-        matches!(self.ended.try_recv(), Err(mpsc::TryRecvError::Empty))
+        !self.stop.is_cancelled() && matches!(self.ended.try_recv(), Err(mpsc::TryRecvError::Empty))
     }
 }
 

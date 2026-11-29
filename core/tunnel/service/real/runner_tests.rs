@@ -37,10 +37,10 @@ async fn take_over_stops_hold_before_iface() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn take_over_fails_when_hold_does_not_stop() {
+async fn take_over_reholds_when_hold_does_not_stop() {
     let (result, calls) = start(false, true).await;
-    assert!(result.is_err());
-    assert_eq!(calls, ["stop"]);
+    assert!(result.unwrap_err().to_string().contains("still running"));
+    assert_eq!(calls, ["stop", "rehold"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
