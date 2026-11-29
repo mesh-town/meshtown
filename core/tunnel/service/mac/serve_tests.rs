@@ -92,7 +92,7 @@ async fn serves_status_over_socket() {
     let (socket, stop) = start(&dir);
     let answer = ask(&socket, "status").await;
     assert!(answer.contains(r#""state":"off""#), "{answer}");
-    assert!(answer.contains(r#""proto":3"#), "{answer}");
+    assert!(answer.contains(r#""proto":4"#), "{answer}");
     stop.cancel();
     let _ = std::fs::remove_dir_all(&dir);
 }

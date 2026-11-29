@@ -19,6 +19,8 @@ puts them back.
   more. To remove the service run `meshtown tunnel-service uninstall` **before** `brew uninstall meshtown`. If Mesh Town
   is already removed and the protection below keeps the computer offline, run
   `sudo /Library/PrivilegedHelperTools/app.meshtown.tunnel tunnel-service uninstall`.
+  The macOS service writes its log to `/Library/Application Support/Mesh Town/tunnel/service.log`
+  (readable by root only; it is kept under about 1 MB plus one older file and removed on uninstall).
 - **On macOS apps are matched by program name** (`Chat App.app`), found through the process that owns the connection.
   Safari's network traffic is done by a separate system process outside `Safari.app`, so a line in the list does not
   catch it; use "All apps" for Safari.
@@ -57,3 +59,5 @@ the other programs go out directly through the service, also after the network c
 Wi-Fi): the service follows the primary interface and its router and rebuilds its hold within a few seconds. Programs
 run by the system administrator account (root) pass in "All apps" and are not held there; in "Selected apps" a program
 from the list is held whoever runs it, root included. Programs whose owner cannot be identified are not held.
+While the protection stands, name lookups may leave only to the DNS servers the system uses; if those cannot be read,
+or one of them is a forwarder on this computer (a loopback address), to any address on port 53.

@@ -124,8 +124,12 @@ impl Pf for SysPf {
         pfctl(&["-s", "References"], None).is_ok_and(|t| holds_in(&t, token))
     }
 
-    fn interfaces(&self) -> Vec<String> {
-        interface_names()
+    fn interfaces(&self) -> anyhow::Result<Vec<String>> {
+        interface_names().context("list the network interfaces")
+    }
+
+    fn resolvers(&self) -> anyhow::Result<Vec<std::net::IpAddr>> {
+        super::dns::system_resolvers()
     }
 
     fn saved_token(&self) -> Option<String> {
@@ -137,15 +141,15 @@ impl Pf for SysPf {
     }
 }
 
-/// The names of the interfaces the system has now (`if_nameindex`); none when the call fails.
-fn interface_names() -> Vec<String> {
+/// The names of the interfaces the system has now (`if_nameindex`); an error when the call fails.
+pub(super) fn interface_names() -> std::io::Result<Vec<String>> {
     let mut names = Vec::new();
     // SAFETY: `if_nameindex` returns an array ended by an entry with index 0 and name null; it is read only up
     // to that entry and handed back to `if_freenameindex` once.
     unsafe {
         let list = libc::if_nameindex();
         if list.is_null() {
-            return names;
+            return Err(std::io::Error::last_os_error());
         }
         let mut entry = list;
         while (*entry).if_index != 0 && !(*entry).if_name.is_null() {
@@ -155,5 +159,5 @@ fn interface_names() -> Vec<String> {
         }
         libc::if_freenameindex(list);
     }
-    names
+    Ok(names)
 }

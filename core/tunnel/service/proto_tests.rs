@@ -50,7 +50,7 @@ fn reads_release() {
 #[test]
 fn state_line_carries_proto() {
     let line = super::state_line("off", "", "");
-    assert!(line.contains(r#""proto":3"#), "{line}");
+    assert!(line.contains(r#""proto":4"#), "{line}");
 }
 
 #[test]

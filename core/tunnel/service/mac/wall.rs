@@ -2,13 +2,18 @@
 //! leaves the machine except to the local networks and for name and address lookup. The rules live in an anchor
 //! of the packet filter (`pf`); the system calls sit behind the `Pf` seam.
 
+use std::net::IpAddr;
 use std::sync::Mutex;
 
 use crate::tunnel::service::fence::local_networks;
 use crate::tunnel::service::hold::Hold;
 
+#[path = "wall_dns.rs"]
+mod dns;
 #[path = "wall_sys.rs"]
 mod sys;
+#[path = "wall_watch.rs"]
+mod watch;
 
 /// What the packet filter is asked to do.
 pub(super) trait Pf {
@@ -28,8 +33,10 @@ pub(super) trait Pf {
     fn holds(&self, token: &str) -> bool;
     /// The token kept from a run of the service that died before it gave it back.
     fn saved_token(&self) -> Option<String>;
-    /// The names of the network interfaces that exist now.
-    fn interfaces(&self) -> Vec<String>;
+    /// The names of the network interfaces that exist now; an error when the system cannot list them.
+    fn interfaces(&self) -> anyhow::Result<Vec<String>>;
+    /// The DNS servers the system uses now; an error when they cannot be read.
+    fn resolvers(&self) -> anyhow::Result<Vec<IpAddr>>;
     /// Keeps the token (or, with none, forgets it) so that the next run of the service can give it back.
     fn save_token(&self, token: Option<&str>) -> anyhow::Result<()>;
 }
@@ -49,14 +56,14 @@ pub(super) trait Held {
 /// With a list of chosen programs the hold tunnel's device and the service's own sockets (root) pass too:
 /// the programs off the list leave through the tunnel, the listed ones are caught by the last block.
 /// The packet filter of macOS has no interface groups: `on utun` matches only a device named so, hence `tun`.
-pub(super) fn rules(hold: &Hold, tun: &str) -> String {
+/// Name lookups (port 53) leave only to the servers `dns`; with none (`None`: they are unknown) to any address.
+pub(super) fn rules(hold: &Hold, tun: &str, dns: Option<&[IpAddr]>) -> String {
     let mut lines = vec!["pass out quick on lo0 all flags any".to_string()];
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
         lines.push(format!("pass out quick {family} to {addr}/{len} flags any"));
     }
-    lines.push("pass out quick proto tcp to any port 53 flags any".to_string());
-    lines.push("pass out quick proto udp to any port 53".to_string());
+    lines.extend(dns_lines(dns));
     lines.push("pass out quick proto udp from any port 67:68 to any port 67:68".to_string());
     if !hold.apps.is_empty() {
         lines.push(format!("pass out quick on {tun} all flags any"));
@@ -65,6 +72,20 @@ pub(super) fn rules(hold: &Hold, tun: &str) -> String {
     }
     lines.push("block drop out quick all".to_string());
     lines.join("\n") + "\n"
+}
+
+/// The permits for name lookups: two lines (TCP and UDP) per server, or for any address when they are unknown.
+fn dns_lines(dns: Option<&[IpAddr]>) -> Vec<String> {
+    let to = |target: String| {
+        [
+            format!("pass out quick proto tcp to {target} port 53 flags any"),
+            format!("pass out quick proto udp to {target} port 53"),
+        ]
+    };
+    match dns {
+        None => to("any".to_string()).to_vec(),
+        Some(servers) => servers.iter().flat_map(|ip| to(ip.to_string())).collect(),
+    }
 }
 
 /// The first device name `utunN` (N from 10 up, clear of the ones the system and the VPN apps take first)
@@ -110,7 +131,12 @@ pub(super) struct Wall<P: Pf + Held> {
     token: Mutex<Option<String>>,
     /// The device of the hold tunnel while it runs: the rules and the tunnel must agree on it.
     tun: Mutex<Option<String>>,
+    /// What the anchor was last loaded for while the wall stands: the list, the device and the loaded text.
+    last: Mutex<Option<Loaded>>,
 }
+
+/// The list, the device of the hold tunnel and the text of the anchor as loaded.
+type Loaded = (Hold, String, String);
 
 impl<P: Pf + Held> Wall<P> {
     pub(super) const fn new(pf: P) -> Self {
@@ -118,6 +144,7 @@ impl<P: Pf + Held> Wall<P> {
             pf,
             token: Mutex::new(None),
             tun: Mutex::new(None),
+            last: Mutex::new(None),
         }
     }
 
@@ -129,10 +156,15 @@ impl<P: Pf + Held> Wall<P> {
     }
 
     /// The device name of the hold tunnel: the one it already runs on, else the first free one.
-    fn tun_name(&self) -> String {
+    /// A failed listing is an error and is not remembered: a name picked blind could be a taken one.
+    fn tun_name(&self) -> anyhow::Result<String> {
         let mut tun = self.tun.lock().unwrap_or_else(|e| e.into_inner());
-        tun.get_or_insert_with(|| free_utun(&self.pf.interfaces()))
-            .clone()
+        if let Some(name) = tun.as_ref() {
+            return Ok(name.clone());
+        }
+        let name = free_utun(&self.pf.interfaces()?);
+        *tun = Some(name.clone());
+        Ok(name)
     }
 
     fn forget_tun(&self) {
@@ -142,19 +174,13 @@ impl<P: Pf + Held> Wall<P> {
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
-        let tun = self.tun_name();
-        self.pf.load(&rules(hold, &tun))?;
-        // A token from the file is adopted only while the filter still holds it: after a reboot it is void.
-        if token.is_none() {
-            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
-        }
-        if token.is_none() {
-            let taken = self.pf.enable()?;
-            if let Err(e) = self.pf.save_token(Some(&taken)) {
-                tracing::warn!("cannot keep the pf token: {e:#}");
-            }
-            *token = Some(taken);
-        }
+        let tun = self.tun_name()?;
+        let dns = self.pf.resolvers().ok();
+        let text = rules(hold, &tun, dns.as_deref());
+        self.load_text(&text, dns.is_some())?;
+        self.take_filter(&mut token)?;
+        *self.last.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((hold.clone(), tun.clone(), text));
         if !hold.apps.is_empty() {
             Held::start(&self.pf, hold, &tun);
             return Ok(());
@@ -167,10 +193,37 @@ impl<P: Pf + Held> Wall<P> {
         Ok(())
     }
 
+    /// Loads the anchor text; `known` says whether it names the DNS servers (else it lets port 53 out anywhere).
+    fn load_text(&self, text: &str, known: bool) -> anyhow::Result<()> {
+        if !known {
+            tracing::warn!(
+                "cannot read the DNS servers of the system; name lookups may go to any address"
+            );
+        }
+        self.pf.load(text)
+    }
+
+    /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
+    /// (after a reboot it is void), else the filter is turned on and the new token kept.
+    fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
+        if token.is_none() {
+            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
+        }
+        if token.is_none() {
+            let taken = self.pf.enable()?;
+            if let Err(e) = self.pf.save_token(Some(&taken)) {
+                tracing::warn!("cannot keep the pf token: {e:#}");
+            }
+            *token = Some(taken);
+        }
+        Ok(())
+    }
+
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
         self.forget_tun();
+        *self.last.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let from_memory = token.is_some();
         self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
@@ -213,7 +266,9 @@ fn blocking<T>(f: impl FnOnce() -> T) -> T {
 static WALL: Wall<sys::SysPf> = Wall::new(sys::SysPf);
 
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
-    WALL.close(hold)
+    WALL.close(hold)?;
+    watch::start_ticker();
+    Ok(())
 }
 
 pub(crate) fn open() -> anyhow::Result<()> {
