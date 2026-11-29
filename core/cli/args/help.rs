@@ -20,11 +20,11 @@ pub(super) fn has_tray() -> bool {
     HAS_TRAY.get().copied().unwrap_or(cfg!(feature = "gui"))
 }
 
-/// The footer of the top-level help: what a start with no command does, and how to join a network.
+/// The footer of the top-level help: what a start with no command does, and how to join a town.
 pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
     match has_tray {
-        true => "With no command, the Mesh Town icon starts next to the clock.\nJoin a network with a member's invite:\n  meshtown join \"<invite>\"",
-        false => "Run `meshtown run` to start the node; join a network with a member's invite:\n  meshtown join \"<invite>\"",
+        true => "With no command, the Mesh Town icon starts next to the clock.\nJoin a town with a member's invite:\n  meshtown join \"<invite>\"",
+        false => "Run `meshtown run` to start the node; join a town with a member's invite:\n  meshtown join \"<invite>\"",
     }
 }
 
@@ -32,7 +32,7 @@ pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
 /// Commands the table doesn't name go to `OTHER`.
 const GROUPS: &[(&str, &[&str])] = &[
     ("Start", &["run", "join", "status", "stop", "tray"]),
-    ("Network", &["invite", "leave", "network", "member"]),
+    ("Town", &["invite", "leave", "network", "member"]),
     ("Node page", &["open", "password", "access"]),
     ("Settings", &["config"]),
 ];

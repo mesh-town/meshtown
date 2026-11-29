@@ -37,7 +37,7 @@ fn pick(path: &str) -> anyhow::Result<&'static Field> {
     })?;
     match field.redacted {
         true => anyhow::bail!(
-            "the network key is not shown here: use `{} network key`",
+            "the town key is not shown here: use `{} network key`",
             program_name()
         ),
         false => Ok(field),

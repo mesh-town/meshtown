@@ -13,10 +13,10 @@ use crate::members::access::reason_text::reason_text;
 /// Arguments of `status`.
 #[derive(clap::Args)]
 pub(crate) struct StatusArgs {
-    /// Wait until the network is online.
+    /// Wait until the town is online.
     #[arg(long)]
     pub(crate) wait_online: bool,
-    /// How long to wait for the network, in seconds.
+    /// How long to wait for the town, in seconds.
     #[arg(long, value_name = "SECONDS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..=3600), requires = "wait_online")]
     pub(crate) timeout: u64,
 }
@@ -60,7 +60,7 @@ fn print_lines(overview: &Value, slot: Option<&str>) {
         println!("{line}");
     }
     if nets.iter().any(|n| n["id_hex"].is_null()) {
-        eprintln!("Not in a network yet: {} join \"<invite>\"", program_name());
+        eprintln!("Not in a town yet: {} join \"<invite>\"", program_name());
     }
 }
 
@@ -89,7 +89,7 @@ fn excluded_line(net: &Value) -> Option<String> {
 }
 
 fn status_line(net: &Value) -> String {
-    let label = net["label"].as_str().unwrap_or("(no network)");
+    let label = net["label"].as_str().unwrap_or("(no town)");
     let status = net["status"].as_str().unwrap_or("unknown");
     let online = net["peers_online"].as_u64().unwrap_or(0);
     let total = net["peers_total"].as_u64().unwrap_or(0);
@@ -116,10 +116,10 @@ fn net_step(nets: &Value, slot: Option<&str>) -> WaitStep {
         .iter()
         .find(|n| slot.is_none_or(|s| n["id"].as_str() == Some(s)));
     match net {
-        Some(n) if n["id_hex"].is_null() => WaitStep::Fail("no network to wait for".into()),
+        Some(n) if n["id_hex"].is_null() => WaitStep::Fail("no town to wait for".into()),
         Some(n) if n["status"].as_str() == Some("online") => WaitStep::Done,
         Some(_) => WaitStep::Wait,
-        None => WaitStep::Fail("no network to wait for".into()),
+        None => WaitStep::Fail("no town to wait for".into()),
     }
 }
 

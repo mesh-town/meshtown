@@ -4,7 +4,7 @@
 //! the branches themselves are `run_key` (with a key) and `run_nokey` (without a key), the page and the node are in `crate::node::host`.
 
 use crate::config::config_file::{self, CliOverrides, ConfigSource};
-use crate::node::output::{say, NET_NAME};
+use crate::node::output::say;
 use clap::parser::ValueSource;
 use clap::ArgMatches;
 
@@ -87,7 +87,7 @@ async fn launch_prepared(
         }
         None if args.no_config => {
             anyhow::bail!(
-                "the {NET_NAME} network key is not set: provide it with --key, the MESHTOWN_KEY variable or the network.key field of {}, or join with an invite: --invite \"<invite>\".",
+                "the town key is not set: provide it with --key, the MESHTOWN_KEY variable or the network.key field of {}, or join with an invite: --invite \"<invite>\".",
                 file_hint(&run.file_report)
             )
         }
@@ -160,7 +160,7 @@ fn say_unreadable(key: &str) {
     if let Err(e) = crate::members::network_key::parse_user_input(key) {
         say(
             "network",
-            format!("the key given with --key did not parse: {e:#}; no network added"),
+            format!("the key given with --key did not parse: {e:#}; no town added"),
         );
     }
 }

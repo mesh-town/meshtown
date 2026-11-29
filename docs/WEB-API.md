@@ -487,8 +487,8 @@ leaving in the network (if it has one), then the slot is taken out:
 - A broken slot is only set aside: 200 `{"left":false,"announced":false,"nets":[…]}` plus an empty member list (`"members":[]`, zero counts).
 
 **`POST …/network/join` and `…/network/create`** act on the slot of the address. A slot that already works
-with a network refuses a different one: 409 `network_present` (`this tab already has a network: leave it
-first, or add a network`). Nothing is written and an invite is not spent. `create` always refuses such a
+with a network refuses a different one: 409 `network_present` (`this tab already has a town: leave it
+first, or add a town`). Nothing is written and an invite is not spent. `create` always refuses such a
 slot; `join` of the slot's own network is accepted.
 
 A network that another slot already works with gives 409 `net_already_added` with the field `slot` — the id of

@@ -10,7 +10,7 @@ import { mountPage, settle, unmountPage } from "../testing/page.mjs";
 import { baseConfig } from "../testing/section.mjs";
 
 const INVITE = "mesh-invite2-ABCDEFGH";
-const REFUSED = { state: "refused", message: "The members of the network refused this computer.", label: "my devices", expires_unix: 1 };
+const REFUSED = { state: "refused", message: "The members of the town refused this computer.", label: "my devices", expires_unix: 1 };
 const WAITING = { state: "waiting", message: "waiting", label: "my devices", expires_unix: 1 };
 
 beforeEach(() => {

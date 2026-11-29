@@ -52,7 +52,7 @@ impl ConfigState {
         Some(json_err(
             StatusCode::CONFLICT,
             "busy",
-            "join or create a network in this tab first",
+            "join or create a town in this tab first",
         ))
     }
 }

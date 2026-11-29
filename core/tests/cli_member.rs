@@ -91,7 +91,7 @@ mod with_a_node {
         let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             let o = node.cli(args);
-            let waiting = err(&o).contains("is starting") || err(&o).contains("no network");
+            let waiting = err(&o).contains("is starting") || err(&o).contains("no town");
             if !waiting || Instant::now() > deadline {
                 return o;
             }
@@ -146,11 +146,7 @@ mod with_a_node {
         let id = own_id(&node);
         let o = settled(&node, &["member", "admin", &id, "--revoke"]);
         assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
-        assert!(
-            err(&o).contains("the creator of this network"),
-            "{}",
-            err(&o)
-        );
+        assert!(err(&o).contains("the creator of this town"), "{}", err(&o));
         assert!(err(&o).contains("member list"), "{}", err(&o));
     }
 
@@ -176,6 +172,6 @@ mod with_a_node {
         let node = node_with_network();
         let o = settled(&node, &["member", "list", "--net", "nope"]);
         assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
-        assert!(err(&o).contains("no network matches"), "{}", err(&o));
+        assert!(err(&o).contains("no town matches"), "{}", err(&o));
     }
 }

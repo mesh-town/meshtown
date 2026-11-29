@@ -38,7 +38,7 @@ fn joined_network_is_shown_by_status() {
     let plain = node.cli(&["status"]);
     assert!(stdout(&plain).contains("our-room"), "{}", stdout(&plain));
     assert!(
-        !stderr(&plain).contains("Not in a network"),
+        !stderr(&plain).contains("Not in a town"),
         "{}",
         stderr(&plain)
     );
@@ -61,7 +61,7 @@ fn same_key_again_changes_nothing() {
     // then: "already", the slots are the same and the node did not restart
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains("already in this network"),
+        stderr(&out).contains("already in this town"),
         "{}",
         stderr(&out)
     );
@@ -81,7 +81,7 @@ fn unanswered_invite_waits_then_gives_up() {
     // then: it waited, then said the join goes on in the background; nothing on stdout
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains("Waiting for network members"),
+        stderr(&out).contains("Waiting for members of the town"),
         "{}",
         stderr(&out)
     );

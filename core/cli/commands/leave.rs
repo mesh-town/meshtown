@@ -43,7 +43,7 @@ fn net_label(node: &Node) -> String {
 
 fn label_text(net: Option<&Value>) -> String {
     let label = net.and_then(|n| n["label"].as_str());
-    label.map_or_else(|| "the network".to_string(), str::to_string)
+    label.map_or_else(|| "the town".to_string(), str::to_string)
 }
 
 #[cfg(test)]

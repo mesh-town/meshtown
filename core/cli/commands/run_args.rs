@@ -6,10 +6,10 @@ use crate::cli::args::Globals;
 /// now the variant's only field is `Run(RunArgs)`).
 #[derive(clap::Args)]
 pub(crate) struct RunArgs {
-    /// Invite to a network: a single-use string mesh-invite2-… from a running member (can be set with the MESHTOWN_INVITE variable).
+    /// Invite to a town: a single-use string mesh-invite2-… from a running member (can be set with the MESHTOWN_INVITE variable).
     #[arg(long, env = "MESHTOWN_INVITE", hide_env = true, value_name = "TEXT")]
     pub(crate) invite: Option<String>,
-    /// Network key: a words key or mesh2-… (can be set with the MESHTOWN_KEY variable) (default: from the settings file).
+    /// Town key: a words key or mesh2-… (can be set with the MESHTOWN_KEY variable) (default: from the settings file).
     #[arg(long, env = "MESHTOWN_KEY", hide_env = true, value_name = "KEY")]
     pub(crate) key: Option<String>,
     /// The settings file: filled from the global `--config` by `with_globals`.

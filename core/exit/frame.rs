@@ -41,7 +41,7 @@ pub const EXIT_CODE_INTERFACE_DOWN: u8 = 8;
 pub fn exit_code_text(code: u8) -> &'static str {
     match code {
         EXIT_CODE_OK => "connection open",
-        EXIT_CODE_NOT_IN_LIST => "the domain is not in the shared list of the Mesh Town network",
+        EXIT_CODE_NOT_IN_LIST => "the domain is not in the shared list of the town",
         EXIT_CODE_NO_ADDRESS => "the domain's address was not obtained",
         EXIT_CODE_CONNECT_FAILED => "the connection to the domain didn't open",
         EXIT_CODE_PORT_NOT_ALLOWED => "port not allowed",

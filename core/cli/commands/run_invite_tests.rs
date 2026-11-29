@@ -149,7 +149,7 @@ mod network_slots {
             ..Opts::default()
         })
         .refusal();
-        assert!(text.contains("too many networks"), "{text}");
+        assert!(text.contains("too many towns"), "{text}");
         assert!(text.contains("was not spent"), "{text}");
     }
 

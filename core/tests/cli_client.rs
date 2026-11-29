@@ -39,7 +39,7 @@ fn status_json_on_keyless_node_has_nets() {
     let plain = node.cli(&["status"]);
     assert_eq!(plain.status.code(), Some(0), "stderr: {}", err(&plain));
     assert!(
-        out(&plain).starts_with("(no network)\t"),
+        out(&plain).starts_with("(no town)\t"),
         "stdout: {}",
         out(&plain)
     );

@@ -4,7 +4,7 @@
 use crate::config::config_file::{CliOverrides, RunConfig};
 use crate::members::network_key::{parse_user_input, NetworkKeyInput};
 use crate::node::host::{Host, PageRole};
-use crate::node::output::{say, NET_NAME};
+use crate::node::output::say;
 use crate::node::IdentityState;
 
 use super::run_invite::InviteUse;
@@ -19,7 +19,7 @@ pub(super) fn main_key(key_text: &str, run: &RunConfig) -> anyhow::Result<Option
         Err(e) => {
             say(
                 "node",
-                format!("network key did not parse: {e:#}; starting without a network"),
+                format!("town key did not parse: {e:#}; starting without a town"),
             );
             Ok(None)
         }
@@ -30,10 +30,10 @@ pub(super) fn main_key(key_text: &str, run: &RunConfig) -> anyhow::Result<Option
 pub(super) fn log_key_ready(started: std::time::Instant, from_words: bool, label: Option<&str>) {
     if from_words {
         tracing::debug!(
-            "the {NET_NAME} network key is ready in {} µs{}",
+            "the town key is ready in {} µs{}",
             started.elapsed().as_micros(),
             match label {
-                Some(l) => format!(", {NET_NAME} network label \"{l}\" (does not affect the key)"),
+                Some(l) => format!(", town label \"{l}\" (does not affect the key)"),
                 None => String::new(),
             }
         );
