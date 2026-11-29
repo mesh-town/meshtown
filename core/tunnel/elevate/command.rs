@@ -47,13 +47,17 @@ fn applescript_escape(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
+/// The line the password window shows under the system's own text.
+const PROMPT: &str = "Mesh Town wants to make changes to its VPN service.";
+
 fn osascript_args(exe: &Path, argv: &[String], tail: &str) -> Plan {
     let mut words = vec![shell_quote(&exe.to_string_lossy())];
     words.extend(argv.iter().map(|a| shell_quote(a)));
     let line = format!("{}{tail}", words.join(" "));
     let script = format!(
-        "do shell script \"{}\" with administrator privileges",
-        applescript_escape(&line)
+        "do shell script \"{}\" with administrator privileges with prompt \"{}\"",
+        applescript_escape(&line),
+        applescript_escape(PROMPT)
     );
     Plan {
         program: "osascript".into(),

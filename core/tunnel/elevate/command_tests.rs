@@ -60,11 +60,13 @@ fn shell_split(line: &str) -> Vec<String> {
     words
 }
 
+const PROMPT_TAIL: &str = "\" with administrator privileges with prompt \"Mesh Town wants to make changes to its VPN service.\"";
+
 /// Undo the AppleScript string escaping of the `do shell script "…"` literal.
 fn applescript_unescape(script: &str) -> String {
     let body = script
         .strip_prefix("do shell script \"")
-        .and_then(|s| s.strip_suffix("\" with administrator privileges"))
+        .and_then(|s| s.strip_suffix(PROMPT_TAIL))
         .expect("script shape");
     let mut out = String::new();
     let mut chars = body.chars();
@@ -91,6 +93,13 @@ fn osascript_quotes_args() {
     assert_eq!(shell_split(line), want);
 }
 
+#[test]
+fn osascript_prompt_names_the_app() {
+    let plan = osascript_plan(Path::new("/usr/bin/meshtown"), &argv());
+    assert!(plan.args[1]
+        .ends_with(" with prompt \"Mesh Town wants to make changes to its VPN service.\""));
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn osascript_wait_plan_does_not_detach() {
@@ -102,10 +111,7 @@ fn osascript_wait_plan_does_not_detach() {
     let line = line.strip_prefix("do shell script \"").unwrap_or(&line);
     let mut want = vec![exe.to_string_lossy().into_owned()];
     want.extend(argv());
-    let word = shell_split(
-        line.strip_suffix("\" with administrator privileges")
-            .unwrap_or(line),
-    );
+    let word = shell_split(line.strip_suffix(PROMPT_TAIL).unwrap_or(line));
     assert_eq!(word, want);
 }
 
