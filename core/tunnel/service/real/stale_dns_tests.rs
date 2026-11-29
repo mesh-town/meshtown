@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::Mutex;
 
@@ -217,6 +217,48 @@ fn waits_once(name: &str) {
         adopt.join().unwrap();
     });
     assert_eq!(*log.lock().unwrap(), ["put", "adopt"]);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn start_proceeds_while_the_stale_put_pauses() {
+    for run in 0..5 {
+        proceeds_once(&format!("pause-{run}"));
+    }
+}
+
+fn proceeds_once(name: &str) {
+    let dir = dir(name);
+    let path = dir.join(DNS_FILE);
+    write_file(&path, &memo().dns).unwrap();
+    let (in_put, in_put_rx) = channel();
+    let puts = AtomicUsize::new(0);
+    let started = AtomicBool::new(false);
+    let retry = Retry {
+        tries: 2,
+        pause: std::time::Duration::from_millis(300),
+    };
+    let (puts, started, dir) = (&puts, &started, &dir);
+    std::thread::scope(|scope| {
+        let stale = scope.spawn(move || {
+            let put = move |_: &DnsBackup| {
+                if puts.fetch_add(1, Ordering::SeqCst) == 0 {
+                    in_put.send(()).unwrap();
+                }
+                Err(std::io::Error::other("refused"))
+            };
+            restore_stale_in(dir, put, retry, started);
+        });
+        in_put_rx.recv().unwrap();
+        let adopt = scope.spawn(move || {
+            adopt_or_backup(&dir.join("other"), || memo().dns, started);
+        });
+        adopt.join().unwrap();
+        assert_eq!(puts.load(Ordering::SeqCst), 1);
+        stale.join().unwrap();
+    });
+    assert_eq!(puts.load(Ordering::SeqCst), 1);
+    assert!(path.exists());
     let _ = std::fs::remove_dir_all(dir);
 }
 

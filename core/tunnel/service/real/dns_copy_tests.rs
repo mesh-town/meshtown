@@ -52,3 +52,12 @@ fn other_kinds_are_compared_whole() {
     assert!(covers(&DnsBackup::None, &DnsBackup::None));
     assert!(!covers(&DnsBackup::None, &services(vec![])));
 }
+
+#[test]
+fn copy_not_covered_when_one_of_two_services_differs() {
+    let copy = services(vec![svc("Wi-Fi", &["1.1.1.1"]), svc("Eth", &["8.8.8.8"])]);
+    let differs = services(vec![svc("Wi-Fi", &["1.1.1.1"]), svc("Eth", &["9.9.9.9"])]);
+    assert!(!covers(&copy, &differs));
+    let missing = services(vec![svc("Wi-Fi", &["1.1.1.1"])]);
+    assert!(!covers(&copy, &missing));
+}

@@ -103,6 +103,21 @@ async fn tunnel_route_asks_primary_only_then() {
 
 #[cfg(target_os = "macos")]
 #[tokio::test]
+async fn classify_route_refuses_a_tunnel_that_is_not_the_hold_one() {
+    use super::guard::classify_route;
+
+    let other = Err(GuardError::OtherTunnel("utun4".to_string()));
+    let got = classify_route(Some("utun4".into()), || {
+        (Some("en0".into()), Some("utun10".into()))
+    })
+    .await;
+    assert_eq!(got, other);
+    let got = classify_route(Some("utun4".into()), || (Some("en0".into()), None)).await;
+    assert_eq!(got, other);
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
 async fn refreshed_route_under_own_tunnel_takes_primary() {
     use super::guard::refreshed_route;
 

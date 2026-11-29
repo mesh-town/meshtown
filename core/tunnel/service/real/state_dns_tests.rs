@@ -234,3 +234,23 @@ fn heal_guarded_waits_for_a_start_in_progress() {
     });
     assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
+
+#[test]
+fn dns_back_puts_the_copy_without_the_tunnel_address() {
+    let log = Log::default();
+    let saved = DnsBackup::Services(vec![crate::tunnel::state::ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: v(&["10.0.0.1", "1.1.1.1"]),
+    }]);
+    let want = DnsBackup::Services(vec![crate::tunnel::state::ServiceDns {
+        service: "Wi-Fi".to_string(),
+        servers: v(&["1.1.1.1"]),
+    }]);
+    let put = |got: &DnsBackup| {
+        assert_eq!(got, &want);
+        log.borrow_mut().push("put");
+        Ok(())
+    };
+    dns_back(Some(saved), put, noting(&log, "heal")).unwrap();
+    assert_eq!(*log.borrow(), ["put"]);
+}

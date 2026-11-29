@@ -11,6 +11,7 @@ use std::sync::{Mutex, PoisonError};
 use crate::tunnel::dns;
 use crate::tunnel::state::DnsBackup;
 
+use super::dns_copy::without_tunnel;
 use super::macos::{START_GATE, TUNNEL_STARTED};
 use super::TUN_GATEWAY;
 const KEY_PREFIX: &str = "State:/Network/Service/";
@@ -224,7 +225,7 @@ pub(in crate::tunnel::service) fn dns_back(
     heal: impl FnOnce() -> std::io::Result<()>,
 ) -> std::io::Result<()> {
     match saved {
-        Some(dns) => put(&dns),
+        Some(dns) => put(&without_tunnel(dns)),
         None => heal(),
     }
 }
