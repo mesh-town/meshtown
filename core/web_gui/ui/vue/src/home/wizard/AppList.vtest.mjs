@@ -132,7 +132,7 @@ describe("AppList", () => {
     await flushPromises();
     const button = wrapper.get("#tunnel-turn-on");
     expect(button.element.disabled).toBe(true);
-    expect(wrapper.get("#wz-app-need-one").text()).toBe("Add an app, or choose All apps");
+    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Add an app, or choose All apps");
     await wrapper.get("#wz-app-name").setValue("a.exe");
     await wrapper.get("form").trigger("submit");
     await flushPromises();

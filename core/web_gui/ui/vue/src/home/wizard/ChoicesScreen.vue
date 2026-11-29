@@ -40,7 +40,7 @@ const answeredRow = (id: string): boolean => id !== props.w.step.value;
       </template>
     </template>
     <ChoiceGroup v-else-if="id === 'os'" group-id="os-seg" label-id="wizard-q-os" layout="grid" :options="osOptions" :picked="w.os.value" @pick="(o) => w.pickOs(o as typeof w.os.value)" />
-    <TunnelPanel v-else-if="id === 'mode'" @proxy="w.pickWhat('proxy')" />
+    <TunnelPanel v-else-if="id === 'mode'" @proxy="w.pickWhat('proxy')" @exit="w.goStep('exit')" />
     <ChoiceGroup v-else-if="id === 'browser'" group-id="browser-seg" label-id="wizard-q-browser" layout="grid" :options="browserOptions" :picked="w.browser.value" @pick="(b) => w.pickBrowser(b as typeof w.browser.value)" />
     <StrictChoice v-else-if="id === 'strict'" />
     <StepGuide v-else :guide="w.guide.value" @to-system="w.toSystem" />

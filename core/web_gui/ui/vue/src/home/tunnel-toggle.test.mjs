@@ -14,6 +14,12 @@ describe("tunnelView", () => {
     assert.equal(v.label, "Turning on… If the system asks, allow it.");
   });
 
+  it("running_is_true_only_for_status_on", () => {
+    for (const [status, running] of [["on", true], ["starting", false], ["off", false], ["error", false], ["needs_repair", false]]) {
+      assert.equal(tunnelView(state({ status })).running, running, status);
+    }
+  });
+
   it("needs_repair_shows_banner", () => {
     const v = tunnelView(state({ enabled: false, status: "needs_repair", iface: null }));
     assert.equal(v.repair, true);

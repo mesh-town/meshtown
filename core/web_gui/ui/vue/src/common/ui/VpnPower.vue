@@ -1,0 +1,69 @@
+<script setup lang="ts">
+// The virtual-network power block: the state in words, why it matters, and the one button that fits the state.
+// Used in the setup wizard; the node page and the apps list get it later.
+import { computed, inject, ref } from "vue";
+import {
+  TUNNEL_TRY_AGAIN, TUNNEL_TURN_ON, TUNNEL_USE_PROXY, VPN_POWER_CHOOSE_EXIT, VPN_POWER_ERROR_FALLBACK, VPN_POWER_ERROR_TITLE, VPN_POWER_NO_EXIT_NOTE, VPN_POWER_NO_EXIT_TITLE,
+  VPN_POWER_OFF_NOTE, VPN_POWER_OFF_TITLE, VPN_POWER_ON_ALL, VPN_POWER_ON_CHOSEN, VPN_POWER_ON_TITLE, VPN_POWER_STARTING_NOTE, VPN_POWER_STARTING_TITLE, VPN_POWER_TURN_OFF,
+} from "../pac-texts.ts";
+import { peerLabel } from "../words.ts";
+import { STORE_KEY } from "../../core/store.ts";
+import { appsMode } from "../../home/apps-mode.ts";
+import { setTunnel } from "../../home/tunnel-actions.ts";
+import { tunnelView } from "../../home/tunnel-toggle.ts";
+
+const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string }>();
+const emit = defineEmits<{ exit: []; proxy: [] }>();
+const store = inject(STORE_KEY)!;
+const view = computed(() => tunnelView(store.state));
+const busy = ref(false);
+const actionError = ref("");
+const peers = computed(() => store.state?.peers || []);
+const exitName = computed(() => {
+  const active = (store.state?.route?.exits || []).find((e) => e.active);
+  return active ? peerLabel(active, false, peers.value) : "";
+});
+type Kind = "off" | "starting" | "on" | "no-exit" | "error";
+const kind = computed<Kind>(() => {
+  const v = view.value;
+  if (v?.failed || actionError.value) return "error";
+  if (v?.disabled) return "starting";
+  if (!v?.running) return "off";
+  return exitName.value ? "on" : "no-exit";
+});
+const reason = computed(() => actionError.value || store.state?.tunnel?.error || VPN_POWER_ERROR_FALLBACK);
+const chosen = computed(() => appsMode(store.config?.tunnel) === "selected");
+const TITLES: Record<Kind, () => string> = {
+  off: () => VPN_POWER_OFF_TITLE, starting: () => VPN_POWER_STARTING_TITLE, on: () => VPN_POWER_ON_TITLE, "no-exit": () => VPN_POWER_NO_EXIT_TITLE, error: () => VPN_POWER_ERROR_TITLE,
+};
+const NOTES: Record<Kind, () => string> = {
+  off: () => VPN_POWER_OFF_NOTE, starting: () => VPN_POWER_STARTING_NOTE, "no-exit": () => VPN_POWER_NO_EXIT_NOTE, error: () => reason.value,
+  on: () => (chosen.value ? VPN_POWER_ON_CHOSEN(exitName.value) : VPN_POWER_ON_ALL(exitName.value)),
+};
+const title = computed(() => TITLES[kind.value]());
+const note = computed(() => NOTES[kind.value]());
+const canTurnOff = computed(() => kind.value === "on" && props.context !== "wizard");
+
+async function run(enabled: boolean): Promise<void> {
+  busy.value = true;
+  actionError.value = "";
+  actionError.value = await setTunnel(store, enabled);
+  busy.value = false;
+}
+</script>
+
+<template>
+  <div v-if="view" id="vpn-power" class="vpn-power" :class="`vpn-power--${kind}`" :data-context="context" :data-state="kind">
+    <div class="vpn-power__text">
+      <p id="tunnel-state" class="vpn-power__title"><span v-if="kind === 'starting'" class="spinner" aria-hidden="true"></span>{{ title }}</p>
+      <p class="hint vpn-power__note" :class="{ 'field-error-text': kind === 'error' }" :role="kind === 'error' ? 'alert' : undefined">{{ note }}</p>
+      <p v-if="blocked && (kind === 'off' || kind === 'error')" id="vpn-power-blocked" class="hint vpn-power__blocked">{{ blocked }}</p>
+    </div>
+    <div class="vpn-power__action">
+      <button v-if="kind === 'off' || kind === 'error'" type="button" class="btn btn-primary" id="tunnel-turn-on" :disabled="busy || !!blocked" :aria-describedby="blocked ? 'vpn-power-blocked' : undefined" @click="run(true)">{{ kind === "error" ? TUNNEL_TRY_AGAIN : TUNNEL_TURN_ON }}</button>
+      <button v-if="kind === 'error' && context === 'wizard'" type="button" class="link-more" id="tunnel-use-proxy" @click="emit('proxy')">{{ TUNNEL_USE_PROXY }}</button>
+      <button v-if="kind === 'no-exit'" type="button" class="link-more" id="tunnel-choose-exit" @click="emit('exit')">{{ VPN_POWER_CHOOSE_EXIT }}</button>
+      <button v-if="canTurnOff" type="button" class="btn" id="tunnel-turn-off" :disabled="busy" @click="run(false)">{{ VPN_POWER_TURN_OFF }}</button>
+    </div>
+  </div>
+</template>

@@ -104,12 +104,18 @@ describe("StrictChoice", () => {
       expect(wrapper.get("#strict-hint").text()).not.toContain("browser");
     });
 
-    it("the 'next time' phrase shows only while the VPN is on or starting", () => {
-      expect(mountVpn(true, "all").wrapper.get("#strict-hint").text()).not.toContain("takes effect the next time");
+    it("the 'next time' phrase shows only after the answer is changed while the VPN is on or starting", async () => {
+      const { wrapper } = mountVpn(true, "all", { enabled: true, status: "on" });
+      expect(wrapper.get("#strict-hint").text()).toBe(ON_ALL);
+      api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
+      await wrapper.get("#strict-off").trigger("click");
+      await flushPromises();
+      expect(wrapper.get("#strict-hint").text()).toBe(OFF_ALL + " " + LATER);
       mounted.wrapper.unmount();
-      expect(mountVpn(true, "all", { enabled: true, status: "on" }).wrapper.get("#strict-hint").text()).toBe(ON_ALL + " " + LATER);
-      mounted.wrapper.unmount();
-      expect(mountVpn(false, "selected", { enabled: true, status: "starting" }).wrapper.get("#strict-hint").text()).toBe(OFF_CHOSEN + " " + LATER);
+      const idle = mountVpn(true, "all");
+      await idle.wrapper.get("#strict-off").trigger("click");
+      await flushPromises();
+      expect(idle.wrapper.get("#strict-hint").text()).not.toContain("takes effect the next time");
     });
 
     it("the tiles name apps, not sites", () => {

@@ -32,7 +32,7 @@ const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_er
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
 // In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
-const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ctx.value) && tunnelView(store.state)?.checked !== true);
+const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ctx.value) && tunnelView(store.state)?.running !== true);
 </script>
 
 <template>
