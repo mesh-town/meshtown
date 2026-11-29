@@ -260,7 +260,7 @@ mod notices {
         );
         assert_eq!(
             crate::gui::tray::app::nets_texts::net_deleted_text(&notes[0].label),
-            "A network was deleted by an admin — open Members…"
+            "A town was deleted by an admin — open Members…"
         );
     }
 

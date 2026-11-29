@@ -3,6 +3,8 @@
 This document is the canonical contract for the node page's HTTP API and for the config schema. The contract is edited
 here directly.
 
+In the API, the CLI and the settings file a town is called `network`.
+
 The demo node (`core/examples/web_demo/`, tested by the `make web-check` suite — Playwright, `core/web_gui/e2e/`) and
 the frontend (`core/web_gui/ui/vue/src/`) must match this document character for character: field names, error codes
 and enum values.

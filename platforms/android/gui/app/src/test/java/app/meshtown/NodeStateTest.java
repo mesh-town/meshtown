@@ -143,7 +143,7 @@ public class NodeStateTest {
     @Test
     public void describeCoversEveryBranch() {
         assertEquals("Mesh Town is starting\u2026", NodeState.UNREACHABLE.describe(true));
-        assertEquals("Join a network in the app", NodeState.parse("{}").describe(true));
+        assertEquals("Join a town in the app", NodeState.parse("{}").describe(true));
         assertEquals("Not connected", NodeState.parse(state(null, null)).describe(false));
         assertEquals("Direct (no exit)", NodeState.parse(state(null, null)).describe(true));
         assertEquals("Direct (no exit)",
@@ -208,6 +208,6 @@ public class NodeStateTest {
 
     @Test
     public void excludedTextSaysBanned() {
-        assertEquals("Banned from the network \u2014 tap \u22EE \u2192 Leave network and reset", NodeState.EXCLUDED_TEXT);
+        assertEquals("Banned from your town \u2014 tap \u22EE \u2192 Leave town and reset", NodeState.EXCLUDED_TEXT);
     }
 }

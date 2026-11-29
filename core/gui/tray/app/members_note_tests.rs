@@ -26,7 +26,7 @@ fn excluded_running_node_gets_the_excluded_line() {
     let line = excluded_line(members(0, true), NodeState::Running);
     assert_eq!(
         line.as_deref(),
-        Some("This computer is no longer in the network — sites won't open through Mesh Town")
+        Some("This computer is no longer in your town — sites won't open through Mesh Town")
     );
 }
 

@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 /** The part of the node's {@code /api/state} snapshot the app cares about. */
 final class NodeState {
-    static final String EXCLUDED_TEXT = "Banned from the network \u2014 tap \u22EE \u2192 Leave network and reset";
+    static final String EXCLUDED_TEXT = "Banned from your town \u2014 tap \u22EE \u2192 Leave town and reset";
     static final NodeState UNREACHABLE = new NodeState(false, false, false, "direct", null, true, false, false, false);
 
     final boolean reachable;
@@ -167,7 +167,7 @@ final class NodeState {
             return EXCLUDED_TEXT;
         }
         if (!inNetwork) {
-            return "Join a network in the app";
+            return "Join a town in the app";
         }
         if (!vpnOn) {
             return "Not connected";

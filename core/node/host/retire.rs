@@ -25,8 +25,8 @@ const LEAVE_STOP_WAIT: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(100);
 
 const KEY_FROM_FLAG: &str =
-    "the network key comes from --key or MESHTOWN_KEY: restart without it to leave";
-const RETURNS: &str = "the network returns on next start";
+    "the town key comes from --key or MESHTOWN_KEY: restart without it to leave";
+const RETURNS: &str = "the town returns on next start";
 
 impl HostSlots {
     /// Takes the network away from the page; the stop and the files follow in the background.

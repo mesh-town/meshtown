@@ -23,7 +23,7 @@ pub(super) const PAGE_NOBODY_SHARED: &str = "No member has shared a port with yo
 pub(super) const PAGE_TITLE_NOT_FOUND: &str = "No member named {slug}";
 pub(super) const PAGE_H1_NOT_FOUND: &str = "There is no member called “{slug}”";
 pub(super) const PAGE_BODY_NOT_FOUND: &str =
-    "Mesh Town didn't find a member with this name in your networks.";
+    "Mesh Town didn't find a member with this name in your towns.";
 pub(super) const PAGE_DID_YOU_MEAN: &str = "Did you mean";
 pub(super) const PAGE_OR: &str = " or ";
 pub(super) const PAGE_HINT_NOT_FOUND: &str = "Addresses are made from member names — “Home OpenWrt” becomes home-openwrt. Some names change more than that, so it's easiest to copy a ready-made address from the Ports tab of Mesh Town.";
@@ -33,11 +33,11 @@ pub(super) const PAGE_H1_AMBIGUOUS: &str = "{count} members match {host}";
 pub(super) const PAGE_BODY_AMBIGUOUS: &str = "Pick one below. Each of these addresses always leads to the same member — bookmark it instead of {host}.";
 pub(super) const PAGE_COPY_ADDRESS_LABEL: &str = "Copy address {url}";
 pub(super) const PAGE_HINT_AMBIGUOUS: &str =
-    "The Ports tab of Mesh Town shows each member's network, for members that shared ports with you.";
+    "The Ports tab of Mesh Town shows each member's town, for members that shared ports with you.";
 
 pub(super) const PAGE_TITLE_NOT_OPENED: &str = "Port {port} isn't shared with you · {host}";
 pub(super) const PAGE_H1_NOT_OPENED: &str = "{name} hasn't shared port {port} with you";
-pub(super) const PAGE_BODY_NOT_OPENED: &str = "{name} is a member of your network, but its owner hasn't opened this port to you, so this address doesn't open.";
+pub(super) const PAGE_BODY_NOT_OPENED: &str = "{name} is a member of your town, but its owner hasn't opened this port to you, so this address doesn't open.";
 pub(super) const PAGE_OPEN_PORT: &str = "Open port {p}";
 pub(super) const PAGE_OPEN_PORT_NAMED: &str = "Open port {p} ({port_name})";
 pub(super) const PAGE_H2_SHARED_PORTS: &str = "Ports {name} shared with you";

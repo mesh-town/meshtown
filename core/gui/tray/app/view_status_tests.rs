@@ -1,7 +1,6 @@
 //! Tests of `view`: the tray status line / tooltip — `node_status_menu_line` by `NodeState`, `page`, color and route.
 
 use super::*;
-use crate::node::output::NET_NAME;
 
 // `tooltip()` was removed (the tooltip = `node_status_menu_line`) — its replacement is below, `mod status_line`.
 
@@ -139,7 +138,7 @@ mod status_line {
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
-            format!("You haven't joined a {NET_NAME} network yet")
+            "You haven't joined a town yet".to_string()
         );
     }
 
@@ -202,10 +201,10 @@ mod status_line {
         );
     }
 
-    /// A bare "network" is forbidden: every "network" in the tray texts follows {NET_NAME} ("the Mesh Town network").
-    /// The check swaps the pair so the name follows the word, then looks at what follows each "network".
+    /// Guard: the tray texts never put "Mesh Town" next to "town" (`Mesh Town (town|is in|can be in)`) and never
+    /// say "network" for a group of computers.
     #[test]
-    fn network_word_always_names_the_network() {
+    fn tray_texts_keep_the_town_wording() {
         let nodes = [
             NodeState::Absent,
             NodeState::Starting,
@@ -262,22 +261,16 @@ mod status_line {
     }
 
     fn assert_names_network(text: &str) {
-        // The open item of a node without a network offers to join or create one; it names no network.
-        if text == "Join or create a network…" {
-            return;
-        }
-        let text = text.replace(
-            &format!("{NET_NAME} network"),
-            &format!("network {NET_NAME}"),
-        );
-        for word in ["network"] {
-            for (at, _) in text.match_indices(word) {
-                let rest = &text[at + word.len()..];
-                assert!(
-                    rest.starts_with(&format!(" {NET_NAME}")),
-                    "the tray text named our network without NET_NAME: {text:?}"
-                );
-            }
+        for bad in [
+            "Mesh Town town",
+            "Mesh Town is in",
+            "Mesh Town can be in",
+            "network",
+        ] {
+            assert!(
+                !text.contains(bad),
+                "tray text breaks the town wording ({bad:?}): {text:?}"
+            );
         }
     }
 }

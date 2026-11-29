@@ -30,8 +30,8 @@ public class StatusTextTest {
 
     @Test
     public void stripWithoutNetwork() {
-        line("Join or create a network first", 0, StatusText.strip(OUT, false, false, false));
-        line("Join or create a network first", 0, StatusText.strip(OUT, false, true, false));
+        line("Join or create a town first", 0, StatusText.strip(OUT, false, false, false));
+        line("Join or create a town first", 0, StatusText.strip(OUT, false, true, false));
     }
 
     @Test
@@ -84,7 +84,7 @@ public class StatusTextTest {
         StatusText.Notice n = StatusText.notice(DIRECT, false, false);
         assertEquals("Not connected", n.title);
         assertEquals("Not connected", n.text);
-        assertEquals("Join a network in the app", StatusText.notice(OUT, false, false).text);
+        assertEquals("Join a town in the app", StatusText.notice(OUT, false, false).text);
     }
 
     @Test
@@ -136,17 +136,17 @@ public class StatusTextTest {
 
     @Test
     public void excludedTextPointsToTheMenu() {
-        assertEquals("Banned from the network — tap ⋮ → Leave network and reset",
+        assertEquals("Banned from your town — tap ⋮ → Leave town and reset",
                 NodeState.EXCLUDED_TEXT);
     }
 
     @Test
     public void resetInNetwork() {
-        assertEquals("Leave network and reset…", StatusText.resetMenuTitle(DIRECT));
-        assertEquals("Leave the network \"probe\"?", StatusText.resetTitle(DIRECT));
-        assertEquals("This phone leaves the network and forgets its settings. "
+        assertEquals("Leave town and reset…", StatusText.resetMenuTitle(DIRECT));
+        assertEquals("Leave the town \"probe\"?", StatusText.resetTitle(DIRECT));
+        assertEquals("This phone leaves your town and forgets its settings. "
                 + "To come back, you'll need a new invite from a member.", StatusText.resetMessage(DIRECT));
-        assertEquals("Leave network and reset…", StatusText.resetMenuTitle(EXCLUDED));
+        assertEquals("Leave town and reset…", StatusText.resetMenuTitle(EXCLUDED));
     }
 
     @Test
@@ -156,7 +156,7 @@ public class StatusTextTest {
         assertEquals("Erase all Mesh Town settings on this phone?", StatusText.resetMessage(OUT));
     }
 
-    private static final String RESET_BASE = "This phone leaves the network and forgets its settings. "
+    private static final String RESET_BASE = "This phone leaves your town and forgets its settings. "
             + "To come back, you'll need a new invite from a member.";
     private static final String ONLY_ADMIN_LINE = "You're the only admin of \"probe\". "
             + "After the reset nobody can invite or remove members there. "
@@ -192,13 +192,13 @@ public class StatusTextTest {
     @Test
     public void resetButtonsAndTitleStayTheSameForTheLastAdmin() {
         NodeState s = managed("admin", "[\"me\"]");
-        assertEquals("Leave network and reset\u2026", StatusText.resetMenuTitle(s));
-        assertEquals("Leave the network \"probe\"?", StatusText.resetTitle(s));
+        assertEquals("Leave town and reset\u2026", StatusText.resetMenuTitle(s));
+        assertEquals("Leave the town \"probe\"?", StatusText.resetTitle(s));
     }
 
     @Test
     public void pending_connect_says_it_will_connect_when_members_are_found() {
         line("Will connect when other members are found", 0, StatusText.strip(DIRECT, false, false, false, true));
-        line("Join or create a network first", 0, StatusText.strip(OUT, false, false, false, true));
+        line("Join or create a town first", 0, StatusText.strip(OUT, false, false, false, true));
     }
 }

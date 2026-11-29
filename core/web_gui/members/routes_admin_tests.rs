@@ -18,7 +18,7 @@ use crate::web_gui::members::dto::MembersReply;
 fn not_admin() -> Answer {
     Answer::Refused {
         code: "not_admin",
-        message: "only admins can do this in this network",
+        message: "only admins can do this in this town",
     }
 }
 
@@ -71,7 +71,7 @@ mod make_admin {
     async fn the_refusal_carries_the_message_of_the_node() {
         let fx = setup(not_admin());
         let (_, body) = fx.post("/api/members/admin", &admin_body(true)).await;
-        assert_eq!(body["message"], "only admins can do this in this network");
+        assert_eq!(body["message"], "only admins can do this in this town");
     }
 
     #[tokio::test]

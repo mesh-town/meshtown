@@ -4,7 +4,7 @@
 pub(crate) const MAX_PEER_ROWS: usize = 8;
 
 /// The inactive header of a network that is being joined.
-pub(crate) const JOINING_TITLE: &str = "New network — joining…";
+pub(crate) const JOINING_TITLE: &str = "New town — joining…";
 /// The "Invite a member" item of a network submenu.
 pub(crate) const NET_INVITE_TEXT: &str = "Invite a member";
 
@@ -70,10 +70,10 @@ pub(crate) fn open_members_text(label: &str) -> String {
     format!("Open Members of \"{label}\"…")
 }
 
-/// The note about a network an admin deleted; a note without a name says "A network".
+/// The note about a town an admin deleted; a note without a name says "A town".
 pub(crate) fn net_deleted_text(label: &str) -> String {
     match label.trim() {
-        "" => "A network was deleted by an admin — open Members…".to_string(),
+        "" => "A town was deleted by an admin — open Members…".to_string(),
         name => format!("\"{name}\" was deleted by an admin — open Members…"),
     }
 }

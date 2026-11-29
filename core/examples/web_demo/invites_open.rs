@@ -39,7 +39,7 @@ fn clean(note: Option<&str>) -> Option<String> {
 }
 
 fn not_admin() -> MemberError {
-    refused("not_admin", "only admins can do this in this network")
+    refused("not_admin", "only admins can do this in this town")
 }
 
 fn not_found() -> MemberError {
