@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         button.setOnClickListener(v -> toggle());
         menu = new AppMenu(this, button);
         hint = new TextView(this);
-        hint.setText("Join or create a network first");
+        hint.setText("Join or create a town first");
         hint.setGravity(android.view.Gravity.CENTER);
         hint.setMinHeight(Math.round(28 * getResources().getDisplayMetrics().density));
         web = new WebView(this);
