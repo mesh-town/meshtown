@@ -10,7 +10,7 @@ use super::fakes::{FakeLink, FakeRoute, Log, LoggedElevate, Rig};
 use super::links::{NodeRebind, Restart, Restarter, SlotProbe, SlotState};
 use super::{TunnelCtl, TunnelStatus};
 use crate::iface_bind::test_support::loopback_name;
-use crate::transport::net_hyper::iface_hook::{set_out_iface, TEST_LOCK};
+use crate::node::start::iface_hook::{set_out_iface, TEST_LOCK};
 use crate::tunnel::elevate::FakeElevate;
 
 /// One slot that shows the queued states in turn (then `Up`); every look at `Up` and every restart

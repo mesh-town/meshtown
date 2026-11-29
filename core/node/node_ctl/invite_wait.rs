@@ -255,7 +255,7 @@ async fn attempt(
     owner: NodeSecret,
 ) -> Result<NetworkKey, RedeemError> {
     let opts = RedeemOpts::for_head(head);
-    let iface = crate::transport::net_hyper::iface_hook::tunnel_iface();
+    let iface = crate::node::start::iface_hook::tunnel_iface();
     following(&iface, POLL, || async {
         let transport = crate::node::bind_ephemeral(net)
             .await

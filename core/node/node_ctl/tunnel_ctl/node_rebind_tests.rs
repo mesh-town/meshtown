@@ -7,7 +7,7 @@ use super::fakes::{FakeRoute, LoggedElevate, RefusedRebind, Rig};
 use super::links::{NodeRebind, Rebind, Restart, Restarter};
 use super::{TunnelCtl, TunnelStatus};
 use crate::iface_bind::test_support::loopback_name;
-use crate::transport::net_hyper::iface_hook::{set_out_iface, tunnel_iface, TEST_LOCK};
+use crate::node::start::iface_hook::{set_out_iface, tunnel_iface, TEST_LOCK};
 use crate::tunnel::elevate::FakeElevate;
 use crate::web_gui::ActionError;
 

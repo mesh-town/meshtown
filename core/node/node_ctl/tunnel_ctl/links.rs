@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use crate::transport::net_hyper::iface_hook::{set_out_iface, tunnel_iface};
+use crate::node::start::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
 use crate::tunnel::elevate::service_ask;
 use crate::tunnel::guard::{physical_iface, GuardError};
