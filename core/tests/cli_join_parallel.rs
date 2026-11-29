@@ -40,7 +40,7 @@ fn one_round(round: usize) -> Result<(), String> {
     let joined = outs.iter().filter(|o| o.1.contains("Joined")).count();
     let already = outs
         .iter()
-        .filter(|o| o.1.contains("already in this network"))
+        .filter(|o| o.1.contains("already in this town"))
         .count();
     let status = node.cli(&["status", "--json"]);
     let reply: Value = serde_json::from_str(stdout(&status).trim()).unwrap_or(Value::Null);

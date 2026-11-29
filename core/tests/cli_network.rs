@@ -174,7 +174,7 @@ mod with_a_node {
         let gone = settled(&node, &["network", "delete", "--yes", "--net", "other"]);
         assert_eq!(code(&gone), Some(0), "stderr: {}", err(&gone));
         assert!(
-            err(&gone).contains("Network deleted for everyone"),
+            err(&gone).contains("Town deleted for everyone"),
             "{}",
             err(&gone)
         );

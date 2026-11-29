@@ -62,7 +62,7 @@ impl Node {
         let count = net_list(&self.nets).len();
         match (count > 1, self.explicit_net) {
             (true, false) => Err(anyhow::Error::new(UsageError(format!(
-                "this computer has {count} networks; choose one with --net <NETWORK>: {}. See: {} {command} --help",
+                "this computer has {count} towns; choose one with --net <NETWORK>: {}. See: {} {command} --help",
                 describe_nets(&self.nets),
                 program_name()
             )))),
@@ -152,11 +152,11 @@ pub(crate) fn pick_net(nets: &Value, wanted: &str) -> Result<String, String> {
     match found.into_iter().find(|hits| !hits.is_empty()) {
         Some(hits) if hits.len() == 1 => Ok(hits[0]["id"].as_str().unwrap_or("main").to_string()),
         Some(_) => Err(format!(
-            "\"{wanted}\" matches several networks: {}",
+            "\"{wanted}\" matches several towns: {}",
             describe_nets(nets)
         )),
         None => Err(format!(
-            "no network matches \"{wanted}\"; networks: {}",
+            "no town matches \"{wanted}\"; towns: {}",
             describe_nets(nets)
         )),
     }

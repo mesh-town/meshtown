@@ -38,7 +38,7 @@ fn key_of(reply: &Value) -> anyhow::Result<String> {
     match reply["key"].as_str() {
         Some(key) => Ok(key.to_string()),
         None => anyhow::bail!(
-            "this node has no network yet: create one with `{0} network create <label>` or join with `{0} join`",
+            "this node has no town yet: create one with `{0} network create <label>` or join with `{0} join`",
             program_name()
         ),
     }

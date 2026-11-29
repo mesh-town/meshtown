@@ -66,7 +66,7 @@ fn outcome_per_action_and_unchanged() {
     assert_eq!(outcome(&x("a"), "pc (1)", true), "Admitted pc (1).");
     assert_eq!(
         outcome(&exclude(None), "pc", true),
-        "Removed pc from the network."
+        "Removed pc from the town."
     );
     let un = MemberCmd::Unexclude { member: "a".into() };
     assert_eq!(outcome(&un, "pc", true), "Withdrew the removal of pc.");
@@ -97,7 +97,7 @@ fn outcome_unchanged_says_already_admitted_or_removed() {
     );
     assert_eq!(
         unchanged(&exclude(None)),
-        "Nothing changed: pc is already removed from the network."
+        "Nothing changed: pc is already removed from the town."
     );
     let un = MemberCmd::Unexclude { member: "a".into() };
     assert_eq!(unchanged(&un), "Nothing changed: pc is not removed.");

@@ -75,9 +75,9 @@ impl std::error::Error for ApiError {}
 pub(crate) fn refusal_advice(code: &str) -> Option<String> {
     let prog = program_name();
     let text = match code {
-        "not_admin" => "Ask an administrator of this network.".to_string(),
+        "not_admin" => "Ask an admin of this town.".to_string(),
         "self_target" | "creator" => format!("Pick another member from `{prog} member list`."),
-        "not_member" | "left" => format!("Run `{prog} member list` to see who is in the network."),
+        "not_member" | "left" => format!("Run `{prog} member list` to see who is in the town."),
         "not_pending" => {
             format!("Waiting members have the status `pending` in `{prog} member list`.")
         }
@@ -86,12 +86,12 @@ pub(crate) fn refusal_advice(code: &str) -> Option<String> {
         }
         "network_deleted" | "unknown_net" => format!("See `{prog} network list`."),
         "network_present" => {
-            format!("Pick another network with --net, or see `{prog} network list`.")
+            format!("Pick another town with --net, or see `{prog} network list`.")
         }
         "net_already_added" => {
-            format!("This network is already on this computer: `{prog} network list`.")
+            format!("This town is already on this computer: `{prog} network list`.")
         }
-        "too_many_nets" => format!("Remove a network first: `{prog} leave --net <network> --yes`."),
+        "too_many_nets" => format!("Remove a town first: `{prog} leave --net <town> --yes`."),
         "busy" => "Try again in a moment.".to_string(),
         "stopping" => format!("{NET_NAME} is shutting down; start it again when it has stopped."),
         _ => return None,

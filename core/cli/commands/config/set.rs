@@ -87,7 +87,7 @@ fn refusal(r: SetRefusal) -> anyhow::Error {
         }
         SetRefusal::ReadOnly(path) => anyhow::anyhow!("`{path}` can't be changed"),
         SetRefusal::NetworkKey => {
-            anyhow::anyhow!("the network key is not set this way: use `{prog} join <key>`")
+            anyhow::anyhow!("the town key is not set this way: use `{prog} join <key>`")
         }
         SetRefusal::BadValue { path, expected } => {
             anyhow::anyhow!("`{path}` expects {expected}")
@@ -112,7 +112,7 @@ pub(super) fn live_refusal(set: &FieldSet, current: &Value) -> Option<String> {
             set.path()
         )),
         (_, true) => Some(format!(
-            "`{}` is shared by all networks; run without --net",
+            "`{}` is shared by all towns; run without --net",
             set.path()
         )),
         _ => None,
