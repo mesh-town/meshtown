@@ -12,7 +12,7 @@ import { fetchInstalledApps, saveApps, withApp, withoutApp } from "../app-list.t
 import type { InstalledApp } from "../app-list.ts";
 import AppPicker from "./AppPicker.vue";
 
-const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string; disabled?: boolean }>(), { needText: APPS_NEED_ONE, idPrefix: "", disabled: false });
+const props = withDefaults(defineProps<{ needText?: string; idPrefix?: string; disabled?: boolean; hideQuestion?: boolean; labelledby?: string }>(), { needText: APPS_NEED_ONE, idPrefix: "", disabled: false, hideQuestion: false, labelledby: "" });
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
 const saved = store.config?.tunnel?.apps ?? [];
@@ -66,8 +66,8 @@ async function remove(i: number): Promise<void> {
 <template>
   <div :id="pid('app-list')" class="app-list">
     <fieldset class="app-list-fields" :disabled="props.disabled">
-    <h4 :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
-    <div role="radiogroup" :aria-labelledby="pid('app-list-q')">
+    <h4 v-if="!props.hideQuestion" :id="pid('app-list-q')">{{ APPS_QUESTION }}</h4>
+    <div role="radiogroup" :aria-labelledby="props.labelledby || pid('app-list-q')">
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-only')" :checked="only" @change="pickScope(false)"><span class="exit-label-text">{{ APPS_ONLY }}</span></label>
       <label class="exit-row"><input type="radio" :name="pid('app-scope')" :id="pid('apps-all')" :checked="!only" @change="pickScope(true)"><span class="exit-label-text">{{ APPS_ALL }}</span></label>
     </div>

@@ -19,6 +19,9 @@ import {
   HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_OFFLINE, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_DIRECT, HOME_LINK_ONLINE, HOME_LINK_RELAY,
   HOME_WAIT_STARTING, HOME_WAIT_STOPPING, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
+import {
+  HOME_PANEL_JOIN, HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
+} from "./home-card-texts.ts";
 import type { JoinProgress } from "./join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
 import {
@@ -29,7 +32,7 @@ import {
 type Snapshot = Partial<NodeState> | null;
 export type HomeMode = "wizard" | "normal";
 export type PanelLevel = "green" | "orange" | "red" | "grey";
-type PanelAction = "pick-other" | "direct";
+export type PanelAction = "pick-other" | "direct" | "vpn-on" | "join";
 export interface StatePanelView {
   level: PanelLevel;
   main: string;
@@ -124,6 +127,27 @@ export interface PanelCtx {
   head?: RouteHead | null;
   /** The VPN is on: which apps it carries. Texts of one network only. */
   vpn?: "all" | "selected" | null;
+  /** The VPN tile is chosen: while the VPN is not running the panel says so and offers to turn it on. */
+  vpnWanted?: boolean;
+  /** A turn-on request is in flight or was refused (the node's own `starting` and `error` count too). */
+  vpnBusy?: boolean;
+  vpnFailed?: boolean;
+}
+
+// The VPN is wanted, one network, not running: busy while starting, red after a failure, otherwise orange with the button.
+function vpnOffPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView | null {
+  const status = state.tunnel?.status;
+  if (!ctx?.vpnWanted || ctx.multi || !state.tunnel || status === "on") return null;
+  if (ctx.vpnBusy || status === "starting") return { level: "orange", main: HOME_VPN_STARTING, line: HOME_VPN_STARTING, sub: "", actions: [], busy: true };
+  if (ctx.vpnFailed || status === "error") return { level: "red", main: HOME_VPN_FAILED, line: HOME_VPN_FAILED, sub: state.tunnel.error ?? "", actions: ["vpn-on"] };
+  const exit = (state.route?.exits || []).find((e) => e.active);
+  const sub = exit ? HOME_VPN_OFF_SUB(peerLabel(exit, false, state.peers || [])) : HOME_VPN_OFF_SUB_NO_EXIT;
+  return { level: "orange", main: HOME_VPN_OFF_MAIN, line: HOME_VPN_OFF_MAIN, sub, actions: ["vpn-on"] };
+}
+
+/** The panel already offers to turn the VPN on or says it is turning on: the power block would only repeat it. */
+export function panelCoversVpn(p: StatePanelView): boolean {
+  return p.actions.includes("vpn-on") || (p.busy === true && p.main === HOME_VPN_STARTING);
 }
 
 function directPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
@@ -194,7 +218,8 @@ export function statePanel(state: Snapshot, absent: Absence | null = null, progr
   if (absent) return absencePanel(absent);
   if (!state) return absencePanel("silent");
   const wait = WAIT_TEXT.get(state.node && state.node.status);
-  return wait ? panel("grey", wait) : routePanel(state, ctx);
+  const shown = wait ? panel("grey", wait) : vpnOffPanel(state, ctx) ?? routePanel(state, ctx);
+  return hasNet(state) ? shown : { ...shown, actions: [...shown.actions, "join"] };
 }
 
 function hasOtherExit(state: Snapshot): boolean {

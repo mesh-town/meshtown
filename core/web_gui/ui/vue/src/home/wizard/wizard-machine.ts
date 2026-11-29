@@ -34,6 +34,8 @@ export interface WizardEnv {
   mark: string | null;
   lan: LanMode;
   tunnel?: boolean;
+  /** The virtual network is running. */
+  vpnOn?: boolean;
   uaOs: OsId;
 }
 
@@ -72,7 +74,7 @@ export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true && tunnelOs(env.uaOs), mode: s.mode ?? null };
+  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true && tunnelOs(env.uaOs), mode: s.mode ?? null, vpnOn: env.vpnOn === true };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {

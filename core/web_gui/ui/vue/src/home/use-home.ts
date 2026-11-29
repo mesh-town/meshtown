@@ -17,7 +17,7 @@ import type { ExitGroup } from "./exit-groups.ts";
 import { routeLine } from "./route-line.ts";
 import { getPath } from "../settings/settings-fields.ts";
 import { isAppUserAgent, proxyState } from "./browser-setup.ts";
-import { loadAnswers, saveBrowser, saveOs, writeProxyScope } from "./proxy-scope.ts";
+import { loadAnswers, saveBrowser, saveMode, saveOs, writeProxyScope } from "./proxy-scope.ts";
 import type { ProxyScope } from "./proxy-scope.ts";
 import { manualBrowser } from "./wizard/guide-content.ts";
 import { freshCursor } from "./wizard/wizard-machine.ts";
@@ -35,6 +35,7 @@ import {
 import type { ExitSaveResult, HomeDeps, HomeForm, SetupMark } from "./home-actions.ts";
 import { activeTabOf, cardOrder, configFieldAccess, HOME_ORDER, homeMode, netRowView, nodeNameFieldValue, statePanel, statusChips } from "./home-view.ts";
 import type { CardKey, HomeMode, HomeTab, NetRowView, PanelCtx, StatusChip, StatePanelView } from "./home-view.ts";
+import { useVpnAsk } from "./use-vpn-ask.ts";
 import { singlePanelCtx } from "./vpn-route.ts";
 import { ringView, type RingView } from "./ring-view.ts";
 import { joinProgress } from "./join-progress.ts";
@@ -104,6 +105,9 @@ export interface HomeContext {
   pickWizBrowser: (browser: WizBrowser) => void;
   toggleBrowser: () => void;
   pickOther: () => void;
+  /** The panel buttons: turn the virtual network on; open the Setup tab (to join a town). */
+  turnVpnOn: () => Promise<void>;
+  openSetup: () => void;
   setMark: (mark: SetupMark, keepCursor?: boolean) => void;
 }
 
@@ -185,8 +189,8 @@ function useNotice(store: Store): Ref<string> {
 // The form with the wizard's answers remembered from earlier visits; what was only detected is not remembered.
 function seededForm(deps: HomeDeps): HomeForm {
   const form = createHomeForm();
-  const { scope, os, pick } = loadAnswers(deps.storage);
-  Object.assign(form.browser, { scope, os, pick, choice: pick && manualBrowser(pick) });
+  const { scope, os, pick, mode } = loadAnswers(deps.storage);
+  Object.assign(form.browser, { scope, os, pick, mode, choice: pick && manualBrowser(pick) });
   return form;
 }
 
@@ -236,7 +240,8 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   const candidates = computed(() => (multi.value ? groups.value.flatMap((g) => g.items) : leadCandidates.value));
   const joinSent = ref<JoinSent | null>(null);
   const progress = computed(() => joinProgress(store.state, joinSent.value, store.absence ?? null));
-  const panel = computed(() => warnPanel(statePanel(store.state, store.absence ?? null, progress.value, multi.value ? panelCtx(store) : singlePanelCtx(store)), warning.value));
+  const vpn = useVpnAsk(store, form);
+  const panel = computed(() => warnPanel(statePanel(store.state, store.absence ?? null, progress.value, multi.value ? panelCtx(store) : singlePanelCtx(store, vpn.ask.value)), warning.value));
   const networkLabel = computed(() => netOf(store)?.label || null);
   const exitServer = computed((): ExitServerView => {
     const checked = !!getPath(netConfig(store, store.lead) as ConfigDocument | null, "exit.enabled");
@@ -247,6 +252,8 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   // On every overview: a refused switch leaves the summary as it was, so the radio goes back to the truth.
   watch([() => store.nets, () => exitChoiceValue(store)], () => syncExit(form, exitChoiceValue(store)), { immediate: true });
   watch(() => nodeNameFieldValue(netConfig(store, store.lead), store.state), (v) => syncName(form, v), { immediate: true });
+  // Whichever tile or wizard answer sets the mode, the page remembers it, so a reload keeps the tile chosen.
+  watch(() => form.browser.mode, (m) => { if (m) saveMode(m, deps.storage); });
   onUnmounted(() => clearHomeTimers(form, deps));
 
   return {
@@ -285,6 +292,8 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
       saveBrowser(browser, deps.storage);
     },
     toggleBrowser: () => { form.browser.open = !form.browser.open; },
+    turnVpnOn: vpn.turnVpnOn,
+    openSetup: () => { homeTab.value = "wizard"; },
     pickOther: () => deps.focus(otherSelector(groups.value, multi.value)),
     setMark,
   };

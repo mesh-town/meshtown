@@ -9,7 +9,7 @@ export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}
 export const WIZ_BACK = "Back";
 export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
-  join: "Join", scope: "Apps", os: "System", mode: "Virtual network", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect",
+  join: "Join", scope: "How to use", os: "System", mode: "Apps", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect", on: "Turn on",
 };
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
@@ -23,6 +23,7 @@ export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = 
   scope: WHAT_QUESTION,
   os: WIZ_Q_OS,
   mode: "Which apps should use the virtual network?",
+  on: "Last step: turn on the virtual network",
   browser: WIZ_Q_BROWSER,
   strict: HOME_WIZARD_STRICT_Q,
   exit: HOME_WIZARD_STEP_EXIT,
@@ -35,6 +36,8 @@ export const BROWSER_NAMES: Record<WizBrowser, string> = { chrome: "Chrome", edg
 export const WIZ_COPY_ITEM = "Copy this address (PAC):";
 export const WIZ_APP_LINK = "meshtown.apk";
 export const WIZ_APP_ITEM = `On the phone, download the ${NET_NAME} app:`;
+export const WIZ_EXIT_LIST_HINT = "Sites go through the one member you choose.";
+export const WIZ_EXIT_COMPUTER_TITLE = "This computer (optional)";
 export const WIZ_EXIT_DIRECT_WARN = "Sites open directly until you choose a member above.";
 export const MANUAL_TOGGLE_HAND = "Set up by hand (if the steps above didn't work) ▸";
 export const MANUAL_TOGGLE_HAND_OPEN = "Set up by hand (if the steps above didn't work) ▾";

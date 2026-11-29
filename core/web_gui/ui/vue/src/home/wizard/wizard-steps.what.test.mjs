@@ -2,7 +2,7 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { navKind, settleStep, tunnelBranch, whatOf, wizardPath } from "./wizard-steps.ts";
+import { navKind, settleStep, stripSteps, tunnelBranch, whatOf, wizardPath } from "./wizard-steps.ts";
 
 const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
 const base = { tunnel: true, os: "windows", scope: "system", mode: "tunnel" };
@@ -26,7 +26,7 @@ describe("the three paths", () => {
   it("browser, proxy and VPN", () => {
     assert.deepEqual(wizardPath(ctx({ scope: "browser" })), ["join", "exit", "scope", "browser", "strict", "guide"]);
     assert.deepEqual(wizardPath(ctx({ ...base, mode: "proxy" })), ["join", "exit", "scope", "os", "strict", "guide"]);
-    assert.deepEqual(wizardPath(ctx(base)), ["join", "exit", "scope", "mode"]);
+    assert.deepEqual(wizardPath(ctx(base)), ["join", "exit", "scope", "mode", "on"]);
   });
 
   it("a phone has no strict step, in the browser and the proxy path alike", () => {
@@ -35,8 +35,21 @@ describe("the three paths", () => {
   });
 
   it("the VPN step is the last one: Finish, and the cursor settles on it", () => {
-    assert.equal(navKind(ctx(base), "mode"), "finish");
-    assert.equal(settleStep(ctx(base), "mode"), "mode");
+    assert.equal(navKind(ctx(base), "on"), "finish");
+    assert.equal(settleStep(ctx(base), "mode"), "on");
+    assert.equal(settleStep(ctx({ ...base, vpnOn: true }), "mode"), "on", "a running network leaves the cursor on the last step");
+  });
+
+  it("the Turn on strip step is not done while the network is off or starting, done once it runs", () => {
+    const state = (c) => stripSteps(ctx(c), "on", new Set()).at(-1).state;
+    assert.equal(state({ ...base, vpnOn: false }), "current");
+    assert.equal(state({ ...base, vpnOn: true }), "done");
+    assert.equal(stripSteps(ctx({ ...base, vpnOn: false }), "on", new Set()).at(-1).id, "on");
+  });
+
+  it("the proxy and browser paths have no Turn on step", () => {
+    assert.ok(!wizardPath(ctx({ scope: "browser" })).includes("on"));
+    assert.ok(!wizardPath(ctx({ ...base, mode: "proxy" })).includes("on"));
   });
 });
 

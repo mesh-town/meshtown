@@ -3,7 +3,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT, ROUTE_VPN_NO_EXIT_TEXT } from "../common/words.ts";
-import { statePanel } from "./home-view.ts";
+import { panelCoversVpn, statePanel } from "./home-view.ts";
 
 const SELF = { self: true, online: true, id: "aaaa1111", id_full: "A".repeat(64), name: "me" };
 const PEER = { id: "bbbb2222", id_full: "B".repeat(64), name: "peer-one", online: true, exit: true };
@@ -54,5 +54,14 @@ describe("statePanel: the exit is not reachable", () => {
   it("not strict: the old tail", () => {
     assert.ok(statePanel(down({ strict: false }), null, null, ctx(null)).main.endsWith(EXIT_DOWN_TAIL));
     assert.ok(statePanel(down(undefined), null, null, ctx(null)).main.endsWith(EXIT_DOWN_TAIL));
+  });
+});
+
+describe("panelCoversVpn", () => {
+  it("true for the turn-on action or the turning-on spinner, false otherwise", () => {
+    assert.equal(panelCoversVpn({ level: "orange", main: "x", sub: "", actions: ["vpn-on"] }), true);
+    assert.equal(panelCoversVpn({ level: "orange", main: "Turning on the virtual network…", sub: "", actions: [], busy: true }), true);
+    assert.equal(panelCoversVpn({ level: "grey", main: "Joining", sub: "", actions: [], busy: true }), false);
+    assert.equal(panelCoversVpn({ level: "green", main: "x", sub: "", actions: ["pick-other"] }), false);
   });
 });
