@@ -199,6 +199,7 @@ impl Setup {
         a.set_dial_faults_for_tests(DialFaults {
             direct_fails: true,
             failing_relays: vec![],
+            ..Default::default()
         });
         Setup {
             a,

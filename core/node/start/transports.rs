@@ -116,7 +116,10 @@ async fn open_ephemeral(test_net: Option<&Arc<MemNet>>) -> Result<Arc<dyn Transp
 #[cfg(feature = "net-hyper")]
 async fn ephemeral_hyper(secret: NodeSecret) -> Result<Arc<dyn Transport>> {
     let hyper = crate::transport::net_hyper::HyperTransport::bind(secret, ephemeral_opts()).await?;
-    hyper.wait_listen_outcome().await?;
+    if let Err(e) = hyper.wait_listen_outcome().await {
+        close_abandoned(&*hyper).await;
+        return Err(e.into());
+    }
     Ok(hyper)
 }
 
@@ -163,16 +166,16 @@ async fn open_hyper(
     .map_err(|e| anyhow::anyhow!("transport hyper did not come up: {e}"))?;
     hyper.set_admit(Some(super::transports_hyper::auth_invite_only()));
     if let Err(e) = hyper.wait_listen_outcome().await {
-        close_abandoned(&hyper).await;
+        close_abandoned(&*hyper).await;
         return Err(AnnounceFailed(e.to_string()).into());
     }
     Ok(hyper)
 }
 
-/// Closes a transport that failed to announce; gives up after `ABANDONED_CLOSE_WAIT`.
+/// Closes a transport that failed to announce (or to come up); gives up after `ABANDONED_CLOSE_WAIT`.
 #[cfg(feature = "net-hyper")]
-async fn close_abandoned(hyper: &Arc<crate::transport::net_hyper::HyperTransport>) {
-    if tokio::time::timeout(ABANDONED_CLOSE_WAIT, Transport::close(&**hyper))
+async fn close_abandoned<T: Transport + ?Sized>(hyper: &T) {
+    if tokio::time::timeout(ABANDONED_CLOSE_WAIT, hyper.close())
         .await
         .is_err()
     {

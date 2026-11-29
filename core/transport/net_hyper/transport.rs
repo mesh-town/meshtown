@@ -30,6 +30,7 @@ use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory, PeeroxideServer};
 mod bind;
 mod dialer;
 mod factory;
+mod gate_restart;
 mod held;
 mod hints;
 mod listen;
@@ -45,6 +46,8 @@ mod direct_fallback_tests;
 #[cfg(test)]
 mod direct_tests;
 #[cfg(test)]
+mod gate_restart_tests;
+#[cfg(test)]
 mod path_tests;
 #[cfg(test)]
 mod relay_api_tests;
@@ -52,6 +55,7 @@ mod relay_api_tests;
 mod relayed_dial_tests;
 
 use dialer::NodeDialer;
+use gate_restart::restart_on_gate_change;
 #[cfg(test)]
 pub(crate) use relay::DialFaults;
 
@@ -184,7 +188,9 @@ impl HyperTransport {
 
     async fn connect_inner(&self, to: PeerAddr, svc: ServiceId) -> NetResult<Arc<dyn PeerConn>> {
         self.check_dial_allowed(&to).await?;
-        let (ctrl, facts) = self.dialer.dial_with_path(to.id).await?;
+        let gate = self.ctx.dials_gate();
+        let (ctrl, facts) =
+            restart_on_gate_change(gate, || self.dialer.dial_with_path(to.id)).await?;
         self.start_dialed_session(to.id, svc, ctrl, facts).await
     }
 

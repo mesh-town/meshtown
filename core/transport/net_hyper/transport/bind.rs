@@ -15,14 +15,37 @@ use crate::transport::net_hyper::gate::PeerGate;
 use crate::transport::net_hyper::keys::{key_pair, relay_key_pair};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::{mpsc, watch, Semaphore};
 use townjump_dht::{Dht, DhtFactory, Incoming, KeyPair, ServerOpts};
-use townjump_dht_peeroxide::PeeroxideFactory;
+use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory};
+
+/// How long a node whose server could not be created may take to shut down.
+const ABANDONED_NODE_CLOSE_WAIT: Duration = Duration::from_secs(6);
+
+/// Shuts down a node that never got a server; gives up after `ABANDONED_NODE_CLOSE_WAIT`, the result is ignored.
+async fn destroy_abandoned(node: &PeeroxideDht) {
+    if tokio::time::timeout(ABANDONED_NODE_CLOSE_WAIT, node.destroy())
+        .await
+        .is_err()
+    {
+        tracing::debug!("shutting down the node that got no server took too long");
+    }
+}
 
 /// The DHT factory for the node options.
 fn dht_factory(opts: &HyperOpts) -> PeeroxideFactory {
     let table_file = opts.table_file.as_deref();
     factory_for(opts.bootstrap.clone(), table_file, opts.recv_window_bytes)
+}
+
+/// `reusable_socket`: same as townjump-server, so that clients follow the remembered route.
+fn server_opts() -> ServerOpts {
+    ServerOpts {
+        firewall: None,
+        reusable_socket: true,
+        ..Default::default()
+    }
 }
 
 impl HyperTransport {
@@ -37,19 +60,17 @@ impl HyperTransport {
                 .await
                 .map_err(dht_error_to_net_error)?,
         );
+        let gate = Arc::new(PeerGate::open());
+        let (server, incoming) = match node.create_server(server_opts()) {
+            Ok(created) => created,
+            Err(e) => {
+                destroy_abandoned(&node).await;
+                return Err(dht_error_to_net_error(e));
+            }
+        };
         let saver = opts
             .table_file
             .map(|path| TableSaver::start(node.clone(), path));
-        let gate = Arc::new(PeerGate::open());
-        // reusable_socket: same as townjump-server, so that clients follow the remembered route.
-        let server_opts = ServerOpts {
-            firewall: None,
-            reusable_socket: true,
-            ..Default::default()
-        };
-        let (server, incoming) = node
-            .create_server(server_opts)
-            .map_err(dht_error_to_net_error)?;
         let (accepted_tx, out) = mpsc::channel(ACCEPT_QUEUE);
         let dialer = Arc::new(NodeDialer {
             node: node.clone(),

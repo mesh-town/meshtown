@@ -127,6 +127,9 @@ impl NodeDialer {
         if self.relay.direct_fails() {
             return Err(NetError::NoRoute);
         }
+        if self.relay.direct_hangs() {
+            return std::future::pending().await;
+        }
         let direct = self
             .hints
             .targets(to)
