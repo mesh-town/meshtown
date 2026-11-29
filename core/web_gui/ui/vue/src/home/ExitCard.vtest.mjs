@@ -15,11 +15,11 @@ beforeEach(() => localStorage.clear());
 afterEach(() => mounted.wrapper.unmount());
 
 describe("ExitCard", () => {
-  it("region \"Exit via…\", \"As usual\" and a member who allowed exiting", () => {
+  it("region \"Choose an exit\", \"As usual\" and a member who allowed exiting", () => {
     const { wrapper } = mountExit();
     const region = wrapper.get("#home-exit");
     expect(region.attributes("role")).toBe("region");
-    expect(wrapper.get("#home-exit-title").text()).toBe("Exit via…");
+    expect(wrapper.get("#home-exit-title").text()).toBe("Choose an exit");
     expect(wrapper.get("#exit-direct").element.checked).toBe(true);
     expect(wrapper.findAll("input.exit-choice").map((i) => i.attributes("data-id"))).toEqual([PEER_FULL]);
   });

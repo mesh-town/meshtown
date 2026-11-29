@@ -116,7 +116,7 @@ describe("SetupWizard > exit screen", () => {
 
   it("the name of the computer is on the screen under \"This computer\"; no phone card, no \"Tap Connect\"", () => {
     const { wrapper } = mount({ mark: "exit" });
-    expect(wrapper.get("#wizard-screen h4").text()).toBe("This computer");
+    expect(wrapper.get("#wizard-screen h4").text()).toBe("This computer (optional)");
     expect(wrapper.get(REGION).find("#field-node-name").exists()).toBe(true);
     expect(wrapper.get("label[for=field-node-name]").text()).toBe("This computer's name");
     expect(wrapper.find("#home-phone-card").exists()).toBe(false);

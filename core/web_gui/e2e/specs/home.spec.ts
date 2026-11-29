@@ -30,7 +30,7 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
     }
   });
 
-  await test.step('the "Exit via…" card explains the word "exit" in one visible phrase', async () => {
+  await test.step('the "Choose an exit" card explains the word "exit" in one visible phrase', async () => {
     await expect(app.exitCard.card.getByText(GLOSSARY.exitExplain)).toBeVisible();
   });
 

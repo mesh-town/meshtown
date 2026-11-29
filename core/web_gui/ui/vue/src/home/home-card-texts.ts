@@ -22,7 +22,7 @@ export const HOME_OS_GROUP_LABEL = "Your system";
 export const HOME_BROWSER_GROUP_LABEL = "Your browser";
 
 // ExitCard
-export const HOME_EXIT_TITLE = "Exit via…";
+export const HOME_EXIT_TITLE = "Choose an exit";
 export const HOME_EXIT_EXPLAIN = "An exit is a member whose internet you use to open sites: sites see their IP address, not yours.";
 export const HOME_EXIT_DIRECT = "Directly, without an exit";
 export const HOME_EXIT_SEARCHING = "Looking for other members… Members appear in the list when "+NET_NAME+" finds them.";
@@ -77,6 +77,7 @@ export const HOME_WIZARD_JOIN_BTN = "Join with an invite";
 export const HOME_WIZARD_CREATE_BTN = "Create a new town";
 export const HOME_WIZARD_TITLE = "Set up " + NET_NAME;
 export const HOME_WIZARD_JOINED = "✓ You joined the town";
+export const HOME_WIZARD_RESTART = "Restart " + NET_NAME + " and open this page again.";
 export const HOME_WIZARD_JOINED_NOT_RUNNING = "The town is saved, but " + NET_NAME + " isn't running yet";
 export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
