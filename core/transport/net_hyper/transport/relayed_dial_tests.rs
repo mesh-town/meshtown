@@ -153,6 +153,42 @@ mod direct_path_is_broken {
     }
 }
 
+mod gate_changes {
+    use super::*;
+    use crate::transport::net_hyper::test_direct::{becomes, SVC};
+
+    #[tokio::test]
+    async fn gate_change_redials_the_in_flight_dial() {
+        // given: a dial to an absent peer is in flight, its direct phase has started
+        let fx = setup(Source::Members(1)).await;
+        fx.a.set_dial_faults_for_tests(DialFaults {
+            direct_hangs: true,
+            ..Default::default()
+        });
+        let a = fx.a.clone();
+        let dial = crate::transport::net::task_label::spawn(async move {
+            a.connect(&PeerAddr::new(pid(99)), SVC).await
+        });
+        assert!(
+            becomes(ASKED, || fx.a.direct_phase_runs_for_tests() == 1).await,
+            "the direct phase did not start"
+        );
+        // when: the dial gate closes and opens again
+        fx.a.ctx.hold_dials(true);
+        fx.a.ctx.hold_dials(false);
+        // then: the dial is started anew
+        assert!(
+            becomes(Duration::from_secs(1), || fx
+                .a
+                .direct_phase_runs_for_tests()
+                == 2)
+            .await,
+            "the in-flight dial was not restarted"
+        );
+        dial.abort();
+    }
+}
+
 // --- setup and helpers ---
 
 /// Which relay candidates the dialing node gets.
@@ -211,6 +247,7 @@ impl Fixture {
         self.a.set_dial_faults_for_tests(DialFaults {
             direct_fails: true,
             failing_relays: keys.collect(),
+            ..Default::default()
         });
     }
 

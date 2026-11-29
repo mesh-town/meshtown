@@ -44,6 +44,19 @@ impl RelayDial {
     }
 
     #[cfg(test)]
+    pub(super) fn direct_hangs(&self) -> bool {
+        self.faults
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .direct_hangs
+    }
+
+    #[cfg(not(test))]
+    pub(super) fn direct_hangs(&self) -> bool {
+        false
+    }
+
+    #[cfg(test)]
     pub(super) fn relay_fails(&self, key: &[u8; 32]) -> bool {
         let faults = self.faults.lock().unwrap_or_else(|e| e.into_inner());
         faults.failing_relays.contains(key)
@@ -89,6 +102,8 @@ impl RelayDial {
 pub(crate) struct DialFaults {
     /// The direct phase fails at once.
     pub direct_fails: bool,
+    /// The direct phase never finishes.
+    pub direct_hangs: bool,
     /// Relays (by key) whose phase fails at once.
     pub failing_relays: Vec<[u8; 32]>,
 }

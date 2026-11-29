@@ -94,7 +94,13 @@ impl AcceptCtx {
 
     /// Closes (`true`) or opens (`false`) the dial gate while the network changes.
     pub(crate) fn hold_dials(&self, hold: bool) {
-        self.dials.send_replace(!hold);
+        self.dials
+            .send_if_modified(|open| std::mem::replace(open, !hold) != !hold);
+    }
+
+    /// A reader of the dial gate: `true` — dials are open.
+    pub(crate) fn dials_gate(&self) -> watch::Receiver<bool> {
+        self.dials.subscribe()
     }
 
     /// Waits until the dial gate is open.
