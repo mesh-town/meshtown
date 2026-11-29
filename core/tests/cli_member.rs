@@ -146,11 +146,7 @@ mod with_a_node {
         let id = own_id(&node);
         let o = settled(&node, &["member", "admin", &id, "--revoke"]);
         assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
-        assert!(
-            err(&o).contains("the creator of this town"),
-            "{}",
-            err(&o)
-        );
+        assert!(err(&o).contains("the creator of this town"), "{}", err(&o));
         assert!(err(&o).contains("member list"), "{}", err(&o));
     }
 

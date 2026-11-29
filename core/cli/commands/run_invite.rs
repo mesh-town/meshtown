@@ -233,8 +233,7 @@ async fn attempt(
     redeem(&p.head, &p.peers, opts, note, transport, &owner).await
 }
 
-const REKEY_NOTE: &str =
-    "the town refused this computer's key as excluded; joined with a new key";
+const REKEY_NOTE: &str = "the town refused this computer's key as excluded; joined with a new key";
 
 /// A progress line: only when the pause between rounds has changed.
 fn report_progress(last: &AtomicU64, pr: Progress) {

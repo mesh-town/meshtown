@@ -60,7 +60,9 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
     }
     for w in &parts[..TAIL_WORDS] {
         if !is_tail_word(w) {
-            let message = format!("Looks like a typo in the word \"{w}\" — check it against what the member sent.");
+            let message = format!(
+                "Looks like a typo in the word \"{w}\" — check it against what the member sent."
+            );
             return Err(anyhow::Error::new(BadWord {
                 word: w.to_string(),
                 message,

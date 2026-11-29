@@ -143,10 +143,7 @@ impl HostControl for SingleSlotHost {
     }
 
     fn retire_slot(&self, id: &NetSlotId, _announced: bool) -> Result<(), HostError> {
-        crate::node::output::say(
-            "web",
-            format!("this run keeps one town: slot {id} stays"),
-        );
+        crate::node::output::say("web", format!("this run keeps one town: slot {id} stays"));
         Ok(())
     }
 

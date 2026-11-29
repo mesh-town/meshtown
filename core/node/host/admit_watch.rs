@@ -110,10 +110,7 @@ pub(crate) async fn watch_admission(slot: SlotHandle, inv: ParsedInvite, tick: D
 
 fn settle(slot: &SlotHandle, inv: ParsedInvite, need: Need) {
     match need {
-        Need::Member => say(
-            "invite",
-            "a member of this town; the invite was not spent",
-        ),
+        Need::Member => say("invite", "a member of this town; the invite was not spent"),
         Need::Expired => say("invite", "the invite has run out; it was not spent"),
         Need::Elsewhere => say(
             "invite",
