@@ -1,5 +1,7 @@
 //! The service loop on macOS: the socket, who is let in, the connections, the signals.
 
+#[path = "serve_log.rs"]
+mod log;
 #[path = "serve_sys.rs"]
 mod sys;
 
@@ -22,6 +24,7 @@ const USERS_FILE: &str = "users";
 /// The service: puts back what a service that died left, takes connections until a signal, then takes the
 /// tunnel down.
 pub(crate) async fn run() -> anyhow::Result<()> {
+    log::keep(Path::new(DATA));
     real::restore_stale_dns();
     let _ = crate::node::output::spawn_blocking(real::restore_default_route).await;
     let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;

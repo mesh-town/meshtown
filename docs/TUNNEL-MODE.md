@@ -19,6 +19,8 @@ puts them back.
   more. To remove the service run `meshtown tunnel-service uninstall` **before** `brew uninstall meshtown`. If Mesh Town
   is already removed and the protection below keeps the computer offline, run
   `sudo /Library/PrivilegedHelperTools/app.meshtown.tunnel tunnel-service uninstall`.
+  The macOS service writes its log to `/Library/Application Support/Mesh Town/tunnel/service.log`
+  (readable by root only; it is kept under about 1 MB plus one older file and removed on uninstall).
 - **On macOS apps are matched by program name** (`Chat App.app`), found through the process that owns the connection.
   Safari's network traffic is done by a separate system process outside `Safari.app`, so a line in the list does not
   catch it; use "All apps" for Safari.
