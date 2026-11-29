@@ -162,12 +162,45 @@ async fn open_hyper(
     .await
     .map_err(|e| anyhow::anyhow!("transport hyper did not come up: {e}"))?;
     hyper.set_admit(Some(super::transports_hyper::auth_invite_only()));
-    hyper
-        .wait_listen_outcome()
-        .await
-        .map_err(|e| anyhow::anyhow!("transport hyper did not announce itself in the DHT: {e}"))?;
+    if let Err(e) = hyper.wait_listen_outcome().await {
+        close_abandoned(&hyper).await;
+        return Err(AnnounceFailed(e.to_string()).into());
+    }
     Ok(hyper)
 }
+
+/// Closes a transport that failed to announce; gives up after `ABANDONED_CLOSE_WAIT`.
+#[cfg(feature = "net-hyper")]
+async fn close_abandoned(hyper: &Arc<crate::transport::net_hyper::HyperTransport>) {
+    if tokio::time::timeout(ABANDONED_CLOSE_WAIT, Transport::close(&**hyper))
+        .await
+        .is_err()
+    {
+        tracing::debug!("closing the transport that did not announce took too long");
+    }
+}
+
+/// How long a transport that failed to announce may take to close.
+#[cfg(feature = "net-hyper")]
+const ABANDONED_CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+
+/// The DHT announce of the `hyper` transport did not finish or was refused. A first start may try again
+/// on a new transport when this is in the error chain.
+#[derive(Debug)]
+#[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
+pub(crate) struct AnnounceFailed(pub(crate) String);
+
+impl std::fmt::Display for AnnounceFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "transport hyper did not announce itself in the DHT: {}",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for AnnounceFailed {}
 
 #[cfg(test)]
 #[path = "transports_tests.rs"]

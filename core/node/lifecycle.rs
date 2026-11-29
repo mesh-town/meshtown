@@ -17,9 +17,11 @@ use super::config::NodeConfig;
 use super::identity::IdentityState;
 use super::running::RunningNode;
 use super::start::start_node;
+use first_start::start_with_retry;
 use start_race::start_unless_stopped;
 
 mod command;
+mod first_start;
 mod start_race;
 use command::{
     adopt_identity, after_command, apply_switch, fall_back_to_waiting, forget_network, CycleEnd,
@@ -163,7 +165,19 @@ async fn run_cycles(
             return Ok(CycleEnd::Stopped);
         }
         cfg.proxy_face = ctl.proxy_face();
-        let node = match start_cycle(cfg, settings, ctl, first_cycle).await {
+        let started = start_with_retry(
+            || ctl.stop_requested(),
+            first_cycle,
+            || ctl.detach(crate::web_gui::NodeStatus::Starting),
+            || {
+                let mut snapshot = cfg.clone();
+                snapshot.proxy_face = ctl.proxy_face();
+                let settings = &*settings;
+                async move { start_cycle(&snapshot, settings, ctl, first_cycle).await }
+            },
+        )
+        .await;
+        let node = match started {
             Ok(Some(node)) => node,
             Ok(None) => return Ok(CycleEnd::Stopped),
             Err(e) if first_cycle => return Err(e),
