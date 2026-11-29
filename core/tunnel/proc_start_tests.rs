@@ -24,3 +24,10 @@ fn reused_pid_is_not_ours() {
         "a file written after the process began"
     );
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn is_zombie_false_when_unreadable() {
+    assert!(!super::is_zombie(u32::MAX));
+    assert!(!super::is_zombie(std::process::id()));
+}

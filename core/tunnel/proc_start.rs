@@ -17,6 +17,28 @@ pub(crate) fn is_ours(pid: u32, started: u64) -> bool {
 /// The process start as Unix seconds, `None` when it cannot be read.
 #[cfg(target_os = "macos")]
 pub(crate) fn start_time(pid: u32) -> Option<u64> {
+    bsd_info(pid, false).map(|info| info.pbi_start_tvsec)
+}
+
+/// `SZOMB` from `sys/proc.h`: the process has exited and waits for its parent to collect it.
+#[cfg(target_os = "macos")]
+const SZOMB: u32 = 5;
+
+/// Whether `pid` is a zombie. A process that cannot be read (gone, or not ours to inspect) is not reported as one.
+#[cfg(target_os = "macos")]
+pub(crate) fn is_zombie(pid: u32) -> bool {
+    bsd_info(pid, true).is_some_and(|info| info.pbi_status == SZOMB)
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn is_zombie(_pid: u32) -> bool {
+    false
+}
+
+/// The kernel's BSD info record of `pid`, `None` when it cannot be read. The kernel looks up zombies only when
+/// asked to, so `with_zombies` decides whether an exited, uncollected process is found.
+#[cfg(target_os = "macos")]
+fn bsd_info(pid: u32, with_zombies: bool) -> Option<libc::proc_bsdinfo> {
     let pid = libc::c_int::try_from(pid).ok()?;
     let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
     // SAFETY: an all-zero `proc_bsdinfo` is a valid value; the call writes at most `size` bytes into it.
@@ -25,12 +47,12 @@ pub(crate) fn start_time(pid: u32) -> Option<u64> {
         libc::proc_pidinfo(
             pid,
             libc::PROC_PIDTBSDINFO,
-            0,
+            u64::from(with_zombies),
             std::ptr::addr_of_mut!(info).cast(),
             size,
         )
     };
-    (got == size).then_some(info.pbi_start_tvsec)
+    (got == size).then_some(info)
 }
 
 #[cfg(target_os = "linux")]
