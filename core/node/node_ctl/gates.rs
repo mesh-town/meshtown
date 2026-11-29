@@ -11,9 +11,8 @@ use super::state::{NodeCtl, Phase};
 
 /// "This computer is not on a network yet" — the text of the `NoNetwork` phase.
 pub(super) fn no_network_text() -> String {
-    format!(
-        "this computer has not joined the {NET_NAME} network yet: paste an invite from a network member or create your own"
-    )
+    "this computer has not joined a town yet: paste an invite from a member or create your own"
+        .to_string()
 }
 
 pub(super) fn starting_text() -> String {

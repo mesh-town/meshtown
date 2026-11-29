@@ -1,5 +1,5 @@
 //! Menu items that come and go with the node's state, on top of `muda`: a note per deleted network right after
-//! "Open Mesh Town…" and "Add a network…" after the network block. The order comes from `app::menu_order`; this file
+//! "Open Mesh Town…" and "Add a town…" after the network block. The order comes from `app::menu_order`; this file
 //! only inserts and removes the widgets.
 
 use tray_icon::menu::{Menu, MenuItem};
@@ -12,7 +12,7 @@ use crate::gui::tray::app::tray_texts::ADD_NET_TEXT;
 
 use super::nets_ui::insert_position;
 
-/// Identifier of the "Add a network…" item.
+/// Identifier of the "Add a town…" item.
 pub(crate) const MENU_ADD: &str = "add";
 
 pub(super) struct ExtrasUi {
@@ -59,7 +59,7 @@ impl ExtrasUi {
         }
     }
 
-    /// Keeps "Add a network…" last in the network block, or removes it when no network is shown. The block must
+    /// Keeps "Add a town…" last in the network block, or removes it when no network is shown. The block must
     /// already be applied; the item moves only when something else was put after it.
     pub(super) fn apply_add(&mut self, menu: &ExitMenu) {
         let wanted = has_network(menu);

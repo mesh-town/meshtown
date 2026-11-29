@@ -12,7 +12,7 @@ pub enum MenuTarget {
     Admit,
     /// The "this computer is turning members away" item: opens the members section.
     Overload,
-    /// "Add a network…": opens the add form of the page.
+    /// "Add a town…": opens the add form of the page.
     Add,
     /// A deleted-network note, by its number: opens the member list.
     Notice(u64),

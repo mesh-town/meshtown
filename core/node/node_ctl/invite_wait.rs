@@ -49,10 +49,9 @@ pub(super) fn make_invite(
         match (&st.phase, &st.node) {
             (Phase::Up, Some(n)) => n.clone(),
             (Phase::NoNetwork, _) => {
-                return Err(ActionError::Busy(format!(
-                    "this computer has not joined the {} network yet",
-                    crate::node::output::NET_NAME
-                )))
+                return Err(ActionError::Busy(
+                    "this computer has not joined a town yet".to_string(),
+                ))
             }
             (Phase::Stopping, _) => return Err(super::gates::busy_stopping()),
             _ => return Err(super::gates::busy_starting()),
@@ -206,13 +205,13 @@ impl Job {
         if new_owner.is_some() {
             say(
                 "node",
-                "the network refused this computer's key as excluded; joined with a new key",
+                "the town refused this computer's key as excluded; joined with a new key",
             );
         }
         if let Err(e) = (self.save)(&key_text, new_owner.as_ref()) {
             say(
                 "node",
-                format!("network key was not saved to the settings file: {e}"),
+                format!("town key was not saved to the settings file: {e}"),
             );
         }
         begin_network_switch(

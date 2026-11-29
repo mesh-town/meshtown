@@ -121,7 +121,7 @@ impl crate::web_gui::NodeControl for FakeNode {
         match self.invite.lock().unwrap().clone() {
             Some(text) => Ok(text),
             None => Err(crate::web_gui::ActionError::Busy(
-                "the node is still joining the network".to_string(),
+                "the node is still joining the town".to_string(),
             )),
         }
     }

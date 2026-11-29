@@ -24,7 +24,7 @@ fn copied_text_has_check() {
 fn failed_text_names_reason() {
     assert_eq!(
         invite_item_text(InviteNote::Failed(REASON_JOINING)),
-        "Couldn't copy the invite: Mesh Town is still joining the network"
+        "Couldn't copy the invite: This computer is still joining your town"
     );
 }
 
@@ -310,14 +310,14 @@ mod refused_because_not_admin {
 
     #[test]
     fn reason_names_the_network_rule() {
-        assert_eq!(REASON_NOT_ADMIN, "only admins can invite to this network");
+        assert_eq!(REASON_NOT_ADMIN, "only admins can invite to this town");
     }
 
     #[test]
     fn item_text_names_the_reason() {
         assert_eq!(
             invite_item_text(InviteNote::Failed(REASON_NOT_ADMIN)),
-            "Couldn't copy the invite: only admins can invite to this network"
+            "Couldn't copy the invite: only admins can invite to this town"
         );
     }
 
@@ -325,7 +325,7 @@ mod refused_because_not_admin {
     fn first_line_names_the_reason() {
         assert_eq!(
             invite_status_line(InviteNote::Failed(REASON_NOT_ADMIN)),
-            Some("Couldn't copy the invite: only admins can invite to this network".to_string())
+            Some("Couldn't copy the invite: only admins can invite to this town".to_string())
         );
     }
 }

@@ -1,5 +1,5 @@
 //! Tests of the order of the menu items that come and go with the node's state: the notes right after "Open Mesh Town…"
-//! and the "Add a network…" item after the network block.
+//! and the "Add a town…" item after the network block.
 // OPEN: `menu_order` is a pure description of the order that `menu_build`, `admit_item` and `nets_ui` follow when they
 // insert widgets; the tests need `top_ids` and `middle_ids` with the signatures used below.
 

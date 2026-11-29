@@ -83,7 +83,7 @@ mod nets_from_slots {
         let nets = nets_from_slots(&visible(&[friends(), joining]));
 
         assert!(nets[1].joining);
-        assert_eq!(nets[1].title, "New network — joining…");
+        assert_eq!(nets[1].title, "New town — joining…");
     }
 
     #[test]

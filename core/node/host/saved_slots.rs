@@ -68,8 +68,8 @@ fn not_started(id: &NetSlotId, why: impl std::fmt::Display) {
 /// The parsed key of a prepared slot; the text is for the log and holds no key value.
 fn slot_key(run: &RunConfig) -> Result<NetworkKeyInput, String> {
     let text = run.effective_settings.net.network_key.as_deref();
-    let text = text.ok_or_else(|| "the file has no network key".to_string())?;
-    parse_user_input(text).map_err(|_| "the network key could not be parsed".to_string())
+    let text = text.ok_or_else(|| "the file has no town key".to_string())?;
+    parse_user_input(text).map_err(|_| "the town key could not be parsed".to_string())
 }
 
 /// Whether the main settings file has saved network folders beside it; without a file (`--no-config`) none.
@@ -126,12 +126,12 @@ impl HostSlots {
         };
         let network = parsed.key.subkeys().network_id_hex();
         if let Some(other) = running.slot_of(&network) {
-            return not_started(&id, format!("same network as slot {other}"));
+            return not_started(&id, format!("same town as slot {other}"));
         }
         if self.len() >= MAX_NETS {
             return not_started(
                 &id,
-                format!("limit of {MAX_NETS} networks; the folder is kept"),
+                format!("limit of {MAX_NETS} towns; the folder is kept"),
             );
         }
         match self.launch(slot_launch(id.clone(), run, parsed, relaunch), sources) {

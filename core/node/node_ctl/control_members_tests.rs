@@ -89,7 +89,7 @@ fn creator_refusal_names_the_creator() {
     match refusal_error(ActionRefusal::Creator) {
         MemberError::Refused { message, .. } => assert_eq!(
             message,
-            "the creator of this network always stays an administrator"
+            "the creator of this town always stays an administrator"
         ),
         other => panic!("not a refusal: {other:?}"),
     }

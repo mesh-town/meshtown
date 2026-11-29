@@ -2,7 +2,7 @@
 //! `nets_ui` put their widgets at the places this file names, so the order is decided here and tested without `muda`.
 //!
 //! Top of the menu: the status line, "Open Mesh Town…", one note per deleted network, the request item.
-//! Middle of the menu: the network submenus (or, for one network, the invite item and the checkbox), then "Add a network…".
+//! Middle of the menu: the network submenus (or, for one network, the invite item and the checkbox), then "Add a town…".
 
 use super::exit_menu::ExitMenu;
 use crate::gui::tray::admit_item::MENU_ADMIT;
@@ -30,7 +30,7 @@ pub(crate) fn top_ids(notice_ids: &[u64], admit: bool, relaying: bool) -> Vec<St
     ids
 }
 
-/// The ids of the middle block: submenus of several networks, or the flat invite and checkbox; "Add a network…" last
+/// The ids of the middle block: submenus of several networks, or the flat invite and checkbox; "Add a town…" last
 /// when `has_network`.
 pub(crate) fn middle_ids(menu: &ExitMenu, has_network: bool) -> Vec<String> {
     let mut ids: Vec<String> = match menu.nets.len() >= 2 {
@@ -43,7 +43,7 @@ pub(crate) fn middle_ids(menu: &ExitMenu, has_network: bool) -> Vec<String> {
     ids
 }
 
-/// Whether the menu shows at least one network: "Add a network…" belongs only to such a menu, whether or not the
+/// Whether the menu shows at least one network: "Add a town…" belongs only to such a menu, whether or not the
 /// network is connected right now (the other items are disabled then, adding a network is not).
 pub(crate) fn has_network(menu: &ExitMenu) -> bool {
     !menu.members.me_excluded && (menu.slot.is_some() || !menu.nets.is_empty())

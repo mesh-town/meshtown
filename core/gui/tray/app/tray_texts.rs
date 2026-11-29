@@ -28,10 +28,10 @@ pub(crate) fn quit_text() -> String {
 
 // ---- Reasons for an invite or checkbox failure ----
 
-/// The node answered 409: it is still joining the network.
-pub(crate) const REASON_JOINING: &str = "Mesh Town is still joining the network";
-/// The node answered 409 `not_admin`: only admins of the network issue invites.
-pub(crate) const REASON_NOT_ADMIN: &str = "only admins can invite to this network";
+/// The node answered 409: it is still joining the town.
+pub(crate) const REASON_JOINING: &str = "This computer is still joining your town";
+/// The node answered 409 `not_admin`: only admins of the town issue invites.
+pub(crate) const REASON_NOT_ADMIN: &str = "only admins can invite to this town";
 /// Other node answers and network failures.
 pub(crate) const REASON_NO_ANSWER: &str = "Mesh Town didn't create an invite";
 /// No clipboard program in the system.
@@ -81,9 +81,9 @@ pub(crate) fn serve_disable_failed_text(reason: &str) -> String {
 pub(crate) fn status_absent_text() -> String {
     format!("{NET_NAME} is stopped — sites won't open through it")
 }
-/// Our own node was removed from the network: nothing opens through it.
+/// Our own node was removed from the town: nothing opens through it.
 pub(crate) fn status_excluded_text() -> String {
-    format!("This computer is no longer in the network — sites won't open through {NET_NAME}")
+    format!("This computer is no longer in your town — sites won't open through {NET_NAME}")
 }
 /// The menu item shown while a node waits to join; a click opens the members section.
 pub(crate) const ADMIT_ITEM_TEXT: &str = "A node is waiting to join — open Members…";
@@ -146,17 +146,17 @@ pub(crate) const OWN_OVERLOAD_ITEM_TEXT: &str =
 pub(crate) const OWN_OVERLOAD_TOOLTIP_TAIL: &str = " · turning members away";
 /// Several exits are selected and none is online.
 pub(crate) const ROUTE_ALL_OFFLINE_TEXT: &str = "Chosen members are offline — sites won't open";
-/// Grey icon: not joined to a network yet.
+/// Grey icon: not joined to a town yet.
 pub(crate) fn net_none_status_text() -> String {
-    format!("You haven't joined a {NET_NAME} network yet")
+    "You haven't joined a town yet".to_string()
 }
-/// Grey icon: connecting to the network.
+/// Grey icon: connecting to your town.
 pub(crate) fn net_connecting_status_text() -> String {
-    format!("Connecting to the {NET_NAME} network…")
+    "Connecting to your town…".to_string()
 }
-/// Grey icon: no connection to the network.
+/// Grey icon: no connection to your town.
 pub(crate) fn net_lost_status_text() -> String {
-    format!("No connection to the {NET_NAME} network")
+    "No connection to your town".to_string()
 }
 
 // ---- The "Open" item and its hints ----
@@ -165,13 +165,13 @@ pub(crate) fn net_lost_status_text() -> String {
 pub(crate) fn page_open_text() -> String {
     format!("Open {APP_NAME}…")
 }
-/// The item that opens the form for adding one more network.
-pub(crate) const ADD_NET_TEXT: &str = "Add a network…";
+/// The item that opens the form for adding one more town.
+pub(crate) const ADD_NET_TEXT: &str = "Add a town…";
 /// The flat-menu invite item for a member who may not invite.
 pub(crate) const INVITE_ADMINS_ONLY_TEXT: &str = "Only admins can invite";
-/// The "Open" item while not yet joined to a network.
+/// The "Open" item while not yet joined to a town.
 pub(crate) fn page_join_text() -> String {
-    "Join or create a network…".to_string()
+    "Join or create a town…".to_string()
 }
 /// The "Open" item while the node page is starting.
 pub(crate) const PAGE_STARTING_TEXT: &str = "Mesh Town page is starting…";

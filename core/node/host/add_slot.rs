@@ -11,7 +11,7 @@ use crate::web_gui::{
     now_unix, AddedSlot, HostControl, HostError, InviteJoinState, NodeStatus, SlotHandle,
 };
 
-const ONE_NET_RUN: &str = "this run keeps one network: start with a settings file";
+const ONE_NET_RUN: &str = "this run keeps one town: start with a settings file";
 
 fn io_error(e: anyhow::Error) -> HostError {
     HostError::Io(format!("{e:#}"))

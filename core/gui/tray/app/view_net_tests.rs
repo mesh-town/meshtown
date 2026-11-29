@@ -5,7 +5,6 @@ use crate::gui::tray::app::view::{
     node_status_menu_line, page_text, NodeState, PageState, RouteLine, TrayColor, View,
 };
 use crate::gui::tray::app::view_ring::Ring;
-use crate::node::output::NET_NAME;
 use serde_json::json;
 
 /// A shim with the old name: tests supply JSON, the code reads the selection.
@@ -146,17 +145,14 @@ mod grey_texts {
 
     #[test]
     fn status_line_follows_the_table() {
-        let connecting = format!("Connecting to the {NET_NAME} network…");
+        let connecting = "Connecting to your town…".to_string();
         let cases = [
             (
                 NetLink::NoNetwork,
-                format!("You haven't joined a {NET_NAME} network yet"),
+                "You haven't joined a town yet".to_string(),
             ),
             (NetLink::Connecting, connecting.clone()),
-            (
-                NetLink::Lost,
-                format!("No connection to the {NET_NAME} network"),
-            ),
+            (NetLink::Lost, "No connection to your town".to_string()),
             (NetLink::Joined, connecting),
         ];
         for route in routes() {
@@ -174,7 +170,7 @@ mod grey_texts {
     fn open_text_follows_the_table() {
         for net in LINKS {
             let expected = match net {
-                NetLink::NoNetwork => "Join or create a network…".to_string(),
+                NetLink::NoNetwork => "Join or create a town…".to_string(),
                 _ => "Open Mesh Town…".to_string(),
             };
             assert_eq!(page_text(grey_ready(net)), expected, "{net:?}");
@@ -238,11 +234,11 @@ mod without_a_network {
 
     #[test]
     fn open_item_offers_to_join_or_create() {
-        assert_eq!(page_join_text(), "Join or create a network…");
+        assert_eq!(page_join_text(), "Join or create a town…");
     }
 
     #[test]
     fn add_item_text_is_add_a_network() {
-        assert_eq!(ADD_NET_TEXT, "Add a network…");
+        assert_eq!(ADD_NET_TEXT, "Add a town…");
     }
 }
