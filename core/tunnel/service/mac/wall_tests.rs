@@ -22,6 +22,9 @@ struct Fake {
     /// Whether listing the interfaces fails.
     unlistable: Rc<RefCell<bool>>,
     tuns: Rc<RefCell<Vec<String>>>,
+    /// The DNS servers the system names (none: reading them fails) and how many times they were asked for.
+    resolvers: Rc<RefCell<Option<Vec<IpAddr>>>>,
+    asked: Rc<RefCell<usize>>,
 }
 
 impl Default for Fake {
@@ -35,6 +38,8 @@ impl Default for Fake {
             ifaces: Rc::default(),
             unlistable: Rc::default(),
             tuns: Rc::default(),
+            resolvers: Rc::default(),
+            asked: Rc::default(),
         }
     }
 }
@@ -88,6 +93,11 @@ impl Pf for Fake {
         anyhow::ensure!(!*self.unlistable.borrow(), "interfaces cannot be listed");
         Ok(self.ifaces.borrow().clone())
     }
+    fn resolvers(&self) -> anyhow::Result<Vec<IpAddr>> {
+        *self.asked.borrow_mut() += 1;
+        let servers = self.resolvers.borrow().clone();
+        servers.ok_or_else(|| anyhow::anyhow!("the DNS servers cannot be read"))
+    }
     fn saved_token(&self) -> Option<String> {
         self.saved.borrow().clone()
     }
@@ -124,7 +134,7 @@ fn count(fake: &Fake, prefix: &str) -> usize {
 
 #[test]
 fn rules_block_last_pass_local() {
-    let text = rules(&Hold::default(), "utun12");
+    let text = rules(&Hold::default(), "utun12", None);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines.last(), Some(&"block drop out quick all"));
     assert!(lines[..lines.len() - 1]
@@ -174,8 +184,8 @@ fn selected_passes_tunnel_and_root() {
         "pass out quick proto tcp all user root flags any",
         "pass out quick proto udp all user root",
     ];
-    let all = rules(&Hold::default(), "utun12");
-    let chosen = rules(&selected(), "utun12");
+    let all = rules(&Hold::default(), "utun12", None);
+    let chosen = rules(&selected(), "utun12", None);
     let lines: Vec<&str> = chosen.lines().collect();
     let n = lines.len();
     assert_eq!(lines[n - 1], "block drop out quick all");
@@ -278,7 +288,7 @@ fn open_fails_when_held_does_not_stop() {
 
 #[test]
 fn rules_family_matches_address() {
-    let text = rules(&Hold::default(), "utun12");
+    let text = rules(&Hold::default(), "utun12", None);
     for (addr, len) in local_networks() {
         let family = if addr.is_ipv4() { "inet" } else { "inet6" };
         let line = format!("pass out quick {family} to {addr}/{len} flags any");
@@ -300,6 +310,8 @@ fn names(fake: &Fake) -> Vec<String> {
         .collect()
 }
 
+#[path = "wall_tests_dns.rs"]
+mod dns;
 #[path = "wall_tests_pf.rs"]
 mod pf;
 #[path = "wall_tests_token.rs"]

@@ -93,7 +93,7 @@ fn close_main_rules_failure_changes_nothing() {
 #[test]
 fn pass_rules_take_any_flags() {
     for hold in [Hold::default(), selected()] {
-        let text = rules(&hold, "utun12");
+        let text = rules(&hold, "utun12", None);
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.last(), Some(&"block drop out quick all"));
         for line in lines.iter().filter(|l| l.starts_with("pass")) {

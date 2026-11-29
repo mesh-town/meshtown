@@ -9,7 +9,7 @@ fn free_utun_skips_taken() {
 
 #[test]
 fn rules_pass_named_tunnel() {
-    let text = rules(&selected(), "utun12");
+    let text = rules(&selected(), "utun12", None);
     assert!(text
         .lines()
         .any(|l| l == "pass out quick on utun12 all flags any"));
@@ -18,7 +18,7 @@ fn rules_pass_named_tunnel() {
 
 #[test]
 fn rules_without_apps_have_no_tunnel_pass() {
-    let text = rules(&Hold::default(), "utun12");
+    let text = rules(&Hold::default(), "utun12", None);
     assert!(!text.contains("utun"));
 }
 

@@ -128,6 +128,10 @@ impl Pf for SysPf {
         interface_names().context("list the network interfaces")
     }
 
+    fn resolvers(&self) -> anyhow::Result<Vec<std::net::IpAddr>> {
+        super::dns::system_resolvers()
+    }
+
     fn saved_token(&self) -> Option<String> {
         read_token_in(Path::new(DATA))
     }

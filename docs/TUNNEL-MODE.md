@@ -57,3 +57,5 @@ the other programs go out directly through the service, also after the network c
 Wi-Fi): the service follows the primary interface and its router and rebuilds its hold within a few seconds. Programs
 run by the system administrator account (root) pass in "All apps" and are not held there; in "Selected apps" a program
 from the list is held whoever runs it, root included. Programs whose owner cannot be identified are not held.
+While the protection stands, name lookups may leave only to the DNS servers the system uses; if those cannot be read,
+or one of them is a forwarder on this computer (a loopback address), to any address on port 53.
