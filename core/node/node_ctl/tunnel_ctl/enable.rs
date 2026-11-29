@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::ctl::joined;
 use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route, Session};
-use super::notes::{joined_note, WAITING_NOTE};
+use super::notes::{joined_note, OTHER_TUNNEL_NOTE, WAITING_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
 use crate::tunnel::elevate::{Elevate, LateRefusal};
@@ -96,14 +96,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.unbind_reaping(TunnelStatus::Off).await
     }
 
-    /// Why the route lookup failed. Only a missing default route is waited for (see `tick`); another tunnel
-    /// holding the route is reported as it is.
+    /// Why the route lookup failed. A missing default route, or one held by another tunnel, is waited for
+    /// (see `tick`): the start is made again once the route is physical.
     fn route_refused(&self, e: GuardError) -> String {
-        if !matches!(e, GuardError::NoRoute) {
-            return e.to_string();
-        }
         self.lock().no_route = true;
-        joined_note(&e.to_string(), WAITING_NOTE)
+        let note = match e {
+            GuardError::NoRoute => WAITING_NOTE,
+            GuardError::OtherTunnel(_) => OTHER_TUNNEL_NOTE,
+        };
+        joined_note(&e.to_string(), note)
     }
 
     async fn bring_up(&self) -> Result<String, String> {

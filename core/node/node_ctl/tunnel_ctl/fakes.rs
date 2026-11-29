@@ -193,12 +193,19 @@ impl Rebind for TellingRebind {
 pub(super) struct FakeRoute {
     route: Result<String, String>,
     pub(super) gone: Arc<AtomicBool>,
+    /// Set once the other tunnel is gone: the lookup then answers `en0`.
+    pub(super) other_gone: Arc<AtomicBool>,
 }
 
 impl FakeRoute {
     pub(super) fn new(route: Result<String, String>) -> Self {
         let gone = Arc::default();
-        Self { route, gone }
+        let other_gone = Arc::default();
+        Self {
+            route,
+            gone,
+            other_gone,
+        }
     }
 }
 
@@ -206,6 +213,9 @@ impl Route for FakeRoute {
     async fn physical_iface(&self) -> Result<String, GuardError> {
         if self.gone.load(Ordering::SeqCst) {
             return Err(GuardError::NoRoute);
+        }
+        if self.other_gone.load(Ordering::SeqCst) {
+            return Ok("en0".into());
         }
         match &self.route {
             Ok(name) => Ok(name.clone()),
@@ -224,6 +234,8 @@ pub(super) struct Rig {
     pub(super) restores: Arc<AtomicBool>,
     /// Set while the default route is missing.
     pub(super) no_route: Arc<AtomicBool>,
+    /// Set once the tunnel that held the default route is gone.
+    pub(super) other_gone: Arc<AtomicBool>,
 }
 
 impl Rig {
@@ -249,6 +261,7 @@ impl Rig {
         };
         let route = FakeRoute::new(route);
         let no_route = route.gone.clone();
+        let other_gone = route.other_gone.clone();
         let ctl = TunnelCtl::new(
             Arc::new(logged),
             link.clone(),
@@ -265,6 +278,7 @@ impl Rig {
             dir,
             restores,
             no_route,
+            other_gone,
         }
     }
 
