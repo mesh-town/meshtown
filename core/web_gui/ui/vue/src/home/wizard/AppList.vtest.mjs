@@ -144,15 +144,22 @@ describe("AppList", () => {
 });
 
 describe("AppList last app and id prefix", () => {
-  it("single_app_in_only_mode_has_hint_and_no_remove", () => {
-    const { wrapper } = mountWith(AppList, ["curl.exe"], "selected");
-    expect(wrapper.findAll(".app-remove")).toHaveLength(0);
-    expect(wrapper.text()).toContain("To remove it, add another app or choose All apps");
+  it("every row has a Remove button", () => {
+    for (const apps of [["curl.exe"], ["a.exe", "b.exe", "c.exe"]]) {
+      const { wrapper } = mountWith(AppList, apps, "selected");
+      expect(wrapper.findAll(".app-remove")).toHaveLength(apps.length);
+      expect(wrapper.text()).not.toContain("To remove it");
+      wrapper.unmount();
+    }
   });
-  it("two_apps_have_two_remove_buttons", () => {
-    const { wrapper } = mountWith(AppList, ["a.exe", "b.exe"], "selected");
-    expect(wrapper.findAll(".app-remove")).toHaveLength(2);
-    expect(wrapper.find(".app-last-hint").exists()).toBe(false);
+  it("removes the last app and saves an empty list", async () => {
+    const { wrapper } = mountWith(AppList, ["curl.exe"], "selected");
+    await wrapper.get(".app-remove").trigger("click");
+    await flushPromises();
+    expect(rows(wrapper)).toEqual([]);
+    expect(lastPut()[2].config.tunnel.apps).toEqual([]);
+    expect(lastPut()[2].config.tunnel.apps_mode).toBe("selected");
+    expect(wrapper.get("#app-need-one").text()).toBe("Add at least one app.");
   });
   it("all_mode_shows_no_rows", () => {
     const { wrapper } = mountWith(AppList, ["curl.exe"], "all");
