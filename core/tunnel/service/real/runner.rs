@@ -17,7 +17,10 @@ async fn take_over(
     iface: impl std::future::Future<Output = anyhow::Result<String>>,
     rehold: impl FnOnce() + Send + 'static,
 ) -> anyhow::Result<String> {
-    crate::node::output::spawn_blocking(stop_held).await??;
+    if let Err(e) = crate::node::output::spawn_blocking(stop_held).await? {
+        crate::node::output::spawn_blocking(rehold).await?;
+        return Err(e);
+    }
     match iface.await {
         Ok(iface) => Ok(iface),
         Err(e) => {

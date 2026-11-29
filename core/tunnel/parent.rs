@@ -27,15 +27,17 @@ pub(crate) async fn watch(
     }
 }
 
-/// Whether the process exists (a process of another user counts: only its absence stops the helper).
+/// Whether the process exists (a process of another user counts: only its absence stops the helper). A zombie
+/// counts as gone: it has exited and only waits for its parent to collect it.
 #[cfg(unix)]
 pub(crate) fn pid_alive(pid: u32) -> bool {
-    let Ok(pid) = libc::pid_t::try_from(pid) else {
+    let Ok(raw) = libc::pid_t::try_from(pid) else {
         return false;
     };
     // SAFETY: signal 0 only checks that the process exists.
-    let rc = unsafe { libc::kill(pid, 0) };
-    rc == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    let rc = unsafe { libc::kill(raw, 0) };
+    let exists = rc == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM);
+    exists && !crate::tunnel::proc_start::is_zombie(pid)
 }
 
 #[cfg(windows)]

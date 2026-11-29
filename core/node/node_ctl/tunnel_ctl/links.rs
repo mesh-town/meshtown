@@ -20,6 +20,11 @@ pub(crate) trait HelperLink {
     async fn status(&self, session: &Session) -> anyhow::Result<Reply>;
     async fn stop(&self, session: &Session) -> anyhow::Result<Reply>;
     async fn reload(&self, session: &Session) -> anyhow::Result<Reply>;
+    /// Whether the tunnel service answers right now, with no session. Only the service can come back by itself:
+    /// by default nothing answers.
+    async fn answers(&self) -> bool {
+        false
+    }
     /// Lifts the protection of the apps that the tunnel service keeps after a stop. Only the Windows service has
     /// any: by default there is nothing to lift and nothing is asked.
     async fn release(&self, _session: &Session) -> anyhow::Result<Reply> {
@@ -125,6 +130,10 @@ impl HelperLink for ServiceLink {
 
     async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
         service_ask(Cmd::Release).await
+    }
+
+    async fn answers(&self) -> bool {
+        service_ask(Cmd::Status).await.is_ok()
     }
 
     async fn hold(&self, apps: &[String], hold: bool) -> anyhow::Result<Reply> {
