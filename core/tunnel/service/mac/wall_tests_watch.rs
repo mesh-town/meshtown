@@ -121,3 +121,35 @@ fn refresh_does_not_enable_over_a_foreign_main_set() {
     assert_eq!(count(&fake, "enable"), 1);
     assert_eq!(count(&fake, "load"), 1);
 }
+
+#[test]
+fn refresh_skips_a_look_overtaken_by_close() {
+    let fake = Fake::default();
+    answer(&fake, &["203.0.113.1"]);
+    let wall = Rc::new(Wall::new(fake.clone()));
+    wall.close(&Hold::default()).unwrap();
+    answer(&fake, &["203.0.113.2"]);
+    let inner = Rc::clone(&wall);
+    *fake.during.borrow_mut() = Some(Box::new(move || inner.close(&selected()).unwrap()));
+    wall.refresh();
+    assert_eq!(count(&fake, "load"), 2);
+    assert!(loaded(&fake).contains("pass out quick on utun10 all flags any"));
+    wall.refresh();
+    assert_eq!(count(&fake, "load"), 2);
+}
+
+#[test]
+fn refresh_keeps_the_new_token_after_rearm() {
+    let fake = Fake::default();
+    answer(&fake, &["203.0.113.1"]);
+    *fake.saved.borrow_mut() = Some("5".into());
+    let wall = Wall::new(fake.clone());
+    wall.close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 0);
+    *fake.on.borrow_mut() = false;
+    wall.refresh();
+    assert_eq!(count(&fake, "enable"), 1);
+    wall.open().unwrap();
+    assert!(fake.log.borrow().contains(&"release 77".to_string()));
+    assert!(!fake.log.borrow().contains(&"release 5".to_string()));
+}

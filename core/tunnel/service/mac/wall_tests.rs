@@ -6,6 +6,8 @@ use super::*;
 
 const MAIN_OK: &str = "scrub-anchor \"com.apple/*\" all\nanchor \"com.apple/*\" all\n";
 
+type Hook = Box<dyn FnOnce()>;
+
 /// A filter that records its calls; `fail` names the call that fails, `main` the answers of `main_rules`
 /// in turn (the last one repeats).
 #[derive(Clone)]
@@ -25,6 +27,8 @@ struct Fake {
     /// The DNS servers the system names (none: reading them fails) and how many times they were asked for.
     resolvers: Rc<RefCell<Option<Vec<IpAddr>>>>,
     asked: Rc<RefCell<usize>>,
+    /// Runs once inside the next `resolvers` call, to act while the lookup is in flight.
+    during: Rc<RefCell<Option<Hook>>>,
 }
 
 impl Default for Fake {
@@ -40,6 +44,7 @@ impl Default for Fake {
             tuns: Rc::default(),
             resolvers: Rc::default(),
             asked: Rc::default(),
+            during: Rc::default(),
         }
     }
 }
@@ -95,6 +100,10 @@ impl Pf for Fake {
     }
     fn resolvers(&self) -> anyhow::Result<Vec<IpAddr>> {
         *self.asked.borrow_mut() += 1;
+        let hook = self.during.borrow_mut().take();
+        if let Some(f) = hook {
+            f();
+        }
         let servers = self.resolvers.borrow().clone();
         servers.ok_or_else(|| anyhow::anyhow!("the DNS servers cannot be read"))
     }

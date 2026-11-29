@@ -66,6 +66,16 @@ fn silent_scutil_is_an_error_in_time() {
     assert!(start.elapsed() < Duration::from_secs(2));
 }
 
+#[test]
+fn failed_scutil_is_an_error() {
+    let found = resolvers_with(
+        "/bin/sh",
+        &["-c", "echo '  nameserver[0] : 203.0.113.53'; exit 1"],
+        Duration::from_secs(2),
+    );
+    assert!(found.is_err());
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn system_resolvers_answer_on_this_mac() {
