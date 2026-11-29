@@ -3,7 +3,7 @@
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
 import { computed, inject, ref, watch } from "vue";
 import {
-  APPS_ADD, APPS_ALL, APPS_LAST_HINT, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+  APPS_ADD, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";
@@ -25,7 +25,7 @@ const pid = (id: string): string => props.idPrefix + id;
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
 
-// An empty list in "Only the apps I choose" is not written: there would be nothing to go through the VPN.
+// Opening "Only the apps I choose" with an empty list writes nothing; removing the last app does (see remove).
 async function save(): Promise<void> {
   if (only.value && list.value.length === 0) return;
   error.value = await saveApps(store, !only.value, list.value);
@@ -47,7 +47,7 @@ async function onFile(e: Event): Promise<void> {
 }
 async function remove(i: number): Promise<void> {
   list.value = list.value.filter((_, j) => j !== i);
-  await save();
+  error.value = await saveApps(store, !only.value, list.value); // an empty list is kept: the node reads it as "no apps chosen yet"
 }
 </script>
 
@@ -68,8 +68,7 @@ async function remove(i: number): Promise<void> {
       </form>
       <ul :id="pid('app-rows')" class="app-rows">
         <li v-for="(app, i) in list" :key="app" class="app-row">
-          <span class="app-name">{{ app }}</span> <span v-if="list.length === 1" class="hint app-last-hint">{{ APPS_LAST_HINT }}</span>
-          <button v-else type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
+          <span class="app-name">{{ app }}</span> <button type="button" class="link-more app-remove" @click="remove(i)">{{ APPS_REMOVE }}</button>
         </li>
       </ul>
       <p v-if="!ready" class="hint" :id="pid('app-need-one')">{{ props.needText }}</p>
