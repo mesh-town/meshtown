@@ -20,7 +20,7 @@ async fn failed_start_is_reported_at_once() {
     rig.ctl.enable().await;
     assert_eq!(
         rig.ctl.status(),
-        TunnelStatus::Error("the helper could not start: no adapter".into())
+        TunnelStatus::Error("the system service could not start: no adapter".into())
     );
     assert!(
         began.elapsed() <= Duration::from_secs(2),

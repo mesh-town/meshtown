@@ -36,7 +36,7 @@ fn autostart_without_backend_is_still_not_available() {
     assert_eq!(v["error"], "not_available");
     // The text does not name a service module number.
     assert_eq!(
-        v["message"], "only in the desktop app with the tray icon",
+        v["message"], "Available only in the desktop app with the tray icon",
         "the refusal text must not mention a service module, {v:?}"
     );
     cleanup(&dir);

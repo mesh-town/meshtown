@@ -100,7 +100,8 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             missed
         };
         if missed {
-            self.fail("the helper stopped answering".into()).await;
+            self.fail("the system service stopped answering".into())
+                .await;
         }
     }
 
@@ -115,7 +116,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             None => return,
             Some(false) => {
                 return self
-                    .fail("the node did not restart onto the new interface".into())
+                    .fail("Mesh Town did not restart on the new network adapter".into())
                     .await
             }
         }

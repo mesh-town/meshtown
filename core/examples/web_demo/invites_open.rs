@@ -44,7 +44,7 @@ fn not_admin() -> MemberError {
 
 fn not_found() -> MemberError {
     MemberError::Action(ActionError::NotFound(
-        "this invite has been used or has expired".to_string(),
+        "someone used this invite, or it expired".to_string(),
     ))
 }
 

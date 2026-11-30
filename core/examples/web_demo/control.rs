@@ -109,7 +109,7 @@ impl NodeControl for DemoNode {
                 .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
         if !valid {
             return Err(ActionError::Invalid(
-                "couldn't parse the domain name".to_string(),
+                "the site address is not valid".to_string(),
             ));
         }
         let mut st = self.state.lock().unwrap();
@@ -133,9 +133,9 @@ impl NodeControl for DemoNode {
     fn add_peer_address(&self, line: &str) -> Result<(), String> {
         let (id_part, _rest) = line
             .split_once('@')
-            .ok_or_else(|| "no @ separator".to_string())?;
+            .ok_or_else(|| "the address has no @ sign".to_string())?;
         if id_part.is_empty() {
-            return Err("no identifier before @".to_string());
+            return Err("the address has no member id before @".to_string());
         }
         let t = self.state.lock().unwrap().t;
         self.push_log(t, "member", format!("peer address added: {line}"));

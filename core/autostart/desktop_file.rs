@@ -39,7 +39,7 @@ fn escape_char(c: char) -> String {
 pub fn desktop_entry(exe: &Path) -> Result<String, String> {
     let exe = exe
         .to_str()
-        .ok_or("the path of the binary is not valid UTF-8")?;
+        .ok_or("the path of the program is not valid UTF-8")?;
     let exec = desktop_exec_arg(exe)?;
     Ok(format!(
         "[Desktop Entry]\n\

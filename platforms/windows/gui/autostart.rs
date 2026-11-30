@@ -67,7 +67,7 @@ impl AutostartBackend for WindowsAutostart {
 }
 
 fn current_exe() -> Result<std::path::PathBuf, String> {
-    std::env::current_exe().map_err(|e| format!("cannot find the running binary: {e}"))
+    std::env::current_exe().map_err(|e| format!("cannot find the running program: {e}"))
 }
 
 fn wide(text: &str) -> Vec<u16> {

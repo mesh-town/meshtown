@@ -123,7 +123,7 @@ fn relabel_result(r: Relabel) -> Result<(), MemberError> {
     match r {
         Relabel::Done => Ok(()),
         Relabel::NotFound => Err(MemberError::Action(ActionError::NotFound(
-            "this invite has been used or has expired".to_string(),
+            "someone used this invite, or it expired".to_string(),
         ))),
         Relabel::NotIssuer => Err(refused(
             "not_issuer",

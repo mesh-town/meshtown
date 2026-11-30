@@ -22,7 +22,11 @@ pub(super) fn autostart_view(backend: Option<&dyn AutostartBackend>) -> Autostar
     };
     match backend.state() {
         Ok(state) => view(state.is_on(), true, String::new()),
-        Err(e) => view(false, false, format!("could not read the login entry: {e}")),
+        Err(e) => view(
+            false,
+            false,
+            format!("Couldn't read the Start at login setting: {e}"),
+        ),
     }
 }
 
@@ -52,7 +56,11 @@ pub(super) fn apply_autostart(state: &ConfigState, merged: &Value) -> Result<(),
         .unwrap_or(false);
     let current = match backend.state() {
         Ok(current) => current,
-        Err(e) if desired => return Err(refusal(&format!("could not read the login entry: {e}"))),
+        Err(e) if desired => {
+            return Err(refusal(&format!(
+                "Couldn't read the Start at login setting: {e}"
+            )))
+        }
         Err(_) => return Ok(()),
     };
     let result = match plan_change(desired, current) {

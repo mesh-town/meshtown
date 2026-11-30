@@ -9,10 +9,7 @@ impl DemoMembers {
     pub(crate) fn admit(&mut self, i: usize) -> Result<bool, MemberError> {
         let e = &mut self.entries[i];
         if !matches!(e.standing, Standing::Pending) {
-            return Err(refused(
-                "not_pending",
-                "This member isn't waiting for admission",
-            ));
+            return Err(refused("not_pending", "This member isn't waiting to join"));
         }
         e.standing = Standing::Member;
         Ok(true)

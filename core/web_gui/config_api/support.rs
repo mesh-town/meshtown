@@ -7,9 +7,10 @@ use serde_json::Value;
 
 use crate::config::config_file::fields;
 
-pub(crate) const AUTOSTART_REASON: &str = "only in the desktop app with the tray icon";
+pub(crate) const AUTOSTART_REASON: &str = "Available only in the desktop app with the tray icon";
 const TUNNEL_REASON_OS: &str = "The virtual network is available on Windows and macOS only";
-const TUNNEL_REASON_BUILD: &str = "not available in this build or on this system";
+const TUNNEL_REASON_BUILD: &str =
+    "The virtual network is not available in this build or on this system";
 
 /// Why the VPN mode is unavailable here (shown in the `tunnel` block and for a refused switch-on); empty when it
 /// is available.

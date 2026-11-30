@@ -25,7 +25,7 @@ const LEAVE_STOP_WAIT: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(100);
 
 const KEY_FROM_FLAG: &str =
-    "the town key comes from --key or MESHTOWN_KEY: restart without it to leave";
+    "the town key comes from --key or MESHTOWN_KEY. To leave the town, restart without it.";
 const RETURNS: &str = "the town returns on next start";
 
 impl HostSlots {

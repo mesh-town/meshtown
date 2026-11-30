@@ -90,7 +90,7 @@ async fn not_found_maps_to_action_not_found() {
     // then
     assert!(
         matches!(&err, MemberError::Action(ActionError::NotFound(m))
-            if m == "this invite has been used or has expired"),
+            if m == "someone used this invite, or it expired"),
         "{err:?}"
     );
 }
