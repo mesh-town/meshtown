@@ -66,7 +66,11 @@ fn join_same_key_again_says_already() {
         "{}",
         stderr(&out)
     );
-    assert!(!stderr(&out).contains("joined the town"), "{}", stderr(&out));
+    assert!(
+        !stderr(&out).contains("joined the town"),
+        "{}",
+        stderr(&out)
+    );
 }
 
 #[test]
