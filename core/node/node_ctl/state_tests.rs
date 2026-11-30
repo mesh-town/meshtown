@@ -106,7 +106,7 @@ async fn no_network_is_offline_and_busy() {
     assert_eq!(
         ctl.find_exit("example.com"),
         Err(ActionError::Busy(
-            "this computer has not joined a town yet: paste an invite from a member or create your own"
+            "this computer has not joined a town yet. Paste an invite from a member or create a town."
             .to_string(),
         ))
     );

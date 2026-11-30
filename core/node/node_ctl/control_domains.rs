@@ -11,7 +11,7 @@ impl NodeCtl {
     pub(super) fn find_exit_impl(&self, domain: &str) -> Result<(), ActionError> {
         let node = self.running_node_for_action()?;
         let name = domains::normalize_domain(domain)
-            .map_err(|e| ActionError::Invalid(format!("couldn't parse the domain name: {e:#}")))?;
+            .map_err(|e| ActionError::Invalid(format!("the site address is not valid: {e:#}")))?;
         if !node.checks.try_begin_check(&name) {
             return Err(ActionError::Busy(format!("{name}: check already running")));
         }
@@ -87,7 +87,7 @@ impl NodeCtl {
     pub(super) fn add_domain_impl(&self, domain: &str) -> Result<String, ActionError> {
         let node = self.running_node_for_action()?;
         let name = domains::normalize_domain(domain)
-            .map_err(|e| ActionError::Invalid(format!("couldn't parse the domain name: {e:#}")))?;
+            .map_err(|e| ActionError::Invalid(format!("the site address is not valid: {e:#}")))?;
         {
             let mut st = self
                 .ctl_shared
@@ -125,7 +125,7 @@ impl NodeCtl {
     pub(super) fn remove_domain_impl(&self, domain: &str) -> Result<String, ActionError> {
         let node = self.running_node_for_action()?;
         let name = domains::normalize_domain(domain)
-            .map_err(|e| ActionError::Invalid(format!("couldn't parse the domain name: {e:#}")))?;
+            .map_err(|e| ActionError::Invalid(format!("the site address is not valid: {e:#}")))?;
         {
             let mut st = self
                 .ctl_shared

@@ -712,9 +712,9 @@ fn entry_error_names_the_running_node() {
     assert!(text.contains("already running on port 7777"), "{text}");
     assert!(text.contains(" open. There is no need"), "{text}");
     assert!(!text.contains("password reset"), "{text}");
-    assert!(!text.contains("Another port"), "{text}");
+    assert!(!text.contains("To use another port"), "{text}");
     let plain = super::entry_errors::entry_error_text(&e, false).to_string();
-    assert!(plain.contains("Another port"), "{plain}");
+    assert!(plain.contains("To use another port"), "{plain}");
 }
 
 /// A scratch settings directory for the second-instance tests.

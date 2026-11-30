@@ -16,7 +16,7 @@ use crate::web_gui::{ActionError, InviteText, InviteTextFuture, MemberError};
 use super::control_invites::{admins_of, internal};
 use super::state::NodeCtl;
 
-const GONE: &str = "this invite can no longer be shown";
+const GONE: &str = "Mesh Town can no longer show this invite";
 
 /// Writes the issue record, then keeps the strings when `path` is set. A failed keep is a journal line
 /// without the strings; the invite is still handed out.

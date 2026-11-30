@@ -90,7 +90,7 @@ impl NodeControl for FakeNode {
                 qr_text: qr.to_string(),
             }),
             _ => Err(MemberError::Action(ActionError::NotFound(
-                "this invite can no longer be shown".to_string(),
+                "Mesh Town can no longer show this invite".to_string(),
             ))),
         };
         Box::pin(async move { result })
