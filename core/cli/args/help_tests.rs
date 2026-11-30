@@ -192,7 +192,7 @@ fn run_help_words() {
         "Or use the MESHTOWN_INVITE variable",
         "Or use the MESHTOWN_CONFIG variable",
         "--set <PATH=VALUE>",
-        "Quote a JSON-like text",
+        "Quote text that looks like JSON",
         "--site <SITE>",
     ] {
         assert!(help.contains(want), "no \"{want}\":\n{help}");

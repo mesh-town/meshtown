@@ -114,7 +114,10 @@ fn read_only_from_get_refused() {
 fn restart_note_for_pending_field() {
     let reply = json!({"restart_pending": ["web.port"]});
     let notes = restart_notes(&reply, "web.port");
-    assert_eq!(notes, vec![format!("applies after {NET_NAME} restarts")]);
+    assert_eq!(
+        notes,
+        vec![format!("The setting applies after {NET_NAME} restarts.")]
+    );
 }
 
 #[test]

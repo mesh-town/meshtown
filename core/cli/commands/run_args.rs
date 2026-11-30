@@ -42,7 +42,7 @@ pub(crate) struct RunArgs {
     /// Treat a site as blocked for this computer. Mesh Town does not check the site. You can use this option more than once.
     #[arg(long = "block-site", value_name = "SITE")]
     pub(crate) blocked_domains: Vec<String>,
-    /// Change a setting for this run. Repeat it for more. Quote a JSON-like text. The tray takes the proxy port only from --socks-port.
+    /// Change a setting for this run, once or more. Quote text that looks like JSON. The tray reads the proxy port from --socks-port.
     #[arg(long = "set", value_name = "PATH=VALUE")]
     pub(crate) set: Vec<String>,
     /// The page port: filled from the global `--web-port` by `with_globals`.
