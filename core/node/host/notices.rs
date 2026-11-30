@@ -1,5 +1,5 @@
 //! Notices the host keeps for the page until they are acknowledged: today only "a network was deleted by
-//! an administrator". The list is per host, not per slot: the slot of a deleted network is gone.
+//! an admin". The list is per host, not per slot: the slot of a deleted network is gone.
 
 use std::sync::Mutex;
 
@@ -19,7 +19,7 @@ pub struct Notice {
     pub kind: &'static str,
     pub label: Option<String>,
     pub id_hex: Option<String>,
-    /// The full id of the administrator, in the form of `peers[].id_full`.
+    /// The full id of the admin, in the form of `peers[].id_full`.
     pub by: String,
     pub by_name: Option<String>,
     pub at_unix: u64,

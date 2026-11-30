@@ -14,13 +14,10 @@ use crate::transport::net::PeerId;
 
 use crate::web_gui::{LogPage, LogRing, LogSummary};
 
-/// The name of our node network in texts for people (tray, page, CLI, API error texts).
-/// The final product name hasn't been chosen yet — the final name
-/// must not contain the word VPN. If the name changes, only this constant is edited. It lives here, not in
-/// `app::view` (the tray texts), because almost all places that use it are in the library crate
-/// `meshtown`, while `app` exists only in the binary crate `meshtown`; the binary crate sees the
-/// constant as `crate::node::output::NET_NAME` (in `commands.rs` — by the import
-/// `use crate::node::output::{say, NET_NAME};`).
+/// The product name in texts for people (tray, page, CLI, API error texts).
+/// The name must not contain the word VPN. Change it only here.
+/// The library crate uses it in most places, so it is here and not in `app::view`.
+/// The binary crate reads it as `crate::node::output::NET_NAME`.
 pub const NET_NAME: &str = "Mesh Town";
 
 /// The app name in texts for people (tray). It is separate from `NET_NAME`:

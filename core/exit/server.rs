@@ -37,9 +37,8 @@ pub struct ExitConfig {
     pub enabled: Arc<AtomicBool>,
     /// Whoever passed the handshake has the right to ask.
     pub members: Members,
-    /// The node's own domain list. Filled in `node::start_node` right after the list is opened; the rule
-    /// refusing a domain not on the list has been removed — the exit owner serves any domain and controls
-    /// only `exit.enabled`, the field stays in reserve for a future exit switch of its own.
+    /// The node's own domain list. `node::start_node` fills it right after it opens the list.
+    /// The exit does not check it: the exit owner serves any domain and controls only `exit.enabled`.
     pub list: Arc<OnceLock<DomainList>>,
     /// The node's resolver.
     pub resolver: Arc<Resolver>,
@@ -114,8 +113,7 @@ impl ServiceHandler for ExitService {
 }
 
 /// Reads the raw bytes of the request frame: first two bytes, then the name and port by their length.
-/// A read error is not distinguished further: the caller replies `EXIT_CODE_BAD_REQUEST` without details
-/// (as before it was moved into a separate function).
+/// A read error is not distinguished further: the caller replies `EXIT_CODE_BAD_REQUEST` without details.
 async fn read_request_raw(recv: &mut BoxRecv) -> std::result::Result<Vec<u8>, ()> {
     let mut head = [0u8; 2];
     recv.read_exact(&mut head).await.map_err(|_| ())?;

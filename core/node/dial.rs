@@ -69,10 +69,10 @@ impl PeerDialer {
         }
     }
 
-    /// Starts a dial if `Members` lets it; otherwise the id is already a member or is already being dialed
-    /// another way — the outcome will come with its own `Up`/`DialFailed`, not through this retry. The transport is already
-    /// closed (the node is stopping or switching networks) — no dial is started at all: the connection
-    /// won't come up anyway, and a log line would be false.
+    /// Starts a dial if `Members` allows it. It starts no dial in two cases. First, the id is already a member
+    /// or is already being dialed in another way: the outcome comes with its own `Up` or `DialFailed`, not through
+    /// this retry. Second, the transport is closed (the node is stopping or switching networks): the connection
+    /// cannot come up, and a log line would be false.
     fn start_dial(&mut self, addr: PeerAddr, attempt: u32) {
         if self.stack.is_closed() {
             return;

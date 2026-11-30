@@ -321,8 +321,8 @@ impl NodeCtl {
     }
 
     /// A new cycle: a new `boot_id`, `uptime_sec` from zero; called by `run_cycles` before every `start`,
-    /// does not touch log lines. The snapshot before the first call carries the id of cycle zero — that is how it was
-    /// before the stamp moved out of `output`; do not make the first call conditional.
+    /// does not touch log lines. The snapshot before the first call carries the id of cycle zero.
+    /// Do not make the first call conditional.
     pub(crate) fn renew_boot_stamp(&self) {
         let stamp = super::boot_stamp::BootStamp::new();
         self.ctl_shared
@@ -347,8 +347,8 @@ impl NodeCtl {
         }
     }
 
-    /// `Starting → NoNetwork`, leaves `Stopping` and `Up` alone (if behind a failed `Switch` in the
-    /// queue a `Stop` already sits, the "stopping" display must not change to "waiting for a network").
+    /// `Starting → NoNetwork`, leaves `Stopping` and `Up` alone (if the queue holds a `Stop` after a failed
+    /// `Switch`, the "stopping" display must not change to "waiting for a network").
     pub(crate) fn mark_no_network(&self) {
         let mut st = self
             .ctl_shared

@@ -50,7 +50,7 @@ impl ClientsState {
             .retain(|_, at| *at + EXIT_CLIENT_LINGER > now);
     }
 
-    /// `false` if the connection no longer exists.
+    /// `false` if the connection does not exist.
     fn add_stream(&mut self, token: u64) -> bool {
         let Some(conn) = self.conns.get_mut(&token) else {
             return false;
@@ -142,7 +142,7 @@ pub struct ConnRef {
 }
 
 impl ConnRef {
-    /// Counts a successfully opened stream. If the connection no longer exists, the guard is empty and means nothing.
+    /// Counts a successfully opened stream. If the connection does not exist, the guard is empty and means nothing.
     pub fn register_stream(&self) -> StreamGuard {
         let mut guard = self.clients.0.lock().unwrap();
         guard.purge(Instant::now());

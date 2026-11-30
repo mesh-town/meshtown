@@ -27,7 +27,7 @@ const TEXT_WAITING: &str =
     "Waiting for members of the town: as soon as anyone from the invite is online, \
 this computer will join the town.";
 
-/// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` no longer has one).
+/// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` has none).
 pub(super) struct InviteWait {
     invite_gen: u64,
     view: InviteJoinView,
