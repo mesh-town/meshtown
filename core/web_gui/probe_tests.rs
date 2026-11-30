@@ -68,3 +68,25 @@ fn listener_with_status_json_is_a_node() {
     assert!(node_page_answers(port));
     server.join().unwrap();
 }
+
+#[test]
+fn request_omits_token_with_crlf() {
+    let r = request_text(7777, "bad\r\nX-Evil: 1", "GET", "/api/state", None);
+    assert!(!r.contains("X-Meshtown-Token"), "{r}");
+    assert!(!r.contains("X-Evil"), "{r}");
+}
+
+#[test]
+fn request_omits_token_outside_alphanumerics() {
+    for token in ["", "a b", "a-b", "tok\n", "tök"] {
+        let r = request_text(7777, token, "GET", "/api/state", None);
+        assert!(!r.contains("X-Meshtown-Token"), "{token:?}: {r}");
+    }
+}
+
+#[test]
+fn request_on_port_80_has_host_without_port() {
+    let r = request_text(80, "T", "GET", "/api/state", None);
+    assert!(r.contains("Host: 127.0.0.1\r\n"), "{r}");
+    assert!(r.contains("Origin: http://127.0.0.1\r\n"), "{r}");
+}

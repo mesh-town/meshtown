@@ -40,9 +40,6 @@ pub struct ParsedConfigFile {
 /// Paths are `section.key`, without the `config.` prefix.
 const RETIRED: &[&str] = &["transport.mode"];
 
-/// The section of the old placeholder `full_tunnel` (always `false`): dropped on the next write without a word.
-const LEGACY_SILENT: &str = "full_tunnel";
-
 /// What is on disk: one value per file and short-lived, so the large parsed document is not boxed.
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)]
@@ -165,7 +162,7 @@ fn unknown_config_paths(cfg: &Value) -> (Vec<String>, Vec<String>) {
         return (unknown, retired);
     };
     for (k, v) in cfg_obj {
-        if k == "version" || k == LEGACY_SILENT {
+        if k == "version" {
             continue;
         }
         if !fields::section_names().contains(&k.as_str()) {
@@ -294,7 +291,3 @@ mod named_tests;
 #[cfg(test)]
 #[path = "parse_net_tests.rs"]
 mod net_tests;
-
-#[cfg(test)]
-#[path = "parse_legacy_tests.rs"]
-mod legacy_tests;

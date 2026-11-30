@@ -15,16 +15,13 @@ use serde_json::{json, Value};
 
 use crate::web_gui::auth::password::{self, PasswordVerdict};
 use crate::web_gui::auth::password_file::{self, PasswordFileState};
-use crate::web_gui::auth::tickets::Via;
+use crate::web_gui::auth::tickets::{Via, TEMP_TTL_SECS};
 use crate::web_gui::guard::{ct_eq, Credential};
 use crate::web_gui::http::{json_err, ConnInfo};
 use crate::web_gui::{cookie, App};
 
 mod token;
 pub(super) use token::{status_handler, token_handler};
-
-/// How long a temporary token issued by `reset` lives (seconds, like `TEMP_TTL`).
-const RESET_EXPIRES_SEC: u64 = 600;
 
 /// A string field of the body: no body, not JSON or no such field — 400 `bad_request`.
 pub(super) fn body_string_field(bytes: &[u8], name: &str) -> Result<String, Response> {
@@ -238,7 +235,7 @@ pub(super) async fn reset_handler(State(app): State<Arc<App>>, headers: HeaderMa
     tickets.close_sessions_except(None);
     tickets.drop_temp_tokens();
     drop(tickets);
-    let body = json!({"urls": app.shared.issue_entry_urls(), "expires_sec": RESET_EXPIRES_SEC});
+    let body = json!({"urls": app.shared.issue_entry_urls(), "expires_sec": TEMP_TTL_SECS});
     (StatusCode::OK, axum::Json(body)).into_response()
 }
 
@@ -251,7 +248,7 @@ pub(super) async fn link_handler(State(app): State<Arc<App>>, headers: HeaderMap
     }
     let body = json!({
         "urls": app.shared.issue_entry_urls(),
-        "expires_sec": RESET_EXPIRES_SEC,
+        "expires_sec": TEMP_TTL_SECS,
         "password_set": app.shared.auth.password_set(),
     });
     (StatusCode::OK, axum::Json(body)).into_response()

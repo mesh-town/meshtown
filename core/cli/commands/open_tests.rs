@@ -27,6 +27,6 @@ fn browser_decision_table() {
 
 #[test]
 fn tail_depends_on_password() {
-    assert!(tail(false).contains("10 minutes"));
+    assert!(tail(false).contains(&crate::web_gui::auth::tickets::temp_ttl_text()));
     assert!(tail(true).contains("password"));
 }

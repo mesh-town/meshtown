@@ -1,6 +1,8 @@
 //! The request bytes verbatim: method, path, `Host`/`Origin`, the token (only if it consists of
 //! `[0-9A-Za-z]`), the body length.
 
+use crate::web_gui::probe::{host_header, token_is_well_formed};
+
 /// The request bytes verbatim. A `token` that is empty or has a character outside `[0-9A-Za-z]` does not go into the
 /// headers — there is no `X-Meshtown-Token` line.
 pub(crate) fn request_bytes_without_body(
@@ -38,19 +40,6 @@ pub(crate) fn request_bytes_put(path: &str, port: u16, token: &str, body: &[u8])
     let mut out = out.into_bytes();
     out.extend_from_slice(body);
     out
-}
-
-/// `Host`/`Origin` as in `guard.rs:32–36`: on port 80 — without the port.
-fn host_header(port: u16) -> String {
-    if port == 80 {
-        "127.0.0.1".to_string()
-    } else {
-        format!("127.0.0.1:{port}")
-    }
-}
-
-fn token_is_well_formed(token: &str) -> bool {
-    !token.is_empty() && token.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 #[cfg(test)]

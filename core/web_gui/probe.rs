@@ -103,12 +103,28 @@ fn link_error_from_io(e: std::io::Error) -> LinkError {
     LinkError::Io(e)
 }
 
+/// `Host`/`Origin` value as `guard.rs` compares it: on port 80 — without the port.
+pub(crate) fn host_header(port: u16) -> String {
+    if port == 80 {
+        "127.0.0.1".to_string()
+    } else {
+        format!("127.0.0.1:{port}")
+    }
+}
+
+/// A token goes into a header only if it is not empty and holds `[0-9A-Za-z]` alone: no CR, LF or space can
+/// split the header. Both local API clients (the CLI and the tray) use this check.
+pub(crate) fn token_is_well_formed(token: &str) -> bool {
+    !token.is_empty() && token.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
 fn request_text(port: u16, token: &str, method: &str, path: &str, body: Option<&str>) -> String {
     let body = body.unwrap_or("");
-    let mut req = format!("{method} {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n");
-    req.push_str(&format!(
-        "Origin: http://127.0.0.1:{port}\r\nX-Meshtown-Token: {token}\r\n"
-    ));
+    let host = host_header(port);
+    let mut req = format!("{method} {path} HTTP/1.0\r\nHost: {host}\r\nOrigin: http://{host}\r\n");
+    if token_is_well_formed(token) {
+        req.push_str(&format!("X-Meshtown-Token: {token}\r\n"));
+    }
     if !body.is_empty() {
         req.push_str(&format!(
             "Content-Type: application/json\r\nContent-Length: {}\r\n",
