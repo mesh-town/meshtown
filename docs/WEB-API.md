@@ -1,22 +1,23 @@
 # HTTP API contract and config schema for the node
 
-This document is the canonical contract for the node page's HTTP API and for the config schema. The contract is edited
-here directly.
+This document is the canonical contract for the HTTP API of the Mesh Town page and for the config schema. Change the
+contract only in this document.
 
-In the API, the CLI and the settings file a town is called `network`.
+A town is a private group of computers. Only its members can reach each other. In the API, the CLI and the settings
+file, a town is called `network`.
 
-The demo node (`core/examples/web_demo/`, tested by the `make web-check` suite — Playwright, `core/web_gui/e2e/`) and
-the frontend (`core/web_gui/ui/vue/src/`) must match this document character for character: field names, error codes
-and enum values.
+The demo node (`core/examples/web_demo/`) and the frontend (`core/web_gui/ui/vue/src/`) must match this document
+exactly: field names, error codes and enum values. The `make web-check` suite (Playwright, `core/web_gui/e2e/`) tests
+the demo node.
 
-The `config` document (section 2, `WEB-API-config.md`) is stored on disk as described in `CONFIG-FILE.md`: where the
-file lives, how it survives a process crash and how config versions migrate. There is one schema for both documents;
-they must not diverge.
+`CONFIG-FILE.md` describes how the node stores the `config` document (section 2, `WEB-API-config.md`) on disk: where
+the file is, how the file stays intact after a process crash, and how config versions migrate. Both documents use one
+schema, so they must not differ.
 
-The document is split into parts:
+The document has these parts:
 
 - This file — 1. HTTP API contract: 1.1 General rules; 1.2 Static files; 1.3 `GET /api/state` (example); 1.4 `GET /api/log`;
-  1.5 `GET /api/log/download`; 1.10 Sign-in: `/api/auth/*`; 1.11 Networks; 1.12 Members (heading and a pointer).
+  1.5 `GET /api/log/download`; 1.10 Sign-in: `/api/auth/*`; 1.11 Towns; 1.12 Members (heading and a pointer).
 - `WEB-API-config.md` — 1.6 `GET /api/config`; 1.7 `PUT /api/config`; 1.8 Actions; 1.9 Backup (not done now);
   2. Config schema.
 - `WEB-API-state.md` — 1.3 field notes: exact enum values for each snapshot group.
@@ -28,15 +29,15 @@ The document is split into parts:
 
 ### 1.1 General rules
 
-- **Listening address.** The node listens on a literal IPv4 address chosen by the access mode `web.access`
+- **Listening address.** The node listens on a literal IPv4 address that the access mode `web.access` chooses
   (section 2 in `WEB-API-config.md`):
   `localhost` — `127.0.0.1`, `localnet` (default) — `0.0.0.0`. The default port is 7777.
-  It does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
-  The mode only affects access to the node settings page, not the network or traffic.
-- **Several networks.** A node can work with several networks at once. One network's routes exist under two
-  addresses:
-  `/api/<route>` is the primary network, `/api/net/{slot}/<route>` is the network with the id `{slot}`
-  (`main` for the primary one). The same handler serves both. An id that names no network gives
+  The node does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
+  The mode affects only access to the node settings page, not the town or traffic.
+- **Several towns.** A node can work with several towns at once. The routes of one town exist under two
+  paths:
+  `/api/<route>` serves the primary town, and `/api/net/{slot}/<route>` serves the town with the id `{slot}`
+  (`main` for the primary one). The same handler serves both. An id that names no town gives
   404 `unknown_net`. Process routes (the log, sign-in, `actions/stop`, `token/rotate`, `/api/nets`,
   `/api/overview`) have no prefix. Details in 1.11.
 - **Content type.** All responses are `Content-Type: application/json; charset=utf-8`, except static files and
@@ -46,59 +47,61 @@ The document is split into parts:
   `Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`.
   No response has an `Access-Control-Allow-Origin` header.
 - **Checks on every request, in this order:**
-  1. **Peer address** (who connected). `localhost` admits only `127.0.0.0/8`. `localnet` also admits
-     `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `169.254.0.0/16`. The shared ISP address range
-     `100.64.0.0/10` and public addresses are not admitted in any mode. The node closes a rejected
-     connection immediately without reading the request. If the mode was narrowed while the connection
-     was open, the next request on it gets 403 `bad_peer`.
-  2. **`Host`** must be exactly one value: the IPv4 literal of the local address of the socket that
-     accepted the connection, with `:<port>` (without the port if it is 80). Examples: `127.0.0.1:7777`
-     when opened from this machine, `192.168.1.5:7777` when opened from the network. Otherwise the answer is
-     403 `bad_host`.
-     Names, including `http://localhost:7777`, are rejected here (DNS rebinding protection). This is expected.
-     One exception: when the client address is loopback (`127.0.0.0/8`, `::1`),
-     `Host` may instead be `<label>.meshtown` or `<label>.meshtown:<port>` (one label of `a-z`, `0-9`, `-`,
-     1–63 characters, letter case ignored; port 1–65535). This is how a page published by a node opens
-     through the mesh proxy. From any other client such a name is still `bad_host`. A request with an
+  1. **Client IP address** (who connected). `localhost` admits only `127.0.0.0/8`. `localnet` also admits
+     `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `169.254.0.0/16`. The node does not admit the shared ISP
+     address range `100.64.0.0/10` or public IP addresses in any mode. The node closes a rejected
+     connection immediately, without reading the request. If someone narrows the mode while a connection
+     is open, the next request on that connection gets 403 `bad_peer`.
+  2. **`Host`** must be exactly one value: the local IPv4 address of the socket that
+     accepted the connection, followed by `:<port>` (omit the port if it is 80). Examples: `127.0.0.1:7777`
+     when the page opens from this computer, `192.168.1.5:7777` when the page opens from the local network. Otherwise
+     the answer is 403 `bad_host`.
+     The node rejects names here, including `http://localhost:7777` (DNS rebinding protection). This is the intended
+     behavior.
+     One exception: if the client IP address is loopback (`127.0.0.0/8`, `::1`),
+     `Host` may instead be `<label>.meshtown` or `<label>.meshtown:<port>`. The label has 1–63 characters from `a-z`,
+     `0-9` and `-`, and the node ignores letter case. The port is 1–65535. This is how a page that a node shares opens
+     through the local proxy. From any other client, such a name is still `bad_host`. A request with an
      absolute-form target (`GET http://… HTTP/1.1`) is also `bad_host`.
-  3. **`Origin`.** For all methods except `GET` and `HEAD` it is required and must be exactly
+  3. **`Origin`.** For all methods except `GET` and `HEAD`, the request must have it, and it must be exactly
      `http://<Host>` (the same `Host` as in item 2, including an accepted `.meshtown` name). Otherwise the answer is
-     403 `bad_origin`. For `GET`/`HEAD` a missing `Origin` is allowed (a plain navigation by address); a present one
-     is checked the same way.
-     The session lives in a cookie, so `Origin` also protects against a request from a foreign page. It is
-     required on any state-changing method, not only on `POST`/`PUT`/`DELETE`.
-  4. **Credentials.** In order: a valid session cookie (see 1.10), otherwise the persistent token —
-     the `X-Meshtown-Token` header or the `?token=` parameter in the address (compared byte by byte in constant
-     time). A temporary token does not work here: only `POST /api/auth/token` accepts it.
-     If nothing matched, the answer is 401 `bad_token`.
+     403 `bad_origin`. For `GET` and `HEAD`, the node allows a missing `Origin` (a plain navigation by URL) and checks
+     a present `Origin` in the same way.
+     The session is in a cookie, so `Origin` also protects against a request from a foreign page. Every
+     state-changing method requires `Origin`, not only `POST`, `PUT` and `DELETE`.
+  4. **Credentials.** The node checks credentials in this order: a valid session cookie (see 1.10), and then the
+     persistent token.
+     The token is the `X-Meshtown-Token` header or the `?token=` parameter in the URL. The node compares the token
+     byte by byte in constant time. A temporary token does not work here: only `POST /api/auth/token` accepts it.
+     If nothing matches, the answer is 401 `bad_token`.
 
-     Credentials are required on **all `/api/*` addresses**, except `GET /api/auth/status`,
-     `POST /api/auth/token` and `POST /api/auth/login`. Static page files do not need them. Reasons:
-     - The browser requests `<link href="css/…">` and `<script src="bundle/app.js">` by itself, so a header cannot
-       be attached, and `?token=` cannot be appended to the static `index.html`.
-     - Requiring credentials on `/` is also impossible: after `history.replaceState` the address bar no longer has
-       the token, and a plain refresh with F5 would give 401 instead of the page.
-     - The static files are a constant built into the binary. They contain no node state, key or token, so
-       reading them from a foreign page is useless.
+     All `/api/*` paths require credentials, except `GET /api/auth/status`,
+     `POST /api/auth/token` and `POST /api/auth/login`. Static page files do not need credentials. The reasons are:
+     - The browser requests `<link href="css/…">` and `<script src="bundle/app.js">` automatically, so these requests
+       cannot carry a header, and `?token=` cannot be added to the static `index.html`.
+     - The node cannot require credentials on `/` either. After `history.replaceState`, the address bar no longer has
+       the token. A plain refresh with F5 would then give 401 instead of the page.
+     - The static files are a constant that the build puts into the binary. They contain no node state, key or token,
+       so reading them from a foreign page is useless.
 
-     All data and all commands sit behind credentials on `/api/*`. Checks 1–3 apply to everything, static files
-     included.
+     All data and all commands on `/api/*` need credentials. Checks 1–3 apply to everything, including static files.
 - **Session cookie:** `mesh_<first 10 characters of the node public key>=<id>; Path=/; HttpOnly;
-  SameSite=Strict; Max-Age=604800` (7 days from sign-in, not extended), without `Secure` because the page
-  is served over HTTP.
-  - The node key in the name keeps two nodes on one host from overwriting each other's
-    sessions (a cookie does not distinguish ports).
+  SameSite=Strict; Max-Age=604800` (7 days from sign-in, the node does not extend it), without `Secure` because the node
+  serves the page over HTTP.
+  - The node key in the name stops two nodes on one computer from overwriting the sessions of each other
+    (a cookie does not distinguish ports).
   - The session id is 32 random bytes in the same text form as the token.
-  - The session table lives in process memory, so a node restart signs everyone out.
-- **Plain HTTP limits.** The page is served over HTTP without TLS. On a local network the password, token and
-  cookie travel in clear text, and anyone listening to the network can intercept them. The `localhost` mode does not
-  expose them to the network.
-  - A page port published to the network via `ports.published` reaches the page from the address `127.0.0.1` (the
-    node itself connects to the local port) and bypasses the access mode. A network member can then guess the
-    password, sharing the attempt counter with the owner on `127.0.0.1`. Do not publish the page port.
-  - On a router the `localnet` mode listens on all interfaces, and the peer filter accepts private addresses. If the
-    ISP's WAN address is private (`10/8`, `172.16/12`), only the WAN firewall keeps strangers out (OpenWrt drops
-    incoming WAN connections by default).
+  - The session table is in process memory, so a node restart ends all sessions.
+- **Plain HTTP limits.** The node serves the page over HTTP without TLS. On a local network, the password, token and
+  cookie travel in clear text, and anyone on the local network can intercept them. The `localhost` mode does not
+  expose them to the local network.
+  - If you share the page port with the town through `ports.published`, the page receives the connection from the IP
+    address `127.0.0.1` (the node itself connects to the local port), and the connection bypasses the access mode. A
+    member of the town can then guess the password, and the guesses share the attempt counter with the owner on
+    `127.0.0.1`. Do not share the page port.
+  - On a router, the `localnet` mode listens on all interfaces, and the client IP filter accepts private IP addresses.
+    If the WAN address from the ISP is private (`10/8`, `172.16/12`), only the WAN firewall blocks strangers (OpenWrt
+    drops incoming WAN connections by default).
 - **Error body.** Always `{"error":"<code>","message":"<in English>"}`, plus the fields specified for
   the particular code.
 
@@ -111,52 +114,52 @@ The full code list:
 | 400 | `bad_password_format` | the password is shorter than 8 or longer than 256 characters (1.10) |
 | 401 | `bad_token` | no credentials (session or persistent token) or the token is wrong; for a token exchange — the token did not match |
 | 401 | `bad_password` | the sign-in password did not match (1.10) |
-| 403 | `bad_peer` | the peer address is not admitted by the current access mode (1.1, item 1) |
+| 403 | `bad_peer` | the current access mode does not admit the client IP address (1.1, item 1) |
 | 403 | `bad_host` | a foreign `Host` or an absolute-form target |
 | 403 | `bad_origin` | a foreign or missing `Origin` on a state-changing method |
-| 403 | `token_only` | a password reset or a sign-in link goes only with the persistent token in the header (1.10) |
-| 404 | `not_found` | unknown address |
-| 405 | `bad_method` | the method is not supported at this address |
+| 403 | `token_only` | a password reset or a sign-in link works only with the persistent token in the header (1.10) |
+| 404 | `not_found` | unknown path |
+| 405 | `bad_method` | the path does not support the method |
 | 409 | `no_password` | sign-in by password, but no password is set or the file is unreadable (1.10) |
 | 409 | `no_storage` | nowhere to save the password: the node has no directory for the file (1.10) |
-| 409 | `stale_rev` | the config revision is stale — changed in another tab, by the node itself or by hand-editing the file (`rev` lives in the file and survives a node restart); the body has the current `rev` and `config` |
+| 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |
 | 409 | `busy` | the previous identical action is still running: a repeated `find-exit`/`check-domain` for the same domain while it has `checking: true`, and a repeated `check-all` while the previous queue has not drained |
 | 413 | `too_large` | the body is larger than 256 KiB |
 | 422 | `invalid` | the document failed validation; the body has `fields` |
-| 422 | `invalid_key` | the network key did not parse; the body has `word` — the word that tripped it, if the error is in a word |
+| 422 | `invalid_key` | the town key did not parse. If the error is in one word, the body has `word`: the word that caused the error |
 | 422 | `not_available` | enabling something this build does not have (start at login without the tray) or the system refused to create or remove the login entry |
-| 429 | `too_many_attempts` | too many failed sign-in attempts from this address; the `Retry-After` header is the seconds until the next attempt (1.10) |
-| 429 | `rate_limited` | too often; the body has `retry_after_sec`. Reserved for a future rate limit — neither the node nor the demo node returns it now, but the page must understand it as a temporary refusal and not show the "Mesh Town is not responding" banner |
+| 429 | `too_many_attempts` | too many failed sign-in attempts from this IP address; the `Retry-After` header is the seconds until the next attempt (1.10) |
+| 429 | `rate_limited` | too often; the body has `retry_after_sec`. The code is for a future rate limit. Neither the node nor the demo node returns it now. The page must treat it as a temporary refusal and must not show the "Mesh Town is not responding" banner |
 | 503 | `stopping` | the node is already stopping |
-| 500 | `config_write_failed` | the settings file was not written (no permission, disk full); nothing is applied, `rev` did not grow — applying a setting without saving it is not allowed: the node would behave differently from what its own file says |
+| 500 | `config_write_failed` | the node could not write the settings file (no permission, disk full). The node applies nothing, and `rev` does not grow. The node must not apply a setting without saving it, because it would then behave differently from its own file |
 | 500 | `internal` | everything else |
 
 ### 1.2 Static files
 
-| Method | Address | Content type |
+| Method | Path | Content type |
 |---|---|---|
 | GET | `/` | `text/html; charset=utf-8` |
 | GET | `/css/NN-*.css` (8 files, see `core/web_gui/ui/css/`) | `text/css; charset=utf-8` |
 | GET | `/bundle/app.js` (built Vue, committed, `make web-build`) | `text/javascript; charset=utf-8` |
 
-These addresses do not require credentials (rationale in 1.1); the peer address, `Host` and `Origin` are checked.
-No directory listing is served; any other path is 404 `not_found`, including `/favicon.ico`.
+These paths do not require credentials (the reason is in 1.1). The node checks the client IP address, `Host` and
+`Origin`. The node serves no directory listing. Any other path gives 404 `not_found`, including `/favicon.ico`.
 
-So that the browser does not request `/favicon.ico` and litter the console, the `<head>` has
-`<link rel="icon" href="data:,">`, and the page replaces it with a ring icon `data:image/svg+xml,…`.
-That is why the CSP allows `img-src data:`, exactly for the tab icon. `data:` images do not execute
+The `<head>` has `<link rel="icon" href="data:,">`, so the browser does not request `/favicon.ico` and does not fill
+the console with errors. The page replaces this icon with a ring icon `data:image/svg+xml,…`.
+This is why the CSP allows `img-src data:`, only for the tab icon. `data:` images do not execute
 code, and `default-src 'none'` stays.
 
 ### 1.3 `GET /api/state` — state snapshot
 
-The state is served in full on every request; there are no partial responses. The address
-`/api/net/{slot}/state` answers for one network. Besides the fields below, every state carries:
+The node sends the full state on every request; there are no partial responses. The path
+`/api/net/{slot}/state` answers for one town. Besides the fields below, every state has:
 
-- `api` — the multi-network reply version (`2`);
-- `slot` — the id of the described network;
-- `nets` — every node network's brief (see 1.11).
+- `api` — the version of the multi-town reply (`2`);
+- `slot` — the id of the town that the state describes;
+- `nets` — a short summary of every town of the node (see 1.11).
 
-Example (the values are made up, but all fields are required; `null` is allowed where marked):
+Example (the values are examples, but all fields are required; `null` is allowed where marked):
 
 ```json
 {
@@ -290,10 +293,10 @@ Example (the values are made up, but all fields are required; `null` is allowed 
 }
 ```
 
-Field notes and exact enum values for every snapshot group (node, network, peers, exit and route,
+Field notes and exact enum values for every snapshot group (node, town, other nodes, exit and route,
 transport, ports, log) are in `WEB-API-state.md`.
 
-What each interface element takes from this snapshot is in the table in section 4.
+Section 4 has a table that shows what each interface element takes from this snapshot.
 
 ### 1.4 `GET /api/log` — log
 
@@ -301,12 +304,13 @@ Parameters:
 
 - `after` — integer, optional;
 - `limit` — 1…2000, default 500;
-- `net` — a network id, optional: only the lines written for that network (process-wide lines are left out);
-  `main` selects the main network.
+- `net` — a town id, optional: the response has only the lines written for that town, and no process-wide lines;
+  `main` means the main town.
 
-There are no other parameters, in particular no `tag`. The page, not the node, filters by tag and searches by
-substring: the whole buffer is already on the page. Filtering on the node would force a log download whenever a chip
-changes and would break the `after` cursor's continuity.
+There are no other parameters, and there is no `tag` parameter. The page filters the log by tag and searches it by
+substring. The node does not, because the whole buffer is already on the page. If the node filtered the log, the page
+would download the log again each time a chip (a tag button on the page) changes, and the `after` cursor would no
+longer continue in order.
 
 ```json
 {
@@ -321,29 +325,29 @@ changes and would break the `after` cursor's continuity.
 }
 ```
 
-- `lines` are sorted by ascending `seq`, with no gaps inside the response.
-- `gap: true` — the requested `after` is older than `first_seq`, some lines have already been evicted from the ring;
-  the page clears the window and draws what arrived.
+- `lines` are in ascending `seq` order, with no gaps inside the response.
+- `gap: true` means that the requested `after` is older than `first_seq`, because the node has already removed some
+  lines from the ring buffer. The page clears the window and draws the lines that it received.
 - `text` is a ready-made string **without** the timestamp and tag. The page assembles them in the format of
-  `core/node/output.rs`: `"+" + t.toFixed(1).padStart(7) + "s [" + tag + "] " + text`. This keeps the node from
-  repeating what is already in the fields.
-- `net` (string) is present on a line only while more than one network runs and the line belongs to one of them;
-  otherwise the line has exactly the four fields above. With several networks the page shows it as `[<net>] `
+  `core/node/output.rs`: `"+" + t.toFixed(1).padStart(7) + "s [" + tag + "] " + text`. So the node does not
+  repeat what is already in the fields.
+- `net` (string) is present on a line only while more than one town runs and the line belongs to one of them.
+  Otherwise the line has exactly the four fields above. With several towns, the page shows it as `[<net>] `
   before `text`.
 
 ### 1.5 `GET /api/log/download` — log download
 
 Returns the whole buffer as `text/plain; charset=utf-8`, with lines in the exact node format
 (`+  141.3s [socks] …`) and the header `Content-Disposition: attachment; filename="meshtown-<boot_id>.log"`.
-While more than one network runs, lines that belong to a network have `[<id>] ` before the text
+While more than one town runs, lines that belong to a town have `[<id>] ` before the text
 (`+  141.3s [socks] [ab2c3d] …`); other lines are unchanged.
 
-Credentials are accepted as everywhere (1.1). The download is a plain navigation without headers, so the session
-cookie goes along by itself and the persistent token goes in the `?token=` parameter.
+The node accepts credentials as for every other route (1.1). The download is a plain navigation without headers, so the
+browser sends the session cookie automatically, and the persistent token goes in the `?token=` parameter.
 
 ### 1.10 Signing in to the page: `/api/auth/*`
 
-All endpoints pass the 1.1 checks (peer, `Host`, `Origin`); state-changing methods need `Origin`. Errors have
+All endpoints pass the 1.1 checks (client IP address, `Host`, `Origin`); state-changing methods need `Origin`. Errors have
 the usual form `{"error","message"}`. The `via` field says how the session was opened:
 
 - `"token"` — the persistent token (the tray and scripts read it from the `web-token` file);
@@ -361,138 +365,145 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 | POST `/api/auth/reset` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600}` | 403 `token_only`, 500 `internal` |
 | POST `/api/auth/link` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600,"password_set":bool}` | 403 `token_only` |
 
-What it means:
+What each endpoint does:
 
 - **`status`** — the page uses it to decide what to show: the sign-in screen, the first-password screen or
   the shell.
-  - `access` is the mode from settings; `listening` is the address the process listens on right now.
-  - They diverge until a widened mode (`localhost` → `localnet`) takes effect after a node restart. Narrowing takes
+  - `access` is the mode from the settings. `listening` is the IP address that the process listens on right now.
+  - They differ until a node restart applies a wider mode (`localhost` → `localnet`). A narrower mode takes
     effect at once.
   - An unreadable password file counts as "no password" (`password_set:false`); sign-in is then by token only.
 - **`token`** — exchanges a token for a cookie. It accepts a temporary token or the persistent one.
-  - A temporary token is single-use (spent by the first presentation), lives 10 minutes, is kept in process
-    memory, has 52 characters, and no more than 8 are alive at once.
-  - A temporary token works only here, not as a header or `?token=` on other addresses.
-  - When opening an address with `?token=`, the page calls this endpoint itself and removes the token from the
-    address.
+  - A temporary token works once (the first use spends it), stays valid for 10 minutes, stays in process
+    memory, has 52 characters, and no more than 8 are valid at once.
+  - A temporary token works only on this path, not as a header or as `?token=` on other paths.
+  - When the page opens with `?token=` in the URL, the page calls this endpoint and removes the token from the
+    URL.
 - **`login`** — checks the password. The comparison (PBKDF2-HMAC-SHA256, 600,000 iterations) runs on a background
-  thread, one at a time, so it does not occupy the node's worker threads. The password is read from the file on
-  every sign-in (format — `CONFIG-FILE.md`, section 8.2), so `password reset` on a running node takes effect at
+  thread, one at a time, so it does not occupy the node's worker threads. The node reads the password file on
+  every sign-in (format: `CONFIG-FILE.md`, section 8.2), so `password reset` on a running node takes effect at
   once.
 - **`password`** — sets or changes the password without asking for the old one (the session has already proven
-  ownership). A change invalidates all other sessions and all live temporary tokens. Length is counted in
+  ownership). A change invalidates all other sessions and all live temporary tokens. The node counts the length in
   characters.
-- **`reset`** — the same as `meshtown password reset`. It deletes the password file, invalidates all sessions and
-  all previously issued live temporary tokens, then issues a new temporary token (after the reset only it works).
-  It returns sign-in addresses with that token: with `localnet`, two — `127.0.0.1` and the local network address,
-  if found. Only the persistent token in the header works; a cookie and `?token=` do not. The attempt limiter does
-  not count this endpoint.
-- **`link`** — the same as `meshtown open`. It returns sign-in addresses without changing the password, sessions or
-  earlier temporary tokens. With no password set the addresses carry a new temporary token; with a password set
-  they have no token (`password_set:true`). Only the persistent token in the header works.
-- **`logout`** — closes the request's session and erases the cookie; without a session it only erases the cookie.
-- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the request's own session.
+- **`reset`** — the same as `meshtown password reset`. It deletes the password file and invalidates all sessions and
+  all temporary tokens that it issued before. Then it issues a new temporary token (after the reset, only this token
+  works). It returns sign-in URLs with that token. With `localnet`, it returns two URLs: one for `127.0.0.1` and one
+  for the local network IP address, if the node finds it. Only the persistent token in the header works; a cookie and
+  `?token=` do not. The attempt limiter does not count this endpoint.
+- **`link`** — the same as `meshtown open`. It returns sign-in URLs without changing the password, the sessions or
+  earlier temporary tokens. If no password is set, the URLs have a new temporary token. If a password is set, the URLs
+  have no token (`password_set:true`). Only the persistent token in the header works.
+- **`logout`** — closes the session of the request and erases the cookie; without a session it only erases the cookie.
+- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the session of the request.
 
-**Attempt limiter** — by peer IP, separately for each address:
+**Attempt limiter** — by client IP address, separately for each IP address:
 
-- 5 failures in 15 minutes block the address for 60 seconds. Each next failure after the block ends doubles the
+- 5 failures in 15 minutes block the IP address for 60 seconds. Each next failure after the block ends doubles the
   period, up to 15 minutes.
-- While an address is blocked, `token` and `login` answer 429 with `Retry-After` (seconds, at least 1). They do not
+- While an IP address is blocked, `token` and `login` answer 429 with `Retry-After` (seconds, at least 1). They do not
   check the password, and the attempt does not count as a failure.
 - Success resets the counter. A failed token exchange is also a failure.
-- There is no global counter; otherwise anyone on the network could lock out the owner.
-- The table holds up to 1024 addresses.
+- There is no global counter. Otherwise anyone on the local network could block the owner.
+- The table holds up to 1024 IP addresses.
 
 **Sessions:**
 
-- No more than 64 at once (on overflow the oldest is evicted); lifetime 7 days from sign-in, not extended.
+- The node keeps no more than 64 sessions at once. When the limit is reached, the node removes the oldest session. A
+  session lasts 7 days from sign-in, and the node does not extend it.
 - The persistent token, `X-Meshtown-Token` and `?token=` work for the tray, e2e and scripts.
-- There is no CSRF token. A state-changing method requires `Origin`, checked against `Host`, and the cookie is
-  `SameSite=Strict; HttpOnly`, so a foreign site can neither send the cookie nor forge `Origin`.
+- There is no CSRF token. A state-changing method requires `Origin`, and the node checks it against `Host`. The cookie
+  is `SameSite=Strict; HttpOnly`. So a foreign site can neither send the cookie nor forge `Origin`.
 
-### 1.11 Networks: `/api/net/{slot}`, `/api/nets`, `/api/overview`
+### 1.11 Towns: `/api/net/{slot}`, `/api/nets`, `/api/overview`
 
-A network slot is one network the node works with. Its id is six characters `[a-z2-7]`; the primary
-network is `main`. A slot may be empty: it waits for a key (see `network/join` and `network/create`).
+A town number (the town's number in this node's list) stands for one town that the node works with. Its id is six
+characters `[a-z2-7]`. The id of the primary town is `main`. A town number may be empty: it waits for a town key (see
+`network/join` and `network/create`).
 
-**Route classes.** The network routes exist twice: under `/api` for the primary network and under
-`/api/net/{slot}` for any network. They are `state`, `config`, `peer-addresses`, `network/key`, `network/invite`,
+**Route classes.** The town routes exist twice: under `/api` for the primary town and under
+`/api/net/{slot}` for any town. They are `state`, `config`, `peer-addresses`, `network/key`, `network/invite`,
 `network/join`, `network/create`, `domains`, `actions/find-exit`, `actions/check-domain`, `actions/check-all`,
 `actions/restart`, `network/inspect`, `network/delete`, `members` and
 `members/{exclude,unexclude,admit,block,unblock,leave,admin}`.
 
 All other routes are process routes and exist once, without a prefix. `/api/net/{slot}/log` does not exist (404
-`not_found`): the log is one for the process; filter it with `?net=`. The address of a slot that was left or
-does not exist is 404 `unknown_net`.
+`not_found`), because the log belongs to the process. To filter the log, use `?net=`. The path of a town number that
+someone left, or of a town number that does not exist, gives 404 `unknown_net`.
 
-**`NetBrief`** — one network's short form, used in `nets`:
+**`NetBrief`** — the short form of one town, used in `nets`:
 
 | Field | Meaning |
 |---|---|
-| `id` | the slot id |
-| `label`, `id_hex` | the network label and its identifier; `null` for an empty or broken slot |
-| `status` | the slot's node status, or `broken` |
-| `exit_enabled`, `proxy` | the slot offers an exit; `proxy` is `true` for exactly one live slot (see below) and `false` for the others and for broken slots |
-| `route_state`, `exits` | how traffic is routed and the exits in use; `route_state` is `direct`, `exit`, `unavailable` or `removed` (no exit can be used and every exit in `route.exits` is removed from the network) |
-| `members_admitting` | the number of nodes waiting to be admitted |
-| `joining`, `me_excluded`, `me_pending` | an invite is being redeemed; this node is excluded (by the member list, or every reachable member refuses it as excluded); its admission waits |
-| `peers_online`, `peers_total` | peers online and all known peers |
-| `me_admin`, `can_invite` | whether this node is an admin, whether it may invite. A broken slot: `false, false`; a slot without a key: `false, true` |
+| `id` | the town number id |
+| `label`, `id_hex` | the town label and its identifier; `null` for an empty or broken town number |
+| `status` | the node status of the town number, or `broken` |
+| `exit_enabled`, `proxy` | the town number offers an exit (a node that opens sites for other members); `proxy` is `true` for exactly one live town number (see below) and `false` for the others and for broken town numbers |
+| `route_state`, `exits` | how the node routes traffic and the exits in use; `route_state` is `direct`, `exit`, `unavailable` or `removed` (no exit can be used and every exit in `route.exits` is removed from the town) |
+| `members_admitting` | the number of nodes that wait for admission |
+| `joining`, `me_excluded`, `me_pending` | the node is using an invite; this node is excluded (the member list excludes it, or every reachable member refuses it as excluded); its admission is pending |
+| `peers_online`, `peers_total` | the number of other nodes online and the number of all known other nodes |
+| `me_admin`, `can_invite` | whether this node is an admin, whether it may invite. A broken town number: `false, false`; a town number without a key: `false, true` |
 | `excluded_by`, `excluded_reason` | the name (or short id) of the admin who removed this computer and the note given with it; `null` when none, and always `null` for a computer that left on its own |
-| `admission_refused` | `true` when this computer is kept out: it is not excluded, removed or pending, no other member is online, and at least one member refused it (`last_refusal.side == "them"`, reason not `unlisted`). No delay: the page waits before showing it. The same value is `state.members.admission_refused`. `false` for a broken slot |
+| `admission_refused` | `true` when the town does not admit this computer: it is not excluded, removed or pending, no other member is online, and at least one member refused it (`last_refusal.side == "them"`, reason not `unlisted`). The node adds no delay: the page waits before it shows the value. `state.members.admission_refused` has the same value. `false` for a broken town number |
 
-**The `proxy` flag.** It marks the slot named by `proxy.net` of the primary config (`main` by default). The local
-proxy (SOCKS, HTTP, PAC, system proxy) goes through that slot's network.
+**The `proxy` flag.** It marks the town number that `proxy.net` of the primary config names (`main` by default). The
+local proxy (SOCKS, HTTP, PAC, system proxy) goes through the town of that town number.
 
-- If `proxy.net` names a network that is not loaded, `proxy` is `false` everywhere and the proxy refuses connections.
-- If the proxy slot is not `online`, the proxy refuses connections until it is up.
-- A `PUT` that changes a slot's non-empty `route.exits`, or `proxy.net` of the primary config, is answered after the
-  proxy has been switched. If the switch fails, the answer is still 200. Take the truth from `proxy`, not from the
-  `PUT` answer.
+- If `proxy.net` names a town that the node did not load, `proxy` is `false` everywhere and the proxy refuses
+  connections.
+- If the proxy town number is not `online`, the proxy refuses connections until it is up.
+- A `PUT` that changes the non-empty `route.exits` of a town number, or `proxy.net` of the primary config, gets its
+  answer after the node has switched the proxy. If the switch fails, the answer is still 200. Read the true state from
+  `proxy`, not from the `PUT` answer.
 
-A broken slot (its files could not be used) has no node: `status` is `broken`, flags are `false`, counters
-are 0, `label` and `id_hex` are `null`. Its only action is `POST /api/net/{slot}/members/leave`; every other
-address of it is 404 `unknown_net`.
+A broken town number (the node could not use its files) has no node: `status` is `broken`, flags are `false`,
+counters are 0, `label` and `id_hex` are `null`. Its only action is `POST /api/net/{slot}/members/leave`. Every other
+path of this town number gives 404 `unknown_net`.
 
-**`GET /api/nets`** — 200 `{"api":2,"nets":[NetBrief…]}`: the primary network first, then the others in
-the order the node started them, broken slots last.
+**`GET /api/nets`** — 200 `{"api":2,"nets":[NetBrief…]}`: the primary town first, then the other towns in
+the order in which the node started them, and broken town numbers last.
 
-**`POST /api/nets`** — adds an empty slot that waits for a key. The body is a JSON object (`{}`). 201
-`{"slot":"<id>","nets":[…]}` for a new slot; 200 with the same body when an empty slot already waited
-(it is handed back, none is added; a slot that redeems an invite is not empty: a new one is added).
-409 `too_many_nets` with `limit` (8) at the limit; 409 `busy` when the node cannot add networks (it is stopping, or
-it runs without a settings file).
+**`POST /api/nets`** — adds an empty town number that waits for a town key. The body is a JSON object (`{}`). The
+answer is 201 `{"slot":"<id>","nets":[…]}` for a new town number. If an empty town number already waits, the answer is
+200 with the same body: the node returns that town number and adds none. A town number that uses an invite is not
+empty, so the node adds a new town number. At the limit (8), the answer is 409 `too_many_nets` with `limit`. If the
+node cannot add towns (it is stopping, or it runs without a settings file), the answer is 409 `busy`.
 
-**`GET /api/overview`** — 200 `{"api":2,"nets":[…],"slots":[…],"restart_slots":[…]}`. Each element of
-`slots` is `{"slot":"<id>","state":{…},"members":{…}}` with what `/api/net/{slot}/state` and
-`/api/net/{slot}/members` would answer. `members` is `null` where that route answers an error (no network), and
-both are `null` for a broken slot. `restart_slots` lists the slots with settings waiting for a restart.
+**`GET /api/overview`** — the answer is 200 `{"api":2,"nets":[…],"slots":[…],"restart_slots":[…]}`. Each element of
+`slots` is `{"slot":"<id>","state":{…},"members":{…}}`. `state` and `members` hold what `/api/net/{slot}/state` and
+`/api/net/{slot}/members` would answer. `members` is `null` where that route answers an error (no town), and
+both are `null` for a broken town number. `restart_slots` lists the town numbers with settings that wait for a
+restart.
 
-**Leave network: `POST /api/net/{slot}/members/leave`** (also `/api/members/leave` for the primary
-network). The body is `{"confirm":true}`, otherwise 400 `bad_request`. The node first records its own
-leaving in the network (if it has one), then the slot is taken out:
+**Leave town: `POST /api/net/{slot}/members/leave`** (also `/api/members/leave` for the primary
+town). The body is `{"confirm":true}`. Without it, the answer is 400 `bad_request`. The node first records its own
+leaving in the town (if it has one), and then removes the town number:
 
-- An added slot disappears at once (its address is then 404 `unknown_net`). The node stops it in the
-  background and moves its folder aside to `nets/left-<id>-<time>/`. When a neighbour was online, the node
-  waits a few seconds before stopping so the record reaches it.
-- The primary network stays as an empty slot with a new node identity. Its key and publications are
-  dropped from the settings file, and its files are moved to `nets/left-main-<time>/`. The page needs no
-  restart. After a process restart the page cookie is renamed, so sign in again.
-- 200 `{"left":bool,"announced":bool,"nets":[…]}` plus the member list fields of the other `members/*`
-  replies (`me`, `members`, `counts`, …; with no members and zero counts when the slot had no network or is
-  broken). `left` — the record was written (`false` when the node was
-  already excluded or the slot had no network); `announced` — a neighbour was online while the record was
-  written. If the node refuses to write the record (409 `busy`, 500 `internal`), the slot is not touched.
-- 409 `busy` for the primary network when its key comes from `--key` or `MESHTOWN_KEY`: restart without it.
-- A broken slot is only set aside: 200 `{"left":false,"announced":false,"nets":[…]}` plus an empty member list (`"members":[]`, zero counts).
+- An added town number disappears at once (its path then gives 404 `unknown_net`). The node stops it in the
+  background and moves its folder to `nets/left-<id>-<time>/`. If a neighbor (a node that this node keeps a direct
+  gossip link to) was online, the node waits a few seconds before it stops the town number, so that the record reaches
+  the neighbor.
+- The primary town stays as an empty town number with a new node identity. The node removes its key and its shared ports
+  from the settings file and moves its files to `nets/left-main-<time>/`. The page needs no
+  restart. After a process restart, the name of the page cookie changes, so the person must sign in again.
+- The answer is 200 `{"left":bool,"announced":bool,"nets":[…]}` plus the member list fields of the other `members/*`
+  replies (`me`, `members`, `counts`, …; with no members and zero counts when the town number had no town or is
+  broken). `left` is `true` when the node wrote the record (`false` when the node was
+  already excluded or the town number had no town). `announced` is `true` when a neighbor was online while the node
+  wrote the record. If the node does not write the record (409 `busy`, 500 `internal`), the node does not change the
+  town number.
+- 409 `busy` for the primary town when its key comes from `--key` or `MESHTOWN_KEY`. In this case, restart the node
+  without the flag or the variable.
+- The node only sets a broken town number aside: 200 `{"left":false,"announced":false,"nets":[…]}` plus an empty member list (`"members":[]`, zero counts).
 
-**`POST …/network/join` and `…/network/create`** act on the slot of the address. A slot that already works
-with a network refuses a different one: 409 `network_present` (`this tab already has a town: leave it
-first, or add a town`). Nothing is written and an invite is not spent. `create` always refuses such a
-slot; `join` of the slot's own network is accepted.
+**`POST …/network/join` and `…/network/create`** act on the town number in the URL path. A town number that already
+works with a town refuses a different town: the answer is 409 `network_present` (`this tab already has a town: leave it
+first, or add a town`). The node writes nothing and does not spend the invite. `create` always refuses such a
+town number, and `join` accepts the own town of the town number.
 
-A network that another slot already works with gives 409 `net_already_added` with the field `slot` — the id of
-that slot. `keep_ports` is accepted and has no effect on a slot without a network.
+If another town number already works with the town, the answer is 409 `net_already_added` with the field `slot`: the id
+of that town number. A town number without a town accepts `keep_ports` and ignores it.
 
 ### 1.12 Members: `GET {base}/members` and the member actions
 
