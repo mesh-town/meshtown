@@ -68,11 +68,17 @@ mod socks;
 mod traffic_status;
 #[cfg(feature = "udpgw")]
 pub mod udpgw;
+#[cfg(feature = "udpgw")]
+mod udpgw_hub;
 mod virtual_dns;
 #[doc(hidden)]
 pub mod win_svc;
 
 const DNS_PORT: u16 = 53;
+
+/// Tests that touch the process-wide virtual DNS table (`virtual_dns::shared`) hold this for their whole run.
+#[cfg(test)]
+pub(crate) static SHARED_TABLE_TEST_LOCK: Mutex<()> = Mutex::const_new(());
 
 #[derive(Hash, Copy, Clone, Eq, PartialEq, Debug)]
 #[cfg_attr(
@@ -306,6 +312,8 @@ where
         })
     });
 
+    #[cfg(feature = "udpgw")]
+    let mut udpgw_hubs = udpgw_hub::UdpGwHubs::default();
     let task_count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let mut session_tasks = tokio::task::JoinSet::new();
     use std::sync::atomic::Ordering::Relaxed;
@@ -430,6 +438,17 @@ where
                         Err(err) => break 'run Err(err),
                     };
                     let queue = socket_queue.clone();
+                    // One gateway connection per source socket, except for DNS and virtual-DNS domains.
+                    if domain_name.is_none() && info.dst.port() != DNS_PORT {
+                        let flow = udpgw_hubs.flow(udp, route_key, udpgw, proxy_handler, queue, ipv6_enabled);
+                        #[allow(clippy::disallowed_methods)] // same rule the other session tasks here trip over
+                        session_tasks.spawn(async move {
+                            flow.await;
+                            let count = task_count.fetch_sub(1, Relaxed).saturating_sub(1);
+                            log::trace!("Session count {count}");
+                        });
+                        continue;
+                    }
                     session_tasks.spawn(async move {
                         let dst = info.dst; // real UDP destination address
                         let dst_addr = match domain_name {
@@ -585,6 +604,35 @@ async fn handle_tcp_session(
     Ok(())
 }
 
+/// Takes a connection to the UDP gateway from the pool, or opens a new one and runs the proxy handshake on it.
+#[cfg(feature = "udpgw")]
+pub(crate) async fn open_gateway_stream(
+    udpgw_client: &UdpGwClient,
+    proxy_handler: Arc<Mutex<dyn ProxyHandler>>,
+    socket_queue: &Option<Arc<SocketQueue>>,
+) -> crate::Result<UdpGwClientStream> {
+    let proxy_server_addr = { proxy_handler.lock().await.get_server_addr() };
+    loop {
+        match udpgw_client.pop_server_connection_from_queue().await {
+            Some(mut stream) => {
+                if stream.is_closed() {
+                    continue;
+                } else {
+                    stream.rotate_serial_number();
+                    return Ok(stream);
+                }
+            }
+            None => {
+                let mut tcp_server_stream = create_tcp_stream(socket_queue, proxy_server_addr).await?;
+                if let Err(e) = handle_proxy_session(&mut tcp_server_stream, proxy_handler).await {
+                    return Err(format!("udpgw connection error: {e}").into());
+                }
+                return Ok(UdpGwClientStream::new(tcp_server_stream));
+            }
+        }
+    }
+}
+
 #[cfg(feature = "udpgw")]
 async fn handle_udp_gateway_session(
     mut udp_stack: IpStackUdpStream,
@@ -594,29 +642,10 @@ async fn handle_udp_gateway_session(
     socket_queue: Option<Arc<SocketQueue>>,
     ipv6_enabled: bool,
 ) -> crate::Result<()> {
-    let proxy_server_addr = { proxy_handler.lock().await.get_server_addr() };
     let udp_mtu = udpgw_client.get_udp_mtu();
     let udp_timeout = udpgw_client.get_udp_timeout();
 
-    let mut stream = loop {
-        match udpgw_client.pop_server_connection_from_queue().await {
-            Some(mut stream) => {
-                if stream.is_closed() {
-                    continue;
-                } else {
-                    stream.rotate_serial_number();
-                    break stream;
-                }
-            }
-            None => {
-                let mut tcp_server_stream = create_tcp_stream(&socket_queue, proxy_server_addr).await?;
-                if let Err(e) = handle_proxy_session(&mut tcp_server_stream, proxy_handler).await {
-                    return Err(format!("udpgw connection error: {e}").into());
-                }
-                break UdpGwClientStream::new(tcp_server_stream);
-            }
-        }
-    };
+    let mut stream = open_gateway_stream(&udpgw_client, proxy_handler, &socket_queue).await?;
 
     let tcp_local_addr = stream.local_addr();
     let sn = stream.serial_number();
