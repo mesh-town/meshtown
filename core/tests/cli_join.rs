@@ -27,7 +27,7 @@ fn join_key_on_live_node_prints_label() {
     // then: exit 0, the label alone on stdout
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(stdout(&out).trim(), "our-room");
-    assert!(stderr(&out).contains("Joined"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("joined the town"), "{}", stderr(&out));
 }
 
 #[test]
@@ -42,7 +42,11 @@ fn join_key_without_node_writes_file() {
     assert_eq!(stdout(&out).trim(), "our-room");
     let file = std::fs::read_to_string(dir.join("config.json")).expect("settings file");
     assert!(file.contains(&key), "{file}");
-    assert!(stderr(&out).contains("Saved to"), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("saved the town key in"),
+        "{}",
+        stderr(&out)
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -62,7 +66,7 @@ fn join_same_key_again_says_already() {
         "{}",
         stderr(&out)
     );
-    assert!(!stderr(&out).contains("Joined"), "{}", stderr(&out));
+    assert!(!stderr(&out).contains("joined the town"), "{}", stderr(&out));
 }
 
 #[test]

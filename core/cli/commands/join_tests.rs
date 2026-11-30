@@ -54,7 +54,7 @@ fn poll_null_with_other_net_is_cancelled() {
     // when
     let step = poll_step(&state_with(Value::Null), &nets, "main", NET);
     // then
-    let text = "the join was cancelled (another join or a stop)".to_string();
+    let text = "Another join or a stop cancelled this join.".to_string();
     assert_eq!(step, PollStep::Fail(text));
 }
 
@@ -143,8 +143,8 @@ async fn a_port_that_drops_the_connection_gives_the_busy_advice() {
     let _ = std::fs::remove_dir_all(&dir);
     // then: the advice of a busy port, not the socket error
     let text = format!("{err:#}");
-    assert!(text.contains(&format!("port {port} is in use")), "{text}");
-    assert!(text.contains("run join again"), "{text}");
+    assert!(text.contains(&format!("Port {port} is in use")), "{text}");
+    assert!(text.contains("Try to join again"), "{text}");
     assert!(!text.contains("reset"), "{text}");
 }
 

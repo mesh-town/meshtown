@@ -67,7 +67,7 @@ pub(super) async fn run_offline(g: &Globals, text: JoinText, timeout: u64) -> an
     let joined = match tokio::time::timeout(limit, join_offline(&source, text, now)).await {
         Ok(done) => done?,
         Err(_) => anyhow::bail!(
-            "no member of the town answered within {timeout} s; try again when one is online"
+            "No member of the town answered in {timeout} seconds. Try again when a member is online."
         ),
     };
     report(&joined);
@@ -76,12 +76,12 @@ pub(super) async fn run_offline(g: &Globals, text: JoinText, timeout: u64) -> an
 
 fn report(joined: &Joined) {
     if joined.already {
-        eprintln!("already in this town");
+        eprintln!("This computer is already in this town.");
         return;
     }
     println!("{}", joined.label);
     eprintln!(
-        "Saved to {}. Start Mesh Town: {} run, the service, or the icon.",
+        "Mesh Town saved the town key in {}. To start Mesh Town, run `{} run`, start the service, or use the icon.",
         joined.path.display(),
         program_name()
     );
@@ -89,7 +89,7 @@ fn report(joined: &Joined) {
 
 /// The refusal for a page port that something else holds.
 pub(super) fn busy_text(port: u16) -> String {
-    format!("port {port} is in use: Mesh Town may be starting; run join again in a minute")
+    format!("Port {port} is in use. Mesh Town may be starting. Try to join again in one minute.")
 }
 
 /// Takes the page port for the exchange. A busy port means a node is starting or running there.
@@ -100,7 +100,7 @@ pub(super) fn hold_page_port(path: &Path, port: u16) -> anyhow::Result<TcpListen
     };
     TcpListener::bind((bind_ip(access), port)).map_err(|e| match e.kind() {
         std::io::ErrorKind::AddrInUse => anyhow::anyhow!(busy_text(port)),
-        _ => anyhow::anyhow!("cannot hold port {port} while joining: {e}"),
+        _ => anyhow::anyhow!("Mesh Town cannot use port {port} while it joins: {e}"),
     })
 }
 
@@ -127,8 +127,10 @@ pub(super) async fn join_offline(
 fn file_path(source: &ConfigSource) -> anyhow::Result<&Path> {
     match source {
         ConfigSource::File { path, .. } => Ok(path),
-        ConfigSource::Nowhere(why) => anyhow::bail!("no place for a settings file: {why}"),
-        ConfigSource::Disabled => anyhow::bail!("no place for a settings file: it is turned off"),
+        ConfigSource::Nowhere(why) => {
+            anyhow::bail!("There is no folder for the settings file: {why}")
+        }
+        ConfigSource::Disabled => anyhow::bail!("The settings file is disabled."),
     }
 }
 
@@ -136,7 +138,7 @@ fn file_path(source: &ConfigSource) -> anyhow::Result<&Path> {
 fn require_readable(path: &Path) -> anyhow::Result<()> {
     match load_config_file(path) {
         LoadedConfigFile::Unreadable(why) | LoadedConfigFile::Invalid(why) => anyhow::bail!(
-            "the settings file {} cannot be read ({why}); fix or move it, then run join again",
+            "Mesh Town cannot read the settings file {}: {why}. Fix or move the file. Then run `join` again.",
             path.display()
         ),
         _ => Ok(()),
@@ -159,7 +161,7 @@ async fn join_key(source: &ConfigSource, path: &Path, key: &str, now: u64) -> an
         return Ok(true);
     }
     let net = plan_cli_key(source, Some(key))?;
-    anyhow::ensure!(net != KeyNet::Unreadable, "the town key does not parse");
+    anyhow::ensure!(net != KeyNet::Unreadable, "The town key is not valid.");
     let overrides = CliOverrides {
         network_key: Some(key.to_string()),
         ..CliOverrides::default()
@@ -169,7 +171,7 @@ async fn join_key(source: &ConfigSource, path: &Path, key: &str, now: u64) -> an
         persist_key(&mut run, key, now)?;
         anyhow::ensure!(
             key_saved(path, key),
-            "the town key was not saved to {}",
+            "Mesh Town could not save the town key to {}.",
             path.display()
         );
     }
@@ -210,7 +212,7 @@ async fn join_invite(
     );
     anyhow::ensure!(
         matches!(kept, Ok(InviteStep::KeepKey)),
-        "the town key was not saved to {}; the invite is spent — ask for a new one",
+        "Mesh Town could not save the town key to {}. Mesh Town already used the invite. Ask a member for a new invite.",
         path.display()
     );
     Ok(false)

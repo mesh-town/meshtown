@@ -59,7 +59,7 @@ fn parse_text(text: &str) -> anyhow::Result<JoinText> {
 
 fn not_joinable_text() -> String {
     format!(
-        "this is neither an invite nor a town key. Ask a member of the town for an invite: `{} invite` on their node",
+        "This is not an invite or a town key. To get an invite, ask a member of the town to run `{} invite` on their computer.",
         program_name()
     )
 }
@@ -178,7 +178,7 @@ fn request_join(node: &Node, text: &str) -> anyhow::Result<Option<Value>> {
     match second {
         Attempt::Accepted(reply) => Ok(Some(reply)),
         Attempt::Already => Ok(None),
-        Attempt::NeedSlot => anyhow::bail!("the new town slot already has a town"),
+        Attempt::NeedSlot => anyhow::bail!("The new town already has a town."),
     }
 }
 
@@ -201,7 +201,7 @@ fn new_slot(node: &Node) -> anyhow::Result<String> {
     let reply = node.call("POST", "/api/nets", Some(&json!({})))?;
     let slot = reply["slot"].as_str();
     slot.map(str::to_string)
-        .ok_or_else(|| anyhow::anyhow!("the reply has no town slot"))
+        .ok_or_else(|| anyhow::anyhow!("The reply has no town number."))
 }
 
 /// How long a key join waits for another `join` of a key on the same node to finish.
@@ -221,11 +221,11 @@ fn key_lock(node: &Node, text: &JoinText) -> Option<FileLock> {
 async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Result<()> {
     let _lock = key_lock(node, text);
     if already_joined(node, text)? {
-        eprintln!("already in this town");
+        eprintln!("This computer is already in this town.");
         return Ok(());
     }
     let Some(reply) = request_join(node, args.text.trim())? else {
-        eprintln!("already in this town");
+        eprintln!("This computer is already in this town.");
         return Ok(());
     };
     let label = reply["label"]
@@ -240,7 +240,7 @@ async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Res
             drop_slot_if_refused(node, &slot, &waited);
             waited?;
         }
-        _ => eprintln!("Joined; this computer reconnects to the new town."),
+        _ => eprintln!("This computer joined the town. It reconnects to the new town."),
     }
     println!("{label}");
     Ok(())
@@ -278,7 +278,7 @@ pub(super) fn poll_step(state: &Value, nets: &Value, slot: &str, invite_net: &st
         Some("refused") => PollStep::Refused(refusal_text(join)),
         Some(_) => PollStep::Wait,
         None if slot_holds(nets, slot, invite_net) => PollStep::Joined,
-        None => PollStep::Fail("the join was cancelled (another join or a stop)".to_string()),
+        None => PollStep::Fail("Another join or a stop cancelled this join.".to_string()),
     }
 }
 
@@ -302,7 +302,7 @@ fn slot_holds(nets: &Value, slot: &str, invite_net: &str) -> bool {
 
 /// Polls the slot once a second until the node joined, refused, or `timeout` seconds passed.
 async fn wait_joined(node: &Node, slot: &str, net: &str, timeout: u64) -> anyhow::Result<()> {
-    eprintln!("Waiting for members of the town…");
+    eprintln!("This computer is waiting for the members listed in the invite…");
     let started = Instant::now();
     let mut reminded = 0;
     loop {
@@ -317,12 +317,12 @@ async fn wait_joined(node: &Node, slot: &str, net: &str, timeout: u64) -> anyhow
         let waited = started.elapsed().as_secs();
         anyhow::ensure!(
             waited < timeout,
-            "still joining in the background; see `{} status`",
+            "Mesh Town is still joining in the background. To see the state, run `{} status`.",
             program_name()
         );
         if waited / REMIND_EVERY > reminded {
             reminded = waited / REMIND_EVERY;
-            eprintln!("still waiting ({waited} s)");
+            eprintln!("This computer is still waiting ({waited} seconds).");
         }
         sleep(POLL_EVERY).await;
     }
