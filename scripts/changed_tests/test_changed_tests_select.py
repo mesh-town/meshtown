@@ -211,12 +211,29 @@ class SelectWebAndScripts(unittest.TestCase):
     def test_ui_index_html_selects_web_check_and_web_modules_only(self):
         sel = changed_tests.select(["core/web_gui/ui/index.html"], _sources())
 
-        self.assertTrue(sel.ui_gate)
+        self.assertFalse(sel.ui_gate)
+        self.assertTrue(sel.web_check)
         self.assertFalse(sel.js)
-        self.assertEqual(sel.lib_modules, set())
-        self.assertEqual(
-            sel.reasons, ["core/web_gui/ui/index.html → web", "page-only diff → web-check-ui (no Rust)"]
-        )
+        self.assertEqual(sel.lib_modules, {"web_gui", "node::identity"})
+        self.assertEqual(sel.reasons, ["core/web_gui/ui/index.html → web"])
+
+    def test_index_html_diff_keeps_rust(self):
+        sel = changed_tests.select(["core/web_gui/ui/index.html"], _sources())
+
+        self.assertFalse(sel.ui_gate)
+        self.assertIn("web_gui", sel.lib_modules)
+
+    def test_deleted_page_file_keeps_rust(self):
+        sel = changed_tests.select(["core/web_gui/ui/css/99-gone.css"], _sources())
+
+        self.assertFalse(sel.ui_gate)
+        self.assertIn("web_gui", sel.lib_modules)
+
+    def test_pages_disk_diff_selects_ui_from_disk_tests(self):
+        sel = changed_tests.select(["core/web_gui/routes/pages_disk.rs"], _sources())
+
+        cmds = changed_tests.commands(sel)
+        self.assertTrue(any("test-ui-from-disk" in c for c in cmds), cmds)
 
     def test_bundle_file_selects_js_but_not_web_typecheck(self):
         sel = changed_tests.select(["core/web_gui/ui/bundle/app.js"], _sources())

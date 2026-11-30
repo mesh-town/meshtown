@@ -67,6 +67,14 @@ async fn ui_dir_serves_file_from_disk() {
         (status, body.as_str()),
         (StatusCode::OK, "original /css/00-base.css")
     );
+    // and: the root address serves the index page with the page type
+    assert!(
+        root.join("ui/index.html").is_file(),
+        "the root address maps to index.html"
+    );
+    let (status, headers, body) = get(&router, "/").await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, "original /"));
+    assert_eq!(headers[header::CONTENT_TYPE], "text/html; charset=utf-8");
     // when: the file changes
     std::fs::write(root.join("ui/css/00-base.css"), "edited").unwrap();
     // then: the next answer has the new text and the same type

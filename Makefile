@@ -1,4 +1,4 @@
-.PHONY: help web-check-ui dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed test-fork android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
+.PHONY: help test-ui-from-disk web-check-ui dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed test-fork android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
 
 # One cargo build per host at a time — make -j does not break that.
 .NOTPARALLEL:
@@ -154,6 +154,16 @@ endif
 
 test:
 	@if ($(CARGO) nextest --version >/dev/null 2>&1); then $(CARGO) nextest run --workspace; else $(CARGO) test --workspace; fi
+	@$(MAKE) test-ui-from-disk
+
+# The `ui_dir_*` tests set a process-wide directory (`set_ui_dir`), so each runs in its own process (nextest);
+# without nextest they run on one thread in a separate `cargo test` call. They need the feature `ui-from-disk`.
+test-ui-from-disk:
+	@if ($(CARGO) nextest --version >/dev/null 2>&1); then \
+	  $(CARGO) nextest run -p meshtown-core --lib --features "$(NODE_FEATURES) ui-from-disk" -E 'test(/pages::disk::tests::/)'; \
+	else \
+	  $(CARGO) test -p meshtown-core --lib --features "$(NODE_FEATURES) ui-from-disk" pages::disk::tests:: -- --test-threads=1; \
+	fi
 
 # One Rust test with the same RUSTFLAGS, CARGO_TARGET_DIR and runner as `make test` (the shared cache stays intact).
 test-one:
@@ -167,6 +177,7 @@ test-fork:
 
 test-cargo:
 	$(CARGO) test --workspace
+	@$(MAKE) test-ui-from-disk
 
 test-py:
 	python3 -m unittest discover -s scripts/battery -t scripts/battery -p 'test_*.py'
@@ -333,16 +344,13 @@ web-check-node: $(E2E_BROWSER)
 web-check-nobuild: $(E2E_BROWSER)
 	$(call E2E_RUN,demo,E2E_DEMO_BIN,$(E2E_DEMO_BIN),4)
 # Page-only gate: no cargo and no `heavy` lock when a ready `web_demo` exists. The binary reads the page files from
-# $(UI) (`--ui-dir`, feature `ui-from-disk`), so a page edit needs no Rust build. Cache key: `scripts/changed_tests/ui_demo_key.py`
-# (Rust files without the page, no version line); a new key builds the binary once, static, in its own target directory.
+# $(UI) (`--ui-dir`, feature `ui-from-disk`), so a page edit needs no Rust build. `scripts/changed_tests/ui_demo_bin.py`
+# prints the binary for the current key (hash of every file that can change it, without the page); a new key builds it
+# once, static, in its own target directory, under a file lock, and copies it atomically.
 UI_DEMO_ROOT ?= $(BUILD_ROOT)/ui-demo
+UI_DEMO_FEATURES = $(NODE_FEATURES) ui-from-disk
 web-check-ui: $(E2E_BROWSER) $(VUE_DEPS)
-	@key=$$(python3 scripts/changed_tests/ui_demo_key.py) && bin=$(UI_DEMO_ROOT)/$$key/web_demo && \
-	if [ ! -x "$$bin" ]; then \
-	  echo "web_demo for key $$key: building once"; \
-	  CARGO_TARGET_DIR=$(UI_DEMO_ROOT)/target cargo build --example web_demo --no-default-features --features "$(NODE_FEATURES) ui-from-disk" && \
-	  mkdir -p $(UI_DEMO_ROOT)/$$key && cp $(UI_DEMO_ROOT)/target/debug/examples/web_demo $$bin; \
-	fi && \
+	@bin=$$(python3 scripts/changed_tests/ui_demo_bin.py --cache $(UI_DEMO_ROOT) --features "$(UI_DEMO_FEATURES)") && \
 	$(MAKE) web-build test-js web-typecheck web-bundle-check && \
 	$(MAKE) web-check-nobuild E2E_DEMO_BIN=$$bin E2E_UI_DIR=$(CURDIR)/$(UI)
 web-check-node-nobuild: $(E2E_BROWSER)

@@ -174,6 +174,7 @@ class Selection:
     features_check: bool = False
     fork_tests: bool = False
     ui_gate: bool = False
+    ui_from_disk: bool = False
     lib_modules: set[str] = field(default_factory=set)
     integration: set[str] = field(default_factory=set)
     reasons: list[str] = field(default_factory=list)
@@ -325,12 +326,26 @@ UI_ONLY_PREFIXES = (f"{CORE}/web_gui/ui/", f"{CORE}/web_gui/e2e/")
 # The Rust test `identity_texts_match_page` reads this file, so a change to it keeps the Rust tests.
 UI_RUST_READS = f"{CORE}/web_gui/ui/vue/src/shell/shell-texts.ts"
 
+UI_RUST_INDEX = f"{CORE}/web_gui/ui/index.html"
+UI_PAGE_PREFIX = f"{CORE}/web_gui/ui/"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
 def _is_ui_only(paths: list[str]) -> bool:
-    """True when the diff touches only page files (and notes): no Rust test reads them, apart from `UI_RUST_READS`."""
+    """True when the diff touches only page files (and notes) that stay in place, and no Rust test reads them.
+
+    Rust reads `UI_RUST_READS`; `index.html` sets the CSS links that `PAGES` must match; a deleted or renamed page file
+    breaks `include_bytes!` in the real node."""
     files = [_canonical(p) for p in paths if not p.endswith(".md")]
-    if not files or UI_RUST_READS in files:
+    if not files or UI_RUST_READS in files or UI_RUST_INDEX in files:
+        return False
+    if any(f.startswith(UI_PAGE_PREFIX) and not (REPO_ROOT / f).exists() for f in files):
         return False
     return all(f.startswith(UI_ONLY_PREFIXES) for f in files)
+
+UI_DISK_PREFIXES = (f"{CORE}/web_gui/routes/pages", f"{CORE}/examples/web_demo/", "scripts/changed_tests/ui_demo_bin.py")
+
+def _wants_ui_disk(paths: list[str]) -> bool:
+    return any(_canonical(p).startswith(UI_DISK_PREFIXES) for p in paths)
 
 def select(paths: list[str], src: Sources) -> Selection:
     sel = Selection()
@@ -338,6 +353,7 @@ def select(paths: list[str], src: Sources) -> Selection:
         what = _select_one(_canonical(path), src, sel)
         sel.reasons.append(f"{path} → {what}")
         _select_checks(path, src, sel)
+    sel.ui_from_disk = _wants_ui_disk(paths)
     if _is_ui_only(paths):
         _apply_ui_gate(sel)
     return sel
@@ -381,6 +397,8 @@ def commands(sel: Selection) -> list[list[str]]:
         rust = _rust_command(sel)
         if rust is not None:
             cmds.append(rust)
+    if sel.ui_from_disk:
+        cmds.append(["make", "test-ui-from-disk"])
     if sel.py:
         cmds.append(["make", "test-py"])
     if sel.ui_gate:
