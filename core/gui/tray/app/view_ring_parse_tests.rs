@@ -251,7 +251,7 @@ mod exit_clients_parse {
 }
 
 /// An end-to-end link "snapshot → ring": the JSON comes from a real `NodeSnapshot` through `serde_json`,
-/// as in `/api/state` (`web/routes/state.rs`), not by hand. Renaming a field or changing the type of
+/// as in `/api/state` (`web_gui/routes/state.rs`), not by hand. Renaming a field or changing the type of
 /// `exit.clients`, `peers[].id_full`, `peers[].self`, `peers[].online` in the snapshot breaks these tests.
 mod ring_from_real_snapshot {
     use super::*;

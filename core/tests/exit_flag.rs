@@ -3,7 +3,7 @@
 //! What it does: checks truly live shared-document synchronization between two nodes on
 //! loopback — the flag switch reaches the neighbor, a node disabled at startup announces
 //! `false` (not absence), and the key itself is invisible to old readers (`list/`, `chk/`).
-//! What it doesn't do: doesn't check the HTTP page or the node snapshot — that is `tests/node_web.rs` and
+//! What it doesn't do: doesn't check the HTTP page or the node snapshot — that is `tests/common/node_web.rs` and
 //! `node_ctl::snapshot::exit_tests`.
 //! Links: `meshtown_core::node::node_state`, `meshtown_core::node::RunningNode`.
 

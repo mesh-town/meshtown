@@ -1,6 +1,6 @@
 //! The set of keys that `apply_state_extras` adds to the serialized `NodeSnapshot::default()`
 //! in the `/api/state` response: a literal in the test, no external files. The main snapshot key set
-//! is fixed in `web/snapshot_tests.rs`, `node.invite_join` in `state_tests.rs`.
+//! is fixed in `web_gui/snapshot_tests.rs`, `node.invite_join` in `state_tests.rs`.
 
 use serde_json::{json, Value};
 

@@ -66,7 +66,7 @@ pub(crate) struct HelperArgs {
     /// rest of the traffic goes out directly. No file, or an empty one — every application goes into the mesh.
     #[arg(long, value_name = "PATH", conflicts_with = "restore")]
     apps: Option<PathBuf>,
-    /// Carried for the Windows service only (see `RunSpec::hold`); not a command-line flag of the helper.
+    /// Carried for the tunnel service only (see `RunSpec::hold`); not a command-line flag of the helper.
     #[arg(skip)]
     hold: bool,
     /// Put the DNS back from the state file of a helper that died, and exit.
