@@ -28,10 +28,10 @@ fn an_old_key_in_the_file_starts_the_node_without_a_network() {
     let mut node = CliNode::start_with_config(&config, &[]);
     let port = node.port;
     let log = node
-        .wait_line("town key did not parse: ", Duration::from_secs(10))
+        .wait_line("The town key is not valid: ", Duration::from_secs(10))
         .expect("the journal line about the key");
     // then: the journal says it starts without a network, the process is alive
-    assert!(log.contains("; starting without a town"), "{log}");
+    assert!(log.contains(". Mesh Town starts without a town"), "{log}");
     assert!(node.child.try_wait().unwrap().is_none(), "exited early");
     let token = std::fs::read_to_string(node.dir.join("web-token"))
         .expect("web-token")
@@ -84,7 +84,7 @@ fn an_old_key_on_the_command_line_adds_no_slot_beside_the_good_main_key() {
     let token = read_token(&node);
     // then: the process is alive, the journal says no network was added, the good key runs the main network
     assert!(node
-        .wait_line("no town added", Duration::from_secs(10))
+        .wait_line("Mesh Town did not add a town", Duration::from_secs(10))
         .is_some());
     assert!(node.child.try_wait().unwrap().is_none(), "exited early");
     let (code, state) = common::api(port, &token, "GET", "/api/state", None);

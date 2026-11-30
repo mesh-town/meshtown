@@ -13,7 +13,7 @@ use crate::web_gui::{
 };
 
 const TEXT_WAITING: &str =
-    "Waiting for members of the town: as soon as anyone from the invite is online, this computer will join the town.";
+    "This computer is waiting for the members listed in the invite. When one of them is online, this computer joins the town.";
 const TEXT_EXPIRED: &str =
     "The invite has run out: it is valid for a day, and no member let this computer in during that time. Ask whoever sent it for a new one.";
 

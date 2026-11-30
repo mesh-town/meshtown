@@ -85,7 +85,7 @@ fn refusal(r: SetRefusal) -> anyhow::Error {
         SetRefusal::ReadOnly("web.port") => {
             anyhow::anyhow!("Use --web-port to set the page port. Mesh Town does not store it.")
         }
-        SetRefusal::ReadOnly(path) => anyhow::anyhow!("You cannot change `{path}`."),
+        SetRefusal::ReadOnly(path) => anyhow::anyhow!("this option cannot change `{path}`"),
         SetRefusal::NetworkKey => {
             anyhow::anyhow!(
                 "You cannot set the town key with this command. Use `{prog} join <key>`."

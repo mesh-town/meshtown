@@ -4,7 +4,7 @@ use crate::members::network_key::test_net;
 use crate::members::network_key::LEGACY_KEY_TEXT;
 use std::path::PathBuf;
 
-const FALLBACK_TAIL: &str = "; starting without a town";
+const FALLBACK_TAIL: &str = ". Mesh Town starts without a town.";
 
 fn old_key() -> String {
     format!("mesh1-{}", "a".repeat(52))
@@ -57,7 +57,7 @@ mod main_key {
         let out = main_key(&old_key(), &run).expect("no error with a file");
         // then: no key, and the journal says why
         assert!(out.is_none());
-        let line = format!("town key did not parse: {LEGACY_KEY_TEXT}{FALLBACK_TAIL}");
+        let line = format!("The town key is not valid: {LEGACY_KEY_TEXT}{FALLBACK_TAIL}");
         assert!(journal_has(&line), "missing: {line}");
     }
 

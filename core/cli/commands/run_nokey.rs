@@ -13,13 +13,13 @@ fn hint_lines() {
     say(
         "node",
         format!(
-            "You haven't joined a town yet. Open the {NET_NAME} page (its address is printed above) and click \"Join with an invite\" or \"Create a new town\"."
+            "This computer is not in a town yet. Open the {NET_NAME} page at the address above. Then click \"Join with an invite\" or \"Create a new town\"."
         ),
     );
     say(
         "node",
         format!(
-            "Got an invite? In another terminal run: {} join \"<invite>\"",
+            "If you have an invite, run this in another terminal: {} join \"<invite>\"",
             crate::cli::program_name::program_name()
         ),
     );

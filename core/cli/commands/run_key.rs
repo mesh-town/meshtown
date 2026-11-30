@@ -19,7 +19,7 @@ pub(super) fn main_key(key_text: &str, run: &RunConfig) -> anyhow::Result<Option
         Err(e) => {
             say(
                 "node",
-                format!("town key did not parse: {e:#}; starting without a town"),
+                format!("The town key is not valid: {e:#}. Mesh Town starts without a town."),
             );
             Ok(None)
         }
@@ -33,7 +33,7 @@ pub(super) fn log_key_ready(started: std::time::Instant, from_words: bool, label
             "the town key is ready in {} µs{}",
             started.elapsed().as_micros(),
             match label {
-                Some(l) => format!(", town label \"{l}\" (does not affect the key)"),
+                Some(l) => format!(", town name \"{l}\" (does not affect the key)"),
                 None => String::new(),
             }
         );

@@ -13,7 +13,7 @@ pub(super) fn set_fields(texts: &[String]) -> anyhow::Result<Vec<FieldSet>> {
 fn one(text: &str) -> anyhow::Result<FieldSet> {
     parse_assignment(text).map_err(|refusal| {
         anyhow::Error::new(UsageError(format!(
-            "--set {text}: {}. See: {} run --help",
+            "--set {text}: {}. For help, run: {} run --help",
             reason(&refusal, text),
             program_name()
         )))
@@ -22,14 +22,16 @@ fn one(text: &str) -> anyhow::Result<FieldSet> {
 
 fn reason(refusal: &SetRefusal, text: &str) -> String {
     match refusal {
-        SetRefusal::Unknown(_) if !text.contains('=') => "expected PATH=VALUE".to_string(),
-        SetRefusal::Unknown(path) => format!("no such setting `{path}`"),
+        SetRefusal::Unknown(_) if !text.contains('=') => {
+            "write the setting as PATH=VALUE".to_string()
+        }
+        SetRefusal::Unknown(path) => format!("there is no setting `{path}`"),
         SetRefusal::NetworkKey => format!(
-            "the town key is not set this way; use --key, or `{} join`",
+            "this option cannot set the town key. Use --key, or `{} join`",
             program_name()
         ),
-        SetRefusal::ReadOnly("web.port") => "the page port is set with --web-port".to_string(),
-        SetRefusal::ReadOnly(path) => format!("You cannot change `{path}`."),
+        SetRefusal::ReadOnly("web.port") => "set the page port with --web-port".to_string(),
+        SetRefusal::ReadOnly(path) => format!("this option cannot change `{path}`"),
         SetRefusal::BadValue { path, expected } => format!("`{path}` expects {expected}"),
     }
 }

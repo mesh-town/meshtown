@@ -17,8 +17,8 @@ fn bad_set_is_usage_error() {
 
 #[test]
 fn unknown_and_missing_equals_are_refused() {
-    assert!(refused("probe.interval=3").contains("no such setting `probe.interval`"));
-    assert!(refused("probe.interval_sec").contains("expected PATH=VALUE"));
+    assert!(refused("probe.interval=3").contains("there is no setting `probe.interval`"));
+    assert!(refused("probe.interval_sec").contains("write the setting as PATH=VALUE"));
 }
 
 #[test]

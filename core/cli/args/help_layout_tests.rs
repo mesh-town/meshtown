@@ -19,8 +19,8 @@ const LINE_LIMIT: usize = 160;
 
 // The texts are fixed. `clap` drops the trailing period of a one-paragraph description, so
 // the help lines are compared without it (`ends_with_text`).
-const INVITE: &str = "Invite to a town: a single-use string mesh-invite2-… from a running member (can be set with the MESHTOWN_INVITE variable).";
-const KEY: &str = "Town key: a words key or mesh2-… (can be set with the MESHTOWN_KEY variable) (default: from the settings file).";
+const INVITE: &str = "Invite to a town: a string mesh-invite2-… from a running member. The invite works once. Or use the MESHTOWN_INVITE variable.";
+const KEY: &str = "Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file.";
 const RUN_CONFIG: &str = "Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: next to the program, or in the standard location.";
 
 /// Subcommand help: each has its own `-h, --help` line, with no reference to another command's help.

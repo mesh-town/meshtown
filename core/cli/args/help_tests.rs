@@ -187,12 +187,12 @@ fn unknown_labels(s: &str) -> Vec<&str> {
 fn run_help_words() {
     let help = sub_help("run");
     for want in [
-        "Add a site to your list (for example example.com); it is checked at startup. Can be repeated",
-        "can be set with the MESHTOWN_KEY variable",
-        "can be set with the MESHTOWN_INVITE variable",
+        "Add a site to your list, for example example.com. Mesh Town checks the site at startup. You can use this option more than once",
+        "You can also set it with the MESHTOWN_KEY variable",
+        "Or use the MESHTOWN_INVITE variable",
         "Or use the MESHTOWN_CONFIG variable",
         "--set <PATH=VALUE>",
-        "quote strings that look like JSON",
+        "Quote a JSON-like text",
         "--site <SITE>",
     ] {
         assert!(help.contains(want), "no \"{want}\":\n{help}");
