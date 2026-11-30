@@ -1,38 +1,44 @@
-# meshtown architecture
+# Mesh Town architecture
 
 ## What this is
 
-A node with a network key works in five steps:
+A town is a private group of computers. Only its members can reach each other. In the API, the CLI and the settings
+file, a town is called `network`. A node is one running Mesh Town program on one computer. A node that has a town key
+works in five steps:
 
-1. **Discovery.** It finds other nodes with the same key through a record in the public DHT (HyperDHT).
-2. **Handshake.** It checks with a secret that the peer knows the same key.
-3. **Transport.** It keeps a connection over the `hyper` transport, an adapter to the townjump library, which does
-   NAT hole punching.
-4. **Relay fallback.** When a direct connection does not come up, the dial falls back to a relay run by another
-   member of the same network (see "Relay").
-5. **Shared state.** The nodes share a topic (membership by flooding) and a replica of signed records (domain list,
-   check results, port publications).
+1. **Discovery.** It finds other nodes with the same key through a record in the public DHT (HyperDHT). A DHT is a
+   table that many computers on the internet store together.
+2. **Handshake.** It uses a secret to check that the other node knows the same key.
+3. **Transport.** It keeps a connection over the `hyper` transport. This transport is an adapter to the townjump
+   library. The library uses hole punching to open a direct path through a NAT. A NAT is a router function that hides
+   the private addresses of computers.
+4. **Relay fallback.** If a direct connection fails, the node connects through a relay. Another member of the same
+   town runs the relay (see "Relay").
+5. **Shared state.** The nodes share a topic (a member list that each node passes on to its neighbors) and a replica, a
+   copy of signed records that every node keeps (domain list, check results, shared ports).
 
-Once per interval a volume probe (16 KiB / 256 KiB / 1 MiB) runs over a connection to find out whether the
-transport passes through the network it runs in.
+Once per interval, a volume probe (16 KiB, 256 KiB and 1 MiB) runs over a connection. The probe shows whether the
+transport can pass data through the local network where it runs.
 
 ### Relay
 
-A relay pairs only members of its own network. The receiving side sees that the session is relayed (not by whom)
-and reports `relay`.
+A relay connects only members of its own town. The receiving side sees that a relay carries the session, but not which
+member runs it. It reports `relay`.
 
 - A member serves as a relay unless it is behind a NAT that gives each connection a different external port. The
-  NAT type is read from the transport library's reachability report.
-- The member advertises its relay key as the record `relay/v1` in the network's replica. A member with a public
-  address writes 38 bytes, the key followed by the address. A member behind a NAT with stable ports writes the bare
-  32-byte key and is dialled by key through the DHT with hole punching. Older readers ignore the tail.
-- Candidates with an address are tried first. A relay that is unfit is closed and tried again after 600 s.
+  node reads the NAT type from the reachability report of the transport library.
+- The member advertises its relay key as the record `relay/v1` in the replica of the town. A member with a public
+  address writes 38 bytes, the key followed by the address. A member behind a NAT with stable ports writes only the
+  32-byte key. Other members dial it by key through the DHT with hole punching. Older readers ignore the tail.
+- The node tries candidates with an address first. The node closes a relay that is unfit and tries it again after
+  600 s.
 - A public member that later moves behind a NAT keeps its old address in the record until restart.
-- The setting `net.relay` is `network` by default; `off` disables both calling and serving.
+- The default value of `net.relay` is `network`. The value `off` stops the node from using relays and from serving as
+  a relay.
 
-The transport sits behind a small interface (`core/transport/net/`): a node identifier, a peer address with hints,
-services identified by a label on a stream, and discovery sources. An in-memory implementation
-(`core/transport/net/mem/`) backs the tests.
+The transport has a small interface (`core/transport/net/`). The interface defines a node identifier, a peer address
+with hints, services that a stream label identifies, and discovery sources. The tests use an in-memory implementation
+(`core/transport/net/mem/`).
 
 ## Services
 
@@ -40,19 +46,19 @@ Each service is a stream label (`core/transport/net/service.rs`):
 
 | Service | Purpose |
 |---|---|
-| `meshtown/auth/1` | handshake on the network secret (open to everyone) |
-| `meshtown/invite/1` | issuing and redeeming an invite (open to everyone) |
-| `meshtown/sync/1` | topic membership by flooding (members only) |
-| `meshtown/replica/1` | reconciling the record replica (members only) |
-| `meshtown/exit/1` | exit protocol: opening a connection to a domain (members only) |
-| `meshtown/port/1` | opening a connection to a published TCP port (members only) |
+| `meshtown/auth/1` | handshake on the town secret (open to everyone) |
+| `meshtown/invite/1` | issuing and using an invite (open to everyone) |
+| `meshtown/sync/1` | topic membership, passed on from node to node (members only) |
+| `meshtown/replica/1` | reconciling the record replica: comparing entries and copying the missing ones (members only) |
+| `meshtown/exit/1` | exit protocol: opening a connection to a domain. An exit is a node that opens sites on behalf of other members (members only) |
+| `meshtown/port/1` | opening a connection to a shared TCP port (members only) |
 
-"Members only" means the peer has a live connection that passed `meshtown/auth/1`
+"Members only" means that the other node has a live connection that passed `meshtown/auth/1`
 (`core/node/start/transports_hyper.rs`).
 
 ## Module map
 
-Paths are from the repository root; a path ending in `/` is a directory.
+Paths start at the repository root. A path that ends in `/` is a directory.
 
 | Path | What the program does with it |
 |---|---|
@@ -61,34 +67,34 @@ Paths are from the repository root; a path ending in `/` is a directory.
 | `core/transport/net_hyperdht/` | the `hyperdht` discovery source: joining the DHT, publishing and reading the record |
 | `core/transport/net_mainline/record.rs` | record format and encryption (member list); no networking |
 | `core/transport/transfer_probe.rs` | volume probe over an established connection |
-| `core/transport/peers_cache.rs` | last seen peer address cache |
-| `core/members/network_key.rs` | network key from a label and a random part (normalization, SHA-256), derived subkeys; recognizes an older-format key and refuses it |
-| `core/members/network_key/managed.rs` | the key that carries the network creator's node id, its text forms |
-| `core/members/access/authority.rs` | a node's standing |
-| `core/members/access/managed/` | an administered network's tally: roles, exclusions, network closing |
-| `core/members/access/abilities.rs` | what this node may do in its network (flags for the page and the tray) |
+| `core/transport/peers_cache.rs` | cache of the last seen peer address of each node |
+| `core/members/network_key.rs` | town key from a label and a random part (normalization, SHA-256), derived subkeys; recognizes a key of an older format and refuses it |
+| `core/members/network_key/managed.rs` | the key that carries the node id of the town creator, its text forms |
+| `core/members/access/authority.rs` | records of power: what an admission, a grant, a revocation or a closing says |
+| `core/members/access/managed/` | the tally of a town with admins: roles, exclusions, closing of the town |
+| `core/members/access/abilities.rs` | what this node may do in its town (flags for the Mesh Town page and the tray) |
 | `core/members/words.rs`, `core/members/wordlist/` | EFF word list, word pool, the random part of the key and its validation |
-| `core/members/handshake.rs` | handshake with the network secret |
+| `core/members/handshake.rs` | handshake with the town secret |
 | `core/members/membership.rs` | member bookkeeping and topic events |
-| `core/members/access/` | per-member access rules |
-| `core/members/sync/flood/` | topic membership by flooding over `meshtown/sync/1` |
+| `core/members/access/` | access rules for each member |
+| `core/members/sync/flood/` | topic membership, passed on from node to node over `meshtown/sync/1` |
 | `core/members/sync/replica/` | record replica: entries, signatures, reconciliation over `meshtown/replica/1`, replica file |
 | `core/node/` | node assembly from all modules (`start/`), the main loop, process host (`host/`), output |
-| `core/node/peer_path.rs` | a peer's connection path and watching for its changes |
+| `core/node/peer_path.rs` | the connection path of another node and watching for its changes |
 | `core/node/output.rs` | single formatted output to stdout |
-| `core/proxy/` | SOCKS5 server, connection over the chosen path, console commands, route choice (`route.rs`) |
+| `core/proxy/` | SOCKS5 server (a local proxy that programs use to open connections), connection over the chosen path, console commands, route choice (`route.rs`) |
 | `core/proxy/domains.rs`, `core/proxy/domains/` | the domain list in the replica |
 | `core/exit/` | exit protocol `meshtown/exit/1`: both sides and byte splicing |
-| `core/ports_sharing/` | publishing own TCP ports and opening other members' ports: `meshtown/port/1`, `port/tcp/` records |
-| `core/site_checks/` | reachability checks: `http_min.rs` (minimal HTTP/1.1 client), `doh/` (own resolver), `reachability/`, `checks/` (records in the replica, schedule), `geoip/` |
+| `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records |
+| `core/site_checks/` | reachability checks: `http_min.rs` (minimal HTTP/1.1 client), `doh/` (own resolver for DNS over HTTPS), `reachability/`, `checks/` (records in the replica, schedule), `geoip/` |
 | `core/autostart/` | start at login: the entry that launches the tray app, registered by the platform crate |
-| `core/http_url/` | small URL front end: relay address normalization and a typed domain's host |
+| `core/http_url/` | small URL front end: relay address normalization and the host of a typed domain |
 | `core/iface_bind/` | binding outgoing sockets to a named network interface |
 | `core/config/config_file/` | settings file: reading, writing, merging with flags, node secret |
-| `core/invite/` | invite string: building, parsing, issuing and redeeming |
+| `core/invite/` | invite string: building, parsing, issuing and using |
 | `core/cli/` | command-line parsing and subcommands (`run`, `join`, `network`, `member`, …), node console |
-| `core/web_gui/` | the node's web page (`ui/`, Vue) and its HTTP API |
-| `core/gui/` | tray support code used by the platform crates (feature `gui`) |
+| `core/web_gui/` | the Mesh Town page of the node (`ui/`, Vue) and its HTTP API |
+| `core/gui/` | tray support code that the platform crates use (feature `gui`) |
 | `platforms/<os>/` | the desktop app of one operating system: tray, packaging (see "Crates") |
 
 ## Crates
@@ -96,18 +102,19 @@ Paths are from the repository root; a path ending in `/` is a directory.
 The Cargo workspace (root `Cargo.toml`) has four members:
 
 - `core/` — package `meshtown-core`: library (`core/lib.rs`) and the `meshtown` binary (`core/cli/main.rs`). It is the
-  node itself; the binary has no tray icon of its own (the tray backend lives in `platforms/<os>/gui/`).
+  node itself. The binary has no tray icon. The tray code is in `platforms/<os>/gui/`.
 - `platforms/linux/`, `platforms/macos/`, `platforms/windows/` — packages `meshtown-linux`, `meshtown-macos`,
-  `meshtown-windows`. Each is a library (`gui/lib.rs`, the tray) plus the desktop binary (`cli/main.rs`) of the same
+  `meshtown-windows`. Each is a library (`gui/lib.rs`, the tray) plus the desktop binary (`cli/main.rs`) with the same
   name as the package. Each depends on `meshtown-core` with the `gui` feature, under `cfg(target_os = …)`.
 
 `default-members = ["core"]`: `cargo build` without `-p` builds the `meshtown` node binary, which has no tray icon.
-The core's `gui` feature (tray support code, `gui = ["dep:tray-icon"]`) is on by default (`default = ["gui", "net-hyper"]`);
-`--no-default-features --features net-hyper` builds the core without it. A platform app is built with `-p meshtown-<os>`.
-Crate roots are set by `path` in the manifests, not by directory convention.
+The `gui` feature of the core (tray support code, `gui = ["dep:tray-icon"]`) is on by default
+(`default = ["gui", "net-hyper"]`). To build the core without it, use `--no-default-features --features net-hyper`. To
+build a platform app, use `-p meshtown-<os>`. The manifests set the crate roots with `path`, not by directory
+convention.
 
-Android is a Gradle application (`platforms/android/gui/`). It is not a workspace member: the node is built as a
-shared library for it by `platforms/android/build/build.sh`.
+Android is a Gradle application (`platforms/android/gui/`). It is not a workspace member. The script
+`platforms/android/build/build.sh` builds the node as a shared library for it.
 
 ## Core and platform boundary
 
@@ -115,76 +122,84 @@ shared library for it by `platforms/android/build/build.sh`.
   `#[path]` in `core/` that leaves `core/`.
 - A platform crate depends only on `meshtown-core` among the workspace packages, through its public API (third-party
   crates are fine).
-- Scripts and `Makefile`s of a platform stay inside its directory. The exceptions are the path dependency on `core/`
-  (only in the platform's `Cargo.toml`), `scripts/release/lib.sh`, `scripts/release/dist/`, and the workspace root itself, from which
-  `cargo` is run (root `Cargo.toml` and `Cargo.lock`, `.tmp/`, `target/`, `dist/`).
-- Operating-system code is allowed in the core when a node without a tray needs it (console, file limits, signals).
-  Tray, windows and packaging belong to the platform.
+- Scripts and `Makefile`s of a platform stay inside its directory. There are four exceptions. The first is the path
+  dependency on `core/` (only in the `Cargo.toml` of the platform). The others are `scripts/release/lib.sh`,
+  `scripts/release/dist/` and the workspace root. The workspace root is the directory where `cargo` runs (root
+  `Cargo.toml` and `Cargo.lock`, `.tmp/`, `target/`, `dist/`).
+- The core may contain operating-system code when a node without a tray needs it (console, file limits, signals). The
+  platform contains the tray, the GUI windows and the packaging.
 
-`make boundary` (`scripts/checks/check_boundary.py`) checks these rules from the manifests (`cargo metadata`) and from the
-text of files: in `core/` only `*.rs` and the manifest, in `platforms/` every text file (sources, `Makefile`s, scripts,
-`.md`). It is part of `make check` and runs in CI. A path that leaves the platform directory for any other place is
-reported with file and line.
+`make boundary` (`scripts/checks/check_boundary.py`) checks these rules in two ways. It reads the manifests
+(`cargo metadata`). It also reads the text of files: only `*.rs` and the manifest in `core/`, every text file in
+`platforms/` (sources, `Makefile`s, scripts, `.md`). It is part of `make check` and runs in CI. The check reports the
+file and the line of each path that leaves the platform directory.
 
 ## How the node works (`node::start_node`)
 
 `start_node` (`core/node/start/`) runs four phases and returns a `RunningNode`:
 
 1. **boot**
-   - When the proxy is enabled, takes the SOCKS5 port on the configured address (a busy port stops the start).
-   - Reads the node secret from the settings file. Without a file, or if it is unusable, the key is new for this run
-     and the log says that the identity is temporary and why.
-   - Brings up the transports and picks the node name.
-   - Prints the `[node]` lines: version and network, mode, listen addresses, name and identity state.
+   - If the proxy is on, the node takes the SOCKS5 port on the configured address. If another program already
+     uses the port, the start stops.
+   - The node reads the node secret from the settings file. If the file is missing or unusable, the node makes a
+     new key for this run. The log says that the identity is temporary and gives the reason.
+   - The node starts the transports and chooses the node name.
+   - The node prints the `[node]` lines. They show the version, the town, the mode, the listen addresses, the name
+     and the identity state.
 2. **network** — builds:
    - the sync pieces (topic membership and the record replica);
    - the network stack with the service handlers (see "Services");
-   - the member context: handshake secret, member counter, event channel, volume probe settings, and the node's own
-     name that goes to the peer in the handshake;
+   - the member context: handshake secret, member counter, event channel, volume probe settings, and the own name of
+     the node that goes to the other node in the handshake;
    - the discovery sources: `invite`, `cache` (last seen addresses) and `hyperdht` (the DHT record).
 
-   Addresses found by any source go to the main loop through one channel.
+   Addresses that any source finds go to the main loop through one channel.
 3. **serving** — the domain list, the checks, the path choice and the SOCKS5 server.
-4. **entry** — subscribes to the topic (its identifier is derived from the network key) and starts the main loop.
+4. **entry** — subscribes to the topic and starts the main loop. The node derives the topic identifier from the town
+   key.
 
-A phase error closes the network stack and is returned as is.
+A phase error closes the network stack. The node returns the error without change.
 
-The `hyperdht` source periodically publishes the node's own key into a shared roster record and reads the others'
-(see "Protocols"); the other nodes' addresses are found through the transport once their keys are known.
+The `hyperdht` source periodically publishes the key of the node into a shared roster record. It also reads the keys
+of the other nodes from that record (see "Protocols"). When the node knows these keys, it finds the addresses of the
+other nodes through the transport.
 
 The main loop (`run_node_loop`, `core/node/event_loop.rs`):
 
-- For each found address it dials a connection and runs the handshake as the initiator.
-- For each `Up`/`Down` member event it prints a member line and updates the topic.
+- For each found address, it dials a connection and runs the handshake as the initiator.
+- For each `Up`/`Down` member event, it prints a member line and updates the topic.
 - Every 30 s it broadcasts a message to the topic.
-- Every 60 s it prints a `[status]` line (members, topic neighbors, domains, checks, process memory).
-- A slower timer prunes stale peers.
+- Every 60 s it prints a `[status]` line (members, topic neighbors, domains, checks, process memory). A topic neighbor
+  is a node that this node keeps a direct gossip link to.
+- A slower timer prunes stale nodes.
 
-Stopping: one signal task per process (`core/node/host/signal.rs`) waits for Ctrl-C or SIGTERM, prints a line
-about it and stops every network slot of the host; each node closes its network stack and prints "stopped".
+To stop the process, one signal task per process (`core/node/host/signal.rs`) waits for Ctrl-C or SIGTERM. The task
+prints a line about the signal and stops every town of the host. Each node closes its network stack and prints
+"stopped".
 
-The process host (`core/node/host/`) keeps a network slot map. Each slot holds the node controller, the page's
-config state and the task running the node cycle. The page and the signal reach the nodes only through that map.
+The process host (`core/node/host/`) keeps a map of towns by town number (the town's number in the list of this node).
+Each entry holds the node controller, the config state of the Mesh Town page and the task that runs the node cycle.
+The page and the signal reach the nodes only through that map.
 
-Shared records (site check results, port publications, the domain list) live in a replica of signed entries
-(`core/members/sync/replica/`).
+A replica of signed entries (`core/members/sync/replica/`) stores the shared records: site check results, shared ports
+and the domain list. The replica is this node's copy of the shared document of the town.
 
-- The replica identifier and the topic are derived from the network key.
-- Members reconcile the replica over `meshtown/replica/1` after the handshake. On a new member the node starts
-  reconciling with it.
-- Topic membership spreads by flooding over `meshtown/sync/1`.
-- An entry's author is the node key, and every entry carries the author's signature.
-- With a settings file the replica is stored in the `replica/` directory next to `docs-store/`: `domains.bin`, or
-  `<name>-<10 hex>.bin` for additional networks (`core/members/sync/replica/file.rs`). Without a file it lives in
-  memory.
+- The node derives the replica identifier and the topic from the town key.
+- After the handshake, members reconcile the replica over `meshtown/replica/1`. When a new member joins, the node
+  starts to reconcile with it.
+- Topic membership spreads from node to node over `meshtown/sync/1`.
+- The author of an entry is the node key, and every entry carries the signature of the author.
+- If the node has a settings file, it stores the replica in the `replica/` directory next to `docs-store/`: in
+  `domains.bin`, or in `<name>-<10 hex>.bin` for other towns (`core/members/sync/replica/file.rs`). Otherwise it keeps
+  the replica in memory.
 
-## Network key from a label and a random part
+## Town key from a label and a random part
 
-A network key for a human looks like this: `label--word-word-group`, for example
-`our-gaming-room--finch-unwary-k7m2q9x4rb8vhn3tz01g5`. The string is split at the **first**
-`--`: to the left is the label, to the right the random part. The label is not part of the key output —
-it is a caption for a human, to tell their networks apart; a typo in the label does not lead to another
-network. The random part can also be entered without a label.
+A town key for a human looks like this: `label--word-word-group`, for example
+`our-gaming-room--finch-unwary-k7m2q9x4rb8vhn3tz01g5`. The program splits the string at the **first** `--`. The label is
+on the left. The random part is on the right. The label is not part of the key. It is a caption that helps a person to
+distinguish their towns. A typo in the label does not change the town. The random part can also be entered without a
+label.
 
 Before parsing, both the label and the random part go through the common normalization:
 
@@ -195,77 +210,78 @@ Before parsing, both the label and the random part go through the common normali
 5. Consecutive hyphens collapse into one.
 6. Hyphens at the edges are trimmed.
 
-Normalization is idempotent: calling it again changes nothing. A caveat: NFKC first **expands** some characters and
-only then does the filter work. For example, `№` gives `No`, and `½` gives `1⁄2`, which is `12` after the filter.
+Normalization is idempotent: a second run changes nothing. NFKC first **expands** some characters, and only after that
+the filter runs. For example, `№` gives `No`, and `½` gives `1⁄2`, which is `12` after the filter.
 
-The random part consists of three parts joined by hyphens:
+The random part has three elements, joined by hyphens:
 
-- Two different words from a pool of 7,772 EFF list words. The list has 7,776 words; four words with a hyphen inside
-  are excluded, because joining with hyphens would be ambiguous.
+- Two different words from a pool of 7,772 EFF list words. The list has 7,776 words. The pool leaves out four words
+  with a hyphen inside, because joining with hyphens would be ambiguous.
 - A group of 21 characters of the Crockford base32 alphabet `0123456789abcdefghjkmnpqrstvwxyz`: digits and letters
   except `i`, `l`, `o` and `u`.
 
-The random part has 130.8 bits of strength. Two different words out of 7,772 give log2(7772 × 7771) = 25.848 bits;
-21 characters of a 32-character alphabet give exactly 105 bits.
+The random part has 130.8 bits of entropy (a measure of how hard the key is to guess). Two different words out of 7,772
+give log2(7772 × 7771) = 25.848 bits. 21 characters of a 32-character alphabet give exactly 105 bits.
 
-When reading the random part, the letters `o` and `O` are treated as the digit `0`, and `i`, `I`, `l`, `L` as the
-digit `1`. So a key copied from a screen with a letter mistaken for a digit opens the **same** network, not a
-neighboring one.
+When the program reads the random part, it treats the letters `o` and `O` as the digit `0`, and it treats `i`, `I`, `l`
+and `L` as the digit `1`. A person can copy a key from a screen and mistake a letter for a digit. The key still opens
+the **same** town, not another one.
 
-This is why Crockford base32 was chosen over the RFC 4648 alphabet `a-z2-7`: Crockford excludes these letters
-because they are confused with digits, and the mapping on reading finishes the job.
+The design uses Crockford base32 and not the RFC 4648 alphabet `a-z2-7`. Crockford leaves out letters that look like
+digits. The mapping on reading handles the rest.
 
-The key is derived from the random part with a fast hash:
+The program derives the key from the random part with a fast hash:
 ```
 key = SHA-256( CTX_TAIL_SALT ‖ 0x0A ‖ normalized_random_part )   // 32 bytes
 CTX_TAIL_SALT = "meshtown network key tail v1"
 ```
-Argon2id is not used. The program sets the entropy, not a human, and it is known exactly: 130.8 bits. There is
-nothing to brute-force, so a slow key derivation function is not needed. Pinned by the known-answer test `key_from_tail_known_answer`.
+The program does not use Argon2id. The program, not a human, sets the entropy, and the entropy is exactly 130.8 bits.
+An attacker cannot guess the key by brute force, so a slow key derivation function gives no benefit. The known-answer
+test `key_from_tail_known_answer` checks the key for a fixed input.
 
-The machine form `mesh2-…` is the second valid input. It is printed by `meshtown network create --key-only --raw`
-and `meshtown network key --raw`.
+The program also accepts the machine form `mesh2-…`. The commands `meshtown network create --key-only --raw` and
+`meshtown network key --raw` print it.
 
-A key in the older format (`mesh1-…`, or three words with a group) is not accepted. The parser recognizes it and
-answers that the key comes from an older version and that an administrator has to send a new invite. An older-format
-invite is refused the same way.
+The program does not accept a key in the older format (`mesh1-…`, or three words with a group). The parser recognizes
+the key and answers that it comes from an older version. The answer also says that an admin has to send a new invite.
+The parser refuses an older-format invite in the same way.
 
-## Network administration
+## Town administration
 
-Every network is administered. Its key is derived from a random base and the creator's node id (`root`), so another
-creator gives another network. The human form is `label--word-word-group-<root>`, the machine form `mesh2-…`. An
-invite is a version 4 invite: it carries the root next to the label and the addresses (`core/invite/parse.rs`).
+Every town has admins. The key of a town comes from a random part and the node id of its creator (`root`), so another
+creator gives another town. The human form is `label--word-word-group-<root>`, the machine form `mesh2-…`. An invite is
+a version 4 invite: it carries the root next to the label and the addresses (`core/invite/parse.rs`).
 
-The creator is the root and at first the only administrator. The page advises making a second member an
-administrator, so that the network can still be managed if the creator's computer is lost.
+The creator is the root and, at first, the only admin. The Mesh Town page advises you to make a second member an admin.
+Then an admin can still manage the town if the creator loses the computer.
 
-- The admitted closure starts at the root.
-- Any administrator's admission record counts (except a witness's).
-- One administrator decides on removing a node.
-- The root stays an administrator for good.
+- The set of admitted nodes starts at the root.
+- The admission record of any admin counts (except a witness's).
+- One admin decides on removing a node.
+- The root always stays an admin.
 
-The roles live in the network's signed record as power records (`Grant`, `Revoke`, `Close`) next to the
-admissions.
+The signed record of the town stores the roles as power records (`Grant`, `Revoke`, `Close`), next to the admissions.
 
-- The tally (`core/members/access/managed/`) replays them in order. A record counts when its author is an
-  administrator at that moment, and an exclusion voids the excluded node's earlier records.
-- The last administrator cannot step down (`last_admin`).
-- `Close` is written by an administrator and ends the network for everybody: members that see it leave by
-  themselves.
-- From the published verdicts `access::abilities` derives the flags `can_invite`, `can_remove`, `can_set_admins`,
-  `can_delete_network`, `can_leave`. The page and the tray show no control whose flag is off.
-- The actions check the same rules again (`access::actions`), so a stale page gets 409 and not an effect.
+- The tally (`core/members/access/managed/`) replays the power records in order. A record counts if its author is an
+  admin at that moment. An exclusion voids all earlier records of the excluded node.
+- The last admin cannot give up the admin role (`last_admin`).
+- An admin writes `Close`. This record ends the town for everyone. Members that see it leave the town automatically.
+- `access::abilities` derives the flags `can_invite`, `can_remove`, `can_set_admins`, `can_delete_network` and
+  `can_leave` from the published verdicts. The page and the tray hide each control whose flag is off.
+- The actions check the same rules again (`access::actions`). If the page is out of date, the action returns HTTP 409
+  and changes nothing.
 
 ## Protocols
 
-- **Network key** (`core/members/network_key.rs`): the human form is `label--word-word-group-<root>` (the label does not
-  affect the key), the machine form is `mesh2-…`, both with the creator's node id. All other keys are subkeys via `blake3::derive_key` with different contexts.
+- **Town key** (`core/members/network_key.rs`): the human form is `label--word-word-group-<root>` (the label does not
+  affect the key), the machine form is `mesh2-…`, both with the node id of the creator. All other keys are subkeys that
+  `blake3::derive_key` derives with different contexts.
 - **DHT record** (format in `core/transport/net_mainline/record.rs`, publishing and reading in
-  `core/transport/net_hyperdht/`): a mutable record whose signing key and salt come from subkeys; the value is
+  `core/transport/net_hyperdht/`): a mutable record whose signing key and salt come from subkeys. The value is
   `nonce(12) ‖ ChaCha20-Poly1305(postcard(Roster))`, ≤ 990 bytes. The roster holds node keys (up to 16 entries).
-  An entry lives 15 min. A new `seq` is always greater than the previous one.
-- **Handshake** (`core/members/handshake.rs`): one bi stream, everything under a 10 s timeout, node ids from TLS
-  (`remote_id()`/`ctx.me`):
+  An entry expires after 15 minutes. A new `seq` (sequence number) is always greater than the previous one.
+- **Handshake** (`core/members/handshake.rs`): one bidirectional stream, a 10 s timeout for all steps, node ids from TLS
+  (`remote_id()`/`ctx.me`). A is the initiator and B is the responder:
   1. A→B: `nonce_a` (32 bytes).
   2. B→A: `nonce_b` (32) ‖ `responder_tag` (32).
   3. A checks the tag; if it does not match → `close(401, "bad secret")`. Otherwise A→B: `initiator_tag` (32).
@@ -275,9 +291,9 @@ admissions.
 After the tag, the initiator sends a name frame (2 bytes of length and the name in UTF-8). The responder sends its
 frame after the "accepted" byte.
 
-The protocol number is unchanged. An old version neither sends nor reads the tail, so it has no name. The tail is
-read to the end of the stream, at most 1024 bytes, within the same timeout. A read error means "no name", not a
-failure.
+The protocol number does not change. An old version does not send or read the name frame, so the node of an old
+version has no name. A new version reads the name frame to the end of the stream, up to 1024 bytes, within the same
+timeout. A read error means "no name". It is not a failure.
 
 ### `meshtown/exit/1`
 
@@ -289,13 +305,13 @@ Codes:
 
 - 0 — opened.
 - 1 — the domain is not in the shared list (the exit never sends it; the requesting side still prints its text).
-- 2 — address not obtained.
+- 2 — the exit could not get an IP address for the domain.
 - 3 — the connection did not open.
 - 4 — port not allowed (the exit never sends it; the requesting side prints its text).
 - 5 — the node does not work as an exit for you.
 - 6 — the request could not be parsed.
-- 7 — the address is closed to exit (private network, loopback, link-local, multicast, service, or the member's own
-  address; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`).
+- 7 — the exit does not allow this IP address (private network, loopback, link-local, multicast, service, or the
+  member's own address; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`).
 - 8 — the interface the exit is bound to (`exit.interface`) is missing, down or cannot be bound
   (`EXIT_CODE_INTERFACE_DOWN`).
 
@@ -318,31 +334,32 @@ Reply, 2 bytes:
 | 1 | 1 | code |
 
 Busy reply, 1 byte: the version byte, then the exit closes the stream for writing. The exit has no free stream
-slot (`exit.max_streams` or the memory guard). Clients that predate it read an unanswered request and try the next
-exit.
+slot (`exit.max_streams` or the memory guard). Clients older than this reply see a request without an answer and try
+the next exit.
 
-The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the
-domain's address, the connection. The exit serves any domain on any port; the exit owner controls only
-`exit.enabled`. The frame has no personal data: no client string, no request path. The exit sees only the domain
-name and the port.
+The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the IP address
+of the domain, the connection. The exit serves any domain on any port. The exit owner controls only `exit.enabled`. The
+frame has no personal data: no client string, no request path. The exit sees only the domain name and the port.
 
-Path choice on the requesting side (`route::choose_route`, `core/proxy/route.rs`) does not look at the request's
-domain: one choice covers the whole connection. The config field `route.exits` sets the candidates (node order =
-priority, the default is an empty list, edited on the fly by `PUT /api/config`):
+The requesting side chooses the path (`route::choose_route`, `core/proxy/route.rs`). The choice does not depend on the
+domain of the request, and one choice covers the whole connection. The config field `route.exits` sets the candidates:
+the order of the nodes is their priority, and the default is an empty list. `PUT /api/config` changes the list while
+the node runs. The path choice works as follows:
 
-- The list is empty: the node connects by itself.
-- The list is not empty: the candidates are tried in list order. A candidate is not the node itself, is online and
-  is flagged "works as an exit" (`node_state::read_exit_flags`).
-- The stream to a candidate did not open (a transport error): the next one in the list is tried. Any reply code
-  received is final.
-- No suitable candidates: refusal.
+- If the list is empty, the node connects directly, without an exit.
+- If the list is not empty, the node tries the candidates in list order. A candidate must be another node, must be
+  online and must have the flag "works as an exit" (`node_state::read_exit_flags`).
+- If the stream to a candidate does not open (a transport error), the node tries the next candidate in the list. Any
+  reply code that the node receives is final.
+- If no candidate is suitable, the node refuses the connection.
 
-Open connections through an exit that is not in the `route.exits` list are closed; direct ones are not.
+The node closes open connections that use an exit not in the `route.exits` list. It does not close direct connections.
 
 ### `meshtown/port/1`
 
-A request to open a connection to a port published by a node. The publisher replies with a code, then the
-connection bytes follow (spliced by `exit::splice`); the TCP target is only its own loopback (`127.0.0.1`, then `[::1]`).
+A request to open a connection to a port that a node shares. The node replies with a code. Then the connection bytes
+follow, and `exit::splice` splices them. The TCP target is always the own loopback address of the node (`127.0.0.1`,
+then `[::1]`).
 
 Request frame, 3 bytes:
 
@@ -354,96 +371,105 @@ Request frame, 3 bytes:
 Reply, 2 bytes: version (1) and code. Codes:
 
 - 0 — connection opened.
-- 1 — the port is not published.
+- 1 — the port is not shared.
 - 3 — the port does not respond.
 - 5 — access to this port is not allowed for the requester.
 - 6 — the request could not be parsed.
-- Others (including 2 and 4) are an "unknown code", a refusal for the requester.
+- Any other code (including 2 and 4) is an "unknown code". The requester treats it as a refusal.
 
-The publisher's check order: permission (whether the requester is a member) → frame parsing → its own loopback.
+The node that shares the port checks in this order: permission (whether the requester is a member) → frame parsing →
+its own loopback.
 
 ## Other protocols
 
 - **Threat model** — see the section below.
-- **Volume probe** (`core/transport/transfer_probe.rs`): a bi stream, `u32 LE length ‖ zeros`, the reply is the same 4 bytes.
+- **Volume probe** (`core/transport/transfer_probe.rs`): a bidirectional stream, `u32 LE length ‖ zeros`, the reply is
+  the same 4 bytes.
 
 ### Replica keys
 
 | Key | Value | Meaning |
 |---|---|---|
-| `list/<domain>/` | `v1` | the domain is in the list (author's record) |
+| `list/<domain>/` | `v1` | the domain is in the list (record of the author) |
 | `list/<domain>/` | empty (tombstone) | the author removed the domain |
-| `port/tcp/<port>/` | postcard `PortRecord { v, name, audience }`: `v` — 1 byte (1); `name` — varint length and UTF-8; `audience` — varint of the variant (0 = everyone, 1 = list: varint number of keys and 32 bytes each) | the author publishes their port; example "web"/everyone — `01 03 77 65 62 00` |
-| `port/tcp/<port>/` | empty (tombstone) | the author withdrew the publication |
+| `port/tcp/<port>/` | postcard `PortRecord { v, name, audience }`: `v` — 1 byte (1); `name` — varint length and UTF-8; `audience` — varint of the variant (0 = everyone, 1 = list: varint number of keys and 32 bytes each) | the author shares their port; example "web"/everyone — `01 03 77 65 62 00` |
+| `port/tcp/<port>/` | empty (tombstone) | the author stopped sharing the port |
 
 ## Threat model
 
 ### Outsider without the key
 
-An outsider who does not know the network key sees in the DHT only the public signing key, the salt and the record
-ciphertext. From them they cannot get the record key, the handshake key, or the topic identifier
-(`blake3::derive_key` is irreversible, and all subkeys' contexts differ).
+An outsider who does not know the town key sees in the DHT only the public signing key, the salt and the ciphertext of
+the record. From them the outsider cannot get the record key, the handshake key, or the topic identifier
+(`blake3::derive_key` is irreversible, and the contexts of all subkeys differ).
 
 - They cannot forge a record without the signing key.
-- They cannot pass the handshake without the handshake key. The tags are bound to both sides' fresh nonces and
-  to both node identifiers from TLS, so replaying an intercepted exchange is useless.
+- They cannot pass the handshake without the handshake key. The tags depend on the fresh nonces of both sides and on
+  both node identifiers from TLS. An attacker gains nothing by replaying an intercepted exchange.
 
 ### Outsider with a node identifier
 
-An outsider who learned a node's identifier (for example, from intercepted traffic) can open a connection to it.
-Only the `auth` and `invite` services answer them; every other service refuses a peer that has not passed the
-handshake. Without the network key they cannot pass it and do not know the topic identifier.
+An outsider who learned the identifier of a node (for example, from intercepted traffic) can open a connection to it.
+Only the `auth` and `invite` services answer the outsider. Every other service refuses a node that has not passed the
+handshake. Without the town key, the outsider cannot pass the handshake and does not know the topic identifier.
 
 ### Guessed random part
 
-Whoever guessed the random part finds the network's records and passes the handshake, but is not a member until a
-member admits it to the member list.
+A person who guesses the random part can find the records of the town and can pass the handshake. That person is not a
+member until a member admits them to the member list.
 
-The key derivation salt is one for the whole application, so an outsider can compute the keys for a list of
-candidates once and match them at once against all the records they see in the public DHT. There is no need to
-defend against salt guessing. The program issues the random part, and its 130.8 bits cannot be brute-forced: it is
-not a human's password, which can be weak, but a fixed length of random words and characters. A slow key derivation
-function (Argon2id) would slow down a guessing attack that does not exist anyway, at the cost of memory and time on
-every start.
+The key derivation salt is the same for the whole application. An outsider can therefore compute the keys for a list of
+candidates one time. The outsider can then compare them with all the records in the public DHT at the same time. The
+salt does not need protection against guessing. The program issues the random part. An attacker cannot brute-force its
+130.8 bits. It is not a human's password, which can be weak. It has a fixed length of random words and characters. A
+slow key derivation function (Argon2id) would slow down a guessing attack that does not exist. It would also cost
+memory and time on every start.
 
 ### Shared records
 
-Anyone who knows the network key can write and read the shared records, so write access is shared.
+Anyone who knows the town key can write and read the shared records, so write access is shared.
 
-- The replica service answers only after the handshake on the network secret, and the replica identifier is derived
-  from the network key.
-- Any member can remove any domain; the writing nodes' timestamps decide the edit order.
-- A record value has no domain, no addresses and no node identifier. The domain is in the record key, and keys are
-  handed out only to members that pass the handshake.
-- A check record that reached an outsider would say only "some domain at some node in such-and-such class".
+- The replica service answers only after the handshake on the town secret, and the node derives the replica identifier
+  from the town key.
+- Any member can remove any domain. The timestamps of the writing nodes decide the order of edits.
+- A record value has no domain, no addresses and no node identifier. The domain is in the record key. The node gives
+  keys only to members that pass the handshake.
+- A check record that an outsider obtains shows only "a domain at a node in a class".
 
 ### Reachability checks
 
-The reachability check must go around the node's own TUN, or it will measure itself. For now the node ensures this
-by never calling the system resolver:
+A reachability check must not use the TUN adapter of the node. The TUN adapter is a virtual network adapter of the
+operating system. In virtual network mode, it carries the traffic of the node. If the check used it, the check would
+measure the node itself. The node prevents this in three ways:
 
-- The DoH server is set by address.
-- The domain's address is taken from the DoH reply.
-- A reply from the fake-ip pool (198.18.0.0/15) is rejected.
+- It never calls the system resolver. It sets the DoH server by IP address and takes the IP address of the domain from
+  the DoH reply.
+- It rejects a reply from the fake-ip pool (198.18.0.0/15).
+- It opens its sockets itself and binds them to a named interface. When the resolver has an interface set, the check
+  binds its sockets to it, so the check measures this computer and not the exit.
 
-When TUN appears, the outgoing socket will have to be marked to bypass the tunnel. There is one place for that:
-`connect_tcp` in `core/site_checks/reachability/probe.rs`.
+The module `core/iface_bind/` does the binding. It uses `SO_BINDTODEVICE` on Linux and Android, `IP_BOUND_IF` on macOS
+and `IP_UNICAST_IF` on Windows. On other systems, it reports `Unsupported`. The caller treats this as a refusal and
+does not use the default route.
+
+The TCP connection of a check opens in one place: `connect_tcp` in `core/site_checks/reachability/probe.rs`. It calls
+`connect_tcp` of `core/iface_bind/`. The DoH resolver binds its own TCP and UDP sockets in the same way.
 
 ## Limitations
 
-- One DHT record holds up to 16 member keys (after that the oldest are pushed out).
-- Relay needs a member that can serve it: any member except one behind a NAT with random port mapping. A relay
-  starts shortly after the node starts, once the node knows its NAT type. A network where every node is behind a
-  random NAT has no relay.
+- One DHT record holds up to 16 member keys. After that, the record drops the oldest keys.
+- Relay needs a member that can serve it: any member except one behind a NAT with random port mapping. A relay starts a
+  short time after the node starts, when the node knows its NAT type. A town where every node is behind a NAT with
+  random port mapping has no relay.
 - Node names are not unique.
-- An invite is single-use and valid for a day. Whoever presents it first joins, so send it to one person in a
+- An invite works one time and for one day. The first person who presents it joins. Send an invite to one person in a
   private message.
-- Without a settings file (`--no-config`), the domain list lives in memory and is lost when the whole network
-  restarts.
-- The record author is the node key. With a key from the settings file the author is the same across runs; with
-  `--no-config` it is new on every run, and past runs' records stay under the old authors.
+- If a node has no settings file (`--no-config`), it keeps the domain list in memory. All members lose the list when
+  every node of the town restarts.
+- The record author is the node key. If the node reads the key from the settings file, the author stays the same across
+  runs. With `--no-config`, the author is new on every run. The records of past runs stay under the old authors.
 - There are no limits on the number of domains or records.
-- Deleted domains stay in the document as empty records (tombstones) and are not cleaned up.
-- Out of scope: TUN, a relay run by a non-member.
-- The DNS query identifier is zero. This is acceptable for the ISP's reply, because the node does not use addresses
-  from it.
+- A deleted domain stays in the replica as an empty record (a tombstone). The node does not remove it.
+- Out of scope: the TUN adapter, a relay run by a non-member.
+- The DNS query identifier is zero. This is acceptable for the reply of the ISP, because the node does not use IP
+  addresses from it.
