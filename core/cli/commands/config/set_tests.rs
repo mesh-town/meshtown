@@ -93,7 +93,7 @@ fn file_only_refused_on_live_node() {
     );
     assert!(why
         .unwrap()
-        .contains("stop Mesh Town, then run config set again"));
+        .contains("Stop Mesh Town, then run this command again."));
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn read_only_from_get_refused() {
     let why = live_refusal(&field("probe.interval_sec", "20"), &current);
     assert!(why
         .unwrap()
-        .contains("shared by all towns; run without --net"));
+        .contains("applies to all towns. Run the command without --net."));
     assert!(live_refusal(
         &field("probe.interval_sec", "20"),
         &json!({"read_only": []})
@@ -122,7 +122,10 @@ fn restart_note_for_startup_override() {
     let reply = json!({"cli_overrides": ["web.port"], "restart_pending": ["web.port"]});
     let notes = restart_notes(&reply, "web.port");
     assert_eq!(notes.len(), 2, "{notes:?}");
-    assert_eq!(notes[1], "this run keeps the value set at startup");
+    assert_eq!(
+        notes[1],
+        "Mesh Town keeps using the value that you gave when you started it."
+    );
 }
 
 #[test]
@@ -164,7 +167,7 @@ fn config_set_offline_notes_absent_service() {
     let note = hold_note(&field("socks.strict", "true"), &file, |_, _| false);
     assert_eq!(
         note,
-        Some("the VPN helper did not take it now; it applies at the next start")
+        Some("The virtual network helper did not receive the change. The change applies when Mesh Town starts again.")
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

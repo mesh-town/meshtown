@@ -62,7 +62,7 @@ impl Node {
         let count = net_list(&self.nets).len();
         match (count > 1, self.explicit_net) {
             (true, false) => Err(anyhow::Error::new(UsageError(format!(
-                "this computer has {count} towns; choose one with --net <NETWORK>: {}. See: {} {command} --help",
+                "This computer is in {count} towns. Choose one with --net <TOWN>: {}. For help, run: {} {command} --help",
                 describe_nets(&self.nets),
                 program_name()
             )))),

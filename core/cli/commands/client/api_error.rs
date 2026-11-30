@@ -47,9 +47,9 @@ impl ApiError {
             (None, 401) if self.config_given => Some(format!(
                 "Check that --config points at the settings of the running {NET_NAME}."
             )),
-            (None, 401) => {
-                Some("Run it as the user that runs Mesh Town, or pass --config.".to_string())
-            }
+            (None, 401) => Some(
+                "Run the command as the user that runs Mesh Town, or use --config.".to_string(),
+            ),
             _ => None,
         }
     }
@@ -76,24 +76,30 @@ pub(crate) fn refusal_advice(code: &str) -> Option<String> {
     let prog = program_name();
     let text = match code {
         "not_admin" => "Ask an admin of this town.".to_string(),
-        "self_target" | "creator" => format!("Pick another member from `{prog} member list`."),
+        "self_target" | "creator" => {
+            format!("Choose another member from the list in `{prog} member list`.")
+        }
         "not_member" | "left" => format!("Run `{prog} member list` to see who is in the town."),
         "not_pending" => {
             format!("Waiting members have the status `pending` in `{prog} member list`.")
         }
         "last_admin" => {
-            format!("Make another member an administrator first: `{prog} member admin <member>`.")
+            format!("First, make another member an admin: `{prog} member admin <member>`.")
         }
         "network_deleted" | "unknown_net" => format!("See `{prog} network list`."),
         "network_present" => {
-            format!("Pick another town with --net, or see `{prog} network list`.")
+            format!(
+                "Choose another town with --net, or run `{prog} network list` to see your towns."
+            )
         }
         "net_already_added" => {
             format!("This town is already on this computer: `{prog} network list`.")
         }
-        "too_many_nets" => format!("Remove a town first: `{prog} leave --net <town> --yes`."),
+        "too_many_nets" => format!("First, leave a town: `{prog} leave --net <town> --yes`."),
         "busy" => "Try again in a moment.".to_string(),
-        "stopping" => format!("{NET_NAME} is shutting down; start it again when it has stopped."),
+        "stopping" => {
+            format!("{NET_NAME} is stopping. Wait until it has stopped, then start it again.")
+        }
         _ => return None,
     };
     Some(text)

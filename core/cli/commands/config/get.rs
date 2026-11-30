@@ -31,13 +31,13 @@ pub(super) fn run(path: Option<&str>, g: &Globals) -> anyhow::Result<()> {
 fn pick(path: &str) -> anyhow::Result<&'static Field> {
     let field = field_by_path(path).ok_or_else(|| {
         anyhow::Error::new(UsageError(format!(
-            "no such setting `{path}`. See: {} config get",
+            "There is no setting `{path}`. To see all settings, run `{} config get`.",
             program_name()
         )))
     })?;
     match field.redacted {
         true => anyhow::bail!(
-            "the town key is not shown here: use `{} network key`",
+            "This command does not show the town key. Use `{} network key`.",
             program_name()
         ),
         false => Ok(field),
@@ -47,7 +47,10 @@ fn pick(path: &str) -> anyhow::Result<&'static Field> {
 /// The settings file as a reply; a computed value is not in the file at all.
 fn file_reply(file: &std::path::Path, field: Option<&Field>) -> anyhow::Result<Value> {
     if let Some(f) = field.filter(|f| !f.value.is_stored_in_settings()) {
-        anyhow::bail!("`{}` is known only to a running node", f.field_path)
+        anyhow::bail!(
+            "`{}` is available only while Mesh Town is running",
+            f.field_path
+        )
     }
     body(file)
 }
@@ -64,7 +67,7 @@ pub(super) fn override_note(reply: &Value, field: Option<&Field>) -> Option<Stri
         |f: &Field| list.is_some_and(|l| l.iter().any(|p| p.as_str() == Some(f.field_path)));
     field
         .filter(|f| typed(f))
-        .map(|_| "this run uses a value set at startup".to_string())
+        .map(|_| "Mesh Town uses the value that you gave when you started it.".to_string())
 }
 
 fn note_override(reply: &Value, field: Option<&Field>) {

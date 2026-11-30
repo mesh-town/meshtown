@@ -29,7 +29,7 @@ fn reason(refusal: &SetRefusal, text: &str) -> String {
             program_name()
         ),
         SetRefusal::ReadOnly("web.port") => "the page port is set with --web-port".to_string(),
-        SetRefusal::ReadOnly(path) => format!("`{path}` can't be changed"),
+        SetRefusal::ReadOnly(path) => format!("You cannot change `{path}`."),
         SetRefusal::BadValue { path, expected } => format!("`{path}` expects {expected}"),
     }
 }
