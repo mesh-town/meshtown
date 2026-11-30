@@ -196,10 +196,18 @@ impl Elevate for ServiceStart {
 }
 
 #[cfg(windows)]
-pub(crate) use super::service_sys::{ask, start_through_service};
+pub(crate) use super::service_sys::{ask, Sys};
 
 #[cfg(target_os = "macos")]
-pub(crate) use super::service_mac_sys::{ask, start_through_service};
+pub(crate) use super::service_mac_sys::{ask, Sys};
+
+/// Sends `line` (a `start`) to the service, installing it with one password or UAC window when it is not there
+/// (or, on macOS, is old), and waits for it to come up. Runs on a thread of its own (`spawn_blocking`), so it may
+/// block on the runtime's handle.
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
+    start_with(&mut Sys::new(), line)
+}
 
 /// The service exists only on Windows and macOS.
 #[cfg(not(any(windows, target_os = "macos")))]

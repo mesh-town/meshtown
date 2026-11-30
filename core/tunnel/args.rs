@@ -66,8 +66,8 @@ pub(crate) struct HelperArgs {
     /// rest of the traffic goes out directly. No file, or an empty one — every application goes into the mesh.
     #[arg(long, value_name = "PATH", conflicts_with = "restore")]
     apps: Option<PathBuf>,
-    /// Keep the applications offline while the VPN is on, whatever happens to the tunnel; ignored off Windows.
-    #[arg(long, conflicts_with = "restore")]
+    /// Carried for the Windows service only (see `RunSpec::hold`); not a command-line flag of the helper.
+    #[arg(skip)]
     hold: bool,
     /// Put the DNS back from the state file of a helper that died, and exit.
     #[arg(long)]
@@ -127,9 +127,6 @@ impl HelperArgs {
         }
         if let Some(a) = &self.apps {
             v.extend(["--apps".into(), path(a)]);
-        }
-        if self.hold {
-            v.push("--hold".into());
         }
         if self.restore {
             v.push("--restore".into());

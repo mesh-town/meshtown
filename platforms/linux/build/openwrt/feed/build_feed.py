@@ -8,25 +8,27 @@ Exit codes: 0 feed built and verified, 2 bad invocation, 1 tool failure / key mi
 """
 import argparse
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-import apk
-import ipk
-import keys
-import targets
-from readme import render_readme
-
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parents[1] / "common"))
+
+import apk  # noqa: E402
+import ipk  # noqa: E402
+import keys  # noqa: E402
+import targets  # noqa: E402
+from feedcommon import UsageError, add_feed_args, check_out, check_release  # noqa: E402
+from feedcommon import render_install as render_install_in  # noqa: E402
+from readme import render_readme  # noqa: E402
 INIT_D = HERE.parent / "init.d-meshtown"
 
 
-class UsageError(Exception):
-    pass
+def render_install(base_url) -> str:
+    return render_install_in(HERE, base_url)
 
 
 def stage_tree(dst, binary, fmt) -> Path:
@@ -46,17 +48,9 @@ def stage_tree(dst, binary, fmt) -> Path:
     return dst
 
 
-def render_install(base_url) -> str:
-    return (HERE / "install.sh.in").read_text().replace("@BASE@", base_url.rstrip("/"))
-
-
 def parse_args(argv):
     p = argparse.ArgumentParser(prog="build_feed.py", description=__doc__.splitlines()[0])
-    p.add_argument("--out", required=True)
-    p.add_argument("--version", required=True)
-    p.add_argument("--pkg-release", default="1")
-    p.add_argument("--base-url", required=True)
-    p.add_argument("--bin", action="append", default=[], metavar="TRIPLE=PATH")
+    add_feed_args(p)
     p.add_argument("--labels")
     p.add_argument("--only", choices=["ipk", "apk"])
     p.add_argument("--usign-key")
@@ -66,14 +60,6 @@ def parse_args(argv):
     p.add_argument("--usign")
     p.add_argument("--apk")
     return p.parse_args(argv)
-
-
-def check_release(args) -> str:
-    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        raise UsageError(f"version must be X.Y.Z, got {args.version!r}")
-    if not re.fullmatch(r"[0-9]+", args.pkg_release) or int(args.pkg_release) < 1:
-        raise UsageError(f"--pkg-release must be an integer > 0, got {args.pkg_release!r}")
-    return f"{args.version}-r{int(args.pkg_release)}"
 
 
 def check_bins(args) -> dict:
@@ -110,14 +96,7 @@ def find_tool(flag, env, name):
     return found
 
 
-def check_out(args) -> Path:
-    out = Path(args.out)
-    if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        raise UsageError(f"--out {out} exists and is not empty")
-    return out
-
-
-def resolve_keys(args, usign_bin, tmp, need_apk):
+def resolve_keys(args, usign_bin, tmp):
     if args.ephemeral_keys:
         return keys.ephemeral_keys(tmp, usign_bin)
     if not (args.usign_key and args.apk_key and args.pubkeys):
@@ -192,7 +171,7 @@ def run(args, tmp) -> int:
     need_apk = args.only != "ipk"
     usign_bin = find_tool(args.usign, "MESHTOWN_USIGN", "usign")
     apk_bin = find_tool(args.apk, "MESHTOWN_APK", "apk") if need_apk else None
-    usign_sec, apk_sec, pubdir = resolve_keys(args, usign_bin, tmp, need_apk)
+    usign_sec, apk_sec, pubdir = resolve_keys(args, usign_bin, tmp)
     if need_apk:
         apk.require_root(os.geteuid())
     if not args.ephemeral_keys:

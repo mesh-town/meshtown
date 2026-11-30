@@ -6,8 +6,6 @@ import contextlib
 import io
 import tempfile
 import unittest
-from dataclasses import replace
-from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
