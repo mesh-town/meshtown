@@ -91,7 +91,7 @@ impl HostState {
         self.since = Some(now);
     }
 
-    /// Whether the relay carries a foreign pair: a session is open, or a pairing was matched since the previous
+    /// Whether the relay carries another pair: a session is open, or a pairing was matched since the previous
     /// reading. `None` (no relay) is never serving. A pair that came and went between two ticks still counts
     /// for the whole period of the next one.
     pub(crate) fn serving(&mut self, load: Option<RelayLoad>) -> bool {

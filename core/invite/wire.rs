@@ -82,7 +82,7 @@ pub fn encode_invite_request(s: &InviteSecret) -> [u8; REQUEST_LEN] {
     out
 }
 
-/// Parses a request; a foreign version gives `None`.
+/// Parses a request; an unknown version gives `None`.
 pub fn parse_invite_request(b: &[u8; REQUEST_LEN]) -> Option<InviteSecret> {
     if b[0] != REDEEM_FRAME_KIND {
         return None;
@@ -114,7 +114,7 @@ pub fn encode_owner_request(
     out
 }
 
-/// Parses an owner request; a foreign kind or an owner id that is not an ed25519 key gives `None`.
+/// Parses an owner request; an unknown kind or an owner id that is not an ed25519 key gives `None`.
 pub fn parse_owner_request(b: &[u8; OWNER_REQUEST_LEN]) -> Option<OwnerRequest> {
     if b[0] != OWNER_FRAME_KIND {
         return None;
@@ -145,7 +145,7 @@ pub fn encode_invite_reply(code: RedeemCode, key: Option<&NetworkKey>) -> [u8; R
     out
 }
 
-/// Parses a response; a foreign version, an unknown code and `Ok` with a zero key give `None`.
+/// Parses a response; an unknown version, an unknown code and `Ok` with a zero key give `None`.
 pub fn parse_invite_reply(b: &[u8; REPLY_LEN]) -> Option<RedeemReply> {
     if b[0] != REDEEM_FRAME_KIND {
         return None;

@@ -29,7 +29,7 @@ pub(super) fn gate(me: PeerId, root: PeerId, v: &Verdicts, act: &MemberAction) -
     }
 }
 
-/// Whether the admission is the return of an excluded node: an administrator needs no request for it.
+/// Whether the admission is the return of an excluded node: an admin needs no request for it.
 pub(super) fn returns(v: &Verdicts, p: &PeerId) -> bool {
     v.ledger.excluded.contains_key(p)
 }
@@ -38,7 +38,7 @@ fn is_last_admin(me: PeerId, v: &Verdicts) -> bool {
     v.ledger.is_admin(&me) && v.ledger.admins.len() == 1
 }
 
-/// An action of power: only an administrator, and never against the creator.
+/// An action of power: only an admin, and never against the creator.
 fn power_gate(me: PeerId, root: PeerId, v: &Verdicts, act: &MemberAction) -> Refusal {
     if !v.ledger.is_admin(&me) {
         return Err(ActionRefusal::NotAdmin);

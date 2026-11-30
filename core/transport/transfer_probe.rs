@@ -34,7 +34,7 @@ pub struct ProbeSettings {
     /// Current list of the node's chosen exits (the same source as `RouteCtx`): 1 MiB is sent
     /// only to whoever is in it; decided on every turn, the exit is changed on the fly.
     pub exits: tokio::sync::watch::Receiver<Vec<PeerId>>,
-    /// Send 1 MiB to all peers (`probe.full_cycle`), as before the probe was narrowed.
+    /// Send 1 MiB to all peers, not only to the chosen exits.
     pub full_cycle: bool,
 }
 

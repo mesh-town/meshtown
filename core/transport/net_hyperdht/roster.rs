@@ -13,7 +13,7 @@ pub(super) fn next_seq(prev: Option<u64>, now_ms: u64) -> u64 {
     prev.map_or(now_ms, |p| p.saturating_add(1).max(now_ms))
 }
 
-/// Reads the roster: no record, a foreign version or it did not open — `Ok(None)`; a store error — `Err`.
+/// Reads the roster: no record, an unknown version or it did not open — `Ok(None)`; a store error — `Err`.
 pub(super) async fn read(
     store: &dyn RecordStore,
     keys: &RosterKeys,

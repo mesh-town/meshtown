@@ -1,8 +1,8 @@
-//! One pass over the timeline of an administered network: who is a member, who is an administrator,
+//! One pass over the timeline of an administered network: who is a member, who is an admin,
 //! who is excluded, whether the network is closed.
 //!
 //! What it does: replays the events in order. A record of power counts when its author is an
-//! administrator at that moment and the author's earlier records were not voided by an exclusion.
+//! admin at that moment and the author's earlier records were not voided by an exclusion.
 //! Exclusions pinned by the caller stand whoever wrote them.
 //! What it doesn't do: no fixed point over the voided records; that is `closure.rs`.
 
@@ -63,7 +63,7 @@ impl Replay {
         replay
     }
 
-    /// The author is an administrator now and the record is not voided.
+    /// The author is an admin now and the record is not voided.
     fn fit(&self, e: &Event) -> bool {
         let cut = self.cutoff.get(&e.author).copied().unwrap_or(0);
         self.admins.contains(&e.author) && e.ts > cut

@@ -43,7 +43,7 @@ pub fn hold_frame(key: &NetworkKey, hash: &[u8; 32], made_unix: u64) -> [u8; HOL
     out
 }
 
-/// Parses a HOLD request; a foreign kind or signature gives `None` (the signature is compared in constant time).
+/// Parses a HOLD request; an unknown kind or signature gives `None` (the signature is compared in constant time).
 pub fn parse_hold(key: &NetworkKey, b: &[u8; HOLD_LEN]) -> Option<HoldReq> {
     if b[0] != HOLD_FRAME_KIND {
         return None;
@@ -71,7 +71,7 @@ pub fn hold_reply(code: RedeemCode) -> [u8; REPLY_LEN] {
     out
 }
 
-/// Parses a HOLD reply; a foreign kind, an unknown code and a nonzero tail give `None`.
+/// Parses a HOLD reply; an unknown kind, an unknown code and a nonzero tail give `None`.
 pub fn parse_hold_reply(b: &[u8; REPLY_LEN]) -> Option<RedeemCode> {
     if b[0] != HOLD_FRAME_KIND || b[2..].iter().any(|x| *x != 0) {
         return None;

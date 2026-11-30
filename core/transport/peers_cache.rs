@@ -69,7 +69,7 @@ pub fn peers_cache_path_beside(config: &Path) -> Option<PathBuf> {
 }
 
 /// Reads and validates the cache file for `load`: no file — an empty list without an error; bad JSON,
-/// a foreign version or a foreign network — `Err` with the reason text (without the path — the caller adds it).
+/// an unknown version or another network — `Err` with the reason text (without the path — the caller adds it).
 fn read_valid(path: &Path, network_id: &str) -> Result<Vec<RosterEntry>, String> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
@@ -147,7 +147,7 @@ pub fn entry_for(
 impl PeersCache {
     /// Reads the cache from disk; never fails. `path` is the base (`…/peers-cache.json`): the file read and
     /// later written by `save` is the one of `network_id` in the same directory. `path = None` or no file — an empty cache silently;
-    /// a read/parse error, a foreign version or a foreign network — an empty cache and a log line.
+    /// a read/parse error, an unknown version or another network — an empty cache and a log line.
     /// Drops records older than `TTL_SECS`, keeps the `MAX_PEERS` freshest.
     pub fn load(path: Option<&Path>, network_id: &str, now_unix: u64) -> PeersCache {
         let path = path.map(|base| network_cache_path(base, network_id));

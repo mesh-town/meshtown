@@ -16,7 +16,7 @@ pub struct PortsDoc {
     r: Arc<dyn Replica>,
 }
 
-/// A publication of one node; `record: None` — the value did not arrive, is corrupt or has a foreign version.
+/// A publication of one node; `record: None` — the value did not arrive, is corrupt or has an unknown version.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PortView {
     pub author: PeerId,

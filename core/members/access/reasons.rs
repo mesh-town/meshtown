@@ -1,4 +1,4 @@
-//! The labels of admission requests: the note an admitting administrator left, when it is fit to show.
+//! The labels of admission requests: the note an admitting admin left, when it is fit to show.
 //!
 //! What it does: picks, for each requesting node, the newest note of an `acl/admit/<subject>` record written
 //! by an admitted author and keeps it only if it is non-blank, within the limit and free of control characters.

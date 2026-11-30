@@ -104,7 +104,7 @@ impl HubState {
         self.slots.iter().filter(same).map(|(id, _)| *id).collect()
     }
 
-    /// The target slot by the address hints: own key — the slot, foreign key — `WrongPeer`, empty — `NoRoute`.
+    /// The target slot by the address hints: own key — the slot, unknown key — `WrongPeer`, empty — `NoRoute`.
     fn pick_target(&self, net: u64, to: &PeerAddr) -> NetResult<u64> {
         let live: Vec<(u64, &Slot)> = to
             .hints

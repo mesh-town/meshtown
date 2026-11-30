@@ -10,7 +10,7 @@ pub struct FileEntry {
     pub path: PathBuf,
     /// The exact text this binary would write.
     pub text: String,
-    /// Tells whether a foreign text means the user switched the entry off.
+    /// Tells whether an unknown text means the user switched the entry off.
     pub switched_off: fn(&str) -> bool,
 }
 

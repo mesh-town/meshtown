@@ -1,6 +1,6 @@
 //! The protection of the VPN apps' traffic on macOS: while the tunnel is down and the record stands, nothing
 //! leaves the machine except to the local networks and for name and address lookup. The rules live in an anchor
-//! of the packet filter (`pf`); the system calls sit behind the `Pf` seam.
+//! of the packet filter (`pf`); The `Pf` trait wraps the system calls, so tests can replace them.
 
 use std::net::IpAddr;
 use std::sync::Mutex;
@@ -106,8 +106,8 @@ fn evaluates_anchor(main: &str) -> bool {
 }
 
 /// Makes sure the main rule set evaluates our anchor. An empty main set (nothing loaded since boot) is
-/// replaced by the system file; a foreign set without the anchor is left alone and the protection is
-/// refused, as it is when the anchor is still missing (it would stand on paper only).
+/// replaced by the system file; an unknown set without the anchor is left alone and the protection is
+/// refused, as it is when the anchor is still missing (the rules would not apply).
 fn ensure_anchor_evaluated<P: Pf>(pf: &P) -> anyhow::Result<()> {
     let main = pf.main_rules()?;
     if evaluates_anchor(&main) {
@@ -236,7 +236,7 @@ impl<P: Pf + Held> Wall<P> {
         flushed.and(released)
     }
 
-    /// The file goes whether or not the release worked: a token the filter does not know must not wedge every later try.
+    /// The file goes whether or not the release worked: a token the filter does not know must not block every later try.
     fn release_and_forget(&self, token: &str) -> anyhow::Result<()> {
         let released = self.pf.release(token);
         let forgotten = self.pf.save_token(None);

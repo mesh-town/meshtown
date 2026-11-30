@@ -63,7 +63,7 @@ pub struct NetworkKeyInput {
     pub key: NetworkKey,
     /// The key was derived from the random part, not parsed from a machine form.
     pub from_words: bool,
-    /// The creator of the network, an administrator for good.
+    /// The creator of the network, an admin for good.
     pub root: PeerId,
     /// What the key is derived from.
     pub base: [u8; 32],

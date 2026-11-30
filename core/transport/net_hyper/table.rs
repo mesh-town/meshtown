@@ -1,5 +1,5 @@
 //! Session table: which session an incoming data stream belongs to.
-//! The key includes the other side and whose number names the session, so a foreign peer with the same
+//! The key includes the other side and whose number names the session, so another peer with the same
 //! number does not end up in somebody else's session.
 
 use crate::transport::net::id::PeerId;
