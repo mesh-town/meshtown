@@ -96,7 +96,7 @@ fn alert_wanted_with_request_and_not_excluded() {
 
 #[test]
 fn admit_item_shown_only_with_requests() {
-    let text = Some("A node is waiting to join — open Members…");
+    let text = Some("A computer is waiting to join. Open Members…");
     assert_eq!(admit_item_text(1, false), text);
     assert_eq!(admit_item_text(0, false), None);
     assert_eq!(admit_item_text(1, true), None);
@@ -107,11 +107,11 @@ fn admit_item_shown_only_with_requests() {
 fn tooltip_tails_for_request_and_pending() {
     assert_eq!(
         tooltip_text("Mesh Town", asking(1, false, false)),
-        "Mesh Town · a node is waiting to join"
+        "Mesh Town · a computer is waiting to join"
     );
     assert_eq!(
         tooltip_text("Mesh Town", asking(0, true, false)),
-        "Mesh Town · waiting for members to confirm this computer"
+        "Mesh Town · waiting for members to accept this computer"
     );
     let all = TrayMembers {
         admitting: 1,
@@ -120,7 +120,7 @@ fn tooltip_tails_for_request_and_pending() {
     };
     assert_eq!(
         tooltip_text("Mesh Town", all),
-        "Mesh Town · a node is waiting to join · waiting for members to confirm this computer"
+        "Mesh Town · a computer is waiting to join · waiting for members to accept this computer"
     );
 }
 
@@ -147,11 +147,14 @@ fn own_overload_line_and_tooltip_tail() {
     let quiet = TrayMembers::default();
     assert_eq!(
         own_overload_item_text(true, quiet),
-        Some("⚠️ This computer is turning members away — open Members…")
+        Some("⚠️ This computer refuses connections from members. Open Members…")
     );
     assert_eq!(own_overload_item_text(false, quiet), None);
     assert_eq!(own_overload_item_text(true, members(0, true)), None);
-    assert_eq!(own_overload_tail(true, quiet), " · turning members away");
+    assert_eq!(
+        own_overload_tail(true, quiet),
+        " · refusing connections from members"
+    );
     assert_eq!(own_overload_tail(false, quiet), "");
     assert_eq!(own_overload_tail(true, members(0, true)), "");
 

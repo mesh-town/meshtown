@@ -56,7 +56,7 @@ mod nets_from_slots {
             ..friends()
         };
 
-        assert_eq!(title_of(net), "friends — 2 of 3 online, 1 to confirm");
+        assert_eq!(title_of(net), "friends — 2 of 3 online, 1 to accept");
     }
 
     #[test]

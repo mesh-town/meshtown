@@ -80,7 +80,7 @@ impl Core {
         let _ = self.node_cmd_tx.send(NodeCmd::Refresh);
     }
 
-    /// A click on "Tunnel": the opposite of what the last snapshot said the user asked for.
+    /// A click on "Virtual network": the opposite of what the last snapshot said the user asked for.
     fn click_tunnel(&self) {
         if let Some(cmd) = click_cmd(self.tunnel.as_ref()) {
             let _ = self.node_cmd_tx.send(cmd);

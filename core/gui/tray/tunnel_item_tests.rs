@@ -1,4 +1,4 @@
-//! Tests for `tunnel_item`: the pure rules of the "Tunnel" checkbox.
+//! Tests for `tunnel_item`: the pure rules of the "Virtual network" checkbox.
 
 use super::*;
 

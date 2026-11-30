@@ -18,7 +18,7 @@ pub enum MenuTarget {
     Notice(u64),
     Node,
     Quit,
-    /// The "Tunnel" checkbox.
+    /// The "Virtual network" checkbox.
     Tunnel,
     Invite(Option<String>),
     Serve(Option<String>),

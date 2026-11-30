@@ -41,11 +41,11 @@ mod open_text {
                 (PageState::Starting, "Mesh Town page is starting…"),
                 (
                     PageState::Disabled,
-                    "Turn the page on in the settings file (web.enabled), then restart",
+                    "Turn on web.enabled in the settings file. Then restart Mesh Town.",
                 ),
                 (
                     PageState::PortBusy(8080),
-                    "Close that program — \"Start Mesh Town\" will become available",
+                    "Close that program. Then \"Start Mesh Town\" will be available.",
                 ),
                 (PageState::Unavailable, "Mesh Town page is unavailable"),
             ];
@@ -69,7 +69,7 @@ mod status_line {
             let route = RouteLine::Via("peer-one · DE".to_string());
             assert_eq!(
                 node_status_menu_line(view, &route),
-                "In the browser, sites open via peer-one · DE"
+                "In the browser, sites open through peer-one · DE"
             );
         }
 
