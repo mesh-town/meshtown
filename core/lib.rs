@@ -18,7 +18,7 @@
 //! - `web_gui` - the node page: built-in HTTP server, its API and the UI files.
 //! - `gui` - the tray icon (only in builds with the `gui` feature).
 //!
-//! The core is the modules without foreign network crates (built with `--no-default-features`);
+//! The core is the modules without external network crates (built with `--no-default-features`);
 //! the rest is behind the `net-hyper` feature. A new module goes into the core part only if
 //! it does not refer to the node layer.
 

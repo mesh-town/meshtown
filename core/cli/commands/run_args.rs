@@ -2,8 +2,7 @@
 
 use crate::cli::args::Globals;
 
-/// Arguments of the `run` subcommand, parsed by `clap` directly (they used to be fields of `cli::CliCommand::Run`,
-/// now the variant's only field is `Run(RunArgs)`).
+/// Arguments of the `run` subcommand, parsed by `clap`.
 #[derive(clap::Args)]
 pub(crate) struct RunArgs {
     /// Invite to a town: a single-use string mesh-invite2-… from a running member (can be set with the MESHTOWN_INVITE variable).

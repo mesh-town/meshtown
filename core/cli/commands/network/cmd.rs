@@ -12,7 +12,7 @@ pub(crate) enum NetworkCmd {
     /// List the towns of this computer
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network list")]
     List,
-    /// Create a town with this computer as its administrator (a second one goes to a new slot)
+    /// Create a town with this computer as its admin (a second one goes to a new slot)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network create [--raw] [--key-only] <LABEL>…")]
     Create {
         /// A town label, words separated by spaces: `meshtown network create our game`.
@@ -21,7 +21,7 @@ pub(crate) enum NetworkCmd {
         /// Print the machine key mesh2-… instead of the key with words.
         #[arg(long)]
         raw: bool,
-        /// Only print a new key, with no running node: the settings file gives the administrator.
+        /// Only print a new key, with no running node: the settings file gives the admin.
         #[arg(long)]
         key_only: bool,
     },
@@ -39,7 +39,7 @@ pub(crate) enum NetworkCmd {
         #[arg(value_name = "KEY_OR_INVITE", help_heading = "Options")]
         text: String,
     },
-    /// Delete the town for everyone (administrators only)
+    /// Delete the town for everyone (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network delete --yes [--net <NETWORK>]")]
     Delete,
 }

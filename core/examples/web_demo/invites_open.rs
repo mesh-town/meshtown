@@ -81,7 +81,7 @@ impl OpenInvites {
         self.items.insert(0, item);
     }
 
-    /// The list for an administrator; an ordinary member is refused.
+    /// The list for an admin; an ordinary member is refused.
     pub(crate) fn list(&self, viewer_admin: bool) -> Result<InvitesReply, MemberError> {
         if !viewer_admin {
             return Err(not_admin());

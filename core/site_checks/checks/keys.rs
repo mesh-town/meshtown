@@ -13,7 +13,7 @@ pub fn check_key(domain: &str) -> Vec<u8> {
     format!("{CHECK_PREFIX}{domain}/").into_bytes()
 }
 
-/// Extracts the domain from a `chk/<domain>/` key; foreign and non-normalized keys give `None`.
+/// Extracts the domain from a `chk/<domain>/` key; unknown and non-normalized keys give `None`.
 pub fn domain_from_check_key(key: &[u8]) -> Option<String> {
     let text = std::str::from_utf8(key).ok()?;
     let rest = text.strip_prefix(CHECK_PREFIX)?;
@@ -32,7 +32,7 @@ pub struct CheckView {
     pub domain: String,
     pub author: PeerId,
     pub entry_ts_micros: u64,
-    /// `None` if the record content has not been downloaded yet or the format is foreign.
+    /// `None` if the record content has not been downloaded yet or the format is unknown.
     pub record: Option<CheckRecord>,
 }
 

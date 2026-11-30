@@ -6,7 +6,7 @@
 //! the node id of the network creator (`managed.rs`); derives seven subkeys from the key. A key of an older
 //! Mesh Town is recognized and refused with its own text (`input.rs`).
 //! What it doesn't do: it neither stores the key on disk nor prints it; there is no slow key derivation function
-//! (Argon2id) any more — the entropy of the random part is known exactly and equals 130.8 bits.
+//! (Argon2id): the entropy of the random part is known exactly and equals 130.8 bits.
 //! Protocol: the rules of `normalize_dashed`, `CTX_TAIL_SALT` and the composition of the random part must not
 //! change — a different result means a different network; pinned by a reference test. The derivation of a
 //! Managed key and the `mesh2-` form must not change either.

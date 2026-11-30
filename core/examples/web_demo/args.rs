@@ -60,14 +60,14 @@ pub(crate) struct Args {
     /// Start as a computer already banned from the network (`me_excluded` in the member list).
     #[arg(long)]
     pub(crate) me_excluded: bool,
-    /// A node that asked to join waits in the list for an administrator.
+    /// A node that asked to join waits in the list for an admin.
     #[arg(long)]
     pub(crate) members_pending: bool,
-    /// Both demo peers are administrators next to this computer (the creator and root).
+    /// Both demo peers are admins next to this computer (the creator and root).
     #[arg(long)]
     pub(crate) second_admin: bool,
-    /// The role of this computer: `admin` is the creator and the only administrator, `member` is an ordinary member
-    /// and both demo peers are administrators.
+    /// The role of this computer: `admin` is the creator and the only admin, `member` is an ordinary member
+    /// and both demo peers are admins.
     #[arg(long, value_enum, default_value_t = RoleFlag::Admin)]
     pub(crate) role: RoleFlag,
     /// How many networks the page shows (1..=8); the extra ones are labelled `demo-network-2`, ...

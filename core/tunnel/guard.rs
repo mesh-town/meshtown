@@ -46,7 +46,7 @@ pub(crate) fn classify(default_iface: Option<&str>) -> Result<String, GuardError
 /// `classify` when the system's primary interface and the device of our own hold tunnel (`own`) are known too.
 /// A default route on a tunnel that is our hold tunnel's device, while the primary service is a physical
 /// interface (the hold tunnel leaves the primary service alone), is ours; the primary interface is then the
-/// physical one. Any other tunnel, a foreign VPN included, is refused.
+/// physical one. Any other tunnel, another VPN included, is refused.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn classify_with(
     default_iface: Option<&str>,
@@ -102,7 +102,7 @@ pub(crate) async fn classify_route(
 
 /// `classify_route` once our own main tunnel is up: a tunnel device on the default route is taken as ours
 /// (the main tunnel or the node itself put it there), so only the primary interface from `read` matters; a
-/// tunnel or nothing as primary is refused as before.
+/// tunnel or nothing as primary is refused.
 #[cfg(target_os = "macos")]
 pub(crate) async fn refreshed_route(
     default: Option<String>,

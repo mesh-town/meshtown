@@ -111,7 +111,7 @@ pub(crate) enum CliCommand {
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown config <COMMAND>")]
     Config(crate::cli::commands::config::ConfigArgs),
     // group: member
-    /// List the members of the town and admit, remove, block or make administrators
+    /// List the members of the town and admit, remove, block or make admins
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown member <COMMAND>")]
     Member(crate::cli::commands::member::MemberArgs),
     // group: network

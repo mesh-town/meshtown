@@ -1,6 +1,6 @@
 //! Shared helpers for the `config_file/*` tests: a temporary directory, sample settings and secret,
-//! reading the resulting file. Visibility `pub(super)` — as before within one file, now
-//! within all of `config_file/`, no wider.
+//! reading the resulting file. Visibility `pub(super)`: the helpers are visible
+//! within `config_file/`, no wider.
 
 use crate::transport::net::{NodeSecret, PeerId};
 use std::path::{Path, PathBuf};

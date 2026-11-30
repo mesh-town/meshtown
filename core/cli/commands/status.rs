@@ -71,13 +71,13 @@ fn shown_nets(overview: &Value, slot: Option<&str>) -> Vec<Value> {
 }
 
 /// One tab-separated line per network: the label, the status, the peers online, then `exit` and `proxy` when set.
-/// A network an administrator removed this computer from has an `Excluded:` line under it.
+/// A network an admin removed this computer from has an `Excluded:` line under it.
 pub(super) fn status_lines(nets: &[Value]) -> Vec<String> {
     let lines = |n| std::iter::once(status_line(n)).chain(excluded_line(n));
     nets.iter().flat_map(lines).collect()
 }
 
-/// `Excluded: <reason>` when `excluded_by` is a string (an administrator removed the computer); nothing for a
+/// `Excluded: <reason>` when `excluded_by` is a string (an admin removed the computer); nothing for a
 /// computer that left, one dropped by the failures of its peers, or a node that does not send the key.
 fn excluded_line(net: &Value) -> Option<String> {
     net["excluded_by"].as_str()?;

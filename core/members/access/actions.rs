@@ -23,9 +23,9 @@ pub enum MemberAction {
     Admit(PeerId),
     Block(PeerId),
     Unblock(PeerId),
-    /// Make a member an administrator.
+    /// Make a member an admin.
     Grant(PeerId),
-    /// Take the administrator role away.
+    /// Take the admin role away.
     Revoke(PeerId),
     /// Delete the network.
     Close,
@@ -39,11 +39,11 @@ pub enum ActionRefusal {
     NotMember,
     Left,
     NotPending,
-    /// The action needs an administrator and this node is not one.
+    /// The action needs an admin and this node is not one.
     NotAdmin,
-    /// The creator of the network stays an administrator for good: neither excluded nor demoted.
+    /// The creator of the network stays an admin for good: neither excluded nor demoted.
     Creator,
-    /// The only administrator may neither leave nor give the role up.
+    /// The only admin may neither leave nor give the role up.
     LastAdmin,
     /// The network has been deleted.
     Closed,

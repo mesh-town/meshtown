@@ -1,6 +1,6 @@
 //! Transport: the network layer under the node.
 //!
-//! - `net` - the network interface of the node (traits and types without foreign network crates).
+//! - `net` - the network interface of the node (traits and types without external network crates).
 //! - `net_hyper` - the implementation of `net` over the HyperDHT crates.
 //! - `net_hyperdht` - the HyperDHT client.
 //! - `net_mainline` - the roster record format and the clock.

@@ -121,7 +121,7 @@ impl Checks {
         }
     }
 
-    /// Prints new foreign results — once per record.
+    /// Prints new other results — once per record.
     pub(super) async fn print_new_foreign(&self) {
         let views = match self.listed_check_views().await {
             Ok(v) => v,
@@ -153,7 +153,7 @@ impl Checks {
     }
 }
 
-/// A check record from a replica value: a tombstone, broken bytes and a foreign `v` give `None`.
+/// A check record from a replica value: a tombstone, broken bytes and an unknown `v` give `None`.
 fn record_of(entry: &ReplicaEntry) -> Option<CheckRecord> {
     if entry.is_tombstone() {
         return None;

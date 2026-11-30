@@ -50,7 +50,7 @@ fn denied_by_me(m: &DemoMembers, e: &Entry) -> Option<&'static str> {
     }
 }
 
-/// The note of a waiting node is for administrators only; an ordinary viewer gets the bare request.
+/// The note of a waiting node is for admins only; an ordinary viewer gets the bare request.
 fn admission_of(m: &DemoMembers, e: &Entry) -> Option<AdmissionInfo> {
     matches!(e.standing, Standing::Pending).then(|| AdmissionInfo {
         label: e.label.clone().filter(|_| m.is_admin(ME)),
@@ -62,7 +62,7 @@ fn last_seen(e: &Entry) -> Option<u64> {
     e.online.then_some(0)
 }
 
-/// The node's rule: the note is shown to an administrator and in the removed node's own row; otherwise there is no key.
+/// The node's rule: the note is shown to an admin and in the removed node's own row; otherwise there is no key.
 fn reason_slot(m: &DemoMembers, e: &Entry, x: &Exit) -> Option<Option<String>> {
     (m.is_admin(ME) || e.id_full == ME).then(|| x.reason.clone())
 }
@@ -130,7 +130,7 @@ fn counts(rows: &[MemberRow]) -> Counts {
     }
 }
 
-/// The administrators as full ids, ascending.
+/// The admins as full ids, ascending.
 fn admins_of(m: &DemoMembers, me: &str) -> Vec<String> {
     let mut ids = resolve_all(&m.roles.admins, me);
     ids.sort();

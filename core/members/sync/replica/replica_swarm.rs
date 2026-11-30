@@ -1,4 +1,4 @@
-//! Events of the replica's broadcast topic: peers, foreign entries, lag, closing.
+//! Events of the replica's broadcast topic: peers, other entries, lag, closing.
 
 use super::entry::check;
 use super::replica::{now_micros, MeshReplica};
@@ -61,7 +61,7 @@ impl MeshReplica {
         );
     }
 
-    /// A foreign live broadcast: signature check, merge, `RemoteChange`, deferred save.
+    /// A live broadcast from another node: signature check, merge, `RemoteChange`, deferred save.
     fn received(&self, from: PeerId, msg: &[u8]) {
         let Ok(push) = decode_push(msg) else {
             return tracing::warn!("[sync] corrupt broadcast from {from}");

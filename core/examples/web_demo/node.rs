@@ -60,9 +60,9 @@ pub(crate) struct DemoNetworkOptions {
     pub(crate) dht_nodes: u64,
     /// `--me-excluded`: the node starts already banned from the network.
     pub(crate) me_excluded: bool,
-    /// `--members-pending`: a node that asked to join waits for an administrator.
+    /// `--members-pending`: a node that asked to join waits for an admin.
     pub(crate) members_pending: bool,
-    /// `--second-admin` / `--role`: who the administrators of the network are.
+    /// `--second-admin` / `--role`: who the admins of the network are.
     pub(crate) managed: DemoRole,
 }
 

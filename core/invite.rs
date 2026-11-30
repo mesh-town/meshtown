@@ -128,7 +128,7 @@ fn direct_cap(primary: &PrimaryIps) -> usize {
 
 /// With relay direct addresses are not needed, without relay — at most `MAX_DIRECT_ADDRS`
 /// (`MAX_DIRECT_ADDRS_NO_ROUTE` when no default route is known);
-/// first come the default-route address and public ones, the foreign tunnel address (100.64/10) —
+/// first come the default-route address and public ones, the tunnel address of another VPN (100.64/10) —
 /// last (`addr_order`), but it stays if there is otherwise neither a route nor a public address;
 /// a record with no relay and no addresses is legal and means "dial by key".
 fn record_for_addr(addr: &PeerAddr, made_unix: u64, primary: &PrimaryIps) -> RosterEntry {

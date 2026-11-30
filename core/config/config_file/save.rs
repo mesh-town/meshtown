@@ -175,9 +175,8 @@ fn current_rev_or_stale(expected_rev: u64, path: &Path) -> Result<u64, SaveError
     }
 }
 
-/// Like `save_config_file`, but with `expected_rev = None` the new revision is not literally `1` but `rev_floor + 1`.
-/// `save_config_file(...) = save_with_floor(..., 0, ...)`, so the old behavior (`None` → `1`) is kept
-/// literally.
+/// Like `save_config_file`, but with `expected_rev = None` the new revision is not `1` but `rev_floor + 1`.
+/// `save_config_file(...)` calls `save_with_floor(..., 0, ...)`, so with `None` it still writes revision `1`.
 pub fn save_with_floor(
     path: &Path,
     expected_rev: Option<u64>,

@@ -12,7 +12,7 @@ pub(crate) fn domains_id() -> ReplicaId {
     ReplicaId(blake3::derive_key("meshtown replica domains v1", &[]))
 }
 
-/// The topic of the replica's live broadcast: derived from the id, a foreign network's topic will not match.
+/// The topic of the replica's live broadcast: derived from the id, another network's topic will not match.
 pub(crate) fn topic_of(id: &ReplicaId) -> [u8; 32] {
     blake3::derive_key("meshtown replica topic v1", id.as_bytes())
 }
