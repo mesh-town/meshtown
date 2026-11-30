@@ -3,8 +3,7 @@
 //! What it does: turns the node snapshot selection (`TraySnapshot` from `GET /api/state`, `docs/WEB-API.md` §1.3) into plain facts
 //! (`ColorFacts`), the facts into a color (`TrayColor`) and draws it as a circle (`icon_rgba`); the page
 //! state (`PageState`) into the text and availability of the "Open" menu item; the node state
-//! (`NodeState`) into the text and availability of the single node item `node_item_text` (it used to be
-//! two items, "Start" and "Stop"); `node_status_menu_line` is the status menu line, built from
+//! (`NodeState`) into the text and availability of the single node item `node_item_text`; `node_status_menu_line` is the status menu line, built from
 //! the view and a `RouteLine` (the selected exit, assembled by `exit_menu.rs`).
 //! What it does not do: it does not read the network and knows nothing of the node — its only input is `&TraySnapshot`.
 //! Links: `tray` calls `icon_rgba`/`page_text`/`node_status_menu_line`/`node_item_text`/
@@ -25,11 +24,7 @@ use super::tray_texts::{
 use super::view_disk::Disk;
 use super::view_ring::Ring;
 
-// The name of our node network in texts for people is `crate::node::output::NET_NAME` (its doc comment
-// is there). Not here: almost all places that use it are in the library crate `meshtown`, and
-// `app` exists only in the binary crate `meshtown`, so a constant in `app` would not be visible
-// from there unless it were `pub`; the binary crate sees it through `crate::node::output::NET_NAME`
-// (like `commands.rs`).
+// The product name in texts for people is `crate::node::output::NET_NAME`. The binary crate and the library crate both read it from there.
 
 pub const ICON_SIDE_PX: u32 = 36;
 
@@ -154,10 +149,10 @@ pub fn node_state_phrase(node: NodeState) -> &'static str {
 ///
 /// `None` only when there is no `node` or `node.status` is not a string (the single failure). Otherwise:
 /// `network` counts **only** when it is `null` — a missing key is not the same as `null`
-/// (the `network` field in the `GET /api/state` response is appended by the listener, `routes.rs:183`).
+/// (the `network` field in the `GET /api/state` response is added by the listener).
 /// `exit_available` comes from `route.state`: `Unavailable` means no, anything else (`Direct`, `Exit`,
 /// a missing `route` key altogether — an old snapshot without exit selection) means yes; the list
-/// `route.exits` and `peers[].exit` no longer affect the color, that is the submenu's business (`exit_menu.rs`).
+/// `route.exits` and `peers[].exit` do not affect the color: the submenu (`exit_menu.rs`) uses them.
 /// A type mismatch in a single field means the fact is absent (`false`), not a panic and not a general
 /// `None`.
 pub fn color_facts(snap: &TraySnapshot) -> Option<ColorFacts> {
@@ -233,7 +228,7 @@ fn route_line_text(route: &RouteLine) -> String {
     }
 }
 
-/// The text of the single node menu item `MENU_NODE` (replaces `MENU_START`/`MENU_STOP`).
+/// The text of the single node menu item `MENU_NODE`.
 /// Its availability is up to the caller — `start_enabled(node) || stop_enabled(node)`.
 pub fn node_item_text(node: NodeState) -> &'static str {
     match node {

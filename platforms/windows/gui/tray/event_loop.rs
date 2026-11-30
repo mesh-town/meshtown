@@ -67,7 +67,7 @@ pub(crate) fn run(mut core: Core) -> ! {
         // SAFETY: `&mut msg` is a live `MSG` on the stack; an empty window means all thread messages.
         let got = unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) };
         if got == 0 || got == -1 {
-            // We never send `WM_QUIT` — it is foreign or an emergency; `GetMessageW` must not be called after `-1`
+            // We never send `WM_QUIT` — it comes from another process or is an emergency; `GetMessageW` must not be called after `-1`
             // (a busy loop). The node keeps running, the icon stops responding.
             break;
         }

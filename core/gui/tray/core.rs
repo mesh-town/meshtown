@@ -22,8 +22,7 @@ pub(crate) const MENU_OPEN: &str = "open";
 pub(crate) const MENU_QUIT: &str = "quit";
 /// Identifier of the inactive status line item.
 pub(crate) const MENU_STATUS: &str = "status";
-/// Identifier of the single node item (replaces the former pair "Start
-/// node"/"Stop node").
+/// Identifier of the node item that starts or stops the node.
 pub(crate) const MENU_NODE: &str = "node";
 /// Identifier of the inactive item with the browser proxy address.
 pub(crate) const MENU_PROXY: &str = "proxy";

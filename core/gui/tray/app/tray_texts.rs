@@ -19,7 +19,7 @@ pub(crate) const NODE_ITEM_STOPPING_TEXT: &str = "Stopping…";
 pub(crate) const INVITE_TEXT: &str = "Invite a member";
 /// Label of the invite item after the invite was copied to the clipboard (shown for ten seconds).
 pub(crate) const INVITE_COPIED_TEXT: &str = "Invite copied ✓";
-/// Label of the checkbox "Allow sites to open through this computer".
+/// Label of the checkbox that lets members open sites through this computer.
 pub(crate) const SERVE_TEXT: &str = "Let members open sites through this computer";
 /// Text of the quit menu item: an action, not the app name.
 pub(crate) fn quit_text() -> String {

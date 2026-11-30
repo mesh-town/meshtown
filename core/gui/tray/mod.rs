@@ -2,12 +2,12 @@
 //!
 //! Files: `core.rs` — `TrayCmd`/`NodeCmd`/`CmdTx`/`Core`, `channel()`/`run()`, the dispatcher
 //! `dispatch_tray_cmd()` (the single node item `MENU_NODE` goes to the poller as `NodeCmd::Start`/
-//! `Stop`, instead of the former pair "Start node"/"Stop node"); `menu_build.rs` — pure
+//! `Stop`); `menu_build.rs` — pure
 //! UI construction without `Core` state: icons by color, menu items (including `struct TrayUi` —
 //! the raised icon and its parts), the click handler; `exit_menu.rs` — the submenu
 //! "Exit via…" on top of muda: `ExitUi::build`/`apply_exit_menu` from the
 //! `app::exit_menu::ExitMenu`;
-//! `actions_ui.rs` — the action items under the submenu ("Invite a member" and the checkbox "Allow sites to open via this computer");
+//! `actions_ui.rs` — the action items under the submenu ("Invite a member" and the checkbox `SERVE_TEXT`);
 //! `node_cmd.rs` — `NodeCmd`, the commands to the node poller (re-exported by `core.rs`); `nets_click.rs` — item id →
 //! target → page link or node commands, pure; `nets_ui.rs` — the submenus of several networks and the live rows on top of muda;
 //! `clipboard.rs` — writing a string to the OS clipboard with an external program (`copy_via`);

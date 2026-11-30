@@ -29,7 +29,7 @@ pub(super) struct PollTiming {
     pub(super) own_unavailable_after: Duration,
     /// The timeout of the "Stop" procedure.
     pub(super) stop_wait: Duration,
-    /// This many failures in a row mean the foreign node is gone.
+    /// This many failures in a row mean the other node is gone.
     pub(super) foreign_gone_after_failures: u32,
     /// How long notes in the first menu line (the invite, a checkbox failure) stay visible.
     pub(super) note_visible_for: Duration,

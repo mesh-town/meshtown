@@ -1,4 +1,4 @@
-//! Lenient reading of snapshot fields: a missing key and a foreign type both give the same field default.
+//! Lenient reading of snapshot fields: a missing key and an unknown type both give the same field default.
 //!
 //! What it does: `from_object` reads a struct from an object (anything that is not an object gives the default), the other
 //! functions are `deserialize_with` for the fields of `types.rs`; it is the only place where the tray looks
@@ -80,7 +80,7 @@ pub(crate) fn opt_u64<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D:
     Ok(value.as_u64())
 }
 
-/// A non-negative integer; a missing key or a foreign type gives zero.
+/// A non-negative integer; a missing key or an unknown type gives zero.
 pub(crate) fn u64_or_zero<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
     let value = Value::deserialize(d)?;
     Ok(value.as_u64().unwrap_or(0))
