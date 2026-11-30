@@ -153,7 +153,7 @@ export function chooseExit(form: HomeForm, store: Store, value: string, deps: Ho
   return exitSave(form, store, value, () => saveExitIn(store, slot, id, { api: deps.api, remember }));
 }
 
-// No storage (null) — `setRememberedExits` swallows the error itself, so we pass null as is.
+// No storage (null) — `setRememberedFor` swallows the error itself, so we pass null as is.
 export function storageOf(deps: HomeDeps): SetupStorage {
   return deps.storage as SetupStorage;
 }
@@ -164,14 +164,13 @@ export function chooseDirect(form: HomeForm, store: Store, deps: HomeDeps = defa
   return exitSave(form, store, "", () => saveDirect(store, { api: deps.api }));
 }
 
-const EMPTY_FIND = HOME_EMPTY_FIND;
 
 // The domain from the `findDraft` field goes into the check; "busy" (409) doesn't cancel the wait, anything else is the error text.
 export async function findExit(form: HomeForm, deps: HomeDeps = defaultHomeDeps): Promise<"empty" | "sent" | "failed"> {
   const domain = form.findDraft.trim();
   form.findError = "";
   if (!domain) {
-    form.findError = EMPTY_FIND;
+    form.findError = HOME_EMPTY_FIND;
     return "empty";
   }
   form.findDomain = domain;

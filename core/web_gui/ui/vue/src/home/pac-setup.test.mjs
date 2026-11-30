@@ -10,7 +10,6 @@ import {
   MANUAL_BROWSER_HINT_NO_SAFARI, MANUAL_INTRO_BASE, MANUAL_INTRO_LEAD, MANUAL_INTRO_REST, MANUAL_TAIL_LINUX, MANUAL_TAIL_MAC, MANUAL_TAIL_WINDOWS, PAC_COPY_ARIA,
   WINDOWS_SMALL, WINDOWS_STEPS,
 } from "../common/pac-texts.ts";
-import { BROWSER_IDS } from "./browser-setup.ts";
 import { browserList, copyAriaLabel, manualAvailable, manualBrowserHint, manualIntro, PAC_OS_LIST, pacBlock } from "./pac-setup.ts";
 
 const WITH_SAFARI = [["chrome", "Chrome"], ["edge", "Edge"], ["safari", "Safari"], ["firefox", "Firefox"]];
@@ -172,10 +171,10 @@ describe("browserList", () => {
       assert.deepEqual(withSafari, ["mac"]);
     });
 
-    it("button ids are from BROWSER_IDS, without repeats, Firefox is always last", () => {
+    it("button ids are known browsers, without repeats, Firefox is always last", () => {
       for (const [os] of PAC_OS_LIST) {
         const ids = browserList(os).map(([id]) => id);
-        assert.ok(ids.every((id) => BROWSER_IDS.includes(id)), os + ": " + ids);
+        assert.ok(ids.every((id) => ["chrome", "edge", "safari", "firefox"].includes(id)), os + ": " + ids);
         assert.equal(new Set(ids).size, ids.length, os + ": repeats");
         assert.equal(ids[ids.length - 1], "firefox", os);
       }

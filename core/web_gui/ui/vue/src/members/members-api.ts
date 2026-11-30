@@ -2,6 +2,8 @@
 
 import type { ApiFn } from "../core/api.ts";
 import { slotPath } from "../core/slots.ts";
+import { isObj, num, strings } from "../core/raw.ts";
+import type { Raw } from "../core/raw.ts";
 import { parseOverview } from "../core/overview.ts";
 import type { LeaveReply } from "../core/api-types.ts";
 import { NET_NAME, errReason, failText } from "../common/words.ts";
@@ -9,16 +11,11 @@ import { forDevice } from "../common/device.ts";
 import { cleanReason } from "./member-reason.ts";
 import type { AdmissionInfo, ExcludedInfo, MemberAction, MemberCounts, MemberRow, MembersReply, MemberStatus, RefusalInfo } from "./members-types.ts";
 
-type Raw = Record<string, unknown>;
-
 const STATUSES: readonly string[] = ["member", "pending", "unlisted", "excluded"];
 const ACTION = "update the member list";
 
-const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, dflt: string): string => (typeof v === "string" ? v : dflt);
 const bool = (v: unknown): boolean => v === true;
-const num = (v: unknown, dflt: number): number => (typeof v === "number" && Number.isFinite(v) ? v : dflt);
-const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 function parseAdmission(v: unknown): AdmissionInfo | null {
   if (!isObj(v)) return null;
@@ -84,7 +81,7 @@ export function parseMembers(raw: unknown): MembersReply | null {
     members: rows,
   };
   if (typeof raw.changed === "boolean") reply.changed = raw.changed;
-  if (Array.isArray(raw.admins)) reply.admins = ids(raw.admins);
+  if (Array.isArray(raw.admins)) reply.admins = strings(raw.admins);
   if (typeof raw.me_admin === "boolean") reply.me_admin = raw.me_admin;
   return reply;
 }

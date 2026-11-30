@@ -14,7 +14,8 @@ import { twoNets } from "../testing/overview-fixtures.mjs";
 import { settle } from "../testing/page.mjs";
 import { baseState } from "../testing/section.mjs";
 import AddNetCard from "./AddNetCard.vue";
-import { resetNetBanner, useNetBanner } from "./add-net-banner.ts";
+import { useNetBanner } from "./add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { INSPECT_DELAY_MS } from "./inspect-preview.ts";
 
 const FRESH = "neta22";

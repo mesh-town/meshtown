@@ -83,7 +83,6 @@ export const MEMBERS_WORDS = {
   removeAction: 'Remove',
   unblock: 'Unblock',
   badgeBlocked: 'Blocked on this computer',
-  chipLabelOf: (n: number): string => (n === 1 ? '1 request needs your confirmation' : `${n} requests need your confirmation`),
   excludedSummary: (n: number): string => `No longer in the town (${n})`,
   removeTitle: (name: string, net: string): string => `Remove ${name} from "${net}"?`,
   blockTitle: (name: string): string => `Block ${name} on this computer?`,

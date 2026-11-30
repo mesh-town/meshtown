@@ -18,6 +18,8 @@ export type OsId = "windows" | "mac" | "linux" | "android" | "ios";
 export type StepValue = "host" | "port" | "lan" | "pac";
 /** The page is open inside the Android app: its WebView appends `MeshTownApp/` to the user agent. */
 export const isAppUserAgent = (userAgent: string): boolean => userAgent.includes("MeshTownApp/");
+/** The browser's `userAgent`, empty where there is no `navigator`. */
+export const pageUserAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
 export const inAppPage = (): boolean => typeof navigator !== "undefined" && isAppUserAgent(navigator.userAgent || "");
 
 interface BrowserStep {
@@ -38,10 +40,6 @@ export type ProxyState = { on: false } | ({
   on: true; lan?: LanAddr[]; pacUrl: string; intro: string; lanView: LanView | null; browser: BrowserId; steps: BrowserStep[]; warn: string; os: OsId; pac: PacBlock;
 } & HostPort);
 
-export const BROWSER_IDS: BrowserId[] = ["chrome", "edge", "safari", "firefox"];
-
-const BROWSER_WARN = HOME_BROWSER_WARN;
-const SAFARI_ONLY_MAC = HOME_SAFARI_ONLY_MAC;
 
 export function detectBrowser(ua: string): BrowserId {
   if (/Edg(e|A|iOS)?\//.test(ua)) return "edge";
@@ -102,7 +100,7 @@ const OS_STEPS = new Map<OsId, () => BrowserStep[]>([["mac", macSteps], ["window
 export function browserSteps(browser: BrowserId, os: OsId): BrowserStep[] {
   if (os === "android" || os === "ios") return [];
   if (browser === "firefox") return firefoxSteps();
-  if (browser === "safari" && os !== "mac") return [{ text: SAFARI_ONLY_MAC }];
+  if (browser === "safari" && os !== "mac") return [{ text: HOME_SAFARI_ONLY_MAC }];
   return (OS_STEPS.get(os) || linuxSteps)();
 }
 
@@ -110,7 +108,7 @@ export function browserSteps(browser: BrowserId, os: OsId): BrowserStep[] {
 // Safari outside macOS.
 export function browserWarnText(browser: BrowserId, os: OsId): string {
   if (browser === "firefox" || os === "android" || os === "ios") return "";
-  return browser === "safari" && os !== "mac" ? "" : BROWSER_WARN;
+  return browser === "safari" && os !== "mac" ? "" : HOME_BROWSER_WARN;
 }
 
 // By the last ":"; IPv6 comes in brackets (`[::1]:1080`) — we strip the brackets.

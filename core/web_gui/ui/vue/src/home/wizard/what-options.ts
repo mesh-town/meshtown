@@ -1,7 +1,7 @@
 /* The tiles of the one question "How to use Mesh Town", shared by the setup wizard and the Overview card. */
 
 import type { Store } from "../../core/store.ts";
-import { detectOs } from "../browser-setup.ts";
+import { detectOs, pageUserAgent } from "../browser-setup.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
 import { WHAT_BROWSER, WHAT_BROWSER_NOTE, WHAT_PROXY, WHAT_PROXY_NOTE, WHAT_TUNNEL, WHAT_TUNNEL_ADMIN, WHAT_TUNNEL_NOTE } from "./mode-texts.ts";
 import { tunnelOs } from "./tunnel-os.ts";
@@ -24,9 +24,8 @@ export function whatOptions(tunnel: boolean, running = false): WhatOption[] {
   return tunnel ? [...base, { id: "tunnel", domId: "scope-tunnel", label: WHAT_TUNNEL, note: WHAT_TUNNEL_NOTE, warn: running ? undefined : WHAT_TUNNEL_ADMIN }] : base;
 }
 
-const userAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
 
 /** The VPN can be turned on from this page: the node has the block, reports it available, and the page runs on Windows or macOS. */
 export function tunnelOffered(store: Store): boolean {
-  return tunnelView(store.state) !== null && store.config?.tunnel?.available === true && tunnelOs(detectOs(userAgent()));
+  return tunnelView(store.state) !== null && store.config?.tunnel?.available === true && tunnelOs(detectOs(pageUserAgent()));
 }

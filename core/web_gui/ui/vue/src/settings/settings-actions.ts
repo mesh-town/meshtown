@@ -16,12 +16,9 @@ import { errReason, failText, upperFirst } from "../common/words.ts";
 import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, SHARED_PATHS, collectChanges } from "./settings-fields.ts";
 import type { Field, RawValue } from "./settings-fields.ts";
 import type { ConfigChanges, SlotFailure } from "../core/save-config.ts";
-import { RESTART_STARTED, restartPending, restartTargets, savedMessageText, sharedChanges } from "./settings-view.ts";
+import { restartPending, restartTargets, savedMessageText, sharedChanges } from "./settings-view.ts";
 import type { MessageView } from "./settings-view.ts";
-import {
-  SETTINGS_CONFIRM_ROTATE, SETTINGS_FAIL_RESTART, SETTINGS_FAIL_ROTATE, SETTINGS_FAIL_SAVE, SETTINGS_FAIL_STOP,
-  SETTINGS_FIELD_ERRORS_MESSAGE, SETTINGS_PARTIAL, SETTINGS_SAVING, SETTINGS_TOKEN_ROTATED, SETTINGS_WRITE_FAILED,
-} from "./settings-texts.ts";
+import { SETTINGS_CONFIRM_ROTATE, SETTINGS_FAIL_RESTART, SETTINGS_FAIL_ROTATE, SETTINGS_FAIL_SAVE, SETTINGS_FAIL_STOP, SETTINGS_FIELD_ERRORS_MESSAGE, SETTINGS_PARTIAL, SETTINGS_SAVING, SETTINGS_TOKEN_ROTATED, SETTINGS_WRITE_FAILED, SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 
 /** Dependencies of the section (replaced in tests). */
 export interface SettingsDeps {
@@ -53,7 +50,6 @@ export type RestartOutcome = "restarted" | "failed" | "skipped";
 
 const ALL_FIELDS: readonly Field[] = [...MAIN_FIELDS, ...EXPERT_FIELDS, ...PAGE_FIELDS];
 const SAVED_MS = 4000;
-const CONFIRM_ROTATE = SETTINGS_CONFIRM_ROTATE;
 
 // Globals are taken at call time, not at import: tests run in node without a DOM.
 export const defaultSettingsDeps: SettingsDeps = {
@@ -221,7 +217,7 @@ export function reloadFresh(form: SettingsForm, deps: Partial<SettingsDeps>): vo
 
 function onRestartAsked(form: SettingsForm): RestartOutcome {
   form.restartRequested = true;
-  say(form, RESTART_STARTED, "saved");
+  say(form, SETTINGS_RESTART_STARTED, "saved");
   return "restarted";
 }
 
@@ -244,7 +240,7 @@ export async function restartNode(form: SettingsForm, store: Store, deps: Partia
 
 export function onPendingEmpty(form: SettingsForm): void {
   form.restartRequested = false;
-  if (form.message.text === RESTART_STARTED) say(form, "", "hint");
+  if (form.message.text === SETTINGS_RESTART_STARTED) say(form, "", "hint");
 }
 
 // A declined confirmation is silent; an error is a line in `form.message`; the `stopped` word sets the strip in
@@ -267,7 +263,7 @@ export async function stopNode(form: SettingsForm, deps: Partial<SettingsDeps>, 
 
 export async function rotateToken(form: SettingsForm, deps: Partial<SettingsDeps>): Promise<boolean> {
   const d = resolveSettingsDeps(deps);
-  if (!d.confirm(CONFIRM_ROTATE)) return false;
+  if (!d.confirm(SETTINGS_CONFIRM_ROTATE)) return false;
   try {
     const res = await d.api<TokenRotateResponse | null>("POST", "/api/token/rotate", {});
     return applyRotated(form, d, res);

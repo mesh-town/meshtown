@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The join card: one component for two places — "Home" without a network (the form is chosen by the setup's panel
-// `#home-start-choice`) and "Settings" with a network (`joinPlace`). `join` is a ready `useJoin` from the parent (the setup drives the form itself), otherwise its own.
+// `#home-start-choice`); with a network, Settings offers the "add another network" card instead. `join` is a ready `useJoin` from the parent (the setup drives the form itself), otherwise its own.
 import { computed, inject } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import InviteForm from "./InviteForm.vue";

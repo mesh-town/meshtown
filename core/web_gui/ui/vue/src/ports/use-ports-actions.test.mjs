@@ -1,11 +1,11 @@
 /* `use-ports-actions.ts`: editing the port lists via a fake `api` — the PUT body, the status, the form error. */
 
 import { describe, it } from "vitest";
+import { PORTS_ADD_ERROR_NO_NODES } from "./ports-texts.ts";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
-import { ADD_ERROR_NO_NODES } from "./ports-view.ts";
 
 const PUB = [{ port: 80, name: "site", for: "all" }];
 
@@ -76,10 +76,10 @@ describe("publish: node list", () => {
     assert.deepEqual(w.calls[0].body.config.ports.published, [...PUB, { port: 8081, name: "web", for: ["aa"] }]);
   });
 
-  it("an empty array — the ADD_ERROR_NO_NODES error, no request", async () => {
+  it("an empty array — the PORTS_ADD_ERROR_NO_NODES error, no request", async () => {
     const w = setup();
     assert.equal(await w.actions.publish(8081, "", []), false);
-    assert.equal(w.actions.addError.value, ADD_ERROR_NO_NODES);
+    assert.equal(w.actions.addError.value, PORTS_ADD_ERROR_NO_NODES);
     assert.equal(w.calls.length, 0);
   });
 });
@@ -199,7 +199,7 @@ describe("edit", () => {
   it("an empty node list: the text in editError, addError untouched, no request", async () => {
     const w = setup();
     assert.equal(await w.actions.edit(80, "x", []), false);
-    assert.equal(w.actions.editError.value, ADD_ERROR_NO_NODES);
+    assert.equal(w.actions.editError.value, PORTS_ADD_ERROR_NO_NODES);
     assert.equal(w.actions.addError.value, "");
     assert.equal(w.calls.length, 0);
   });

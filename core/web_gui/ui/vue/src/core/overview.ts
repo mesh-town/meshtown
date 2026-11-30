@@ -6,17 +6,15 @@ import type { Store } from "./store.ts";
 import { isMeExcluded } from "../members/members-ids.ts";
 import { parseMembers } from "../members/members-api.ts";
 import { isSlotId, visibleSlots } from "./slots.ts";
-
-type Raw = Record<string, unknown>;
+import { isObj, strings } from "./raw.ts";
+import type { Raw } from "./raw.ts";
 
 const NODE_STATUSES: readonly string[] = ["starting", "online", "offline", "stopping", "broken"];
 const ROUTE_STATES: readonly string[] = ["direct", "exit", "unavailable", "removed"];
 
-const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 const strOrNull = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
 const oneOf = (v: unknown, list: readonly string[]): string => (typeof v === "string" && list.includes(v) ? v : "unavailable");
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 // The role fields of a brief; a node that does not send them leaves the brief without them.
 function managedBrief(raw: Raw): Pick<NetBrief, "me_admin" | "can_invite"> {

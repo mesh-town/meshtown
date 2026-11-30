@@ -10,7 +10,7 @@ import { createFakeNode } from "../testing/fake-node.mjs";
 import { twoNets } from "../testing/overview-fixtures.mjs";
 import { settle } from "../testing/page.mjs";
 import AddNetCard from "./AddNetCard.vue";
-import { resetNetBanner } from "./add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 
 let wrapper;
 

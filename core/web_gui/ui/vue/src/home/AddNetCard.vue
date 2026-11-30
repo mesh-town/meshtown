@@ -21,10 +21,8 @@ import ButtonRow from "../common/ui/ButtonRow.vue";
 import Card from "../common/ui/Card.vue";
 import Field from "../common/ui/Field.vue";
 import Stack from "../common/ui/Stack.vue";
-import {
-  ADD_NET_BTN, ADD_NET_BUSY, ADD_NET_CANCEL, ADD_NET_CREATE_BTN, ADD_NET_CREATE_LABEL, ADD_NET_CREATE_PLACEHOLDER,
-  ADD_NET_TAB_CREATE, ADD_NET_TAB_JOIN, ADD_NET_TABS_LABEL, ADD_NET_TITLE,
-} from "./add-net-texts.ts";
+import { ADD_NET_BTN, ADD_NET_BUSY, ADD_NET_CANCEL, ADD_NET_CREATE_PLACEHOLDER, ADD_NET_TAB_CREATE, ADD_NET_TAB_JOIN, ADD_NET_TABS_LABEL, ADD_NET_TITLE } from "./add-net-texts.ts";
+import { HOME_CREATE_LABEL, HOME_CREATE_BTN } from "./home-card-texts.ts";
 
 const emit = defineEmits<{ done: [result: AddNetResult, slot: string | null] }>();
 const store = inject(STORE_KEY)!;
@@ -105,12 +103,12 @@ function cancelled(): void {
       </template>
     </InviteForm>
     <Stack v-else id="add-net-create-box" gap="s">
-      <Field :label="ADD_NET_CREATE_LABEL" for-id="add-net-label-input">
+      <Field :label="HOME_CREATE_LABEL" for-id="add-net-label-input">
         <input type="text" class="input" :class="{ 'field-error': form.labelError }" id="add-net-label-input" v-model="form.label" @input="form.labelError = null" :placeholder="ADD_NET_CREATE_PLACEHOLDER">
       </Field>
       <p class="field-error-text" id="add-net-label-error" role="alert" :hidden="!form.labelError">{{ form.labelError }}</p>
       <ButtonRow>
-        <button type="button" class="btn btn-primary" id="add-net-btn" :disabled="!!form.busy" @click="create">{{ form.busy ? ADD_NET_BUSY : ADD_NET_CREATE_BTN }}</button>
+        <button type="button" class="btn btn-primary" id="add-net-btn" :disabled="!!form.busy" @click="create">{{ form.busy ? ADD_NET_BUSY : HOME_CREATE_BTN }}</button>
         <button v-if="outcome !== 'waiting'" type="button" class="btn" id="add-net-cancel" @click="cancel">{{ ADD_NET_CANCEL }}</button>
       </ButtonRow>
     </Stack>

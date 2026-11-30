@@ -1,7 +1,7 @@
 /* Texts of the "Join or create another town" form and of the banners shown after a town is added. */
 
 import { forDevice } from "../common/device.ts";
-import { HOME_CREATE_BTN, HOME_CREATE_LABEL, HOME_INVITE_BTN } from "./home-card-texts.ts";
+import { HOME_INVITE_BTN } from "./home-card-texts.ts";
 
 /** The most networks the node holds at once. */
 export const MAX_NETS = 8;
@@ -11,10 +11,8 @@ export const ADD_NET_LINK = "Join or create another town";
 export const ADD_NET_TAB_JOIN = "Join";
 export const ADD_NET_TAB_CREATE = "Create";
 export const ADD_NET_TABS_LABEL = "Join or create";
-export const ADD_NET_CREATE_LABEL = HOME_CREATE_LABEL;
 export const ADD_NET_CREATE_PLACEHOLDER = "for example, family";
 export const ADD_NET_BTN = "Add town";
-export const ADD_NET_CREATE_BTN = HOME_CREATE_BTN;
 export const ADD_NET_CANCEL = "Cancel";
 export const ADD_NET_WAITING = "Joining the town…";
 export const ADD_NET_WAITING_SUB = "This takes up to a minute. Your other towns keep working.";

@@ -1,7 +1,8 @@
 /* The banner after creating a network goes for good once somebody else is in that network; a member of another network changes nothing. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resetNetBanner, useNetBanner } from "../home/add-net-banner.ts";
+import { useNetBanner } from "../home/add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, unmountPage } from "../testing/page.mjs";

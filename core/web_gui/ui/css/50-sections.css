@@ -98,7 +98,6 @@
   .log-empty{color:var(--log-time);padding:8px 0;}
   .log-toolbar .btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .tag-node{color:#7aa2f7;}
-  .tag-dht{color:#a48ee0;}
   .tag-gossip{color:#f0a95b;}
   .tag-docs{color:#8fca7a;}
   .tag-check{color:#e3c25b;}
@@ -123,7 +122,7 @@
   .card > .setting-row:last-child{padding-bottom:0;}
 
 
-/* Network members: badges, the row menu, the vote banner, the removed list, the out-of-network card. */
+/* Network members: badges, the row menu, the removed list, the out-of-network card. */
 .peer-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;vertical-align:middle;}
 .badge-warn{background:var(--warn-bg);color:var(--warn-fg);}
 .badge-grey{background:var(--grey-bg);color:var(--fg-muted);}
@@ -139,7 +138,6 @@
 .warn-card{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-fg);}
 details.removed>summary{cursor:pointer;color:var(--fg-muted);}
 .excluded-card{border-left:4px solid var(--red);}
-.vote-reason{margin:6px 0;font-style:italic;overflow-wrap:anywhere;}
 .badge-admin{background:var(--grey-bg);color:var(--fg-muted);}
 .badge-busy{background:var(--orange-bg);color:var(--orange);}
 .exit-busy{color:var(--orange);}

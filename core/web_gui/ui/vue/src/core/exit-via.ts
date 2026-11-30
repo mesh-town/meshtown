@@ -95,6 +95,3 @@ export async function saveDirect(store: Store, deps: SaveDeps = {}): Promise<Exi
   const res = await saveConfigFields(store, changes, deps);
   return statusOf(res.ok, res.ok ? null : res.error, changes);
 }
-
-export const saveSingleExit = (store: Store, idFull: string, deps: ExitDeps = {}): Promise<ExitSaveStatus> =>
-  saveExitIn(store, store.lead, idFull, deps);

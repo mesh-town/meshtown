@@ -15,8 +15,6 @@ import type { Absence } from "../core/store.ts";
 import { inAppPage } from "../home/browser-setup.ts";
 
 const TEXT_DISCONNECTED = API_ERROR_TEXT.network;
-const TEXT_RESTARTED = SHELL_RESTARTED;
-const TEXT_CHANGED = SHELL_CHANGED;
 
 type StripKind = "disconnected" | "restarted" | "bad_token" | "bad_origin" | "stopped";
 export type StripViewKind = StripKind | "changed";
@@ -92,7 +90,7 @@ export function onSuccess(conn: Conn): "restarted" | null {
   conn.backoffMs = POLL_VISIBLE_MS;
   clearStoppedStrip(conn);
   conn.stopped = false;
-  if (restarted) setStrip(conn, "restarted", TEXT_RESTARTED);
+  if (restarted) setStrip(conn, "restarted", SHELL_RESTARTED);
   return restarted ? "restarted" : null;
 }
 
@@ -136,5 +134,5 @@ export function absence(conn: Conn): Absence | null {
 // The strip above the page: the connection outranks "Settings changed in another tab".
 export function stripView(conn: Conn): Strip<StripViewKind> | null {
   if (conn.strip) return { kind: conn.strip.kind, text: conn.strip.text };
-  return conn.configChanged ? { kind: "changed", text: TEXT_CHANGED } : null;
+  return conn.configChanged ? { kind: "changed", text: SHELL_CHANGED } : null;
 }

@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../common/words.ts";
 import {
-  activeTabOf, cardOrder, configFieldAccess, HOME_ORDER, homeMode, joinPlace, nodeNameFieldValue, ORDERS, statePanel, wizardStep,
+  activeTabOf, cardOrder, configFieldAccess, HOME_ORDER, homeMode, nodeNameFieldValue, ORDERS, statePanel, wizardStep,
 } from "./home-view.ts";
 
 describe("homeMode and wizardStep", () => {
@@ -203,18 +203,6 @@ describe("statePanel", () => {
         }
       }
     });
-  });
-});
-
-describe("joinPlace", () => {
-  it("no network — the join card on \"Home\"", () => {
-    assert.equal(joinPlace(snap({ network: null })), "home");
-  });
-
-  it("there is a network — still on \"Home\" (Settings offers the add-network card)", () => assert.equal(joinPlace(snap()), "home"));
-
-  it("there is a network, one member (just created) — still \"Home\"", () => {
-    assert.equal(joinPlace(snap({ peers: [SELF] })), "home");
   });
 });
 

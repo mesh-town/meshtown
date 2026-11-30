@@ -56,7 +56,6 @@ test.describe('the create form (no network yet)', () => {
 
     await test.step('there is no choice of type on the form', async () => {
       await expect(page.locator('[id^="kind-"]')).toHaveCount(0);
-      await expect(page.locator('label.kcard')).toHaveCount(0);
     });
 
     await test.step('"Create town" sends the name and nothing else', async () => {

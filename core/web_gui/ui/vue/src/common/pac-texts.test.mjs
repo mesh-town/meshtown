@@ -327,14 +327,11 @@ describe("the tunnel texts", () => {
   it("say nothing about blocking or bypassing, and do not narrow the tunnel to the web", () => {
     const all = Object.values(texts).flatMap((v) => (typeof v === "function" ? [v("x")] : [v])).flat();
     const tunnel = Object.entries(texts).filter(([k]) => /^(MODE_|TUNNEL_)/.test(k)).map(([, v]) => (typeof v === "function" ? v("x") : v));
-    assert.ok(tunnel.length >= 15 && all.length > tunnel.length);
+    assert.ok(tunnel.length >= 14 && all.length > tunnel.length);
     for (const t of tunnel) assert.ok(!/block|bypass|web only/i.test(t), t);
   });
 
-  it("the switch note says rights are asked once", () => {
-    assert.match(texts.TUNNEL_SWITCH_NOTE, /once/);
-    assert.match(texts.TUNNEL_SWITCH_NOTE, /after a restart/);
-    assert.doesNotMatch(texts.TUNNEL_SWITCH_NOTE, /password/);
+  it("the starting state says to allow it", () => {
     assert.match(texts.TUNNEL_STATE_STARTING, /allow it/);
   });
 

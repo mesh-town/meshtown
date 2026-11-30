@@ -14,7 +14,7 @@
   .card h2{font-size:14px;font-weight:600;margin-bottom:10px;}
 
   .hint{color:var(--fg-muted);font-size:12.5px;margin-top:8px;}
-  .hint + :is(label, .btn, .card, .invite-form, .kind-picker){margin-top:8px;}
+  .hint + :is(label, .btn, .card, .invite-form){margin-top:8px;}
   .hint + :is(form, ol, ul){margin-top:12px;}
   .card > .hint:first-child{margin-top:0;}
   .hint.net-banner{margin-bottom:10px;}

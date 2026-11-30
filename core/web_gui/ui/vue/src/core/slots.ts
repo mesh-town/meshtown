@@ -101,6 +101,10 @@ interface LeadHost extends SlotsHost {
 
 export const stateOf = (store: LeadHost, id: string): NodeState | null => (id === store.lead ? store.state : slotState(store, id));
 
+/** The id of the network a slot is in (the lead slot's state when no slot is given), or null. */
+export const netIdOf = (store: LeadHost, slot?: string): string | null =>
+  (slot === undefined ? store.state : stateOf(store, slot))?.network?.id_hex || null;
+
 export const membersOf = (store: LeadHost, id: string): MembersReply | null => (id === store.lead ? store.members : slotMembers(store, id));
 
 export function netConfig(store: SlotsHost, id: string): ConfigDocument | null {

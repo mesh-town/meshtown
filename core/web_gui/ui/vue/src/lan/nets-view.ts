@@ -7,7 +7,6 @@ import type { NetEntry, NetsInput, SavedNets } from "./nets-types.ts";
 export type { NetsInput, SavedNets } from "./nets-types.ts";
 
 export const AUTO_PAYLOAD = { "socks.ifaces": [] as string[], "web.ifaces": [] as string[] };
-const HOME_TITLE = NETS_IFACE_HOME_TITLE;
 
 interface LanItem {
   title: string;
@@ -86,7 +85,7 @@ export function routerPacUrl(state: NetsInput): string | null {
   if (own && !LOOPBACK_PAC.test(own)) return own;
   const items = lanItems(state);
   if (items.length === 0) return null;
-  const pick = items.find((i) => i.title === HOME_TITLE) ?? items[0];
+  const pick = items.find((i) => i.title === NETS_IFACE_HOME_TITLE) ?? items[0];
   return "http://" + pick.addr + "/proxy.pac";
 }
 
@@ -95,7 +94,7 @@ export function lanView(state: NetsInput): LanView | null {
   const items = lanItems(state);
   if (state.socks?.access !== "localnet" || items.length === 0) return null;
   if (items.length > 1) return { kind: "multi", items, hint: LAN_HINT_MULTI };
-  const home = isRouter(state) && items[0].title === HOME_TITLE;
+  const home = isRouter(state) && items[0].title === NETS_IFACE_HOME_TITLE;
   return { kind: home ? "home" : "single", items, hint: "" };
 }
 

@@ -72,11 +72,10 @@ function availability(section: "autostart" | "tunnel"): (config: ConfigDocument 
   };
 }
 
-const DESC_SOCKS_ACCESS = SETTINGS_DESC_SOCKS_ACCESS;
 
 /** Description of `socks.access`: with the networks block visible — about the networks checked below; otherwise the old one. */
 export function socksAccessDesc(blockVisible: boolean): string {
-  return blockVisible ? DESC_SOCKS_ACCESS_NETS : DESC_SOCKS_ACCESS;
+  return blockVisible ? DESC_SOCKS_ACCESS_NETS : SETTINGS_DESC_SOCKS_ACCESS;
 }
 
 export const MAIN_FIELDS: readonly Field[] = [
@@ -90,7 +89,7 @@ export const MAIN_FIELDS: readonly Field[] = [
     dataType: "str",
     title: SETTINGS_TITLE_SOCKS_ACCESS,
     options: SOCKS_ACCESS_OPTIONS,
-    desc: DESC_SOCKS_ACCESS,
+    desc: SETTINGS_DESC_SOCKS_ACCESS,
   },
   { path: "checks.enabled", kind: "toggle", title: SETTINGS_TITLE_CHECKS_ENABLED },
   { path: "checks.interval_sec", kind: "select", dataType: "int", title: SETTINGS_TITLE_CHECKS_INTERVAL, options: CHECKS_INTERVAL_OPTIONS },

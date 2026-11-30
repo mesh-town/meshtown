@@ -3,7 +3,7 @@
  * B = `k7q2xa` "my devices" and one empty slot that `POST /api/nets` hands out; a join gives that slot the label "work". */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetNetBanner } from "../home/add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { shown } from "../testing/dom.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { membersReply, selfRow } from "../testing/members-fixtures.mjs";
