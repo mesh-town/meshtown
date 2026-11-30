@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { ApiError, api } from "../core/api.ts";
+import { overviewOf } from "../testing/overview-of.mjs";
 import { baseConfig, baseState, mountSection } from "../testing/section.mjs";
 import AppShell from "./AppShell.vue";
 
@@ -157,8 +158,7 @@ describe("AppShell", () => {
 // Responses of the mock `api` by path; an undescribed request — `null`.
 function answer({ state, config } = {}) {
   api.mockImplementation(async (_method, path) => {
-    if (path === "/api/overview") throw new ApiError(404, "not_found"); // an old node: the legacy poll
-    if (path === "/api/state") return state ? state() : null;
+    if (path === "/api/overview") return overviewOf(state ? state() : null);
     if (path === "/api/config") return config ? config() : { config: baseConfig(), rev: 1 };
     return null;
   });

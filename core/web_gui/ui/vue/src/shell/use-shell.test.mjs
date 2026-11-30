@@ -13,10 +13,10 @@ const POLL_STOPPED_MS = 15000;
 describe("the meshtown:changed bus", () => {
   it("state — an extra poll of /api/state", async () => {
     const w = await mountShell();
-    const before = w.count("GET /api/state");
+    const before = w.count("GET /api/overview");
     w.bus("state");
     await w.fireZeroTimers();
-    assert.equal(w.count("GET /api/state"), before + 1);
+    assert.equal(w.count("GET /api/overview"), before + 1);
     w.unmount();
   });
 
@@ -36,7 +36,7 @@ describe("the meshtown:changed bus", () => {
     assert.equal(w.shell.status.value.text, NET_NAME + " is stopped");
     assert.deepEqual(w.active().map((t) => t.ms), [15000], "one timer, every 15 s");
     await w.fireAllTimers();
-    assert.equal(w.count("GET /api/state"), 2, "the slow poll went to the node");
+    assert.equal(w.count("GET /api/overview"), 2, "the slow poll went to the node");
     w.unmount();
   });
 
@@ -46,7 +46,7 @@ describe("the meshtown:changed bus", () => {
     await nextTick();
     assert.equal(w.shell.strip.value.kind, "bad_token");
     await w.fireAllTimers();
-    assert.equal(w.count("GET /api/state"), 1, "while waiting for a token there are no requests");
+    assert.equal(w.count("GET /api/overview"), 1, "while waiting for a token there are no requests");
     w.unmount();
   });
 });
@@ -121,13 +121,13 @@ describe("page visibility", () => {
       const w = await mountShell();
       w.bus("stopped");
       vi.advanceTimersByTime(POLL_STOPPED_MS - 1);
-      const before = w.count("GET /api/state");
+      const before = w.count("GET /api/overview");
       // when
       w.doc.fire("visibilitychange");
       // then
       assert.equal(w.active().some((t) => t.ms === 0), false, "no timer at 0 ms");
       assert.deepEqual(w.active().map((t) => t.ms), [POLL_STOPPED_MS], "the planned slow poll is kept");
-      assert.equal(w.count("GET /api/state"), before, "no GET /api/state");
+      assert.equal(w.count("GET /api/overview"), before, "no GET /api/overview");
       w.unmount();
     });
 
@@ -140,9 +140,9 @@ describe("page visibility", () => {
       w.doc.fire("visibilitychange");
       // then
       assert.equal(w.active().some((t) => t.ms === 0), true, "a timer at 0 ms");
-      const before = w.count("GET /api/state");
+      const before = w.count("GET /api/overview");
       await w.fireZeroTimers();
-      assert.equal(w.count("GET /api/state"), before + 1);
+      assert.equal(w.count("GET /api/overview"), before + 1);
       w.unmount();
     });
   });
@@ -152,7 +152,7 @@ describe("page visibility", () => {
     w.bus("token");
     w.doc.fire("visibilitychange");
     await w.fireAllTimers();
-    assert.equal(w.count("GET /api/state"), 1);
+    assert.equal(w.count("GET /api/overview"), 1);
     w.unmount();
   });
 });

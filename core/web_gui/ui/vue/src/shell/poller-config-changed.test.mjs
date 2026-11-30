@@ -7,6 +7,7 @@ import { ApiError } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import { createConn } from "./conn.ts";
 import { createPoller } from "./poller.ts";
+import { overviewOf } from "../testing/overview-of.mjs";
 
 const CONFIG_REPLY = { config: {}, rev: 1, file: { writable: true } };
 const stateReply = (over = {}) => ({ boot_id: "b1", config_rev: 1, node: { status: "running" }, ...over });
@@ -131,12 +132,11 @@ function setup({ configRev = null } = {}) {
     api: (method, path) => {
       const key = method + " " + path;
       env.calls.push(key);
-      if (key === "GET /api/overview") return Promise.reject(new ApiError(404, "not_found")); // an old node: the legacy poll
       if (env.held && env.held.key === key) {
         const held = env.held;
         return new Promise((resolve) => { held.resolve = () => resolve(held.fn()); });
       }
-      if (key === "GET /api/state") return Promise.resolve(env.state);
+      if (key === "GET /api/overview") return Promise.resolve(overviewOf(env.state));
       if (key === "GET /api/config") return Promise.resolve(env.configReply);
       return Promise.reject(new Error("unexpected request " + key));
     },

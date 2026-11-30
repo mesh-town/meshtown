@@ -96,22 +96,6 @@ describe("fake-node > overview", () => {
     });
   });
 
-  describe("legacy: true", () => {
-    it("the overview answers 404 not_found, `/api/state` still works", async () => {
-      const node = setup({ legacy: true });
-      const res = await node.fetch("/api/overview");
-      expect(res.status).toBe(404);
-      expect(await json(res)).toMatchObject({ error: "not_found" });
-      expect((await node.fetch("/api/state")).status).toBe(200);
-    });
-
-    it("the probe is not an unexpected request: an older node is a supported scenario", async () => {
-      const node = setup({ legacy: true });
-      await node.fetch("/api/overview");
-      expect(node.unexpected).toEqual([]);
-    });
-  });
-
   describe("with slots", () => {
     it("the overview lists every slot in order, with its own state and members", async () => {
       const node = setup(twoSlots());

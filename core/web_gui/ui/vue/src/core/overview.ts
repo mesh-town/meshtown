@@ -113,23 +113,11 @@ export function briefFromState(id: string, state: NodeState | null, members: Mem
   };
 }
 
-// A node without `/api/overview` carries the role facts in the snapshot's `network`.
+// The role facts carried by the snapshot's own `network` block.
 function managedFromState(state: NodeState): Pick<NetBrief, "me_admin" | "can_invite"> {
   const net = state.network;
   if (!net?.me_role) return {};
   return { me_admin: net.me_role === "admin", ...(net.can_invite === undefined ? {} : { can_invite: net.can_invite }) };
-}
-
-/** The overview of a node that has no `/api/overview`: one slot, `main`. */
-export function legacyOverview(state: NodeState, members: MembersReply | null): Overview {
-  const restart = (state.restart_pending ?? []).length > 0;
-  return {
-    api: 0,
-    nets: [briefFromState("main", state, members)],
-    slots: [{ slot: "main", state, members }],
-    restart_slots: restart ? ["main"] : [],
-    notices: state.notices ?? [],
-  };
 }
 
 function newSlice(id: string): SlotSlice {

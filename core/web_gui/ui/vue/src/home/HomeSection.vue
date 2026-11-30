@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The "Home" section: without a snapshot — "Loading…"; otherwise two tabs: "Main" (the status panel and the cards
 // in `cardOrder` order) and "Setup" ("Three steps"). The shared `useHome` is passed to the cards through `provide`.
-import { computed, inject, provide } from "vue";
+import { inject, provide } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import { netName, refusedFlag } from "../core/slots.ts";
 import BrowserCard from "./BrowserCard.vue";

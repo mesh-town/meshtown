@@ -5,7 +5,7 @@ import { STORE_KEY } from "../../core/store.ts";
 import ButtonRow from "../../common/ui/ButtonRow.vue";
 import Stack from "../../common/ui/Stack.vue";
 import JoinCard from "../JoinCard.vue";
-import { PROGRESS_HEAD, joinProgress } from "../join-progress.ts";
+import { joinProgress } from "../join-progress.ts";
 import { refusedLead } from "../join-wait.ts";
 import { useJoin } from "../use-join.ts";
 import { useRefusalGate } from "../use-refusal-gate.ts";

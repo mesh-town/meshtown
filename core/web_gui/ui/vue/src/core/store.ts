@@ -27,7 +27,7 @@ interface StoreState {
   lead: string; // the leading slot: `state` and `members` are its
   peersTab: string | null;
   netSub: NetSub; // the sub-tab of a network tab, from the address only
-  source: "overview" | "legacy" | null; // which request the last accepted snapshot came from
+  source: "overview" | null; // which request the last accepted snapshot came from
 }
 
 export type Store = StoreState;

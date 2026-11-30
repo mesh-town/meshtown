@@ -6,7 +6,7 @@
 import { computed, inject, onUnmounted, provide, reactive, ref, watch } from "vue";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 import type { ConfigDocument, ConfigMeta, NetBrief, NetworkInfo } from "../core/api-types.ts";
-import { isMulti, membersOf, netConfig, netName, stateOf, visibleSlots } from "../core/slots.ts";
+import { isMulti, netConfig, netName, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
 import { chosenExitIds, getRememberedFor, getRememberedSplit, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
 import { exitChoiceValue, proxySlotOf } from "../core/exit-via.ts";

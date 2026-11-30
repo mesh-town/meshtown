@@ -10,7 +10,6 @@ import type { MemberRow, MenuItem } from "./members-types.ts";
 
 export interface MenuCtx {
   me: string;
-  managed?: boolean;
   meAdmin?: boolean;
   onlyAdmin?: boolean;
   isRoot?: (idFull: string) => boolean;

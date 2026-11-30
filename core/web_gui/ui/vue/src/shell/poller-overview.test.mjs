@@ -1,5 +1,5 @@
-/* `poller.ts` with `GET /api/overview`: one request per cycle, the fallback to `/api/state` + `/api/members` for a node
- * without the overview, slot config reads. The node is the fake node (`testing/fake-node.mjs`) behind the real `api()`. */
+/* `poller.ts` with `GET /api/overview`: one request per cycle, slot config reads. The node is the fake node
+ * (`testing/fake-node.mjs`) behind the real `api()`. */
 
 import { describe, expect, it } from "vitest";
 import { api as coreApi } from "../core/api.ts";
@@ -11,8 +11,6 @@ import { createConn } from "./conn.ts";
 import { createPoller } from "./poller.ts";
 
 const OVERVIEW = "GET /api/overview";
-const STATE = "GET /api/state";
-const MEMBERS = "GET /api/members";
 const CONFIG = "GET /api/config";
 const NET_B_CONFIG = "GET /api/net/" + NET_B + "/config";
 const UNREACHABLE = { path: "/api/overview", status: 500, body: { error: "internal" } };
@@ -89,40 +87,9 @@ describe("two networks", () => {
   });
 });
 
-describe("a node without the overview", () => {
-  describe("GET /api/overview answers 404 not_found", () => {
-    it("the same cycle falls back to /api/state and /api/members, the source is legacy", async () => {
-      const env = setup(legacyNode());
-      const calls = await env.cycle();
-      expect(calls.slice(0, 2)).toEqual([OVERVIEW, STATE]);
-      expect(calls).toContain(MEMBERS);
-      expect(env.store.source).toBe("legacy");
-      expect(env.store.state.boot_id).toBe("boot-1");
-    });
-
-    it("the following cycles do not try the overview again", async () => {
-      const env = setup(legacyNode());
-      await env.cycle();
-      const calls = await env.cycle();
-      expect(calls).toEqual([STATE, MEMBERS]);
-    });
-
-    it("a changed boot_id makes the cycle after it ask for the overview again", async () => {
-      const env = setup(legacyNode());
-      await env.cycle();
-      env.node.legacy = false; // the node was upgraded
-      env.node.state.boot_id = "boot-2";
-      const restartCycle = await env.cycle();
-      expect(restartCycle).not.toContain(OVERVIEW);
-      const next = await env.cycle();
-      expect(next[0]).toBe(OVERVIEW);
-      expect(env.store.source).toBe("overview");
-      expect(env.store.state.boot_id).toBe("boot-2");
-    });
-  });
-
+describe("an overview that answers 404", () => {
   describe("GET /api/overview answers 404 without an error code", () => {
-    it("is not a legacy node: /api/state is not asked, the overview is retried", async () => {
+    it("the overview is retried, /api/state is not asked", async () => {
       const env = setup(oneNet());
       env.node.routes[OVERVIEW] = { status: 404, body: {} };
       const calls = await env.cycle();
@@ -137,35 +104,21 @@ describe("a node without the overview", () => {
 
 describe("a failing overview", () => {
   describe("GET /api/overview answers 500", () => {
-    it("is not a legacy node: no /api/state, the overview is retried and recovers", async () => {
+    it("no /api/state, the overview is retried and recovers", async () => {
       const env = setup(oneNet());
       env.node.fail = UNREACHABLE;
       const calls = await env.cycle();
       expect(calls).toEqual([OVERVIEW]);
-      expect(env.store.source, "a 500 must not switch to legacy").toBeNull();
+      expect(env.store.source).toBeNull();
       env.node.fail = null;
       const next = await env.cycle();
       expect(next[0]).toBe(OVERVIEW);
       expect(env.store.source).toBe("overview");
     });
-
-    // An overview error is handled like one on /api/state: the connection must end up exactly as after a
-    // 500 on /api/state, so this test compares the two instead of pinning one reading.
-    it("leaves the connection exactly as a 500 on /api/state does", async () => {
-      const viaOverview = setup(oneNet());
-      viaOverview.conn.failures = 1;
-      viaOverview.node.fail = UNREACHABLE;
-      await viaOverview.cycle();
-      const viaState = setup(legacyNode());
-      viaState.conn.failures = 1;
-      viaState.node.fail = { path: "/api/state", status: 500, body: { error: "internal" } };
-      await viaState.cycle();
-      expect(connView(viaOverview.conn)).toEqual(connView(viaState.conn));
-    });
   });
 
   describe("the node does not answer at all", () => {
-    it("counts a failure and does not switch to legacy", async () => {
+    it("counts a failure", async () => {
       const env = setup(oneNet());
       env.node.fail = "down";
       const calls = await env.cycle();
@@ -255,14 +208,8 @@ describe("the config of an added network", () => {
 });
 
 const slotOf = (node, id) => node.slotList.find((s) => s.id === id);
-const connView = (conn) => ({ failures: conn.failures, strip: conn.strip?.kind ?? null, stopped: conn.stopped, awaitingToken: conn.awaitingToken });
-
 function oneNet() {
   return { state: baseState(), config: baseConfig() };
-}
-
-function legacyNode() {
-  return { ...oneNet(), legacy: true };
 }
 
 // The main network has no key; the second one has. The process-level `socks` and `web` blocks live in the main state.

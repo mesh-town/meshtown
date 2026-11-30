@@ -1,21 +1,20 @@
 /* Pure functions of the network selection over a node snapshot (`NetsInput`) and the saved config (`SavedNets`). */
 
 import { ifaceTitle } from "./iface-title.ts";
-import { LAN_HINT_MULTI, NETS_IFACE_HOME_TITLE, NETS_LEGACY_LAN_HINT, NETS_PROVIDER_CLOSED_AUTO, netsClosedForText, netsSameAsProxyText } from "./nets-texts.ts";
+import { LAN_HINT_MULTI, NETS_IFACE_HOME_TITLE, NETS_PROVIDER_CLOSED_AUTO, netsClosedForText, netsSameAsProxyText } from "./nets-texts.ts";
 import type { NetEntry, NetsInput, SavedNets } from "./nets-types.ts";
 
 export type { NetsInput, SavedNets } from "./nets-types.ts";
 
 export const AUTO_PAYLOAD = { "socks.ifaces": [] as string[], "web.ifaces": [] as string[] };
 const HOME_TITLE = NETS_IFACE_HOME_TITLE;
-const LEGACY_LAN_HINT = NETS_LEGACY_LAN_HINT;
 
 interface LanItem {
   title: string;
   addr: string;
 }
 export interface LanView {
-  kind: "legacy" | "home" | "single" | "multi";
+  kind: "home" | "single" | "multi";
   items: LanItem[];
   hint: string;
 }
@@ -95,7 +94,6 @@ export function routerPacUrl(state: NetsInput): string | null {
 export function lanView(state: NetsInput): LanView | null {
   const items = lanItems(state);
   if (state.socks?.access !== "localnet" || items.length === 0) return null;
-  if (!state.node?.networks) return { kind: "legacy", items, hint: items.length > 1 ? LEGACY_LAN_HINT : "" };
   if (items.length > 1) return { kind: "multi", items, hint: LAN_HINT_MULTI };
   const home = isRouter(state) && items[0].title === HOME_TITLE;
   return { kind: home ? "home" : "single", items, hint: "" };

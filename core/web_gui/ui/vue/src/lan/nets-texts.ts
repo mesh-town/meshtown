@@ -36,8 +36,6 @@ export function netsIfaceOtherTitleText(name: string): string {
   return "Other network \"" + name + "\"";
 }
 
-export const NETS_LEGACY_LAN_HINT = "Choose an address from the same network as the device. Usually, the first three numbers are the same.";
-
 export function netsSameAsProxyText(titles: string[]): string {
   return "From the same networks as the proxy: " + titles.join(", ") + ".";
 }
