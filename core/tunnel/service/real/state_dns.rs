@@ -2,9 +2,8 @@
 //! when it starts and does not delete the key when it ends; after a crash the key keeps the address and the
 //! system resolves nothing. Here such a key is given the servers of the lease (or removed).
 
-use std::io::Write;
 use std::net::IpAddr;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
@@ -14,6 +13,7 @@ use crate::tunnel::state::DnsBackup;
 use super::dns_copy::without_tunnel;
 use super::macos::{START_GATE, TUNNEL_STARTED};
 use super::TUN_GATEWAY;
+use crate::tunnel::service::mac::scutil;
 const KEY_PREFIX: &str = "State:/Network/Service/";
 
 /// What to do with one key.
@@ -89,18 +89,9 @@ pub(super) fn parse_lease(packet: &str) -> Vec<String> {
     list.unwrap_or("").split(',').filter_map(address).collect()
 }
 
-/// Runs `scutil` with `input` on its stdin (no shell) and returns what it printed.
+/// Runs `scutil` with `input` on its stdin (no shell) and returns what it printed; it is killed when it stays silent.
 fn scutil(input: &str) -> std::io::Result<String> {
-    let mut child = Command::new("/usr/sbin/scutil")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(input.as_bytes())?;
-    }
-    let out = child.wait_with_output()?;
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    scutil::run(&[], input).map_err(std::io::Error::other)
 }
 
 fn lease_of(iface: &str) -> Vec<String> {

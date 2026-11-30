@@ -1,8 +1,8 @@
 //! The system side of `install` on macOS: the files of the service and `launchctl`. Nothing here runs in a test.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{self, Write};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -13,6 +13,7 @@ use super::Env;
 use crate::cli::exit::UsageError;
 use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
+use crate::tunnel::state::{create_new, remove_if_there};
 
 const LAUNCHCTL: &str = "/bin/launchctl";
 const DIR_MODE: u32 = 0o755;
@@ -39,18 +40,13 @@ fn ignore_missing(done: io::Result<()>) -> anyhow::Result<()> {
 /// Writes `bytes` to a new file next to `path` (root's, with `mode`) and renames it over `path`.
 fn put(path: &str, bytes: &mut dyn io::Read, mode: u32) -> anyhow::Result<()> {
     let tmp = format!("{path}.new");
-    ignore_missing(fs::remove_file(&tmp))?;
+    remove_if_there(Path::new(&tmp))?;
     if let Some(dir) = Path::new(path).parent() {
         fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
     }
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(mode)
-        .open(&tmp)
-        .with_context(|| format!("cannot create {tmp}"))?;
+    let mut file =
+        create_new(Path::new(&tmp), mode).with_context(|| format!("cannot create {tmp}"))?;
     io::copy(bytes, &mut file)?;
-    file.set_permissions(fs::Permissions::from_mode(mode))?;
     chown_root(&file)?;
     file.flush()?;
     file.sync_all()?;
@@ -143,7 +139,7 @@ impl Env for Sys {
             done || !self.loaded()?,
             "launchctl could not unload the service"
         );
-        ignore_missing(fs::remove_file(SOCKET))
+        Ok(remove_if_there(Path::new(SOCKET))?)
     }
 
     fn bootstrap(&mut self) -> anyhow::Result<()> {
@@ -184,7 +180,7 @@ impl Env for Sys {
     fn remove(&mut self, path: &str) -> anyhow::Result<()> {
         match Path::new(path).is_dir() {
             true => ignore_missing(fs::remove_dir_all(path)),
-            false => ignore_missing(fs::remove_file(path)),
+            false => Ok(remove_if_there(Path::new(path))?),
         }
     }
 }

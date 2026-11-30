@@ -12,7 +12,7 @@ use crate::tunnel::dns;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::mac;
 use crate::tunnel::service::proto::DATA;
-use crate::tunnel::state::{create_new, DnsBackup};
+use crate::tunnel::state::{create_new, remove_if_there, DnsBackup, PUBLIC};
 
 /// The name of the file with the DNS as it was before the tunnel.
 pub(in crate::tunnel::service) const DNS_FILE: &str = "dns";
@@ -135,19 +135,16 @@ pub(in crate::tunnel::service) fn write_file<T: serde::Serialize>(
     value: &T,
 ) -> std::io::Result<()> {
     use std::io::Write;
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
+    remove_if_there(path)?;
     let json = serde_json::to_vec(value).map_err(std::io::Error::other)?;
-    create_new(path)?.write_all(&json)
+    create_new(path, PUBLIC)?.write_all(&json)
 }
 
 /// Records the device of the hold tunnel: the bare name, readable by the node.
 pub(in crate::tunnel::service) fn write_mark(path: &Path, tun: &str) -> std::io::Result<()> {
     use std::io::Write;
     erase_mark(path);
-    create_new(path)?.write_all(tun.as_bytes())
+    create_new(path, PUBLIC)?.write_all(tun.as_bytes())
 }
 
 /// Removes the record of the hold tunnel's device; none is fine.

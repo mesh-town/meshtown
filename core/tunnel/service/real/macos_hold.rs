@@ -46,6 +46,7 @@ pub(super) mod store {
     use std::path::Path;
 
     use super::{read_file, write_file, Hold, DATA, HOLD_FILE};
+    use crate::tunnel::state::remove_if_there;
 
     pub(crate) fn write(hold: Option<&Hold>) -> anyhow::Result<()> {
         Ok(write_in(Path::new(DATA), hold)?)
@@ -63,10 +64,7 @@ pub(super) mod store {
         let path = dir.join(HOLD_FILE);
         match hold {
             Some(hold) => write_file(&path, hold),
-            None => match std::fs::remove_file(&path) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-                _ => Ok(()),
-            },
+            None => remove_if_there(&path),
         }
     }
 

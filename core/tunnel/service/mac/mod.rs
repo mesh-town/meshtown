@@ -3,5 +3,6 @@
 mod direct;
 pub(in crate::tunnel) mod held;
 pub(crate) mod install;
+pub(in crate::tunnel) mod scutil;
 pub(crate) mod serve;
 pub(crate) mod wall;

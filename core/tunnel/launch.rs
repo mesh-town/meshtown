@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use ring::rand::{SecureRandom, SystemRandom};
 
 use super::args::{HelperArgs, RunSpec};
+use super::state::{create_new, remove_if_there, PRIVATE, PUBLIC};
 
 const TOKEN_FILE: &str = "tunnel.token";
 const APPS_FILE: &str = "tunnel.apps";
@@ -42,7 +43,7 @@ pub(crate) fn write_start_error(state: &Path, why: &dyn std::fmt::Display) {
         .collect();
     let path = start_error_beside(state);
     let _ = std::fs::remove_file(&path);
-    if let Ok(mut file) = super::state::create_new(&path) {
+    if let Ok(mut file) = create_new(&path, PUBLIC) {
         let _ = file.write_all(line.as_bytes());
     }
 }
@@ -106,7 +107,7 @@ fn write_apps(dir: &Path, apps: &[String]) -> anyhow::Result<Option<PathBuf>> {
     if lines.is_empty() {
         return Ok(None);
     }
-    create_private(&path)?.write_all(lines.join("\n").as_bytes())?;
+    create_new(&path, PRIVATE)?.write_all(lines.join("\n").as_bytes())?;
     Ok(Some(path))
 }
 
@@ -126,22 +127,8 @@ fn new_token() -> anyhow::Result<String> {
 
 /// Replaces the file: the old one is removed, the new one is created exclusively, without following a link, 0600.
 fn write_token(path: &Path, token: &str) -> std::io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
-    create_private(path)?.write_all(token.as_bytes())
-}
-
-fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-    }
-    options.open(path)
+    remove_if_there(path)?;
+    create_new(path, PRIVATE)?.write_all(token.as_bytes())
 }
 
 fn free_port() -> std::io::Result<u16> {

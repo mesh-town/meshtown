@@ -1,6 +1,6 @@
 use super::args_tests::tempfile_dir;
 #[cfg(unix)]
-use super::state::{create_new, read_owned};
+use super::state::{create_new, read_owned, remove_if_there, PRIVATE, PUBLIC};
 use super::state::{read, write, DnsBackup, ServiceDns, TunnelState};
 
 fn sample() -> TunnelState {
@@ -37,7 +37,10 @@ fn state_refuses_symlink() {
     std::fs::write(&target, "keep").unwrap();
     let path = dir.join("state.json");
     std::os::unix::fs::symlink(&target, &path).unwrap();
-    assert!(create_new(&path).is_err(), "a link in the way is refused");
+    assert!(
+        create_new(&path, PUBLIC).is_err(),
+        "a link in the way is refused"
+    );
     write(&path, &sample()).unwrap();
     assert_eq!(
         std::fs::read_to_string(&target).unwrap(),
@@ -92,4 +95,43 @@ fn read_owned_refuses_a_directory() {
     let dir = tempfile_dir("notfile");
     let err = read_owned(&dir).expect_err("a directory is not a state file");
     assert!(err.to_string().contains("not ours"), "{err}");
+}
+
+#[cfg(unix)]
+#[test]
+fn created_file_has_the_mode_asked() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile_dir("modes");
+    for (name, mode) in [("public", PUBLIC), ("private", PRIVATE)] {
+        let path = dir.join(name);
+        create_new(&path, mode).unwrap();
+        let got = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(got & 0o777, mode, "{name}");
+        assert!(
+            create_new(&path, mode).is_err(),
+            "an existing file is refused"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn private_file_refuses_symlink() {
+    let dir = tempfile_dir("private-link");
+    let target = dir.join("victim");
+    std::fs::write(&target, "keep").unwrap();
+    let path = dir.join("token");
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    assert!(create_new(&path, PRIVATE).is_err());
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "keep");
+}
+
+#[test]
+fn remove_if_there_accepts_a_missing_file() {
+    let dir = tempfile_dir("remove");
+    let path = dir.join("file");
+    remove_if_there(&path).unwrap();
+    std::fs::write(&path, "x").unwrap();
+    remove_if_there(&path).unwrap();
+    assert!(!path.exists());
 }
