@@ -97,7 +97,7 @@ fn in_new_slot(call: &mut Call<'_>, label: &str) -> anyhow::Result<Created> {
     let added = call("POST", "/api/nets", None)?;
     let slot = added["slot"]
         .as_str()
-        .ok_or_else(|| anyhow::anyhow!("Mesh Town added a town but did not give its number"))?
+        .ok_or_else(|| anyhow::anyhow!("Mesh Town added a town but did not give its number."))?
         .to_string();
     let body = post_create(call, &format!("/api/net/{slot}"), label)?;
     created(body, Some(slot))

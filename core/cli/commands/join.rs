@@ -178,7 +178,9 @@ fn request_join(node: &Node, text: &str) -> anyhow::Result<Option<Value>> {
     match second {
         Attempt::Accepted(reply) => Ok(Some(reply)),
         Attempt::Already => Ok(None),
-        Attempt::NeedSlot => anyhow::bail!("The new town already has a town."),
+        Attempt::NeedSlot => {
+            anyhow::bail!("Mesh Town added a new town number, but it already has a town.")
+        }
     }
 }
 
