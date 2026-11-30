@@ -139,8 +139,8 @@ The lists below give exact enum values and field notes, by group.
   is open, or it closed less than 30 s ago. The list has members of this town only, in ascending order. `[]` — there
   are no clients, or exit is off.
   - A client that disconnected without closing the connection (a powered-off node, a link break) disappears after
-    32–35 s. When the connection is lost, the node removes the client from the members of the town. The list shows only
-    members, so the 30-second QUIC wait does not make the window longer.
+    32–35 s. When the connection is lost, the node marks the client as offline among the members of the town. The list
+    shows only online members, so the 30-second QUIC wait does not make the window longer.
   - A client that a signal stopped disappears within a second.
   - A client that left and came back within 30 s is in the list again until the end of the window, even
     with no more traffic.
