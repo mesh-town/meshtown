@@ -8,8 +8,7 @@ use data_encoding::BASE32_NOPAD;
 use super::*;
 use crate::invite::{build_keyed, INVITE_PREFIX, MAX_INVITE_BYTES, MAX_INVITE_CHARS};
 use crate::transport::addr_order::PrimaryIps;
-use crate::transport::net::endpoint_shim::{from_endpoint_addr, EndpointAddr};
-use crate::transport::net::{NodeSecret, PeerAddr, PeerId};
+use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId, RelayRef};
 
 const T: u64 = 1_760_000_000;
 /// The byte after the member records: the network kind of a Managed network.
@@ -236,15 +235,19 @@ fn build_text(head: &InviteHead) -> String {
 /// A member with two direct addresses and, if asked, a long relay address.
 fn member(n: u8, relay: bool) -> PeerAddr {
     let ip = |s: &str| s.parse::<SocketAddr>().expect("address");
-    let mut addr = EndpointAddr::new(peer(n))
-        .with_ip_addr(ip("[2001:db8:ffff:ffff:ffff:ffff:ffff:fff1]:65535"))
-        .with_ip_addr(ip("[2001:db8:ffff:ffff:ffff:ffff:ffff:fff2]:65535"));
+    let mut hints = vec![AddrHint::Ip(ip(
+        "[2001:db8:ffff:ffff:ffff:ffff:ffff:fff1]:65535",
+    ))];
+    hints.push(AddrHint::Ip(ip(
+        "[2001:db8:ffff:ffff:ffff:ffff:ffff:fff2]:65535",
+    )));
     if relay {
         let labels = ["r".repeat(30), "s".repeat(30), "t".repeat(30)].join(".");
         let url = format!("https://{labels}.relay.example/");
-        addr = addr.with_relay_url(url.parse().expect("url"));
+        // the relay comes first, as in every address built by the node
+        hints.insert(0, AddrHint::Relay(RelayRef::Url(url)));
     }
-    from_endpoint_addr(&addr)
+    PeerAddr { id: peer(n), hints }
 }
 
 fn assert_within_limits(text: &str) {

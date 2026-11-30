@@ -11,8 +11,6 @@ pub mod connect;
 pub(crate) mod contract;
 pub mod discovery;
 pub mod discovery_mux;
-#[cfg(test)]
-pub(crate) mod endpoint_shim;
 pub mod error;
 pub mod facade;
 pub mod id;

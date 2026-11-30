@@ -71,7 +71,7 @@ async fn connect_uses_lookup() {
     let net = MemNet::new();
     let a = node(&net, 1, discovering(&net, &[]));
     let b = node(&net, 2, discovering(&net, &[AUTH]));
-    within("publish", b.stack.publish()).await.expect("publish");
+    announce(&net, &b);
     let conn = within("connect with retries", connect_until_ok(&a.stack, 2, AUTH)).await;
     assert_eq!(conn.peer(), pid(2));
 }

@@ -6,7 +6,7 @@ use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::discovery::Discovery;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::facade::test_support::{
-    addr, pid, secret, within, Journal, Probe, Script, ScriptReply, Spy,
+    addr, pid, secret, within, Journal, Probe, Script, Spy,
 };
 use crate::transport::net::facade::NetStackBuilder;
 use crate::transport::net::id::PeerId;
@@ -41,9 +41,7 @@ mod routing {
         let net = MemNet::new();
         let a = node(&net, 1, discovering(&net, &[]));
         let b = node(&net, 2, discovering(&net, &[AUTH]));
-        within("publish", b.stack.publish())
-            .await
-            .expect("publish succeeded");
+        announce(&net, &b);
 
         let conn = within("connect with retries", connect_until_ok(&a.stack, 2, AUTH)).await;
 
@@ -342,13 +340,18 @@ fn serving(svcs: &[ServiceId]) -> Opts {
     }
 }
 
-/// A node with `mem` discovery (the shared board of network `net`, publishing) and services `svcs`.
+/// A node with `mem` discovery (the shared board of network `net`) and services `svcs`.
 fn discovering(net: &Arc<MemNet>, svcs: &[ServiceId]) -> Opts {
-    let board: Arc<dyn Discovery> = net.discovery("mem", true);
+    let board: Arc<dyn Discovery> = net.discovery("mem");
     Opts {
         sources: vec![board],
         ..serving(svcs)
     }
+}
+
+/// Puts the address of `node` on the shared `mem` board, as a publish round of the node would.
+fn announce(net: &Arc<MemNet>, node: &Node) {
+    net.discovery("mem").announce(&node.invite());
 }
 
 fn node(net: &Arc<MemNet>, seed: u8, opts: Opts) -> Node {

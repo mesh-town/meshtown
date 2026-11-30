@@ -43,12 +43,8 @@ async fn own_address_found_by_discovery_not_forwarded() {
     let net = MemNet::new();
     let a = node(&net, 1, discovering(&net, &[]));
     let b = node(&net, 2, discovering(&net, &[]));
-    within("publish A", a.stack.publish())
-        .await
-        .expect("publish A");
-    within("publish B", b.stack.publish())
-        .await
-        .expect("publish B");
+    announce(&net, &a);
+    announce(&net, &b);
 
     within("the address of B reached the transport of A", async {
         while !a.spies[0].hints().iter().any(|h| h.id == pid(2)) {
@@ -62,22 +58,11 @@ async fn own_address_found_by_discovery_not_forwarded() {
 }
 
 #[tokio::test]
-async fn invite_and_publish_addrs() {
+async fn invite_addrs_one_per_transport() {
     let (x, y) = (MemNet::new(), MemNet::new());
-    let writer = Script::new("mainline").publisher(ScriptReply::Ok).shared();
-    let a = setup(
-        &[&x, &y],
-        1,
-        Opts {
-            sources: vec![writer.clone()],
-            ..Opts::default()
-        },
-    );
+    let a = setup(&[&x, &y], 1, Opts::default());
 
     let invites = a.stack.invite_addrs();
-    within("publish", a.stack.publish())
-        .await
-        .expect("publish succeeded");
 
     assert_eq!(invites.len(), 2, "one address per transport");
     assert!(invites
@@ -86,13 +71,6 @@ async fn invite_and_publish_addrs() {
     assert_ne!(
         invites[0].hints, invites[1].hints,
         "the networks differ — the hints differ"
-    );
-    let mut both: PeerAddr = invites[0].clone();
-    both.merge(&invites[1]);
-    assert_eq!(
-        writer.published(),
-        vec![both],
-        "the publisher received the hints of both"
     );
 }
 

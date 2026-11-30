@@ -3,8 +3,7 @@
 
 use super::*;
 use crate::members::network_key::NetworkKey;
-use crate::transport::net::endpoint_shim::EndpointAddr;
-use crate::transport::net::NodeSecret;
+use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, RelayRef};
 use ed25519_dalek::SigningKey;
 
 fn roster_0_1_20() -> Roster {
@@ -57,18 +56,16 @@ fn dht_key_and_salt_from_subkeys_are_stable() {
 
 fn entry_of(relay: Option<&str>, ips: &[&str]) -> RosterEntry {
     let id = NodeSecret::from_bytes(&[9; 32]).peer_id();
-    let mut addr = EndpointAddr::new(id);
+    let mut hints = Vec::new();
     if let Some(url) = relay {
-        addr = addr.with_relay_url(url.parse().unwrap());
+        hints.push(AddrHint::Relay(RelayRef::Url(url.to_string())));
     }
-    for ip in ips {
-        addr = addr.with_ip_addr(ip.parse().unwrap());
-    }
-    entry_from_addr(
-        &crate::transport::net::endpoint_shim::from_endpoint_addr(&addr),
-        1_700_000_000,
-        &PrimaryIps::NONE,
-    )
+    // ascending and without repeats, as the old address builder kept them
+    let ips: std::collections::BTreeSet<std::net::SocketAddr> =
+        ips.iter().map(|ip| ip.parse().unwrap()).collect();
+    hints.extend(ips.into_iter().map(AddrHint::Ip));
+    let addr = PeerAddr { id, hints };
+    entry_from_addr(&addr, 1_700_000_000, &PrimaryIps::NONE)
 }
 
 #[test]

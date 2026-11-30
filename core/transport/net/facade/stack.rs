@@ -151,23 +151,6 @@ impl NetStack {
         self.0.transports.iter().map(|t| t.local_addr()).collect()
     }
 
-    pub async fn publish(&self) -> NetResult<()> {
-        if self.0.closed.load(Ordering::SeqCst) {
-            return Err(NetError::Closed);
-        }
-        self.0.mux.publish(&self.local_merged()).await
-    }
-
-    /// Own addresses of all transports, merged in order.
-    fn local_merged(&self) -> PeerAddr {
-        let mut merged = PeerAddr::new(self.0.me);
-        self.0
-            .transports
-            .iter()
-            .for_each(|t| merged.merge(&t.local_addr()));
-        merged
-    }
-
     #[cfg(test)]
     pub fn snapshot(&self) -> NetSnapshot {
         let ts = &self.0.transports;

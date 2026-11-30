@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::transport::addr_order::PrimaryIps;
-use crate::transport::net::endpoint_shim::{EndpointAddr, TransportAddr};
 use crate::transport::net::NodeSecret;
 
 #[test]
@@ -94,27 +93,31 @@ mod entry_from_addr_with_route {
         s.parse().unwrap()
     }
 
+    /// A node address with these direct addresses, ascending (the order the old address builder gave).
+    fn direct(ips: [&str; 5]) -> PeerAddr {
+        let sorted: std::collections::BTreeSet<SocketAddr> = ips.into_iter().map(sa).collect();
+        PeerAddr {
+            id: NodeSecret::from_bytes(&[9u8; 32]).peer_id(),
+            hints: sorted.into_iter().map(AddrHint::Ip).collect(),
+        }
+    }
+
     #[test]
     fn five_ipv4_keep_route_address_first_after_truncate() {
         // given
-        let id = NodeSecret::from_bytes(&[9u8; 32]).peer_id();
-        let addr = EndpointAddr::from_parts(
-            id,
-            [
-                "10.0.0.1:7000",
-                "10.0.0.2:7000",
-                "10.0.0.3:7000",
-                "10.0.0.4:7000",
-                "192.168.88.129:7000",
-            ]
-            .map(|s| TransportAddr::Ip(sa(s))),
-        );
+        let addr = direct([
+            "10.0.0.1:7000",
+            "10.0.0.2:7000",
+            "10.0.0.3:7000",
+            "10.0.0.4:7000",
+            "192.168.88.129:7000",
+        ]);
         let primary = PrimaryIps {
             v4: Some("192.168.88.129".parse().unwrap()),
             v6: None,
         };
         // when
-        let entry = entry_from_addr(&from_endpoint_addr(&addr), 42, &primary);
+        let entry = entry_from_addr(&addr, 42, &primary);
         // then
         assert_eq!(entry.addrs.len(), 4, "sliced to MAX_ADDRS_PER_ENTRY");
         assert_eq!(
@@ -128,20 +131,15 @@ mod entry_from_addr_with_route {
     #[test]
     fn entry_keeps_tunnel_last_when_no_public_address() {
         // given
-        let id = NodeSecret::from_bytes(&[9u8; 32]).peer_id();
-        let addr = EndpointAddr::from_parts(
-            id,
-            [
-                "10.0.0.1:7000",
-                "10.0.0.2:7000",
-                "10.0.0.3:7000",
-                "10.0.0.4:7000",
-                "100.64.0.7:7000",
-            ]
-            .map(|s| TransportAddr::Ip(sa(s))),
-        );
+        let addr = direct([
+            "10.0.0.1:7000",
+            "10.0.0.2:7000",
+            "10.0.0.3:7000",
+            "10.0.0.4:7000",
+            "100.64.0.7:7000",
+        ]);
         // when
-        let entry = entry_from_addr(&from_endpoint_addr(&addr), 42, &PrimaryIps::NONE);
+        let entry = entry_from_addr(&addr, 42, &PrimaryIps::NONE);
         // then
         assert_eq!(entry.addrs.len(), 4, "{:?}", entry.addrs);
         assert_eq!(entry.addrs[3], sa("100.64.0.7:7000"), "{:?}", entry.addrs);
@@ -150,20 +148,15 @@ mod entry_from_addr_with_route {
     #[test]
     fn entry_drops_tunnel_when_public_address_present() {
         // given
-        let id = NodeSecret::from_bytes(&[9u8; 32]).peer_id();
-        let addr = EndpointAddr::from_parts(
-            id,
-            [
-                "10.0.0.1:7000",
-                "10.0.0.2:7000",
-                "10.0.0.3:7000",
-                "100.64.0.7:7000",
-                "93.184.216.34:7000",
-            ]
-            .map(|s| TransportAddr::Ip(sa(s))),
-        );
+        let addr = direct([
+            "10.0.0.1:7000",
+            "10.0.0.2:7000",
+            "10.0.0.3:7000",
+            "100.64.0.7:7000",
+            "93.184.216.34:7000",
+        ]);
         // when
-        let entry = entry_from_addr(&from_endpoint_addr(&addr), 42, &PrimaryIps::NONE);
+        let entry = entry_from_addr(&addr, 42, &PrimaryIps::NONE);
         // then
         assert_eq!(entry.addrs.len(), 4, "{:?}", entry.addrs);
         assert!(
@@ -176,7 +169,6 @@ mod entry_from_addr_with_route {
 
 // --- converters over PeerAddr ---
 
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
 use crate::transport::net::{AddrHint, PeerAddr, RelayRef};
 
 fn pid(n: u8) -> crate::transport::net::PeerId {

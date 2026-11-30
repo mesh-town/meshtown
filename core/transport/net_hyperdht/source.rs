@@ -1,7 +1,7 @@
 //! `HyperDhtDiscovery`: peer discovery by the key roster in a DHT record, as `impl Discovery`.
 //! What it does: with `me` each round merges its own key into the record and reads the others, without `me` it only
 //! reads; it hands out `PeerAddr::new(id)` of each new key (an address without hints — dialed by key).
-//! `publish` writes once with a read-back check. What it does not know: how the store (`RecordStore`) works.
+//! What it does not know: how the store (`RecordStore`) works.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -18,9 +18,6 @@ use super::tally::Tally;
 use crate::members::network_key::SubKeys;
 use crate::transport::net::{BoxFuture, Discovery, NetError, NetResult, PeerAddr, PeerId};
 use crate::transport::net_mainline::record::Roster;
-
-/// How many "write and verify by reading" rounds a one-off publish makes.
-const PUBLISH_TRIES: u32 = 3;
 
 /// Round outcome for the node: the record was read (and how many members it has, `others` of them not us), our own
 /// record was updated; `table` is the DHT routing table size, `None` when the store could not tell.
@@ -94,24 +91,6 @@ impl HyperDhtDiscovery {
         roster::publish_round(&*self.store, &self.keys, me, unix, ms).await
     }
 
-    async fn publish_checked(&self, id: PeerId) -> NetResult<()> {
-        for _ in 0..PUBLISH_TRIES {
-            let (unix, ms) = now_unix_secs_and_ms();
-            roster::publish_round(&*self.store, &self.keys, id, unix, ms).await?;
-            if self.holds(id).await? {
-                return Ok(());
-            }
-        }
-        Err(NetError::Other(anyhow::anyhow!(
-            "hyperdht: record did not stick in {PUBLISH_TRIES} attempts"
-        )))
-    }
-
-    async fn holds(&self, id: PeerId) -> NetResult<bool> {
-        let got = roster::read(&*self.store, &self.keys).await?;
-        Ok(got.is_some_and(|(r, _)| r.entries.iter().any(|e| e.id == *id.as_bytes())))
-    }
-
     /// Hands out new keys; `false` — the receiver is closed.
     async fn report(&self, out: &mpsc::Sender<PeerAddr>, new: Vec<PeerId>) -> bool {
         for id in new {
@@ -133,19 +112,6 @@ impl HyperDhtDiscovery {
 impl Discovery for HyperDhtDiscovery {
     fn name(&self) -> &'static str {
         "hyperdht"
-    }
-
-    fn publishes(&self) -> bool {
-        self.me.is_some()
-    }
-
-    fn publish(&self, own_addr: &PeerAddr) -> BoxFuture<'_, NetResult<()>> {
-        let id = own_addr.id;
-        Box::pin(async move {
-            let limit = self.pace.call_limit;
-            let done = tokio::time::timeout(limit, self.publish_checked(id)).await;
-            done.unwrap_or(Err(NetError::Timeout))
-        })
     }
 
     fn run_source(self: Arc<Self>, out: mpsc::Sender<PeerAddr>) -> BoxFuture<'static, ()> {

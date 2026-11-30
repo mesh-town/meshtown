@@ -12,7 +12,7 @@ use crate::node::config::NodeConfig;
 use crate::node::output::{say, short_peer_id};
 use crate::node::telemetry::Telemetry;
 use crate::transport::net::stream::BoxFuture;
-use crate::transport::net::{Discovery, NetResult, PeerAddr, PeerId};
+use crate::transport::net::{Discovery, PeerAddr, PeerId};
 use crate::transport::net_hyperdht::{DhtRoundOutcome, RecordStore, RoundOutcomeFn};
 use crate::transport::peers_cache::PeersCache;
 
@@ -194,10 +194,6 @@ impl Discovery for PeersCacheSource {
         "cache"
     }
 
-    fn publish(&self, _own_addr: &PeerAddr) -> BoxFuture<'_, NetResult<()>> {
-        Box::pin(async { Ok(()) })
-    }
-
     fn run_source(self: Arc<Self>, out: mpsc::Sender<PeerAddr>) -> BoxFuture<'static, ()> {
         let lines = Lines {
             tag: "cache",
@@ -222,10 +218,6 @@ impl InviteSource {
 impl Discovery for InviteSource {
     fn name(&self) -> &'static str {
         "invite"
-    }
-
-    fn publish(&self, _own_addr: &PeerAddr) -> BoxFuture<'_, NetResult<()>> {
-        Box::pin(async { Ok(()) })
     }
 
     fn run_source(self: Arc<Self>, out: mpsc::Sender<PeerAddr>) -> BoxFuture<'static, ()> {

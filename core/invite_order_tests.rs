@@ -2,21 +2,32 @@
 
 use super::*;
 
+/// Node 1 with direct addresses only, deduplicated and ascending (the order the old address builder gave).
+fn direct_addr(ips: impl Iterator<Item = SocketAddr>) -> PeerAddr {
+    let ips: std::collections::BTreeSet<SocketAddr> = ips.collect();
+    PeerAddr {
+        id: id(1),
+        hints: ips.into_iter().map(AddrHint::Ip).collect(),
+    }
+}
+
 fn behind_bridges() -> PeerAddr {
-    let raw = ["10.99.129.2", "10.20.30.2", "192.168.88.129"]
-        .iter()
-        .fold(EndpointAddr::new(id(1)), |a, ip| {
-            a.with_ip_addr(SocketAddr::new(ip.parse().unwrap(), 54674))
-        });
-    from_endpoint_addr(&raw)
+    let ips = ["10.99.129.2", "10.20.30.2", "192.168.88.129"];
+    direct_addr(
+        ips.iter()
+            .map(|ip| SocketAddr::new(ip.parse().unwrap(), 54674)),
+    )
 }
 
 fn first_entry_addrs(primary: &PrimaryIps) -> Vec<SocketAddr> {
     let s = build_keyed(&head_made_at(NOW), &behind_bridges(), &[], primary).unwrap();
-    crate::transport::net::endpoint_shim::to_endpoint_addr(&parse(&s).unwrap().peers[0])
-        .ip_addrs()
-        .copied()
-        .collect()
+    let mut ips: Vec<SocketAddr> = parse(&s).unwrap().peers[0]
+        .hints
+        .iter()
+        .filter_map(AddrHint::ip)
+        .collect();
+    ips.sort();
+    ips
 }
 
 mod with_route_and_bridges {
@@ -113,17 +124,17 @@ mod with_foreign_tunnel_address {
 
 /// Own address without relay with the listed IP addresses.
 fn node_without_relay(ips: &[&str]) -> PeerAddr {
-    let raw = ips.iter().fold(EndpointAddr::new(id(1)), |a, ip| {
-        a.with_ip_addr(ip.parse().unwrap())
-    });
-    from_endpoint_addr(&raw)
+    direct_addr(ips.iter().map(|ip| ip.parse().unwrap()))
 }
 
 /// Builds an invite with a route that matches none of the addresses and extracts the IP addresses of the first record.
 fn first_entry_addrs_of(me: &PeerAddr) -> Vec<SocketAddr> {
     let s = build_keyed(&head_made_at(NOW), me, &[], &routed()).unwrap();
-    crate::transport::net::endpoint_shim::to_endpoint_addr(&parse(&s).unwrap().peers[0])
-        .ip_addrs()
-        .copied()
-        .collect()
+    let mut ips: Vec<SocketAddr> = parse(&s).unwrap().peers[0]
+        .hints
+        .iter()
+        .filter_map(AddrHint::ip)
+        .collect();
+    ips.sort();
+    ips
 }

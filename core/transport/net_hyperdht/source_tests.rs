@@ -1,15 +1,15 @@
 //! Tests of `HyperDhtDiscovery` on `MemRecords`: the shared discovery contract suite and source properties —
-//! each key is handed out once, our own is skipped, store errors are survived, the `publish` record
-//! is verified by reading. Pacing in milliseconds.
+//! each key is handed out once, our own is skipped, store errors are survived, the published record
+//! carries no hints. Pacing in milliseconds.
 
 use super::*;
 use crate::members::network_key::NetworkKey;
-use crate::transport::net::contract::discovery::{addr_of, discovery_contract, feed};
-use crate::transport::net::contract::{must_finish, pid, DiscoveryHarness, SEED_A, SEED_B, SEED_C};
+use crate::transport::net::contract::discovery::{discovery_contract, feed};
+use crate::transport::net::contract::{pid, DiscoveryHarness, SEED_A, SEED_B, SEED_C};
 use crate::transport::net::{BoxFuture, Discovery, NetResult, PeerAddr};
 use crate::transport::net_hyperdht::mem::MemRecords;
 use crate::transport::net_hyperdht::store::{Record, RecordKey, RecordStore};
-use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -34,16 +34,18 @@ fn keys() -> RosterKeys {
     RosterKeys::from_subkeys(&NetworkKey::from_bytes([0x55; 32]).subkeys())
 }
 
-/// Discovery suite environment: the sources share one store; the `me` seed grows from 100.
+/// Discovery suite environment: the sources share one store.
 struct HyperDhtHarness {
     store: Arc<MemRecords>,
-    next: AtomicU8,
 }
 
 impl DiscoveryHarness for HyperDhtHarness {
-    fn source(&self, publishes: bool) -> Arc<dyn Discovery> {
-        let n = self.next.fetch_add(1, Ordering::Relaxed);
-        let me = publishes.then(|| pid(n));
+    fn reader(&self) -> Arc<dyn Discovery> {
+        Arc::new(HyperDhtDiscovery::new(self.store.clone(), keys(), None).with_pace(test_pace()))
+    }
+
+    fn publisher(&self, seed: u8) -> Arc<dyn Discovery> {
+        let me = Some(pid(seed));
         Arc::new(HyperDhtDiscovery::new(self.store.clone(), keys(), me).with_pace(test_pace()))
     }
 }
@@ -51,48 +53,11 @@ impl DiscoveryHarness for HyperDhtHarness {
 fn hyperdht_harness() -> HyperDhtHarness {
     HyperDhtHarness {
         store: Arc::new(MemRecords::new()),
-        next: AtomicU8::new(100),
     }
 }
 
 fn source_over(store: Arc<dyn RecordStore>, me: Option<u8>) -> Arc<HyperDhtDiscovery> {
     Arc::new(HyperDhtDiscovery::new(store, keys(), me.map(pid)).with_pace(test_pace()))
-}
-
-/// A store that silently loses the first `drop` records (like a lost race on `seq`).
-struct Lossy {
-    inner: MemRecords,
-    drop: AtomicUsize,
-    puts: AtomicUsize,
-}
-
-impl Lossy {
-    fn new(drop: usize) -> Arc<Self> {
-        Arc::new(Self {
-            inner: MemRecords::new(),
-            drop: AtomicUsize::new(drop),
-            puts: AtomicUsize::new(0),
-        })
-    }
-}
-
-impl RecordStore for Lossy {
-    fn get(&self, key: &RecordKey) -> BoxFuture<'_, NetResult<Option<Record>>> {
-        self.inner.get(key)
-    }
-
-    fn put(&self, key: &RecordKey, value: Vec<u8>, seq: u64) -> BoxFuture<'_, NetResult<()>> {
-        self.puts.fetch_add(1, Ordering::SeqCst);
-        // `try_update` needs Rust 1.95, above the MSRV (1.94).
-        #[allow(deprecated)]
-        let lost = self
-            .drop
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
-        match lost {
-            Ok(_) => Box::pin(async { Ok(()) }),
-            Err(_) => self.inner.put(key, value, seq),
-        }
-    }
 }
 
 async fn stored(
@@ -122,12 +87,8 @@ async fn collect(
 #[tokio::test]
 async fn run_reports_each_key_once() {
     let store = Arc::new(MemRecords::new());
-    let (a, b) = (
-        source_over(store.clone(), Some(SEED_A)),
-        source_over(store.clone(), Some(SEED_B)),
-    );
-    must_finish(a.publish(&addr_of(SEED_A))).await.expect("A");
-    must_finish(b.publish(&addr_of(SEED_B))).await.expect("B");
+    seed_key(&store, SEED_A).await;
+    seed_key(&store, SEED_B).await;
     let (tx, mut rx) = tokio::sync::mpsc::channel(64);
     let task = crate::node::output::spawn(source_over(store, Some(SEED_C)).run_source(tx));
     let got = collect(&mut rx, Duration::from_millis(400)).await;
@@ -143,8 +104,7 @@ async fn run_reports_each_key_once() {
 async fn run_skips_own_key() {
     let store = Arc::new(MemRecords::new());
     let a = source_over(store.clone(), Some(SEED_A));
-    let b = source_over(store, Some(SEED_B));
-    must_finish(b.publish(&addr_of(SEED_B))).await.expect("B");
+    seed_key(&store, SEED_B).await;
     let (tx, mut rx) = tokio::sync::mpsc::channel(64);
     let task = crate::node::output::spawn(a.run_source(tx));
     let got = collect(&mut rx, Duration::from_millis(300)).await;
@@ -159,8 +119,7 @@ async fn run_skips_own_key() {
 #[tokio::test]
 async fn run_backs_off_on_errors_then_recovers() {
     let store = Arc::new(MemRecords::new());
-    let a = source_over(store.clone(), Some(SEED_A));
-    must_finish(a.publish(&addr_of(SEED_A))).await.expect("A");
+    seed_key(&store, SEED_A).await;
     store.fail_next(3);
     let reader = source_over(store, None);
     let mut found = feed(&(reader as Arc<dyn Discovery>));
@@ -171,53 +130,22 @@ async fn run_backs_off_on_errors_then_recovers() {
 }
 
 #[tokio::test]
-async fn stalled_store_hits_call_limit() {
-    let store = Arc::new(MemRecords::new());
-    store.stall(true);
-    let a = source_over(store, Some(SEED_A));
-    let got = tokio::time::timeout(Duration::from_secs(3), a.publish(&addr_of(SEED_A))).await;
-    assert!(got.expect("publish hung beyond the deadline").is_err());
-}
-
-#[tokio::test]
-async fn publish_retries_when_record_lost() {
-    let store = Lossy::new(1);
-    let a = source_over(store.clone(), Some(SEED_A));
-    must_finish(a.publish(&addr_of(SEED_A)))
-        .await
-        .expect("publish");
-    assert_eq!(store.puts.load(Ordering::SeqCst), 2);
-    assert!(stored(&*store)
-        .await
-        .iter()
-        .any(|e| e.id == *pid(SEED_A).as_bytes()));
-}
-
-#[tokio::test]
-async fn publish_gives_up_after_three_tries() {
-    let store = Lossy::new(usize::MAX);
-    let a = source_over(store.clone(), Some(SEED_A));
-    let got = must_finish(a.publish(&addr_of(SEED_A))).await;
-    assert!(got.is_err());
-    assert_eq!(store.puts.load(Ordering::SeqCst), 3);
-}
-
-#[tokio::test]
-async fn publish_ignores_hints() {
+async fn published_record_has_no_hints() {
     let store = Arc::new(MemRecords::new());
     let a = source_over(store.clone(), Some(SEED_A));
-    must_finish(a.publish(&addr_of(SEED_A)))
-        .await
-        .expect("publish");
+    let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+    let task = crate::node::output::spawn(a.run_source(tx));
+    let _ = collect(&mut rx, Duration::from_millis(100)).await;
+    task.abort();
     let entries = stored(&*store).await;
-    assert_eq!(store.puts(), 1, "one write per publish");
+    assert!(entries.iter().any(|e| e.id == *pid(SEED_A).as_bytes()));
     assert!(entries
         .iter()
         .all(|e| e.relay.is_none() && e.addrs.is_empty()));
 }
 
 #[test]
-fn node_source_publishes() {
+fn node_source_is_hyperdht() {
     let sub = NetworkKey::from_bytes([0x55; 32]).subkeys();
     let s = node_source(
         &sub,
@@ -226,8 +154,15 @@ fn node_source_publishes() {
         Arc::new(AtomicUsize::new(0)),
         None,
     );
-    assert!(s.publishes());
     assert_eq!(s.name(), "hyperdht");
+}
+
+/// Puts the key of node `seed` into the record, as a publishing round of that node would.
+async fn seed_key(store: &Arc<MemRecords>, seed: u8) {
+    let (unix, ms) = now_unix_secs_and_ms();
+    roster::publish_round(&**store, &keys(), pid(seed), unix, ms)
+        .await
+        .expect("seed key");
 }
 
 fn recorder() -> (RoundOutcomeFn, Arc<std::sync::Mutex<Vec<DhtRoundOutcome>>>) {
@@ -239,12 +174,8 @@ fn recorder() -> (RoundOutcomeFn, Arc<std::sync::Mutex<Vec<DhtRoundOutcome>>>) {
 #[tokio::test]
 async fn reader_reports_read_with_member_count() {
     let store = Arc::new(MemRecords::new());
-    must_finish(source_over(store.clone(), Some(SEED_A)).publish(&addr_of(SEED_A)))
-        .await
-        .expect("A");
-    must_finish(source_over(store.clone(), Some(SEED_B)).publish(&addr_of(SEED_B)))
-        .await
-        .expect("B");
+    seed_key(&store, SEED_A).await;
+    seed_key(&store, SEED_B).await;
     let (f, log) = recorder();
     let reader = Arc::new(
         HyperDhtDiscovery::new(store, keys(), None)

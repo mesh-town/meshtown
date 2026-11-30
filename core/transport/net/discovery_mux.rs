@@ -22,14 +22,10 @@ pub(crate) const MANUAL_SOURCE: &str = "manual";
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DiscoveryTiming {
     pub ttl: Duration,
-    pub publish_timeout: Duration,
 }
 
 impl DiscoveryTiming {
-    pub(crate) const DEFAULT: DiscoveryTiming = DiscoveryTiming {
-        ttl: HINT_TTL,
-        publish_timeout: Duration::from_secs(30),
-    };
+    pub(crate) const DEFAULT: DiscoveryTiming = DiscoveryTiming { ttl: HINT_TTL };
 }
 
 struct SeenHint {
@@ -257,8 +253,6 @@ impl DiscoveryMux {
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
-
-mod publish;
 
 #[path = "discovery_mux_sweep.rs"]
 mod sweep;

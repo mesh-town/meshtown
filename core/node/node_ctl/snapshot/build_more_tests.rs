@@ -5,8 +5,7 @@
 
 use std::time::Instant;
 
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
-use crate::transport::net::endpoint_shim::{EndpointAddr, RelayUrl, TransportAddr};
+use crate::transport::net::{AddrHint, RelayRef};
 use crate::web_gui::NodeStatus;
 
 use super::tests::{base, pair};
@@ -44,16 +43,15 @@ fn self_addresses_order_and_roundtrip() {
     let my_id = pair(1);
     let v4: SocketAddr = "192.168.1.14:47821".parse().unwrap();
     let v6: SocketAddr = "[2001:db8::1]:47821".parse().unwrap();
-    let relay: RelayUrl = "https://relay.example./".parse().unwrap();
     let mut inputs = base(my_id);
-    inputs.addr = from_endpoint_addr(&EndpointAddr::from_parts(
-        my_id,
-        [
-            TransportAddr::Ip(v4),
-            TransportAddr::Ip(v6),
-            TransportAddr::Relay(relay.clone()),
+    inputs.addr = PeerAddr {
+        id: my_id,
+        hints: vec![
+            AddrHint::Ip(v4),
+            AddrHint::Ip(v6),
+            AddrHint::Relay(RelayRef::Url("https://relay.example./".to_string())),
         ],
-    ));
+    };
 
     let collected = build(inputs);
     let addrs = &collected.snap.transport.self_addresses;
@@ -67,7 +65,6 @@ fn self_addresses_order_and_roundtrip() {
     assert_eq!(rest_v4.parse::<SocketAddr>().unwrap(), v4);
     assert_eq!(rest_v6.parse::<SocketAddr>().unwrap(), v6);
     assert_eq!(rest_relay, "https://relay.example./");
-    assert_eq!(rest_relay.parse::<RelayUrl>().unwrap(), relay);
 }
 
 // 9. self_path: the path to itself follows the paths of the members: a direct one wins, else a relayed one,

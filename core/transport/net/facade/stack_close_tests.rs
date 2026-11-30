@@ -57,20 +57,6 @@ mod close {
     }
 
     #[tokio::test]
-    async fn publish_after_close_is_closed() {
-        let net = MemNet::new();
-        let a = node(&net, 1, discovering(&net, &[]));
-        within("close", a.stack.close()).await;
-
-        let res = within("publish", a.stack.publish()).await;
-
-        assert!(
-            matches!(res, Err(NetError::Closed)),
-            "expected Closed: {res:?}"
-        );
-    }
-
-    #[tokio::test]
     async fn clone_shares_the_closed_state() {
         let net = MemNet::new();
         let a = node(&net, 1, Opts::default());

@@ -3,8 +3,7 @@
 
 use super::*;
 
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
-use crate::transport::net::{AddrHint, NodeSecret, PeerId, RelayRef};
+use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId, RelayRef};
 use std::net::SocketAddr;
 
 fn id_of(seed_hex: &str) -> PeerId {
@@ -200,11 +199,14 @@ fn saved_file_is_byte_equal_to_0_1_20() {
     let file = network_cache_path(&base, "net");
     let a = vec1();
     let b = NodeSecret::from_bytes(&[2u8; 32]).peer_id();
-    let known_a = crate::transport::net::endpoint_shim::EndpointAddr::new(a)
-        .with_relay_url("https://relay.example/".parse().expect("url"))
-        .with_ip_addr("203.0.113.5:4000".parse().expect("address"))
-        .with_ip_addr("[2001:db8::5]:4000".parse().expect("address"));
-    let known_a = from_endpoint_addr(&known_a);
+    let known_a = PeerAddr {
+        id: a,
+        hints: vec![
+            AddrHint::Relay(RelayRef::Url("https://relay.example/".to_string())),
+            AddrHint::Ip("203.0.113.5:4000".parse().expect("address")),
+            AddrHint::Ip("[2001:db8::5]:4000".parse().expect("address")),
+        ],
+    };
     let v6_a: SocketAddr = "[2001:db8::5]:4000".parse().expect("address");
     let relay_b = AddrHint::Relay(RelayRef::Url("https://relay-b.example/".to_string()));
     let mut cache = PeersCache::load(Some(&base), "net", 1000);

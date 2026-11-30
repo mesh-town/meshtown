@@ -3,7 +3,7 @@
 
 use crate::transport::net::addr::{AddrHint, PeerAddr, RelayRef};
 use crate::transport::net::discovery::Discovery;
-use crate::transport::net::error::{NetError, NetResult};
+use crate::transport::net::error::NetResult;
 use crate::transport::net::facade::ServiceHandler;
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net::link::NetInfo;
@@ -93,7 +93,7 @@ impl Drop for Mark {
 
 #[path = "test_support_script.rs"]
 mod script;
-pub(crate) use script::{Script, ScriptReply};
+pub(crate) use script::Script;
 
 #[path = "test_support_spy.rs"]
 mod spy;
