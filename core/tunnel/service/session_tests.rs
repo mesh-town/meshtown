@@ -87,10 +87,13 @@ impl Runner for Fake {
 
     fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()> {
         self.calls.lock().unwrap().push(Call::Hold(hold.cloned()));
-        let refused = self
-            .refuse
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
-        anyhow::ensure!(refused.is_err(), "the engine is not ready");
+        let left = self.refuse.load(Ordering::SeqCst);
+        let refused = left > 0
+            && self
+                .refuse
+                .compare_exchange(left, left - 1, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok();
+        anyhow::ensure!(!refused, "the engine is not ready");
         *self.saved.lock().unwrap() = hold.cloned();
         Ok(())
     }
