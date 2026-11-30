@@ -403,7 +403,11 @@ fn write_commands_refuse_yes_json_net() {
         args.extend_from_slice(flags);
         let o = mesh(&args, &dir, free_port());
         assert_eq!(o.status.code(), Some(2), "{flags:?}: {}", err(&o));
-        assert!(err(&o).contains("isn't used by"), "{flags:?}: {}", err(&o));
+        assert!(
+            err(&o).contains("does not accept"),
+            "{flags:?}: {}",
+            err(&o)
+        );
     }
     assert_eq!(config_json(&dir)["rev"], 1);
     let _ = std::fs::remove_dir_all(&dir);

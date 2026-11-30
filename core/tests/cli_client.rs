@@ -24,7 +24,7 @@ fn status_without_node_exits_3() {
     let dir = scratch_dir("status-off");
     let o = cli_node::cli_in(&["status"], &dir, free_port());
     assert_eq!(o.status.code(), Some(3), "stdout: {}", out(&o));
-    assert!(err(&o).contains("isn't running"), "stderr: {}", err(&o));
+    assert!(err(&o).contains("is not running"), "stderr: {}", err(&o));
     assert!(out(&o).is_empty(), "stdout: {}", out(&o));
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -69,7 +69,7 @@ fn unused_global_is_usage_error() {
     let o = cli_node::cli_in(&["stop", "--json"], &dir, free_port());
     assert_eq!(o.status.code(), Some(2), "stderr: {}", err(&o));
     assert!(
-        err(&o).contains("--json isn't used by"),
+        err(&o).contains("stop does not accept --json"),
         "stderr: {}",
         err(&o)
     );

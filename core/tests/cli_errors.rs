@@ -88,7 +88,7 @@ mod bad_parameter {
             let out = mesh(&["run", "--bogus-flag"]);
             assert_refused_with(
                 &out,
-                "Error: unknown option \"--bogus-flag\". See all options: meshtown run --help",
+                "Error: unknown option \"--bogus-flag\". For help, run: meshtown run --help",
             );
         }
 
@@ -97,7 +97,7 @@ mod bad_parameter {
             let out = mesh(&["config", "path", "--bogus-flag"]);
             assert_refused_with(
                 &out,
-                "Error: unknown option \"--bogus-flag\". See all options: meshtown config path --help",
+                "Error: unknown option \"--bogus-flag\". For help, run: meshtown config path --help",
             );
         }
     }
@@ -110,7 +110,7 @@ mod bad_parameter {
             let out = mesh(&["run", "--socks-port", "80"]);
             assert_refused_with(
                 &out,
-                "Error: invalid value \"80\" for --socks-port: use a number from 1024 to 65535. See all options: meshtown run --help",
+                "Error: invalid value \"80\" for --socks-port: use a number from 1024 to 65535. For help, run: meshtown run --help",
             );
         }
     }

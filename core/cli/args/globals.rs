@@ -12,16 +12,16 @@ pub(crate) const HEADING: &str = "Global options";
 /// Options shared by all commands.
 #[derive(clap::Args, Clone, Debug, Default)]
 pub(crate) struct Globals {
-    /// Settings file (JSON); can be set with the MESHTOWN_CONFIG variable (default: next to the program or in the standard location).
+    /// Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: next to the program, or in the standard location.
     #[arg(long, global = true, value_name = "PATH", env = "MESHTOWN_CONFIG", hide_env = true, help_heading = HEADING)]
     pub(crate) config: Option<PathBuf>,
-    /// Port of the Mesh Town page on 127.0.0.1 (default: from the settings file, then 7777; 0 picks a free port for run).
+    /// Port of the Mesh Town page on 127.0.0.1. Default: the port in the settings file, then 7777. For `run`, 0 means any free port.
     #[arg(long, global = true, value_name = "PORT", help_heading = HEADING)]
     pub(crate) web_port: Option<u16>,
-    /// The town to act on, by its label, its id or the start of its id (default: the first town).
-    #[arg(long, global = true, value_name = "NETWORK", help_heading = HEADING)]
+    /// The town to use. Give its name, its id or the start of its id. Default: the first town.
+    #[arg(long, global = true, value_name = "TOWN", help_heading = HEADING)]
     pub(crate) net: Option<String>,
-    /// Print the node's reply as one line of JSON.
+    /// Print the reply as one line of JSON.
     #[arg(long, global = true, help_heading = HEADING)]
     pub(crate) json: bool,
     /// Confirm a command that removes data.
@@ -50,7 +50,7 @@ impl Global {
 /// The text that sends a person to the command's help.
 fn see_help(command: &str) -> String {
     let prog = program_name();
-    format!("See: {prog} {command} --help")
+    format!("For help, run: {prog} {command} --help")
 }
 
 impl Globals {
@@ -79,7 +79,7 @@ impl Globals {
         match self.yes {
             true => Ok(()),
             false => Err(anyhow::Error::new(UsageError(format!(
-                "{} {command} removes data; add --yes to confirm. {}",
+                "{} {command} removes data. To confirm, add --yes. {}",
                 program_name(),
                 see_help(command)
             )))),
@@ -90,7 +90,7 @@ impl Globals {
         match (self.web_port, command) {
             (Some(0), "run") | (None | Some(1..), _) => Ok(()),
             (Some(0), _) => Err(anyhow::Error::new(UsageError(format!(
-                "--web-port 0 isn't used by {} {command}: use a port from 1 to 65535. {}",
+                "{} {command} does not accept --web-port 0. Use a port from 1 to 65535. {}",
                 program_name(),
                 see_help(command)
             )))),
@@ -100,7 +100,7 @@ impl Globals {
 
 fn unused_error(g: Global, command: &str) -> anyhow::Error {
     anyhow::Error::new(UsageError(format!(
-        "{} isn't used by {} {command}. {}",
+        "{1} {command} does not accept {0}. {2}",
         g.flag(),
         program_name(),
         see_help(command)

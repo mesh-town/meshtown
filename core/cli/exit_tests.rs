@@ -35,7 +35,7 @@ fn other_error_is_1() {
 #[test]
 fn not_running_text_names_port_and_web_port_flag() {
     let text = NotRunning { port: 4242 }.to_string();
-    assert!(text.contains("isn't running on port 4242"), "{text}");
+    assert!(text.contains("is not running on port 4242"), "{text}");
     assert!(text.contains("--web-port <PORT>"), "{text}");
 }
 

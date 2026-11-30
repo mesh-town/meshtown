@@ -48,7 +48,7 @@ fn unknown_text_lists_commands() {
     assert_eq!(
         unknown_command_text("bogus", &names),
         format!(
-            "Error: unknown command \"bogus\".\nCommands: {}. Help: meshtown --help",
+            "Error: unknown command \"bogus\".\nCommands: {}. For help, run: meshtown --help",
             names.join(", ")
         )
     );

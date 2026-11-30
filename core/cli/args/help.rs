@@ -23,8 +23,8 @@ pub(super) fn has_tray() -> bool {
 /// The footer of the top-level help: what a start with no command does, and how to join a town.
 pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
     match has_tray {
-        true => "With no command, the Mesh Town icon starts next to the clock.\nJoin a town with a member's invite:\n  meshtown join \"<invite>\"",
-        false => "Run `meshtown run` to start the node; join a town with a member's invite:\n  meshtown join \"<invite>\"",
+        true => "With no command, Mesh Town starts and shows its icon next to the clock.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"",
+        false => "Run `meshtown run` to start Mesh Town.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"",
     }
 }
 
@@ -33,7 +33,7 @@ pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
 const GROUPS: &[(&str, &[&str])] = &[
     ("Start", &["run", "join", "status", "stop", "tray"]),
     ("Town", &["invite", "leave", "network", "member"]),
-    ("Node page", &["open", "password", "access"]),
+    ("Mesh Town page", &["open", "password", "access"]),
     ("Settings", &["config"]),
 ];
 
@@ -150,7 +150,7 @@ pub(crate) const HELP: &str = "{about}\n\nUsage: {usage}\n\n{all-args}{after-hel
 pub(super) const HELP_ORDER: usize = 10_000;
 
 /// The description of the top level `-h`, with the command name replaced at build time.
-pub(super) const HELP_HINT: &str = "Show help (for one command: meshtown run --help)";
+pub(super) const HELP_HINT: &str = "Show help. For help on one command, run: meshtown run --help";
 
 /// Puts `name` into the usage line and the examples of the top level and of every subcommand.
 pub(super) fn rename_commands(cmd: clap::Command, name: &str) -> clap::Command {
