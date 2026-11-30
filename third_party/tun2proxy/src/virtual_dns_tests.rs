@@ -16,6 +16,7 @@ fn args_with(dns: ArgDns, range: IpCidr) -> Args {
 /// Everything that touches the process-wide table is in this one test (the tests run in parallel).
 #[tokio::test]
 async fn two_runs_share_the_table() {
+    let _guard = crate::SHARED_TABLE_TEST_LOCK.lock().await;
     let range = pool("198.19.64.0/24");
     let args = args_with(ArgDns::Virtual, range);
     let first = virtual_dns_of(&args).unwrap();

@@ -68,11 +68,17 @@ mod socks;
 mod traffic_status;
 #[cfg(feature = "udpgw")]
 pub mod udpgw;
+#[cfg(feature = "udpgw")]
+mod udpgw_hub;
 mod virtual_dns;
 #[doc(hidden)]
 pub mod win_svc;
 
 const DNS_PORT: u16 = 53;
+
+/// Tests that touch the process-wide virtual DNS table (`virtual_dns::shared`) hold this for their whole run.
+#[cfg(test)]
+pub(crate) static SHARED_TABLE_TEST_LOCK: Mutex<()> = Mutex::const_new(());
 
 #[derive(Hash, Copy, Clone, Eq, PartialEq, Debug)]
 #[cfg_attr(
@@ -306,6 +312,8 @@ where
         })
     });
 
+    #[cfg(feature = "udpgw")]
+    let mut udpgw_hubs = udpgw_hub::UdpGwHubs::default();
     let task_count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let mut session_tasks = tokio::task::JoinSet::new();
     use std::sync::atomic::Ordering::Relaxed;
@@ -430,6 +438,17 @@ where
                         Err(err) => break 'run Err(err),
                     };
                     let queue = socket_queue.clone();
+                    // One gateway connection per source socket, except for DNS and virtual-DNS domains.
+                    if domain_name.is_none() && info.dst.port() != DNS_PORT {
+                        let flow = udpgw_hubs.flow(udp, route_key, udpgw, proxy_handler, queue, ipv6_enabled);
+                        #[allow(clippy::disallowed_methods)] // same rule the other session tasks here trip over
+                        session_tasks.spawn(async move {
+                            flow.await;
+                            let count = task_count.fetch_sub(1, Relaxed).saturating_sub(1);
+                            log::trace!("Session count {count}");
+                        });
+                        continue;
+                    }
                     session_tasks.spawn(async move {
                         let dst = info.dst; // real UDP destination address
                         let dst_addr = match domain_name {

@@ -1735,6 +1735,7 @@ dependencies = [
  "digest_auth",
  "dotenvy",
  "env_logger",
+ "etherparse",
  "hashlink",
  "hickory-proto",
  "httparse",

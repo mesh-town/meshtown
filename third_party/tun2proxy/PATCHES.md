@@ -17,3 +17,9 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
 - `ipstack` is taken from an upstream revision (`github.com/narrowlink/ipstack`, `1aa64c27e276`, version `1.0.2-dev`) instead
   of the 1.0.1 release: it carries half-close handling for TCP (data in a segment with FIN, reply after the client shuts
   down its write side, timeouts in `CloseWait`/`LastAck`). Go back to the crates.io release once one `>= 1.0.2` is out.
+- `src/udpgw_hub.rs`: one UDP gateway connection (one `conn_id`) per application source socket and credentials, instead
+  of one per source/destination pair. The hub task owns the connection; each flow of the socket forwards its datagrams
+  to it, and a reply is handed to the flow whose destination it came from. A reply from an address the socket never
+  wrote to is dropped. Flows to port 53 and flows whose destination is a virtual-DNS address (the frame carries a
+  domain) keep the old per-pair connection. Connection opening is `open_gateway_stream` in `lib.rs`. Tests:
+  `src/udpgw_hub_tests.rs` (dev-dependency `etherparse`).

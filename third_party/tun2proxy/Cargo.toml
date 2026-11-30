@@ -210,3 +210,8 @@ features = [
     "uio",
 ]
 default-features = false
+
+[dev-dependencies.etherparse]
+version = "0.21"
+default-features = false
+features = ["std"]
