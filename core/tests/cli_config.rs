@@ -39,7 +39,7 @@ fn bare_file_path_set_and_get() {
     let set = mesh(&["config", "set", "probe.interval_sec", "20"], &dir, port);
     assert_eq!(code(&set), 0, "{}", err(&set));
     assert!(
-        err(&set).contains("saved probe.interval_sec"),
+        err(&set).contains("Saved probe.interval_sec"),
         "{}",
         err(&set)
     );
@@ -84,7 +84,7 @@ fn live_node_set_get_and_refusals() {
     let file_only = node.cli(&["config", "set", "probe.full_cycle", "true"]);
     assert_eq!(code(&file_only), 1);
     assert!(
-        err(&file_only).contains("stop Mesh Town"),
+        err(&file_only).contains("Stop Mesh Town"),
         "{}",
         err(&file_only)
     );
