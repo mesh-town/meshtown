@@ -289,7 +289,7 @@ fn bind_line(port: u16, kind: std::io::ErrorKind, reason: &str) -> String {
 
 fn bind_advice(port: u16, kind: std::io::ErrorKind) -> String {
     if kind == std::io::ErrorKind::AddrInUse {
-        return format!("To use another port, run: {}", other_port_hint(port));
+        return format!("To use another port, run: {}.", other_port_hint(port));
     }
     "The --web-port N flag changes the port.".to_string()
 }
