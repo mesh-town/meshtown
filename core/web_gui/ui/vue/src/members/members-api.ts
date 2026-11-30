@@ -149,7 +149,7 @@ const REASONS: Record<string, string> = {
   left: "this computer has left the town",
   busy: NET_NAME + " is starting",
   invalid: "the member id is not valid",
-  not_pending: "this member isn't waiting for admission",
+  not_pending: "this member isn't waiting to join",
   internal: NET_NAME + " couldn't write the member list",
 };
 
