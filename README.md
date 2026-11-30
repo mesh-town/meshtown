@@ -39,13 +39,13 @@ On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is t
 ## Quick start
 
 1. [Install](#install) Mesh Town. Run `meshtown` without arguments to open the tray app. In a terminal or on a server, run `meshtown-cli`.
-2. Open the node page from the tray menu or with the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=…`). If the page asks, set a password.
+2. Open the Mesh Town page from the tray menu or with the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=…`). If the page asks, set a password.
 3. If a member gave you an invite, click **Join with an invite**. Otherwise, click **Create a new town**. To join in a terminal, run `meshtown join mesh-invite2-…`. To add more towns, click **Join or create another town** on the page.
 4. Open the tab of the town that the person will join. Click **Invite a member**. You get an invite: a single-use string for the next device or person. Only an admin can invite.
 5. Open the **Shared ports** tab of the town. To share a port of this computer, click **Share port**. To use a port that a member shared, click **Open on this computer**. When the browser uses the proxy (step 6), a shared web interface is at `http://<device-name>.meshtown`. The tab shows the link.
 6. To send traffic through a member, set a browser or a program to use the proxy address `127.0.0.1:1080`. Use `socks5h://` so that the node looks up site names, for example: `curl -x socks5h://127.0.0.1:1080 https://example.com/`. Instead of typing the proxy address, you can give the browser the setup address (PAC): `http://127.0.0.1:1080/proxy.pac`. The step-by-step setup on the page asks whether to use it for the whole system or for one browser. If you turn on **Never open sites directly** (`socks.strict`), sites do not open while Mesh Town is stopped. Without it, sites open directly. See [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md).
 
-Every option, the settings file and the node page: [docs/USAGE.md](docs/USAGE.md).
+Every option, the settings file and the Mesh Town page: [docs/USAGE.md](docs/USAGE.md).
 
 ## Who it is for
 
@@ -122,8 +122,8 @@ go out the same way.
   should reach, use a town nobody else is in.
 - **Keep the town key and `config.json` private.** The key alone does not make a node a member, but it shows the town's records in the DHT. Give the key to the node in `MESHTOWN_KEY` or in the settings file. Do not put the key in a command line.
 - **An exit lends your IP address** and sees which hosts members connect to. Turn it off with `--no-exit` or on the
-  node page.
-- **The node page is not encrypted (plain HTTP).** By default, every device on your local network can open it. On a network you do not trust, run `meshtown access page localhost`. Never share the page port.
+  Mesh Town page.
+- **The Mesh Town page is not encrypted (plain HTTP).** By default, every device on your local network can open it. On a network you do not trust, run `meshtown access page localhost`. Never share the page port.
 
 More in [SECURITY.md](SECURITY.md).
 
@@ -139,7 +139,7 @@ hardened product.
 
 ## Building
 
-You need Rust 1.94 or newer. To rebuild the node page, you also need Node.js 22.18.
+You need Rust 1.94 or newer. To rebuild the Mesh Town page, you also need Node.js 22.18.
 
 ```sh
 cargo build --release --locked -p meshtown-<os>                                 # with the tray; <os> is macos, linux or windows
@@ -152,11 +152,11 @@ and the macOS bundle: [docs/BUILDING.md](docs/BUILDING.md).
 ## Documentation
 
 - [docs/USAGE.md](docs/USAGE.md) — running the node, the settings file, invites, several towns, proxy and exit, relay, the log.
-- [docs/NODE-PAGE.md](docs/NODE-PAGE.md) — the node page: tabs, signing in, access and password reset, the API and the demo node.
+- [docs/NODE-PAGE.md](docs/NODE-PAGE.md) — the Mesh Town page: tabs, signing in, access and password reset, the API and the demo node.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — modules, protocols, data flow.
 - [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md) — the settings file.
 - [docs/WEB-API.md](docs/WEB-API.md), [docs/WEB-API-config.md](docs/WEB-API-config.md),
-  [docs/WEB-API-members.md](docs/WEB-API-members.md), [docs/WEB-API-embedding.md](docs/WEB-API-embedding.md) — the node page's HTTP API.
+  [docs/WEB-API-members.md](docs/WEB-API-members.md), [docs/WEB-API-embedding.md](docs/WEB-API-embedding.md) — the Mesh Town page's HTTP API.
 - [docs/INSTALL.md](docs/INSTALL.md), [docs/BUILDING.md](docs/BUILDING.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

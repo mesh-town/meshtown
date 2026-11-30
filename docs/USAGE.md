@@ -1,7 +1,7 @@
 # Mesh Town usage reference
 
 This is the reference for running a node: command-line options, the settings file, joining a town, the proxy and
-exit, site checks, the node page and the log. For a short introduction see [README.md](../README.md).
+exit, site checks, the Mesh Town page and the log. For a short introduction see [README.md](../README.md).
 
 In the API, the CLI and the settings file a town is called `network`.
 
@@ -52,13 +52,13 @@ Mesh Town splits the key at the first `--`. The left part is the label. The righ
 
 ## Tray
 
-The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node and opens the node page from its menu. On macOS and Windows the node's
+The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node and opens the Mesh Town page from its menu. On macOS and Windows the node's
 log goes to `meshtown.log` and the tray's to `meshtown-tray.log` in the settings directory; Linux does not write
 these files. For the macOS package itself see [platforms/macos/build/README.md](../platforms/macos/build/README.md).
 
 ## Start at login
 
-The "Start at login" switch on the Settings page of the node page makes the tray start when you sign in. It is
+The "Start at login" switch on the Settings tab of the Mesh Town page makes the tray start when you sign in. It is
 available in the tray builds (the macOS `.app`, the `gui` builds for Linux and Windows). Saving the switch creates
 or removes a per-user entry, which you can also remove by hand:
 
@@ -102,7 +102,7 @@ The file is secret because it holds the town key and the node secret. The node c
 
 ## First run without a key
 
-If you give no key (no flag, no variable, no entry in the settings file), the node still starts if the node page can start. When the page is ready, the node prints the line `Mesh Town page: <address> — sign-in link…` and two more lines, and waits. While no password is set, the page address contains a one-time token:
+If you give no key (no flag, no variable, no entry in the settings file), the node still starts if the Mesh Town page can start. When the page is ready, the node prints the line `Mesh Town page: <address> — sign-in link…` and two more lines, and waits. While no password is set, the page address contains a one-time token:
 
     [node] You haven't joined a town yet. Open the Mesh Town page (its address is printed above) and click "Join with an invite" or "Create a new town".
     [node] Got an invite? In another terminal run: meshtown join "<invite>"
@@ -114,7 +114,7 @@ did not come up (for example, the `--web-port` port is busy) and there is no key
 
 ## Node name and invite
 
-**Node name.** Every node has a name that other members see in the log (`[member]`) and on the node page (the entry with
+**Node name.** Every node has a name that other members see in the log (`[member]`) and on the Mesh Town page (the entry with
 `self: true` in `peers[]` of `GET /api/state`). By default the name is two words from a built-in list, for example
 `finch-unwary`. At the first run, when there is no settings file yet, the node chooses them at random and writes them to the file that it creates. While the file stays in place, the name does not change. If the file is unavailable or unreadable
 (`--no-config`, a corrupt file), the node derives the name from the key on every run and does not save it.
@@ -144,7 +144,7 @@ The new node joins at once, without a search in the DHT (the public directory wh
 - A town added this way runs with the main town's launch flags, except `--key`.
   It starts with the sites of the main town's list and the ones typed with `--site`;
   a town that you add with an invite also remembers the IP addresses of the members from the invite, so it finds these members at start.
-- The same join is available on the node page, in the "Invite you received" field. The answer comes at once,
+- The same join is available on the Mesh Town page, in the "Invite you received" field. The answer comes at once,
   and "waiting for members" is shown under the field. The field accepts a key or an invite, told apart by the prefix.
 - One member is enough to accept a new node. Nodes of an older version wait for a second
   confirmation and refuse such a node with `not admitted` until they are updated.
@@ -203,7 +203,7 @@ does not share ports.
 **Separate in each town:** the node's identity and name (set the name in the town's "Device settings"), the member list and admins, invites, shared ports (the "Shared ports" tab shows one town), whether this node offers an exit to the town's members, and the relay: a node relays only for members of the same town and uses only them as relays.
 
 **Shared by all towns:** the local proxy on `127.0.0.1:1080` and its exit choice (`proxy.net` names the town
-whose exit list it uses), the node page and the tray. Through the proxy, `http://<device-name>.meshtown` finds devices in every town of this node. A port that a device shared with you in any of these towns opens the same way. Programs on your local network that use this proxy (`socks.access localnet`) see the same names. A local port
+whose exit list it uses), the Mesh Town page and the tray. Through the proxy, `http://<device-name>.meshtown` finds devices in every town of this node. A port that a device shared with you in any of these towns opens the same way. Programs on your local network that use this proxy (`socks.access localnet`) see the same names. A local port
 number can be opened only once across all towns. Open http://meshtown/ to check that the browser goes through
 Mesh Town and to see the ports shared with you.
 
@@ -268,7 +268,7 @@ Nodes connect to each other directly and find a way through their routers (NAT h
 - **What the relaying member sees.** The two members encrypt the traffic end to end, so no one between them can read it. The relaying member can see which members it connects, when they send data and how much. It cannot see the content.
 - **What the page shows.** In the member list and next to an exit, the path reads `direct` or
   `through another member`. The relayed side does not learn which member relays.
-- **Turning it off.** Set `"net": { "relay": "off" }` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md), section 8.3). Then the node neither uses nor serves a relay. The change takes effect after the node restarts. If you save the change on the settings page or through the API, the node keeps it and applies it after the next restart.
+- **Turning it off.** Set `"net": { "relay": "off" }` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md), section 8.3). Then the node neither uses nor serves a relay. The change takes effect after the node restarts. If you save the change on the Mesh Town page or through the API, the node keeps it and applies it after the next restart.
 - **When it does not help.** If every member is behind a random NAT and the direct connection fails, the node has no other way to connect. The node finds a relay without a public address by its key in the DHT (the public directory where nodes find each other). This can take some time.
   See [LIMITATIONS.md](LIMITATIONS.md).
 
@@ -309,12 +309,12 @@ Use `socks5h` (with the `h`). Then the node looks up the IP address of the name.
 - Otherwise the node tries the exits in list order. It never tries itself. It tries only members that are online and work as an exit. The node tries the next exit only if the connection to the chosen exit did not open. Every response code that an exit sends is final.
 - If no candidate fits, the program gets a refusal with code 4 ("host unreachable").
 
-Edit the list through `PUT /api/config` (`config.route.exits`); it applies without a restart. The node page and the
+Edit the list through `PUT /api/config` (`config.route.exits`); it applies without a restart. The Mesh Town page and the
 tray change it the same way. There is no automatic choice by country or operator.
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret). If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
 
-To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use the node page. To choose the network interface (the network connection) that exit traffic leaves through, set `exit.interface` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md)).
+To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use the Mesh Town page. To choose the network interface (the network connection) that exit traffic leaves through, set `exit.interface` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md)).
 
 `--socks-access` sets who can reach the proxy: `localhost` (this computer only, the default) or `localnet` (the local network too). To change it on a running node, use `meshtown access proxy localhost|localnet`. This command restarts the proxy. `--set probe.full_cycle=true` is a testing option. It tests the speed with 1 MiB to all members, not only to the chosen exit.
 
@@ -423,7 +423,7 @@ On the other member, `dig @127.0.0.1 -p 2053 example.com` then goes through the 
 
 ## Mesh Town page
 
-The node page is the web interface of the node. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.
+The Mesh Town page is the web interface of the node. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.
 
 ## Reading the output
 
@@ -432,7 +432,7 @@ Every line is `+<seconds>s [tag] text`. The tags:
 | Tag | What it is about |
 |---|---|
 | `[node]` | version, town, what the node listens on, start and stop, the node name and identity (permanent, from the settings file, or temporary, with the reason on a separate line), joining with an invite |
-| `[web]` | the node page: sign-in addresses (with a temporary token while no password is set), problems with the password file or a temporary token; the permanent token never appears here |
+| `[web]` | the Mesh Town page: sign-in addresses (with a temporary token while no password is set), problems with the password file or a temporary token; the permanent token never appears here |
 | `[config]` | the settings file: where it was taken from, what is in it, which fields were rejected, what flags override |
 | `[invite]` | invites: joining progress ("waiting for network members", the pause between rounds), a refusal with a reason, writing the key to the settings file, addresses from an invite; the invite string itself on the `invite` command |
 | `[net]` | the network choice report when it differs from the default (transport, discovery, sync) |

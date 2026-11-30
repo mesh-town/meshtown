@@ -126,7 +126,7 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
 
 ## Joining a town
 
-On a desktop, click **Join with an invite** on the node page. Then paste the invite. In a terminal, run:
+On a desktop, click **Join with an invite** on the Mesh Town page. Then paste the invite. In a terminal, run:
 
 ```sh
 meshtown run --invite mesh-invite2-…
@@ -154,4 +154,4 @@ builds, `.tar.gz`), Windows (x86_64, `.zip`), console-only builds for 32-bit ARM
 `SHA256SUMS`. Every platform has a `meshtown-cli-…` archive without the tray; the other archives are the tray builds.
 Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`).
 
-The node page tells you when a newer version is out.
+The Mesh Town page tells you when a newer version is out.

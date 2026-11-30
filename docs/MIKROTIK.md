@@ -1,6 +1,6 @@
 # Mesh Town on MikroTik RouterOS 7
 
-A Mesh Town node can run as a container on a MikroTik router. The container holds the console node (`meshtown-cli`). The node gives your local network (LAN) the node page and a SOCKS5/HTTP proxy. The proxy reaches the other members. This page lists every command from an empty router to a running node. The other systems are in [INSTALL.md](INSTALL.md).
+A Mesh Town node can run as a container on a MikroTik router. The container holds the console node (`meshtown-cli`). The node gives your local network (LAN) the Mesh Town page and a SOCKS5/HTTP proxy. The proxy reaches the other members. This page lists every command from an empty router to a running node. The other systems are in [INSTALL.md](INSTALL.md).
 
 All commands are RouterOS 7 console commands (WinBox terminal or SSH).
 
