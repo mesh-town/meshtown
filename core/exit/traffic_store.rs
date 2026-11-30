@@ -3,7 +3,7 @@
 //! What it does: keeps in `exit-traffic.json` next to the settings file the bytes through the exit
 //! per UTC day, peer and direction; `load` reads them at node start, `save` writes them.
 //! What it doesn't do: does not know the network id (the file lives in the network's folder);
-//! a missing file is an empty result silently; bad JSON, a foreign version, days outside the window and
+//! a missing file is an empty result silently; bad JSON, an unknown version, days outside the window and
 //! unreadable ids are dropped, with a `say("cache", …)` line for a bad file; no error takes the node down.
 //! Links: `ExitTraffic::with_path` loads and `ExitTraffic::flush` saves; writing goes through
 //! `config_file::write_tmp_and_rename`.

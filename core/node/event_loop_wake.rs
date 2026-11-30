@@ -60,7 +60,7 @@ pub(super) fn member_wake(event: Option<MemberEvent>) -> Wake {
     event.map_or(Wake::Closed, Wake::Member)
 }
 
-/// A closed failure channel doesn't stop the loop, as before.
+/// A closed failure channel does not stop the loop.
 pub(super) fn failed_wake(failed: Option<DialFailed>) -> Wake {
     failed.map_or(Wake::Idle, Wake::Failed)
 }

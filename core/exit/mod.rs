@@ -3,11 +3,10 @@
 //! What it does: accepts a request frame (version, domain name, port), checks permission and conditions,
 //! opens a connection to the domain and shuttles bytes between the QUIC stream and the TCP socket;
 //! on the other side it asks a member for the same and keeps one connection per member.
-//! What it doesn't do: it doesn't parse what is inside the tunnel, doesn't limit
-//! speed, doesn't build chains longer than one hop; the rules (only ports 80 and 443) and
-//! (only domains from the list) have been removed — the exit owner serves any domain on any
+//! What it does not do: it does not parse what is inside the tunnel, does not limit speed, and does not
+//! build chains longer than one hop. It does not limit ports or domains: the exit owner serves any domain on any
 //! port, except addresses of local and service networks and its own (`address_guard`,
-//! code 7), and controls only `exit.enabled`.
+//! code 7). The exit owner controls only `exit.enabled`.
 //! Links: permission comes from `crate::members::membership`, the list from `crate::proxy::domains`, the address from `crate::site_checks::doh`;
 //! this protocol is called by `crate::proxy`.
 //!

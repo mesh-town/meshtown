@@ -124,7 +124,7 @@ pub async fn bind_proxy_listener(port: u16, access: ListenAccess) -> Result<TcpL
     })
 }
 
-/// Accepts connections while the listening socket is alive; foreign ones are closed at once, without a reply, by `access` and `ifaces`.
+/// Accepts connections while the listening socket is alive; unknown ones are closed at once, without a reply, by `access` and `ifaces`.
 /// The target is read at the moment of `accept` and lives with the connection; with none, requests are refused.
 pub(crate) async fn serve_front(
     listener: TcpListener,

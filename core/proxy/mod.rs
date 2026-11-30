@@ -3,7 +3,7 @@
 //! What it does: listens on `127.0.0.1` (or `0.0.0.0` in the `socks.access: localnet` mode), accepts SOCKS5 and HTTP requests (`CONNECT` and a request with an absolute URI) and serves the PAC (`GET /proxy.pac`), asks `crate::proxy::route`
 //! for a path, connects directly or through a network member, copies bytes; it also holds the
 //! console commands and the `get` client that goes through our own SOCKS5 server.
-//! What it does not do: it does not listen on public addresses (`admit` closes foreign ones), does not authenticate the client, does not intercept
+//! What it does not do: it does not listen on public addresses (`admit` closes non-local ones), does not authenticate the client, does not intercept
 //! system traffic (that is TUN, a separate stage), does not parse what is inside the tunnel.
 //! Links: frames — `crate::proxy::socks5`, path choice — `crate::proxy::route`, exit — `crate::exit`,
 //! addresses — `crate::site_checks::doh`; started by the node on start.

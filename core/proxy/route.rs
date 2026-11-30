@@ -2,7 +2,7 @@
 //!
 //! What it does: from the list of chosen exits (`route.exits`, order = priority), the list of
 //! online members and the "I am an exit" flags (`node_state::read_exit_flags`) it decides whether to go
-//! directly or to ask someone from the list; there is no auto-routing by domain checks any more.
+//! directly or to ask a member from the list.
 //! What it does not do: it does not open connections, does not consider the request's domain (one decision for all
 //! connections at once), and does not move to the next candidate if the chosen one answered with a refusal code.
 //! Links: the node's exit list comes from `crate::node::node_state::read_exit_flags` through the document
