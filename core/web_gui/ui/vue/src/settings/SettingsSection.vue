@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from "vue";
 import { NET_NAME } from "../common/words.ts";
+import { forDevice } from "../common/device.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { isMulti } from "../core/slots.ts";
 import ButtonRow from "../common/ui/ButtonRow.vue";
@@ -108,7 +109,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
         </Stack></div>
         <Card id="settings-main-card" :title="SETTINGS_MAIN_TITLE">
           <Stack gap="s">
-            <div id="settings-node-name-row"><p v-if="multi" id="settings-name-per-net" class="hint">{{ SETTINGS_NAME_PER_NET }}</p><NodeNameField v-else id-base="settings-node-name" /></div>
+            <div id="settings-node-name-row"><p v-if="multi" id="settings-name-per-net" class="hint">{{ forDevice(SETTINGS_NAME_PER_NET) }}</p><NodeNameField v-else id-base="settings-node-name" /></div>
             <template v-for="f in mainFields" :key="f.path">
               <SettingField :field="f" :view="s.view(f)" @edit="s.edit" />
               <NetworksBlock v-if="f.path === 'socks.access' && where === 'main'" context="settings" />
@@ -124,7 +125,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
         <button type="button" class="btn btn-danger ui-self-start" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
         <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
         <DeletedBanner />
-        <p v-if="multi" id="settings-leave-multi" class="hint">{{ SETTINGS_LEAVE_DELETE_MULTI }}</p>
+        <p v-if="multi" id="settings-leave-multi" class="hint">{{ forDevice(SETTINGS_LEAVE_DELETE_MULTI) }}</p>
         <Stack v-else-if="store.state && store.state.network && !excluded" id="settings-leave-row" gap="s" class="ui-nested">
           <h3 class="setting-title">{{ SETTINGS_LEAVE_TITLE }}</h3>
           <p class="hint">{{ leaveHint(store.state.network.label) }}</p>

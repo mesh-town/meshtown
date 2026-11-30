@@ -25,10 +25,10 @@ describe("netSubViews", () => {
       assert.ok(ids.includes("device"), "device stays");
     });
 
-    it("two sections: Members and This computer, services is hidden", () => {
+    it("two sections: Members and This phone, services is hidden", () => {
       assert.deepEqual(netSubViews(true), [
         { id: "members", label: "Members" },
-        { id: "device", label: "This computer" },
+        { id: "device", label: "This phone" },
       ]);
     });
   });
