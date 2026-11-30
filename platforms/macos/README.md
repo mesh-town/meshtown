@@ -1,6 +1,6 @@
 # macOS
 
-Package `meshtown-macos`: the node with a menu bar (tray) icon. The package is a library (`gui/lib.rs`, the tray) and a
+Crate `meshtown-macos` (a Rust package): the node with a menu bar (tray) icon. The package is a library (`gui/lib.rs`, the tray) and a
 binary `meshtown-macos` (`cli/main.rs`). It depends on the `meshtown-core` crate in `core/` with the `gui` feature.
 
 ## Layout
