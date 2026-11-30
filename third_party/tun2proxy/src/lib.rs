@@ -585,6 +585,35 @@ async fn handle_tcp_session(
     Ok(())
 }
 
+/// Takes a connection to the UDP gateway from the pool, or opens a new one and runs the proxy handshake on it.
+#[cfg(feature = "udpgw")]
+pub(crate) async fn open_gateway_stream(
+    udpgw_client: &UdpGwClient,
+    proxy_handler: Arc<Mutex<dyn ProxyHandler>>,
+    socket_queue: &Option<Arc<SocketQueue>>,
+) -> crate::Result<UdpGwClientStream> {
+    let proxy_server_addr = { proxy_handler.lock().await.get_server_addr() };
+    loop {
+        match udpgw_client.pop_server_connection_from_queue().await {
+            Some(mut stream) => {
+                if stream.is_closed() {
+                    continue;
+                } else {
+                    stream.rotate_serial_number();
+                    return Ok(stream);
+                }
+            }
+            None => {
+                let mut tcp_server_stream = create_tcp_stream(socket_queue, proxy_server_addr).await?;
+                if let Err(e) = handle_proxy_session(&mut tcp_server_stream, proxy_handler).await {
+                    return Err(format!("udpgw connection error: {e}").into());
+                }
+                return Ok(UdpGwClientStream::new(tcp_server_stream));
+            }
+        }
+    }
+}
+
 #[cfg(feature = "udpgw")]
 async fn handle_udp_gateway_session(
     mut udp_stack: IpStackUdpStream,
@@ -594,29 +623,10 @@ async fn handle_udp_gateway_session(
     socket_queue: Option<Arc<SocketQueue>>,
     ipv6_enabled: bool,
 ) -> crate::Result<()> {
-    let proxy_server_addr = { proxy_handler.lock().await.get_server_addr() };
     let udp_mtu = udpgw_client.get_udp_mtu();
     let udp_timeout = udpgw_client.get_udp_timeout();
 
-    let mut stream = loop {
-        match udpgw_client.pop_server_connection_from_queue().await {
-            Some(mut stream) => {
-                if stream.is_closed() {
-                    continue;
-                } else {
-                    stream.rotate_serial_number();
-                    break stream;
-                }
-            }
-            None => {
-                let mut tcp_server_stream = create_tcp_stream(&socket_queue, proxy_server_addr).await?;
-                if let Err(e) = handle_proxy_session(&mut tcp_server_stream, proxy_handler).await {
-                    return Err(format!("udpgw connection error: {e}").into());
-                }
-                break UdpGwClientStream::new(tcp_server_stream);
-            }
-        }
-    };
+    let mut stream = open_gateway_stream(&udpgw_client, proxy_handler, &socket_queue).await?;
 
     let tcp_local_addr = stream.local_addr();
     let sn = stream.serial_number();
