@@ -3,7 +3,7 @@ package app.meshtown;
 /** The local page shown while the node is not answering yet; it needs no network. */
 final class Splash {
     static final String STARTING = "Starting Mesh Town…";
-    static final String FAILED = "Mesh Town did not start. Try Quit and open the app again.";
+    static final String FAILED = "Mesh Town did not start. Tap \u22EE \u2192 Quit Mesh Town. Then open the app again.";
     /** The node is declared failed after this long without an answer. */
     static final long TIMEOUT_MS = 30_000;
 

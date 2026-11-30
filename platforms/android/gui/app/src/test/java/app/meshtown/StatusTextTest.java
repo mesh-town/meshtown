@@ -51,31 +51,31 @@ public class StatusTextTest {
 
     @Test
     public void stripConnectedDirectly() {
-        line("● Connected · sites open directly — choose an exit above", StatusText.GREEN,
+        line("● Connected. Sites open directly. Choose an exit above", StatusText.GREEN,
                 StatusText.strip(DIRECT, true, true, true));
     }
 
     @Test
     public void stripConnectingViaExit() {
-        line("● Connecting via peer-one…", StatusText.ORANGE, StatusText.strip(VIA, true, true, false));
+        line("● Connecting through peer-one…", StatusText.ORANGE, StatusText.strip(VIA, true, true, false));
     }
 
     @Test
     public void stripConnectedViaExit() {
-        line("● Connected via peer-one", StatusText.GREEN, StatusText.strip(VIA, true, true, true));
+        line("● Connected through peer-one", StatusText.GREEN, StatusText.strip(VIA, true, true, true));
     }
 
     @Test
     public void stripChosenExitNotFoundYet() {
-        line("● Connecting via peer-one…", StatusText.ORANGE, StatusText.strip(CHOSEN_DIRECT, true, true, false));
-        line("● Connecting via peer-one…", StatusText.ORANGE, StatusText.strip(CHOSEN_DIRECT, true, true, true));
+        line("● Connecting through peer-one…", StatusText.ORANGE, StatusText.strip(CHOSEN_DIRECT, true, true, false));
+        line("● Connecting through peer-one…", StatusText.ORANGE, StatusText.strip(CHOSEN_DIRECT, true, true, true));
     }
 
     @Test
     public void stripExitUnreachable() {
-        line("● Waiting for peer-one — choose another exit if it stays offline", StatusText.ORANGE,
+        line("● Waiting for peer-one. If it stays offline, choose another exit", StatusText.ORANGE,
                 StatusText.strip(LOST, true, true, false));
-        line("● Waiting for peer-one — choose another exit if it stays offline", StatusText.ORANGE,
+        line("● Waiting for peer-one. If it stays offline, choose another exit", StatusText.ORANGE,
                 StatusText.strip(LOST, true, true, true));
     }
 
@@ -83,7 +83,7 @@ public class StatusTextTest {
     public void noticeWhenOff() {
         StatusText.Notice n = StatusText.notice(DIRECT, false, false);
         assertEquals("Not connected", n.title);
-        assertEquals("Not connected", n.text);
+        assertEquals("Sites open directly, without Mesh Town", n.text);
         assertEquals("Join a town in the app", StatusText.notice(OUT, false, false).text);
     }
 
@@ -99,8 +99,8 @@ public class StatusTextTest {
     public void noticeWhileConnecting() {
         StatusText.Notice n = StatusText.notice(VIA, true, false);
         assertEquals("Connecting…", n.title);
-        assertEquals("Checking the path through peer-one", n.text);
-        assertEquals("Checking the path through peer-one", StatusText.notice(CHOSEN_DIRECT, true, false).text);
+        assertEquals("Checking the connection through peer-one", n.text);
+        assertEquals("Checking the connection through peer-one", StatusText.notice(CHOSEN_DIRECT, true, false).text);
         assertEquals("Checking the connection", StatusText.notice(DIRECT, true, false).text);
     }
 
@@ -109,16 +109,16 @@ public class StatusTextTest {
         StatusText.Notice n = StatusText.notice(DIRECT, true, true);
         assertEquals("Connected", n.title);
         assertEquals("Sites open directly. Choose an exit in the app to open sites through it.", n.text);
-        assertEquals("Sites open via peer-one", StatusText.notice(VIA, true, true).text);
+        assertEquals("Sites open through peer-one", StatusText.notice(VIA, true, true).text);
         assertEquals("Connected", StatusText.notice(VIA, true, true).title);
     }
 
     @Test
     public void noticeWhenExitUnreachable() {
         StatusText.Notice n = StatusText.notice(LOST, true, true);
-        assertEquals("Waiting for exit", n.title);
-        assertEquals("Waiting for peer-one — choose another exit if it stays offline", n.text);
-        assertEquals("peer-one is offline — choose another exit", StatusText.exitOffline(LOST).text);
+        assertEquals("Waiting for your exit", n.title);
+        assertEquals("Waiting for peer-one. If it stays offline, choose another exit", n.text);
+        assertEquals("peer-one is offline. Choose another exit.", StatusText.exitOffline(LOST).text);
         assertEquals("Exit offline", StatusText.exitOffline(LOST).title);
     }
 
@@ -136,7 +136,7 @@ public class StatusTextTest {
 
     @Test
     public void excludedTextPointsToTheMenu() {
-        assertEquals("Banned from your town — tap ⋮ → Leave town and reset",
+        assertEquals("Removed from your town. Tap ⋮ → Leave town and reset",
                 NodeState.EXCLUDED_TEXT);
     }
 
@@ -144,8 +144,8 @@ public class StatusTextTest {
     public void resetInNetwork() {
         assertEquals("Leave town and reset…", StatusText.resetMenuTitle(DIRECT));
         assertEquals("Leave the town \"probe\"?", StatusText.resetTitle(DIRECT));
-        assertEquals("This phone leaves your town and forgets its settings. "
-                + "To come back, you'll need a new invite from a member.", StatusText.resetMessage(DIRECT));
+        assertEquals("This phone leaves your town and erases its settings. "
+                + "To join again, you need a new invite from a member.", StatusText.resetMessage(DIRECT));
         assertEquals("Leave town and reset…", StatusText.resetMenuTitle(EXCLUDED));
     }
 
@@ -156,8 +156,8 @@ public class StatusTextTest {
         assertEquals("Erase all Mesh Town settings on this phone?", StatusText.resetMessage(OUT));
     }
 
-    private static final String RESET_BASE = "This phone leaves your town and forgets its settings. "
-            + "To come back, you'll need a new invite from a member.";
+    private static final String RESET_BASE = "This phone leaves your town and erases its settings. "
+            + "To join again, you need a new invite from a member.";
     private static final String ONLY_ADMIN_LINE = "You're the only admin of \"probe\". "
             + "After the reset nobody can invite or remove members there. "
             + "Make another member an admin first: Members \u2192 \u22EF \u2192 Make admin.";
@@ -198,7 +198,7 @@ public class StatusTextTest {
 
     @Test
     public void pending_connect_says_it_will_connect_when_members_are_found() {
-        line("Will connect when other members are found", 0, StatusText.strip(DIRECT, false, false, false, true));
+        line("Mesh Town connects when it finds other members", 0, StatusText.strip(DIRECT, false, false, false, true));
         line("Join or create a town first", 0, StatusText.strip(OUT, false, false, false, true));
     }
 }

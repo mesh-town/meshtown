@@ -45,7 +45,7 @@ final class UpdateInstaller {
             return;
         }
         if (!busy.compareAndSet(false, true)) {
-            toast(a, "Update already in progress.");
+            toast(a, "An update is already in progress.");
             return;
         }
         toast(a, "Downloading the update…");
@@ -56,7 +56,7 @@ final class UpdateInstaller {
     private static void askPermission(Activity a, String url) {
         a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_URL, url).putLong(KEY_AT, System.currentTimeMillis()).apply();
-        toast(a, "Allow installs from Mesh Town; the download starts when you come back.");
+        toast(a, "Allow Mesh Town to install apps. The download starts when you return to Mesh Town.");
         a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:" + a.getPackageName())));
     }

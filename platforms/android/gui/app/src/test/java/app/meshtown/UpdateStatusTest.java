@@ -7,7 +7,7 @@ import org.junit.Test;
 
 public class UpdateStatusTest {
     private static final String OTHER_KEY =
-            "This build was signed with a different key; install the official build once by hand.";
+            "The update has a different signature from this app. Install the official app once by hand.";
 
     @Test
     public void conflictMeansOtherKey() {
@@ -21,23 +21,23 @@ public class UpdateStatusTest {
 
     @Test
     public void downgradeMessageMeansUpToDate() {
-        assertEquals("Already up to date.",
+        assertEquals("Mesh Town is already up to date.",
                 UpdateStatus.text(PackageInstaller.STATUS_FAILURE_INVALID, "INSTALL_FAILED_VERSION_DOWNGRADE"));
     }
 
     @Test
     public void storage() {
-        assertEquals("Not enough storage for the update.",
+        assertEquals("This phone does not have enough storage for the update.",
                 UpdateStatus.text(PackageInstaller.STATUS_FAILURE_STORAGE, ""));
     }
 
     @Test
     public void aborted() {
-        assertEquals("Update cancelled.", UpdateStatus.text(PackageInstaller.STATUS_FAILURE_ABORTED, ""));
+        assertEquals("The update was cancelled.", UpdateStatus.text(PackageInstaller.STATUS_FAILURE_ABORTED, ""));
     }
 
     @Test
     public void anythingElseIsAGenericFailure() {
-        assertEquals("Update failed.", UpdateStatus.text(PackageInstaller.STATUS_FAILURE, "boom"));
+        assertEquals("The update failed.", UpdateStatus.text(PackageInstaller.STATUS_FAILURE, "boom"));
     }
 }

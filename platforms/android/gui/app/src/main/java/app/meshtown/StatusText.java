@@ -8,7 +8,6 @@ final class StatusText {
     static final int GREEN = 0xFF2E7D32;
     static final int ORANGE = 0xFFEF6C00;
     private static final String DOT = "● ";
-    private static final String DASH = " — ";
 
     private StatusText() {
     }
@@ -56,7 +55,7 @@ final class StatusText {
             }
 
             Notice notice(NodeState s) {
-                return new Notice("Waiting for exit", waiting(s));
+                return new Notice("Waiting for your exit", waiting(s));
             }
 
             String tile(NodeState s) {
@@ -65,11 +64,11 @@ final class StatusText {
         },
         CHECKING_EXIT {
             Line line(NodeState s) {
-                return new Line(DOT + "Connecting via " + s.exitLabel() + "…", ORANGE);
+                return new Line(DOT + "Connecting through " + s.exitLabel() + "…", ORANGE);
             }
 
             Notice notice(NodeState s) {
-                return new Notice("Connecting…", "Checking the path through " + s.exitLabel());
+                return new Notice("Connecting…", "Checking the connection through " + s.exitLabel());
             }
 
             String tile(NodeState s) {
@@ -91,11 +90,11 @@ final class StatusText {
         },
         READY_EXIT {
             Line line(NodeState s) {
-                return new Line(DOT + "Connected via " + s.exitLabel(), GREEN);
+                return new Line(DOT + "Connected through " + s.exitLabel(), GREEN);
             }
 
             Notice notice(NodeState s) {
-                return new Notice("Connected", "Sites open via " + s.exitLabel());
+                return new Notice("Connected", "Sites open through " + s.exitLabel());
             }
 
             String tile(NodeState s) {
@@ -104,7 +103,7 @@ final class StatusText {
         },
         READY_DIRECT {
             Line line(NodeState s) {
-                return new Line(DOT + "Connected · sites open directly" + DASH + "choose an exit above", GREEN);
+                return new Line(DOT + "Connected. Sites open directly. Choose an exit above", GREEN);
             }
 
             Notice notice(NodeState s) {
@@ -125,7 +124,7 @@ final class StatusText {
     }
 
     private static String waiting(NodeState s) {
-        return "Waiting for " + s.exitLabel() + DASH + "choose another exit if it stays offline";
+        return "Waiting for " + s.exitLabel() + ". If it stays offline, choose another exit";
     }
 
     private static Phase phase(NodeState s, boolean pathReady) {
@@ -161,7 +160,7 @@ final class StatusText {
             return phase(s, pathReady).line(s);
         }
         if (pending) {
-            return new Line("Will connect when other members are found", 0);
+            return new Line("Mesh Town connects when it finds other members", 0);
         }
         return new Line(canConnect ? "Ready. Tap Connect to open sites through Mesh Town"
                 : "Looking for other members…", 0);
@@ -180,7 +179,7 @@ final class StatusText {
 
     /** The alert for an exit that went offline. */
     static Notice exitOffline(NodeState s) {
-        return new Notice("Exit offline", s.exitLabel() + " is offline" + DASH + "choose another exit");
+        return new Notice("Exit offline", (s.exitName == null ? "Your exit" : s.exitName) + " is offline. Choose another exit.");
     }
 
     /** Subtitle of the Quick Settings tile. */
@@ -204,15 +203,15 @@ final class StatusText {
         if (!hasNetwork(s)) {
             return null;
         }
-        return s.networkName == null ? "Leave this town?" : "Leave the town \"" + s.networkName + "\"?";
+        return s.networkName == null ? "Leave your town?" : "Leave the town \"" + s.networkName + "\"?";
     }
 
     static String resetMessage(NodeState s) {
         if (!hasNetwork(s)) {
             return "Erase all Mesh Town settings on this phone?";
         }
-        String base = "This phone leaves your town and forgets its settings. "
-                + "To come back, you'll need a new invite from a member.";
+        String base = "This phone leaves your town and erases its settings. "
+                + "To join again, you need a new invite from a member.";
         return isLastAdmin(s) ? base + "\n\n" + onlyAdminLine(s) : base;
     }
 
@@ -222,7 +221,7 @@ final class StatusText {
     }
 
     private static String onlyAdminLine(NodeState s) {
-        String net = s.networkName == null ? "this town" : "\"" + s.networkName + "\"";
+        String net = s.networkName == null ? "your town" : "\"" + s.networkName + "\"";
         return "You're the only admin of " + net + ". "
                 + "After the reset nobody can invite or remove members there. "
                 + "Make another member an admin first: Members \u2192 \u22EF \u2192 Make admin.";
