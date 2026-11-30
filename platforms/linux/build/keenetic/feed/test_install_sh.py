@@ -92,7 +92,7 @@ class Refusals(unittest.TestCase):
         result = router.when_install()
         # then
         self.assertEqual(result.code, 1)
-        self.assertIn("install Entware first", result.err)
+        self.assertIn("Install Entware, then run this command again.", result.err)
         self.assertEqual(router.calls(), [])
 
     def test_architecture_missing_from_the_feed_exits_2_and_changes_nothing(self):

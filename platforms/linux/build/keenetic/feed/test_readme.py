@@ -24,7 +24,7 @@ class Rendered(unittest.TestCase):
         text = readme.render_readme("https://x", DIRS)
         # then
         self.assertIn("Install Entware", text)
-        self.assertIn("Not tested on a live KeeneticOS router", text)
+        self.assertIn("No one has tested the package on a real KeeneticOS router", text)
         self.assertIn(":7777", text)
         self.assertIn("opkg remove meshtown", text)
 

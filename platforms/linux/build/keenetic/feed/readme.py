@@ -17,9 +17,9 @@ macOS, Windows, Linux, Android and OpenWrt or Keenetic routers. Website:
 Package feed of [Mesh Town]({code}) for Keenetic routers with [Entware](https://entware.net). CI builds it from the
 releases of `github.com/mesh-town/meshtown-dist`. The feed holds only the latest version.
 
-The packages are not signed (Entware does not check signatures).
+The packages have no signature. Entware does not check signatures.
 
-Not tested on a live KeeneticOS router yet: the package is checked on Entware under emulation only.
+No one has tested the package on a real KeeneticOS router yet. It ran only on Entware under emulation.
 
 ## Before you start
 
@@ -35,10 +35,11 @@ On the router, over SSH:
 
     wget -O- {base}/install.sh | sh
 
-The https address needs a `wget` with TLS. If the command fails with an https or SSL error, install it first and
-run the command again:
+To download over https, `wget` needs TLS support. If the command above fails with an https or SSL error, install `wget` with TLS support:
 
     opkg update && opkg install ca-certificates wget-ssl && opkg remove wget-nossl
+
+Then run the command above again.
 
 The script itself does the same when the package feed cannot be fetched over https.
 
@@ -56,18 +57,17 @@ The script itself does the same when the package feed cannot be fetched over htt
 
 The service `/opt/etc/init.d/S99meshtown` starts at boot. Restart it with `/opt/etc/init.d/S99meshtown restart`.
 
-The node page opens at `http://<router address>:7777/` from the home network (`br0`).
+To open the page, use a browser on a computer in the home network (`br0`). Go to `http://<router IP address>:7777/`.
 
 Entware has no process supervisor: if the node crashes, it stays stopped until the next start or reboot.
 
-The node state (`config.json` with the town key, the web token) is in `/opt/etc/meshtown/`; the package never
-touches it, so it survives updates and removal.
+Mesh Town keeps its data in the folder `/opt/etc/meshtown/`: `config.json` with the town key and the web token. The package never changes this folder, so the data stays after an update or removal.
 
 Update:
 
     opkg update && opkg upgrade meshtown
 
-Remove (stops the service; the state directory stays, delete it by hand to forget the town):
+Remove (stops the service; the data folder stays, delete it by hand to forget the town):
 
     opkg remove meshtown
 
