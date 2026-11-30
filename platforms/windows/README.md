@@ -1,6 +1,6 @@
 # Windows
 
-Package `meshtown-windows`: the node with a tray icon. The package is a library (`gui/lib.rs`, the tray) and a binary
+Crate `meshtown-windows` (a Rust package): the node with a tray icon. The package is a library (`gui/lib.rs`, the tray) and a binary
 `meshtown-windows` (`cli/main.rs`). It depends on the `meshtown-core` crate in `core/` with the `gui` feature.
 
 ## Layout
