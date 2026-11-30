@@ -25,10 +25,10 @@ pub(crate) enum AccessCmd {
         #[arg(value_name = "MODE", value_parser = parse_access, help_heading = "Options")]
         mode: ListenAccess,
     },
-    /// Which networks Mesh Town accepts connections from: interface names, auto (automatic) or '*' (no restriction)
+    /// Which network interfaces Mesh Town accepts connections from: names, auto (automatic) or '*' (no restriction)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown access ifaces <NAME>... [--if-unset]")]
     Ifaces {
-        /// Interface names (br-lan), the single word auto (automatic) or '*' (no restriction).
+        /// Interface names (for example br-lan), the word auto (automatic) or '*' (no restriction).
         #[arg(value_name = "NAME", required = true, num_args = 1.., help_heading = "Options")]
         names: Vec<String>,
         /// Write only if the file has neither socks.ifaces nor web.ifaces yet (for autostart).

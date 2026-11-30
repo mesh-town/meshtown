@@ -63,24 +63,21 @@ fn admin_body_grant_revoke() {
 #[test]
 fn outcome_per_action_and_unchanged() {
     let x = |s: &str| MemberCmd::Admit { member: s.into() };
-    assert_eq!(outcome(&x("a"), "pc (1)", true), "Admitted pc (1).");
+    assert_eq!(outcome(&x("a"), "pc (1)", true), "Accepted pc (1).");
     assert_eq!(
         outcome(&exclude(None), "pc", true),
         "Removed pc from the town."
     );
     let un = MemberCmd::Unexclude { member: "a".into() };
-    assert_eq!(outcome(&un, "pc", true), "Withdrew the removal of pc.");
+    assert_eq!(outcome(&un, "pc", true), "Cancelled the removal of pc.");
     let b = MemberCmd::Block { member: "a".into() };
     assert_eq!(outcome(&b, "pc", true), "Blocked pc on this computer.");
     let ub = MemberCmd::Unblock { member: "a".into() };
     assert_eq!(outcome(&ub, "pc", true), "Unblocked pc.");
-    assert_eq!(
-        outcome(&admin(false), "pc", true),
-        "pc is now an administrator."
-    );
+    assert_eq!(outcome(&admin(false), "pc", true), "pc is now an admin.");
     assert_eq!(
         outcome(&admin(true), "pc", true),
-        "pc is no longer an administrator."
+        "pc is no longer an admin."
     );
 }
 
@@ -93,7 +90,7 @@ fn outcome_unchanged_says_already_admitted_or_removed() {
     let admit = MemberCmd::Admit { member: "a".into() };
     assert_eq!(
         unchanged(&admit),
-        "Nothing changed: pc is already admitted."
+        "Nothing changed: pc is already accepted."
     );
     assert_eq!(
         unchanged(&exclude(None)),
@@ -115,10 +112,10 @@ fn outcome_unchanged_says_already_blocked_or_not() {
 fn outcome_unchanged_says_already_administrator_or_not() {
     assert_eq!(
         unchanged(&admin(false)),
-        "Nothing changed: pc is already an administrator."
+        "Nothing changed: pc is already an admin."
     );
     assert_eq!(
         unchanged(&admin(true)),
-        "Nothing changed: pc is not an administrator."
+        "Nothing changed: pc is not an admin."
     );
 }

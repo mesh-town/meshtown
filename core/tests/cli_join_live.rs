@@ -81,7 +81,7 @@ fn unanswered_invite_waits_then_gives_up() {
     // then: it waited, then said the join goes on in the background; nothing on stdout
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains("Waiting for members of the town"),
+        stderr(&out).contains("waiting for the members listed in the invite"),
         "{}",
         stderr(&out)
     );

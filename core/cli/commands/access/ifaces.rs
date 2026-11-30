@@ -15,7 +15,8 @@ use crate::cli::exit::UsageError;
 use crate::config::config_file::{self, IfaceFilter};
 use crate::node::output::NET_NAME;
 
-const EXPECTED: &str = "a list of interface names without repeats was expected (auto — automatic, '*' — no restriction)";
+const EXPECTED: &str =
+    "Give a list of interface names with no repeats, or auto (automatic), or '*' (no restriction).";
 
 /// What to do with `--if-unset` given the state of the file.
 #[derive(Debug, PartialEq, Eq)]
@@ -47,7 +48,7 @@ pub(super) fn run(names: Vec<String>, if_unset: bool, g: &Globals) -> anyhow::Re
     let filter = parse_names(&names).map_err(|why| {
         let prog = crate::cli::program_name::program_name();
         anyhow::Error::new(UsageError(format!(
-            "{why}. See: {prog} access ifaces --help"
+            "{why}. For help, run: {prog} access ifaces --help"
         )))
     })?;
     let path = super::settings_io::settings_path(g)?;
@@ -66,7 +67,7 @@ pub(super) fn run(names: Vec<String>, if_unset: bool, g: &Globals) -> anyhow::Re
 /// `save_config_file` without an expected revision writes over it silently.
 pub(super) fn create_seeded(path: &Path, filter: &IfaceFilter) -> anyhow::Result<()> {
     if path.symlink_metadata().is_ok() {
-        anyhow::bail!("settings file already exists: creation cancelled");
+        anyhow::bail!("The settings file already exists, so Mesh Town did not create it.");
     }
     let now = crate::cli::commands::now_unix();
     let fresh = config_file::create_fresh(path, now, |s| {
@@ -75,9 +76,9 @@ pub(super) fn create_seeded(path: &Path, filter: &IfaceFilter) -> anyhow::Result
     })?;
     fresh
         .saved
-        .map_err(|e| anyhow::anyhow!("settings file was not created: {e:?}"))?;
+        .map_err(|e| anyhow::anyhow!("Mesh Town could not create the settings file: {e:?}"))?;
     eprintln!(
-        "Settings file created: {}; interfaces for the proxy and the page: {}.",
+        "Mesh Town created the settings file {}. Interfaces for the proxy and the page: {}.",
         path.display(),
         describe(filter)
     );
@@ -150,9 +151,9 @@ fn restart_tail(reply: &Value) -> Option<&'static str> {
     let proxy = restart_needed(reply, &["socks.ifaces"]);
     match (page, proxy) {
         (false, false) => None,
-        (true, false) => Some("the page picks it up"),
-        (false, true) => Some("the proxy picks it up"),
-        (true, true) => Some("the page and the proxy pick it up"),
+        (true, false) => Some("the page uses it"),
+        (false, true) => Some("the proxy uses it"),
+        (true, true) => Some("the page and the proxy use it"),
     }
 }
 
@@ -172,7 +173,7 @@ pub(super) fn offline(path: &Path, filter: &IfaceFilter) -> anyhow::Result<()> {
         s.process.web_ifaces = filter.clone();
     })?;
     eprintln!(
-        "Interface list saved: {} ({NET_NAME} is not running: applies at startup).",
+        "Interface list saved: {} ({NET_NAME} is not running, so the setting applies when it starts).",
         describe(filter)
     );
     Ok(())

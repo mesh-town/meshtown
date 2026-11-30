@@ -9,54 +9,54 @@ pub(crate) struct MemberArgs {
 
 #[derive(clap::Subcommand)]
 pub(crate) enum MemberCmd {
-    /// List the members of the town: who is in it, who waits for admission, who is online
+    /// List the members of the town. Show which members are online and which computers wait to join.
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member list [--net <TOWN>] [--json]")]
     List,
-    /// Admit a member who waits for admission (administrators only)
+    /// Accept a member who waits to join (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member admit <MEMBER> [--net <TOWN>] [--json]")]
     Admit {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
-    /// Remove a member from the town for everyone (administrators only)
+    /// Remove a member from the town for everyone (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member exclude <MEMBER> [--reason <TEXT>] [--net <TOWN>] [--json]")]
     Exclude {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
-        /// Why the member is removed, up to 80 characters; the removed member and administrators see it.
+        /// The reason for the removal, up to 80 characters. The member and the admins can see it.
         #[arg(long, value_name = "TEXT")]
         reason: Option<String>,
     },
-    /// Withdraw the removal of a member (administrators only)
+    /// Cancel the removal of a member (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member unexclude <MEMBER> [--net <TOWN>] [--json]")]
     Unexclude {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
     /// Refuse connections with a member on this computer only
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member block <MEMBER> [--net <TOWN>] [--json]")]
     Block {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
     /// Allow connections with a blocked member again
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member unblock <MEMBER> [--net <TOWN>] [--json]")]
     Unblock {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
-    /// Make a member an administrator, or take the role away (administrators only)
+    /// Make a member an admin, or take the admin role from a member (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member admin <MEMBER> [--revoke] [--net <TOWN>] [--json]")]
     Admin {
-        /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
-        /// Take the administrator role away instead of giving it.
+        /// Take the admin role from the member instead of giving it.
         #[arg(long)]
         revoke: bool,
     },

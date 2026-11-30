@@ -26,7 +26,7 @@ pub(super) fn reason_of(cmd: &MemberCmd) -> anyhow::Result<Option<String>> {
 pub(crate) fn check_reason(reason: Option<&str>) -> Result<Option<String>, UsageError> {
     let usage = |what: &str| {
         UsageError(format!(
-            "--reason {what}. See: {} member exclude --help",
+            "--reason {what}. For help, run: {} member exclude --help",
             program_name()
         ))
     };
@@ -71,13 +71,13 @@ pub(crate) fn outcome(cmd: &MemberCmd, label: &str, changed: bool) -> String {
 fn done_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
         MemberCmd::List => String::new(),
-        MemberCmd::Admit { .. } => format!("Admitted {label}."),
+        MemberCmd::Admit { .. } => format!("Accepted {label}."),
         MemberCmd::Exclude { .. } => format!("Removed {label} from the town."),
-        MemberCmd::Unexclude { .. } => format!("Withdrew the removal of {label}."),
+        MemberCmd::Unexclude { .. } => format!("Cancelled the removal of {label}."),
         MemberCmd::Block { .. } => format!("Blocked {label} on this computer."),
         MemberCmd::Unblock { .. } => format!("Unblocked {label}."),
-        MemberCmd::Admin { revoke: false, .. } => format!("{label} is now an administrator."),
-        MemberCmd::Admin { revoke: true, .. } => format!("{label} is no longer an administrator."),
+        MemberCmd::Admin { revoke: false, .. } => format!("{label} is now an admin."),
+        MemberCmd::Admin { revoke: true, .. } => format!("{label} is no longer an admin."),
     }
 }
 
@@ -85,13 +85,13 @@ fn done_text(cmd: &MemberCmd, label: &str) -> String {
 fn already_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
         MemberCmd::List => String::new(),
-        MemberCmd::Admit { .. } => format!("{label} is already admitted."),
+        MemberCmd::Admit { .. } => format!("{label} is already accepted."),
         MemberCmd::Exclude { .. } => format!("{label} is already removed from the town."),
         MemberCmd::Unexclude { .. } => format!("{label} is not removed."),
         MemberCmd::Block { .. } => format!("{label} is already blocked."),
         MemberCmd::Unblock { .. } => format!("{label} is not blocked."),
-        MemberCmd::Admin { revoke: false, .. } => format!("{label} is already an administrator."),
-        MemberCmd::Admin { revoke: true, .. } => format!("{label} is not an administrator."),
+        MemberCmd::Admin { revoke: false, .. } => format!("{label} is already an admin."),
+        MemberCmd::Admin { revoke: true, .. } => format!("{label} is not an admin."),
     }
 }
 

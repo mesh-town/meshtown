@@ -37,7 +37,7 @@ fn edit_file_without_file_creates_nothing() {
     let dir = scratch("absent");
     let path = dir.join("config.json");
     let e = edit_file(&path, "access", |_| {}).unwrap_err();
-    assert!(e.to_string().contains("no settings file"), "{e}");
+    assert!(e.to_string().contains("There is no settings file"), "{e}");
     assert!(e.to_string().contains("change the access"), "{e}");
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -49,7 +49,11 @@ fn edit_file_refuses_invalid_file_and_keeps_bytes() {
     let path = dir.join("config.json");
     std::fs::write(&path, "not json").unwrap();
     let e = edit_file(&path, "access", |_| panic!("must not run")).unwrap_err();
-    assert!(e.to_string().contains("settings file is unusable"), "{e}");
+    assert!(
+        e.to_string()
+            .contains("Mesh Town cannot use the settings file"),
+        "{e}"
+    );
     assert_eq!(std::fs::read(&path).unwrap(), b"not json");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -134,7 +138,11 @@ fn edit_file_gives_up_when_the_file_keeps_changing() {
         foreign_write(&path, &format!("other{n}"));
     })
     .unwrap_err();
-    assert!(e.to_string().contains("changed by someone else"), "{e}");
+    assert!(
+        e.to_string()
+            .contains("Another program changed the settings file"),
+        "{e}"
+    );
     let p = parsed(&path);
     assert_eq!(p.settings.net.node_name.as_deref(), Some("other2"));
     let _ = std::fs::remove_dir_all(&dir);

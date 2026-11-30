@@ -16,7 +16,10 @@ pub(crate) fn resolve_member(members: &Value, wanted: &str) -> Result<String, St
         list.iter().filter(|m| full_id(m).is_some()).collect()
     });
     if wanted.is_empty() {
-        return Err("the member is empty; give a name or the start of an id".to_string());
+        return Err(
+            "The member name or id is empty. Give a name or the first characters of an id."
+                .to_string(),
+        );
     }
     let by_name = match_by(&rows, |m| name_is(m, wanted));
     if !by_name.is_empty() {
@@ -78,7 +81,7 @@ fn unknown(wanted: &str) -> String {
     let short = wanted.chars().count() < MIN_ID_DIGITS;
     match short {
         true => format!(
-            "no member is named \"{wanted}\", and an id needs at least {MIN_ID_DIGITS} hex digits. Run `{} member list`",
+            "No member is named \"{wanted}\". An id needs at least {MIN_ID_DIGITS} characters. To see the members, run `{} member list`.",
             program_name()
         ),
         false => format!(
