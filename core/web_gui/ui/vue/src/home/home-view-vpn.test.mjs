@@ -3,6 +3,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT, ROUTE_VPN_NO_EXIT_TEXT } from "../common/words.ts";
+import { HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY } from "./home-card-texts.ts";
 import { panelCoversVpn, statePanel } from "./home-view.ts";
 
 const SELF = { self: true, online: true, id: "aaaa1111", id_full: "A".repeat(64), name: "me" };
@@ -63,5 +64,21 @@ describe("panelCoversVpn", () => {
     assert.equal(panelCoversVpn({ level: "orange", main: "Turning on the virtual network…", sub: "", actions: [], busy: true }), true);
     assert.equal(panelCoversVpn({ level: "grey", main: "Joining", sub: "", actions: [], busy: true }), false);
     assert.equal(panelCoversVpn({ level: "green", main: "x", sub: "", actions: ["pick-other"] }), false);
+  });
+});
+
+describe("statePanel with the VPN tile chosen and the VPN off", () => {
+  const off = (socks) => statePanel(snap({ state: "direct", exits: [] }, { socks, tunnel: { enabled: false, status: "off", iface: null, error: null } }), null, null, ctx(null, { vpnWanted: true }));
+
+  it("vpn-off panel with the proxy on names the proxy", () => {
+    const p = off({ enabled: true, listen: "127.0.0.1:1080" });
+    assert.equal(p.main, HOME_VPN_OFF_MAIN_PROXY);
+    assert.equal(p.line, HOME_VPN_OFF_MAIN_PROXY);
+  });
+
+  it("vpn-off panel with the proxy off keeps the direct text", () => {
+    const p = off({ enabled: false, listen: "" });
+    assert.equal(p.main, HOME_VPN_OFF_MAIN);
+    assert.equal(p.line, HOME_VPN_OFF_MAIN);
   });
 });
