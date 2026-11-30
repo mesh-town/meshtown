@@ -1,4 +1,4 @@
-# Node page
+# Mesh Town page
 
 The node page has a "Home" tab with the essentials: the state, joining a town, the exit choice, a proxy hint, the node name and the permission to be an exit for other members. It has six more tabs: "Towns", "Apps" (only if the virtual network is available), "Site checks", "Diagnostics", "Log" and "Settings". Each tab has its own address after the `#` sign (`#peers`, `#settings`, and so on). On a narrow screen, the tabs form a horizontal strip.
 

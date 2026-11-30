@@ -421,7 +421,7 @@ listening on `127.0.0.1:53`, and open it on another member as `127.0.0.1:2053`:
 On the other member, `dig @127.0.0.1 -p 2053 example.com` then goes through the network. See [CONFIG-FILE.md](CONFIG-FILE.md) and
 [WEB-API-config.md](WEB-API-config.md). There are no command-line flags for ports: use the page or the settings file.
 
-## Node page
+## Mesh Town page
 
 The node page is the web interface of the node. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.
 
