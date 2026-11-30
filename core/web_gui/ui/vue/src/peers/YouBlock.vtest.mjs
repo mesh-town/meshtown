@@ -1,6 +1,6 @@
-/* The "You in <town>" block, the Device settings section of a town tab: the whole page on a fake node with two towns.
+/* The "You in <town>" block, the This computer section of a town tab: the whole page on a fake node with two towns.
  * Town A is `main` ("friends"), this computer is called "alice-box" in it; town B is `k7q2xa` ("my devices"), the name there is
- * "bob-box". Contract: the block is `#you-block` (the Device settings section, `#peers/<slot>/device`, also with one town), the name field `#you-name`, the link that copies the name of the
+ * "bob-box". Contract: the block is `#you-block` (the This computer section, `#peers/<slot>/device`, also with one town), the name field `#you-name`, the link that copies the name of the
  * first town `#you-same-name` (not on the first town), the switch "let members open sites" `#you-exit-toggle`.
  * Everything the block saves goes to the address of its own town and never to `PUT /api/config`. */
 
@@ -15,7 +15,7 @@ const NAME_A = "alice-box";
 const NAME_B = "bob-box";
 const STALE = "settings were changed in another tab";
 const ON_TEXT = 'On: members of the town "my devices" can open sites through your internet connection, and sites will see your IP address.';
-const OFF_TEXT = `Off: members of the town "my devices" can't open sites through your internet connection.`;
+const OFF_TEXT = `Off: members of "my devices" can't open sites through your internet connection.`;
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
@@ -55,7 +55,7 @@ describe("on the second town", () => {
 });
 
 describe("one town", () => {
-  it("has the block in Device settings, with the name of this computer", async () => {
+  it("has the block in This computer, with the name of this computer", async () => {
     const page = await openOne();
     expect(page.block().exists()).toBe(true);
     expect(page.nameField().element.value).toBe(NAME_A);
@@ -91,7 +91,7 @@ describe("in the phone app", () => {
   });
 });
 
-describe("the block lives in Device settings only", () => {
+describe("the block lives in This computer only", () => {
   it("is not on Members", async () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
     expect(page.block().exists()).toBe(false);

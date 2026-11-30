@@ -123,8 +123,8 @@ export const SETTINGS_TOKEN_ROTATED = NET_NAME + " made a new token and now uses
 
 // --- Several networks ---
 export const SETTINGS_PARTIAL = "Saved, but some towns did not accept it:";
-export const SETTINGS_NAME_PER_NET = "Your name is set for each town: Towns \u2192 the town's tab \u2192 Device settings.";
+export const SETTINGS_NAME_PER_NET = "Your name is set for each town: Towns \u2192 the town's tab \u2192 This computer.";
 export const SETTINGS_ALL_NETS = "Applies to all your towns.";
 export const SETTINGS_STOP_ALL = "Stops all your towns. ";
-export const SETTINGS_LEAVE_DELETE_MULTI = "To leave or delete a town, open Towns \u2192 its tab \u2192 Device settings.";
+export const SETTINGS_LEAVE_DELETE_MULTI = "To leave or delete a town, open Towns \u2192 its tab \u2192 This computer.";
 export const SETTINGS_WEB_ACCESS_MULTI = "Which connections of this computer can open this page (Wi-Fi, cable)";

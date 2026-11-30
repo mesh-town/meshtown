@@ -143,7 +143,7 @@ describe("PendingInvites", () => {
       api.mockRejectedValueOnce(new ApiError(404, "not_found", "x", { error: "not_found", message: "x" }));
       await links(KEPT.hash)[1].trigger("click");
       await flushPromises();
-      expect(wrapper.get(`[data-invite="${KEPT.hash}"] [role="alert"]`).text()).toContain("no longer be shown");
+      expect(wrapper.get(`[data-invite="${KEPT.hash}"] [role="alert"]`).text()).toContain("no longer show it");
       expect(wrapper.get("dialog").element.open).toBe(false);
     });
 
@@ -160,7 +160,7 @@ describe("PendingInvites", () => {
       await links(KEPT.hash)[0].trigger("click");
       await flushPromises();
       expect(wrapper.find(`${row} [role="status"]`).exists()).toBe(false);
-      expect(wrapper.get(`${row} [role="alert"]`).text()).toContain("no longer be shown");
+      expect(wrapper.get(`${row} [role="alert"]`).text()).toContain("no longer show it");
       await links(KEPT.hash)[0].trigger("click");
       await flushPromises();
       expect(wrapper.find(`${row} [role="alert"]`).exists()).toBe(false);

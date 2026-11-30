@@ -2,7 +2,10 @@
 
 import { inAppPage } from "../home/browser-setup.ts";
 
+/** The text for a phone when `inApp` is true, else the text as is. */
+export const deviceText = (text: string, inApp: boolean): string => (inApp ? text.replace(/\bcomputer\b/g, "phone") : text);
+
 /** The text for the current device; call it inside a function, so the choice is made on every call. */
 export function forDevice(text: string): string {
-  return inAppPage() ? text.replace(/\bcomputer\b/g, "phone") : text;
+  return deviceText(text, inAppPage());
 }

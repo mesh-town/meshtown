@@ -66,7 +66,7 @@ export async function getInviteText(api: ApiFn, slot: string, hash: string): Pro
 const SENTENCES: Record<string, string> = {
   not_issuer: "Only the admin who made this invite can rename it.",
   not_admin: "Only admins can do this.",
-  not_found: "This invite has been used or has expired, or can no longer be shown.",
+  not_found: "Someone used this invite, or it expired, or Mesh Town can no longer show it.",
   invalid: "That label is not valid.",
   busy: "The town is starting, try again in a moment.",
 };

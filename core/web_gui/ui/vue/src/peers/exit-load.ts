@@ -15,7 +15,7 @@ export function exitLimitHint(limitAuto: number): string {
 
 /** The warning for the reason the exit gives; `null` — nothing to warn about (no overload, or the reason is not the owner's). */
 export function exitWarningText(reason: OverloadReason | null | undefined, limit: number): string | null {
-  const head = "This computer is turning members away: ";
+  const head = "This computer refuses connections from members: ";
   if (reason === "limit") return `${head}all ${limit} connections are in use. Raise the connection limit below.`;
   if (reason === "share") return `${head}a member has used up its share of the ${limit} connections. Raise the connection limit below.`;
   if (reason === "memory") return `${head}it is low on memory. Raising the limit will not help — fewer members or a machine with more memory will.`;

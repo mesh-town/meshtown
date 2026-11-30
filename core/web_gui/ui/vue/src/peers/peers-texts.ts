@@ -116,7 +116,7 @@ export function admissionRefusedList(names: string[]): string {
 // Sub-tabs of a town tab.
 export const NET_SUB_MEMBERS = "Members";
 export const NET_SUB_SERVICES = "Shared ports";
-export const NET_SUB_DEVICE = "Device settings";
+export const NET_SUB_DEVICE = "This computer";
 export const NET_SUBS_LABEL = "Town sections";
 
 // The small note after a member's name: how an admin labelled the invite this member came in with.

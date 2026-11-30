@@ -71,13 +71,13 @@ export const HOME_NAME_HINT = "Other members see this name. Leave the field empt
 // SetupWizard
 export const HOME_WIZARD_HEAD_JOIN = "Join a town";
 export const HOME_WIZARD_NOT_JOINED = "You haven't joined a town yet";
-export const HOME_WIZARD_INVITE_HINT = "Got an invite? Join that town. No invite? Create your own town and invite people you trust.";
+export const HOME_WIZARD_INVITE_HINT = "If you have an invite, join that town. If you have no invite, create your own town. Then invite people you trust.";
 export const HOME_WIZARD_TOWN_EXPLAIN = "A town is a private group of computers. Only its members can reach each other.";
 export const HOME_WIZARD_JOIN_BTN = "Join with an invite";
 export const HOME_WIZARD_CREATE_BTN = "Create a new town";
 export const HOME_WIZARD_TITLE = "Set up " + NET_NAME;
 export const HOME_WIZARD_JOINED = "✓ You joined the town";
-export const HOME_WIZARD_RESTART = "Restart " + NET_NAME + " and open this page again.";
+export const HOME_WIZARD_RESTART = "Restart " + NET_NAME + ". Then open this page again.";
 export const HOME_WIZARD_JOINED_NOT_RUNNING = "The town is saved, but " + NET_NAME + " isn't running yet";
 export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
@@ -88,7 +88,7 @@ export const HOME_WIZARD_STRICT_LEAD = "While " + NET_NAME + " runs, sites see t
 export const HOME_WIZARD_STRICT_OFF = "Open sites directly";
 export const HOME_WIZARD_STRICT_OFF_HINT = "Sites keep working, but they see where you really are.";
 export const HOME_WIZARD_STRICT_ON = "Keep sites closed";
-export const HOME_WIZARD_STRICT_VPN_OFF = "Let apps go online directly";
+export const HOME_WIZARD_STRICT_VPN_OFF = "Let apps connect directly";
 export const HOME_WIZARD_STRICT_VPN_ON = "Keep apps offline";
 export const HOME_WIZARD_STRICT_ON_HINT = "Sites don't open until " + NET_NAME + " and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.";
 export const HOME_PHONE_TITLE = "This phone";
@@ -110,17 +110,17 @@ export const HOME_COMPUTER_ALLOW = "Allow other members to open sites through th
 export const HOME_WIZARD_STRICT_VPN_LEAD = "Choose what the apps do while " + NET_NAME + " is stopped.";
 export const HOME_WIZARD_STRICT_VPN_ON_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps can't go online. Local addresses still work.";
 export const HOME_WIZARD_STRICT_VPN_ON_ALL = "While " + NET_NAME + " is stopped, no app but " + NET_NAME + " can go online. Local addresses still work.";
-export const HOME_WIZARD_STRICT_VPN_OFF_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps go online directly, from your real location.";
-export const HOME_WIZARD_STRICT_VPN_OFF_ALL = "While " + NET_NAME + " is stopped, apps go online directly, from your real location.";
+export const HOME_WIZARD_STRICT_VPN_OFF_CHOSEN = "While " + NET_NAME + " is stopped, the chosen apps connect directly, from your real location.";
+export const HOME_WIZARD_STRICT_VPN_OFF_ALL = "While " + NET_NAME + " is stopped, apps connect directly, from your real location.";
 export const HOME_WIZARD_STRICT_VPN_LATER = "The change takes effect the next time the virtual network turns on.";
 
 // The state panel when the virtual network is wanted but not running.
 export const HOME_PANEL_JOIN = "Join a town";
 export const HOME_PANEL_VPN_ON = "Turn on the virtual network";
 export const HOME_PANEL_VPN_RETRY = "Try again";
-export const HOME_VPN_OFF_MAIN_PROXY = `The virtual network is off — only apps set up to use the proxy go through ${NET_NAME}`;
+export const HOME_VPN_OFF_MAIN_PROXY = `The virtual network is off — only apps with the proxy in their settings go through ${NET_NAME}`;
 export const HOME_VPN_OFF_MAIN = "The virtual network is off — apps connect directly";
 export const HOME_VPN_OFF_SUB = (exit: string): string => `Turn it on to send apps through ${exit}.`;
-export const HOME_VPN_OFF_SUB_NO_EXIT = "Turn it on, then choose an exit below.";
+export const HOME_VPN_OFF_SUB_NO_EXIT = "Turn it on. Then choose an exit below.";
 export const HOME_VPN_STARTING = "Turning on the virtual network…";
 export const HOME_VPN_FAILED = "Couldn't turn on the virtual network";

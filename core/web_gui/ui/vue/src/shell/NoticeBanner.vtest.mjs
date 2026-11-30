@@ -1,5 +1,5 @@
 /* The red strip of notices (`#notice-banner`, role alert) above Members and on Home: one line per deleted network,
- * `"<net>" was deleted by an admin (<by_name>). This computer has left it.` and an `OK` button (`#notice-ok`) that sends
+ * `An admin (<by_name>) deleted "<net>". This computer has left it.` and an `OK` button (`#notice-ok`) that sends
  * `POST /api/notices/ack {id}` and, once the node stops listing the notice, makes the line go away. Oldest first.
  * The notices ride on the overview (`notices[]`) into `store.notices`. */
 
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deletedNotice, managedNode } from "../testing/managed-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 
-const TEXT = '"family" was deleted by an admin (anna). This computer has left it.';
+const TEXT = 'An admin (anna) deleted "family". This computer has left it.';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
@@ -23,7 +23,7 @@ describe("a notice about a deleted network", () => {
 
     it("an empty admin name leaves the name out", async () => {
       const page = await open(managedNode({ notices: [deletedNotice({ by_name: "" })] }), "peers");
-      expect(page.strip().text()).toContain('"family" was deleted by an admin. This computer has left it.');
+      expect(page.strip().text()).toContain('An admin deleted "family". This computer has left it.');
     });
 
     it("a null admin name leaves the name out too", async () => {

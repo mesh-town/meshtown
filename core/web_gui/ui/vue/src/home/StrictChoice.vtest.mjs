@@ -83,8 +83,8 @@ describe("StrictChoice", () => {
   describe("in the VPN branch", () => {
     const ON_CHOSEN = "While Mesh Town is stopped, the chosen apps can't go online. Local addresses still work.";
     const ON_ALL = "While Mesh Town is stopped, no app but Mesh Town can go online. Local addresses still work.";
-    const OFF_CHOSEN = "While Mesh Town is stopped, the chosen apps go online directly, from your real location.";
-    const OFF_ALL = "While Mesh Town is stopped, apps go online directly, from your real location.";
+    const OFF_CHOSEN = "While Mesh Town is stopped, the chosen apps connect directly, from your real location.";
+    const OFF_ALL = "While Mesh Town is stopped, apps connect directly, from your real location.";
     const LATER = "The change takes effect the next time the virtual network turns on.";
     const mountVpn = (strict, mode, tunnel = {}) => (mounted = mountSection(StrictChoice, {
       props: { vpn: true },
@@ -120,7 +120,7 @@ describe("StrictChoice", () => {
 
     it("the tiles name apps, not sites", () => {
       const { wrapper } = mountVpn(false, "all");
-      expect(wrapper.get("#strict-off").text()).toBe("Let apps go online directly");
+      expect(wrapper.get("#strict-off").text()).toBe("Let apps connect directly");
       expect(wrapper.get("#strict-on").text()).toBe("Keep apps offline");
     });
 

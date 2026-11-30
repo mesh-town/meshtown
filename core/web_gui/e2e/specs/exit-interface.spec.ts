@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/index';
 import { NetSubTabs } from '../pages/net-subtabs';
 
-// The field "Send exit traffic through" in Device settings: a choice is saved to the config and survives a reload;
+// The field "Send exit traffic through" in This computer: a choice is saved to the config and survives a reload;
 // a bad value of `exit.interface` in the settings file is reported next to the other file errors.
 
 const SELECT = '#you-exit-iface';

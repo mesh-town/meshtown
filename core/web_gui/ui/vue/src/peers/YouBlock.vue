@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The "Device settings" block of a network tab: this computer's name in that network, the "open sites through
+// The "This computer" block of a network tab: this computer's name in that network, the "open sites through
 // this computer" switch (not in the phone app) and the way out of the network. The name is saved on
 // Enter and when leaving the field; the parent acts on `leave`.
 import { computed, inject, ref, watch } from "vue";

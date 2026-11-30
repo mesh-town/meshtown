@@ -8,11 +8,11 @@ const NET_B = "k7q2xa";
 
 describe("netSubViews", () => {
   describe("on a computer", () => {
-    it("three sections in order: Members, Shared ports, Device settings", () => {
+    it("three sections in order: Members, Shared ports, This computer", () => {
       assert.deepEqual(netSubViews(false), [
         { id: "members", label: "Members" },
         { id: "services", label: "Shared ports" },
-        { id: "device", label: "Device settings" },
+        { id: "device", label: "This computer" },
       ]);
     });
   });
@@ -25,10 +25,10 @@ describe("netSubViews", () => {
       assert.ok(ids.includes("device"), "device stays");
     });
 
-    it("two sections: Members and Device settings, services is hidden", () => {
+    it("two sections: Members and This phone, services is hidden", () => {
       assert.deepEqual(netSubViews(true), [
         { id: "members", label: "Members" },
-        { id: "device", label: "Device settings" },
+        { id: "device", label: "This phone" },
       ]);
     });
   });

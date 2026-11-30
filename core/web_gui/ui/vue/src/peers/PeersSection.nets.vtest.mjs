@@ -207,7 +207,7 @@ describe("clicking the second tab", () => {
     expect(page.wrapper.find("#peers-list").exists(), "not the member list").toBe(false);
   });
 
-  it("keeps Device settings too", async () => {
+  it("keeps This computer too", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
     await page.whenTabClicked("my devices");
     expect(location.hash).toBe("#peers/" + NET_B + "/device");

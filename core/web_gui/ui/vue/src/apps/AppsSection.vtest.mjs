@@ -84,6 +84,6 @@ describe("AppsSection", () => {
   it("without_a_town_the_button_is_locked_and_the_reason_is_shown", () => {
     const { wrapper } = mountWith(["a.exe"], false, false);
     expect(wrapper.get("#tunnel-turn-on").element.disabled).toBe(true);
-    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Join a town first: the virtual network sends apps through its members.");
+    expect(wrapper.get("#vpn-power-blocked").text()).toBe("Join a town first. The virtual network sends apps through the members of your town.");
   });
 });

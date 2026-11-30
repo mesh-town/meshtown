@@ -1,6 +1,6 @@
 /* The "Networks" tab on a node with several networks: the "Rename" entry points and leaving a town.
  * Town A is `main` ("friends", peer-one and peer-two), town B is `k7q2xa` ("my devices", one other member: old-laptop).
- * Contract: with two or more towns "Rename" (the link of your row and the item of its menu) opens Device settings of the
+ * Contract: with two or more towns "Rename" (the link of your row and the item of its menu) opens This computer of the
  * town on show (`#peers/<slot>/device`) and focuses the name field of the "You in" block, `#you-name`; with one town it opens Home (`#home`) as before.
  * Leaving B sends one `POST /api/net/k7q2xa/members/leave {confirm:true}`, drops the tab of B and keeps the phrase under the list. */
 
@@ -19,15 +19,15 @@ afterEach(unmountPage);
 
 describe("rename", () => {
   describe("two towns", () => {
-    it("the link of your row opens Device settings of the town on show and focuses the name field", async () => {
+    it("the link of your row opens This computer of the town on show and focuses the name field", async () => {
       const page = await setup({ hash: "peers/" + NET_B });
       await page.whenRenameLinkClicked();
       expect(location.hash).toBe("#peers/" + NET_B + "/device");
-      expect(page.has("#you-block"), "Device settings are open").toBe(true);
+      expect(page.has("#you-block"), "This computer are open").toBe(true);
       expect(page.focusedId()).toBe("you-name");
     });
 
-    it("the menu item opens Device settings and focuses the name field", async () => {
+    it("the menu item opens This computer and focuses the name field", async () => {
       const page = await setup({ hash: "peers/" + NET_B });
       await page.whenMenuItemPicked("rename");
       expect(location.hash).toBe("#peers/" + NET_B + "/device");
@@ -41,7 +41,7 @@ describe("rename", () => {
       expect(page.focusedId()).toBe("you-name");
     });
 
-    it("already in Device settings — just focuses the name field", async () => {
+    it("already in This computer — just focuses the name field", async () => {
       const page = await setup({ hash: "peers/" + NET_B + "/device" });
       expect(page.has("#you-block")).toBe(true);
       expect(page.has("#peers-list"), "there is no member row to rename from").toBe(false);
@@ -112,7 +112,7 @@ describe("leaving the second town", () => {
   });
 });
 
-describe("leaving from Device settings", () => {
+describe("leaving from This computer", () => {
   it("\"Leave town…\" of the second town sends one confirmation to its address", async () => {
     const page = await setup({ hash: "peers/" + NET_B + "/device" });
     await page.whenLeaveFromDevice();

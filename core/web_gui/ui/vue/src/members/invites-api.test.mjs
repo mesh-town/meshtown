@@ -32,7 +32,7 @@ describe("parseInvites", () => {
 
 describe("inviteErrorText", () => {
   it("a known code gets a sentence; another one the node's message", () => {
-    assert.equal(inviteErrorText(new ApiError(404, "not_found", "x")), "This invite has been used or has expired, or can no longer be shown.");
+    assert.equal(inviteErrorText(new ApiError(404, "not_found", "x")), "Someone used this invite, or it expired, or Mesh Town can no longer show it.");
     assert.equal(inviteErrorText(new ApiError(500, "internal", "boom")), "Couldn't update the invites: boom");
   });
 });
