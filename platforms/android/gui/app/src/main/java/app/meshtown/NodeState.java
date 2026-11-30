@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 /** The part of the node's {@code /api/state} snapshot the app cares about. */
 final class NodeState {
-    static final String EXCLUDED_TEXT = "Banned from your town \u2014 tap \u22EE \u2192 Leave town and reset";
+    static final String EXCLUDED_TEXT = "Removed from your town. Tap \u22EE \u2192 Leave town and reset";
     static final NodeState UNREACHABLE = new NodeState(false, false, false, "direct", null, true, false, false, false);
 
     final boolean reachable;
@@ -155,7 +155,7 @@ final class NodeState {
 
     /** Name of the chosen exit for display; a placeholder when it is unknown. */
     String exitLabel() {
-        return exitName == null ? "exit" : exitName;
+        return exitName == null ? "your exit" : exitName;
     }
 
     /** One-line status: the notification text when no tunnel detail applies. */
@@ -170,14 +170,14 @@ final class NodeState {
             return "Join a town in the app";
         }
         if (!vpnOn) {
-            return "Not connected";
+            return "Sites open directly, without Mesh Town";
         }
         if ("exit".equals(route)) {
-            return "Connected via " + exitLabel();
+            return "Connected through " + exitLabel();
         }
         if ("unavailable".equals(route)) {
-            return exitName == null ? "Chosen exits are offline" : "Exit " + exitName + " is offline";
+            return exitName == null ? "Your exit is offline" : exitName + " is offline";
         }
-        return "Direct (no exit)";
+        return "Sites open directly";
     }
 }

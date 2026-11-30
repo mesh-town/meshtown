@@ -13,17 +13,17 @@ public class UpdateCheckTest {
 
     @Test
     public void unparsedPackageIsADownloadFailure() {
-        assertEquals("Download failed.", UpdateCheck.refusal(3070, 0, false, false));
+        assertEquals("The download failed.", UpdateCheck.refusal(3070, 0, false, false));
     }
 
     @Test
     public void olderPackageIsRefused() {
-        assertEquals("Already up to date.", UpdateCheck.refusal(3070, 3050, true, true));
+        assertEquals("Mesh Town is already up to date.", UpdateCheck.refusal(3070, 3050, true, true));
     }
 
     @Test
     public void equalVersionIsRefused() {
-        assertEquals("Already up to date.", UpdateCheck.refusal(3070, 3070, true, true));
+        assertEquals("Mesh Town is already up to date.", UpdateCheck.refusal(3070, 3070, true, true));
     }
 
     @Test
@@ -33,6 +33,6 @@ public class UpdateCheckTest {
 
     @Test
     public void olderWithOtherSignerReportsVersionFirst() {
-        assertEquals("Already up to date.", UpdateCheck.refusal(3070, 3050, false, true));
+        assertEquals("Mesh Town is already up to date.", UpdateCheck.refusal(3070, 3050, false, true));
     }
 }

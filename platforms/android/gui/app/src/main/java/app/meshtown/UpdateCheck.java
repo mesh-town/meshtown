@@ -2,7 +2,7 @@ package app.meshtown;
 
 /** Decides whether a downloaded package is worth handing to the installer. */
 final class UpdateCheck {
-    static final String DOWNLOAD_FAILED = "Download failed.";
+    static final String DOWNLOAD_FAILED = "The download failed.";
 
     private UpdateCheck() {}
 

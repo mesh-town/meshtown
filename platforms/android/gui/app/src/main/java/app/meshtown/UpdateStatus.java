@@ -5,8 +5,8 @@ import android.content.pm.PackageInstaller;
 /** Short user-facing text for a failed install session. */
 final class UpdateStatus {
     static final String OTHER_KEY =
-            "This build was signed with a different key; install the official build once by hand.";
-    static final String UP_TO_DATE = "Already up to date.";
+            "The update has a different signature from this app. Install the official app once by hand.";
+    static final String UP_TO_DATE = "Mesh Town is already up to date.";
 
     private UpdateStatus() {}
 
@@ -20,11 +20,11 @@ final class UpdateStatus {
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
                 return OTHER_KEY;
             case PackageInstaller.STATUS_FAILURE_STORAGE:
-                return "Not enough storage for the update.";
+                return "This phone does not have enough storage for the update.";
             case PackageInstaller.STATUS_FAILURE_ABORTED:
-                return "Update cancelled.";
+                return "The update was cancelled.";
             default:
-                return "Update failed.";
+                return "The update failed.";
         }
     }
 }

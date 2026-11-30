@@ -34,11 +34,11 @@ final class InviteScan {
     static String message(Outcome o) {
         switch (o) {
             case UNAVAILABLE:
-                return "Scanner unavailable on this device";
+                return "The scanner is not available on this phone";
             case NOT_INVITE:
                 return "This QR code is not an invite";
             case NOTHING_FOUND:
-                return "No QR code found in the photo";
+                return "Mesh Town found no QR code in the photo";
             default:
                 return null;
         }
