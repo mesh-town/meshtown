@@ -303,3 +303,83 @@ async fn source_comes_back_after_its_hub_ended() {
     let (_, _, payload) = rig.device_packet().await.expect("no reply after the hub restarted");
     assert_eq!(payload, b"back".to_vec());
 }
+
+async fn error_frame(conn: &mut TcpStream, conn_id: u16) {
+    conn.write_all(&Vec::<u8>::from(Packet::build_error_packet(conn_id))).await.unwrap();
+}
+
+async fn expect_reply(rig: &mut Rig, from: &str, payload: &[u8]) {
+    let (got_from, _, got) = rig.device_packet().await.expect("no reply in the device");
+    assert_eq!((got_from, got), (from.parse().unwrap(), payload.to_vec()));
+}
+
+#[tokio::test]
+async fn reply_for_retired_conn_id_is_dropped() {
+    let mut rig = Rig::plain(|_| {}).await;
+    rig.send(5000, [192, 0, 2, 1], 7, b"one");
+    let mut conn = rig.accept().await;
+    let id = frame(&mut conn).await.header.conn_id;
+    reply(&mut conn, id.wrapping_add(1), "192.0.2.1:7", b"late").await;
+    assert!(
+        rig.device_packet().await.is_none(),
+        "a reply for another conn_id reached the device"
+    );
+    reply(&mut conn, id, "192.0.2.1:7", b"ok").await;
+    expect_reply(&mut rig, "192.0.2.1:7", b"ok").await;
+}
+
+#[tokio::test]
+async fn error_frame_keeps_the_hub() {
+    let mut rig = Rig::plain(|_| {}).await;
+    rig.send(5000, [192, 0, 2, 1], 7, b"one");
+    rig.send(5000, [192, 0, 2, 2], 7, b"two");
+    let mut conn = rig.accept().await;
+    let id = frame(&mut conn).await.header.conn_id;
+    frame(&mut conn).await;
+    error_frame(&mut conn, id).await;
+    reply(&mut conn, id, "192.0.2.1:7", b"ok").await;
+    expect_reply(&mut rig, "192.0.2.1:7", b"ok").await;
+    rig.no_new_connection().await;
+}
+
+#[tokio::test]
+async fn new_flow_to_known_destination_gets_replies() {
+    let mut rig = Rig::plain(|args| args.udp_timeout = 3).await;
+    rig.send(5000, [192, 0, 2, 1], 7, b"a");
+    rig.send(5000, [192, 0, 2, 2], 7, b"b");
+    let mut conn = rig.accept().await;
+    let id = frame(&mut conn).await.header.conn_id;
+    frame(&mut conn).await;
+    // Flow B keeps the hub alive while flow A runs out.
+    for _ in 0..8 {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        rig.send(5000, [192, 0, 2, 2], 7, b"b");
+    }
+    rig.send(5000, [192, 0, 2, 1], 7, b"a2");
+    loop {
+        let packet = frame(&mut conn).await;
+        assert_eq!(packet.header.conn_id, id, "the hub changed its conn_id");
+        if packet.data == b"a2".to_vec() {
+            break;
+        }
+    }
+    rig.no_new_connection().await;
+    reply(&mut conn, id, "192.0.2.1:7", b"back").await;
+    expect_reply(&mut rig, "192.0.2.1:7", b"back").await;
+}
+
+#[tokio::test]
+async fn gateway_close_opens_a_fresh_connection() {
+    let mut rig = Rig::plain(|_| {}).await;
+    rig.send(5000, [192, 0, 2, 1], 7, b"one");
+    let mut conn = rig.accept().await;
+    frame(&mut conn).await;
+    drop(conn);
+    tokio::time::sleep(QUIET).await;
+    rig.send(5000, [192, 0, 2, 1], 7, b"again");
+    let mut fresh = rig.accept().await;
+    let packet = frame(&mut fresh).await;
+    assert_eq!(packet.data, b"again".to_vec());
+    reply(&mut fresh, packet.header.conn_id, "192.0.2.1:7", b"back").await;
+    expect_reply(&mut rig, "192.0.2.1:7", b"back").await;
+}
