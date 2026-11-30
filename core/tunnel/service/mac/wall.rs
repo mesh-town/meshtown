@@ -1,6 +1,6 @@
 //! The protection of the VPN apps' traffic on macOS: while the tunnel is down and the record stands, nothing
 //! leaves the machine except to the local networks and for name and address lookup. The rules live in an anchor
-//! of the packet filter (`pf`); The `Pf` trait wraps the system calls, so tests can replace them.
+//! of the packet filter (`pf`). The `Pf` trait wraps the system calls, so tests can replace them.
 
 use std::net::IpAddr;
 use std::sync::Mutex;

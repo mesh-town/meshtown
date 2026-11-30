@@ -107,10 +107,10 @@ const RANK_ROUTE: u8 = 0;
 const RANK_PUBLIC: u8 = 1;
 /// Rank: other address (VM bridges, docker, private network).
 const RANK_OTHER: u8 = 2;
-/// Rank: other tunnel 100.64/10.
+/// Rank: a tunnel of another VPN (100.64/10).
 const RANK_TUNNEL: u8 = 3;
 
-/// Rank of an address: default route, public, other, other tunnel (100.64/10; it is
+/// Rank of an address: default route, public, other, tunnel of another VPN (100.64/10; it is
 /// last even if it is the default-route address).
 fn rank(addr: &SocketAddr, primary: &PrimaryIps) -> u8 {
     let ip = addr.ip();

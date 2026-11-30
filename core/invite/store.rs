@@ -116,7 +116,7 @@ pub fn settle(me: PeerId, rivals: &[PeerId]) -> Settle {
     Settle::Win
 }
 
-/// Live other claims: without our own, tombstones and ones older than `CLAIM_STALE_SECS` (a claim "from the future" is live).
+/// Live claims of other nodes: without our own, tombstones and ones older than `CLAIM_STALE_SECS` (a claim "from the future" is live).
 pub fn live_rivals(entries: &[ReplicaEntry], me: PeerId, now_unix: u64) -> Vec<PeerId> {
     let fresh =
         |e: &&ReplicaEntry| now_unix.saturating_sub(e.ts_micros / 1_000_000) <= CLAIM_STALE_SECS;
@@ -200,7 +200,7 @@ impl Ledger {
             .map_err(NetError::into_anyhow)
     }
 
-    /// Authors of live other claims on this hash.
+    /// Authors of live claims of other nodes on this hash.
     pub async fn rival_claims(&self, hash: &str, now_unix: u64) -> Result<Vec<PeerId>> {
         let entries = self.exact(claim_key(hash)).await?;
         Ok(live_rivals(&entries, self.replica.me(), now_unix))

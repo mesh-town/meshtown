@@ -33,7 +33,7 @@ pub trait PacketPath: Send + Sync {
     fn as_any(&self) -> &dyn Any;
 }
 
-/// Connectivity: path search and punching. A unknown key at the address gives `WrongPeer`, no path gives `NoRoute`.
+/// Connectivity: path search and punching. An unknown key at the address gives `WrongPeer`, no path gives `NoRoute`.
 pub trait Connector: Send + Sync {
     fn kind(&self) -> &'static str;
     fn local_addr(&self) -> PeerAddr;
