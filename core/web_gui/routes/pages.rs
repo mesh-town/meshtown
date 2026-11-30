@@ -14,6 +14,12 @@ use super::page_encoding::accepts_gzip;
 use crate::gzip::inflate_gzip;
 use crate::web_gui::App;
 
+#[cfg(feature = "ui-from-disk")]
+#[path = "pages_disk.rs"]
+mod disk;
+#[cfg(feature = "ui-from-disk")]
+pub use disk::set_ui_dir;
+
 #[cfg(test)]
 #[path = "pages_tests.rs"]
 mod tests;
@@ -81,11 +87,28 @@ async fn serve_page(
 /// like the other routes of the router.
 pub(super) fn register(router: Router<Arc<App>>) -> Router<Arc<App>> {
     let mut router = router;
+    #[cfg(feature = "ui-from-disk")]
+    if let Some(dir) = disk::ui_dir() {
+        return register_disk(router, dir);
+    }
     for &(path, content_type, body) in PAGES {
         router = router.route(
             path,
             get(move |headers: HeaderMap| serve_page(headers, content_type, body))
                 .fallback(bad_method),
+        );
+    }
+    router
+}
+
+/// Same routes as `register`, with the bodies read from `dir` (feature `ui-from-disk`).
+#[cfg(feature = "ui-from-disk")]
+fn register_disk(router: Router<Arc<App>>, dir: &'static std::path::Path) -> Router<Arc<App>> {
+    let mut router = router;
+    for &(path, content_type, _) in PAGES {
+        router = router.route(
+            path,
+            get(move || disk::serve_disk(dir, path, content_type)).fallback(bad_method),
         );
     }
     router

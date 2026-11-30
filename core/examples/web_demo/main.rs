@@ -88,6 +88,11 @@ async fn start_web_if_enabled(
         println!("page: not started (--no-web)");
         return None;
     }
+    #[cfg(feature = "ui-from-disk")]
+    if let Some(dir) = &args.ui_dir {
+        web_gui::set_ui_dir(dir.clone());
+        println!("page files are read from {}", dir.display());
+    }
     let mut opts = WebOptions::for_run(run);
     opts.port = args.port;
     opts.fixed_token = args.token.clone();

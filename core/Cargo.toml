@@ -129,6 +129,8 @@ net-hyper = ["dep:townjump-dht", "dep:townjump-dht-peeroxide", "dep:townjump-key
 # Heap profile on the watchdog's signal (node/alloc.rs): Linux only, off by default.
 heap-prof = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
 gui = ["dep:tray-icon"]
+# Development only: `web_demo --ui-dir <dir>` reads the page files from disk on each request. Off in every release build.
+ui-from-disk = []
 # The hidden `tunnel-helper` subcommand: a TUN device through tun2proxy to the node's SOCKS port (tunnel/); off in the console builds.
 tunnel = ["net-hyper", "dep:tun2proxy", "dep:tokio-util"]
 

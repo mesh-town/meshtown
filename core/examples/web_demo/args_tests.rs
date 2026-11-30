@@ -38,3 +38,10 @@ fn the_role_flags_pick_the_demo_role() {
     assert_eq!(role(&["--second-admin"]), DemoRole::SecondAdmin);
     assert_eq!(role(&["--role", "member"]), DemoRole::Member);
 }
+
+#[cfg(not(feature = "ui-from-disk"))]
+#[test]
+fn release_build_has_no_ui_dir() {
+    // the flag exists only with the development feature
+    assert!(Args::try_parse_from(["web_demo", "--ui-dir", "somewhere"]).is_err());
+}

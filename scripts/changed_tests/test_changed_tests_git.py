@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from changed_tests_fixtures import _GitRepo, changed_tests
+from changed_tests_fixtures import _GitRepo, _sources, changed_tests
 
 
 class ChangedFiles(unittest.TestCase):
@@ -36,6 +36,24 @@ class ChangedFiles(unittest.TestCase):
                 ["outside/new_file.txt", "src/committed.rs", "src/modified.rs"],
                 "a commit on the branch + uncommitted + untracked outside core/ — all three",
             )
+
+    def test_renamed_page_file_keeps_old_path(self):
+        css = "".join(f".rule-{i} {{ color: red; }}\n" for i in range(20))
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _GitRepo(Path(tmp))
+            repo.write("core/web_gui/ui/css/01-a.css", css)
+            repo.commit_all("baseline")
+            repo.checkout_branch("feature")
+            (repo.root / "core/web_gui/ui/css/01-a.css").unlink()
+            repo.write("core/web_gui/ui/css/01-b.css", css)
+            repo.commit_all("rename the page file")
+
+            with repo.cd_root():
+                changed = changed_tests.changed_files("main")
+
+        self.assertIn("core/web_gui/ui/css/01-a.css", changed, "a rename must list the old path too")
+        self.assertIn("core/web_gui/ui/css/01-b.css", changed)
+        self.assertFalse(changed_tests.select(changed, _sources()).ui_gate)
 
     def test_unknown_base_exits_with_code_2(self):
         with tempfile.TemporaryDirectory() as tmp:

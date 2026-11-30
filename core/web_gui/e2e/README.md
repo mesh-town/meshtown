@@ -11,6 +11,7 @@ From the repository root:
 | `make web-check` | the `demo` target (the example server `core/examples/web_demo/`); builds it with cargo, 4 workers |
 | `make web-check-node` | the `node` target (the real `meshtown`); builds it with cargo, 1 worker (its own target per test) |
 | `make web-check-nobuild`, `make web-check-node-nobuild` | the same sets without `cargo`, for running prebuilt binaries while other builds are going on |
+| `make web-check-ui` | page-only gate: builds the bundle, runs vitest, the type check and the `demo` target on a cached `web_demo` that reads the page files from disk (`--ui-dir`, development feature `ui-from-disk`); runs `cargo` only when the Rust sources changed |
 | `make web-check-lint` | `tsc --noEmit` and ESLint (`--max-warnings 0`) |
 
 The `-nobuild` targets take the binary from `E2E_DEMO_BIN` / `E2E_NODE_BIN` (by default

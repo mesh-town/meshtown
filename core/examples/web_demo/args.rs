@@ -76,6 +76,10 @@ pub(crate) struct Args {
     /// Do not start the page at all — everything else is prepared as usual.
     #[arg(long)]
     pub(crate) no_web: bool,
+    /// Read the page files from this directory on each request (development only; needs feature `ui-from-disk`).
+    #[cfg(feature = "ui-from-disk")]
+    #[arg(long)]
+    pub(crate) ui_dir: Option<std::path::PathBuf>,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]

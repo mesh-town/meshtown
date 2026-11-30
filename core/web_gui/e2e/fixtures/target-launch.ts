@@ -154,8 +154,11 @@ async function spawnChild(
   return child;
 }
 
+// `E2E_UI_DIR` (set by `make web-check-ui`): the demo reads the page files from this directory.
 export function demoArgs(port: number, token: string, flags: Required<TargetFlags>): string[] {
+  const uiDir = process.env.E2E_UI_DIR;
   return [
+    ...(uiDir ? ['--ui-dir', uiDir] : []),
     '--port',
     String(port),
     '--token',
