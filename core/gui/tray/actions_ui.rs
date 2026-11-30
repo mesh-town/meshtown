@@ -1,4 +1,4 @@
-//! Tray action items under the exits submenu: "Invite a member" and the checkbox "Allow sites to open via this computer" on top of muda. It knows nothing about the
+//! Tray action items under the exits submenu: "Invite a member" and the checkbox `SERVE_TEXT` on top of muda. It knows nothing about the
 //! node or HTTP — only about the ready label (`InviteNote`) and availability from `ExitMenu`.
 //! Links: `Core::attach_ui` builds `ActionsUi` and inserts it through `menu_build::build_menu`;
 //! `Core::apply_exits` calls `apply_exit_menu`, `TrayCmd::Invite` calls `show_invite`.

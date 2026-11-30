@@ -161,7 +161,7 @@ pub(crate) fn run(core: Core) -> ! {
     app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     app.run();
 
-    // Someone sent `stop:` — carry on without an icon, like Linux.
+    // Someone sent `stop:`: the loop continues without an icon, as on Linux.
     match CORE.with(|cell| cell.borrow_mut().take()) {
         Some(core) => fallback(core, "the macOS loop stopped"),
         None => exit_now(1),

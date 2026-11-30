@@ -1,6 +1,6 @@
 //! The `GET`/`PUT /api/config` response as the poller reads it: `rev` and the selected exits.
 //!
-//! What it does: a single parse of the response into `ConfigDoc` (`rev`, `config.route.exits`); a missing key and a foreign
+//! What it does: a single parse of the response into `ConfigDoc` (`rev`, `config.route.exits`); a missing key and an unknown
 //! type both give the field default (`rev` is `None`, `exits` is empty), as with the snapshot selection.
 //! What it does not do: it does not read the settings file (`config_file/*`) and does not write the `PUT` body.
 //! Links: `poller_exit.rs` takes `rev` and the list of exits from here; the field readers are in `snapshot::lenient`.

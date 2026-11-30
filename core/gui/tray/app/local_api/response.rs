@@ -1,6 +1,6 @@
 //! Pure parsing of the raw response bytes: the start of the status line, the end of the headers within the first 16 KiB,
 //! the body length by `Content-Length` (or up to the end of the bytes received), an upper bound of 1 MiB on the body,
-//! `Transfer-Encoding` is not supported. The bytes of a foreign response are not copied into the error text.
+//! `Transfer-Encoding` is not supported. The bytes of an unknown response are not copied into the error text.
 
 use super::types::ApiError;
 
