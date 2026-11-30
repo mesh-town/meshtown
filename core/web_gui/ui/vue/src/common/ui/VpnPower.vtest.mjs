@@ -3,15 +3,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../core/api.ts";
 import { baseConfig, baseState, mountSection } from "../../testing/section.mjs";
+import { VPN_POWER_OFF_NOTE, VPN_POWER_OFF_NOTE_PROXY } from "../pac-texts.ts";
 import VpnPower from "./VpnPower.vue";
 
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
 const EXIT = [{ id: "bob", id_full: "bob-full", name: "Bob", active: true }];
 let mounted;
-const mount = (tunnel, { exits = [], mode = "all", props = {} } = {}) => (mounted = mountSection(VpnPower, {
+const mount = (tunnel, { exits = [], mode = "all", props = {}, socks = { enabled: false, listen: "" } } = {}) => (mounted = mountSection(VpnPower, {
   props: { context: "wizard", ...props },
-  state: baseState({ tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel }, route: { exits } }),
+  state: baseState({ tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel }, route: { exits }, socks }),
   config: baseConfig({ tunnel: { available: true, apps_mode: mode, apps: mode === "selected" ? ["a.exe"] : [] } }),
 }));
 const title = (w) => w.get("#tunnel-state").text();
@@ -22,11 +23,21 @@ describe("VpnPower", () => {
   it("off: the title, the note and the main button", () => {
     const { wrapper } = mount({});
     expect(title(wrapper)).toBe("The virtual network is off");
-    expect(wrapper.text()).toContain("Apps connect directly. Nothing goes through Mesh Town yet. The system asks for administrator rights once.");
+    expect(wrapper.text()).toContain(VPN_POWER_OFF_NOTE);
     const btn = wrapper.get("#tunnel-turn-on");
     expect(btn.text()).toBe("Turn on the virtual network");
     expect(btn.classes()).toContain("btn-primary");
     expect(btn.element.disabled).toBe(false);
+  });
+
+  it("off with the proxy on says only set-up apps go through", () => {
+    const { wrapper } = mount({}, { socks: { enabled: true, listen: "127.0.0.1:1080" } });
+    expect(wrapper.get(".vpn-power__note").text()).toBe(VPN_POWER_OFF_NOTE_PROXY);
+  });
+
+  it("off with the proxy off keeps the direct note", () => {
+    const { wrapper } = mount({}, { socks: { enabled: false, listen: "" } });
+    expect(wrapper.get(".vpn-power__note").text()).toBe(VPN_POWER_OFF_NOTE);
   });
 
   it("off with a blocked reason: the button is locked and the reason is text beside it", () => {

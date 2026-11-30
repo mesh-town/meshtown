@@ -10,7 +10,7 @@ import type { ChosenExit, ConfigDocument, ConfigMeta, NetBrief, NodeState, PeerI
 import { netName } from "../core/slots.ts";
 import { getPath } from "../settings/settings-fields.ts";
 import { metaHas } from "../settings/settings-view.ts";
-import { inAppPage } from "./browser-setup.ts";
+import { inAppPage, proxyView } from "./browser-setup.ts";
 import { busyLines, exitIsBusy } from "./exit-busy.ts";
 import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from "./exit-busy-texts.ts";
 import { exitCandidates } from "./exit-list.ts";
@@ -20,7 +20,7 @@ import {
   HOME_WAIT_STARTING, HOME_WAIT_STOPPING, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
 import {
-  HOME_PANEL_JOIN, HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
+  HOME_PANEL_JOIN, HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
 } from "./home-card-texts.ts";
 import type { JoinProgress } from "./join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
@@ -142,7 +142,8 @@ function vpnOffPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView 
   if (ctx.vpnFailed || status === "error") return { level: "red", main: HOME_VPN_FAILED, line: HOME_VPN_FAILED, sub: state.tunnel.error ?? "", actions: ["vpn-on"] };
   const exit = (state.route?.exits || []).find((e) => e.active);
   const sub = exit ? HOME_VPN_OFF_SUB(peerLabel(exit, false, state.peers || [])) : HOME_VPN_OFF_SUB_NO_EXIT;
-  return { level: "orange", main: HOME_VPN_OFF_MAIN, line: HOME_VPN_OFF_MAIN, sub, actions: ["vpn-on"] };
+  const main = proxyView(state).on ? HOME_VPN_OFF_MAIN_PROXY : HOME_VPN_OFF_MAIN;
+  return { level: "orange", main, line: main, sub, actions: ["vpn-on"] };
 }
 
 /** The panel already offers to turn the VPN on or says it is turning on: the power block would only repeat it. */

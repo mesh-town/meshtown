@@ -126,6 +126,7 @@ export const TUNNEL_SWITCH_LABEL = "Virtual network";
 export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that, the virtual network turns on automatically, including after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
 export const VPN_POWER_OFF_TITLE = "The virtual network is off";
+export const VPN_POWER_OFF_NOTE_PROXY = `Only apps set up by hand to use the ${NET_NAME} proxy go through it; the others connect directly. The virtual network carries apps without that setup. The system asks for administrator rights once.`;
 export const VPN_POWER_OFF_NOTE = `Apps connect directly. Nothing goes through ${NET_NAME} yet. The system asks for administrator rights once.`;
 export const VPN_POWER_STARTING_TITLE = "Turning on…";
 export const VPN_POWER_STARTING_NOTE = "If the system asks for administrator rights, allow it.";

@@ -4,12 +4,13 @@
 import { computed, inject, ref } from "vue";
 import {
   TUNNEL_TRY_AGAIN, TUNNEL_TURN_ON, TUNNEL_USE_PROXY, VPN_POWER_CHOOSE_EXIT, VPN_POWER_ERROR_FALLBACK, VPN_POWER_ERROR_TITLE, VPN_POWER_NO_EXIT_NOTE, VPN_POWER_NO_EXIT_TITLE,
-  VPN_POWER_OFF_NOTE, VPN_POWER_OFF_TITLE, VPN_POWER_ON_ALL, VPN_POWER_ON_CHOSEN, VPN_POWER_ON_TITLE, VPN_POWER_STARTING_NOTE, VPN_POWER_STARTING_TITLE, VPN_POWER_TURN_OFF,
+  VPN_POWER_OFF_NOTE, VPN_POWER_OFF_NOTE_PROXY, VPN_POWER_OFF_TITLE, VPN_POWER_ON_ALL, VPN_POWER_ON_CHOSEN, VPN_POWER_ON_TITLE, VPN_POWER_STARTING_NOTE, VPN_POWER_STARTING_TITLE, VPN_POWER_TURN_OFF,
 } from "../pac-texts.ts";
 import { peerLabel } from "../words.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { appsMode } from "../../home/apps-mode.ts";
 import { setTunnel } from "../../home/tunnel-actions.ts";
+import { proxyView } from "../../home/browser-setup.ts";
 import { tunnelView } from "../../home/tunnel-toggle.ts";
 
 const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string; quiet?: boolean }>();
@@ -36,8 +37,9 @@ const chosen = computed(() => appsMode(store.config?.tunnel) === "selected");
 const TITLES: Record<Kind, () => string> = {
   off: () => VPN_POWER_OFF_TITLE, starting: () => VPN_POWER_STARTING_TITLE, on: () => VPN_POWER_ON_TITLE, "no-exit": () => VPN_POWER_NO_EXIT_TITLE, error: () => VPN_POWER_ERROR_TITLE,
 };
+const offNote = computed(() => (proxyView(store.state).on ? VPN_POWER_OFF_NOTE_PROXY : VPN_POWER_OFF_NOTE));
 const NOTES: Record<Kind, () => string> = {
-  off: () => VPN_POWER_OFF_NOTE, starting: () => VPN_POWER_STARTING_NOTE, "no-exit": () => VPN_POWER_NO_EXIT_NOTE, error: () => reason.value,
+  off: () => offNote.value, starting: () => VPN_POWER_STARTING_NOTE, "no-exit": () => VPN_POWER_NO_EXIT_NOTE, error: () => reason.value,
   on: () => (chosen.value ? VPN_POWER_ON_CHOSEN(exitName.value) : VPN_POWER_ON_ALL(exitName.value)),
 };
 const title = computed(() => TITLES[kind.value]());
