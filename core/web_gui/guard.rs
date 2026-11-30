@@ -67,7 +67,7 @@ fn bad_host_response(host: &str) -> Response {
     json_err(StatusCode::FORBIDDEN, "bad_host", &text)
 }
 
-/// Absolute-form target (`GET http://... HTTP/1.1`) — immediately a "foreign host", before `Host`.
+/// Absolute-form target (`GET http://... HTTP/1.1`) — immediately an "unknown host", before `Host`.
 fn check_absolute_form(uri: &Uri, host: &str) -> Result<(), Response> {
     if uri.authority().is_some() {
         return Err(bad_host_response(host));

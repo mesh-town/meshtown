@@ -32,7 +32,7 @@ export class ApiError extends Error {
   }
 }
 
-// Structural shape of an error: `ApiError` or any object with the same fields (test stubs, foreign `Error`s).
+// Structural shape of an error: `ApiError` or any object with the same fields (test stubs, `Error`s from other realms).
 export interface ApiErrorLike {
   message: string;
   code?: string;

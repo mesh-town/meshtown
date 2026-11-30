@@ -102,7 +102,7 @@ const READY_TIMEOUT_MS = 20000;
 
 // The only place that parses the target kind (Five Lines of Code — one enum parse for the whole file):
 // the rest of the code (launchTarget, spawnChild, raceReady…) gets a ready LaunchPlan, and `spec.kind` is
-// no longer checked. Node specifics (config and key) are in `node-config.ts`; the plan from the flags
+// not checked again. Node specifics (config and key) are in `node-config.ts`; the plan from the flags
 // is assembled here, in its branch.
 async function planLaunch(spec: LaunchSpec, port: number, socksPort?: number): Promise<LaunchPlan> {
   const flags = withSocksOverride(spec.flags, socksPort);
@@ -130,7 +130,7 @@ async function planLaunch(spec: LaunchSpec, port: number, socksPort?: number): P
 }
 
 // The demo puts its config in `$TMPDIR/mesh-web-demo-<pid>`; the shared OS directory survives SIGKILL and
-// on a repeated pid gives a foreign directory (permissions 000/555 from earlier cases) — the target then exits
+// on a repeated pid gives a directory of an earlier run (permissions 000/555 from earlier cases) — the target then exits
 // before becoming ready. A separate TMPDIR per target (inside the tree's workDir) rules out the collision.
 async function privateTmpDir(workDir: string): Promise<string> {
   const dir = path.join(workDir, 'tmp');

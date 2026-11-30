@@ -67,7 +67,7 @@ export function configFieldAccess(meta: ConfigMeta | null | undefined, path: str
 }
 
 // Card order in a network: "A" — the exit choice first, "B" — the invite first, "V" — B while
-// no one lets sites through them, otherwise A (the answer to an open question may change this line).
+// no one lets sites through them, otherwise A.
 export const HOME_ORDER: OrderVariant = "V";
 
 const MARK_STEPS = new Map<string | null, number>([["exit", 2], ["browser", 3]]);

@@ -37,7 +37,7 @@ pub struct InviteJoinView {
 pub struct PendingInvite(Pin<Box<dyn Future<Output = anyhow::Result<Dealt>> + Send>>);
 
 impl PendingInvite {
-    /// An invite with nothing left to complete (stubs): no holders.
+    /// An invite with nothing left to complete (an unfinished invite): no holders.
     pub fn ready(text: String) -> Self {
         PendingInvite(Box::pin(std::future::ready(Ok(Dealt::without_holders(
             text,
@@ -179,11 +179,11 @@ pub enum MemberActionReq {
     Admit(String),
     Block(String),
     Unblock(String),
-    /// Make the node an administrator of a managed network.
+    /// Make the node an admin of a managed network.
     Grant(String),
-    /// Take the administrator role away.
+    /// Remove the admin role from a member.
     Revoke(String),
-    /// Delete the network (administrators only).
+    /// Delete the network (admins only).
     Close,
     Leave,
 }

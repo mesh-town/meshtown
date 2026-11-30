@@ -16,7 +16,7 @@ export function onlineCountText(total: number, online: number): string {
   return online === 0 ? "none online" : online + " online";
 }
 
-// 'Network "X" · ' — only for a snapshot with a network label; without a label the line is as before.
+// 'Network "X" · ' — only for a snapshot with a network label; without a label the line has no network name.
 type PeersSource = Partial<NodeState> | Pick<PeerInfo, "online" | "self">[];
 
 function netLabelOf(source: PeersSource): string | null {
