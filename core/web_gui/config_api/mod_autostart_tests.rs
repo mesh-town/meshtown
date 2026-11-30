@@ -6,7 +6,7 @@ use crate::autostart::fake::{leaked, leaked_with, FakeAutostart};
 use crate::autostart::{AutostartBackend, EntryState};
 use serde_json::json;
 
-const NO_BACKEND_REASON: &str = "only in the desktop app with the tray icon";
+const NO_BACKEND_REASON: &str = "Available only in the desktop app with the tray icon";
 
 mod get {
     use super::*;
@@ -62,7 +62,7 @@ mod get {
         #[test]
         fn get_read_error_makes_unavailable() {
             let fx = setup(Some(leaked_with(Err("no access".into()), Ok(()), Ok(()))));
-            let reason = "could not read the login entry: no access";
+            let reason = "Couldn't read the Start at login setting: no access";
             assert_eq!(fx.shown(), view(false, false, reason));
         }
     }
@@ -204,7 +204,10 @@ mod system_refuses {
         let (status, v) = fx.put(enable());
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
         assert_eq!(v["error"], "not_available", "{v}");
-        assert_eq!(v["message"], "could not read the login entry: no access");
+        assert_eq!(
+            v["message"],
+            "Couldn't read the Start at login setting: no access"
+        );
         assert!(fx.changes().is_empty(), "calls: {:?}", fx.changes());
     }
 

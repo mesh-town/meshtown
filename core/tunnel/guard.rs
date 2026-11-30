@@ -18,10 +18,10 @@ impl std::fmt::Display for GuardError {
             GuardError::OtherTunnel(name) => {
                 write!(
                     f,
-                    "another tunnel ({name}) already carries the default route"
+                    "another VPN ({name}) already carries your internet traffic"
                 )
             }
-            GuardError::NoRoute => write!(f, "there is no default route"),
+            GuardError::NoRoute => write!(f, "there is no internet connection"),
         }
     }
 }

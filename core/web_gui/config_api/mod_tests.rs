@@ -139,7 +139,7 @@ fn document_without_key() {
     assert_eq!(doc["autostart"]["available"], Value::Bool(false));
     assert_eq!(
         doc["autostart"]["reason"],
-        "only in the desktop app with the tray icon"
+        "Available only in the desktop app with the tray icon"
     );
     cleanup(&dir);
 }

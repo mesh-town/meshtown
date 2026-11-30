@@ -15,11 +15,11 @@ use crate::tunnel::{launch, HelperArgs};
 
 /// How long the helper has to answer `status` after the start (the password window is part of it).
 const START_TIMEOUT: Duration = Duration::from_secs(60);
-const NOT_IN_TIME: &str = "the helper did not start in time";
+const NOT_IN_TIME: &str = "the system service did not start in time";
 const WITHDRAWN: &str = "the wish was taken back";
 /// The wish was taken back and the start was cancelled for good: no helper will come up from it.
 const TAKEN_BACK: &str = "the start was taken back";
-const REBIND_FAILED: &str = "the node did not restart onto the physical interface";
+const REBIND_FAILED: &str = "Mesh Town did not restart on your network adapter";
 /// A spare wait after the slots are up for a proxy word that has not come yet. The node applies the process's
 /// proxy settings (a pending port included) before it attaches, so the word normally arrives before `Up`.
 const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
@@ -92,7 +92,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
         if self.state_file_exists() {
             return self
-                .settle("the stop was not confirmed", TunnelStatus::Off)
+                .settle(
+                    "the system service did not confirm the stop",
+                    TunnelStatus::Off,
+                )
                 .await;
         }
         if may_come {
@@ -221,7 +224,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// The helper's own word on a failed start. A missing default route is told the same way as when the node
     /// finds it itself: the start is made again once there is a route (see `tick`); other reasons are final.
     fn helper_refused(&self, reason: &str) -> String {
-        let said = format!("the helper could not start: {reason}");
+        let said = format!("the system service could not start: {reason}");
         if reason != GuardError::NoRoute.to_string() {
             return said;
         }
@@ -233,7 +236,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     async fn poll_running(&self, session: &Session) -> Result<String, String> {
         loop {
             if let Some(why) = launch::read_start_error(&self.dir) {
-                return Err(format!("the helper could not start: {why}"));
+                return Err(format!("the system service could not start: {why}"));
             }
             if let Ok(reply) = self.link.status(session).await {
                 if reply.state == "running" {
@@ -259,7 +262,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if self.status() == TunnelStatus::NeedsRepair {
             return;
         }
-        self.settle("the stop was not confirmed", TunnelStatus::Off)
-            .await;
+        self.settle(
+            "the system service did not confirm the stop",
+            TunnelStatus::Off,
+        )
+        .await;
     }
 }

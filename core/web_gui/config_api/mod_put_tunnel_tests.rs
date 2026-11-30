@@ -32,7 +32,7 @@ fn put_tunnel_enabled_is_not_available() {
     assert_eq!(v["error"], "not_available");
     // The text does not mention TUN or a module number.
     assert_eq!(
-        v["message"], "not available in this build or on this system",
+        v["message"], "The virtual network is not available in this build or on this system",
         "the refusal text must not mention the TUN module, {v:?}"
     );
     cleanup(&dir);
