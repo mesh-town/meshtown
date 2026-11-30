@@ -173,6 +173,7 @@ class Selection:
     linux_check: bool = False
     features_check: bool = False
     fork_tests: bool = False
+    ui_gate: bool = False
     lib_modules: set[str] = field(default_factory=set)
     integration: set[str] = field(default_factory=set)
     reasons: list[str] = field(default_factory=list)
@@ -320,13 +321,33 @@ def _select_checks(path: str, src: Sources, sel: Selection) -> None:
         sel.features_check = True
         sel.reasons.append(f"{path} → features-check")
 
+UI_ONLY_PREFIXES = (f"{CORE}/web_gui/ui/", f"{CORE}/web_gui/e2e/")
+# The Rust test `identity_texts_match_page` reads this file, so a change to it keeps the Rust tests.
+UI_RUST_READS = f"{CORE}/web_gui/ui/vue/src/shell/shell-texts.ts"
+
+def _is_ui_only(paths: list[str]) -> bool:
+    """True when the diff touches only page files (and notes): no Rust test reads them, apart from `UI_RUST_READS`."""
+    files = [_canonical(p) for p in paths if not p.endswith(".md")]
+    if not files or UI_RUST_READS in files:
+        return False
+    return all(f.startswith(UI_ONLY_PREFIXES) for f in files)
+
 def select(paths: list[str], src: Sources) -> Selection:
     sel = Selection()
     for path in paths:
         what = _select_one(_canonical(path), src, sel)
         sel.reasons.append(f"{path} → {what}")
         _select_checks(path, src, sel)
+    if _is_ui_only(paths):
+        _apply_ui_gate(sel)
     return sel
+
+def _apply_ui_gate(sel: Selection) -> None:
+    """A page-only diff needs no Rust tests and no cargo build: `make web-check-ui` runs the page checks on a ready binary."""
+    sel.lib_modules -= {"web_gui", "node::identity"}
+    sel.web_check = False
+    sel.ui_gate = True
+    sel.reasons.append("page-only diff → web-check-ui (no Rust)")
 
 def _rust_parts(sel: Selection) -> list[str]:
     # `(_tests)?`: a parent `mod.rs` may declare `x_tests.rs` as the sibling module `x_tests`, not `x::tests`.
@@ -362,11 +383,13 @@ def commands(sel: Selection) -> list[list[str]]:
             cmds.append(rust)
     if sel.py:
         cmds.append(["make", "test-py"])
-    if sel.js:
+    if sel.ui_gate:
+        cmds.append(["make", "web-check-ui"])  # includes test-js, web-typecheck and web-bundle-check
+    elif sel.js:
         cmds.append(["make", "test-js"])
-    if sel.web_typecheck:
+    if sel.web_typecheck and not sel.ui_gate:
         cmds.append(["make", "web-typecheck"])
-    if sel.bundle_check:
+    if sel.bundle_check and not sel.ui_gate:
         cmds.append(["make", "web-bundle-check"])
     if sel.web_check:
         cmds.append(["make", "web-check"])

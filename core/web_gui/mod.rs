@@ -56,6 +56,8 @@ pub use members::dto::{AdmissionInfo, Counts, ExcludedInfo, MemberRow, MembersRe
 pub use members::invites_dto::{InviteRow, InviteText, InvitesReply};
 pub use options::{WebHandle, WebOptions, WebShared, DEFAULT_DRAIN, TOKEN_FILE_NAME};
 pub use ring::LogRing;
+#[cfg(feature = "ui-from-disk")]
+pub use routes::set_ui_dir;
 pub use snapshot::*;
 
 use std::path::PathBuf;

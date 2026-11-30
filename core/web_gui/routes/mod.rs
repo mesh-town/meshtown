@@ -35,6 +35,8 @@ mod network_invite;
 mod overview;
 mod page_encoding;
 mod pages;
+#[cfg(feature = "ui-from-disk")]
+pub use pages::set_ui_dir;
 mod peers;
 mod pending_invites;
 mod process_overlay;

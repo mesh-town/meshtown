@@ -203,18 +203,20 @@ class SelectWebAndScripts(unittest.TestCase):
     def test_js_file_under_web_selects_web_check_js_and_lib_modules(self):
         sel = changed_tests.select(["core/web_gui/ui/vue/src/shell/status-line.ts"], _sources())
 
-        self.assertTrue(sel.web_check)
+        self.assertTrue(sel.ui_gate)
         self.assertTrue(sel.js)
         self.assertTrue(sel.web_typecheck)
-        self.assertEqual(sel.lib_modules, {"web_gui", "node::identity"})
+        self.assertEqual(sel.lib_modules, set())
 
     def test_ui_index_html_selects_web_check_and_web_modules_only(self):
         sel = changed_tests.select(["core/web_gui/ui/index.html"], _sources())
 
-        self.assertTrue(sel.web_check)
+        self.assertTrue(sel.ui_gate)
         self.assertFalse(sel.js)
-        self.assertEqual(sel.lib_modules, {"web_gui", "node::identity"})
-        self.assertEqual(sel.reasons, ["core/web_gui/ui/index.html → web"])
+        self.assertEqual(sel.lib_modules, set())
+        self.assertEqual(
+            sel.reasons, ["core/web_gui/ui/index.html → web", "page-only diff → web-check-ui (no Rust)"]
+        )
 
     def test_bundle_file_selects_js_but_not_web_typecheck(self):
         sel = changed_tests.select(["core/web_gui/ui/bundle/app.js"], _sources())
@@ -233,10 +235,34 @@ class SelectWebAndScripts(unittest.TestCase):
         self.assertTrue(sel.web_check)
         self.assertFalse(sel.py)
 
+    def test_ui_only_diff_selects_no_rust(self):
+        sel = changed_tests.select(
+            ["core/web_gui/ui/vue/src/shell/status-line.ts", "core/web_gui/ui/css/10-shell.css"], _sources()
+        )
+
+        self.assertTrue(sel.ui_gate)
+        self.assertFalse(sel.web_check)
+        self.assertEqual(sel.lib_modules, set())
+        self.assertEqual(changed_tests.commands(sel), [["make", "web-check-ui"]])
+
+    def test_shell_texts_diff_keeps_rust(self):
+        sel = changed_tests.select(["core/web_gui/ui/vue/src/shell/shell-texts.ts"], _sources())
+
+        self.assertFalse(sel.ui_gate)
+        self.assertTrue(sel.web_check)
+        self.assertEqual(sel.lib_modules, {"web_gui", "node::identity"})
+
+    def test_ui_plus_rust_diff_keeps_rust(self):
+        sel = changed_tests.select(["core/web_gui/ui/index.html", "core/members/words.rs"], _sources())
+
+        self.assertFalse(sel.ui_gate)
+        self.assertTrue(sel.web_check)
+        self.assertIn("members::words", sel.lib_modules)
+
     def test_e2e_spec_selects_web_check_and_web_lint_only(self):
         sel = changed_tests.select(["core/web_gui/e2e/specs/basic.spec.ts"], _sources())
 
-        self.assertTrue(sel.web_check)
+        self.assertTrue(sel.ui_gate)
         self.assertTrue(sel.web_lint)
         self.assertEqual(sel.lib_modules, set())
         self.assertFalse(sel.full)
@@ -245,7 +271,7 @@ class SelectWebAndScripts(unittest.TestCase):
     def test_e2e_package_json_selects_web_check_and_web_lint(self):
         sel = changed_tests.select(["core/web_gui/e2e/package.json"], _sources())
 
-        self.assertTrue(sel.web_check)
+        self.assertTrue(sel.ui_gate)
         self.assertTrue(sel.web_lint)
 
     def test_e2e_readme_selects_nothing(self):
