@@ -200,7 +200,7 @@ tray has `Add a town…`. In a terminal: `meshtown network create <label>` (this
 starts with the main town's launch flags except `--key`. The phone app joins a second town the same way; it
 does not share ports.
 
-**Separate in each town:** the node's identity and name (set the name in the town's "Device settings"), the member list and admins, invites, shared ports (the "Shared ports" tab shows one town), whether this node offers an exit to the town's members, and the relay: a node relays only for members of the same town and uses only them as relays.
+**Separate in each town:** the node's identity and name (set the name on the town's "This computer" tab), the member list and admins, invites, shared ports (the "Shared ports" tab shows one town), whether this node offers an exit to the town's members, and the relay: a node relays only for members of the same town and uses only them as relays.
 
 **Shared by all towns:** the local proxy on `127.0.0.1:1080` and its exit choice (`proxy.net` names the town
 whose exit list it uses), the Mesh Town page and the tray. Through the proxy, `http://<device-name>.meshtown` finds devices in every town of this node. A port that a device shared with you in any of these towns opens the same way. Programs on your local network that use this proxy (`socks.access localnet`) see the same names. A local port
@@ -210,7 +210,7 @@ Mesh Town and to see the ports shared with you.
 **Invite into the right town.** "Invite a member" and `invite` act on the town whose tab is open (`--net
 <network>` in the terminal). An invite names its town, and Mesh Town accepts a node that joins with an invite at once. A node that joined with the town key waits as `pending` until a member accepts it on the page or with `meshtown member admit <member>`.
 
-**Leave or remove.** A member leaves one town without touching the others ("Device settings" → "Leave town…"). An
+**Leave or remove.** A member leaves one town without touching the others ("This computer" → "Leave town…"). An
 admin removes a member from one town only; the member keeps its other towns.
 
 Example — a contractor and one server: create `contractor` on the office PC, invite the contractor's laptop, and share port 8080 with "All members" of `contractor`. The laptop sees the office PC and that port, nothing from
