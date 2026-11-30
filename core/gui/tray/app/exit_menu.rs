@@ -49,7 +49,7 @@ pub struct ExitMenu {
     pub can_invite: bool,
     /// Networks that admins deleted, one note each, right after "Open Mesh Town…".
     pub notices: Vec<Notice>,
-    /// The `tunnel` block of the snapshot; `None` hides the "Tunnel" item.
+    /// The `tunnel` block of the snapshot; `None` hides the "Virtual network" item.
     pub tunnel: Option<Box<TrayTunnel>>,
 }
 

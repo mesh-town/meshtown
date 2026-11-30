@@ -21,11 +21,11 @@ fn open_text_matches_state() {
     );
     assert_eq!(
         page_text(view(PageState::Disabled)),
-        "Turn the page on in the settings file (web.enabled), then restart"
+        "Turn on web.enabled in the settings file. Then restart Mesh Town."
     );
     assert_eq!(
         page_text(view(PageState::PortBusy(7777))),
-        "Close that program — \"Start Mesh Town\" will become available"
+        "Close that program. Then \"Start Mesh Town\" will be available."
     );
     assert_eq!(
         page_text(view(PageState::Unavailable)),

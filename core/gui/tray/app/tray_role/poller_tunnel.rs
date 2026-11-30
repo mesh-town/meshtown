@@ -1,4 +1,4 @@
-//! The "Tunnel" checkbox in the poller: a `GET` → `PUT` round with `tunnel.enabled`, and a second round on failure.
+//! The "Virtual network" checkbox in the poller: a `GET` → `PUT` round with `tunnel.enabled`, and a second round on failure.
 //! Whatever the outcome, the last model is forgotten so the next tick shows the node's fact, not the click.
 
 use crate::gui::tray::app::local_api::{self, Reply};

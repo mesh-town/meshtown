@@ -32,7 +32,7 @@ fn failed_text_names_reason() {
 fn copied_line_warns_not_to_share() {
     assert_eq!(
         invite_status_line(InviteNote::Copied(InviteReach::Spread)),
-        Some("Invite copied — single use, valid for 24 h; send it privately".to_string())
+        Some("Invite copied. It works once, for 24 hours. Send it privately.".to_string())
     );
 }
 
@@ -62,11 +62,17 @@ fn serve_failed_line_on_and_off() {
     };
     assert_eq!(
         serve_status_line(on),
-        Some("Couldn't turn on sharing: Mesh Town didn't accept the change".to_string())
+        Some(
+            "Couldn't turn on the exit on this computer: Mesh Town didn't accept the change"
+                .to_string()
+        )
     );
     assert_eq!(
         serve_status_line(off),
-        Some("Couldn't turn off sharing: Mesh Town didn't accept the change".to_string())
+        Some(
+            "Couldn't turn off the exit on this computer: Mesh Town didn't accept the change"
+                .to_string()
+        )
     );
 }
 
@@ -95,7 +101,7 @@ fn first_line_prefers_notes_over_status() {
     assert_eq!(invite, INVITE_COPIED_LINE);
     assert_eq!(
         serve,
-        "Couldn't turn on sharing: Mesh Town didn't accept the change"
+        "Couldn't turn on the exit on this computer: Mesh Town didn't accept the change"
     );
 }
 
@@ -119,9 +125,9 @@ fn start_note_below_click_notes() {
 mod invite_reach {
     use super::*;
 
-    const ISSUER_ONLY_LINE: &str = "Invite copied — only this computer can let them in; keep it on";
-    const ISSUER_AND_ONE_LINE: &str = "Invite copied — keep this computer on until they join";
-    const SPREAD_LINE: &str = "Invite copied — single use, valid for 24 h; send it privately";
+    const ISSUER_ONLY_LINE: &str = "Invite copied. Keep this computer on. Only it can accept them.";
+    const ISSUER_AND_ONE_LINE: &str = "Invite copied. Keep this computer on until they join.";
+    const SPREAD_LINE: &str = "Invite copied. It works once, for 24 hours. Send it privately.";
 
     mod from_wire {
         use super::*;

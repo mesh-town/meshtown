@@ -75,7 +75,7 @@ fn proxy_busy_texts() {
     );
     assert_eq!(
         start_note_hint(&note).unwrap(),
-        format!("Close that program, then click \"{START_TEXT}\"")
+        format!("Close that program. Then click \"{START_TEXT}\".")
     );
 }
 

@@ -219,7 +219,7 @@ fn serving_line_is_shown_only_while_relaying() {
         });
         relaying_item_text(exit_menu_from_json(&state).relaying)
     };
-    assert_eq!(line(json!(true)), Some("Relaying for other members"));
+    assert_eq!(line(json!(true)), Some("Passing traffic for other members"));
     assert_eq!(line(json!(false)), None);
     // an old node without the field
     let old = json!({ "node": { "status": "online", "id_full": "me00" } });

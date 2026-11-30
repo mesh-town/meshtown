@@ -141,7 +141,7 @@ mod net_rows {
         let serve = row(&rows, "serve:main");
         assert_eq!(
             serve.text,
-            "Let members of \"friends\" open sites via this computer"
+            "Let members of \"friends\" open sites through this computer"
         );
         assert_eq!(serve.kind, RowKind::Check);
         assert_eq!(
@@ -204,7 +204,7 @@ mod net_rows {
 
         let peers: Vec<&RowSpec> = rows.iter().filter(|r| r.id == "peer:main").collect();
         assert_eq!(peers.len(), 9, "eight participants and the count row");
-        assert_eq!(peers[8].text, "and 2 more — open Members…");
+        assert_eq!(peers[8].text, "and 2 more. Open Members…");
     }
 
     #[test]

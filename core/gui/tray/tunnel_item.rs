@@ -1,4 +1,4 @@
-//! The "Tunnel" menu checkbox: shown next to the "Exit via…" submenu only while the node reports a `tunnel`
+//! The "Virtual network" menu checkbox: shown next to the "Exit via…" submenu only while the node reports a `tunnel`
 //! block in its snapshot, removed otherwise.
 //!
 //! What it does: pure rules (`view`, `click_cmd`, `failure_text`, `body`) and the live item (`TunnelUi`).
@@ -15,10 +15,10 @@ use crate::gui::tray::app::snapshot::TrayTunnel;
 
 /// Identifier of the checkbox.
 pub(crate) const MENU_TUNNEL: &str = "tunnel";
-/// The label; the mode is called "Tunnel" everywhere.
-pub(crate) const TUNNEL_TEXT: &str = "Tunnel";
+/// The label; the mode is called "Virtual network" everywhere.
+pub(crate) const TUNNEL_TEXT: &str = "Virtual network";
 /// The title of the notification about a failed tunnel.
-pub(crate) const TUNNEL_NOTICE_TITLE: &str = "Mesh Town — tunnel";
+pub(crate) const TUNNEL_NOTICE_TITLE: &str = "Mesh Town — virtual network";
 
 /// What the checkbox shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,7 +58,7 @@ pub(crate) fn failure_text(
     Some(
         now.error
             .clone()
-            .unwrap_or_else(|| "The tunnel failed.".to_string()),
+            .unwrap_or_else(|| "The virtual network failed.".to_string()),
     )
 }
 
