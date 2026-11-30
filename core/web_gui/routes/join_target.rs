@@ -1,4 +1,4 @@
-//! `POST /api/network/join` without a slot in the address: an invite picks the slot itself.
+//! `POST /api/network/join` without a slot in the address: the node chooses the slot for the invite.
 //! A network this node was removed from or excluded from goes back to its slot, a network that is
 //! already here is named, a new one takes the primary slot when it has no network, or a new slot.
 

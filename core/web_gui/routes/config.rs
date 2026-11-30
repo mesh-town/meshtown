@@ -34,7 +34,7 @@ fn named_proxy_net(bytes: &[u8]) -> Option<NetSlotId> {
     NetSlotId::parse(text)
 }
 
-/// A `proxy.net` that names a network this node does not have: 404 before anything is written.
+/// Refuses a `proxy.net` that names a network this node does not have: the server answers 404 and writes nothing.
 fn refuse_unknown_proxy_net(app: &App, slot: &SlotHandle, bytes: &[u8]) -> Option<Response> {
     if !slot.id.carries_process() {
         return None;

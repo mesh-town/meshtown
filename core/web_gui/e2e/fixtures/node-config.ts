@@ -1,6 +1,5 @@
 // Config and key of the node (`meshtown`) for the node target flags.
-// Split out of `target-launch.ts` per the file-size rule — together with it the node-target file
-// exceeded the 300-line ceiling.
+// The node-target file `target-launch.ts` imports it, so each file stays under the 300-line ceiling.
 import { execFile } from 'node:child_process';
 import { chmod, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';

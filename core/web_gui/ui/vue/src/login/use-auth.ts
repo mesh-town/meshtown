@@ -1,6 +1,6 @@
 /* Which screen to show: the shell, sign-in or the first password. The node status (`GET /api/auth/status`) is read
  * on mount; a 401 on any poller request (`conn.awaitingToken`) also leads to sign-in. If the status is not
- * received (old node, no network) — the shell, as before. */
+ * received (old node, no network) — the shell. */
 
 import { computed, onMounted, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";

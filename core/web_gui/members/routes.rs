@@ -167,7 +167,7 @@ async fn unblock_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
     id_action(&slot, &bytes, MemberActionReq::Unblock).await
 }
 
-/// `{id, admin}`: gives the administrator role to the member or takes it away.
+/// `{id, admin}`: gives the admin role to the member or takes it away.
 async fn admin_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
     let map = match object_body(&bytes) {
         Ok(m) => m,
@@ -184,7 +184,7 @@ async fn admin_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
     }
 }
 
-/// `{confirm: true}`: deletes the network for all its members (administrators only).
+/// `{confirm: true}`: deletes the network for all its members (admins only).
 async fn delete_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
     let map = match object_body(&bytes) {
         Ok(m) => m,

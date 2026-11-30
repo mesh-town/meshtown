@@ -22,7 +22,7 @@ export const NETS_TEXT = {
   /** A note under the network through which the page is open. */
   hereNote:
     "You opened this page through this network, so you can't turn off access for it here. To do that, open the page from another network or from this computer.",
-  /** The intro paragraph of the Overview card on the router and the former one on the laptop. */
+  /** The intro paragraph of the Overview card on the router and on the laptop. */
   pacIntroRouter: `Enter this address once in the proxy settings of a phone or computer connected to the router. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`,
   pacIntroLaptop: `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`,
 } as const;

@@ -21,7 +21,7 @@ const LABEL_EMPTY = HOME_LABEL_EMPTY;
 
 // The deadline of the "the status will appear here" promise — headroom for the node restart. By its end the page must
 // have a snapshot of a running node with a new `boot_id` (the node starts anew on joining a network), otherwise it is a failure.
-// The page polls every 2 s on a visible tab and every 10 s on a hidden one, a request waits up to 5 s for a response; the
+// The page polls every 2 s on a visible tab and every 10 s on a hidden tab. A request waits up to 5 s for a response. The
 // "Mesh Town isn't responding" bar is the second failed poll in a row (`conn.failures >= 2`), unrelated to the deadline.
 // Two texts: the node is silent (`store.absence`) — the node pulls the "Log" feed itself and there is nothing new in it, so
 // we point to the node's log file; the node responds — we point to the tab. The tab is named in words: `form.status` is rendered as text, not markup.

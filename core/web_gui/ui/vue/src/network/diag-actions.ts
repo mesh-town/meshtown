@@ -48,7 +48,7 @@ type TimerSlot = "summary" | "copy";
 
 const STATUS_MS = 4000;
 
-// We read `message` structurally: test fakes and foreign errors are not necessarily an `Error`.
+// We read `message` structurally: test fakes and errors from other realms are not necessarily an `Error`.
 const errMessage = (err: unknown): string => String((err as { message?: unknown } | null)?.message ?? "");
 
 // Globals are taken at call time, not at import: tests run in node without a DOM.
