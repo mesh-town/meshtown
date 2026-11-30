@@ -7,19 +7,18 @@
 //! `node_ctl::snapshot::exit_tests`.
 //! Links: `meshtown_core::node::node_state`, `meshtown_core::node::RunningNode`.
 
+#[path = "common/wait.rs"]
+mod wait;
+use wait::introduce;
+
 use std::collections::HashMap;
 use std::time::Duration;
 
 use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::node_state;
 use meshtown_core::node::{self, NodeConfig, RunningNode};
-use meshtown_core::transport::net::{PeerAddr, PeerId};
+use meshtown_core::transport::net::PeerId;
 use tokio::time::{sleep, Instant};
-
-/// A copy of the helper from `core/tests/checks_loopback.rs`: introduces the address of `b` to `a` over loopback.
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
 
 /// Polls every 200 ms up to `limit`: reads the exit flags of `node` and returns the last map
 /// as soon as `want` returns true or the deadline passes (the same technique as `wait_views` in

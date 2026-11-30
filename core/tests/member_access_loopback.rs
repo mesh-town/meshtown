@@ -13,6 +13,7 @@ mod common;
 mod managed;
 #[path = "common/invite_mesh.rs"]
 mod mesh;
+use common::{introduce, wait_member};
 
 use std::time::Duration;
 
@@ -21,31 +22,18 @@ use meshtown_core::members::access::record::{ensure, AclKind, AclValue, Via};
 use meshtown_core::members::access::report::members_reply;
 use meshtown_core::members::access::view::Deny;
 use meshtown_core::node::{output, RunningNode};
-use meshtown_core::transport::net::{PeerAddr, PeerId};
 use meshtown_core::transport::net_mainline::unix_now;
-use tokio::time::{sleep, timeout, Instant};
+use tokio::time::{sleep, timeout};
 
 use managed::ManagedNet;
 
-/// `a` dials `b`.
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
-
-/// Waits until the node recognizes the given one as a member.
-async fn wait_member(node: &RunningNode, who: PeerId, limit: Duration) {
-    let deadline = Instant::now() + limit;
-    while Instant::now() < deadline {
-        if node.members.is_member(who) {
-            return;
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
-    panic!("the handshake did not happen within {limit:?}");
-}
-
 /// The external deadline of one wait.
 const LIMIT: Duration = Duration::from_secs(15);
+
+/// Polls `cond` until it holds or `LIMIT` ends.
+async fn eventually(what: &str, cond: impl Fn() -> bool) {
+    common::eventually_within(LIMIT, what, cond).await;
+}
 
 /// The seed of the member's permanent key.
 const MEMBER_SEED: u8 = 32;
@@ -54,18 +42,6 @@ const MEMBER_SEED: u8 = 32;
 async fn pair(net: &ManagedNet) -> (RunningNode, RunningNode) {
     let a = net.start_root(net.base.clone()).await;
     (a, net.start_member(MEMBER_SEED, Vec::new()).await)
-}
-
-/// Polls `cond` until it holds or `LIMIT` ends.
-async fn eventually(what: &str, cond: impl Fn() -> bool) {
-    let wait = async {
-        while !cond() {
-            sleep(Duration::from_millis(50)).await;
-        }
-    };
-    timeout(LIMIT, wait)
-        .await
-        .unwrap_or_else(|_| panic!("did not happen within {LIMIT:?}: {what}"));
 }
 
 /// The creator `a` writes its admission of `b` into its own copy of the shared list.

@@ -12,12 +12,11 @@ use std::time::Duration;
 
 use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::{self, NodeConfig};
-use meshtown_core::transport::net::PeerAddr;
 use tokio::time::{sleep, Instant};
 
 #[path = "common/wait.rs"]
 mod wait;
-use wait::wait_until;
+use wait::{introduce, wait_until};
 
 /// Polls the log every 50 ms until the lines tagged `auth` contain both refusal marks
 /// of the handshake — from the initiator (`a`) and from the responder (`b`) — or the limit expires.
@@ -46,11 +45,6 @@ async fn wait_rejected(a: &node::RunningNode, b: &node::RunningNode, limit: Dura
         }
         sleep(Duration::from_millis(50)).await;
     }
-}
-
-/// A peer's address in the `mem` network: the key is everything, `KeyedMem` appends the slot.
-async fn introduce(a: &node::RunningNode, b: &node::RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

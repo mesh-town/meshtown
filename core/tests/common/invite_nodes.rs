@@ -17,9 +17,12 @@ use meshtown_core::transport::net::{NodeSecret, PeerAddr, PeerId};
 use meshtown_core::transport::net_mainline::unix_now;
 use tokio::time::{sleep, timeout, Instant};
 
+// A crate that includes several of these helper files compiles `wait.rs` once per file.
+#[allow(clippy::duplicate_mod)]
 #[path = "wait.rs"]
 mod wait;
-pub(crate) use wait::wait_until;
+#[allow(unused_imports)]
+pub(crate) use wait::{eventually_within, introduce, wait_member, wait_until};
 
 /// How many seconds the client tries to join in a test where joining must succeed.
 pub(crate) const ENTRY_LIMIT_SECS: u64 = 20;

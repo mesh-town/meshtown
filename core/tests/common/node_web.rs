@@ -24,6 +24,8 @@ use meshtown_core::web_gui::{self, WebHandle, WebOptions, DEFAULT_DRAIN};
 use serde_json::{json, Value};
 use tokio::time::sleep;
 
+// A crate that includes several of these helper files compiles `wait.rs` once per file.
+#[allow(clippy::duplicate_mod)]
 #[path = "wait.rs"]
 mod wait;
 pub(crate) use wait::wait_until;

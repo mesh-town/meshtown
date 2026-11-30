@@ -20,7 +20,7 @@ use meshtown_core::members::access::record::{ensure, withdraw, AclKind, AclValue
 use meshtown_core::node::RunningNode;
 use meshtown_core::transport::net::{NodeSecret, PeerAddr, PeerId};
 use meshtown_core::transport::net_mainline::unix_now;
-use tokio::time::{sleep, timeout, Instant};
+use tokio::time::timeout;
 
 use managed::ManagedNet;
 
@@ -29,26 +29,12 @@ const LIMIT: Duration = Duration::from_secs(20);
 
 /// Polls `cond` until it holds or `LIMIT` ends.
 async fn eventually(what: &str, cond: impl Fn() -> bool) {
-    let wait = async {
-        while !cond() {
-            sleep(Duration::from_millis(50)).await;
-        }
-    };
-    timeout(LIMIT, wait)
-        .await
-        .unwrap_or_else(|_| panic!("did not happen within {LIMIT:?}: {what}"));
+    common::eventually_within(LIMIT, what, cond).await;
 }
 
 /// Waits until `node` recognizes `who` as a member.
 async fn wait_member(node: &RunningNode, who: PeerId) {
-    let deadline = Instant::now() + LIMIT;
-    while Instant::now() < deadline {
-        if node.members.is_member(who) {
-            return;
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
-    panic!("the handshake did not happen within {LIMIT:?}");
+    common::wait_member(node, who, LIMIT).await;
 }
 
 /// The creator writes its admission of `who`, with the given origin, into its own copy of the shared list.
