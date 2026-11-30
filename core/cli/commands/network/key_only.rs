@@ -45,9 +45,11 @@ fn node_identity(config: Option<&Path>, now: u64) -> anyhow::Result<PeerId> {
     let env = config_file::current_env();
     match config_file::resolve_config_source(config, &env.as_path_env()) {
         ConfigSource::File { path, .. } => identity_at(&path, now),
-        ConfigSource::Nowhere(why) => anyhow::bail!("no place for the settings file: {why}"),
+        ConfigSource::Nowhere(why) => {
+            anyhow::bail!("There is no folder for the settings file: {why}")
+        }
         ConfigSource::Disabled => {
-            anyhow::bail!("no place for the settings file: the settings file is disabled")
+            anyhow::bail!("The settings file is disabled.")
         }
     }
 }
@@ -60,7 +62,7 @@ fn identity_at(path: &Path, now: u64) -> anyhow::Result<PeerId> {
         }
         LoadedConfigFile::Absent => create_identity(path, now),
         LoadedConfigFile::Unreadable(why) | LoadedConfigFile::Invalid(why) => {
-            anyhow::bail!("settings file is unusable: {why}")
+            anyhow::bail!("Mesh Town cannot use the settings file: {why}")
         }
     }
 }
@@ -80,7 +82,7 @@ fn loose_dir_warning(file: &Path) -> Option<String> {
     let mode = std::fs::metadata(dir).ok()?.permissions().mode() & 0o777;
     (mode & 0o077 != 0).then(|| {
         format!(
-            "warning: directory {} is accessible to more than its owner (mode 0{mode:o}) and holds the node secret; set it to 0700",
+            "Warning: other users can access the folder {} (mode 0{mode:o}). The folder holds the secret key of this computer. Set its mode to 0700.",
             dir.display()
         )
     })
@@ -95,7 +97,7 @@ fn parsed_identity(path: &Path, p: ParsedConfigFile) -> anyhow::Result<PeerId> {
     match p.secret {
         SecretRead::Valid(secret) => Ok(secret.peer_id()),
         SecretRead::Missing | SecretRead::Bad(_) => anyhow::bail!(
-            "the settings file {} has no identity for this computer yet: start {NET_NAME} once ({} run), then run `{} network create --key-only` again",
+            "The settings file {} does not have a key for this computer yet. Start {NET_NAME} once with `{} run`. Then run `{} network create --key-only` again.",
             path.display(),
             crate::cli::program_name::program_name(),
             crate::cli::program_name::program_name()
@@ -106,7 +108,10 @@ fn parsed_identity(path: &Path, p: ParsedConfigFile) -> anyhow::Result<PeerId> {
 fn create_identity(path: &Path, now: u64) -> anyhow::Result<PeerId> {
     let fresh = config_file::create_fresh(path, now, |_| {})?;
     if let Err(e) = fresh.saved {
-        anyhow::bail!("the settings file {} was not saved: {e:?}", path.display());
+        anyhow::bail!(
+            "Mesh Town could not save the settings file {}: {e:?}",
+            path.display()
+        );
     }
     Ok(fresh.secret.peer_id())
 }

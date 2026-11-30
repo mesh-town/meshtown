@@ -55,7 +55,7 @@ fn checked_label(words: &[String]) -> anyhow::Result<String> {
     let prog = program_name();
     if words.is_empty() {
         return Err(usage(format!(
-            "a town needs a label: `{prog} network create <label>`. To only print a key, add --key-only"
+            "A town needs a name. Run `{prog} network create <name>`. To print only a key, add --key-only."
         )));
     }
     normalize_label(&words.join(" ")).map_err(|e| usage(format!("{e}")))
@@ -64,7 +64,7 @@ fn checked_label(words: &[String]) -> anyhow::Result<String> {
 fn refuse_raw_json(raw: bool, g: &Globals) -> anyhow::Result<()> {
     match raw && g.json {
         true => Err(usage(format!(
-            "--json prints the node's answer as it is, so --raw can't go with it. See: {} network create --help",
+            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} network create --help",
             program_name()
         ))),
         false => Ok(()),
@@ -87,7 +87,7 @@ fn create_in(
         Ok(body) => created(body, None),
         Err(e) if !is_present(&e) => Err(e),
         Err(_) if explicit_net => {
-            anyhow::bail!("that town already exists; leave out --net to create a new one")
+            anyhow::bail!("That town already exists. To create a new town, do not use --net.")
         }
         Err(_) => in_new_slot(call, label),
     }
@@ -97,7 +97,7 @@ fn in_new_slot(call: &mut Call<'_>, label: &str) -> anyhow::Result<Created> {
     let added = call("POST", "/api/nets", None)?;
     let slot = added["slot"]
         .as_str()
-        .ok_or_else(|| anyhow::anyhow!("the node added a town slot but did not name it"))?
+        .ok_or_else(|| anyhow::anyhow!("Mesh Town added a town but did not give its number"))?
         .to_string();
     let body = post_create(call, &format!("/api/net/{slot}"), label)?;
     created(body, Some(slot))
@@ -135,10 +135,13 @@ fn print_created(c: &Created, label: &str, raw: bool, g: &Globals) -> anyhow::Re
         _ => println!("{}", c.key),
     }
     let shown = c.body["label"].as_str().unwrap_or(label);
-    eprintln!("Town \"{shown}\" created, this computer is its administrator.");
-    eprintln!("Invite others: {} invite [--net <slot>]", program_name());
+    eprintln!("Mesh Town created the town \"{shown}\". This computer is its admin.");
+    eprintln!(
+        "To invite others, run: {} invite [--net <town>]",
+        program_name()
+    );
     if let Some(slot) = &c.new_slot {
-        eprintln!("Created in a new slot: {slot}");
+        eprintln!("The new town has the number {slot}.");
     }
     Ok(())
 }
