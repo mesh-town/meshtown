@@ -65,10 +65,12 @@ fn pkexec_outlives_its_spawning_thread() {
         .build()
         .unwrap();
     let late = rt.block_on(async {
-        tokio::task::spawn_blocking(move || super::linux::spawn_plan(plan, false))
-            .await
-            .unwrap()
-            .unwrap()
+        crate::transport::net::task_label::spawn_blocking(move || {
+            super::linux::spawn_plan(plan, false)
+        })
+        .await
+        .unwrap()
+        .unwrap()
     });
     std::thread::sleep(std::time::Duration::from_secs(1));
     let pid = std::fs::read_to_string(&pid_file).unwrap();
