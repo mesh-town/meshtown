@@ -90,9 +90,8 @@ pub(crate) fn hints(reply: &Value) -> Vec<String> {
         Some(summary(reply)),
         admit.then(|| waiting_line(waiting)),
         flag("me_pending")
-            .then(|| "This computer waits for an administrator to admit it".to_string()),
-        flag("me_excluded")
-            .then(|| "An administrator removed this computer from the town".to_string()),
+            .then(|| "This computer is waiting to join. An admin must accept it.".to_string()),
+        flag("me_excluded").then(|| "An admin removed this computer from the town.".to_string()),
     ];
     lines.into_iter().flatten().collect()
 }
@@ -111,7 +110,7 @@ fn summary(reply: &Value) -> String {
 
 fn waiting_line(waiting: usize) -> String {
     format!(
-        "{waiting} waiting: run `{} member admit <name or id>`",
+        "{waiting} waiting to join. To accept a member, run `{} member admit <name or id>`.",
         program_name()
     )
 }

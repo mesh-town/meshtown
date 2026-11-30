@@ -31,7 +31,7 @@ fn name_ignores_case() {
 fn null_and_empty_names_skipped() {
     for wanted in ["-", "\"\"", "null"] {
         let err = resolve_member(&list(), wanted).unwrap_err();
-        assert!(err.contains("no member"), "{wanted}: {err}");
+        assert!(err.to_lowercase().contains("no member"), "{wanted}: {err}");
     }
 }
 
