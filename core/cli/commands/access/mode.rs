@@ -60,7 +60,7 @@ pub(super) fn proxy(mode: ListenAccess, g: &Globals) -> anyhow::Result<()> {
 fn offline(path: &std::path::Path, field: &Field, mode: ListenAccess) -> anyhow::Result<()> {
     edit_file(path, "access", |s| (field.set)(s, mode))?;
     eprintln!(
-        "{} access: {} ({NET_NAME} is not running: applies at startup).",
+        "{} access: {} ({NET_NAME} is not running, so the setting applies when it starts).",
         field.label,
         mode.as_str()
     );
@@ -117,7 +117,7 @@ fn restart_refused(e: &anyhow::Error) -> anyhow::Error {
         return run_again();
     }
     anyhow::anyhow!(
-        "the setting is saved but the proxy was not restarted: {why}. Restart {NET_NAME} to apply it."
+        "Mesh Town saved the setting but could not restart the proxy: {why}. To use the setting, restart {NET_NAME}."
     )
 }
 

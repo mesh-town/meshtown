@@ -34,7 +34,7 @@ async fn wait_gone(node: &Node) -> anyhow::Result<()> {
         tokio::time::sleep(POLL).await;
     }
     anyhow::bail!(
-        "Mesh Town is still stopping after {} s",
+        "Mesh Town is still stopping after {} seconds.",
         STOP_LIMIT.as_secs()
     )
 }

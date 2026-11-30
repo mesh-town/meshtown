@@ -73,7 +73,7 @@ fn proxy_busy_restarting_says_try_again() {
     let text = e.to_string();
     assert_eq!(
         text,
-        "Mesh Town is restarting; run the command again in a moment."
+        "Mesh Town is restarting. Run the command again in a few seconds."
     );
     assert!(!text.contains("Restart Mesh Town"), "{text}");
 }
@@ -83,11 +83,14 @@ fn proxy_other_refusal_still_advises_a_restart() {
     let text = restart_refused(&refused_with("Mesh Town is stopping.")).to_string();
     assert!(
         text.starts_with(
-            "the setting is saved but the proxy was not restarted: Mesh Town is stopping."
+            "Mesh Town saved the setting but could not restart the proxy: Mesh Town is stopping."
         ),
         "{text}"
     );
-    assert!(text.ends_with("Restart Mesh Town to apply it."), "{text}");
+    assert!(
+        text.ends_with("To use the setting, restart Mesh Town."),
+        "{text}"
+    );
 }
 
 #[test]

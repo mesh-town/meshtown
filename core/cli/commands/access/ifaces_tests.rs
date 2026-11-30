@@ -204,7 +204,7 @@ fn ifaces_tail_without_proxy() {
     assert!(text.contains("restarts"), "{text}");
     assert!(!text.contains("proxy"), "{text}");
     let proxy_only = json!({"restart_pending": ["socks.ifaces"]});
-    assert!(saved_text(&proxy_only, &filter).contains("the proxy picks it up"));
+    assert!(saved_text(&proxy_only, &filter).contains("the proxy uses it"));
 }
 
 #[test]
