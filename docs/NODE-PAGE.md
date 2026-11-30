@@ -8,7 +8,7 @@ the tabs become a horizontal strip.
 The "Towns" tab has one tab per town and "+" to add a town (see "Several towns on one node"). A town's tab has three sections:
 
 - "Members": the member list, invitations and requests;
-- "Shared services (ports)": publishing and opening ports, see [Published ports](USAGE.md#published-ports);
+- "Shared services (ports)": publishing and opening ports, see [Shared ports](USAGE.md#shared-ports);
 - "Device settings": your name in this town, offering an exit to its members, leaving or deleting the town.
 
 The address is `#peers/<network>/<section>` (`members`, `services`, `device`; without the last part, Members opens).
