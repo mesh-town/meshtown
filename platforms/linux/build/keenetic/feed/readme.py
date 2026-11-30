@@ -57,7 +57,7 @@ The script itself does the same when the package feed cannot be fetched over htt
 
 The service `/opt/etc/init.d/S99meshtown` starts at boot. Restart it with `/opt/etc/init.d/S99meshtown restart`.
 
-To open the page, use a browser on a computer in the home network (`br0`). Go to `http://<router IP address>:7777/`.
+To open the Mesh Town page, use a browser on a computer in the home network (`br0`). Go to `http://<router IP address>:7777/`.
 
 Entware has no process supervisor: if the node crashes, it stays stopped until the next start or reboot.
 
