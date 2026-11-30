@@ -206,7 +206,7 @@ async fn tick_same_iface_only_reloads() {
 async fn tick_reload_failure_is_error_and_keeps_binding() {
     let rig = rig("reload-fails");
     rig.ctl.enable().await;
-    state_file(&rig, 1);
+    state_file(&rig, std::process::id());
     *rig.link.current.lock().unwrap() = Some(running("en1"));
     *rig.link.reloaded.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
@@ -223,7 +223,7 @@ async fn tick_reload_failure_is_error_and_keeps_binding() {
 async fn held_stop_is_retried_by_tick() {
     let rig = rig("held-retry");
     rig.ctl.enable().await;
-    state_file(&rig, 1);
+    state_file(&rig, std::process::id());
     *rig.link.current.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     ticks(&rig, 3).await;
@@ -248,7 +248,7 @@ async fn held_stop_is_retried_by_tick() {
 async fn stop_taken_but_state_file_stays_keeps_binding() {
     let rig = rig("file-stays");
     rig.ctl.enable().await;
-    state_file(&rig, 1);
+    state_file(&rig, std::process::id());
     rig.ctl.disable().await;
     assert!(is_error(rig.ctl.status(), "may still hold"));
     assert_eq!(&rig.events()[2..], ["stop"]);
@@ -328,7 +328,7 @@ async fn unfinished_repair_keeps_needs_repair() {
 async fn timeout_with_live_helper_stops_it() {
     let rig = rig("timeout-live");
     *rig.link.current.lock().unwrap() = Some(starting());
-    state_file(&rig, 1);
+    state_file(&rig, std::process::id());
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     rig.ctl.enable().await;
     assert!(
@@ -343,7 +343,7 @@ async fn timeout_with_live_helper_stops_it() {
 async fn disable_with_failed_stop_is_error() {
     let rig = rig("disable-fails");
     rig.ctl.enable().await;
-    state_file(&rig, 1);
+    state_file(&rig, std::process::id());
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     rig.ctl.disable().await;
     assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
