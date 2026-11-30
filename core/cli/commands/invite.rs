@@ -6,7 +6,7 @@ use crate::cli::args::{Global, Globals};
 /// Arguments of `invite`.
 #[derive(clap::Args)]
 pub(crate) struct InviteArgs {
-    /// A note for yourself about who the invite is for; it is shown in the list of invites.
+    /// A note about who the invite is for. The list of invites shows this note.
     #[arg(long = "for", value_name = "NOTE")]
     pub(crate) note: Option<String>,
 }
@@ -36,7 +36,7 @@ fn print_invite(reply: &serde_json::Value) -> anyhow::Result<()> {
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("the reply has no invite"))?;
     println!("{invite}");
-    eprintln!("Single-use, valid for a day: hand it to one person.");
+    eprintln!("The invite works once and is valid for 24 hours. Send it to one person.");
     Ok(())
 }
 

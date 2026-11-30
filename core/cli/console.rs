@@ -21,7 +21,10 @@ pub fn spawn(
         while let Some(line) = rx.recv().await {
             dispatch_console_line(&line, &list, &checks, &console, &invite).await;
         }
-        say("console", "input closed, console commands unavailable");
+        say(
+            "console",
+            "The input is closed, so console commands are not available.",
+        );
     });
 }
 
@@ -60,7 +63,10 @@ async fn dispatch_console_line(
         Some(Ok(CheckCommand::Table)) => checks.print_table().await,
         Some(Ok(CheckCommand::Check(domain))) => {
             if let Err(e) = checks.check_now(&domain).await {
-                say("check", format!("{domain}: check did not run: {e:#}"));
+                say(
+                    "check",
+                    format!("{domain}: Mesh Town could not run the check: {e:#}"),
+                );
             }
         }
         Some(Err(e)) => say("console", format!("{e:#}")),
@@ -97,7 +103,10 @@ pub fn parse_invite_line(line: &str) -> Option<Option<String>> {
 async fn print_invite(invite: &crate::invite::Source, for_whom: Option<&str>) {
     match issue_invite(invite, for_whom).await {
         Ok(dealt) => print_dealt_invite(&dealt),
-        Err(e) => say("invite", format!("couldn't build the invite: {e:#}")),
+        Err(e) => say(
+            "invite",
+            format!("Mesh Town could not create the invite: {e:#}"),
+        ),
     }
 }
 
@@ -116,7 +125,7 @@ async fn issue_invite(
 fn print_dealt_invite(dealt: &crate::invite::Dealt) {
     say(
         "invite",
-        "the invite string below is single-use and valid for a day; send it to the member in person",
+        "The invite below works once and is valid for 24 hours. Send it to one person.",
     );
     say("invite", dealt.reach().console_line());
     println!("{}", dealt.text);

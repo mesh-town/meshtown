@@ -39,12 +39,12 @@ fn print_urls(body: &str) {
     {
         println!("{url}");
     }
-    eprintln!("Password reset. The link works once, for 10 minutes.");
+    eprintln!("{NET_NAME} reset the password. The link is valid for 10 minutes and works once.");
 }
 
 fn refusal(t: &Target, code: u16, body: &str) -> String {
     if t.token().is_empty() {
-        return format!("{NET_NAME} refused (code {code}): no web-token file next to the settings file {}; a password reset only works with the permanent token", t.path.display());
+        return format!("{NET_NAME} refused the request (code {code}). There is no web-token file next to the settings file {}. A password reset needs the permanent token from that file.", t.path.display());
     }
     let head: String = body.chars().take(200).collect();
     format!("{NET_NAME} refused the password reset (code {code}): {head}")
@@ -52,14 +52,16 @@ fn refusal(t: &Target, code: u16, body: &str) -> String {
 
 fn remove_offline(t: &Target) -> Result<(), String> {
     let existed = crate::web_gui::take_password_file(&t.dir)
-        .map_err(|e| format!("password file was not removed: {e}"))?;
+        .map_err(|e| format!("{NET_NAME} could not remove the password file: {e}"))?;
     if !existed {
         return Err(format!(
-            "no page password file in {}, nothing to reset; if {NET_NAME} keeps its settings elsewhere, pass --config <PATH>",
+            "There is no page password file in {}, so there is nothing to reset. If {NET_NAME} keeps its settings in another folder, use --config <PATH>.",
             t.dir.display()
         ));
     }
-    eprintln!("Password reset. {NET_NAME} isn't running: it will print a one-time sign-in link when it starts.");
-    eprintln!("If {NET_NAME} runs on another page port, repeat with --web-port <PORT>.");
+    eprintln!("{NET_NAME} reset the password. {NET_NAME} is not running. When it starts, it prints a one-time sign-in link.");
+    eprintln!(
+        "If {NET_NAME} uses a different page port, run the command again with --web-port <PORT>."
+    );
     Ok(())
 }

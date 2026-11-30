@@ -66,7 +66,10 @@ pub fn spawn_console(list: DomainList, checks: Checks, console: crate::proxy::Pr
                 },
             }
         }
-        say("console", "input closed, console commands unavailable");
+        say(
+            "console",
+            "The input is closed, so console commands are not available.",
+        );
     });
 }
 

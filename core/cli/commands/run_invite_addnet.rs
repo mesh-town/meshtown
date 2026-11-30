@@ -84,7 +84,7 @@ pub(crate) fn plan_cli_key(source: &ConfigSource, cli_key: Option<&str>) -> anyh
     let slot_keys = saved_slot_keys(path);
     let net = plan_key_net(cli_key, peek_file_key(path).as_deref(), &slot_keys);
     if net == KeyNet::TooMany {
-        anyhow::bail!("too many towns (limit {MAX_NETS})");
+        anyhow::bail!("This computer can be in up to {MAX_NETS} towns.");
     }
     Ok(net)
 }
@@ -165,7 +165,7 @@ pub(crate) fn save_prepared_slot(
         .map_err(|e| anyhow::anyhow!("{}", save_text(e)))?;
     let domains = merged(read_main_domains(&main_path), typed_domains);
     seed_slot(&path, key_text, &slot.secret, &domains, peers, now);
-    say("network", format!("added a network ({id})"));
+    say("network", format!("This computer joined a town ({id})"));
     Ok(id)
 }
 
@@ -181,14 +181,23 @@ fn seed_slot(
     if let Ok(parsed) = parse_user_input(key_text) {
         let network_id = parsed.key.subkeys().network_id_hex();
         if let Err(why) = seed_peers_cache(path, &network_id, peers, now) {
-            say("network", format!("peer addresses not seeded: {why}"));
+            say(
+                "network",
+                format!("Mesh Town could not save the addresses of other members: {why}"),
+            );
         }
     }
     if let Err(why) = save_invited_peers(path, peers) {
-        say("network", format!("invited peers not saved: {why}"));
+        say(
+            "network",
+            format!("Mesh Town could not save the members from the invite: {why}"),
+        );
     }
     if let Err(why) = seed_domains(path, secret, domains, now * 1_000_000) {
-        say("network", format!("site list not seeded: {why}"));
+        say(
+            "network",
+            format!("Mesh Town could not save the site list: {why}"),
+        );
     }
 }
 
@@ -217,7 +226,7 @@ pub(crate) fn read_main_domains(main: &Path) -> Vec<String> {
         Err(e) => {
             say(
                 "domains",
-                format!("the saved site list was not read: {e:?}"),
+                format!("Mesh Town could not read the saved site list: {e:?}"),
             );
             Vec::new()
         }
