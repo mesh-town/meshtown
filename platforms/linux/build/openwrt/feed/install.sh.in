@@ -35,7 +35,7 @@ installed() {
 MANUAL=0
 if [ -e /usr/bin/meshtown ] && ! installed; then
 	MANUAL=1
-	echo "meshtown: replacing the manually installed /usr/bin/meshtown with the package (/etc/meshtown is kept)"
+	echo "meshtown: replacing the manually installed /usr/bin/meshtown with the package. /etc/meshtown stays unchanged."
 fi
 
 # Finish files that apk parked as .apk-new because they differ from a manual install.
@@ -59,7 +59,7 @@ if [ "$PM" = apk ]; then
 	touch /etc/apk/repositories.d/customfeeds.list
 	sed -i "\#/apk/$ARCH/packages.adb\$#d" /etc/apk/repositories.d/customfeeds.list
 	echo "$BASE/$INDEX" >> /etc/apk/repositories.d/customfeeds.list
-	apk update || echo "meshtown: apk update reported errors (other feeds?), continuing" >&2
+	apk update || echo "meshtown: apk update reported errors, maybe from other feeds. The installation continues." >&2
 	if installed; then apk upgrade meshtown; else apk add meshtown; fi
 	adopt_apk_new
 else
@@ -68,7 +68,7 @@ else
 	touch /etc/opkg/customfeeds.conf
 	sed -i '/meshtown/d' /etc/opkg/customfeeds.conf
 	echo "src/gz meshtown $BASE/opkg/$ARCH" >> /etc/opkg/customfeeds.conf
-	opkg update || echo "meshtown: opkg update reported errors (other feeds?), continuing" >&2
+	opkg update || echo "meshtown: opkg update reported errors, maybe from other feeds. The installation continues." >&2
 	if installed; then opkg upgrade meshtown
 	elif [ "$MANUAL" = 1 ]; then opkg install --force-overwrite meshtown
 	else opkg install meshtown; fi

@@ -5,7 +5,7 @@
 set -e
 BASE="${MESHTOWN_FEED:-@BASE@}"
 OPKG=/opt/bin/opkg
-[ -x "$OPKG" ] || { echo "meshtown: $OPKG not found: install Entware first" >&2; exit 1; }
+[ -x "$OPKG" ] || { echo "meshtown: $OPKG not found. Install Entware, then run this command again." >&2; exit 1; }
 TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT
 
@@ -38,10 +38,10 @@ echo "meshtown: Entware architecture $ARCH"
 
 mkdir -p /opt/etc/opkg
 echo "src/gz meshtown $BASE/$ARCH" > /opt/etc/opkg/meshtown.conf
-"$OPKG" update || echo "meshtown: opkg update reported errors (other feeds?), continuing" >&2
+"$OPKG" update || echo "meshtown: opkg update reported errors, maybe from other feeds. The installation continues." >&2
 if "$OPKG" list-installed meshtown 2>/dev/null | grep -q '^meshtown '; then
 	"$OPKG" upgrade meshtown
 else
 	"$OPKG" install meshtown
 fi
-echo "meshtown: installed; the node page is http://<router address>:7777/ from the home network"
+echo "meshtown: installed. On a computer in the home network, open http://<router IP address>:7777/ in a browser."

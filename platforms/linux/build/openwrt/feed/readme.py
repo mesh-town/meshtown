@@ -62,7 +62,7 @@ Remove:
 
     apk del meshtown
 
-After removal the node state in `/etc/meshtown/` stays on the router.
+After removal, the data folder `/etc/meshtown/` stays on the router.
 
 ## Keys
 
