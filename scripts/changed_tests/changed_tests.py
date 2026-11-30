@@ -52,7 +52,7 @@ def changed_files(base: str) -> list[str]:
     """Paths from the repository root: diff(merge-base(base, HEAD)) ∪ untracked."""
     root = _run_git(["rev-parse", "--show-toplevel"], cwd=None).strip()
     merge_base = _run_git(["merge-base", base, "HEAD"], cwd=root).strip()
-    diff_out = _run_git(["diff", "--name-only", merge_base], cwd=root)
+    diff_out = _run_git(["diff", "--name-only", "--no-renames", merge_base], cwd=root)
     untracked_out = _run_git(["ls-files", "--others", "--exclude-standard"], cwd=root)
     paths = {p for p in diff_out.splitlines() if p}
     paths |= {p for p in untracked_out.splitlines() if p}
