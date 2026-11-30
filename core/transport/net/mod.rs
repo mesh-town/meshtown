@@ -5,6 +5,7 @@
 
 pub mod addr;
 pub mod carrier;
+pub(crate) mod closed;
 pub mod connect;
 #[cfg(test)]
 pub(crate) mod contract;
@@ -25,6 +26,8 @@ pub mod stream;
 pub mod sync;
 pub mod sync_backend;
 pub mod task_label;
+#[cfg(test)]
+pub(crate) mod test_wait;
 pub mod transport;
 
 pub use addr::{AddrHint, PeerAddr, RelayRef};

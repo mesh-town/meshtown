@@ -15,6 +15,7 @@ use crate::config::config_file::{
 };
 use crate::node::node_ctl::NodeCtl;
 use crate::node::output::{self, say, NET_NAME};
+use crate::node::wait::wait_while;
 use crate::transport::net::NodeSecret;
 use crate::web_gui::{now_unix, HostControl, HostError, SlotHandle};
 
@@ -229,12 +230,7 @@ fn set_aside_main_file(path: &Path) -> bool {
 }
 
 async fn wait_no_network(ctl: &NodeCtl) -> bool {
-    let polling = async {
-        while !ctl.is_no_network() {
-            tokio::time::sleep(POLL).await;
-        }
-    };
-    tokio::time::timeout(LEAVE_STOP_WAIT, polling).await.is_ok()
+    wait_while(LEAVE_STOP_WAIT, POLL, || !ctl.is_no_network()).await
 }
 
 fn describe(e: &SaveError) -> String {

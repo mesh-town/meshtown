@@ -33,7 +33,7 @@ impl ImageCache {
 }
 
 /// The full path of the process's executable; `None` if the process cannot be opened or is gone.
-fn query(pid: u32) -> Option<String> {
+pub(crate) fn query(pid: u32) -> Option<String> {
     // SAFETY: the handle is checked and closed; the buffer is as long as the size we pass.
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);

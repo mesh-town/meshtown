@@ -208,10 +208,7 @@ pub(crate) fn save(path: &Path, bytes: &[u8], bak: Bak) -> io::Result<()> {
 
 /// Move a corrupt file out of the way: `<name>.broken-<unix seconds>`.
 pub(crate) fn quarantine(path: &Path) -> io::Result<PathBuf> {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let secs = crate::clock::unix_secs();
     let to = suffixed(path, &format!(".broken-{secs}"));
     std::fs::rename(path, &to)?;
     Ok(to)

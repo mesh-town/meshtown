@@ -40,6 +40,8 @@ pub mod program_version;
 pub mod tcp_tune;
 #[cfg(feature = "net-hyper")]
 pub mod telemetry;
+#[cfg(feature = "net-hyper")]
+pub(crate) mod wait;
 
 #[cfg(feature = "net-hyper")]
 mod alloc;

@@ -319,10 +319,11 @@ async fn wait_lookup(mux: &DiscoveryMux, n: u8) -> PeerAddr {
 
 /// Waits until the condition becomes true, no longer than the step deadline.
 async fn wait_until(what: &str, cond: impl Fn() -> bool) {
-    within(what, async {
-        while !cond() {
-            sleep(Duration::from_millis(10)).await;
-        }
-    })
+    crate::transport::net::test_wait::eventually(
+        what,
+        Duration::from_millis(10),
+        Duration::from_secs(5),
+        cond,
+    )
     .await;
 }

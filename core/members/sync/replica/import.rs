@@ -5,6 +5,7 @@ use super::entry::WireEntry;
 use super::file::{self, Bak, FileError, ImportMark, Loaded, MarkSource};
 use super::ids::{domains_id, net_id};
 use super::state::State;
+use crate::clock::{unix_micros, unix_secs};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net::replica::ReplicaId;
@@ -108,14 +109,9 @@ fn set_aside(sync_dir: &Path, now_secs: u64) -> NetResult<PathBuf> {
     Ok(to)
 }
 
-fn now_secs() -> u64 {
-    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    since.map(|d| d.as_secs()).unwrap_or(0)
-}
-
 /// `docs-store/` is set aside (once per directory) when some replica has no mark yet and the directory holds data.
 fn set_aside_logged(sync_dir: &Path) -> NetResult<()> {
-    let to = set_aside(sync_dir, now_secs())?;
+    let to = set_aside(sync_dir, unix_secs())?;
     tracing::warn!(
         "[sync] old-version docs-store/ was not migrated — moved aside: {} → {}; the domain list will start empty",
         sync_dir.display(),
@@ -124,16 +120,11 @@ fn set_aside_logged(sync_dir: &Path) -> NetResult<()> {
     Ok(())
 }
 
-fn now_micros() -> u64 {
-    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    since.map(|d| d.as_micros() as u64).unwrap_or(0)
-}
-
 /// Writes the replica file with the `Absent` mark, keeping the entries already in it.
 fn write_slot(slot: ImportSlot, secret: &NodeSecret) -> NetResult<()> {
     let (state, _) = State::from_entries(slot.id, secret.peer_id(), slot.existing);
     let mark = ImportMark {
-        at_micros: now_micros(),
+        at_micros: unix_micros(),
         source: MarkSource::Absent,
         entries: 0,
     };

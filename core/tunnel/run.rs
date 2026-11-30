@@ -53,7 +53,7 @@ async fn start_and_keep(spec: &RunSpec) -> anyhow::Result<()> {
         pid: std::process::id(),
         iface: iface.clone(),
         dns: saved.clone(),
-        started: state::now_secs(),
+        started: crate::clock::unix_secs(),
     };
     state::write(&spec.state, &recorded).context("cannot write the state file")?;
     let outcome = keep_tunnel(spec, &token, &iface).await;

@@ -158,12 +158,9 @@ mod link_counters {
 
 // ---- helpers ----
 
-async fn eventually(what: &str, mut cond: impl FnMut() -> bool) {
-    let until = Instant::now() + Duration::from_secs(5);
-    while !cond() {
-        assert!(Instant::now() < until, "{what}: did not happen within 5 s");
-        sleep(Duration::from_millis(10)).await;
-    }
+async fn eventually(what: &str, cond: impl FnMut() -> bool) {
+    let (poll, limit) = (Duration::from_millis(10), Duration::from_secs(5));
+    crate::transport::net::test_wait::eventually(what, poll, limit, cond).await;
 }
 
 async fn send_frame(raw: &MemPath, frame: Frame) {

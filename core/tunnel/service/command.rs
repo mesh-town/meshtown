@@ -3,10 +3,10 @@
 
 use super::args::ServiceCommand;
 
-/// What is said where the service is not (yet) there.
+/// What is said where the service is not there (Linux: the `tunnel-helper` path is used instead).
 #[cfg(not(windows))]
 #[allow(dead_code)]
-pub(crate) const ONLY_WINDOWS: &str = "the tunnel service is only on Windows";
+pub(crate) const NOT_HERE: &str = "the tunnel service is only on Windows and macOS";
 
 /// What `release` says for the service's answer: the line to print, or why the service could not be reached.
 pub(crate) fn release_outcome(
@@ -66,7 +66,7 @@ pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
 #[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     let _ = command;
-    anyhow::bail!(ONLY_WINDOWS)
+    anyhow::bail!(NOT_HERE)
 }
 
 #[cfg(test)]

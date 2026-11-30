@@ -73,7 +73,7 @@ fn raise(started: &AtomicBool) {
 
 /// After the tunnel, however it ended: the DNS is put back and the file goes once the system shows the copy; a
 /// hold on record shuts the wall again, for all programs when the service is stopping (`reclose` false): no hold tunnel will run to let the rest out.
-pub(super) fn restore(memo: Memo, _failed: bool, reclose: bool) {
+pub(super) fn restore(memo: Memo, reclose: bool) {
     restore_in(
         Path::new(DATA),
         memo,

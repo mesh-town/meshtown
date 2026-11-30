@@ -4,6 +4,7 @@
 mod exchange;
 
 use super::sync_hub::MemSyncNet;
+use crate::clock::unix_micros;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::{
@@ -14,7 +15,6 @@ use crate::transport::net::sync_backend::REPLICA_DOMAINS;
 use bytes::Bytes;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
-use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
 
 const EVENT_QUEUE: usize = 256;
@@ -44,7 +44,7 @@ impl ReplicaState {
     /// Time of a new own entry: the clock, but strictly later than the previous entry of the key.
     fn next_ts(&self, me: PeerId, key: &[u8]) -> u64 {
         let prev = self.entries.get(&(me, key.to_vec()));
-        now_micros().max(prev.map_or(0, |p| p.ts_micros + 1))
+        unix_micros().max(prev.map_or(0, |p| p.ts_micros + 1))
     }
 
     fn live_neighbors(&self) -> Vec<Arc<MemReplica>> {
@@ -53,11 +53,6 @@ impl ReplicaState {
             .filter_map(|n| n.1.upgrade())
             .collect()
     }
-}
-
-fn now_micros() -> u64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    since.map_or(0, |d| d.as_micros() as u64)
 }
 
 pub struct MemReplica {

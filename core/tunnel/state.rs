@@ -118,7 +118,5 @@ fn check_owner(file: &std::fs::File) -> std::io::Result<()> {
 }
 
 /// Unix time now, seconds.
-pub(crate) fn now_secs() -> u64 {
-    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    since.map(|d| d.as_secs()).unwrap_or(0)
-}
+#[cfg(test)]
+pub(crate) use crate::clock::unix_secs as now_secs;

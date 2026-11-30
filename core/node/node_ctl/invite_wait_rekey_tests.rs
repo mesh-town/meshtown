@@ -106,7 +106,7 @@ fn tests_head() -> InviteHead {
         secret: InviteSecret::from_bytes([4; 32]),
         network_id: [1, 2, 3, 4],
         label: None,
-        made_unix: now_unix(),
+        made_unix: crate::clock::unix_secs(),
         root: crate::transport::net::contract::pid(7),
     }
 }

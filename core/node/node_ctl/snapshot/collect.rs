@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 #[cfg(test)]
 use std::time::Duration;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 use crate::config::config_file::{IfaceFilter, ListenAccess};
 use crate::members::access::report::{members_reply, vote_summary, VoteSummary};
@@ -25,6 +25,7 @@ use super::build::{build, socks_lan, Inputs};
 use super::doc_cache::DocCache;
 use super::exit_load::LoadInputs;
 use super::ports::build_ports;
+use crate::clock::unix_secs;
 
 /// Addresses of this machine on the networks open to the proxy (empty with `localhost`).
 fn socks_lan_addrs(access: ListenAccess, ifaces: &IfaceFilter) -> Vec<IfaceAddr> {
@@ -40,13 +41,6 @@ pub(crate) struct Collected {
     pub partial: bool,
     /// When the collection finished; `snapshot_age_ms` of the page is measured from it.
     pub collected_at: tokio::time::Instant,
-}
-
-fn unix_now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn country_texts(countries: HashMap<PeerId, geoip::Country>) -> HashMap<PeerId, String> {
@@ -78,7 +72,7 @@ pub(crate) async fn collect(
     self_name: Option<&str>,
     cache: &mut DocCache,
 ) -> Collected {
-    let now_unix = unix_now();
+    let now_unix = unix_secs();
     let (parts, partial) = cache.read_doc_parts_cached(node, now_unix).await;
     let face = node.proxy_face.borrow().clone();
     let inputs = Inputs {
@@ -98,9 +92,9 @@ pub(crate) async fn collect(
         exit_clients: node.exit_clients.active_peers_at(Instant::now()),
         relay_serving: *node.relay_serving.borrow(),
         exit_rates: node.exit_traffic.rates_at(Instant::now()),
-        exit_totals: node.exit_traffic.totals(crate::exit::traffic_store::day_of(
-            crate::transport::net_mainline::unix_now(),
-        )),
+        exit_totals: node
+            .exit_traffic
+            .totals(crate::exit::traffic_store::day_of(unix_secs())),
         exits: parts.exits,
         countries: country_texts(parts.countries),
         program_versions: with_own_version(node, parts.program_versions),

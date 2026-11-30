@@ -24,6 +24,7 @@
 
 pub mod autostart;
 pub mod cli;
+pub mod clock;
 pub mod config;
 #[cfg(feature = "net-hyper")]
 pub mod exit;

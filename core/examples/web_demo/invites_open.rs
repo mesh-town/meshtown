@@ -1,5 +1,6 @@
 //! Open invites of the demo node: the list behind "Pending invites" and the label edit, with the refusals of a real node.
 
+use meshtown_core::clock::unix_secs;
 use meshtown_core::web_gui::{ActionError, InviteRow, InvitesReply, MemberError};
 
 use crate::members::refused;
@@ -25,13 +26,6 @@ fn hash_of(n: u64) -> String {
     format!("{:064x}", 0x5eed_0000_0000u64 + n)
 }
 
-fn now_unix() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn clean(note: Option<&str>) -> Option<String> {
     note.map(str::trim)
         .filter(|s| !s.is_empty())
@@ -51,7 +45,7 @@ fn not_found() -> MemberError {
 impl OpenInvites {
     /// Two invites: mine, made for "Anna, laptop", and one of another admin without a note.
     pub(crate) fn seeded() -> Self {
-        let now = now_unix();
+        let now = unix_secs();
         let items = vec![
             DemoInvite {
                 hash: hash_of(1),
@@ -74,7 +68,7 @@ impl OpenInvites {
         let item = DemoInvite {
             hash: hash_of(self.next),
             for_whom: clean(for_whom),
-            made_unix: now_unix(),
+            made_unix: unix_secs(),
             mine: true,
         };
         self.next += 1;

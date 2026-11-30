@@ -8,6 +8,8 @@
 
 #[path = "../../gui/tray/app/view_badge.rs"]
 pub mod view_badge;
+#[path = "../../gui/tray/app/view_mark.rs"]
+mod view_mark;
 #[path = "../../gui/tray/app/view_ring_paint.rs"]
 pub mod view_ring_paint;
 #[path = "../../gui/tray/app/view_ring_types.rs"]
