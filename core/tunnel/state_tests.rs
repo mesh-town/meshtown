@@ -135,3 +135,14 @@ fn remove_if_there_accepts_a_missing_file() {
     remove_if_there(&path).unwrap();
     assert!(!path.exists());
 }
+
+#[test]
+fn remove_if_there_reports_other_errors() {
+    // given: a directory where a file is expected
+    let dir = tempfile_dir("remove-dir");
+    let sub = dir.join("sub");
+    std::fs::create_dir(&sub).unwrap();
+    // when, then: the error is not "not found", so it comes back
+    assert!(remove_if_there(&sub).is_err());
+    assert!(sub.exists());
+}
