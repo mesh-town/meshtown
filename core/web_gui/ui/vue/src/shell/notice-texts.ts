@@ -5,10 +5,11 @@ import type { Notice } from "../core/api-types.ts";
 
 export const NOTICE_OK = "OK";
 
-/** `"family" was deleted by an admin (anna). This computer has left it.`; no admin name — no brackets. */
+/** `An admin (anna) deleted "family". This computer has left it.`; no admin name — no brackets; no town name — "one of your towns". */
 export function noticeText(n: Notice): string {
   const by = n.by_name && n.by_name.trim() ? ` (${n.by_name.trim()})` : "";
-  return `"${n.label ?? "town"}" was deleted by an admin${by}. ` + forDevice("This computer has left it.");
+  const what = n.label ? `"${n.label}"` : "one of your towns";
+  return `An admin${by} deleted ${what}. ` + forDevice("This computer has left it.");
 }
 
 /** The oldest first. */

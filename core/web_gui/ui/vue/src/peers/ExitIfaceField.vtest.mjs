@@ -1,4 +1,4 @@
-/* The field "Send exit traffic through" in the Device settings block of a network tab (`ExitIfaceField`), checked on the whole page
+/* The field "Send exit traffic through" in the This computer block of a network tab (`ExitIfaceField`), checked on the whole page
  * on a fake node with one network. Contract: the list is `#you-exit-iface` (a `select`; the value "" is "any network"), the warning
  * about the chosen interface is `#you-exit-iface-state`, the status of saving is `#you-exit-iface-status`. The field sits next to
  * the switch `#you-exit-toggle`: shown only when the network lets members open sites, never in the phone app. A choice is saved

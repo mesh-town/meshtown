@@ -9,7 +9,7 @@ export const youNameHint = (net: string): string =>
   `Members of "${net}" see you by this name. Leave it empty for a random name. Members of your other towns don’t see it.`;
 export const youSameName = (first: string): string => `Use the same name as in "${first}"`;
 export const youExitLabel = (net: string): string => forDevice(`Let members of "${net}" open sites through this computer`);
-export const youExitOff = (net: string): string => `Off: members of the town "${net}" can't open sites through your internet connection.`;
+export const youExitOff = (net: string): string => `Off: members of "${net}" can't open sites through your internet connection.`;
 export const youLeaveHint = (net: string): string =>
   forDevice(`This computer leaves "${net}" permanently. Your other towns stay. To join again, you need a new invite.`);
 export const YOU_LEAVE_BTN = "Leave town…";

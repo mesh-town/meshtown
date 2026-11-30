@@ -1,4 +1,4 @@
-/* The pointer text in Settings with several networks: leaving and deleting are in Device settings of the network tab. */
+/* The pointer text in Settings with several networks: leaving and deleting are in This computer of the network tab. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
@@ -18,7 +18,7 @@ async function pointer() {
 }
 
 describe("with several networks", () => {
-  it("leaving or deleting is in Device settings", async () => {
-    expect(await pointer()).toBe("To leave or delete a town, open Towns → its tab → Device settings.");
+  it("leaving or deleting is in This computer", async () => {
+    expect(await pointer()).toBe("To leave or delete a town, open Towns → its tab → This computer.");
   });
 });

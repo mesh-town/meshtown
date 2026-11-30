@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export type NetSubId = 'members' | 'services' | 'device';
 
-/** Sections of one network's tab on the Towns page: Members, Shared ports, Device settings. */
+/** Sections of one network's tab on the Towns page: Members, Shared ports, This computer. */
 export class NetSubTabs {
   readonly root: Locator;
   readonly panel: Locator;

@@ -19,7 +19,7 @@ const B_LABEL = "my devices";
 const INTERVAL = "900";
 const NEW_PORT = "1081";
 const REFUSAL = "disk is full";
-const NAME_PER_NET = "Your name is set for each town: Towns → the town's tab → Device settings.";
+const NAME_PER_NET = "Your name is set for each town: Towns → the town's tab → This computer.";
 const CAPTION = "Applies to all your towns.";
 const PARTIAL = "some towns did not accept it";
 

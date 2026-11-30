@@ -19,13 +19,13 @@ test.describe('Towns tab (demo --nets 2)', () => {
     await app.tabs.expectShown('peers');
   });
 
-  test('networks-tab-three-sections: a network tab has Members, Shared ports and Device settings; each opens its own address', async ({ page }) => {
+  test('networks-tab-three-sections: a network tab has Members, Shared ports and This computer; each opens its own address', async ({ page }) => {
     const subs = new NetSubTabs(page);
     const first = await slotOf(page, 0);
 
     await test.step('three sub-tabs, Members selected', async () => {
       await expect(subs.root).toBeVisible();
-      await expect(subs.root.getByRole('tab')).toHaveText(['Members', 'Shared ports', 'Device settings']);
+      await expect(subs.root.getByRole('tab')).toHaveText(['Members', 'Shared ports', 'This computer']);
       await expect(subs.tab('members')).toHaveAttribute('aria-selected', 'true');
       await expect(page.locator('#peers-list')).toBeVisible();
     });
@@ -37,7 +37,7 @@ test.describe('Towns tab (demo --nets 2)', () => {
       await expect(page.locator('#peers-list')).toHaveCount(0);
     });
 
-    await test.step('Device settings: the hash gets the tail', async () => {
+    await test.step('This computer: the hash gets the tail', async () => {
       await subs.open('device');
       await expect.poll(() => hash(page)).toBe(`#peers/${first}/device`);
       await expect(page.locator('#peers-list')).toHaveCount(0);

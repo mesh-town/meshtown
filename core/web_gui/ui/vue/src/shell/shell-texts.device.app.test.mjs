@@ -32,8 +32,8 @@ describe("identityStrip", () => {
 describe("noticeText", () => {
   it("the phone has left the network", () => {
     given(APP_UA);
-    assert.equal(noticeText({ id: 1, at_unix: 1, label: "family", by_name: "anna" }), '"family" was deleted by an admin (anna). This phone has left it.');
+    assert.equal(noticeText({ id: 1, at_unix: 1, label: "family", by_name: "anna" }), 'An admin (anna) deleted "family". This phone has left it.');
     given(DESKTOP_UA);
-    assert.equal(noticeText({ id: 1, at_unix: 1, label: "family", by_name: "anna" }), '"family" was deleted by an admin (anna). This computer has left it.');
+    assert.equal(noticeText({ id: 1, at_unix: 1, label: "family", by_name: "anna" }), 'An admin (anna) deleted "family". This computer has left it.');
   });
 });

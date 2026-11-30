@@ -1,4 +1,4 @@
-/* The sub-tabs of a town tab: Members, Shared ports, Device settings. A click or an arrow key writes
+/* The sub-tabs of a town tab: Members, Shared ports, This computer. A click or an arrow key writes
  * the address `#peers/<slot>[/<sub>]`; the shell reads the choice back, so the component itself only shows `active`. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ describe("NetSubTabs", () => {
       const row = setup({ active: "members" });
       expect(row.get("#net-subtabs").attributes("role")).toBe("tablist");
       expect(row.get("#net-subtabs").attributes("aria-label")).toBe("Town sections");
-      expect(tabLabels(row)).toEqual(["Members", "Shared ports", "Device settings"]);
+      expect(tabLabels(row)).toEqual(["Members", "Shared ports", "This computer"]);
     });
 
     it("every tab has its own id and controls the shared panel", () => {
@@ -54,7 +54,7 @@ describe("NetSubTabs", () => {
     it("follows the prop", async () => {
       const row = setup({ active: "members" });
       await row.setProps({ active: "device" });
-      expect(selected(row)).toEqual(["Device settings"]);
+      expect(selected(row)).toEqual(["This computer"]);
       expect(row.get("#net-sub-device").attributes("tabindex")).toBe("0");
     });
   });
@@ -138,9 +138,9 @@ describe("NetSubTabs", () => {
   });
 
   describe("in the phone app", () => {
-    it("app: two tabs, Members and Device settings", () => {
+    it("app: two tabs, Members and This computer", () => {
       const row = setup({ active: "members", subs: IN_APP });
-      expect(tabLabels(row)).toEqual(["Members", "Device settings"]);
+      expect(tabLabels(row)).toEqual(["Members", "This computer"]);
       expect(row.find("#net-sub-services").exists()).toBe(false);
     });
 
@@ -152,7 +152,7 @@ describe("NetSubTabs", () => {
       expect(location.hash).toBe("#peers/" + NET_B);
     });
 
-    it("End is Device settings", async () => {
+    it("End is This computer", async () => {
       const row = setup({ active: "members", slot: NET_B, subs: IN_APP });
       await row.get("#net-sub-members").trigger("keydown", { key: "End" });
       expect(location.hash).toBe("#peers/" + NET_B + "/device");

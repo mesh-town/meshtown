@@ -38,7 +38,7 @@ describe("NetTabs", () => {
       expect(row.get("a.ntab.add").attributes("href")).toBe("#peers/add");
     });
 
-    it("links keep the Device settings section too", () => {
+    it("links keep the This computer section too", () => {
       const row = render({ tabs: [FRIENDS, DEVICES], sub: "device" });
       expect(tab(row, "my devices").attributes("href")).toBe("#peers/k7q2xa/device");
     });
