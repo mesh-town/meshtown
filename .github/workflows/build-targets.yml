@@ -73,18 +73,21 @@ jobs:
           tool: cargo-zigbuild
       # Release binaries are built without the dylib crate type (it is only for the fast local loop) and with source
       # paths remapped, so that the checkout and cargo cache directories of the runner do not end up in the binary.
+      # The Windows build links the C runtime statically: a clean Windows has no VCRUNTIME140.dll.
       - name: Prepare manifest and flags
         shell: bash
         run: |
           set -euo pipefail
           sed -i.bak '/^crate-type = /d' core/Cargo.toml
           rm -f core/Cargo.toml.bak
+          crt=""
           if [ "$RUNNER_OS" = Windows ]; then
             cargo_home="${CARGO_HOME:-$USERPROFILE\\.cargo}"
+            crt=" -C target-feature=+crt-static"
           else
             cargo_home="${CARGO_HOME:-$HOME/.cargo}"
           fi
-          echo "RUSTFLAGS=--remap-path-prefix=${cargo_home}=/cargo --remap-path-prefix=${GITHUB_WORKSPACE}=/src" >> "$GITHUB_ENV"
+          echo "RUSTFLAGS=--remap-path-prefix=${cargo_home}=/cargo --remap-path-prefix=${GITHUB_WORKSPACE}=/src${crt}" >> "$GITHUB_ENV"
       - name: Build (without tray, then with tray)
         shell: bash
         run: |
@@ -109,6 +112,15 @@ jobs:
             esac
             cargo "$sub" --release --locked --target "$TARGET" -p "$pkg"
             cp "target/$TARGET/release/$pkg$exe" "stage/meshtown$exe"
+          fi
+      - name: Check that the Windows binaries do not need the VC++ runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -a -i -l 'vcruntime140' stage/*.exe; then
+            echo "these binaries import the VC++ runtime DLL; a clean Windows cannot start them" >&2
+            exit 1
           fi
       - name: Package
         shell: bash
