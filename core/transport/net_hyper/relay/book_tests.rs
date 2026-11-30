@@ -191,7 +191,7 @@ mod many_peers {
         let remembered = book.peers.lock().unwrap().len();
         // then: not more than the limit, and the newest peer is among them
         assert!(
-            remembered <= MAX_BOOK_PEERS,
+            remembered <= crate::transport::net_hyper::book_cap::MAX_BOOK_PEERS,
             "the book grew to {remembered}"
         );
         let pick = book

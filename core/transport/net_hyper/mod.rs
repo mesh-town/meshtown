@@ -1,7 +1,7 @@
 //! The `hyper` transport: an adapter to townjump. Only the module list (the content is per file).
-//! The modules have no consumers yet: `pub` keeps `dead_code` clean until the transport is built.
 
 pub mod accept;
+mod book_cap;
 pub mod conn;
 mod dht_table;
 pub mod gate;

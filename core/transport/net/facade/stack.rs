@@ -56,6 +56,8 @@ impl WeakStack {
     }
 }
 
+/// The composition of a stack for the unit tests.
+#[cfg(test)]
 #[derive(Clone, Debug)]
 pub struct NetSnapshot {
     pub me: PeerId,
@@ -166,6 +168,7 @@ impl NetStack {
         merged
     }
 
+    #[cfg(test)]
     pub fn snapshot(&self) -> NetSnapshot {
         let ts = &self.0.transports;
         NetSnapshot {

@@ -15,10 +15,10 @@ use tokio::time::timeout;
 use super::address_guard::is_own_address;
 use super::refusal::Refusal;
 use super::target::{literal_address, v4_answer, v6_answer, NameAnswer, AAAA_LOOKUP_TIMEOUT};
-use crate::exit::frame::EXIT_TCP_CONNECT_TIMEOUT;
 use crate::exit::server::ExitConfig;
 use crate::iface_bind::{check, connect_tcp};
 use crate::proxy::mesh::host::is_mesh_name;
+use crate::proxy::serve::DIRECT_TCP_CONNECT_TIMEOUT;
 
 /// How long the connection phase takes in all and how long one attempt may take unless it is the last one.
 #[derive(Clone, Copy)]
@@ -31,7 +31,7 @@ pub(in crate::exit) struct Budget {
 pub(in crate::exit) const EXIT_TCP_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(3);
 
 pub(in crate::exit) const BUDGET: Budget = Budget {
-    total: EXIT_TCP_CONNECT_TIMEOUT,
+    total: DIRECT_TCP_CONNECT_TIMEOUT,
     attempt: EXIT_TCP_ATTEMPT_TIMEOUT,
 };
 

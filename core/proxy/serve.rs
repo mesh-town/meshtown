@@ -27,6 +27,7 @@ use super::http;
 
 /// The default port of the local SOCKS5 server.
 pub const DEFAULT_SOCKS_PORT: u16 = 1080;
+/// How long a TCP connection to a target may take (the local proxy and the exit's outbound dial).
 pub const DIRECT_TCP_CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
 /// The reason of a refusal while the proxy has no network to go through.
 pub const NO_PROXY_NETWORK: &str = "no network for the proxy";

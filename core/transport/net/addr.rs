@@ -2,7 +2,7 @@
 //! There is no parsing or printing of addresses here.
 
 use crate::transport::net::id::PeerId;
-use std::net::SocketAddr;
+use std::net::{SocketAddr, SocketAddrV4};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RelayRef {
@@ -17,6 +17,32 @@ pub enum AddrHint {
     Ip(SocketAddr),
     Relay(RelayRef),
     Opaque { kind: u64, bytes: Vec<u8> },
+}
+
+impl AddrHint {
+    /// The direct address of an `Ip` hint.
+    pub fn ip(&self) -> Option<SocketAddr> {
+        match self {
+            AddrHint::Ip(a) => Some(*a),
+            _ => None,
+        }
+    }
+
+    /// The direct IPv4 address of an `Ip` hint.
+    pub fn v4(&self) -> Option<SocketAddrV4> {
+        match self.ip()? {
+            SocketAddr::V4(a) => Some(a),
+            SocketAddr::V6(_) => None,
+        }
+    }
+
+    /// The URL of a `Relay(Url)` hint; `Relay(Peer)`, `Unnamed` and `Opaque` have none.
+    pub fn relay_url(&self) -> Option<&str> {
+        match self {
+            AddrHint::Relay(RelayRef::Url(u)) => Some(u),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -220,6 +220,7 @@ impl DiscoveryMux {
     }
 
     /// Added sources by rank; `"manual"` is not a source.
+    #[cfg(test)]
     pub fn source_names(&self) -> Vec<&'static str> {
         let mut names: Vec<&'static str> = self.sources.iter().map(|s| s.name()).collect();
         names.sort_by_key(|n| self.rank(n));
@@ -239,6 +240,7 @@ impl DiscoveryMux {
     }
 
     /// Nodes with at least one live hint, except `except`.
+    #[cfg(test)]
     pub(crate) fn known_peer_count(&self, except: &PeerId) -> usize {
         let now = Instant::now();
         let ttl = self.timing.ttl;

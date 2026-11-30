@@ -1,4 +1,4 @@
-//! Golden tests of the DHT record format (`peer_record.rs`): the expectations are literals recomputed outside the code
+//! Golden tests of the DHT record format (`record.rs`): the expectations are literals recomputed outside the code
 //! (`b3sum --derive-key` for the keys, ChaCha20-Poly1305 per RFC 8439 for the sealed bytes).
 
 use super::*;

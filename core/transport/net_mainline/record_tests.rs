@@ -1,4 +1,4 @@
-//! Tests of the format and encryption of the DHT member record (`peer_record.rs`).
+//! Tests of the format and encryption of the DHT member record (`record.rs`).
 
 use super::*;
 use crate::transport::addr_order::PrimaryIps;

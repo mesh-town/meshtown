@@ -59,15 +59,8 @@ async fn node_runs_on_mem() {
     let running = node::start_node(NodeConfig::for_loopback_test(key))
         .await
         .unwrap();
-    let snap = running.stack.snapshot();
-    assert_eq!(snap.transport_names, vec!["mem"]);
-    // the `invite`/`cache` names from the config become sources only on an invite or a cache;
-    // a fresh node has no sources, and certainly no `hyperdht`: it does not go to the DHT
-    assert!(
-        snap.discovery_names.is_empty(),
-        "discovery sources: {:?}",
-        snap.discovery_names
-    );
+    // the transport and the (empty) discovery set of a fresh node are checked by the unit tests of `node::start`
+    assert_eq!(running.stack.me(), running.id);
     running.shutdown().await;
 }
 

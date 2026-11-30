@@ -30,14 +30,14 @@ pub mod transport;
 pub use addr::{AddrHint, PeerAddr, RelayRef};
 pub use carrier::{Carrier, CarrierRole};
 pub use connect::{Connector, PacketPath, PathInfo};
-pub use discovery::{Discovery, LocalAddr};
+pub use discovery::Discovery;
 pub use discovery_mux::{DiscoveryMux, HINT_TTL};
 pub use error::{NetError, NetResult};
-pub use facade::{NetSnapshot, NetStack, NetStackBuilder, ServiceHandler, WeakStack};
+pub use facade::{NetStack, NetStackBuilder, ServiceHandler, WeakStack};
 pub use id::{IdError, NodeSecret, PeerId};
 pub use link::{LinkInfo, NetInfo, PathChange, PathKind};
 pub use mem::{MemConnector, MemDiscovery, MemNet};
-pub use registry::{DiscoveryCtor, NetChoice, NetCtx, Registry, TransportCtor};
+pub use registry::{NetChoice, Registry};
 pub use replica::{
     live, Replica, ReplicaEntry, ReplicaEvent, ReplicaId, SyncCount, MAX_VALUE_BYTES,
 };

@@ -18,11 +18,3 @@ pub trait Discovery: Send + Sync {
     /// Works while `out` is open.
     fn run_source(self: Arc<Self>, out: mpsc::Sender<PeerAddr>) -> BoxFuture<'static, ()>;
 }
-
-/// The node's own address, for the sources that publish it.
-pub trait LocalAddr: Send + Sync {
-    /// Own address right now.
-    fn current(&self) -> PeerAddr;
-    /// Waits for "online"; there is no deadline — the caller sets it.
-    fn ready(&self) -> BoxFuture<'_, ()>;
-}

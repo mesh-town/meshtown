@@ -185,7 +185,7 @@ mod disprove {
     }
 }
 
-const PEERS_CAP: u64 = MAX_HINT_PEERS as u64;
+const PEERS_CAP: u64 = crate::transport::net_hyper::book_cap::MAX_BOOK_PEERS as u64;
 
 fn sock(n: u8) -> SocketAddrV4 {
     SocketAddrV4::new([203, 0, 113, n].into(), 4000 + u16::from(n))

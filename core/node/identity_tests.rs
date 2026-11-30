@@ -39,24 +39,16 @@ fn identity_from_report_order() {
 
 #[test]
 fn identity_codes() {
-    assert_eq!(IdentityState::Persistent.kind_code(), "persistent");
-    assert_eq!(IdentityState::Persistent.temporary_reason_code(), None);
     assert_eq!(IdentityState::Persistent.kind_word(), "persistent");
     assert_eq!(IdentityState::Persistent.warning_text(), None);
 
     let declined = IdentityState::Temporary(TemporaryReason::Declined);
-    assert_eq!(declined.kind_code(), "temporary");
-    assert_eq!(declined.temporary_reason_code(), Some("declined"));
     assert_eq!(declined.kind_word(), "temporary");
 
     let preserved = IdentityState::Temporary(TemporaryReason::FilePreserved);
-    assert_eq!(preserved.kind_code(), "temporary");
-    assert_eq!(preserved.temporary_reason_code(), Some("file_preserved"));
     assert_eq!(preserved.kind_word(), "temporary");
 
     let problem = IdentityState::Temporary(TemporaryReason::FileProblem);
-    assert_eq!(problem.kind_code(), "temporary");
-    assert_eq!(problem.temporary_reason_code(), Some("file_problem"));
     assert_eq!(problem.kind_word(), "temporary");
 }
 

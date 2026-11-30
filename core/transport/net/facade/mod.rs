@@ -9,4 +9,6 @@ pub(crate) mod test_support;
 
 pub use builder::NetStackBuilder;
 pub use services::ServiceHandler;
-pub use stack::{NetSnapshot, NetStack, WeakStack};
+#[cfg(test)]
+pub use stack::NetSnapshot;
+pub use stack::{NetStack, WeakStack};

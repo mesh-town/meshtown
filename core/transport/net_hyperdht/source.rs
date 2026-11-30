@@ -58,6 +58,7 @@ impl HyperDhtDiscovery {
         }
     }
 
+    #[cfg(test)]
     pub fn with_pace(mut self, pace: Pace) -> Self {
         self.pace = pace;
         self

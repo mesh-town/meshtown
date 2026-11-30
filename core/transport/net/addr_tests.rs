@@ -1,4 +1,4 @@
-//! Tests for `net/addr.rs`: `PeerAddr::new` and `PeerAddr::merge` (skeleton — `tests.md`).
+//! Tests for `net/addr.rs`: `PeerAddr::new` and `PeerAddr::merge`.
 
 use super::*;
 use crate::transport::net::id::{NodeSecret, PeerId};

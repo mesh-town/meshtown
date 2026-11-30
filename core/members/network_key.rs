@@ -10,7 +10,7 @@
 //! Protocol: the rules of `normalize_dashed`, `CTX_TAIL_SALT` and the composition of the random part must not
 //! change — a different result means a different network; pinned by a reference test. The derivation of a
 //! Managed key and the `mesh2-` form must not change either.
-//! Links: `peer_record`, `dht`, `handshake`, `node` take subkeys from `SubKeys`;
+//! Links: `net_mainline::record`, `dht`, `handshake`, `node` take subkeys from `SubKeys`;
 //! `main` calls `parse_user_input`; `words` provides the word list and the part checks.
 
 use anyhow::{anyhow, Result};

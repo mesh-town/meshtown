@@ -78,7 +78,6 @@ mod running;
 #[cfg(all(test, feature = "net-hyper"))]
 mod stack_tests;
 #[cfg(feature = "net-hyper")]
-#[cfg(feature = "net-hyper")]
 mod start;
 
 #[cfg(feature = "net-hyper")]

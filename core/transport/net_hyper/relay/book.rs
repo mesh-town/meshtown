@@ -2,14 +2,13 @@
 
 use super::source::RelayCandidate;
 use crate::transport::net::id::PeerId;
+use crate::transport::net_hyper::book_cap::make_room;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 /// How long a peer reached through a relay is dialed through it first, without a direct attempt.
 pub(crate) const RELAY_FIRST_TTL: Duration = Duration::from_secs(600);
-/// How many peers the book remembers; an arbitrary old one is dropped on overflow.
-const MAX_BOOK_PEERS: usize = 256;
 
 /// The choice for one dial.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +22,7 @@ pub(crate) struct RelayPick {
 struct Entry {
     worked: Option<(RelayCandidate, Instant)>,
     cursor: usize,
+    touched: u64,
 }
 
 /// Per-peer relay memory. Locks are short and never held across an await.
@@ -34,6 +34,14 @@ pub(crate) struct RelayBook {
 impl RelayBook {
     fn lock(&self) -> MutexGuard<'_, HashMap<PeerId, Entry>> {
         self.peers.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The entry of `target`, marked as the most recently touched (the book is small: the clock is the maximum).
+    fn touch(peers: &mut HashMap<PeerId, Entry>, target: PeerId) -> &mut Entry {
+        let clock = peers.values().map(|e| e.touched).max().unwrap_or(0) + 1;
+        let entry = peers.entry(target).or_default();
+        entry.touched = clock;
+        entry
     }
 
     /// The candidate for a dial to `target`; `list` arrives sorted and is not reordered here.
@@ -57,15 +65,16 @@ impl RelayBook {
     /// The relay phase through `cand` reached `target`.
     pub(crate) fn succeeded(&self, target: PeerId, cand: RelayCandidate, now: Instant) {
         let mut peers = self.lock();
-        make_room(&mut peers, target);
-        peers.entry(target).or_default().worked = Some((cand, now));
+        make_room(&mut peers, target, |e| e.touched);
+        let entry = Self::touch(&mut peers, target);
+        entry.worked = Some((cand, now));
     }
 
     /// The relay phase through `cand` failed: forget the success and move on to the next candidate.
     pub(crate) fn failed(&self, target: PeerId, cand: RelayCandidate) {
         let mut peers = self.lock();
-        make_room(&mut peers, target);
-        let entry = peers.entry(target).or_default();
+        make_room(&mut peers, target, |e| e.touched);
+        let entry = Self::touch(&mut peers, target);
         let forget = entry.worked.is_some_and(|(c, _)| c == cand);
         entry.worked = entry.worked.filter(|_| !forget);
         entry.cursor = entry.cursor.wrapping_add(1);
@@ -83,16 +92,6 @@ fn turn(list: &[RelayCandidate], cursor: usize) -> Option<RelayPick> {
         cand,
         direct_first: true,
     })
-}
-
-fn make_room(peers: &mut HashMap<PeerId, Entry>, target: PeerId) {
-    if peers.contains_key(&target) || peers.len() < MAX_BOOK_PEERS {
-        return;
-    }
-    let victim = peers.keys().next().copied();
-    victim.iter().for_each(|id| {
-        peers.remove(id);
-    });
 }
 
 #[cfg(test)]
