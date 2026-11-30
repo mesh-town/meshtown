@@ -16,6 +16,8 @@ use crate::tunnel::HelperArgs;
 pub(crate) struct FakeElevate {
     answers: Mutex<VecDeque<Result<(), ElevateError>>>,
     calls: Mutex<Vec<Vec<String>>>,
+    /// The hold flag of each start, in the order of `calls`.
+    holds: Mutex<Vec<bool>>,
     /// Refusals to deliver late, one per start that gets one.
     late: Mutex<VecDeque<ElevateError>>,
     /// How many times a returned `LateRefusal` was cancelled.
@@ -31,6 +33,7 @@ impl FakeElevate {
         Self {
             answers: Mutex::new(answers.into()),
             calls: Mutex::default(),
+            holds: Mutex::default(),
             late: Mutex::default(),
             cancelled: Arc::default(),
             cancel_fails: false,
@@ -63,6 +66,11 @@ impl FakeElevate {
     pub(crate) fn calls(&self) -> Vec<Vec<String>> {
         self.calls.lock().unwrap().clone()
     }
+
+    /// The hold flag of each start; `false` for `--restore`.
+    pub(crate) fn holds(&self) -> Vec<bool> {
+        self.holds.lock().unwrap().clone()
+    }
 }
 
 impl Elevate for FakeElevate {
@@ -72,6 +80,8 @@ impl Elevate for FakeElevate {
 
     fn spawn_helper(&self, args: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         self.calls.lock().unwrap().push(args.argv());
+        let hold = args.run_parts().is_some_and(|(_, _, hold)| hold);
+        self.holds.lock().unwrap().push(hold);
         self.answers.lock().unwrap().pop_front().unwrap_or(Ok(()))?;
         let cancelled = self.cancelled.clone();
         let works = !self.cancel_fails;
