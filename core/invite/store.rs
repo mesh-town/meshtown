@@ -155,11 +155,6 @@ impl Ledger {
         }
     }
 
-    /// Writes the issue record under the secret's hash (the plain v1 record, no issuer).
-    pub async fn issue(&self, hash: &str, rec: &IssueRecord) -> Result<()> {
-        self.issue_as(hash, rec, None).await
-    }
-
     /// Writes the issue record under the secret's hash; with `Some(issuer)` the record also names the issuer.
     pub async fn issue_as(
         &self,

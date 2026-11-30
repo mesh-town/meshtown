@@ -95,7 +95,7 @@ pub(super) async fn setup_node(access: AccessView) -> Node {
     let node = setup_managed_node(access).await;
     let record = issue_record(now(), Some("Masha"));
     Ledger::of(&node.list)
-        .issue(&issued().hash_hex(), &record)
+        .issue_as(&issued().hash_hex(), &record, None)
         .await
         .unwrap();
     node

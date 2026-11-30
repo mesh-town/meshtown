@@ -24,6 +24,10 @@ use meshtown_core::web_gui::{self, WebHandle, WebOptions, DEFAULT_DRAIN};
 use serde_json::{json, Value};
 use tokio::time::sleep;
 
+#[path = "wait.rs"]
+mod wait;
+pub(crate) use wait::wait_until;
+
 // ============================================================================================
 // Scaffolding (in the style of `tests/web_listener_*.rs` — a separate integration-test crate for each
 // scenario file, the shared code lives here and is included through `#[path] mod common;`)
@@ -47,20 +51,6 @@ fn scratch(tag: &str) -> PathBuf {
 /// Removes the test's temporary directory entirely.
 pub(crate) fn cleanup(dir: &Path) {
     let _ = std::fs::remove_dir_all(dir);
-}
-
-/// Polls the condition every 50 ms until it becomes true or `limit` expires.
-pub(crate) async fn wait_until(limit: Duration, mut cond: impl FnMut() -> bool) -> bool {
-    let deadline = Instant::now() + limit;
-    loop {
-        if cond() {
-            return true;
-        }
-        if Instant::now() >= deadline {
-            return cond();
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
 }
 
 /// A parsed response: status, headers in lower case, body.

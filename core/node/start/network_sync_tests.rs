@@ -136,7 +136,7 @@ macro_rules! consumer_suite {
                 let now = crate::transport::net_mainline::unix_now();
                 let (ledger_a, ledger_b) = (Ledger::of(&p.a), Ledger::of(&p.b));
                 ledger_a
-                    .issue(INVITE_HASH, &issue_record(now, None))
+                    .issue_as(INVITE_HASH, &issue_record(now, None), None)
                     .await
                     .unwrap();
                 assert_eq!(

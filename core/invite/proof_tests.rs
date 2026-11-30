@@ -349,7 +349,7 @@ impl Node {
     async fn when_issued(&self, s: &InviteSecret, for_whom: Option<&str>) {
         let rec = issue_record(NOW, for_whom);
         Ledger::of(&self.list)
-            .issue(&s.hash_hex(), &rec)
+            .issue_as(&s.hash_hex(), &rec, None)
             .await
             .unwrap();
     }
