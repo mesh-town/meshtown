@@ -511,7 +511,7 @@ build default.
   future change of the default. This is an exception to the rule in section 8 that the next write completes the
   file. An old binary loses the `net` section on write (section 8, unknown field).
 
-## 9. Town slot files
+## 9. Files of extra towns
 
 Besides the main town, the node can run more towns in the same process. Each extra town has a town number (the
 town's number in this node's list) and keeps its own settings file in a folder beside the main one:
@@ -537,13 +537,13 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   the file of an extra town contains such keys (for example a copy of the main file), this is not an error. The node
   writes one log line that names the keys, and the keys disappear on the next write.
 - **Command-line flags** for one town (for example `--key` and `--exit`) apply to the main town only. Flags for the
-  process (SOCKS, the page port) apply to all extra towns.
+  process (SOCKS, the page port) apply to all towns.
 - **One proxy entrance per process.** All towns share the SOCKS/HTTP entrance, so `socks.*` applies to the whole
   process. `proxy.net` chooses the town whose exit the entrance uses (see "Several towns on one node" in USAGE.md).
 - **An extra town that cannot start** gets the log line `net slot <id> not started: <reason>`. The node never
   deletes or rewrites its folder for that reason. The reason is one of these: the file is missing, unreadable or
-  invalid; its version is newer than this build knows; it has no `network.key`; it holds the same town as a running
-  extra town; or the process already has 8 towns (the main town always counts).
+  invalid; its version is newer than this build knows; it has no `network.key`; it holds the same town as another town that
+  runs; or the process already has 8 towns (the main town always counts).
 - **Left towns.** When the person leaves a town, the node does not delete it. The node renames the folder to
   `nets/left-<id>-<UTC time>/` (for the main town, `nets/left-main-<UTC time>/` with a copy of its `config.json`
   and cache files). The node never starts a folder named `left-*` and never reuses its name as an id.
