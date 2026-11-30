@@ -439,8 +439,8 @@ Anyone who knows the town key can write and read the shared records, so write ac
 ### Reachability checks
 
 A reachability check must not use the TUN adapter of the node. The TUN adapter is a virtual network adapter of the
-operating system. In virtual network mode, it carries the traffic of the node. If the check used it, the check would
-measure the node itself. The node prevents this in three ways:
+operating system. In virtual network mode, it sends the traffic of this computer to the exit. If the check used it,
+the check would measure the exit and not this computer. The node prevents this in three ways:
 
 - It never calls the system resolver. It sets the DoH server by IP address and takes the IP address of the domain from
   the DoH reply.
@@ -470,6 +470,6 @@ The TCP connection of a check opens in one place: `connect_tcp` in `core/site_ch
   runs. With `--no-config`, the author is new on every run. The records of past runs stay under the old authors.
 - There are no limits on the number of domains or records.
 - A deleted domain stays in the replica as an empty record (a tombstone). The node does not remove it.
-- Out of scope: the TUN adapter, a relay run by a non-member.
+- Out of scope: a relay run by a non-member.
 - The DNS query identifier is zero. This is acceptable for the reply of the ISP, because the node does not use IP
   addresses from it.
