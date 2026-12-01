@@ -9,10 +9,9 @@ use crate::web_gui::ActionError;
 
 use super::state::{NodeCtl, Phase};
 
-/// "This computer is not on a network yet" — the text of the `NoNetwork` phase.
+/// The text of the `NoNetwork` phase: this computer is not in a town yet.
 pub(super) fn no_network_text() -> String {
-    "this computer has not joined a town yet. Paste an invite from a member or create a town."
-        .to_string()
+    "you haven't joined a town yet. Paste an invite from a member or create a town.".to_string()
 }
 
 pub(super) fn starting_text() -> String {
