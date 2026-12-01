@@ -88,3 +88,27 @@ class SelectPlatformCrates(unittest.TestCase):
             sel = changed_tests.select(["platforms/linux/build/build.sh"], _sources())
 
         self.assertEqual((sel.full, sel.py, sel.js), (False, True, False))
+
+
+class TrayEditSelectsPlatformCrate(unittest.TestCase):
+    """select() — the platform crates read the tray texts of the core."""
+
+    def test_core_tray_edit_selects_host_platform_crate(self):
+        with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": "macos"}):
+            sel = changed_tests.select(["core/gui/tray/app/tray_texts.rs"], _sources())
+
+        self.assertEqual(sel.platform_crate, "meshtown-macos")
+        self.assertIn("gui::tray", sel.lib_modules)
+        self.assertFalse(sel.full)
+
+    def test_core_tray_edit_on_a_host_without_a_crate_selects_no_platform_crate(self):
+        with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": ""}):
+            sel = changed_tests.select(["core/gui/tray/app/tray_texts.rs"], _sources())
+
+        self.assertEqual(sel.platform_crate, "")
+
+    def test_md_under_linux_platform_does_not_select_linux_check(self):
+        sel = changed_tests.select(["platforms/linux/README.md"], _sources())
+
+        self.assertFalse(sel.linux_check)
+        self.assertIn("platforms/linux/README.md → no-op (md)", sel.reasons)

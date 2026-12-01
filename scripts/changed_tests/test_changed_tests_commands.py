@@ -158,3 +158,13 @@ class HostPlatformCommands(unittest.TestCase):
             sel = changed_tests.select(["platforms/macos/gui/backend.rs"], _sources())
 
         self.assertEqual(changed_tests.commands(sel), [["make", "test"]])
+
+
+class TrayPlatformCrateCommands(unittest.TestCase):
+    def test_host_platform_crate_adds_its_package_to_the_run(self):
+        with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": "macos"}):
+            sel = changed_tests.select(["core/gui/tray/app/tray_texts.rs"], _sources())
+
+        cmds = changed_tests.commands(sel)
+
+        self.assertIn(["cargo", "nextest", "run", "--no-tests=warn", "-p", "meshtown-macos"], cmds)
