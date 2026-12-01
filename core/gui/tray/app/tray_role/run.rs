@@ -105,7 +105,7 @@ fn read_config_or_exit(explicit: Option<&Path>) -> (crate::config::config_file::
             (settings, token_path_for(&path))
         }
         ConfigSource::Nowhere(why) => {
-            say(format!("no place for a settings file: {why}"));
+            say(format!("There is no folder for the settings file: {why}"));
             exit_now(1);
         }
         // `resolve_config_source` does not return it (the tray has no `--no-config`) — treat it as `Absent`.

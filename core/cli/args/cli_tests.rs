@@ -167,7 +167,7 @@ mod after_help {
 
     #[test]
     fn after_help_names_the_icon_with_tray() {
-        assert!(after_help_text(true).contains("icon starts next to the clock"));
+        assert!(after_help_text(true).contains("shows its icon next to the clock"));
     }
 
     #[test]

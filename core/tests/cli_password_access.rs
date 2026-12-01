@@ -78,7 +78,7 @@ async fn reset_without_node_removes_file_exit_0() {
     let o = mesh(&["password", "reset"], &dir, free_port());
     assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
     assert!(
-        err(&o).contains("Mesh Town isn't running"),
+        err(&o).contains("Mesh Town is not running"),
         "stderr: {}",
         err(&o)
     );
@@ -95,7 +95,11 @@ async fn reset_without_node_and_without_file_is_error() {
     let dir = scratch("cli-reset-nofile");
     let o = mesh(&["password", "reset"], &dir, free_port());
     assert_eq!(o.status.code(), Some(1), "stdout: {}", out(&o));
-    assert!(!out(&o).contains("Password reset"), "stdout: {}", out(&o));
+    assert!(
+        !out(&o).contains("reset the password"),
+        "stdout: {}",
+        out(&o)
+    );
     let text = err(&o);
     assert!(
         text.contains("nothing to reset") && text.contains("--config"),

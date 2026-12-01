@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::cli::args::{Global, Globals};
 use crate::cli::commands::client::{print_json, print_table, Node};
 
-const HEAD: [&str; 6] = ["SLOT", "LABEL", "ID", "STATUS", "ROLE", "ONLINE"];
+const HEAD: [&str; 6] = ["SLOT", "NAME", "ID", "STATUS", "ROLE", "ONLINE"];
 
 pub(super) fn run(g: &Globals) -> anyhow::Result<()> {
     g.allow("network list", &[Global::Json])?;

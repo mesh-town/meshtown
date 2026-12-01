@@ -60,7 +60,10 @@ fn print_lines(overview: &Value, slot: Option<&str>) {
         println!("{line}");
     }
     if nets.iter().any(|n| n["id_hex"].is_null()) {
-        eprintln!("Not in a town yet: {} join \"<invite>\"", program_name());
+        eprintln!(
+            "This computer is not in a town yet. To join one, run: {} join \"<invite>\"",
+            program_name()
+        );
     }
 }
 
@@ -161,7 +164,7 @@ impl Seen {
         match (self.status, self.refused) {
             (None, Some(e)) => e,
             (status, _) => anyhow::anyhow!(
-                "not online after {seconds} s (status: {})",
+                "The town is not online after {seconds} seconds. Its status is {}.",
                 status.unwrap_or_else(|| "unknown".into())
             ),
         }

@@ -13,8 +13,8 @@ The command is named the same on every system: `meshtown` is the build with the 
 without it (the node runs in the terminal until Ctrl+C). The examples below use `meshtown`. In the build without the tray, type `meshtown-cli` instead, for example `meshtown-cli run …`. The hints that the program prints use the command name as you started it.
 
 ```sh
-meshtown network create our gaming room   # new town on the running node; this node is its admin (a second one goes to a new slot)
-meshtown network create --key-only [--raw] [LABEL]...   # only print a key, no running node: the settings file gives the admin
+meshtown network create our gaming room   # new town on the running node; this node is its admin and stays in its other towns
+meshtown network create --key-only [--raw] [NAME]...   # only print a new town key; no running node, the admin is the computer of the settings file
 meshtown network list                 # this computer's towns (--json for the node's reply)
 meshtown network key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
 meshtown network inspect "<key or invite>"   # what a key or an invite is, without joining
@@ -104,8 +104,8 @@ The file is secret because it holds the town key and the node secret. The node c
 
 If you give no key (no flag, no variable, no entry in the settings file), the node still starts if the Mesh Town page can start. When the page is ready, the node prints the line `Mesh Town page: <address> — sign-in link…` and two more lines, and waits. While no password is set, the page address contains a one-time token:
 
-    [node] You haven't joined a town yet. Open the Mesh Town page (its address is printed above) and click "Join with an invite" or "Create a new town".
-    [node] Got an invite? In another terminal run: meshtown join "<invite>"
+    [node] This computer is not in a town yet. Open the Mesh Town page at the address above. Then click "Join with an invite" or "Create a new town".
+    [node] If you have an invite, run this in another terminal: meshtown join "<invite>"
 
 On the "Home" tab of the page, click "Join with an invite" or "Create a new town". The node then starts working. It does not restart the process. The node never creates a town without your action: a key appears only when you click a button on the page or run `join` or `network create`.
 

@@ -88,9 +88,12 @@ fn reply(me_admin: bool, statuses: &[&str]) -> Value {
 fn hints_admit_only_for_admin_with_pending() {
     let admin = hints(&reply(true, &["member", "pending", "pending"]));
     assert_eq!(admin[0], "1 member (1 online)");
-    assert!(admin[1].starts_with("2 waiting: run `"), "{admin:?}");
     assert!(
-        admin[1].ends_with("member admit <name or id>`"),
+        admin[1].starts_with("2 waiting to join. To accept a member, run `"),
+        "{admin:?}"
+    );
+    assert!(
+        admin[1].ends_with("member admit <name or id>`."),
         "{admin:?}"
     );
     assert_eq!(hints(&reply(false, &["member", "pending"])).len(), 1);
@@ -104,7 +107,7 @@ fn hints_for_pending_and_excluded_self() {
     r["me_excluded"] = json!(true);
     let lines = hints(&r);
     assert_eq!(lines[0], "2 members (2 online)");
-    assert!(lines[1].contains("waits for an administrator"), "{lines:?}");
+    assert!(lines[1].contains("An admin must accept it"), "{lines:?}");
     assert!(lines[2].contains("removed this computer"), "{lines:?}");
 }
 

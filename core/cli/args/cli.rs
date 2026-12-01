@@ -15,7 +15,7 @@ use clap::{ArgAction, ArgMatches, CommandFactory, Parser, Subcommand};
 #[command(
     name = "meshtown",
     version = env!("MESHTOWN_BUILD_VERSION"),
-    about = "Reach the services on your devices from anywhere — a private peer-to-peer network with no port forwarding, no central server and no accounts.",
+    about = "Reach the services on your devices from anywhere, through a private group of computers. Mesh Town needs no port forwarding, no central server and no accounts.",
     help_template = HELP,
     override_usage = "meshtown [COMMAND]",
     subcommand_help_heading = "Commands",
@@ -36,7 +36,7 @@ pub(crate) struct Cli {
     // its own `-h`. `-V` can't be global: clap 4.6.7 panics at build
     // ("Command run: `ArgAction::Version` used without providing Command::version"), so
     // the version stays on the root only.
-    /// Show help (for one command: meshtown run --help)
+    /// Show help. For help on one command, run: meshtown run --help
     #[arg(short, long, global = true, action = ArgAction::Help)]
     help: Option<bool>,
     /// Show version
@@ -80,7 +80,7 @@ fn with_help_flags(cmd: clap::Command) -> clap::Command {
 #[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 pub(crate) enum CliCommand {
-    /// Show the Mesh Town icon next to the clock and start Mesh Town
+    /// Start Mesh Town with its icon next to the clock
     #[cfg(feature = "gui")]
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tray [OPTIONS] [-- RUN_OPTIONS…]")]
     Tray(crate::gui::tray::app::tray_role::TrayArgs),
@@ -103,7 +103,7 @@ pub(crate) enum CliCommand {
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown leave --yes")]
     Leave(crate::cli::commands::LeaveArgs),
     // group: access
-    /// Show who can reach the Mesh Town page and proxy, or change it
+    /// Show or change who can reach the Mesh Town page and proxy
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown access [COMMAND]")]
     Access(crate::cli::commands::access::AccessArgs),
     // group: config
@@ -111,17 +111,17 @@ pub(crate) enum CliCommand {
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown config <COMMAND>")]
     Config(crate::cli::commands::config::ConfigArgs),
     // group: member
-    /// List the members of the town and admit, remove, block or make admins
+    /// List the members of the town. Accept, remove or block a member, or make a member an admin.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown member <COMMAND>")]
     Member(crate::cli::commands::member::MemberArgs),
     // group: network
-    /// Manage towns: create, join, leave, keys.
+    /// Manage the towns of this computer: list, create, show a key, inspect a key, delete.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown network <COMMAND>")]
     Network(crate::cli::commands::network::NetworkArgs),
     /// Reset the Mesh Town page password and print a one-time sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown password reset [--config <PATH>] [--web-port <PORT>]")]
     Password {
-        /// What to do with the password: for now only reset.
+        /// What to do with the password. The only action is `reset`.
         #[arg(
             value_name = "ACTION",
             value_enum,
@@ -133,7 +133,7 @@ pub(crate) enum CliCommand {
     /// Open the Mesh Town page in the browser, or print a sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown open [--print] [--config <PATH>] [--web-port <PORT>]")]
     Open {
-        /// Only print the link, don't start a browser.
+        /// Print the link. Do not start a browser.
         #[arg(long)]
         print: bool,
     },

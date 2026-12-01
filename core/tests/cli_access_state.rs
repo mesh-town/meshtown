@@ -19,7 +19,7 @@ fn proxy_when_ready(node: &CliNode, value: &str) -> std::process::Output {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let o = node.cli(&["access", "proxy", value]);
-        let busy = err(&o).contains("run the command again");
+        let busy = err(&o).contains("Run the command again");
         if !busy || std::time::Instant::now() > deadline {
             return o;
         }
@@ -42,7 +42,7 @@ fn proxy_change_while_starting_asks_to_run_again() {
     // then: never "unchanged"; the node either already restarts the proxy or asks to run the command again
     let text = err(&narrowed);
     assert!(!text.contains("unchanged"), "stderr: {text}");
-    let advice = text.contains("run the command again") && narrowed.status.code() == Some(1);
+    let advice = text.contains("Run the command again") && narrowed.status.code() == Some(1);
     let restarting = text.contains("proxy restarting") && narrowed.status.code() == Some(0);
     assert!(advice || restarting, "stderr: {text}");
 }
@@ -53,7 +53,7 @@ fn proxy_change_on_no_socks_node_says_the_proxy_is_off() {
     let o = node.cli(&["access", "proxy", "localnet"]);
     assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
     assert!(
-        err(&o).contains("the proxy is off on this node"),
+        err(&o).contains("the proxy is off on this computer"),
         "stderr: {}",
         err(&o)
     );
@@ -72,12 +72,12 @@ fn ifaces_change_on_no_socks_node_says_the_proxy_is_off() {
     let o = node.cli(&["access", "ifaces", "br-lan", "lo"]);
     assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
     assert!(
-        err(&o).contains("the proxy is off on this node"),
+        err(&o).contains("the proxy is off on this computer"),
         "stderr: {}",
         err(&o)
     );
     assert!(
-        !err(&o).contains("the proxy picks it up"),
+        !err(&o).contains("the proxy uses it"),
         "stderr: {}",
         err(&o)
     );

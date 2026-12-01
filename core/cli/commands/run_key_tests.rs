@@ -4,7 +4,7 @@ use crate::members::network_key::test_net;
 use crate::members::network_key::LEGACY_KEY_TEXT;
 use std::path::PathBuf;
 
-const FALLBACK_TAIL: &str = "; starting without a town";
+const FALLBACK_TAIL: &str = ". Mesh Town starts without a town.";
 
 fn old_key() -> String {
     format!("mesh1-{}", "a".repeat(52))
@@ -40,9 +40,19 @@ fn run_with_file(dir: &Dir) -> RunConfig {
     })
 }
 
-fn journal_has(needle: &str) -> bool {
+/// The journal is shared by all tests. The two old-key tests take turns, so a count does not change during the other test.
+static OLD_KEY_TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn journal_count(needle: &str) -> usize {
     let page = crate::node::output::log_page(0, 10_000);
-    page.lines.iter().any(|l| l.text.contains(needle))
+    page.lines
+        .iter()
+        .filter(|l| l.text.contains(needle))
+        .count()
+}
+
+fn journal_has(needle: &str) -> bool {
+    journal_count(needle) > 0
 }
 
 mod main_key {
@@ -51,25 +61,29 @@ mod main_key {
     #[test]
     fn an_old_key_with_a_file_falls_back() {
         // given: a run with a settings file
+        let _turn = OLD_KEY_TURN.lock().unwrap_or_else(|e| e.into_inner());
         let dir = Dir::new("old-file");
         let run = run_with_file(&dir);
         // when: the key is an old one
         let out = main_key(&old_key(), &run).expect("no error with a file");
         // then: no key, and the journal says why
         assert!(out.is_none());
-        let line = format!("town key did not parse: {LEGACY_KEY_TEXT}{FALLBACK_TAIL}");
+        let line = format!("The town key is not valid: {LEGACY_KEY_TEXT}{FALLBACK_TAIL}");
         assert!(journal_has(&line), "missing: {line}");
     }
 
     #[test]
     fn an_old_key_without_a_file_is_an_error() {
         // given: a run without a settings file
+        let _turn = OLD_KEY_TURN.lock().unwrap_or_else(|e| e.into_inner());
         let run = run_from(&ConfigSource::Disabled);
+        let fallback = format!("{LEGACY_KEY_TEXT}{FALLBACK_TAIL}");
+        let before = journal_count(&fallback);
         // when
         let err = main_key(&old_key(), &run).expect_err("an error");
-        // then: the reason is the outdated-key text, with no fallback line
+        // then: the reason is the outdated-key text, and this call adds no fallback line
         assert_eq!(format!("{err:#}"), LEGACY_KEY_TEXT);
-        assert!(!journal_has(&format!("{LEGACY_KEY_TEXT}{FALLBACK_TAIL}")));
+        assert_eq!(journal_count(&fallback), before);
     }
 
     #[test]

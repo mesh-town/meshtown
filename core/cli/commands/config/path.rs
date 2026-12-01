@@ -14,11 +14,11 @@ pub(super) fn run(g: &Globals) -> anyhow::Result<()> {
             Ok(())
         }
         ConfigSource::Nowhere(why) => {
-            anyhow::bail!("no place for the settings file: {why}")
+            anyhow::bail!("There is no folder for the settings file: {why}")
         }
         // `config path` has no `--no-config`, so this is not reached; it does not go on silently.
         ConfigSource::Disabled => {
-            anyhow::bail!("no place for the settings file: the settings file is disabled")
+            anyhow::bail!("The settings file is disabled.")
         }
     }
 }

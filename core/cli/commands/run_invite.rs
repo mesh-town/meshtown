@@ -62,8 +62,7 @@ impl InviteUse {
 }
 
 const TEXT_WAITING: &str =
-    "Waiting for members of the town: as soon as anyone from the invite is online, \
-this computer will join the town.";
+    "This computer is waiting for the members listed in the invite. When one of them is online, this computer joins the town.";
 
 /// Decides the fate of the invite before any trip to the network. A refusal does not spend the invite.
 pub(crate) fn plan_invite(
@@ -88,7 +87,9 @@ pub(crate) fn plan_invite(
         return Ok(InviteStep::KeepKey);
     }
     if net_limit_reached(slot_keys) {
-        anyhow::bail!("too many towns (limit {MAX_NETS}); the invite was not spent");
+        anyhow::bail!(
+            "This computer can be in up to {MAX_NETS} towns. Mesh Town did not use the invite."
+        );
     }
     check_fresh(&inv.head, now)?;
     Ok(InviteStep::AddNet(inv))
@@ -106,7 +107,7 @@ fn require_cli_key_matches_invite(inv: &ParsedInvite, key: &str) -> anyhow::Resu
         return Ok(true);
     }
     anyhow::bail!(
-        "the key from --key (or MESHTOWN_KEY) and the invite are from different towns; the invite was not spent"
+        "The key from --key (or MESHTOWN_KEY) and the invite are for different towns. Mesh Town did not use the invite."
     )
 }
 
@@ -136,7 +137,7 @@ pub(crate) async fn settle_invite(
         InviteStep::KeepKey => {
             say(
                 "invite",
-                "this network's key is already known; the invite is used only if the members turn this computer away",
+                "This computer already has the key of this town. Mesh Town uses the invite only if the members refuse this computer.",
             );
             Ok(inv.map(InviteUse::Kept))
         }
@@ -163,11 +164,14 @@ async fn add_redeemed_net(
     if let Some(new) = new_owner {
         slot.run.secret = new;
     }
-    say("invite", "network key received, adding the network");
+    say(
+        "invite",
+        "Mesh Town received the town key and is adding the town.",
+    );
     if let Err(why) = save_prepared_slot(run, slot, &text, typed_domains, &p.peers, now) {
         say(
             "invite",
-            format!("network key not saved: {why:#}; the next run needs a new invite"),
+            format!("Mesh Town could not save the town key: {why:#}. It needs a new invite the next time it starts."),
         );
     }
     Ok(())
@@ -194,7 +198,10 @@ async fn redeem_for_run_on(
         run.secret = new;
     }
     run.effective_settings.net.network_key = Some(text.clone());
-    say("invite", "network key received, joining the network");
+    say(
+        "invite",
+        "Mesh Town received the town key and is joining the town.",
+    );
     persist_key(run, &text, now)
 }
 
@@ -233,7 +240,7 @@ async fn attempt(
     redeem(&p.head, &p.peers, opts, note, transport, &owner).await
 }
 
-const REKEY_NOTE: &str = "the town refused this computer's key as excluded; joined with a new key";
+const REKEY_NOTE: &str = "An admin removed this computer from the town, so the town refused its old key. This computer joined again with a new key.";
 
 /// A progress line: only when the pause between rounds has changed.
 fn report_progress(last: &AtomicU64, pr: Progress) {
@@ -246,14 +253,15 @@ fn report_progress(last: &AtomicU64, pr: Progress) {
     say(
         "invite",
         format!(
-            "members haven't answered yet; next attempt in {} s",
+            "No member has answered yet. Mesh Town tries again in {} seconds.",
             pause.as_secs()
         ),
     );
 }
 
-const TEXT_NO_FILE: &str = "network key not saved: running without a settings file; the next \
-run needs a new invite";
+const TEXT_NO_FILE: &str =
+    "Mesh Town did not save the town key because it runs without a settings file. \
+It needs a new invite the next time it starts.";
 
 /// Writes the received key into the settings file itself (only `network.key` changes, the run flags
 /// do not get into the file) and updates `run.file_settings` and the revision. A failure is a warning, the run goes on.
@@ -270,8 +278,8 @@ pub(super) fn persist_key(run: &mut RunConfig, key_text: &str, now: u64) -> anyh
         Err(why) => say(
             "invite",
             format!(
-                "network key not saved to the settings file {}: {why}; the next \
-                run needs a new invite",
+                "Mesh Town could not save the town key to the settings file {}: {why}. \
+                It needs a new invite the next time it starts.",
                 path.display()
             ),
         ),
@@ -286,7 +294,9 @@ fn write_key(
     now: u64,
 ) -> Result<(u64, Settings), String> {
     if run.file_report.overwrite_refused {
-        return Err("file left untouched: overwriting would lose data".to_string());
+        return Err(
+            "Mesh Town did not change the file, because a change could lose data".to_string(),
+        );
     }
     let saved = match config_file::load_config_file(path) {
         LoadedConfigFile::Parsed(p) => {
@@ -299,7 +309,7 @@ fn write_key(
             config_file::save_with_floor(path, None, floor, now, &run.secret, &s).map(|r| (r, s))
         }
         LoadedConfigFile::Unreadable(m) | LoadedConfigFile::Invalid(m) => {
-            return Err(format!("file is unreadable: {m}"))
+            return Err(format!("Mesh Town cannot read the file: {m}"))
         }
     };
     saved.map_err(save_text)

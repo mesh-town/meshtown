@@ -5,10 +5,10 @@ use crate::cli::args::Globals;
 /// Arguments of the `run` subcommand, parsed by `clap`.
 #[derive(clap::Args)]
 pub(crate) struct RunArgs {
-    /// Invite to a town: a single-use string mesh-invite2-… from a running member (can be set with the MESHTOWN_INVITE variable).
+    /// Invite to a town: a string mesh-invite2-… from a running member. The invite works once. Or use the MESHTOWN_INVITE variable.
     #[arg(long, env = "MESHTOWN_INVITE", hide_env = true, value_name = "TEXT")]
     pub(crate) invite: Option<String>,
-    /// Town key: a words key or mesh2-… (can be set with the MESHTOWN_KEY variable) (default: from the settings file).
+    /// Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file.
     #[arg(long, env = "MESHTOWN_KEY", hide_env = true, value_name = "KEY")]
     pub(crate) key: Option<String>,
     /// The settings file: filled from the global `--config` by `with_globals`.
@@ -17,10 +17,10 @@ pub(crate) struct RunArgs {
     /// Do not read or write the settings file: only defaults and flags.
     #[arg(long)]
     pub(crate) no_config: bool,
-    /// Add a site to your list (for example example.com); it is checked at startup. Can be repeated.
+    /// Add a site to your list, for example example.com. Mesh Town checks the site at startup. You can use this option more than once.
     #[arg(long = "site", value_name = "SITE")]
     pub(crate) initial_domains: Vec<String>,
-    /// Port of the local proxy (SOCKS5 and HTTP on one port) on 127.0.0.1 or in the local network, see --socks-access (default: 1080).
+    /// Port of the local proxy (SOCKS5 and HTTP) on 127.0.0.1. For the local network, use --socks-access. Default: 1080.
     #[arg(long, value_name = "PORT", value_parser = clap::value_parser!(u16).range(1024..))]
     pub(crate) socks_port: Option<u16>,
     /// Who can reach the proxy: `localhost` (this computer only) or `localnet` (the local network too).
@@ -32,16 +32,16 @@ pub(crate) struct RunArgs {
     /// Do not start the local proxy (SOCKS5 and HTTP).
     #[arg(long, overrides_with = "socks")]
     pub(crate) no_socks: bool,
-    /// Let other members open sites via this computer (be an exit).
+    /// Let other members open sites through this computer. This computer becomes an exit.
     #[arg(long, overrides_with = "no_exit")]
     pub(crate) exit: bool,
-    /// Don't let other members open sites via this computer.
+    /// Do not let other members open sites through this computer.
     #[arg(long, overrides_with = "exit")]
     pub(crate) no_exit: bool,
-    /// Treat a site as blocked for you, without checking. Can be repeated.
+    /// Treat a site as blocked for this computer. Mesh Town does not check the site. You can use this option more than once.
     #[arg(long = "block-site", value_name = "SITE")]
     pub(crate) blocked_domains: Vec<String>,
-    /// Set a setting for this run, repeatable (quote strings that look like JSON). The tray reads the proxy port from --socks-port only.
+    /// Change a setting for this run, once or more. Quote text that looks like JSON. The tray reads the proxy port from --socks-port.
     #[arg(long = "set", value_name = "PATH=VALUE")]
     pub(crate) set: Vec<String>,
     /// The page port: filled from the global `--web-port` by `with_globals`.

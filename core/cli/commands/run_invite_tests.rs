@@ -103,9 +103,9 @@ mod key_from_flag {
             // when
             let text = plan(opts).refusal();
             // then
-            assert!(text.contains("from different"), "{text}");
+            assert!(text.contains("for different towns"), "{text}");
             assert!(text.contains("--key"), "{text}");
-            assert!(text.contains("was not spent"), "{text}");
+            assert!(text.contains("did not use the invite"), "{text}");
         }
 
         #[test]
@@ -119,7 +119,7 @@ mod key_from_flag {
             // when
             let text = plan(opts).refusal();
             // then
-            assert!(text.contains("was not spent"), "{text}");
+            assert!(text.contains("did not use the invite"), "{text}");
         }
     }
 }
@@ -149,8 +149,8 @@ mod network_slots {
             ..Opts::default()
         })
         .refusal();
-        assert!(text.contains("too many towns"), "{text}");
-        assert!(text.contains("was not spent"), "{text}");
+        assert!(text.contains("up to"), "{text}");
+        assert!(text.contains("did not use the invite"), "{text}");
     }
 
     #[test]

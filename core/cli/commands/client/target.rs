@@ -33,11 +33,9 @@ impl Target {
         let path = match source {
             ConfigSource::File { path, .. } => path,
             ConfigSource::Nowhere(why) => {
-                return Err(format!("no place for a settings file: {why}"))
+                return Err(format!("There is no folder for the settings file: {why}"))
             }
-            ConfigSource::Disabled => {
-                return Err("no place for a settings file: the settings file is turned off".into())
-            }
+            ConfigSource::Disabled => return Err("The settings file is disabled.".into()),
         };
         let dir = match path.parent() {
             Some(d) if !d.as_os_str().is_empty() => d.to_path_buf(),

@@ -24,8 +24,7 @@ use crate::transport::net::{NodeSecret, PeerAddr};
 use crate::web_gui::{ActionError, InviteJoinState, InviteJoinView, PendingInvite, SaveKey};
 
 const TEXT_WAITING: &str =
-    "Waiting for members of the town: as soon as anyone from the invite is online, \
-this computer will join the town.";
+    "This computer is waiting for the members listed in the invite. When one of them is online, this computer joins the town.";
 
 /// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` has none).
 pub(super) struct InviteWait {
@@ -198,7 +197,7 @@ impl Job {
         if new_owner.is_some() {
             say(
                 "node",
-                "the town refused this computer's key as excluded; joined with a new key",
+                "An admin removed this computer from the town, so the town refused its old key. This computer joined again with a new key.",
             );
         }
         if let Err(e) = (self.save)(&key_text, new_owner.as_ref()) {

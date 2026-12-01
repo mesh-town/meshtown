@@ -132,7 +132,7 @@ mod with_a_file_without_identity {
         let err = node_identity(Some(&dir.file()), 5).expect_err("refused");
         // then
         assert!(
-            format!("{err:#}").contains("has no identity for this computer yet"),
+            format!("{err:#}").contains("does not have a key for this computer yet"),
             "{err:#}"
         );
         assert_eq!(std::fs::read(dir.file()).unwrap(), before);
@@ -151,7 +151,7 @@ mod with_an_invalid_file {
         let err = node_identity(Some(&dir.file()), 5).expect_err("refused");
         // then
         assert!(
-            format!("{err:#}").starts_with("settings file is unusable: "),
+            format!("{err:#}").starts_with("Mesh Town cannot use the settings file: "),
             "{err:#}"
         );
         assert_eq!(std::fs::read(dir.file()).unwrap(), b"not json");

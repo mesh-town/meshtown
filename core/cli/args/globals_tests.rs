@@ -43,7 +43,7 @@ fn config_reads_meshtown_config_env() {
 fn web_port_zero_is_usage_error_for_status() {
     let g = globals_of(&["status", "--web-port", "0"]);
     let text = usage_text(g.allow("status", &[Global::Net, Global::Json]));
-    assert!(text.contains("use a port from 1 to 65535"), "{text}");
+    assert!(text.contains("Use a port from 1 to 65535"), "{text}");
 }
 
 #[test]
@@ -74,8 +74,8 @@ fn allow_refuses_json_naming_the_command() {
         ..Globals::default()
     };
     let text = usage_text(g.allow("stop", &[]));
-    assert!(text.starts_with("--json isn't used by "), "{text}");
-    assert!(text.contains(" stop. See: "), "{text}");
+    assert!(text.contains(" stop does not accept --json. "), "{text}");
+    assert!(text.contains("For help, run: "), "{text}");
     assert!(text.ends_with("stop --help"), "{text}");
 }
 
@@ -93,7 +93,7 @@ fn allow_passes_when_flag_absent() {
 fn require_yes_refuses_without_yes() {
     let text = usage_text(Globals::default().require_yes("leave"));
     assert!(
-        text.contains("leave removes data; add --yes to confirm"),
+        text.contains("leave removes data. To confirm, add --yes."),
         "{text}"
     );
 }
@@ -112,7 +112,7 @@ fn require_yes_passes_with_yes() {
 fn tray_web_port_zero_is_usage_error() {
     let g = globals_of(&["tray", "--web-port", "0"]);
     let text = usage_text(g.allow("tray", &[]));
-    assert!(text.contains("use a port from 1 to 65535"), "{text}");
+    assert!(text.contains("Use a port from 1 to 65535"), "{text}");
     assert!(globals_of(&["tray", "--web-port", "65535"])
         .allow("tray", &[])
         .is_ok());

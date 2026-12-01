@@ -27,11 +27,11 @@ pub(super) fn proxy_off(reply: &serde_json::Value) -> bool {
 
 /// The sentence for a proxy setting saved on a node that runs without the proxy.
 pub(super) const PROXY_OFF_NOTE: &str =
-    "the proxy is off on this node; the setting applies when the node is started with the proxy";
+    "the proxy is off on this computer, so the setting applies only when Mesh Town starts with the proxy on";
 
 /// The advice while the node is starting or stopping: the write may not be visible to its restart check yet.
 pub(super) fn run_again() -> anyhow::Error {
-    anyhow::anyhow!("{NET_NAME} is restarting; run the command again in a moment.")
+    anyhow::anyhow!("{NET_NAME} is restarting. Run the command again in a few seconds.")
 }
 
 /// Fails with the advice to run the command again while the node is starting or stopping.
@@ -76,10 +76,12 @@ pub(crate) fn load(path: &Path, what: &str) -> anyhow::Result<ParsedConfigFile> 
     match config_file::load_config_file(path) {
         LoadedConfigFile::Parsed(p) => Ok(p),
         LoadedConfigFile::Absent => {
-            anyhow::bail!("no settings file: start {NET_NAME} once, then change the {what}")
+            anyhow::bail!(
+                "There is no settings file. Start {NET_NAME} once. Then change the {what}."
+            )
         }
         LoadedConfigFile::Unreadable(why) | LoadedConfigFile::Invalid(why) => {
-            anyhow::bail!("settings file is unusable: {why}")
+            anyhow::bail!("Mesh Town cannot use the settings file: {why}")
         }
     }
 }
@@ -97,7 +99,9 @@ pub(crate) fn edit_file(
     }
     match write_edit(path, what, &mut f)? {
         true => Ok(()),
-        false => anyhow::bail!("settings file was changed by someone else while saving: try again"),
+        false => anyhow::bail!(
+            "Another program changed the settings file while Mesh Town was saving it. Try again."
+        ),
     }
 }
 
@@ -105,7 +109,9 @@ pub(crate) fn edit_file(
 fn write_edit(path: &Path, what: &str, f: &mut dyn FnMut(&mut Settings)) -> anyhow::Result<bool> {
     let parsed = load(path, what)?;
     let SecretRead::Valid(secret) = parsed.secret else {
-        anyhow::bail!("the settings file has no valid key for this computer: start {NET_NAME} once")
+        anyhow::bail!(
+            "The settings file has no valid key for this computer. Start {NET_NAME} once."
+        )
     };
     let mut settings = parsed.settings;
     f(&mut settings);
@@ -113,7 +119,9 @@ fn write_edit(path: &Path, what: &str, f: &mut dyn FnMut(&mut Settings)) -> anyh
     match config_file::save_config_file(path, Some(parsed.rev), now, &secret, &settings) {
         Ok(_) => Ok(true),
         Err(SaveError::StaleRev(_)) => Ok(false),
-        Err(e) => Err(anyhow::anyhow!("settings file was not saved: {e:?}")),
+        Err(e) => Err(anyhow::anyhow!(
+            "Mesh Town could not save the settings file: {e:?}"
+        )),
     }
 }
 

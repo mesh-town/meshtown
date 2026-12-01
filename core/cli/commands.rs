@@ -50,7 +50,7 @@ pub(crate) use stop::StopArgs;
 pub(crate) async fn run_node_command(args: RunArgs, m: &ArgMatches) -> anyhow::Result<()> {
     let overrides = build_overrides(m, &args)?;
     if args.no_config && is_flag_typed(m, "config") {
-        anyhow::bail!("--no-config and --config together make no sense: remove one of the flags");
+        anyhow::bail!("You cannot use --no-config and --config together. Remove one of them.");
     }
     let invited = args
         .invite
@@ -87,7 +87,7 @@ async fn launch_prepared(
         }
         None if args.no_config => {
             anyhow::bail!(
-                "the town key is not set: provide it with --key, the MESHTOWN_KEY variable or the network.key field of {}, or join with an invite: --invite \"<invite>\".",
+                "There is no town key. Use --key, the MESHTOWN_KEY variable or the network.key field of {}. Or join with an invite: --invite \"<invite>\".",
                 file_hint(&run.file_report)
             )
         }
@@ -160,7 +160,7 @@ fn say_unreadable(key: &str) {
     if let Err(e) = crate::members::network_key::parse_user_input(key) {
         say(
             "network",
-            format!("the key given with --key did not parse: {e:#}; no town added"),
+            format!("The key from --key is not valid: {e:#}. Mesh Town did not add a town."),
         );
     }
 }

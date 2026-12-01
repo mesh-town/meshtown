@@ -32,7 +32,7 @@ pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
 const HOLD_PATHS: [&str; 3] = ["tunnel.apps", "tunnel.apps_mode", "socks.strict"];
 
 /// What is said when the service did not take the new settings.
-const HOLD_NOT_TAKEN: &str = "the VPN helper did not take it now; it applies at the next start";
+const HOLD_NOT_TAKEN: &str = "The virtual network helper did not receive the change. The change applies when Mesh Town starts again.";
 
 /// After a save into the file: when `set` changed what the service protects by, `send` hands it the list and the
 /// strictness the file now holds (it answers whether the service took them); the note is the line to print.
@@ -80,14 +80,16 @@ fn refusal(r: SetRefusal) -> anyhow::Error {
     let prog = program_name();
     match r {
         SetRefusal::Unknown(path) => anyhow::Error::new(UsageError(format!(
-            "no such setting `{path}`. See: {prog} config get"
+            "There is no setting `{path}`. To see all settings, run `{prog} config get`."
         ))),
         SetRefusal::ReadOnly("web.port") => {
-            anyhow::anyhow!("the page port is set with --web-port, not stored")
+            anyhow::anyhow!("Use --web-port to set the page port. Mesh Town does not store it.")
         }
-        SetRefusal::ReadOnly(path) => anyhow::anyhow!("`{path}` can't be changed"),
+        SetRefusal::ReadOnly(path) => anyhow::anyhow!("You cannot change `{path}`."),
         SetRefusal::NetworkKey => {
-            anyhow::anyhow!("the town key is not set this way: use `{prog} join <key>`")
+            anyhow::anyhow!(
+                "You cannot set the town key with this command. Use `{prog} join <key>`."
+            )
         }
         SetRefusal::BadValue { path, expected } => {
             anyhow::anyhow!("`{path}` expects {expected}")
@@ -108,11 +110,11 @@ pub(super) fn live_refusal(set: &FieldSet, current: &Value) -> Option<String> {
         .is_some_and(|l| l.iter().any(|p| p.as_str() == Some(set.path())));
     match (set.is_file_only(), listed) {
         (true, _) => Some(format!(
-            "`{}` lives in the file only: stop {NET_NAME}, then run config set again",
+            "`{}` exists only in the settings file. Stop {NET_NAME}, then run this command again.",
             set.path()
         )),
         (_, true) => Some(format!(
-            "`{}` is shared by all towns; run without --net",
+            "`{}` applies to all towns. Run the command without --net.",
             set.path()
         )),
         _ => None,
@@ -125,7 +127,7 @@ fn live(node: &Node, set: &FieldSet, json: bool) -> anyhow::Result<()> {
         anyhow::bail!(why)
     }
     let reply = node.put_config(&patch(set))?;
-    eprintln!("saved {}", set.path());
+    eprintln!("Mesh Town saved {}.", set.path());
     report(&reply, set.path());
     if json {
         print_json(&reply);
@@ -142,10 +144,11 @@ pub(super) fn restart_notes(reply: &Value, path: &str) -> Vec<String> {
     };
     let mut notes = Vec::new();
     if listed("restart_pending") {
-        notes.push(format!("applies after {NET_NAME} restarts"));
+        notes.push(format!("The setting applies after {NET_NAME} restarts."));
     }
     if listed("cli_overrides") {
-        notes.push("this run keeps the value set at startup".to_string());
+        notes
+            .push("Mesh Town keeps using the value that you gave when you started it.".to_string());
     }
     notes
 }

@@ -9,7 +9,7 @@ use crate::cli::exit::PREFIX;
 /// Two lines about an unknown command: what is wrong and which ones exist.
 pub(crate) fn unknown_command_text(name: &str, commands: &[String]) -> String {
     format!(
-        "{PREFIX}: unknown command \"{name}\".\nCommands: {}. Help: {} --help",
+        "{PREFIX}: unknown command \"{name}\".\nCommands: {}. For help, run: {} --help",
         commands.join(", "),
         crate::cli::program_name::program_name()
     )
@@ -37,8 +37,8 @@ fn deepest_command(err: &clap::Error) -> Option<String> {
 fn tail_text(err: &clap::Error, command: Option<&str>) -> String {
     let program = crate::cli::program_name::program_name();
     match deepest_command(err).as_deref().or(command) {
-        Some(name) => format!("See all options: {program} {name} --help"),
-        None => format!("See all options: {program} --help"),
+        Some(name) => format!("For help, run: {program} {name} --help"),
+        None => format!("For help, run: {program} --help"),
     }
 }
 

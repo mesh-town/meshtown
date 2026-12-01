@@ -84,7 +84,7 @@ fn page_offline_writes_field_and_bumps_rev() {
     let o = mesh(&["access", "page", "localhost"], &dir, free_port());
     assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
     assert!(
-        err(&o).contains("applies at startup"),
+        err(&o).contains("applies when it starts"),
         "stderr: {}",
         err(&o)
     );
@@ -132,7 +132,7 @@ fn access_proxy_when_ready(node: &CliNode, value: &str) -> std::process::Output 
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let o = node.cli(&["access", "proxy", value]);
-        let busy = err(&o).contains("run the command again");
+        let busy = err(&o).contains("Run the command again");
         if !busy || std::time::Instant::now() > deadline {
             return o;
         }
@@ -148,7 +148,7 @@ fn proxy_restart_refused_is_code_1_and_keeps_value() {
     assert_eq!(o.status.code(), Some(1), "stderr: {}", err(&o));
     let text = err(&o);
     assert!(
-        text.contains("the setting is saved but the proxy was not restarted"),
+        text.contains("saved the setting but could not restart the proxy"),
         "stderr: {text}"
     );
     assert!(!text.contains("refused (code"), "stderr: {text}");
@@ -395,7 +395,11 @@ fn write_commands_refuse_yes_json_net() {
         args.extend_from_slice(flags);
         let o = mesh(&args, &dir, free_port());
         assert_eq!(o.status.code(), Some(2), "{flags:?}: {}", err(&o));
-        assert!(err(&o).contains("isn't used by"), "{flags:?}: {}", err(&o));
+        assert!(
+            err(&o).contains("does not accept"),
+            "{flags:?}: {}",
+            err(&o)
+        );
     }
     assert_eq!(config_json(&dir)["rev"], 1);
     let _ = std::fs::remove_dir_all(&dir);

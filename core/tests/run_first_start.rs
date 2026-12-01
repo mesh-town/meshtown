@@ -176,8 +176,8 @@ fn run_without_key_waits_on_page_and_keeps_file_keyless() {
         "keyless",
     );
     let (port, temp) = temp_entry(&node);
-    node.wait_line("You haven't joined a", Duration::from_secs(10))
-        .expect("the \"You haven't joined a\" line did not appear");
+    node.wait_line("is not in a town yet", Duration::from_secs(10))
+        .expect("the \"is not in a town yet\" line did not appear");
     let hint = node
         .wait_line("join \"<invite>\"", Duration::from_secs(10))
         .expect("hint about `join`");

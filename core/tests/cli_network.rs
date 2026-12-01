@@ -65,7 +65,7 @@ mod without_a_node {
         let dir = private_dir("net-nolabel");
         let o = mesh(&["network", "create"], &dir, free_port());
         assert_eq!(code(&o), Some(2), "stderr: {}", err(&o));
-        assert!(err(&o).contains("network create <label>"), "{}", err(&o));
+        assert!(err(&o).contains("network create <name>"), "{}", err(&o));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -151,7 +151,7 @@ mod with_a_node {
         let other = settled(&node, &["network", "create", "other"]);
         assert_eq!(code(&other), Some(0), "stderr: {}", err(&other));
         assert!(
-            err(&other).contains("Created in a new slot"),
+            err(&other).contains("The new town has the number"),
             "{}",
             err(&other)
         );
@@ -162,7 +162,7 @@ mod with_a_node {
         let gone = settled(&node, &["network", "delete", "--yes", "--net", "other"]);
         assert_eq!(code(&gone), Some(0), "stderr: {}", err(&gone));
         assert!(
-            err(&gone).contains("Town deleted for everyone"),
+            err(&gone).contains("Mesh Town deleted the town for everyone"),
             "{}",
             err(&gone)
         );

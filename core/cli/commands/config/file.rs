@@ -49,11 +49,11 @@ pub(super) fn body(path: &Path) -> anyhow::Result<Value> {
     match config_file::load_config_file(path) {
         LoadedConfigFile::Parsed(p) => Ok(json!({"rev": p.rev, "config": document(&p.settings)})),
         LoadedConfigFile::Absent => {
-            eprintln!("no settings file yet: showing the defaults");
+            eprintln!("There is no settings file yet. These are the default settings.");
             Ok(json!({"rev": 0, "config": document(&Settings::default())}))
         }
         LoadedConfigFile::Unreadable(why) | LoadedConfigFile::Invalid(why) => {
-            anyhow::bail!("settings file is unusable: {why}")
+            anyhow::bail!("Mesh Town cannot use the settings file: {why}")
         }
     }
 }
@@ -71,16 +71,20 @@ fn create(path: &Path, set: &FieldSet) -> anyhow::Result<()> {
     match fresh.saved {
         Ok(_) => Ok(()),
         Err(SaveError::StaleRev(_)) => {
-            anyhow::bail!("settings file was created by someone else while saving: try again")
+            anyhow::bail!(
+                "Another program created the settings file while Mesh Town was saving. Try again."
+            )
         }
-        Err(SaveError::Io(why)) => anyhow::bail!("settings file was not saved: {why}"),
+        Err(SaveError::Io(why)) => {
+            anyhow::bail!("Mesh Town could not save the settings file: {why}")
+        }
     }
 }
 
 /// The note printed when the file took the change instead of a node.
 pub(super) fn saved_note(set: &FieldSet, path: &Path) -> String {
     format!(
-        "saved {} to {} ({NET_NAME} isn't running: applies at startup)",
+        "Saved {} to {}. {NET_NAME} is not running, so the setting applies when it starts.",
         set.path(),
         path.display()
     )

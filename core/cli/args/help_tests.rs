@@ -5,7 +5,7 @@ use clap::error::ErrorKind;
 use super::root_help;
 use crate::cli::args::Cli;
 
-const ABOUT: &str = "Reach the services on your devices from anywhere — a private peer-to-peer network with no port forwarding, no central server and no accounts.";
+const ABOUT: &str = "Reach the services on your devices from anywhere, through a private group of computers. Mesh Town needs no port forwarding, no central server and no accounts.";
 
 fn top() -> String {
     Cli::command().render_help().to_string()
@@ -41,18 +41,18 @@ fn top_help_speaks_english() {
             "Start:",
             "Global options:",
             "Run Mesh Town in this window, without an icon",
-            "Manage towns: create, join, leave, keys",
+            "Manage the towns of this computer: list, create, show a key, inspect a key, delete",
             "Show and change the settings",
             "Reset the Mesh Town page password",
-            "Show who can reach the Mesh Town page and proxy",
-            "Show help (for one command: meshtown run --help)",
+            "Show or change who can reach the Mesh Town page and proxy",
+            "Show help. For help on one command, run: meshtown run --help",
             "Show version",
         ] {
             assert!(help.contains(want), "no \"{want}\" in the help:\n{help}");
         }
     }
     #[cfg(feature = "gui")]
-    assert!(top().contains("Show the Mesh Town icon next to the clock and start Mesh Town"));
+    assert!(top().contains("Start Mesh Town with its icon next to the clock"));
 }
 
 #[test]
@@ -116,11 +116,11 @@ fn groups_in_order() {
 fn footer_names_default() {
     let help = top();
     assert!(
-        help.contains("With no command, the Mesh Town icon starts next to the clock."),
+        help.contains("With no command, Mesh Town starts and shows its icon next to the clock."),
         "{help}"
     );
     assert!(
-        help.contains("Join a town with a member's invite:"),
+        help.contains("To join a town, use an invite from a member:"),
         "{help}"
     );
     assert!(help.contains("meshtown join \"<invite>\""), "{help}");
@@ -170,7 +170,7 @@ const LABELS: [&str; 11] = [
     "ADDR:PORT",
     "PORT",
     "MODE",
-    "NETWORK",
+    "TOWN",
     "INVITE_OR_KEY",
 ];
 
@@ -187,12 +187,12 @@ fn unknown_labels(s: &str) -> Vec<&str> {
 fn run_help_words() {
     let help = sub_help("run");
     for want in [
-        "Add a site to your list (for example example.com); it is checked at startup. Can be repeated",
-        "can be set with the MESHTOWN_KEY variable",
-        "can be set with the MESHTOWN_INVITE variable",
-        "can be set with the MESHTOWN_CONFIG variable",
+        "Add a site to your list, for example example.com. Mesh Town checks the site at startup. You can use this option more than once",
+        "You can also set it with the MESHTOWN_KEY variable",
+        "Or use the MESHTOWN_INVITE variable",
+        "Or use the MESHTOWN_CONFIG variable",
         "--set <PATH=VALUE>",
-        "quote strings that look like JSON",
+        "Quote text that looks like JSON",
         "--site <SITE>",
     ] {
         assert!(help.contains(want), "no \"{want}\":\n{help}");
@@ -306,7 +306,7 @@ fn root_help_lists_global_options() {
     for flag in [
         "--config <PATH>",
         "--web-port <PORT>",
-        "--net <NETWORK>",
+        "--net <TOWN>",
         "--json",
         "--yes",
         "-h, --help",

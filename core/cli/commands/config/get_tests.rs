@@ -38,7 +38,8 @@ fn computed_path_needs_node() {
     let field = field_by_path("network.label").unwrap();
     let e = file_reply(std::path::Path::new("unused.json"), Some(field)).unwrap_err();
     assert!(
-        e.to_string().contains("known only to a running node"),
+        e.to_string()
+            .contains("available only while Mesh Town is running"),
         "{e}"
     );
 }
@@ -57,7 +58,7 @@ fn override_note_names_a_field_set_at_startup() {
     let reply = json!({"cli_overrides": ["probe.interval_sec"]});
     assert_eq!(
         override_note(&reply, Some(field)).as_deref(),
-        Some("this run uses a value set at startup")
+        Some("Mesh Town uses the value that you gave when you started it.")
     );
 }
 

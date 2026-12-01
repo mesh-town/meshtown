@@ -105,24 +105,24 @@ fn browser_note(first: Option<&str>, print_only: bool) -> Option<String> {
         (Some(_), Err(why)) => why.to_string(),
         (Some(url), Ok(())) => match browser::launch(url) {
             Ok(()) => return None,
-            Err(e) => format!("the browser did not start: {e}"),
+            Err(e) => format!("error: {e}"),
         },
     };
     Some(format!(
-        "Browser not started ({reason}); open the link yourself."
+        "{NET_NAME} did not start the browser ({reason}). Open the link yourself."
     ))
 }
 
 fn tail(password_set: bool) -> String {
     match password_set {
         true => "Sign in with the page password.".to_string(),
-        false => format!("The link works once, for {}.", temp_ttl_text()),
+        false => format!("The link is valid for {} and works once.", temp_ttl_text()),
     }
 }
 
 fn refusal(t: &Target, code: u16, body: &str) -> String {
     if t.token().is_empty() {
-        return format!("{NET_NAME} refused (code {code}): no web-token file next to the settings file {}; a sign-in link only works with the permanent token; if {NET_NAME} runs as a service, run the command with sudo", t.path.display());
+        return format!("{NET_NAME} refused the request (code {code}). There is no web-token file next to the settings file {}. A sign-in link needs the permanent token from that file. If {NET_NAME} runs as a service, run this command with sudo.", t.path.display());
     }
     let head: String = body.chars().take(200).collect();
     format!("{NET_NAME} refused the sign-in link (code {code}): {head}")

@@ -156,7 +156,10 @@ async fn unreadable_file_is_refused_untouched() {
         .err()
         .expect("refused");
     // then: the bytes are the same
-    assert!(format!("{err:#}").contains("cannot be read"), "{err:#}");
+    assert!(
+        format!("{err:#}").contains("cannot read the settings file"),
+        "{err:#}"
+    );
     assert_eq!(std::fs::read(dir.file()).unwrap(), b"{ not json");
 }
 
@@ -170,7 +173,7 @@ fn busy_page_port_stops_before_exchange() {
     let err = hold_page_port(&dir.file(), port).expect_err("busy");
     // then
     assert!(
-        err.to_string().contains(&format!("port {port} is in use")),
+        err.to_string().contains(&format!("Port {port} is in use")),
         "{err}"
     );
 }

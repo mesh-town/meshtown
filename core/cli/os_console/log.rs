@@ -46,7 +46,7 @@ pub(super) fn log_dir() -> std::io::Result<PathBuf> {
     config
         .parent()
         .map(Path::to_path_buf)
-        .ok_or_else(|| std::io::Error::other("no config directory"))
+        .ok_or_else(|| std::io::Error::other("There is no folder for the settings file."))
 }
 
 /// The tray log (`meshtown-tray.log`) in the standard config directory.

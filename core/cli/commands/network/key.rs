@@ -26,7 +26,7 @@ pub(super) fn run(raw: bool, g: &Globals) -> anyhow::Result<()> {
 fn refuse_raw_json(raw: bool, g: &Globals) -> anyhow::Result<()> {
     match raw && g.json {
         true => Err(anyhow::Error::new(UsageError(format!(
-            "--json prints the node's answer as it is, so --raw can't go with it. See: {} network key --help",
+            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} network key --help",
             program_name()
         )))),
         false => Ok(()),
@@ -38,7 +38,7 @@ fn key_of(reply: &Value) -> anyhow::Result<String> {
     match reply["key"].as_str() {
         Some(key) => Ok(key.to_string()),
         None => anyhow::bail!(
-            "this node has no town yet: create one with `{0} network create <label>` or join with `{0} join`",
+            "This computer is not in a town yet. To create a town, run `{0} network create <name>`. To join a town, run `{0} join`.",
             program_name()
         ),
     }
