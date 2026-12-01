@@ -2,7 +2,8 @@
 # Build the Linux side of the workspace (debug, no packaging) in an Apple `container` (Docker elsewhere): the
 # node without tray and the Linux platform crate. A build, not `cargo check`: compiler recursion-limit errors
 # ("queries overflow the depth limit") and other Linux-only failures appear in code generation, which
-# `cargo check` skips.
+# `cargo check` skips. The build has no debug information (CARGO_PROFILE_DEV_DEBUG=0): no one runs these
+# binaries, and without it a pass links several times faster and the cache is about ten times smaller.
 #   scripts/checks/linux_check.sh
 # Environment:
 #   LINUX_CHECK_DIR — persistent cache directory (target, target-tray, cargo registry and git);
@@ -54,7 +55,7 @@ shrink "everything but the lock" 'target' 'target-tray' 'cargo-registry' 'cargo-
   -v "$ROOT:/src:ro" -w /src \
   -v "$DIR/cargo-registry:/usr/local/cargo/registry" -v "$DIR/cargo-git:/usr/local/cargo/git" \
   -v "$DIR/target:/target" -v "$DIR/target-tray:/target-tray" \
-  -e CARGO_TERM_COLOR=never -e CARGO_INCREMENTAL=0 "$IMAGE" sh -c '
+  -e CARGO_TERM_COLOR=never -e CARGO_INCREMENTAL=0 -e CARGO_PROFILE_DEV_DEBUG=0 "$IMAGE" sh -c '
     set -e
     CARGO_TARGET_DIR=/target cargo build --locked --all-targets -p meshtown-core --no-default-features --features net-hyper
     CARGO_TARGET_DIR=/target-tray cargo build --locked --all-targets -p meshtown-linux
