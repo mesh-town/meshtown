@@ -7,7 +7,9 @@ use super::{configure_exit_limits, heap_dump_dir, ExitLimits, MemoryDefaults, Pr
 use crate::config::config_file::{NetSlotId, ProcessSettings};
 use crate::members::network_key::NetworkKey;
 use crate::node::guard::GuardHandle;
-use crate::node::machine_memory::{recv_window_in_force, recv_window_test_lock};
+use crate::node::machine_memory::{
+    recv_window_in_force, recv_window_test_lock, set_recv_window_in_force,
+};
 use crate::node::start::start_node;
 use crate::node::NodeConfig;
 
@@ -159,7 +161,7 @@ mod exit_window {
         let limits = ExitLimits::fixed(0);
         let process = ProcessSettings {
             exit_stream_window_kib: 256,
-            node_recv_window_kib: 0,
+            node_recv_window_fixed_kib: 0,
             ..ProcessSettings::default()
         };
 
@@ -188,81 +190,55 @@ mod exit_window {
 
 #[test]
 fn configured_window_is_the_one_in_force() {
-    // given: a large machine and the key set to 256 KiB
-    let _window = recv_window_test_lock();
-    let limits = ExitLimits::fixed(0);
-    let ram = Some(16 * 1024 * 1024);
-    let process = ProcessSettings {
-        node_recv_window_kib: 256,
-        ..ProcessSettings::default()
-    };
-
-    // when: the exit limits are configured
-    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
-
-    // then: transports brought up later get the 256 KiB window
-    assert_eq!(recv_window_in_force(), 262_144);
-
-    // when: the key is explicitly 0
-    let process = ProcessSettings {
-        node_recv_window_kib: 0,
-        ..ProcessSettings::default()
-    };
-    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
-
-    // then: they get the tier window of the large machine
-    assert_eq!(recv_window_in_force(), 4_194_304);
-}
-
-#[test]
-fn zero_key_window_follows_memory_and_the_stream_cap_in_force() {
-    // given: a large machine with 1 GiB, the window key explicitly 0
+    // given: a machine with 1 GiB and the key set to 256 KiB
     let _window = recv_window_test_lock();
     let limits = ExitLimits::fixed(0);
     let ram = Some(1_048_576);
+    let process = ProcessSettings {
+        node_recv_window_fixed_kib: 256,
+        ..ProcessSettings::default()
+    };
+
+    // when: the exit limits are configured
+    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
+
+    // then: transports brought up later get the fixed window and no budget
+    let w = recv_window_in_force();
+    assert_eq!((w.max_bytes, w.budget_bytes), (262_144, None));
+
+    // when: both keys are 0
+    let process = ProcessSettings::default();
+    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
+
+    // then: they get the automatic rule with the budget by memory (1 GiB / 16 = 64 MiB)
+    let w = recv_window_in_force();
+    assert_eq!(
+        (w.max_bytes, w.budget_bytes),
+        (4_194_304, Some(64 * 1024 * 1024))
+    );
+    set_recv_window_in_force(None);
+}
+
+#[test]
+fn budget_key_is_the_one_in_force() {
+    // given: the budget key set to 16 MiB
+    let _window = recv_window_test_lock();
+    let limits = ExitLimits::fixed(0);
+    let process = ProcessSettings {
+        node_recv_budget_mib: 16,
+        ..ProcessSettings::default()
+    };
 
     // when: the exit limits are configured
     configure_exit_limits(
         &limits,
-        &ProcessSettings {
-            node_recv_window_kib: 0,
-            ..ProcessSettings::default()
-        },
+        &process,
         MemoryDefaults::LARGE,
-        ram,
+        Some(1_048_576),
         400,
     );
 
-    // then: the window follows the memory and the 200 streams of the tier
-    assert_eq!(recv_window_in_force(), 786_432);
-
-    // when: the stream cap key is 100
-    let process = ProcessSettings {
-        exit_max_streams: 100,
-        node_recv_window_kib: 0,
-        ..ProcessSettings::default()
-    };
-    configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
-
-    // then: the window follows the stream cap in force
-    assert_eq!(recv_window_in_force(), 1_835_008);
-}
-
-#[test]
-fn default_settings_put_256_in_force() {
-    // given: a large machine with plenty of memory and the key left at its default
-    let _window = recv_window_test_lock();
-    let limits = ExitLimits::fixed(0);
-
-    // when: the exit limits are configured from the default settings
-    configure_exit_limits(
-        &limits,
-        &ProcessSettings::default(),
-        MemoryDefaults::LARGE,
-        Some(16 * 1024 * 1024),
-        400,
-    );
-
-    // then: transports brought up later get the 256 KiB window, not the window by memory
-    assert_eq!(recv_window_in_force(), 262_144);
+    // then: the budget is the key value
+    assert_eq!(recv_window_in_force().budget_bytes, Some(16 * 1024 * 1024));
+    set_recv_window_in_force(None);
 }

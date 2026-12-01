@@ -1,0 +1,36 @@
+use super::dht_factory;
+use crate::node::machine_memory::RecvWindow;
+use crate::transport::net_hyper::HyperOpts;
+
+fn opts_with(recv_window: RecvWindow) -> HyperOpts {
+    HyperOpts {
+        bootstrap: Some(vec!["127.0.0.1:1".into()]),
+        recv_window,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn dht_factory_takes_the_window_of_the_options() {
+    // given: a fixed window
+    let fixed = RecvWindow {
+        max_bytes: 262_144,
+        budget_bytes: None,
+    };
+    // then: the factory limits follow it, with no budget and no rule
+    let limits = dht_factory(&opts_with(fixed)).stream_limits;
+    assert_eq!(limits.recv_window_max, Some(262_144));
+    assert_eq!(limits.recv_budget, None);
+    assert!(!limits.recv_window_auto);
+
+    // given: the rule with a 2 MiB budget
+    let auto = RecvWindow {
+        max_bytes: 4_194_304,
+        budget_bytes: Some(2 * 1024 * 1024),
+    };
+    // then: the factory limits carry the budget and the rule
+    let limits = dht_factory(&opts_with(auto)).stream_limits;
+    assert_eq!(limits.recv_window_max, Some(4_194_304));
+    assert_eq!(limits.recv_budget, Some(2_097_152));
+    assert!(limits.recv_window_auto);
+}

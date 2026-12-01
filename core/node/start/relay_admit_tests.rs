@@ -2,6 +2,7 @@
 //! member whose admission was withdrawn are refused, and the relay key outlives a restart. The dialing nodes have
 //! a broken direct path, so a link that comes up went through the relay; the relay counts the pairings it matched.
 
+use crate::node::machine_memory::RecvWindow;
 use crate::transport::net::addr::PeerAddr;
 use crate::transport::net::contract::{pid, secret};
 use crate::transport::net::error::NetResult;
@@ -15,7 +16,7 @@ use crate::transport::net_hyper::test_relay::{
     relayed_via, PeeroxideRelay,
 };
 use crate::transport::net_hyper::transport::DialFaults;
-use crate::transport::net_hyper::HyperTransport;
+use crate::transport::net_hyper::{HyperOpts, HyperTransport};
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -28,33 +29,35 @@ const B: u8 = 2;
 const D: u8 = 3;
 const C: u8 = 10;
 /// The transport default receive window, which the nodes of these tests get unless a test names another one.
-const DEFAULT_WINDOW: u32 = 256 * 1024;
+fn default_window() -> RecvWindow {
+    HyperOpts::default().recv_window
+}
 
 mod admitted_peers {
     use super::*;
 
     #[tokio::test]
     async fn member_links_through_an_admitting_relay() {
-        member_links_through_the_relay(DEFAULT_WINDOW).await;
+        member_links_through_the_relay(default_window()).await;
     }
 }
 
 /// The receive window of production on a large machine; the one test here that runs the nodes on it.
 mod large_window {
     use super::*;
-    use crate::node::machine_memory::{recv_window_bytes, MemoryDefaults};
+    use crate::node::machine_memory::recv_window;
 
     #[tokio::test]
     async fn member_links_through_an_admitting_relay_at_the_large_window() {
-        let large = MemoryDefaults::LARGE;
-        let window = recv_window_bytes(0, large, None, large.max_streams);
-        assert_eq!(window, 4_194_304);
+        let window = recv_window(0, 0, None);
+        assert_eq!(window.max_bytes, 4_194_304);
+        assert!(window.budget_bytes.is_some());
         member_links_through_the_relay(window).await;
     }
 }
 
 /// A and B are members; every node of the scenario (A, B, the relay) runs with `window`.
-async fn member_links_through_the_relay(window: u32) {
+async fn member_links_through_the_relay(window: RecvWindow) {
     // given: A and B are on the list of the relay
     let fx = setup(&[A, B], window).await;
     // when
@@ -74,7 +77,7 @@ mod refused_peers {
     #[tokio::test]
     async fn stranger_is_refused_by_the_relay() {
         // given: D is not on the list of the relay
-        let fx = setup(&[A, B], DEFAULT_WINDOW).await;
+        let fx = setup(&[A, B], default_window()).await;
         let stranger = fx.node(D).await;
         // when
         let res = fx.dial(&stranger).await;
@@ -86,7 +89,7 @@ mod refused_peers {
     #[tokio::test]
     async fn revoked_member_is_refused_on_the_next_pairing() {
         // given: A linked through the relay while it was admitted
-        let fx = setup(&[A, B], DEFAULT_WINDOW).await;
+        let fx = setup(&[A, B], default_window()).await;
         let first = fx.dial(&fx.a).await.expect("first connection");
         assert!(matched_within(&fx.relay, MATCHED).await, "no first pairing");
         let before = matched(&fx);
@@ -102,7 +105,7 @@ mod refused_peers {
     #[tokio::test]
     async fn peer_off_the_list_cannot_be_reached_through_the_relay() {
         // given: B, the callee, is not on the list; A is
-        let fx = setup(&[A], DEFAULT_WINDOW).await;
+        let fx = setup(&[A], default_window()).await;
         // when
         let res = fx.dial(&fx.a).await;
         // then
@@ -140,13 +143,13 @@ struct Fixture {
     /// Who the relay admits; read at every pairing.
     admitted: Arc<Mutex<HashSet<PeerId>>>,
     cluster: Cluster,
-    window: u32,
+    window: RecvWindow,
 }
 
 /// Nodes A and B on a LAN-address cluster, a relay that admits the nodes with these seeds, and a candidate source
 /// for A with that relay. A's direct path is broken. The cluster sits on the LAN address, because on loopback
 /// the dial goes direct and the relay proves nothing.
-async fn setup(admitted: &[u8], window: u32) -> Fixture {
+async fn setup(admitted: &[u8], window: RecvWindow) -> Fixture {
     let cluster = cluster_on(&lan_address(), 4).await;
     let (a, b) = (
         serving_with_window(&cluster, A, window).await,

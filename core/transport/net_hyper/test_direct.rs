@@ -2,6 +2,7 @@
 //! that lead to a live, a dead and a foreign UDP socket.
 
 use super::{HyperOpts, HyperTransport};
+use crate::node::machine_memory::RecvWindow;
 use crate::transport::net::addr::{AddrHint, PeerAddr};
 use crate::transport::net::contract::secret;
 use crate::transport::net::error::NetResult;
@@ -19,18 +20,18 @@ pub(crate) const SVC: ServiceId = PORT;
 
 /// A node that is part of the cluster and serves `SVC`; returns once its announcement is made.
 pub(crate) async fn serving(cl: &Cluster, seed: u8) -> Arc<HyperTransport> {
-    serving_with_window(cl, seed, HyperOpts::default().recv_window_bytes).await
+    serving_with_window(cl, seed, HyperOpts::default().recv_window).await
 }
 
-/// Like `serving`, with the stream receive window of the node set to `recv_window_bytes`.
+/// Like `serving`, with the stream receive window of the node set to `recv_window`.
 pub(crate) async fn serving_with_window(
     cl: &Cluster,
     seed: u8,
-    recv_window_bytes: u32,
+    recv_window: RecvWindow,
 ) -> Arc<HyperTransport> {
     let opts = HyperOpts {
         bootstrap: Some(cl.bootstrap()),
-        recv_window_bytes,
+        recv_window,
         ..Default::default()
     };
     let node = HyperTransport::bind(secret(seed), opts)

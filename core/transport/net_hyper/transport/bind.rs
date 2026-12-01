@@ -36,7 +36,7 @@ async fn destroy_abandoned(node: &PeeroxideDht) {
 /// The DHT factory for the node options.
 fn dht_factory(opts: &HyperOpts) -> PeeroxideFactory {
     let table_file = opts.table_file.as_deref();
-    factory_for(opts.bootstrap.clone(), table_file, opts.recv_window_bytes)
+    factory_for(opts.bootstrap.clone(), table_file, opts.recv_window)
 }
 
 /// `reusable_socket`: same as townjump-server, so that clients follow the remembered route.
@@ -118,3 +118,7 @@ impl HyperTransport {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "bind_tests.rs"]
+mod tests;

@@ -27,6 +27,7 @@ fn case(path: &'static str, bad: Value, text: &str) -> InvalidCase {
 fn invalid_cases() -> Vec<InvalidCase> {
     let mut cases = invalid_front_cases();
     cases.extend(invalid_rest_cases());
+    cases.extend(invalid_recv_cases());
     cases
 }
 
@@ -45,6 +46,17 @@ fn invalid_front_cases() -> Vec<InvalidCase> {
         case("socks.access", json!("public"), "localhost or localnet"),
         case("socks.ifaces", json!("br-lan"), IFACES),
         case("socks.strict", json!("yes"), FLAG),
+    ]
+}
+
+fn invalid_recv_cases() -> Vec<InvalidCase> {
+    vec![
+        case(
+            "node.recv_window_fixed_kib",
+            json!(65_537),
+            "an integer 0…65536",
+        ),
+        case("node.recv_budget_mib", json!(65_537), "an integer 0…65536"),
     ]
 }
 
@@ -77,7 +89,6 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
         case("ports.opened", json!(5), OPENED),
         case("log.ring_lines", json!(1), "an integer 200…20000"),
         case("net.relay", json!("x"), "off or network"),
-        case("node.recv_window_kib", json!(65_537), "an integer 0…65536"),
         case("exit.max_streams", json!(100_001), "an integer 0…100000"),
         case(
             "exit.stream_window_kib",
@@ -148,7 +159,8 @@ mod get_body_lists {
         ];
         let restart_fields = [
             "net.relay",
-            "node.recv_window_kib",
+            "node.recv_window_fixed_kib",
+            "node.recv_budget_mib",
             "socks.enabled",
             "socks.port",
             "socks.access",
@@ -247,7 +259,8 @@ mod internal_lists {
             "net.relay",
             "exit.max_streams",
             "exit.stream_window_kib",
-            "node.recv_window_kib",
+            "node.recv_window_fixed_kib",
+            "node.recv_budget_mib",
             "exit.interface",
             "autostart.enabled",
             "tunnel.enabled",
@@ -256,7 +269,8 @@ mod internal_lists {
         ];
         let restart_paths = [
             "net.relay",
-            "node.recv_window_kib",
+            "node.recv_window_fixed_kib",
+            "node.recv_budget_mib",
             "socks.enabled",
             "socks.port",
             "socks.access",

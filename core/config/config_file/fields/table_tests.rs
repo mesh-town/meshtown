@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
-    // then: 44 rows, no repeats
-    assert_eq!(FIELDS.len(), 44);
+    // then: 45 rows, no repeats
+    assert_eq!(FIELDS.len(), 45);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -243,8 +243,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 38 stored paths, 6 computed, 44 rows in all
-        assert_eq!(stored, 38, "stored rows");
+        // then: 39 stored paths, 6 computed, 45 rows in all
+        assert_eq!(stored, 39, "stored rows");
         assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }
@@ -381,24 +381,30 @@ fn net_relay_is_a_restart_field() {
 }
 
 #[test]
-fn recv_window_row_is_restart_shown_and_documented() {
-    // given: the receive window key
-    let row = FIELDS
-        .iter()
-        .find(|f| f.field_path == "node.recv_window_kib")
-        .expect("the row exists");
-    // then: the page may save it and shows that a restart is due
-    assert_eq!(row.mode, Mode::RestartShown);
-    // and: the config reference describes it
+fn recv_window_rows_are_restart_shown_and_documented() {
+    // given: the receive window keys
     let docs = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../docs/CONFIG-FILE.md"
     ))
     .expect("docs/CONFIG-FILE.md");
-    assert!(
-        docs.contains("| `node.recv_window_kib` |"),
-        "no row in the docs"
-    );
+    for path in ["node.recv_window_fixed_kib", "node.recv_budget_mib"] {
+        let row = FIELDS
+            .iter()
+            .find(|f| f.field_path == path)
+            .expect("the row exists");
+        // then: the page may save it and shows that a restart is due
+        assert_eq!(row.mode, Mode::RestartShown, "{path}");
+        // and: the config reference describes it
+        assert!(
+            docs.contains(&format!("| `{path}` |")),
+            "no row in the docs: {path}"
+        );
+    }
+    // and: the retired key has no row
+    assert!(FIELDS
+        .iter()
+        .all(|f| f.field_path != "node.recv_window_kib"));
 }
 
 #[test]

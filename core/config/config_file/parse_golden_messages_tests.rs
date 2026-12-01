@@ -105,6 +105,34 @@ mod unknown_keys {
         assert_eq!(unknown, expected_unknown());
         assert_eq!(parsed.field_errors, vec![]);
     }
+
+    #[test]
+    fn retired_recv_window_key_is_unknown_and_changes_nothing() {
+        // given: a file saved before the key was replaced, with the window at 256 KiB
+        let config = json!({ "node": { "recv_window_kib": 256 } });
+        // when: parse_text
+        let parsed = parse_text(&file_with(config)).expect("the file parses");
+        // then: the key is unknown, there is no error, and the node chooses the window itself
+        assert_eq!(parsed.unknown_paths, vec!["config.node.recv_window_kib"]);
+        assert_eq!(parsed.field_errors, vec![]);
+        assert_eq!(parsed.settings.process.node_recv_window_fixed_kib, 0);
+    }
+
+    #[test]
+    fn new_recv_keys_are_read() {
+        // given: both new keys in the file
+        let config = json!({ "node": { "recv_window_fixed_kib": 512, "recv_budget_mib": 32 } });
+        // when: parse_text
+        let parsed = parse_text(&file_with(config)).expect("the file parses");
+        // then: they reach the process settings
+        assert!(
+            parsed.unknown_paths.is_empty(),
+            "{:?}",
+            parsed.unknown_paths
+        );
+        assert_eq!(parsed.settings.process.node_recv_window_fixed_kib, 512);
+        assert_eq!(parsed.settings.process.node_recv_budget_mib, 32);
+    }
 }
 
 // ---- setup and helpers ----
