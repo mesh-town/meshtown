@@ -137,6 +137,15 @@ impl Node {
         parse_invite_reply(&reply)
     }
 
+    /// The last phase of the owner path, called without the earlier checks.
+    pub(super) async fn when_settled_directly(&self) -> (RedeemCode, Option<NetworkKey>) {
+        let ledger = Ledger::of(&self.list);
+        let hash = issued().hash_hex();
+        self.server
+            .settle_and_grant(&self.list, &ledger, &hash, owner_id())
+            .await
+    }
+
     /// Live entries under the prefix in the shared replica.
     pub(super) async fn count(&self, prefix: &str) -> usize {
         live(self.shared.scan(prefix.as_bytes()).await.unwrap()).len()

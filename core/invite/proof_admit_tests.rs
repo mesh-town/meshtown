@@ -6,7 +6,7 @@ mod managed_net_note {
     use super::*;
 
     /// The note of the admit written for `pid(7)` when `entries` are in the document and `pid(5)` is the admin.
-    async fn note_with(entries: &[ReplicaEntry], admins: Option<&BTreeSet<PeerId>>) -> String {
+    async fn note_with(entries: &[ReplicaEntry], admins: &BTreeSet<PeerId>) -> String {
         let node = setup().await;
         entries.iter().for_each(|e| node.mem.put_raw(e.clone()));
         admit_owner(&node.list, &invite(1).hash_hex(), pid(7), None, NOW, admins)
@@ -27,7 +27,7 @@ mod managed_net_note {
         // given: an admin's older record "Alice" and a newer record "Mallory" of a plain member
         let admins = BTreeSet::from([pid(5)]);
         // when
-        let note = note_with(&admin_and_member(), Some(&admins)).await;
+        let note = note_with(&admin_and_member(), &admins).await;
         // then: the label of the admin's record
         assert_eq!(note, "Alice");
     }
@@ -37,18 +37,9 @@ mod managed_net_note {
         // given: only a member's record
         let admins = BTreeSet::from([pid(5)]);
         // when
-        let note = note_with(&admin_and_member()[1..], Some(&admins)).await;
+        let note = note_with(&admin_and_member()[1..], &admins).await;
         // then
         assert_eq!(note, "");
-    }
-
-    #[tokio::test]
-    async fn admit_owner_without_admins_keeps_the_newest_label() {
-        // given: the same two records in a network without admins
-        // when
-        let note = note_with(&admin_and_member(), None).await;
-        // then: the newest one wins, as before
-        assert_eq!(note, "Mallory");
     }
 }
 
@@ -59,10 +50,10 @@ mod after_an_exclusion {
     async fn second_admit_time(after: Option<u64>, later: u64) -> u64 {
         let node = setup().await;
         let hash = invite(1).hash_hex();
-        admit_owner(&node.list, &hash, pid(7), None, NOW, None)
+        admit_owner(&node.list, &hash, pid(7), None, NOW, &node.admins())
             .await
             .unwrap();
-        admit_owner(&node.list, &hash, pid(7), after, later, None)
+        admit_owner(&node.list, &hash, pid(7), after, later, &node.admins())
             .await
             .unwrap();
         assert_eq!(node.live_admits().await, 1);
@@ -101,7 +92,7 @@ mod after_an_exclusion {
             pid(7),
             Some(NOW + 5),
             NOW + 100,
-            None,
+            &node.admins(),
         )
         .await
         .unwrap();
