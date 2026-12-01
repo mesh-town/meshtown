@@ -242,3 +242,19 @@ async fn close_abandoned_gives_up_after_the_wait() {
     close_abandoned(&probe).await;
     assert_eq!(start.elapsed(), ABANDONED_CLOSE_WAIT);
 }
+
+#[cfg(feature = "net-hyper")]
+#[test]
+fn ephemeral_opts_carry_the_window_in_force() {
+    use crate::node::machine_memory::{recv_window, set_recv_window_in_force};
+    // given: a fixed 256 KiB window in force
+    let _window = crate::node::machine_memory::recv_window_test_lock();
+    set_recv_window_in_force(Some(recv_window(256, 0, None)));
+
+    // when: the options of the one-off DHT are built
+    let built = ephemeral_opts();
+
+    // then: they carry the window in force
+    assert_eq!(built.recv_window, recv_window(256, 0, None));
+    set_recv_window_in_force(None);
+}

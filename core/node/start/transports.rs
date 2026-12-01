@@ -128,6 +128,7 @@ async fn ephemeral_hyper(secret: NodeSecret) -> Result<Arc<dyn Transport>> {
 pub(super) fn ephemeral_opts() -> crate::transport::net_hyper::HyperOpts {
     crate::transport::net_hyper::HyperOpts {
         watch_net: false,
+        recv_window: crate::node::machine_memory::recv_window_in_force(),
         ..Default::default()
     }
 }

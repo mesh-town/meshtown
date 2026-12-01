@@ -70,6 +70,21 @@ fn put_with_full_tunnel_is_treated_as_any_unknown_key() {
 }
 
 #[test]
+fn put_with_the_old_recv_window_key_is_skipped_like_any_unknown_key() {
+    // given: the key of an older page, and a never-existing key in the same section
+    let (old_status, old_body) =
+        put_on_fresh_state(serde_json::json!({"node": {"recv_window_kib": 256}}));
+    let (other_status, other_body) =
+        put_on_fresh_state(serde_json::json!({"node": {"zzz_unknown": 256}}));
+    // then: the write is accepted, nothing changes, and both answers are the same
+    assert_eq!(old_status, StatusCode::OK, "{old_body:?}");
+    assert_eq!(old_status, other_status);
+    assert_eq!(old_body["error"], other_body["error"]);
+    assert_eq!(old_body["changed"], other_body["changed"]);
+    assert_eq!(old_body["changed"].as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn put_read_only_web_port_is_ignored() {
     let dir = temp_dir();
     let mut state = new_state(&dir);

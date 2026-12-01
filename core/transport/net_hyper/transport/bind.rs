@@ -118,3 +118,7 @@ impl HyperTransport {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "bind_tests.rs"]
+mod tests;
