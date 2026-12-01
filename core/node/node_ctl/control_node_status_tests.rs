@@ -1,8 +1,8 @@
 //! `NodeCtl::snapshot` status for a node that is up: the phase decides `Starting`/`Stopping`, and for
 //! `Up` with a cached snapshot the link is judged by the live member count read at the call, not by the
 //! cached one. The cache is "frozen" after `attach` (the generation grows, so the background
-//! collection no longer writes it) and replaced by a snapshot with chosen `members.count` and
-//! `relay.connected`, so each test controls the stale values exactly.
+//! collection no longer writes it) and replaced by a snapshot with chosen `members.count`,
+//! so each test controls the stale values exactly.
 
 use super::*;
 
@@ -42,10 +42,7 @@ mod up_with_stale_cache {
         // given: two connected nodes, the cache still says "no members"
         let fx = setup(Opts {
             peer: true,
-            cache: Some(Cached {
-                members: 0,
-                relay: false,
-            }),
+            cache: Some(Cached { members: 0 }),
         })
         .await;
         // when: the snapshot is read
@@ -61,36 +58,14 @@ mod up_with_stale_cache {
         // given: a lone node, the cache still counts one member
         let fx = setup(Opts {
             peer: false,
-            cache: Some(Cached {
-                members: 1,
-                relay: false,
-            }),
+            cache: Some(Cached { members: 1 }),
         })
         .await;
         // when: the snapshot is read
         let snap = fx.snapshot();
-        // then: no live member and no relay, so the node is offline
+        // then: no live member, so the node is offline
         assert_eq!(snap.members.count, 0, "the members block is live");
         assert_eq!(snap.node.status, NodeStatus::Offline);
-        fx.shutdown().await;
-    }
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn cached_relay_with_no_live_member_is_online() {
-        // given: a lone node, the cache has no members but a connected relay
-        let fx = setup(Opts {
-            peer: false,
-            cache: Some(Cached {
-                members: 0,
-                relay: true,
-            }),
-        })
-        .await;
-        // when: the snapshot is read
-        let snap = fx.snapshot();
-        // then: the relay alone keeps the node online
-        assert_eq!(snap.members.count, 0);
-        assert_eq!(snap.node.status, NodeStatus::Online);
         fx.shutdown().await;
     }
 }
@@ -103,10 +78,7 @@ mod stopping {
         // given: two connected nodes and a cache that would say online
         let fx = setup(Opts {
             peer: true,
-            cache: Some(Cached {
-                members: 1,
-                relay: false,
-            }),
+            cache: Some(Cached { members: 1 }),
         })
         .await;
         // when: the process is asked to stop
@@ -126,7 +98,6 @@ mod stopping {
 #[derive(Clone, Copy)]
 struct Cached {
     members: u64,
-    relay: bool,
 }
 
 /// Preconditions of a test: whether a second node is connected and what the frozen cache holds
@@ -210,6 +181,5 @@ async fn freeze_cache(ctl: &NodeCtl, node: &RunningNode, cached: Option<Cached>)
 async fn collected_with(node: &RunningNode, cached: Cached) -> Collected {
     let mut c = collect(node, None, &mut DocCache::default()).await;
     c.snap.members.count = cached.members as _;
-    c.snap.transport.relay.connected = cached.relay;
     c
 }

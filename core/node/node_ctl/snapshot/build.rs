@@ -150,7 +150,7 @@ pub(super) fn socks_lan(socks: Option<SocketAddr>, lan: Vec<IfaceAddr>) -> Vec<S
     lan.into_iter().map(one).collect()
 }
 
-/// Builds `TransportInfo`: the path to itself, relay, DHT, NAT and its own addresses.
+/// Builds `TransportInfo`: the path to itself, relay, DHT and its own addresses.
 fn build_transport(i: &Inputs<'_>) -> TransportInfo {
     let dht_joined = i.telemetry.dht_joined && i.telemetry.last_publish.is_some();
     let secs_ago = |t: Instant| i.now_instant.saturating_duration_since(t).as_secs();
@@ -163,12 +163,8 @@ fn build_transport(i: &Inputs<'_>) -> TransportInfo {
     TransportInfo {
         self_path: compute_self_path(i),
         relay: RelayInfo {
-            connected: false,
-            url: None,
             serving: i.relay_serving,
         },
-        nat: String::new(),
-        listen_udp: Vec::new(),
         dht: DhtInfo {
             joined: dht_joined,
             nodes: i.telemetry.dht_nodes,

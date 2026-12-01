@@ -57,22 +57,18 @@ fn online_facts(snap: &TraySnapshot, any_online: bool) -> Option<view::ColorFact
 }
 
 /// The parsing boundary: the node reply (200) is parsed once, and from it the "Exit via…" submenu and the
-/// icon view. A reply with the `nets` and `slots` arrays is the summary of all networks, any other is the state of a
-/// single network.
+/// icon view. A reply with the `nets` and `slots` arrays is the summary of all networks. Any other reply gives
+/// `None`: the caller shows "node is not responding".
 ///
 /// A snapshot says nothing about the reason for a disabled proxy: the tray's `--no-socks` flag (`tray_proxy_plan`) is added on top.
 pub(super) fn views_from_state_json(
     state_json: &serde_json::Value,
     tray_proxy_plan: &ProxyState,
-) -> (ExitMenu, View) {
-    match parse_overview(state_json) {
-        Some(all) => {
-            let (mut menu, view) = views_from_overview(&all, tray_proxy_plan);
-            menu.notices = parse_notices(state_json);
-            (menu, view)
-        }
-        None => views_from_state(state_json, tray_proxy_plan),
-    }
+) -> Option<(ExitMenu, View)> {
+    let all = parse_overview(state_json)?;
+    let (mut menu, view) = views_from_overview(&all, tray_proxy_plan);
+    menu.notices = parse_notices(state_json);
+    Some((menu, view))
 }
 
 fn views_from_state(

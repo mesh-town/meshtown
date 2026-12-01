@@ -63,9 +63,9 @@ describe("peersSub", () => {
     });
   });
 
-  describe("the old #ports link", () => {
-    it("#ports → services", () => {
-      assert.equal(peersSub("#ports"), "services");
+  describe("the removed #ports link", () => {
+    it("#ports — members", () => {
+      assert.equal(peersSub("#ports"), "members");
     });
   });
 });

@@ -11,16 +11,10 @@ use crate::web_gui::NodeStatus;
 use super::tests::{base, pair};
 use super::*;
 
-// 7. Null invariants: relay_connected:true without url → connected:false; dht_joined without
-//    last_publish → joined:false, with it → Some(_).
+// 7. Null invariants: dht_joined without last_publish → joined:false, with it → Some(_).
 #[test]
-fn invariants_hold_for_relay_and_dht() {
+fn invariants_hold_for_dht() {
     let my_id = pair(1);
-    let inputs = base(my_id);
-    let collected = build(inputs);
-    assert!(!collected.snap.transport.relay.connected);
-    assert!(collected.snap.transport.relay.url.is_none());
-
     let mut inputs2 = base(my_id);
     inputs2.telemetry.dht_joined = true;
     inputs2.telemetry.last_publish = None;

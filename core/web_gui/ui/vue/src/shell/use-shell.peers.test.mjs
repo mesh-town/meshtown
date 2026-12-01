@@ -148,29 +148,6 @@ describe("the section inside the network tab (store.netSub)", () => {
     });
   });
 
-  describe("the old #ports link", () => {
-    it("#ports — section Networks, services of the first network", async () => {
-      const w = await mountPeers({ hash: "#ports" });
-      assert.equal(w.store.activeSection, "peers");
-      assert.equal(w.store.netSub, "services");
-      assert.equal(w.store.peersTab, "main");
-    });
-
-    it("hashchange to #ports — services", async () => {
-      const w = await mountPeers({ hash: "#home" });
-      w.goTo("#ports");
-      await settle();
-      assert.equal(w.store.activeSection, "peers");
-      assert.equal(w.store.netSub, "services");
-    });
-
-    it("the address hash is not rewritten", async () => {
-      const w = await mountPeers({ hash: "#ports" });
-      assert.equal(w.deps.hash, "#ports");
-      assert.deepEqual(w.replacedUrls, []);
-    });
-  });
-
   describe("in the phone app", () => {
     it("app: /services → members", async () => {
       vi.stubGlobal("navigator", { userAgent: APP_UA });
@@ -191,12 +168,6 @@ describe("the section inside the network tab (store.netSub)", () => {
       vi.stubGlobal("navigator", { userAgent: APP_UA });
       const w = await mountPeers({ hash: "#peers/" + NET_B + "/device" });
       assert.equal(w.store.netSub, "device");
-    });
-
-    it("app: #ports → members", async () => {
-      vi.stubGlobal("navigator", { userAgent: APP_UA });
-      const w = await mountPeers({ hash: "#ports" });
-      assert.equal(w.store.netSub, "members");
     });
   });
 });

@@ -266,16 +266,13 @@
       "last_publish_sec": null,
       "nodes": 0
      },
-     "listen_udp": [],
-     "nat": "",
      "record": {
       "published": false,
       "read_sec": null,
       "ttl_sec": 900
      },
      "relay": {
-      "connected": false,
-      "url": null
+      "serving": false
      },
      "self_addresses": [],
      "self_path": null
@@ -510,16 +507,13 @@
       "last_publish_sec": null,
       "nodes": 0
      },
-     "listen_udp": [],
-     "nat": "",
      "record": {
       "published": false,
       "read_sec": null,
       "ttl_sec": 900
      },
      "relay": {
-      "connected": false,
-      "url": null
+      "serving": false
      },
      "self_addresses": [],
      "self_path": null

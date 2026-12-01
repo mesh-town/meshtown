@@ -30,11 +30,9 @@ export const sectionViews = (inApp: boolean, tunnel = true): SectionView[] =>
 // Section identifiers in tab order.
 export const SECTIONS: SectionId[] = SECTION_VIEWS.map((v) => v.id);
 
-// A section by the address hash or `null`; the old `#overview` link is also "Home", the old `#ports` link is "Networks".
+// A section by the address hash or `null`.
 export function parseHash(hash: string | null | undefined): SectionId | null {
   const h = (hash || "").replace(/^#/, "");
-  if (h === "overview") return "home";
-  if (h === "ports") return "peers";
   if (h.startsWith("peers/")) return "peers";
   return SECTIONS.find((id) => id === h) ?? null;
 }

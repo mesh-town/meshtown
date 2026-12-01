@@ -122,11 +122,6 @@ export function offeredRemembered(state: Partial<NodeState> | null, remembered: 
   return remembered.filter((id) => offered.has(id));
 }
 
-// One network: ids the page remembered itself stay as they are; a legacy bare id stays only while the network still offers it.
-export function shownRemembered(state: Partial<NodeState> | null, trusted: string[], legacy: string[]): string[] {
-  return [...trusted, ...offeredRemembered(state, legacy)];
-}
-
 // In a network, but no other member is known yet (right after joining): the exit list is still being filled.
 export function noPeersYet(state: Partial<NodeState> | null): boolean {
   return !!(state && state.network) && !(state.peers || []).some((p) => !p.self);

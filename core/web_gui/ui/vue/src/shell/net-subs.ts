@@ -17,10 +17,9 @@ export const netSubViews = (inApp: boolean): { id: NetSub; label: string }[] =>
 
 const SUB_TAIL = /^peers\/(?:main|[a-z2-7]{6})\/(members|services|device)$/;
 
-// The sub-tab named by the address hash: `#peers/<tab>/<sub>`; the old `#ports` link means "services"; anything else — "members".
+// The sub-tab named by the address hash: `#peers/<tab>/<sub>`; anything else — "members".
 export function peersSub(hash: string | null | undefined): NetSub {
   const h = (hash || "").replace(/^#/, "");
-  if (h === "ports") return "services";
   const m = SUB_TAIL.exec(h);
   return m ? (m[1] as NetSub) : "members";
 }

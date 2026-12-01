@@ -10,7 +10,6 @@ const SECRETS = {
   masked: "mesh2-MASKEDSECRET",
   id_hex: "IDHEXSECRET0123",
   self_address: "203.0.113.77:41414",
-  listen: "198.51.100.9:50505",
   id_full: "IDFULLSECRET9876",
 };
 
@@ -79,10 +78,9 @@ function secretState() {
     node: { status: "online", uptime_sec: 60, version: "1.2.3", id_full: SECRETS.id_full },
     network: { label: "home", masked: SECRETS.masked, id_hex: SECRETS.id_hex },
     transport: {
-      relay: { connected: true, url: "wss://r.example" },
+      relay: { serving: false },
       dht: { joined: true },
       self_addresses: [SECRETS.self_address],
-      listen_udp: [SECRETS.listen],
     },
     peers: [{ self: true, online: true }, { id: "a", online: true }],
     route: { state: "direct", exits: [] },

@@ -4,7 +4,7 @@ import type { NodeRuntime, SocksInfo, WebState } from "../core/api-types.ts";
 
 export type { NetBy, NetEntry, WebState } from "../core/api-types.ts";
 
-/** The slice of `NodeState` needed for the network selection; `store.state` passes without a cast, so does an older node. */
+/** The slice of `NodeState` needed for the network selection; `store.state` passes without a cast. */
 export interface NetsInput {
   node?: Partial<NodeRuntime>;
   socks?: Partial<SocksInfo>;

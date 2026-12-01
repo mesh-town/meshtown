@@ -9,7 +9,7 @@ The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or creat
 - "This computer": your name in this town, offering an exit to its members, leaving or deleting the town.
 
 The address is `#peers/<network>/<section>` (`members`, `services`, `device`; without the last part, Members opens).
-The old `#ports` address opens the "Shared ports" section of the main town. The mobile app shows only "Members" and
+The mobile app shows only "Members" and
 "This computer".
 
 The page is a Vue application. Its sources are in `core/web_gui/ui/vue`. The built result is one file, `core/web_gui/ui/bundle/app.js`, and it is in the repository. `make web-build` rebuilds the file and `make web-bundle-check` checks it. So `cargo build` does not need Node.
