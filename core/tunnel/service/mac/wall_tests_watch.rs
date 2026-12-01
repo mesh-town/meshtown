@@ -155,13 +155,78 @@ fn refresh_keeps_the_new_token_after_rearm() {
 }
 
 #[test]
-fn refresh_does_not_enable_when_the_filter_cannot_be_asked() {
+fn refresh_enables_and_releases_the_old_token_when_the_filter_cannot_be_asked() {
     let (fake, wall) = closed("203.0.113.1");
-    *fake.saved.borrow_mut() = None;
     *fake.holds_fails.borrow_mut() = true;
     let seen = wall.standing().unwrap();
     assert!(wall.refresh_from(seen).is_err());
-    assert_eq!(count(&fake, "enable"), 1);
+    assert_eq!(count(&fake, "enable"), 2);
+    assert!(fake.log.borrow().contains(&"release 77".to_string()));
     assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
-    assert!(wall.last.lock().unwrap().is_some());
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn looks_without_an_answer_keep_one_reference() {
+    let (fake, wall) = closed("203.0.113.1");
+    *fake.holds_fails.borrow_mut() = true;
+    for _ in 0..3 {
+        wall.refresh();
+        assert_eq!(count(&fake, "enable") - count(&fake, "release"), 1);
+    }
+}
+
+/// What `tracing` writes on this thread while `f` runs.
+#[derive(Clone, Default)]
+struct Written(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Written {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn written(f: impl FnOnce()) -> String {
+    let out = Written::default();
+    let to = out.clone();
+    let log = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(move || to.clone())
+        .finish();
+    tracing::subscriber::with_default(log, f);
+    let bytes = out.0.lock().unwrap().clone();
+    String::from_utf8(bytes).unwrap()
+}
+
+/// Makes the look fail the same way every time: the filter lost the token and the main set cannot be read.
+fn break_look(fake: &Fake, broken: bool) {
+    *fake.on.borrow_mut() = !broken;
+    *fake.fail.borrow_mut() = broken.then_some("main_rules");
+}
+
+#[test]
+fn a_failed_look_warns_once_until_a_good_look() {
+    let (fake, wall) = closed("203.0.113.1");
+    let text = written(|| {
+        break_look(&fake, true);
+        wall.refresh();
+        wall.refresh();
+        break_look(&fake, false);
+        wall.refresh();
+        break_look(&fake, true);
+        wall.refresh();
+    });
+    assert_eq!(text.matches("cannot refresh the protection").count(), 2);
+}
+
+#[test]
+fn looks_without_an_answer_warn_once_a_minute() {
+    let (fake, wall) = closed("203.0.113.1");
+    *fake.holds_fails.borrow_mut() = true;
+    let text = written(|| (0..3).for_each(|_| wall.refresh()));
+    assert_eq!(text.matches("WARN").count(), 1, "{text}");
 }

@@ -13,10 +13,14 @@ impl<P: Pf + Held> Wall<P> {
 
     /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
     /// (after a reboot it is void), else the filter is turned on and the new token kept.
+    /// A filter that cannot be asked counts as one that lost the token.
     pub(super) fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
+        let mut unknown = None;
         if let (None, Some(saved)) = (token.as_ref(), self.pf.saved_token()) {
-            if self.pf.holds(&saved)? {
-                *token = Some(saved);
+            match self.pf.holds(&saved) {
+                Ok(true) => *token = Some(saved),
+                Ok(false) => {}
+                Err(_) => unknown = Some(saved),
             }
         }
         if token.is_none() {
@@ -25,6 +29,10 @@ impl<P: Pf + Held> Wall<P> {
                 tracing::warn!("cannot keep the pf token: {e:#}");
             }
             *token = Some(taken);
+            // A filter that gave no answer may still hold the old token: give it back, keep one reference.
+            if let Some(old) = unknown {
+                let _ = self.pf.release(&old);
+            }
         }
         Ok(())
     }

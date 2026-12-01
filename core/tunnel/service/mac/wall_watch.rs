@@ -64,26 +64,43 @@ impl<P: Pf + Held> Wall<P> {
         if token.is_none() || last.as_ref() != Some(&seen) {
             return Ok(());
         }
-        let held = match token.as_deref() {
-            Some(t) => self.pf.holds(t)?,
-            None => false,
+        let Some(t) = token.as_deref() else {
+            return Ok(());
         };
-        if !held {
-            *token = Some(self.rearm(&text, dns.is_some())?);
-        } else if text != *old {
+        let held = self.pf.holds(t);
+        if matches!(held, Ok(true)) && text != *old {
             self.load_text(&text, dns.is_some())?;
         }
+        let mut answer = Ok(());
+        if !matches!(held, Ok(true)) {
+            *token = Some(self.rearm(&text, dns.is_some())?);
+            answer = no_answer(held);
+        }
         *last = Some((hold.clone(), tun.clone(), text));
-        Ok(())
+        answer
     }
 
     /// The filter lost our token: the anchor is checked and loaded, the filter turned on, the new token kept.
+    /// A filter that gave no answer counts as one that lost it; `take_filter` gives the old token back.
     fn rearm(&self, text: &str, known: bool) -> anyhow::Result<String> {
         ensure_anchor_evaluated(&self.pf)?;
         self.load_text(text, known)?;
         let mut fresh = None;
         self.take_filter(&mut fresh)?;
-        tracing::warn!("the packet filter was turned off; turning it on again");
         fresh.ok_or_else(|| anyhow::anyhow!("no token for the packet filter"))
+    }
+}
+
+/// What the look reports after it turned the filter on again: nothing for a lost token (a note is written),
+/// an error for a filter that gave no answer, so that the caller's pacing decides when to warn.
+fn no_answer(held: anyhow::Result<bool>) -> anyhow::Result<()> {
+    match held {
+        Ok(_) => {
+            tracing::warn!("the packet filter was turned off; turning it on again");
+            Ok(())
+        }
+        Err(e) => Err(
+            e.context("the packet filter gave no answer about the token; it was turned on again")
+        ),
     }
 }
