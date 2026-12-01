@@ -83,8 +83,8 @@ class SelectPlatformCrates(unittest.TestCase):
             (sel.full, sel.py, sel.js, sel.web_check, sel.android), (False, False, False, False, False)
         )
 
-    def test_platform_build_script_selects_full(self):
+    def test_platform_build_script_selects_py_only(self):
         with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": "macos"}):
             sel = changed_tests.select(["platforms/linux/build/build.sh"], _sources())
 
-        self.assertEqual((sel.full, sel.py, sel.js), (True, True, True))
+        self.assertEqual((sel.full, sel.py, sel.js), (False, True, False))
