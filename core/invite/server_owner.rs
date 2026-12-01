@@ -148,20 +148,22 @@ impl InviteServer {
     ) -> Verdict {
         let _guard = self.gate.lock().await;
         let now_unix = net_mainline::unix_now();
-        let admins = self.record_authors();
-        let verdict = ledger.verdict(hash, now_unix, admins.as_ref()).await;
+        let Some(admins) = self.record_authors() else {
+            return (RedeemCode::NotReady, None); // no admin list yet: write nothing, mark nothing
+        };
+        let verdict = ledger.verdict(hash, now_unix, Some(&admins)).await;
         if verdict != IssueVerdict::Grant {
             return (code_from(verdict), None);
         }
         let Ok(mut rivals) = ledger.rival_claims(hash, now_unix).await else {
             return (RedeemCode::Internal, None);
         };
-        rivals.retain(|r| admins.as_ref().is_none_or(|set| set.contains(r)));
+        rivals.retain(|r| admins.contains(r));
         if settle(ledger.me(), &rivals) == Settle::Yield {
             return (RedeemCode::Busy, None);
         }
         let after = self.excluded_secs(&owner);
-        if let Err(e) = admit_owner(list, hash, owner, after, now_unix, admins.as_ref()).await {
+        if let Err(e) = admit_owner(list, hash, owner, after, now_unix, &admins).await {
             say("invite", format!("couldn't write the member record: {e:#}"));
             return (RedeemCode::Internal, None);
         }
@@ -197,3 +199,7 @@ mod excluded_tests;
 #[cfg(test)]
 #[path = "server_owner_note_tests.rs"]
 mod note_tests;
+
+#[cfg(test)]
+#[path = "server_owner_not_ready_tests.rs"]
+mod not_ready_tests;

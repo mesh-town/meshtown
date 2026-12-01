@@ -206,9 +206,16 @@ mod admit_write {
         let node = setup().await;
         node.when_issued(&invite(1), Some("Masha")).await;
         // when: the owner is admitted for this invite
-        admit_owner(&node.list, &invite(1).hash_hex(), pid(7), None, NOW, None)
-            .await
-            .unwrap();
+        admit_owner(
+            &node.list,
+            &invite(1).hash_hex(),
+            pid(7),
+            None,
+            NOW,
+            &node.admins(),
+        )
+        .await
+        .unwrap();
         // then: the node's own record admits the owner by invite, with the name as the note
         let want = AclValue {
             kind: AclKind::Admit,
@@ -225,9 +232,16 @@ mod admit_write {
         // given: a node that has no record for this invite
         let node = setup().await;
         // when
-        admit_owner(&node.list, &invite(1).hash_hex(), pid(7), None, NOW, None)
-            .await
-            .unwrap();
+        admit_owner(
+            &node.list,
+            &invite(1).hash_hex(),
+            pid(7),
+            None,
+            NOW,
+            &node.admins(),
+        )
+        .await
+        .unwrap();
         // then
         let admit = node.admit_of(pid(7)).await.expect("the admit was written");
         assert_eq!((admit.via, admit.note.as_str()), (Via::Invite, ""));
@@ -239,9 +253,16 @@ mod admit_write {
         let node = setup().await;
         node.when_issued(&invite(1), None).await;
         // when: the holder admits the owner
-        admit_owner(&node.list, &invite(1).hash_hex(), pid(7), None, NOW, None)
-            .await
-            .unwrap();
+        admit_owner(
+            &node.list,
+            &invite(1).hash_hex(),
+            pid(7),
+            None,
+            NOW,
+            &node.admins(),
+        )
+        .await
+        .unwrap();
         // then: the record is an invite vote with an empty note
         let admit = node.admit_of(pid(7)).await.expect("the admit was written");
         assert_eq!((admit.via, admit.note.as_str()), (Via::Invite, ""));
@@ -251,9 +272,16 @@ mod admit_write {
     async fn admit_owner_twice_keeps_one_record() {
         // given: an owner already admitted (a retry after a failed mark)
         let node = setup().await;
-        admit_owner(&node.list, &invite(1).hash_hex(), pid(7), None, NOW, None)
-            .await
-            .unwrap();
+        admit_owner(
+            &node.list,
+            &invite(1).hash_hex(),
+            pid(7),
+            None,
+            NOW,
+            &node.admins(),
+        )
+        .await
+        .unwrap();
         // when: the same admit is written again, later
         let again = admit_owner(
             &node.list,
@@ -261,7 +289,7 @@ mod admit_write {
             pid(7),
             None,
             NOW + 3,
-            None,
+            &node.admins(),
         )
         .await;
         // then: no error and still one live record under the key
@@ -349,9 +377,14 @@ impl Node {
     async fn when_issued(&self, s: &InviteSecret, for_whom: Option<&str>) {
         let rec = issue_record(NOW, for_whom);
         Ledger::of(&self.list)
-            .issue_as(&s.hash_hex(), &rec, None)
+            .issue_as(&s.hash_hex(), &rec, Some(self.me))
             .await
             .unwrap();
+    }
+
+    /// The admins of the test network: this node alone.
+    fn admins(&self) -> BTreeSet<PeerId> {
+        BTreeSet::from([self.me])
     }
 
     /// The parsed admit this node wrote for `subject`.

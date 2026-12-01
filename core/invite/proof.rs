@@ -57,14 +57,14 @@ pub fn issue_note(entries: &[ReplicaEntry]) -> String {
 
 /// Writes the owner's `admit` record (via the invite) into the shared document, with the invite's label.
 /// With `after` (the exclusion a returning owner outdates) the record is stamped later than it and overwrites
-/// an older one. With `admins` (a managed network) only the issue records written by admins give the label.
+/// an older one. Only the issue records written by `admins` give the label.
 pub async fn admit_owner(
     list: &DomainList,
     hash: &str,
     owner: PeerId,
     after: Option<u64>,
     now_unix: u64,
-    admins: Option<&BTreeSet<PeerId>>,
+    admins: &BTreeSet<PeerId>,
 ) -> anyhow::Result<()> {
     let shared = list.shared_replica();
     let key = format!("{ISSUE_PREFIX}{hash}").into_bytes();
@@ -72,7 +72,7 @@ pub async fn admit_owner(
     let issued: Vec<ReplicaEntry> = live(found)
         .into_iter()
         .filter(|e| e.key == key)
-        .filter(|e| admins.is_none_or(|a| by_admin(e, a)))
+        .filter(|e| by_admin(e, admins))
         .collect();
     let value = AclValue {
         kind: AclKind::Admit,
