@@ -45,3 +45,16 @@ fn close_falls_back_when_resolvers_fail() {
     assert!(text.contains("proto tcp to any port 53 flags any"));
     assert!(text.contains("proto udp to any port 53\n"));
 }
+
+#[test]
+fn close_asks_the_resolvers_before_the_token_lock() {
+    let fake = Fake::default();
+    let wall = Rc::new(Wall::new(fake.clone()));
+    let free = Rc::new(RefCell::new(false));
+    let (inner, seen) = (Rc::clone(&wall), Rc::clone(&free));
+    *fake.during.borrow_mut() = Some(Box::new(move || {
+        *seen.borrow_mut() = inner.token.try_lock().is_ok();
+    }));
+    wall.close(&Hold::default()).unwrap();
+    assert!(*free.borrow());
+}

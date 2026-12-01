@@ -117,8 +117,9 @@ impl Pf for SysPf {
         pfctl(&["-X", token], None).map(drop)
     }
 
-    fn holds(&self, token: &str) -> bool {
-        pfctl(&["-s", "References"], None).is_ok_and(|t| holds_in(&t, token))
+    fn holds(&self, token: &str) -> anyhow::Result<bool> {
+        let text = pfctl(&["-s", "References"], None)?;
+        Ok(holds_in(&text, token))
     }
 
     fn interfaces(&self) -> anyhow::Result<Vec<String>> {

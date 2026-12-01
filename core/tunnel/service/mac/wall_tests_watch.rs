@@ -153,3 +153,15 @@ fn refresh_keeps_the_new_token_after_rearm() {
     assert!(fake.log.borrow().contains(&"release 77".to_string()));
     assert!(!fake.log.borrow().contains(&"release 5".to_string()));
 }
+
+#[test]
+fn refresh_does_not_enable_when_the_filter_cannot_be_asked() {
+    let (fake, wall) = closed("203.0.113.1");
+    *fake.saved.borrow_mut() = None;
+    *fake.holds_fails.borrow_mut() = true;
+    let seen = wall.standing().unwrap();
+    assert!(wall.refresh_from(seen).is_err());
+    assert_eq!(count(&fake, "enable"), 1);
+    assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
+    assert!(wall.last.lock().unwrap().is_some());
+}

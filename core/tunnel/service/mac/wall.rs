@@ -12,6 +12,8 @@ use crate::tunnel::service::hold::Hold;
 mod dns;
 #[path = "wall_sys.rs"]
 mod sys;
+#[path = "wall_warn.rs"]
+mod warn;
 #[path = "wall_watch.rs"]
 mod watch;
 
@@ -29,8 +31,8 @@ pub(super) trait Pf {
     fn flush(&self) -> anyhow::Result<()>;
     /// Gives the reference taken by `enable` back.
     fn release(&self, token: &str) -> anyhow::Result<()>;
-    /// Whether the filter still holds the reference `token` (`pfctl -s References`).
-    fn holds(&self, token: &str) -> bool;
+    /// Whether the filter still holds the reference `token` (`pfctl -s References`); an error when it cannot be asked.
+    fn holds(&self, token: &str) -> anyhow::Result<bool>;
     /// The token kept from a run of the service that died before it gave it back.
     fn saved_token(&self) -> Option<String>;
     /// The names of the network interfaces that exist now; an error when the system cannot list them.
@@ -133,6 +135,8 @@ pub(super) struct Wall<P: Pf + Held> {
     tun: Mutex<Option<String>>,
     /// What the anchor was last loaded for while the wall stands: the list, the device and the loaded text.
     last: Mutex<Option<Loaded>>,
+    /// Paces the warning about a failed look.
+    warned: Mutex<warn::Warn>,
 }
 
 /// The list, the device of the hold tunnel and the text of the anchor as loaded.
@@ -145,6 +149,7 @@ impl<P: Pf + Held> Wall<P> {
             token: Mutex::new(None),
             tun: Mutex::new(None),
             last: Mutex::new(None),
+            warned: Mutex::new(warn::Warn::new()),
         }
     }
 
@@ -172,10 +177,11 @@ impl<P: Pf + Held> Wall<P> {
     }
 
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
+        // Asked without a lock, as the look does.
+        let dns = self.pf.resolvers().ok();
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
         let tun = self.tun_name()?;
-        let dns = self.pf.resolvers().ok();
         let text = rules(hold, &tun, dns.as_deref());
         self.load_text(&text, dns.is_some())?;
         self.take_filter(&mut token)?;
@@ -206,8 +212,10 @@ impl<P: Pf + Held> Wall<P> {
     /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
     /// (after a reboot it is void), else the filter is turned on and the new token kept.
     fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
-        if token.is_none() {
-            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
+        if let (None, Some(saved)) = (token.as_ref(), self.pf.saved_token()) {
+            if self.pf.holds(&saved)? {
+                *token = Some(saved);
+            }
         }
         if token.is_none() {
             let taken = self.pf.enable()?;
@@ -227,13 +235,25 @@ impl<P: Pf + Held> Wall<P> {
         let from_memory = token.is_some();
         self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
-        let released = match token.take() {
-            // A token from the file that the filter does not know is nothing to give back; only the file goes.
-            Some(t) if !from_memory && !self.pf.holds(&t) => self.pf.save_token(None),
-            Some(t) => self.release_and_forget(&t),
-            None => Ok(()),
-        };
+        let released = token
+            .take()
+            .map_or(Ok(()), |t| self.give_back(&t, from_memory));
         flushed.and(released)
+    }
+
+    /// A saved token the filter does not know is nothing to give back; only the file goes.
+    fn give_back(&self, token: &str, from_memory: bool) -> anyhow::Result<()> {
+        if from_memory {
+            return self.release_and_forget(token);
+        }
+        match self.pf.holds(token) {
+            Ok(false) => self.pf.save_token(None),
+            Ok(true) => self.release_and_forget(token),
+            Err(e) => {
+                tracing::warn!("cannot ask the packet filter about the token: {e:#}");
+                self.release_and_forget(token)
+            }
+        }
     }
 
     /// The file goes whether or not the release worked: a token the filter does not know must not block every later try.
