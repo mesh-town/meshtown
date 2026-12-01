@@ -22,9 +22,10 @@ describe("SetupWizard > failed start", () => {
     expect(wrapper.text()).not.toContain(HOME_WIZARD_JOINED);
   });
 
-  it("failed start shows the reason and the restart text", () => {
+  it("failed start shows the restart text and leaves the reason to the status line", () => {
     const { wrapper } = mount({ mark: "browser", startError: true });
-    expect(wrapper.get("#wizard-start-reason").text()).toContain("port 1091 for the browser proxy is in use");
+    expect(wrapper.find("#wizard-start-reason").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("port 1091");
     expect(wrapper.get("#wizard-start-restart").text()).toBe("Restart Mesh Town. Then open this page again.");
   });
 

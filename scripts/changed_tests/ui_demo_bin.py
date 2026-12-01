@@ -82,9 +82,17 @@ def _publish(built: Path, out: Path) -> None:
     os.replace(tmp, out)
 
 
+def build_env(parent: dict[str, str], cache: Path) -> dict[str, str]:
+    """The key does not hold the compiler flags, so the build takes none from the caller. `make test-changed` sets
+    `-C prefer-dynamic`: a binary built with it needs a library that the copy does not bring."""
+    env = {name: value for name, value in parent.items() if name not in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}
+    env["CARGO_TARGET_DIR"] = str(cache / "target")
+    return env
+
+
 def cargo_build(root: Path, cache: Path, flags: str) -> Callable[[], Path]:
     def build() -> Path:
-        env = {**os.environ, "CARGO_TARGET_DIR": str(cache / "target")}
+        env = build_env(dict(os.environ), cache)
         argv = ["cargo", "build", "--example", "web_demo", "--no-default-features", "--features", flags]
         print("web_demo: building once for a new key", file=sys.stderr)
         subprocess.run(argv, check=True, cwd=root, env=env, stdout=sys.stderr)

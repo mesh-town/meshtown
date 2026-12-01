@@ -1,4 +1,4 @@
-"""Tests for the cache key and the publish step of scripts/changed_tests/ui_demo_bin.py (no cargo is called)."""
+"""Tests for the cache key, the publish step and the build environment of ui_demo_bin.py (no cargo is called)."""
 
 import subprocess
 import tempfile
@@ -85,6 +85,13 @@ class UiDemoKey(unittest.TestCase):
             ui_demo_bin.ensure(self.root, cache, FLAGS, build)
 
         self.assertEqual(list(cache.glob("*/web_demo*")), [])
+
+    def test_build_takes_no_compiler_flags_from_the_caller(self):
+        parent = {"RUSTFLAGS": "-C prefer-dynamic", "CARGO_ENCODED_RUSTFLAGS": "-C\x1fprefer-dynamic", "PATH": "/bin"}
+
+        env = ui_demo_bin.build_env(parent, Path("/cache"))
+
+        self.assertEqual(env, {"PATH": "/bin", "CARGO_TARGET_DIR": "/cache/target"})
 
 
 if __name__ == "__main__":
