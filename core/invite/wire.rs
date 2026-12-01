@@ -75,6 +75,7 @@ pub enum RedeemReply {
 }
 
 /// Request frame: version and secret.
+#[cfg(test)]
 pub fn encode_invite_request(s: &InviteSecret) -> [u8; REQUEST_LEN] {
     let mut out = [0u8; REQUEST_LEN];
     out[0] = REDEEM_FRAME_KIND;
@@ -83,6 +84,7 @@ pub fn encode_invite_request(s: &InviteSecret) -> [u8; REQUEST_LEN] {
 }
 
 /// Parses a request; an unknown version gives `None`.
+#[cfg(test)]
 pub fn parse_invite_request(b: &[u8; REQUEST_LEN]) -> Option<InviteSecret> {
     if b[0] != REDEEM_FRAME_KIND {
         return None;

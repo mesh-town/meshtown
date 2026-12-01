@@ -78,7 +78,7 @@ impl SyncBackend for MeshSync {
     }
 }
 
-/// The constructor for `Registry::add_sync("mesh", …)`: the files and the `docs-store/` handling happen before the sync is returned.
+/// The constructor for `Registry::add_sync("mesh", …)`: the files are read before the sync is returned.
 pub fn sync_ctor() -> SyncCtor {
     Box::new(move |ctx| {
         Box::pin(async move {

@@ -125,25 +125,42 @@ mod persist {
     }
 
     #[tokio::test]
-    async fn mark_survives_save() {
-        // given: the "domains" file with an import mark → when: set_own → then: the mark is in place in the new file
+    async fn a_docs_store_mark_is_saved_as_absent() {
+        // given: the "net" file with a `DocsStore` mark and one entry
         let base = temp_dir("mark");
         let mark = ImportMark {
             at_micros: 5,
             source: MarkSource::DocsStore,
             entries: 3,
         };
+        let old = seal(&secret(SEED_A), &net_id(&NETWORK), b"old/", b"1", 10);
         std::fs::create_dir_all(base.join("replica")).unwrap();
         file::save(
-            &domains_path(&base),
-            &file::encode(&domains_id(), Some(&mark), &[]),
+            &net_path(&base),
+            &file::encode(&net_id(&NETWORK), Some(&mark), &[old]),
             Bak::Keep,
         )
         .unwrap();
+        // when: the replica loads and saves once
+        let n = open(&start(&base).await, "net").await;
+        must_finish(n.set_own(b"new/", val("2"))).await.unwrap();
+        wait_net_file(&base, 2).await;
+        // then: the saved mark is `Absent`, both entries are in place
+        let (got, entries) = read_entries(&net_path(&base), &net_id(&NETWORK));
+        assert_eq!(got.map(|m| m.source), Some(MarkSource::Absent));
+        assert_eq!(entries.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_fresh_replica_file_gets_an_absent_mark() {
+        // given: a directory without replica files
+        let base = temp_dir("fresh-mark");
+        // when: the replica loads and saves once
         let d = open(&start(&base).await, "domains").await;
         must_finish(d.set_own(b"list/a", val("x"))).await.unwrap();
+        // then: the saved file carries an `Absent` mark
         let (got, entries) = read_entries(&domains_path(&base), &domains_id());
-        assert_eq!(got, Some(mark));
+        assert_eq!(got.map(|m| m.source), Some(MarkSource::Absent));
         assert_eq!(entries.len(), 1);
     }
 

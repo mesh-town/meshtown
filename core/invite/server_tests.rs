@@ -41,14 +41,17 @@ mod answer_to_the_request_frame {
     use super::*;
 
     #[tokio::test]
-    async fn broken_frame_gets_bad_request() {
+    async fn unserved_kind_gets_no_reply() {
         // given: a free server and a request frame with a broken header
         let fx = setup(Opts::default());
         let session = fx.when_client_connects().await;
         // when: the client sends this frame
         let reply = session.when_asks(&broken_frame()).await;
-        // then: the BadRequest refusal, no key in the reply
-        assert_refused(reply, RedeemCode::BadRequest);
+        // then: no reply, the handler ends
+        assert!(
+            reply.is_none(),
+            "a reply came to an unserved kind: {reply:?}"
+        );
     }
 
     #[tokio::test]
@@ -364,16 +367,21 @@ impl Session {
     }
 }
 
-/// A valid request frame.
-fn valid_frame() -> [u8; REQUEST_LEN] {
+/// A frame of an unserved kind (the old admission request, kind 1).
+fn old_frame() -> [u8; REQUEST_LEN] {
     encode_invite_request(&InviteSecret::from_bytes([7; 32]))
 }
 
-/// A frame of the right length with a foreign version in the header.
+/// A frame with a kind that no request uses.
 fn broken_frame() -> [u8; REQUEST_LEN] {
-    let mut frame = valid_frame();
+    let mut frame = old_frame();
     frame[0] = REDEEM_FRAME_KIND.wrapping_add(3); // +1 is the HOLD kind, +2 is the owner kind
     frame
+}
+
+/// A valid owner frame for the secret `[7; 32]`, signed for the client transport `pid(1)`.
+fn valid_frame() -> [u8; OWNER_REQUEST_LEN] {
+    owner_frame(&secret(7), &InviteSecret::from_bytes([7; 32]), pid(1))
 }
 
 /// An owner frame for `s` signed by `owner` for the connection whose client transport is `transport`.

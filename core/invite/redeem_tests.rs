@@ -99,36 +99,20 @@ mod round_outcome_cases {
         }
 
         #[test]
-        fn bad_request_is_final_in_legacy_mode() {
-            // given: the older frame was sent, so a bad request really is the final word
-            let got = error_of(round_in(&[refused(RedeemCode::BadRequest)], Mode::Legacy));
-            // then: not a retry
-            assert!(
-                got.is_some(),
-                "BadRequest must not lead to a retry in the legacy mode"
-            );
+        fn excluded_is_final() {
+            // given / when: one member says the node is excluded, the others are silent or unknown
+            let answers = [
+                SILENT,
+                refused(RedeemCode::Unknown),
+                refused(RedeemCode::Excluded),
+            ];
+            let got = error_of(round(&answers));
+            // then
+            assert!(matches!(got, Some(RedeemError::Excluded)), "{got:?}");
         }
 
         #[test]
-        fn excluded_is_final_in_both_modes() {
-            for mode in [Mode::Owner, Mode::Legacy] {
-                // given / when: one member says the node is excluded, the others are silent or unknown
-                let answers = [
-                    SILENT,
-                    refused(RedeemCode::Unknown),
-                    refused(RedeemCode::Excluded),
-                ];
-                let got = error_of(round_in(&answers, mode));
-                // then
-                assert!(
-                    matches!(got, Some(RedeemError::Excluded)),
-                    "{mode:?}: {got:?}"
-                );
-            }
-        }
-
-        #[test]
-        fn used_and_expired_stay_final_in_owner_mode() {
+        fn used_and_expired_stay_final() {
             assert!(matches!(
                 error_of(round(&[refused(RedeemCode::Used)])),
                 Some(RedeemError::Used)
@@ -140,25 +124,25 @@ mod round_outcome_cases {
         }
     }
 
-    mod owner_mode_meets_old_members {
+    mod bad_request_answers {
         use super::*;
 
         #[test]
-        fn all_bad_request_in_owner_mode_falls_back() {
-            // given: every member answered BadRequest to the owner frame: they run an older version
+        fn all_bad_request_counts_as_all_unknown() {
+            // given: every member answered BadRequest to the owner frame
             let got = round(&[
                 refused(RedeemCode::BadRequest),
                 refused(RedeemCode::BadRequest),
             ]);
             // then
-            assert!(is_fallback(&got), "{got:?}");
+            assert!(is_all_unknown(&got), "{got:?}");
         }
 
         #[test]
         fn bad_request_next_to_silence_retries_in_owner_mode() {
             // given: one member is silent: it may be new and know the invite
             let got = round(&[refused(RedeemCode::BadRequest), SILENT]);
-            // then: no fallback yet
+            // then: no decision yet
             assert!(is_retry(&got), "{got:?}");
         }
 
@@ -179,26 +163,9 @@ mod round_outcome_cases {
                 refused(RedeemCode::Unknown),
                 refused(RedeemCode::BadRequest),
             ]);
-            // then: neither a fallback nor a refusal
+            // then: not a refusal
             assert!(is_all_unknown(&bad_first), "{bad_first:?}");
             assert!(is_all_unknown(&unknown_first), "{unknown_first:?}");
-        }
-
-        #[test]
-        fn legacy_mode_never_yields_fallback() {
-            let cases: [&[Option<RedeemReply>]; 4] = [
-                &[refused(RedeemCode::BadRequest)],
-                &[
-                    refused(RedeemCode::BadRequest),
-                    refused(RedeemCode::BadRequest),
-                ],
-                &[refused(RedeemCode::Unknown), refused(RedeemCode::Busy)],
-                &[SILENT],
-            ];
-            for answers in cases {
-                let got = round_in(answers, Mode::Legacy);
-                assert!(!is_fallback(&got), "{answers:?} gave {got:?}");
-            }
         }
     }
 
@@ -315,15 +282,7 @@ mod peer_is_cases {
 // only the helper block below depends on these names.
 
 fn round(answers: &[Option<RedeemReply>]) -> Outcome {
-    round_in(answers, Mode::Owner)
-}
-
-fn round_in(answers: &[Option<RedeemReply>], mode: Mode) -> Outcome {
-    round_outcome(answers, &head(), mode)
-}
-
-fn is_fallback(o: &Outcome) -> bool {
-    matches!(o, Outcome::Legacy)
+    round_outcome(answers, &head())
 }
 
 fn key_of(o: Outcome) -> Option<NetworkKey> {

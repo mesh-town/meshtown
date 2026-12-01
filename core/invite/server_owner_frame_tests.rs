@@ -1,4 +1,4 @@
-//! Tests of the invite server on the owner frame (kind 3) and of its refusal of the legacy frame (kind 1).
+//! Tests of the invite server on the owner frame (kind 3) and of its refusal of the old frame (kind 1).
 //!
 //! The server is a real `InviteServer` over a filled in-memory domain list that holds the issue record
 //! of the invite "Masha"; the access view is set per test. What the server must do: prove the owner
@@ -16,18 +16,18 @@ use crate::transport::net::mem::{MemSync, MemSyncNet};
 use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
 use crate::transport::net::{live, Replica};
 
-mod legacy_frame {
+mod old_frame_refusal {
     use super::*;
 
     #[tokio::test]
-    async fn kind_1_gets_bad_request_and_no_claim() {
+    async fn kind_1_gets_no_reply_and_no_claim() {
         // given: an issued invite and an open access view
         let node = setup_node(admin_view()).await;
         let session = node.fx.when_client_connects().await;
         // when: an old client sends the 33-byte kind 1 frame with the right secret
-        let reply = session.when_asks(&valid_frame()).await;
-        // then: BadRequest, and the invite is untouched: no claim, no used mark, no admit
-        assert_refused(reply, RedeemCode::BadRequest);
+        let reply = session.when_asks(&old_frame()).await;
+        // then: no reply, and the invite is untouched: no claim, no used mark, no admit
+        assert!(reply.is_none(), "a reply came to the old frame: {reply:?}");
         node.then_invite_unspent().await;
     }
 }
@@ -173,7 +173,7 @@ mod owner_frame {
     }
 }
 
-/// The invite secret that `setup_node` issued (the one `valid_frame` carries).
+/// The invite secret that `setup_node` issued (the one `old_frame` carries).
 fn issued() -> InviteSecret {
     InviteSecret::from_bytes([7; 32])
 }

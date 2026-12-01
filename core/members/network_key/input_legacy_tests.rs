@@ -129,3 +129,11 @@ mod edges {
         assert_eq!(err.downcast_ref::<BadWord>().unwrap().word, "finck");
     }
 }
+
+#[test]
+fn legacy_key_text_is_the_common_phrase() {
+    assert_eq!(
+        LEGACY_KEY_TEXT,
+        "This key has an old format. Ask for a new key."
+    );
+}

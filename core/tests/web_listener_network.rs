@@ -375,9 +375,7 @@ async fn network_join_invite_of_another_network_on_a_one_network_run_is_refused(
 // ---- joining by an invite string: refusals before the node and the time limit boundary ----
 
 /// The refusal texts of the invite module — verbatim.
-const TEXT_OLD_INVITE: &str = "This invite is of the old format (mesh-invite1-): it contained the town key, \
-    such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
-const TEXT_V2_INVITE: &str = "This invite uses an older format: such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
+const TEXT_OLD_INVITE: &str = "This invite has an old format. Ask for a new invite.";
 /// An invite string of format 2.
 const V2_INVITE: &str = "mesh-invite2-allk27cqadd4pr6hy7d4pr6hy7d4pr6hy7d4pr6hy7d4pr6hy7d4pr6hy7d4pahxytkqmaoxlkmadavrbk35ks762pewibz2b3qxf462uyrsllycdjupob2rdiaacad7aaaadia7qd34jvig";
 const TEXT_EXPIRED: &str =
@@ -390,7 +388,7 @@ mod old_invite_string {
     /// A string of an earlier format and the refusal text it gets.
     const REFUSED: [(&str, &str); 2] = [
         ("mesh-invite1-abcdefghij", TEXT_OLD_INVITE),
-        (V2_INVITE, TEXT_V2_INVITE),
+        (V2_INVITE, TEXT_OLD_INVITE),
     ];
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

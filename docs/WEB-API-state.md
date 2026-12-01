@@ -193,8 +193,7 @@ The lists below give exact enum values and field notes, by group.
   - `opened` — `state` is `"binding"` (the node is still binding a UDP socket), `"listening"` or `"bind_failed"`.
     `error` is the bind error text, and is present only with `bind_failed`.
   - `last_error` — the outcome of the last failed attempt to reach the sharing node: `null` (none yet, or the
-    last attempt succeeded), `"offline"`, `"not_opened"`, `"no_service"`, `"timed_out"`, `"failed"` or
-    `"unsupported"` (the node does not support UDP ports). For UDP the node makes the attempt when the first datagram
+    last attempt succeeded), `"offline"`, `"not_opened"`, `"no_service"`, `"timed_out"` or `"failed"`. For UDP the node makes the attempt when the first datagram
     of a new sender arrives.
   - `web_url` — always `null` for UDP. For other ports it is the link to the port at the mesh address of the member
     (`http://<name>.meshtown`, with `:port` unless the port is 80, and `https://` for 443). It is `null` if the member

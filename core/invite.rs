@@ -47,7 +47,7 @@ pub use dealt::{Dealt, Reach};
 pub use head::{check_fresh, hash_hex_of, same_network, InviteHead, InviteSecret, INVITE_TTL_SECS};
 pub use issued::Issued;
 pub use issuer::{NotAdmin, OutOfNetwork};
-pub use parse::{looks_like_invite, parse, TEXT_V2_INVITE, TEXT_V3_INVITE};
+pub use parse::{looks_like_invite, parse, TEXT_OLD_INVITE, TEXT_V3_INVITE};
 
 /// Prefix of the invite string; carries the format number.
 pub const INVITE_PREFIX: &str = "mesh-invite2-";

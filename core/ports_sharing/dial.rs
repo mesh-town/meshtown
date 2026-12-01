@@ -13,8 +13,8 @@ use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 use super::frame::{
-    encode_port_request, parse_port_reply, port_code_text, PortRequest, PORT_CODE_BAD_REQUEST,
-    PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
+    encode_port_request, parse_port_reply, port_code_text, PortRequest, PORT_CODE_CONNECT_FAILED,
+    PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
 };
 use super::types::{Opened, Proto};
 use crate::exit::{splice, PeerConnPool};
@@ -99,8 +99,6 @@ pub enum PortReach {
     TimedOut,
     /// Any other failure.
     Failed,
-    /// The node does not support UDP ports.
-    Unsupported,
 }
 
 /// A refusal: its class and the human-readable text.
@@ -151,7 +149,7 @@ pub async fn dial_peer(
     match reply {
         Err(_) => Err(timed_out(deadline)),
         Ok(Err(e)) => Err(PortDialError::new(PortReach::Failed, e.to_string())),
-        Ok(Ok((_, _, code))) if code != PORT_CODE_OK => Err(refusal(code, req.proto)),
+        Ok(Ok((_, _, code))) if code != PORT_CODE_OK => Err(refusal(code)),
         Ok(Ok((send, recv, _))) => Ok(PortStream { send, recv }),
     }
 }
@@ -161,16 +159,10 @@ fn timed_out(deadline: Duration) -> PortDialError {
     PortDialError::new(PortReach::TimedOut, text)
 }
 
-/// A node that answers a UDP request with "bad request" does not know the UDP frame.
-const UNSUPPORTED_UDP_TEXT: &str = "the node does not support UDP ports (it runs an older version)";
-
-fn refusal(code: u8, proto: Proto) -> PortDialError {
+fn refusal(code: u8) -> PortDialError {
     let reach = match code {
         PORT_CODE_NOT_PUBLISHED | PORT_CODE_REFUSED => PortReach::NotOpened,
         PORT_CODE_CONNECT_FAILED => PortReach::NoService,
-        PORT_CODE_BAD_REQUEST if !proto.is_tcp() => {
-            return PortDialError::new(PortReach::Unsupported, UNSUPPORTED_UDP_TEXT);
-        }
         _ => PortReach::Failed,
     };
     PortDialError::new(reach, port_code_text(code))

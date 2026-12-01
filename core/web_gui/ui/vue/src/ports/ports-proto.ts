@@ -12,9 +12,9 @@ export function portKey(proto: PortProto, port: number): string {
   return proto === "udp" ? port + "/udp" : String(port);
 }
 
-// "" — nothing to show; an old member answers TCP rows with `unsupported`, which reads as a plain failure.
+// "" — nothing to show.
 export function lastErrorText(row: NetPort): string {
   if (row.opened == null || row.opened.last_error == null) return "";
   const err = row.opened.last_error;
-  return PORTS_LAST_ERROR_TEXT[err === "unsupported" && protoOf(row) === "tcp" ? "failed" : err];
+  return PORTS_LAST_ERROR_TEXT[err];
 }

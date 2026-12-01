@@ -2,12 +2,12 @@
 //! check of the answered base against the invite's network id after it is combined with the creator.
 //!
 //! assumed: declared next to the other round tests (`redeem_tests.rs`, bottom, `#[path]`), and
-//! `round_outcome(answers: &[Option<RedeemReply>], head: &InviteHead, mode: Mode) -> Outcome`, where the key
+//! `round_outcome(answers: &[Option<RedeemReply>], head: &InviteHead) -> Outcome`, where the key
 //! of an answer is compared as `head.reply_key(answer).subkeys().network_id == head.network_id` and
 //! `Outcome::Key` carries the raw answer. `RedeemError::NotFromAdmin` is the final refusal of code 9.
 
 use crate::invite::redeem::RedeemError;
-use crate::invite::redeem_round::{round_outcome, Mode, Outcome};
+use crate::invite::redeem_round::{round_outcome, Outcome};
 use crate::invite::wire::{RedeemCode, RedeemReply};
 use crate::invite::{InviteHead, InviteSecret};
 use crate::members::network_key::{managed_key, NetworkKey};
@@ -20,26 +20,13 @@ mod not_from_admin {
     use super::*;
 
     #[test]
-    fn is_final_in_owner_mode() {
+    fn is_final() {
         // given: a member answers that the invite was not issued by an admin
         let head = managed_head();
         // when
-        let got = round(&head, &[refused(RedeemCode::NotFromAdmin)], Mode::Owner);
+        let got = round(&head, &[refused(RedeemCode::NotFromAdmin)]);
         // then: the round is decisive, there is nothing to retry
         assert!(got.decisive(), "{got:?}");
-        assert!(
-            matches!(got, Outcome::Refused(RedeemError::NotFromAdmin)),
-            "{got:?}"
-        );
-    }
-
-    #[test]
-    fn is_final_in_legacy_mode() {
-        // given
-        let head = managed_head();
-        // when
-        let got = round(&head, &[refused(RedeemCode::NotFromAdmin)], Mode::Legacy);
-        // then
         assert!(
             matches!(got, Outcome::Refused(RedeemError::NotFromAdmin)),
             "{got:?}"
@@ -57,7 +44,7 @@ mod not_from_admin {
             refused(RedeemCode::NotFromAdmin),
         ];
         // when
-        let got = round(&head, &answers, Mode::Owner);
+        let got = round(&head, &answers);
         // then
         assert!(
             matches!(got, Outcome::Refused(RedeemError::NotFromAdmin)),
@@ -74,7 +61,7 @@ mod answered_base {
         // given: the invite names the creator, the member answers with the base
         let head = managed_head();
         // when
-        let got = round(&head, &[key(BASE)], Mode::Owner);
+        let got = round(&head, &[key(BASE)]);
         // then: the outcome carries the base itself, the caller derives the key from it
         let Outcome::Key(kept) = got else {
             panic!("expected the key, got {got:?}");
@@ -87,7 +74,7 @@ mod answered_base {
         // given: the serving node substituted the base
         let head = managed_head();
         // when
-        let got = round(&head, &[key(OTHER_BASE)], Mode::Owner);
+        let got = round(&head, &[key(OTHER_BASE)]);
         // then: with the creator it derives another network id
         assert!(
             matches!(got, Outcome::Refused(RedeemError::WrongNetwork)),
@@ -101,7 +88,7 @@ mod answered_base {
         let head = managed_head();
         let derived = managed_key(&BASE, &creator()).to_bytes();
         // when
-        let got = round(&head, &[key(derived)], Mode::Owner);
+        let got = round(&head, &[key(derived)]);
         // then
         assert!(
             matches!(got, Outcome::Refused(RedeemError::WrongNetwork)),
@@ -111,8 +98,8 @@ mod answered_base {
 }
 
 /// `round_outcome` over a head; the one place that knows how the head is passed.
-fn round(head: &InviteHead, answers: &[Option<RedeemReply>], mode: Mode) -> Outcome {
-    round_outcome(answers, head, mode)
+fn round(head: &InviteHead, answers: &[Option<RedeemReply>]) -> Outcome {
+    round_outcome(answers, head)
 }
 
 /// The head of an invite into a Managed network made from `BASE` and `creator()`.

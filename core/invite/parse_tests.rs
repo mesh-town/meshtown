@@ -63,13 +63,13 @@ fn a_version_3_byte_with_garbage_is_still_outdated() {
 }
 
 #[test]
-fn a_version_2_invite_keeps_its_text() {
+fn a_version_2_invite_gets_the_old_format_text() {
     // given
     let text = with_version(2, None);
     // when
     let err = parse(&text).unwrap_err();
     // then
-    assert_eq!(format!("{err:#}"), TEXT_V2_INVITE);
+    assert_eq!(format!("{err:#}"), TEXT_OLD_INVITE);
 }
 
 #[test]

@@ -200,8 +200,8 @@ mod dial_result {
     }
 
     #[tokio::test]
-    async fn old_node_is_reported_unsupported() {
-        // given: a member that answers every request with code 6, as a node without UDP ports does
+    async fn bad_request_is_reported_as_failed() {
+        // given: a member that answers every request with code 6
         let (fx, local) = (
             setup(Peer::Scripted(PORT_CODE_BAD_REQUEST), true).await,
             free_udp_port(),
@@ -213,9 +213,9 @@ mod dial_result {
         // when: a sender writes
         let _sender = send_from_new_sender(local, b"x").await;
 
-        // then: the last error says "unsupported"
-        eventually("unsupported", || {
-            fx.reach(Proto::Udp, local) == Some(PortReach::Unsupported)
+        // then: the last error says "failed"
+        eventually("failed", || {
+            fx.reach(Proto::Udp, local) == Some(PortReach::Failed)
         })
         .await;
     }

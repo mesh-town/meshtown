@@ -3,7 +3,7 @@
 use super::*;
 
 /// The T1 refusal text verbatim.
-const T1: &str = "This invite is of the old format (mesh-invite1-): it contained the town key, such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
+const T1: &str = "This invite has an old format. Ask for a new invite.";
 
 mod parse_of_it {
     use super::*;
@@ -56,7 +56,7 @@ mod parse_of_a_version_two_body {
         // given / when
         let err = parse(V2_INVITE).unwrap_err();
         // then
-        assert_eq!(format!("{err:#}"), TEXT_V2_INVITE);
+        assert_eq!(format!("{err:#}"), TEXT_OLD_INVITE);
     }
 
     #[test]
@@ -66,7 +66,7 @@ mod parse_of_a_version_two_body {
         // when
         let err = parse(&spaced).unwrap_err();
         // then
-        assert_eq!(format!("{err:#}"), TEXT_V2_INVITE);
+        assert_eq!(format!("{err:#}"), TEXT_OLD_INVITE);
     }
 }
 
