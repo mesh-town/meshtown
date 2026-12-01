@@ -1,4 +1,4 @@
-"""Tests for the build-script rules of select() in changed_tests.py: workflow and Linux package build paths."""
+"""Tests for the build-script rules of select() in changed_tests.py: workflow, Linux package build and check script paths."""
 
 import unittest
 
@@ -30,6 +30,25 @@ class BuildScriptRules(unittest.TestCase):
         self.assertFalse(sel.js)
         self.assertFalse(sel.linux_check)
         self.assertEqual(sel.reasons, ["platforms/linux/build/openwrt/README.md → no-op (md)"])
+
+    def test_linux_check_script_selects_py_and_linux_check(self):
+        sel = changed_tests.select(["scripts/checks/linux_check.sh"], _sources())
+
+        self.assertTrue(sel.py)
+        self.assertTrue(sel.linux_check)
+        self.assertFalse(sel.full)
+        self.assertFalse(sel.js)
+        self.assertEqual(
+            sel.reasons,
+            ["scripts/checks/linux_check.sh → py (build scripts)", "scripts/checks/linux_check.sh → linux-check"],
+        )
+
+    def test_other_checks_script_selects_py_only(self):
+        sel = changed_tests.select(["scripts/checks/new_check.sh"], _sources())
+
+        self.assertTrue(sel.py)
+        self.assertFalse(sel.full)
+        self.assertFalse(sel.linux_check)
 
     def test_linux_crate_source_still_wants_linux_check(self):
         sel = changed_tests.select(["platforms/linux/src/main.rs"], _sources())

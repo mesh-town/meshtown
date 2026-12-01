@@ -244,7 +244,8 @@ def _select_command_line_tests(path: str, src: Sources, sel: Selection) -> None:
     if path.startswith(f"{CORE}/cli/"):
         sel.integration |= {name for name in src.tests if name.startswith("cli_")}
 
-BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/")
+BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/", "scripts/checks/")
+LINUX_CHECK_SCRIPT = "scripts/checks/linux_check.sh"
 
 def _select_one(path: str, src: Sources, sel: Selection) -> str:
     _select_command_line_tests(path, src, sel)
@@ -305,6 +306,8 @@ def _text_of(path: str, src: Sources) -> str:
     return src.texts[path] if path in src.texts else _read_text(Path(path))
 
 def _wants_linux_check(path: str, src: Sources) -> bool:
+    if path == LINUX_CHECK_SCRIPT:
+        return True
     if path.startswith(BUILD_SCRIPT_DIRS):
         return False
     if path.startswith("platforms/linux/") or path.rsplit("/", 1)[-1] in ("Cargo.toml", "Cargo.lock"):
