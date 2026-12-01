@@ -82,7 +82,7 @@ fn full_tunnel_key_is_unknown_not_an_error() {
     let p = parse_config(r#""socks":{"port":2345},"full_tunnel":{"enabled":false}"#);
     // then: the key is unknown, not retired and not an error; the next write drops it
     assert!(
-        p.unknown_paths.iter().any(|k| k.starts_with("full_tunnel")),
+        p.unknown_paths.iter().any(|k| k == "config.full_tunnel"),
         "{:?}",
         p.unknown_paths
     );

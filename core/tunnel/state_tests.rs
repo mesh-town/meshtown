@@ -1,7 +1,7 @@
 use super::args_tests::tempfile_dir;
 #[cfg(unix)]
-use super::state::{create_new, read_owned, remove_if_there, PRIVATE, PUBLIC};
-use super::state::{read, write, DnsBackup, ServiceDns, TunnelState};
+use super::state::{create_new, read_owned, PRIVATE, PUBLIC};
+use super::state::{read, remove_if_there, write, DnsBackup, ServiceDns, TunnelState};
 
 fn sample() -> TunnelState {
     TunnelState {
