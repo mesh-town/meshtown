@@ -7,10 +7,8 @@ import { NET_NAME } from "../common/words.ts";
 import { ApiError, API_ERROR_TEXT } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import { NET_A, NET_B } from "../testing/overview-fixtures.mjs";
-import {
-  GAP_TEXT, chipTags, downloadUrl, effectiveLogNet, emptyFeed, entryPasses, formatLogTime, lineNetTag, logNetFilters, mergePoll,
-  pollErrorText, pollPath, ringHint, logRingMaxLines, trimRing, visibleEntries,
-} from "./log-view.ts";
+import { chipTags, downloadUrl, effectiveLogNet, emptyFeed, entryPasses, formatLogTime, lineNetTag, logNetFilters, mergePoll, pollErrorText, pollPath, ringHint, logRingMaxLines, trimRing, visibleEntries } from "./log-view.ts";
+import { LOG_GAP_TEXT } from "./log-texts.ts";
 
 const line = (seq, tag = "net", text = "line " + seq) => ({ seq, t: seq, tag, text });
 
@@ -122,7 +120,7 @@ describe("texts and addresses", () => {
     assert.equal(pollErrorText(err), "Couldn't update the log: " + NET_NAME + " responded with an error (code 500)");
   });
   it("the gap text names the program, not the word \"node\"", () => {
-    assert.equal(GAP_TEXT, "⋯ lines skipped here: " + NET_NAME + " erased them before the page could read them ⋯");
+    assert.equal(LOG_GAP_TEXT, "⋯ lines skipped here: " + NET_NAME + " erased them before the page could read them ⋯");
   });
 });
 

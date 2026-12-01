@@ -73,9 +73,4 @@ pub(crate) struct App {
         std::sync::Mutex<std::collections::HashMap<String, crate::config::config_file::NetSlotId>>,
 }
 
-pub(crate) fn now_unix() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
+pub(crate) use crate::clock::unix_secs as now_unix;

@@ -2,11 +2,11 @@
  * `restart_pending` empties. A mock store, `withSetup` instead of a component. */
 
 import { describe, it } from "vitest";
+import { SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 import assert from "node:assert/strict";
 import { nextTick } from "vue";
 import { withSetup } from "../testing/with-setup.mjs";
 import { createStore } from "../core/store.ts";
-import { RESTART_STARTED } from "./settings-view.ts";
 import { useSettings } from "./use-settings.ts";
 
 describe("useSettings > \"unsaved\" label", () => {
@@ -27,7 +27,7 @@ describe("useSettings > restart request", () => {
   it("restart_pending became empty — restartRequested is cleared, the message removed", async () => {
     const w = setup({ pending: ["socks.port"] });
     w.s.form.restartRequested = true;
-    w.s.form.message = { text: RESTART_STARTED, cls: "saved" };
+    w.s.form.message = { text: SETTINGS_RESTART_STARTED, cls: "saved" };
     await nextTick();
     assert.equal(w.s.form.restartRequested, true);
     w.store.configMeta = meta([]);
@@ -52,7 +52,7 @@ describe("useSettings > restart request", () => {
     await w.s.restart();
     await nextTick();
     assert.equal(w.s.form.restartRequested, true);
-    assert.equal(w.s.form.message.text, RESTART_STARTED);
+    assert.equal(w.s.form.message.text, SETTINGS_RESTART_STARTED);
     w.unmount();
   });
 });

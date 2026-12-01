@@ -4,7 +4,8 @@
 import { describe, it, beforeEach } from "vitest";
 import { reactive } from "vue";
 import assert from "node:assert/strict";
-import { bannerOutlived, useNetBanner, resetNetBanner, arrivedSlots, watchArrivals } from "./add-net-banner.ts";
+import { bannerOutlived, useNetBanner, arrivedSlots, watchArrivals } from "./add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createdBanner, joinedBanner } from "./add-net-texts.ts";
 import { stayText } from "./add-net-actions.ts";
 
@@ -49,15 +50,6 @@ describe("useNetBanner", () => {
     it("clear with no banner changes nothing", () => {
       const nb = useNetBanner();
       nb.clear();
-      assert.equal(nb.banner.value, null);
-    });
-  });
-
-  describe("reset for a new test", () => {
-    it("resetNetBanner drops a shown banner", () => {
-      const nb = useNetBanner();
-      nb.show("k7q2xa", "text");
-      resetNetBanner();
       assert.equal(nb.banner.value, null);
     });
   });

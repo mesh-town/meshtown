@@ -1,7 +1,7 @@
 /* The card of a removed computer: an invite for another network that waits for a member leads to the new tab when the slot arrives. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetNetBanner } from "../home/add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { membersReply, peerOneRow, selfRow } from "../testing/members-fixtures.mjs";
 import { NET_B, twoNets } from "../testing/overview-fixtures.mjs";

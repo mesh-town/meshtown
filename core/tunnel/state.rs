@@ -39,29 +39,42 @@ pub(crate) struct TunnelState {
 /// Writes the file: the old one is removed, the new one is created exclusively and without following a link, so a
 /// link planted in the directory is never written through.
 pub(crate) fn write(path: &Path, state: &TunnelState) -> std::io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
+    remove_if_there(path)?;
     let json = serde_json::to_vec(state).map_err(std::io::Error::other)?;
-    create_new(path)?.write_all(&json)
+    create_new(path, PUBLIC)?.write_all(&json)
 }
 
-/// Creates a file that did not exist: refuses an existing one and a link (0644 on unix).
-pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
+/// The mode of a file that the node (another user) may read.
+pub(crate) const PUBLIC: u32 = 0o644;
+/// The mode of a file that only its owner may read.
+pub(crate) const PRIVATE: u32 = 0o600;
+
+/// Removes the file; one that is not there is fine.
+pub(crate) fn remove_if_there(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// Creates a file that did not exist: refuses an existing one and a link. On unix the file gets `mode`, whatever
+/// the umask says.
+pub(crate) fn create_new(path: &Path, mode: u32) -> std::io::Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o644).custom_flags(libc::O_NOFOLLOW);
+        options.mode(mode).custom_flags(libc::O_NOFOLLOW);
     }
     let file = options.open(path)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(std::fs::Permissions::from_mode(0o644))?;
+        file.set_permissions(std::fs::Permissions::from_mode(mode))?;
     }
+    #[cfg(not(unix))]
+    let _ = mode;
     Ok(file)
 }
 
@@ -118,7 +131,5 @@ fn check_owner(file: &std::fs::File) -> std::io::Result<()> {
 }
 
 /// Unix time now, seconds.
-pub(crate) fn now_secs() -> u64 {
-    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    since.map(|d| d.as_secs()).unwrap_or(0)
-}
+#[cfg(test)]
+pub(crate) use crate::clock::unix_secs as now_secs;

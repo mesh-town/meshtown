@@ -2,12 +2,11 @@
 
 use crate::transport::net::addr::{AddrHint, PeerAddr};
 use crate::transport::net::id::PeerId;
+use crate::transport::net_hyper::book_cap::make_room;
 use std::collections::HashMap;
-use std::net::{SocketAddr, SocketAddrV4};
+use std::net::SocketAddrV4;
 use std::sync::{Mutex, MutexGuard};
 
-/// How many peers the book remembers; the one touched longest ago is dropped first.
-pub(super) const MAX_HINT_PEERS: usize = 256;
 /// How many hints are kept per peer, the newest first.
 pub(super) const MAX_HINTS_PER_PEER: usize = 2;
 /// How many addresses one dial tries directly.
@@ -30,21 +29,10 @@ impl Book {
     fn entry(&mut self, peer: PeerId) -> &mut Entry {
         self.clock += 1;
         let clock = self.clock;
-        self.make_room(peer);
+        make_room(&mut self.peers, peer, |e| e.touched);
         let entry = self.peers.entry(peer).or_default();
         entry.touched = clock;
         entry
-    }
-
-    fn make_room(&mut self, peer: PeerId) {
-        if self.peers.contains_key(&peer) || self.peers.len() < MAX_HINT_PEERS {
-            return;
-        }
-        let oldest = self.peers.iter().min_by_key(|(_, e)| e.touched);
-        let oldest = oldest.map(|(id, _)| *id);
-        oldest.into_iter().for_each(|id| {
-            self.peers.remove(&id);
-        });
     }
 }
 
@@ -54,13 +42,6 @@ pub(super) struct HintBook {
     book: Mutex<Book>,
 }
 
-fn v4(hint: &AddrHint) -> Option<SocketAddrV4> {
-    match hint {
-        AddrHint::Ip(SocketAddr::V4(sa)) => Some(*sa),
-        _ => None,
-    }
-}
-
 impl HintBook {
     fn lock(&self) -> MutexGuard<'_, Book> {
         self.book.lock().unwrap_or_else(|e| e.into_inner())
@@ -68,7 +49,7 @@ impl HintBook {
 
     /// Remembers the IPv4 hints of `addr`; a duplicate moves to the front.
     pub(super) fn note(&self, addr: &PeerAddr) {
-        let found: Vec<SocketAddrV4> = addr.hints.iter().filter_map(v4).collect();
+        let found: Vec<SocketAddrV4> = addr.hints.iter().filter_map(AddrHint::v4).collect();
         if found.is_empty() {
             return;
         }

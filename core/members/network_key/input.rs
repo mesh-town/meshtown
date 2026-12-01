@@ -208,13 +208,6 @@ pub fn parse_user_input(input: &str) -> Result<KeyInput> {
     Err(not_a_key(trimmed))
 }
 
-impl NetworkKey {
-    /// Network key from human input, without the label (`parse_user_input` supplies the label).
-    pub fn from_user_input(input: &str) -> Result<NetworkKey> {
-        parse_user_input(input).map(|i| i.key)
-    }
-}
-
 #[cfg(test)]
 #[path = "input_legacy_tests.rs"]
 mod legacy_tests;

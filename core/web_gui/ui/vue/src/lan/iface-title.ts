@@ -12,9 +12,6 @@ interface IfaceTitle {
   code: string;
 }
 
-const PROVIDER_HINT = NETS_IFACE_PROVIDER_HINT;
-const HOME_HINT = NETS_IFACE_HOME_HINT;
-const VM_TITLE = NETS_IFACE_VM_TITLE;
 const TUNNEL_NAME = /^(utun|tun|wg|tailscale)/;
 const VIRTUAL_NAME = /^(docker|veth|vmnet|vboxnet|bridge)/;
 
@@ -28,11 +25,11 @@ const isVirtual = (e: NetEntry, router: boolean): boolean =>
   e.kind === "virtual" || VIRTUAL_NAME.test(e.name) || (!router && /^br-/.test(e.name));
 
 const RULES: Rule[] = [
-  (e, r) => (r && e.default_route ? { title: NETS_IFACE_PROVIDER_TITLE, hint: PROVIDER_HINT } : null),
-  (e, r, all) => (r && isHomeName(e, all) ? { title: NETS_IFACE_HOME_TITLE, hint: HOME_HINT } : null),
+  (e, r) => (r && e.default_route ? { title: NETS_IFACE_PROVIDER_TITLE, hint: NETS_IFACE_PROVIDER_HINT } : null),
+  (e, r, all) => (r && isHomeName(e, all) ? { title: NETS_IFACE_HOME_TITLE, hint: NETS_IFACE_HOME_HINT } : null),
   (e) => (/guest/i.test(e.name) ? { title: NETS_IFACE_GUEST_TITLE } : null),
   (e) => (isTunnel(e) ? { title: NETS_IFACE_VPN_TITLE } : null),
-  (e, r) => (isVirtual(e, r) ? { title: VM_TITLE } : null),
+  (e, r) => (isVirtual(e, r) ? { title: NETS_IFACE_VM_TITLE } : null),
   (e, r) => (!r && e.default_route ? { title: NETS_IFACE_HOME_TITLE } : null),
   (e) => ({ title: netsIfaceOtherTitleText(e.name) }),
 ];

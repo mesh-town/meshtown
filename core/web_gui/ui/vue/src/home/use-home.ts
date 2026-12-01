@@ -6,7 +6,7 @@
 import { computed, inject, onUnmounted, provide, reactive, ref, watch } from "vue";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 import type { ConfigDocument, ConfigMeta, NetBrief, NetworkInfo } from "../core/api-types.ts";
-import { isMulti, membersOf, netConfig, netName, stateOf, visibleSlots } from "../core/slots.ts";
+import { isMulti, netConfig, netName, netIdOf, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
 import { chosenExitIds, getRememberedFor, getRememberedSplit, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
 import { exitChoiceValue, proxySlotOf } from "../core/exit-via.ts";
@@ -117,7 +117,6 @@ const hasOthers = (state: Store["state"]): boolean => ((state && state.peers) ||
 export const HOME_KEY: InjectionKey<HomeContext> = Symbol("meshtown.home");
 
 const netOf = (store: Store): NetworkInfo | null => (store.state && store.state.network) || null;
-const netIdOf = (store: Store): string | null => netOf(store)?.id_hex || null;
 
 // The server-side config meta of a slot: the main one lives in the store, others in their slice.
 const metaOf = (store: Store, slot: string): ConfigMeta | null => (slot === "main" ? store.configMeta : (store.slots[slot]?.configMeta ?? null));

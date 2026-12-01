@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Instant;
 
 const SCUTIL: &str = "DNS configuration
 

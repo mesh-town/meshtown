@@ -9,26 +9,12 @@ use crate::transport::net::{AddrHint, PeerAddr, PeerId, RelayRef};
 /// other hints are skipped. Does not trust the input order: sorts itself.
 pub fn peer_lines(addr: &PeerAddr) -> Vec<String> {
     let id = addr.id.to_string();
-    let mut ips: Vec<SocketAddr> = addr.hints.iter().filter_map(ip_of).collect();
+    let mut ips: Vec<SocketAddr> = addr.hints.iter().filter_map(AddrHint::ip).collect();
     ips.sort();
     ips.dedup();
-    let urls = addr.hints.iter().filter_map(url_of);
+    let urls = addr.hints.iter().filter_map(AddrHint::relay_url);
     let ips = ips.into_iter().map(|ip| format!("{id}@{ip}"));
     ips.chain(urls.map(|url| format!("{id}@{url}"))).collect()
-}
-
-fn ip_of(hint: &AddrHint) -> Option<SocketAddr> {
-    match hint {
-        AddrHint::Ip(ip) => Some(*ip),
-        _ => None,
-    }
-}
-
-fn url_of(hint: &AddrHint) -> Option<&str> {
-    match hint {
-        AddrHint::Relay(RelayRef::Url(url)) => Some(url),
-        _ => None,
-    }
 }
 
 /// Parses a string typed on the page back into a node address. Errors are in plain English,

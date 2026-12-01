@@ -4,6 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import * as view from "./ports-view.ts";
+import { PORTS_ADD_ERROR_NO_NODES } from "./ports-texts.ts";
 
 const TCP_DNS = { port: 53, name: "dns", for: "all" };
 const UDP_DNS = { port: 53, proto: "udp", name: "dns", for: "all" };
@@ -84,7 +85,7 @@ describe("publishedAfterAdd", () => {
 
     it("an empty node list is the no-nodes error", () => {
       const res = view.publishedAfterAdd([], 53, "", [], "udp");
-      assert.equal(res.error, view.ADD_ERROR_NO_NODES);
+      assert.equal(res.error, PORTS_ADD_ERROR_NO_NODES);
       assert.equal(res.list, undefined);
     });
   });
@@ -150,7 +151,7 @@ describe("publishedAfterEdit", () => {
 
   it("an empty node list on a UDP entry is the no-nodes error", () => {
     const res = view.publishedAfterEdit([UDP_DNS], 53, "x", [], "udp");
-    assert.equal(res.error, view.ADD_ERROR_NO_NODES);
+    assert.equal(res.error, PORTS_ADD_ERROR_NO_NODES);
     assert.equal(res.list, undefined);
   });
 });

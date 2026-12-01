@@ -4,7 +4,7 @@
 import { agoText, failText } from "../common/words.ts";
 import {
   DOMAINS_ACTION_ADD, DOMAINS_ACTION_CHECK_ALL, DOMAINS_ACTION_REMOVE, DOMAINS_ADD_HINT,
-  DOMAINS_CHECKING_ALL, DOMAINS_CHECK_ALL, DOMAINS_CHECK_ALL_CONFLICT, DOMAINS_NOTE_ANTIBOT, DOMAINS_NOTE_DNS_MISMATCH,
+  DOMAINS_CHECKING_ALL, DOMAINS_CHECK_ALL, DOMAINS_NOTE_ANTIBOT, DOMAINS_NOTE_DNS_MISMATCH,
   DOMAINS_NOTE_DOWN, DOMAINS_NOTE_NETWORK_BLOCKED, DOMAINS_NOTE_OK, DOMAINS_NOTE_SITE_GEOBLOCK, DOMAINS_NOT_CHECKED,
   DOMAINS_UNKNOWN, DOMAINS_VERDICT_ANTIBOT, DOMAINS_VERDICT_DNS_MISMATCH, DOMAINS_VERDICT_DOWN,
   DOMAINS_NOTE_HERE, DOMAINS_TITLE_HERE, DOMAINS_VERDICT_HERE,
@@ -53,7 +53,6 @@ export function checkTitle(check: CheckInfo | null | undefined): string {
 }
 
 const NONE_TEXT = "—";
-const UNKNOWN_TEXT = DOMAINS_UNKNOWN;
 
 // Legend under the table: a badge (the text is VERDICT_TEXT verbatim) and its explanation.
 export const LEGEND: Array<{ cls: string; text: string; note: string }> = ([
@@ -76,7 +75,7 @@ export const LEGEND: Array<{ cls: string; text: string; note: string }> = ([
 export function verdictView(check: CheckInfo | null | undefined): VerdictView {
   const verdict: string | null = check ? check.verdict : null;
   if (verdict && !isVerdict(verdict)) {
-    return { cls: "badge-none", text: UNKNOWN_TEXT, title: domainsUnknownCodeText(verdict) };
+    return { cls: "badge-none", text: DOMAINS_UNKNOWN, title: domainsUnknownCodeText(verdict) };
   }
   const known = verdict && isVerdict(verdict) ? verdict : null;
   return {
@@ -98,10 +97,8 @@ export function checkAllLabel(disabled: boolean): string {
   return disabled ? DOMAINS_CHECKING_ALL : DOMAINS_CHECK_ALL;
 }
 
-export const CHECK_ALL_CONFLICT = DOMAINS_CHECK_ALL_CONFLICT;
-export const ADD_HINT = DOMAINS_ADD_HINT;
 
-export const addFailedText = (err: unknown): string => failText(DOMAINS_ACTION_ADD, err, ADD_HINT);
+export const addFailedText = (err: unknown): string => failText(DOMAINS_ACTION_ADD, err, DOMAINS_ADD_HINT);
 export const recheckFailedText = (name: string, err: unknown): string => failText(domainsActionRecheckText(name), err);
 export const removeFailedText = (name: string, err: unknown): string => failText(DOMAINS_ACTION_REMOVE + name, err);
 export const checkAllFailedText = (err: unknown): string => failText(DOMAINS_ACTION_CHECK_ALL, err);

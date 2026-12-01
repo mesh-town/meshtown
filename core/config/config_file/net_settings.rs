@@ -54,7 +54,7 @@ impl Default for NetSettings {
             geo_markers: vec![],
             probe_interval_sec: 300,
             probe_full_cycle: false,
-            net_choice: crate::node::net_names::default_choice(),
+            net_choice: NetChoice::default(),
             relay: RelayMode::default(),
         }
     }

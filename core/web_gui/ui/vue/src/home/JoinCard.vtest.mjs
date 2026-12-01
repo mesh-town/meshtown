@@ -114,7 +114,6 @@ describe("JoinCard", () => {
     it("has no type picker", () => {
       const { wrapper } = mountJoin({ state: baseState() });
       expect(wrapper.find("#create-box [id^=kind-]").exists()).toBe(false);
-      expect(wrapper.find(".kind-picker").exists()).toBe(false);
     });
   });
 

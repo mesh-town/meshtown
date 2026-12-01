@@ -62,7 +62,7 @@ fn warn_loose_dir(dir: &Path) {
 #[cfg(not(unix))]
 fn warn_loose_dir(_dir: &Path) {}
 
-/// `pub(crate)`: the node secret is also stored in the old `docs.redb`.
+/// `pub(crate)`: also used by the slot store (`slot_store/aside.rs`).
 #[cfg(unix)]
 pub(crate) fn create_private_dir(dir: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::DirBuilderExt;

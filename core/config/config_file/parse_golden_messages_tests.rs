@@ -203,7 +203,7 @@ fn expected_messages() -> Vec<(String, String)> {
             &format!(
                 "file has [\"zzz\"], expected a non-empty list without repeats from: {}; using default {}",
                 net_names::discovery().join(", "),
-                net_names::default_choice().discovery.join(", ")
+                crate::transport::net::NetChoice::default().discovery.join(", ")
             ),
         ),
         e("net.relay", r#"file has "nope", expected off or network; using default network"#),

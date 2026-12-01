@@ -1,8 +1,7 @@
 use super::*;
 use crate::members::network_key::NetworkKey;
 use crate::node::NodeConfig;
-use crate::transport::net::endpoint_shim::{EndpointAddr, TransportAddr};
-use crate::transport::net::NodeSecret;
+use crate::transport::net::{AddrHint, NodeSecret};
 use crate::web_gui::NodeControl;
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -11,10 +10,10 @@ use std::time::Duration;
 fn test_addr(byte: u8) -> crate::transport::net::PeerAddr {
     let id = NodeSecret::from_bytes(&[byte; 32]).peer_id();
     let addr: SocketAddr = format!("203.0.113.{byte}:4433").parse().unwrap();
-    crate::transport::net::endpoint_shim::from_endpoint_addr(&EndpointAddr::from_parts(
+    crate::transport::net::PeerAddr {
         id,
-        [TransportAddr::Ip(addr)],
-    ))
+        hints: vec![AddrHint::Ip(addr)],
+    }
 }
 
 #[tokio::test]

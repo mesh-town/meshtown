@@ -25,7 +25,7 @@ pub const MAX_KEY_ENTRIES: usize = 16;
 /// Limit on the size of the encrypted record (in BEP44 the value is at most 1000 bytes).
 const MAX_SEALED_BYTES: usize = 990;
 /// Maximum addresses in one member entry.
-const MAX_ADDRS_PER_ENTRY: usize = 4;
+pub const MAX_ADDRS_PER_ENTRY: usize = 4;
 /// Lifetime of a member entry without an update.
 pub const ENTRY_TTL_SECS: u64 = 900;
 /// Additional authenticated data for record encryption.
@@ -149,8 +149,11 @@ pub fn open_as(key: &[u8; 32], sealed: &[u8], version: u8) -> Result<Roster> {
 /// Builds a member entry from a `PeerAddr`: the first `Relay(Url)` goes into `relay`, all `Ip` into `addrs`
 /// (sorted and sliced); `Relay(Peer)` and `Opaque` do not go into the entry.
 pub fn entry_from_addr(addr: &PeerAddr, now_unix: u64, ips: &PrimaryIps) -> RosterEntry {
-    let relay = addr.hints.iter().find_map(relay_url);
-    let mut addrs: Vec<SocketAddr> = addr.hints.iter().filter_map(ip_of).collect();
+    let relay = addr
+        .hints
+        .iter()
+        .find_map(|h| h.relay_url().map(str::to_owned));
+    let mut addrs: Vec<SocketAddr> = addr.hints.iter().filter_map(AddrHint::ip).collect();
     order_direct(&mut addrs, ips);
     truncate_ranked(&mut addrs, MAX_ADDRS_PER_ENTRY, ips);
     RosterEntry {
@@ -158,20 +161,6 @@ pub fn entry_from_addr(addr: &PeerAddr, now_unix: u64, ips: &PrimaryIps) -> Rost
         relay,
         addrs,
         seen_unix: now_unix,
-    }
-}
-
-fn relay_url(hint: &AddrHint) -> Option<String> {
-    match hint {
-        AddrHint::Relay(RelayRef::Url(u)) => Some(u.clone()),
-        _ => None,
-    }
-}
-
-fn ip_of(hint: &AddrHint) -> Option<SocketAddr> {
-    match hint {
-        AddrHint::Ip(a) => Some(*a),
-        _ => None,
     }
 }
 

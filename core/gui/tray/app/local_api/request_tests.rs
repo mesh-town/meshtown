@@ -53,3 +53,15 @@ fn request_bytes_token_with_crlf_is_omitted() {
             .to_vec()
     );
 }
+
+#[test]
+fn request_bytes_token_outside_alphanumerics_is_omitted() {
+    for token in ["", "a b", "a-b", "tok\n", "tök"] {
+        let get = request_bytes_without_body("GET", "/api/state", 7777, token);
+        let put = request_bytes_put("/api/config", 7777, token, b"{}");
+        for bytes in [get, put] {
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            assert!(!text.contains("X-Meshtown-Token"), "{token:?}: {text}");
+        }
+    }
+}

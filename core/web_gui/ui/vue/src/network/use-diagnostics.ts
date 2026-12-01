@@ -6,6 +6,7 @@ import { computed, onUnmounted, reactive, ref, watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 import type { NetworkInfo } from "../core/api-types.ts";
 import type { Store } from "../core/store.ts";
+import { netIdOf } from "../core/slots.ts";
 import { diagnosticChecks } from "./diag-checks.ts";
 import type { CheckRow } from "./diag-checks.ts";
 import { aboutLines, eventRows, transportRows } from "./diag-details.ts";
@@ -29,8 +30,6 @@ export interface Diagnostics {
   addPeerAddresses: () => Promise<PeerAddResult>;
   toggleKey: () => Promise<KeyResult>;
 }
-
-const netIdOf = (store: Store): string | null => (store.state && store.state.network && store.state.network.id_hex) || null;
 
 // The full key while it is shown; otherwise the network mask (or empty without a network).
 function keyTextOf(key: KeyState, net: NetworkInfo | null | undefined): string {

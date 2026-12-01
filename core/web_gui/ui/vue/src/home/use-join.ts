@@ -13,7 +13,6 @@ import type { InviteJoin } from "./use-invite-join.ts";
 import { joinProgress } from "./join-progress.ts";
 import type { JoinProgress, JoinSent } from "./join-progress.ts";
 import { HOME_KEY } from "./use-home.ts";
-import type { HomeContext } from "./use-home.ts";
 import { HOME_BUTTON_JOIN, HOME_TITLE_CREATE, HOME_TITLE_JOIN } from "./home-flow-texts.ts";
 import { INVITE_FORM_TITLE } from "./invite-join-texts.ts";
 

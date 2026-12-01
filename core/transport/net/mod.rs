@@ -5,13 +5,12 @@
 
 pub mod addr;
 pub mod carrier;
+pub(crate) mod closed;
 pub mod connect;
 #[cfg(test)]
 pub(crate) mod contract;
 pub mod discovery;
 pub mod discovery_mux;
-#[cfg(test)]
-pub(crate) mod endpoint_shim;
 pub mod error;
 pub mod facade;
 pub mod id;
@@ -25,19 +24,21 @@ pub mod stream;
 pub mod sync;
 pub mod sync_backend;
 pub mod task_label;
+#[cfg(test)]
+pub(crate) mod test_wait;
 pub mod transport;
 
 pub use addr::{AddrHint, PeerAddr, RelayRef};
 pub use carrier::{Carrier, CarrierRole};
 pub use connect::{Connector, PacketPath, PathInfo};
-pub use discovery::{Discovery, LocalAddr};
+pub use discovery::Discovery;
 pub use discovery_mux::{DiscoveryMux, HINT_TTL};
 pub use error::{NetError, NetResult};
-pub use facade::{NetSnapshot, NetStack, NetStackBuilder, ServiceHandler, WeakStack};
+pub use facade::{NetStack, NetStackBuilder, ServiceHandler, WeakStack};
 pub use id::{IdError, NodeSecret, PeerId};
 pub use link::{LinkInfo, NetInfo, PathChange, PathKind};
 pub use mem::{MemConnector, MemDiscovery, MemNet};
-pub use registry::{DiscoveryCtor, NetChoice, NetCtx, Registry, TransportCtor};
+pub use registry::{NetChoice, Registry};
 pub use replica::{
     live, Replica, ReplicaEntry, ReplicaEvent, ReplicaId, SyncCount, MAX_VALUE_BYTES,
 };

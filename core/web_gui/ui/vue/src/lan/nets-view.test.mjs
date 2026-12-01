@@ -158,10 +158,6 @@ describe("nets-view", () => {
   });
 
   describe("lanView: the address line for other devices", () => {
-    it("a node without node.networks — the old look (legacy)", () => {
-      expect(lanView({ node: {}, socks: { enabled: true, access: "localnet", lan: [{ addr: "192.168.1.5:1080", iface: "eth0" }] } }).kind).toBe("legacy");
-    });
-
     it("proxy only for this computer — no line", () => {
       expect(lanView(routerState({ access: "localhost" }))).toBe(null);
     });

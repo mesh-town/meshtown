@@ -8,6 +8,7 @@ use serde_json::Value;
 use super::client::{LinkError, Target};
 use crate::cli::args::Globals;
 use crate::node::output::NET_NAME;
+use crate::web_gui::auth::tickets::temp_ttl_text;
 
 /// Entry point from `main`: finds the node and resets the password.
 pub(crate) async fn run_password_command(g: &Globals) -> anyhow::Result<()> {
@@ -39,7 +40,10 @@ fn print_urls(body: &str) {
     {
         println!("{url}");
     }
-    eprintln!("{NET_NAME} reset the password. The link is valid for 10 minutes and works once.");
+    eprintln!(
+        "{NET_NAME} reset the password. The link is valid for {} and works once.",
+        temp_ttl_text()
+    );
 }
 
 fn refusal(t: &Target, code: u16, body: &str) -> String {

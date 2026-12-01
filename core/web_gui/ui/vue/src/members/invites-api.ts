@@ -2,6 +2,7 @@
 
 import type { ApiFn } from "../core/api.ts";
 import { slotPath } from "../core/slots.ts";
+import { isObj, num } from "../core/raw.ts";
 import { errReason } from "../common/words.ts";
 
 export interface OpenInvite {
@@ -16,10 +17,6 @@ export interface OpenInvite {
   kept: boolean;
 }
 
-type Raw = Record<string, unknown>;
-
-const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
-const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 
 function parseInvite(v: unknown): OpenInvite | null {

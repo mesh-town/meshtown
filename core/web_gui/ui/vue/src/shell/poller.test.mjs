@@ -7,6 +7,7 @@ import { createStore } from "../core/store.ts";
 import * as connModule from "./conn.ts";
 import { createConn } from "./conn.ts";
 import { createPoller } from "./poller.ts";
+import { overviewOf } from "../testing/overview-of.mjs";
 
 // Via the namespace: no export — the assertion fails, not the file parse.
 const POLL_STOPPED_MS = connModule.POLL_STOPPED_MS;
@@ -16,7 +17,7 @@ const stateReply = (over = {}) => ({ boot_id: "b1", config_rev: 1, node: { statu
 describe("first snapshot", () => {
   it("no config revision — GET /api/config before store.state is written", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => stateReply();
+    env.reply["GET /api/overview"] = () => stateReply();
     env.reply["GET /api/config"] = () => {
       env.stateWhenConfigAsked = env.store.state;
       return CONFIG_REPLY;
@@ -25,7 +26,7 @@ describe("first snapshot", () => {
     assert.equal(env.stateWhenConfigAsked, null, "the snapshot was written before the config");
     assert.equal(env.store.state.boot_id, "b1");
     assert.equal(env.store.configRev, 1);
-    assert.deepEqual(env.calls, ["GET /api/overview", "GET /api/state", "GET /api/config"]);
+    assert.deepEqual(env.calls, ["GET /api/overview", "GET /api/config"]);
   });
 
   it("configMeta: empty arrays if the node sent no fields; file — null", async () => {
@@ -39,16 +40,16 @@ describe("first snapshot", () => {
 
   it("the revision is already known — the config is not requested on the first snapshot", async () => {
     const env = setup({ configRev: 1 });
-    env.reply["GET /api/state"] = () => stateReply();
+    env.reply["GET /api/overview"] = () => stateReply();
     await env.poller.pollOnce();
-    assert.deepEqual(env.calls, ["GET /api/overview", "GET /api/state"]);
+    assert.deepEqual(env.calls, ["GET /api/overview"]);
   });
 });
 
 describe("boot_id and config_rev", () => {
   it("a boot_id change with a known previous one — a config request", async () => {
     const env = setup({ configRev: 1 });
-    env.reply["GET /api/state"] = () => stateReply({ boot_id: env.boot });
+    env.reply["GET /api/overview"] = () => stateReply({ boot_id: env.boot });
     env.reply["GET /api/config"] = () => CONFIG_REPLY;
     env.boot = "b1";
     await env.poller.pollOnce();
@@ -60,7 +61,7 @@ describe("boot_id and config_rev", () => {
 
   it("config_rev greater than store.configRev — configChanged, refreshConfig clears it", async () => {
     const env = setup({ configRev: 1 });
-    env.reply["GET /api/state"] = () => stateReply({ config_rev: 2 });
+    env.reply["GET /api/overview"] = () => stateReply({ config_rev: 2 });
     env.reply["GET /api/config"] = () => ({ ...CONFIG_REPLY, rev: 2 });
     await env.poller.pollOnce();
     assert.equal(env.conn.configChanged, true);
@@ -71,7 +72,7 @@ describe("boot_id and config_rev", () => {
 
   it("the revision matched — configChanged is not set", async () => {
     const env = setup({ configRev: 1 });
-    env.reply["GET /api/state"] = () => stateReply();
+    env.reply["GET /api/overview"] = () => stateReply();
     await env.poller.pollOnce();
     assert.equal(env.conn.configChanged, false);
   });
@@ -80,7 +81,7 @@ describe("boot_id and config_rev", () => {
 describe("failures", () => {
   it("two network errors — a strip, the next poll after backoffMs", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => { throw new ApiError(0, "network"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(0, "network"); };
     await env.poller.pollOnce();
     await env.poller.pollOnce();
     assert.equal(env.conn.strip.kind, "disconnected");
@@ -90,14 +91,14 @@ describe("failures", () => {
 
   it("a hidden page — the next poll after 10000", async () => {
     const env = setup({ hidden: true });
-    env.reply["GET /api/state"] = () => { throw new ApiError(0, "network"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(0, "network"); };
     await env.poller.pollOnce();
     assert.equal(env.lastTimer().ms, 10000);
   });
 
   it("401 — the token strip, polling is not rescheduled", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => { throw new ApiError(401, "bad_token"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(401, "bad_token"); };
     await env.poller.pollOnce();
     assert.equal(env.conn.awaitingToken, true);
     assert.equal(env.conn.strip.kind, "bad_token");
@@ -106,7 +107,7 @@ describe("failures", () => {
 
   it("503 — \"stopped\", polling is rare: the next one in 15 s", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => { throw new ApiError(503, "stopping"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(503, "stopping"); };
     await env.poller.pollOnce();
     assert.equal(env.conn.stopped, true);
     assert.deepEqual(env.active().map((t) => t.ms), [POLL_STOPPED_MS]);
@@ -115,7 +116,7 @@ describe("failures", () => {
 
   it("403 — the node's text in the strip", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => { throw new ApiError(403, "forbidden", "x", { message: "foreign address" }); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(403, "forbidden", "x", { message: "foreign address" }); };
     await env.poller.pollOnce();
     assert.deepEqual(plain(env.conn.strip), { kind: "bad_origin", text: "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock." });
   });
@@ -123,7 +124,7 @@ describe("failures", () => {
   it("another HTTP response (422) — the node is alive, the failure counter is reset", async () => {
     const env = setup();
     env.conn.failures = 1;
-    env.reply["GET /api/state"] = () => { throw new ApiError(422, "bad"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(422, "bad"); };
     await env.poller.pollOnce();
     assert.equal(env.conn.failures, 0);
   });
@@ -131,7 +132,7 @@ describe("failures", () => {
   it("an empty response — the node is alive, the snapshot is not written, polling continues", async () => {
     const env = setup();
     env.conn.failures = 1;
-    env.reply["GET /api/state"] = () => null;
+    env.reply["GET /api/overview"] = () => null;
     await env.poller.pollOnce();
     assert.equal(env.conn.failures, 0, "2xx — the node is alive");
     assert.equal(env.store.state, null);
@@ -141,10 +142,10 @@ describe("failures", () => {
 
   it("a response after two failures — \"The node restarted…\", the strip goes out after 4000 ms", async () => {
     const env = setup();
-    env.reply["GET /api/state"] = () => { throw new ApiError(0, "network"); };
+    env.reply["GET /api/overview"] = () => { throw new ApiError(0, "network"); };
     await env.poller.pollOnce();
     await env.poller.pollOnce();
-    env.reply["GET /api/state"] = () => stateReply();
+    env.reply["GET /api/overview"] = () => stateReply();
     env.reply["GET /api/config"] = () => CONFIG_REPLY;
     await env.poller.pollOnce();
     assert.equal(env.conn.strip.kind, "restarted");
@@ -327,11 +328,10 @@ function setup({ configRev = null, hidden = false } = {}) {
           };
         });
       }
-      if (key === "GET /api/overview") return Promise.reject(new ApiError(404, "not_found")); // an old node: the legacy poll
       const fn = env.reply[key];
       if (!fn) return Promise.reject(new Error("unexpected request " + key));
       try {
-        return Promise.resolve(fn());
+        return Promise.resolve(key === "GET /api/overview" ? overviewOf(fn()) : fn());
       } catch (err) {
         return Promise.reject(err);
       }

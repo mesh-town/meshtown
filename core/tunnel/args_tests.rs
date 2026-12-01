@@ -93,18 +93,3 @@ fn apps_file_is_passed_through() {
     );
     assert!(!file.exists(), "the old list file is gone");
 }
-
-#[test]
-fn hold_flag_round_trips() {
-    let dir = tempfile_dir("hold-flag");
-    for hold in [true, false] {
-        let launch = super::launch::prepare(&dir, 1080, 42, &[], hold).unwrap();
-        let argv = launch.args.argv();
-        let w = parse(&argv[1..].iter().map(String::as_str).collect::<Vec<_>>())
-            .expect("the line parses back");
-        assert!(
-            matches!(w.args.mode(), Mode::Run(spec) if spec.hold == hold),
-            "{argv:?}"
-        );
-    }
-}

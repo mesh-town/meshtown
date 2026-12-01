@@ -196,13 +196,7 @@ fn resolve_source(no_config: bool, config: Option<&std::path::Path>) -> ConfigSo
     }
 }
 
-/// The current time in seconds of the Unix epoch; with a broken clock — 0.
-fn now_unix() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
+pub(crate) use crate::clock::unix_secs as now_unix;
 
 /// Where the config file came from — for the error text: a path or "the settings file (not used)".
 fn file_hint(r: &config_file::FileReport) -> String {

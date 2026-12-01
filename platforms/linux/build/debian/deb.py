@@ -4,13 +4,16 @@ import argparse
 import gzip
 import hashlib
 import io
-import os
 import re
 import sys
 import tarfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent / "common"))
+
+from pkgtar import mtime, tar_gz  # noqa: E402
+
 NAME = "meshtown"
 ARCHES = {"amd64", "arm64"}
 KEYRING = HERE / "keys" / "meshtown.gpg"
@@ -18,32 +21,7 @@ MAINTAINER = "Mesh Town <340663027+mesh-town@users.noreply.github.com>"
 URL = "https://github.com/mesh-town/meshtown-dist"
 SHORT_DESCRIPTION = "private mesh network node"
 LONG_DESCRIPTION = " Mesh Town connects your devices into one private network."
-DEFAULT_MTIME = 1760000000
 AR_MAGIC = b"!<arch>\n"
-
-
-def mtime() -> int:
-    """Fixed timestamp for every file: SOURCE_DATE_EPOCH, else a constant."""
-    return int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_MTIME))
-
-
-def _tar_gz(entries) -> bytes:
-    """entries: (name, bytes or None for a directory, mode); GNU format, root owner, sorted by name."""
-    bio = io.BytesIO()
-    with tarfile.open(fileobj=bio, mode="w", format=tarfile.GNU_FORMAT) as t:
-        for name, data, mode in sorted(entries, key=lambda e: e[0]):
-            ti = tarfile.TarInfo(name)
-            ti.uid = ti.gid = 0
-            ti.uname = ti.gname = "root"
-            ti.mtime = mtime()
-            ti.mode = mode
-            ti.size = 0 if data is None else len(data)
-            ti.type = tarfile.DIRTYPE if data is None else tarfile.REGTYPE
-            t.addfile(ti, None if data is None else io.BytesIO(data))
-    out = io.BytesIO()
-    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as g:
-        g.write(bio.getvalue())
-    return out.getvalue()
 
 
 def _ar_member(name: str, data: bytes) -> bytes:
@@ -111,8 +89,8 @@ def build_deb(binary: Path, version: str, arch: str, out_dir: Path, keyring: Pat
         raise ValueError(f"license not found: {license_file}")
     files = _data_files(binary, arch, keyring, license_file)
     members = [("debian-binary", b"2.0\n"),
-               ("control.tar.gz", _tar_gz(_control_entries(files, version, arch))),
-               ("data.tar.gz", _tar_gz(_data_entries(files)))]
+               ("control.tar.gz", tar_gz(_control_entries(files, version, arch))),
+               ("data.tar.gz", tar_gz(_data_entries(files)))]
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     deb = out_dir / f"{NAME}_{version}_{arch}.deb"

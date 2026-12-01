@@ -11,7 +11,7 @@ const given = (userAgent) => vi.stubGlobal("navigator", { userAgent });
 afterEach(() => vi.unstubAllGlobals());
 
 const ME = "a".repeat(64);
-const blockLabel = () => menuItems(peerOneRow(), { me: ME, managed: true, meAdmin: true }).find((i) => i.key === "block").label;
+const blockLabel = () => menuItems(peerOneRow(), { me: ME, meAdmin: true }).find((i) => i.key === "block").label;
 
 describe("managed row menu", () => {
   it("the app: the block item says phone", () => {

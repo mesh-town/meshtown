@@ -7,11 +7,12 @@ import type { JoinResponse, CreateNetworkRequest, CreateNetworkResponse } from "
 import { netName, slotPath, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
 import { chosenExitIds } from "../common/exits.ts";
-import { peerLabel, failText, upperFirst } from "../common/words.ts";
+import { peerLabel } from "../common/words.ts";
 import { PEERS_NEW_NET } from "../peers/peers-texts.ts";
 import type { HomeDeps } from "./home-actions.ts";
-import { HOME_CREATE_FAILED, HOME_INVITE_EMPTY, HOME_INVITE_INVALID, HOME_LABEL_EMPTY } from "./home-flow-texts.ts";
+import { HOME_INVITE_EMPTY, HOME_LABEL_EMPTY } from "./home-flow-texts.ts";
 import type { JoinForm } from "./join-actions.ts";
+import { errBody, setCreateError, setInviteError } from "./net-errors.ts";
 import { adminNamesOf } from "../peers/admins-line.ts";
 import { ADD_NET_ACTION, MAX_NETS, createdBanner, joinedBanner } from "./add-net-texts.ts";
 
@@ -31,9 +32,6 @@ type AddNetForm = JoinForm;
 
 export const atLimit = (store: Store): boolean => visibleSlots(store.nets, store.slots).length >= MAX_NETS;
 
-type ErrBody = { slot?: string; message?: string; word?: string; label?: string };
-const errBody = (err: ApiErrorLike): ErrBody => (err.body || {}) as ErrBody;
-
 function clearForm(form: AddNetForm): void {
   form.status = "";
   form.dupSlot = undefined;
@@ -51,20 +49,18 @@ function refuseEmpty(form: AddNetForm, mode: AddNetMode): boolean {
 }
 
 function joinFailed(form: AddNetForm, err: ApiErrorLike): AddNetResult {
-  const body = errBody(err);
   if (err.code === "net_already_added") {
-    form.dupSlot = body.slot;
+    form.dupSlot = errBody(err).slot;
     return "duplicate";
   }
   if (err.code === "too_many_nets") return "limit";
-  const invalid = err.code === "invalid_key";
-  form.inviteError = { message: invalid ? body.message || HOME_INVITE_INVALID : failText(ADD_NET_ACTION, err), word: invalid ? body.word || null : null };
+  setInviteError(form, err, ADD_NET_ACTION);
   return "failed";
 }
 
 function createFailed(form: AddNetForm, err: ApiErrorLike): AddNetResult {
   if (err.code === "too_many_nets") return "limit";
-  form.labelError = upperFirst(err.message) || HOME_CREATE_FAILED;
+  setCreateError(form, err);
   return "failed";
 }
 

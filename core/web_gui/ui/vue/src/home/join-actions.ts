@@ -9,15 +9,14 @@ import type { Store } from "../core/store.ts";
 import { defaultHomeDeps, writeSetupMark } from "./home-actions.ts";
 import type { HomeDeps, SetupMark } from "./home-actions.ts";
 import { ADD_NET_LIMIT, createdBanner } from "./add-net-texts.ts";
-import { failText, quotedNet, upperFirst } from "../common/words.ts";
+import { errBody, setCreateError, setInviteError } from "./net-errors.ts";
+import type { ErrBody } from "./net-errors.ts";
+import { quotedNet } from "../common/words.ts";
 import {
-  HOME_CREATE_FAILED, HOME_INVITE_EMPTY, HOME_INVITE_INVALID, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_SILENT,
+  HOME_INVITE_EMPTY, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_SILENT,
   JOIN_WAITING, joinedStatusText, waitingStatusText,
 } from "./home-flow-texts.ts";
 
-const INVITE_EMPTY = HOME_INVITE_EMPTY;
-const INVITE_INVALID = HOME_INVITE_INVALID;
-const LABEL_EMPTY = HOME_LABEL_EMPTY;
 
 // The deadline of the "the status will appear here" promise — headroom for the node restart. By its end the page must
 // have a snapshot of a running node with a new `boot_id` (the node starts anew on joining a network), otherwise it is a failure.
@@ -97,15 +96,10 @@ async function request<T>(form: JoinForm, kind: "join" | "create", path: string,
   }
 }
 
-type ErrBody = { slot?: string; label?: string; message?: string; word?: string };
-
 function joinFailed(form: JoinForm, err: ApiErrorLike): JoinResult {
-  const body = (err.body || {}) as ErrBody;
-  if (err.code === "net_already_added") return alreadyHere(form, body);
+  if (err.code === "net_already_added") return alreadyHere(form, errBody(err));
   if (err.code === "too_many_nets") return atTheLimit(form);
-  const invalid = err.code === "invalid_key";
-  const message = invalid ? body.message || INVITE_INVALID : failText(HOME_JOIN_ACTION, err);
-  form.inviteError = { message, word: invalid ? body.word || null : null };
+  setInviteError(form, err, HOME_JOIN_ACTION);
   return "failed";
 }
 
@@ -148,7 +142,7 @@ export function beginJoin(form: JoinForm): string {
   form.dupSlot = undefined;
   promiseTokenByForm.delete(form);
   stopLate(form);
-  form.inviteError = key ? null : { message: INVITE_EMPTY, word: null };
+  form.inviteError = key ? null : { message: HOME_INVITE_EMPTY, word: null };
   return key;
 }
 
@@ -227,19 +221,8 @@ function expectNode(form: JoinForm, store: Store, deps: HomeDeps, outcome: JoinR
   return outcome;
 }
 
-export function joinNetwork(form: JoinForm, store: Store, deps: HomeDeps = defaultHomeDeps): Promise<JoinResult> {
-  return ask(form, () => startJoin(form, store, deps));
-}
-
-async function startJoin(form: JoinForm, store: Store, deps: HomeDeps): Promise<JoinResult> {
-  const key = beginJoin(form);
-  const mark = markFor(store);
-  if (!key) return "empty";
-  return afterMainJoin(form, store, deps, await postJoin(form, "/api/network/join", key, deps), mark);
-}
-
 function createFailed(form: JoinForm, err: ApiErrorLike): JoinResult {
-  form.labelError = upperFirst(err.message) || HOME_CREATE_FAILED;
+  setCreateError(form, err);
   return "failed";
 }
 
@@ -271,6 +254,6 @@ const createBody = (label: string): CreateNetworkRequest => ({ label });
 
 function startCreate(form: JoinForm, store: Store, deps: HomeDeps): Promise<JoinResult> | "empty" {
   const label = form.label.trim();
-  form.labelError = label ? null : LABEL_EMPTY;
+  form.labelError = label ? null : HOME_LABEL_EMPTY;
   return label ? sendCreate(form, label, createBody(label), markFor(store), deps) : "empty";
 }

@@ -2,7 +2,7 @@
  * `POST /api/actions/restart` per the contract in `docs/WEB-API.md` / `docs/WEB-API-config.md`; `GET /api/members` answers 404 (an older node)
  * until a test sets `node.routes["GET /api/members"]`. It is plugged in with
  * `vi.stubGlobal("fetch", node.fetch)`: the real `api.js`, token, `ApiError` and poller work as in the browser.
- * `/api/overview`, `/api/nets` and `/api/net/<slot>/…` — in `fake-node-slots.mjs` (option `slots`; `legacy: true` — a node without them).
+ * `/api/overview`, `/api/nets` and `/api/net/<slot>/…` — in `fake-node-slots.mjs` (option `slots`).
  * Writing a config that needs a restart (`socks.ifaces`, `socks.access`) and `web.ifaces` — in `fake-node-config.mjs`. */
 
 import { SUGGESTED_NAME } from "./invite-dialog.mjs";
@@ -75,8 +75,8 @@ async function respond(node, method, url, body) {
 // What the slot module needs from here: answer a request as one slot's node would, and the injected failure.
 const OPS = { dispatch: respond, failure };
 
-export function createFakeNode({ state, config, rev = 1, log = [], routes = {}, slots = null, legacy = false }) {
-  const node = { state, config, rev, log, routes, calls: [], unexpected: [], fail: null, pending: [], running: null, legacy };
+export function createFakeNode({ state, config, rev = 1, log = [], routes = {}, slots = null }) {
+  const node = { state, config, rev, log, routes, calls: [], unexpected: [], fail: null, pending: [], running: null };
   makeSlots(node, slots);
   node.count = (method, path) => node.calls.filter((c) => c.method === method && c.path === path).length;
   node.fetch = async (input, init = {}) => {

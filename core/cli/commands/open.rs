@@ -10,6 +10,7 @@ use super::client::{LinkError, Target};
 use crate::cli::args::Globals;
 use crate::cli::exit::NotRunning;
 use crate::node::output::NET_NAME;
+use crate::web_gui::auth::tickets::temp_ttl_text;
 
 /// The facts that decide whether a browser can be started from this process.
 pub(super) struct BrowserEnv {
@@ -112,10 +113,10 @@ fn browser_note(first: Option<&str>, print_only: bool) -> Option<String> {
     ))
 }
 
-fn tail(password_set: bool) -> &'static str {
+fn tail(password_set: bool) -> String {
     match password_set {
-        true => "Sign in with the page password.",
-        false => "The link is valid for 10 minutes and works once.",
+        true => "Sign in with the page password.".to_string(),
+        false => format!("The link is valid for {} and works once.", temp_ttl_text()),
     }
 }
 

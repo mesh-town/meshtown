@@ -7,8 +7,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { nextTick } from "vue";
 import { ApiError } from "../core/api.ts";
-import { joinNetwork } from "./join-actions.ts";
-import { setup } from "../testing/join-setup.mjs";
+import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
 const STALLED = "Mesh Town didn't respond after joining the town. Look in the \"Log\" tab for details.";
 const STALLED_SILENT = "Mesh Town didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";

@@ -11,9 +11,7 @@ const IPV6_FULL = /(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/gi;
 const HEX_LONG = /(?<![0-9a-f])[0-9a-f]{40,}(?![0-9a-f])/gi;
 const IPV6_SHORT = /(?<![\w:])(?=[0-9a-f:]*::)(?=[0-9a-f:]*[0-9a-f])[0-9a-f:]{3,}(?![\w:])/gi;
 
-const HIDDEN_TOKEN = DIAG_HIDDEN_TOKEN;
 const HIDDEN_ID = "‹id›";
-const HIDDEN_ADDR = DIAG_HIDDEN_ADDR;
 
 // Long values go first: a short node id is the beginning of the full one and would otherwise leave its tail.
 function hideValues(line: string, values: string[]): string {
@@ -24,10 +22,10 @@ function hideValues(line: string, values: string[]): string {
 // values — the network and node ids from the snapshot (full and short); empty ones are skipped.
 export function redactLine(line: unknown, values: readonly unknown[] = []): string {
   const known = values.filter((v): v is string => typeof v === "string" && v.length > 0);
-  const noToken = String(line).replace(TOKEN, HIDDEN_TOKEN);
+  const noToken = String(line).replace(TOKEN, DIAG_HIDDEN_TOKEN);
   return hideValues(noToken, known)
-    .replace(IPV6_BRACKET, HIDDEN_ADDR)
-    .replace(IPV6_FULL, HIDDEN_ADDR)
-    .replace(IPV6_SHORT, HIDDEN_ADDR)
-    .replace(IPV4, HIDDEN_ADDR);
+    .replace(IPV6_BRACKET, DIAG_HIDDEN_ADDR)
+    .replace(IPV6_FULL, DIAG_HIDDEN_ADDR)
+    .replace(IPV6_SHORT, DIAG_HIDDEN_ADDR)
+    .replace(IPV4, DIAG_HIDDEN_ADDR);
 }

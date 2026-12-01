@@ -15,9 +15,7 @@ export const MENU_BLOCK = "Block on this computer…";
 export const MENU_UNBLOCK = "Unblock";
 export const MENU_RENAME = "Rename";
 export const MENU_LEAVE = "Leave town…";
-export const REASON_LABEL = "Reason (optional, members will see it)";
 export const TITLE_BLOCKED = "Already blocked";
-export const AFFECTS_EVERYONE = "Affects everyone in the town";
 
 export const DIALOG_CANCEL = "Cancel";
 export const CHIP_TITLE = "Members need your confirmation";
@@ -40,7 +38,6 @@ export const excludedSummary = (n: number): string => "No longer in the town (" 
 export const unlistedSummary = (n: number): string => "Not in the member list (" + n + ")";
 
 export const bannedStatus = (name: string): string => name + " was removed from the town.";
-export const leftStatus = (name: string): string => name + " left the town.";
 /** The hint above the member list for the only admin: the phone in the app. */
 export const secondAdminHintText = (): string => forDevice(SECOND_ADMIN_HINT);
 export const blockedStatus = (name: string): string => name + forDevice(" is blocked on this computer.");

@@ -1,31 +1,9 @@
 //! Windows: the filters, the record in the registry, the route memo, the process handle.
 
+pub(super) use super::stubs::{
+    ensure_default, reclaim_default, rehold, remember, restore, stop_held,
+};
 use crate::tunnel::service::session::Owner;
-use crate::tunnel::win_route::{self, RouteMemo};
-
-pub(super) fn remember() -> RouteMemo {
-    win_route::remember()
-}
-
-/// Windows has no hold tunnel: nothing to stop.
-pub(super) fn stop_held() -> anyhow::Result<()> {
-    Ok(())
-}
-
-/// Nothing is held up again.
-pub(super) fn rehold() {}
-
-/// The route is not taken back by the service here.
-pub(super) fn reclaim_default() -> bool {
-    false
-}
-
-/// Nothing to check after the tunnel.
-pub(super) fn ensure_default() {}
-
-pub(super) fn restore(memo: RouteMemo, _failed: bool, _reclose: bool) {
-    win_route::restore(memo);
-}
 
 /// The filters of the protection.
 pub(super) use crate::tunnel::service::fence_watch as wall;

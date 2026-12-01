@@ -42,7 +42,6 @@ describe("the words people read", () => {
   });
 
   it("the lines of the table", () => {
-    assert.equal(card.HOME_NO_RETURN_HINT("n"), 'This computer can\'t rejoin "n". To keep using Mesh Town, paste an invite to another town.');
     assert.equal(invite.NOTE_NEW_AT_LIMIT(), "This is a new town, and this computer is already in 8 towns. This is the maximum. Leave a town first.");
     assert.equal(invite.ADD_NET_LIMIT_HERE, "This is a new town, so it can't be added until you leave one.");
   });

@@ -1,4 +1,4 @@
-/* Polling `/api/overview` (or `/api/state` + `/api/members` on an old node) and loading the config without Vue:
+/* Polling `/api/overview` and loading the config without Vue:
  * intervals, backoff on failures, reacting to `boot_id` and `config_rev` changes. It writes only to the passed `store`/`conn`. */
 
 import type { ChangedWhat } from "../core/bridge.ts";
@@ -7,9 +7,7 @@ import type { Store } from "../core/store.ts";
 import type { Conn } from "./conn.ts";
 import type { ShellDeps } from "./shell-deps.ts";
 import { POLL_HIDDEN_MS, POLL_STOPPED_MS, classify, onBadOrigin, onBadToken, onFailure, onStopping, onSuccess } from "./conn.ts";
-import { ApiError } from "../core/api.ts";
-import { acceptOverview, legacyOverview, parseOverview } from "../core/overview.ts";
-import { fetchMembers } from "../members/members-poll.ts";
+import { acceptOverview, parseOverview } from "../core/overview.ts";
 import { configMeta } from "../core/config-meta.ts";
 import { readSlotConfig } from "./slot-config.ts";
 import { defaultShellDeps } from "./shell-deps.ts";
@@ -24,9 +22,6 @@ const REACTION_BY_ERROR_KIND = new Map<string, Reaction>([
   ["stopping", (conn) => onStopping(conn)],
   ["failure", (conn) => onFailure(conn)],
 ]);
-
-// Only an old node answers the overview route with "not found": the node's own 404 body carries this code.
-const isNoOverview = (err: unknown): boolean => err instanceof ApiError && err.status === 404 && err.code === "not_found";
 
 // The revision only grows within one boot; a restart is handled by the config reload. While the node is
 // starting, a newer revision is its own write and a restart is ahead: the next poll after the start decides.
@@ -54,7 +49,6 @@ export function createPoller(store: Store, conn: Conn, deps: ShellDeps = default
   let inFlight = false;
   let pollAgainAfterCurrent = false;
   let closed = false;
-  let mode: "overview" | "legacy" = "overview"; // legacy — the node has no `/api/overview`, until its `boot_id` changes
   let stoppedAt: number | null = null; // when the node was stopped from this page; cleared by any live answer
 
   const blocked = () => closed || conn.awaitingToken;
@@ -152,10 +146,6 @@ export function createPoller(store: Store, conn: Conn, deps: ShellDeps = default
       await readSlotConfigs(acceptOverview(store, ov), born);
     } catch (err) {
       if (born !== generation) return;
-      if (isNoOverview(err)) {
-        mode = "legacy";
-        return fetchState();
-      }
       if (!staleAuth(err, asked)) noteError(err);
     }
   }
@@ -167,30 +157,11 @@ export function createPoller(store: Store, conn: Conn, deps: ShellDeps = default
     return parseOverview(raw);
   }
 
-  async function fetchState(): Promise<void> {
-    const born = generation;
-    const asked = tokenNow();
-    try {
-      const data = await deps.api<NodeState | null>("GET", "/api/state");
-      if (born !== generation) return;
-      markAlive();
-      if (!data) return;
-      if (await observe(data)) mode = "overview";
-      if (born !== generation) return;
-      store.source = "legacy";
-      acceptOverview(store, legacyOverview(data, store.members));
-      await fetchMembers(store, deps.api); // never throws, never touches `conn`
-      if (born === generation) acceptOverview(store, legacyOverview(data, store.members));
-    } catch (err) {
-      if (born === generation && !staleAuth(err, asked)) noteError(err);
-    }
-  }
-
   async function pollOnce(): Promise<void> {
     if (inFlight || blocked()) return;
     inFlight = true;
     try {
-      await (mode === "overview" ? fetchOverview() : fetchState());
+      await fetchOverview();
     } finally {
       inFlight = false;
     }

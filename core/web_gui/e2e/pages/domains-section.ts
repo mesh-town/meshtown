@@ -59,7 +59,7 @@ export class DomainsSection {
   }
 
   /**
-   * Expected headers, from the body of the last `/api/state` response received by the page (the listener is `trackState`
+   * Expected headers, from the main-network state of the last `/api/overview` response received by the page (the listener is `trackState`
    * from `AppShell.open`; a separate request could diverge from it — the demo node is live).
    */
   expectedHeaders(): string[] {

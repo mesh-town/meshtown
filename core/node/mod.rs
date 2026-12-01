@@ -40,6 +40,8 @@ pub mod program_version;
 pub mod tcp_tune;
 #[cfg(feature = "net-hyper")]
 pub mod telemetry;
+#[cfg(feature = "net-hyper")]
+pub(crate) mod wait;
 
 #[cfg(feature = "net-hyper")]
 mod alloc;
@@ -77,7 +79,6 @@ mod rejoin;
 mod running;
 #[cfg(all(test, feature = "net-hyper"))]
 mod stack_tests;
-#[cfg(feature = "net-hyper")]
 #[cfg(feature = "net-hyper")]
 mod start;
 

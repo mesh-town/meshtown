@@ -3,7 +3,7 @@
 //! that is `classify.rs`; here is only the network and building the final record.
 
 use std::net::{Ipv4Addr, SocketAddr};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use tokio::net::TcpStream;
@@ -167,10 +167,7 @@ pub(super) fn build_record(
         status: steps.http_status,
         bytes: steps.bytes_received,
         stalled: steps.stalled,
-        at: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+        at: crate::clock::unix_secs(),
         reason,
     }
 }

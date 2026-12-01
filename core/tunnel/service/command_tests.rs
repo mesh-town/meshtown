@@ -1,11 +1,11 @@
 #[cfg(not(any(windows, target_os = "macos")))]
 #[tokio::test]
-async fn off_windows_the_service_commands_fail() {
+async fn off_windows_and_macos_the_service_commands_fail() {
     use super::super::args::ServiceCommand;
     let sid = "S-1-5-21-1-2-3-1001".to_string();
     for command in [ServiceCommand::Run, ServiceCommand::Install { user: sid }] {
         let err = super::run_command(command).await.unwrap_err();
-        assert!(err.to_string().contains("only on Windows"));
+        assert!(err.to_string().contains("only on Windows and macOS"));
     }
 }
 
@@ -30,13 +30,13 @@ fn release_text_by_answer() {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 #[tokio::test]
-async fn release_off_windows() {
+async fn release_off_windows_and_macos() {
     use super::super::args::ServiceCommand;
     let err = super::run_command(ServiceCommand::Release)
         .await
         .unwrap_err();
-    assert_eq!(err.to_string(), super::ONLY_WINDOWS);
-    assert!(err.to_string().contains("only on Windows"));
+    assert_eq!(err.to_string(), super::NOT_HERE);
+    assert!(err.to_string().contains("only on Windows and macOS"));
 }
 
 #[test]

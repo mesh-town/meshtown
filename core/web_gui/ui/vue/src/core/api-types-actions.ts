@@ -97,60 +97,7 @@ interface ApiErrorBody {
   message: string;
 }
 
-/** 409 `stale_rev` on `PUT /api/config` — docs/WEB-API-config.md §1.7: the current revision and document. */
-interface StaleRevError extends ApiErrorBody {
-  error: "stale_rev";
-  rev: number;
-  config: ConfigDocument;
-}
-
-/** 422 `invalid`: on `PUT /api/config` with `rev`; for actions `fields` is empty, for create — `label`. */
-interface InvalidError extends ApiErrorBody {
-  error: "invalid";
-  rev?: number; // only on `PUT /api/config`
-  fields: FieldError[];
-}
-
-/** 422 `not_available`: turning on autostart — docs/WEB-API-config.md §1.7. */
-interface NotAvailableError extends ApiErrorBody {
-  error: "not_available";
-  fields: FieldError[];
-}
-
-/** 422 `invalid_key` on `POST /api/network/join`; `word` — only if it tripped on a word. */
-interface InvalidKeyError extends ApiErrorBody {
-  error: "invalid_key";
-  word?: string;
-}
-
-/** 500 `config_write_failed`: the file was not written, the body holds the file state. */
-interface ConfigWriteFailedError extends ApiErrorBody {
-  error: "config_write_failed";
-  file: ConfigFileInfo;
-}
-
-/** 429 `rate_limited` — reserved in the prose, the node does not return it now. */
-interface RateLimitedError extends ApiErrorBody {
-  error: "rate_limited";
-  retry_after_sec: number; // not confirmed by the code
-}
-
-/** Any API error body: `error` narrows it to a specific shape. */
-type ApiErrorResponse =
-  | StaleRevError
-  | InvalidError
-  | NotAvailableError
-  | InvalidKeyError
-  | ConfigWriteFailedError
-  | RateLimitedError
-  | (ApiErrorBody & {
-      error: Exclude<
-        ApiErrorCode,
-        "stale_rev" | "invalid" | "not_available" | "invalid_key" | "config_write_failed" | "rate_limited"
-      >;
-    });
-
-/** Error body as the page reads it: the fields of the different `ApiErrorResponse` shapes at once, all optional
+/** Error body as the page reads it: the fields of the different error shapes at once, all optional
  * (`ApiError.body` is the parsed response JSON with no shape check). */
 export type ApiErrorBodyLoose = Partial<ApiErrorBody> & {
   fields?: FieldError[];

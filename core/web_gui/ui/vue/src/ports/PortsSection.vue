@@ -10,12 +10,10 @@ import NetPortRow from "./NetPortRow.vue";
 import OwnPortRow from "./OwnPortRow.vue";
 import PublishForm from "./PublishForm.vue";
 import type { NetPortItem } from "./ports-view.ts";
-import {
-  EMPTY_NET, EMPTY_OWN, audienceText, configPorts, localUsedText, netPortItems, netRowKey, nodeLabel, ownRows, sameNameNodes, takenLocals,
-} from "./ports-view.ts";
+import { audienceText, configPorts, localUsedText, netPortItems, netRowKey, nodeLabel, ownRows, sameNameNodes, takenLocals } from "./ports-view.ts";
 import { portKey, protoOf } from "./ports-proto.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
-import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_MINE_TITLE, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT } from "./ports-texts.ts";
+import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_MINE_TITLE, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
 
 // The ports of one network: the members' ports shared with us and the ones we publish there.
 // The parent mounts it with `:key="slot"`, so statuses, errors and the open editor do not move between networks.
@@ -78,7 +76,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
       <table class="data stack" :aria-label="PORTS_NET_TITLE">
         <thead><tr><th>{{ PORTS_COL_PEER }}</th><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_BROWSER }}</th><th>{{ PORTS_COL_PROGRAMS }}</th></tr></thead>
         <tbody id="ports-net-tbody">
-          <tr v-if="!net.length"><td colspan="4" class="hint">{{ EMPTY_NET }}</td></tr>
+          <tr v-if="!net.length"><td colspan="4" class="hint">{{ PORTS_EMPTY_NET }}</td></tr>
           <NetPortRow
             v-for="it in net" :key="rowKeyOf(it)" :row="it.row" :busy="saving" :taken="takenSet(it)" :same-name="sameName.has(it.row.node)" :used-text="usedTextFor(it)" :error="openErrors[rowKeyOf(it)]"
             @open="(row: NetPort, local: number | string) => openNetPort(it.slot, row.node, row.port, local, protoOf(row))" @close="(row: NetPort) => closeNetPort(it.slot, row.node, row.port, protoOf(row))"
@@ -96,7 +94,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
       <table class="data stack" :aria-label="PORTS_MINE_TITLE">
         <thead><tr><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_NAME }}</th><th>{{ PORTS_COL_AUDIENCE }}</th><th>{{ PORTS_COL_STATUS }}</th><th></th></tr></thead>
         <tbody id="ports-own-tbody">
-          <tr v-if="!own.length"><td colspan="5" class="hint">{{ EMPTY_OWN }}</td></tr>
+          <tr v-if="!own.length"><td colspan="5" class="hint">{{ PORTS_EMPTY_OWN }}</td></tr>
           <OwnPortRow
             v-for="r in own" :key="portKey(protoOf(r), r.port)" :row="r" :proto="protoOf(r)" :entry="entryOf(r.port, protoOf(r))" :audience="audienceText(entryOf(r.port, protoOf(r)), peers)" :peers="peers" :busy="saving"
             :editing="editing === portKey(protoOf(r), r.port)" :edit-error="editError" :save="edit"

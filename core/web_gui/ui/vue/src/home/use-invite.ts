@@ -4,7 +4,7 @@
 
 import { computed, onUnmounted, ref, watch } from "vue";
 import type { ComputedRef } from "vue";
-import { stateOf } from "../core/slots.ts";
+import { netIdOf } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
 import { createInviteState, qrImageSrc, requestInvite, resetInviteIfNetChanged } from "./invite-actions.ts";
 import type { InviteResult, InviteState } from "./invite-actions.ts";
@@ -20,7 +20,6 @@ interface InviteView {
   request: (forWhom: string) => Promise<InviteResult>;
 }
 
-const netIdOf = (store: Store, slot: string): string | null => stateOf(store, slot)?.network?.id_hex || null;
 
 export function useInvite(store: Store, deps: Pick<HomeDeps, "api" | "clipboard"> = defaultHomeDeps, slot: () => string = () => store.lead): InviteView {
   const inv = ref<InviteState>(createInviteState());

@@ -1,8 +1,9 @@
 //! Events of the replica's broadcast topic: peers, other entries, lag, closing.
 
 use super::entry::check;
-use super::replica::{now_micros, MeshReplica};
+use super::replica::MeshReplica;
 use super::wire::{decode_push, PROTO_VERSION};
+use crate::clock::unix_micros;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::ReplicaEvent;
 use crate::transport::net::SwarmEvent;
@@ -70,7 +71,7 @@ impl MeshReplica {
             return;
         }
         let (mut changed, mut rejected) = (false, 0u32);
-        let far = now_micros().saturating_add(FAR_AHEAD_MICROS);
+        let far = unix_micros().saturating_add(FAR_AHEAD_MICROS);
         let mut state = self.lock();
         for w in push.entries {
             let Ok(author) = check(&self.id, &w) else {

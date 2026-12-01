@@ -6,7 +6,14 @@ use std::time::{Duration, Instant};
 
 use crate::web_gui::guard::ct_eq;
 
-pub(crate) const TEMP_TTL: Duration = Duration::from_secs(600);
+/// How long a temporary token lives, in seconds: the one source for the check, the API reply and the texts.
+pub(crate) const TEMP_TTL_SECS: u64 = 600;
+pub(crate) const TEMP_TTL: Duration = Duration::from_secs(TEMP_TTL_SECS);
+
+/// The lifetime of a temporary token as a phrase for texts, for example `10 minutes`.
+pub(crate) fn temp_ttl_text() -> String {
+    format!("{} minutes", TEMP_TTL_SECS / 60)
+}
 pub(crate) const TEMP_MAX: usize = 8;
 pub(crate) const SESSION_TTL: Duration = Duration::from_secs(604_800);
 pub(crate) const SESSION_MAX: usize = 64;

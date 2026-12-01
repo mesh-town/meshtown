@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 /// A token that is clearly not a real one, for tests and the fake node: 52 characters `[0-9A-Za-z]`.
 pub(crate) const FAKE_TOKEN: &str = "FAKEnodeABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqr";
 
-/// A fresh unique directory in `temp_dir()`. A counter on top of nanoseconds, as in `web/token.rs`: on
+/// A fresh unique directory in `temp_dir()`. A counter on top of nanoseconds, as in `web_gui/token.rs`: on
 /// macOS the clock resolution is coarser than a nanosecond, so parallel tests could collide on the same name.
 pub(crate) fn temp_dir(tag: &str) -> std::path::PathBuf {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -30,7 +30,7 @@ pub(crate) fn temp_dir(tag: &str) -> std::path::PathBuf {
 }
 
 /// The fake node: `snapshot` is `Default` with status `online`, `stop` sets a flag, the other
-/// methods are empty successful replies (modelled on `TestNode`, `tests/web_listener.rs:84–224`).
+/// methods are empty successful replies (modelled on `TestNode` in `core/tests/common/web_listener.rs`).
 pub(crate) struct FakeNode {
     stopped: AtomicBool,
     /// The string for `GET /api/network/invite`; `None` means the node answers 409 (still joining the network).

@@ -17,6 +17,13 @@ use meshtown_core::transport::net::{NodeSecret, PeerAddr, PeerId};
 use meshtown_core::transport::net_mainline::unix_now;
 use tokio::time::{sleep, timeout, Instant};
 
+// A crate that includes several of these helper files compiles `wait.rs` once per file.
+#[allow(clippy::duplicate_mod)]
+#[path = "wait.rs"]
+mod wait;
+#[allow(unused_imports)]
+pub(crate) use wait::{eventually_within, introduce, wait_member, wait_until};
+
 /// How many seconds the client tries to join in a test where joining must succeed.
 pub(crate) const ENTRY_LIMIT_SECS: u64 = 20;
 pub(crate) const HOUR: u64 = 3600;
@@ -227,20 +234,6 @@ pub(crate) async fn redeem_via(
     timeout(Duration::from_secs(60), call)
         .await
         .expect("redeem did not return within 60 s")
-}
-
-/// Polls the condition every 50 ms until it becomes true or the limit expires.
-pub(crate) async fn wait_until(limit: Duration, mut cond: impl FnMut() -> bool) -> bool {
-    let deadline = Instant::now() + limit;
-    loop {
-        if cond() {
-            return true;
-        }
-        if Instant::now() >= deadline {
-            return false;
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
 }
 
 /// Waits until the nodes become members of each other (otherwise the shared document reconciliation won't start).

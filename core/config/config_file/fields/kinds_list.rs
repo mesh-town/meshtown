@@ -152,7 +152,7 @@ impl FieldValue for NetNames {
             *(self.names_in_choice)(&mut s.net.net_choice) = list;
             return;
         }
-        let mut d = net_names::default_choice();
+        let mut d = NetChoice::default();
         push_field_error(
             errs,
             field_path.to_string(),
@@ -177,7 +177,7 @@ impl FieldValue for NetNames {
     /// Written only when it differs from the build default.
     fn render_for_file(&self, s: &Settings) -> Option<Value> {
         let mut cur = s.net.net_choice.clone();
-        let mut d = net_names::default_choice();
+        let mut d = NetChoice::default();
         let list = (self.names_in_choice)(&mut cur).clone();
         (list != *(self.names_in_choice)(&mut d)).then(|| list.into_iter().collect())
     }
@@ -230,7 +230,7 @@ impl FieldValue for NetSync {
             field_path.to_string(),
             v,
             &self.expected(),
-            net_names::default_choice().sync,
+            NetChoice::default().sync,
         );
     }
 
@@ -244,7 +244,7 @@ impl FieldValue for NetSync {
 
     /// Written only when it differs from the build default.
     fn render_for_file(&self, s: &Settings) -> Option<Value> {
-        (s.net.net_choice.sync != net_names::default_choice().sync)
+        (s.net.net_choice.sync != NetChoice::default().sync)
             .then(|| Value::from(s.net.net_choice.sync.as_str()))
     }
 

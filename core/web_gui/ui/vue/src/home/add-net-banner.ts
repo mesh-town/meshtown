@@ -35,11 +35,6 @@ export function bannerOutlived(banner: NetBanner | null, nets: NetBrief[]): bool
   return banner !== null && nets.some((n) => n.id === banner.slot && n.peers_total > 0);
 }
 
-/** For tests. */
-export function resetNetBanner(): void {
-  banner.value = null;
-}
-
 // The slot a join is waiting on (set when the node answers "waiting") and the address the user was at: it counts as arrived
 // once it holds its key, even if no poll saw it as joining.
 const expected = ref<{ slot: string; hash: string } | null>(null);

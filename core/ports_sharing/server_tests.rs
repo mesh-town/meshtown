@@ -12,6 +12,7 @@ use tokio::net::TcpListener;
 use tokio::time::timeout;
 
 use super::*;
+use crate::ports_sharing::port_service;
 
 fn me() -> PeerId {
     pid(9)

@@ -110,6 +110,8 @@ libc = "0.2"
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 tray-icon = { version = "0.25.1", default-features = false, features = ["ksni"], optional = true }
+# The next five are not imported by our sources: they pin shared crates to the same features in every build
+# configuration so that build hashes match (like `crossbeam-utils` above); do not drop them without checking the Linux build.
 concurrent-queue = "2"
 event-listener = "5"
 event-listener-strategy = "0.5"

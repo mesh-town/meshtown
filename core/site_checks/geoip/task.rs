@@ -12,7 +12,7 @@
 //! `boot.tasks`; errors go only to the log (tag `geo`) — the loop doesn't stop the node.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use crate::node::output::say;
 use crate::proxy::domains::DomainList;
@@ -22,6 +22,7 @@ use super::board::{announce_country, own_country_record};
 use super::country::Country;
 use super::fetch::lookup_country;
 use super::sources::Source;
+use crate::clock::unix_micros;
 use crate::iface_bind::OutIface;
 
 #[cfg(test)]
@@ -64,14 +65,6 @@ pub fn wait_before_check(written_at_us: Option<u64>, now_us: u64) -> Duration {
     COUNTRY_RECHECK_AFTER.saturating_sub(Duration::from_micros(now_us - at))
 }
 
-/// The current time in microseconds since the Unix epoch — the same scale as `ReplicaEntry::timestamp()`.
-fn now_micros() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_micros() as u64)
-        .unwrap_or(0)
-}
-
 /// No network: the first network report came and said "not seen".
 pub(super) fn net_absent(info: &NetInfo) -> bool {
     info.net_seen == Some(false)
@@ -105,7 +98,7 @@ pub async fn run_country_check(
 
 /// Waits out the rest of `COUNTRY_RECHECK_AFTER` of its already written country, if it is still fresh.
 async fn wait_out_fresh_own_country(replica: &dyn Replica) {
-    let now_us = now_micros();
+    let now_us = unix_micros();
     let Some((country, at)) = own_country_record(replica).await.ok().flatten() else {
         return;
     };

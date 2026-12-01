@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 
-import type { AppShell } from './app-shell';
 import { TabsBar } from './tabs-bar';
 
 /** Card region: the heading "Join with an invite" without a network, no card of this kind with one (a link to the "+" tab takes its place). */
@@ -33,16 +32,5 @@ export class JoinCard {
     this.inNetSlot = tabs.panel('settings').getByRole('region', { name: CARD_NAME, includeHidden: true });
     this.netSlotKeyInput = this.inNetSlot.getByLabel('Invite you received');
     this.addNetLink = page.locator('#net-join-slot a[href="#peers/add"]');
-  }
-
-  /**
-   * The field is not visible (the card is on Settings) — switch to the Settings tab,
-   * otherwise a click on a field inside a hidden section hangs.
-   */
-  async reveal(app: AppShell): Promise<void> {
-    if (await this.keyInput.isVisible()) {
-      return;
-    }
-    await app.tabs.open('settings');
   }
 }

@@ -8,10 +8,15 @@
 //! about tolerating real garbage.
 #![allow(dead_code)]
 
-use meshtown_core::transport::net::{PeerAddr, PeerId};
+// A crate that includes several of these helper files compiles `wait.rs` once per file.
+#[allow(clippy::duplicate_mod)]
+#[path = "wait.rs"]
+mod wait;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::time::Duration;
+#[allow(unused_imports)]
+pub(crate) use wait::{introduce, wait_member};
 
 use meshtown_core::config::config_file::ProcessSettings;
 use meshtown_core::members::network_key::NetworkKey;
@@ -102,22 +107,6 @@ pub(crate) async fn silent_site() -> SocketAddr {
         }
     });
     addr
-}
-
-pub(crate) async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
-
-/// Waits until the node recognizes the given one as a member.
-pub(crate) async fn wait_member(node: &RunningNode, who: PeerId, limit: Duration) {
-    let deadline = Instant::now() + limit;
-    while Instant::now() < deadline {
-        if node.members.is_member(who) {
-            return;
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
-    panic!("the handshake did not happen within {limit:?}");
 }
 
 /// Waits until `RouteCtx` starts returning a route through the chosen exit: the candidate does not appear

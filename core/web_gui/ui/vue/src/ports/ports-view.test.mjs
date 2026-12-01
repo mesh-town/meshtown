@@ -3,10 +3,8 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import {
-  ADD_ERROR_NO_NODES, LOCAL_PORT_SHIFT, audienceCandidates, audienceCandidatesWith, audienceOf, publishedAfterEdit, audienceText, shortId, configPorts, defaultLocalPort, netRowKey, nodeLabel, openErrorText, openedAfterClose, openedAfterOpen,
-  portStatusText, publishedAfterAdd, publishedAfterRemove,
-} from "./ports-view.ts";
+import { LOCAL_PORT_SHIFT, audienceCandidates, audienceCandidatesWith, audienceOf, publishedAfterEdit, audienceText, shortId, configPorts, defaultLocalPort, netRowKey, nodeLabel, openErrorText, openedAfterClose, openedAfterOpen, portStatusText, publishedAfterAdd, publishedAfterRemove } from "./ports-view.ts";
+import { PORTS_ADD_ERROR_NO_NODES } from "./ports-texts.ts";
 
 describe("publishedAfterAdd", () => {
   it("adds an entry with for: all, does not change the source list", () => {
@@ -43,9 +41,9 @@ describe("publishedAfterAdd: node list", () => {
     assert.deepEqual(res.list, [{ port: 8081, name: "web", for: ["aa", "bb"] }]);
   });
 
-  it("an empty list — ADD_ERROR_NO_NODES, no list", () => {
+  it("an empty list — PORTS_ADD_ERROR_NO_NODES, no list", () => {
     const res = publishedAfterAdd([], 8081, "", []);
-    assert.equal(res.error, ADD_ERROR_NO_NODES);
+    assert.equal(res.error, PORTS_ADD_ERROR_NO_NODES);
     assert.equal(res.list, undefined);
   });
 
@@ -235,7 +233,7 @@ describe("publishedAfterEdit", () => {
   });
 
   it("an empty node list — an error", () => {
-    assert.equal(publishedAfterEdit(before, 80, "x", []).error, ADD_ERROR_NO_NODES);
+    assert.equal(publishedAfterEdit(before, 80, "x", []).error, PORTS_ADD_ERROR_NO_NODES);
   });
 });
 

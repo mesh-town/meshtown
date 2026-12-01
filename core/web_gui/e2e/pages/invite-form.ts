@@ -103,8 +103,3 @@ export class OutOfNetCard {
     this.joinButton = page.locator(`#${prefix}-join:visible`);
   }
 }
-
-/** The primary buttons on screen: a page keeps one main action. */
-export function visiblePrimary(page: Page): Locator {
-  return page.locator('.btn-primary:visible');
-}

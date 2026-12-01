@@ -1,7 +1,8 @@
 //! Control stream of a session: two loops (reading frames with a silence check and writing with pings).
 //! The loops hold the shared state `HyperSessionState`, not the `HyperConn` handle, otherwise the last handle would never die.
 
-use super::{wait_until_closed, HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
+use super::{HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
+use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net_hyper::wire::{read_ctrl, write_ctrl, Ctrl};
 use std::io;
 use std::sync::Arc;

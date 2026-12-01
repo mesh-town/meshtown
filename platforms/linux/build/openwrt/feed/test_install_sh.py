@@ -7,11 +7,9 @@ log their calls and imitate what the real package managers do to the files.
 Run from the tree root: python3 -m unittest discover -s platforms/linux/build/openwrt/feed -t platforms/linux/build/openwrt/feed
 """
 
-import os
 import shutil
 import subprocess
 import unittest
-from pathlib import Path
 
 import build_feed
 from feed_fixtures import FEED_DIR, tmpdir

@@ -5,7 +5,7 @@ import { errReason, lowerFirst } from "../common/words.ts";
 import { isMulti, netName } from "../core/slots.ts";
 import { targetSlots } from "../core/save-config.ts";
 import type { Store } from "../core/store.ts";
-import { LOG_ALL_NETWORKS, LOG_GAP_TEXT, LOG_POLL_FAILED_PREFIX, LOG_POLL_FAILED_RETRY, LOG_RING_HINT_HEAD, LOG_RING_HINT_TAIL } from "./log-texts.ts";
+import { LOG_ALL_NETWORKS, LOG_POLL_FAILED_PREFIX, LOG_POLL_FAILED_RETRY, LOG_RING_HINT_HEAD, LOG_RING_HINT_TAIL } from "./log-texts.ts";
 import type { LogLine, LogResponse, LogSummary } from "../core/api-types.ts";
 
 /** The feed gap: the program erased some lines before the page read them. */
@@ -25,7 +25,6 @@ export const POLL_MS = 1000;
 const DEFAULT_LOG_RING_LINES = 2000;
 const LOG_POLL_LIMIT_LINES = 500;
 const TIME_WIDTH = 7;
-export const GAP_TEXT = LOG_GAP_TEXT;
 
 export function formatLogTime(t: number): string {
   return "+" + t.toFixed(1).padStart(TIME_WIDTH, " ") + "s";

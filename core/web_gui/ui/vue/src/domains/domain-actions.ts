@@ -8,9 +8,8 @@ import { asResult, eachSlot, slotFailureText } from "../core/save-config.ts";
 import type { SlotFailure } from "../core/save-config.ts";
 import { slotPath } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
-import {
-  CHECK_ALL_CONFLICT, addFailedText, checkAllFailedText, recheckFailedText, removeFailedText,
-} from "./domains-view.ts";
+import { addFailedText, checkAllFailedText, recheckFailedText, removeFailedText } from "./domains-view.ts";
+import { DOMAINS_CHECK_ALL_CONFLICT } from "./domains-texts.ts";
 
 /** Section state: busy flags and error texts per site, the add error, the "Check all" status. */
 export interface DomainUi {
@@ -90,7 +89,7 @@ export function createDomainActions(ui: DomainUi, api: ApiFn, t: DomainTargets =
         busy += 1;
       }));
     if (failures.length > 0) return failureText(failures, checkAllFailedText);
-    return busy === slots.length ? CHECK_ALL_CONFLICT : "";
+    return busy === slots.length ? DOMAINS_CHECK_ALL_CONFLICT : "";
   }
 
   async function checkAll(): Promise<void> {

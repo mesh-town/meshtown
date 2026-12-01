@@ -7,21 +7,21 @@
 //! What it doesn't do: doesn't check the DHT or the stdin console.
 //! Links: tests `meshtown_core::proxy::domains` through `meshtown_core::node`.
 
+#[path = "common/wait.rs"]
+mod wait;
+use wait::introduce;
+
 use std::time::Duration;
 
 use bytes::Bytes;
 use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::{self, NodeConfig, RunningNode};
 use meshtown_core::proxy::domains::entry_key;
-use meshtown_core::transport::net::{live, PeerAddr};
+use meshtown_core::transport::net::live;
 use tokio::time::{sleep, Instant};
 
 fn names(xs: &[&str]) -> Vec<String> {
     xs.iter().map(|s| s.to_string()).collect()
-}
-
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
 }
 
 /// Polls the log every 50 ms until, in lines with the `auth` tag, both handshake refusal

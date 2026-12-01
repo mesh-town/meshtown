@@ -27,4 +27,3 @@ export const ADD_NET_LIMIT_INVITE = (): string =>
   forDevice(`This computer is in ${MAX_NETS} towns, the maximum. To join a new one, leave a town first. You can still rejoin one of these.`);
 
 export const REJOIN_TITLE = (net: string): string => `Join ${named(net)} again`;
-export const REJOIN_OTHER = "Join another town";

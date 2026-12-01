@@ -165,13 +165,10 @@ async fn closed_out_returns_at_once() {
 }
 
 #[tokio::test]
-async fn names_and_publish() {
+async fn names() {
     let c = cache(vec![], pid(1));
     let i = invite(vec![], pid(1));
     assert_eq!((c.name(), i.name()), ("cache", "invite"));
-    assert!(!c.publishes() && !i.publishes());
-    within("publish", c.publish(&addr(1, &[]))).await.unwrap();
-    within("publish", i.publish(&addr(1, &[]))).await.unwrap();
 }
 
 /// The node's source list from the config (6b): order `invite`, `cache`.

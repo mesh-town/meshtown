@@ -3,7 +3,7 @@
 //! The page and scripts read these keys by name, so any change to the node's internals must
 //! keep their set unchanged. The file is not edited after the golden set was recorded: the constants `DEFAULT_KEYS` and
 //! `FILLED_KEYS` were captured by a run, not derived from the structs. The `apply_state_extras` keys
-//! (`web/routes/state.rs`) are not part of the golden set.
+//! (`web_gui/routes/state.rs`) are not part of the golden set.
 //! The `socks.pac_url` key was added by hand — a new field, the old keys were
 //! not touched.
 //! The `peers[].through_peer_bps` and `peers[].through_us_bps` keys were added by hand — new fields, the old keys were not touched.

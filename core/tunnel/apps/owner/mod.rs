@@ -14,7 +14,7 @@ mod mac_sys;
 mod mac_table;
 mod pick;
 #[cfg(windows)]
-mod win_image;
+pub(crate) mod win_image;
 #[cfg(windows)]
 mod win_table;
 

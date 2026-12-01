@@ -1,5 +1,4 @@
 use crate::config::config_file::{parse_text, ParsedConfigFile, RelayMode};
-use crate::node::net_names;
 use crate::transport::net::NetChoice;
 
 #[test]
@@ -8,7 +7,7 @@ fn missing_section_is_default() {
     // when: parsing
     let p = parse_without_net();
     // then: the network choice is the build default, no field errors
-    assert_eq!(p.settings.net.net_choice, net_names::default_choice());
+    assert_eq!(p.settings.net.net_choice, NetChoice::default());
     assert_eq!(p.field_errors, vec![]);
 }
 
@@ -18,7 +17,7 @@ fn empty_object_is_default() {
     // when: parsing
     let p = parse_net("{}");
     // then: the same as without the section
-    assert_eq!(p.settings.net.net_choice, net_names::default_choice());
+    assert_eq!(p.settings.net.net_choice, NetChoice::default());
     assert_eq!(p.field_errors, vec![]);
 }
 
@@ -28,7 +27,7 @@ fn sync_mem_taken() {
     // when: parsing
     let p = parse_net(r#"{"sync": "mem"}"#);
     // then: sync is taken, the lists are defaults, no errors or unknown keys
-    let d = net_names::default_choice();
+    let d = NetChoice::default();
     assert_eq!(p.settings.net.net_choice.sync, "mem");
     assert_eq!(p.settings.net.net_choice.transports, d.transports);
     assert_eq!(p.settings.net.net_choice.discovery, d.discovery);
@@ -215,7 +214,7 @@ fn unknown_key_in_net_reported() {
         p.unknown_paths
     );
     assert_eq!(p.field_errors, vec![]);
-    assert_eq!(p.settings.net.net_choice, net_names::default_choice());
+    assert_eq!(p.settings.net.net_choice, NetChoice::default());
 }
 
 #[test]
@@ -244,7 +243,7 @@ fn relay_off_taken() {
         "relay is a known key: {:?}",
         p.unknown_paths
     );
-    assert_eq!(p.settings.net.net_choice, net_names::default_choice());
+    assert_eq!(p.settings.net.net_choice, NetChoice::default());
 }
 
 #[test]
@@ -271,7 +270,7 @@ fn relay_unknown_is_error_and_default() {
     assert_eq!(p.field_errors.len(), 1, "{:?}", p.field_errors);
     assert_eq!(p.field_errors[0].field_path, "net.relay");
     assert_eq!(p.settings.net.relay, RelayMode::Network);
-    assert_eq!(p.settings.net.net_choice, net_names::default_choice());
+    assert_eq!(p.settings.net.net_choice, NetChoice::default());
 }
 
 #[test]
@@ -298,7 +297,7 @@ fn parse_without_net() -> ParsedConfigFile {
 /// Given a damaged `discovery`: exactly one `net.discovery` error, the field is the default,
 /// the neighboring fields of the section are untouched.
 fn assert_only_discovery_failed(p: &ParsedConfigFile) {
-    let d: NetChoice = net_names::default_choice();
+    let d: NetChoice = NetChoice::default();
     assert_eq!(p.field_errors.len(), 1, "{:?}", p.field_errors);
     assert_eq!(p.field_errors[0].field_path, "net.discovery");
     assert_eq!(

@@ -1,5 +1,4 @@
-//! Tests for the sync slot in the registry (`registry.rs`): `add_sync` and `open_sync` — choice by name from `NetChoice`.
-//! In a separate file: `registry_tests.rs` is already at the line ceiling.
+//! Tests for the registry (`registry.rs`): the default `NetChoice`, `add_sync` and `open_sync` — choice by name from `NetChoice`.
 
 use crate::transport::net::contract::secret;
 use crate::transport::net::error::{NetError, NetResult};
@@ -112,5 +111,32 @@ fn config_msg(result: NetResult<Arc<dyn SyncBackend>>) -> String {
         Err(NetError::Config(msg)) => msg,
         Err(other) => panic!("expected Config, got another error: {other}"),
         Ok(backend) => panic!("expected Config, got the sync \"{}\"", backend.name()),
+    }
+}
+
+mod default_choice {
+    use super::*;
+
+    #[test]
+    fn default_is_today() {
+        let today = NetChoice::default();
+
+        assert_eq!(today.transports, vec!["hyper"]);
+        assert_eq!(today.discovery, vec!["invite", "cache", "hyperdht"]);
+        assert_eq!(today.sync, "mesh");
+    }
+
+    #[test]
+    fn clones_and_compares_equal() {
+        let today = NetChoice::default();
+
+        assert_eq!(today.clone(), today);
+        assert_ne!(
+            NetChoice {
+                sync: "other".into(),
+                ..today.clone()
+            },
+            today
+        );
     }
 }

@@ -63,6 +63,7 @@ pub(crate) mod view_alert;
 pub(crate) mod view_badge;
 #[cfg(feature = "gui")]
 pub(crate) mod view_disk;
+mod view_mark;
 #[cfg(feature = "gui")]
 pub(crate) mod view_picture;
 #[cfg(feature = "gui")]

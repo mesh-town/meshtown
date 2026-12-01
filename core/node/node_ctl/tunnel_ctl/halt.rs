@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route, Session};
+use crate::node::wait::wait_while;
 use crate::tunnel::elevate::Elevate;
 use crate::tunnel::{launch, parent, state};
 
@@ -45,11 +46,6 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     /// Waits until the state file is gone; `false` when it is still there after `limit`.
     pub(super) async fn wait_state_gone(&self, limit: Duration) -> bool {
-        let gone = async {
-            while self.state_file_exists() {
-                tokio::time::sleep(WATCH_STEP).await;
-            }
-        };
-        tokio::time::timeout(limit, gone).await.is_ok()
+        wait_while(limit, WATCH_STEP, || self.state_file_exists()).await
     }
 }

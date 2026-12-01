@@ -70,7 +70,6 @@ export interface SaveBarView {
   messageShown: string;
 }
 
-export const RESTART_STARTED = SETTINGS_RESTART_STARTED;
 
 // Whether the node has fields waiting for a restart.
 export function restartPending(meta: MetaLike): boolean {
@@ -214,7 +213,7 @@ export function saveBarView({ dirty: isDirty, meta, configFile, requested, busy,
     saveDisabled: !writable || !!busy,
     writableReason: writable ? "" : (upperFirst(configFile && configFile.message) || SETTINGS_WRITABLE_REASON),
     restartOffered: slots.length > 0 && !requested,
-    messageShown: text === RESTART_STARTED && !pending ? "" : text,
+    messageShown: text === SETTINGS_RESTART_STARTED && !pending ? "" : text,
   };
 }
 

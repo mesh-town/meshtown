@@ -7,15 +7,12 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::System::ProcessStatus::EnumProcesses;
-use windows_sys::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
-};
 
 use super::fence::{block_paths, rules, tun_address, Record};
 use super::fence_sys::Engine;
 use super::hold::Hold;
+use crate::tunnel::apps::owner::win_image::query;
 use crate::tunnel::apps::AppList;
 
 const SCAN_EVERY: Duration = Duration::from_secs(1);
@@ -149,22 +146,7 @@ fn running_images() -> Vec<String> {
     } else {
         bytes as usize / size_of::<u32>()
     });
-    pids.into_iter().filter_map(image_of).collect()
-}
-
-fn image_of(pid: u32) -> Option<String> {
-    // SAFETY: the handle is checked and closed; the buffer is as long as the size we pass.
-    unsafe {
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if process.is_null() {
-            return None;
-        }
-        let mut buf = vec![0u16; 1024];
-        let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
-        CloseHandle(process);
-        (ok != 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
-    }
+    pids.into_iter().filter_map(query).collect()
 }
 
 /// The protection that stands now, if any.

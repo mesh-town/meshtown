@@ -12,12 +12,11 @@ use std::time::Duration;
 
 use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::{self, NodeConfig};
-use meshtown_core::transport::net::PeerAddr;
 use tokio::time::{sleep, Instant};
 
 #[path = "common/wait.rs"]
 mod wait;
-use wait::wait_until;
+use wait::{introduce, wait_until};
 
 /// Polls the log every 50 ms until the lines tagged `auth` contain both refusal marks
 /// of the handshake — from the initiator (`a`) and from the responder (`b`) — or the limit expires.
@@ -48,26 +47,14 @@ async fn wait_rejected(a: &node::RunningNode, b: &node::RunningNode, limit: Dura
     }
 }
 
-/// A peer's address in the `mem` network: the key is everything, `KeyedMem` appends the slot.
-async fn introduce(a: &node::RunningNode, b: &node::RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn node_runs_on_mem() {
     let key = NetworkKey::generate().unwrap();
     let running = node::start_node(NodeConfig::for_loopback_test(key))
         .await
         .unwrap();
-    let snap = running.stack.snapshot();
-    assert_eq!(snap.transport_names, vec!["mem"]);
-    // the `invite`/`cache` names from the config become sources only on an invite or a cache;
-    // a fresh node has no sources, and certainly no `hyperdht`: it does not go to the DHT
-    assert!(
-        snap.discovery_names.is_empty(),
-        "discovery sources: {:?}",
-        snap.discovery_names
-    );
+    // the transport and the (empty) discovery set of a fresh node are checked by the unit tests of `node::start`
+    assert_eq!(running.stack.me(), running.id);
     running.shutdown().await;
 }
 

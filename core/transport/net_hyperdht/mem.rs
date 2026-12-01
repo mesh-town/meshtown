@@ -1,7 +1,7 @@
 //! In-memory record store for tests, with the townjump rules:
 //! a `seq` not greater than the stored one is silently not written, `put` is still `Ok`.
 
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use super::store::{Record, RecordKey, RecordStore};
@@ -11,8 +11,6 @@ use crate::transport::net::{BoxFuture, NetError, NetResult};
 pub(crate) struct MemRecords {
     rec: Mutex<Option<Record>>,
     fail: AtomicUsize,
-    puts: AtomicUsize,
-    stalled: AtomicBool,
 }
 
 impl MemRecords {
@@ -25,16 +23,6 @@ impl MemRecords {
         self.fail.store(n, Ordering::SeqCst);
     }
 
-    /// Number of `put` calls (including silently dropped ones).
-    pub(crate) fn puts(&self) -> usize {
-        self.puts.load(Ordering::SeqCst)
-    }
-
-    /// Calls hang (to check the call deadline).
-    pub(crate) fn stall(&self, on: bool) {
-        self.stalled.store(on, Ordering::SeqCst);
-    }
-
     #[allow(deprecated)] // `try_update` needs Rust 1.95, above the MSRV (1.94)
     fn take_failure(&self) -> bool {
         self.fail
@@ -43,9 +31,6 @@ impl MemRecords {
     }
 
     async fn gate(&self) -> NetResult<()> {
-        while self.stalled.load(Ordering::SeqCst) {
-            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-        }
         match self.take_failure() {
             true => Err(NetError::Other(anyhow::anyhow!(
                 "MemRecords: injected failure"
@@ -65,7 +50,6 @@ impl RecordStore for MemRecords {
 
     fn put(&self, _key: &RecordKey, value: Vec<u8>, seq: u64) -> BoxFuture<'_, NetResult<()>> {
         Box::pin(async move {
-            self.puts.fetch_add(1, Ordering::SeqCst);
             self.gate().await?;
             let mut slot = self.rec.lock().expect("MemRecords lock");
             if slot.as_ref().is_none_or(|r| seq > r.seq) {

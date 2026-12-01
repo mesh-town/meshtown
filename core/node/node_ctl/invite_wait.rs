@@ -7,7 +7,6 @@
 //! Links: `control.rs` (`NodeControl` methods), `state.rs` (fields `invite_wait`, `invite_gen`).
 
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::AbortHandle;
@@ -15,6 +14,7 @@ use tokio::task::AbortHandle;
 use super::control::begin_network_switch;
 use super::invite_follow::{following, POLL};
 use super::state::{Cmd, NodeCtl, NodeCtlShared, NodeCtlState, Phase};
+use crate::clock::unix_secs;
 use crate::invite::redeem::{redeem, RedeemError, RedeemOpts};
 use crate::invite::rekey::redeem_or_rekey;
 use crate::invite::{check_fresh, InviteHead, NotAdmin, OutOfNetwork, INVITE_TTL_SECS};
@@ -99,7 +99,7 @@ pub(super) fn start(
     if matches!(st.phase, Phase::Stopping) {
         return Err(super::gates::busy_stopping());
     }
-    check_fresh(&head, now_unix()).map_err(|e| ActionError::Invalid(e.to_string()))?;
+    check_fresh(&head, unix_secs()).map_err(|e| ActionError::Invalid(e.to_string()))?;
     cancel(&mut st);
     st.invite_gen += 1;
     let invite_gen = st.invite_gen;
@@ -149,13 +149,6 @@ fn waiting_view(head: &InviteHead) -> InviteJoinView {
         label: head.label.clone(),
         expires_unix: head.made_unix.saturating_add(INVITE_TTL_SECS),
     }
-}
-
-fn now_unix() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 /// Everything the wait task needs; `run` lives in the node runtime.

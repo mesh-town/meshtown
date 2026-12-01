@@ -51,9 +51,7 @@ export const HOME_JOIN_PLACEHOLDER = "Paste the invite here";
 export const HOME_JOIN_ERROR_ARIA = "Invite error";
 export const HOME_JOIN_KEY_HINT = (net: string): string => `This is a town key, not an invite. Joining with it replaces "${net}"` + forDevice(" on this computer.");
 export const HOME_JOIN_PASTE_HINT = "Paste the entire invite. If a word has a typo, " + NET_NAME + " will highlight it.";
-export const HOME_ASK_MEMBER_HINT = (net: string): string => `Ask any member of "${net}" for a new invite and paste it here.`;
 export const HOME_ASK_ADMIN_HINT = (net: string): string => `Ask an admin of "${net}" for a new invite and paste it here.`;
-export const HOME_NO_RETURN_HINT = (net: string): string => forDevice("This computer can't rejoin ") + `"${net}". To keep using Mesh Town, paste an invite to another town.`;
 export const HOME_JOIN_BUSY = "Joining…";
 export const HOME_CREATE_TOGGLE = "No invite? Create a new town";
 export const HOME_CREATE_LABEL = "Town name (members will see it in the invite)";
@@ -69,7 +67,6 @@ export const HOME_NAME_PLACEHOLDER = "for example, Home laptop";
 export const HOME_NAME_HINT = "Other members see this name. Leave the field empty to get a random name.";
 
 // SetupWizard
-export const HOME_WIZARD_HEAD_JOIN = "Join a town";
 export const HOME_WIZARD_NOT_JOINED = "You haven't joined a town yet";
 export const HOME_WIZARD_INVITE_HINT = "If you have an invite, join that town. If you have no invite, create your own town. Then invite people you trust.";
 export const HOME_WIZARD_TOWN_EXPLAIN = "A town is a private group of computers. Only its members can reach each other.";

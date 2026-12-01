@@ -67,8 +67,8 @@ impl Runner for SystemRunner {
         let memo = remember();
         up.ready(iface);
         let outcome = tunnel_until(run.socks, run.apps, stop).await;
-        let (failed, reclose) = (outcome.is_err(), !up.closing());
-        wind_down(|| restore(memo, failed, reclose), ensure_default).await;
+        let reclose = !up.closing();
+        wind_down(|| restore(memo, reclose), ensure_default).await;
         outcome
     }
 

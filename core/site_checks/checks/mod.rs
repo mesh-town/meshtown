@@ -30,7 +30,7 @@ mod target;
 /// here so that `node.rs` takes it from the same module as the schedule.
 pub use crate::site_checks::reachability::DEFAULT_USER_AGENT;
 
-pub use console::{parse_check_line, spawn_console, CheckCommand};
+pub use console::{parse_check_line, CheckCommand};
 pub use describe::{describe, describe_steps};
 pub use keys::{check_key, domain_from_check_key, CheckView, CHECK_PREFIX};
 pub use run::run_checks;

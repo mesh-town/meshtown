@@ -1,6 +1,7 @@
 //! Connection tasks of `mem`: the writer (frame queue → path) and the reader (path → frame parsing).
 //! The reader does not wait for the user: data goes into the stream buffer.
 
+use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net::connect::PacketPath;
 use crate::transport::net::mem::conn::CODE_PATH_LOST;
 use crate::transport::net::mem::frame::Frame;
@@ -8,12 +9,7 @@ use crate::transport::net::mem::shared::MemConnState;
 use bytes::Bytes;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tokio::sync::{mpsc, watch};
-
-/// Does not hold the reference to the value any further.
-pub(super) async fn wait_until_closed(rx: &mut watch::Receiver<bool>) {
-    let _ = rx.wait_for(|c| *c).await;
-}
+use tokio::sync::mpsc;
 
 pub(super) async fn write_loop(shared: Arc<MemConnState>, mut rx: mpsc::UnboundedReceiver<Frame>) {
     let mut closed = shared.closed_tx.subscribe();

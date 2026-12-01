@@ -2,7 +2,7 @@
  * text and "Back" until the user goes back. Same fake node as `PeersSection.add-net.vtest.mjs`. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetNetBanner } from "../home/add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";

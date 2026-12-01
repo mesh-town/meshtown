@@ -2,7 +2,8 @@
  * its tab if the user is still where he sent the form from; a user who went elsewhere stays there. The whole page, a fake node. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetNetBanner, useNetBanner } from "../home/add-net-banner.ts";
+import { useNetBanner } from "../home/add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { membersReply, selfRow } from "../testing/members-fixtures.mjs";
 import { twoNets } from "../testing/overview-fixtures.mjs";

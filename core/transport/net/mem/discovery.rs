@@ -3,7 +3,6 @@
 
 use crate::transport::net::addr::PeerAddr;
 use crate::transport::net::discovery::Discovery;
-use crate::transport::net::error::NetResult;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::BoxFuture;
 use std::collections::HashMap;
@@ -46,7 +45,6 @@ impl Board {
 
 pub struct MemDiscovery {
     name: &'static str,
-    publishes: bool,
     board: Arc<Board>,
 }
 
@@ -97,32 +95,19 @@ async fn run_board(board: Arc<Board>, out: mpsc::Sender<PeerAddr>) {
 }
 
 impl MemDiscovery {
-    pub(super) fn new(name: &'static str, publishes: bool, board: Arc<Board>) -> MemDiscovery {
-        MemDiscovery {
-            name,
-            publishes,
-            board,
-        }
+    pub(super) fn new(name: &'static str, board: Arc<Board>) -> MemDiscovery {
+        MemDiscovery { name, board }
+    }
+
+    /// Puts an address on the board; sources of the same name on the hub see it (the `mem` stand-in for a publish round).
+    pub fn announce(&self, addr: &PeerAddr) {
+        self.board.put(addr);
     }
 }
 
 impl Discovery for MemDiscovery {
     fn name(&self) -> &'static str {
         self.name
-    }
-
-    fn publishes(&self) -> bool {
-        self.publishes
-    }
-
-    fn publish(&self, own_addr: &PeerAddr) -> BoxFuture<'_, NetResult<()>> {
-        let own_addr = own_addr.clone();
-        Box::pin(async move {
-            if self.publishes {
-                self.board.put(&own_addr);
-            }
-            Ok(())
-        })
     }
 
     fn run_source(self: Arc<Self>, out: mpsc::Sender<PeerAddr>) -> BoxFuture<'static, ()> {

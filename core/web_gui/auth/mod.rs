@@ -9,4 +9,4 @@ pub(super) mod limiter;
 pub(super) mod password;
 pub(super) mod password_file;
 pub(crate) mod state;
-pub(super) mod tickets;
+pub(crate) mod tickets;

@@ -7,7 +7,8 @@ import { NOTE_NEW_AT_LIMIT } from "./invite-join-texts.ts";
 import { baseState, mountSection } from "../testing/section.mjs";
 import { JOIN_PROMISE_MS, JOIN_STALLED } from "./join-actions.ts";
 import { INSPECT_DELAY_MS } from "./inspect-preview.ts";
-import { leadsToArrival, resetNetBanner, useNetBanner } from "./add-net-banner.ts";
+import { leadsToArrival, useNetBanner } from "./add-net-banner.ts";
+import { resetNetBanner } from "../testing/net-banner.mjs";
 import JoinCard from "./JoinCard.vue";
 import SetupWizard from "./SetupWizard.vue";
 

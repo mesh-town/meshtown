@@ -180,3 +180,12 @@ mod session {
         assert!(!t.take_temp(&b, t0));
     }
 }
+
+#[test]
+fn ttl_text_and_seconds_come_from_one_constant() {
+    assert_eq!(TEMP_TTL, Duration::from_secs(TEMP_TTL_SECS));
+    assert_eq!(
+        temp_ttl_text(),
+        format!("{} minutes", TEMP_TTL.as_secs() / 60)
+    );
+}

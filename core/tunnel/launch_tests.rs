@@ -53,3 +53,16 @@ fn stale_start_error_is_removed_before_launch() {
     prepare(&dir, 1080, 42, &[], false).unwrap();
     assert_eq!(super::launch::read_start_error(&dir), None);
 }
+
+#[cfg(unix)]
+#[test]
+fn launch_apps_file_0600() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile_dir("launch-apps-mode");
+    prepare(&dir, 1080, 42, &["chrome.exe".to_string()], false).unwrap();
+    let mode = std::fs::metadata(dir.join("tunnel.apps"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600);
+}

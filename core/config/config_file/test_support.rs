@@ -80,7 +80,7 @@ pub(super) fn sample_settings() -> Settings {
                 audience: crate::ports_sharing::types::Audience::All,
             }],
             ports_opened: vec![],
-            net_choice: crate::node::net_names::default_choice(),
+            net_choice: crate::transport::net::NetChoice::default(),
             relay: super::RelayMode::Network,
         },
     }

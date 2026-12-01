@@ -50,12 +50,7 @@ pub struct PortServer {
     pub(crate) traffic: ExitTraffic,
 }
 
-/// Ports handler for `NetStack`.
-pub fn port_service(members: Members, table: PublishedPortsTable) -> Arc<dyn ServiceHandler> {
-    port_service_counted(members, table, ExitTraffic::default())
-}
-
-/// Like `port_service`, but incoming connections are counted in `traffic`.
+/// Ports handler for `NetStack`; incoming connections are counted in `traffic`.
 pub fn port_service_counted(
     members: Members,
     table: PublishedPortsTable,

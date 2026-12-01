@@ -1,7 +1,7 @@
 //! Text table for the tray's user-facing screen: menu labels, status lines, hints and the texts of the
 //! macOS dialog. Only human-readable text lives here — log and error lines stay next to the code.
-//! A fixed string is a constant (`*_TEXT`; the older names `REASON_*`, `*_LINE`, `EMPTY_HINT`,
-//! `SUBMENU_TITLE`, `DISABLED_HINT` and the function `quit_text()` are kept because tests read them), a
+//! A fixed string is a constant (`*_TEXT`; some constants keep older names such as `REASON_*`, `*_LINE`, `EMPTY_HINT`,
+//! `SUBMENU_TITLE`, `DISABLED_HINT`, and the function `quit_text()`), a
 //! string with substitutions is a function `*_text(..)` with the same `format!`. There is no logic here:
 //! only the wording of this table changes when the text is edited.
 
