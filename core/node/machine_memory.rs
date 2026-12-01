@@ -22,8 +22,6 @@ pub(crate) struct MemoryDefaults {
     /// Cap on unacknowledged bytes per exit stream toward the client, KiB; 0 = none.
     pub stream_window_kib: u64,
     pub warn_mib: u64,
-    /// Cap on the receive window of one stream of the node, KiB: how much unread data a peer may have in flight towards us.
-    pub recv_window_kib: u64,
     /// The exit refuses new streams near the warning level.
     pub rss_guard: bool,
 }
@@ -33,21 +31,18 @@ impl MemoryDefaults {
         max_streams: 20,
         stream_window_kib: 128,
         warn_mib: 24,
-        recv_window_kib: 256,
         rss_guard: true,
     };
     pub(crate) const MIDDLE: MemoryDefaults = MemoryDefaults {
         max_streams: 150,
         stream_window_kib: 0,
         warn_mib: 64,
-        recv_window_kib: 256,
         rss_guard: true,
     };
     pub(crate) const LARGE: MemoryDefaults = MemoryDefaults {
         max_streams: 200,
         stream_window_kib: 0,
         warn_mib: NODE_MEMORY_WARN_MIB_DEFAULT,
-        recv_window_kib: 4096,
         rss_guard: false,
     };
 }
@@ -114,63 +109,69 @@ pub(crate) fn rss_guard_warn_mib(stored: u64, d: MemoryDefaults) -> u64 {
     0
 }
 
-/// Divisor of the window formula: 4 (so that all stream windows together take at most a quarter of RAM) times 1.35
-/// (an idle stream holds its window plus about a third more in buffers), times 100 to stay in integers.
-const WINDOW_RAM_DIVISOR_X100: u64 = 4 * 135;
-/// The window by machine memory is a multiple of this many KiB.
-const WINDOW_STEP_KIB: u64 = 256;
+/// Largest receive window of one stream under the automatic rule, KiB.
+const AUTO_WINDOW_MAX_KIB: u64 = 4096;
+/// The automatic budget is this part of the RAM.
+const BUDGET_RAM_DIVISOR: u64 = 16;
+/// Bounds of the automatic budget, MiB.
+const BUDGET_MIN_MIB: u64 = 2;
+const BUDGET_MAX_MIB: u64 = 128;
 
-/// The receive window in KiB so that `max_streams` streams together stay within a quarter of the RAM:
-/// `ram / (4 * streams * 1.35)`, rounded down to a multiple of 256, within `256..=ceiling_kib`.
-pub(crate) fn window_for_ram_kib(ram_kib: u64, max_streams: u64, ceiling_kib: u64) -> u64 {
-    let raw = ram_kib.saturating_mul(100) / (WINDOW_RAM_DIVISOR_X100 * max_streams.max(1));
-    let stepped = raw / WINDOW_STEP_KIB * WINDOW_STEP_KIB;
-    stepped.min(ceiling_kib).max(WINDOW_STEP_KIB)
+/// Receive side of the stream limits of the node.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RecvWindow {
+    /// Cap on the receive window of one stream, bytes: how much unread data a peer may have in flight towards us.
+    pub max_bytes: u32,
+    /// Soft cap on the unread bytes of all streams together; `None` = the window stays fixed at `max_bytes`.
+    pub budget_bytes: Option<u64>,
 }
 
-/// The stream receive window in bytes: the `node.recv_window_kib` key; 0 explicitly turns on the window by machine
-/// memory (the tier value when the memory is unknown).
-pub(crate) fn recv_window_bytes(
-    key_kib: u64,
-    d: MemoryDefaults,
-    ram_kib: Option<u64>,
-    max_streams: u64,
-) -> u32 {
-    let kib = match (key_kib, ram_kib) {
-        (0, Some(ram)) => window_for_ram_kib(ram, max_streams, d.recv_window_kib),
-        (0, None) => d.recv_window_kib,
-        (key, _) => key,
-    };
+/// The receive window from the keys `node.recv_window_fixed_kib` and `node.recv_budget_mib`.
+/// A fixed window gives no budget. Otherwise the window grows by itself up to 4 MiB
+/// and the budget is the key value, or 1/16 of the RAM within 2…128 MiB (128 MiB when the RAM is unknown).
+pub(crate) fn recv_window(fixed_kib: u64, budget_mib: u64, ram_kib: Option<u64>) -> RecvWindow {
+    if fixed_kib > 0 {
+        return RecvWindow {
+            max_bytes: kib_to_bytes(fixed_kib),
+            budget_bytes: None,
+        };
+    }
+    RecvWindow {
+        max_bytes: kib_to_bytes(AUTO_WINDOW_MAX_KIB),
+        budget_bytes: Some(budget_mib_for(budget_mib, ram_kib) * 1024 * 1024),
+    }
+}
+
+fn kib_to_bytes(kib: u64) -> u32 {
     u32::try_from(kib.saturating_mul(1024)).unwrap_or(u32::MAX)
 }
 
-/// The receive window in force for the process, bytes; 0 until the process settings are applied.
-static RECV_WINDOW_IN_FORCE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-
-/// Records the receive window that transports brought up later will use.
-pub(crate) fn set_recv_window_in_force(bytes: u32) {
-    RECV_WINDOW_IN_FORCE.store(bytes, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Factory default of `node.recv_window_kib`, KiB; the window in force until the process settings are applied.
-pub const DEFAULT_RECV_WINDOW_KIB: u64 = 256;
-
-/// The window when none is recorded: the factory default.
-fn unrecorded_recv_window() -> u32 {
-    recv_window_bytes(
-        DEFAULT_RECV_WINDOW_KIB,
-        MemoryDefaults::LARGE,
-        None,
-        MemoryDefaults::LARGE.max_streams,
-    )
-}
-
-/// The receive window for a transport being brought up: the recorded one, else the unrecorded default.
-pub(crate) fn recv_window_in_force() -> u32 {
-    match RECV_WINDOW_IN_FORCE.load(std::sync::atomic::Ordering::Relaxed) {
-        0 => unrecorded_recv_window(),
-        bytes => bytes,
+fn budget_mib_for(key_mib: u64, ram_kib: Option<u64>) -> u64 {
+    if key_mib > 0 {
+        return key_mib;
     }
+    match ram_kib {
+        Some(kib) => (kib / 1024 / BUDGET_RAM_DIVISOR).clamp(BUDGET_MIN_MIB, BUDGET_MAX_MIB),
+        None => BUDGET_MAX_MIB,
+    }
+}
+
+/// The receive window in force for the process; `None` until the process settings are applied.
+static RECV_WINDOW_IN_FORCE: std::sync::Mutex<Option<RecvWindow>> = std::sync::Mutex::new(None);
+
+/// Records the receive window that transports brought up later will use; `None` clears the record.
+pub(crate) fn set_recv_window_in_force(window: Option<RecvWindow>) {
+    *RECV_WINDOW_IN_FORCE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = window;
+}
+
+/// The receive window for a transport being brought up: the recorded one, else the automatic rule by machine memory.
+pub(crate) fn recv_window_in_force() -> RecvWindow {
+    let recorded = *RECV_WINDOW_IN_FORCE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    recorded.unwrap_or_else(|| recv_window(0, 0, machine_ram_kib()))
 }
 
 /// Serialises the tests that write or read the process-wide receive window; the guard recovers a poisoned lock.
@@ -185,13 +186,21 @@ pub(crate) fn memory_line(
     ram_kib: Option<u64>,
     max_streams: u64,
     warn_mib: u64,
-    recv_window_kib: u64,
+    window: RecvWindow,
 ) -> String {
     let machine = match ram_kib {
         Some(kib) => format!("{} MiB", kib / 1024),
         None => "unknown".to_string(),
     };
-    format!("memory: machine {machine}, exit streams {max_streams}, warn {warn_mib} MiB, recv window {recv_window_kib} KiB")
+    let max_kib = window.max_bytes / 1024;
+    let recv = match window.budget_bytes {
+        Some(b) => format!(
+            "recv window auto to {max_kib} KiB, recv budget {} MiB",
+            b / 1024 / 1024
+        ),
+        None => format!("recv window {max_kib} KiB fixed"),
+    };
+    format!("memory: machine {machine}, exit streams {max_streams}, warn {warn_mib} MiB, {recv}")
 }
 
 #[cfg(test)]

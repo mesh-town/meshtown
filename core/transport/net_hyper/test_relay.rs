@@ -1,7 +1,9 @@
 //! Helpers for the relay tests: a relay node on a loopback cluster, checks that a relay was asked
 //! to pair and that it matched a pairing, and a fixed list of relay candidates.
 
+use super::transport::factory::stream_limits;
 use super::{RelayAdmit, RelayCandidate, RelaySource};
+use crate::node::machine_memory::RecvWindow;
 use crate::transport::net::addr::RelayRef;
 use crate::transport::net::contract::secret;
 use crate::transport::net::id::PeerId;
@@ -47,12 +49,12 @@ pub(crate) async fn relay_admitting(
     relay_admitting_with_window(cl, seed, admitted, None).await
 }
 
-/// Like `relay_admitting`, with the receive window cap of the relay's transport set when given.
+/// Like `relay_admitting`, with the receive window of the relay's transport set when given.
 pub(crate) async fn relay_admitting_with_window(
     cl: &Cluster,
     seed: u8,
     admitted: Arc<Mutex<HashSet<PeerId>>>,
-    recv_window_max: Option<u32>,
+    recv_window: Option<RecvWindow>,
 ) -> PeeroxideRelay {
     let admit: RelayAdmit = Arc::new(move |peer: PeerId| {
         admitted
@@ -66,10 +68,7 @@ pub(crate) async fn relay_admitting_with_window(
     };
     PeeroxideFactory {
         bootstrap: Some(cl.bootstrap()),
-        stream_limits: townjump_dht::StreamLimits {
-            recv_window_max,
-            ..Default::default()
-        },
+        stream_limits: recv_window.map(stream_limits).unwrap_or_default(),
         ..Default::default()
     }
     .create_relay_with(opts)

@@ -137,25 +137,27 @@ fn scratch(name: &str) -> std::path::PathBuf {
 #[cfg(feature = "net-hyper")]
 #[test]
 fn hyper_opts_carry_the_window_in_force() {
-    // given: the window in force is 256 KiB, and the caller's options carry another one
+    use crate::node::machine_memory::{recv_window, set_recv_window_in_force};
+    // given: the window in force is a fixed 256 KiB, and the caller's options carry another one
     let _window = crate::node::machine_memory::recv_window_test_lock();
     let mut opts = BindOpts::default();
-    opts.hyper.recv_window_bytes = 1_048_576;
-    crate::node::machine_memory::set_recv_window_in_force(262_144);
+    opts.hyper.recv_window = recv_window(768, 0, None);
+    set_recv_window_in_force(Some(recv_window(256, 0, None)));
 
     // when: the transport options are built
     let built = hyper_opts(&opts, None);
 
     // then: the window in force wins over the caller's
-    assert_eq!(built.recv_window_bytes, 262_144);
+    assert_eq!(built.recv_window, recv_window(256, 0, None));
 
-    // given: the window in force is 1 MiB, and the caller's options carry the default
-    crate::node::machine_memory::set_recv_window_in_force(1_048_576);
+    // given: the window in force is the rule with a 16 MiB budget, and the caller's options carry the default
+    let budget = recv_window(0, 16, None);
+    set_recv_window_in_force(Some(budget));
     let built = hyper_opts(&BindOpts::default(), None);
 
     // then: the default does not leak through
-    assert_eq!(built.recv_window_bytes, 1_048_576);
-    crate::node::machine_memory::set_recv_window_in_force(0);
+    assert_eq!(built.recv_window, budget);
+    set_recv_window_in_force(None);
 }
 
 /// A stub whose `close` counts its calls and, with `hang`, never finishes.

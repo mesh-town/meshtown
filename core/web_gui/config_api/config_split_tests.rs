@@ -18,7 +18,8 @@ const INPUT: &str = r#"{
     "node": {
       "memory_warn_mib": 500,
       "memory_exit_mib": 800,
-      "recv_window_kib": 1024,
+      "recv_window_fixed_kib": 1024,
+      "recv_budget_mib": 32,
       "name": "Kitchen \"1\""
     },
     "network": {
@@ -132,7 +133,8 @@ const BODY_TEXT: &str = r#"{
       "memory_exit_mib": 800,
       "memory_warn_mib": 500,
       "name": "Kitchen \"1\"",
-      "recv_window_kib": 1024
+      "recv_budget_mib": 32,
+      "recv_window_fixed_kib": 1024
     },
     "ports": {
       "opened": [
@@ -200,7 +202,8 @@ const BODY_TEXT: &str = r#"{
     "tunnel.reason"
   ],
   "restart_fields": [
-    "node.recv_window_kib",
+    "node.recv_window_fixed_kib",
+    "node.recv_budget_mib",
     "net.relay",
     "socks.enabled",
     "socks.port",

@@ -26,6 +26,8 @@ mod contract_tests;
 #[cfg(test)]
 mod probe_tests;
 #[cfg(test)]
+mod recv_window_tests;
+#[cfg(test)]
 mod relay_contract_tests;
 #[cfg(test)]
 pub(crate) mod test_cluster;

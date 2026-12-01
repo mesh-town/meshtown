@@ -146,7 +146,7 @@ fn hyper_opts(
     crate::transport::net_hyper::HyperOpts {
         watch_net: !cfg!(test),
         table_file,
-        recv_window_bytes: crate::node::machine_memory::recv_window_in_force(),
+        recv_window: crate::node::machine_memory::recv_window_in_force(),
         ..opts.hyper.clone()
     }
 }

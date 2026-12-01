@@ -29,7 +29,7 @@ use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory, PeeroxideServer};
 
 mod bind;
 mod dialer;
-mod factory;
+pub(crate) mod factory;
 mod gate_restart;
 mod held;
 mod hints;
@@ -82,18 +82,18 @@ pub struct HyperOpts {
     pub watch_net: bool,
     /// File of the saved DHT table: read before the node starts, written while it runs and on close; `None` — off.
     pub table_file: Option<PathBuf>,
-    /// Cap on the receive window of every stream, bytes.
-    pub recv_window_bytes: u32,
+    /// Receive side of the stream limits: the window cap and the memory budget.
+    pub recv_window: crate::node::machine_memory::RecvWindow,
 }
 
-/// The 256 KiB window is the cautious value for a short-lived transport brought up without process settings.
+/// The automatic rule by an unknown RAM is the value for a short-lived transport brought up without process settings.
 impl Default for HyperOpts {
     fn default() -> Self {
         HyperOpts {
             bootstrap: None,
             watch_net: false,
             table_file: None,
-            recv_window_bytes: 256 * 1024,
+            recv_window: crate::node::machine_memory::recv_window(0, 0, None),
         }
     }
 }

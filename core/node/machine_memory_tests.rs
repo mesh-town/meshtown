@@ -14,30 +14,27 @@ mod defaults {
                 MemoryDefaults::SMALL.max_streams,
                 MemoryDefaults::SMALL.warn_mib,
                 MemoryDefaults::SMALL.rss_guard,
-                MemoryDefaults::SMALL.stream_window_kib,
-                MemoryDefaults::SMALL.recv_window_kib
+                MemoryDefaults::SMALL.stream_window_kib
             ),
-            (20, 24, true, 128, 256)
+            (20, 24, true, 128)
         );
         assert_eq!(
             (
                 MemoryDefaults::MIDDLE.max_streams,
                 MemoryDefaults::MIDDLE.warn_mib,
                 MemoryDefaults::MIDDLE.rss_guard,
-                MemoryDefaults::MIDDLE.stream_window_kib,
-                MemoryDefaults::MIDDLE.recv_window_kib
+                MemoryDefaults::MIDDLE.stream_window_kib
             ),
-            (150, 64, true, 0, 256)
+            (150, 64, true, 0)
         );
         assert_eq!(
             (
                 MemoryDefaults::LARGE.max_streams,
                 MemoryDefaults::LARGE.warn_mib,
                 MemoryDefaults::LARGE.rss_guard,
-                MemoryDefaults::LARGE.stream_window_kib,
-                MemoryDefaults::LARGE.recv_window_kib
+                MemoryDefaults::LARGE.stream_window_kib
             ),
-            (200, 400, false, 0, 4096)
+            (200, 400, false, 0)
         );
     }
 
@@ -65,7 +62,6 @@ mod defaults {
     #[test]
     fn unknown_ram_gets_pc_defaults() {
         assert_eq!(for_ram(None), MemoryDefaults::LARGE);
-        assert_eq!(for_ram(None).recv_window_kib, 4096);
     }
 }
 
@@ -154,98 +150,84 @@ mod line {
 
     #[test]
     fn names_ram_streams_and_warn() {
-        let known = memory_line(Some(497 * MIB), 50, 64, 256);
-        assert!(known.contains("machine 497 MiB"), "got: {known}");
-        assert!(known.contains("exit streams 50"), "got: {known}");
-        assert!(known.contains("warn 64 MiB"), "got: {known}");
+        let fixed = RecvWindow {
+            max_bytes: 262_144,
+            budget_bytes: None,
+        };
+        let known = memory_line(Some(497 * MIB), 50, 64, fixed);
+        assert_eq!(
+            known,
+            "memory: machine 497 MiB, exit streams 50, warn 64 MiB, recv window 256 KiB fixed"
+        );
 
-        let unknown = memory_line(None, 200, 400, 4096);
-        assert!(unknown.contains("unknown"), "got: {unknown}");
-        assert!(unknown.contains("exit streams 200"), "got: {unknown}");
-        assert!(unknown.contains("warn 400 MiB"), "got: {unknown}");
-        assert!(unknown.ends_with("recv window 4096 KiB"), "got: {unknown}");
-    }
-
-    #[cfg(feature = "net-hyper")] // the settings file exists only with net-hyper
-    #[test]
-    fn default_line_says_256() {
-        let key = crate::config::config_file::ProcessSettings::default().node_recv_window_kib;
-        let kib = u64::from(recv_window_bytes(key, MemoryDefaults::LARGE, None, 200) / 1024);
-        let line = memory_line(None, 200, 400, kib);
-        assert!(line.ends_with("recv window 256 KiB"), "got: {line}");
+        let auto = recv_window(0, 0, None);
+        let unknown = memory_line(None, 200, 400, auto);
+        assert_eq!(
+            unknown,
+            "memory: machine unknown, exit streams 200, warn 400 MiB, recv window auto to 4096 KiB, recv budget 128 MiB"
+        );
     }
 }
 
-#[cfg(feature = "net-hyper")] // the settings file exists only with net-hyper
-mod recv_window {
-    use super::*;
-    use crate::config::config_file::ProcessSettings;
+const MAX: u32 = 4_194_304;
+const BYTES_PER_MIB: u64 = 1024 * 1024;
 
-    const LARGE: MemoryDefaults = MemoryDefaults::LARGE;
-
-    fn window(key: u64, d: MemoryDefaults, ram: Option<u64>, streams: u64) -> u32 {
-        recv_window_bytes(key, d, ram, streams)
+#[test]
+fn fixed_key_gives_the_fixed_window() {
+    for ram in [None, Some(16 * MIB), Some(16 * 1024 * MIB)] {
+        let w = recv_window(256, 0, ram);
+        assert_eq!((w.max_bytes, w.budget_bytes), (262_144, None));
+        let w = recv_window(768, 64, ram);
+        assert_eq!((w.max_bytes, w.budget_bytes), (786_432, None));
     }
+}
 
-    #[test]
-    fn large_window_follows_machine_memory() {
-        let cases = [
-            (600 * MIB, 512),
-            (1_048_576, 768),
-            (2_014_936, 1792),
-            (4_014_080, 3584),
-            (4_423_680, 4096),
-            (64 * 1024 * MIB, 4096),
-        ];
-        for (ram, kib) in cases {
-            assert_eq!(window_for_ram_kib(ram, 200, 4096), kib, "ram {ram}");
-            assert_eq!(window(0, LARGE, Some(ram), 200), kib as u32 * 1024);
-        }
+#[test]
+fn zero_keys_give_the_budget_by_ram() {
+    let cases = [(16, 2), (64, 4), (128, 8), (2048, 128), (16_384, 128)];
+    for (ram_mib, budget_mib) in cases {
+        let w = recv_window(0, 0, Some(ram_mib * MIB));
+        assert_eq!(w.max_bytes, MAX, "ram {ram_mib}");
+        assert_eq!(
+            w.budget_bytes,
+            Some(budget_mib * BYTES_PER_MIB),
+            "ram {ram_mib}"
+        );
     }
+}
 
-    #[test]
-    fn unknown_memory_keeps_the_tier_window() {
-        assert_eq!(window(0, LARGE, None, 200), 4_194_304);
-        assert_eq!(window(0, MemoryDefaults::SMALL, None, 20), 262_144);
-    }
+#[test]
+fn unknown_ram_gets_the_largest_budget() {
+    let w = recv_window(0, 0, None);
+    assert_eq!(
+        (w.max_bytes, w.budget_bytes),
+        (MAX, Some(128 * BYTES_PER_MIB))
+    );
+}
 
-    #[test]
-    fn small_and_middle_stay_at_256() {
-        for ram in [64 * MIB, 600 * MIB, 64 * 1024 * MIB] {
-            assert_eq!(window(0, MemoryDefaults::SMALL, Some(ram), 20), 262_144);
-            assert_eq!(window(0, MemoryDefaults::MIDDLE, Some(ram), 150), 262_144);
-        }
-    }
+#[test]
+fn budget_key_overrides_ram() {
+    let w = recv_window(0, 16, Some(64 * MIB));
+    assert_eq!(
+        (w.max_bytes, w.budget_bytes),
+        (MAX, Some(16 * BYTES_PER_MIB))
+    );
+}
 
-    #[test]
-    fn default_key_gives_256_on_every_tier() {
-        let key = ProcessSettings::default().node_recv_window_kib;
-        for (d, streams) in [
-            (MemoryDefaults::SMALL, 20),
-            (MemoryDefaults::MIDDLE, 150),
-            (LARGE, 200),
-        ] {
-            for ram in [Some(64 * 1024 * MIB), None] {
-                assert_eq!(window(key, d, ram, streams), 262_144, "{d:?} {ram:?}");
-            }
-        }
-    }
+#[test]
+fn unrecorded_window_is_the_automatic_rule() {
+    let _lock = recv_window_test_lock();
+    set_recv_window_in_force(None);
+    let w = recv_window_in_force();
+    assert_eq!(w.max_bytes, MAX);
+    assert!(w.budget_bytes.is_some());
+}
 
-    #[test]
-    fn unrecorded_window_is_256() {
-        let _lock = recv_window_test_lock();
-        set_recv_window_in_force(0);
-        assert_eq!(recv_window_in_force(), 262_144);
-    }
-
-    #[test]
-    fn window_floor_is_256() {
-        assert_eq!(window(0, LARGE, Some(1_048_576), 1000), 262_144);
-    }
-
-    #[test]
-    fn nonzero_key_overrides_the_formula() {
-        assert_eq!(window(1024, LARGE, Some(600 * MIB), 200), 1_048_576);
-        assert_eq!(window(1024, MemoryDefaults::SMALL, None, 20), 1_048_576);
-    }
+#[test]
+fn recorded_window_is_returned() {
+    let _lock = recv_window_test_lock();
+    let fixed = recv_window(256, 0, None);
+    set_recv_window_in_force(Some(fixed));
+    assert_eq!(recv_window_in_force(), fixed);
+    set_recv_window_in_force(None);
 }
