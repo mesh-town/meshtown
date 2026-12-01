@@ -36,6 +36,14 @@ pub(super) fn owner_id() -> PeerId {
     pid(7)
 }
 
+/// A peer that is no admin of the test network and sorts before the server (a claim of it makes the server yield).
+pub(super) fn stranger_before_me() -> PeerId {
+    (10..=250u8)
+        .map(pid)
+        .find(|p| p.as_bytes() < me().as_bytes())
+        .expect("no peer id sorts before the server")
+}
+
 pub(super) fn issued() -> InviteSecret {
     InviteSecret::from_bytes([7; 32])
 }

@@ -39,10 +39,10 @@ async fn settle_counts_only_admin_issue_records() {
 
 #[tokio::test]
 async fn settle_ignores_a_claim_of_a_non_admin() {
-    // given: an admin's issue record and a live claim of a plain member with a smaller id
+    // given: an admin's issue record and a live claim of a stranger with a smaller id than the server's
     let node = managed_node().await;
     node.when_issued_by(me(), now(), "Masha");
-    node.when_claimed_by(pid(1));
+    node.when_claimed_by(stranger_before_me());
     // when: the last phase runs directly
     let (code, key) = node.when_settled_directly().await;
     // then: the claim does not make the server yield
