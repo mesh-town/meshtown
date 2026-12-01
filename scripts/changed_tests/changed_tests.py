@@ -244,6 +244,8 @@ def _select_command_line_tests(path: str, src: Sources, sel: Selection) -> None:
     if path.startswith(f"{CORE}/cli/"):
         sel.integration |= {name for name in src.tests if name.startswith("cli_")}
 
+BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/")
+
 def _select_one(path: str, src: Sources, sel: Selection) -> str:
     _select_command_line_tests(path, src, sel)
     if path == BIN_MAIN:
@@ -281,6 +283,9 @@ def _select_one(path: str, src: Sources, sel: Selection) -> str:
         return "py"
     if path.endswith(".md"):
         return "no-op (md)"
+    if path.startswith(BUILD_SCRIPT_DIRS):
+        sel.py = True
+        return "py (build scripts)"
     if path.startswith("platforms/android/"):
         sel.android = True
         return "android"
@@ -300,6 +305,8 @@ def _text_of(path: str, src: Sources) -> str:
     return src.texts[path] if path in src.texts else _read_text(Path(path))
 
 def _wants_linux_check(path: str, src: Sources) -> bool:
+    if path.startswith(BUILD_SCRIPT_DIRS):
+        return False
     if path.startswith("platforms/linux/") or path.rsplit("/", 1)[-1] in ("Cargo.toml", "Cargo.lock"):
         return True
     return path.endswith(".rs") and LINUX_CFG_RE.search(_text_of(path, src)) is not None
