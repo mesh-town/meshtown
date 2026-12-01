@@ -24,7 +24,7 @@ pub struct VoteIn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TallyInput {
     pub me: PeerId,
-    /// The creator of the network and its first administrator.
+    /// The creator of the network and its first admin.
     pub root: PeerId,
     pub votes: Vec<VoteIn>,
     /// Records of power: admissions, grants, revocations and the closing of the network.
@@ -73,13 +73,13 @@ impl Exclusion {
     }
 }
 
-/// A newcomer an administrator asked for who is not a member yet.
+/// A newcomer an admin asked for who is not a member yet.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Admission {
     pub label: Option<String>,
 }
 
-/// The closing of a network by an administrator.
+/// The closing of a network by an admin.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Closed {
     pub by: PeerId,
@@ -96,7 +96,7 @@ pub struct Ledger {
     /// Requests that do not make their subject a member yet.
     pub admissions: BTreeMap<PeerId, Admission>,
     pub admins: BTreeSet<PeerId>,
-    /// Set when an administrator closed the network.
+    /// Set when an admin closed the network.
     pub closed: Option<Closed>,
     /// The shown "invited as" note of each subject admitted by an invite; filled by `label_invited`.
     pub invited_as: BTreeMap<PeerId, String>,

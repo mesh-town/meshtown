@@ -1,5 +1,5 @@
 //! The "Stop" procedure and shutdown on "Quit"/signal: for our own node — `POST` until
-//! it is accepted and `try_wait` until the deadline, otherwise `kill`; for a foreign one — `POST` once and wait for a rejected
+//! it is accepted and `try_wait` until the deadline, otherwise `kill`; for another one — `POST` once and wait for a rejected
 //! connection. Phases and the tick are in `poller_phase.rs`.
 
 use std::process::Child;
@@ -28,7 +28,7 @@ const STOP_POST_INTERVAL: Duration = Duration::from_secs(1);
 /// Reaping after `kill` — no longer than this, in steps of `REAP_POLL_INTERVAL`.
 const REAP_AFTER_KILL_TIMEOUT: Duration = Duration::from_secs(1);
 const REAP_POLL_INTERVAL: Duration = Duration::from_millis(50);
-/// Step for checking whether a foreign node has gone after an accepted stop.
+/// Step for checking whether another node has gone after an accepted stop.
 const FOREIGN_STOP_POLL_INTERVAL: Duration = Duration::from_millis(500);
 
 /// How the "Stop" procedure for our own node ended.
@@ -168,7 +168,7 @@ impl Poller {
         OwnStopOutcome::Killed
     }
 
-    /// The "Stop" procedure for a foreign node: `POST` once, wait for a rejected connection. `true` means
+    /// The "Stop" procedure for another node: `POST` once, wait for a rejected connection. `true` means
     /// it went away, `false` means it stayed.
     async fn stop_foreign(&mut self) -> bool {
         let deadline = Instant::now() + self.timing.stop_wait;
@@ -190,7 +190,7 @@ impl Poller {
         self.wait_until_stopped(deadline).await
     }
 
-    /// Waits until the foreign node refuses connections or the deadline passes. `true` means it went away.
+    /// Waits until the other node refuses connections or the deadline passes. `true` means it went away.
     async fn wait_until_stopped(&mut self, deadline: Instant) -> bool {
         loop {
             let left = deadline.saturating_duration_since(Instant::now());

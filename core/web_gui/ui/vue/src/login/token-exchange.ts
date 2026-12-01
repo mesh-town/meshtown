@@ -1,6 +1,6 @@
 /* Token from the address before mounting: exchange for a session (`POST /api/auth/token`). A temporary token is not put in
  * `sessionStorage`; a permanent one stays for the header. A failed exchange is not fatal: an old
- * node or a stub answers 404 — the page works by the header, as before. */
+ * node or a stub answers 404 — the page then works by the header. */
 
 import { setToken } from "../core/token.ts";
 import { takeTokenFromUrl } from "../shell/token-url.ts";

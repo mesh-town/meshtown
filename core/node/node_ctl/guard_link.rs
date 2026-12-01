@@ -27,7 +27,7 @@ impl NodeCtl {
             .for_each(|(id, s)| s.set(id.clone(), members.clone(), checks.clone()));
     }
 
-    /// The node has stopped: the guard's summary no longer reads it.
+    /// The node has stopped: the guard's summary does not read it.
     pub(crate) fn release_guard_sources(&self) {
         self.guard_sources
             .get()

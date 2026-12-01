@@ -4,7 +4,7 @@
 //! every name change rewrites the record; reads the peers' names and puts them into `Members` —
 //! so the name of a node with no direct connection, and a name change without reconnecting, reach
 //! the page, `peer_label` and `ports`. The name from the handshake stays: it is faster, the document is more accurate.
-//! What it doesn't do: it does not write foreign names to disk (the document replica is on disk anyway), does not keep
+//! What it doesn't do: it does not write names of other nodes to disk (the document replica is on disk anyway), does not keep
 //! tombstones (an empty or unfit name is replaced by the default name), does not touch the snapshot.
 //! Links: `node::start::serving::setup_serving` calls `spawn_node_name`;
 //! `node::running::RunningNode::set_node_name` sends the new name into the channel `MemberContext.own_name_tx`;

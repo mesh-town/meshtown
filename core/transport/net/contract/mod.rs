@@ -57,7 +57,7 @@ pub(crate) trait DiscoveryHarness {
     fn source(&self, publishes: bool) -> Arc<dyn Discovery>;
 }
 
-/// "A foreign entry as if it arrived via reconciliation": puts a `ReplicaEntry` with the given author, key, value and
+/// "Another entry as if it arrived via reconciliation": puts a `ReplicaEntry` with the given author, key, value and
 /// `ts_micros` into the `"net"` replica of node `a`; subscribers see `RemoteChange`. Only implementations that can do
 /// this (`mem`) have it; for the others the implementation sets the time and author itself.
 pub(crate) type RawPut = Arc<dyn Fn(ReplicaEntry) + Send + Sync>;
@@ -69,7 +69,7 @@ pub(crate) type RawPut = Arc<dyn Fn(ReplicaEntry) + Send + Sync>;
 /// - `a` already knows how to reach `b` and vice versa (addresses have been exchanged);
 /// - the suite opens replicas and topics itself (`open_replica`, `join_swarm`); reconciliation is switched on only by it (`start_sync`);
 /// - `_keep` holds everything that must live until the end of the test (transports, network) and is dropped together with `SyncPair`;
-/// - `raw` is `Some(f)` if the implementation can accept a foreign entry as if it arrived via reconciliation, otherwise `None`.
+/// - `raw` is `Some(f)` if the implementation can accept another entry as if it arrived via reconciliation, otherwise `None`.
 pub(crate) struct SyncPair {
     pub a: Arc<dyn SyncBackend>,
     pub b: Arc<dyn SyncBackend>,

@@ -26,7 +26,7 @@ pub(super) enum Phase {
         started_at: Instant,
         seen_200: bool,
     },
-    /// A foreign node: not started by the icon (or a new icon next to an old node of ours).
+    /// Another node: not started by the icon (or a new icon next to an old node of ours).
     ForeignNode {
         failed_poll_count: u32,
     },
@@ -62,7 +62,7 @@ impl Poller {
         Phase::Absent
     }
 
-    /// A node already answers on the port: attach to it as a foreign one.
+    /// A node already answers on the port: attach to it as another one.
     fn enter_attach(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
         self.say(format!("node is already running on the port {}", self.port));
         if let Ok(Reply::Ok(state)) = reply {

@@ -1,7 +1,7 @@
 //! The tally of an administered network: the pass over the timeline repeated until the set of pinned
 //! exclusions stops growing, and the ledger built from the result.
 //!
-//! What it does: an exclusion of an administrator voids that administrator's earlier records, which can
+//! What it does: an exclusion of an admin voids that admin's earlier records, which can
 //! void other exclusions. Every exclusion that took effect is pinned for the next pass and stays even if
 //! its author is voided later, so the set only grows and the loop ends.
 //! What it doesn't do: no I/O; the input is already parsed.
@@ -44,7 +44,7 @@ fn own_admits(me: PeerId, replay: &Replay, all: &[Event]) -> BTreeSet<PeerId> {
     own.filter(|_| outside).map(|e| e.subject).collect()
 }
 
-/// Admission records of administrators that did not make their subject a member.
+/// Admission records of admins that did not make their subject a member.
 fn requests(root: PeerId, replay: &Replay, all: &[Event]) -> BTreeMap<PeerId, Admission> {
     let open = |e: &&Event| {
         let s = e.subject;

@@ -1,5 +1,4 @@
-//! The network member record (roster format) and the clock. The mainline DHT network part has been removed;
-//! the directory name stayed the same (renaming is a separate task).
+//! The network member record (roster format) and the clock. The directory holds no mainline DHT code.
 
 pub mod record;
 

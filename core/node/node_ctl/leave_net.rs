@@ -38,7 +38,7 @@ impl PartialEq for Cmd {
 impl Eq for Cmd {}
 
 impl NodeCtl {
-    /// A stop was requested and not yet carried out. After `detach(Starting)` the phase is `Starting`,
+    /// A stop was requested and is still pending. After `detach(Starting)` the phase is `Starting`,
     /// so `true` means the request arrived while the node was restarting.
     pub(crate) fn stop_requested(&self) -> bool {
         let st = self

@@ -2,7 +2,7 @@
 //!
 //! What it does: finds the source addresses of the default route (`PrimaryIps::probe`) and
 //! puts them first, then public ones, then the rest (VM bridges, docker, etc.),
-//! and a foreign tunnel address 100.64/10 (Tailscale, CGNAT) last. Truncation to the cap
+//! and another tunnel address 100.64/10 (Tailscale, CGNAT) last. Truncation to the cap
 //! (`truncate_ranked`) cuts the tunnel first, but keeps it if there is neither a route
 //! nor a public address without it.
 //! What it does not do: it does not remove addresses and does not touch the network (UDP `connect` sends no packets).
@@ -107,10 +107,10 @@ const RANK_ROUTE: u8 = 0;
 const RANK_PUBLIC: u8 = 1;
 /// Rank: other address (VM bridges, docker, private network).
 const RANK_OTHER: u8 = 2;
-/// Rank: foreign tunnel 100.64/10.
+/// Rank: a tunnel of another VPN (100.64/10).
 const RANK_TUNNEL: u8 = 3;
 
-/// Rank of an address: default route, public, other, foreign tunnel (100.64/10; it is
+/// Rank of an address: default route, public, other, tunnel of another VPN (100.64/10; it is
 /// last even if it is the default-route address).
 fn rank(addr: &SocketAddr, primary: &PrimaryIps) -> u8 {
     let ip = addr.ip();

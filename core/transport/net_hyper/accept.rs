@@ -116,7 +116,7 @@ pub async fn accept_loop(mut incoming: Incoming, ctx: Arc<AcceptCtx>) {
     }
 }
 
-/// Parses the header of one connection; drops a foreign or slow one without a reply.
+/// Parses the header of one connection; drops an unknown or slow one without a reply.
 async fn admit(conn: DhtConnection, ctx: Arc<AcceptCtx>) {
     let key = conn.remote_public_key;
     let facts = PathFacts::accepted(&conn);

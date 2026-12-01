@@ -16,7 +16,7 @@ pub struct PathInfo {
     pub peer: PeerId,
     pub kind: PathKind,
     pub remote: Option<SocketAddr>,
-    /// Socket kind: `"mem"`, in the future `"udx"`, `"udp"`.
+    /// Socket kind: `"mem"` or a name of a real transport (`"udx"`, `"udp"`).
     pub family: &'static str,
 }
 
@@ -33,7 +33,7 @@ pub trait PacketPath: Send + Sync {
     fn as_any(&self) -> &dyn Any;
 }
 
-/// Connectivity: path search and punching. A foreign key at the address gives `WrongPeer`, no path gives `NoRoute`.
+/// Connectivity: path search and punching. An unknown key at the address gives `WrongPeer`, no path gives `NoRoute`.
 pub trait Connector: Send + Sync {
     fn kind(&self) -> &'static str;
     fn local_addr(&self) -> PeerAddr;

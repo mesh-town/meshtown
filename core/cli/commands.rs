@@ -196,7 +196,7 @@ fn resolve_source(no_config: bool, config: Option<&std::path::Path>) -> ConfigSo
     }
 }
 
-/// The current time in seconds of the Unix epoch; with a broken clock — 0 (as before).
+/// The current time in seconds of the Unix epoch; with a broken clock — 0.
 fn now_unix() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

@@ -1,9 +1,9 @@
 //! The random part of a network key: the built-in EFF word list, two words and a group of characters.
 //!
-//! What it does: stores the built-in EFF list of 7,776 words, carves a pool out of it (7,772 words —
-//! without four words with a hyphen inside, otherwise joining with hyphens is ambiguous), issues a random
-//! key part "word-word-group of 21 characters" (130.8 bits) and checks a random part
-//! retyped by a person: the words against the pool, the group against the alphabet.
+//! What it does: stores the built-in EFF list of 7,776 words and takes a pool of 7,772 words from it (the list
+//! without four words that contain a hyphen, because a hyphen in a word makes joining with hyphens ambiguous).
+//! It makes a random key part "word-word-group of 21 characters" (130.8 bits) and checks a random part that a
+//! person retyped: the words against the pool, the group against the alphabet.
 //! What it doesn't do: doesn't derive the key and doesn't parse the label — that is `network_key`; doesn't print the key.
 //! Protocol: the word list, the group alphabet, the rule "two words plus 21 characters" and the mapping
 //! of ambiguous characters are part of the key format; changing them changes which keys the program accepts.

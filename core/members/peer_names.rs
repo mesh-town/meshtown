@@ -61,7 +61,7 @@ pub fn peer_names_path_beside(config: &Path) -> Option<PathBuf> {
 }
 
 /// Reads and validates the names file for `load`: no file — an empty list without an error; bad JSON,
-/// a foreign version or a foreign network — `Err` with the reason text (without the path — the caller adds it).
+/// an unknown version or another network — `Err` with the reason text (without the path — the caller adds it).
 /// Corrupt records are skipped silently; a repeated id — the first (freshest) file record stays;
 /// beyond `MAX_NAMES` — cut off.
 fn read_valid(path: &Path, network_id: &str) -> Result<Vec<(PeerId, String)>, String> {
@@ -102,7 +102,7 @@ fn read_valid(path: &Path, network_id: &str) -> Result<Vec<(PeerId, String)>, St
 
 impl PeerNames {
     /// Reads the storage from disk; never fails. `path = None` or no file — an empty
-    /// storage silently; a read/parse error, a foreign version or a foreign network — an empty storage
+    /// storage silently; a read/parse error, an unknown version or another network — an empty storage
     /// and a log line. The path is kept even for an empty result: the next write goes into it.
     pub fn load(path: Option<&Path>, network_id: &str) -> PeerNames {
         let entries = match path {

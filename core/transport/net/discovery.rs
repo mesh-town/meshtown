@@ -1,4 +1,4 @@
-//! Source of node information (discovery plugin): publishes its own address and returns foreign ones.
+//! Source of node information (discovery plugin): publishes its own address and returns unknown ones.
 //! Merging of sources is in `discovery_mux`, only the trait is here.
 
 use crate::transport::net::addr::PeerAddr;

@@ -30,7 +30,7 @@ pub fn welcome(admission_key: &[u8; 32], me: PeerId, peer: PeerId, topic: &[u8; 
     }
 }
 
-/// The dialer: sends `Hello`, waits for `Welcome`; a foreign tag or another frame is `Refused`.
+/// The dialer: sends `Hello`, waits for `Welcome`; an unknown tag or another frame is `Refused`.
 pub async fn dial_handshake(
     pair: &mut StreamPair,
     admission_key: &[u8; 32],

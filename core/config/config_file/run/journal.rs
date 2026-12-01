@@ -22,7 +22,7 @@ pub(super) struct LogInputs<'a> {
     pub(super) cli_override_paths: &'a [&'static str],
 }
 
-/// Prints the `prepare` outcome to the log, line by line — as before at the end of the function.
+/// Prints the `prepare` outcome to the log, line by line.
 pub(super) fn log_outcome(inputs: LogInputs) {
     let LogInputs {
         file_summary,

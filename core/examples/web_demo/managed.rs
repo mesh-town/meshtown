@@ -1,4 +1,4 @@
-//! Roles of the demo network, which is always managed: the administrators, the creator (root) and the deleted
+//! Roles of the demo network, which is always managed: the admins, the creator (root) and the deleted
 //! state, plus the refusals the real node gives for the role actions.
 
 use meshtown_core::transport::net::{NodeSecret, PeerId};
@@ -10,12 +10,12 @@ use crate::members_reply::demo_self_id_full;
 /// What the demo plays; the network is managed in every case.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum DemoRole {
-    /// I am the creator (root) and the only administrator.
+    /// I am the creator (root) and the only admin.
     #[default]
     Root,
-    /// I am the creator and an administrator; the first listed peer is an administrator too.
+    /// I am the creator and an admin; the first listed peer is an admin too.
     SecondAdmin,
-    /// I am an ordinary member; the two listed peers are administrators, the first one is the creator.
+    /// I am an ordinary member; the two listed peers are admins, the first one is the creator.
     Member,
 }
 
@@ -100,7 +100,7 @@ impl DemoMembers {
         self.is_admin(id) && self.roles.admins.len() == 1
     }
 
-    /// Actions of power: administrators only, and never against the creator.
+    /// Actions of power: admins only, and never against the creator.
     fn power_gate(&self, roles: &Roles, act: &MemberActionReq) -> Result<(), MemberError> {
         if !self.is_admin(ME) {
             return Err(refused("not_admin", "only administrators can do this"));

@@ -1,7 +1,7 @@
 //! Snapshot selection types: exactly the `GET /api/state` fields that the tray reads.
 //!
 //! What it does: `TraySnapshot` and the nested structs; each has `#[serde(default)]` and each field has a
-//! function from `lenient` — a missing key and a foreign type both give the same default, extra keys are ignored.
+//! function from `lenient` — a missing key and an unknown type both give the same default, extra keys are ignored.
 //! What it does not do: it does not parse a non-object with a derived `Deserialize` (an array would be read
 //! positionally) — outside code uses only `TraySnapshot::from_value`; it does not store the invite string.
 //! Links: `lenient.rs` (field readers), `crate::web_gui::RouteMode` (the route as on the server);

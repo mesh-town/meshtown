@@ -1,4 +1,4 @@
-//! Normalization of `node.name` at step 6 of `merge_with_config` (`put_merge.rs`): `null` — as before (the field
+//! Normalization of `node.name` at step 6 of `merge_with_config` (`put_merge.rs`): `null` keeps the config value (the field
 //! is removed, then the value from the file is substituted as read-only); a string empty after `trim`
 //! gets a random pool name. A failure of the system generator leaves the string as is — then
 //! `trim_and_validate_node_name` in `config_file::parse_text` rejects it (422).

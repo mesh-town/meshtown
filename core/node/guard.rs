@@ -1,9 +1,9 @@
 //! The node's memory guard: a separate OS thread `mem-guard` measures the process RSS once a second.
 //!
-//! Why: an exit node can grow by hundreds of MB in a minute and die of OOM, while `[status]`
-//! is printed every 60 s and doesn't catch this. An OS thread, not a tokio task: when the runtime chokes it
-//! keeps working. Above threshold 1 it prints a `[guard]` summary (what holds the memory), above
-//! threshold 2 — the summary once and `exit(3)`, before the computer goes into swap.
+//! Why: an exit node can grow by hundreds of MB in a minute and die of OOM, but the node prints `[status]`
+//! only every 60 s and does not catch this. The guard is an OS thread, not a tokio task, so it keeps working when the
+//! runtime is overloaded. Above threshold 1 it prints a `[guard]` summary (what holds the memory). Above
+//! threshold 2 it prints the summary once and calls `exit(3)` before the computer starts to swap.
 //! The `GuardHandle` handle lives in `ProcessServices` (one guard per process): `stop` ends the thread, the tick wait is interrupted at once.
 //! The summary reads every live node's `Members` and `Checks` through `GuardSources`; between nodes there are none.
 //! Links: `Members` (connections and paths), `Checks` (running checks), `telemetry::rss_kib`.

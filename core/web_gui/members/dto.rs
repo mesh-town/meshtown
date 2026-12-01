@@ -11,7 +11,7 @@ pub struct MembersReply {
     pub me_pending: bool,
     /// Administrators of the network (full ids).
     pub admins: Vec<String>,
-    /// This node is an administrator.
+    /// This node is an admin.
     pub me_admin: bool,
     /// The creator of the network (full id), whose role cannot be taken away; set by `set_root`.
     pub root: Option<String>,
@@ -25,7 +25,7 @@ pub struct MembersReply {
 }
 
 impl MembersReply {
-    /// Takes the creator from the key of the network, not from the administrators seen.
+    /// Takes the creator from the key of the network, not from the admins seen.
     pub fn set_root(&mut self, root: &crate::transport::net::PeerId) {
         self.root = Some(root.to_string());
     }
@@ -47,7 +47,7 @@ pub struct MemberRow {
     #[serde(rename = "self")]
     pub is_self: bool,
     pub online: bool,
-    /// The node is an administrator.
+    /// The node is an admin.
     pub admin: bool,
     pub status: &'static str,
     pub excluded: Option<ExcludedInfo>,
@@ -57,11 +57,11 @@ pub struct MemberRow {
     pub last_seen_sec: Option<u64>,
     pub last_refusal: Option<RefusalInfo>,
     pub admission: Option<AdmissionInfo>,
-    /// The note the administrators made when inviting this node; `null` when none or the viewer is not an administrator.
+    /// The note the admins made when inviting this node; `null` when none or the viewer is not an admin.
     pub invited_as: Option<String>,
 }
 
-/// A request for the list that waits for an administrator.
+/// A request for the list that waits for an admin.
 #[derive(Clone, Debug, Serialize)]
 pub struct AdmissionInfo {
     /// The note of the invitation (for whom it was made); `null` when there is none.

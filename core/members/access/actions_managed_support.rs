@@ -18,9 +18,9 @@ use crate::transport::net::{PeerId, Replica, ReplicaEntry};
 /// Where `me` stands in the administered network.
 #[derive(Clone, Copy)]
 pub(super) enum Seat {
-    /// The creator and the only administrator.
+    /// The creator and the only admin.
     Root,
-    /// Granted the role by the root, who is another administrator.
+    /// Granted the role by the root, who is another admin.
     Admin,
     /// Admitted by the root, no role.
     Member,
@@ -111,7 +111,7 @@ impl World {
         self.given_exclude(at, who, who);
     }
 
-    /// `node` is admitted and made an administrator by the root.
+    /// `node` is admitted and made an admin by the root.
     pub(super) fn given_administrator(&self, node: PeerId) {
         self.given_admit(1, self.root, node);
         self.given_grant(2, self.root, node);

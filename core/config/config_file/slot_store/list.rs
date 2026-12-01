@@ -35,7 +35,7 @@ fn slot_of_entry(main: &Path, entry: &std::fs::DirEntry) -> Option<NetSlotOnDisk
 }
 
 /// Returns the slots under `nets/` beside `main`: parsed ones by `(created_unix, id)`, the rest by id.
-/// No `nets/` — empty, nothing is created; foreign names, files and set-aside folders are skipped.
+/// No `nets/` — empty, nothing is created; unknown names, files and set-aside folders are skipped.
 pub fn list_net_slots(main: &Path) -> Vec<NetSlotOnDisk> {
     let dir = nets_dir(main);
     let entries = match std::fs::read_dir(&dir) {

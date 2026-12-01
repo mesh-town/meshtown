@@ -24,7 +24,7 @@ pub struct NetRoles {
     pub me_admin: bool,
     pub admins: Vec<String>,
     pub abilities: Abilities,
-    /// Who removed this node from the network, when an administrator did: full id and name.
+    /// Who removed this node from the network, when an admin did: full id and name.
     pub excluded_by: Option<(String, String)>,
     /// The note given with that removal, when there is one.
     pub excluded_reason: Option<String>,
@@ -96,7 +96,7 @@ impl NetRoles {
     }
 }
 
-/// The author of the exclusion of this node, when an administrator excluded it (a leave has no author):
+/// The author of the exclusion of this node, when an admin excluded it (a leave has no author):
 /// the author of the record, with the name the list knows for it or else its short id.
 fn excluded_by(r: &MembersReply) -> Option<(String, String)> {
     let mine = r.members.iter().find(|m| m.is_self)?;
@@ -109,7 +109,7 @@ fn excluded_by(r: &MembersReply) -> Option<(String, String)> {
     Some((by.clone(), name))
 }
 
-/// The note of the removal of this node, when an administrator removed it and gave one.
+/// The note of the removal of this node, when an admin removed it and gave one.
 fn excluded_reason(r: &MembersReply) -> Option<String> {
     let mine = r.members.iter().find(|m| m.is_self)?;
     let gone = mine.excluded.as_ref().filter(|e| e.how == "removed")?;

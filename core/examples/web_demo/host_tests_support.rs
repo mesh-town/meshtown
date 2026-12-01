@@ -32,7 +32,7 @@ pub(crate) async fn setup(nets: u8) -> Demo {
     setup_with(nets, &[]).await
 }
 
-/// `setup` with more flags, for example `--second-admin` so that this computer is not the last administrator.
+/// `setup` with more flags, for example `--second-admin` so that this computer is not the last admin.
 pub(crate) async fn setup_with(nets: u8, more: &[&str]) -> Demo {
     let turn = ONE_AT_A_TIME.lock().await;
     let nets = nets.to_string();

@@ -3,7 +3,7 @@
 //! - `process` — the process services: the memory guard;
 //! - `add_slot` — adding a network at run time;
 //! - `admit_watch` — spending a held invite when the members turn the node away;
-//! - `closed_watch` — leaving a network that an administrator closed;
+//! - `closed_watch` — leaving a network that an admin closed;
 //! - `control` — the page's view of the slot map (`HostControl`);
 //! - `launch` — starting one network slot;
 //! - `notices` — what the page is told and must acknowledge (a deleted network);

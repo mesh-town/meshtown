@@ -21,7 +21,7 @@ pub(crate) struct Exit {
 
 pub(crate) enum Standing {
     Member,
-    /// Asked to join and waits for an administrator.
+    /// Asked to join and waits for an admin.
     Pending,
     Unlisted,
     Excluded(Exit),
@@ -36,14 +36,14 @@ pub(crate) struct Entry {
     pub(crate) blocked: bool,
     /// For whom the invitation of a pending node was made.
     pub(crate) label: Option<String>,
-    /// The note the member was invited under; shown to administrators only.
+    /// The note the member was invited under; shown to admins only.
     pub(crate) invited_as: Option<String>,
 }
 
 pub(crate) struct DemoMembers {
     pub(crate) me_excluded: bool,
     pub(crate) entries: Vec<Entry>,
-    /// Administrators and the creator of the network.
+    /// Admins and the creator of the network.
     pub(crate) roles: Roles,
 }
 
@@ -129,7 +129,7 @@ fn push_outsiders(entries: &mut Vec<Entry>, gone: Exit, with_pending: bool) {
 impl DemoMembers {
     /// You, `peer-one` (ordinary), `peer-two`,
     /// `peer-three` (banned) and `stray-laptop` (not in the list); with `--members-pending` also
-    /// `anna-laptop`, which waits for an administrator.
+    /// `anna-laptop`, which waits for an admin.
     pub(crate) fn new(peers: &[DemoPeer], opts: &DemoNetworkOptions) -> Self {
         let mut entries = vec![entry(
             ME.to_string(),

@@ -12,24 +12,24 @@ pub(crate) enum MemberCmd {
     /// List the members of the town: who is in it, who waits for admission, who is online
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member list [--net <NETWORK>] [--json]")]
     List,
-    /// Admit a member who waits for admission (administrators only)
+    /// Admit a member who waits for admission (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member admit <MEMBER> [--net <NETWORK>] [--json]")]
     Admit {
         /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
-    /// Remove a member from the town for everyone (administrators only)
+    /// Remove a member from the town for everyone (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member exclude <MEMBER> [--reason <TEXT>] [--net <NETWORK>] [--json]")]
     Exclude {
         /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
-        /// Why the member is removed, up to 80 characters; the removed member and administrators see it.
+        /// Why the member is removed, up to 80 characters; the removed member and admins see it.
         #[arg(long, value_name = "TEXT")]
         reason: Option<String>,
     },
-    /// Withdraw the removal of a member (administrators only)
+    /// Withdraw the removal of a member (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member unexclude <MEMBER> [--net <NETWORK>] [--json]")]
     Unexclude {
         /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
@@ -50,13 +50,13 @@ pub(crate) enum MemberCmd {
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
     },
-    /// Make a member an administrator, or take the role away (administrators only)
+    /// Make a member an admin, or take the role away (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member admin <MEMBER> [--revoke] [--net <NETWORK>] [--json]")]
     Admin {
         /// The member: the name (any letter case), or the start of the id from `member list` (at least 4 digits).
         #[arg(value_name = "MEMBER", help_heading = "Options")]
         member: String,
-        /// Take the administrator role away instead of giving it.
+        /// Take the admin role away instead of giving it.
         #[arg(long)]
         revoke: bool,
     },

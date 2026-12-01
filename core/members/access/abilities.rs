@@ -1,6 +1,6 @@
 //! What this node may do in its network, for the page and the tray.
 //!
-//! What it does: reads the verdicts once and answers the administrators of the network and the
+//! What it does: reads the verdicts once and answers the admins of the network and the
 //! flags of the actions that are open to this node.
 //! What it doesn't do: no checks of a concrete action (`actions` does them), no HTTP shapes.
 
@@ -16,18 +16,18 @@ pub struct Abilities {
     pub can_leave: bool,
 }
 
-/// The administrators as full ids in ascending order.
+/// The admins as full ids in ascending order.
 pub fn admins_of(v: &Verdicts) -> Vec<String> {
     v.ledger.admins.iter().map(|p| p.to_string()).collect()
 }
 
-/// The flags for this node: the administrators may do everything but leave as the last one.
+/// The flags for this node: the admins may do everything but leave as the last one.
 pub fn abilities(v: &Verdicts) -> Abilities {
     abilities_of(v.ledger.is_admin(&v.me), v.ledger.admins.len())
 }
 
-/// The same flags from the facts alone: whether this node is an administrator and how many administrators
-/// there are. The only administrator may not leave: the network would stay without one.
+/// The same flags from the facts alone: whether this node is an admin and how many admins
+/// there are. The only admin may not leave: the network would stay without one.
 pub fn abilities_of(me_admin: bool, admin_count: usize) -> Abilities {
     Abilities {
         can_invite: me_admin,

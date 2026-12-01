@@ -24,12 +24,12 @@ pub struct NetBrief {
     pub me_pending: bool,
     pub peers_online: u64,
     pub peers_total: u64,
-    /// This node is an administrator of the network.
+    /// This node is an admin of the network.
     pub me_admin: bool,
     pub can_invite: bool,
     /// This computer is kept out of the network (`state.members.admission_refused`).
     pub admission_refused: bool,
-    /// The name (or short id) of the administrator who removed this node; `null` for a node that left.
+    /// The name (or short id) of the admin who removed this node; `null` for a node that left.
     pub excluded_by: Option<String>,
     /// The note given with that removal.
     pub excluded_reason: Option<String>,

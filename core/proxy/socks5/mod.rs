@@ -2,7 +2,7 @@
 //!
 //! What it does: reads the greeting and the request (`CONNECT` or `UDP ASSOCIATE`), builds the ten-byte server reply,
 //! parses and builds the header of a UDP datagram,
-//! and can also do the reverse — act as a client through a foreign SOCKS5 server (the console command
+//! and can also do the reverse — act as a client through another SOCKS5 server (the console command
 //! `get`).
 //! What it does not do: it accepts one login (`direct`, RFC 1929) as a route mark and nothing else, does not support the `BIND` command,
 //! and dials nowhere on its own except `client_connect`.

@@ -22,8 +22,8 @@ pub const EXIT_CODE_NOT_IN_LIST: u8 = 1;
 pub const EXIT_CODE_NO_ADDRESS: u8 = 2;
 /// The connection to the domain didn't open.
 pub const EXIT_CODE_CONNECT_FAILED: u8 = 3;
-/// The port is not allowed (the rule was removed, but the code stays in the protocol: old exits in the network still
-/// send it, and the requesting side prints its text).
+/// The port is not allowed. This exit does not send it, but old exits in the network still send it,
+/// and the requesting side prints its text.
 pub const EXIT_CODE_PORT_NOT_ALLOWED: u8 = 4;
 /// The member doesn't agree to be an exit.
 pub const EXIT_CODE_REFUSED: u8 = 5;

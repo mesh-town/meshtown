@@ -175,8 +175,7 @@ fn ip_of(hint: &AddrHint) -> Option<SocketAddr> {
     }
 }
 
-/// Builds a `PeerAddr` from a member entry: `Relay` first, then `Ip` ascending without repeats
-/// (the order of the former path through the node address).
+/// Builds a `PeerAddr` from a member entry: `Relay` first, then `Ip` ascending without repeats.
 pub fn entry_to_addr(e: &RosterEntry) -> Result<PeerAddr> {
     let mut addr = PeerAddr::new(PeerId::from_bytes(&e.id)?);
     if let Some(relay) = &e.relay {

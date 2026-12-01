@@ -8,7 +8,7 @@ use super::super::time::stamp_utc;
 use super::super::FILE_NAME;
 use crate::node::output::NET_NAME;
 
-/// Returns a new node secret: 32 random bytes, as before in `node.rs`.
+/// Returns a new node secret: 32 random bytes.
 pub fn new_secret() -> anyhow::Result<NodeSecret> {
     let mut bytes = [0u8; 32];
     crate::members::network_key::fill_random(&mut bytes)?;

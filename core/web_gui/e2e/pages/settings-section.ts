@@ -52,7 +52,7 @@ export class SettingsSection {
     this.restartBadge = page
       .getByText('Proxy port (SOCKS5 and HTTP)')
       .getByText('after restart');
-    // A read-only boolean value used to be shown as the word "on".
+    // A read-only boolean value must not show the word "on".
     this.staleEnabledText = this.root.getByText('on', { exact: true });
     this.providerDns = page.locator('#field-checks-provider_dns');
     this.dohServer = page.locator('#field-checks-doh_server');
@@ -102,7 +102,7 @@ export class SettingsSection {
     await this.saveButton.click();
   }
 
-  /** A pause longer than the 4-second timer that used to dismiss "Saved…". */
+  /** A pause longer than the 4-second timer that dismisses "Saved…". */
   async waitPastSavedTimer(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
