@@ -12,6 +12,8 @@ use crate::tunnel::service::hold::Hold;
 mod dns;
 #[path = "wall_sys.rs"]
 mod sys;
+#[path = "wall_token.rs"]
+mod token;
 #[path = "wall_warn.rs"]
 mod warn;
 #[path = "wall_watch.rs"]
@@ -153,13 +155,6 @@ impl<P: Pf + Held> Wall<P> {
         }
     }
 
-    /// The token of this run, or else the one a dead run left in the file.
-    fn token_or_saved(&self, token: &mut Option<String>) {
-        if token.is_none() {
-            *token = self.pf.saved_token();
-        }
-    }
-
     /// The device name of the hold tunnel: the one it already runs on, else the first free one.
     /// A failed listing is an error and is not remembered: a name picked blind could be a taken one.
     fn tun_name(&self) -> anyhow::Result<String> {
@@ -209,24 +204,6 @@ impl<P: Pf + Held> Wall<P> {
         self.pf.load(text)
     }
 
-    /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
-    /// (after a reboot it is void), else the filter is turned on and the new token kept.
-    fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
-        if let (None, Some(saved)) = (token.as_ref(), self.pf.saved_token()) {
-            if self.pf.holds(&saved)? {
-                *token = Some(saved);
-            }
-        }
-        if token.is_none() {
-            let taken = self.pf.enable()?;
-            if let Err(e) = self.pf.save_token(Some(&taken)) {
-                tracing::warn!("cannot keep the pf token: {e:#}");
-            }
-            *token = Some(taken);
-        }
-        Ok(())
-    }
-
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
@@ -239,28 +216,6 @@ impl<P: Pf + Held> Wall<P> {
             .take()
             .map_or(Ok(()), |t| self.give_back(&t, from_memory));
         flushed.and(released)
-    }
-
-    /// A saved token the filter does not know is nothing to give back; only the file goes.
-    fn give_back(&self, token: &str, from_memory: bool) -> anyhow::Result<()> {
-        if from_memory {
-            return self.release_and_forget(token);
-        }
-        match self.pf.holds(token) {
-            Ok(false) => self.pf.save_token(None),
-            Ok(true) => self.release_and_forget(token),
-            Err(e) => {
-                tracing::warn!("cannot ask the packet filter about the token: {e:#}");
-                self.release_and_forget(token)
-            }
-        }
-    }
-
-    /// The file goes whether or not the release worked: a token the filter does not know must not block every later try.
-    fn release_and_forget(&self, token: &str) -> anyhow::Result<()> {
-        let released = self.pf.release(token);
-        let forgotten = self.pf.save_token(None);
-        released.and(forgotten)
     }
 }
 
