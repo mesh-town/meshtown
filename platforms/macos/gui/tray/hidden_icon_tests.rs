@@ -48,7 +48,7 @@ fn settings_url_scheme() {
 #[test]
 fn hint_text_names_the_product() {
     let expected = format!(
-        "Open System Settings and switch {} on in the list of apps allowed in the menu bar.",
+        "Open System Settings. In the list of apps allowed in the menu bar, turn on {}.",
         meshtown_core::node::output::APP_NAME
     );
     assert_eq!(hint_text(), expected);
