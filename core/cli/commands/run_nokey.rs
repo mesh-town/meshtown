@@ -13,7 +13,7 @@ fn hint_lines() {
     say(
         "node",
         format!(
-            "This computer is not in a town yet. Open the {NET_NAME} page at the address above. Then click \"Join with an invite\" or \"Create a new town\"."
+            "You haven't joined a town yet. Open the {NET_NAME} page at the address above. Then click \"Join with an invite\" or \"Create a new town\"."
         ),
     );
     say(

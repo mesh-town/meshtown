@@ -49,7 +49,7 @@ pub(super) fn make_invite(
             (Phase::Up, Some(n)) => n.clone(),
             (Phase::NoNetwork, _) => {
                 return Err(ActionError::Busy(
-                    "this computer has not joined a town yet".to_string(),
+                    "you haven't joined a town yet".to_string(),
                 ))
             }
             (Phase::Stopping, _) => return Err(super::gates::busy_stopping()),

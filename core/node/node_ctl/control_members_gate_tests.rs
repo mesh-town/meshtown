@@ -17,7 +17,7 @@ mod a_node_without_a_network {
         let list = fx.when_list().await.unwrap_err();
         let act = fx.when_leave().await.unwrap_err();
 
-        let prefix = "this computer has not joined";
+        let prefix = "you haven't joined a town yet";
         assert!(busy_text(&list).starts_with(prefix), "{list:?}");
         assert!(busy_text(&act).starts_with(prefix), "{act:?}");
     }

@@ -61,7 +61,7 @@ fn print_lines(overview: &Value, slot: Option<&str>) {
     }
     if nets.iter().any(|n| n["id_hex"].is_null()) {
         eprintln!(
-            "This computer is not in a town yet. To join one, run: {} join \"<invite>\"",
+            "You haven't joined a town yet. To join one, run: {} join \"<invite>\"",
             program_name()
         );
     }

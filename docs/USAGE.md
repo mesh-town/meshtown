@@ -104,7 +104,7 @@ The file is secret because it holds the town key and the node secret. The node c
 
 If you give no key (no flag, no variable, no entry in the settings file), the node still starts if the Mesh Town page can start. When the page is ready, the node prints the line `Mesh Town page: <address> — sign-in link…` and two more lines, and waits. While no password is set, the page address contains a one-time token:
 
-    [node] This computer is not in a town yet. Open the Mesh Town page at the address above. Then click "Join with an invite" or "Create a new town".
+    [node] You haven't joined a town yet. Open the Mesh Town page at the address above. Then click "Join with an invite" or "Create a new town".
     [node] If you have an invite, run this in another terminal: meshtown join "<invite>"
 
 On the "Home" tab of the page, click "Join with an invite" or "Create a new town". The node then starts working. It does not restart the process. The node never creates a town without your action: a key appears only when you click a button on the page or run `join` or `network create`.

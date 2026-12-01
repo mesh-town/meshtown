@@ -38,7 +38,7 @@ fn key_of(reply: &Value) -> anyhow::Result<String> {
     match reply["key"].as_str() {
         Some(key) => Ok(key.to_string()),
         None => anyhow::bail!(
-            "This computer is not in a town yet. To create a town, run `{0} network create <name>`. To join a town, run `{0} join`.",
+            "You haven't joined a town yet. To create a town, run `{0} network create <name>`. To join a town, run `{0} join`.",
             program_name()
         ),
     }
