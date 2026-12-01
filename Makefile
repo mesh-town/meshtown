@@ -94,7 +94,7 @@ help:
 	@echo "make clippy-full                — acceptance: clippy in two passes (default and --no-default-features --features $(NODE_FEATURES), i.e. without tray)"
 	@echo "make core-check                — core without the node layer: clippy and tests --lib --no-default-features (cargo test --no-default-features without --lib is unsupported — it needs the node)"
 	@echo "make features-check             — node without tray (--no-default-features --features net-hyper): clippy and net_names/gate tests; run when editing cfg"
-	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux; cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check); SKIP_LINUX_CHECK=1 — skip"
+	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux; cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check-nodebug); SKIP_LINUX_CHECK=1 — skip"
 	@echo "make boundary                   — core/platform boundary: manifests, include paths and platform scripts stay on their side"
 	@echo "make check                      — test + test-fork + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + fmt-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary"
 	@echo "make dist-urls                   — no download or latest-version address points at the source repository"
@@ -271,7 +271,7 @@ features-check:
 	$(CARGO) test -p meshtown-core --no-default-features --features $(NODE_FEATURES) --test cli_client
 
 # Linux side in a container: the node without tray and the Linux platform crate, `cargo build` (check skips the errors it exists for).
-# The cache directory is persistent (LINUX_CHECK_DIR, default $(BUILD_ROOT)/linux-check).
+# The cache directory is persistent (LINUX_CHECK_DIR, default $(BUILD_ROOT)/linux-check-nodebug).
 # Needs the `container` CLI (Docker off macOS); skip with SKIP_LINUX_CHECK=1 where neither is installed.
 linux-check:
 	@if [ -n "$(SKIP_LINUX_CHECK)" ]; then echo "linux-check: skipped"; else scripts/checks/linux_check.sh; fi
