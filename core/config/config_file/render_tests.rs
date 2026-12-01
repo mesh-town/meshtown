@@ -188,20 +188,22 @@ fn net_omitted_when_default() {
 
 #[test]
 fn net_writes_only_changed_fields() {
-    // given: of the three net fields only sync differs from the default
-    let settings = settings_with_net(|net| net.sync = "mem".to_string());
+    // given: of the three net fields only discovery differs from the default
+    let settings = settings_with_net(|net| net.discovery = vec!["cache".to_string()]);
     // when: render_config_file
     let doc = rendered(&settings);
     // then: net has exactly one field, default lists are not written
-    assert_eq!(doc["config"]["net"], serde_json::json!({"sync": "mem"}));
+    assert_eq!(
+        doc["config"]["net"],
+        serde_json::json!({"discovery": ["cache"]})
+    );
 }
 
 #[test]
 fn net_roundtrip() {
-    // given: discovery and sync are not at their defaults
+    // given: discovery is not at its default
     let settings = settings_with_net(|net| {
         net.discovery = vec!["cache".to_string(), "invite".to_string()];
-        net.sync = "mem".to_string();
     });
     // when: render_config_file, then parsing its own output
     let text = render_config_file(1, 0, &test_secret(), &settings);

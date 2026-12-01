@@ -90,10 +90,12 @@ fn all_changed_differs_in_every_row() {
         crate::config::config_file::Settings::default(),
         crate::config::config_file::test_support::all_changed(),
     );
-    for f in FIELDS
-        .iter()
-        .filter(|f| f.value.is_stored_in_settings() && f.field_path != "net.transports")
-    {
+    for f in FIELDS.iter().filter(|f| {
+        // transports and sync have one allowed value in a file, so they never differ
+        f.value.is_stored_in_settings()
+            && f.field_path != "net.transports"
+            && f.field_path != "net.sync"
+    }) {
         assert_ne!(
             f.value.render_for_file(&d),
             f.value.render_for_file(&full),

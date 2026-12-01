@@ -94,8 +94,7 @@ const INPUT: &str = r#"{
       "discovery": [
         "cache",
         "invite"
-      ],
-      "sync": "mem"
+      ]
     },
     "exit": {
       "enabled": false,
@@ -181,7 +180,7 @@ const INPUT: &str = r#"{
   }
 }
 "#;
-const DEBUG_ALL: &str = r#"Settings { node.memory_warn_mib: 500, node.memory_exit_mib: 800, node.recv_window_kib: 1024, node.name: Some("Kitchen \"1\""), network.key: Some("<hidden>"), net.transports: ["hyper"], net.discovery: ["cache", "invite"], net.sync: "mem", net.relay: Network, exit.enabled: false, exit.max_streams: 40, exit.stream_window_kib: 256, exit.interface: Some("wg0"), socks.enabled: false, socks.port: 1090, socks.access: Localnet, socks.ifaces: Only(["br-lan"]), socks.strict: true, proxy.net: NetSlotId("ab2c3d"), checks.enabled: false, checks.interval_sec: 600, checks.doh_server: 9.9.9.9:443, checks.provider_dns: Some([::1]:53), checks.geo_markers: ["ünavailable hère"], probe.interval_sec: 120, probe.full_cycle: true, route.exits: [PeerId(fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618), PeerId(43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c)], ports.published: [Published { port: 8080, proto: Tcp, name: "web", audience: All }, Published { port: 9090, proto: Tcp, name: "second", audience: Nodes([PeerId(66be7e332c7a453332bd9d0a7f7db055f5c5ef1a06ada66d98b39fb6810c473a)]) }], ports.opened: [Opened { node: PeerId(0b513ad9b4924015ca0902ed079044d3ac5dbec2306f06948c10da8eb6e39f2d), port: 80, proto: Tcp, local: 8081 }], web.enabled: false, web.port: 8080, web.access: Localhost, web.ifaces: Any, log.ring_lines: 500, autostart.enabled: false, tunnel.enabled: false, tunnel.apps: ["chrome.exe"], tunnel.apps_mode: Selected }"#;
+const DEBUG_ALL: &str = r#"Settings { node.memory_warn_mib: 500, node.memory_exit_mib: 800, node.recv_window_kib: 1024, node.name: Some("Kitchen \"1\""), network.key: Some("<hidden>"), net.transports: ["hyper"], net.discovery: ["cache", "invite"], net.sync: "mesh", net.relay: Network, exit.enabled: false, exit.max_streams: 40, exit.stream_window_kib: 256, exit.interface: Some("wg0"), socks.enabled: false, socks.port: 1090, socks.access: Localnet, socks.ifaces: Only(["br-lan"]), socks.strict: true, proxy.net: NetSlotId("ab2c3d"), checks.enabled: false, checks.interval_sec: 600, checks.doh_server: 9.9.9.9:443, checks.provider_dns: Some([::1]:53), checks.geo_markers: ["ünavailable hère"], probe.interval_sec: 120, probe.full_cycle: true, route.exits: [PeerId(fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618), PeerId(43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c)], ports.published: [Published { port: 8080, proto: Tcp, name: "web", audience: All }, Published { port: 9090, proto: Tcp, name: "second", audience: Nodes([PeerId(66be7e332c7a453332bd9d0a7f7db055f5c5ef1a06ada66d98b39fb6810c473a)]) }], ports.opened: [Opened { node: PeerId(0b513ad9b4924015ca0902ed079044d3ac5dbec2306f06948c10da8eb6e39f2d), port: 80, proto: Tcp, local: 8081 }], web.enabled: false, web.port: 8080, web.access: Localhost, web.ifaces: Any, log.ring_lines: 500, autostart.enabled: false, tunnel.enabled: false, tunnel.apps: ["chrome.exe"], tunnel.apps_mode: Selected }"#;
 
 fn render_of(s: &Settings) -> String {
     render_config_file(REV, NOW, &test_secret(), s)

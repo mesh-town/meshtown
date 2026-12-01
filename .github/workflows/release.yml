@@ -53,7 +53,7 @@ jobs:
           {"target": "x86_64-pc-windows-msvc", "os": "windows-latest", "zig": false}
         ]
 
-  # Kept while older nodes look up the latest version in this repository.
+  # Publishes the release in this repository. The other jobs wait for it.
   publish:
     name: publish release
     needs: [check-tag, build]

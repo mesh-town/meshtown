@@ -6,7 +6,7 @@
 //! What it does: a pair of loopback nodes (`socks_pair::pair`), A picks B as the only exit,
 //! SOCKS CONNECT to `DOMAIN`, two background jobs — a writer (no pauses) and an echo reader.
 //! What it doesn't do: it doesn't check that the stream closed at the client, and doesn't run a stop under packet
-//! loss (`core/tests/lossy_link*.rs`).
+//! loss.
 //! Links: `meshtown_core::node::RunningNode::shutdown`, `meshtown_core::proxy::socks5::client_connect`.
 
 #[path = "common/socks_pair.rs"]

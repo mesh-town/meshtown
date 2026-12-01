@@ -271,21 +271,21 @@ fn put_without_web_access_keeps_file_value() {
 
 #[test]
 fn put_keeps_net() {
-    // given: a file with net.sync = "mem"
+    // given: a file with net.discovery = ["cache"]
     let dir = temp_dir();
-    let mut state = new_state_with_net_sync(&dir, "mem");
+    let mut state = new_state_with_net_discovery(&dir, &["cache"]);
     let node = StubNode::new();
     let rev = state.file_report.rev;
     // when: a PUT with a patch that does not touch the net section but rewrites the file
     let body = put_body(rev, serde_json::json!({"exit": {"enabled": false}}));
     let (status, v) = body_json(state.put(&body, &node));
-    // then: the file is rewritten, and net.sync in it is still "mem"
+    // then: the file is rewritten, and net.discovery in it is still ["cache"]
     assert_eq!(status, StatusCode::OK);
     assert!(v["changed"]
         .as_array()
         .unwrap()
         .contains(&Value::String("exit.enabled".to_string())));
-    assert_eq!(net_sync_in_file(&dir), "mem");
+    assert_eq!(net_discovery_in_file(&dir), vec!["cache".to_string()]);
     cleanup(&dir);
 }
 
@@ -346,9 +346,9 @@ mod former_transport_key {
 }
 
 /// Page state over a file in which `net.sync` is already written with the value `sync`.
-fn new_state_with_net_sync(dir: &Path, sync: &str) -> ConfigState {
+fn new_state_with_net_discovery(dir: &Path, discovery: &[&str]) -> ConfigState {
     let net = crate::transport::net::NetChoice {
-        sync: sync.to_string(),
+        discovery: discovery.iter().map(|n| n.to_string()).collect(),
         ..Settings::default().net.net_choice
     };
     let settings = Settings {
@@ -364,10 +364,10 @@ fn new_state_with_net_sync(dir: &Path, sync: &str) -> ConfigState {
     new_state(dir)
 }
 
-/// `net.sync` as written in the config file on disk.
-fn net_sync_in_file(dir: &Path) -> String {
+/// `net.discovery` as written in the config file on disk.
+fn net_discovery_in_file(dir: &Path) -> Vec<String> {
     match config_file::load_config_file(&dir.join("config.json")) {
-        LoadedConfigFile::Parsed(p) => p.settings.net.net_choice.sync,
+        LoadedConfigFile::Parsed(p) => p.settings.net.net_choice.discovery,
         other => panic!("expected ParsedConfigFile, got {other:?}"),
     }
 }

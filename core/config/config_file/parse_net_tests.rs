@@ -22,21 +22,14 @@ fn empty_object_is_default() {
 }
 
 #[test]
-fn sync_mem_taken() {
-    // given: "sync": "mem"
+fn sync_mem_is_field_error() {
+    // given: "sync": "mem" (a test-only name)
     // when: parsing
     let p = parse_net(r#"{"sync": "mem"}"#);
-    // then: sync is taken, the lists are defaults, no errors or unknown keys
-    let d = NetChoice::default();
-    assert_eq!(p.settings.net.net_choice.sync, "mem");
-    assert_eq!(p.settings.net.net_choice.transports, d.transports);
-    assert_eq!(p.settings.net.net_choice.discovery, d.discovery);
-    assert_eq!(p.field_errors, vec![]);
-    assert!(
-        p.unknown_paths.is_empty(),
-        "sync is a known key: {:?}",
-        p.unknown_paths
-    );
+    // then: one net.sync error, sync is the default
+    assert_eq!(p.field_errors.len(), 1, "{:?}", p.field_errors);
+    assert_eq!(p.field_errors[0].field_path, "net.sync");
+    assert_eq!(p.settings.net.net_choice.sync, "mesh");
 }
 
 #[test]
@@ -64,7 +57,7 @@ fn unknown_sync_lists_mesh() {
     assert_eq!(p.field_errors.len(), 1, "{:?}", p.field_errors);
     let message = &p.field_errors[0].message;
     assert!(
-        message.contains("mem, mesh"),
+        message.contains("one of: mesh"),
         "no list of built-in ones: {message}"
     );
 }
@@ -79,7 +72,7 @@ fn sync_unknown_name_is_field_error() {
     let err = &p.field_errors[0];
     assert_eq!(err.field_path, "net.sync");
     assert!(
-        err.message.contains("mem, mesh"),
+        err.message.contains("one of: mesh"),
         "no list of built-in ones: {}",
         err.message
     );

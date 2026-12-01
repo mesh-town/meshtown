@@ -1,11 +1,11 @@
 use super::*;
 
 #[test]
-fn sync_names_are_mem_and_mesh() {
+fn sync_names_are_mesh_only() {
     // given: any node build
     // when: the node asks for the built syncs
-    // then: two — in memory and its own mesh, in that order
-    assert_eq!(sync(), vec!["mem", "mesh"]);
+    // then: only mesh; mem can't be chosen from the config
+    assert_eq!(sync(), vec!["mesh"]);
 }
 
 #[test]

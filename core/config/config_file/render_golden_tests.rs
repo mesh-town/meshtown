@@ -119,7 +119,6 @@ const ALL_CHANGED_TEXT: &str = r#"{
         "cache",
         "invite"
       ],
-      "sync": "mem",
       "relay": "off"
     },
     "exit": {

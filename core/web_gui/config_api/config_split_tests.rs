@@ -28,8 +28,7 @@ const INPUT: &str = r#"{
       "discovery": [
         "cache",
         "invite"
-      ],
-      "sync": "mem"
+      ]
     },
     "exit": {
       "enabled": false
@@ -123,8 +122,7 @@ const BODY_TEXT: &str = r#"{
       "discovery": [
         "cache",
         "invite"
-      ],
-      "sync": "mem"
+      ]
     },
     "network": {
       "label": "",

@@ -207,7 +207,7 @@ fn expected_messages() -> Vec<(String, String)> {
             ),
         ),
         e("net.relay", r#"file has "nope", expected off or network; using default network"#),
-        e("net.sync", r#"file has "nope", expected one of: mem, mesh; using default mesh"#),
+        e("net.sync", r#"file has "nope", expected one of: mesh; using default mesh"#),
         e(
             "net.transports",
             &format!(

@@ -132,6 +132,18 @@ fn net_sync_unknown_name_is_error() {
 }
 
 #[test]
+fn net_sync_mem_is_field_error() {
+    // given: the file sets net.sync = "mem" (a test-only name)
+    let p = parse("net", "sync", json!("mem"));
+    // then: the field is an error and the default stays
+    assert_eq!(
+        p.settings.net.net_choice.sync,
+        crate::transport::net::NetChoice::default().sync
+    );
+    assert_eq!(p.field_errors.len(), 1);
+}
+
+#[test]
 fn expected_of_list_rows_literal() {
     // given: list rows; then: `expected()` equals the literal
     let want = |path: &str| {

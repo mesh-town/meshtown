@@ -10,7 +10,7 @@
 //! `meshtown_core::node::output::log_page`. Two tests are slow real-time tests (`#[ignore]`: they wait 5–10 s of real time),
 //! they are run with `cargo nextest run --run-ignored only -E 'binary(socks_stream_wait)'`; network calls
 //! run under an external deadline (`NET_LIMIT` 5 s, `DRY_LIMIT` 30 s for the dry ones).
-//! What it does not do: does not check `PeerConnPool::open_peer_stream` alone (that is `core/tests/exit_pool_timeout.rs`) and does not
+//! What it does not do: does not
 //! touch the HTTP proxy — cancelling the wait there is outside the task's boundary.
 //! Links: `meshtown_core::{proxy::socks5, exit::OPEN_STREAM_TIMEOUT, node::output}`; the harness is
 //! `core/tests/common/socks_pair.rs`.
@@ -25,56 +25,19 @@ use meshtown_core::exit::OPEN_STREAM_TIMEOUT;
 use meshtown_core::node::output;
 use meshtown_core::node::RunningNode;
 use meshtown_core::proxy::route::Route;
-use meshtown_core::proxy::socks5::{self, Target};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use meshtown_core::proxy::socks5;
 use tokio::net::TcpStream;
 use tokio::time::{sleep, timeout};
 
 use common::{echo_site, front_for, pair_with, silent_site, wait_exit_route, DOMAIN};
 
-/// How many streams B allows A on the exit connection (as in `core/tests/exit_pool_timeout.rs`): if
+/// How many streams B allows A on the exit connection : if
 /// the pair does not converge with 1, here it is 2 and `when_slots_taken` holds two SOCKS connections.
 const STREAMS_LIMIT: u16 = 1;
 /// The external deadline of a regular test's network step: code without a deadline fails the test instead of hanging the run.
 const NET_LIMIT: Duration = Duration::from_secs(5);
 /// The same for the dry tests that wait real seconds.
 const DRY_LIMIT: Duration = Duration::from_secs(30);
-
-mod abandoned_request {
-    use super::*;
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-    #[ignore = "the max_bidi_streams stream limit has no effect on mem: a limiter in MemConn is needed"]
-    async fn abandoned_socks_request_does_not_take_a_stream_later() {
-        // given: SOCKS #1 to DOMAIN holds the only exit stream
-        let fx = setup(echo_site().await).await;
-        let first = fx.when_slots_taken().await;
-        let mark = ring_mark();
-
-        // when: #2 sends the greeting and a request to outside.test without waiting for the reply and closes
-        // after 300 ms
-        let second = fx.when_request_sent_unanswered("outside.test").await;
-        sleep(Duration::from_millis(300)).await;
-        drop(second);
-
-        // then (1): within 2 s a line about outside.test appears in the `[socks]` ring: the client left
-        then_ring_gets(
-            mark,
-            "socks",
-            &["outside.test", "client left"],
-            Duration::from_secs(2),
-        )
-        .await;
-
-        // when: #1 is closed, #3 goes to DOMAIN
-        drop(first);
-        let third = fx.when_socks_ok(DOMAIN, NET_LIMIT).await;
-
-        // then (2): #3 got REP_OK within ≤ 5 s (when_socks_ok); (3) the exit did not open outside.test
-        then_ring_lacks(mark, "exit", "outside.test");
-        drop(third);
-    }
-}
 
 mod stream_wait_expired {
     use super::*;
@@ -195,20 +158,6 @@ impl Fixture {
             Err(e) => format!("{e:#}"),
         }
     }
-
-    /// The greeting and a request to connect to `domain:80`, the reply to the request is not read; the socket
-    /// is returned open.
-    async fn when_request_sent_unanswered(&self, domain: &str) -> TcpStream {
-        let mut stream = TcpStream::connect(self.proxy).await.unwrap();
-        let hello = [socks5::VERSION, 1, socks5::METHOD_NO_AUTH];
-        stream.write_all(&hello).await.unwrap();
-        let mut answer = [0u8; 2];
-        stream.read_exact(&mut answer).await.unwrap();
-        let request =
-            socks5::encode_socks5_request(&Target::Domain(domain.to_string()), 80).unwrap();
-        stream.write_all(&request).await.unwrap();
-        stream
-    }
 }
 
 /// The number of the log ring's last line: lines after it are new for the scenario.
@@ -234,11 +183,4 @@ async fn then_ring_gets(mark: u64, tag: &str, words: &[&str], limit: Duration) {
         );
         sleep(Duration::from_millis(50)).await;
     }
-}
-
-fn then_ring_lacks(mark: u64, tag: &str, word: &str) {
-    assert!(
-        !ring_has(mark, tag, &[word]),
-        "the [{tag}] ring has a line with the word {word:?}: someone else's request took the stream"
-    );
 }
