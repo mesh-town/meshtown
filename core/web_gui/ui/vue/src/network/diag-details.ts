@@ -5,7 +5,7 @@ import type {
   DhtInfo, LogLine, NodeRuntime, PeerAddressesAddResponse, RecordInfo, TransportInfo,
 } from "../core/api-types.ts";
 import {
-  DIAG_DHT_CONNECTED, DIAG_DHT_NONE, DIAG_RECORD_NONE, DIAG_RECORD_PUBLISHED, DIAG_ROW_DIRECTORY, DIAG_ROW_PORT, DIAG_ROW_RECORD,
+  DIAG_DHT_CONNECTED, DIAG_DHT_NONE, DIAG_RECORD_NONE, DIAG_RECORD_PUBLISHED, DIAG_ROW_DIRECTORY, DIAG_ROW_RECORD,
   diagAboutHeadText, diagAboutMemoryText, diagDhtNodesText, diagDhtRefreshedText, diagPeerAddedText, diagRecordTtlText,
 } from "./diag-texts.ts";
 import { formatLogTime } from "../log/log-view.ts";
@@ -44,8 +44,6 @@ export interface EventRow {
 export function transportRows(transport: Partial<TransportInfo> | null | undefined): TransportRow[] {
   const t: Partial<TransportInfo> = transport || {};
   return [
-    { label: "NAT", value: t.nat || DASH },
-    { label: DIAG_ROW_PORT, value: (t.listen_udp || []).join(", "), mono: true },
     { label: DIAG_ROW_DIRECTORY, value: dhtText(t.dht) },
     { label: DIAG_ROW_RECORD, value: recordText(t.record) },
   ];

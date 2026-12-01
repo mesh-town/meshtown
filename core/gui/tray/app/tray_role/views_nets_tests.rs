@@ -1,7 +1,7 @@
 //! Tests of the tray view built from the summary of all networks: which network the flat menu shows, when the menu is
 //! nested, and how the icon color and the link follow the networks.
 
-use super::super::{snapshot_view, snapshot_view_nets, views_from_state_json};
+use super::super::{snapshot_view, snapshot_view_nets, views_from_state, views_from_state_json};
 use crate::gui::tray::app::exit_menu::ExitMenu;
 use crate::gui::tray::app::local_api::stub_node::{
     friends, overview_json, state_json, NetSpec, StateSpec,
@@ -26,10 +26,7 @@ mod nothing_to_show {
         let (menu, view) = shown(&[keyless]);
 
         // then
-        assert_eq!(
-            (menu.clone(), view),
-            views_from_state_json(&single, &plan())
-        );
+        assert_eq!((menu.clone(), view), views_from_state(&single, &plan()));
         assert_eq!(menu.slot, None);
         assert_eq!(view.net, NetLink::NoNetwork);
         assert_eq!(view.color, TrayColor::Grey);
@@ -202,7 +199,7 @@ mod one_network {
         let (menu, view) = shown(&[net]);
 
         // then
-        let (single_menu, single_view) = views_from_state_json(&single, &plan());
+        let (single_menu, single_view) = views_from_state(&single, &plan());
         assert_eq!(view, single_view);
         assert_eq!(ExitMenu { slot: None, ..menu }, single_menu);
     }
@@ -285,7 +282,7 @@ mod flat_menu_of_a_managed_network {
         let json = summary_with(json!({ "me_admin": false, "can_invite": false }));
 
         // when
-        let (menu, _) = views_from_state_json(&json, &plan());
+        let (menu, _) = views_from_state_json(&json, &plan()).expect("a summary");
 
         // then
         assert!(!menu.can_invite, "the flat invite item must be grey");
@@ -295,7 +292,7 @@ mod flat_menu_of_a_managed_network {
     fn admin_can_invite() {
         let json = summary_with(json!({ "me_admin": true, "can_invite": true }));
 
-        let (menu, _) = views_from_state_json(&json, &plan());
+        let (menu, _) = views_from_state_json(&json, &plan()).expect("a summary");
 
         assert!(menu.can_invite);
     }
@@ -311,7 +308,7 @@ mod flat_menu_of_a_managed_network {
     fn single_state_reply_can_invite() {
         let single = state_json(&StateSpec::default());
 
-        let (menu, _) = views_from_state_json(&single, &plan());
+        let (menu, _) = views_from_state(&single, &plan());
 
         assert!(menu.can_invite);
     }
@@ -328,7 +325,7 @@ mod deleted_network_notes {
         json["notices"] = json!([{ "id": 4, "kind": "net_deleted", "label": "work" }]);
 
         // when
-        let (menu, _) = views_from_state_json(&json, &plan());
+        let (menu, _) = views_from_state_json(&json, &plan()).expect("a summary");
 
         // then
         let notes: Vec<(u64, &str)> = menu
@@ -344,7 +341,7 @@ mod deleted_network_notes {
         let mut json = overview_json(&[friends(), work()]);
         json["notices"] = json!([{ "id": 4, "kind": "net_deleted", "label": "home" }]);
 
-        let (menu, _) = views_from_state_json(&json, &plan());
+        let (menu, _) = views_from_state_json(&json, &plan()).expect("a summary");
 
         assert_eq!(menu.nets.len(), 2);
         assert_eq!(menu.notices.len(), 1);
@@ -361,7 +358,7 @@ mod deleted_network_notes {
     fn single_state_reply_has_none() {
         let single = state_json(&StateSpec::default());
 
-        let (menu, _) = views_from_state_json(&single, &plan());
+        let (menu, _) = views_from_state(&single, &plan());
 
         assert!(menu.notices.is_empty());
     }
@@ -378,7 +375,7 @@ fn work() -> NetSpec<'static> {
 /// The menu and the view for a node that holds `nets`.
 fn shown(nets: &[NetSpec]) -> (ExitMenu, View) {
     let summary: Value = overview_json(nets);
-    views_from_state_json(&summary, &plan())
+    views_from_state_json(&summary, &plan()).expect("a summary")
 }
 
 fn offline_snapshot() -> TraySnapshot {
@@ -408,7 +405,7 @@ fn own_overload_is_seen_in_a_net_that_does_not_carry_the_proxy() {
         serde_json::json!({"enabled": true, "clients": [], "load": {"overloaded": "streams"}});
 
     // when
-    let (menu, view) = views_from_state_json(&summary, &plan());
+    let (menu, view) = views_from_state_json(&summary, &plan()).expect("a summary");
 
     // then: the menu, the icon badge and the link all see it
     assert!(menu.own_overloaded);

@@ -226,8 +226,6 @@ fn build_transport_info(demo: &DemoNode, st: &DemoState) -> TransportInfo {
             Some(PathKindView::Direct)
         },
         relay: RelayInfo::default(),
-        nat: "unknown".to_string(),
-        listen_udp: Vec::new(),
         dht: demo.dht_info(),
         record: RecordInfo::default(),
         self_addresses: vec![format!("{}@192.168.1.14:47821", st.boot_id)],

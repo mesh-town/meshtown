@@ -14,7 +14,7 @@ defineEmits<{ (e: "join"): void }>();
 // An admin removed the computer, or it left on its own.
 const rawBody = (): string => (props.by ? excludedByText(props.by, props.net) : props.variant === "banned" ? EXCLUDED_REMOVED_TEXT : EXCLUDED_LEFT_TEXT);
 const body = (): string => forDevice(rawBody());
-// Only for a computer an admin removed; `undefined` — the node does not say (older version), so no line. Text only, never markup.
+// Only for a computer an admin removed; `undefined` — the node does not say, so no line. Text only, never markup.
 const showReason = (): boolean => props.variant === "banned" && props.reason !== undefined;
 const id = (name: string): string => (props.members ? "members-removed-" : "excluded-") + name;
 </script>

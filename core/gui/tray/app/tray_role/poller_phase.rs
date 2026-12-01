@@ -66,9 +66,13 @@ impl Poller {
     fn enter_attach(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
         self.say(format!("node is already running on the port {}", self.port));
         if let Ok(Reply::Ok(state)) = reply {
-            let (menu, view) = views_from_state_json(state, &self.proxy);
-            self.show_exits(menu);
-            self.show(view);
+            match views_from_state_json(state, &self.proxy) {
+                Some((menu, view)) => {
+                    self.show_exits(menu);
+                    self.show(view);
+                }
+                None => self.show(RUNNING_UNAVAILABLE_VIEW),
+            }
         }
         Phase::ForeignNode {
             failed_poll_count: 0,
@@ -126,11 +130,7 @@ impl Poller {
             Phase::Absent | Phase::PortBusy => {
                 let was_busy = matches!(phase, Phase::PortBusy);
                 let reply = quit_triggers
-                    .race_with_quit(fetch_node_reply(
-                        self.port,
-                        &self.token_path,
-                        &mut self.overview_gate,
-                    ))
+                    .race_with_quit(fetch_node_reply(self.port, &self.token_path))
                     .await?;
                 *phase = self.enter(reply, false, was_busy);
                 Ok(())
@@ -182,16 +182,15 @@ impl Poller {
         quit_triggers: &mut QuitTriggers,
     ) -> Result<(), QuitCause> {
         let reply = quit_triggers
-            .race_with_quit(fetch_node_reply(
-                self.port,
-                &self.token_path,
-                &mut self.overview_gate,
-            ))
+            .race_with_quit(fetch_node_reply(self.port, &self.token_path))
             .await?;
-        let v = match &reply {
-            Ok(Reply::Ok(state)) => {
+        let shown = match &reply {
+            Ok(Reply::Ok(state)) => views_from_state_json(state, &self.proxy),
+            _ => None,
+        };
+        let v = match shown {
+            Some((menu, view)) => {
                 *seen_200 = true;
-                let (menu, view) = views_from_state_json(state, &self.proxy);
                 self.show_exits(menu);
                 view
             }
@@ -215,20 +214,19 @@ impl Poller {
             unreachable!("tick_foreign is only for Phase::Foreign")
         };
         let reply = quit_triggers
-            .race_with_quit(fetch_node_reply(
-                self.port,
-                &self.token_path,
-                &mut self.overview_gate,
-            ))
+            .race_with_quit(fetch_node_reply(self.port, &self.token_path))
             .await?;
-        match &reply {
-            Ok(Reply::Ok(state)) => {
+        let shown = match &reply {
+            Ok(Reply::Ok(state)) => views_from_state_json(state, &self.proxy),
+            _ => None,
+        };
+        match (&reply, shown) {
+            (_, Some((menu, view))) => {
                 *failed_poll_count = 0;
-                let (menu, view) = views_from_state_json(state, &self.proxy);
                 self.show_exits(menu);
                 self.show(view);
             }
-            Err(_) => {
+            (Err(_), None) => {
                 *failed_poll_count += 1;
                 if *failed_poll_count >= self.timing.foreign_gone_after_failures {
                     self.say("node stopped".to_string());
@@ -239,7 +237,7 @@ impl Poller {
                 }
             }
             // 401 and other replies mean the node is in place, the counter does not grow.
-            Ok(_) => self.show(RUNNING_UNAVAILABLE_VIEW),
+            (Ok(_), None) => self.show(RUNNING_UNAVAILABLE_VIEW),
         }
         Ok(())
     }

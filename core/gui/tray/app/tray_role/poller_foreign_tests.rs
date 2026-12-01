@@ -88,3 +88,33 @@ async fn poller_foreign_gone_then_new() {
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reply_without_nets_shows_the_node_as_not_responding() {
+    use crate::gui::tray::app::local_api::stub_node::{
+        friends, overview_json, state_json, StateSpec, StubNode,
+    };
+    // given: a node that answers the summary request with a single-network state
+    let node = StubNode::start().await;
+    let dir = temp_dir("foreign-no-nets");
+    std::fs::write(dir.join("web-token"), FAKE_TOKEN).expect("write the token file");
+    node.reply(
+        "GET",
+        "/api/overview",
+        200,
+        &state_json(&StateSpec::default()),
+    );
+    let mut rig = Rig::start(node.port(), dir.join("web-token"), true, spawn_panics());
+
+    // when
+    rig.probe.view("not responding", |v| {
+        *v == super::super::views::RUNNING_UNAVAILABLE_VIEW
+    });
+
+    // then: a proper summary brings the normal view back
+    node.reply("GET", "/api/overview", 200, &overview_json(&[friends()]));
+    rig.probe.view("Ready+Running", is_ready);
+    rig.quit();
+    assert_eq!(rig.code().await, 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}

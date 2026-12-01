@@ -121,7 +121,7 @@ const writeMark = (mark: SetupMark | null, deps: HomeDeps) => mark && writeSetup
 
 const slotOfPath = (path: string): string => /^\/api\/net\/([^/]+)\//.exec(path)?.[1] ?? "main";
 
-// The slot of the answer: an older node does not name it, then it is the slot of the address.
+// The slot of the answer; an answer without a body gives the slot of the address.
 function joinDone(form: JoinForm, res: JoinResponse | null, path: string): JoinResult {
   form.inviteInput = "";
   form.slot = res?.slot ?? slotOfPath(path);

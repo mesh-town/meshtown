@@ -78,7 +78,7 @@ describe("AppList", () => {
   });
 
   it("removes_a_row", async () => {
-    const { wrapper } = mountWith(AppList, ["a.exe", "b.exe"]);
+    const { wrapper } = mountWith(AppList, ["a.exe", "b.exe"], "selected");
     await wrapper.findAll(".app-remove")[0].trigger("click");
     await flushPromises();
     expect(rows(wrapper)).toEqual(["b.exe"]);
@@ -86,7 +86,7 @@ describe("AppList", () => {
   });
 
   it("all_apps_writes_the_mode_and_keeps_the_list", async () => {
-    const { wrapper } = mountWith(AppList, ["a.exe"]);
+    const { wrapper } = mountWith(AppList, ["a.exe"], "selected");
     await wrapper.get("#apps-all").setValue(true);
     await flushPromises();
     const tunnel = lastPut()[2].config.tunnel;
@@ -111,10 +111,10 @@ describe("AppList", () => {
     expect(wrapper.find("#app-editor").exists()).toBe(false);
   });
 
-  it("missing_mode_with_list_reads_only", () => {
+  it("missing_mode_reads_all", () => {
     const { wrapper } = mountWith(AppList, ["a.exe"]);
-    expect(wrapper.get("#apps-only").element.checked).toBe(true);
-    expect(rows(wrapper)).toEqual(["a.exe"]);
+    expect(wrapper.get("#apps-all").element.checked).toBe(true);
+    expect(wrapper.find("#app-editor").exists()).toBe(false);
   });
 
   it("no_config_opens_in_all", () => {
@@ -123,7 +123,7 @@ describe("AppList", () => {
   });
 
   it("row_text_has_a_space_before_remove", () => {
-    const { wrapper } = mountWith(AppList, ["curl.exe", "b.exe"]);
+    const { wrapper } = mountWith(AppList, ["curl.exe", "b.exe"], "selected");
     expect(wrapper.get(".app-row").text()).toBe("curl.exe Remove");
   });
 

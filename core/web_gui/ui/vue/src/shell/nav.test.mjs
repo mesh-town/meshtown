@@ -12,13 +12,9 @@ describe("parseHash", () => {
     assert.equal(parseHash("home"), "home");
   });
 
-  it("the old #overview link — \"Home\"", () => {
-    assert.equal(parseHash("#overview"), "home");
-  });
-
-  it("#ports → peers", () => {
-    assert.equal(parseHash("#ports"), "peers");
-    assert.equal(parseHash("ports"), "peers", "without the hash sign");
+  it("the removed #overview and #ports links — null", () => {
+    assert.equal(parseHash("#overview"), null);
+    assert.equal(parseHash("#ports"), null);
   });
 
   it("a garbage, empty or missing hash — null", () => {
@@ -110,14 +106,13 @@ describe("peers tab in the hash", () => {
 
     it("the plain section hashes are unchanged", () => {
       assert.equal(parseHash("#peers"), "peers");
-      assert.equal(parseHash("#overview"), "home");
     });
   });
 
   describe("openableSection", () => {
-    it("#ports opens the networks section, on a computer and in the phone app", () => {
-      assert.equal(openableSection("#ports", false), "peers");
-      assert.equal(openableSection("#ports", true), "peers");
+    it("the removed #ports link opens Home, on a computer and in the phone app", () => {
+      assert.equal(openableSection("#ports", false), "home");
+      assert.equal(openableSection("#ports", true), "home");
     });
 
     it("a hash with a net tail opens the members section", () => {

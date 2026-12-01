@@ -24,7 +24,9 @@ fn offline(net: NetSpec<'static>) -> NetSpec<'static> {
 }
 
 fn menu_of(summary: &Value) -> ExitMenu {
-    views_from_state_json(summary, &plan()).0
+    views_from_state_json(summary, &plan())
+        .expect("a summary")
+        .0
 }
 
 #[test]

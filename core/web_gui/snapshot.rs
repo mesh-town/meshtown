@@ -87,8 +87,6 @@ pub struct SocksLan {
 pub struct TransportInfo {
     pub self_path: Option<PathKindView>,
     pub relay: RelayInfo,
-    pub nat: String,
-    pub listen_udp: Vec<String>,
     pub dht: DhtInfo,
     pub record: RecordInfo,
     pub self_addresses: Vec<String>,
@@ -115,8 +113,6 @@ impl PathKindView {
 
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct RelayInfo {
-    pub connected: bool,
-    pub url: Option<String>,
     /// The node's relay carries a pair of other members right now.
     pub serving: bool,
 }

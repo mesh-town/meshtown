@@ -127,21 +127,21 @@ fn with_socks(enabled: bool) -> serde_json::Value {
 #[test]
 fn live_node_with_proxy_off_takes_flag_from_own() {
     let own = ProxyState::Off(ProxyOff::NoSocksFlag);
-    let (menu, _) = views_from_state_json(&with_socks(false), &own);
+    let (menu, _) = views_from_state(&with_socks(false), &own);
     assert_eq!(menu.proxy, ProxyState::Off(ProxyOff::NoSocksFlag));
 }
 
 #[test]
 fn live_node_with_proxy_off_without_own_flag_is_settings() {
     let own = ProxyState::Off(ProxyOff::DisabledInSettings);
-    let (menu, _) = views_from_state_json(&with_socks(false), &own);
+    let (menu, _) = views_from_state(&with_socks(false), &own);
     assert_eq!(menu.proxy, ProxyState::Off(ProxyOff::DisabledInSettings));
 }
 
 #[test]
 fn live_node_with_proxy_on_ignores_own_flag() {
     let own = ProxyState::Off(ProxyOff::NoSocksFlag);
-    let (menu, _) = views_from_state_json(&with_socks(true), &own);
+    let (menu, _) = views_from_state(&with_socks(true), &own);
     assert_eq!(menu.proxy, ProxyState::On("127.0.0.1:1080".to_string()));
 }
 
@@ -162,3 +162,10 @@ fn view_carries_disk_from_snapshot() {
 
 #[path = "views_nets_tests.rs"]
 mod nets;
+
+#[test]
+fn state_reply_without_nets_gives_none() {
+    use crate::gui::tray::app::local_api::stub_node::{state_json, StateSpec};
+    let single = state_json(&StateSpec::default());
+    assert!(views_from_state_json(&single, &ProxyState::Off(ProxyOff::NoSocksFlag)).is_none());
+}

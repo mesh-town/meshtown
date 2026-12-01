@@ -100,7 +100,7 @@ describe("Settings: leaving the network", () => {
     });
 
     it("confirming sends the confirmation to the leave endpoint", async () => {
-      api.mockResolvedValue(membersReply());
+      api.mockResolvedValue(leaveReply());
       const { wrapper } = mountSettings();
       await clickLeave(wrapper);
       await wrapper.get("#member-confirm-yes").trigger("click");
@@ -109,7 +109,7 @@ describe("Settings: leaving the network", () => {
     });
 
     it("the line under the block says that you left the network", async () => {
-      api.mockResolvedValue(membersReply());
+      api.mockResolvedValue(leaveReply());
       const { wrapper } = mountSettings();
       await clickLeave(wrapper);
       await wrapper.get("#member-confirm-yes").trigger("click");
@@ -118,7 +118,7 @@ describe("Settings: leaving the network", () => {
     });
 
     it("the line stays after the block goes away", async () => {
-      api.mockResolvedValue(membersReply());
+      api.mockResolvedValue(leaveReply());
       const { wrapper, store } = mountSettings();
       await clickLeave(wrapper);
       await wrapper.get("#member-confirm-yes").trigger("click");

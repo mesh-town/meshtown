@@ -37,8 +37,7 @@ pub(super) async fn on_cmd(
     let online = matches!(phase, Phase::OwnNode { .. } | Phase::ForeignNode { .. });
     match cmd {
         NodeCmd::Start if matches!(phase, Phase::Absent) => {
-            let fetch =
-                fetch_node_reply(poller.port, &poller.token_path, &mut poller.overview_gate);
+            let fetch = fetch_node_reply(poller.port, &poller.token_path);
             match quit_triggers.race_with_quit(fetch).await {
                 Ok(reply) => Ok(poller.enter(reply, true, false)),
                 Err(by) => Err(poller.quit_tray(by, phase).await),

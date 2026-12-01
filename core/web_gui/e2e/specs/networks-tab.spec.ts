@@ -83,14 +83,6 @@ test.describe('Towns tab (demo --nets 2)', () => {
     await expect(ports.ownBody).not.toContainText('8099', { timeout: 6000 });
   });
 
-  test('networks-tab-old-ports-hash: #ports opens Shared ports', async ({ page, app, target }) => {
-    const subs = new NetSubTabs(page);
-    await page.goto(`${target.origin}/#ports`);
-    await app.tabs.expectShown('peers');
-    await expect(subs.tab('services')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('table', { name: 'Ports I share' })).toBeVisible();
-  });
-
   test.describe('narrow 390', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

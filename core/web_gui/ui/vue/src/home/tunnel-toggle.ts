@@ -1,8 +1,8 @@
 // The tunnel on the node page and in the wizard: what the switch and its caption show for the node's `tunnel` block.
-// Pure functions; a node without the block (a build without the tunnel, an older node) has no tunnel view at all.
+// Pure functions; a node without the block (a build without the tunnel) has no tunnel view at all.
 
 import type { NodeState } from "../core/api-types-state.ts";
-import { appsMode, type AppsMode } from "./apps-mode.ts";
+import type { AppsMode } from "./apps-mode.ts";
 import {
   TUNNEL_STATE_ERROR, TUNNEL_STATE_OFF, TUNNEL_STATE_ON, TUNNEL_STATE_ON_CHOSEN, TUNNEL_STATE_ON_IFACE, TUNNEL_STATE_STARTING,
 } from "../common/pac-texts.ts";
@@ -21,9 +21,8 @@ export interface TunnelView {
 
 /**
  * `mode` is the saved apps mode the page reads from the settings; "all" when the settings are not loaded yet.
- * A bare saved list is still accepted (a non-empty one means "selected") for callers that have no mode at hand.
  */
-export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, mode: AppsMode | readonly string[] | null = "all"): TunnelView | null {
+export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, mode: AppsMode | null = "all"): TunnelView | null {
   const t = state?.tunnel;
   if (!t) return null;
   const failed = t.status === "error";
@@ -44,6 +43,6 @@ function labelOf(status: string, iface: string | null, error: string | null, cho
   return status === "error" ? TUNNEL_STATE_ERROR(error) : TUNNEL_STATE_OFF;
 }
 
-function modeOf(mode: AppsMode | readonly string[] | null): AppsMode {
-  return Array.isArray(mode) ? appsMode({ apps: [...mode] }) : ((mode as AppsMode | null) ?? "all");
+function modeOf(mode: AppsMode | null): AppsMode {
+  return mode ?? "all";
 }

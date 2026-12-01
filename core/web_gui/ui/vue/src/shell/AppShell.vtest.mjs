@@ -54,15 +54,6 @@ describe("AppShell", () => {
       expect(wrapper.get("#sec-network").attributes("hidden")).toBeUndefined();
     });
 
-    it("the old #ports hash opens the Networks panel, there is no ports panel", async () => {
-      location.hash = "#ports";
-      const { wrapper, store } = await mountShell();
-      expect(store.activeSection).toBe("peers");
-      expect(wrapper.get("#sec-peers").attributes("hidden")).toBeUndefined();
-      expect(wrapper.find("#sec-ports").exists()).toBe(false);
-      expect(wrapper.find("#tab-ports").exists()).toBe(false);
-    });
-
     it("\"Settings\" starts with a hint about \"after restart\" fields", async () => {
       const { wrapper } = await mountShell();
       expect(wrapper.get("#sec-settings").text()).toContain("Fields marked \"after restart\"");

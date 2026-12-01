@@ -16,7 +16,7 @@ use crate::gui::tray::app::tray_actions::{InviteNote, ServeNote};
 use crate::gui::tray::app::view::{NodeState, PageState, View};
 use crate::gui::tray::NodeCmd;
 
-use super::overview_poll::{fetch_node_reply, OverviewGate};
+use super::overview_poll::fetch_node_reply;
 use super::poll_types::{CopyFn, NotifyFn, Once, PollEnv, PollTiming};
 use super::poller_cmd::{on_cmd, wants_snapshot};
 use super::poller_phase::Phase;
@@ -124,8 +124,6 @@ pub(super) struct Poller {
     pub(super) notes_visible_until: Option<Instant>,
     pub(super) start_fail: StartFail,
     pub(super) timing: PollTiming,
-    /// Whether the node is asked for the summary of networks or only for its state.
-    pub(super) overview_gate: OverviewGate,
 }
 
 /// Poll timer: the first tick comes after `timing.poll_interval`, missed ticks are delayed.
@@ -177,7 +175,7 @@ async fn decide_initial_phase(
         poller.show(grey_view(PageState::Disabled, NodeState::Unknown));
         return Ok(Phase::Disabled);
     }
-    let fetch = fetch_node_reply(poller.port, &poller.token_path, &mut poller.overview_gate);
+    let fetch = fetch_node_reply(poller.port, &poller.token_path);
     match quit_triggers.race_with_quit(fetch).await {
         Ok(reply) => Ok(poller.enter(reply, true, false)),
         Err(by) => Err(poller.quit_tray(by, Phase::Deciding).await),

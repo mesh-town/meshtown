@@ -64,7 +64,7 @@ describe("saveExitIn", () => {
     });
 
     it("the choice is remembered as {id, slot: B}, the entries of the other networks stay", async () => {
-      const w = setupNets({ proxy: "main", remembered: ["MM", { id: "CC", slot: NET_C }] });
+      const w = setupNets({ proxy: "main", remembered: [{ id: "MM", slot: "main" }, { id: "CC", slot: NET_C }] });
       await saveExitIn(w.store, NET_B, "BB", w.deps);
       const entries = w.stored();
       assert.ok(entries.some((e) => e.id === "BB" && e.slot === NET_B), "B's exit is not remembered");

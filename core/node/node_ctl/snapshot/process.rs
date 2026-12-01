@@ -43,10 +43,10 @@ pub(in crate::node::node_ctl) fn phase_status(
     }
 }
 
-/// Node status from a snapshot: online if there are network members or the relay is connected,
-/// otherwise offline. `Starting`/`Stopping` are decided by `phase_status`, not here.
+/// Node status from a snapshot: online if there are network members, otherwise offline.
+/// `Starting`/`Stopping` are decided by `phase_status`, not here.
 pub(crate) fn link_status(s: &NodeSnapshot) -> NodeStatus {
-    if s.members.count > 0 || s.transport.relay.connected {
+    if s.members.count > 0 {
         NodeStatus::Online
     } else {
         NodeStatus::Offline

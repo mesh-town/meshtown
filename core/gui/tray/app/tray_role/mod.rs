@@ -1,6 +1,6 @@
 //! The `tray` role of the subcommand: runtime and graphics checks, config reading, its own polling loop
 //! for the node, and the switch to the tray loop. The poller is that loop: it asks the local node for the summary of its networks
-//! (`GET /api/state` for an older node) over HTTP every 10 seconds (`poll_interval`) and sends the result to the menu. Files: `run.rs` — arguments and startup (`TrayArgs`, `run_tray`), the link
+//! (`GET /api/overview`) over HTTP every 10 seconds (`poll_interval`) and sends the result to the menu. Files: `run.rs` — arguments and startup (`TrayArgs`, `run_tray`), the link
 //! to the page, reading `web-token`, child processes; `poll_types.rs` — timeouts and `PollEnv` between
 //! startup and the poller; `api.rs` — talking to the node over HTTP and the start policy; `views.rs` —
 //! ready and under-construction tray views; `poller.rs` — the poller's main loop (event selection);
@@ -9,7 +9,7 @@
 //! via this computer" checkbox (`exit.enabled`);
 //! `poller_invite.rs` — "Invite a member": the node's invite to the clipboard
 //! and the return of the item's label via `PollTiming.note_visible_for`.
-//! `overview_poll.rs` — asks the node for the summary of its networks and falls back to the plain state for an older node;
+//! `overview_poll.rs` — asks the node for the summary of its networks;
 //! `poller_cmd.rs` — the poller's reaction to a menu command.
 //! `first_run.rs` — opens the node page once per tray process when the node has no network yet (the setup wizard).
 //! `start_fail.rs` — the reason the node refused, for the menu (proxy port, node log).
