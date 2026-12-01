@@ -37,13 +37,13 @@ pub(crate) fn parse_peer_line(line: &str) -> Result<PeerAddr, String> {
     let line = line.trim();
     let (id_part, addr_part) = line
         .split_once('@')
-        .ok_or_else(|| "no @ separator".to_string())?;
+        .ok_or_else(|| "the address has no @ sign".to_string())?;
     if id_part.is_empty() {
-        return Err("no identifier before @".to_string());
+        return Err("the address has no member id before @".to_string());
     }
     let id: PeerId = id_part
         .parse()
-        .map_err(|_| "couldn't parse the identifier: a full node id is needed".to_string())?;
+        .map_err(|_| "the member id before @ is not valid. Use the full member id.".to_string())?;
     let mut addr = PeerAddr::new(id);
     if let Ok(sock) = addr_part.parse::<SocketAddr>() {
         addr.hints.push(AddrHint::Ip(sock));
@@ -51,12 +51,12 @@ pub(crate) fn parse_peer_line(line: &str) -> Result<PeerAddr, String> {
     }
     if has_http_scheme(addr_part) {
         let url = crate::http_url::normalize(addr_part).map_err(|_| {
-            "couldn't parse the address: an ip:port or a relay url is needed".to_string()
+            "the address after @ is not valid. Use an IP address with a port, or a link that starts with http:// or https://.".to_string()
         })?;
         addr.hints.push(AddrHint::Relay(RelayRef::Url(url)));
         return Ok(addr);
     }
-    Err("couldn't parse the address: an ip:port or a relay url is needed".to_string())
+    Err("the address after @ is not valid. Use an IP address with a port, or a link that starts with http:// or https://.".to_string())
 }
 
 /// Whether `text` starts with `http://` or `https://`, ignoring ASCII case.

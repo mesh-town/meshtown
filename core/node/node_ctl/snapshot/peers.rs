@@ -1,6 +1,5 @@
 //! Building the member list (`peers[]`) of the snapshot: the own row first, then others in ascending
-//! order of short id. Split out of `build.rs` as a block self-contained in meaning
-//! — like `route_state.rs` for the route.
+//! order of short id. It is a separate block, like `route_state.rs` for the route.
 
 use std::collections::HashSet;
 

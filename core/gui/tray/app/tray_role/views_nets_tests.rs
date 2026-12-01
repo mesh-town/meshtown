@@ -145,7 +145,7 @@ mod two_networks {
 
         // then
         assert_eq!(menu.route, RouteLine::Via("peer-b (work)".to_string()));
-        assert!(node_status_menu_line(view, &menu.route).ends_with("via peer-b (work)"));
+        assert!(node_status_menu_line(view, &menu.route).ends_with("through peer-b (work)"));
     }
 
     #[test]

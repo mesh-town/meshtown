@@ -139,8 +139,8 @@ export async function leaveNet(api: ApiFn, slot: string): Promise<LeaveReply> {
 // Codes of a managed network: whole sentences, no prefix.
 const SENTENCES: Record<string, string> = {
   not_admin: "Only admins can do this.",
-  creator: "The creator of this town always stays an administrator.",
-  last_admin: "You're the only admin: make another member an admin or delete the town.",
+  creator: "The creator of this town always stays an admin.",
+  last_admin: "You're the only admin. Make another member an admin or delete the town.",
 };
 
 const REASONS: Record<string, string> = {
@@ -149,7 +149,7 @@ const REASONS: Record<string, string> = {
   left: "this computer has left the town",
   busy: NET_NAME + " is starting",
   invalid: "the member id is not valid",
-  not_pending: "this member isn't waiting for admission",
+  not_pending: "this member isn't waiting to join",
   internal: NET_NAME + " couldn't write the member list",
 };
 

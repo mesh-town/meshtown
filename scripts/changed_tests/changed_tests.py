@@ -52,7 +52,7 @@ def changed_files(base: str) -> list[str]:
     """Paths from the repository root: diff(merge-base(base, HEAD)) ∪ untracked."""
     root = _run_git(["rev-parse", "--show-toplevel"], cwd=None).strip()
     merge_base = _run_git(["merge-base", base, "HEAD"], cwd=root).strip()
-    diff_out = _run_git(["diff", "--name-only", merge_base], cwd=root)
+    diff_out = _run_git(["diff", "--name-only", "--no-renames", merge_base], cwd=root)
     untracked_out = _run_git(["ls-files", "--others", "--exclude-standard"], cwd=root)
     paths = {p for p in diff_out.splitlines() if p}
     paths |= {p for p in untracked_out.splitlines() if p}
@@ -173,6 +173,8 @@ class Selection:
     linux_check: bool = False
     features_check: bool = False
     fork_tests: bool = False
+    ui_gate: bool = False
+    ui_from_disk: bool = False
     lib_modules: set[str] = field(default_factory=set)
     integration: set[str] = field(default_factory=set)
     reasons: list[str] = field(default_factory=list)
@@ -320,13 +322,48 @@ def _select_checks(path: str, src: Sources, sel: Selection) -> None:
         sel.features_check = True
         sel.reasons.append(f"{path} → features-check")
 
+UI_ONLY_PREFIXES = (f"{CORE}/web_gui/ui/", f"{CORE}/web_gui/e2e/")
+# The Rust test `identity_texts_match_page` reads this file, so a change to it keeps the Rust tests.
+UI_RUST_READS = f"{CORE}/web_gui/ui/vue/src/shell/shell-texts.ts"
+
+UI_RUST_INDEX = f"{CORE}/web_gui/ui/index.html"
+UI_PAGE_PREFIX = f"{CORE}/web_gui/ui/"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+def _is_ui_only(paths: list[str]) -> bool:
+    """True when the diff touches only page files (and notes) that stay in place, and no Rust test reads them.
+
+    Rust reads `UI_RUST_READS`; `index.html` sets the CSS links that `PAGES` must match; a deleted or renamed page file
+    breaks `include_bytes!` in the real node."""
+    files = [_canonical(p) for p in paths if not p.endswith(".md")]
+    if not files or UI_RUST_READS in files or UI_RUST_INDEX in files:
+        return False
+    if any(f.startswith(UI_PAGE_PREFIX) and not (REPO_ROOT / f).exists() for f in files):
+        return False
+    return all(f.startswith(UI_ONLY_PREFIXES) for f in files)
+
+UI_DISK_PREFIXES = (f"{CORE}/web_gui/routes/pages", f"{CORE}/examples/web_demo/", "scripts/changed_tests/ui_demo_bin.py")
+
+def _wants_ui_disk(paths: list[str]) -> bool:
+    return any(_canonical(p).startswith(UI_DISK_PREFIXES) for p in paths)
+
 def select(paths: list[str], src: Sources) -> Selection:
     sel = Selection()
     for path in paths:
         what = _select_one(_canonical(path), src, sel)
         sel.reasons.append(f"{path} → {what}")
         _select_checks(path, src, sel)
+    sel.ui_from_disk = _wants_ui_disk(paths)
+    if _is_ui_only(paths):
+        _apply_ui_gate(sel)
     return sel
+
+def _apply_ui_gate(sel: Selection) -> None:
+    """A page-only diff needs no Rust tests and no cargo build: `make web-check-ui` runs the page checks on a ready binary."""
+    sel.lib_modules -= {"web_gui", "node::identity"}
+    sel.web_check = False
+    sel.ui_gate = True
+    sel.reasons.append("page-only diff → web-check-ui (no Rust)")
 
 def _rust_parts(sel: Selection) -> list[str]:
     # `(_tests)?`: a parent `mod.rs` may declare `x_tests.rs` as the sibling module `x_tests`, not `x::tests`.
@@ -360,13 +397,17 @@ def commands(sel: Selection) -> list[list[str]]:
         rust = _rust_command(sel)
         if rust is not None:
             cmds.append(rust)
+    if sel.ui_from_disk:
+        cmds.append(["make", "test-ui-from-disk"])
     if sel.py:
         cmds.append(["make", "test-py"])
-    if sel.js:
+    if sel.ui_gate:
+        cmds.append(["make", "web-check-ui"])  # includes test-js, web-typecheck and web-bundle-check
+    elif sel.js:
         cmds.append(["make", "test-js"])
-    if sel.web_typecheck:
+    if sel.web_typecheck and not sel.ui_gate:
         cmds.append(["make", "web-typecheck"])
-    if sel.bundle_check:
+    if sel.bundle_check and not sel.ui_gate:
         cmds.append(["make", "web-bundle-check"])
     if sel.web_check:
         cmds.append(["make", "web-check"])

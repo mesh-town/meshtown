@@ -31,7 +31,7 @@ pub struct Access {
     pub(crate) members: Members,
     pub(crate) root: PeerId,
     ignored_logged: AtomicUsize,
-    /// The closing of the network by an administrator, as the last recompute saw it.
+    /// The closing of the network by an admin, as the last recompute saw it.
     closed_tx: watch::Sender<Option<Closed>>,
 }
 
@@ -71,7 +71,7 @@ impl Access {
         }
     }
 
-    /// The closing of the network: `Some` once an administrator's close is counted. It changes only
+    /// The closing of the network: `Some` once an admin's close is counted. It changes only
     /// after the verdicts that carry it are published.
     pub fn closed(&self) -> watch::Receiver<Option<Closed>> {
         self.closed_tx.subscribe()

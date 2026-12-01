@@ -37,7 +37,7 @@ pub struct InviteJoinView {
 pub struct PendingInvite(Pin<Box<dyn Future<Output = anyhow::Result<Dealt>> + Send>>);
 
 impl PendingInvite {
-    /// An invite with nothing left to complete (stubs): no holders.
+    /// An invite with nothing left to complete (an unfinished invite): no holders.
     pub fn ready(text: String) -> Self {
         PendingInvite(Box::pin(std::future::ready(Ok(Dealt::without_holders(
             text,
@@ -179,11 +179,11 @@ pub enum MemberActionReq {
     Admit(String),
     Block(String),
     Unblock(String),
-    /// Make the node an administrator of a managed network.
+    /// Make the node an admin of a managed network.
     Grant(String),
-    /// Take the administrator role away.
+    /// Remove the admin role from a member.
     Revoke(String),
-    /// Delete the network (administrators only).
+    /// Delete the network (admins only).
     Close,
     Leave,
 }
@@ -263,7 +263,8 @@ impl WebStartError {
     pub fn start_failure_advice(&self) -> Option<String> {
         match self {
             WebStartError::Disabled => Some(
-                "The page is enabled by the web.enabled field in the settings file.".to_string(),
+                "To turn on the page, set the web.enabled field to true in the settings file."
+                    .to_string(),
             ),
             WebStartError::Bind { port, kind, .. } => Some(bind_advice(*port, *kind)),
             WebStartError::Random(_) => None,
@@ -288,7 +289,7 @@ fn bind_line(port: u16, kind: std::io::ErrorKind, reason: &str) -> String {
 
 fn bind_advice(port: u16, kind: std::io::ErrorKind) -> String {
     if kind == std::io::ErrorKind::AddrInUse {
-        return format!("Another port: {}.", other_port_hint(port));
+        return format!("To use another port, run: {}.", other_port_hint(port));
     }
     "The --web-port N flag changes the port.".to_string()
 }

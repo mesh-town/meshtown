@@ -1,79 +1,44 @@
-# Node page
+# Mesh Town page
 
-The node page has a "Home" tab with the essentials (state, joining a town, exit choice, proxy hint, node name,
-permission to be an exit for other members) and five more tabs: "Towns", "Site checks",
-"Diagnostics", "Log" and "Settings". The address changes by hash (`#peers`, `#settings`, and so on); on a narrow screen
-the tabs become a horizontal strip.
+The Mesh Town page has a "Home" tab with the essentials: the state, joining a town, the exit choice, a proxy hint, the node name and the permission to be an exit for other members. It has six more tabs: "Towns", "Apps" (only if the virtual network is available), "Site checks", "Diagnostics", "Log" and "Settings". Each tab has its own address after the `#` sign (`#peers`, `#settings`, and so on). On a narrow screen, the tabs form a horizontal strip.
 
-The "Towns" tab has one tab per town and "+" to add a town (see "Several towns on one node"). A town's tab has three sections:
+The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or create another town") for a new town (see "Several towns on one node" in [USAGE.md](USAGE.md)). A town's tab has three sections:
 
-- "Members": the member list, invitations and requests;
-- "Shared services (ports)": publishing and opening ports, see [Published ports](USAGE.md#published-ports);
-- "Device settings": your name in this town, offering an exit to its members, leaving or deleting the town.
+- "Members": the member list, invites and requests;
+- "Shared ports": sharing and opening ports, see [Shared ports](USAGE.md#shared-ports);
+- "This computer": your name in this town, offering an exit to its members, leaving or deleting the town.
 
 The address is `#peers/<network>/<section>` (`members`, `services`, `device`; without the last part, Members opens).
-The old `#ports` address opens the main town's Shared services. The mobile app shows only "Members" and
-"Device settings".
+The old `#ports` address opens the "Shared ports" section of the main town. The mobile app shows only "Members" and
+"This computer".
 
-The page is a Vue application. Its sources are in `core/web_gui/ui/vue`; the built result is one file,
-`core/web_gui/ui/bundle/app.js`, committed to the repository (rebuilt by `make web-build`, checked by
-`make web-bundle-check`), so `cargo build` does not need Node.
+The page is a Vue application. Its sources are in `core/web_gui/ui/vue`. The built result is one file, `core/web_gui/ui/bundle/app.js`, and it is in the repository. `make web-build` rebuilds the file and `make web-bundle-check` checks it. So `cargo build` does not need Node.
 
-The listener is built into the binary (`core/web_gui/mod.rs`, HTTP/1.1 on axum) and starts with the node. The port is
-`--web-port N` (default 7777, the settings field `web.port`). To turn the page off, set `web.enabled: false` in the
-file; there is no flag for this.
+The program has a web server built in (`core/web_gui/mod.rs`, HTTP/1.1 on axum). It starts with the node. To set the port, use `--web-port N` (default 7777) or the settings field `web.port`. To turn the page off, set `web.enabled: false` in the settings file. No flag does this.
 
-The node keeps a permanent access token in the `web-token` file next to the settings file (the tray and scripts read
-it), but does not print it; at start it prints a link with a temporary token instead.
+The node keeps a permanent access token (a secret code that opens the page) in the `web-token` file next to the settings file. The tray and scripts read this file. The node does not print the permanent token. At start, it prints a link with a temporary token instead.
 
 ## Signing in, access and password reset
 
-- **Open the page.** `meshtown open [--print] [--config PATH] [--web-port N]` asks the running node for a sign-in link,
-  starts the browser on it and prints the addresses. Without a password the link carries a one-time token (10 minutes);
-  with a password the address is plain. The browser is not started as root, in an SSH session, or on Linux without a
-  display, and with `--print`; the link is only printed then. As a service, run it with `sudo` so it can read `web-token`.
-  The command does not change the password or end sessions. Standard output holds the addresses only, one per line; the
-  notes (that the browser was not started, how long the link lives) go to standard error. If nothing answers on the page
-  port, the command exits with code 3; `--web-port N` points it at another port.
+- **Open the page.** `meshtown open [--print] [--config PATH] [--web-port N]` asks the running node for a sign-in link, opens the link in the browser and prints the addresses. If no password is set, the link has a one-time token that works for 10 minutes. If a password is set, the address has no token. The command does not start the browser in these cases: you run it as root, you run it in an SSH session, you run it on Linux without a display, or you use `--print`. It then only prints the link. If the node runs as a service, run the command with `sudo`, so that the command can read `web-token`.
+  The command does not change the password and does not end sessions. It prints only the addresses, one per line, on standard output. It prints the notes (that the browser did not start, how long the link works) on standard error. If nothing answers on the page port, the command exits with code 3. To use another port, add `--web-port N`.
 
-- **First sign-in.** While no password is set, the node prints an address with a temporary token at every start. The
-  token is single-use and lives 10 minutes, for example `http://127.0.0.1:7777/?token=…` (in `localnet` mode there are
-  two addresses: this computer and the one in the local network). Open it, and the page exchanges the token for a
-  session and asks you to set a password (8 characters or more) and choose the access mode. A second attempt with the
-  same link fails (the API answers `bad_token`); after that you sign in with the password. The tray opens the page with
-  the permanent token and needs no password. The address with the temporary token also lands in the system log of a
-  service (`journalctl`, `logread`): whoever can read it in the first 10 minutes can set the password before the
-  owner. On a shared machine, set the password at once.
-- **Access** (`web.access`) decides who can open the page. `localhost` means only this computer; `localnet` (the
-  default) also admits local network devices (private addresses `10/8`, `172.16/12`, `192.168/16`,
-  `169.254/16`). This is only about access to the node settings, not to the Mesh Town network or its traffic. Change
-  it on the page or with `meshtown access page localhost|localnet [--config PATH] [--web-port N]`. Narrowing applies at
-  once, widening after a restart.
-- **Forgot the password.** `meshtown password reset [--config PATH] [--web-port N]` deletes the `web-password` file,
-  ends all sessions and invalidates all earlier temporary tokens, then prints an address with a new temporary token
-  (valid 10 minutes, once). On a stopped node it just deletes the file, and the address appears at the next start. On
-  a running node the command talks to it with the permanent token from `web-token` next to the settings file.
-  The address is the only thing on standard output; the confirmation goes to standard error.
-- **Brute-force protection.** Five wrong passwords or tokens in a row from one address cause a one-minute block, and
-  each further failure doubles it, up to 15 minutes. A session lives 7 days, and a node restart signs everyone out.
-- **Limits.** The page is served over HTTP without TLS: on a local network the password, token and cookie travel in
-  clear text, so on an untrusted network keep `localhost`. A known limitation: a page port published to the network
-  through `ports.published` reaches the page from `127.0.0.1` and bypasses the access mode, so do not publish the page
-  port. On a router, `localnet` relies on the WAN firewall (see [platforms/linux/build/openwrt/README.md](../platforms/linux/build/openwrt/README.md)).
+- **First sign-in.** While no password is set, the node prints an address with a temporary token at every start. The token works once and for 10 minutes, for example `http://127.0.0.1:7777/?token=…`. In `localnet` mode, the node prints two addresses: one for this computer and one for the local network. Open the address. The page then signs you in and asks you to set a password (8 characters or more) and to choose the access mode. A second attempt with the same link fails (the API answers `bad_token`). After that, sign in with the password. The tray opens the page with the permanent token and needs no password. If the node runs as a service, the system log (`journalctl`, `logread`) also holds the address with the temporary token. Whoever can read the log in the first 10 minutes can set the password before the owner. On a shared computer, set the password at once.
+- **Access** (`web.access`) decides who can open the page. `localhost` means only this computer. `localnet` (the default) also accepts devices in the local network (private addresses `10/8`, `172.16/12`, `192.168/16`, `169.254/16`). This setting controls access to the Mesh Town page only. It does not control access to your towns or their traffic. Change it on the page or with `meshtown access page localhost|localnet [--config PATH] [--web-port N]`. If you narrow the access, the change applies at once. If you widen it, the change applies after a restart.
+- **Forgot the password.** `meshtown password reset [--config PATH] [--web-port N]` deletes the `web-password` file, ends all sessions, makes all earlier temporary tokens invalid and then prints an address with a new temporary token (valid for 10 minutes, one use). If the node is stopped, the command only deletes the file, and the address appears at the next start. If the node is running, the command connects to it with the permanent token from `web-token` next to the settings file. The address is the only output on standard output. The confirmation goes to standard error.
+- **Brute-force protection.** Five wrong passwords or tokens in a row from one IP address block that address for one minute. Each further failure doubles the block, up to 15 minutes. A session lasts 7 days. A node restart signs everyone out.
+- **Limits.** The page uses HTTP without TLS (without encryption). On a local network, the password, token and cookie travel in clear text. So on an untrusted network, keep `localhost`. A known limitation: if you share the page port through `ports.published`, the shared port reaches the page from `127.0.0.1` and bypasses the access mode. So do not share the page port. On a router, `localnet` relies on the firewall on the WAN side (the side that faces the internet). See [platforms/linux/build/openwrt/README.md](../platforms/linux/build/openwrt/README.md).
 
 ## API and demo node
 
-The HTTP API contract is [WEB-API.md](WEB-API.md): addresses, formats, error codes. The config schema is section 2 of
-[WEB-API-config.md](WEB-API-config.md), and [WEB-API-embedding.md](WEB-API-embedding.md) (section 3.1) describes where
-the listener lives inside the program. The page, the demo node and the built-in listener must match it exactly.
+[WEB-API.md](WEB-API.md) describes the HTTP API: addresses, formats and error codes. Section 2 of [WEB-API-config.md](WEB-API-config.md) describes the config schema. Section 3.1 of [WEB-API-embedding.md](WEB-API-embedding.md) describes where the web server is in the program. The page, the demo node and the built-in web server must match these documents.
 
 The demo node (`core/examples/web_demo/`) is a light way to try the page without starting a real node:
 
     make web-demo
     # http://127.0.0.1:7777/?token=dev
 
-The full browser battery (Playwright, including an invite, joining with it and the foreign peer's "exit" flag in
-the node table):
+To run the full browser tests (Playwright, including an invite, joining with it and the "exit" flag of another member in the node table), use:
 
     make web-check                            # all cases
     make web-check ONLY=10-identity           # one case (several: ONLY="1 10-identity")

@@ -53,7 +53,7 @@ pub struct SyncCount {
 pub enum ReplicaEvent {
     /// An own record or tombstone landed.
     LocalChange,
-    /// A foreign record, tombstone or content arrived.
+    /// Another record, tombstone or content arrived.
     RemoteChange,
     /// Result of one reconciliation — for the log only.
     Synced {

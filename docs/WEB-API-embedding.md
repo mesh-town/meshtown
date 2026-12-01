@@ -1,22 +1,21 @@
 # Node HTTP API contract: how the API gets into the binary
 
-Part 3 of 4. Continuation — section "3. How it gets into the binary". Part 1 (1.1–1.5, 1.10, 1.11) is
-`WEB-API.md`. Part 2 (1.6–1.8, section 2) is `WEB-API-config.md`. Part 4 (1.12) is `WEB-API-members.md`.
+This is part 3 of 4. It continues section "3. How it gets into the binary". `WEB-API.md` is part 1 (1.1–1.5, 1.10, 1.11).
+`WEB-API-config.md` is part 2 (1.6–1.8, section 2). `WEB-API-members.md` is part 4 (1.12).
 
 ---
 
 ## 3. How it gets into the binary
 
-The 10 embedded files live in `core/web_gui/ui/`, next to the server in `core/web_gui/`:
+The 10 embedded files are in `core/web_gui/ui/`, next to the server in `core/web_gui/`:
 
 - `index.html`: only the `#app` root and links to the styles and the script;
 - 8 stylesheets `css/NN-*.css`;
-- one built page script `bundle/app.js` (the Vue shell; sources are in `core/web_gui/ui/vue/src/`, built with
-  `make web-build`).
+- one built page script `bundle/app.js` (the Vue shell). The sources are in `core/web_gui/ui/vue/src/`. `make web-build` builds the script.
 
-Each file is one `include_str!` in the node source (for example, `include_str!("../../web_gui/ui/index.html")`
-in `core/web_gui/routes/pages.rs`), one HTTP route and one entry in the shared "path → content type" table
-(`PAGES` in the same file):
+Each file needs three things: one `include_str!` in the node source (for example, `include_str!("../../web_gui/ui/index.html")`
+in `core/web_gui/routes/pages.rs`), one HTTP route, and one entry in the shared "path → content type" table.
+The table is `PAGES` in the same file:
 
 | `include_str!` | Route | Content type (table 1.2) |
 |---|---|---|
@@ -24,38 +23,38 @@ in `core/web_gui/routes/pages.rs`), one HTTP route and one entry in the shared "
 | `include_str!("../../web_gui/ui/css/NN-*.css")` (8 files) | `GET /css/NN-*.css` | `text/css; charset=utf-8` |
 | `include_str!("../../web_gui/ui/bundle/app.js")` | `GET /bundle/app.js` | `text/javascript; charset=utf-8` |
 
-At build time `core/build.rs` compresses these files with gzip; the binary holds only the compressed bodies.
-The node answers a page with `Content-Encoding: gzip` when the request's `Accept-Encoding` allows gzip, and with the
-unpacked body otherwise (including when the header is absent); both answers carry `Vary: Accept-Encoding`.
+At build time `core/build.rs` compresses these files with gzip. The binary holds only the compressed bodies.
+If the `Accept-Encoding` of the request allows gzip, the node answers a page with `Content-Encoding: gzip`. Otherwise (also
+when the header is absent), the node sends the unpacked body. Both answers have `Vary: Accept-Encoding`.
 
-The `core/web_gui/ui/` directory listing is not served. The handler knows exactly 10 paths from `PAGES`, and
-any other path (including the directory itself) gets a 404 `not_found`.
+The node does not serve a directory listing of `core/web_gui/ui/`. The handler has exactly 10 paths from `PAGES`. For
+any other path (also for the directory itself), the answer is 404 `not_found`.
 
 Embedded file sizes: `bundle/app.js` ~357 KB, `css/*.css` ~42 KB, `index.html` under 1 KB. In total about 400 KB
-(about 134 KB gzipped, which is how a browser receives them). The static ceiling is 450,000 bytes; when it is
-exceeded, the page-source check `static-limits.test.mjs` warns.
+(about 134 KB gzipped, which is how a browser receives them). The static limit is 450,000 bytes. If the files are larger,
+the page-source check `static-limits.test.mjs` gives a warning.
 
 ### 3.1 Where the listener sits in the entry point
 
 The process entry is `cli::run::start` (`core/cli/run.rs`), an async function under `#[tokio::main]`. The
 `meshtown` binary (`core/cli/main.rs`) only calls it. A platform binary (`platforms/<os>/cli/`) passes its tray
-backend (`core/gui/tray/`, `platforms/<os>/gui/lib.rs`) to the same entry, so with a tray the page listener runs
-on that runtime too. The listener is a runtime task and does not own the main thread.
+backend (`core/gui/tray/`, `platforms/<os>/gui/lib.rs`) to the same entry. So, with a tray, the page listener also runs
+on that runtime. The listener is a runtime task and does not occupy the main thread.
 
-**What it runs on.** axum 0.8 on top of hyper, plus tower/tower-http, rather than an own listener without a web
-framework. The accept loop is manual, on `hyper::server::conn::http1::Builder`: `axum::serve` has no hooks for the
-header size limit. The module is `core/web_gui/mod.rs` and `core/web_gui/`, next to `core/site_checks/http_min.rs`
-(that one is a client; this is the only HTTP server in the tree).
+**What it runs on.** The listener uses axum 0.8 on hyper, with tower and tower-http, and not a self-made listener without
+a web framework. The accept loop is manual, on `hyper::server::conn::http1::Builder`, because `axum::serve` has no hooks
+for the header size limit. The module is `core/web_gui/mod.rs` and `core/web_gui/`, next to `core/site_checks/http_min.rs`
+(that module is a client; this module is the only HTTP server in the source code).
 
 The server must provide:
 
 - A single limit on the head size: one shared `max_buf_size` = 24 KiB for the request line and headers together.
-  Overflow means a 431 response with an empty body from hyper, and the connection is closed.
+  If the head is larger, hyper answers with 431 and an empty body, and the node closes the connection.
 - A body of up to 256 KiB (the config document is never larger).
-- `chunked` on input is not supported and is rejected with 400.
-- Keep-alive: the page polls the state every 2 s and the log every 1 s, and opening a connection for every
-  poll is expensive.
-- `Connection: close` if the client asks for it.
+- The node does not support `chunked` on input and rejects it with 400.
+- Keep-alive. The page polls the state every 2 s and the log every 1 s, and a new connection for every
+  poll costs too much.
+- `Connection: close`, if the client asks for it.
 
 **Dependencies.**
 
@@ -67,56 +66,59 @@ The server must provide:
 - `tokio` (`net`, `io-util`), `ring` (the source of randomness for the token), `data-encoding` (the token
   encoding) and `serde` with `derive` are shared with the rest of the node.
 
-**Port.** Owned by the node. The value is `web.port` (default 7777, read-only, section 2 in
-`WEB-API-config.md`); the command-line flag takes precedence over the file.
+**Port.** The node owns the port. The value is `web.port` (default 7777, read-only, section 2 in
+`WEB-API-config.md`). The command-line flag has priority over the file.
 
-- Binding depends on the access mode `web.access` (section 1.1 in `WEB-API.md`): `localhost` binds `127.0.0.1`;
-  `localnet` (default) binds `0.0.0.0` with a filter by the peer address. No IPv6.
-- If the port is busy, the node **does not crash**: it writes a line to the log and keeps running without the page.
-- The port the listener actually came up on is kept in the shared process state. The tray and the startup output
-  take it from there, not from the config.
-- With `web.enabled: false` the listener is not started at all.
+- The listener binds depending on the access mode `web.access` (section 1.1 in `WEB-API.md`). `localhost` binds
+  `127.0.0.1`. `localnet` (default) binds `0.0.0.0` with a filter by the client IP address. The listener does not support IPv6.
+- If the port is busy, the node **does not crash**. It writes a line to the log and keeps running without the page.
+- The node keeps the port that the listener started on in the shared process state. The tray and the startup output
+  read it from there, not from the config.
+- With `web.enabled: false` the node does not start the listener at all.
 
-**Token.** Generated by the node: 32 bytes from `ring::rand::SystemRandom`, exposed as Crockford base32 via
-`data-encoding`, compared in constant time.
+**Token.** The node generates the token: 32 bytes from `ring::rand::SystemRandom`. The node encodes the token as
+Crockford base32 with `data-encoding` and compares it in constant time.
 
-- The token is not in the config file, but it **is written to disk** as a separate file `web-token` next to the
+- The token is not in the config file. The node **writes it to disk** as a separate file `web-token` next to the
   config, with permissions 0600 (`CONFIG-FILE.md`).
-- Why not "memory only": when the node runs as a service, its stdout goes to the log, and printing the address
-  with the token at startup would put a secret in the log.
-- The file survives a restart, so open tabs keep working.
-- The token is generated on first start and on rotation. The write is atomic (a temporary file next to it and a
+- The token is not "memory only" for this reason: when the node runs as a service, its stdout goes to the log. If the
+  node printed the sign-in URL with the token at startup, the log would contain a secret.
+- The file stays after a restart, so open tabs keep working.
+- The node generates the token on first start and on rotation. The write is atomic (a temporary file next to it and a
   rename), so a reader never sees half a line.
 
-Who gets it:
+Who gets the token:
 
-- The tray and scripts read the `web-token` file. The permanent token stays for them; they need no password.
-- A person without the tray signs in with a link carrying a **temporary** token, or with a password.
-- The stdout and the log **never print the permanent token**.
-- The temporary token has the same form (52 characters), lives 10 minutes, is single-use, in memory only, and is
-  accepted only by the exchange endpoint `POST /api/auth/token` (`WEB-API.md`, 1.10), not by a header.
-- The node prints it at startup in the line "Mesh Town page: <addresses> — sign-in link…" while no password is
-  set. When a password is set, the address is printed without a token. `meshtown password reset` issues it.
-- A node without a network key prints the same single address.
+- The tray and scripts read the `web-token` file. They keep the permanent token and need no password.
+- A person without the tray signs in with a link that has a **temporary** token, or with a password.
+- The node **never prints the permanent token** to stdout or to the log.
+- The temporary token has the same form (52 characters). It works once and stays valid for 10 minutes. The node keeps it
+  in memory only. The node accepts it only at the exchange endpoint `POST /api/auth/token` (`WEB-API.md`, 1.10), not in
+  a header.
+- While no password is set, the node prints the temporary token at startup in the line "Mesh Town page: <addresses> —
+  sign-in link…". When a password is set, the node prints the URL without a token. `meshtown password reset` issues a
+  new temporary token.
+- A node without a town key prints the same single URL.
 
-`POST /api/token/rotate` (section 1.8 in `WEB-API-config.md`) is not needed by the tray, and the page does not
-count on the tray for it: it exists for a person sitting at the page. Rotation rewrites both the `web-token` file
-and the shared process state, so the tray's "Open" item builds the link at click time and does not remember a
-string from when the menu was created.
+The tray does not need `POST /api/token/rotate` (section 1.8 in `WEB-API-config.md`). The page does not rely on the
+tray for it. The route exists for a person who uses the page. Rotation rewrites both the `web-token` file
+and the shared process state. So the tray's "Open" item builds the link when the user clicks it, and does not use a
+string that the tray saved when it created the menu.
 
-**Shutdown.** The server does not own the main thread. `WebHandle::shutdown(deadline)` (`core/web_gui/listener.rs`)
-raises a stop signal (a `watch` channel) and waits for the listener task. On the signal the listener stops
-accepting new connections, lets started requests finish within its drain time, and closes. The process host (`core/node/host/run.rs`) calls it after the network slots stop; the deadline is the
+**Shutdown.** The server does not occupy the main thread. `WebHandle::shutdown(deadline)` (`core/web_gui/listener.rs`)
+sends a stop signal (a `watch` channel) and waits for the listener task. On the signal the listener stops
+accepting new connections, lets started requests finish within its drain time, and closes. The process host
+(`core/node/host/run.rs`) calls it after all towns stop. The deadline is the
 drain time, so loopback connections do not delay the exit.
 
-The server has no special "I am shutting down" response and does not need one. Connections are dropped, and the
-page survives that: the poll catches the network error and shows "Mesh Town is not responding" (section 1.3 in
+The server has no special "I am shutting down" response and does not need one. The server drops the connections. The
+page handles this: the poll catches the connection error and shows "Mesh Town is not responding" (section 1.3 in
 `WEB-API.md`).
 
 ### 3.2 What the web listener takes from the config module
 
-The config module (`core/config/config_file/mod.rs`) has a public interface that
-is fixed and covers most of sections 1.6–1.7 (`WEB-API-config.md`). The mapping is literal:
+The config module (`core/config/config_file/mod.rs`) has a fixed public interface. The interface
+covers most of sections 1.6–1.7 (`WEB-API-config.md`). The mapping is literal:
 
 | contract field | where it comes from |
 |---|---|
@@ -125,31 +127,30 @@ is fixed and covers most of sections 1.6–1.7 (`WEB-API-config.md`). The mappin
 | `rev` in `GET`/`PUT /api/config` | `FileReport.rev` |
 | `node.identity` (section 1.3, `WEB-API.md`) | `FileReport.persistent_identity` |
 | `node.identity_reason: "declined"` | `FileReport.identity_declined` — set **only** by the `--no-config` flag |
-| `node.identity_reason: "file_preserved"` | `FileReport.overwrite_refused` — the file parsed, but overwriting would lose the user's data and a backup could not be made; the original is left on purpose |
+| `node.identity_reason: "file_preserved"` | `FileReport.overwrite_refused` — the file parsed, but overwriting would lose the user's data and the node could not make a backup. The node leaves the original on purpose |
 | `node.identity_reason: "file_problem"` | the identity was not saved, and neither `identity_declined` nor `overwrite_refused` is set |
 | 409 `stale_rev` with the updated document | `save_config_file(path, Some(rev), …)` → `SaveError::StaleRev(rev from disk)` |
 | 500 `config_write_failed`, text in `file.message` | `SaveError::Io(text)` |
 
-Each reason maps to a separate `FileReport` field, and none splits finer. The check order is `identity_declined`, then
-`overwrite_refused`, then everything else; it matters because with `--no-config` the file is not touched
-at all and the second field means nothing in that case. In words, the trouble is explained by `file.message` and
-`file.field_errors`, not by the reason code (section 1.3, `WEB-API.md`).
+Each reason has a separate `FileReport` field, and no reason has finer parts. The check order is `identity_declined`,
+then `overwrite_refused`, then everything else. The order matters, because with `--no-config` the node does not touch
+the file at all, and the second field has no meaning in that case. To explain the problem in words, the node uses
+`file.message` and `file.field_errors`, not the reason code (section 1.3, `WEB-API.md`).
 
-If `FileReport` gets a fourth flag, the contract is extended **in agreement**: the page
-branches on these values and will not silently digest a new one.
+If `FileReport` gets a fourth flag, extend the contract **by agreement**. The page branches on these values and does
+not accept a new value without a warning.
 
-Two things are not the config module's, and both fall on the listener.
+The config module does not do two things, so the listener does them.
 
-**`file.writable`.** The listener probes the directory itself on every request; see section 1.6 in
-`WEB-API-config.md`.
+**`file.writable`.** The listener checks the directory itself on every request (section 1.6 in
+`WEB-API-config.md`).
 
-**The document in a 409 response.** `SaveError::StaleRev` carries only a number, the revision from disk, not its
-content. The listener fetches the fresh document that the response must return in full (section 1.7 in
-`WEB-API-config.md`) with a separate call, `config_file::load_config_file(path)`, expecting
-`LoadedConfigFile::Parsed`.
+**The document in a 409 response.** `SaveError::StaleRev` has only a number, the revision from disk, and not the
+content. The response must return the fresh document in full (section 1.7 in `WEB-API-config.md`). So the listener
+reads the document with a separate call, `config_file::load_config_file(path)`, and expects `LoadedConfigFile::Parsed`.
 
-- This case must be handled, not treated as impossible: between the revision refusal and this read the file may
-  have been corrupted or deleted, and `load_config_file` returns something other than `Parsed`.
+- The code must handle this case and not treat it as impossible. Between the revision refusal and this read, something
+  may have damaged or deleted the file, and `load_config_file` then returns something other than `Parsed`.
 - Then there is nothing to put in the 409, so the answer is a 500 `config_write_failed` with the cause in
   `file.message`.
-- The page shows a file problem rather than a revision conflict, and the user's edits stay in the form.
+- The page shows a file problem and not a revision conflict. The edits of the user stay in the form.

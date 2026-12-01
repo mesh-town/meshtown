@@ -5,7 +5,7 @@ use std::io;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-/// First four bytes of any header; foreign ones — the connection is dropped without a reply.
+/// First four bytes of any header; unknown ones — the connection is dropped without a reply.
 pub const MAGIC: [u8; 4] = *b"mvh1";
 /// How long the accepting side waits for a header and the dialing side for a reply.
 pub const HEADER_LIMIT: Duration = Duration::from_secs(5);

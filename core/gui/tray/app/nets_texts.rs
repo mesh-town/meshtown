@@ -13,7 +13,7 @@ pub(crate) fn net_title_text(label: &str, online: u32, total: u32, admitting: u3
     let base = format!("{label} — {online} of {total} online");
     match admitting {
         0 => base,
-        n => format!("{base}, {n} to confirm"),
+        n => format!("{base}, {n} to accept"),
     }
 }
 
@@ -40,11 +40,11 @@ pub(crate) fn invite_copied_text(label: &str) -> String {
 }
 
 pub(crate) fn invite_copied_line(label: &str) -> String {
-    format!("Invite to \"{label}\" copied — single use, valid for 24 h; send it privately")
+    format!("Invite to \"{label}\" copied. It works once, for 24 hours. Send it privately.")
 }
 
 pub(crate) fn serve_text(label: &str) -> String {
-    format!("Let members of \"{label}\" open sites via this computer")
+    format!("Let members of \"{label}\" open sites through this computer")
 }
 
 pub(crate) fn peer_online_text(name: &str, country: Option<&str>) -> String {
@@ -63,23 +63,23 @@ fn peer_name(name: &str, country: Option<&str>) -> String {
 }
 
 pub(crate) fn more_peers_text(rest: usize) -> String {
-    format!("and {rest} more — open Members…")
+    format!("and {rest} more. Open Members…")
 }
 
 pub(crate) fn open_members_text(label: &str) -> String {
     format!("Open Members of \"{label}\"…")
 }
 
-/// The note about a town an admin deleted; a note without a name says "A town".
+/// The note about a town an admin deleted; a note without a name says "one of your towns".
 pub(crate) fn net_deleted_text(label: &str) -> String {
     match label.trim() {
-        "" => "A town was deleted by an admin — open Members…".to_string(),
-        name => format!("\"{name}\" was deleted by an admin — open Members…"),
+        "" => "An admin deleted one of your towns. Open Members…".to_string(),
+        name => format!("An admin deleted \"{name}\". Open Members…"),
     }
 }
 
 pub(crate) fn admit_text(label: &str) -> String {
-    format!("A node is waiting to join {label} — open Members…")
+    format!("A computer is waiting to join \"{label}\". Open Members…")
 }
 
 /// The icon hint tail for a network that lost its connection.

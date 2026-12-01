@@ -6,7 +6,7 @@ use super::{TrayColor, ICON_SIDE_PX};
 const RING_WIDTH_PX: f64 = 5.0;
 
 /// The centre of the icon circle in coordinates `x + 0.5`: the middle of the raster `ICON_SIDE_PX / 2` (symmetry
-/// of the circle; it used to be 17.5, which shifted the icon half a pixel up and to the left).
+/// of the circle).
 const CENTER_PX: f64 = 18.0;
 const OUTER_RADIUS_PX: f64 = 16.0;
 

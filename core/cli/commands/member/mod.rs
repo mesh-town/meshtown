@@ -1,4 +1,4 @@
-//! The `member` group: the members of a network and what an administrator does with them.
+//! The `member` group: the members of a network and what an admin does with them.
 //!
 //! - `cmd` - the command line types.
 //! - `resolve` - which member a name or the start of an id points at.

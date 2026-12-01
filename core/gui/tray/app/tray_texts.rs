@@ -19,8 +19,8 @@ pub(crate) const NODE_ITEM_STOPPING_TEXT: &str = "Stopping…";
 pub(crate) const INVITE_TEXT: &str = "Invite a member";
 /// Label of the invite item after the invite was copied to the clipboard (shown for ten seconds).
 pub(crate) const INVITE_COPIED_TEXT: &str = "Invite copied ✓";
-/// Label of the checkbox "Allow sites to open via this computer".
-pub(crate) const SERVE_TEXT: &str = "Let members open sites via this computer";
+/// Label of the checkbox that lets members open sites through this computer.
+pub(crate) const SERVE_TEXT: &str = "Let members open sites through this computer";
 /// Text of the quit menu item: an action, not the app name.
 pub(crate) fn quit_text() -> String {
     "Quit Mesh Town".to_string()
@@ -45,34 +45,34 @@ pub(crate) const REASON_SERVE_REFUSED: &str = "Mesh Town didn't accept the chang
 
 /// First menu line after a successful copy: the invite is single-use, it must not go to a group chat.
 pub(crate) const INVITE_COPIED_LINE: &str =
-    "Invite copied — single use, valid for 24 h; send it privately";
+    "Invite copied. It works once, for 24 hours. Send it privately.";
 /// First menu line when only the issuing computer can let the invite in.
 pub(crate) const INVITE_COPIED_ISSUER_ONLY_LINE: &str =
-    "Invite copied — only this computer can let them in; keep it on";
+    "Invite copied. Keep this computer on. Only it can accept them.";
 /// First menu line when the invite can be accepted by the issuer and one more node.
 pub(crate) const INVITE_COPIED_ISSUER_AND_ONE_LINE: &str =
-    "Invite copied — keep this computer on until they join";
+    "Invite copied. Keep this computer on until they join.";
 
 /// System notification title after copying an invite that depends on this computer; the product is named
 /// because some systems label the notification with another sender.
 pub(crate) const INVITE_NOTICE_TITLE: &str = "Mesh Town — keep this computer on";
 /// Notification body when only the issuing computer can let the invite in.
 pub(crate) const INVITE_NOTICE_ISSUER_ONLY_BODY: &str =
-    "Keep this computer on until they join: only it can let them in.";
+    "Keep this computer on until they join. Only this computer can accept them.";
 /// Notification body when the issuer and one more member can let the invite in.
 pub(crate) const INVITE_NOTICE_ISSUER_AND_ONE_BODY: &str =
-    "Keep this computer on until they join: only it and one member can let them in.";
+    "Keep this computer on until they join. Only this computer and one member can accept them.";
 /// Label of the item and first menu line when the invite could not be copied.
 pub(crate) fn invite_copy_failed_text(reason: &str) -> String {
     format!("Couldn't copy the invite: {reason}")
 }
 /// First menu line when the "Allow sites to open" checkbox could not be turned on.
 pub(crate) fn serve_enable_failed_text(reason: &str) -> String {
-    format!("Couldn't turn on sharing: {reason}")
+    format!("Couldn't turn on the exit on this computer: {reason}")
 }
 /// First menu line when the "Allow sites to open" checkbox could not be turned off.
 pub(crate) fn serve_disable_failed_text(reason: &str) -> String {
-    format!("Couldn't turn off sharing: {reason}")
+    format!("Couldn't turn off the exit on this computer: {reason}")
 }
 
 // ---- Menu status line (the item is inactive) ----
@@ -86,13 +86,13 @@ pub(crate) fn status_excluded_text() -> String {
     format!("This computer is no longer in your town — sites won't open through {NET_NAME}")
 }
 /// The menu item shown while a node waits to join; a click opens the members section.
-pub(crate) const ADMIT_ITEM_TEXT: &str = "A node is waiting to join — open Members…";
+pub(crate) const ADMIT_ITEM_TEXT: &str = "A computer is waiting to join. Open Members…";
 /// The tail of the icon hint while a node waits to join.
-pub(crate) const ADMIT_TOOLTIP_TAIL: &str = " · a node is waiting to join";
+pub(crate) const ADMIT_TOOLTIP_TAIL: &str = " · a computer is waiting to join";
 /// The tail of the icon hint while this computer waits for members to confirm it.
-pub(crate) const PENDING_TOOLTIP_TAIL: &str = " · waiting for members to confirm this computer";
+pub(crate) const PENDING_TOOLTIP_TAIL: &str = " · waiting for members to accept this computer";
 /// The inactive menu line shown while this node relays between other members.
-pub(crate) const RELAYING_ITEM_TEXT: &str = "Relaying for other members";
+pub(crate) const RELAYING_ITEM_TEXT: &str = "Passing traffic for other members";
 /// The text of the relaying line; `None` — the line is absent.
 pub(crate) fn relaying_item_text(relaying: bool) -> Option<&'static str> {
     relaying.then_some(RELAYING_ITEM_TEXT)
@@ -113,7 +113,7 @@ pub(crate) fn status_page_port_busy_text(port: u16) -> String {
 }
 /// The node page is turned off in the settings file, so the icon cannot see the node.
 pub(crate) const STATUS_PAGE_DISABLED_TEXT: &str =
-    "The icon can't reach Mesh Town: page is off in settings file";
+    "The icon can't reach Mesh Town: the page is off";
 /// The "as usual" exit is selected.
 pub(crate) fn route_direct_text() -> String {
     "In the browser, sites open directly".to_owned()
@@ -122,9 +122,11 @@ pub(crate) fn route_direct_text() -> String {
 /// `relayed`: our path to the exit goes through another member.
 pub(crate) fn route_via_text(name: &str, relayed: bool) -> String {
     if relayed {
-        return format!("In the browser, sites open via {name} (reached through another member)");
+        return format!(
+            "In the browser, sites open through {name} (reached through another member)"
+        );
     }
-    format!("In the browser, sites open via {name}")
+    format!("In the browser, sites open through {name}")
 }
 /// The selected exit is offline; `mark` is the sign before the name.
 pub(crate) fn route_exit_offline_text(mark: &str, name: &str) -> String {
@@ -141,9 +143,9 @@ pub(crate) const OVERLOADED_TAIL: &str = " · overloaded";
 /// The menu item shown while this computer's own exit turns members away; a click opens the members section.
 /// The warning sign in front makes the item stand out among plain lines, like the coloured marks of exits.
 pub(crate) const OWN_OVERLOAD_ITEM_TEXT: &str =
-    "⚠️ This computer is turning members away — open Members…";
+    "⚠️ This computer refuses connections from members. Open Members…";
 /// The tail of the icon hint while this computer's own exit turns members away.
-pub(crate) const OWN_OVERLOAD_TOOLTIP_TAIL: &str = " · turning members away";
+pub(crate) const OWN_OVERLOAD_TOOLTIP_TAIL: &str = " · refusing connections from members";
 /// Several exits are selected and none is online.
 pub(crate) const ROUTE_ALL_OFFLINE_TEXT: &str = "Chosen members are offline — sites won't open";
 /// Grey icon: not joined to a town yet.
@@ -179,10 +181,10 @@ pub(crate) const PAGE_STARTING_TEXT: &str = "Mesh Town page is starting…";
 pub(crate) const PAGE_UNAVAILABLE_TEXT: &str = "Mesh Town page is unavailable";
 /// Second (grey) menu item when the node page is turned off.
 pub(crate) const DISABLED_HINT: &str =
-    "Turn the page on in the settings file (web.enabled), then restart";
+    "Turn on web.enabled in the settings file. Then restart Mesh Town.";
 /// Second (grey) menu item when the page port is in use.
 pub(crate) fn port_busy_hint_text() -> String {
-    format!("Close that program — \"{START_TEXT}\" will become available")
+    format!("Close that program. Then \"{START_TEXT}\" will be available.")
 }
 
 // ---- Why the node did not start ----
@@ -209,7 +211,7 @@ pub(crate) fn start_failed_with_text(reason: &str) -> String {
 }
 /// Hint for a proxy port that is in use right now.
 pub(crate) fn start_proxy_busy_hint_text() -> String {
-    format!("Close that program, then click \"{START_TEXT}\"")
+    format!("Close that program. Then click \"{START_TEXT}\".")
 }
 /// Hint for a proxy port that was in use at start.
 pub(crate) fn start_proxy_was_busy_hint_text() -> String {
@@ -223,9 +225,9 @@ pub(crate) fn node_log_hint_text(log_name: &str) -> String {
 // ---- "Exit via…" submenu ----
 
 /// Title of the tray submenu.
-pub(crate) const SUBMENU_TITLE: &str = "Exit via…";
+pub(crate) const SUBMENU_TITLE: &str = "Choose an exit";
 /// Hint of the empty submenu: no member offers itself as an exit.
-pub(crate) const EMPTY_HINT: &str = "No member lets sites open via their computer yet";
+pub(crate) const EMPTY_HINT: &str = "No member lets sites open through their computer yet";
 /// Text of the first submenu item — sites open as usual.
 pub(crate) fn direct_text() -> String {
     "Directly, without an exit".to_owned()
@@ -264,7 +266,9 @@ pub fn hidden_icon_title_text() -> String {
 /// Dialog explanation: which switch to turn on in System Settings (section names vary with the system language, so none is quoted).
 #[cfg(target_os = "macos")]
 pub fn hidden_icon_hint_text() -> String {
-    format!("Open System Settings and switch {APP_NAME} on in the list of apps allowed in the menu bar.")
+    format!(
+        "Open System Settings. In the list of apps allowed in the menu bar, turn on {APP_NAME}."
+    )
 }
 /// First dialog button: open System Settings.
 #[cfg(target_os = "macos")]

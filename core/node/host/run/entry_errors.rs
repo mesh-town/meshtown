@@ -71,7 +71,7 @@ fn generic_entry_error(e: &WebStartError) -> anyhow::Error {
         .map(|a| format!(" {a}"))
         .unwrap_or_default();
     anyhow::anyhow!(
-        "{NET_NAME}: the page is unavailable, and without a network key you can join the network only through it. Reason: {e}.{advice} Or join the network by starting with an invite: {cmd} run --invite \"<invite>\" (network key — --key or MESHTOWN_KEY)",
+        "{NET_NAME}: the page is unavailable. Without a town key, you can join a town only through the page. Reason: {e}.{advice} Or join a town with an invite: {cmd} run --invite \"<invite>\" (give the town key with --key or MESHTOWN_KEY)",
         cmd = crate::cli::program_name::program_name()
     )
 }

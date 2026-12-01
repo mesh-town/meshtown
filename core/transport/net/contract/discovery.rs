@@ -33,7 +33,7 @@ pub(crate) fn feed(source: &Arc<dyn Discovery>) -> Feed {
 }
 
 impl Feed {
-    /// Returns whether an address with this id appeared within the step deadline; repeats and foreign addresses are skipped.
+    /// Returns whether an address with this id appeared within the step deadline; repeats and unknown addresses are skipped.
     pub(crate) async fn sees(&mut self, id: PeerId) -> bool {
         let found = tokio::time::timeout(STEP, self.until(id)).await;
         found.unwrap_or(None).is_some()

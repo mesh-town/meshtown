@@ -17,7 +17,7 @@ describe("the overload warning strip", () => {
     const page = await openMembersPage({ state: overloadedState("limit"), tab: "home" });
     const strip = page.wrapper.get("#overload-strip");
     expect(strip.classes()).toContain("warn-strip");
-    expect(strip.text().startsWith("⚠️ This computer is turning members away.")).toBe(true);
+    expect(strip.text().startsWith("⚠️ This computer refuses connections from members.")).toBe(true);
     expect(page.wrapper.get("#overload-strip-link").attributes("href")).toMatch(/^#peers(\/|$)/);
   });
 

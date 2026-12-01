@@ -5,8 +5,8 @@ export const NETS_NO_CONNECTION = "no connection";
 export const NETS_JUST_YOU = "only you";
 export const NETS_EXIT_ALL = "(one exit for all your towns)";
 export const NETS_EXIT_NONE_IN = "No member of this town offers an exit yet.";
-export const NETS_EXIT_NO_NET = "Sites won't open: you're no longer in the town of the chosen exit. Choose an exit or \"Directly\".";
-export const NETS_EXIT_NOT_OFFERED = (name: string): string => `${name} no longer offers an exit, so sites won't open. Choose another exit or "Directly".`;
+export const NETS_EXIT_NO_NET = "Sites won't open: you're no longer in the town of the chosen exit. Choose an exit or \"Directly, without an exit\".";
+export const NETS_EXIT_NOT_OFFERED = (name: string): string => `${name} no longer offers an exit, so sites won't open. Choose another exit or "Directly, without an exit".`;
 export const NETS_DIRECT = "Sites open directly";
 
 export const netsOnlineText = (online: number, total: number): string => `${online} of ${total} online`;

@@ -1,4 +1,4 @@
-/* The sub-tabs inside a town tab of "Networks", the whole page on a fake node: Members, Shared ports, Device settings.
+/* The sub-tabs inside a town tab of "Networks", the whole page on a fake node: Members, Shared ports, This computer.
  * Contract: the row is `#net-subtabs` (`#net-sub-<sub>`), the panel `#net-subpanel`; the pane is chosen by `store.netSub`.
  * No sub-tabs without a town, on an excluded computer, during a join and on the "+" tab. */
 
@@ -67,10 +67,10 @@ describe("no town", () => {
 describe("one town", () => {
   it("one town — three subtabs", async () => {
     const page = await open(oneNode(), "peers");
-    expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
+    expect(page.subLabels()).toEqual(["Members", "Shared ports", "This computer"]);
   });
 
-  it("one network: Leave and Delete in Device settings", async () => {
+  it("one network: Leave and Delete in This computer", async () => {
     const page = await open(oneNode(), "peers/main/device");
     expect(page.has("#you-leave"), "Leave").toBe(true);
     expect(page.has("#you-block")).toBe(true);
@@ -80,7 +80,7 @@ describe("one town", () => {
 describe("two and eight towns", () => {
   it("two towns — three subtabs under the head", async () => {
     const page = await openTwo("peers/" + NET_B);
-    expect(page.subLabels()).toEqual(["Members", "Shared ports", "Device settings"]);
+    expect(page.subLabels()).toEqual(["Members", "Shared ports", "This computer"]);
   });
 
   it("eight — subtabs and full +", async () => {

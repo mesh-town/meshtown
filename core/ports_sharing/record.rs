@@ -23,7 +23,7 @@ pub fn port_key(proto: Proto, port: u16) -> Vec<u8> {
     format!("{}{port}/", port_prefix(proto)).into_bytes()
 }
 
-/// Protocol and port from a key; strict: no leading zeros or signs, 0 and foreign keys give `None`.
+/// Protocol and port from a key; strict: no leading zeros or signs, 0 and unknown keys give `None`.
 pub fn port_from_key(key: &[u8]) -> Option<(Proto, u16)> {
     let text = std::str::from_utf8(key).ok()?;
     Proto::ALL.into_iter().find_map(|proto| {
@@ -65,7 +65,7 @@ pub fn encode_port_record(r: &PortRecord) -> Vec<u8> {
     postcard::to_stdvec(r).expect("PortRecord has no serialization errors")
 }
 
-/// Parses the value; `None` on any error, a foreign version and exceeding the limits.
+/// Parses the value; `None` on any error, an unknown version and exceeding the limits.
 /// Bytes after `audience` are discarded.
 pub fn decode_port_record(bytes: &[u8]) -> Option<PortRecord> {
     let r: PortRecord = postcard::from_bytes(bytes).ok()?;

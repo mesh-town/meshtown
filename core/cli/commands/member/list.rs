@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::cli::program_name::program_name;
 use crate::members::access::reason_text::reason_text;
 
-/// Whether the table has the `REASON` column: for an administrator and for the removed computer itself.
+/// Whether the table has the `REASON` column: for an admin and for the removed computer itself.
 fn has_reason(reply: &Value) -> bool {
     ["me_admin", "me_excluded"]
         .iter()

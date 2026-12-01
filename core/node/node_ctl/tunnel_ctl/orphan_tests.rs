@@ -260,7 +260,7 @@ async fn helper_start_error_reaches_status_at_once() {
     launch::write_start_error(&launch::state_path(&dir), &"no default route");
     tokio::time::sleep(Duration::from_secs(2)).await;
     let status = ctl.status();
-    let said = "the helper could not start: no default route";
+    let said = "the system service could not start: no default route";
     assert_eq!(status, TunnelStatus::Error(said.into()), "{status:?}");
     starting.await.unwrap();
 }

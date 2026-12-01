@@ -1,4 +1,4 @@
-//! The slot watcher for a network closed by an administrator: when the slot's channel carries a new
+//! The slot watcher for a network closed by an admin: when the slot's channel carries a new
 //! `Closed`, the slot leaves its network the way a manual Leave does and the host notes the deletion.
 //!
 //! What it does: one watcher per slot cycle; it fires on a change of the value, not on every wake.

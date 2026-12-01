@@ -60,7 +60,7 @@ describe("Overview panel with the VPN tile chosen and the VPN not running", () =
   it("off: orange, the button turns the VPN on", async () => {
     const w = showWanted("off");
     expect(w.get(".state-panel").classes()).toContain("with-ring");
-    expect(w.get("#route-state").text()).toBe("The virtual network is off — only apps set up to use the proxy go through Mesh Town");
+    expect(w.get("#route-state").text()).toBe("The virtual network is off — only apps with the proxy in their settings go through Mesh Town");
     expect(w.get(".state-sub").text()).toBe("Turn it on to send apps through peer-one.");
     const spy = vi.spyOn(actions, "setTunnel").mockResolvedValue("");
     expect(w.get("#state-vpn-on").text()).toBe("Turn on the virtual network");
@@ -70,7 +70,7 @@ describe("Overview panel with the VPN tile chosen and the VPN not running", () =
   });
 
   it("without an exit the sub line says to choose one", () => {
-    expect(showWanted("off", {}, false).get(".state-sub").text()).toBe("Turn it on, then choose an exit below.");
+    expect(showWanted("off", {}, false).get(".state-sub").text()).toBe("Turn it on. Then choose an exit below.");
   });
 
   it("starting: busy with a spinner and no button", () => {

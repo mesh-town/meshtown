@@ -1,4 +1,4 @@
-//! `network delete`: deletes the network for all its members (administrators only).
+//! `network delete`: deletes the network for all its members (admins only).
 
 use serde_json::json;
 

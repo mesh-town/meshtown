@@ -144,16 +144,16 @@ public class NodeStateTest {
     public void describeCoversEveryBranch() {
         assertEquals("Mesh Town is starting\u2026", NodeState.UNREACHABLE.describe(true));
         assertEquals("Join a town in the app", NodeState.parse("{}").describe(true));
-        assertEquals("Not connected", NodeState.parse(state(null, null)).describe(false));
-        assertEquals("Direct (no exit)", NodeState.parse(state(null, null)).describe(true));
-        assertEquals("Direct (no exit)",
+        assertEquals("Sites open directly, without Mesh Town", NodeState.parse(state(null, null)).describe(false));
+        assertEquals("Sites open directly", NodeState.parse(state(null, null)).describe(true));
+        assertEquals("Sites open directly",
                 NodeState.parse(state(null, "{\"state\":\"direct\"}")).describe(true));
         String via = "{\"state\":\"exit\",\"exits\":[{\"id\":\"a\",\"name\":\"Alpha\"}]}";
-        assertEquals("Connected via Alpha", NodeState.parse(state(null, via)).describe(true));
-        assertEquals("Connected via exit", NodeState.parse(state(null, "{\"state\":\"exit\"}")).describe(true));
+        assertEquals("Connected through Alpha", NodeState.parse(state(null, via)).describe(true));
+        assertEquals("Connected through your exit", NodeState.parse(state(null, "{\"state\":\"exit\"}")).describe(true));
         String off = "{\"state\":\"unavailable\",\"exits\":[{\"id\":\"a\",\"name\":\"Alpha\",\"online\":false}]}";
-        assertEquals("Exit Alpha is offline", NodeState.parse(state(null, off)).describe(true));
-        assertEquals("Chosen exits are offline",
+        assertEquals("Alpha is offline", NodeState.parse(state(null, off)).describe(true));
+        assertEquals("Your exit is offline",
                 NodeState.parse(state(null, "{\"state\":\"unavailable\"}")).describe(true));
     }
 
@@ -207,7 +207,7 @@ public class NodeStateTest {
     }
 
     @Test
-    public void excludedTextSaysBanned() {
-        assertEquals("Banned from your town \u2014 tap \u22EE \u2192 Leave town and reset", NodeState.EXCLUDED_TEXT);
+    public void excludedTextSaysRemoved() {
+        assertEquals("Removed from your town. Tap \u22EE \u2192 Leave town and reset", NodeState.EXCLUDED_TEXT);
     }
 }

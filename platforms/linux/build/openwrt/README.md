@@ -27,8 +27,8 @@ The package puts these files on the router:
 - `/etc/init.d/meshtown`
 - `/lib/upgrade/keep.d/meshtown` (keeps `/etc/meshtown/` across `sysupgrade`)
 
-The node state (`config.json` with the town key, `web-token`, `docs-store/`) lives in `/etc/meshtown/`, which the
-package never touches. Step 4 of the manual install (`/etc/sysupgrade.conf`) is **not** needed with the package.
+Mesh Town keeps its data in the folder `/etc/meshtown/`: `config.json` with the town key, `web-token` and
+`docs-store/`. The package never changes this folder. Step 4 of the manual install (`/etc/sysupgrade.conf`) is **not** needed with the package.
 
 ### Supported architectures
 
@@ -114,7 +114,7 @@ Requirements and conventions:
 |---|---|---|
 | binary | `/usr/bin/meshtown` | 0755, about 10 MB on the overlay |
 | service script | `/etc/init.d/meshtown` | 0755 |
-| config and all node state | `/etc/meshtown/` (`config.json` with the town key, `web-token`, `docs-store/`) | directory 0700, files 0600 |
+| config and all data | `/etc/meshtown/` (`config.json` with the town key, `web-token`, `docs-store/`) | directory 0700, files 0600 |
 | autostart links | `/etc/rc.d/S99meshtown`, `/etc/rc.d/K01meshtown` (created by `enable`) | — |
 
 The service runs `meshtown run --config /etc/meshtown/config.json` as root. The script variables `EXIT_FLAG` and

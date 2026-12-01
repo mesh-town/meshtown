@@ -102,7 +102,7 @@ const BODY_TEXT: &str = r#"{
     "autostart": {
       "available": false,
       "enabled": false,
-      "reason": "only in the desktop app with the tray icon"
+      "reason": "Available only in the desktop app with the tray icon"
     },
     "checks": {
       "doh_server": "9.9.9.9:443",

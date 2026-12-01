@@ -142,7 +142,7 @@ mod submenu_texts {
 
     #[test]
     fn title_and_direct_item_use_site_wording() {
-        assert_eq!(SUBMENU_TITLE, "Exit via…");
+        assert_eq!(SUBMENU_TITLE, "Choose an exit");
         assert_eq!(direct_text(), "Directly, without an exit");
     }
 }
@@ -169,7 +169,7 @@ mod empty_hint {
         assert_eq!(hint, Some(EMPTY_HINT));
         assert_eq!(
             EMPTY_HINT,
-            "No member lets sites open via their computer yet"
+            "No member lets sites open through their computer yet"
         );
     }
 

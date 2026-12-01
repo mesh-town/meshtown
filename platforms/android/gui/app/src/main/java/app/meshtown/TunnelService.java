@@ -43,7 +43,7 @@ public class TunnelService extends VpnService {
     private void bringUp() {
         try {
             Builder b = new Builder()
-                    .setSession("MeshTown")
+                    .setSession("Mesh Town")
                     .addAddress("10.0.0.2", 24)
                     .addRoute("0.0.0.0", 0)
                     .addAddress("fd00:6d74::2", 64)

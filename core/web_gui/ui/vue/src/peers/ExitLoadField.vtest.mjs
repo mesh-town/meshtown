@@ -1,4 +1,4 @@
-/* The exit-owner block of the Device settings section (`ExitLoadField`), checked on the whole page on a fake node.
+/* The exit-owner block of the This computer section (`ExitLoadField`), checked on the whole page on a fake node.
  * Contract: the block is `#exit-load` (only when `exit.load` is in the snapshot of the town), the count `#exit-load-streams`, the
  * warning `#exit-load-warning`, the table `#exit-load-table`, the field `#exit-load-limit`, its status `#exit-load-status`.
  * The limit is saved to the config of the main town, from the tab of any town. */
@@ -47,9 +47,9 @@ describe("ExitLoadField", () => {
 
   it("warning text follows the reason", async () => {
     const texts = {
-      limit: "This computer is turning members away: all 20 connections are in use. Raise the connection limit below.",
-      share: "This computer is turning members away: a member has used up its share of the 20 connections. Raise the connection limit below.",
-      memory: "This computer is turning members away: it is low on memory. Raising the limit will not help — fewer members or a machine with more memory will.",
+      limit: "This computer refuses connections from members: all 20 connections are in use. Raise the connection limit below.",
+      share: "This computer refuses connections from members: a member has used up its share of the 20 connections. Raise the connection limit below.",
+      memory: "This computer refuses connections from members: it is low on memory. Raising the limit will not help — fewer members or a machine with more memory will.",
     };
     for (const [reason, text] of Object.entries(texts)) {
       const page = await open({ load: { ...LOAD, overloaded: reason } });

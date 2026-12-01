@@ -59,8 +59,8 @@ fn is_forbidden_v6(ip: Ipv6Addr) -> bool {
     !in_v6(ip, global, global_len) || CLOSED_V6.iter().any(|&(net, len)| in_v6(ip, net, len))
 }
 
-/// A deliberately foreign address (TEST-NET-1): if binding to it succeeded, the kernel allows binding to foreign
-/// addresses (Linux `ip_nonlocal_bind`), and the bind probe can't be trusted.
+/// A deliberately unowned address (TEST-NET-1): if binding to it succeeded, the kernel allows binding to addresses
+/// that the computer does not own (Linux `ip_nonlocal_bind`), and the bind probe can't be trusted.
 const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
 
 /// The node's own address (the router's public WAN, a VPS address): a socket binds to its own address, and

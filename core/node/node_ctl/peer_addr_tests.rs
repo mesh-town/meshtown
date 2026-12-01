@@ -67,13 +67,16 @@ fn peer_lines_output_is_literal() {
 #[test]
 fn parse_peer_line_error_texts_are_literal() {
     let err = |line: &str| parse_peer_line(line).unwrap_err();
-    assert_eq!(err("no-at-sign"), "no @ separator");
-    assert_eq!(err("@203.0.113.5:4433"), "no identifier before @");
+    assert_eq!(err("no-at-sign"), "the address has no @ sign");
+    assert_eq!(
+        err("@203.0.113.5:4433"),
+        "the address has no member id before @"
+    );
     assert_eq!(
         err("not-an-id@203.0.113.5:4433"),
-        "couldn't parse the identifier: a full node id is needed"
+        "the member id before @ is not valid. Use the full member id."
     );
-    let bad_addr = "couldn't parse the address: an ip:port or a relay url is needed";
+    let bad_addr = "the address after @ is not valid. Use an IP address with a port, or a link that starts with http:// or https://.";
     assert_eq!(err(&format!("{ID7}@not-an-address")), bad_addr);
     assert_eq!(err(&format!("{ID7}@ftp://relay.example.com")), bad_addr);
     assert_eq!(err(&format!("{ID7}@http://exa mple")), bad_addr);

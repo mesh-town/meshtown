@@ -35,7 +35,7 @@ fn admit_item_and_alert_follow_the_request() {
     assert_eq!(MENU_ADMIT, "admit");
     assert_eq!(
         core.admit_item_text().as_deref(),
-        Some("A node is waiting to join — open Members…")
+        Some("A computer is waiting to join. Open Members…")
     );
     assert!(core.icon_key().alert);
 }

@@ -33,7 +33,7 @@ impl PeerAddr {
         }
     }
 
-    /// Merges hints without repeats, own ones first; a foreign `id` does nothing.
+    /// Merges hints without repeats, own ones first; an unknown `id` does nothing.
     pub fn merge(&mut self, other: &PeerAddr) {
         if other.id != self.id {
             return;

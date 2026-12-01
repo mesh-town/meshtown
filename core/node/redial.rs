@@ -18,14 +18,14 @@ use tokio::time::Instant;
 pub(super) const REDIAL_FIRST: Duration = Duration::from_secs(5);
 /// Cap on the pause between attempts.
 pub(super) const REDIAL_CAP: Duration = Duration::from_secs(60);
-/// Pause after a series of failures (from attempt `REDIAL_LONG_AFTER + 1`): a long-dead peer is knocked on rarely.
+/// Pause after a series of failures (from attempt `REDIAL_LONG_AFTER + 1`): the node rarely dials a peer that stays offline.
 pub(super) const REDIAL_LONG: Duration = Duration::from_secs(600);
 /// How many consecutive failures get the ordinary pause; after that — `REDIAL_LONG`.
 pub(super) const REDIAL_LONG_AFTER: u32 = 4;
 /// How many counter-dials in a row without a success are allowed.
 pub(super) const COUNTER_BURST: u32 = 3;
 /// Longest pause after a failed counter-dial. An incoming failure arrives once and a counter-dial series is usually
-/// a single shot, so a failed one must not send the peer up the ladder to `REDIAL_LONG`.
+/// a single try, so a failed one must not move the peer to the long pause `REDIAL_LONG`.
 pub(super) const COUNTER_RETRY: Duration = Duration::from_secs(40);
 
 /// How many doubling steps still need counting: after that the pause hits `REDIAL_CAP` anyway,

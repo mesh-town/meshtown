@@ -164,7 +164,7 @@ describe("memberErrorText of a managed town", () => {
     it("last_admin: tells what to do instead", () => {
       assert.equal(
         memberErrorText(new ApiError(409, "last_admin")),
-        "You're the only admin: make another member an admin or delete the town.",
+        "You're the only admin. Make another member an admin or delete the town.",
       );
     });
 

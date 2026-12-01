@@ -5,14 +5,14 @@ set -e
 [ "$1" = configure ] || exit 0
 
 if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown.service" ]; then
-    echo "meshtown: /etc/systemd/system/meshtown.service is present; systemd is left untouched"
+    echo "meshtown: the file /etc/systemd/system/meshtown.service exists. The package does not change systemd."
     exit 0
 fi
 [ -d "$DPKG_ROOT/run/systemd/system" ] || exit 0
 
 systemctl daemon-reload || true
 if [ -z "$2" ]; then
-    echo "meshtown: the service is installed but not enabled; start it with: sudo systemctl enable --now meshtown"
+    echo "meshtown: the package installed the service but did not enable it. To enable and start it, run: sudo systemctl enable --now meshtown"
 else
     systemctl try-restart meshtown.service || true
 fi

@@ -66,7 +66,7 @@ public class InviteScanTest {
 
     @Test
     public void unavailableSaysSo() {
-        assertEquals("Scanner unavailable on this device", InviteScan.message(InviteScan.Outcome.UNAVAILABLE));
+        assertEquals("The scanner is not available on this phone", InviteScan.message(InviteScan.Outcome.UNAVAILABLE));
     }
 
     @Test
@@ -76,7 +76,7 @@ public class InviteScanTest {
 
     @Test
     public void nothingFoundSaysSo() {
-        assertEquals("No QR code found in the photo", InviteScan.message(InviteScan.Outcome.NOTHING_FOUND));
+        assertEquals("Mesh Town found no QR code in the photo", InviteScan.message(InviteScan.Outcome.NOTHING_FOUND));
     }
 
     @Test

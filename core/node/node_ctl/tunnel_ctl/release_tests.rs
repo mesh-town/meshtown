@@ -135,7 +135,9 @@ async fn needs_repair_off_does_not_release() {
 async fn fail_does_not_release() {
     let rig = fresh("fail-no-release");
     rig.ctl.enable().await;
-    rig.ctl.fail("the helper stopped answering".into()).await;
+    rig.ctl
+        .fail("the system service stopped answering".into())
+        .await;
     assert!(
         has(&rig, "stop") && !has(&rig, "release"),
         "{:?}",
@@ -202,7 +204,7 @@ async fn release_error_sets_error() {
     rig.link.release_fails.store(true, Ordering::SeqCst);
     off(&rig);
     rig.ctl.disable().await;
-    let want = "Apps in the virtual network stay offline: no way. Turn the virtual network on and off, or run \"meshtown tunnel-service release\".";
+    let want = "Apps in the virtual network stay offline: no way. To fix this, turn on the virtual network. Then turn it off. Or run \"meshtown tunnel-service release\".";
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want.into()));
 }
 
@@ -243,14 +245,18 @@ async fn strict_failure_suffix_only_with_hold() {
     let rig = fresh("suffix-strict");
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
-    rig.ctl.fail("the helper stopped answering".into()).await;
-    let want = format!("the helper stopped answering.{note}");
+    rig.ctl
+        .fail("the system service stopped answering".into())
+        .await;
+    let want = format!("the system service stopped answering.{note}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
 
     let rig = fresh("suffix-plain");
     rig.ctl.enable().await;
-    rig.ctl.fail("the helper stopped answering".into()).await;
-    let plain = TunnelStatus::Error("the helper stopped answering".into());
+    rig.ctl
+        .fail("the system service stopped answering".into())
+        .await;
+    let plain = TunnelStatus::Error("the system service stopped answering".into());
     assert_eq!(rig.ctl.status(), plain);
 
     // The service refused the start itself: no protection was set, so nothing to say about it.

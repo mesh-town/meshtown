@@ -44,7 +44,7 @@ fn not_admin() -> MemberError {
 
 fn not_found() -> MemberError {
     MemberError::Action(ActionError::NotFound(
-        "this invite has been used or has expired".to_string(),
+        "someone used this invite, or it expired".to_string(),
     ))
 }
 
@@ -81,7 +81,7 @@ impl OpenInvites {
         self.items.insert(0, item);
     }
 
-    /// The list for an administrator; an ordinary member is refused.
+    /// The list for an admin; an ordinary member is refused.
     pub(crate) fn list(&self, viewer_admin: bool) -> Result<InvitesReply, MemberError> {
         if !viewer_admin {
             return Err(not_admin());

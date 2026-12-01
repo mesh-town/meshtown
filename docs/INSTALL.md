@@ -1,6 +1,6 @@
 # Installing Mesh Town
 
-Builds for every supported system, how to update, and what to check before running a download. The short version is
+This page lists the builds for every supported system. It also explains how to update and what to check before you run a download. The short version is
 in [README.md](../README.md#install).
 
 ## macOS
@@ -12,16 +12,14 @@ brew install mesh-town/macos/meshtown
 ```
 
 Then `meshtown` opens the tray app, and `meshtown` with arguments works as the command-line program. The formula also
-installs `meshtown-cli`, the node in a terminal until Ctrl+C. To update: `brew upgrade meshtown`.
+installs `meshtown-cli`, the node in a terminal until Ctrl+C. To update, run `brew upgrade meshtown`.
 
 Homebrew 7 refuses formulas from a tap it does not trust yet; the full name above trusts the formula. If you prefer
 `brew tap mesh-town/macos` first, run `brew trust mesh-town/macos` before `brew install meshtown`.
 
 **Without Homebrew**, download [MeshTown-macos-arm64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-arm64.zip)
 (Apple silicon) or [MeshTown-macos-x86_64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-x86_64.zip)
-(Intel). The builds are signed ad hoc and are not notarized, so Gatekeeper blocks the first launch of a zip
-downloaded in a browser. Either open **System Settings → Privacy & Security → "Open Anyway"**, or remove the
-quarantine mark from a terminal:
+(Intel). The builds are not signed with a publisher certificate, and Apple has not notarized them (scanned them for malware). So Gatekeeper, the macOS check of downloaded apps, blocks the first start of a zip that you downloaded in a browser. To allow it, open **System Settings → Privacy & Security** and click **Open Anyway**. Or remove the quarantine mark in a terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /path/to/MeshTown.app
@@ -42,14 +40,13 @@ always the latest build.
 | Linux, aarch64 | [meshtown-linux-aarch64.tar.gz](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-aarch64.tar.gz) |
 | Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) |
 
-On Debian and Ubuntu, prefer the apt package: it updates with the system ([Debian, Ubuntu (apt)](#debian-ubuntu-apt)).
+On Debian and Ubuntu, use the apt package. It updates together with the other system packages ([Debian, Ubuntu (apt)](#debian-ubuntu-apt)).
 Console-only Linux builds are `meshtown-cli-linux-x86_64.tar.gz` and `meshtown-cli-linux-aarch64.tar.gz` in the same
 folder. Each system's folder also keeps the four latest versions, with `SHA256SUMS` and notes.
 
-The Windows binary is not signed; SmartScreen may warn on the first launch.
+The Windows binary has no publisher signature. On the first start, Windows SmartScreen (the Windows check of downloaded programs) may show a warning.
 
-The same names on every system: `meshtown` is the build with the tray icon, `meshtown-cli` is the node in a terminal
-until Ctrl+C. They share their settings, so do not run both at once.
+Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` runs the node in a terminal until you press Ctrl+C. They share settings, so do not run both at the same time.
 
 ## Debian, Ubuntu (apt)
 
@@ -61,18 +58,17 @@ wget https://mesh-town.github.io/meshtown-dist/linux/debian/meshtown_amd64.deb  
 sudo apt install ./meshtown_amd64.deb
 ```
 
-Later updates come with `sudo apt update && sudo apt upgrade`. The package installs the service `meshtown` but leaves it
+To update later, run `sudo apt update && sudo apt upgrade`. The package installs the service `meshtown` but leaves it
 stopped. Settings are in `/etc/meshtown/config.json`.
 
-To join an existing town, take a single-use invite from a member and run this once:
+To join an existing town, get a single-use invite from a member. Then run this command once:
 
 ```sh
 sudo meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
 ```
 
-Stop it with Ctrl+C once it reports joining, then run the node in the background:
-`sudo systemctl enable --now meshtown`. On a desktop with the tray, do not enable the service: two nodes on one machine
-share their ports.
+When the command reports that it joined, press Ctrl+C. Then run the node in the background:
+`sudo systemctl enable --now meshtown`. If this is a desktop with the tray, do not enable the service. Two nodes on one computer try to use the same ports.
 
 `sudo apt remove meshtown` (or `apt purge`) removes the package; `/etc/meshtown/` with the town key stays.
 The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update overwrites hand edits.
@@ -85,23 +81,23 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   wget -O- https://mesh-town.github.io/meshtown-openwrt/install.sh | sh
   ```
 
-  The script finds the router's package manager itself, adds the signed package feed and installs the package
-  `meshtown`; the service starts on boot. Architectures: 64-bit ARM, 32-bit ARM Cortex and x86_64; MIPS, ARMv5/v6 and
-  32-bit x86 routers are not covered yet.
+  The script detects the router's package manager, adds the signed package feed and installs the package
+  `meshtown`. The service starts when the router boots. The script supports 64-bit ARM, 32-bit ARM Cortex and x86_64. It does not support MIPS, ARMv5/v6 or
+  32-bit x86 routers yet.
 
-  To update, run the command for your OpenWrt version only (`grep DISTRIB_RELEASE /etc/openwrt_release` shows it):
+  To update, run only the command for your OpenWrt version. To see the version, run `grep DISTRIB_RELEASE /etc/openwrt_release`.
 
   - OpenWrt 24.10 (`opkg`): `opkg update && opkg upgrade meshtown`
   - OpenWrt 25.12 (`apk`): `apk update && apk upgrade meshtown`
 
-  To join a town, ask a member for a single-use invite and run this once while the service is stopped:
+  To join a town, ask a member for a single-use invite. Then run these commands once:
 
   ```sh
   /etc/init.d/meshtown stop
   meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
   ```
 
-  Stop it with Ctrl+C once it reports joining, then start the service; the town is saved in the settings file.
+  When the command reports that it joined, press Ctrl+C. Then start the service. The node saves the town in the settings file.
 
   Manual installation and details: [platforms/linux/build/openwrt/README.md](../platforms/linux/build/openwrt/README.md).
 
@@ -112,17 +108,17 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   ```
 
   The script reads the Entware architecture, adds the package feed and installs the package `meshtown`; the service
-  `/opt/etc/init.d/S99meshtown` starts on boot. To update: `opkg update && opkg upgrade meshtown`. Not tested on a live
+  `/opt/etc/init.d/S99meshtown` starts on boot. To update, run `opkg update && opkg upgrade meshtown`. We have not tested this on a live
   KeeneticOS router yet.
 
-  To join a town, ask a member for a single-use invite and run this once while the service is stopped:
+  To join a town, ask a member for a single-use invite. Then run these commands once:
 
   ```sh
   /opt/etc/init.d/S99meshtown stop
   meshtown run --config /opt/etc/meshtown/config.json --invite mesh-invite2-…
   ```
 
-  Stop it with Ctrl+C once it reports joining, then start the service; the town is saved in the settings file.
+  When the command reports that it joined, press Ctrl+C. Then start the service. The node saves the town in the settings file.
 
 - **MikroTik** (RouterOS 7.21 or newer, ARM, ARM64 or x86 model with the `container` package). The node runs as a
   container from the image `ghcr.io/mesh-town/meshtown`; the commands for the town, the storage and the first start
@@ -130,33 +126,32 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
 
 ## Joining a town
 
-On a desktop, press **Join with an invite** on the node page and paste the string, or in a terminal:
+On a desktop, click **Join with an invite** on the Mesh Town page. Then paste the invite. In a terminal, run:
 
 ```sh
 meshtown run --invite mesh-invite2-…
 ```
 
-Or with a town key: `meshtown join <key>` ([USAGE.md](USAGE.md) covers both). Servers and routers join with
-`--config`, as described in their sections above.
+You can also join with a town key: run `meshtown join <key>`. [USAGE.md](USAGE.md) describes both ways. Servers and routers join with
+`--config`, as their sections above describe.
 
 ## Other devices through the proxy
 
-Phones, tablets and other computers can reach the town through a node's proxy. Enter its automatic proxy
-configuration (PAC) address in their Wi-Fi or network settings:
+Phones, tablets and other computers can reach the town through a node's proxy. Enter its setup address (PAC) in their Wi-Fi or network settings:
 
 - On the desktop that runs the node: `http://127.0.0.1:1080/proxy.pac`.
-- On a router: `http://<router address>:1080/proxy.pac`, for example `http://192.168.1.1:1080/proxy.pac`. First open the
-  proxy for the home network: set `"socks": {"access": "localnet"}` in the settings file and restart the service.
+- On a router: `http://<router IP address>:1080/proxy.pac`, for example `http://192.168.1.1:1080/proxy.pac`. Before that, open the
+  proxy for the home network. Set `"socks": {"access": "localnet"}` in the settings file. Then restart the service.
 
-The proxy has no password: any device on the home network can use it, and so can guest Wi-Fi unless it is separated. Do
-not open port 1080 on the WAN side.
+The proxy has no password. Any device on the home network can use it. If the guest Wi-Fi is not separate from the home network, guest devices can use it too. Do
+not open port 1080 on the WAN side (the internet side of the router).
 
 ## Release archives
 
-[GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) have versioned archives for macOS (`MeshTown.app`
+[GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) holds these versioned archives: macOS (`MeshTown.app`
 in `MeshTown-macos-arm64-<version>.zip` and `MeshTown-macos-x86_64-<version>.zip`), Linux (x86_64 and aarch64, static
-musl builds, `.tar.gz`), Windows (x86_64, `.zip`), console-only builds for 32-bit ARM and MIPS Linux, and
+builds, `.tar.gz`), Windows (x86_64, `.zip`), console-only builds for 32-bit ARM and MIPS Linux. It also holds
 `SHA256SUMS`. Every platform has a `meshtown-cli-…` archive without the tray; the other archives are the tray builds.
-Check an archive against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`) before running it.
+Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`).
 
-The node page tells you when a newer version is out.
+The Mesh Town page tells you when a newer version is out.

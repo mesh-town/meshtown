@@ -212,7 +212,7 @@ async fn tick_reload_failure_is_error_and_keeps_binding() {
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     ticks(&rig, 3).await;
     assert!(
-        is_error(rig.ctl.status(), "may still hold"),
+        is_error(rig.ctl.status(), "may still keep"),
         "{:?}",
         rig.ctl.status()
     );
@@ -227,7 +227,7 @@ async fn held_stop_is_retried_by_tick() {
     *rig.link.current.lock().unwrap() = None;
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     ticks(&rig, 3).await;
-    assert!(is_error(rig.ctl.status(), "may still hold"));
+    assert!(is_error(rig.ctl.status(), "may still keep"));
     assert!(!rig.events().contains(&"rebind:none".to_string()));
     rig.ctl.enable().await;
     assert_eq!(
@@ -239,7 +239,7 @@ async fn held_stop_is_retried_by_tick() {
     rig.ctl.tick().await;
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
     match rig.ctl.status() {
-        TunnelStatus::Error(why) => assert!(!why.contains("may still hold"), "{why}"),
+        TunnelStatus::Error(why) => assert!(!why.contains("may still keep"), "{why}"),
         other => panic!("{other:?}"),
     }
 }
@@ -250,7 +250,7 @@ async fn stop_taken_but_state_file_stays_keeps_binding() {
     rig.ctl.enable().await;
     state_file(&rig, std::process::id());
     rig.ctl.disable().await;
-    assert!(is_error(rig.ctl.status(), "may still hold"));
+    assert!(is_error(rig.ctl.status(), "may still keep"));
     assert_eq!(&rig.events()[2..], ["stop"]);
 }
 
@@ -332,7 +332,7 @@ async fn timeout_with_live_helper_stops_it() {
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     rig.ctl.enable().await;
     assert!(
-        is_error(rig.ctl.status(), "may still hold"),
+        is_error(rig.ctl.status(), "may still keep"),
         "{:?}",
         rig.ctl.status()
     );

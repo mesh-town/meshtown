@@ -94,7 +94,7 @@ mod status_line {
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
-            "The icon can't reach Mesh Town: page is off in settings file"
+            "The icon can't reach Mesh Town: the page is off"
         );
     }
 
@@ -170,7 +170,7 @@ mod status_line {
         let route = RouteLine::Via("Alex".to_string());
         assert_eq!(
             node_status_menu_line(running_green(), &route),
-            "In the browser, sites open via Alex"
+            "In the browser, sites open through Alex"
         );
     }
 
@@ -179,7 +179,7 @@ mod status_line {
         let route = RouteLine::ViaRelay("Alex".to_string());
         assert_eq!(
             node_status_menu_line(running_green(), &route),
-            "In the browser, sites open via Alex (reached through another member)"
+            "In the browser, sites open through Alex (reached through another member)"
         );
     }
 

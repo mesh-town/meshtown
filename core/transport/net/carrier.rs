@@ -20,7 +20,7 @@ pub trait Carrier: Send + Sync {
     fn kind(&self) -> &'static str;
     /// Returns whether the carrier fits this path (for example, only the native socket of its own family).
     fn can_carry(&self, path: &PathInfo) -> bool;
-    /// A foreign service at the acceptor gives `Refused`, and the path is closed.
+    /// An unknown service at the acceptor gives `Refused`, and the path is closed.
     fn start(
         &self,
         path: Box<dyn PacketPath>,

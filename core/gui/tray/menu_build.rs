@@ -73,9 +73,9 @@ fn on_text(addr: &str) -> String {
     proxy_on_host_port_text(host, port)
 }
 
-/// The menu items in order (replaces the former order): the status item (inactive)
+/// The menu items in order: the status item (inactive)
 /// → "Open Mesh Town…"/"Join or create a town…" → separator → the "Exit via…" submenu → the proxy item
-/// (inactive) → separator → the actions block (`ActionsUi`: "Invite a member", the checkbox "Allow sites to open via this computer") → separator → the node item → separator → "Quit". The text/availability
+/// (inactive) → separator → the actions block (`ActionsUi`: "Invite a member", the checkbox `SERVE_TEXT`) → separator → the node item → separator → "Quit". The text/availability
 /// of the status and proxy items come from `view`/`route`/`proxy`; the submenu has its own `ExitUi::apply_exit_menu`;
 /// "Quit" is always enabled.
 pub(super) fn build_menu(

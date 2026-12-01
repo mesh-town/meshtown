@@ -93,19 +93,16 @@ pub(super) fn refusal_error(r: ActionRefusal) -> MemberError {
         ActionRefusal::SelfTarget => refused("self_target", "this is your own computer"),
         ActionRefusal::NotMember => refused("not_member", "this member is not in the list"),
         ActionRefusal::Left => refused("left", "this member has left the town"),
-        ActionRefusal::NotPending => {
-            refused("not_pending", "This member isn't waiting for admission")
-        }
+        ActionRefusal::NotPending => refused("not_pending", "This member isn't waiting to join"),
         ActionRefusal::NotAdmin => refused("not_admin", "only admins can do this in this town"),
-        ActionRefusal::Creator => refused(
-            "creator",
-            "the creator of this town always stays an administrator",
-        ),
+        ActionRefusal::Creator => {
+            refused("creator", "the creator of this town always stays an admin")
+        }
         ActionRefusal::LastAdmin => refused(
             "last_admin",
-            "you are the only admin: make another member an admin or delete the town",
+            "you are the only admin. Make another member an admin or delete the town.",
         ),
-        ActionRefusal::Closed => refused("network_deleted", "this town has been deleted"),
+        ActionRefusal::Closed => refused("network_deleted", "an admin deleted this town"),
         ActionRefusal::Write(m) => MemberError::Action(ActionError::Internal(m)),
     }
 }

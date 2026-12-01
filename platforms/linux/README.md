@@ -1,6 +1,6 @@
 # Linux
 
-Package `meshtown-linux`: the node with a tray icon. The package is a library (`gui/lib.rs`, the tray) and a binary
+Crate `meshtown-linux` (a Rust package): the node with a tray icon. The package is a library (`gui/lib.rs`, the tray) and a binary
 `meshtown-linux` (`cli/main.rs`). It depends on the `meshtown-core` crate in `core/` with the `gui` feature.
 
 ## Layout
@@ -44,7 +44,7 @@ Related scripts:
 - `scripts/release/dist/publish.sh` publishes them to `linux/debian/` in the distribution repository, served at
   `https://mesh-town.github.io/meshtown-dist/linux/debian`.
 
-Tests: `make test-py`. Tests that need `dpkg-deb`, `apt-get` or `gpgv` are skipped where these tools are missing.
+Tests: `make test-py`. The test run skips the tests that need `dpkg-deb`, `apt-get` or `gpgv` when one of these tools is missing.
 
 ## External dependencies
 

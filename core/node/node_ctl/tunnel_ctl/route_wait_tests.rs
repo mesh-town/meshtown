@@ -7,7 +7,7 @@ use super::TunnelStatus;
 use crate::tunnel::elevate::{ElevateError, FakeElevate};
 
 const WAITING: &str =
-    "there is no default route. Mesh Town turns the virtual network on once the network is back.";
+    "there is no internet connection. Mesh Town turns on the virtual network when the internet connection works again.";
 
 fn offline(name: &str) -> Rig {
     let rig = Rig::new(name, FakeElevate::default(), Ok("en0".into()));
@@ -75,7 +75,7 @@ async fn other_failure_not_retried() {
     *rig.link.current.lock().unwrap() = Some(crate::tunnel::client::Reply {
         state: "failed".into(),
         iface: String::new(),
-        reason: "the helper could not start".into(),
+        reason: "the system service could not start".into(),
         proto: 0,
     });
     rig.ctl.enable().await;
@@ -97,15 +97,19 @@ async fn offline_note_gets_period() {
     );
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
-    rig.ctl.fail("the helper stopped answering".into()).await;
-    let want = format!("the helper stopped answering.{note}");
+    rig.ctl
+        .fail("the system service stopped answering".into())
+        .await;
+    let want = format!("the system service stopped answering.{note}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
 
     let rig = Rig::new("route-wait-dot", FakeElevate::default(), Ok("en0".into()));
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
-    rig.ctl.fail("the helper stopped answering.".into()).await;
-    let want = format!("the helper stopped answering.{note}");
+    rig.ctl
+        .fail("the system service stopped answering.".into())
+        .await;
+    let want = format!("the system service stopped answering.{note}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
 }
 
@@ -136,7 +140,7 @@ async fn no_route_still_none_keeps_status_quiet() {
     assert!(!rx.has_changed().unwrap());
 }
 
-const OTHER: &str = "another tunnel (utun4) already carries the default route. Mesh Town turns the virtual network on once that tunnel is gone.";
+const OTHER: &str = "another VPN (utun4) already carries your internet traffic. Mesh Town turns on the virtual network when that VPN turns off.";
 
 fn blocked(name: &str) -> Rig {
     Rig::new(name, FakeElevate::default(), Err("utun4".into()))
@@ -186,10 +190,10 @@ fn helper_runs(rig: &Rig) {
 #[tokio::test(start_paused = true)]
 async fn helper_no_route_waits_for_route() {
     let rig = Rig::new("helper-no-route", FakeElevate::default(), Ok("en0".into()));
-    helper_says(&rig, "there is no default route");
+    helper_says(&rig, "there is no internet connection");
     rig.ctl.enable().await;
     let want = format!(
-        "the helper could not start: there is no default route.{}",
+        "the system service could not start: there is no internet connection.{}",
         super::notes::WAITING_NOTE
     );
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want));
@@ -207,12 +211,12 @@ async fn helper_other_tunnel_is_final() {
     );
     helper_says(
         &rig,
-        "another tunnel (utun4) already carries the default route",
+        "another VPN (utun4) already carries your internet traffic",
     );
     rig.ctl.enable().await;
     assert!(!rig.ctl.waits_for_route());
     let want =
-        "the helper could not start: another tunnel (utun4) already carries the default route";
+        "the system service could not start: another VPN (utun4) already carries your internet traffic";
     assert_eq!(rig.ctl.status(), TunnelStatus::Error(want.into()));
 }
 

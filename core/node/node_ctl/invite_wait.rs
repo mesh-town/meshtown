@@ -26,7 +26,7 @@ use crate::web_gui::{ActionError, InviteJoinState, InviteJoinView, PendingInvite
 const TEXT_WAITING: &str =
     "This computer is waiting for the members listed in the invite. When one of them is online, this computer joins the town.";
 
-/// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` no longer has one).
+/// Slot in `NodeCtlState`: the generation the page sees, and the task handle (`Refused` has none).
 pub(super) struct InviteWait {
     invite_gen: u64,
     view: InviteJoinView,

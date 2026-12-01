@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The "Networks" tab: the row of networks and, for the network on show, its head and three sub-tabs. Members: the
 // member list (each row with its "⋯" menu), the line under the list, the groups of nodes that are not in / no longer
-// in the member list. Shared services: the ports. Device settings: this computer's name, exit and the way out.
+// in the member list. Shared services: the ports. This computer: this computer's name, exit and the way out.
 // A computer that is out of the network sees the "excluded" card instead, a join in progress its own card.
 import Stack from "../common/ui/Stack.vue";
 import { computed, inject, nextTick, ref, watch } from "vue";
@@ -132,7 +132,7 @@ watch(slot, (now, before) => {
 
 const subs = computed(() => netSubViews(inAppPage()).map((v) => v.id));
 
-// "Rename" with several networks opens Device settings of this tab and focuses the name field; with one network it is the Home tab.
+// "Rename" with several networks opens This computer of this tab and focuses the name field; with one network it is the Home tab.
 async function focusNameSoon(): Promise<void> {
   await nextTick();
   you.value?.focusName();

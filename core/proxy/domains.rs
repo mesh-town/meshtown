@@ -4,9 +4,8 @@
 //! in its own; starts reconciliation
 //! of the shared replica with a member, prints its events and parses the console commands
 //! `domains add|remove|list`. The shared document carries `chk/`, `node/exit/`, `node/country/`, `node/version/`.
-//! What it doesn't do: doesn't check domain reachability (the `chk/` records are the next stage),
-//! doesn't limit the number of records; it is not the module that stores to disk — the sync opens
-//! the store, and without a directory it lives in memory.
+//! What it does not do: it does not check domain reachability, does not limit the number of records, and does not
+//! store records on disk. The sync opens the store; without a directory, the store is in memory.
 //! Related: `node.rs` opens the list at start and calls `sync_shared_with` on each new member;
 //! `output` is the output; keys come from `network_key::SubKeys`.
 

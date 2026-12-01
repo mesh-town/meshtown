@@ -79,8 +79,8 @@ pub struct RunningNode {
     /// A snapshot of the address cache at startup (id → `seen_unix`), never updated — members connected in this
     /// run are in telemetry.
     pub cached_peers: Arc<HashMap<PeerId, u64>>,
-    /// The live volume-probe interval; the same `Arc` that sits in the `ProbeSettings`
-    /// of all connections. Reachable from outside only through `set_probe_interval`.
+    /// The live volume-probe interval. The `ProbeSettings` of all connections hold the same `Arc`.
+    /// Change it from outside only through `set_probe_interval`.
     pub(super) probe_interval_secs: Arc<AtomicU64>,
     /// The alarm of the exit-flag announcer (`node_state::run_exit_announce`):
     /// `set_exit_enabled` calls `notify_one` so the announcement goes out without waiting for the timer.
@@ -114,8 +114,8 @@ impl RunningNode {
         let _ = self.found_tx.send(addr).await;
     }
 
-    /// A live handle: the new node name (`None` or invalid — the default name); handshakes pick up
-    /// it right away, the publisher updates the network document. The same name as before — no noise.
+    /// A live handle: the new node name (`None` or invalid — the default name); handshakes use it
+    /// right away, the publisher updates the network document. Setting the same name again does nothing.
     pub fn set_node_name(&self, configured: Option<&str>) {
         let name = effective_node_name(configured, self.id);
         self.own_name_tx.send_if_modified(|cur| {
@@ -137,7 +137,7 @@ impl RunningNode {
     }
 
     /// A live handle: the exit's outgoing interface (`None` — any network); the next exit stream and
-    /// DNS lookup use it. The same value as before — no noise.
+    /// DNS lookup use it. Setting the same value again does nothing.
     pub fn set_exit_interface(&self, name: Option<&str>) {
         if !self.exit_iface.set(name) {
             return;

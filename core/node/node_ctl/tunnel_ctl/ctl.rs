@@ -220,7 +220,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         });
         if let Err(e) = self.link.release(&session).await {
             self.set(TunnelStatus::Error(format!(
-                "Apps in the virtual network stay offline: {}. Turn the virtual network on and off, or run \"meshtown tunnel-service release\".",
+                "Apps in the virtual network stay offline: {}. To fix this, turn on the virtual network. Then turn it off. Or run \"meshtown tunnel-service release\".",
                 refusal_reason(&e)
             )));
         }
@@ -273,7 +273,7 @@ pub(super) fn joined(
 }
 
 /// Why the tunnel is refused or stopped while the local proxy is off.
-pub(super) const PROXY_OFF: &str = "the local proxy (socks) is off — turn it on to use the tunnel";
+pub(super) const PROXY_OFF: &str = "the proxy is off. Turn it on to use the virtual network";
 
 /// The service's word on a refusal without the wrapping of the channel.
 fn refusal_reason(e: &anyhow::Error) -> String {
@@ -284,4 +284,4 @@ fn refusal_reason(e: &anyhow::Error) -> String {
         .to_string()
 }
 
-const STILL_UP: &str = "the helper may still hold the tunnel";
+const STILL_UP: &str = "the system service may still keep the virtual network on";

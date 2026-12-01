@@ -42,7 +42,7 @@ fn status_of(v: &Verdicts, p: &PeerId) -> &'static str {
     }
 }
 
-/// The note of an invitation is for the administrators only: the others see the request without it.
+/// The note of an invitation is for the admins only: the others see the request without it.
 fn admission_of(v: &Verdicts, p: &PeerId) -> Option<AdmissionInfo> {
     let a = v.ledger.admissions.get(p)?;
     Some(AdmissionInfo {
@@ -50,7 +50,7 @@ fn admission_of(v: &Verdicts, p: &PeerId) -> Option<AdmissionInfo> {
     })
 }
 
-/// What the administrators wrote when they invited this node; hidden from everyone else.
+/// What the admins wrote when they invited this node; hidden from everyone else.
 fn invited_as_of(v: &Verdicts, p: &PeerId) -> Option<String> {
     let note = v.ledger.invited_as.get(p)?;
     v.ledger.is_admin(&v.me).then(|| note.clone())
@@ -68,7 +68,7 @@ fn me_admission_of(v: &Verdicts, refusals: &[(PeerId, Refusal)]) -> Option<Admis
     admission_of(v, &v.me).filter(|_| refused_as_unlisted(refusals))
 }
 
-/// The note of a removal is shown to the administrators and to the removed node itself.
+/// The note of a removal is shown to the admins and to the removed node itself.
 fn shows_reason(v: &Verdicts, p: &PeerId) -> bool {
     v.ledger.is_admin(&v.me) || *p == v.me
 }
