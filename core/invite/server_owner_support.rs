@@ -5,9 +5,12 @@
 
 use std::sync::{Arc, OnceLock};
 
+use bytes::Bytes;
+
 use super::*;
 use crate::invite::proof::sign_owner;
-use crate::invite::store::{issue_record, IssueVerdict};
+use crate::invite::store::{issue_key, issue_record, ClaimRecord, IssueVerdict};
+use crate::invite::store_admins::issue_value;
 use crate::invite::wire::{
     encode_owner_request, parse_invite_reply, RedeemReply, OWNER_REQUEST_LEN,
 };
@@ -19,7 +22,7 @@ use crate::members::access::view::{AccessView, Verdicts};
 use crate::transport::net::facade::test_support::{pid, secret};
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
 use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
-use crate::transport::net::{live, NodeSecret, Replica};
+use crate::transport::net::{live, NodeSecret, Replica, ReplicaEntry};
 
 /// The network key with which `setup_node` builds the server.
 pub(super) const KEY: [u8; 32] = [1; 32];
@@ -144,6 +147,33 @@ impl Node {
         self.server
             .settle_and_grant(&self.list, &ledger, &hash, owner_id())
             .await
+    }
+
+    /// An issue record of the invite as arrived from `author`, who names itself as the issuer.
+    pub(super) fn when_issued_by(&self, author: PeerId, made_unix: u64, who: &str) {
+        let rec = issue_record(made_unix, Some(who));
+        let value = issue_value(&rec, Some(author)).unwrap();
+        self.mem.put_raw(ReplicaEntry {
+            author,
+            key: issue_key(&issued().hash_hex()),
+            value: Bytes::from(value),
+            ts_micros: made_unix * 1_000_000,
+        });
+    }
+
+    /// A live claim on the invite as arrived from `author`.
+    pub(super) fn when_claimed_by(&self, author: PeerId) {
+        let value = postcard::to_stdvec(&ClaimRecord {
+            v: 1,
+            claimed_unix: now(),
+        })
+        .unwrap();
+        self.mem.put_raw(ReplicaEntry {
+            author,
+            key: format!("invite-claim/{}", issued().hash_hex()).into_bytes(),
+            value: Bytes::from(value),
+            ts_micros: now() * 1_000_000,
+        });
     }
 
     /// Live entries under the prefix in the shared replica.
