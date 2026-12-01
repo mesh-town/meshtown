@@ -11,8 +11,6 @@ Run: `python3 scripts/changed_tests/changed_tests.py --base main [--dry-run]`.
 from __future__ import annotations
 
 import argparse
-import os
-import platform
 import re
 import subprocess
 import sys
@@ -20,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cargo_version import base_text_reader, drop_version_only
+from platform_rules import _platform_crate_os, _select_host_crate_for_tray, _select_platform_crate
 
 CORE = "core"
 # Entries of `core/` that are not library modules and have their own rules.
@@ -173,6 +172,7 @@ class Selection:
     linux_check: bool = False
     features_check: bool = False
     fork_tests: bool = False
+    platform_crate: str = ""
     ui_gate: bool = False
     ui_from_disk: bool = False
     lib_modules: set[str] = field(default_factory=set)
@@ -217,27 +217,6 @@ def _apply_lib_module(module: str, src: Sources, sel: Selection) -> None:
     if users_of(module, src.examples) or module.split("::")[0] == "web_gui":
         sel.web_check = True
 
-PLATFORM_OSES = ("macos", "windows", "linux")
-
-def _host_os() -> str:
-    override = os.environ.get("CHANGED_TESTS_HOST_OS")
-    if override:
-        return override
-    return {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}.get(platform.system(), "")
-
-def _platform_crate_os(path: str) -> str | None:
-    """The OS of a platform crate whose manifest or gui/ tree holds `path`, else None."""
-    for name in PLATFORM_OSES:
-        if path == f"platforms/{name}/Cargo.toml" or path.startswith(f"platforms/{name}/gui/"):
-            return name
-    return None
-
-def _select_platform_crate(name: str, sel: Selection) -> str:
-    if name == _host_os():
-        sel.full = True
-        return "full (host platform crate)"
-    return "no-op (foreign platform crate)"
-
 def _select_command_line_tests(path: str, src: Sources, sel: Selection) -> None:
     """An edit under `core/cli/` selects every `cli_*` integration test: they run the real binary and name no
     library module, so the usual text search does not find them."""
@@ -249,6 +228,7 @@ LINUX_CHECK_SCRIPT = "scripts/checks/linux_check.sh"
 
 def _select_one(path: str, src: Sources, sel: Selection) -> str:
     _select_command_line_tests(path, src, sel)
+    _select_host_crate_for_tray(path, sel)
     if path == BIN_MAIN:
         sel.whole_bin = True
         return "whole_bin"
@@ -309,6 +289,8 @@ def _wants_linux_check(path: str, src: Sources) -> bool:
     if path == LINUX_CHECK_SCRIPT:
         return True
     if path.startswith(BUILD_SCRIPT_DIRS):
+        return False
+    if path.endswith(".md"):
         return False
     if path.startswith("platforms/linux/") or path.rsplit("/", 1)[-1] in ("Cargo.toml", "Cargo.lock"):
         return True
@@ -407,6 +389,8 @@ def commands(sel: Selection) -> list[list[str]]:
         rust = _rust_command(sel)
         if rust is not None:
             cmds.append(rust)
+        if sel.platform_crate:
+            cmds.append(["cargo", "nextest", "run", "--no-tests=warn", "-p", sel.platform_crate])
     if sel.ui_from_disk:
         cmds.append(["make", "test-ui-from-disk"])
     if sel.py:
