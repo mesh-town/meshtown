@@ -236,7 +236,6 @@ describe("member ports with the same number in TCP and UDP", () => {
 
 describe("the member's last error", () => {
   const TEXTS = [
-    ["unsupported", "The member runs an old version: UDP is not supported"],
     ["offline", "The member is offline"],
     ["not_opened", "The member has not shared this port with you"],
     ["no_service", "No app accepts connections on the member's port"],
@@ -290,11 +289,6 @@ describe("the member's last error", () => {
   });
 
   describe("on an opened TCP row", () => {
-    it("unsupported reads as \"Couldn't reach the member's port\"", () => {
-      const { wrapper } = mountNet([tcpRow({ opened: listening(2053, "unsupported") })], [TCP_OPENED]);
-      expect(lastErrorOf(wrapper, TCP_KEY).text()).toBe("Couldn't reach the member's port");
-    });
-
     it("no_service shows its text under the TCP key", () => {
       const { wrapper } = mountNet([tcpRow({ opened: listening(2053, "no_service") })], [TCP_OPENED]);
       expect(lastErrorOf(wrapper, TCP_KEY).text()).toBe("No app accepts connections on the member's port");

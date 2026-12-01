@@ -189,12 +189,12 @@ mod last_error {
 
     #[test]
     fn udp_row_carries_the_reach_of_the_last_failure() {
-        // given: the publisher is an older node
+        // given: the last dial failed
         let views = [view_over(Proto::Udp, A, 53)];
         let op = vec![(
             opened_over(Proto::Udp, 53, 2053),
             OpenState::Listening,
-            Some(PortReach::Unsupported),
+            Some(PortReach::Failed),
         )];
 
         // when
@@ -202,7 +202,7 @@ mod last_error {
 
         // then
         let o = info.network[0].opened.as_ref().expect("opened");
-        assert_eq!(o.last_error, Some(PortReach::Unsupported));
+        assert_eq!(o.last_error, Some(PortReach::Failed));
         assert_eq!(o.state, "listening");
     }
 

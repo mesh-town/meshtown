@@ -275,7 +275,7 @@ Example (the values are examples, but all fields are required; `null` is allowed
       {
         "node": "1bd2ec32a56f...", "node_name": null, "online": true,
         "port": 53, "proto": "udp", "name": "dns", "published": true,
-        "opened": { "local": 2053, "state": "listening", "error": null, "last_error": "unsupported" },
+        "opened": { "local": 2053, "state": "listening", "error": null, "last_error": "failed" },
         "web_url": null
       }
     ]

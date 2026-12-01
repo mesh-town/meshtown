@@ -1,8 +1,7 @@
 //! The one-time invite client: a newcomer presents the secret to members and gets the network key.
 //!
 //! What it does: takes a one-time transport with a random secret (the caller brings it up: `node::bind_ephemeral`), polls in a loop
-//! the members from the string by the `meshtown/invite/1` protocol, proving it owns the node's permanent key (owner frame;
-//! members of an older version get the older frame), repeats until the invite's deadline and decides which refusal is final; the transport is closed on any exit (`redeem_with`).
+//! the members from the string by the `meshtown/invite/1` protocol, proving it owns the node's permanent key (owner frame), repeats until the invite's deadline and decides which refusal is final; the transport is closed on any exit (`redeem_with`).
 //! What it doesn't do: doesn't save the key, doesn't start the node and doesn't parse the invite string.
 //! Links: frames are in `invite::wire`, the round decisions in `invite::redeem_round`, the server is `invite::server`; called by the CLI (`commands`) and `NodeCtl`.
 
@@ -15,16 +14,13 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, timeout};
 
 use super::head::TEXT_EXPIRED;
-use super::redeem_round::{round_outcome, Frames, Mode, Outcome};
+use super::redeem_round::{round_outcome, Frames, Outcome};
 use super::wire::{parse_invite_reply, RedeemReply, REPLY_LEN};
 use super::{InviteHead, INVITE_TTL_SECS};
 use crate::members::network_key::NetworkKey;
-use crate::node::output::say;
 use crate::transport::net::NodeSecret;
 use crate::transport::net_mainline;
 
-/// The log line when the members turn out to run a version without member records.
-const MEMBERS_OLD: &str = "members run an older version: joining without a member record; updated members will refuse this computer until it joins by an invite from an updated member";
 /// The connection time limit with one member.
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 /// The frame exchange time limit on an established connection.
@@ -131,16 +127,10 @@ async fn rounds(
 ) -> Result<NetworkKey, RedeemError> {
     let mut pause = opts.first_pause;
     let mut unknown = 0u32;
-    let mut mode = Mode::Owner;
     while !remaining(opts.deadline_unix).is_zero() {
-        match run_round(t, head, peers, opts, progress, (frames, mode)).await {
+        match run_round(t, head, peers, opts, progress, frames).await {
             Outcome::Key(key) => return Ok(key),
             Outcome::Refused(why) => return Err(why),
-            Outcome::Legacy => {
-                say("invite", MEMBERS_OLD);
-                mode = Mode::Legacy;
-                continue;
-            }
             Outcome::AllUnknown => unknown += 1,
             Outcome::Retry => unknown = 0,
         }
@@ -165,22 +155,22 @@ async fn run_round(
     peers: &[PeerAddr],
     opts: &RedeemOpts,
     progress: &(dyn Fn(Progress) + Send + Sync),
-    (frames, mode): (&Frames, Mode),
+    frames: &Frames,
 ) -> Outcome {
     let mut answers = Vec::with_capacity(peers.len());
     for addr in peers {
         progress(Progress::Asking(addr.id));
         let left = remaining(opts.deadline_unix);
-        let answer = timeout(left, ask(t, addr, frames.of(mode)))
+        let answer = timeout(left, ask(t, addr, frames.owner()))
             .await
             .ok()
             .flatten();
         answers.push(answer);
-        if round_outcome(&answers, head, mode).decisive() {
+        if round_outcome(&answers, head).decisive() {
             break;
         }
     }
-    round_outcome(&answers, head, mode)
+    round_outcome(&answers, head)
 }
 
 /// One attempt: a connection, checking the other side's id, a frame there and back; any failure is `None`.

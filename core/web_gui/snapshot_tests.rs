@@ -478,7 +478,7 @@ fn filled_ports() -> PortsInfo {
         local: 1,
         state: text("bind_failed"),
         error: Some(text("busy")),
-        last_error: Some(PortReach::Unsupported),
+        last_error: Some(PortReach::Failed),
     };
     let network = NetPort {
         node: text("node"),

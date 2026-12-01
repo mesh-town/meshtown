@@ -11,16 +11,12 @@ use super::{
     INVITE_MANAGED_VERSION, INVITE_PREFIX, MAX_INVITE_BYTES, MAX_INVITE_CHARS, OLD_INVITE_PREFIX,
 };
 
-/// The refusal text for an invite of the old format (with the network key inside).
-const TEXT_OLD_INVITE: &str = "This invite is of the old format (mesh-invite1-): it contained the town key, \
-    such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
+/// The refusal text for an invite of an old format: `mesh-invite1-` and version 2.
+pub const TEXT_OLD_INVITE: &str = "This invite has an old format. Ask for a new invite.";
 
 /// The refusal text for an invite of format 3 (issued by an older program).
 pub const TEXT_V3_INVITE: &str =
     "This invite is from an older Mesh Town. Ask a town admin for a new one.";
-
-/// The refusal text for an invite of format 2 (issued by an older program).
-pub const TEXT_V2_INVITE: &str = "This invite uses an older format: such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program.";
 
 /// Whether the string (after trimming whitespace) starts with `INVITE_PREFIX` or `OLD_INVITE_PREFIX` in
 /// any case — without parsing and without checking for broken data, only telling a key from
@@ -128,7 +124,7 @@ fn decode_invite_body(text: &str) -> Result<Vec<u8>> {
 /// Refuses invites whose leading version byte is not the managed one.
 fn check_invite_version(version: u8) -> Result<()> {
     match version {
-        2 => bail!(TEXT_V2_INVITE),
+        2 => bail!(TEXT_OLD_INVITE),
         3 => bail!(TEXT_V3_INVITE),
         INVITE_MANAGED_VERSION => Ok(()),
         other => bail!("an invite in a different format ({other}) — update the program"),

@@ -20,23 +20,20 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 const DEADLINE: Duration = Duration::from_secs(5);
 
-mod old_server_answers_bad_request {
+mod bad_request_answer {
     use super::*;
 
     #[tokio::test]
-    async fn old_server_reply_means_unsupported() {
-        // given: the node answers code 6 to everything, as a node without UDP ports does
+    async fn bad_request_on_udp_is_a_plain_failure() {
+        // given: the node answers code 6 to everything
         let fx = setup(replying(PORT_CODE_BAD_REQUEST)).await;
 
         // when: A dials a UDP port
         let err = fx.when_dial_fails(udp(53)).await;
 
-        // then: the class is "unsupported", with the text about an older version
-        assert_eq!(err.reach, PortReach::Unsupported);
-        assert_eq!(
-            err.text,
-            "the node does not support UDP ports (it runs an older version)"
-        );
+        // then: a plain failure with the text of the code
+        assert_eq!(err.reach, PortReach::Failed);
+        assert_eq!(err.text, port_code_text(PORT_CODE_BAD_REQUEST));
     }
 
     #[tokio::test]

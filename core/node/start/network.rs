@@ -217,7 +217,7 @@ fn assemble_net(
 }
 
 /// The node's sync registry: `"mem"` (in memory, its own hub per call) and `"mesh"` (its own membership
-/// by flooding and its own replicas; the `docs-store/` of the old version is set aside by `sync::replica::import`).
+/// by flooding and its own replicas).
 pub(super) fn sync_registry() -> Registry {
     let mut registry = Registry::new();
     registry.add_sync(

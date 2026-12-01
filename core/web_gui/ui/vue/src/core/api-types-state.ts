@@ -329,7 +329,7 @@ interface OpenedPort {
   local: number;
   state: "binding" | "listening" | "bind_failed"; // a String in the code, the values come from the `OpenedInfo` comment
   error: string | null;
-  last_error: "offline" | "not_opened" | "no_service" | "timed_out" | "failed" | "unsupported" | null; // why the member side could not be reached
+  last_error: "offline" | "not_opened" | "no_service" | "timed_out" | "failed" | null; // why the member side could not be reached
 }
 
 export interface LogSummary {
