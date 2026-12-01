@@ -13,7 +13,6 @@ import {
   HOME_PHONE_TITLE, HOME_WIZARD_DONE, HOME_WIZARD_JOINED, HOME_WIZARD_JOINED_NOT_RUNNING, HOME_WIZARD_RESTART,
   HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_TITLE,
 } from "./home-card-texts.ts";
-import { statusStartFailedText } from "../shell/status-texts.ts";
 import { useHomeContext } from "./use-home.ts";
 import ChoicesScreen from "./wizard/ChoicesScreen.vue";
 import StepExit from "./wizard/StepExit.vue";
@@ -30,7 +29,6 @@ const w = useWizard(store);
 const inApp = inAppPage();
 // A failed start: the network is saved but the node is not running, so the setup would point at nothing.
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
-const startFailedText = computed(() => statusStartFailedText(store.state?.node?.start_error ?? ""));
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
 // In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
@@ -42,7 +40,6 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
     <h2 id="home-wizard-title">{{ HOME_WIZARD_TITLE }}</h2>
     <div v-if="startFailed" class="wizard-step failed">
       <h3>{{ HOME_WIZARD_JOINED_NOT_RUNNING }}</h3>
-      <p id="wizard-start-reason" class="hint field-error-text" role="alert">{{ startFailedText }}</p>
       <p id="wizard-start-restart" class="hint">{{ HOME_WIZARD_RESTART }}</p>
     </div>
     <template v-else>
