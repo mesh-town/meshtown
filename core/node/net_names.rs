@@ -14,9 +14,10 @@ pub(crate) fn discovery() -> Vec<&'static str> {
     vec!["invite", "cache", "hyperdht"]
 }
 
-/// Replica sync (the network's shared state): in memory or its own (`mesh`: membership by flooding).
+/// Replica sync (the network's shared state): `mesh` (membership by flooding); `mem` isn't in the list — only
+/// `NodeConfig.test_net` chooses it.
 pub(crate) fn sync() -> Vec<&'static str> {
-    vec!["mem", "mesh"]
+    vec!["mesh"]
 }
 
 #[cfg(test)]

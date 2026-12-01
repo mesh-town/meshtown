@@ -11,7 +11,6 @@ import PortsSection from "./PortsSection.vue";
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
 const TEXT = {
-  unsupported: "The member runs an old version: UDP is not supported",
   offline: "The member is offline",
   not_opened: "The member has not shared this port with you",
   no_service: "No app accepts connections on the member's port",
@@ -43,7 +42,7 @@ describe("a failure on a shared port row and its recovery", () => {
   const cases = [];
   for (const proto of ["tcp", "udp"]) {
     for (const [code, text] of Object.entries(TEXT)) {
-      cases.push([proto, code, proto === "tcp" && code === "unsupported" ? TEXT.failed : text]);
+      cases.push([proto, code, text]);
     }
   }
 

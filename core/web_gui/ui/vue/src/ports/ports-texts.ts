@@ -28,7 +28,6 @@ export function portsNotPublishedText(port: number, proto: "tcp" | "udp" = "tcp"
 }
 
 export const PORTS_LAST_ERROR_TEXT = {
-  unsupported: "The member runs an old version: UDP is not supported",
   offline: "The member is offline",
   not_opened: "The member has not shared this port with you",
   no_service: "No app accepts connections on the member's port",

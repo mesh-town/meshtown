@@ -163,7 +163,7 @@ pub(crate) fn all_changed() -> Settings {
             net_choice: crate::transport::net::NetChoice {
                 transports: vec!["hyper".to_string()],
                 discovery: vec!["cache".to_string(), "invite".to_string()],
-                sync: "mem".to_string(),
+                sync: "mesh".to_string(),
             },
             relay: super::RelayMode::Off,
         },

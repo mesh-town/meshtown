@@ -69,9 +69,9 @@ describe("remembered entries (per network)", () => {
   const NET = "k7q2xa";
 
   describe("reading", () => {
-    it("a plain string is a main entry", () => {
+    it("a plain string is not read", () => {
       const st = storageWith('["abc"]');
-      assert.deepEqual(getRememberedEntries(st), [{ id: "abc", slot: "main" }]);
+      assert.deepEqual(getRememberedEntries(st), []);
     });
 
     it("an object with slot main is read as main", () => {
@@ -81,7 +81,7 @@ describe("remembered entries (per network)", () => {
     });
 
     it("an object of another network keeps its slot, order is preserved", () => {
-      const st = storageWith(`["a",{"id":"b","slot":"${NET}"},"c"]`);
+      const st = storageWith(`[{"id":"a","slot":"main"},{"id":"b","slot":"${NET}"},{"id":"c","slot":"main"}]`);
       assert.deepEqual(getRememberedEntries(st), [
         { id: "a", slot: "main" },
         { id: "b", slot: NET },
@@ -97,12 +97,12 @@ describe("remembered entries (per network)", () => {
     });
 
     it("garbage items are skipped, valid ones stay", () => {
-      const st = storageWith(`[1,null,{"id":5,"slot":"main"},{"id":"x","slot":"BAD!"},{"slot":"main"},"ok"]`);
+      const st = storageWith(`[1,null,{"id":5,"slot":"main"},{"id":"x","slot":"BAD!"},{"slot":"main"},"bare",{"id":"ok","slot":"main"}]`);
       assert.deepEqual(getRememberedEntries(st), [{ id: "ok", slot: "main" }]);
     });
 
     it("getRememberedFor main returns the main ids only", () => {
-      const st = storageWith(`["a",{"id":"b","slot":"${NET}"},{"id":"c","slot":"main"}]`);
+      const st = storageWith(`[{"id":"a","slot":"main"},{"id":"b","slot":"${NET}"},{"id":"c","slot":"main"}]`);
       assert.deepEqual(getRememberedFor("main", st), ["a", "c"]);
     });
   });
@@ -128,7 +128,7 @@ describe("remembered entries (per network)", () => {
     });
 
     it("setRememberedFor main keeps the entries of other networks after the new main ones", () => {
-      const st = storageWith(`["old",{"id":"y","slot":"${NET}"}]`);
+      const st = storageWith(`[{"id":"old","slot":"main"},{"id":"y","slot":"${NET}"}]`);
       setRememberedFor("main", ["x"], st);
       assert.equal(st.data[REMEMBERED_KEY], `[{"id":"x","slot":"main"},{"id":"y","slot":"${NET}"}]`);
     });
@@ -152,14 +152,14 @@ describe("remembered exits of one network (getRememberedFor / setRememberedFor)"
 
   describe("getRememberedFor", () => {
     it("returns only the ids of the asked slot", () => {
-      const st = storageWith(`["a",{"id":"b","slot":"${NET}"},{"id":"c","slot":"${OTHER}"},{"id":"d","slot":"${NET}"}]`);
+      const st = storageWith(`[{"id":"a","slot":"main"},{"id":"b","slot":"${NET}"},{"id":"c","slot":"${OTHER}"},{"id":"d","slot":"${NET}"}]`);
       assert.deepEqual(getRememberedFor(NET, st), ["b", "d"]);
       assert.deepEqual(getRememberedFor(OTHER, st), ["c"]);
       assert.deepEqual(getRememberedFor("main", st), ["a"]);
     });
 
     it("a slot with no records — an empty list", () => {
-      assert.deepEqual(getRememberedFor(NET, storageWith('["a"]')), []);
+      assert.deepEqual(getRememberedFor(NET, storageWith('[{"id":"a","slot":"main"}]')), []);
       assert.deepEqual(getRememberedFor(NET, memoryStorage()), []);
     });
 
@@ -170,23 +170,23 @@ describe("remembered exits of one network (getRememberedFor / setRememberedFor)"
     });
 
     it("an empty list clears the slot and leaves the others", () => {
-      const st = storageWith(`["a",{"id":"b","slot":"${NET}"}]`);
+      const st = storageWith(`[{"id":"a","slot":"main"},{"id":"b","slot":"${NET}"}]`);
       setRememberedFor(NET, [], st);
       assert.deepEqual(getRememberedFor(NET, st), []);
       assert.deepEqual(getRememberedFor("main", st), ["a"]);
     });
 
-    it("main is stored as objects; a legacy bare id of main is replaced", () => {
-      const st = storageWith('["old"]');
+    it("main is stored as objects; an old entry of main is replaced", () => {
+      const st = storageWith('[{"id":"old","slot":"main"}]');
       setRememberedFor("main", ["x", "z"], st);
       assert.equal(st.data[REMEMBERED_KEY], '[{"id":"x","slot":"main"},{"id":"z","slot":"main"}]');
     });
 
     it("an added network is stored as an object with id and slot", () => {
-      const st = storageWith('["a"]');
+      const st = storageWith('[{"id":"a","slot":"main"}]');
       setRememberedFor(NET, ["b"], st);
       const stored = JSON.parse(st.data[REMEMBERED_KEY]);
-      assert.ok(stored.some((e) => e.id === "a" && e.slot === "main"), "the legacy main entry becomes an object");
+      assert.ok(stored.some((e) => e.id === "a" && e.slot === "main"), "the main entry stays an object");
       assert.ok(stored.some((e) => e && e.id === "b" && e.slot === NET), "the network entry is {id, slot}");
     });
   });
@@ -251,10 +251,10 @@ describe("addRememberedFor", () => {
     assert.deepEqual(getRememberedEntries(s)[0], { id: "M", slot: "main" });
   });
 
-  it("a legacy bare id of main is kept and written as an object", () => {
+  it("a bare string in storage is dropped when an id is added", () => {
     const s = store();
     s.setItem(REMEMBERED_KEY, JSON.stringify(["L"]));
     addRememberedFor("main", ["M"], s);
-    assert.deepEqual(getRememberedFor("main", s), ["L", "M"]);
+    assert.deepEqual(getRememberedFor("main", s), ["M"]);
   });
 });

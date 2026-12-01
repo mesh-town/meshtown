@@ -88,3 +88,78 @@ async fn poller_foreign_gone_then_new() {
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reply_without_nets_shows_the_node_as_not_responding() {
+    use crate::gui::tray::app::local_api::stub_node::{
+        friends, overview_json, state_json, StateSpec, StubNode,
+    };
+    // given: a node that answers the summary request with a single-network state
+    let node = StubNode::start().await;
+    let dir = temp_dir("foreign-no-nets");
+    std::fs::write(dir.join("web-token"), FAKE_TOKEN).expect("write the token file");
+    node.reply(
+        "GET",
+        "/api/overview",
+        200,
+        &state_json(&StateSpec::default()),
+    );
+    let mut rig = Rig::start(node.port(), dir.join("web-token"), true, spawn_panics());
+
+    // when
+    rig.probe.view("not responding", |v| {
+        *v == super::super::views::RUNNING_UNAVAILABLE_VIEW
+    });
+
+    // then: a proper summary brings the normal view back
+    node.reply("GET", "/api/overview", 200, &overview_json(&[friends()]));
+    rig.probe.view("Ready+Running", is_ready);
+    rig.quit();
+    assert_eq!(rig.code().await, 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn attach_without_nets_shows_not_responding_at_once() {
+    use super::super::start_fail::StartFail;
+    use crate::gui::tray::app::local_api::stub_node::{state_json, StateSpec};
+    use crate::gui::tray::app::proxy_state::{ProxyOff, ProxyState};
+    use std::sync::{Arc, Mutex};
+    // given: a poller whose drawn views are recorded, and no tick has run
+    let shown = Arc::new(Mutex::new(Vec::new()));
+    let sink = shown.clone();
+    let mut p = Poller {
+        port: 0,
+        token_path: std::path::PathBuf::from("/nonexistent/token"),
+        proxy: ProxyState::Off(ProxyOff::DisabledInSettings),
+        spawn: Box::new(|| panic!("spawn must not be called")),
+        send_view: Box::new(move |v| sink.lock().unwrap().push(v)),
+        send_exit_menu: Box::new(|_m| {}),
+        log: Box::new(|_line| {}),
+        last_view: None,
+        last_exit_menu: None,
+        copy_to_clipboard_fn: Arc::new(|_text: &str| Ok(())),
+        notify_fn: Arc::new(|_notice| {}),
+        send_invite_note: Box::new(|_note| {}),
+        send_serve_note: Box::new(|_n| {}),
+        notes_visible_until: None,
+        start_fail: StartFail::new(Box::new(|| None), Box::new(|| None), Box::new(|_n| {})),
+        timing: PollTiming::PROD,
+    };
+
+    // when: the first answer of the node on the port holds a single-network state, without `nets`
+    let phase = p.enter_attach(&Ok(Reply::Ok(state_json(&StateSpec::default()))));
+
+    // then: the phase is a foreign node with no failed polls, and the view is already "not responding"
+    assert!(matches!(
+        phase,
+        Phase::ForeignNode {
+            failed_poll_count: 0,
+            ..
+        }
+    ));
+    assert_eq!(
+        shown.lock().unwrap().as_slice(),
+        &[super::super::views::RUNNING_UNAVAILABLE_VIEW]
+    );
+}

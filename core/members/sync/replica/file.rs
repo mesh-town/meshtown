@@ -11,7 +11,7 @@ const MAGIC: &[u8; 4] = b"MVRP";
 const VERSION: u16 = 1;
 const HEADER: usize = 4 + 2 + 32;
 
-/// Where the file contents came from during the one-time import.
+/// Where the file contents came from. The code writes only `Absent`; `DocsStore` marks of older files stay readable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) enum MarkSource {
     Absent,
@@ -20,12 +20,23 @@ pub(crate) enum MarkSource {
     DocsStore,
 }
 
-/// The "import from `docs-store/` done" mark; stored in the same file as the data.
+/// The mark kept in the same file as the data (a leftover of the file format).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ImportMark {
     pub at_micros: u64,
     pub source: MarkSource,
     pub entries: u32,
+}
+
+impl ImportMark {
+    /// The mark of a file that did not come from `docs-store/`.
+    pub(crate) fn absent() -> Self {
+        ImportMark {
+            at_micros: crate::clock::unix_micros(),
+            source: MarkSource::Absent,
+            entries: 0,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]

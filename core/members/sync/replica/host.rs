@@ -1,9 +1,8 @@
-//! The host of the node's two replicas: reads their files (after the `docs-store/` handling) and hands them out by name.
+//! The host of the node's two replicas: reads their files and hands them out by name.
 
 use super::entry::WireEntry;
 use super::file::{self, FileError, ImportMark, Loaded};
 use super::ids::{domains_id, net_id};
-use super::import;
 use super::replica::MeshReplica;
 use super::saver::{BakPolicy, Saver};
 use super::state::State;
@@ -36,7 +35,6 @@ pub(crate) struct ReplicaHost {
 /// A replica brought up from a file.
 struct Opened {
     state: State,
-    mark: Option<ImportMark>,
     policy: BakPolicy,
 }
 
@@ -115,12 +113,11 @@ fn bak_policy(mirror: bool, main_ok: bool) -> BakPolicy {
 fn read_file(path: &Path, id: ReplicaId, secret: &NodeSecret, name: &str) -> NetResult<Opened> {
     let mirror = name == REPLICA_DOMAINS;
     let loaded = load_replica_file(path, &id, name, mirror)?;
-    let (mark, entries, main_ok) = unpack_loaded(loaded, name, path);
+    let (_old_mark, entries, main_ok) = unpack_loaded(loaded, name, path);
     let (state, rejected) = State::from_entries(id, secret.peer_id(), entries);
     warn_rejected(name, rejected);
     Ok(Opened {
         state,
-        mark,
         policy: bak_policy(mirror, main_ok),
     })
 }
@@ -137,11 +134,12 @@ fn open_one(
         Some(p) => read_file(p, id, &ctx.secret, name)?,
         None => Opened {
             state: State::new(id, ctx.secret.peer_id()),
-            mark: None,
             policy: BakPolicy::Mirror,
         },
     };
-    let saver = Saver::new(path, id, opened.mark, opened.policy);
+    // The mark is a leftover of the file format: a saved file always carries `Absent`.
+    let mark = Some(ImportMark::absent());
+    let saver = Saver::new(path, id, mark, opened.policy);
     Ok(MeshReplica::new(
         name,
         ctx.secret.clone(),
@@ -151,11 +149,17 @@ fn open_one(
     ))
 }
 
+/// Creates the replica directory; `None` (memory) does nothing.
+fn ensure_dir(dir: Option<&Path>) -> NetResult<()> {
+    let Some(dir) = dir else { return Ok(()) };
+    std::fs::create_dir_all(dir).map_err(NetError::Io)
+}
+
 impl ReplicaHost {
-    /// The `docs-store/` handling (if needed) → reading the files → both replicas.
+    /// Reading the files → both replicas. A `replica` path that is not a usable directory stops the start.
     pub(crate) async fn load(ctx: &SyncCtx) -> NetResult<Arc<ReplicaHost>> {
-        import::import_docs_store(ctx.store_dir.as_deref(), &ctx.secret, &ctx.network_seed).await?;
         let dir = ctx.store_dir.as_deref().and_then(file::replica_dir);
+        ensure_dir(dir.as_deref())?;
         let wiring = Arc::new(Wiring {
             stack: OnceLock::new(),
             flood: OnceLock::new(),

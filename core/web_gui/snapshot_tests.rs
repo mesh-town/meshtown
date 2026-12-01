@@ -77,16 +77,12 @@ const DEFAULT_KEYS: &[&str] = &[
     "transport.dht.joined",
     "transport.dht.last_publish_sec",
     "transport.dht.nodes",
-    "transport.listen_udp",
-    "transport.nat",
     "transport.record",
     "transport.record.published",
     "transport.record.read_sec",
     "transport.record.ttl_sec",
     "transport.relay",
-    "transport.relay.connected",
     "transport.relay.serving",
-    "transport.relay.url",
     "transport.self_addresses",
     "transport.self_path",
 ];
@@ -223,17 +219,13 @@ const FILLED_KEYS: &[&str] = &[
     "transport.dht.joined",
     "transport.dht.last_publish_sec",
     "transport.dht.nodes",
-    "transport.listen_udp",
-    "transport.nat",
     "transport.record",
     "transport.record.published",
     "transport.record.members",
     "transport.record.read_sec",
     "transport.record.ttl_sec",
     "transport.relay",
-    "transport.relay.connected",
     "transport.relay.serving",
-    "transport.relay.url",
     "transport.self_addresses",
     "transport.self_path",
 ];
@@ -417,12 +409,7 @@ fn filled_snapshot() -> NodeSnapshot {
 fn filled_transport() -> TransportInfo {
     TransportInfo {
         self_path: Some(PathKindView::Direct),
-        relay: RelayInfo {
-            connected: true,
-            url: Some(text("https://relay.example")),
-            serving: true,
-        },
-        listen_udp: vec![text("0.0.0.0:1")],
+        relay: RelayInfo { serving: true },
         dht: DhtInfo {
             joined: true,
             nodes: 1,
@@ -434,7 +421,6 @@ fn filled_transport() -> TransportInfo {
             ..Default::default()
         },
         self_addresses: vec![text("192.0.2.1:1")],
-        ..Default::default()
     }
 }
 
@@ -478,7 +464,7 @@ fn filled_ports() -> PortsInfo {
         local: 1,
         state: text("bind_failed"),
         error: Some(text("busy")),
-        last_error: Some(PortReach::Unsupported),
+        last_error: Some(PortReach::Failed),
     };
     let network = NetPort {
         node: text("node"),

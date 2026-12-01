@@ -56,5 +56,7 @@ fn keyless(id: &'static str, serves_exit: bool) -> NetSpec<'static> {
 
 fn menu_of(nets: &[NetSpec]) -> ExitMenu {
     let plan = ProxyState::On("127.0.0.1:1080".to_string());
-    views_from_state_json(&overview_json(nets), &plan).0
+    views_from_state_json(&overview_json(nets), &plan)
+        .expect("a summary")
+        .0
 }

@@ -17,7 +17,6 @@ interface RememberedExit {
 }
 
 function parseEntry(item: unknown): RememberedExit | null {
-  if (typeof item === "string") return { id: item, slot: "main" };
   if (typeof item !== "object" || item === null) return null;
   const { id, slot } = item as { id?: unknown; slot?: unknown };
   return typeof id === "string" && typeof slot === "string" && isSlotId(slot) ? { id, slot } : null;
@@ -34,7 +33,6 @@ export function getRememberedEntries(storage: ExitsStorage = localStorage): Reme
   }
 }
 
-// Every entry is written as an object; a bare string in storage is a legacy `main` entry (read, never written).
 export function setRememberedEntries(entries: RememberedExit[], storage: ExitsStorage = localStorage): void {
   try {
     const items = entries.map((e) => ({ id: e.id, slot: e.slot }));
@@ -48,24 +46,6 @@ export function getRememberedFor(slot: string, storage: ExitsStorage = localStor
   return getRememberedEntries(storage)
     .filter((e) => e.slot === slot)
     .map((e) => e.id);
-}
-
-// The remembered ids of a slot told by origin: `trusted` were written as objects by this page, `legacy` are bare
-// strings (the `main` memory of older pages, which could hold an id that never was a member).
-export function getRememberedSplit(slot: string, storage: ExitsStorage = localStorage): { trusted: string[]; legacy: string[] } {
-  const all = getRememberedFor(slot, storage);
-  const legacy = slot === "main" ? bareStrings(storage) : [];
-  return { trusted: all.filter((id) => !legacy.includes(id)), legacy: all.filter((id) => legacy.includes(id)) };
-}
-
-function bareStrings(storage: ExitsStorage): string[] {
-  try {
-    const raw = storage.getItem(REMEMBERED_KEY);
-    const value: unknown = raw === null ? null : JSON.parse(raw);
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-  } catch (err) {
-    return [];
-  }
 }
 
 // Only the entries of `slot` are replaced; other networks' entries stay.

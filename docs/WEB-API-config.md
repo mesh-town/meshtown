@@ -285,8 +285,7 @@ with an optional `keep_ports`. The route accepts three forms: the readable town 
   - The node uses the addresses from the string only for this join and does not write them to the config.
   - A new `join` call, the creation of a town, or a node stop cancels the wait.
   - The answer is 422 `invalid_key` **without** `word`. The `message` field has a text for a person:
-    - an old-format string `mesh-invite1-…`: "This invite is of the old format (mesh-invite1-): it contained the town key, and such invites are no longer accepted. Ask a member of the town for a new invite from the updated program."
-    - an invite of the previous format: "This invite is of an older format: such invites are no longer accepted. Ask a member of the town for a new invite — from the updated program."
+    - an old-format string `mesh-invite1-…` or an invite of format 2: "This invite has an old format. Ask for a new invite."
     - a string older than a day: "This invite was issued more than a day ago and is no longer valid. Ask a member of the town for a new one."
     - a corrupted string.
   - If the invite is used, unknown to the members, or from another town, the answer is not 422. The `refused`
@@ -314,7 +313,7 @@ the label (`null` if none) and the town identifier.
 - The node does not join and does not write anything. The node only parses an invite and never uses it.
 - If the key or invite is unreadable, the answer is 422 `invalid_key`, as for `join`.
 - The node refuses an older-format key (`mesh1-…` or three words with a group) and an older-format invite in the
-  same way. The text is "This town key is from an older Mesh Town and no longer works. Ask a town admin for a new invite." or "This invite is from an older Mesh Town. Ask a town admin for a new one.".
+  same way. The text is "This key has an old format. Ask for a new key." or "This invite is from an older Mesh Town. Ask a town admin for a new one.".
 
 ### Invites
 

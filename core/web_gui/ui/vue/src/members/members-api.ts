@@ -118,13 +118,12 @@ export async function deleteNetwork(api: ApiFn, slot: string): Promise<void> {
 }
 
 // The reply of `members/leave`: the member list plus `left`, `announced` and the briefs of the remaining networks.
-// An old node sends only the list: a 200 then means "left".
 export function parseLeave(raw: unknown): LeaveReply | null {
   const members = parseMembers(raw);
   if (!members) return null;
   const r = raw as Raw;
   const nets = parseOverview({ slots: [], nets: r.nets })?.nets ?? [];
-  return { ...members, left: r.left !== false, announced: r.announced !== false, nets };
+  return { ...members, left: r.left === true, announced: r.announced === true, nets };
 }
 
 export async function leaveNet(api: ApiFn, slot: string): Promise<LeaveReply> {

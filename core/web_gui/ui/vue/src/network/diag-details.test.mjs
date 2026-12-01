@@ -10,16 +10,8 @@ describe("transportRows", () => {
     const rows = transportRows(transport());
     assert.deepEqual(
       rows.map((r) => r.label),
-      ["NAT", "port for connections", "address directory", "your entry in the directory"],
+      ["address directory", "your entry in the directory"],
     );
-  });
-
-  it("NAT — a string as is", () => {
-    assert.equal(valueOf(transport({ nat: "undetermined" }), "NAT"), "undetermined");
-  });
-
-  it("ports comma-separated", () => {
-    assert.equal(valueOf(transport({ listen_udp: ["1.2.3.4:5", "6.7.8.9:1"] }), "port for connections"), "1.2.3.4:5, 6.7.8.9:1");
   });
 
   it("no DHT — \"not connected\"", () => {
@@ -57,8 +49,8 @@ describe("transportRows", () => {
     assert.equal(valueOf(transport({ record: { published: false } }), "your entry in the directory"), "not published");
   });
 
-  it("transport did not arrive — no exception, four rows", () => {
-    assert.equal(transportRows(undefined).length, 4);
+  it("transport did not arrive — no exception, two rows", () => {
+    assert.equal(transportRows(undefined).length, 2);
   });
 });
 
@@ -117,9 +109,7 @@ function valueOf(t, label) {
 
 function transport(over = {}) {
   return {
-    relay: { connected: true, url: "wss://r.example" },
-    nat: "open",
-    listen_udp: ["0.0.0.0:4000"],
+    relay: { serving: false },
     dht: { joined: true, nodes: 3, last_publish_sec: 5 },
     record: { published: true, ttl_sec: 60 },
     ...over,

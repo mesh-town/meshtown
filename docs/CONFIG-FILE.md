@@ -489,7 +489,7 @@ build default.
 - `sync` is how the node exchanges the shared state of the town. The string `"mesh"` (default) means that the node
   keeps its own topic membership, which it sends over all its connections (flooding), and its own records. The
   author signs each record, the node reconciles the records with other nodes, and the node stores them as files in
-  the `replica/` directory.
+  the `replica/` directory. `"mem"` is for tests only, and `config.json` does not accept it.
 - `relay`: relaying inside the town. `"network"` (default) lets the node reach a member through another member of
   the same town. It also lets the node serve as such a relay. A relay pairs only members of its own town.
   - Every node serves as a relay, unless it is behind a NAT with random port mapping. A public node advertises its
@@ -503,7 +503,7 @@ build default.
 - There is no command-line flag, and the page neither shows nor edits the section. `PUT /api/config` stores it and
   rejects a wrong value like any field error. A restart applies changes.
 - **Where the section is.** Like the other sections, `net` is inside the `"config"` field of the file, for example
-  `{"config": {…, "net": {"sync": "mem"}}}`. If the section is at the top level, the node skips it, writes the line
+  `{"config": {…, "net": {"sync": "mesh"}}}`. If the section is at the top level, the node skips it, writes the line
   "unknown fields … net" to the log, and does not change the choice.
 - **The node writes only differences from the build default.** The node does not write a field that equals the
   default. If all four fields equal the default, the node writes no section. A written value must not freeze a

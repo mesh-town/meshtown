@@ -3,7 +3,7 @@
 //! What it does: reads a frame on each connection. Owner request (kind 3): see `invite::server_owner` — checks the
 //! newcomer's proof of owning its permanent key, asks the membership view, writes the claim, the `admit` record
 //! and the mark, then answers with the key. HOLD: saves the issue entry locally at the issuing node's request.
-//! An older client's request (kind 1) is refused without spending the invite.
+//! A request of any other kind closes the connection without spending the invite.
 //! What it doesn't do: writes to the log neither the secret, nor its hash, nor the key.
 //! Links: plugged in `node::start::network::build_stack` via `invite_service`; the issue journal is `invite::store`.
 
@@ -89,7 +89,6 @@ impl InviteServer {
     async fn answer(&self, frame: &Frame, transport: PeerId) -> [u8; REPLY_LEN] {
         let who = short_peer_id(&transport);
         match frame {
-            Frame::Legacy(req) => legacy_reply(req[0], &who),
             Frame::Owner(req) => self.owner_reply(req, transport, &who).await,
             Frame::Hold(req) => self.hold_reply(req, transport, &who).await,
         }
@@ -169,10 +168,8 @@ impl InviteServer {
     }
 }
 
-/// The frame that came first on the service: an older admission request (33 bytes), an owner request (129)
-/// or HOLD (73).
+/// The frame that came first on the service: an owner request (129) or HOLD (73).
 enum Frame {
-    Legacy([u8; REQUEST_LEN]),
     Owner([u8; OWNER_REQUEST_LEN]),
     Hold([u8; HOLD_LEN]),
 }
@@ -186,7 +183,7 @@ async fn read_frame(conn: &dyn PeerConn) -> Result<(BoxSend, Frame)> {
     let frame = match buf[0] {
         HOLD_FRAME_KIND => Frame::Hold(extend(&buf, &mut recv).await?),
         OWNER_FRAME_KIND => Frame::Owner(extend(&buf, &mut recv).await?),
-        _ => Frame::Legacy(buf),
+        kind => anyhow::bail!("request kind {kind} is not served"),
     };
     Ok((send, frame))
 }
@@ -200,12 +197,6 @@ async fn extend<const N: usize>(
     full[..REQUEST_LEN].copy_from_slice(head);
     recv.read_exact(&mut full[REQUEST_LEN..]).await?;
     Ok(full)
-}
-
-/// A request of an older program: refused without a claim, the invite stays unspent.
-fn legacy_reply(kind: u8, who: &str) -> [u8; REPLY_LEN] {
-    say("invite", format!("invite refused for {who}: request kind {kind} from an older program; the invite was not spent"));
-    encode_invite_reply(RedeemCode::BadRequest, None)
 }
 
 fn busy_reply(who: &str) -> [u8; REPLY_LEN] {

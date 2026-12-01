@@ -2,7 +2,6 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { appsMode } from "./apps-mode.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 
 const state = (over) => ({ tunnel: { enabled: true, status: "on", iface: "utun4", error: null, ...over } });
@@ -47,15 +46,6 @@ describe("tunnelView", () => {
   it("on_with_mode_all_says_all_apps", () => {
     assert.match(tunnelView(state({}), "all").label, /^On · all apps go through .*\(utun4\)$/);
     assert.match(tunnelView(state({})).label, /^On · all apps go through /);
-  });
-
-  it("mode_all_with_stored_list_says_all_apps", () => {
-    assert.match(tunnelView(state({}), appsMode({ apps: ["a.exe"], apps_mode: "all" })).label, /^On · all apps go through /);
-  });
-
-  it("a_bare_list_still_reads_by_its_length", () => {
-    assert.match(tunnelView(state({}), ["a.exe"]).label, /^On · the chosen apps go through /);
-    assert.match(tunnelView(state({}), []).label, /^On · all apps go through /);
   });
 
   it("given an error, then the switch is off and the reason is shown", () => {

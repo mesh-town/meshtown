@@ -85,8 +85,8 @@ describe("hash navigation", () => {
     assert.equal(build({ hash: "#nope" }).store.activeSection, "home");
   });
 
-  it("the old #ports hash — the Networks section", () => {
-    assert.equal(build({ hash: "#ports" }).store.activeSection, "peers");
+  it("the removed #ports hash — \"Home\"", () => {
+    assert.equal(build({ hash: "#ports" }).store.activeSection, "home");
   });
 
   it("hashchange — a new section and scroll to top", async () => {

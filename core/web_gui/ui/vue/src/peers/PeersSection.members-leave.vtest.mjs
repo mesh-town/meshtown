@@ -209,7 +209,7 @@ async function leftPage(changed = true) {
   page.node.routes["POST /api/members/leave"] = () => {
     page.node.state = { ...stateWith(), network: null, peers: [] };
     page.node.routes["GET /api/members"] = { status: 409, body: { error: "busy", message: "The node is not in a town" } };
-    return { ...membersReply(), changed };
+    return { ...membersReply(), left: true, announced: true, changed };
   };
   return page;
 }

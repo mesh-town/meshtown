@@ -19,7 +19,7 @@ export interface NetworkKeyResponse {
 export interface InviteResponse {
   invite: string; // "mesh-invite2-…" (single-use, without the network key)
   holders?: number; // how many nodes besides the issuer can let a newcomer in (0..2)
-  reach?: InviteReach; // absent on an old node — same as "spread"
+  reach?: InviteReach; // absent — same as "spread"
   qr?: string | null; // SVG of the invite; null when too long for a QR code
 }
 
@@ -37,7 +37,7 @@ export interface JoinResponse {
   restart: boolean; // false for `waiting`
   /** The `mesh-invite2-` invite is accepted, the node is waiting (`node.invite_join`). */
   waiting?: boolean;
-  /** The slot the join went to; an older node does not send it (the join went to `main`). */
+  /** The slot the join went to. */
   slot?: string;
 }
 
@@ -86,7 +86,6 @@ type ApiErrorCode =
   | "invalid"
   | "invalid_key"
   | "not_available"
-  | "rate_limited"
   | "stopping"
   | "config_write_failed"
   | "internal";
@@ -105,5 +104,4 @@ export type ApiErrorBodyLoose = Partial<ApiErrorBody> & {
   config?: ConfigDocument;
   word?: string;
   file?: ConfigFileInfo;
-  retry_after_sec?: number;
 };

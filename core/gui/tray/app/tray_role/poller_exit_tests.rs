@@ -104,7 +104,6 @@ mod send_exit_edit_round_trip {
                 Box::new(|_n| {}),
             ),
             timing: T,
-            overview_gate: crate::gui::tray::app::tray_role::overview_poll::OverviewGate::new(),
         };
         (handle, dir, poller)
     }

@@ -17,8 +17,7 @@
  *      a reply that cannot be parsed makes it reject with an Error.
  *  - A 5th argument `slot` (default "main") moves the request to `slotPath(slot, "members/<action>")`: `main` keeps
  *      `/api/members/<action>`, another network is `/api/net/<slot>/members/<action>`; the body is the same.
- *  - `parseLeave(raw): LeaveReply | null`: a member list plus `left`, `announced` (both default `true` when absent: an older node
- *      answers 200 for a left network) and `nets` (briefs, default `[]`); not a member list -> `null`.
+ *  - `parseLeave(raw): LeaveReply | null`: a member list plus `left`, `announced` (both are `false` unless the reply says `true`) and `nets` (briefs, default `[]`); not a member list -> `null`.
  *  - `leaveNet(api, slot)`: one `POST slotPath(slot, "members/leave")` with `{ confirm: true }`, resolves the `LeaveReply`;
  *      an unreadable reply rejects with an Error.
  *  - `memberErrorText(err): string`: `failText("update the member list", err)` of common/words.ts when the error carries a

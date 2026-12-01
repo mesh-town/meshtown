@@ -5,7 +5,6 @@ pub(crate) mod entry;
 pub(crate) mod file;
 mod host;
 pub(crate) mod ids;
-pub(crate) mod import;
 #[allow(clippy::module_inception)] // the file by design: `replica::MeshReplica`
 mod replica;
 mod replica_session;

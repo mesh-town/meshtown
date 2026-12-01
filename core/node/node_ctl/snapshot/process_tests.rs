@@ -46,30 +46,19 @@ mod link_decides {
     use super::*;
 
     #[test]
-    fn link_without_members_or_relay_is_offline() {
-        assert_eq!(link_status(&snap(0, false)), NodeStatus::Offline);
+    fn link_without_members_is_offline() {
+        assert_eq!(link_status(&snap(0)), NodeStatus::Offline);
     }
 
     #[test]
     fn link_with_a_member_is_online() {
-        assert_eq!(link_status(&snap(1, false)), NodeStatus::Online);
-    }
-
-    #[test]
-    fn link_with_relay_only_is_online() {
-        assert_eq!(link_status(&snap(0, true)), NodeStatus::Online);
-    }
-
-    #[test]
-    fn link_with_member_and_relay_is_online() {
-        assert_eq!(link_status(&snap(1, true)), NodeStatus::Online);
+        assert_eq!(link_status(&snap(1)), NodeStatus::Online);
     }
 }
 
-fn snap(members: u64, relay: bool) -> NodeSnapshot {
+fn snap(members: u64) -> NodeSnapshot {
     let mut snap = NodeSnapshot::default();
     snap.members.count = members as _;
-    snap.transport.relay.connected = relay;
     snap
 }
 

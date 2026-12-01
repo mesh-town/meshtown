@@ -6,10 +6,11 @@ import Stack from "../../common/ui/Stack.vue";
 import { tunnelView } from "../tunnel-toggle.ts";
 import StrictChoice from "../StrictChoice.vue";
 import AppList from "./AppList.vue";
+import { appsMode } from "../apps-mode.ts";
 
 const emit = defineEmits<{ ready: [boolean] }>();
 const store = inject(STORE_KEY)!;
-const view = computed(() => tunnelView(store.state, store.config?.tunnel?.apps));
+const view = computed(() => tunnelView(store.state, appsMode(store.config?.tunnel)));
 </script>
 
 <template>

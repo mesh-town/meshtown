@@ -237,11 +237,11 @@ describe("parseLeave", () => {
     });
   });
 
-  describe("an older node (a plain member list)", () => {
-    it("`left` and `announced` are true, `nets` is empty", () => {
+  describe("a plain member list", () => {
+    it("`left` and `announced` are false, `nets` is empty", () => {
       const parsed = parseLeave(membersReply());
-      assert.equal(parsed.left, true);
-      assert.equal(parsed.announced, true);
+      assert.equal(parsed.left, false);
+      assert.equal(parsed.announced, false);
       assert.deepEqual(plain(parsed.nets), []);
     });
 

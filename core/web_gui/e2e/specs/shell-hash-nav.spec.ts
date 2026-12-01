@@ -18,13 +18,6 @@ test('68-shell-hash-nav: address #log selects "Log", "Back" returns to "Home"; #
     await app.tabs.expectShown('home');
   });
 
-  await test.step('#overview — "Home" (the old link)', async () => {
-    await at('#log');
-    await app.tabs.expectShown('log');
-    await at('#overview');
-    await app.tabs.expectShown('home');
-  });
-
   await test.step('#nope — "Home"', async () => {
     await at('#log');
     await app.tabs.expectShown('log');

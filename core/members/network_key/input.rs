@@ -91,8 +91,7 @@ fn looks_like_tail(parts: &[&str]) -> bool {
 }
 
 /// Shown for a key from an older Mesh Town.
-pub const LEGACY_KEY_TEXT: &str =
-    "This town key is from an older Mesh Town and no longer works. Ask a town admin for a new invite.";
+pub const LEGACY_KEY_TEXT: &str = "This key has an old format. Ask for a new key.";
 
 /// The error of a key from an older Mesh Town; its text is `LEGACY_KEY_TEXT`.
 #[derive(Debug)]

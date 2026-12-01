@@ -122,7 +122,6 @@ export function diagProxyOnText(listen: string | null): string {
 }
 
 // --- Details (diag-details) ---
-export const DIAG_ROW_PORT = "port for connections";
 export const DIAG_ROW_DIRECTORY = "address directory";
 export const DIAG_ROW_RECORD = "your entry in the directory";
 export const DIAG_DHT_NONE = "not connected";

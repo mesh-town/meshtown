@@ -280,7 +280,6 @@ describe("portStatusText", () => {
 describe("lastErrorText", () => {
   const OPENED = (last_error) => ({ local: 2053, state: "listening", error: null, last_error });
   const TEXTS = {
-    unsupported: "The member runs an old version: UDP is not supported",
     offline: "The member is offline",
     not_opened: "The member has not shared this port with you",
     no_service: "No app accepts connections on the member's port",
@@ -309,14 +308,6 @@ describe("lastErrorText", () => {
   });
 
   describe("a TCP row", () => {
-    it("unsupported reads as the generic failure", () => {
-      assert.equal(view.lastErrorText(netRow({ opened: OPENED("unsupported") })), TEXTS.failed);
-    });
-
-    it("an explicit tcp with unsupported reads as the generic failure", () => {
-      assert.equal(view.lastErrorText(netRow({ proto: "tcp", opened: OPENED("unsupported") })), TEXTS.failed);
-    });
-
     for (const code of ["offline", "not_opened", "no_service", "timed_out", "failed"]) {
       it("last_error " + code + " says: " + TEXTS[code], () => {
         assert.equal(view.lastErrorText(netRow({ opened: OPENED(code) })), TEXTS[code]);

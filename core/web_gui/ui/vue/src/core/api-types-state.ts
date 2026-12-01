@@ -42,9 +42,9 @@ export interface NodeState {
   route: RouteState;
   ports: PortsInfo;
   log: LogSummary;
-  /** Node page: access and the effective network filter; no key — the node is older. */
+  /** Node page: access and the effective network filter. */
   web?: WebState;
-  /** The tunnel mode; no key — the build has no tunnel or the node is older. */
+  /** The tunnel mode; no key — the build has no tunnel. */
   tunnel?: TunnelInfo;
   /** Paths that are saved but not in effect yet; `"socks.ifaces"` — a restart is needed (`POST /api/actions/restart`). */
   restart_pending?: string[];
@@ -90,7 +90,7 @@ export interface NodeRuntime {
   identity_reason: IdentityReason | null;
   /** Joining by a `mesh-invite2-` invite: waiting or refused; `null` — not in progress. */
   invite_join?: InviteJoinInfo | null;
-  /** Automatic mode found the router (forwarding is on, there is a second private network). The fields below are optional: the node is older. */
+  /** Automatic mode found the router (forwarding is on, there is a second private network). The fields below are optional. */
   router?: boolean;
   /** The network of this request; `null` — the page is open on the machine itself. Do not clear the via_iface checkbox (otherwise 422). */
   via_iface?: string | null;
@@ -199,7 +199,7 @@ interface ExitInfo {
   domains: number;
   /** Full ids of the members going to the internet through this node; `[]` — nobody. */
   clients: string[];
-  /** Load of this node as an exit; `null` or no key — the exit of this network is off (or an older node). */
+  /** Load of this node as an exit; `null` or no key — the exit of this network is off. */
   load?: ExitLoad | null;
   /** The interface exit traffic is bound to; `null` or no key — any network. */
   interface?: ExitIfaceInfo | null;
@@ -208,18 +208,14 @@ interface ExitInfo {
 export interface TransportInfo {
   self_path: PathKind | null;
   relay: RelayInfo;
-  nat: string; // text in English
-  listen_udp: string[];
   dht: DhtInfo;
   record: RecordInfo;
   self_addresses: string[]; // "<id>@<address>" — the same as GET /api/peer-addresses
 }
 
 interface RelayInfo {
-  connected: boolean;
-  url: string | null;
-  /** This node's relay carries a pair of other members right now; no key — an older node, read as false. */
-  serving?: boolean;
+  /** This node's relay carries a pair of other members right now. */
+  serving: boolean;
 }
 
 export interface DhtInfo {
@@ -329,7 +325,7 @@ interface OpenedPort {
   local: number;
   state: "binding" | "listening" | "bind_failed"; // a String in the code, the values come from the `OpenedInfo` comment
   error: string | null;
-  last_error: "offline" | "not_opened" | "no_service" | "timed_out" | "failed" | "unsupported" | null; // why the member side could not be reached
+  last_error: "offline" | "not_opened" | "no_service" | "timed_out" | "failed" | null; // why the member side could not be reached
 }
 
 export interface LogSummary {

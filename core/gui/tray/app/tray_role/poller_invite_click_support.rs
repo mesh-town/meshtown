@@ -126,7 +126,6 @@ pub(super) fn poller_on(port: u16, taps: &Taps, clipboard: Clipboard) -> Poller 
         notes_visible_until: None,
         start_fail: StartFail::new(Box::new(|| None), Box::new(|| None), Box::new(|_n| {})),
         timing: PollTiming::PROD,
-        overview_gate: crate::gui::tray::app::tray_role::overview_poll::OverviewGate::new(),
     }
 }
 

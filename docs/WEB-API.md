@@ -129,7 +129,6 @@ The full code list:
 | 422 | `invalid_key` | the town key did not parse. If the error is in one word, the body has `word`: the word that caused the error |
 | 422 | `not_available` | enabling something this build does not have (start at login without the tray) or the system refused to create or remove the login entry |
 | 429 | `too_many_attempts` | too many failed sign-in attempts from this IP address; the `Retry-After` header is the seconds until the next attempt (1.10) |
-| 429 | `rate_limited` | too often; the body has `retry_after_sec`. The code is for a future rate limit. Neither the node nor the demo node returns it now. The page must treat it as a temporary refusal and must not show the "Mesh Town is not responding" banner |
 | 503 | `stopping` | the node is already stopping |
 | 500 | `config_write_failed` | the node could not write the settings file (no permission, disk full). The node applies nothing, and `rev` does not grow. The node must not apply a setting without saving it, because it would then behave differently from its own file |
 | 500 | `internal` | everything else |
@@ -199,9 +198,7 @@ Example (the values are examples, but all fields are required; `null` is allowed
               "members": [{ "id_full": "9f4a0c71e8fb...", "admitted": 800, "refused": 3 }], "elsewhere_refused": 0 } },
   "transport": {
     "self_path": "direct",
-    "relay": { "connected": true, "url": "relay.example.net", "serving": false },
-    "nat": "address-restricted cone",
-    "listen_udp": ["192.168.1.14:47821", "[::]:47821"],
+    "relay": { "serving": false },
     "dht": { "joined": true, "nodes": 8, "last_publish_sec": 137 },
     "record": { "published": true, "ttl_sec": 900, "read_sec": 14, "members": 3 },
     "self_addresses": [
@@ -275,7 +272,7 @@ Example (the values are examples, but all fields are required; `null` is allowed
       {
         "node": "1bd2ec32a56f...", "node_name": null, "online": true,
         "port": 53, "proto": "udp", "name": "dns", "published": true,
-        "opened": { "local": 2053, "state": "listening", "error": null, "last_error": "unsupported" },
+        "opened": { "local": 2053, "state": "listening", "error": null, "last_error": "failed" },
         "web_url": null
       }
     ]

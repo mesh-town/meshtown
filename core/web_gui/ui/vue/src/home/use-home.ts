@@ -8,7 +8,7 @@ import type { ComputedRef, InjectionKey, Ref } from "vue";
 import type { ConfigDocument, ConfigMeta, NetBrief, NetworkInfo } from "../core/api-types.ts";
 import { isMulti, netConfig, netName, netIdOf, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
-import { chosenExitIds, getRememberedFor, getRememberedSplit, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
+import { chosenExitIds, getRememberedFor, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
 import { exitChoiceValue, proxySlotOf } from "../core/exit-via.ts";
 import { netRing } from "./net-ring.ts";
 import type { NetRing } from "./net-ring.ts";
@@ -26,7 +26,7 @@ import type { BrowserId, OsId, ProxyState, StepValue } from "./browser-setup.ts"
 import { exitWarning, memberExits, warnPanel } from "../members/exit-members.ts";
 import type { ExitWarning } from "../members/exit-members.ts";
 import { isMeExcluded } from "../members/members-ids.ts";
-import { autoExitPick, exitCandidates, exitValue, findExitView, noPeersYet, offeredRemembered, otherExitSelector, pickOtherExit, shownRemembered } from "./exit-list.ts";
+import { autoExitPick, exitCandidates, exitValue, findExitView, noPeersYet, offeredRemembered, otherExitSelector, pickOtherExit } from "./exit-list.ts";
 import type { ExitCandidate, FindExitView } from "./exit-list.ts";
 import {
   chooseDirect, chooseExit, clearHomeTimers, copyValue, createHomeForm, defaultHomeDeps, findExit, storageOf,
@@ -218,10 +218,9 @@ function otherSelector(groups: ExitGroup[], multi: boolean): string {
   return otherExitSelector(pickOtherExit(group.items), multi ? group.slot : undefined);
 }
 
-// The remembered ids shown on one network: a legacy bare id of a stranger is dropped.
+// The remembered ids shown on one network.
 function leadRemembered(store: Store, deps: HomeDeps): string[] {
-  const { trusted, legacy } = getRememberedSplit(store.lead, storageOf(deps));
-  return shownRemembered(store.state, trusted, legacy);
+  return getRememberedFor(store.lead, storageOf(deps));
 }
 
 export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeContext {

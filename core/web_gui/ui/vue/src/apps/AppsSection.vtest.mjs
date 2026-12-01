@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 function mountWith(apps, enabled = false, network = true) {
-  const config = baseConfig({ tunnel: { enabled, available: true, reason: "", ...(apps ? { apps } : {}) } });
+  const config = baseConfig({ tunnel: { enabled, available: true, reason: "", ...(apps ? { apps, apps_mode: "selected" } : {}) } });
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: body.rev + 1 }));
   return (mounted = mountSection(AppsSection, { state: baseState({ ...(network ? {} : { network: null }), tunnel: { enabled, status: enabled ? "on" : "off", iface: null, error: null } }), config }));
 }

@@ -37,9 +37,7 @@ const API_EXAMPLE: &str = r#"{
   "exit": { "enabled": true, "ports": [80, 443], "domains": 7 },
   "transport": {
     "self_path": "direct",
-    "relay": { "connected": true, "url": "relay.example" },
-    "nat": "address-restricted cone",
-    "listen_udp": ["192.168.1.14:47821", "[::]:47821"],
+    "relay": { "serving": false },
     "dht": { "joined": true, "nodes": 8, "last_publish_sec": 137 },
     "record": { "published": true, "ttl_sec": 900 },
     "self_addresses": [
