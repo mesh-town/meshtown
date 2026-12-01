@@ -63,7 +63,7 @@ impl Poller {
     }
 
     /// A node already answers on the port: attach to it as another one.
-    fn enter_attach(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
+    pub(super) fn enter_attach(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
         self.say(format!("node is already running on the port {}", self.port));
         if let Ok(Reply::Ok(state)) = reply {
             match views_from_state_json(state, &self.proxy) {
