@@ -145,3 +145,24 @@ fn restart_close_then_open_gives_the_saved_token_back() {
     assert!(!fake.log.borrow().contains(&"release 77".to_string()));
     assert_eq!(*fake.saved.borrow(), None);
 }
+
+#[test]
+fn close_enables_and_releases_the_saved_token_when_the_filter_cannot_be_asked() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    *fake.holds_fails.borrow_mut() = true;
+    Wall::new(fake.clone()).close(&Hold::default()).unwrap();
+    assert_eq!(count(&fake, "enable"), 1);
+    assert!(fake.log.borrow().contains(&"release 5".to_string()));
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn open_releases_a_saved_token_when_the_filter_cannot_be_asked() {
+    let fake = Fake::default();
+    *fake.saved.borrow_mut() = Some("5".into());
+    *fake.holds_fails.borrow_mut() = true;
+    Wall::new(fake.clone()).open().unwrap();
+    assert!(fake.log.borrow().contains(&"release 5".to_string()));
+    assert_eq!(*fake.saved.borrow(), None);
+}

@@ -12,6 +12,10 @@ use crate::tunnel::service::hold::Hold;
 mod dns;
 #[path = "wall_sys.rs"]
 mod sys;
+#[path = "wall_token.rs"]
+mod token;
+#[path = "wall_warn.rs"]
+mod warn;
 #[path = "wall_watch.rs"]
 mod watch;
 
@@ -29,8 +33,8 @@ pub(super) trait Pf {
     fn flush(&self) -> anyhow::Result<()>;
     /// Gives the reference taken by `enable` back.
     fn release(&self, token: &str) -> anyhow::Result<()>;
-    /// Whether the filter still holds the reference `token` (`pfctl -s References`).
-    fn holds(&self, token: &str) -> bool;
+    /// Whether the filter still holds the reference `token` (`pfctl -s References`); an error when it cannot be asked.
+    fn holds(&self, token: &str) -> anyhow::Result<bool>;
     /// The token kept from a run of the service that died before it gave it back.
     fn saved_token(&self) -> Option<String>;
     /// The names of the network interfaces that exist now; an error when the system cannot list them.
@@ -133,6 +137,8 @@ pub(super) struct Wall<P: Pf + Held> {
     tun: Mutex<Option<String>>,
     /// What the anchor was last loaded for while the wall stands: the list, the device and the loaded text.
     last: Mutex<Option<Loaded>>,
+    /// Paces the warning about a failed look.
+    warned: Mutex<warn::Warn>,
 }
 
 /// The list, the device of the hold tunnel and the text of the anchor as loaded.
@@ -145,13 +151,7 @@ impl<P: Pf + Held> Wall<P> {
             token: Mutex::new(None),
             tun: Mutex::new(None),
             last: Mutex::new(None),
-        }
-    }
-
-    /// The token of this run, or else the one a dead run left in the file.
-    fn token_or_saved(&self, token: &mut Option<String>) {
-        if token.is_none() {
-            *token = self.pf.saved_token();
+            warned: Mutex::new(warn::Warn::new()),
         }
     }
 
@@ -172,10 +172,11 @@ impl<P: Pf + Held> Wall<P> {
     }
 
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
+        // Asked without a lock, as the look does.
+        let dns = self.pf.resolvers().ok();
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         ensure_anchor_evaluated(&self.pf)?;
         let tun = self.tun_name()?;
-        let dns = self.pf.resolvers().ok();
         let text = rules(hold, &tun, dns.as_deref());
         self.load_text(&text, dns.is_some())?;
         self.take_filter(&mut token)?;
@@ -203,22 +204,6 @@ impl<P: Pf + Held> Wall<P> {
         self.pf.load(text)
     }
 
-    /// Makes `token` one the filter holds: a token from the file is adopted only while the filter still holds it
-    /// (after a reboot it is void), else the filter is turned on and the new token kept.
-    fn take_filter(&self, token: &mut Option<String>) -> anyhow::Result<()> {
-        if token.is_none() {
-            *token = self.pf.saved_token().filter(|t| self.pf.holds(t));
-        }
-        if token.is_none() {
-            let taken = self.pf.enable()?;
-            if let Err(e) = self.pf.save_token(Some(&taken)) {
-                tracing::warn!("cannot keep the pf token: {e:#}");
-            }
-            *token = Some(taken);
-        }
-        Ok(())
-    }
-
     pub(super) fn open(&self) -> anyhow::Result<()> {
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         Held::stop(&self.pf)?;
@@ -227,20 +212,10 @@ impl<P: Pf + Held> Wall<P> {
         let from_memory = token.is_some();
         self.token_or_saved(&mut token);
         let flushed = self.pf.flush();
-        let released = match token.take() {
-            // A token from the file that the filter does not know is nothing to give back; only the file goes.
-            Some(t) if !from_memory && !self.pf.holds(&t) => self.pf.save_token(None),
-            Some(t) => self.release_and_forget(&t),
-            None => Ok(()),
-        };
+        let released = token
+            .take()
+            .map_or(Ok(()), |t| self.give_back(&t, from_memory));
         flushed.and(released)
-    }
-
-    /// The file goes whether or not the release worked: a token the filter does not know must not block every later try.
-    fn release_and_forget(&self, token: &str) -> anyhow::Result<()> {
-        let released = self.pf.release(token);
-        let forgotten = self.pf.save_token(None);
-        released.and(forgotten)
     }
 }
 

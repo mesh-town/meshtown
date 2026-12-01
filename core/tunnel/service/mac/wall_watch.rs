@@ -2,7 +2,7 @@
 //! another program may turn the packet filter off. A timer looks at both and puts the anchor and the filter right.
 
 use std::sync::Once;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::{ensure_anchor_evaluated, rules, Held, Loaded, Pf, Wall, WALL};
 
@@ -26,14 +26,26 @@ impl<P: Pf + Held> Wall<P> {
     /// text no longer fits the DNS servers of the system is loaded anew. A failure is reported; the next look retries.
     pub(super) fn refresh(&self) {
         if let Some(loaded) = self.standing() {
-            if let Err(e) = self.refresh_from(loaded) {
-                tracing::warn!("cannot refresh the protection: {e:#}");
+            self.report(self.refresh_from(loaded));
+        }
+    }
+
+    /// Warns of a failed look: at once for a new text, then at most once a minute for the same text.
+    fn report(&self, result: anyhow::Result<()>) {
+        let mut warned = self.warned.lock().unwrap_or_else(|e| e.into_inner());
+        match result {
+            Ok(()) => warned.reset(),
+            Err(e) => {
+                let text = format!("cannot refresh the protection: {e:#}");
+                if warned.pass(&text, Instant::now()) {
+                    tracing::warn!("{text}");
+                }
             }
         }
     }
 
     /// What the anchor was loaded for; none while the wall is open.
-    fn standing(&self) -> Option<Loaded> {
+    pub(super) fn standing(&self) -> Option<Loaded> {
         let token = self.token.lock().unwrap_or_else(|e| e.into_inner());
         if token.is_none() {
             return None;
@@ -41,7 +53,7 @@ impl<P: Pf + Held> Wall<P> {
         self.last.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    fn refresh_from(&self, seen: Loaded) -> anyhow::Result<()> {
+    pub(super) fn refresh_from(&self, seen: Loaded) -> anyhow::Result<()> {
         // Asked without a lock: a `scutil` that hangs must not hold up `close` or `open`.
         let dns = self.pf.resolvers().ok();
         let (hold, tun, old) = &seen;
@@ -52,23 +64,43 @@ impl<P: Pf + Held> Wall<P> {
         if token.is_none() || last.as_ref() != Some(&seen) {
             return Ok(());
         }
-        let lost = !token.as_deref().is_some_and(|t| self.pf.holds(t));
-        if lost {
-            *token = Some(self.rearm(&text, dns.is_some())?);
-        } else if text != *old {
+        let Some(t) = token.as_deref() else {
+            return Ok(());
+        };
+        let held = self.pf.holds(t);
+        if matches!(held, Ok(true)) && text != *old {
             self.load_text(&text, dns.is_some())?;
         }
+        let mut answer = Ok(());
+        if !matches!(held, Ok(true)) {
+            *token = Some(self.rearm(&text, dns.is_some())?);
+            answer = no_answer(held);
+        }
         *last = Some((hold.clone(), tun.clone(), text));
-        Ok(())
+        answer
     }
 
     /// The filter lost our token: the anchor is checked and loaded, the filter turned on, the new token kept.
+    /// A filter that gave no answer counts as one that lost it; `take_filter` gives the old token back.
     fn rearm(&self, text: &str, known: bool) -> anyhow::Result<String> {
         ensure_anchor_evaluated(&self.pf)?;
         self.load_text(text, known)?;
         let mut fresh = None;
         self.take_filter(&mut fresh)?;
-        tracing::warn!("the packet filter was turned off; turning it on again");
         fresh.ok_or_else(|| anyhow::anyhow!("no token for the packet filter"))
+    }
+}
+
+/// What the look reports after it turned the filter on again: nothing for a lost token (a note is written),
+/// an error for a filter that gave no answer, so that the caller's pacing decides when to warn.
+fn no_answer(held: anyhow::Result<bool>) -> anyhow::Result<()> {
+    match held {
+        Ok(_) => {
+            tracing::warn!("the packet filter was turned off; turning it on again");
+            Ok(())
+        }
+        Err(e) => Err(
+            e.context("the packet filter gave no answer about the token; it was turned on again")
+        ),
     }
 }

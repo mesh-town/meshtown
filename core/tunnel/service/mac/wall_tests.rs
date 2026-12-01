@@ -29,6 +29,8 @@ struct Fake {
     asked: Rc<RefCell<usize>>,
     /// Runs once inside the next `resolvers` call, to act while the lookup is in flight.
     during: Rc<RefCell<Option<Hook>>>,
+    /// Whether asking `holds` fails.
+    holds_fails: Rc<RefCell<bool>>,
 }
 
 impl Default for Fake {
@@ -45,6 +47,7 @@ impl Default for Fake {
             resolvers: Rc::default(),
             asked: Rc::default(),
             during: Rc::default(),
+            holds_fails: Rc::default(),
         }
     }
 }
@@ -91,8 +94,9 @@ impl Pf for Fake {
     fn release(&self, token: &str) -> anyhow::Result<()> {
         self.call("release", format!("release {token}"))
     }
-    fn holds(&self, _token: &str) -> bool {
-        *self.on.borrow()
+    fn holds(&self, _token: &str) -> anyhow::Result<bool> {
+        anyhow::ensure!(!*self.holds_fails.borrow(), "holds failed");
+        Ok(*self.on.borrow())
     }
     fn interfaces(&self) -> anyhow::Result<Vec<String>> {
         anyhow::ensure!(!*self.unlistable.borrow(), "interfaces cannot be listed");

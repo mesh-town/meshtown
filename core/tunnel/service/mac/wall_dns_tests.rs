@@ -79,6 +79,7 @@ fn failed_scutil_is_an_error() {
 
 #[cfg(target_os = "macos")]
 #[test]
+#[ignore = "needs a Mac with a DNS configuration"]
 fn system_resolvers_answer_on_this_mac() {
     assert!(system_resolvers().is_ok());
 }
