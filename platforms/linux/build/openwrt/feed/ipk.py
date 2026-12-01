@@ -2,41 +2,19 @@
 import gzip
 import hashlib
 import io
-import os
+import sys
 import tarfile
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "common"))
+from pkgtar import mtime, tar_gz  # noqa: E402,F401
 
 NAME = "meshtown"
 DESCRIPTION = "Mesh Town node: private mesh network (static binary)"
 MAINTAINER = "Mesh Town <340663027+mesh-town@users.noreply.github.com>"
 LICENSE = "AGPL-3.0-only"
 URL = "https://github.com/mesh-town/meshtown-dist"
-DEFAULT_MTIME = 1760000000
 SCRIPTS = Path(__file__).resolve().parent / "scripts"
-
-
-def mtime() -> int:
-    """Fixed timestamp for every file in the feed: SOURCE_DATE_EPOCH, else a constant."""
-    return int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_MTIME))
-
-
-def _tar_gz(entries) -> bytes:
-    """entries: (name, bytes or None for a directory, mode); GNU format, root owner, sorted."""
-    bio = io.BytesIO()
-    with tarfile.open(fileobj=bio, mode="w", format=tarfile.GNU_FORMAT) as t:
-        for name, data, mode in sorted(entries, key=lambda e: e[0]):
-            ti = tarfile.TarInfo(name)
-            ti.uid = ti.gid = 0
-            ti.uname = ti.gname = "root"
-            ti.mtime = mtime()
-            ti.mode = mode
-            ti.size = 0 if data is None else len(data)
-            ti.type = tarfile.DIRTYPE if data is None else tarfile.REGTYPE
-            t.addfile(ti, None if data is None else io.BytesIO(data))
-    out = io.BytesIO()
-    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as g:
-        g.write(bio.getvalue())
-    return out.getvalue()
 
 
 def _data_entries(stage: Path):
@@ -63,8 +41,8 @@ def build_ipk(stage: Path, label: str, version: str, out_dir: Path, scripts: Pat
     control = [("./", None, 0o755), ("./control", _control(label, version, size).encode(), 0o644)]
     for name in ("postinst", "prerm"):
         control.append(("./" + name, (Path(scripts) / name).read_bytes(), 0o755))
-    members = [("./debian-binary", b"2.0\n"), ("./data.tar.gz", _tar_gz(entries)),
-               ("./control.tar.gz", _tar_gz(control))]
+    members = [("./debian-binary", b"2.0\n"), ("./data.tar.gz", tar_gz(entries)),
+               ("./control.tar.gz", tar_gz(control))]
     bio = io.BytesIO()
     with tarfile.open(fileobj=bio, mode="w", format=tarfile.GNU_FORMAT) as t:
         for name, data in members:

@@ -12,9 +12,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 
 use super::command::ElevateError;
-use super::service::{
-    answer_result, os, start_with, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP,
-};
+use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
 use super::service_mac::{answer_of, classify, refusal, Answer, Peer, Raw};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{LABEL, MAX_REQUEST, PLIST, SOCKET};
@@ -106,9 +104,18 @@ fn launchctl_loaded() -> bool {
 }
 
 /// The system under a start.
-struct Sys {
+pub(crate) struct Sys {
     handle: tokio::runtime::Handle,
     began: Instant,
+}
+
+impl Sys {
+    pub(crate) fn new() -> Self {
+        Self {
+            handle: tokio::runtime::Handle::current(),
+            began: Instant::now(),
+        }
+    }
 }
 
 impl Machine for Sys {
@@ -147,16 +154,6 @@ impl Machine for Sys {
     fn pause(&mut self) {
         std::thread::sleep(WAIT_STEP);
     }
-}
-
-/// Sends `line` (a `start`) to the service, installing it with one password window when it is not there or is
-/// old, and waits for it to come up. Runs on a thread of its own (`spawn_blocking`).
-pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
-    let mut sys = Sys {
-        handle: tokio::runtime::Handle::current(),
-        began: Instant::now(),
-    };
-    start_with(&mut sys, line)
 }
 
 /// The password window that installs the service for the user of this process.

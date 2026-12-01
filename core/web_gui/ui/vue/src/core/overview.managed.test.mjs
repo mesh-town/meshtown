@@ -2,7 +2,7 @@
  * parsing and land in the store (`Store.notices`, `[]` by default). A node without these fields leaves them off. */
 
 import { describe, expect, it } from "vitest";
-import { acceptOverview, legacyOverview, parseOverview } from "./overview.ts";
+import { acceptOverview, briefFromState, parseOverview } from "./overview.ts";
 import { createStore } from "./store.ts";
 import { MAIN, overviewOf, rawOverview, stateOf } from "./overview-test-support.mjs";
 
@@ -74,15 +74,10 @@ describe("the store", () => {
   });
 });
 
-describe("a node without /api/overview (legacy)", () => {
-  it("takes the notices from the snapshot", () => {
-    const state = stateOf(MAIN, { notices: [NOTICE] });
-    expect(legacyOverview(state, null).notices).toEqual([NOTICE]);
-  });
-
+describe("the role facts of the snapshot's own network block", () => {
   it("takes the role and the invite right from network of the snapshot", () => {
     const state = stateOf(MAIN, { network: { id_hex: "net-aaaa", me_role: "member", can_invite: false } });
-    const brief = legacyOverview(state, null).nets[0];
+    const brief = briefFromState(MAIN, state, null);
     expect(brief.can_invite).toBe(false);
     expect(brief.me_admin).toBe(false);
   });

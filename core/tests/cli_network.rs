@@ -4,23 +4,11 @@
 #[path = "common/cli_node.rs"]
 mod cli_node;
 
-use std::path::PathBuf;
-
 use meshtown_core::members::network_key::parse_user_input;
 
-use cli_node::{cli_in as mesh, free_port, scratch_dir, stderr as err, stdout as out, CliNode};
+use cli_node::{cli_in as mesh, free_port, private_dir, stderr as err, stdout as out, CliNode};
 
 /// A fresh directory only its owner can enter, so the commands have nothing to warn about.
-fn private_dir(tag: &str) -> PathBuf {
-    let dir = scratch_dir(tag);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("mode");
-    }
-    dir
-}
-
 fn code(o: &std::process::Output) -> Option<i32> {
     o.status.code()
 }

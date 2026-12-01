@@ -112,7 +112,11 @@ mod plain_member_writes_the_issue_itself {
         let (net, root, member) = joined_member().await;
         let forged = forged_head(&net);
         Ledger::of(&member.domains)
-            .issue(&forged.secret.hash_hex(), &issue_record(unix_now(), None))
+            .issue_as(
+                &forged.secret.hash_hex(),
+                &issue_record(unix_now(), None),
+                None,
+            )
             .await
             .expect("the forged record is written");
         assert!(

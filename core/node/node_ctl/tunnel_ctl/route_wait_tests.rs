@@ -16,7 +16,7 @@ fn offline(name: &str) -> Rig {
 }
 
 fn has_hold(rig: &Rig, call: usize) -> bool {
-    rig.elevate.calls()[call].contains(&"--hold".to_string())
+    rig.elevate.holds()[call]
 }
 
 #[tokio::test(start_paused = true)]

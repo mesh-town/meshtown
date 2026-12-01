@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { ApiError, API_ERROR_TEXT } from "../core/api.ts";
 import { NET_NAME } from "../common/words.ts";
 import {
-  JOIN_PROMISE_MS, JOIN_STALLED, JOIN_WAITING, createNetwork, highlightParts, joinNetwork,
+  JOIN_PROMISE_MS, JOIN_STALLED, JOIN_WAITING, createNetwork, highlightParts,
 } from "./join-actions.ts";
 import { waitingStatusText } from "./home-flow-texts.ts";
-import { setup } from "../testing/join-setup.mjs";
+import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
 const MARK_KEY = "meshtown.homeSetup";
 const plain = (v) => JSON.parse(JSON.stringify(v));

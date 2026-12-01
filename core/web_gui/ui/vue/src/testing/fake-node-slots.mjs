@@ -1,7 +1,7 @@
 /* Network slots of the fake node (part of `fake-node.mjs`): `GET /api/overview`, `GET`/`POST /api/nets`, the address
  * `/api/net/<slot>/…` and `members/leave`, per `docs/WEB-API.md` (1.11). Without the `slots` option the node has one slot,
  * `main`, which is the node itself: the overview is built from `node.state` and the member list route, so a test written for one
- * network keeps working. `legacy: true` makes the overview and `/api/nets` answer 404 `not_found`, as a node of an older version.
+ * network keeps working.
  *
  * A slot spec (`slots: [...]`): `{ id, label?, id_hex?, members?, state?, config?, rev?, proxy? }` (`proxy` — the slot carries the browser proxy; default: `main`). `main` uses the top-level `state` and
  * `config` of the node; another slot has its own. `members` is the reply of the slot's member list (`null` — no network).
@@ -63,7 +63,6 @@ async function slotEntry(node, slot, ops) {
 
 /** `GET /api/overview`: every slot's state and members as its own routes answer them (so route overrides and `fail` act on it). */
 export async function overviewReply(node, ops) {
-  if (node.legacy) return notFound();
   const slots = [];
   const restart = [];
   for (const slot of node.slotList) {
@@ -77,11 +76,10 @@ export async function overviewReply(node, ops) {
   return reply(200, { api: 2, nets: briefs(node), slots, restart_slots: restart });
 }
 
-export const netsReply = (node) => (node.legacy ? notFound() : reply(200, { api: 2, nets: briefs(node) }));
+export const netsReply = (node) => reply(200, { api: 2, nets: briefs(node) });
 
 /** `POST /api/nets`: hands back an empty slot that already waits, else adds one. */
 export function addNet(node) {
-  if (node.legacy) return notFound();
   const waiting = node.slotList.find((s) => s.id_hex === null && s.id !== MAIN);
   if (waiting) return reply(200, { slot: waiting.id, fresh: false, nets: briefs(node) });
   if (node.slotList.length >= MAX_NETS) return reply(409, { error: "too_many_nets", limit: MAX_NETS });

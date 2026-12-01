@@ -34,9 +34,8 @@ describe("a node of an older version (no member list: GET /api/members answers 4
   });
 
   it("the page does not claim that the node is not responding", async () => {
-    const page = await openMembersPage({ members: null, legacy: true });
+    const page = await openMembersPage({ members: null });
     await page.waitPolls(2);
-    expect(page.askedMembers(), "the page does ask for the list").toBeGreaterThan(0);
     expect(page.statusLine()).not.toContain(NOT_RESPONDING);
     expect(page.has("#tab-peers .chip")).toBe(false);
     expect(page.has("#strip-vote")).toBe(false);
@@ -182,14 +181,6 @@ describe("the list request fails", () => {
     await page.waitPolls(1);
     expect(page.has("[data-member-menu]")).toBe(false);
     expect(page.listCodes().sort()).toEqual([ME.code, ONE.code, TWO.code].sort());
-    expect(page.statusLine()).not.toContain(NOT_RESPONDING);
-  });
-
-  it("the town fails for this request only: the last list stays, the header does not say \"not responding\"", async () => {
-    const page = await openMembersPage({ legacy: true });
-    page.membersUnreachable();
-    await page.waitPolls(2);
-    expect(page.has('button[data-member-menu="' + PEER_FULL + '"]')).toBe(true);
     expect(page.statusLine()).not.toContain(NOT_RESPONDING);
   });
 });

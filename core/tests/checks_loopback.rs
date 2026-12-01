@@ -8,6 +8,10 @@
 //! Links: tests `meshtown_core::site_checks::http_min`, `meshtown_core::site_checks::reachability` and `meshtown_core::site_checks::checks`
 //! through `meshtown_core::node`.
 
+#[path = "common/wait.rs"]
+mod wait;
+use wait::introduce;
+
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -19,7 +23,6 @@ use meshtown_core::site_checks::http_min::{self, HttpGetRequest, HttpLimits};
 use meshtown_core::site_checks::reachability::{
     self, CheckRecord, CheckVerdict, Steps, TcpStep, TlsStep, CHECK_RECORD_VERSION,
 };
-use meshtown_core::transport::net::PeerAddr;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::{sleep, Instant};
@@ -75,10 +78,6 @@ fn request<'a>() -> HttpGetRequest<'a> {
         accept: "*/*",
         user_agent: "meshtown-test",
     }
-}
-
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
 }
 
 fn sample(verdict_bytes: u32) -> CheckRecord {

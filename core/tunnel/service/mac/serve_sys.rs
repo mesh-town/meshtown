@@ -6,15 +6,14 @@ use std::path::Path;
 
 use tokio::net::{UnixListener, UnixStream};
 
+use crate::tunnel::state::remove_if_there;
+
 /// The mode of the socket file: anybody may connect, the service decides who is let in.
 const SOCKET_MODE: u32 = 0o666;
 
 /// The socket at `path`: a file left by an earlier run is removed first; anybody may connect.
 pub(super) fn bind(path: &Path) -> std::io::Result<UnixListener> {
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
+    remove_if_there(path)?;
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(SOCKET_MODE))?;
     Ok(listener)

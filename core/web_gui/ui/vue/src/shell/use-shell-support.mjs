@@ -4,6 +4,7 @@
 import { nextTick } from "vue";
 import { ApiError } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
+import { overviewOf } from "../testing/overview-of.mjs";
 import { adoptUrlToken } from "./token-url.ts";
 import { useShell } from "./use-shell.ts";
 import { withSetup } from "../testing/with-setup.mjs";
@@ -38,7 +39,7 @@ export function build({ hash = "", href = "http://h/", overview = null } = {}) {
     api: async (method, path) => {
       env.calls.push(method + " " + path);
       if (path === "/api/overview" && env.overviewReply) return env.overviewReply();
-      if (path === "/api/state") return env.stateReply ? env.stateReply() : STATE;
+      if (path === "/api/overview") return overviewOf(env.stateReply ? env.stateReply() : STATE);
       if (path === "/api/config" || /^\/api\/net\/[a-z2-7]{6}\/config$/.test(path)) return CONFIG_REPLY;
       throw new ApiError(404, "not_found");
     },

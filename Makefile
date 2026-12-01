@@ -96,7 +96,7 @@ help:
 	@echo "make features-check             — node without tray (--no-default-features --features net-hyper): clippy and net_names/gate tests; run when editing cfg"
 	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux; cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check); SKIP_LINUX_CHECK=1 — skip"
 	@echo "make boundary                   — core/platform boundary: manifests, include paths and platform scripts stay on their side"
-	@echo "make check                      — test + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary"
+	@echo "make check                      — test + test-fork + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + fmt-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary"
 	@echo "make dist-urls                   — no download or latest-version address points at the source repository"
 	@echo "make web-demo                   — demo node for the page (fake data, no real node build): http://127.0.0.1:$(WEB_PORT)/?token=$(WEB_TOKEN)"
 	@echo "make web-check                  — Playwright battery (e2e) on web_demo, builds without tray itself (ONLY=\"14 18\" — case numbers or names separated by spaces; JOBS=<N> — workers, 4 by default for demo, 1 for node; HEADED=1 — browser window)"
@@ -187,6 +187,7 @@ test-py:
 	python3 -m unittest discover -s platforms/linux/build/container -t platforms/linux/build/container -p 'test_*.py'
 	python3 -m unittest discover -s platforms/linux/build/keenetic/feed -t platforms/linux/build/keenetic/feed -p 'test_*.py'
 	python3 -m unittest discover -s platforms/linux/build/debian -t platforms/linux/build/debian -p 'test_*.py'
+	python3 -m unittest discover -s platforms/macos/build -t platforms/macos/build -p 'test_*.py'
 
 # Nobody downloads releases or asks for the latest version from the source repository.
 dist-urls:
@@ -263,7 +264,7 @@ core-check:
 	$(CARGO) test --lib --no-default-features
 
 # Node without tray: a set of a single feature net-hyper (--no-default-features); catches cfg that depends on default.
-# Not part of `check`: run when editing cfg.
+# Part of `check`; run alone when editing cfg.
 features-check:
 	$(CARGO) clippy --all-targets --no-default-features --features $(NODE_FEATURES) -- -D warnings
 	$(CARGO) test --lib --no-default-features --features $(NODE_FEATURES) -- net_names gate no_args

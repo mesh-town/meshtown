@@ -157,6 +157,7 @@ impl PeerConnPool {
     }
 
     /// Replaces the cell-filling deadline (tests; the node calls `PeerConnPool::default()`).
+    #[cfg(test)]
     pub fn with_connect_wait(mut self, limit: Duration) -> Self {
         self.connect_wait = limit;
         self

@@ -87,7 +87,7 @@ fn opened_list_rejects_repeated_local() {
 
 #[test]
 fn net_names_empty_and_duplicate_rejected() {
-    let d = net_names::default_choice();
+    let d = crate::transport::net::NetChoice::default();
     let allowed = net_names::transports();
     let want = format!(
         "expected a non-empty list without repeats from: {}; using default {}",
@@ -125,7 +125,7 @@ fn net_sync_unknown_name_is_error() {
     let p = parse("net", "sync", json!("zzz"));
     assert_eq!(
         p.settings.net.net_choice.sync,
-        net_names::default_choice().sync
+        crate::transport::net::NetChoice::default().sync
     );
     let want = format!("one of: {}", allowed.join(", "));
     assert!(p.field_errors[0].message.contains(&want));

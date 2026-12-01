@@ -1,6 +1,5 @@
 //! Thin wrappers over the chain `request_bytes_without_body` → `exchange` → `reply_from_response`. There is no retry on 401 and
-//! no token re-read here — that is the `tray_role` poller's job; `dead_code` on both functions in
-//! a normal build is expected and allowed here until the poller uses them.
+//! no token re-read here — that is the `tray_role` poller's job.
 
 use super::classify::reply_from_response;
 use super::paths::{api_path, OVERVIEW_PATH};

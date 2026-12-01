@@ -7,11 +7,9 @@
 //! over the whole chain; `fixtures.rs` — the fake node for tests, declared as the module `tests` so that
 //! the path `local_api::tests::…` does not change — the `tray_role` module reads it too.
 //! What it does not do: retry on 401, re-read the token, or decide the further
-//! fate of a `Reply`/`ApiError` — that is the `tray_role` poller, which does not look here yet
-//! (it is still a stub): `dead_code` on `get_state`/`post_stop` in a normal build is expected and allowed here
-//! until the poller uses them.
-//! Links: the page contract is `docs/WEB-API.md`; the node-side checks are `web/guard.rs`,
-//! `web/routes.rs`; `fixtures::start_fake` starts a real `crate::web_gui::start_web_page` with
+//! fate of a `Reply`/`ApiError` — that is the `tray_role` poller.
+//! Links: the page contract is `docs/WEB-API.md`; the node-side checks are `web_gui/guard.rs`,
+//! `web_gui/routes/`; `fixtures::start_fake` starts a real `crate::web_gui::start_web_page` with
 //! the fake node `FakeNode`.
 
 mod classify;

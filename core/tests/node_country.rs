@@ -7,6 +7,10 @@
 //! What it doesn't do: it doesn't check the poll schedule (`geoip::task`) and the node snapshot — those are
 //! `geoip::task_tests` and `node_ctl::snapshot::collect_country_tests`.
 
+#[path = "common/wait.rs"]
+mod wait;
+use wait::introduce;
+
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -15,13 +19,8 @@ use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::node_state;
 use meshtown_core::node::{self, NodeConfig, RunningNode};
 use meshtown_core::site_checks::geoip::{self, Country};
-use meshtown_core::transport::net::{PeerAddr, PeerId};
+use meshtown_core::transport::net::PeerId;
 use tokio::time::{sleep, Instant};
-
-/// A copy of the helper from `core/tests/exit_flag.rs`: introduces the address of `b` into `a` over loopback.
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
 
 /// Waits until `node` sees `other`'s exit flag (`run_exit_announce` arrives asynchronously), no
 /// longer than `limit` — a stable "before" baseline for the old-readers test.

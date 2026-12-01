@@ -1,32 +1,10 @@
-//! Off Windows the service does not run (yet): no filters, no record.
+//! Where the service does not run (neither Windows nor macOS): no filters, no record.
 
-use crate::tunnel::win_route::{self, RouteMemo};
+pub(super) use super::stubs::{
+    ensure_default, reclaim_default, rehold, remember, restore, stop_held,
+};
 
-pub(super) fn remember() -> RouteMemo {
-    win_route::remember()
-}
-
-/// Off macOS there is no hold tunnel: nothing to stop.
-pub(super) fn stop_held() -> anyhow::Result<()> {
-    Ok(())
-}
-
-/// Nothing is held up again.
-pub(super) fn rehold() {}
-
-/// The route is not taken back by the service here.
-pub(super) fn reclaim_default() -> bool {
-    false
-}
-
-/// Nothing to check after the tunnel.
-pub(super) fn ensure_default() {}
-
-pub(super) fn restore(memo: RouteMemo, _failed: bool, _reclose: bool) {
-    win_route::restore(memo);
-}
-
-/// Off Windows there are no filters; the record alone is written.
+/// Here there are no filters; the record alone is written.
 pub(super) mod wall {
     use crate::tunnel::service::fence::Record;
     use crate::tunnel::service::hold::Hold;
@@ -40,12 +18,12 @@ pub(super) mod wall {
     }
 }
 
-/// Off Windows the service does not run: there is no record.
+/// The service does not run here: there is no record.
 pub(super) mod store {
     use crate::tunnel::service::hold::Hold;
 
     pub(crate) fn write(_hold: Option<&Hold>) -> anyhow::Result<()> {
-        anyhow::bail!("the tunnel service runs on Windows only")
+        anyhow::bail!("the tunnel service runs on Windows and macOS only")
     }
 
     pub(crate) fn read() -> Option<Hold> {

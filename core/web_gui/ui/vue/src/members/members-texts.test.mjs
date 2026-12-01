@@ -41,7 +41,6 @@ describe("the menu", () => {
 
   it("tooltips and descriptions", () => {
     assert.equal(t.TITLE_BLOCKED, "Already blocked");
-    assert.equal(t.AFFECTS_EVERYONE, "Affects everyone in the town");
   });
 });
 
@@ -53,10 +52,6 @@ describe("dialogs", () => {
   it("the paragraph for a target that is my exit", () => {
     assert.equal(t.isYourExitText("old-laptop", true), "old-laptop is your exit. If you continue, sites won't open until you choose another exit.");
     assert.equal(t.isYourExitText("old-laptop", false), "old-laptop is your exit. If you continue, sites will open directly until you choose another exit.");
-  });
-
-  it("the label of the reason field", () => {
-    assert.equal(t.REASON_LABEL, "Reason (optional, members will see it)");
   });
 });
 
@@ -74,10 +69,6 @@ describe("the lists under the members", () => {
 describe("the status under the list after an action", () => {
   it("a member was removed", () => {
     assert.equal(t.bannedStatus("old-laptop"), "old-laptop was removed from the town.");
-  });
-
-  it("a member left", () => {
-    assert.equal(t.leftStatus("old-laptop"), "old-laptop left the town.");
   });
 
   it("a member was blocked", () => {

@@ -4,10 +4,9 @@ import { coreBridgeUnknownWhatText } from "./core-texts.ts";
 
 export const EV_CHANGED = "meshtown:changed";
 
-// Nobody sends "render": the word is kept for bus compatibility.
-const CHANGED_WHAT: readonly string[] = ["config", "state", "token", "render", "stopped", "stopping"];
+const CHANGED_WHAT: readonly string[] = ["config", "state", "token", "stopped", "stopping"];
 
-export type ChangedWhat = "config" | "state" | "token" | "render" | "stopped" | "stopping";
+export type ChangedWhat = "config" | "state" | "token" | "stopped" | "stopping";
 
 export function notifyChanged(target: EventTarget, what: ChangedWhat): void {
   if (!CHANGED_WHAT.includes(what)) throw new TypeError(coreBridgeUnknownWhatText(what));

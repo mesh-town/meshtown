@@ -106,7 +106,7 @@ function measureRegion(rootSelector: string): RawRow[] {
       const pc = parse(getComputedStyle(el, '::placeholder').color);
       out.push({ kind: 'text', label: label(el) + ' [placeholder]', state: '', inactive: inactive(el), fg: over(withAlpha(pc, op), base).slice(0, 3), bg: base.slice(0, 3), size: cs.fontSize, weight: cs.fontWeight });
     }
-    const isCtl = (!el.matches('.home-tab') && ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) || el.matches('.toggle-track, .step-num, [role=group]');
+    const isCtl = (!el.matches('.home-tab') && ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) || el.matches('.toggle-track, [role=group]');
     const hiddenInput = tag === 'INPUT' && (cs.opacity === '0' || ['radio', 'checkbox'].includes((el as HTMLInputElement).type));
     if (isCtl && !hiddenInput) {
       const bw = parseFloat(cs.borderTopWidth) || 0;

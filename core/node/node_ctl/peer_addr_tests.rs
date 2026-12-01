@@ -1,6 +1,4 @@
 use super::*;
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
-use crate::transport::net::endpoint_shim::{EndpointAddr, RelayUrl, TransportAddr};
 use crate::transport::net::NodeSecret;
 use crate::transport::net::{AddrHint, PeerAddr, RelayRef};
 use std::net::SocketAddr;
@@ -10,15 +8,11 @@ fn peer_lines_and_parse_peer_line_roundtrip() {
     let id = NodeSecret::from_bytes(&[7u8; 32]).peer_id();
     let ipv4: SocketAddr = "203.0.113.5:4433".parse().unwrap();
     let ipv6: SocketAddr = "[2001:db8::1]:4433".parse().unwrap();
-    let relay: RelayUrl = "https://relay.example.com".parse().unwrap();
-    let addr = from_endpoint_addr(&EndpointAddr::from_parts(
+    let relay = AddrHint::Relay(RelayRef::Url("https://relay.example.com/".to_string()));
+    let addr = PeerAddr {
         id,
-        [
-            TransportAddr::Ip(ipv4),
-            TransportAddr::Ip(ipv6),
-            TransportAddr::Relay(relay),
-        ],
-    ));
+        hints: vec![relay, AddrHint::Ip(ipv4), AddrHint::Ip(ipv6)],
+    };
     let lines = peer_lines(&addr);
     assert!(!lines.is_empty());
     for line in &lines {
@@ -46,14 +40,14 @@ const ID7: &str = "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d
 fn peer_lines_output_is_literal() {
     let id = NodeSecret::from_bytes(&[7u8; 32]).peer_id();
     assert_eq!(id.to_string(), ID7);
-    let addr = from_endpoint_addr(&EndpointAddr::from_parts(
+    let addr = PeerAddr {
         id,
-        [
-            TransportAddr::Ip("203.0.113.5:4433".parse().unwrap()),
-            TransportAddr::Ip("[2001:db8::1]:4433".parse().unwrap()),
-            TransportAddr::Relay("https://relay.example.com".parse().unwrap()),
+        hints: vec![
+            AddrHint::Relay(RelayRef::Url("https://relay.example.com/".to_string())),
+            AddrHint::Ip("203.0.113.5:4433".parse().unwrap()),
+            AddrHint::Ip("[2001:db8::1]:4433".parse().unwrap()),
         ],
-    ));
+    };
     assert_eq!(
         peer_lines(&addr),
         vec![

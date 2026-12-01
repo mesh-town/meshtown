@@ -3,7 +3,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { toRaw, watch } from "vue";
-import { acceptOverview, legacyOverview, briefFromState, putSlotMembers, dropSlot } from "./overview.ts";
+import { acceptOverview, briefFromState, putSlotMembers, dropSlot } from "./overview.ts";
 import { createStore } from "./store.ts";
 import { baseState, SELF_FULL } from "../testing/section.mjs";
 import { membersReply } from "../testing/members-fixtures.mjs";
@@ -160,44 +160,16 @@ describe("acceptOverview", () => {
   });
 });
 
-describe("legacyOverview", () => {
-  describe("a state with restart_pending", () => {
-    it("restart_slots is [main]", () => {
-      const ov = legacyOverview(stateOf(MAIN, { restart_pending: ["socks.ifaces"] }), null);
-      assert.deepEqual(ov.restart_slots, [MAIN]);
-    });
-  });
-
-  describe("a state without restart_pending or with an empty one", () => {
-    it("restart_slots is empty", () => {
-      assert.deepEqual(legacyOverview(stateOf(MAIN), null).restart_slots, []);
-      assert.deepEqual(legacyOverview(stateOf(MAIN, { restart_pending: [] }), null).restart_slots, []);
-    });
-  });
-
-  describe("any state", () => {
-    it("is one synthetic main slot with the state and the member list as given", () => {
-      const state = stateOf(MAIN);
-      const members = membersReply();
-      const ov = legacyOverview(state, members);
-      assert.equal(ov.slots.length, 1);
-      assert.equal(ov.slots[0].slot, MAIN);
-      assert.equal(ov.slots[0].state, state);
-      assert.equal(ov.slots[0].members, members);
-    });
-    it("the brief takes label and id_hex from the network block", () => {
-      const state = stateOf(MAIN, { network: { label: "friends", id_hex: "3f2a01", masked: "m" } });
-      const [n] = legacyOverview(state, null).nets;
-      assert.deepEqual([n.id, n.label, n.id_hex], [MAIN, "friends", "3f2a01"]);
-    });
-    it("a state without a network gives label and id_hex null", () => {
-      const [n] = legacyOverview(stateOf(MAIN, { network: null }), null).nets;
-      assert.deepEqual([n.label, n.id_hex], [null, null]);
-    });
-  });
-});
-
 describe("briefFromState", () => {
+  it("takes label and id_hex from the network block", () => {
+    const state = stateOf(MAIN, { network: { label: "friends", id_hex: "3f2a01", masked: "m" } });
+    const n = briefFromState(MAIN, state, null);
+    assert.deepEqual([n.id, n.label, n.id_hex], [MAIN, "friends", "3f2a01"]);
+  });
+  it("a state without a network gives label and id_hex null", () => {
+    const n = briefFromState(MAIN, stateOf(MAIN, { network: null }), null);
+    assert.deepEqual([n.label, n.id_hex], [null, null]);
+  });
   it("counts peers except 'You'", () => {
     const n = briefFromState(MAIN, stateOf(MAIN), null);
     assert.deepEqual([n.peers_online, n.peers_total], [1, 2]);

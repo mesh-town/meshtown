@@ -12,6 +12,7 @@ use hs::{expect_ack, send_header};
 
 pub use establish::{establish_accepted_session, establish_dialed_session};
 
+use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::link::{LinkInfo, PathKind};
@@ -53,10 +54,6 @@ pub(crate) struct HyperSessionState {
     out: mpsc::UnboundedSender<Ctrl>,
     close: OnceLock<(u32, Vec<u8>)>,
     closed_tx: watch::Sender<bool>,
-}
-
-pub(super) async fn wait_until_closed(rx: &mut watch::Receiver<bool>) {
-    let _ = rx.wait_for(|c| *c).await;
 }
 
 impl HyperSessionState {

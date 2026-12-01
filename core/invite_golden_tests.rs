@@ -4,8 +4,7 @@
 
 use std::net::SocketAddr;
 
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
-use crate::transport::net::{NodeSecret, PeerId};
+use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId};
 
 use super::*;
 use crate::transport::addr_order::PrimaryIps;
@@ -38,9 +37,10 @@ fn golden_invite_is_version_4() {
     let id_me = id_of("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
     let h = head();
     let addr: SocketAddr = "127.0.0.1:4000".parse().expect("address");
-    let me = from_endpoint_addr(
-        &crate::transport::net::endpoint_shim::EndpointAddr::new(id_me).with_ip_addr(addr),
-    );
+    let me = PeerAddr {
+        id: id_me,
+        hints: vec![AddrHint::Ip(addr)],
+    };
 
     let s = build_keyed(&h, &me, &[], &PrimaryIps::NONE).expect("build");
     assert_eq!(s, INVITE);

@@ -11,7 +11,6 @@ import shutil
 import subprocess
 import unittest
 from collections import namedtuple
-from pathlib import Path
 
 import build_feed
 from feed_fixtures import tmpdir

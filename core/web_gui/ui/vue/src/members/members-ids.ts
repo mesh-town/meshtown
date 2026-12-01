@@ -30,12 +30,6 @@ export function isMeExcluded(state: StateWithNode | null | undefined, members: M
   return !!(state && state.members && state.members.me_excluded) || !!(members && members.me_excluded);
 }
 
-// The only member besides me and `subject` (its full id), or null when there are more or fewer.
-export function onlyOtherMember(members: MembersReply | null | undefined, me: string, subject: string): string | null {
-  const rest = (members ? members.members : []).filter((m) => m.status === "member" && m.id_full !== me && m.id_full !== subject);
-  return rest.length === 1 ? rest[0].id_full : null;
-}
-
 export type ExcludedVariant = "banned" | "left";
 
 // "left" only when my own row says I left on my own.

@@ -23,8 +23,8 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken}
 
 use super::command::ElevateError;
 use super::service::{
-    answer_result, next_step, open_patiently, os, refusal, start_with, Machine, PipeOpen,
-    ServiceState, Step, NOT_SERVICE, WAIT_STEP,
+    answer_result, next_step, open_patiently, os, refusal, Machine, PipeOpen, ServiceState, Step,
+    NOT_SERVICE, WAIT_STEP,
 };
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::policy::USER_PIPE_ACCESS;
@@ -172,14 +172,14 @@ pub(crate) async fn ask(cmd: Cmd) -> anyhow::Result<Reply> {
 }
 
 /// The system under a start: the open end of the pipe is kept between `look` and `send`.
-struct Sys {
+pub(crate) struct Sys {
     handle: tokio::runtime::Handle,
     began: Instant,
     client: Option<NamedPipeClient>,
 }
 
 impl Sys {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             handle: tokio::runtime::Handle::current(),
             began: Instant::now(),
@@ -214,12 +214,6 @@ impl Machine for Sys {
     fn pause(&mut self) {
         std::thread::sleep(WAIT_STEP);
     }
-}
-
-/// Sends `line` (a `start`) to the service, installing it with one UAC window when it is not there, and waits for
-/// it to come up. Runs on a thread of its own (`spawn_blocking`), so it may block on the runtime's handle.
-pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
-    start_with(&mut Sys::new(), line)
 }
 
 /// The UAC window that installs the service for the user of this process.

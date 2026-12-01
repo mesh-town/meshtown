@@ -84,14 +84,6 @@ export function addRememberedFor(slot: string, ids: string[], storage: ExitsStor
   setRememberedFor(slot, [...have, ...added].slice(-REMEMBERED_MAX), storage);
 }
 
-export function getRememberedExits(storage: ExitsStorage = localStorage): string[] {
-  return getRememberedFor("main", storage);
-}
-
-export function setRememberedExits(exits: string[], storage: ExitsStorage = localStorage): void {
-  setRememberedFor("main", exits, storage);
-}
-
 export function configExits(config: ConfigDocument | null | undefined): string[] {
   return (config && config.route && config.route.exits) || [];
 }

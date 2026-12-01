@@ -3,9 +3,7 @@
 Shared helpers are in changed_tests_fixtures.py (see its docstring).
 """
 
-import os
 import unittest
-from unittest import mock
 
 from changed_tests_fixtures import _sources, changed_tests
 

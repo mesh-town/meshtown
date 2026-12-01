@@ -256,8 +256,7 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
 - **`tunnel.enabled` is in the file** (a setting, not a build flag; off by default). It stores the state that the
   person wants. When the value changes, the node turns virtual network mode on or off. At a start with `true`, the
   node turns virtual network mode on. If `available` is `false` (a build without the tunnel helper, or a system that
-  has none), the node rejects enabling with the code `not_available`, and only `false` gets into the file. The old
-  key `full_tunnel` (it was always `false`) is ignored in a file and dropped on the next write, without a log line.
+  has none), the node rejects enabling with the code `not_available`, and only `false` gets into the file.
 - **`tunnel.apps` is in the file** (a list of strings, empty by default): the applications whose traffic goes into
   the mesh in virtual network mode when `tunnel.apps_mode` is `selected`. An entry is an executable name
   (`chrome.exe`) or a full path; names match without regard to case. The field is live. The node stores a change at

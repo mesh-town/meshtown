@@ -33,11 +33,6 @@ pub struct MeshReplica {
     pub(super) this: Weak<MeshReplica>,
 }
 
-pub(crate) fn now_micros() -> u64 {
-    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    since.map_or(0, |d| d.as_micros() as u64)
-}
-
 impl MeshReplica {
     pub(super) fn new(
         name: &'static str,
@@ -85,7 +80,7 @@ impl MeshReplica {
                 &self.id,
                 key,
                 &value,
-                state.next_ts_micros(now_micros()),
+                state.next_ts_micros(crate::clock::unix_micros()),
             );
             state.merge(w.clone());
             w

@@ -281,7 +281,6 @@ fn setup(order: &[&'static str]) -> DiscoveryMux {
 fn setup_with(order: &[&'static str], ttl_ms: u64) -> DiscoveryMux {
     let timing = DiscoveryTiming {
         ttl: Duration::from_millis(ttl_ms),
-        publish_timeout: Duration::from_secs(2),
     };
     DiscoveryMux::with_timing(order.to_vec(), timing)
 }
@@ -319,10 +318,11 @@ async fn wait_lookup(mux: &DiscoveryMux, n: u8) -> PeerAddr {
 
 /// Waits until the condition becomes true, no longer than the step deadline.
 async fn wait_until(what: &str, cond: impl Fn() -> bool) {
-    within(what, async {
-        while !cond() {
-            sleep(Duration::from_millis(10)).await;
-        }
-    })
+    crate::transport::net::test_wait::eventually(
+        what,
+        Duration::from_millis(10),
+        Duration::from_secs(5),
+        cond,
+    )
     .await;
 }

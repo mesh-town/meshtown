@@ -40,20 +40,20 @@ pub struct ParsedConfigFile {
 /// Paths are `section.key`, without the `config.` prefix.
 const RETIRED: &[&str] = &["transport.mode"];
 
-/// The section of the old placeholder `full_tunnel` (always `false`): dropped on the next write without a word.
-const LEGACY_SILENT: &str = "full_tunnel";
-
-/// What is on disk. One value per launch and short-lived, so the large `ParsedConfigFile` is not boxed.
+/// What is on disk: one value per file and short-lived, so the large parsed document is not boxed.
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)]
-pub enum LoadedConfigFile {
+pub enum Loaded<P> {
     Absent,
     /// Not readable; the reason as text.
     Unreadable(String),
     /// Did not parse as a document; the reason as text.
     Invalid(String),
-    Parsed(ParsedConfigFile),
+    Parsed(P),
 }
+
+/// The settings file as it is on disk.
+pub type LoadedConfigFile = Loaded<ParsedConfigFile>;
 
 /// The node secret from the envelope: `identity.secret`.
 fn read_secret(root: &serde_json::Map<String, Value>, errs: &mut Vec<FieldError>) -> SecretRead {
@@ -162,7 +162,7 @@ fn unknown_config_paths(cfg: &Value) -> (Vec<String>, Vec<String>) {
         return (unknown, retired);
     };
     for (k, v) in cfg_obj {
-        if k == "version" || k == LEGACY_SILENT {
+        if k == "version" {
             continue;
         }
         if !fields::section_names().contains(&k.as_str()) {
@@ -239,21 +239,29 @@ pub fn parse_text(text: &str) -> Result<ParsedConfigFile, String> {
     })
 }
 
-/// Reads and parses the file: no file — `Absent`, unreadable — `Unreadable`, not a document —
-/// `Invalid`, otherwise `Parsed`.
-pub fn load_config_file(path: &Path) -> LoadedConfigFile {
+/// Reads a file and parses its text: no file — `Absent`, unreadable — `Unreadable`, not a document — `Invalid`,
+/// otherwise `Parsed`.
+pub(super) fn load_file<P>(
+    path: &Path,
+    parse: impl FnOnce(&str) -> Result<P, String>,
+) -> Loaded<P> {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return LoadedConfigFile::Absent,
-        Err(e) => return LoadedConfigFile::Unreadable(format!("not readable: {e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Loaded::Absent,
+        Err(e) => return Loaded::Unreadable(format!("not readable: {e}")),
     };
     let Ok(text) = String::from_utf8(bytes) else {
-        return LoadedConfigFile::Invalid("not UTF-8".to_string());
+        return Loaded::Invalid("not UTF-8".to_string());
     };
-    match parse_text(&text) {
-        Ok(p) => LoadedConfigFile::Parsed(p),
-        Err(m) => LoadedConfigFile::Invalid(m),
+    match parse(&text) {
+        Ok(p) => Loaded::Parsed(p),
+        Err(m) => Loaded::Invalid(m),
     }
+}
+
+/// Reads and parses the settings file; see `load_file`.
+pub fn load_config_file(path: &Path) -> LoadedConfigFile {
+    load_file(path, parse_text)
 }
 
 #[cfg(test)]
@@ -283,7 +291,3 @@ mod named_tests;
 #[cfg(test)]
 #[path = "parse_net_tests.rs"]
 mod net_tests;
-
-#[cfg(test)]
-#[path = "parse_legacy_tests.rs"]
-mod legacy_tests;

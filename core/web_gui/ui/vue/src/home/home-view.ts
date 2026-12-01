@@ -20,7 +20,7 @@ import {
   HOME_WAIT_STARTING, HOME_WAIT_STOPPING, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
 import {
-  HOME_PANEL_JOIN, HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
+  HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
 } from "./home-card-texts.ts";
 import type { JoinProgress } from "./join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
@@ -91,11 +91,6 @@ export type HomeTab = "main" | "wizard";
 // The open tab of "Home": an explicit choice, otherwise by mode (the setup — the setup tab).
 export function activeTabOf(explicit: HomeTab | null, mode: HomeMode): HomeTab {
   return explicit || (mode === "wizard" ? "wizard" : "main");
-}
-
-// The join form always lives on Home; with a network, Settings offers the "add another network" card instead.
-export function joinPlace(_state: Snapshot): "settings" | "home" {
-  return "home";
 }
 
 function panel(level: PanelLevel, main: string, sub = "", actions: PanelAction[] = []): StatePanelView {

@@ -2,7 +2,7 @@
 //! a named pipe that only the system and the users let in at install time can open. This part is the logic and
 //! the protocol, without the system calls of the service manager and of the pipe.
 
-// Off Windows the service does not run: what only it uses (the pipe, the installer) stays for the tests.
+// The service runs on Windows and macOS: what only the other one uses (the pipe, the installer) stays for the tests.
 #![cfg_attr(not(windows), allow(dead_code))]
 
 pub(crate) mod args;

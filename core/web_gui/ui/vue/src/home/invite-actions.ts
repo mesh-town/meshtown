@@ -13,8 +13,6 @@ import {
   HOME_INVITE_STALE, HOME_INVITE_UNAVAILABLE, HOME_INVITE_UNREACHABLE, HOME_REACH_ISSUER_AND_ONE, HOME_REACH_ISSUER_ONLY, homeInviteFailed,
 } from "./home-flow-texts.ts";
 
-const UNAVAILABLE = HOME_INVITE_UNAVAILABLE;
-const STALE = HOME_INVITE_STALE;
 
 export interface InviteState {
   text: string;
@@ -46,7 +44,7 @@ export function reachWarning(reach: unknown): string {
 // The response is applied only if the network in the current snapshot is the same as at request time.
 function showInvite(inv: InviteState, store: Store, slot: string, netId: string, res: InviteResponse): InviteResult {
   if (currentNetId(store, slot) !== netId) {
-    inv.status = STALE;
+    inv.status = HOME_INVITE_STALE;
     return "stale";
   }
   store.inviteRevisions[slot] = (store.inviteRevisions[slot] ?? 0) + 1;
@@ -71,7 +69,7 @@ function invitePath(forWhom: string, slot = "main"): string {
 
 // The text for a refused request, by the node's reply code; an unknown code quotes the node's message.
 const REFUSAL_TEXTS: Record<string, string> = {
-  busy: UNAVAILABLE,
+  busy: HOME_INVITE_UNAVAILABLE,
   not_admin: HOME_INVITE_NOT_ADMIN,
   not_in_network: HOME_INVITE_NOT_IN_NETWORK,
   invalid: HOME_INVITE_BAD_NAME,
@@ -88,7 +86,7 @@ export function inviteFailureText(err: unknown): string {
 async function fetchInvite(inv: InviteState, store: Store, slot: string, netId: string, deps: InviteDeps, forWhom: string): Promise<InviteResult> {
   const reply = await deps.api<InviteResponse>("GET", invitePath(forWhom, slot)).then((res) => ({ res, err: null }), (err: unknown) => ({ res: null, err }));
   if (reply.res && reply.res.invite) return showInvite(inv, store, slot, netId, reply.res);
-  inv.status = reply.err === null ? UNAVAILABLE : inviteFailureText(reply.err);
+  inv.status = reply.err === null ? HOME_INVITE_UNAVAILABLE : inviteFailureText(reply.err);
   return "failed";
 }
 

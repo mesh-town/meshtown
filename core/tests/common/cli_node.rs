@@ -11,6 +11,9 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use meshtown_core::members::network_key::{managed_key_with_label, NetworkKey};
+use meshtown_core::transport::net::NodeSecret;
+
 /// How long `CliNode::start` waits for the page address line.
 const START_LIMIT: Duration = Duration::from_secs(30);
 
@@ -20,7 +23,8 @@ pub struct CliNode {
     pub dir: PathBuf,
     pub port: u16,
     lines: Receiver<String>,
-    seen: Vec<String>,
+    /// Every line read so far, both streams.
+    pub seen: Vec<String>,
 }
 
 impl CliNode {
@@ -38,37 +42,72 @@ impl CliNode {
     }
 
     pub fn start_in(dir: PathBuf, extra: &[&str]) -> CliNode {
-        let mut child = isolated(Command::new(env!("CARGO_BIN_EXE_meshtown")), &dir)
-            .args(["run", "--config"])
-            .arg(dir.join("config.json"))
-            .args([
-                "--web-port",
-                "0",
-                "--set",
-                "checks.enabled=false",
-                "--no-socks",
-            ])
-            .args(extra)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("start meshtown");
-        let (tx, rx) = channel();
-        pump(child.stdout.take().unwrap(), tx.clone());
-        pump(child.stderr.take().unwrap(), tx);
-        let mut node = CliNode {
-            child,
+        let config = dir.join("config.json");
+        let mut node = CliNode::spawn(
             dir,
-            port: 0,
-            lines: rx,
-            seen: Vec::new(),
-        };
+            &[
+                &["run", "--config", config.to_str().expect("utf-8 path")],
+                &["--web-port", "0", "--set", "checks.enabled=false"][..],
+                &["--no-socks"],
+                extra,
+            ]
+            .concat(),
+        );
         let line = node
             .wait_line("?token=", START_LIMIT)
             .expect("the page address was not printed");
         node.port = page_port(&line);
         node
+    }
+
+    /// Runs `meshtown <args>` in the isolated environment with both output streams collected; does not wait for
+    /// any line. The directory is removed on drop.
+    pub fn spawn(dir: PathBuf, args: &[&str]) -> CliNode {
+        CliNode::spawn_with(dir, args, |_| {})
+    }
+
+    /// The same, with `setup` applied to the command before it starts (for example a `pre_exec` hook).
+    pub fn spawn_with(dir: PathBuf, args: &[&str], setup: impl FnOnce(&mut Command)) -> CliNode {
+        let mut command = isolated(Command::new(env!("CARGO_BIN_EXE_meshtown")), &dir);
+        command
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        setup(&mut command);
+        let mut child = command.spawn().expect("start meshtown");
+        let (tx, rx) = channel();
+        pump(child.stdout.take().unwrap(), tx.clone());
+        pump(child.stderr.take().unwrap(), tx);
+        CliNode {
+            child,
+            dir,
+            port: 0,
+            lines: rx,
+            seen: Vec::new(),
+        }
+    }
+
+    /// Sends SIGTERM to the process (unix only; there is no `libc` call here, the `kill` tool does it).
+    pub fn sigterm(&self) {
+        let status = Command::new("kill")
+            .args(["-TERM", &self.child.id().to_string()])
+            .status()
+            .expect("start kill");
+        assert!(status.success(), "kill -TERM failed: {status:?}");
+    }
+
+    /// Whether a line with `needle` has been read already.
+    pub fn has_line(&self, needle: &str) -> bool {
+        self.seen.iter().any(|l| l.contains(needle))
+    }
+
+    /// Reads the rest of what the process managed to print.
+    pub fn drain(&mut self) {
+        std::thread::sleep(Duration::from_millis(200));
+        while let Ok(line) = self.lines.try_recv() {
+            self.seen.push(line);
+        }
     }
 
     /// Waits for a line with `needle`; the lines read are accumulated in `seen`.
@@ -232,4 +271,22 @@ pub fn spawn_cli(args: &[&str], dir: &Path, port: u16) -> Child {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start meshtown")
+}
+
+/// A Managed network key of a fresh base, created by an arbitrary node.
+pub fn managed_key_text() -> String {
+    let root = NodeSecret::from_bytes(&[31; 32]).peer_id();
+    let base = NetworkKey::generate().unwrap().to_bytes();
+    managed_key_with_label(None, &base, &root)
+}
+
+/// A scratch directory the owner alone may enter (the settings file refuses a looser one).
+pub fn private_dir(tag: &str) -> PathBuf {
+    let dir = scratch_dir(tag);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("mode");
+    }
+    dir
 }

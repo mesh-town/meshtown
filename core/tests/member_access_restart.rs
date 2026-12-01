@@ -14,6 +14,7 @@ mod common;
 mod managed;
 #[path = "common/invite_mesh.rs"]
 mod mesh;
+use common::{eventually_within, introduce, wait_member};
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -23,28 +24,10 @@ use meshtown_core::members::access::record::{ensure, AclKind, AclValue, Via};
 use meshtown_core::members::access::report::members_reply;
 use meshtown_core::members::access::view::Deny;
 use meshtown_core::node::{self, NodeConfig, RunningNode};
-use meshtown_core::transport::net::{PeerAddr, PeerId};
 use meshtown_core::transport::net_mainline::unix_now;
-use tokio::time::{sleep, timeout, Instant};
+use tokio::time::{sleep, timeout};
 
 use managed::ManagedNet;
-
-/// `a` dials `b`.
-async fn introduce(a: &RunningNode, b: &RunningNode) {
-    a.introduce(PeerAddr::new(b.id)).await;
-}
-
-/// Waits until the node recognizes the given one as a member.
-async fn wait_member(node: &RunningNode, who: PeerId, limit: Duration) {
-    let deadline = Instant::now() + limit;
-    while Instant::now() < deadline {
-        if node.members.is_member(who) {
-            return;
-        }
-        sleep(Duration::from_millis(50)).await;
-    }
-    panic!("the handshake did not happen within {limit:?}");
-}
 
 /// The external deadline of one wait.
 const LIMIT: Duration = Duration::from_secs(15);
@@ -185,19 +168,7 @@ fn then_not_members(a: &RunningNode, b: &RunningNode) {
 
 /// Polls `cond` until it holds or `LIMIT` ends.
 async fn eventually(what: &str, cond: impl Fn() -> bool) {
-    eventually_within(LIMIT, what, cond).await;
-}
-
-/// Polls `cond` until it holds or `limit` ends.
-async fn eventually_within(limit: Duration, what: &str, cond: impl Fn() -> bool) {
-    let wait = async {
-        while !cond() {
-            sleep(Duration::from_millis(50)).await;
-        }
-    };
-    timeout(limit, wait)
-        .await
-        .unwrap_or_else(|_| panic!("did not happen within {limit:?}: {what}"));
+    common::eventually_within(LIMIT, what, cond).await;
 }
 
 /// The creator `a` writes its admission of `b` into its own copy of the shared list.

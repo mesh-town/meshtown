@@ -123,7 +123,6 @@ export const TUNNEL_USE_PROXY = "Use proxy settings instead";
 export const TUNNEL_TRY_AGAIN = "Try again";
 export const TUNNEL_REPAIR = "Repair";
 export const TUNNEL_SWITCH_LABEL = "Virtual network";
-export const TUNNEL_SWITCH_NOTE = "The system asks for administrator rights once, the first time. After that, the virtual network turns on automatically, including after a restart.";
 export const TUNNEL_STATE_OFF = "Off";
 export const VPN_POWER_OFF_TITLE = "The virtual network is off";
 export const VPN_POWER_OFF_NOTE_PROXY = `Only apps with the ${NET_NAME} proxy in their settings go through ${NET_NAME}. Other apps connect directly. The virtual network can also carry apps that have no proxy setting. The system asks for administrator rights once.`;

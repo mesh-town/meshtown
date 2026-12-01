@@ -7,11 +7,11 @@
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::members::access::tally::{How, Ledger};
 
 pub use super::deny::Deny;
+use crate::clock::unix_secs;
 use crate::transport::net::PeerId;
 
 /// Close code of a connection refused by the membership list.
@@ -38,7 +38,7 @@ impl Refusal {
         Refusal {
             side,
             deny,
-            at_unix: unix_now(),
+            at_unix: unix_secs(),
         }
     }
 }
@@ -49,13 +49,6 @@ pub struct Verdicts {
     pub me: PeerId,
     pub ledger: Arc<Ledger>,
     pub blocks: BTreeSet<PeerId>,
-}
-
-fn unix_now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 impl Verdicts {

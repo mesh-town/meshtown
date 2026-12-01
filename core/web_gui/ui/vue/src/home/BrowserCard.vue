@@ -55,7 +55,7 @@ const browserChoices = BROWSERS.map(([id, label]) => ({ id, domId: "browser-" + 
 const detected = typeof navigator === "undefined" ? "firefox" : detectBrowser(navigator.userAgent || "");
 // Saved answer first (firefox stays firefox, anything else is "other"), then the browser the page runs in.
 const browserKind = computed(() => ((form.browser.pick ?? detected) === "firefox" ? "firefox" : "other"));
-const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, home: HOME_LAN_LEAD_HOME, multi: HOME_LAN_LEAD_MULTI };
+const LAN_LEAD = { single: HOME_LAN_LEAD_SINGLE, home: HOME_LAN_LEAD_HOME, multi: HOME_LAN_LEAD_MULTI };
 </script>
 
 <template>
@@ -79,7 +79,7 @@ const LAN_LEAD = { legacy: HOME_LAN_LEAD_SINGLE, single: HOME_LAN_LEAD_SINGLE, h
       <p class="hint" id="pac-why">{{ PAC_WHY }}</p>
       <p v-if="!form.exitChoice && !router" class="hint" id="pac-no-exit">{{ PAC_NO_EXIT_NOTE }}</p>
       <p v-if="proxy.lanView">
-        <span id="proxy-lan">{{ LAN_LEAD[proxy.lanView.kind] }} <template v-for="(a, i) in proxy.lanView.items" :key="a.addr"><template v-if="i"> · </template><template v-if="proxy.lanView.kind === 'multi'">{{ a.title }} — </template><code class="mono lan-addr">{{ a.addr }}</code><template v-if="proxy.lanView.kind === 'legacy' || proxy.lanView.kind === 'single'">{{ " " }}<small class="lan-iface">({{ a.title }})</small></template></template>{{ HOME_LAN_TYPE }}</span> <button type="button" class="btn btn-sm" :id="COPY.lan[0]" :aria-label="copyAriaLabel('lan', form.browser.copied)" @click="h.copy('lan')">{{ form.browser.copied === "lan" ? HOME_COPIED : COPY.lan[1] }}</button><template v-if="proxy.lanView.hint"><br><span class="hint" id="proxy-lan-hint">{{ proxy.lanView.hint }}</span></template>
+        <span id="proxy-lan">{{ LAN_LEAD[proxy.lanView.kind] }} <template v-for="(a, i) in proxy.lanView.items" :key="a.addr"><template v-if="i"> · </template><template v-if="proxy.lanView.kind === 'multi'">{{ a.title }} — </template><code class="mono lan-addr">{{ a.addr }}</code><template v-if="proxy.lanView.kind === 'single'">{{ " " }}<small class="lan-iface">({{ a.title }})</small></template></template>{{ HOME_LAN_TYPE }}</span> <button type="button" class="btn btn-sm" :id="COPY.lan[0]" :aria-label="copyAriaLabel('lan', form.browser.copied)" @click="h.copy('lan')">{{ form.browser.copied === "lan" ? HOME_COPIED : COPY.lan[1] }}</button><template v-if="proxy.lanView.hint"><br><span class="hint" id="proxy-lan-hint">{{ proxy.lanView.hint }}</span></template>
       </p>
       <p v-if="!form.exitChoice && router" class="hint" id="pac-no-exit">{{ PAC_NO_EXIT_NOTE }}</p>
       <template v-if="scope === 'system'">

@@ -31,22 +31,6 @@ impl IdentityState {
         }
     }
 
-    pub fn kind_code(self) -> &'static str {
-        match self {
-            Self::Persistent => "persistent",
-            Self::Temporary(_) => "temporary",
-        }
-    }
-
-    pub fn temporary_reason_code(self) -> Option<&'static str> {
-        match self {
-            Self::Persistent => None,
-            Self::Temporary(TemporaryReason::Declined) => Some("declined"),
-            Self::Temporary(TemporaryReason::FilePreserved) => Some("file_preserved"),
-            Self::Temporary(TemporaryReason::FileProblem) => Some("file_problem"),
-        }
-    }
-
     pub fn kind_word(self) -> &'static str {
         match self {
             Self::Persistent => "persistent",

@@ -91,11 +91,6 @@ export class MembersSection {
     return this.row(name).getByText(text, { exact: true });
   }
 
-  /** The counter on the "Towns" tab. */
-  tabChip(count = 1): Locator {
-    return this.page.getByRole('tab', { name: /^Towns/ }).getByLabel(W.chipLabelOf(count));
-  }
-
   /** The text of a status line under the list. */
   statusText(text: string): Locator {
     return this.page.getByRole('status').filter({ hasText: text });

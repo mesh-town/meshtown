@@ -82,8 +82,10 @@ fn request_carries_hold_only_when_strict() {
     assert!(held.contains(r#""hold":true"#), "{held}");
     let plain = request_for(&run_args(None)).unwrap();
     assert!(!plain.contains("hold"), "{plain}");
-    assert!(held_args().argv().contains(&"--hold".to_string()));
-    assert!(!run_args(None).argv().contains(&"--hold".to_string()));
+    assert!(
+        !held_args().argv().contains(&"--hold".to_string()),
+        "the helper takes no hold flag"
+    );
 }
 
 #[test]

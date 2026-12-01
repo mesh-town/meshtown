@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::auth::access::{bind_ip, is_client_allowed};
 use super::auth::iface_os::current_view;
 use super::auth::state::AuthState;
+use super::auth::tickets::temp_ttl_text;
 use super::http::ConnInfo;
 use super::{cookie, token, App, HostControl, WebHandle, WebOptions, WebShared, WebStartError};
 use crate::config::config_file::ListenAccess;
@@ -135,7 +136,10 @@ fn announce_text(urls: &[String], password_set: bool) -> String {
     if password_set {
         return format!("{NET_NAME} page: {addrs} — password sign-in");
     }
-    format!("{NET_NAME} page: {addrs} — sign-in link, valid for 10 minutes, single use")
+    format!(
+        "{NET_NAME} page: {addrs} — sign-in link, valid for {}, single use",
+        temp_ttl_text()
+    )
 }
 
 /// Connection addresses; `None` — the peer is not admitted by the current mode or there is no local address:

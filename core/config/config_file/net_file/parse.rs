@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::super::fields::{self, Block};
 use super::super::net_settings::NetSettings;
-use super::super::parse::{parse_text, SecretRead};
+use super::super::parse::{load_file, parse_text, Loaded, SecretRead};
 use super::super::parse_fields::push_field_error;
 use super::super::report::FieldError;
 
@@ -28,17 +28,8 @@ pub struct ParsedNetFile {
     pub process_paths: Vec<String>,
 }
 
-/// What is on disk. One value per slot and short-lived, so the large `ParsedNetFile` is not boxed.
-#[derive(Debug)]
-#[allow(clippy::large_enum_variant)]
-pub enum LoadedNetFile {
-    Absent,
-    /// Not readable; the reason as text.
-    Unreadable(String),
-    /// Did not parse as a document; the reason as text.
-    Invalid(String),
-    Parsed(ParsedNetFile),
-}
+/// The slot file as it is on disk.
+pub type LoadedNetFile = Loaded<ParsedNetFile>;
 
 /// Whether an error path points at a process row or at a section that has no network row.
 fn is_process_error(field_path: &str) -> bool {
@@ -108,18 +99,7 @@ pub fn parse_net_text(text: &str) -> Result<ParsedNetFile, String> {
 
 /// Reads and parses a slot file: no file — `Absent`, unreadable — `Unreadable`, not a document — `Invalid`.
 pub fn load_net_file(path: &Path) -> LoadedNetFile {
-    let bytes = match std::fs::read(path) {
-        Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return LoadedNetFile::Absent,
-        Err(e) => return LoadedNetFile::Unreadable(format!("not readable: {e}")),
-    };
-    let Ok(text) = String::from_utf8(bytes) else {
-        return LoadedNetFile::Invalid("not UTF-8".to_string());
-    };
-    match parse_net_text(&text) {
-        Ok(p) => LoadedNetFile::Parsed(p),
-        Err(m) => LoadedNetFile::Invalid(m),
-    }
+    load_file(path, parse_net_text)
 }
 
 #[cfg(test)]

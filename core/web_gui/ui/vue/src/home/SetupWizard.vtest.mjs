@@ -21,7 +21,6 @@ describe("SetupWizard > the shell", () => {
 
   it("no list of steps: neither the old step buttons nor the badges", () => {
     const { wrapper } = mount({ mark: "browser" });
-    expect(wrapper.find(".step-num").exists()).toBe(false);
     expect(wrapper.find("#wizard-step-2").exists()).toBe(false);
     expect(wrapper.find("#wizard-step-3").exists()).toBe(false);
   });

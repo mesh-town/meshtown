@@ -3,12 +3,12 @@
  * a fake node whose network routes record what they receive. */
 
 import { afterEach, describe, expect, it } from "vitest";
+import { DOMAINS_CHECK_ALL_CONFLICT } from "./domains-texts.ts";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { mountPage, openTab, polls, settle, unmountPage } from "../testing/page.mjs";
 import { NET_A, NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { stubNarrow } from "../testing/narrow-media.mjs";
 import { demoConfig, demoState } from "../testing/demo-node.mjs";
-import { CHECK_ALL_CONFLICT } from "./domains-view.ts";
 
 const SELF_ID = "aaaa1111";
 const PEER_A1 = "bbbb2222";
@@ -185,7 +185,7 @@ describe("DomainsSection with two networks", () => {
       node.slotList[1].routes["POST /api/actions/check-all"] = BUSY;
       await wrapper.get("#domains-check-all-btn").trigger("click");
       await settle();
-      expect(wrapper.get("#domains-check-all-status").text()).toBe(CHECK_ALL_CONFLICT);
+      expect(wrapper.get("#domains-check-all-status").text()).toBe(DOMAINS_CHECK_ALL_CONFLICT);
     });
   });
 });

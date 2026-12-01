@@ -11,19 +11,11 @@ use meshtown_core::members::network_key::{managed_key_with_label, NetworkKey};
 use meshtown_core::transport::net::NodeSecret;
 use serde_json::Value;
 
-use cli_node::{cli_in as mesh, free_port, scratch_dir, stderr as err, stdout as out, CliNode};
+use cli_node::{
+    cli_in as mesh, free_port, private_dir, scratch_dir, stderr as err, stdout as out, CliNode,
+};
 
 /// A fresh directory only its owner can enter, so the commands have nothing to warn about.
-fn private_dir(tag: &str) -> PathBuf {
-    let dir = scratch_dir(tag);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("mode");
-    }
-    dir
-}
-
 /// A valid managed network key of a fresh base.
 fn good_key() -> String {
     let root = NodeSecret::from_bytes(&[31; 32]).peer_id();

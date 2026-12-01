@@ -3,8 +3,9 @@
 
 use std::sync::Arc;
 
+use crate::exit::ExitTraffic;
 use crate::members::membership::Members;
-use crate::ports_sharing::{port_service, Audience, Proto, Published, PublishedPortsTable};
+use crate::ports_sharing::{port_service_counted, Audience, Proto, Published, PublishedPortsTable};
 use crate::transport::net::facade::test_support::{pid, secret, Probe};
 use crate::transport::net::{
     BoxFuture, MemNet, NetStack, NetStackBuilder, PeerConn, ServiceHandler, StreamPair, PORT,
@@ -45,6 +46,11 @@ impl ServiceHandler for Scripted {
             }
         })
     }
+}
+
+/// Ports handler without traffic counting (for tests that do not look at it).
+pub fn port_service(members: Members, table: PublishedPortsTable) -> Arc<dyn ServiceHandler> {
+    port_service_counted(members, table, ExitTraffic::default())
 }
 
 /// Ports handler of B: A (seed 1) is a member, `port` is published on `proto` to everyone.

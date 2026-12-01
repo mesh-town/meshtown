@@ -1,4 +1,4 @@
-//! Tests for `net/id.rs`: `PeerId` and `NodeSecret` (skeleton — `tests.md`).
+//! Tests for `net/id.rs`: `PeerId` and `NodeSecret`.
 //! Ids and secrets are built only through the public signatures: `NodeSecret::from_bytes`,
 //! `PeerId::from_bytes`, `str::parse::<PeerId>()`.
 

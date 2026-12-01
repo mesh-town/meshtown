@@ -6,7 +6,7 @@ import { netConfig, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
 import type { ConfigDocument, OpenedPortConfig, PublishedPortConfig } from "../core/api-types.ts";
 import {
-  PORTS_ADD_ERROR_NO_NODES, PORTS_ADD_ERROR_RANGE, PORTS_AUDIENCE_ALL, PORTS_AUDIENCE_NOBODY, PORTS_EMPTY_NET, PORTS_EMPTY_OWN,
+  PORTS_ADD_ERROR_NO_NODES, PORTS_ADD_ERROR_RANGE, PORTS_AUDIENCE_ALL, PORTS_AUDIENCE_NOBODY, 
   PORTS_OFFLINE, PORTS_ONLINE, PORTS_STATUS_OK, PORTS_STATUS_REFUSED, PORTS_STATUS_UNKNOWN, portsAlreadyPublishedText,
   PORTS_STATUS_UDP, portsBindFailedText, portsNodeLabelText, portsNotPublishedText, portsOpenErrorText, portsLocalOwnerText, portsLocalUsedText,
 } from "./ports-texts.ts";
@@ -31,11 +31,7 @@ export interface AudienceCandidate {
 const PORT_MIN = 1;
 const PORT_MAX = 65535;
 
-const ADD_ERROR_RANGE = PORTS_ADD_ERROR_RANGE;
-export const ADD_ERROR_NO_NODES = PORTS_ADD_ERROR_NO_NODES;
 const SHORT_ID_CHARS = 10;
-export const EMPTY_OWN = PORTS_EMPTY_OWN;
-export const EMPTY_NET = PORTS_EMPTY_NET;
 
 const OWN_STATUS_TEXT: Record<string, string> = { ok: PORTS_STATUS_OK, refused: PORTS_STATUS_REFUSED, unknown: PORTS_STATUS_UNKNOWN };
 
@@ -49,9 +45,9 @@ function inRange(port: number): boolean {
 // `audience` — `"all"` or full node ids; an empty array is an error.
 // A TCP entry carries no `proto` field (as the node returns it), a UDP one carries `proto: "udp"`.
 export function publishedAfterAdd(list: PublishedPortConfig[], port: number, name: string, audience: "all" | string[] = "all", proto: PortProto = "tcp"): PublishedAfterAdd {
-  if (!inRange(port)) return { error: ADD_ERROR_RANGE };
+  if (!inRange(port)) return { error: PORTS_ADD_ERROR_RANGE };
   if (list.some(sameEntry(port, proto))) return { error: portsAlreadyPublishedText(port, proto) };
-  if (Array.isArray(audience) && audience.length === 0) return { error: ADD_ERROR_NO_NODES };
+  if (Array.isArray(audience) && audience.length === 0) return { error: PORTS_ADD_ERROR_NO_NODES };
   return { list: list.concat([proto === "udp" ? { port, proto, name, for: audience } : { port, name, for: audience }]) };
 }
 
@@ -98,7 +94,7 @@ export function audienceText(entry: Pick<PublishedPortConfig, "for"> | undefined
 // The source list is not changed, the order of entries stays.
 export function publishedAfterEdit(list: PublishedPortConfig[], port: number, name: string, audience: "all" | string[], proto: PortProto = "tcp"): PublishedAfterAdd {
   if (!list.some(sameEntry(port, proto))) return { error: portsNotPublishedText(port, proto) };
-  if (Array.isArray(audience) && audience.length === 0) return { error: ADD_ERROR_NO_NODES };
+  if (Array.isArray(audience) && audience.length === 0) return { error: PORTS_ADD_ERROR_NO_NODES };
   return { list: list.map((p) => (sameEntry(port, proto)(p) ? { ...p, name, for: audience } : p)) };
 }
 

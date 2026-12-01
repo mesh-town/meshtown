@@ -9,7 +9,6 @@ export const WIZARD_TEXT = {
   proxyTile: 'As a system proxy',
   browserTile: 'In one browser',
   osQuestion: 'Which system are you setting up?',
-  browserQuestion: 'Which browser do you use?',
   strictQuestion: 'When Mesh Town is stopped',
 } as const;
 

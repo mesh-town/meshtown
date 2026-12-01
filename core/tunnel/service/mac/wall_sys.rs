@@ -8,7 +8,7 @@ use anyhow::Context;
 
 use super::Pf;
 use crate::tunnel::service::proto::DATA;
-use crate::tunnel::state::create_new;
+use crate::tunnel::state::{create_new, remove_if_there, PUBLIC};
 
 const PFCTL: &str = "/sbin/pfctl";
 const ANCHOR: &str = "com.apple/meshtown";
@@ -25,12 +25,9 @@ pub(super) fn read_token_in(dir: &Path) -> Option<String> {
 /// Writes the token into the file of `dir` (a new file, a link is not followed); none removes the file.
 pub(super) fn write_token_in(dir: &Path, token: Option<&str>) -> std::io::Result<()> {
     let path = dir.join(TOKEN_FILE);
-    match std::fs::remove_file(&path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
+    remove_if_there(&path)?;
     match token {
-        Some(token) => create_new(&path)?.write_all(token.as_bytes()),
+        Some(token) => create_new(&path, PUBLIC)?.write_all(token.as_bytes()),
         None => Ok(()),
     }
 }

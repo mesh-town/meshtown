@@ -4,7 +4,7 @@
 use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::connect::{Connector, PacketPath, PathInfo};
 use crate::transport::net::contract::connector::connector_contract;
-use crate::transport::net::contract::discovery::discovery_contract;
+use crate::transport::net::contract::discovery::{addr_of, discovery_contract};
 use crate::transport::net::contract::membership::membership_contract;
 use crate::transport::net::contract::replica::replica_contract;
 use crate::transport::net::contract::transport::transport_contract;
@@ -90,8 +90,15 @@ struct MemDiscoveryHarness {
 }
 
 impl DiscoveryHarness for MemDiscoveryHarness {
-    fn source(&self, publishes: bool) -> Arc<dyn Discovery> {
-        self.net.discovery("mem", publishes)
+    fn reader(&self) -> Arc<dyn Discovery> {
+        self.net.discovery("mem")
+    }
+
+    /// The board has no rounds: the address is put on it when the source is made.
+    fn publisher(&self, seed: u8) -> Arc<dyn Discovery> {
+        let source = self.net.discovery("mem");
+        source.announce(&addr_of(seed));
+        source
     }
 }
 

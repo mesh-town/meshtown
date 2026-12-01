@@ -13,8 +13,6 @@ pub(crate) struct ApiError {
     pub status: u16,
     pub code: String,
     pub message: String,
-    // the settings commands read the whole refusal body
-    #[allow(dead_code)]
     pub body: Value,
     /// Whether the settings file was named explicitly; a refused sign-in then points at that file.
     config_given: bool,

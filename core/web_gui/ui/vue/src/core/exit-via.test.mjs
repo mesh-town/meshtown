@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { REMEMBERED_KEY } from "../common/exits.ts";
 import { NET_B } from "../testing/overview-fixtures.mjs";
 import { ApiError } from "./api.ts";
-import { exitChoiceValue, proxySlotOf, saveDirect, saveExitIn, saveSingleExit } from "./exit-via.ts";
+import { exitChoiceValue, proxySlotOf, saveDirect, saveExitIn } from "./exit-via.ts";
 import { createStore } from "./store.ts";
 
 const NET_C = "m3n4pq";
@@ -24,10 +24,10 @@ function setup(fail = null) {
   return { store, calls, remembered, deps: { api, busTarget: new EventTarget(), remember: (x) => remembered.push(x) } };
 }
 
-describe("saveSingleExit", () => {
+describe("saveExitIn into the main network", () => {
   it("success: PUT with the single exit, \"Saved\", the choice is remembered", async () => {
     const w = setup();
-    const st = await saveSingleExit(w.store, "AA", w.deps);
+    const st = await saveExitIn(w.store, "main", "AA", w.deps);
     assert.deepEqual(st, { text: "Saved", cls: "saved" });
     assert.deepEqual(w.calls[0].config.route.exits, ["AA"]);
     assert.deepEqual(w.remembered, [["AA"]]);
@@ -35,17 +35,17 @@ describe("saveSingleExit", () => {
 
   it("refusal: the field error text, nothing is remembered", async () => {
     const w = setup(new ApiError(500, "boom", "failure"));
-    const st = await saveSingleExit(w.store, "AA", w.deps);
+    const st = await saveExitIn(w.store, "main", "AA", w.deps);
     assert.equal(st.cls, "field-error-text");
     assert.match(st.text, /^Couldn't save: /);
     assert.deepEqual(w.remembered, []);
   });
 });
 
-describe("saveSingleExit in several networks", () => {
+describe("saveExitIn with a leading network B", () => {
   it("the leading network is B: the exit is written into B, not into the main config", async () => {
     const w = setupNets({ proxy: "main", lead: NET_B });
-    const st = await saveSingleExit(w.store, "BB", w.deps);
+    const st = await saveExitIn(w.store, NET_B, "BB", w.deps);
     assert.deepEqual(st, { text: "Saved", cls: "saved" });
     assert.deepEqual(w.paths(), [`PUT /api/net/${NET_B}/config`, "GET /api/config"]);
     assert.deepEqual(w.calls[0].body.config.route.exits, ["BB"]);

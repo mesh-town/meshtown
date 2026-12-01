@@ -53,8 +53,10 @@ pub(crate) trait ConnectorHarness {
 
 /// Environment of the discovery suite: the sources share one environment (board, DHT, directory).
 pub(crate) trait DiscoveryHarness {
-    /// A new source; `publishes` tells whether it publishes its own address.
-    fn source(&self, publishes: bool) -> Arc<dyn Discovery>;
+    /// A new source that only reads.
+    fn reader(&self) -> Arc<dyn Discovery>;
+    /// A new source that publishes the address of node `seed` (`addr_of(seed)`, id `pid(seed)`) while its `run_source` works.
+    fn publisher(&self, seed: u8) -> Arc<dyn Discovery>;
 }
 
 /// "Another entry as if it arrived via reconciliation": puts a `ReplicaEntry` with the given author, key, value and

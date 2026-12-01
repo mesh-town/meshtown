@@ -85,13 +85,6 @@ describe("BrowserCard", () => {
         expect(wrapper.get("#socks-copy-lan-btn").text()).toBe("Copy");
         expect(wrapper.get("#proxy-hint").text()).toBe(PAC_INTRO);
       });
-
-      it("several addresses — all with interface names and a hint about a single network", () => {
-        const lan = [{ addr: "192.168.8.1:1080", iface: "br-lan" }, { addr: "10.0.0.5:1080", iface: "eth1" }];
-        const { wrapper } = mountBrowser(lanState(lan));
-        expect(wrapper.get("#proxy-lan").text()).toContain("192.168.8.1:1080 (br-lan) · 10.0.0.5:1080 (eth1)");
-        expect(wrapper.get("#proxy-lan-hint").text()).toContain("first three numbers");
-      });
     });
 
     describe("manual block collapsed", () => {

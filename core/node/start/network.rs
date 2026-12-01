@@ -233,7 +233,7 @@ pub(super) fn sync_registry() -> Registry {
 
 /// One log line about a non-default network choice; with the default — no line.
 fn say_custom_net(net: &NetChoice) {
-    if *net != crate::node::net_names::default_choice() {
+    if *net != NetChoice::default() {
         let (t, d) = (net.transports.join(", "), net.discovery.join(", "));
         let s = &net.sync;
         say(

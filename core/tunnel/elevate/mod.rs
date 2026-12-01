@@ -1,5 +1,5 @@
-//! Starting the tunnel helper with administrator rights: the OS asks the user (a password window on macOS, UAC on
-//! Windows, polkit on Linux) and the helper then runs detached from the node.
+//! Starting the tunnel helper with administrator rights: the OS asks the user (UAC on Windows, polkit on Linux; the
+//! password window on macOS only installs the service) and the helper then runs detached from the node.
 
 mod command;
 mod fake;
@@ -15,22 +15,20 @@ mod service_sys;
 mod system;
 mod windows;
 
-#[allow(unused_imports)]
 pub(crate) use command::ElevateError;
 #[cfg(test)]
 pub(crate) use fake::FakeElevate;
-#[allow(unused_imports)]
 pub(crate) use late::LateRefusal;
 #[cfg(target_os = "macos")]
-#[allow(unused_imports)]
 pub(crate) use macos::run as admin_run;
 #[cfg(target_os = "macos")]
-#[allow(unused_imports)]
 pub(crate) use macos::spawn as admin_spawn;
-#[allow(unused_imports)]
-pub(crate) use service::{ask as service_ask, ServiceStart};
-#[allow(unused_imports)]
-pub(crate) use system::{Elevate, SystemElevate};
+pub(crate) use service::ask as service_ask;
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) use service::ServiceStart;
+pub(crate) use system::Elevate;
+#[cfg(not(any(windows, target_os = "macos")))]
+pub(crate) use system::SystemElevate;
 
 #[cfg(test)]
 #[path = "command_tests.rs"]

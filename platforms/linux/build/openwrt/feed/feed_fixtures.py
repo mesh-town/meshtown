@@ -9,8 +9,6 @@ run_cli          runs build_feed.py as a subprocess: (exit code, stdout, stderr)
 Unpacked         an .ipk opened down to its data and control archives
 """
 
-import gzip
-import hashlib
 import io
 import os
 import shutil
@@ -119,10 +117,6 @@ def stub_tool(path):
 
 def listing(directory):
     return sorted(p.name for p in Path(directory).iterdir())
-
-
-def sha256_of(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 # ---------- tools ----------
@@ -286,7 +280,3 @@ def build_test_ipk(tmp, label="aarch64_generic", version="0.2.7-r1", machine="aa
     out = Path(out_dir) if out_dir else tmp / "out"
     out.mkdir(parents=True, exist_ok=True)
     return Built(Path(ipk.build_ipk(stage, label, version, out)), binary)
-
-
-def gunzip_file(path):
-    return gzip.decompress(Path(path).read_bytes())

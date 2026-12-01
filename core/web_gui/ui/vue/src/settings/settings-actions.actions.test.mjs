@@ -17,7 +17,8 @@ import {
   rotateToken,
   toggleToken,
 } from "./settings-actions.ts";
-import { saveBarView, RESTART_STARTED } from "./settings-view.ts";
+import { saveBarView } from "./settings-view.ts";
+import { SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 import { meta, restartable, setup, plain } from "./settings-actions-test-support.mjs";
 
 describe("reloadFresh", () => {
@@ -70,7 +71,7 @@ describe("restartNode", () => {
       assert.equal(w.calls[0].method, "POST");
       assert.equal(w.calls[0].path, "/api/actions/restart");
       assert.equal(w.form.restartRequested, true);
-      assert.deepEqual(plain(w.form.message), { text: RESTART_STARTED, cls: "saved" });
+      assert.deepEqual(plain(w.form.message), { text: SETTINGS_RESTART_STARTED, cls: "saved" });
     });
   });
 
@@ -112,7 +113,7 @@ describe("onPendingEmpty", () => {
   it("resets restartRequested and clears the text \"Mesh Town is restarting\"", () => {
     const form = createSettingsForm();
     form.restartRequested = true;
-    form.message = { text: RESTART_STARTED, cls: "saved" };
+    form.message = { text: SETTINGS_RESTART_STARTED, cls: "saved" };
     onPendingEmpty(form);
     assert.equal(form.restartRequested, false);
     assert.equal(form.message.text, "");

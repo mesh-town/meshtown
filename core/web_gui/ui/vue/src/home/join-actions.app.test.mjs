@@ -2,8 +2,8 @@
 
 import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
-import { JOIN_WAITING, joinNetwork } from "./join-actions.ts";
-import { setup } from "../testing/join-setup.mjs";
+import { JOIN_WAITING } from "./join-actions.ts";
+import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";

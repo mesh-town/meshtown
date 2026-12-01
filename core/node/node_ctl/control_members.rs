@@ -13,6 +13,7 @@ use crate::web_gui::{
     ActionError, MemberActionReq, MemberError, MemberFuture, MembersReply, NetRoles,
 };
 
+use super::control_invites::refused;
 use super::members_seen::seen_ages;
 use super::state::NodeCtl;
 
@@ -77,13 +78,6 @@ pub(super) fn parse_action(req: MemberActionReq) -> Result<MemberAction, MemberE
         MemberActionReq::Revoke(id) => Ok(MemberAction::Revoke(parse_id(&id)?)),
         MemberActionReq::Close => Ok(MemberAction::Close),
         MemberActionReq::Leave => Ok(MemberAction::Leave),
-    }
-}
-
-fn refused(code: &'static str, message: &str) -> MemberError {
-    MemberError::Refused {
-        code,
-        message: message.to_string(),
     }
 }
 

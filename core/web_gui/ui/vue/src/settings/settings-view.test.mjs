@@ -5,16 +5,8 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../common/words.ts";
 import { MAIN_FIELDS, EXPERT_FIELDS, PAGE_FIELDS } from "./settings-fields.ts";
-import {
-  metaHas,
-  fieldView,
-  cliNoteText,
-  savedMessageText,
-  fileBanner,
-  saveBarView,
-  RESTART_STARTED,
-  stopFacts,
-} from "./settings-view.ts";
+import { metaHas, fieldView, cliNoteText, savedMessageText, fileBanner, saveBarView, stopFacts } from "./settings-view.ts";
+import { SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 
 describe("metaHas", () => {
   it("the path is in the meta list — true; absent or meta null — false", () => {
@@ -325,16 +317,16 @@ describe("saveBarView", () => {
   });
 
   describe("message text", () => {
-    it("RESTART_STARTED names the program, without the word \"Node\"", () => {
-      assert.equal(RESTART_STARTED, NET_NAME + " is restarting. The settings will take effect in a few seconds.");
+    it("SETTINGS_RESTART_STARTED names the program, without the word \"Node\"", () => {
+      assert.equal(SETTINGS_RESTART_STARTED, NET_NAME + " is restarting. The settings will take effect in a few seconds.");
     });
 
     it("\"Mesh Town is restarting\" with an empty restart_pending — is not shown", () => {
-      assert.equal(bar({ pending: [], text: RESTART_STARTED }).messageShown, "");
+      assert.equal(bar({ pending: [], text: SETTINGS_RESTART_STARTED }).messageShown, "");
     });
 
     it("\"Mesh Town is restarting\" with a non-empty restart_pending — is shown", () => {
-      assert.equal(bar({ pending: ["socks.port"], requested: true, text: RESTART_STARTED }).messageShown, RESTART_STARTED);
+      assert.equal(bar({ pending: ["socks.port"], requested: true, text: SETTINGS_RESTART_STARTED }).messageShown, SETTINGS_RESTART_STARTED);
     });
 
     it("other text with an empty restart_pending — is shown as is", () => {
@@ -342,7 +334,7 @@ describe("saveBarView", () => {
     });
 
     it("no meta — like an empty restart_pending", () => {
-      const v = saveBarView({ dirty: false, meta: null, configFile: null, requested: false, busy: false, message: msg(RESTART_STARTED) });
+      const v = saveBarView({ dirty: false, meta: null, configFile: null, requested: false, busy: false, message: msg(SETTINGS_RESTART_STARTED) });
       assert.equal(v.messageShown, "");
     });
   });

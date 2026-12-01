@@ -21,6 +21,8 @@ mod runner;
 mod stale_dns;
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel::service) mod state_dns;
+#[cfg(not(target_os = "macos"))]
+mod stubs;
 #[cfg(windows)]
 mod windows;
 

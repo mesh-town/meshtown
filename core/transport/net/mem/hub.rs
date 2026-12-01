@@ -276,9 +276,9 @@ impl MemNet {
     }
 
     /// A discovery source on the board named `name`.
-    pub fn discovery(&self, name: &'static str, publishes: bool) -> Arc<MemDiscovery> {
+    pub fn discovery(&self, name: &'static str) -> Arc<MemDiscovery> {
         let board = self.hub.board(name);
-        Arc::new(MemDiscovery::new(name, publishes, board))
+        Arc::new(MemDiscovery::new(name, board))
     }
 }
 

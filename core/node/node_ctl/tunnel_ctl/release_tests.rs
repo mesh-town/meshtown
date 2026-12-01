@@ -50,10 +50,10 @@ async fn strict_reaches_start() {
     let rig = fresh("hold-reaches");
     rig.ctl.set_hold(true);
     rig.ctl.enable().await;
-    assert!(rig.elevate.calls()[0].contains(&"--hold".to_string()));
+    assert!(rig.elevate.holds()[0]);
     let rig = fresh("hold-absent");
     rig.ctl.enable().await;
-    assert!(!rig.elevate.calls()[0].contains(&"--hold".to_string()));
+    assert!(!rig.elevate.holds()[0]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -71,9 +71,9 @@ async fn live_strict_applies_next_start() {
     );
     rig.ctl.disable().await;
     rig.ctl.enable().await;
-    let calls = rig.elevate.calls();
-    assert!(!calls[0].contains(&"--hold".to_string()));
-    assert!(calls[1].contains(&"--hold".to_string()));
+    let holds = rig.elevate.holds();
+    assert!(!holds[0]);
+    assert!(holds[1]);
 }
 
 #[tokio::test(start_paused = true)]

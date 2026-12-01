@@ -4,21 +4,10 @@
 #[path = "common/cli_node.rs"]
 mod cli_node;
 
-use std::path::PathBuf;
 use std::process::Output;
 use std::time::{Duration, Instant};
 
-use cli_node::{cli_in as mesh, free_port, scratch_dir, stderr as err, stdout as out, CliNode};
-
-fn private_dir(tag: &str) -> PathBuf {
-    let dir = scratch_dir(tag);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("mode");
-    }
-    dir
-}
+use cli_node::{cli_in as mesh, free_port, private_dir, stderr as err, stdout as out, CliNode};
 
 fn code(o: &Output) -> Option<i32> {
     o.status.code()

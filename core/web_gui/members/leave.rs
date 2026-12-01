@@ -48,12 +48,11 @@ fn neighbour_online(slot: &SlotHandle) -> bool {
 
 /// The member list of a node that has no network: no members, nobody excluded or pending.
 fn empty_list() -> Map<String, Value> {
-    let counts = json!({"members": 0, "voting": 0, "excluded": 0, "unlisted": 0, "pending": 0});
+    let counts = json!({"members": 0, "excluded": 0, "unlisted": 0, "pending": 0});
     let Value::Object(map) = json!({
         "me": "",
         "me_excluded": false,
         "me_pending": false,
-        "need": 2,
         "me_admission": null,
         "counts": counts,
         "members": [],

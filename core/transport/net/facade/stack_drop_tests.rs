@@ -5,11 +5,12 @@ use std::sync::Weak;
 
 /// Polls the condition every 5 ms; time limit — `STEP`. Real time: cancellation happens on the runtime's poll.
 async fn until(what: &str, cond: impl Fn() -> bool) {
-    within(what, async {
-        while !cond() {
-            sleep(Duration::from_millis(5)).await;
-        }
-    })
+    crate::transport::net::test_wait::eventually(
+        what,
+        Duration::from_millis(5),
+        Duration::from_secs(5),
+        cond,
+    )
     .await;
 }
 

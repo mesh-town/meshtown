@@ -3,9 +3,7 @@
 use std::net::{Ipv6Addr, SocketAddr};
 
 use crate::members::network_key::{managed_key, managed_key_with_label};
-use crate::transport::net::endpoint_shim::from_endpoint_addr;
-use crate::transport::net::endpoint_shim::{EndpointAddr, RelayUrl};
-use crate::transport::net::{NodeSecret, PeerAddr, PeerId};
+use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId, RelayRef};
 use data_encoding::{BASE32_NOPAD, BASE32_NOPAD_NOCASE};
 
 use super::*;
@@ -17,13 +15,33 @@ fn id(n: u8) -> PeerId {
     NodeSecret::from_bytes(&[n; 32]).peer_id()
 }
 
-fn raw_relay(n: u8) -> EndpointAddr {
-    let relay: RelayUrl = "https://euc1-1.relay.n0.iroh.link./".parse().unwrap();
-    EndpointAddr::new(id(n)).with_relay_url(relay)
+fn with_relay(n: u8) -> PeerAddr {
+    let relay = AddrHint::Relay(RelayRef::Url(
+        "https://euc1-1.relay.n0.iroh.link./".to_string(),
+    ));
+    PeerAddr {
+        id: id(n),
+        hints: vec![relay],
+    }
 }
 
-fn with_relay(n: u8) -> PeerAddr {
-    from_endpoint_addr(&raw_relay(n))
+/// A node address with the given direct addresses, in order.
+fn with_ips(n: u8, ips: &[SocketAddr]) -> PeerAddr {
+    PeerAddr {
+        id: id(n),
+        hints: ips.iter().copied().map(AddrHint::Ip).collect(),
+    }
+}
+
+fn relay_count(addr: &PeerAddr) -> usize {
+    addr.hints
+        .iter()
+        .filter(|h| h.relay_url().is_some())
+        .count()
+}
+
+fn ip_count(addr: &PeerAddr) -> usize {
+    addr.hints.iter().filter(|h| h.ip().is_some()).count()
 }
 
 fn ipv6_pair(n: u8) -> PeerAddr {
@@ -35,7 +53,7 @@ fn ipv6_pair(n: u8) -> PeerAddr {
         Ipv6Addr::new(0x2001, 0x0db8, 0, 0, 0, 0, 0, n as u16),
         50001,
     ));
-    from_endpoint_addr(&EndpointAddr::new(id(n)).with_ip_addr(a).with_ip_addr(b))
+    with_ips(n, &[a, b])
 }
 
 /// The creator of the test network.
@@ -141,40 +159,24 @@ fn routed() -> PrimaryIps {
 
 #[test]
 fn relay_drops_direct_addrs() {
-    let me =
-        from_endpoint_addr(&raw_relay(1).with_ip_addr(SocketAddr::from(([10, 0, 0, 1], 4000))));
-    let neighbor = EndpointAddr::new(id(2))
-        .with_ip_addr(SocketAddr::from(([10, 0, 0, 2], 4001)))
-        .with_ip_addr(SocketAddr::from(([10, 0, 0, 3], 4002)))
-        .with_ip_addr(SocketAddr::from(([10, 0, 0, 4], 4003)));
-    let neighbor = from_endpoint_addr(&neighbor);
+    let mut me = with_relay(1);
+    me.hints
+        .push(AddrHint::Ip(SocketAddr::from(([10, 0, 0, 1], 4000))));
+    let neighbor = with_ips(
+        2,
+        &[
+            SocketAddr::from(([10, 0, 0, 2], 4001)),
+            SocketAddr::from(([10, 0, 0, 3], 4002)),
+            SocketAddr::from(([10, 0, 0, 4], 4003)),
+        ],
+    );
     let s = build_keyed(&head_made_at(NOW), &me, &[neighbor], &routed()).unwrap();
     let parsed = parse(&s).unwrap();
     assert_eq!(parsed.peers.len(), 2);
-    assert_eq!(
-        crate::transport::net::endpoint_shim::to_endpoint_addr(&parsed.peers[0])
-            .relay_urls()
-            .count(),
-        1
-    );
-    assert_eq!(
-        crate::transport::net::endpoint_shim::to_endpoint_addr(&parsed.peers[0])
-            .ip_addrs()
-            .count(),
-        0
-    );
-    assert_eq!(
-        crate::transport::net::endpoint_shim::to_endpoint_addr(&parsed.peers[1])
-            .relay_urls()
-            .count(),
-        0
-    );
-    assert_eq!(
-        crate::transport::net::endpoint_shim::to_endpoint_addr(&parsed.peers[1])
-            .ip_addrs()
-            .count(),
-        2
-    );
+    assert_eq!(relay_count(&parsed.peers[0]), 1);
+    assert_eq!(ip_count(&parsed.peers[0]), 0);
+    assert_eq!(relay_count(&parsed.peers[1]), 0);
+    assert_eq!(ip_count(&parsed.peers[1]), 2);
 }
 
 #[test]

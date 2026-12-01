@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
 import { createDomainActions, emptyUi } from "./domain-actions.ts";
-import { ADD_HINT, CHECK_ALL_CONFLICT } from "./domains-view.ts";
+import { DOMAINS_CHECK_ALL_CONFLICT, DOMAINS_ADD_HINT } from "./domains-texts.ts";
 
 // `respond` returns a promise for each call; a hanging request is `hang()`.
 function setup(respond = async () => ({})) {
@@ -63,7 +63,7 @@ describe("checkAll", () => {
   it("409 — the conflict text, \"busy\" cleared", async () => {
     const w = setup(async () => { throw new ApiError(409, "busy", "in progress"); });
     await w.actions.checkAll();
-    assert.equal(w.ui.checkAllStatus, CHECK_ALL_CONFLICT);
+    assert.equal(w.ui.checkAllStatus, DOMAINS_CHECK_ALL_CONFLICT);
     assert.equal(w.ui.checkAllBusy, false);
   });
 
@@ -112,7 +112,7 @@ describe("add", () => {
     assert.equal(w.ui.addError, "Couldn't add the site: bad address");
     const v = setup(async () => { throw new Error(""); });
     await v.actions.add("x");
-    assert.equal(v.ui.addError, "Couldn't add the site — " + ADD_HINT);
+    assert.equal(v.ui.addError, "Couldn't add the site — " + DOMAINS_ADD_HINT);
   });
 });
 

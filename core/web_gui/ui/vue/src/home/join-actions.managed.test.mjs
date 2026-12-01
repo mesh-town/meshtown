@@ -4,8 +4,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
-import { createNetwork, joinNetwork } from "./join-actions.ts";
-import { setup } from "../testing/join-setup.mjs";
+import { createNetwork } from "./join-actions.ts";
+import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
 const CREATE = "/api/network/create";
 const STATUS =

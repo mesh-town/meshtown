@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use crate::transport::net::{AddrHint, PeerAddr, PeerId, RelayRef};
+use crate::transport::net::{AddrHint, PeerAddr, PeerId};
 use serde::{Deserialize, Serialize};
 
 use crate::config::config_file::write_tmp_and_rename;
@@ -31,8 +31,8 @@ const NETWORK_ID_NAME_CHARS: usize = 16;
 /// Ceiling on the number of members in the cache — leaves room, together with the invite addresses,
 /// in the capacity of the `found_tx` channel.
 pub const MAX_PEERS: usize = 32;
-/// Ceiling on addresses in one record — like `net_mainline::record::MAX_ADDRS_PER_ENTRY`.
-pub const MAX_ADDRS: usize = 4;
+/// Ceiling on addresses in one record: the same as in the DHT member record.
+pub use crate::transport::net_mainline::record::MAX_ADDRS_PER_ENTRY as MAX_ADDRS;
 /// Lifetime of a member record without confirmation: 30 days.
 pub const TTL_SECS: u64 = 30 * 24 * 3600;
 /// How often the confirmation of an already known member is refreshed without changes: 1 hour.
@@ -89,22 +89,6 @@ fn read_valid(path: &Path, network_id: &str) -> Result<Vec<RosterEntry>, String>
     Ok(file.peers)
 }
 
-/// Relay URL from a hint; `Relay(Peer)` and `Opaque` do not go into the cache.
-fn relay_url_of_hint(hint: &AddrHint) -> Option<String> {
-    match hint {
-        AddrHint::Relay(RelayRef::Url(url)) => Some(url.clone()),
-        _ => None,
-    }
-}
-
-/// A direct address from a hint.
-fn direct_addr_of_hint(hint: &AddrHint) -> Option<SocketAddr> {
-    match hint {
-        AddrHint::Ip(addr) => Some(*addr),
-        _ => None,
-    }
-}
-
 /// Builds a member record: the chosen connection path (if any) goes first — `Relay` into the
 /// `relay` field, `Ip` first in `addrs`; the rest (`Relay(Peer)`, `Opaque`) is skipped.
 /// The remainder is filled from `known` without repeats, up to `MAX_ADDRS`: first relay (if not yet
@@ -115,14 +99,16 @@ pub fn entry_for(
     selected: Option<&AddrHint>,
     now_unix: u64,
 ) -> RosterEntry {
-    let mut relay = selected.and_then(relay_url_of_hint);
-    let mut addrs: Vec<SocketAddr> = selected.and_then(direct_addr_of_hint).into_iter().collect();
+    let mut relay = selected.and_then(|h| h.relay_url().map(str::to_owned));
+    let mut addrs: Vec<SocketAddr> = selected.and_then(AddrHint::ip).into_iter().collect();
     if let Some(known) = known {
         if relay.is_none() {
-            relay = known.hints.iter().find_map(relay_url_of_hint);
+            relay = known
+                .hints
+                .iter()
+                .find_map(|h| h.relay_url().map(str::to_owned));
         }
-        let known_ips: Vec<SocketAddr> =
-            known.hints.iter().filter_map(direct_addr_of_hint).collect();
+        let known_ips: Vec<SocketAddr> = known.hints.iter().filter_map(AddrHint::ip).collect();
         let ordered = known_ips
             .iter()
             .filter(|a| a.is_ipv4())

@@ -7,6 +7,7 @@ import { ApiError } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import * as connModule from "./conn.ts";
 import { createPoller } from "./poller.ts";
+import { overviewOf } from "../testing/overview-of.mjs";
 
 // Via the namespace: no export — the assertion fails, not the file parse.
 const POLL_STOPPED_MS = connModule.POLL_STOPPED_MS;
@@ -99,18 +100,18 @@ describe("when stopped", () => {
 });
 
 describe("when stopping (the stop request is about to be sent)", () => {
-  it("the scheduled poll timer is cancelled: firing the live timers sends no GET /api/state", async () => {
+  it("the scheduled poll timer is cancelled: firing the live timers sends no GET /api/overview", async () => {
     // given: a poll timer is scheduled
     const env = setup();
     await env.poller.start();
     assert.equal(env.active().length, 1, "a timer is scheduled after a poll");
-    const before = env.count("GET /api/state");
+    const before = env.count("GET /api/overview");
     // when
     env.poller.onBus("stopping");
     await env.fireActive();
     // then
     assert.equal(env.active().length, 0);
-    assert.equal(env.count("GET /api/state"), before, "a poll went out after stopping");
+    assert.equal(env.count("GET /api/overview"), before, "a poll went out after stopping");
   });
 
   it("it is not the stopped state: no stopped flag, no stop strip", () => {
@@ -161,24 +162,23 @@ describe("when stopping (the stop request is about to be sent)", () => {
     const env = setup();
     await env.poller.start();
     env.poller.onBus("stopping");
-    const before = env.count("GET /api/state");
+    const before = env.count("GET /api/overview");
     // when: the stop request failed and the page asks to poll again
     env.poller.onBus("state");
     await env.fireActive();
     // then
-    assert.equal(env.count("GET /api/state"), before + 1);
+    assert.equal(env.count("GET /api/overview"), before + 1);
   });
 });
 
-// Test rig: `env.reply` is what `GET /api/state` answers; `fireActive` — the live timers fired.
+// Test rig: `env.reply` is what `GET /api/overview` answers; `fireActive` — the live timers fired.
 function setup({ hidden = false } = {}) {
   const env = { timers: [], conn: connModule.createConn(), store: createStore(), reply: () => STATE, calls: [] };
   env.store.configRev = 1;
   const deps = {
     api: async (method, path) => {
       env.calls.push(method + " " + path);
-      if (path === "/api/overview") throw new ApiError(404, "not_found"); // an old node: the legacy poll
-      return env.reply();
+      return overviewOf(env.reply());
     },
     setTimer: (fn, ms) => (env.timers.push({ fn, ms, live: true }), env.timers.length),
     clearTimer: (id) => { if (id && env.timers[id - 1]) env.timers[id - 1].live = false; },

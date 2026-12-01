@@ -14,7 +14,7 @@ describe("removed", () => {
 
 describe("notifyChanged", () => {
   describe("allowed what", () => {
-    for (const what of ["config", "state", "token", "render", "stopped", "stopping"]) {
+    for (const what of ["config", "state", "token", "stopped", "stopping"]) {
       it(`${what} — one meshtown:changed event with detail {what}`, () => {
         const { target, seen } = setup();
         notifyChanged(target, what);

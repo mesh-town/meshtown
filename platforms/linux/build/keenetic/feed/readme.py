@@ -1,18 +1,17 @@
 """README.md for the root of the published Keenetic feed: Entware prerequisite, install one-liner, manual setup, removal."""
 
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "common"))
+from feedcommon import README_INTRO  # noqa: E402
+
 CODE_REPO = "https://github.com/mesh-town/meshtown"
 ENTWARE_HELP = "https://support.keenetic.com/titan/kn-1811/en/20980.html"
 
 TEMPLATE = """# Mesh Town packages for Keenetic (Entware)
 
-**[Mesh Town](https://mesh-town.github.io/)** — reach your home server, NAS or office PC from anywhere: no port
-forwarding, no central server, no accounts.
-
-Mesh Town links your own computers, phones and routers directly to each other, so you can open a NAS web
-panel, SSH into a home server or connect to a work PC by remote desktop from any network. Free and open source, for
-macOS, Windows, Linux, Android and OpenWrt or Keenetic routers. Website:
-[mesh-town.github.io](https://mesh-town.github.io/) · source and documentation:
-[mesh-town/meshtown](https://github.com/mesh-town/meshtown).
+""" + README_INTRO + """
 
 Package feed of [Mesh Town]({code}) for Keenetic routers with [Entware](https://entware.net). CI builds it from the
 releases of `github.com/mesh-town/meshtown-dist`. The feed holds only the latest version.

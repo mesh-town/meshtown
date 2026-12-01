@@ -75,3 +75,21 @@ fn a_file_without_retired_fields_reports_none() {
         .retired_paths
         .is_empty());
 }
+
+#[test]
+fn full_tunnel_key_is_unknown_not_an_error() {
+    // given: a file of an older version with the removed placeholder section
+    let p = parse_config(r#""socks":{"port":2345},"full_tunnel":{"enabled":false}"#);
+    // then: the key is unknown, not retired and not an error; the next write drops it
+    assert!(
+        p.unknown_paths.iter().any(|k| k == "config.full_tunnel"),
+        "{:?}",
+        p.unknown_paths
+    );
+    assert!(p.retired_paths.is_empty(), "{:?}", p.retired_paths);
+    assert!(p.field_errors.is_empty());
+    assert_eq!(p.settings.process.socks_port, 2345);
+    let secret = crate::transport::net::NodeSecret::from_bytes(&[7; 32]);
+    let text = crate::config::config_file::render_config_file(1, 0, &secret, &p.settings);
+    assert!(!text.contains("full_tunnel"));
+}
