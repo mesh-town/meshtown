@@ -37,9 +37,9 @@ describe("statusLine with several networks", () => {
     expect(l.level).toBe("red");
   });
 
-  it("the chosen member stopped offering an exit: won't open, red", () => {
+  it("the chosen member stopped offering an exit, strict is off: sites open directly, red", () => {
     const l = line(netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [{ full: Y, exit: false }], [Y], true)]));
-    expect(l.text).toBe("Sites won't open" + TAIL);
+    expect(l.text).toBe("Exit unavailable, sites open directly" + TAIL);
     expect(l.level).toBe("red");
   });
 

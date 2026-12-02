@@ -130,9 +130,9 @@ describe("manual setup", () => {
     it("MANUAL_INTRO_BASE — for programs without the setup address: server, port, SOCKS5", () => {
       assert.equal(
         MANUAL_INTRO_BASE,
-        `Some apps can't use the setup address. Enter the server and port. Set the proxy type to "SOCKS5". An app set up this way can't connect while ${NET_NAME} is stopped. The "Never open sites directly" choice does not apply to it.`,
+        `Some apps can't use the setup address. Enter the server and port. Set the proxy type to "SOCKS5". An app set up this way can't connect while ${NET_NAME} is stopped. If your exit is offline, the "Open no sites while ${NET_NAME} or your exit is unavailable" setting applies to this app too.`,
       );
-      assert.ok(MANUAL_INTRO_BASE.endsWith(" does not apply to it."));
+      assert.ok(MANUAL_INTRO_BASE.endsWith(" applies to this app too."));
     });
 
     it("MANUAL_TAIL_MAC — turn off \"Automatic Proxy Configuration\" if it was turned on by the steps above", () => {

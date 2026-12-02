@@ -6,6 +6,7 @@ import { forDevice } from "../common/device.ts";
 import type { CreateNetworkRequest, CreateNetworkResponse, JoinRequest, JoinResponse } from "../core/api-types.ts";
 import type { ApiErrorLike } from "../core/api.ts";
 import type { Store } from "../core/store.ts";
+import { inAppPage } from "./browser-setup.ts";
 import { defaultHomeDeps, writeSetupMark } from "./home-actions.ts";
 import type { HomeDeps, SetupMark } from "./home-actions.ts";
 import { ADD_NET_LIMIT, createdBanner } from "./add-net-texts.ts";
@@ -14,7 +15,7 @@ import { errBody, setCreateError, setInviteError } from "./net-errors.ts";
 import type { ErrBody } from "./net-errors.ts";
 import { quotedNet } from "../common/words.ts";
 import {
-  HOME_INVITE_EMPTY, HOME_INVITE_INVALID, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_SILENT,
+  HOME_INVITE_EMPTY, HOME_INVITE_INVALID, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_APP, JOIN_STALLED_SILENT,
   JOIN_WAITING, joinedStatusText, waitingStatusText,
 } from "./home-flow-texts.ts";
 
@@ -200,7 +201,7 @@ function liftOnAnswer(form: JoinForm, store: Store, bootBeforeJoin: string | nul
 }
 
 function refuse(form: JoinForm, store: Store, bootBeforeJoin: string | null): void {
-  form.status = store.absence ? JOIN_STALLED_SILENT : JOIN_STALLED;
+  form.status = store.absence ? JOIN_STALLED_SILENT : inAppPage() ? JOIN_STALLED_APP : JOIN_STALLED;
   liftOnAnswer(form, store, bootBeforeJoin, form.status);
 }
 

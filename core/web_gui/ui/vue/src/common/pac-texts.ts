@@ -2,7 +2,7 @@
  * The product name comes from `NET_NAME`; consumers (the card, the "Settings" section, the confirmation dialog)
  * import the constants from here. */
 
-import { NET_NAME } from "./words.ts";
+import { NET_NAME, SETTINGS_TITLE_SOCKS_STRICT } from "./words.ts";
 
 export const PAC_TITLE = "Connect the browser to " + NET_NAME;
 export const PAC_INTRO = `Enter this address once in your computer's proxy settings. After that, the browser opens sites through ${NET_NAME} automatically whenever you choose an exit. You don't need a password.`;
@@ -34,7 +34,7 @@ export const IOS_NO_APP = `There is no ${NET_NAME} app for iPhone and iPad. They
 export const MANUAL_TOGGLE = "Not working? Set up by hand ▸";
 export const MANUAL_TOGGLE_OPEN = "Not working? Set up by hand ▾";
 export const MANUAL_INTRO_LEAD = "Some apps can't use the setup address.";
-export const MANUAL_INTRO_REST = "Enter the server and port. Set the proxy type to \"SOCKS5\". An app set up this way can't connect while " + NET_NAME + " is stopped. The \"Never open sites directly\" choice does not apply to it.";
+export const MANUAL_INTRO_REST = "Enter the server and port. Set the proxy type to \"SOCKS5\". An app set up this way can't connect while " + NET_NAME + " is stopped. If your exit is offline, the \"" + SETTINGS_TITLE_SOCKS_STRICT + "\" setting applies to this app too.";
 export const MANUAL_INTRO_BASE = MANUAL_INTRO_LEAD + " " + MANUAL_INTRO_REST;
 export const MANUAL_TAIL_MAC = "If you turned on \"Automatic Proxy Configuration\" in the steps above, turn it off first.";
 export const MANUAL_TAIL_LINUX = "If you chose \"Automatic\" in the steps above, change it to \"Manual\" first.";

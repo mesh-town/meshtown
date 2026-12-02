@@ -30,7 +30,7 @@ export const ANDROID_WIFI_STEPS: string[] = [
 ];
 
 export const WIFI_ONLY_SMALL = "The setting works only on this Wi‑Fi network. On mobile data and other networks, the phone opens sites directly.";
-export const ANDROID_APP_SMALL = `To use ${NET_NAME} away from home too, install the ${NET_NAME} app instead. The app joins the town automatically.`;
+export const ANDROID_APP_SMALL = `To use ${NET_NAME} away from home too, install the ${NET_NAME} app instead. In the app, join the town with an invite.`;
 
 export const IOS_VIA_COMPUTER = `This computer shares its proxy with the local network. Connect the iPhone or iPad to the same Wi‑Fi. Enter this address in its Wi‑Fi settings. Keep this computer on while the iPhone or iPad uses ${NET_NAME}.`;
 export const IOS_ROUTER_ITEM = `Install ${NET_NAME} on your router (OpenWrt or Keenetic) and connect the iPhone to it:`;

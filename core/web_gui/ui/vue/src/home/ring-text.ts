@@ -1,12 +1,11 @@
 /* Ring texts: the center, the legend, the ring tooltip. */
 
-import type { PanelLevel } from "./home-view.ts";
 import type { RingRole } from "./ring-config.ts";
 import { roleGroups } from "./ring-members.ts";
 import type { RingMember } from "./ring-members.ts";
 import { busyLegendText } from "./exit-busy-texts.ts";
 import {
-  HOME_LINK_ONLINE, HOME_RING_ALONE, HOME_RING_NO_NET, ringCenterMainText, ringClientGroupText, ringMembersOnlineText, ringViaGroupText, ringViaLegendText,
+  HOME_RING_ONLINE, HOME_RING_ALONE, HOME_RING_NO_NET, ringCenterMainText, ringClientGroupText, ringMembersOnlineText, ringViaGroupText, ringViaLegendText,
   TIP_EXIT_BUSY, TIP_EXIT_NONE, TIP_EXIT_RELAYED, TIP_NO_MEMBERS, tipExitLine, tipListLine,
 } from "./home-flow-texts.ts";
 
@@ -23,9 +22,9 @@ export interface RingLegendItem {
   busy?: true;
 }
 
-export function ringCenter(members: RingMember[], level: PanelLevel): RingCenter {
-  if (members.length > 0) return { main: ringCenterMainText(members.filter((m) => m.role !== "offline").length, members.length), sub: HOME_LINK_ONLINE };
-  return { main: level === "green" ? HOME_RING_ALONE : HOME_RING_NO_NET, sub: "" };
+export function ringCenter(members: RingMember[], inTown: boolean): RingCenter {
+  if (members.length > 0) return { main: ringCenterMainText(members.filter((m) => m.role !== "offline").length, members.length), sub: HOME_RING_ONLINE };
+  return { main: inTown ? HOME_RING_ALONE : HOME_RING_NO_NET, sub: "" };
 }
 
 /** Bucket of the center line length: s — up to 6 chars ("2 of 2"), m — 7–8, l — 9 and more ("999 of 999"). */

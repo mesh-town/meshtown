@@ -1,6 +1,6 @@
 /* Texts of the "Settings" section: the page, the save bar, field captions, notes and action messages. */
 
-import { NET_NAME } from "../common/words.ts";
+import { NET_NAME, SETTINGS_TITLE_SOCKS_STRICT } from "../common/words.ts";
 import { forDevice } from "../common/device.ts";
 import { stoppedNote } from "../common/pac-texts.ts";
 import type { StopFacts } from "../common/pac-texts.ts";
@@ -66,7 +66,7 @@ export const SETTINGS_DESC_TUNNEL = "Apps from the Apps tab send their traffic t
 export const SETTINGS_TITLE_SOCKS_ENABLED = "Browser proxy";
 export const SETTINGS_DESC_SOCKS_ENABLED = "Lets the browser and apps with a proxy setting open sites through " + NET_NAME + ". The virtual network uses this proxy too. If you turn the proxy off, the virtual network does not work.";
 export const SETTINGS_TITLE_SOCKS_PORT = "Proxy port (SOCKS5 and HTTP)";
-export const SETTINGS_TITLE_SOCKS_STRICT = "Open no sites while " + NET_NAME + " or your exit is unavailable";
+export { SETTINGS_TITLE_SOCKS_STRICT };
 export const SETTINGS_DESC_SOCKS_STRICT = "If " + NET_NAME + " or your exit is unavailable, a browser that uses the setup address opens no sites. Without this setting, it opens sites directly. Use this for services that refuse sign-ins from another country. If your exit is offline, a proxy you enter by hand follows this setting too. When the virtual network is on, the chosen apps can't connect while " + NET_NAME + " is stopped. The virtual network takes a change when you turn it on again.";
 export const SETTINGS_TITLE_SOCKS_ACCESS = "Devices that can use the browser proxy";
 export const SETTINGS_TITLE_CHECKS_ENABLED = "Check sites automatically";

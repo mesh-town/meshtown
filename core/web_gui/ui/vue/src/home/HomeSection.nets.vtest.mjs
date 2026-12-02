@@ -16,7 +16,7 @@ const EXIT_ID = "dddd4444";
 const EXIT_FULL = "D".repeat(64);
 const INVITE = "mesh-invite2-SECRETSECRET";
 const goneText = (net) => `p is no longer in "${net}" — sites won’t open through it.`;
-const offlineText = (net) => `p (${net}) is offline — sites won't open until it's back.`;
+const offlineText = (net) => `p (${net}) is offline — sites open directly and see where you really are.`;
 
 afterEach(unmountPage);
 
@@ -38,7 +38,7 @@ describe("Home with two networks", () => {
 
     it("tells in each row how many members are online", async () => {
       const { wrapper } = await setup();
-      for (const row of rowsOf(wrapper)) expect(centerOf(row), "1 of 2 members online").toBe("1 of 2 online");
+      for (const row of rowsOf(wrapper)) expect(centerOf(row), "1 of 2 members online").toBe("1 of 2 others online");
     });
 
     it("each net tile has a ring", async () => {
@@ -92,8 +92,8 @@ describe("Home with two networks", () => {
   describe("a network has no connection", () => {
     it("its ring counts nobody online", async () => {
       const { wrapper } = await setup({ patchB: { state: stateB({ others: "offline" }) } });
-      expect(centerOf(rowsOf(wrapper)[1])).toBe("0 of 2 online");
-      expect(centerOf(rowsOf(wrapper)[0])).toBe("1 of 2 online");
+      expect(centerOf(rowsOf(wrapper)[1])).toBe("0 of 2 others online");
+      expect(centerOf(rowsOf(wrapper)[0])).toBe("1 of 2 others online");
     });
   });
 

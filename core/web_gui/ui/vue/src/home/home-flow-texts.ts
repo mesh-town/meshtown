@@ -39,11 +39,14 @@ export const HOME_LINUX_MANUAL = "Choose manual configuration. Enter the values 
 // exit-list.ts, home-view.ts
 export const HOME_WAIT_STARTING = NET_NAME + " is starting…";
 export const HOME_WAIT_STOPPING = NET_NAME + " is stopping…";
-export const HOME_DIRECT_PICK = "Sites that don't open directly will open when you choose a member below.";
+export const HOME_DIRECT_PICK = "Sites that don't open directly may open when you choose a member below.";
 export const HOME_DIRECT_NONE = "No member offers their connection as an exit yet.";
 export const HOME_EXIT_CHOSEN_FALLBACK = "the chosen member";
 export const HOME_EXITS_OFFLINE = "The chosen members are offline";
+export const HOME_EXITS_NOT_OFFERED = "The chosen members no longer offer an exit";
 export const offlinePeerText = (label: string): string => label + " is offline";
+export const notOfferedPeerText = (label: string): string => label + " no longer offers an exit";
+export const HOME_PROXY_OFF_PANEL = "The browser proxy is off. The browser opens sites without " + NET_NAME + ".";
 
 // home-actions.ts
 export const HOME_SAVED = "Saved";
@@ -72,7 +75,8 @@ export const HOME_REACH_ISSUER_AND_ONE = "If possible, keep this computer on unt
 export const HOME_INVITE_EMPTY = "Paste the invite first.";
 export const HOME_INVITE_INVALID = "This doesn't look like an invite. Copy the whole invite again and paste it here.";
 export const HOME_LABEL_EMPTY = "Enter a name, for example \"family\".";
-export const JOIN_STALLED = NET_NAME + " didn't respond after joining the town. Look in the \"Log\" tab for details.";
+export const JOIN_STALLED = NET_NAME + " didn't respond after joining the town. Open the \"Diagnostics\" tab and look in the log for details.";
+export const JOIN_STALLED_APP = NET_NAME + " didn't respond after joining the town. Try again later.";
 export const JOIN_STALLED_SILENT = NET_NAME + " didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started " + NET_NAME + ".";
 export const JOIN_WAITING = "Invite sent. Waiting for a member of the town to come online and accept this computer. This page will update.";
 export const waitingStatusText = (netQuoted: string): string =>
@@ -98,9 +102,10 @@ export const inviteWaitingText = (netQuoted: string): string =>
 export const ringCenterMainText = (online: number, total: number): string => `${online} of ${total}`;
 export const HOME_RING_ALONE = "only you";
 export const HOME_RING_NO_NET = "no town";
+export const HOME_RING_ONLINE = "others online";
 export const ringViaGroupText = (n: number): string => `Exits: ${n}`;
 export const ringClientGroupText = (n: number): string => `Opening sites through you: ${n}`;
-export const ringMembersOnlineText = (online: number, total: number): string => `${online} of ${total} ${total === 1 ? "member" : "members"} online`;
+export const ringMembersOnlineText = (online: number, total: number): string => `${online} of ${total} other ${total === 1 ? "member" : "members"} online`;
 export const ringViaLegendText = (label: string, relayed = false): string =>
   `Your exit: ${label}${relayed ? " — through another member" : ""}`;
 // The ring tooltip lines.

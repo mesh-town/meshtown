@@ -262,7 +262,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
     homeTab,
     activeTab: computed(() => activeTabOf(homeTab.value, mode.value)),
     joinSent, progress, panel,
-    ring: computed(() => (multi.value || panel.value.busy ? null : ringView(store.state, panel.value.level))),
+    ring: computed(() => (multi.value || panel.value.busy ? null : ringView(store.state))),
     order: computed(() => cardOrder(store.state, HOME_ORDER, multi.value)),
     multi,
     netRows: computed(() => shownBriefs(store).map((b) => ({ ...netRowView(b, store.slots[b.id], netName(store.nets, b.id)), ring: netRing(store, b.id) }))),

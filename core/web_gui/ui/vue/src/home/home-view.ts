@@ -16,17 +16,18 @@ import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from
 import { exitCandidates } from "./exit-list.ts";
 import type { SetupMark } from "./home-actions.ts";
 import {
-  HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_OFFLINE, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_ONLINE, HOME_LINK_SLOWER,
-  HOME_WAIT_STARTING, HOME_WAIT_STOPPING, offlinePeerText, rttMsText,
+  HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_NOT_OFFERED, HOME_EXITS_OFFLINE, HOME_PROXY_OFF_PANEL, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_ONLINE, HOME_LINK_SLOWER,
+  HOME_WAIT_STARTING, HOME_WAIT_STOPPING, notOfferedPeerText, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
 import {
   HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
 } from "./home-card-texts.ts";
 import type { JoinProgress } from "./join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
+import { peersWhoText } from "../peers/peers-texts.ts";
 import {
-  NETS_DIRECT, NETS_JUST_YOU, NETS_NO_CONNECTION, netsAdmittingTail, netsChipShort, netsChipText, netsExitOfflineText, netsExitRemovedText,
-  netsNoLinkText, netsOnlineText, netsViaText,
+  NETS_DIRECT, NETS_NO_CONNECTION, netsAdmittingTail, netsChipShort, netsChipText, netsExitOfflineText, netsExitRemovedText,
+  netsNoLinkText, netsViaText,
 } from "./nets-texts.ts";
 
 type Snapshot = Partial<NodeState> | null;
@@ -72,7 +73,7 @@ export const HOME_ORDER: OrderVariant = "V";
 
 const MARK_STEPS = new Map<string | null, number>([["exit", 2], ["browser", 3]]);
 
-function hasNet(state: Snapshot): boolean {
+export function hasNet(state: Snapshot): boolean {
   return !!(state && state.network);
 }
 
@@ -146,7 +147,15 @@ export function panelCoversVpn(p: StatePanelView): boolean {
   return p.actions.includes("vpn-on") || (p.busy === true && p.main === HOME_VPN_STARTING);
 }
 
+// The proxy is off and the virtual network does not carry the traffic: the browser opens sites without the program.
+function proxyOffPanel(state: Partial<NodeState>, ctx: PanelCtx | undefined, level: PanelLevel): StatePanelView | null {
+  if (!state.socks || ctx?.vpn || ctx?.multi || inAppPage() || proxyView(state).on) return null;
+  return { ...panel(level, HOME_PROXY_OFF_PANEL), line: HOME_PROXY_OFF_PANEL };
+}
+
 function directPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
+  const off = proxyOffPanel(state, ctx, "green");
+  if (off) return off;
   if (ctx?.multi) return { ...panel("green", NETS_DIRECT, HOME_DIRECT_PICK) };
   const some = exitCandidates(state, [], []).length > 0;
   const line = inAppPage() ? ROUTE_LINE_APP_DIRECT : ROUTE_LINE_DIRECT;
@@ -175,6 +184,8 @@ function exitPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   const peer = peers.find((p) => active && p.id_full === active.id_full);
   const net = active && ctx?.multi ? ctx.netOf(active.id_full) : null;
   if (exitIsBusy(active)) return busyPanel(active, who, net);
+  const off = proxyOffPanel(state, ctx, "green");
+  if (off) return off;
   if (net !== null) return { ...panel("green", netsViaText(who, net), linkTail(peer)) };
   const app = inAppPage();
   const line = app ? routeLineAppViaText(who) : routeLineViaText(who);
@@ -182,19 +193,26 @@ function exitPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   return { ...panel("green", app ? line : via, linkTail(peer)), line };
 }
 
-function multiUnavailable(exit: ChosenExit, who: string, ctx: PanelCtx): StatePanelView | null {
+function multiUnavailable(exit: ChosenExit, who: string, ctx: PanelCtx, strict: boolean): StatePanelView | null {
   const net = ctx.netOf(exit.id_full);
   if (net === null) return null;
-  const text = exit.removed ? netsExitRemovedText(who, net) : ctx.linkDown?.(exit.id_full) ? netsNoLinkText(who, net) : netsExitOfflineText(who, net);
+  const text = exit.removed ? netsExitRemovedText(who, net) : ctx.linkDown?.(exit.id_full) ? netsNoLinkText(who, net) : netsExitOfflineText(who, net, strict);
   return panel("red", text, "", ["pick-other"]);
+}
+
+// An exit that is online but no longer offers an exit is not "offline".
+function unavailableWho(exits: ChosenExit[], peers: PeerInfo[]): string {
+  const stopped = exits.length > 0 && exits.every((e) => e.online && e.exit !== true);
+  if (exits.length !== 1) return stopped ? HOME_EXITS_NOT_OFFERED : HOME_EXITS_OFFLINE;
+  const label = peerLabel(exits[0], false, peers);
+  return stopped ? notOfferedPeerText(label) : offlinePeerText(label);
 }
 
 function unavailablePanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView {
   const exits: ChosenExit[] = state.route?.exits || [];
-  const multi = ctx?.multi && exits.length === 1 ? multiUnavailable(exits[0], peerLabel(exits[0], false, state.peers || []), ctx) : null;
+  const multi = ctx?.multi && exits.length === 1 ? multiUnavailable(exits[0], peerLabel(exits[0], false, state.peers || []), ctx, state.socks?.strict === true) : null;
   if (multi) return multi;
-  const who = exits.length === 1 ? offlinePeerText(peerLabel(exits[0], false, state.peers || [])) : HOME_EXITS_OFFLINE;
-  return panel("red", who + " — " + (state.socks?.strict === true ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL), "", ["pick-other", "direct"]);
+  return panel("red", unavailableWho(exits, state.peers || []) + " — " + (state.socks?.strict === true ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL), "", ["pick-other", "direct"]);
 }
 
 const ROUTE_PANELS = new Map<string | undefined, (state: Partial<NodeState>, ctx?: PanelCtx) => StatePanelView>([["exit", exitPanel], ["unavailable", unavailablePanel]]);
@@ -248,8 +266,7 @@ export interface NetRowView {
 }
 
 function netSummary(brief: NetBrief): string {
-  if (brief.peers_total === 0) return NETS_JUST_YOU;
-  return brief.peers_online > 0 ? netsOnlineText(brief.peers_online, brief.peers_total) : NETS_NO_CONNECTION;
+  return peersWhoText(brief.peers_online, brief.peers_total);
 }
 
 function tileHint(known: boolean, admitting: number): string {

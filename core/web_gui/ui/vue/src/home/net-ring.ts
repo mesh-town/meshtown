@@ -24,5 +24,5 @@ function stateForRing(store: Store, slot: string): Partial<NodeState> | null {
 export function netRing(store: Store, slot: string): NetRing {
   const known = store.slots[slot]?.state != null;
   const members = ringMembers(stateForRing(store, slot));
-  return { members, center: ringCenter(members, known ? "green" : "grey") };
+  return { members, center: ringCenter(members, known) };
 }

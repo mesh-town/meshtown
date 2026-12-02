@@ -3,7 +3,7 @@
 // from the store: on a PUT refusal the value returns, and Vue redraws the radio button) and "Check site".
 // `bare` — without the card, the header and the site check (setup step 3); the `#exit-explain` paragraph about "exit"
 // is always visible: it is the only place where the word is explained.
-import { inject } from "vue";
+import { computed, inject } from "vue";
 import { exitViaText } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { countryTag, exitMetaText, exitBusyMark, exitValue, notOffered } from "./exit-list.ts";
@@ -11,7 +11,7 @@ import {
   HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, HOME_FIND_LEAD,
   HOME_FIND_NO_NET, HOME_FIND_PLACEHOLDER, findCheckingText, findEmptyText, findOkText,
 } from "./home-card-texts.ts";
-import { NETS_EXIT_ALL, NETS_EXIT_NONE_IN, NETS_EXIT_NOT_OFFERED, NETS_EXIT_NO_NET } from "./nets-texts.ts";
+import { NETS_EXIT_ALL, NETS_EXIT_NONE_IN, netsExitNoNetText, netsExitNotOfferedText } from "./nets-texts.ts";
 import { useHomeContext } from "./use-home.ts";
 import { WIZ_EXIT_LIST_HINT } from "./wizard/wizard-texts.ts";
 import Card from "../common/ui/Card.vue";
@@ -19,6 +19,7 @@ import Stack from "../common/ui/Stack.vue";
 
 defineProps<{ bare?: boolean }>();
 const store = inject(STORE_KEY)!;
+const strict = computed(() => store.state?.socks?.strict === true);
 const { form, candidates, exitGroups, multi, findView, hasNet, searching, warning, noProxyNet, ...h } = useHomeContext(store);
 </script>
 
@@ -34,15 +35,15 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
         <h3 v-if="multi" class="exit-group-title" :data-slot="g.slot">{{ g.title }}</h3>
         <template v-for="c in g.items" :key="c.idFull">
         <label class="exit-row"><input type="radio" name="exit-choice" class="exit-choice" :data-id="c.idFull" :data-slot="g.slot" :value="exitValue(g.slot, c.idFull, multi)" :disabled="c.blocked" v-model="form.exitChoice" @change="h.chooseExit(exitValue(g.slot, c.idFull, multi))"><span class="exit-label-text" :data-id="c.idFull">{{ c.label }}{{ countryTag(c) }}</span><span class="exit-meta" :data-id="c.idFull">{{ exitMetaText(c) }}<span v-if="exitBusyMark(c)" class="exit-busy">{{ exitBusyMark(c) }}</span></span></label>
-        <p v-if="notOffered(c)" class="hint alert exit-not-offered" :data-slot="g.slot">{{ NETS_EXIT_NOT_OFFERED(c.label) }}</p>
+        <p v-if="notOffered(c)" class="hint alert exit-not-offered" :data-slot="g.slot">{{ netsExitNotOfferedText(c.label, strict) }}</p>
         </template>
         <p v-if="multi && !g.items.length" class="hint exit-group-none" :data-slot="g.slot">{{ NETS_EXIT_NONE_IN }}</p>
       </template>
       <p v-if="!candidates.length && searching" class="hint" id="exit-searching"><span class="spinner" aria-hidden="true"></span> {{ HOME_EXIT_SEARCHING }}</p>
       <p v-else-if="!candidates.length && !multi" class="hint">{{ HOME_EXIT_NONE }}</p>
-      <p v-if="noProxyNet" class="hint alert" id="exit-no-net">{{ NETS_EXIT_NO_NET }}</p>
+      <p v-if="noProxyNet" class="hint alert" id="exit-no-net">{{ netsExitNoNetText(strict) }}</p>
     </div>
-    <p v-if="!multi" class="hint" id="exit-list-hint" :hidden="!candidates.length">{{ store.state?.socks?.strict === true ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}<template v-if="!bare">{{ " " }}<a href="#settings" class="link-more" id="exit-list-change">{{ HOME_EXIT_LIST_CHANGE }}</a></template></p>
+    <p v-if="!multi" class="hint" id="exit-list-hint" :hidden="!candidates.length">{{ strict ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}<template v-if="!bare">{{ " " }}<a href="#settings" class="link-more" id="exit-list-change">{{ HOME_EXIT_LIST_CHANGE }}</a></template></p>
     <p class="field-status" :class="form.exitStatus.cls" id="exit-list-status" role="status" :hidden="!form.exitStatus.text">{{ form.exitStatus.text }}</p>
     <template v-if="!bare">
       <div v-if="hasNet" class="hero-row">

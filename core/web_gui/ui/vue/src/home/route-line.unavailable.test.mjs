@@ -16,17 +16,25 @@ function unavailableIn(store, slot, mutate = () => {}) {
 }
 
 const WONT = { level: "red", text: "Sites won't open" };
+const DIRECT = { level: "red", text: "Exit unavailable, sites open directly" };
+const strict = (s) => { s.socks = { ...(s.socks || {}), strict: true }; };
 
 describe("routeLine with an unavailable route", () => {
   it("proxy in a non-leading slot, exit offline: won't open, red", () => {
     const store = netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]);
-    unavailableIn(store, "k7q2xa", (s) => s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }));
+    unavailableIn(store, "k7q2xa", (s) => { s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }); strict(s); });
     expect(routeLine(store)).toEqual(WONT);
+  });
+
+  it("proxy in a non-leading slot, exit offline, strict is off: sites open directly", () => {
+    const store = netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]);
+    unavailableIn(store, "k7q2xa", (s) => s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }));
+    expect(routeLine(store)).toEqual(DIRECT);
   });
 
   it("proxy in a non-leading slot, exit missing from the peers: won't open, red", () => {
     const store = netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]);
-    unavailableIn(store, "k7q2xa", (s) => { s.peers = s.peers.filter((p) => p.id_full !== Y); });
+    unavailableIn(store, "k7q2xa", (s) => { s.peers = s.peers.filter((p) => p.id_full !== Y); strict(s); });
     expect(routeLine(store)).toEqual(WONT);
   });
 

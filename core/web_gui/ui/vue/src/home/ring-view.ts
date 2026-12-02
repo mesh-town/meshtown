@@ -2,7 +2,7 @@
 
 import { onUnmounted, reactive } from "vue";
 import type { NodeState } from "../core/api-types.ts";
-import type { PanelLevel } from "./home-view.ts";
+import { hasNet } from "./home-view.ts";
 import { RING } from "./ring-config.ts";
 import { ringMembers } from "./ring-members.ts";
 import type { RingMember } from "./ring-members.ts";
@@ -17,10 +17,10 @@ export interface RingView {
   relaying: boolean;
 }
 
-export function ringView(state: Partial<NodeState> | null, level: PanelLevel): RingView | null {
+export function ringView(state: Partial<NodeState> | null): RingView | null {
   if (state === null) return null;
   const members = ringMembers(state);
-  return { members, center: ringCenter(members, level), legend: ringLegend(members), relaying: state.transport?.relay?.serving === true };
+  return { members, center: ringCenter(members, hasNet(state)), legend: ringLegend(members), relaying: state.transport?.relay?.serving === true };
 }
 
 const NARROW_QUERY = "(max-width: 599px)";

@@ -5,33 +5,28 @@ import { ringCenter, ringLegend } from "./ring-text.ts";
 
 describe("ringCenter", () => {
   describe("no members", () => {
-    it("green level — \"only you\"", () => {
-      expect(ringCenter([], "green")).toEqual({ main: "only you", sub: "" });
+    it("in a town — \"only you\"", () => {
+      expect(ringCenter([], true)).toEqual({ main: "only you", sub: "" });
     });
 
-    it("red level — \"no network\"", () => {
-      expect(ringCenter([], "red")).toEqual({ main: "no town", sub: "" });
-    });
-
-    it("grey level — \"no network\"", () => {
-      expect(ringCenter([], "grey")).toEqual({ main: "no town", sub: "" });
+    it("no town — \"no town\", whatever the panel color", () => {
+      expect(ringCenter([], false)).toEqual({ main: "no town", sub: "" });
     });
   });
 
   describe("members present", () => {
     it("\"N of M\": N not offline, M all members", () => {
       const m = members({ via: 1, client: 2, online: 3, offline: 4 });
-      expect(ringCenter(m, "green")).toEqual({ main: "6 of 10", sub: "online" });
+      expect(ringCenter(m, true)).toEqual({ main: "6 of 10", sub: "others online" });
     });
 
     it("all offline — \"0 of 3\"", () => {
-      expect(ringCenter(members({ offline: 3 }), "green")).toEqual({ main: "0 of 3", sub: "online" });
+      expect(ringCenter(members({ offline: 3 }), true)).toEqual({ main: "0 of 3", sub: "others online" });
     });
 
-    it("the level does not affect the text", () => {
+    it("the town flag does not affect the text", () => {
       const m = members({ online: 2, offline: 1 });
-      expect(ringCenter(m, "red")).toEqual(ringCenter(m, "green"));
-      expect(ringCenter(m, "grey")).toEqual(ringCenter(m, "green"));
+      expect(ringCenter(m, false)).toEqual(ringCenter(m, true));
     });
   });
 });
@@ -54,17 +49,17 @@ describe("ringLegend", () => {
     expect(ringLegend(m)).toEqual([
       { role: "via", text: "Your exit: Dad-PC", relayed: false },
       { role: "client", text: "Opening sites through you: 5", relayed: false },
-      { role: "online", text: "34 of 40 members online", relayed: false },
+      { role: "online", text: "34 of 40 other members online", relayed: false },
     ]);
   });
 
   it("online line counts members that are not offline, over all members", () => {
     const m = members({ client: 5, online: 28, offline: 6 });
-    expect(ringLegend(m).find((l) => l.role === "online").text).toBe("33 of 39 members online");
+    expect(ringLegend(m).find((l) => l.role === "online").text).toBe("33 of 39 other members online");
   });
 
   it("one member — singular", () => {
-    expect(ringLegend(members({ online: 1 }))[0].text).toBe("1 of 1 member online");
+    expect(ringLegend(members({ online: 1 }))[0].text).toBe("1 of 1 other member online");
   });
 
   it("several exits — a count line", () => {
@@ -85,7 +80,7 @@ describe("exit through another member", () => {
   it("the legend says it verbatim and marks the dot", () => {
     expect(ringLegend([via])).toEqual([
       { role: "via", text: "Your exit: nas — through another member", relayed: true },
-      { role: "online", text: "1 of 1 member online", relayed: false },
+      { role: "online", text: "1 of 1 other member online", relayed: false },
     ]);
   });
 });
@@ -95,7 +90,7 @@ describe("online members through another member", () => {
 
   it("the legend does not split them off: one online line", () => {
     expect(ringLegend([on("a", false), on("b", true), on("c", true)])).toEqual([
-      { role: "online", text: "3 of 3 members online", relayed: false },
+      { role: "online", text: "3 of 3 other members online", relayed: false },
     ]);
   });
 });

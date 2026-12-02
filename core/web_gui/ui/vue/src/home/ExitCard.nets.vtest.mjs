@@ -10,7 +10,7 @@ import { acceptOverview } from "../core/overview.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { baseConfig, baseState } from "../testing/section.mjs";
 import ExitCard from "./ExitCard.vue";
-import { NETS_EXIT_NONE_IN, NETS_EXIT_NO_NET } from "./nets-texts.ts";
+import { NETS_EXIT_NONE_IN, netsExitNoNetText } from "./nets-texts.ts";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
@@ -125,7 +125,7 @@ describe("ExitCard with several networks", () => {
   describe("no network carries the proxy", () => {
     it("says the chosen exit's network is gone", () => {
       const { wrapper } = setup(threeNets({ proxy: null, chosen: NET_B }));
-      expect(wrapper.text()).toContain(NETS_EXIT_NO_NET);
+      expect(wrapper.text()).toContain(netsExitNoNetText(false));
     });
 
     it("checks none of the exit rows, even though a network lists an exit", () => {
@@ -135,7 +135,7 @@ describe("ExitCard with several networks", () => {
 
     it("does not say it when some network carries the proxy", () => {
       const { wrapper } = setup(threeNets({ proxy: NET_B, chosen: NET_B }));
-      expect(wrapper.text()).not.toContain(NETS_EXIT_NO_NET);
+      expect(wrapper.text()).not.toContain(netsExitNoNetText(false));
     });
   });
 
@@ -180,7 +180,7 @@ describe("ExitCard with one network", () => {
   });
 
   it("says nothing about a missing proxy network", () => {
-    expect(setup(oneNet()).wrapper.text()).not.toContain(NETS_EXIT_NO_NET);
+    expect(setup(oneNet()).wrapper.text()).not.toContain(netsExitNoNetText(false));
   });
 });
 

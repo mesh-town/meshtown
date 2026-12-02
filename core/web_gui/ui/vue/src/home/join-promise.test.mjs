@@ -4,17 +4,20 @@
  * if `store.absence` is not null, otherwise `STALLED`. `starting`, `offline`, `online` and a snapshot without a status with a new
  * `boot_id` — a running node (a lone live node in the network holds `offline` for the whole deadline). The deadline fires by calling `timers[i].fn()`. */
 
-import { describe, it } from "vitest";
+import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
 import * as joinActions from "./join-actions.ts";
 import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
-const STALLED = "Mesh Town didn't respond after joining the town. Look in the \"Log\" tab for details.";
+const STALLED = "Mesh Town didn't respond after joining the town. Open the \"Diagnostics\" tab and look in the log for details.";
 const STALLED_SILENT = "Mesh Town didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
+const STALLED_APP = "Mesh Town didn't respond after joining the town. Try again later.";
 const PROMISED = /^Mesh Town is restarting/;
 const STATUSES = ["starting", "stopping", "offline", "online", undefined];
 const WORKING = STATUSES.filter((status) => status !== "stopping");
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("promise after joining", () => {
   describe("joining accepted", () => {
@@ -177,12 +180,19 @@ describe("promise after joining", () => {
   });
 
   describe("failure text", () => {
-    it("no markup, the \"Log\" tab is named in words", async () => {
+    it("in the app there is no Diagnostics tab: \"Try again later\"", async () => {
+      vi.stubGlobal("navigator", { userAgent: "MeshTownApp/1.0" });
+      const w = await joinedAt("boot-1");
+      deadline(w);
+      assert.equal(w.form.status, STALLED_APP);
+    });
+
+    it("no markup, the \"Diagnostics\" tab is named in words", async () => {
       const w = await joinedAt("boot-1");
       deadline(w);
       assert.equal(w.form.status, STALLED);
       assert.doesNotMatch(w.form.status, /[<>]|href/);
-      assert.match(w.form.status, /in the "Log" tab/);
+      assert.match(w.form.status, /Open the "Diagnostics" tab/);
     });
   });
 });

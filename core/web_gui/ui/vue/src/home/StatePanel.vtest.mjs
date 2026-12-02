@@ -24,9 +24,9 @@ describe("StatePanel", () => {
     expect(w.emitted("pick-other")).toHaveLength(1);
   });
 
-  it("\"Open sites directly\" emits direct, and there is no other button", async () => {
+  it("\"Stop using an exit\" emits direct, and there is no other button", async () => {
     const w = mountPanel({ level: "yellow", main: "m", sub: "", actions: ["direct"] });
-    expect(w.findAll("button").map((b) => b.text())).toEqual(["Open sites directly"]);
+    expect(w.findAll("button").map((b) => b.text())).toEqual(["Stop using an exit"]);
     await w.get("button").trigger("click");
     expect(w.emitted("direct")).toHaveLength(1);
   });
@@ -68,7 +68,7 @@ describe("StatePanel > member ring", () => {
         { role: "offline", label: "c", idFull: "c", relayed: false },
       ];
       const w = mountWithRing({}, { members, center: { main: "3 of 4", sub: "online" }, legend: ringLegend(members) });
-      expect(w.findAll("ul.ring-legend > li").map((li) => li.text())).toEqual(["Your exit: nas", "3 of 4 members online"]);
+      expect(w.findAll("ul.ring-legend > li").map((li) => li.text())).toEqual(["Your exit: nas", "3 of 4 other members online"]);
       const sub = w.get(".state-sub").element;
       expect(sub.compareDocumentPosition(w.get("ul.ring-legend").element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

@@ -8,7 +8,7 @@ import { NET_NAME } from "../../common/words.ts";
 import { WHAT_DETAILS_LABEL, WHICH_MODE_URL, whatDetailsText } from "./mode-texts.ts";
 
 const LISTEN = "127.0.0.1:1080";
-const BROWSER = "The browser gets the setup address (a PAC file) or the proxy 127.0.0.1:1080, SOCKS5. Nothing changes in the system.";
+const BROWSER = "Firefox gets the setup address (a PAC file) or the proxy 127.0.0.1:1080, SOCKS5. Nothing changes in the system. Other browsers use the system setting: choose \"In all apps\" for them.";
 const PROXY = `The setup address is a PAC file that ${NET_NAME} provides. It tells apps to use the local proxy 127.0.0.1:1080 (SOCKS5 and HTTP). Only apps that use the system proxy follow it. Games, some messaging apps and command-line tools connect directly. Only TCP traffic goes through ${NET_NAME}.`;
 const TUNNEL = `A system service adds a virtual network adapter. It sends the traffic of the chosen apps to ${NET_NAME}: all TCP ports, UDP and DNS. ${NET_NAME} finds the apps by program name (.exe on Windows, .app on macOS). Other apps connect directly. The virtual network does not start while another VPN is on: a computer can use only one VPN at a time.`;
 

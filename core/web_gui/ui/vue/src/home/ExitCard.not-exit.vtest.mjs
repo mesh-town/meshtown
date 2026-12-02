@@ -5,7 +5,7 @@ import { mount } from "@vue/test-utils";
 import { STORE_KEY } from "../core/store.ts";
 import { netsStore } from "../testing/nets-store.mjs";
 import ExitCard from "./ExitCard.vue";
-import { NETS_EXIT_NOT_OFFERED } from "./nets-texts.ts";
+import { netsExitNotOfferedText } from "./nets-texts.ts";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
@@ -32,7 +32,7 @@ describe("ExitCard, the chosen exit is not an exit any more", () => {
   it("shows \"not an exit\" and the hint under the row", () => {
     show(twoNets([{ full: X, exit: false }]));
     expect(metaOf(X)).toBe("not an exit");
-    expect(wrapper.get(HINT).text()).toBe(NETS_EXIT_NOT_OFFERED("exit-d"));
+    expect(wrapper.get(HINT).text()).toBe(netsExitNotOfferedText("exit-d", false));
     expect(wrapper.get(HINT).attributes("data-slot")).toBe("main");
   });
 

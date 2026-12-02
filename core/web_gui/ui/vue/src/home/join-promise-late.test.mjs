@@ -9,7 +9,7 @@ import { nextTick } from "vue";
 import { ApiError } from "../core/api.ts";
 import { joinNetwork, setup } from "../testing/join-setup.mjs";
 
-const STALLED = "Mesh Town didn't respond after joining the town. Look in the \"Log\" tab for details.";
+const STALLED = "Mesh Town didn't respond after joining the town. Open the \"Diagnostics\" tab and look in the log for details.";
 const STALLED_SILENT = "Mesh Town didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started Mesh Town.";
 
 describe("deadline failure and a late snapshot", () => {
