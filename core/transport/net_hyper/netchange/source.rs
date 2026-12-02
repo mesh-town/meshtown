@@ -1,5 +1,6 @@
 //! Source of network change events: the network fingerprint and a wrapper over `netwatch`.
 
+use super::change::Change;
 use crate::iface_bind::{is_own_adapter, is_own_interface};
 use crate::transport::net::stream::BoxFuture;
 use n0_watcher::{Direct, Watcher};
@@ -9,10 +10,10 @@ use std::net::{IpAddr, Ipv4Addr};
 use tokio::time::Instant;
 
 /// What happened to the node's network.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NetEvent {
     /// Address, default route or wake-up: there is a network, but a different one.
-    Changed,
+    Changed(Change),
     /// No usable network is left.
     Lost,
 }
@@ -61,20 +62,41 @@ pub(crate) fn net_event_between(
 ) -> Option<NetEvent> {
     match (prev, next) {
         (Some(_), None) => Some(NetEvent::Lost),
-        (None, Some(_)) => Some(NetEvent::Changed),
-        (Some(a), Some(b)) if a != b => Some(NetEvent::Changed),
+        (None, Some(b)) => Some(NetEvent::Changed(Change::Online {
+            route: b.route.clone(),
+        })),
+        (Some(a), Some(b)) => change_between(a, b).map(NetEvent::Changed),
         _ => None,
     }
+}
+
+/// The first difference, in the order: route, addresses, wake-up.
+fn change_between(a: &Fingerprint, b: &Fingerprint) -> Option<Change> {
+    if a.route != b.route {
+        return Some(Change::Route {
+            from: a.route.clone(),
+            to: b.route.clone(),
+        });
+    }
+    if a.addrs != b.addrs {
+        return Some(Change::Addrs {
+            route: b.route.clone(),
+            from: a.addrs.clone(),
+            to: b.addrs.clone(),
+        });
+    }
+    (a.woke != b.woke).then_some(Change::Woke)
 }
 
 /// An interface that is up, with its addresses.
 pub(crate) type Seen = (String, Vec<IpAddr>);
 
-/// The fingerprint without the node's own tunnel adapter: its addresses are left out, and a default route through
-/// it counts as the route of `prev` (the tunnel's coming up or going down is not a change of the network).
-/// Another VPN's interface is counted like any other. Leaving the own adapters out never empties the fingerprint: when
-/// no usable address is left, the adapters with the tunnel's address count like any other (a physical network that
-/// happens to use that address is still a network).
+/// The fingerprint of the network. The default-route interface alone gives the addresses: an interface that
+/// comes and goes beside it (a bridge, a container, another VPN) is not a change of the network. The node's own
+/// tunnel adapter is left out, and a default route through it counts as the route of `prev`.
+/// Without such an interface (on Windows the route is not an interface name; the interface has no usable IPv4
+/// address; the route is the own adapter) the addresses of all interfaces but the own ones count. When none is
+/// left, the own ones count too (a physical network that happens to use the tunnel's address is still a network).
 pub(crate) fn fingerprint_without_own(
     seen: &[Seen],
     default_route: Option<&str>,
@@ -82,17 +104,32 @@ pub(crate) fn fingerprint_without_own(
     prev: Option<&Fingerprint>,
 ) -> Option<Fingerprint> {
     let route = route_before(default_route, prev);
+    route_interface_only(seen, route, woke)
+        .or_else(|| not_own(seen, route, woke))
+        .or_else(|| {
+            let all = seen.iter().flat_map(|(_, a)| a.iter().copied());
+            fingerprint(all, route, woke)
+        })
+}
+
+/// The addresses of the interface named by the route, if it is there and is not an own one.
+fn route_interface_only(
+    seen: &[Seen],
+    route: Option<&str>,
+    woke: Option<Instant>,
+) -> Option<Fingerprint> {
+    let name = route?;
+    let (_, addrs) = seen
+        .iter()
+        .find(|(n, a)| n == name && !is_own_interface(n, a))?;
+    fingerprint(addrs.iter().copied(), route, woke)
+}
+
+fn not_own(seen: &[Seen], route: Option<&str>, woke: Option<Instant>) -> Option<Fingerprint> {
     let others = seen
         .iter()
         .filter(|(name, addrs)| !is_own_interface(name, addrs));
-    let without = fingerprint(others.flat_map(|(_, a)| a.iter().copied()), route, woke);
-    without.or_else(|| {
-        fingerprint(
-            seen.iter().flat_map(|(_, a)| a.iter().copied()),
-            route,
-            woke,
-        )
-    })
+    fingerprint(others.flat_map(|(_, a)| a.iter().copied()), route, woke)
 }
 
 // On Windows the route is the string "0.0.0.0" whatever the adapter, so only the addresses give the event there.
@@ -103,49 +140,73 @@ fn route_before<'a>(route: Option<&'a str>, prev: Option<&'a Fingerprint>) -> Op
     }
 }
 
-fn fingerprint_of_state(state: &State, prev: Option<&Fingerprint>) -> Option<Fingerprint> {
-    let seen: Vec<Seen> = state
+fn seen_of_state(state: &State) -> Vec<Seen> {
+    state
         .interfaces
         .values()
         .filter(|i| i.is_up())
         .map(|i| (i.name().to_string(), i.addrs().map(|n| n.addr()).collect()))
-        .collect();
-    let route = state.default_route_interface.as_deref();
-    fingerprint_without_own(&seen, route, state.last_unsuspend, prev)
+        .collect()
+}
+
+/// The last known network; each reading gives the event relative to it, if any.
+pub(crate) struct Tracker {
+    prev: Option<Fingerprint>,
+}
+
+impl Tracker {
+    /// Starts from a reading; no event.
+    pub(crate) fn new(seen: &[Seen], route: Option<&str>, woke: Option<Instant>) -> Self {
+        Self {
+            prev: fingerprint_without_own(seen, route, woke, None),
+        }
+    }
+
+    /// Compares a reading with the last one and remembers it.
+    pub(crate) fn step(
+        &mut self,
+        seen: &[Seen],
+        route: Option<&str>,
+        woke: Option<Instant>,
+    ) -> Option<NetEvent> {
+        let now = fingerprint_without_own(seen, route, woke, self.prev.as_ref());
+        let event = net_event_between(&self.prev, &now);
+        self.prev = now;
+        event
+    }
+
+    fn step_state(&mut self, state: &State) -> Option<NetEvent> {
+        let route = state.default_route_interface.as_deref();
+        self.step(&seen_of_state(state), route, state.last_unsuspend)
+    }
 }
 
 /// The real source: the `netwatch` interface monitor.
 pub(crate) struct NetwatchSource {
     _monitor: Monitor,
     watcher: Direct<State>,
-    prev: Option<Fingerprint>,
+    tracker: Tracker,
 }
 
 impl NetwatchSource {
     pub(crate) async fn start() -> Result<Self, String> {
         let monitor = Monitor::new().await.map_err(|e| e.to_string())?;
         let mut watcher = monitor.interface_state();
-        let prev = fingerprint_of_state(&watcher.get(), None);
+        let state = watcher.get();
+        let route = state.default_route_interface.as_deref();
+        let tracker = Tracker::new(&seen_of_state(&state), route, state.last_unsuspend);
         Ok(Self {
             _monitor: monitor,
             watcher,
-            prev,
+            tracker,
         })
-    }
-
-    /// Compares the state with `prev` and remembers it; shared by `next` and `recheck`.
-    fn event_from(&mut self, state: &State) -> Option<NetEvent> {
-        let now = fingerprint_of_state(state, self.prev.as_ref());
-        let event = net_event_between(&self.prev, &now);
-        self.prev = now;
-        event
     }
 
     async fn next_event(&mut self) -> Option<NetEvent> {
         loop {
             self.watcher.updated().await.ok()?;
             let state = self.watcher.get();
-            if let Some(event) = self.event_from(&state) {
+            if let Some(event) = self.tracker.step_state(&state) {
                 return Some(event);
             }
         }
@@ -153,7 +214,7 @@ impl NetwatchSource {
 
     async fn recheck_event(&mut self) -> Option<NetEvent> {
         let state = State::new().await;
-        self.event_from(&state)
+        self.tracker.step_state(&state)
     }
 }
 

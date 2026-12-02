@@ -9,7 +9,7 @@ use tokio::task::JoinHandle;
 use tokio::time::{sleep, Instant};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Call {
+pub(super) enum Call {
     Close(u32, String),
     Suspend,
     Resume,
@@ -28,12 +28,12 @@ impl NetEvents for ChanEvents {
     }
     fn recheck(&mut self) -> BoxFuture<'_, Option<NetEvent>> {
         self.rechecks.fetch_add(1, Ordering::SeqCst);
-        Box::pin(async { self.answer })
+        Box::pin(async { self.answer.clone() })
     }
 }
 
 #[derive(Clone, Default)]
-struct Recorder {
+pub(super) struct Recorder {
     calls: Arc<Mutex<Vec<Call>>>,
     resume_at: Arc<Mutex<Option<Instant>>>,
     suspend_hold: Duration,
@@ -41,7 +41,7 @@ struct Recorder {
 }
 
 impl Recorder {
-    fn calls(&self) -> Vec<Call> {
+    pub(super) fn calls(&self) -> Vec<Call> {
         self.calls.lock().unwrap().clone()
     }
     fn push(&self, c: Call) {
@@ -110,11 +110,11 @@ fn rig_with(rec: Recorder, answer: Option<NetEvent>) -> Rig {
     }
 }
 
-fn closed(code: u32, reason: &str) -> Call {
+pub(super) fn closed(code: u32, reason: &str) -> Call {
     Call::Close(code, reason.to_string())
 }
 
-fn triple() -> Vec<Call> {
+pub(super) fn triple() -> Vec<Call> {
     vec![
         closed(CODE_NET_CHANGED, NET_CHANGED),
         Call::Suspend,
@@ -122,10 +122,22 @@ fn triple() -> Vec<Call> {
     ]
 }
 
+#[test]
+fn changed_line_names_the_change() {
+    let why = Change::Route {
+        from: "en0".into(),
+        to: "en1".into(),
+    };
+    let line = changed_line(&why, 3, 42);
+    assert!(line.contains("default route en0 -> en1"), "{line}");
+    assert!(line.contains("closed 3"), "{line}");
+    assert!(line.contains("42 ms"), "{line}");
+}
+
 #[tokio::test(start_paused = true)]
 async fn changed_closes_then_suspends_then_resumes() {
     let r = rig(Recorder::default());
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(5)).await;
     assert_eq!(r.rec.calls(), triple());
 }
@@ -134,7 +146,7 @@ async fn changed_closes_then_suspends_then_resumes() {
 async fn burst_inside_settle_reacts_once() {
     let r = rig(Recorder::default());
     for _ in 0..3 {
-        r.tx.send(NetEvent::Changed).unwrap();
+        r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
         sleep(Duration::from_millis(100)).await;
     }
     sleep(SETTLE_WINDOW + Duration::from_secs(2)).await;
@@ -148,9 +160,9 @@ async fn change_during_reaction_reacts_once_more() {
         ..Default::default()
     };
     let r = rig(rec);
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(SETTLE_WINDOW + Duration::from_millis(300)).await;
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(10)).await;
     let mut want = triple();
     want.extend(triple());
@@ -161,7 +173,7 @@ async fn change_during_reaction_reacts_once_more() {
 async fn reaction_ends_within_settle_plus_margin() {
     let r = rig(Recorder::default());
     let t0 = Instant::now();
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(3)).await;
     let at = r.rec.resume_at.lock().unwrap().expect("resume happened");
     assert!(
@@ -203,7 +215,7 @@ async fn changed_after_lost_resumes_without_second_suspend() {
     let r = rig(Recorder::default());
     r.tx.send(NetEvent::Lost).unwrap();
     sleep(Duration::from_secs(2)).await;
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(2)).await;
     let want = vec![
         closed(CODE_NET_CHANGED, NET_LOST),
@@ -217,7 +229,7 @@ async fn changed_after_lost_resumes_without_second_suspend() {
 #[tokio::test(start_paused = true)]
 async fn lost_inside_settle_after_changed_wins() {
     let r = rig(Recorder::default());
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_millis(100)).await;
     r.tx.send(NetEvent::Lost).unwrap();
     sleep(Duration::from_secs(5)).await;
@@ -233,9 +245,9 @@ async fn resume_error_keeps_loop_alive() {
         resume_fails: true,
         ..Default::default()
     });
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(2)).await;
-    r.tx.send(NetEvent::Changed).unwrap();
+    r.tx.send(NetEvent::Changed(Change::Woke)).unwrap();
     sleep(Duration::from_secs(2)).await;
     // The failed resume keeps the DHT asleep: the second change does not suspend again.
     let mut want = triple();
@@ -263,7 +275,7 @@ async fn source_end_ends_loop() {
 
 #[tokio::test(start_paused = true)]
 async fn lost_then_recheck_finds_network_resumes() {
-    let r = rig_with(Recorder::default(), Some(NetEvent::Changed));
+    let r = rig_with(Recorder::default(), Some(NetEvent::Changed(Change::Woke)));
     r.tx.send(NetEvent::Lost).unwrap();
     sleep(RECHECK_ASLEEP - Duration::from_secs(1)).await;
     assert!(!r.rec.calls().contains(&Call::Resume));
@@ -282,7 +294,7 @@ async fn recheck_without_network_stays_suspended() {
 
 #[tokio::test(start_paused = true)]
 async fn no_recheck_while_awake() {
-    let r = rig_with(Recorder::default(), Some(NetEvent::Changed));
+    let r = rig_with(Recorder::default(), Some(NetEvent::Changed(Change::Woke)));
     sleep(Duration::from_secs(60)).await;
     assert_eq!(r.rechecks.load(Ordering::SeqCst), 0);
     assert!(r.rec.calls().is_empty());
@@ -339,7 +351,7 @@ async fn failed_resume_keeps_rechecking() {
         resume_fails: true,
         ..Default::default()
     };
-    let r = rig_with(rec, Some(NetEvent::Changed));
+    let r = rig_with(rec, Some(NetEvent::Changed(Change::Woke)));
     r.tx.send(NetEvent::Lost).unwrap();
     sleep(RECHECK_ASLEEP + SETTLE_WINDOW + Duration::from_secs(1)).await;
     let seen = r.rechecks.load(Ordering::SeqCst);
