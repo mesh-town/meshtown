@@ -1,4 +1,4 @@
-/* The field "Send exit traffic through" in the This computer block of a network tab (`ExitIfaceField`), checked on the whole page
+/* The field "Send exit traffic through" in Settings → Advanced (`ExitIfaceField`), checked on the whole page
  * on a fake node with one network. Contract: the list is `#you-exit-iface` (a `select`; the value "" is "any network"), the warning
  * about the chosen interface is `#you-exit-iface-state`, the status of saving is `#you-exit-iface-status`. The field sits next to
  * the switch `#you-exit-toggle`: shown only when the network lets members open sites, never in the phone app. A choice is saved
@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
-import { NET_A, twoNets } from "../testing/overview-fixtures.mjs";
+import { twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { baseConfig } from "../testing/section.mjs";
 
@@ -22,10 +22,10 @@ beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
 
 describe("exit is on", () => {
-  it("shows the list next to the switch", async () => {
+  it("shows the list in Advanced, not in the This computer block", async () => {
     const page = await open();
-    expect(page.field().exists()).toBe(true);
-    expect(page.wrapper.find("#you-exit-toggle").exists()).toBe(true);
+    expect(page.wrapper.find("#settings-expert-details #you-exit-iface").exists()).toBe(true);
+    expect(page.wrapper.find("#you-block #you-exit-iface").exists()).toBe(false);
   });
 
   it("offers any network first, then the networks of this computer with tunnels first", async () => {
@@ -191,7 +191,7 @@ async function open({ exitOn = true, iface, info = null, readOnly = [], refuse =
   if (refuse) {
     node.routes["PUT /api/config"] = { status: 422, body: { error: "invalid", message: "not allowed", fields: [{ path: "exit.interface", message: REFUSED_TEXT }] } };
   }
-  return pageOf(node, await mountPage(node, { hash: "peers/" + NET_A + "/device" }));
+  return pageOf(node, await mountPage(node, { hash: "settings" }));
 }
 
 function pageOf(node, { wrapper, store }) {

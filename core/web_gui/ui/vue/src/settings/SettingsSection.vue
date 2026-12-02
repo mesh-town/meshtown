@@ -15,6 +15,7 @@ import SettingField from "./SettingField.vue";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
 import PasswordRow from "../login/PasswordRow.vue";
 import TokenRow from "./TokenRow.vue";
+import ExitIfaceBlock from "./ExitIfaceBlock.vue";
 import type { SaveOutcome } from "./settings-actions.ts";
 import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, fieldErrorLine, socksAccessDesc } from "./settings-fields.ts";
 import type { Field } from "./settings-fields.ts";
@@ -125,6 +126,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
           <summary class="setting-title">{{ SETTINGS_EXPERT_TITLE }}</summary>
           <Stack gap="s">
             <SettingField v-for="f in EXPERT_FIELDS" :key="f.path" :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
+            <ExitIfaceBlock />
             <h3 class="ui-subtitle">{{ SETTINGS_PAGE_TITLE }}</h3>
             <template v-for="f in PAGE_FIELDS" :key="f.path">
               <SettingField :field="labeled(f)" :caption="fieldCaption(f, multi)" :view="s.view(f)" @edit="s.edit" />
