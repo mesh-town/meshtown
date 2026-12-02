@@ -12,7 +12,7 @@ import DomainCards from "./DomainCards.vue";
 import DomainRow from "./DomainRow.vue";
 import {
   DOMAINS_ADD, DOMAINS_ADDRESS_LABEL, DOMAINS_ADDRESS_PLACEHOLDER, DOMAINS_COL_SITE, DOMAINS_COL_OTHERS, DOMAINS_EMPTY,
-  DOMAINS_HINT_INTRO, DOMAINS_NO_EXIT, DOMAINS_HINT_LOCAL, DOMAINS_LEGEND_TITLE, DOMAINS_LOADING, DOMAINS_NO_STORE, DOMAINS_TABLE_LABEL,
+  DOMAINS_HINT_INTRO, DOMAINS_HINT_CHECKS_OFF, DOMAINS_NO_EXIT, DOMAINS_HINT_LOCAL, DOMAINS_LEGEND_TITLE, DOMAINS_LOADING, DOMAINS_NO_STORE, DOMAINS_TABLE_LABEL,
   domainsExitSavedText,
 } from "./domains-texts.ts";
 import { LEGEND, checkAllLabel, mergedDomains, proxySlot, routeExits, rowsBusy, siteNets } from "./domains-view.ts";
@@ -23,6 +23,7 @@ const injected = inject(STORE_KEY);
 if (!injected) throw new Error(DOMAINS_NO_STORE);
 const store: Store = injected;
 const actions = useDomainActions(store);
+const checksOff = computed(() => store.config?.checks?.enabled === false);
 const newDomain = ref<string>("");
 const exitStatus = ref<ExitSaveStatus>({ text: "", cls: "" });
 
@@ -59,7 +60,7 @@ async function exitVia(idFull: string): Promise<void> {
         <button type="button" class="btn" id="domains-check-all-btn" :disabled="checkAllOff" @click="actions.checkAll">{{ checkAllLabel(checkAllOff) }}</button>
       </div>
       <p class="field-error-text" id="domain-add-error" role="alert" :hidden="!actions.ui.addError">{{ actions.ui.addError }}</p>
-      <p class="hint" id="domains-hint">{{ DOMAINS_HINT_INTRO }} {{ DOMAINS_HINT_LOCAL }}</p>
+      <p class="hint" id="domains-hint">{{ checksOff ? DOMAINS_HINT_CHECKS_OFF : DOMAINS_HINT_INTRO }} {{ DOMAINS_HINT_LOCAL }}</p>
       <p class="hint" id="domains-no-exit" v-if="noExit">{{ DOMAINS_NO_EXIT }}</p>
       <p class="field-status" id="domains-check-all-status" role="status" :hidden="!actions.ui.checkAllStatus">{{ actions.ui.checkAllStatus }}</p>
       <p class="field-status" :class="exitStatus.cls" id="domains-exit-status" role="status" :hidden="!exitStatus.text">{{ exitStatus.text }}</p>

@@ -67,8 +67,8 @@ describe("BrowserCard > choice of networks", () => {
       expect(wrapper.get("#pac-url-text").text()).toBe("http://127.0.0.1:1080/proxy.pac");
       expect(wrapper.get("#proxy-hint").text()).toBe(PAC_INTRO);
       expect(wrapper.find("#nets-summary").exists()).toBe(false);
-      // Open question: without kind "wifi" the laptop's default-route network is called "Home network".
-      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices on the local network: address 192.168.1.23:1080 (Home network), proxy type HTTP or SOCKS5");
+      // Open question: without kind "wifi" the laptop's default-route network is called "Network this computer uses for the internet".
+      expect(flat(wrapper.get("#proxy-lan"))).toBe("For other devices on the local network: address 192.168.1.23:1080 (Network this computer uses for the internet), proxy type HTTP or SOCKS5");
     });
 
     it("old order: the \"While Exit via… is set\" note comes before the address line — the laptop setup doesn't change", () => {

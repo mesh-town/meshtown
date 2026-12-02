@@ -84,7 +84,7 @@ describe("domains open via peer", () => {
     await button.trigger("click");
     await settle();
     expect(node.config.route.exits).toEqual([DEMO_PEER_ONE.id_full]);
-    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through " + DEMO_PEER_ONE.name + ".");
+    expect(wrapper.get("#domains-exit-status").text()).toBe("Done. In the browser, sites now open through " + DEMO_PEER_ONE.name + ".");
   });
 
   it("the server refuses — the error text, no \"Done\"", async () => {
@@ -105,7 +105,7 @@ describe("domains open via peer", () => {
     const use = wrapper.get(".site-members").findAll("button").find((b) => b.text() === "Use as exit");
     await use.trigger("click");
     await settle();
-    expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through " + DEMO_PEER_ONE.name + ".");
+    expect(wrapper.get("#domains-exit-status").text()).toBe("Done. In the browser, sites now open through " + DEMO_PEER_ONE.name + ".");
   });
 });
 

@@ -31,7 +31,7 @@ describe("fields", () => {
     it("socks.access: a choice of two values, an explanation about the proxy without a password", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.access");
       assert.equal(f.kind, "select");
-      assert.equal(f.title, "Devices that can use Mesh Town");
+      assert.equal(f.title, "Devices that can use the browser proxy");
       assert.deepEqual(f.options.map((o) => o[0]), ["localhost", "localnet"]);
       assert.deepEqual(f.options.map((o) => o[1]), ["This computer only", "Devices in the local network (TV, phone)"]);
       assert.match(f.desc, /proxy has no password/);
@@ -42,13 +42,13 @@ describe("fields", () => {
     it("socks.strict: a switch right after the port, with the explanation", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.strict");
       assert.equal(f.kind, "toggle");
-      assert.equal(f.title, "Never open sites directly");
-      assert.equal(f.desc, "A browser that uses the setup address opens no sites while Mesh Town or your exit is unavailable. Without this setting, it opens sites directly. Use this for services that refuse sign-ins from another country. When the virtual network is on, the chosen apps also can't connect while Mesh Town is stopped. This does not apply to a proxy you enter by hand.");
+      assert.equal(f.title, "Open no sites while Mesh Town or your exit is unavailable");
+      assert.equal(f.desc, "If Mesh Town or your exit is unavailable, a browser that uses the setup address opens no sites. Without this setting, it opens sites directly. Use this for services that refuse sign-ins from another country. If your exit is offline, a proxy you enter by hand follows this setting too. When the virtual network is on, the chosen apps can't connect while Mesh Town is stopped. The virtual network takes a change when you turn it on again.");
       assert.deepEqual(collectChanges({ "socks.strict": true }, MAIN_FIELDS), { "socks.strict": true });
     });
 
     it("check titles say \"sites\", not \"domains\"", () => {
-      assert.equal(titleOf("checks.enabled"), "Check sites from the list");
+      assert.equal(titleOf("checks.enabled"), "Check sites automatically");
       assert.equal(titleOf("checks.interval_sec"), "How often to check sites");
     });
 
@@ -100,7 +100,7 @@ describe("fields", () => {
       assert.equal(f.dataType, "str");
       assert.deepEqual(f.options.map((o) => o[0]), ["localhost", "localnet"]);
       assert.ok(f.options.every((o) => /[a-z]/i.test(o[1])));
-      assert.match(f.desc, /This controls access to the Mesh Town settings only/i);
+      assert.match(f.desc, /This does not control who can join the town or use the proxy/i);
     });
 
     it("web.access goes into PUT /api/config via the shared collectChanges path", () => {

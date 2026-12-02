@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Send exit traffic through": which interface the exit connections of this computer are bound to.
+// "Connection for exit traffic": which interface the exit connections of this computer are bound to.
 import Field from "../common/ui/Field.vue";
 import Stack from "../common/ui/Stack.vue";
 import { computed, inject, ref } from "vue";

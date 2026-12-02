@@ -46,7 +46,7 @@ describe("AppsSection", () => {
   });
 
   it("lead_names_the_vpn", () => {
-    expect(mountWith(["a.exe"]).wrapper.get("#apps-lead").text()).toBe("Apps that go through Mesh Town while the virtual network is on.");
+    expect(mountWith(["a.exe"]).wrapper.get("#apps-lead").text()).toBe("Apps that use your exit while the virtual network is on. Without an exit, they connect directly.");
   });
 
   it("power_block_button_turns_the_vpn_on_and_there_is_no_link", async () => {

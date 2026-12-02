@@ -1,7 +1,7 @@
 /* Pure functions of the network selection over a node snapshot (`NetsInput`) and the saved config (`SavedNets`). */
 
 import { ifaceTitle } from "./iface-title.ts";
-import { LAN_HINT_MULTI, NETS_IFACE_HOME_TITLE, NETS_PROVIDER_CLOSED_AUTO, netsClosedForText, netsSameAsProxyText } from "./nets-texts.ts";
+import { LAN_HINT_MULTI, NETS_IFACE_HOME_TITLE, NETS_IFACE_MAIN_TITLE, NETS_PROVIDER_CLOSED_AUTO, netsClosedForText, netsSameAsProxyText } from "./nets-texts.ts";
 import type { NetEntry, NetsInput, SavedNets } from "./nets-types.ts";
 
 export type { NetsInput, SavedNets } from "./nets-types.ts";
@@ -86,11 +86,11 @@ export function routerPacUrl(state: NetsInput): string | null {
   return lanPacUrl(state);
 }
 
-/** The auto-configuration address from `socks.lan`: the "Home network" item, else the first one; no addresses — `null`. */
+/** The auto-configuration address from `socks.lan`: the "Home network" or main-network item, else the first one; no addresses — `null`. */
 export function lanPacUrl(state: NetsInput): string | null {
   const items = lanItems(state);
   if (items.length === 0) return null;
-  const pick = items.find((i) => i.title === NETS_IFACE_HOME_TITLE) ?? items[0];
+  const pick = items.find((i) => i.title === NETS_IFACE_HOME_TITLE || i.title === NETS_IFACE_MAIN_TITLE) ?? items[0];
   return "http://" + pick.addr + "/proxy.pac";
 }
 

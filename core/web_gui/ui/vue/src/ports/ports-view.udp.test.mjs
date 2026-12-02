@@ -261,8 +261,8 @@ describe("portStatusText", () => {
   });
 
   it("a TCP own row keeps its checked texts", () => {
-    assert.equal(view.portStatusText({ port: 53, proto: "tcp", name: "dns", local: "ok" }), "responding");
-    assert.equal(view.portStatusText({ port: 53, name: "dns", local: "refused" }), "not responding");
+    assert.equal(view.portStatusText({ port: 53, proto: "tcp", name: "dns", local: "ok" }), "an app answered");
+    assert.equal(view.portStatusText({ port: 53, name: "dns", local: "refused" }), "no app answered");
     assert.equal(view.portStatusText({ port: 53, name: "dns", local: "unknown" }), "not checked yet");
   });
 

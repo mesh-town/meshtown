@@ -5,11 +5,11 @@ import { forDevice } from "../common/device.ts";
 export const PORTS_ADD_ERROR_RANGE = "A port is a number from 1 to 65535.";
 export const PORTS_ADD_ERROR_NO_NODES = "Choose at least one member.";
 export const PORTS_EMPTY_OWN = "— nothing shared";
-export const PORTS_EMPTY_NET = "— no member has shared ports with you yet";
+export const PORTS_EMPTY_NET = "— no member who is online has shared ports with you";
 
 export const PORTS_OPENING = "opening…";
-export const PORTS_STATUS_OK = "responding";
-export const PORTS_STATUS_REFUSED = "not responding";
+export const PORTS_STATUS_OK = "an app answered";
+export const PORTS_STATUS_REFUSED = "no app answered";
 export const PORTS_STATUS_UNKNOWN = "not checked yet";
 
 export const PORTS_PROTO_LABEL = "protocol";
@@ -61,9 +61,9 @@ export const PORTS_COL_NAME = "Name";
 export const PORTS_COL_BROWSER = "In the browser";
 export const PORTS_COL_PROGRAMS = "In other apps";
 export const PORTS_COL_AUDIENCE = "Shared with";
-export const PORTS_COL_STATUS = "Status";
+export const PORTS_COL_STATUS = "Last check";
 export const PORTS_COL_PEER = "Member";
-export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). All members, or only the members you choose, can see and open it. Nobody else can see it or open it. You can change the name and \"Shared with\" with the \"Edit\" button.";
+export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). All members, or only the members you choose, can see and open it. The app sees their connections as coming from this computer. Nobody else can see or open it. To change the name or \"Shared with\", click \"Edit\".";
 export const PORTS_LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here.";
 export const PORTS_NET_DETAILS = "Details";
 export const PORTS_NET_HINTS = [

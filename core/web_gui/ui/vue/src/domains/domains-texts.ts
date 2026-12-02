@@ -20,15 +20,15 @@ export function domainsUnknownCodeText(verdict: string): string {
   return "check code: " + verdict;
 }
 
-export const DOMAINS_NOTE_OK = "the site opens through this exit";
-export const DOMAINS_NOTE_DNS_MISMATCH = "your internet provider answers with a wrong address for the site";
-export const DOMAINS_NOTE_NETWORK_BLOCKED = "your internet provider blocks the connection";
-export const DOMAINS_NOTE_SITE_GEOBLOCK = "the site itself blocks visitors from the member's country";
+export const DOMAINS_NOTE_OK = "the site opens";
+export const DOMAINS_NOTE_DNS_MISMATCH = "the internet provider of the computer that checked answers with a wrong address for the site";
+export const DOMAINS_NOTE_NETWORK_BLOCKED = "the internet provider of the computer that checked blocks the connection";
+export const DOMAINS_NOTE_SITE_GEOBLOCK = "the site itself blocks visitors from the country of the computer that checked";
 export const DOMAINS_NOTE_ANTIBOT = "the site asks you to prove you're not a robot; it usually opens in the browser";
 export const DOMAINS_NOTE_DOWN = "the site is not responding";
 export const DOMAINS_VERDICT_HERE = "doesn't open from here";
-export const DOMAINS_NOTE_HERE = "the site opens for a member but not for you";
-export const DOMAINS_TITLE_HERE = "The site opens for other members but not for you. Your internet provider or the site itself blocks your connection.";
+export const DOMAINS_NOTE_HERE = "the site opened for another member but not for you";
+export const DOMAINS_TITLE_HERE = "At the last check, the site opened for another member but not for you. Your internet provider or the site itself may block your connection.";
 
 export const DOMAINS_CHECKING_ALL = "Checking…";
 export const DOMAINS_CHECK_ALL = "Check all";
@@ -83,7 +83,8 @@ export const DOMAINS_DETAILS = "Details";
 export const DOMAINS_DETAILS_HIDE = "Hide";
 export const DOMAINS_ROW_DIRECT = "This computer, directly";
 export const DOMAINS_EMPTY = "No sites yet. Enter an address above. Click \"Add\".";
-export const DOMAINS_HINT_INTRO = NET_NAME + " checks the sites automatically every few minutes: from this computer and through every member who shares their internet.";
+export const DOMAINS_HINT_INTRO = NET_NAME + " checks the sites automatically: from this computer and through each member who shares their internet. If the result of a site does not change, the pause between checks grows, up to one hour.";
+export const DOMAINS_HINT_CHECKS_OFF = "Automatic checks are off. To check the sites, click \"Check all\".";
 export const DOMAINS_NO_EXIT = "No member shares their internet yet, so " + NET_NAME + " checks sites only from your connection.";
 export const DOMAINS_HINT_LOCAL = "The site list stays on this computer; other members can't see it.";
 
@@ -94,11 +95,11 @@ export const DOMAINS_YOUR_EXIT = "✓ Your exit";
 export const DOMAINS_NOT_CHECKED_CARD = "— not checked yet";
 
 export function domainsExitSavedText(name: string): string {
-  return "Done \u2014 sites now open through " + name + ".";
+  return "Done. In the browser, sites now open through " + name + ".";
 }
 
 export function domainsAllSitesViaText(via: string): string {
-  return "All sites will go through " + via;
+  return "In the browser, all sites open through " + via + ". This replaces your other chosen exits.";
 }
 
 export function domainsRecheckLabelText(name: string): string {

@@ -1,4 +1,4 @@
-/* The list and the state line of the "Send exit traffic through" field (`exit-iface-view.ts`).
+/* The list and the state line of the "Connection for exit traffic" field (`exit-iface-view.ts`).
  * `ifaceOptions(networks, current)`: pairs [value, label]; the first one is "any network" with the value "", then the networks
  * (VPN tunnels first), and a current name the computer doesn't have gets its own item marked "(not found)".
  * `ifaceStateText(info)`: the warning under the field, `null` when there is nothing to warn about. */

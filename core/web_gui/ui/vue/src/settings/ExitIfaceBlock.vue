@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Send exit traffic through" in Settings → Advanced: one field for each shown town that lets members open sites
+// "Connection for exit traffic" in Settings → Advanced: one field for each shown town that lets members open sites
 // through this computer. With two or more towns, the town name stands above its field. Not in the phone app.
 import { computed, inject } from "vue";
 import { inAppPage } from "../home/browser-setup.ts";

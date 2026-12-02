@@ -117,7 +117,7 @@ describe("site checks", () => {
         const card = cards(mountNarrow({ state: blockedViaState() }).wrapper)[0];
         const use = card.findAll("button").filter((b) => b.text() === "Use peer-two as exit");
         expect(use).toHaveLength(1);
-        expect(use[0].attributes("title")).toBe("All sites will go through peer-two");
+        expect(use[0].attributes("title")).toBe("In the browser, all sites open through peer-two. This replaces your other chosen exits.");
         expect(card.get(".domain-card-others").text()).toContain("opens through peer-two");
       });
 
@@ -143,7 +143,7 @@ describe("site checks", () => {
         await buttonByText(cards(wrapper)[0], "Use peer-two as exit").trigger("click");
         await flushPromises();
         expect(saveExitIn).toHaveBeenCalledWith(store, "main", PEER2_EXIT_FULL);
-        expect(wrapper.get("#domains-exit-status").text()).toBe("Done \u2014 sites now open through peer-two.");
+        expect(wrapper.get("#domains-exit-status").text()).toBe("Done. In the browser, sites now open through peer-two.");
       });
 
       it("the member rows in the details say \"Use as exit\" and \"✓ Your exit\"", async () => {

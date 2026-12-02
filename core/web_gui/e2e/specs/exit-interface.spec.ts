@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/index';
 import type { Page } from '@playwright/test';
 
-// The field "Send exit traffic through" in Settings → Advanced: a choice is saved to the config and survives a reload;
+// The field "Connection for exit traffic" in Settings → Advanced: a choice is saved to the config and survives a reload;
 // a bad value of `exit.interface` in the settings file is reported next to the other file errors.
 
 const SELECT = '#you-exit-iface';

@@ -137,7 +137,7 @@ describe("you cell: doesn't open from here", () => {
     const m = youMark(row("main", { me: { verdict: "down" }, p1: ok }), [net("main", peers)]);
     assert.equal(m.text, "doesn't open from here");
     assert.equal(m.cls, VERDICT_BADGE.network_blocked);
-    assert.ok(m.title.startsWith("The site opens for other members but not for you"));
+    assert.ok(m.title.startsWith("At the last check, the site opened for another member but not for you"));
   });
   it("you down and no member ok stays site is down", () => {
     const m = youMark(row("main", { me: { verdict: "down" }, p1: { verdict: "down" } }), [net("main", peers)]);
