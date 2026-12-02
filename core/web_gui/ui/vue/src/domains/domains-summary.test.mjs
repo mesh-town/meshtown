@@ -72,6 +72,13 @@ describe("siteSummary", () => {
     assert.deepEqual(viaHead(exitPath(nets, "main", [])), { text: "For you", sub: "no exit chosen" });
   });
 
+  it("checking shows no others text", () => {
+    const nets = [net("main", [a])];
+    const s = siteSummary(site({ main: { me: ok() } }, true), nets, "main", [via(a)]);
+    assert.equal(s.kind, "checking");
+    assert.deepEqual(s.others, { lead: "", more: "" });
+  });
+
   it("checking and a missing record", () => {
     const nets = [net("main", [a])];
     assert.equal(siteSummary(site({ main: { me: ok() } }, true), nets, "main", [via(a)]).kind, "checking");

@@ -99,7 +99,7 @@ function kindOf(d: MergedDomain, path: ExitPath, check: ReturnType<typeof checkO
 
 function othersText(kind: SummaryKind, alts: Alt[], unchecked: boolean): OthersText {
   if (kind === "opens") return domainsAlsoViaText(alts.length);
-  if (kind === "checking") return domainsAlsoViaText(0);
+  if (kind === "checking") return { lead: "", more: "" };
   if (alts.length > 0) return domainsOpensViaText(alts[0].name, alts.length - 1);
   return { lead: unchecked ? DOMAINS_ALT_UNCHECKED : DOMAINS_ALT_NONE, more: "" };
 }

@@ -33,7 +33,7 @@ const disabled = computed(() => props.busy || props.domain.checking);
   <div class="domain-card">
     <div class="mono domain-card-name">{{ domain.name }}</div>
     <div class="domain-card-result">{{ head }}: <SiteResult :sum="sum" /></div>
-    <div v-if="showOthers" class="domain-card-others">
+    <div v-if="showOthers && sum.others.lead" class="domain-card-others">
       <SiteOthers :others="sum.others" :open="open" @toggle="open = !open" />
       <button v-if="sum.button" type="button" class="btn btn-sm" :title="domainsAllSitesViaText(sum.button.name)" @click="emit('exit-via', sum.button.idFull)">{{ exitViaText(sum.button.name) }}</button>
     </div>
