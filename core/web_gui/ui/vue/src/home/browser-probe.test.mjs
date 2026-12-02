@@ -6,6 +6,7 @@ import { probeApplies, probeId, runProbe } from "./browser-probe.ts";
 import { browserProbe, refreshProbe, resetBrowserProbe } from "./use-browser-probe.ts";
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   resetBrowserProbe();
 });
@@ -67,10 +68,20 @@ describe("browser probe", () => {
     assert.equal(await runProbe(d), "unknown");
   });
 
-  it("https_page_is_unknown_without_requests", async () => {
-    const { d, calls } = deps({ protocol: "https:" });
-    assert.equal(await runProbe(d), "unknown");
-    assert.equal(calls.fetch.length + calls.api.length, 0);
+  it("non_http_page_is_unknown_without_requests", async () => {
+    for (const protocol of ["https:", "about:", "file:"]) {
+      const { d, calls } = deps({ protocol });
+      assert.equal(await runProbe(d), "unknown", protocol);
+      assert.equal(calls.fetch.length + calls.api.length, 0, protocol);
+    }
+  });
+
+  it("probe_runs_without_stored_token", async () => {
+    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem() {}, removeItem() {}, clear() {} });
+    const { d, calls } = deps({ protocol: "http:" });
+    assert.equal(await runProbe(d), "connected");
+    assert.equal(calls.fetch.length, 1);
+    assert.equal(calls.api.length, 1);
   });
 
   it("applies_false_when_proxy_off_or_no_net_or_tunnel_on_or_in_app", () => {

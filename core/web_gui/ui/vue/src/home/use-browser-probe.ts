@@ -2,7 +2,6 @@
 
 import { computed, onMounted, onUnmounted, reactive, watch } from "vue";
 import type { Store } from "../core/store.ts";
-import { getToken } from "../core/token.ts";
 import { probeApplies, runProbe, type ProbeResult } from "./browser-probe.ts";
 
 export const MIN_GAP_MS = 15_000;
@@ -14,9 +13,6 @@ export interface RefreshDeps {
   run: () => Promise<ProbeResult>;
   now: () => number;
 }
-
-// Without a token every node request fails: there is nothing to ask.
-const runWithToken = async (): Promise<ProbeResult> => (getToken() ? runProbe() : "unknown");
 
 let busy = false;
 
@@ -30,7 +26,7 @@ export function resetBrowserProbe(): void {
 export async function refreshProbe(
   store: Store,
   opts: { force?: boolean } = {},
-  deps: RefreshDeps = { run: runWithToken, now: Date.now },
+  deps: RefreshDeps = { run: () => runProbe(), now: Date.now },
 ): Promise<void> {
   if (busy) return;
   const now = deps.now();

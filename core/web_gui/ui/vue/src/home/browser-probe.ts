@@ -55,8 +55,10 @@ async function sendProbe(deps: ProbeDeps, id: string): Promise<void> {
   clearTimeout(timer);
 }
 
+// Only a plain `http:` page can reach the probe address: other protocols (https, file, about) give "unknown".
+// The check does not need a stored token: a page opened by a one-time link works by cookie session.
 export async function runProbe(deps: ProbeDeps = defaultDeps()): Promise<ProbeResult> {
-  if (deps.protocol === "https:") return "unknown";
+  if (deps.protocol !== "http:") return "unknown";
   const bytes = new Uint8Array(16);
   deps.fill(bytes);
   const id = probeId(bytes);
