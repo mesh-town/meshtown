@@ -214,7 +214,7 @@ describe("rotateToken", () => {
   it("confirm warns that old links will stop working", async () => {
     const w = setup({ script: [], confirm: false });
     await rotateToken(w.form, w.deps);
-    assert.equal(w.confirms[0], "Old links to this page will stop working immediately; this browser tab will get the new token automatically. Continue?");
+    assert.equal(w.confirms[0], "Old links to this page stop working at once. Every other browser that is signed in must sign in again. Scripts that use the old token stop working. This browser tab gets the new token automatically. Continue?");
   });
 
   it("success: POST /api/token/rotate, setToken with the new token, token revealed, the text \"New token…\"", async () => {

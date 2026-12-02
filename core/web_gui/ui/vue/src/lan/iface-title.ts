@@ -1,7 +1,7 @@
 /* The network name for a human per the naming table: rules in order, the first matching one wins. */
 
 import {
-  NETS_IFACE_GUEST_TITLE, NETS_IFACE_HOME_HINT, NETS_IFACE_HOME_TITLE, NETS_IFACE_PROVIDER_HINT, NETS_IFACE_PROVIDER_TITLE,
+  NETS_IFACE_GUEST_TITLE, NETS_IFACE_HOME_HINT, NETS_IFACE_HOME_TITLE, NETS_IFACE_MAIN_TITLE, NETS_IFACE_PROVIDER_HINT, NETS_IFACE_PROVIDER_TITLE,
   NETS_IFACE_VM_TITLE, NETS_IFACE_VPN_TITLE, netsIfaceOtherTitleText,
 } from "./nets-texts.ts";
 import type { NetEntry } from "./nets-types.ts";
@@ -30,7 +30,7 @@ const RULES: Rule[] = [
   (e) => (/guest/i.test(e.name) ? { title: NETS_IFACE_GUEST_TITLE } : null),
   (e) => (isTunnel(e) ? { title: NETS_IFACE_VPN_TITLE } : null),
   (e, r) => (isVirtual(e, r) ? { title: NETS_IFACE_VM_TITLE } : null),
-  (e, r) => (!r && e.default_route ? { title: NETS_IFACE_HOME_TITLE } : null),
+  (e, r) => (!r && e.default_route ? { title: NETS_IFACE_MAIN_TITLE } : null),
   (e) => ({ title: netsIfaceOtherTitleText(e.name) }),
 ];
 

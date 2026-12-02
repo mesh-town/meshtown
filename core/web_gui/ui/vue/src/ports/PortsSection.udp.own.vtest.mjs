@@ -49,11 +49,11 @@ describe("own ports with the same number in TCP and UDP", () => {
       expect(rows(wrapper)[1].findAll("td")[0].text()).toMatch(/^53\s*UDP$/);
     });
 
-    it("the UDP status is \"not checked for UDP\" although local is ok; TCP says \"responding\"", () => {
+    it("the UDP status is \"not checked for UDP\" although local is ok; TCP says \"an app answered\"", () => {
       const { wrapper } = mountPorts();
-      expect(rows(wrapper)[0].text()).toContain("responding");
+      expect(rows(wrapper)[0].text()).toContain("an app answered");
       expect(rows(wrapper)[1].text()).toContain("not checked for UDP");
-      expect(rows(wrapper)[1].text()).not.toContain("responding");
+      expect(rows(wrapper)[1].text()).not.toContain("an app answered");
     });
 
     it("the UDP status stays unchecked when local is refused", () => {
@@ -63,7 +63,7 @@ describe("own ports with the same number in TCP and UDP", () => {
         config: baseConfig({ ports: { published: [UDP_ENTRY], opened: [] } }),
       });
       expect(rows(mounted.wrapper)[0].text()).toContain("not checked for UDP");
-      expect(rows(mounted.wrapper)[0].text()).not.toContain("not responding");
+      expect(rows(mounted.wrapper)[0].text()).not.toContain("no app answered");
     });
 
     it("the buttons are addressed by the port key: 53 for TCP, 53/udp for UDP", () => {

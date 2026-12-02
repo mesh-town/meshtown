@@ -25,7 +25,7 @@ describe("ifaceTitle", () => {
       ["tunnel by kind, name not from the list", net("ppp0", "10.9.0.2", { kind: "tunnel" }), false, LAPTOP_NETS, "VPN connection", "", "ppp0 · 10.9.0.2"],
       ["docker", net("docker0", "172.17.0.1"), false, LAPTOP_NETS, VM, "", "docker0 · 172.17.0.1"],
       ["virtual by kind, name not from the list", net("foo0", "172.30.0.1", { kind: "virtual" }), false, LAPTOP_NETS, VM, "", "foo0 · 172.30.0.1"],
-      ["laptop, default route without a known kind", net("eth0", "192.168.1.23", { default_route: true }), false, [net("eth0", "192.168.1.23", { default_route: true })], "Home network", "", "eth0 · 192.168.1.23"],
+      ["laptop, default route without a known kind", net("eth0", "192.168.1.23", { default_route: true }), false, [net("eth0", "192.168.1.23", { default_route: true })], "Network this computer uses for the internet", "", "eth0 · 192.168.1.23"],
       ["everything else", net("en7", "192.168.77.2"), false, [...LAPTOP_NETS, net("en7", "192.168.77.2")], "Other network \"en7\"", "", "en7 · 192.168.77.2"],
     ])("%s", (_case, entry, router, all, title, hint, code) => {
       expect(ifaceTitle(entry, router, all)).toEqual({ title, hint, code });

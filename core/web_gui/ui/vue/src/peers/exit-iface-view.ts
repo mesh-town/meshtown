@@ -1,4 +1,4 @@
-/* The "Send exit traffic through" list and the state line under it. */
+/* The "Connection for exit traffic" list and the state line under it. */
 
 import type { ExitIfaceInfo } from "../core/api-types-exit.ts";
 import type { NetEntry } from "../core/api-types-state.ts";

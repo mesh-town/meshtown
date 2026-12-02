@@ -3,14 +3,13 @@
 
 import type { ConfigDocument, ConfigFileInfo, ConfigMeta, FieldError, NodeState } from "../core/api-types.ts";
 import type { StopFacts } from "../common/pac-texts.ts";
-import { forDevice } from "../common/device.ts";
 import { CLI_FIXED_NOTE, upperFirst } from "../common/words.ts";
 import type { Store } from "../core/store.ts";
 import type { ConfigChanges } from "../core/save-config.ts";
 import { EXPERT_FIELDS, PAGE_FIELDS, SHARED_PATHS, controlValue, fid, getPath } from "./settings-fields.ts";
 import type { Field, RawValue } from "./settings-fields.ts";
 import {
-  SETTINGS_ALL_NETS, SETTINGS_WEB_ACCESS_MULTI, SETTINGS_BROKEN_FILE, SETTINGS_CLI_NOTE_EDITABLE, SETTINGS_CLI_TAIL, SETTINGS_READONLY_DEFAULT, SETTINGS_READONLY_WEB_ENABLED,
+  SETTINGS_ALL_NETS, SETTINGS_BROKEN_FILE, SETTINGS_CLI_NOTE_EDITABLE, SETTINGS_CLI_TAIL, SETTINGS_READONLY_DEFAULT, SETTINGS_READONLY_WEB_ENABLED,
   SETTINGS_RESTART_STARTED, SETTINGS_SAVED, SETTINGS_SAVED_LATE, SETTINGS_VALUE_OFF, SETTINGS_VALUE_ON, SETTINGS_WRITABLE_REASON,
   settingsCliHeadText,
 } from "./settings-texts.ts";
@@ -104,8 +103,8 @@ export function fieldCaption(field: Field, multi: boolean): string {
   return multi && ALL_NETS_FIELDS.includes(field.path) ? SETTINGS_ALL_NETS : "";
 }
 
-export function fieldLabel(field: Field, multi: boolean): string {
-  return multi && field.path === "web.access" ? forDevice(SETTINGS_WEB_ACCESS_MULTI) : field.title;
+export function fieldLabel(field: Field): string {
+  return field.title;
 }
 
 export function metaHas(meta: MetaLike, key: keyof ConfigMeta, path: string): boolean {

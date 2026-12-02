@@ -1,5 +1,5 @@
 /* "Settings" with network selection: where the "Which local networks can connect" block sits
- * (under "Devices that can use Mesh Town", in the "Page" section, or nowhere), the field description, the "From the same networks" line and
+ * (under "Devices that can use the browser proxy", in the "Page" section, or nowhere), the field description, the "From the same networks" line and
  * the page access options without the word localhost. The rest is in `SettingsSection.vtest.mjs`. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ afterEach(() => mounted?.wrapper.unmount());
 
 describe("SettingsSection > network selection", () => {
   describe("two networks, proxy for the local network", () => {
-    it("the block sits under the \"Devices that can use Mesh Town\" field, in the main settings, not in the \"Page\" section", () => {
+    it("the block sits under the \"Devices that can use the browser proxy\" field, in the main settings, not in the \"Page\" section", () => {
       const { wrapper } = setup(routerState());
       const field = wrapper.get("#field-socks-access").element;
       const block = wrapper.get("#nets-block").element;

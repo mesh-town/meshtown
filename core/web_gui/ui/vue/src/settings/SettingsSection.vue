@@ -38,7 +38,7 @@ const root = ref<HTMLElement | null>(null);
 const { excluded } = useExcluded(store);
 const multi = computed(() => isMulti(store));
 const hasKeyNet = computed(() => targetSlots(store).length > 0);
-const labeled = (f: Field): Field => ({ ...f, title: fieldLabel(f, multi.value) });
+const labeled = (f: Field): Field => ({ ...f, title: fieldLabel(f) });
 const ready = computed(() => !!(store.config && store.configMeta));
 
 // After a 422 rejection — scroll to the first field with an error.

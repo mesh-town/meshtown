@@ -18,7 +18,7 @@ pub(super) const PAGE_H1_CONNECTED: &str = "This browser is connected to Mesh To
 pub(super) const PAGE_LEAD_CONNECTED: &str =
     "Addresses ending in .meshtown open through Mesh Town on {me}.";
 pub(super) const PAGE_H2_CONNECTED_PORTS: &str = "Ports shared with you";
-pub(super) const PAGE_NOBODY_SHARED: &str = "No member has shared a port with you yet. The owner shares a port on the Ports tab of their Mesh Town.";
+pub(super) const PAGE_NOBODY_SHARED: &str = "No member has shared a port with you yet. The owner shares a port on the Shared ports tab of their Mesh Town.";
 
 pub(super) const PAGE_TITLE_NOT_FOUND: &str = "No member named {slug}";
 pub(super) const PAGE_H1_NOT_FOUND: &str = "There is no member called “{slug}”";
@@ -26,14 +26,14 @@ pub(super) const PAGE_BODY_NOT_FOUND: &str =
     "Mesh Town didn't find a member with this name in your towns.";
 pub(super) const PAGE_DID_YOU_MEAN: &str = "Did you mean";
 pub(super) const PAGE_OR: &str = " or ";
-pub(super) const PAGE_HINT_NOT_FOUND: &str = "Addresses are made from member names — “Home OpenWrt” becomes home-openwrt. Some names change more than that, so it's easiest to copy a ready-made address from the Ports tab of Mesh Town.";
+pub(super) const PAGE_HINT_NOT_FOUND: &str = "Addresses are made from member names — “Home OpenWrt” becomes home-openwrt. Some names change more than that, so it's easiest to copy a ready-made address from the Shared ports tab of Mesh Town.";
 
 pub(super) const PAGE_TITLE_AMBIGUOUS: &str = "Choose a member · {host}";
 pub(super) const PAGE_H1_AMBIGUOUS: &str = "{count} members match {host}";
 pub(super) const PAGE_BODY_AMBIGUOUS: &str = "Pick one below. Each of these addresses always leads to the same member — bookmark it instead of {host}.";
 pub(super) const PAGE_COPY_ADDRESS_LABEL: &str = "Copy address {url}";
 pub(super) const PAGE_HINT_AMBIGUOUS: &str =
-    "The Ports tab of Mesh Town shows each member's town, for members that shared ports with you.";
+    "The Shared ports tab of Mesh Town shows each member's town, for members that shared ports with you.";
 
 pub(super) const PAGE_TITLE_NOT_OPENED: &str = "Port {port} isn't shared with you · {host}";
 pub(super) const PAGE_H1_NOT_OPENED: &str = "{name} hasn't shared port {port} with you";
@@ -45,13 +45,14 @@ pub(super) const PAGE_NO_SHARED_PORTS: &str = "{name} hasn't shared any ports wi
 pub(super) const PAGE_ALSO_OFFLINE: &str = "{name} is also offline right now.";
 pub(super) const PAGE_H2_GET_ACCESS: &str = "How to get access";
 pub(super) const PAGE_BODY_GET_ACCESS: &str = "Ask the owner of {name} to share port {port} with you. On {name}'s Mesh Town page, they need to:";
-pub(super) const PAGE_STEP_OPEN_TAB: &str = "Open the Ports tab.";
+pub(super) const PAGE_STEP_OPEN_TAB: &str =
+    "Open the Towns tab, then the Shared ports tab of your town.";
 pub(super) const PAGE_STEP_PUBLISH: &str =
-    "Under “My published ports”, publish port {port} — or click “Edit” if it's already there.";
+    "Under “Ports I share”, enter port {port} and click “Share port” — or click “Edit” if it's already there.";
 pub(super) const PAGE_STEP_SHARE: &str =
     "In “Shared with”, choose “All members”, or “Selected members” and tick {me}.";
 pub(super) const PAGE_MESSAGE_LABEL: &str = "Message for the owner:";
-pub(super) const PAGE_MESSAGE: &str = "Hi! Could you share port {port} of {name} with me in Mesh Town? Ports tab → My published ports → port {port}, Shared with: All members, or Selected members → {me}.";
+pub(super) const PAGE_MESSAGE: &str = "Hi! Could you share port {port} of {name} with me in Mesh Town? Towns → Shared ports → Ports I share → port {port}, Shared with: All members, or Selected members → {me}.";
 pub(super) const PAGE_COPY_MESSAGE_LABEL: &str = "Copy message for the owner of {name}";
 pub(super) const PAGE_THEN_TRY_AGAIN: &str = "Then click “Try again”.";
 
@@ -67,7 +68,7 @@ pub(super) const PAGE_BODY_REFUSED: &str =
     "{name} is online, but no program on port {port} accepted the connection.";
 pub(super) const PAGE_BODY_TIMED_OUT: &str =
     "{name} is online, but port {port} didn't answer in time.";
-pub(super) const PAGE_BODY_NO_SERVICE_TODO: &str = "Ask the owner of {name} to check that port {port} is shared with you and that the program on it is running. On their Mesh Town page, the Ports tab shows who it's shared with and whether it's “responding”.";
+pub(super) const PAGE_BODY_NO_SERVICE_TODO: &str = "Ask the owner of {name} to check that port {port} is shared with you and that the program on it is running. On their Mesh Town page, the Shared ports tab shows who it's shared with and whether an app answered.";
 
 pub(super) const PAGE_SCRIPT: &str = "document.addEventListener('click',function(e){\
 var b=e.target.closest('[data-copy]');if(!b)return;\

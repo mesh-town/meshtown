@@ -1,4 +1,4 @@
-/* "Send exit traffic through" in Settings → Advanced (`ExitIfaceBlock`): one field `#you-exit-iface` for each town whose
+/* "Connection for exit traffic" in Settings → Advanced (`ExitIfaceBlock`): one field `#you-exit-iface` for each town whose
  * switch "let members open sites" is on; with two or more towns the town name stands above its field. The whole page runs
  * on a fake node. */
 
@@ -27,7 +27,7 @@ describe("SettingsSection.exit-iface", () => {
     const adv = await open({ state: baseState(), config: cfg(true) });
     expect(fields(adv)).toHaveLength(1);
     expect(titles(adv)).toEqual([]);
-    expect(adv.text()).toContain("Send exit traffic through");
+    expect(adv.text()).toContain("Connection for exit traffic");
   });
 
   it("field: exit off: no field", async () => {

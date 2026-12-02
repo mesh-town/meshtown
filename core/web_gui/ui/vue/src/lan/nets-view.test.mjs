@@ -169,7 +169,7 @@ describe("nets-view", () => {
     it("laptop, one network open — single", () => {
       const view = lanView(laptopState({ access: "localnet" }));
       expect(view.kind).toBe("single");
-      expect(view.items).toEqual([{ title: "Home network", addr: "192.168.1.23:1080" }]);
+      expect(view.items).toEqual([{ title: "Network this computer uses for the internet", addr: "192.168.1.23:1080" }]);
       expect(view.hint).toBe("");
     });
 

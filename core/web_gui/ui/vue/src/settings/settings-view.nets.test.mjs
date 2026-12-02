@@ -9,7 +9,6 @@ import { fieldCaption, fieldLabel, restartTargets, saveBarView, sharedChanges } 
 
 const B = "k7q2xa";
 const CAPTION = "Applies to all your towns.";
-const MULTI_WEB_ACCESS = "Which connections of this computer can open this page (Wi-Fi, cable)";
 
 describe("sharedChanges", () => {
   describe("the shared paths", () => {
@@ -117,23 +116,15 @@ describe("fieldCaption", () => {
 });
 
 describe("fieldLabel", () => {
-  describe("two networks", () => {
-    it("web.access asks which connections of this computer can open the page", () => {
-      assert.equal(fieldLabel(fieldOf("web.access"), true), MULTI_WEB_ACCESS);
-    });
-
-    it("another row keeps its title", () => {
-      const field = fieldOf("socks.port");
-      assert.equal(fieldLabel(field, true), field.title);
-    });
+  it("web.access has one label for one and for several networks", () => {
+    const field = fieldOf("web.access");
+    assert.equal(fieldLabel(field, true), field.title);
+    assert.equal(fieldLabel(field, false), field.title);
   });
 
-  describe("one network", () => {
-    it("web.access keeps its title", () => {
-      const field = fieldOf("web.access");
-      assert.equal(fieldLabel(field, false), field.title);
-      assert.notEqual(fieldLabel(field, false), MULTI_WEB_ACCESS);
-    });
+  it("another row keeps its title", () => {
+    const field = fieldOf("socks.port");
+    assert.equal(fieldLabel(field, true), field.title);
   });
 });
 

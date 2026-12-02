@@ -164,9 +164,9 @@ describe("NetworksBlock", () => {
   });
 
   describe("laptop with two networks (en0 and VPN)", () => {
-    it("names \"Home network\" and \"VPN connection\", both checked, no \"closed automatically\" badges and no lock", () => {
+    it("names \"Network this computer uses for the internet\" and \"VPN connection\", both checked, no \"closed automatically\" badges and no lock", () => {
       const { wrapper } = setup(laptopVpnState({ access: "localnet" }));
-      expect(rowTitles(wrapper)).toEqual(["Home network", "VPN connection"]);
+      expect(rowTitles(wrapper)).toEqual(["Network this computer uses for the internet", "VPN connection"]);
       expect(wrapper.get("#net-en0").element.checked).toBe(true);
       expect(wrapper.get("#net-utun3").element.checked).toBe(true);
       expect(wrapper.find(".net-row.locked").exists()).toBe(false);

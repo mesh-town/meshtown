@@ -159,7 +159,7 @@ describe("DomainsSection", () => {
     const items = wrapper.get("#domains-legend").findAll("li");
     expect(items).toHaveLength(8);
     expect(items[0].get(".badge").text()).toBe("opens");
-    expect(items[2].text()).toContain("your internet provider blocks the connection");
+    expect(items[2].text()).toContain("the internet provider of the computer that checked blocks the connection");
   });
 
   it("empty table — the hint \"No sites yet …\"", () => {

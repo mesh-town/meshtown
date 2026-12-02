@@ -177,9 +177,9 @@ describe("openErrorText", () => {
 });
 
 describe("portStatusText", () => {
-  it("own row: responding, not responding, not checked yet", () => {
-    assert.equal(portStatusText({ port: 1, local: "ok" }), "responding");
-    assert.equal(portStatusText({ port: 1, local: "refused" }), "not responding");
+  it("own row: an app answered, no app answered, not checked yet", () => {
+    assert.equal(portStatusText({ port: 1, local: "ok" }), "an app answered");
+    assert.equal(portStatusText({ port: 1, local: "refused" }), "no app answered");
     assert.equal(portStatusText({ port: 1, local: "unknown" }), "not checked yet");
   });
 

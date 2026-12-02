@@ -44,7 +44,7 @@ describe("the table", () => {
   it("without rows says that no member has shared ports yet", () => {
     const { wrapper } = when_shown([]);
 
-    expect(wrapper.get("#ports-net-tbody").text()).toBe("— no member has shared ports with you yet");
+    expect(wrapper.get("#ports-net-tbody").text()).toBe("— no member who is online has shared ports with you");
   });
 });
 
