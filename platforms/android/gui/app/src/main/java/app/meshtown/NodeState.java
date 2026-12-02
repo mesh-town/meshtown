@@ -30,6 +30,8 @@ final class NodeState {
     final String meRole;
     /** Length of {@code network.admins}; 0 when the list is absent. */
     final int adminCount;
+    /** {@code socks.strict}: with no exit available, sites do not open instead of opening directly. */
+    final boolean strict;
 
     NodeState(boolean reachable, boolean inNetwork, boolean excluded, String route, String exitName, boolean exitOnline,
               boolean peersKnown, boolean exitOffered, boolean exitChosen) {
@@ -45,6 +47,13 @@ final class NodeState {
     NodeState(boolean reachable, boolean inNetwork, boolean excluded, String route, String exitName, boolean exitOnline,
               boolean peersKnown, boolean exitOffered, boolean exitChosen, String networkName, String meRole,
               int adminCount) {
+        this(reachable, inNetwork, excluded, route, exitName, exitOnline, peersKnown, exitOffered, exitChosen,
+                networkName, meRole, adminCount, false);
+    }
+
+    NodeState(boolean reachable, boolean inNetwork, boolean excluded, String route, String exitName, boolean exitOnline,
+              boolean peersKnown, boolean exitOffered, boolean exitChosen, String networkName, String meRole,
+              int adminCount, boolean strict) {
         this.reachable = reachable;
         this.inNetwork = inNetwork;
         this.excluded = excluded;
@@ -57,6 +66,7 @@ final class NodeState {
         this.networkName = networkName;
         this.meRole = meRole;
         this.adminCount = adminCount;
+        this.strict = strict;
     }
 
     boolean exitLost() {
@@ -75,9 +85,10 @@ final class NodeState {
             String netName = networkName(network);
             String role = meRole(network);
             int admins = adminCount(network);
+            boolean strict = isStrict(o);
             if (route == null) {
                 return new NodeState(true, inNetwork, excluded, "direct", null, true, known, offered, false, netName,
-                        role, admins);
+                        role, admins, strict);
             }
             JSONArray exits = route.optJSONArray("exits");
             JSONObject exit = pickExit(exits);
@@ -85,10 +96,16 @@ final class NodeState {
             boolean online = exit == null || exit.optBoolean("online", true);
             boolean chosen = inNetwork && exits != null && exits.length() > 0;
             return new NodeState(true, inNetwork, excluded, route.optString("state", "direct"), name, online,
-                    known, offered, chosen, netName, role, admins);
+                    known, offered, chosen, netName, role, admins, strict);
         } catch (Exception e) {
             return UNREACHABLE;
         }
+    }
+
+    /** {@code socks.strict} of {@code /api/state}; false when absent. */
+    private static boolean isStrict(JSONObject state) {
+        JSONObject socks = state.optJSONObject("socks");
+        return socks != null && socks.optBoolean("strict", false);
     }
 
     private static String networkName(JSONObject network) {
@@ -155,7 +172,12 @@ final class NodeState {
 
     /** Name of the chosen exit for display; a placeholder when it is unknown. */
     String exitLabel() {
-        return exitName == null ? "your exit" : exitName;
+        return exitLabel("your exit");
+    }
+
+    /** Name of the chosen exit; {@code placeholder} when it is unknown. */
+    String exitLabel(String placeholder) {
+        return exitName == null ? placeholder : exitName;
     }
 
     /** One-line status: the notification text when no tunnel detail applies. */

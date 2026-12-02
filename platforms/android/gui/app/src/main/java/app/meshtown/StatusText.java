@@ -51,15 +51,15 @@ final class StatusText {
         },
         WAITING {
             Line line(NodeState s) {
-                return new Line(DOT + waiting(s), ORANGE);
+                return new Line(DOT + exitOfflineText(s), ORANGE);
             }
 
             Notice notice(NodeState s) {
-                return new Notice("Waiting for your exit", waiting(s));
+                return new Notice("Your exit is offline", exitOfflineText(s));
             }
 
             String tile(NodeState s) {
-                return "Waiting for " + s.exitLabel();
+                return "Exit offline";
             }
         },
         CHECKING_EXIT {
@@ -103,12 +103,14 @@ final class StatusText {
         },
         READY_DIRECT {
             Line line(NodeState s) {
-                return new Line(DOT + "Connected. Sites open directly. Choose an exit above", GREEN);
+                String advice = s.exitOffered ? "Choose an exit above" : "No member offers an exit now";
+                return new Line(DOT + "Connected. Sites open directly. " + advice, GREEN);
             }
 
             Notice notice(NodeState s) {
-                return new Notice("Connected",
-                        "Sites open directly. Choose an exit in the app to open sites through it.");
+                String advice = s.exitOffered ? "Choose an exit in the app to open sites through it."
+                        : "No member offers an exit now.";
+                return new Notice("Connected", "Sites open directly. " + advice);
             }
 
             String tile(NodeState s) {
@@ -123,8 +125,10 @@ final class StatusText {
         abstract String tile(NodeState s);
     }
 
-    private static String waiting(NodeState s) {
-        return "Waiting for " + s.exitLabel() + ". If it stays offline, choose another exit";
+    /** What happens to sites while the chosen exit is offline: they open directly unless the strict choice is on. */
+    private static String exitOfflineText(NodeState s) {
+        String consequence = s.strict ? "Sites don't open." : "Sites open directly and see where you really are.";
+        return s.exitLabel("Your exit") + " is offline. " + consequence + " Choose another exit.";
     }
 
     private static Phase phase(NodeState s, boolean pathReady) {
@@ -150,6 +154,9 @@ final class StatusText {
 
     /** The line above the Connect button, with a Connect press waiting for the search to end. */
     static Line strip(NodeState s, boolean canConnect, boolean vpnOn, boolean pathReady, boolean pending) {
+        if (!s.reachable) {
+            return new Line(Splash.STARTING, 0);
+        }
         if (s.excluded) {
             return new Line(NodeState.EXCLUDED_TEXT, 0);
         }
@@ -160,10 +167,16 @@ final class StatusText {
             return phase(s, pathReady).line(s);
         }
         if (pending) {
-            return new Line("Mesh Town connects when it finds other members", 0);
+            return new Line("Mesh Town connects when it finds other members, or after 45 seconds.", 0);
         }
-        return new Line(canConnect ? "Ready. Tap Connect to open sites through Mesh Town"
-                : "Looking for other members…", 0);
+        return new Line(canConnect ? ready(s) : "Looking for other members…", 0);
+    }
+
+    private static String ready(NodeState s) {
+        if (s.exitChosen) {
+            return "Ready. Tap Connect to open sites through " + s.exitLabel();
+        }
+        return "Ready. Tap Connect. No exit is chosen, so sites open directly.";
     }
 
     /** The status notification: the title is the state, the text says where sites open. */
@@ -179,7 +192,7 @@ final class StatusText {
 
     /** The alert for an exit that went offline. */
     static Notice exitOffline(NodeState s) {
-        return new Notice("Exit offline", (s.exitName == null ? "Your exit" : s.exitName) + " is offline. Choose another exit.");
+        return new Notice("Exit offline", exitOfflineText(s));
     }
 
     /** Subtitle of the Quick Settings tile. */

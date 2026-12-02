@@ -7,7 +7,8 @@ import org.junit.Test;
 
 public class UpdateStatusTest {
     private static final String OTHER_KEY =
-            "The update has a different signature from this app. Install the official app once by hand.";
+            "The update has a different signature from this app. To install the official app, remove this app first. "
+                    + "This erases its settings, and you need a new invite to join your town again.";
 
     @Test
     public void conflictMeansOtherKey() {
