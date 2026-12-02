@@ -18,7 +18,7 @@ export const NETS_TEXT = {
   summaryAuto: `The proxy is open for: Home network. ${NET_NAME} closes the proxy to the internet provider network automatically.`,
   /** A warning under the checked ISP network. */
   warnProvider:
-    "If you choose this network, any device on the network that this router is connected to can use the proxy without a password. Examples are the network of your main home router and the network of your internet provider. Choose it only if that network is also yours.",
+    "If you choose this network, any device on the network that this router is connected to can use the proxy without a password and open this page. Examples are the network of your main home router and the network of your internet provider. Choose it only if that network is also yours.",
   /** A note under the network through which the page is open. */
   hereNote:
     "You opened this page through this network, so you can't turn off access for it here. To do that, open the page from another network or from this computer.",
