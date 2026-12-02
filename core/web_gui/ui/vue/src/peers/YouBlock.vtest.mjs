@@ -69,6 +69,7 @@ describe("one town", () => {
   it("still offers the switch and \"Leave town…\"", async () => {
     const page = await openOne();
     expect(page.exitToggle().exists()).toBe(true);
+    expect(page.wrapper.find("#you-block #you-exit-iface").exists()).toBe(false);
     expect(page.leaveButton()).toBeTruthy();
   });
 });

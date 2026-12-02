@@ -69,15 +69,15 @@ fn identity_texts_match_page() {
     let page = std::fs::read_to_string(&path)
         .expect("web_gui/ui/vue/src/shell/shell-texts.ts is readable")
         .replace("\" + NET_NAME + \"", crate::node::output::NET_NAME);
-    let consequence = "After a restart, other members will see \" + who + \" as a new member.";
+    let consequence = "If Mesh Town restarts now, members will see \" + who + \" as a new member.";
     assert!(
         page.contains(consequence),
         "the shared consequence text was not found in shell/shell-texts.ts"
     );
     let page_texts = [
-        (TemporaryReason::Declined, "NET_NAME + \" was started in a mode that doesn't remember this computer. \"".to_string()),
+        (TemporaryReason::Declined, "NET_NAME + \" runs without a settings file. It doesn't keep changes after a restart.\"".to_string()),
         (TemporaryReason::FilePreserved, "NET_NAME + \" couldn't update the settings file. It did not change the file, so nothing is lost. Don't delete this file: it may contain access to your town. \"".to_string()),
-        (TemporaryReason::FileProblem, "NET_NAME + \" couldn't remember this computer: there is an error in the settings file. \"".to_string()),
+        (TemporaryReason::FileProblem, "NET_NAME + \" can't read its settings file\"".to_string()),
     ];
     for (reason, expected) in page_texts {
         assert!(

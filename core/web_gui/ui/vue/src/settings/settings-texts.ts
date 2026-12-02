@@ -53,7 +53,7 @@ export const SETTINGS_EVERY_6_HOURS = "every 6 hours";
 export const SETTINGS_EVERY_MINUTE = "every minute";
 export const SETTINGS_EVERY_10_MIN = "every 10 minutes";
 export const SETTINGS_SOCKS_LOCALHOST = "This computer only";
-export const SETTINGS_SOCKS_LOCALNET = "Local network devices (TV, phone)";
+export const SETTINGS_SOCKS_LOCALNET = "Devices in the local network (TV, phone)";
 export const SETTINGS_WEB_LOCALHOST = "From this computer only";
 export const SETTINGS_WEB_LOCALNET = "From this computer and the local network";
 
@@ -68,7 +68,7 @@ export const SETTINGS_DESC_SOCKS_ENABLED = "Lets the browser and apps with a pro
 export const SETTINGS_TITLE_SOCKS_PORT = "Proxy port (SOCKS5 and HTTP)";
 export const SETTINGS_TITLE_SOCKS_STRICT = "Never open sites directly";
 export const SETTINGS_DESC_SOCKS_STRICT = "A browser that uses the setup address opens no sites while " + NET_NAME + " or your exit is unavailable. Without this setting, it opens sites directly. Use this for services that refuse sign-ins from another country. When the virtual network is on, the chosen apps also can't connect while " + NET_NAME + " is stopped. This does not apply to a proxy you enter by hand.";
-export const SETTINGS_TITLE_SOCKS_ACCESS = "Who can use the proxy";
+export const SETTINGS_TITLE_SOCKS_ACCESS = "Devices that can use " + NET_NAME;
 export const SETTINGS_TITLE_CHECKS_ENABLED = "Check sites from the list";
 export const SETTINGS_TITLE_CHECKS_INTERVAL = "How often to check sites";
 export const SETTINGS_TITLE_DOH_SERVER = "Server for checking site addresses";

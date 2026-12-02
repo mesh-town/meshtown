@@ -70,7 +70,7 @@ describe("Home with two networks", () => {
       expect(flat(wrapper.get("#home-exit"))).toContain("(one exit for all your towns)");
     });
 
-    it("hides the paragraph \"Sites go through the one member you choose…\" and keeps the explanation of an exit", async () => {
+    it("hides the paragraph \"Sites open through the member you choose…\" and keeps the explanation of an exit", async () => {
       const { wrapper } = await setup();
       const hint = wrapper.find("#exit-list-hint");
       expect(!hint.exists() || !shown(hint.element), "the paragraph about the one member is hidden").toBe(true);
@@ -215,7 +215,7 @@ describe("Home with one network", () => {
       expect(flat(wrapper.get("#home-exit"))).not.toContain("one exit for all your networks");
       expect(wrapper.get("#exit-explain").text()).toContain("An exit is a member whose internet you use");
       expect(shown(wrapper.get("#exit-list-hint").element), "the paragraph about the one member").toBe(true);
-      expect(wrapper.get("#exit-list-hint").text()).toContain("Sites go through the one member you choose");
+      expect(wrapper.get("#exit-list-hint").text()).toContain("Sites open through the member you choose");
     });
 
     it("does not head the exit candidates with a network name", async () => {

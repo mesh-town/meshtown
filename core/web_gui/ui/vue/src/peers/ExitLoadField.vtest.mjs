@@ -26,7 +26,7 @@ describe("ExitLoadField", () => {
   it("ExitLoadField hides when exit is off", async () => {
     const off = await open({ load: null });
     expect(off.block().exists()).toBe(false);
-    expect(off.wrapper.find("#you-exit-iface").exists()).toBe(true);
+    expect(off.wrapper.find("#you-block #you-exit-iface").exists()).toBe(false);
     const gone = await open({ load: undefined });
     expect(gone.block().exists()).toBe(false);
   });

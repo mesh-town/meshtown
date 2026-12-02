@@ -16,3 +16,19 @@ export function withoutInvite(search: string, path: string, hash: string): strin
   const rest = params.toString();
   return path + (rest ? "?" + rest : "") + hash;
 }
+
+/** The distinct invites inside a pasted text, lower case, in order of appearance. */
+export function invitesIn(text: string): string[] {
+  const found = text.toLowerCase().match(/mesh-invite[a-z0-9-]*/g) ?? [];
+  return [...new Set(found)];
+}
+
+/** A whole invite message gives its one invite; a bare code, a word key and a message with two different invites stay as typed. */
+export function inviteFromMessage(text: string): string {
+  const trimmed = text.trim();
+  const found = invitesIn(trimmed);
+  return /\s/.test(trimmed) && found.length === 1 ? found[0] : trimmed;
+}
+
+/** A pasted text that holds two different invites: the form refuses it. */
+export const hasManyInvites = (text: string): boolean => invitesIn(text).length > 1;

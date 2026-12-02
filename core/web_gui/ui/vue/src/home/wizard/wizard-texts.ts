@@ -40,13 +40,14 @@ export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = 
 export const WIZ_GUIDE_TITLE = (name: string): string => `Set up ${name}`;
 export const BROWSER_NAMES: Record<WizBrowser, string> = { chrome: "Chrome", edge: "Edge", safari: "Safari", firefox: "Firefox", other: "Other" };
 
-export const WIZ_COPY_ITEM = "Copy this address (PAC):";
+export const WIZ_COPY_ITEM = "Copy this setup address:";
 export const WIZ_APP_LINK = "meshtown.apk";
 export const WIZ_APP_ITEM = `On the phone, download the ${NET_NAME} app:`;
-export const WIZ_EXIT_LIST_HINT = "Sites go through the one member you choose.";
+export const WIZ_EXIT_LIST_HINT = "Sites open through the member you choose.";
 export const WIZ_EXIT_ALONE_TITLE = "Invite the first member";
 export const WIZ_EXIT_ALONE_HINT = "You can choose an exit when a member joins.";
-export const WIZ_EXIT_COMPUTER_TITLE = "This computer (optional)";
+export const WIZ_EXIT_COMPUTER_TITLE = (net: string): string => `This computer in "${net}"`;
+export const WIZ_EXIT_COMPUTER_LATER = "You can change this later in \"Towns\".";
 export const WIZ_EXIT_DIRECT_WARN = "Sites open directly until you choose a member above.";
 export const MANUAL_TOGGLE_HAND = "Set up by hand (if the steps above didn't work) ▸";
 export const MANUAL_TOGGLE_HAND_OPEN = "Set up by hand (if the steps above didn't work) ▾";

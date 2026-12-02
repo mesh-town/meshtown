@@ -80,8 +80,6 @@ export function socksAccessDesc(blockVisible: boolean): string {
 
 export const MAIN_FIELDS: readonly Field[] = [
   { path: "autostart.enabled", kind: "toggle", title: SETTINGS_TITLE_AUTOSTART, disabledBy: availability("autostart") },
-  { path: "socks.enabled", kind: "toggle", title: SETTINGS_TITLE_SOCKS_ENABLED, desc: SETTINGS_DESC_SOCKS_ENABLED },
-  { path: "socks.port", kind: "text", dataType: "int", title: SETTINGS_TITLE_SOCKS_PORT, placeholder: "1080" },
   { path: "socks.strict", kind: "toggle", title: SETTINGS_TITLE_SOCKS_STRICT, desc: SETTINGS_DESC_SOCKS_STRICT },
   {
     path: "socks.access",
@@ -96,6 +94,8 @@ export const MAIN_FIELDS: readonly Field[] = [
 ];
 
 export const EXPERT_FIELDS: readonly Field[] = [
+  { path: "socks.enabled", kind: "toggle", title: SETTINGS_TITLE_SOCKS_ENABLED, desc: SETTINGS_DESC_SOCKS_ENABLED },
+  { path: "socks.port", kind: "text", dataType: "int", title: SETTINGS_TITLE_SOCKS_PORT, placeholder: "1080" },
   { path: "checks.doh_server", kind: "text", dataType: "str", title: SETTINGS_TITLE_DOH_SERVER, desc: SETTINGS_DESC_HOST_PORT },
   {
     path: "checks.provider_dns",

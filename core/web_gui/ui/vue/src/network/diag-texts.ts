@@ -53,9 +53,12 @@ export const DIAG_NO_DATA = " — no data";
 export const DIAG_NODE_STARTING = NET_NAME + " is starting…";
 export const DIAG_NODE_STOPPING = NET_NAME + " is stopping…";
 export const DIAG_NODE_RUNNING = NET_NAME + " is running";
+export const DIAG_EXIT_NONE = "No exit chosen. Sites open directly.";
+export const DIAG_EXIT_CHOOSE = "Choose an exit";
 export const DIAG_DIRECTORY_LABEL = "Address directory";
 export const DIAG_DIRECTORY_OK = "The address directory is connected — members can find you";
-export const DIAG_DIRECTORY_WARN = "The address directory is not connected — members may not find you";
+const DIAG_DIRECTORY_HELP = "Members can't find this computer automatically. Check the internet connection. " + NET_NAME + " tries again.";
+export const DIAG_DIRECTORY_WARN = DIAG_DIRECTORY_HELP;
 export const DIAG_PEERS_LABEL = "Members";
 export const DIAG_PEERS_ALONE = "Nobody else is in the town yet — invite a member on \"Home\"";
 export const DIAG_PEERS_NONE_ONLINE = "No members are online";
@@ -75,7 +78,7 @@ export function diagNetAloneText(net: string): string {
 }
 
 export function diagNetDirectoryWarnText(net: string): string {
-  return net + ": the address directory is not connected — members may not find you";
+  return net + ": " + DIAG_DIRECTORY_HELP.charAt(0).toLowerCase() + DIAG_DIRECTORY_HELP.slice(1);
 }
 
 export function diagNetPeersText(net: string, online: number, total: number): string {
@@ -158,3 +161,8 @@ export const DIAG_LOG_UNAVAILABLE_PREFIX = "log unavailable: ";
 export const DIAG_SUMMARY_LOG_HEADER = "Latest log lines:";
 export const DIAG_HIDDEN_TOKEN = "token=‹hidden›";
 export const DIAG_HIDDEN_ADDR = "‹address›";
+
+// --- Tabs ---
+export const DIAG_TABS_LABEL = "Diagnostics views";
+export const DIAG_TAB_STATUS = "Status";
+export const DIAG_TAB_LOG = "Log";

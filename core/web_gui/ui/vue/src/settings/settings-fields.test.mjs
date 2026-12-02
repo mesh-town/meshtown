@@ -18,11 +18,9 @@ import {
 
 describe("fields", () => {
   describe("\"Main\"", () => {
-    it("seven paths in the fixed order, proxy access — after the port", () => {
+    it("five paths in the fixed order, the proxy switch and port are in Advanced", () => {
       assert.deepEqual(MAIN_FIELDS.map((f) => f.path), [
         "autostart.enabled",
-        "socks.enabled",
-        "socks.port",
         "socks.strict",
         "socks.access",
         "checks.enabled",
@@ -33,9 +31,9 @@ describe("fields", () => {
     it("socks.access: a choice of two values, an explanation about the proxy without a password", () => {
       const f = MAIN_FIELDS.find((x) => x.path === "socks.access");
       assert.equal(f.kind, "select");
-      assert.equal(f.title, "Who can use the proxy");
+      assert.equal(f.title, "Devices that can use Mesh Town");
       assert.deepEqual(f.options.map((o) => o[0]), ["localhost", "localnet"]);
-      assert.deepEqual(f.options.map((o) => o[1]), ["This computer only", "Local network devices (TV, phone)"]);
+      assert.deepEqual(f.options.map((o) => o[1]), ["This computer only", "Devices in the local network (TV, phone)"]);
       assert.match(f.desc, /proxy has no password/);
       assert.match(f.desc, /after Mesh Town restarts/);
       assert.deepEqual(collectChanges({ "socks.access": "localnet" }, MAIN_FIELDS), { "socks.access": "localnet" });
@@ -64,6 +62,7 @@ describe("fields", () => {
       const main = new Set(MAIN_FIELDS.map((f) => f.path));
       const expert = EXPERT_FIELDS.map((f) => f.path);
       for (const p of expert) assert.equal(main.has(p), false, p + " in both lists");
+      assert.deepEqual(expert.slice(0, 2), ["socks.enabled", "socks.port"]);
       for (const p of ["checks.doh_server", "checks.provider_dns",
         "probe.interval_sec", "log.ring_lines", "tunnel.enabled"]) {
         assert.ok(expert.includes(p), p + " not in \"For specialists\"");

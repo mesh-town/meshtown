@@ -1,5 +1,6 @@
 use super::*;
 use crate::proxy::mesh::page::{render_page, MeshPage, PageKind};
+use crate::proxy::mesh::probe::ProbeBoard;
 use crate::transport::net::{BoxRecv, BoxSend};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -8,6 +9,64 @@ use tokio::time::Instant;
 const GET_HEAD: &[u8] = b"GET / HTTP/1.1\r\nHost: x.meshtown\r\n\r\n";
 const HEAD_HEAD: &[u8] = b"HEAD / HTTP/1.1\r\nHost: x.meshtown\r\n\r\n";
 const HEAD_LIMIT: usize = 16 * 1024;
+
+mod probe {
+    use super::*;
+
+    const ID: &str = "0123456789abcdef0123456789abcdef";
+
+    #[tokio::test(start_paused = true)]
+    async fn probe_request_is_noted_and_answered_204() {
+        // given
+        let board = ProbeBoard::default();
+        let mut client = setup_with(Some(board.clone()));
+
+        // when
+        client
+            .write(format!("GET /_probe/{ID} HTTP/1.1\r\nHost: meshtown\r\n\r\n").as_bytes())
+            .await;
+        let answer = client.read_until_eof().await;
+
+        // then
+        assert_eq!(
+            answer,
+            b"HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        );
+        assert!(board.seen(ID));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn probe_with_bad_id_gets_the_page_and_notes_nothing() {
+        // given
+        let board = ProbeBoard::default();
+        let mut client = setup_with(Some(board.clone()));
+
+        // when
+        client
+            .write(b"GET /_probe/ABC HTTP/1.1\r\nHost: meshtown\r\n\r\n")
+            .await;
+        let answer = client.read_until_eof().await;
+
+        // then
+        assert_eq!(answer, render_page(&page(), false));
+        assert!(!board.seen("ABC"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn other_path_gets_the_page_unchanged() {
+        // given
+        let mut client = setup_with(Some(ProbeBoard::default()));
+
+        // when
+        client
+            .write(b"GET /x HTTP/1.1\r\nHost: meshtown\r\n\r\n")
+            .await;
+        let answer = client.read_until_eof().await;
+
+        // then
+        assert_eq!(answer, render_page(&page(), false));
+    }
+}
 
 mod request_head {
     use super::*;
@@ -255,7 +314,11 @@ impl Client {
 }
 
 fn setup() -> Client {
-    let (send, recv) = serve_page(page());
+    setup_with(None)
+}
+
+fn setup_with(probes: Option<ProbeBoard>) -> Client {
+    let (send, recv) = serve_page(page(), probes);
     Client {
         send: Some(send),
         recv,

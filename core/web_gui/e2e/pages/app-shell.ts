@@ -59,12 +59,11 @@ export class AppShell {
       .toBe(size.width);
   }
 
-  /** For the Log tab — a soft wait for a line (the timeout is swallowed); other sections are ready right after being shown. */
-  async settle(section: Section): Promise<void> {
-    if (section === 'log') {
-      await this.log.settle();
-      return;
-    }
+  /** The Log tab of Diagnostics — a soft wait for a line (the timeout is swallowed). */
+  async openLog(): Promise<boolean> {
+    const shown = await this.tabs.openLog();
+    if (shown) await this.log.settle();
+    return shown;
   }
 
   /** Returns the section width on a narrow screen; if the tab is not in the DOM, fails softly inside and returns 0. */
@@ -73,7 +72,6 @@ export class AppShell {
     if (!shown) {
       return 0;
     }
-    await this.settle(section);
     return this.scrollWidth();
   }
 
@@ -82,7 +80,6 @@ export class AppShell {
     if (!(await this.tabs.open(section))) {
       return 0;
     }
-    await this.settle(section);
     return this.right(this.tabs.panel(section));
   }
 

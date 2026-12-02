@@ -27,8 +27,9 @@ export const HOME_EXIT_EXPLAIN = "An exit is a member whose internet you use to 
 export const HOME_EXIT_DIRECT = "Directly, without an exit";
 export const HOME_EXIT_SEARCHING = "Looking for other members… Members appear in the list when "+NET_NAME+" finds them.";
 export const HOME_EXIT_NONE = "No other member offers their connection as an exit yet, so sites open directly.";
-export const HOME_EXIT_LIST_HINT_STRICT = "Sites go through the one member you choose. If that member goes offline, sites don't open until you choose another.";
-export const HOME_EXIT_LIST_HINT = "Sites go through the one member you choose. If that member goes offline, sites open directly or don't open, as you chose in “When " + NET_NAME + " is stopped”. This lasts until you choose another member.";
+export const HOME_EXIT_LIST_HINT_STRICT = "Sites open through the member you choose. If that member goes offline, sites don't open.";
+export const HOME_EXIT_LIST_HINT = "Sites open through the member you choose. If that member goes offline, sites open directly.";
+export const HOME_EXIT_LIST_CHANGE = "Change";
 export const HOME_FIND_LEAD = "Not sure which member to use? Check a site:";
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";
@@ -42,7 +43,8 @@ export const findOkText = (domain: string): string => domain + " opens through:"
 export const HOME_INVITE_TITLE = "Invite to this town";
 export const HOME_INVITE_BTN = "Invite a member";
 export const HOME_INVITE_HINT = "After you create the invite, a window shows how to send it. The invite works once and is valid for 24 hours. Send it to one person in a private message.";
-export const HOME_INVITE_FOR_LABEL = "For whom (optional, only admins see it)";
+export const HOME_INVITE_FOR_LABEL = "Name for this invite (only admins see it)";
+export const HOME_INVITE_FOR_EXAMPLE = "Example: Anna, laptop";
 export const HOME_INVITE_VALUE_ARIA = "Invite to send";
 
 // JoinCard
@@ -84,7 +86,7 @@ export const HOME_WIZARD_STRICT_Q = "When " + NET_NAME + " is stopped";
 export const HOME_WIZARD_STRICT_LEAD = "While " + NET_NAME + " runs, sites see the location of your exit. Choose what the browser does when it can't reach " + NET_NAME + " or your exit. This happens, for example, when you quit " + NET_NAME + " or the exit goes offline.";
 export const HOME_WIZARD_STRICT_OFF = "Open sites directly";
 export const HOME_WIZARD_STRICT_OFF_HINT = "Sites keep working, but they see where you really are.";
-export const HOME_WIZARD_STRICT_ON = "Keep sites closed";
+export const HOME_WIZARD_STRICT_ON = "Never open sites directly";
 export const HOME_WIZARD_STRICT_VPN_OFF = "Let apps connect directly";
 export const HOME_WIZARD_STRICT_VPN_ON = "Keep apps offline";
 export const HOME_WIZARD_STRICT_ON_HINT = "Sites don't open until " + NET_NAME + " and your exit are back. Choose this if a bank or another service locks your account when you sign in from another country.";

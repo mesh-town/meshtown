@@ -69,7 +69,7 @@ onUnmounted(() => document.removeEventListener("click", onDocClick));
     <button ref="toggle" type="button" class="member-menu-btn" :data-member-menu="id" aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'" :aria-label="moreActionsLabel(name)" @click="onToggle">⋯</button>
     <ul v-if="open" class="menu" role="menu" @keydown="onKey">
       <li v-for="it in props.items" :key="it.key" role="none">
-        <button type="button" class="mi" :class="{ danger: it.danger }" role="menuitem" :data-member-item="it.key" :aria-disabled="it.disabled ? 'true' : undefined" :title="it.title" @click="choose(it)">{{ it.label }}</button>
+        <button type="button" class="mi" :class="{ danger: it.danger }" role="menuitem" :data-member-item="it.key" :aria-disabled="it.disabled ? 'true' : undefined" :title="it.title" @click="choose(it)">{{ it.label }}<span v-if="it.note" class="mi-note">{{ it.note }}</span></button>
       </li>
     </ul>
   </span>

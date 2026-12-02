@@ -100,15 +100,15 @@ describe("statePanel", () => {
   });
 
   describe("an exit is chosen", () => {
-    it("green, the member is named by the active exit, without an id; online · through another member · 30 ms", () => {
+    it("green, the member is named by the active exit, without an id; online · 30 ms · slower route", () => {
       const p = statePanel(exitSnap({ path: "relay", rtt_ms: 30 }));
       assert.equal(p.level, "green");
       assert.equal(p.main, "In the browser, sites open through peer-one");
-      assert.equal(p.sub, "online · through another member · 30 ms");
+      assert.equal(p.sub, "online · 30 ms · slower route");
     });
 
-    it("path direct — \"direct\" in the tail", () => {
-      assert.equal(statePanel(exitSnap({ path: "direct", rtt_ms: 12 })).sub, "online · direct · 12 ms");
+    it("path direct — no path word in the tail", () => {
+      assert.equal(statePanel(exitSnap({ path: "direct", rtt_ms: 12 })).sub, "online · 12 ms");
     });
 
     it("no active one in peers[] — the caption is empty, not \"online\"", () => {
@@ -119,7 +119,7 @@ describe("statePanel", () => {
 
     it("latency null — no \" ms\"", () => {
       const p = statePanel(exitSnap({ path: "direct", rtt_ms: null }));
-      assert.equal(p.sub, "online · direct");
+      assert.equal(p.sub, "online");
       assert.doesNotMatch(p.sub, /ms/);
     });
 

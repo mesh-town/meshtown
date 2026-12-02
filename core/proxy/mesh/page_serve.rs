@@ -5,6 +5,7 @@ use std::time::Duration;
 use tokio::io::{duplex, split, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use super::page::{render_page, MeshPage};
+use super::probe::{probe_id_of, ProbeBoard};
 use crate::transport::net::{BoxRecv, BoxSend};
 
 /// How long a client may take to send the request head.
@@ -15,16 +16,30 @@ const TLS_HANDSHAKE: u8 = 0x16;
 
 /// Returns the client side of a stream answered with `page`: bytes written to
 /// the send half are read as a request, the response comes out of the recv half.
-pub(crate) fn serve_page(page: MeshPage) -> (BoxSend, BoxRecv) {
+/// With `probes`, a probe request is noted there and answered without a page.
+pub(crate) fn serve_page(page: MeshPage, probes: Option<ProbeBoard>) -> (BoxSend, BoxRecv) {
     let (client, server) = duplex(MAX_HEAD * 4);
-    crate::transport::net::task_label::spawn(answer(server, page));
+    crate::transport::net::task_label::spawn(answer(server, page, probes));
     let (read, write) = split(client);
     (Box::new(write), Box::new(read))
 }
 
-async fn answer<S: AsyncRead + AsyncWrite + Unpin>(mut stream: S, page: MeshPage) {
+const PROBE_REPLY: &[u8] =
+    b"HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+
+async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
+    mut stream: S,
+    page: MeshPage,
+    probes: Option<ProbeBoard>,
+) {
     let head = tokio::time::timeout(PAGE_HEAD_TIMEOUT, read_head(&mut stream)).await;
     let Ok(Some(head)) = head else { return };
+    if let (Some(board), Some(id)) = (&probes, probe_id_of(&head)) {
+        board.note(id);
+        let _ = stream.write_all(PROBE_REPLY).await;
+        let _ = stream.shutdown().await;
+        return;
+    }
     let reply = render_page(&page, head.starts_with(b"HEAD "));
     let _ = stream.write_all(&reply).await;
     let _ = stream.shutdown().await;

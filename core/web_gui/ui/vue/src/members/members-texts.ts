@@ -5,7 +5,7 @@ import { forDevice } from "../common/device.ts";
 
 export const BADGE_BLOCKED = "Blocked on this computer";
 export const BADGE_PENDING = "Waiting to join";
-export const BADGE_UNLISTED = "Not a member";
+export const BADGE_UNLISTED = "Not a member, can't use the town";
 export const LINE_CANT_CONNECT = "Can't connect to you or open sites through you";
 
 export const ACTION_ADMIT = "Accept…";
@@ -35,7 +35,7 @@ export const isYourExitText = (name: string, strict: boolean): string =>
   name + " is your exit. If you continue, sites " + (strict ? "won't open" : "will open directly") + " until you choose another exit.";
 
 export const excludedSummary = (n: number): string => "No longer in the town (" + n + ")";
-export const unlistedSummary = (n: number): string => "Not in the member list (" + n + ")";
+export const unlistedSummary = (n: number): string => "Computers that tried to join (" + n + ")";
 
 export const bannedStatus = (name: string): string => name + " was removed from the town.";
 /** The hint above the member list for the only admin: the phone in the app. */

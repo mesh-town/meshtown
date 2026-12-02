@@ -36,13 +36,13 @@ describe("formatSeen", () => {
 describe("countryCell", () => {
   it("country present + version — the country", () => assert.equal(countryCell({ country: "DE", version: "0.1.0" }), "DE"));
   it("no country + version — empty", () => assert.equal(countryCell({ country: null, version: "0.1.0" }), ""));
-  it("no country + no version — a dash", () => assert.equal(countryCell({ country: null }), "—"));
+  it("no country — empty, without a dash", () => assert.equal(countryCell({ country: null }), ""));
 });
 
 describe("countryText", () => {
   it("a code present — the code as is", () => assert.equal(countryText({ country: "RU" }), "RU"));
-  it("null — a dash", () => assert.equal(countryText({ country: null }), "—"));
-  it("no field at all — a dash", () => assert.equal(countryText({}), "—"));
+  it("no country — empty", () => assert.equal(countryText({ country: null }), ""));
+  it("no field at all — empty", () => assert.equal(countryText({}), ""));
 });
 
 describe("peerMetaText", () => {
@@ -52,8 +52,8 @@ describe("peerMetaText", () => {
   });
 
   it("online — path and latency", () => {
-    assert.equal(peerMetaText(ONE, STATE), "online · direct · 30 ms");
-    assert.equal(peerMetaText({ ...ONE, path: "relay", rtt_ms: null }, STATE), "online · through another member");
+    assert.equal(peerMetaText(ONE, STATE), "online · 30 ms");
+    assert.equal(peerMetaText({ ...ONE, path: "relay", rtt_ms: 30 }, STATE), "online · 30 ms · slower route");
   });
 
   it("offline — \"last seen N min ago\", without a timestamp — just \"offline\"", () => {

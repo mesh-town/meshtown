@@ -27,7 +27,7 @@ const WORDS = {
   menuRename: 'Rename',
   menuLeave: 'Leave town…',
   menuGiveUp: 'Stop being an admin',
-  menuGiveUpOnly: "Stop being an admin (you're the only admin)",
+  menuGiveUpOnly: "Stop being an admin Make another member an admin first",
   menuDelete: 'Delete town for everyone…',
   titleCreator: 'The town creator stays an admin',
   titleOnlyAdmin: 'Make another member an admin first',

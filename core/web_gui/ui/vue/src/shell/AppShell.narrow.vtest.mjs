@@ -31,7 +31,7 @@ afterEach(() => {
 describe("AppShell on a narrow screen", () => {
   it("the section heading says \"Sites\", the others keep their names", async () => {
     const { wrapper } = await mountShell(true);
-    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Towns", "Sites", "Diagnostics", "Log", "Settings"]);
+    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Towns", "Sites", "Diagnostics", "Settings"]);
   });
 
   it("the tab says \"Sites\" and labels its panel", async () => {
@@ -43,17 +43,17 @@ describe("AppShell on a narrow screen", () => {
 
   it("a section under \"More\" is still a tabpanel, hidden until chosen", async () => {
     const { wrapper } = await mountShell(true);
-    const panel = wrapper.get("#sec-log");
+    const panel = wrapper.get("#sec-network");
     expect(panel.attributes("role")).toBe("tabpanel");
     expect(panel.attributes("hidden")).toBeDefined();
   });
 });
 
 describe("AppShell on a wide screen", () => {
-  it("the heading keeps the long name \"Site checks\"", async () => {
+  it("the heading says \"Sites\" on a wide screen too", async () => {
     const { wrapper } = await mountShell(false);
-    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toContain("Site checks");
-    expect(wrapper.get("#tab-domains").text()).toBe("Site checks");
+    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toContain("Sites");
+    expect(wrapper.get("#tab-domains").text()).toBe("Sites");
   });
 });
 

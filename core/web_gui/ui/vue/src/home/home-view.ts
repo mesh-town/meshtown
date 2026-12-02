@@ -16,7 +16,7 @@ import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from
 import { exitCandidates } from "./exit-list.ts";
 import type { SetupMark } from "./home-actions.ts";
 import {
-  HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_OFFLINE, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_DIRECT, HOME_LINK_ONLINE, HOME_LINK_RELAY,
+  HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_OFFLINE, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_ONLINE, HOME_LINK_SLOWER,
   HOME_WAIT_STARTING, HOME_WAIT_STOPPING, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
 import {
@@ -157,8 +157,8 @@ function directPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView 
 function linkTail(peer: PeerInfo | undefined): string {
   if (!peer) return "";
   const rtt = peer.rtt_ms != null ? [rttMsText(peer.rtt_ms)] : [];
-  const path = peer.path === "direct" ? [HOME_LINK_DIRECT] : peer.path === "relay" ? [HOME_LINK_RELAY] : [];
-  return [HOME_LINK_ONLINE, ...path, ...rtt].join(" · ");
+  const slower = peer.path === "relay" ? [HOME_LINK_SLOWER] : [];
+  return [HOME_LINK_ONLINE, ...rtt, ...slower].join(" · ");
 }
 
 // The chosen exit is overloaded: an orange panel; the header phrase is short, the panel says what may go wrong and what to do.

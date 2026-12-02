@@ -4,7 +4,7 @@
 import { agoText } from "../common/words.ts";
 import { forDevice } from "../common/device.ts";
 import {
-  PEERS_DIRECT, PEERS_OFFLINE, PEERS_OVERLOADED_LIMIT, PEERS_OVERLOADED_MEMORY, PEERS_OVERLOADED_OTHER, PEERS_OVERLOADED_SELF, PEERS_OVERLOADED_SHARE, PEERS_ONLINE, PEERS_RELAY, PEERS_SELF_EXIT_OFF, PEERS_SELF_EXIT_ON,
+  PEERS_OFFLINE, PEERS_OVERLOADED_LIMIT, PEERS_OVERLOADED_MEMORY, PEERS_OVERLOADED_OTHER, PEERS_OVERLOADED_SELF, PEERS_OVERLOADED_SHARE, PEERS_ONLINE, PEERS_RELAY, PEERS_SELF_EXIT_OFF, PEERS_SELF_EXIT_ON,
   peersOfflineSeenText, peersOlderTitleText, peersRttText,
 } from "./peers-texts.ts";
 import type { NodeState, PeerInfo } from "../core/api-types.ts";
@@ -12,7 +12,7 @@ import type { NodeState, PeerInfo } from "../core/api-types.ts";
 type PeerActionKind = "self" | "chosen-ok" | "chosen-down" | "button" | "refused" | "none";
 
 export function countryText(p: Pick<PeerInfo, "country">): string {
-  return p.country || "—";
+  return p.country || "";
 }
 
 export function versionText(p: Pick<PeerInfo, "version">): string {
@@ -20,7 +20,6 @@ export function versionText(p: Pick<PeerInfo, "version">): string {
 }
 
 export function countryCell(p: Pick<PeerInfo, "country" | "version">): string {
-  if (!p.country && versionText(p)) return "";
   return countryText(p);
 }
 
@@ -61,9 +60,8 @@ function offlineText(p: PeerInfo): string {
 
 function onlineText(p: PeerInfo): string {
   const parts = [PEERS_ONLINE];
-  if (p.path === "direct") parts.push(PEERS_DIRECT);
-  if (p.path === "relay") parts.push(PEERS_RELAY);
   if (p.rtt_ms != null) parts.push(peersRttText(p.rtt_ms));
+  if (p.path === "relay") parts.push(PEERS_RELAY);
   return parts.join(" · ");
 }
 

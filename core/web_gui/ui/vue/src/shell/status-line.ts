@@ -28,6 +28,7 @@ export interface StatusLine {
 export interface IdentityStripView {
   cls: string;
   text: string;
+  details?: string;
 }
 
 const grey = (text: string): StatusLine => ({ level: "grey", text });
@@ -112,10 +113,6 @@ export function statusLine(state: NodeState | null, conn: Conn, _members: Member
   return absenceLine(state, conn) || (state && (waitingLine(state) || startFailedLine(state) || noNetworkLine(state) || excludedLine(state) || joinedNetworkLine(state as Parameters<typeof joinedNetworkLine>[0], route, refused))) || grey(NOT_RESPONDING_TEXT);
 }
 
-function capitalizeFirst(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 // The reason text comes from the node (`file.message`/`field_errors`) and is not made up.
 function reasonText(fileBlock: ConfigFileInfo | null | undefined): string {
   if (!fileBlock) return "";
@@ -124,30 +121,39 @@ function reasonText(fileBlock: ConfigFileInfo | null | undefined): string {
   return parts.join("; ");
 }
 
-function withReason(reason: string, fallback: string): string {
-  if (reason) return capitalizeFirst(reason) + ". " + restartConsequenceText(forDevice(STATUS_THIS_COMPUTER));
-  return forDevice(fallback) + restartConsequenceText(forDevice(fallback ? STATUS_HIM : STATUS_THIS_COMPUTER));
+function consequence(): string {
+  return restartConsequenceText(forDevice(STATUS_THIS_COMPUTER));
+}
+
+function withDetails(view: IdentityStripView, reason: string): IdentityStripView {
+  return reason ? { ...view, details: reason } : view;
 }
 
 // The node reports only `overwrite_refused`: the advice "delete the file" is dangerous — the file may hold
 // the only copy of the network key.
-function preservedText(reason: string): string {
-  return IDENTITY_PRESERVED_NOTE + withReason(reason, "");
+function preservedView(reason: string): IdentityStripView {
+  return withDetails({ cls: "identity-strip-preserved", text: IDENTITY_PRESERVED_NOTE + consequence() }, reason);
+}
+
+function declinedView(reason: string): IdentityStripView {
+  return withDetails({ cls: "identity-strip-declined", text: IDENTITY_DECLINED_NOTE }, reason);
+}
+
+function problemView(reason: string, path: string): IdentityStripView {
+  const where = path ? " (" + path + ")" : "";
+  return withDetails({ cls: "identity-strip-problem", text: IDENTITY_PROBLEM_NOTE + where + ". " + consequence() }, reason);
 }
 
 const IDENTITY_VIEWS = new Map<string | null, (reason: string) => IdentityStripView>([
-  ["declined", (reason) => ({ cls: "identity-strip-declined", text: withReason(reason, IDENTITY_DECLINED_NOTE) })],
-  ["file_preserved", (reason) => ({ cls: "identity-strip-preserved", text: preservedText(reason) })],
+  ["declined", declinedView],
+  ["file_preserved", preservedView],
 ]);
-
-function problemView(reason: string): IdentityStripView {
-  return { cls: "identity-strip-problem", text: withReason(reason, IDENTITY_PROBLEM_NOTE) };
-}
 
 // The "identity is temporary" strip → `{ cls, text }`; otherwise `null`.
 export function identityStrip(state: NodeState | null, configFile: ConfigFileInfo | null | undefined): IdentityStripView | null {
   const node = state && state.node;
   if (!node || node.identity !== "temporary") return null;
-  const view = IDENTITY_VIEWS.get(node.identity_reason) || problemView;
-  return view(reasonText(configFile));
+  const reason = reasonText(configFile);
+  const view = IDENTITY_VIEWS.get(node.identity_reason);
+  return view ? view(reason) : problemView(reason, (configFile && configFile.path) || "");
 }

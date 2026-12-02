@@ -77,7 +77,7 @@ describe("guide titles and browser names", () => {
 
 describe("guide items and warnings", () => {
   it("the copy item, the app link caption and the app download line", () => {
-    assert.equal(texts.WIZ_COPY_ITEM, "Copy this address (PAC):");
+    assert.equal(texts.WIZ_COPY_ITEM, "Copy this setup address:");
     assert.equal(texts.WIZ_APP_LINK, "meshtown.apk");
     assert.ok(Object.values(texts).includes(`On the phone, download the ${NET_NAME} app:`), "the app download line is exported");
   });
@@ -163,9 +163,9 @@ describe("the one question and its tiles", () => {
   it("verbatim, the product name from NET_NAME", () => {
     assert.equal(what.WHAT_QUESTION, `How to use ${NET_NAME}`);
     assert.equal(what.WHAT_BROWSER, "In one browser");
-    assert.equal(what.WHAT_PROXY, "As a system proxy");
+    assert.equal(what.WHAT_PROXY, "In all apps");
     assert.equal(what.WHAT_TUNNEL, "As a virtual network");
-    assert.equal(what.WHAT_PROXY_NOTE, "One address to paste into the system settings.");
+    assert.equal(what.WHAT_PROXY_NOTE, "One setup address to paste into the system settings.");
     assert.equal(what.WHAT_TUNNEL_NOTE, "For apps that ignore proxy settings: games, messaging apps, command-line tools.");
     assert.equal(what.WHAT_TUNNEL_ADMIN, "Administrator rights required.");
     assert.equal(texts.WIZ_STEP_NAMES.mode, "Apps");

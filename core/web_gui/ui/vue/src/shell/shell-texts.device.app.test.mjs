@@ -14,18 +14,23 @@ const noComputer = (text) => assert.ok(!/computer/i.test(text), text);
 const state = (reason) => ({ node: { status: "running", identity: "temporary", identity_reason: reason } });
 
 describe("identityStrip", () => {
-  it.each(["declined", "other"])("%s: the phone in the app, the computer on a desktop", (reason) => {
+  it("declined: no device word at all", () => {
     given(APP_UA);
-    noComputer(identityStrip(state(reason), null).text);
+    noComputer(identityStrip(state("declined"), null).text);
+  });
+
+  it("other: the phone in the app, the computer on a desktop", () => {
+    given(APP_UA);
+    noComputer(identityStrip(state("other"), null).text);
     given(DESKTOP_UA);
-    assert.ok(identityStrip(state(reason), null).text.includes("this computer"));
+    assert.ok(identityStrip(state("other"), null).text.includes("this computer"));
   });
 
   it("a reason from the node is left as it is", () => {
     given(APP_UA);
-    const text = identityStrip(state("declined"), { message: "no computer id here" }).text;
-    assert.ok(text.startsWith("No computer id here. "), text);
-    assert.ok(text.includes("as a new member"), text);
+    const view = identityStrip(state("other"), { message: "no computer id here" });
+    assert.equal(view.details, "no computer id here");
+    assert.ok(view.text.includes("as a new member"), view.text);
   });
 });
 

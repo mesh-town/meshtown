@@ -49,6 +49,7 @@ test.describe('9-cli-override-value: --cli-override socks.port=2000: the file an
     await test.step('the page shows the effective flag value, different from the file value', async () => {
       // the page is already opened by the fixture: the note is re-read from the snapshot without rebuilding the form
       await app.tabs.open('settings');
+      await app.settings.openExpert();
       await expect.soft(app.settings.root).toContainText(socksPort);
     });
 
@@ -140,6 +141,7 @@ test('43-settings-dirty-marker-and-intro: the unsaved-settings marker is readabl
   });
 
   await test.step('#tab-settings.has-dirty::after: the text is readable without hovering ("not saved")', async () => {
+    await app.settings.openProxyPort();
     await app.settings.typeSocksPort('1090');
     await expect.soft(app.settings.tab).toHaveClass(/has-dirty/);
     expect.soft(await app.settings.tabAfterContent()).toContain('not saved');

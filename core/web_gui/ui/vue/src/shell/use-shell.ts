@@ -7,7 +7,7 @@ import type { Store } from "../core/store.ts";
 import { setToken } from "../core/token.ts";
 import { absence, createConn, stripView } from "./conn.ts";
 import type { Conn, Strip, StripViewKind } from "./conn.ts";
-import { openableSection, peersHash, peersTail, pickPeersTab } from "./nav.ts";
+import { diagTabOf, openableSection, peersHash, peersTail, pickPeersTab } from "./nav.ts";
 import { peersSub, pickNetSub } from "./net-subs.ts";
 import { addressInvite } from "../home/use-invite-join.ts";
 import { inAppPage } from "../home/browser-setup.ts";
@@ -49,6 +49,7 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
   watch(() => absence(conn), (a) => { store.absence = a; }, { immediate: true, flush: "sync" });
   const tunnelOn = (): boolean => store.config?.tunnel?.available === true;
   store.activeSection = openableSection(deps.hash, inAppPage(), tunnelOn());
+  store.diagTab = diagTabOf(deps.hash);
   let wanted = peersTail(deps.hash);
   store.netSub = pickNetSub(peersSub(deps.hash), inAppPage());
 
@@ -82,6 +83,7 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
 
   const onHash = () => {
     store.activeSection = openableSection(deps.hash, inAppPage(), tunnelOn());
+    store.diagTab = diagTabOf(deps.hash);
     wanted = peersTail(deps.hash);
     store.netSub = pickNetSub(peersSub(deps.hash), inAppPage());
     syncPeersTab();

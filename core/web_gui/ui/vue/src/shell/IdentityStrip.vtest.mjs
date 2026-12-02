@@ -14,7 +14,7 @@ describe("IdentityStrip", () => {
       const el = w.get("#identity-strip");
       expect(el.attributes("hidden")).toBeUndefined();
       expect(el.classes()).toContain("identity-strip-declined");
-      expect(el.text()).toBe(NET_NAME + " was started in a mode that doesn't remember this computer. After a restart, other members will see this computer as a new member.");
+      expect(el.text()).toBe(NET_NAME + " runs without a settings file. It doesn't keep changes after a restart.");
     });
   });
 
@@ -33,7 +33,21 @@ describe("IdentityStrip", () => {
       const state = { node: { identity: "temporary", identity_reason: "bad_file" } };
       const w = mountStrip(identityStrip(state, { message: "broken config" }));
       expect(w.get("#identity-strip").classes()).toContain("identity-strip-problem");
-      expect(w.get("#identity-strip").text()).toMatch(/^Broken config\. /);
+      expect(w.get("#identity-strip").text()).toMatch(/^Mesh Town can't read its settings file\. /);
+    });
+  });
+
+  describe("details", () => {
+    it("the raw reason sits in a details block with Show details", () => {
+      const state = { node: { identity: "temporary", identity_reason: "bad_file" } };
+      const w = mountStrip(identityStrip(state, { message: "broken config" }));
+      expect(w.get("#identity-strip details summary").text()).toBe("Show details");
+      expect(w.get("#identity-strip details").text()).toContain("broken config");
+    });
+
+    it("no reason — no block", () => {
+      const state = { node: { identity: "temporary", identity_reason: "bad_file" } };
+      expect(mountStrip(identityStrip(state, null)).find("#identity-strip details").exists()).toBe(false);
     });
   });
 });

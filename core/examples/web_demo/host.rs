@@ -32,6 +32,7 @@ struct Slots {
 pub(crate) struct DemoHost {
     slots: Mutex<Slots>,
     template: RunConfig,
+    browser_connected: bool,
 }
 
 fn slot_id(n: u8) -> NetSlotId {
@@ -86,6 +87,7 @@ impl DemoHost {
                 created: 0,
             }),
             template: run.clone(),
+            browser_connected: args.browser_connected,
         });
         for index in 2..=args.nets {
             host.start_net(args, index);
@@ -136,6 +138,7 @@ fn clone_args(a: &Args) -> Args {
         (a.members_pending, "--members-pending"),
         (a.admission_refused, "--admission-refused"),
         (a.second_admin, "--second-admin"),
+        (a.browser_connected, "--browser-connected"),
     ];
     flags.extend(toggles.iter().filter(|t| t.0).map(|t| t.1.to_string()));
     if let Some(n) = a.ring_lines {
@@ -145,6 +148,10 @@ fn clone_args(a: &Args) -> Args {
 }
 
 impl HostControl for DemoHost {
+    fn browser_probe_seen(&self, _id: &str) -> bool {
+        self.browser_connected
+    }
+
     fn slot(&self, id: &NetSlotId) -> Option<SlotHandle> {
         self.slots().into_iter().find(|s| &s.id == id)
     }

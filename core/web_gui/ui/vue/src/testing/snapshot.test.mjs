@@ -33,6 +33,7 @@ describe("applySnapshot", () => {
         restartSlots: [],
         notices: [],
         lead: "main",
+        diagTab: "status",
         peersTab: null,
         netSub: "members",
         source: null,

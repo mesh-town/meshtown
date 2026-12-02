@@ -12,6 +12,7 @@ defineProps<{ checks: CheckRow[] }>();
       <span :class="['diag-icon', c.level]" aria-hidden="true">{{ LEVEL_ICON[c.level] }}</span>
       <a v-if="c.href" :href="c.href">{{ c.text }}</a>
       <span v-else>{{ c.text }}</span>
+      <a v-if="c.link" :href="c.link.href">{{ c.link.text }}</a>
     </li>
   </ul>
 </template>

@@ -27,7 +27,7 @@ const mountLog = async (detail) => {
 describe("LogSection", () => {
   it("the Log tab is open — response lines in role=log", async () => {
     api.mockResolvedValue(REPLY);
-    const { wrapper } = await mountLog({ activeSection: "log" });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     expect(api).toHaveBeenCalledWith("GET", expect.stringContaining("/api/log"));
     const lines = wrapper.get("[role=log]").findAll(".log-line");
     expect(lines.map((l) => l.text())).toEqual([expect.stringContaining("first"), expect.stringContaining("second")]);
@@ -35,7 +35,7 @@ describe("LogSection", () => {
 
   it("\"Pause\" switches to \"Resume\" and back", async () => {
     api.mockResolvedValue(REPLY);
-    const { wrapper } = await mountLog({ activeSection: "log" });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     const btn = wrapper.get("#log-pause-btn");
     expect(btn.text()).toBe("Pause");
     await btn.trigger("click");
@@ -47,7 +47,7 @@ describe("LogSection", () => {
   it("\"Download support report\" goes to the report address with the token and the hint is shown", async () => {
     api.mockResolvedValue(REPLY);
     setToken("tok en");
-    const { wrapper } = await mountLog({ activeSection: "log" });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     expect(wrapper.get("#log-report-btn").text()).toBe("Download support report");
     expect(wrapper.get("#log-report-hint").text()).toContain("without keys or invite codes");
     await wrapper.get("#log-report-btn").trigger("click");
@@ -64,20 +64,20 @@ describe("LogSection", () => {
   it("\"Download .log\" goes to the download address with the token via navigateTo", async () => {
     api.mockResolvedValue(REPLY);
     setToken("tok en");
-    const { wrapper } = await mountLog({ activeSection: "log" });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     await wrapper.get("#log-download-btn").trigger("click");
     expect(navigateTo).toHaveBeenCalledTimes(1);
     expect(navigateTo).toHaveBeenCalledWith("/api/log/download?token=tok%20en");
   });
 
   it("no state yet — \"Loading log…\"", async () => {
-    const { wrapper } = await mountLog({ activeSection: "log", state: null });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log", state: null });
     expect(wrapper.text()).toContain("Loading log…");
   });
 
   it("a non-network polling failure — the line \"Couldn't update the log: …\", a network one — silently", async () => {
     api.mockRejectedValue(Object.assign(new Error("Node is not responding"), { status: 0 }));
-    const { wrapper } = await mountLog({ activeSection: "log" });
+    const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     expect(wrapper.find("#log-poll-error").exists()).toBe(false);
     api.mockRejectedValue(Object.assign(new Error("Node responded with an error (code 500)"), { status: 500 }));
     await vi.advanceTimersByTimeAsync(1000);

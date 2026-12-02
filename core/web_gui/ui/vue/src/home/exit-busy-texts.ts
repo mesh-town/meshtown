@@ -16,4 +16,3 @@ export const busyAdviceMemoryText = (who: string): string =>
 
 export const busyLegendText = (label: string, relayed = false): string =>
   `${label} — your exit, overloaded${relayed ? " — through another member" : ""}`;
-export const HOME_RING_SINGLE_VIA_BUSY = "your exit, overloaded";

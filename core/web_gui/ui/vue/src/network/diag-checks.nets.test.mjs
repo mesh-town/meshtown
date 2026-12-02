@@ -83,7 +83,7 @@ describe("diagnosticRows > two networks", () => {
     it("the address directory is down in the first network only — a directory row for it alone", () => {
       const store = twoNetStore({ dhtA: false });
       const texts = diagnosticRows(store).map((r) => r.text);
-      const dir = "friends: the address directory is not connected — members may not find you";
+      const dir = "friends: members can't find this computer automatically. Check the internet connection. Mesh Town tries again.";
       assert.ok(texts.includes(dir), texts.join(" | "));
       assert.ok(!texts.some((t) => t.startsWith("my devices:") && t.includes("directory")), texts.join(" | "));
     });
@@ -100,8 +100,8 @@ describe("diagnosticRows > two networks", () => {
   });
 
   describe("the exit row", () => {
-    it("direct — \"In the browser, sites open directly\"", () => {
-      assert.equal(pick(diagnosticRows(twoNetStore()), "exit").text, "In the browser, sites open directly");
+    it("direct — \"No exit chosen. Sites open directly.\"", () => {
+      assert.equal(pick(diagnosticRows(twoNetStore()), "exit").text, "No exit chosen. Sites open directly.");
     });
 
     it("via a member of the network that holds the proxy — \"… via peer-one (friends)\"", () => {

@@ -59,20 +59,23 @@ test.describe('the setup wizard of a node in a network', () => {
     });
   });
 
-  test('126-wizard-term-hint: Tab from the instruction heading reaches the term "PAC" and its hint shows; Escape hides it', async ({ app, page }) => {
+  test('126-wizard-term-hint: Tab from the hand setup button reaches the term "SOCKS5" and its hint shows; Escape hides it', async ({ app, page }) => {
     const wizard = app.wizard;
 
-    await test.step('given: the instruction for all apps on macOS in Chrome; the hint is hidden', async () => {
+    await test.step('given: the instruction for all apps on macOS; the hint is hidden', async () => {
       await wizard.openQuestions();
       await wizard.toGuide('system', 'mac');
       await expect.soft(wizard.tooltip).toBeHidden();
     });
 
-    await test.step('when Tab is pressed from the heading, then the first term is focused and its hint is visible', async () => {
-      await wizard.rowHeading('guide').focus();
+    await test.step('when Tab is pressed from the hand setup button, then the first term is focused and its hint is visible', async () => {
+      await wizard.moreOptionsSummary.click();
+      await app.proxyCard.manualToggle.click();
+      await expect.soft(app.proxyCard.manualToggle).toHaveAttribute('aria-expanded', 'true');
+      await app.proxyCard.manualToggle.focus();
       await page.keyboard.press('Tab');
       await expect.soft(wizard.terms.first()).toBeFocused();
-      await expect.soft(wizard.terms.first()).toHaveText(/PAC/);
+      await expect.soft(wizard.terms.first()).toHaveText(/SOCKS5/);
       await expect.soft(wizard.tooltip).toBeVisible();
     });
 
@@ -172,7 +175,7 @@ test.describe('layout of the wizard screens', () => {
     await expect(wizard.title).toBeInViewport();
   });
 
-  test('128-wizard-exit-spacing: on the exit screen the name hint is at least 8px above the "Allow other members" row', async ({ app, page }) => {
+  test('128-wizard-exit-spacing: on the exit screen the name hint is at least 8px above the "Let members" row', async ({ app, page }) => {
     const wizard = app.wizard;
     await wizard.openQuestions();
     await wizard.toGuide('system', 'mac');

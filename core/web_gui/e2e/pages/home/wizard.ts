@@ -6,7 +6,7 @@ import { NET_NAME } from '../glossary';
 export const WIZARD_TEXT = {
   title: `Set up ${NET_NAME}`,
   whatQuestion: `How to use ${NET_NAME}`,
-  proxyTile: 'As a system proxy',
+  proxyTile: 'In all apps',
   browserTile: 'In one browser',
   osQuestion: 'Which system are you setting up?',
   strictQuestion: 'When Mesh Town is stopped',
@@ -77,6 +77,7 @@ export class HomeWizard {
     this.moreOptionsSummary = this.region.locator('details#more-options > summary');
     // no anchor: a term is a focusable span without a role; the hint has the tooltip role and is shown only while the term is hovered or focused
     // the "Details" line under the tiles holds a term too, but it is collapsed; the terms of the instruction are the ones counted
+    // the instruction has a term only in the hand setup text under "More options"
     this.terms = this.region.locator('.term:not(#what-details .term)');
     this.tooltip = this.region.getByRole('tooltip');
   }

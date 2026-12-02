@@ -30,7 +30,7 @@ export function useLogFeed(store: Store, net: Ref<string | null> = ref<string | 
     api: api as ApiFn,
     setTimer: (fn: () => void, ms: number) => setInterval(fn, ms),
     clearTimer: (id: unknown) => clearInterval(id as ReturnType<typeof setInterval> | undefined),
-    active: () => store.activeSection === "log",
+    active: () => store.activeSection === "network" && store.diagTab === "log",
     boot: () => processBoot(store),
     net: () => effectiveLogNet(store, net.value),
     max: () => logRingMaxLines(store.state && store.state.log),
@@ -43,7 +43,7 @@ export function useLogFeed(store: Store, net: Ref<string | null> = ref<string | 
     poller.setPaused(paused.value);
   }
 
-  watch(() => store.activeSection === "log" && !!store.state, (on) => (on ? poller.start() : poller.stop()), { immediate: true });
+  watch(() => store.activeSection === "network" && store.diagTab === "log" && !!store.state, (on) => (on ? poller.start() : poller.stop()), { immediate: true });
   watch(() => effectiveLogNet(store, net.value), () => {
     poller.reset();
     poller.tick();

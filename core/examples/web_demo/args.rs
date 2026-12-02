@@ -73,6 +73,9 @@ pub(crate) struct Args {
     /// How many networks the page shows (1..=8); the extra ones are labelled `demo-network-2`, ...
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u8).range(1..=8))]
     pub(crate) nets: u8,
+    /// The browser probe answers "seen": the page shows a browser that uses the proxy (the demo has no proxy).
+    #[arg(long)]
+    pub(crate) browser_connected: bool,
     /// Do not start the page at all — everything else is prepared as usual.
     #[arg(long)]
     pub(crate) no_web: bool,

@@ -3,7 +3,7 @@ import { inject, ref, useId, watch } from "vue";
 import { api } from "../core/api.ts";
 import { slotPath, stateOf } from "../core/slots.ts";
 import { STORE_KEY } from "../core/store.ts";
-import { HOME_INVITE_FOR_LABEL } from "./home-card-texts.ts";
+import { HOME_INVITE_FOR_EXAMPLE, HOME_INVITE_FOR_LABEL } from "./home-card-texts.ts";
 
 const props = defineProps<{ slot: string }>();
 const emit = defineEmits<{ confirm: [name: string] }>();
@@ -53,6 +53,7 @@ defineExpose({ open });
     <form @submit.prevent="confirm">
       <label :for="id + '-name'" class="hint">{{ HOME_INVITE_FOR_LABEL }}</label>
       <input :id="id + '-name'" v-model="name" name="invite-name" type="text" class="input input-wide" maxlength="64" autocomplete="off" autofocus />
+      <p class="hint">{{ HOME_INVITE_FOR_EXAMPLE }}</p>
       <p v-if="failed" class="hint" role="status">Couldn't suggest a name. You can enter one here.</p>
       <div class="dialog-actions">
         <button type="button" class="btn" @click="close">Cancel</button>

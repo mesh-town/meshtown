@@ -9,11 +9,12 @@ import type { Store } from "../core/store.ts";
 import { defaultHomeDeps, writeSetupMark } from "./home-actions.ts";
 import type { HomeDeps, SetupMark } from "./home-actions.ts";
 import { ADD_NET_LIMIT, createdBanner } from "./add-net-texts.ts";
+import { hasManyInvites, inviteFromMessage } from "./invite-param.ts";
 import { errBody, setCreateError, setInviteError } from "./net-errors.ts";
 import type { ErrBody } from "./net-errors.ts";
 import { quotedNet } from "../common/words.ts";
 import {
-  HOME_INVITE_EMPTY, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_SILENT,
+  HOME_INVITE_EMPTY, HOME_INVITE_INVALID, HOME_JOIN_ACTION, HOME_LABEL_EMPTY, JOIN_STALLED, JOIN_STALLED_SILENT,
   JOIN_WAITING, joinedStatusText, waitingStatusText,
 } from "./home-flow-texts.ts";
 
@@ -136,13 +137,14 @@ function joinDone(form: JoinForm, res: JoinResponse | null, path: string): JoinR
 
 /** Clears what the last attempt left on the form and returns the trimmed key; an empty field puts the error on the form. */
 export function beginJoin(form: JoinForm): string {
-  const key = form.inviteInput.trim();
+  const key = hasManyInvites(form.inviteInput) ? "" : inviteFromMessage(form.inviteInput);
   form.status = "";
   form.slot = undefined;
   form.dupSlot = undefined;
   promiseTokenByForm.delete(form);
   stopLate(form);
-  form.inviteError = key ? null : { message: HOME_INVITE_EMPTY, word: null };
+  const message = hasManyInvites(form.inviteInput) ? HOME_INVITE_INVALID : HOME_INVITE_EMPTY;
+  form.inviteError = key ? null : { message, word: null };
   return key;
 }
 

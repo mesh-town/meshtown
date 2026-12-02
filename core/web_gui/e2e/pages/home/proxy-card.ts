@@ -22,6 +22,12 @@ export class HomeProxyCard {
   readonly osButtons: Locator;
   /** The pressed system button (`aria-pressed="true"`) — exactly one. */
   readonly osPressed: Locator;
+  /** The "Browser: connected" or "Browser: not connected" line, and its button ("Connect the browser" or "Show setup"). */
+  readonly probeStatus: Locator;
+  readonly probeConnect: Locator;
+  readonly probeSetupToggle: Locator;
+  /** The PAC address row: in the DOM only while the card shows the setup. */
+  readonly pacRow: Locator;
 
   /** The scope question's two buttons: "In the whole system" and "Only in the browser". */
   /** The tiles of the one question: the only thing shown before a tile is chosen. */
@@ -45,6 +51,11 @@ export class HomeProxyCard {
     this.osGroup = page.locator('#os-seg');
     this.osButtons = this.osGroup.getByRole('button');
     this.osPressed = this.osGroup.getByRole('button', { pressed: true });
+    this.probeStatus = page.locator('#browser-status');
+    this.probeConnect = page.getByRole('button', { name: 'Connect the browser', exact: true });
+    this.probeSetupToggle = page.getByRole('button', { name: /^(Show|Hide) setup$/ });
+    // anchor — id: the row is a plain paragraph without a role
+    this.pacRow = page.locator('#pac-row');
   }
 
   /** Answers "How to use Mesh Town" on the Overview card so that the system steps or the Firefox steps appear. */

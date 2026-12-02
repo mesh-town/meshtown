@@ -1,29 +1,31 @@
 /* Diagnostics status lights: the pure function `diagnosticChecks(state)` over the `/api/state` snapshot and
  * the "About" formatters (`formatUptimeText`, `formatMib`). No Vue. */
 
-import { NET_NAME, ROUTE_DIRECT_TEXT, peerLabel, quotedNet, routeViaText } from "../common/words.ts";
+import { NET_NAME, peerLabel, quotedNet, routeViaText } from "../common/words.ts";
 import { isMulti, netName, slotState } from "../core/slots.ts";
 import { targetSlots } from "../core/save-config.ts";
 import type { Store } from "../core/store.ts";
 import type { NetBrief, NodeRuntime, NetworkInfo, NodeState, PeerInfo, RouteState, SocksInfo, TransportInfo, ChosenExit } from "../core/api-types.ts";
 import {
-  DIAG_DIRECTORY_LABEL, DIAG_DIRECTORY_OK, DIAG_DIRECTORY_WARN, DIAG_EXIT_DEFAULT_NAME, DIAG_EXIT_LABEL, DIAG_EXIT_VIA_DEFAULT,
+  DIAG_DIRECTORY_LABEL, DIAG_DIRECTORY_OK, DIAG_DIRECTORY_WARN, DIAG_EXIT_CHOOSE, DIAG_EXIT_DEFAULT_NAME, DIAG_EXIT_LABEL, DIAG_EXIT_NONE, DIAG_EXIT_VIA_DEFAULT,
   DIAG_NODE_RUNNING, DIAG_NODE_STARTING, DIAG_NODE_STOPPING, DIAG_NO_DATA, DIAG_NO_NETWORK, DIAG_PEERS_ALONE, DIAG_PEERS_LABEL,
   DIAG_PEERS_NONE_ONLINE, DIAG_PROXY_LABEL, DIAG_PROXY_OFF, diagExitUnavailableText, diagMibText, diagNetworkJoinedText, DIAG_NETWORK_JOINED_NO_LABEL,
   diagNetAloneText, diagNetDirectoryWarnText, diagNetNoConnectionText, diagNetPeersText, diagPeersOnlineText, diagProxyOnText, diagRouteWontOpenText, diagRunningMinutesText, diagRunningUptimeText, diagUptimeText,
 } from "./diag-texts.ts";
 
-type CheckLevel = "ok" | "warn" | "bad" | "none";
+type CheckLevel = "ok" | "warn" | "bad" | "none" | "plain";
 export interface CheckRow {
   key: string;
   level: CheckLevel;
   text: string;
   href?: string;
+  /** A link after the text (the whole row is not a link). */
+  link?: { text: string; href: string };
 }
 /** Snapshot for the status lights: all blocks are optional (before the first node response — `null`/empty). */
 export type DiagState = Partial<NodeState> | null | undefined;
 
-export const LEVEL_ICON: Record<CheckLevel, string> = { ok: "✓", warn: "⚠", bad: "✗", none: "—" };
+export const LEVEL_ICON: Record<CheckLevel, string> = { ok: "✓", warn: "⚠", bad: "✗", none: "—", plain: "" };
 
 export function formatUptime(sec: number | null | undefined): string {
   const total = Math.floor(sec || 0);
@@ -40,6 +42,8 @@ export function formatMib(kib: number | null | undefined): string {
 function row(key: string, level: CheckLevel, text: string, href?: string): CheckRow {
   return href ? { key, level, text, href } : { key, level, text };
 }
+
+const noExitRow = (): CheckRow => ({ key: "exit", level: "plain", text: DIAG_EXIT_NONE, link: { text: DIAG_EXIT_CHOOSE, href: "#home" } });
 
 const noData = (key: string, what: string): CheckRow => row(key, "none", what + DIAG_NO_DATA);
 
@@ -96,9 +100,7 @@ function unavailableText(exits: ChosenExit[], peers: PeerInfo[], strict: boolean
 function exitRow(route: RouteState | undefined, peers: PeerInfo[], strict: boolean): CheckRow {
   if (!route) return noData("exit", DIAG_EXIT_LABEL);
   const exits = route.exits || [];
-  if (route.state === "direct") {
-    return row("exit", "ok", ROUTE_DIRECT_TEXT);
-  }
+  if (route.state === "direct") return noExitRow();
   if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers, strict));
   if (route.state === "exit") {
     const active = exits.find((e) => e.active);
@@ -150,7 +152,7 @@ function multiExitRow(store: Store, slots: string[]): CheckRow {
   const slot = slots.find((id) => store.nets.find((n) => n.id === id)?.proxy);
   const state = slot ? slotState(store, slot) : null;
   const route = state?.route;
-  if (!slot || !route || route.state === "direct") return row("exit", "ok", ROUTE_DIRECT_TEXT);
+  if (!slot || !route || route.state === "direct") return noExitRow();
   const peers = state.peers || [];
   const exits = route.exits || [];
   if (route.state === "unavailable") return row("exit", "bad", diagRouteWontOpenText(exits.length ? peerLabel(exits[0], false, peers) : DIAG_EXIT_DEFAULT_NAME));

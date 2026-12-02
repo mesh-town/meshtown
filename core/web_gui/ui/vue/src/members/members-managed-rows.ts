@@ -1,7 +1,7 @@
 /* The `⋯` menu of a row of a managed network: roles and blocks. Pure functions. */
 
 import {
-  MENU_DELETE_NETWORK, MENU_GIVE_UP, MENU_GIVE_UP_ONLY, MENU_MAKE_ADMIN, MENU_MAKE_MEMBER, MENU_REMOVE, MENU_REMOVE_ADMINS_ONLY, TITLE_ADMINS_ONLY,
+  MENU_DELETE_NETWORK, MENU_GIVE_UP, MENU_MAKE_ADMIN, MENU_MAKE_MEMBER, MENU_REMOVE, MENU_REMOVE_ADMINS_ONLY, TITLE_ADMINS_ONLY,
   TITLE_CREATOR, TITLE_ONLY_ADMIN,
 } from "./members-managed-texts.ts";
 import { forDevice } from "../common/device.ts";
@@ -36,7 +36,7 @@ function othersItems(row: MemberRow, ctx: MenuCtx): MenuItem[] {
 }
 
 function giveUpItem(ctx: MenuCtx): MenuItem {
-  if (ctx.onlyAdmin) return item("give-up", MENU_GIVE_UP_ONLY, { disabled: true, title: TITLE_ONLY_ADMIN });
+  if (ctx.onlyAdmin) return item("give-up", MENU_GIVE_UP, { disabled: true, title: TITLE_ONLY_ADMIN, note: TITLE_ONLY_ADMIN });
   return item("give-up", MENU_GIVE_UP);
 }
 

@@ -78,7 +78,8 @@ describe("unmounting", () => {
 describe("hash navigation", () => {
   it("start — the section from the address hash, before mounting", () => {
     const w = build({ hash: "#log" });
-    assert.equal(w.store.activeSection, "log");
+    assert.equal(w.store.activeSection, "network");
+    assert.equal(w.store.diagTab, "log");
   });
 
   it("unknown hash — \"Home\"", () => {

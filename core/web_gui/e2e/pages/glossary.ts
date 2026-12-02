@@ -31,7 +31,7 @@ export const GLOSSARY = {
   exitRefused: 'Not available as an exit',
   /** Hint under the exit list on Home (single choice). */
   exitListHint:
-    'Sites go through the one member you choose. If that member goes offline, sites open directly or don\'t open, as you chose in “When Mesh Town is stopped”. This lasts until you choose another member.',
+    'Sites open through the member you choose. If that member goes offline, sites open directly.',
   /** The first line of the Home setup after joining the network (without a network label). */
   wizardJoined: '✓ You joined the town',
   /** A field set at startup (`--cli-override`): the common part of the note. On Home, and for a field without an effective value, it is "set when Mesh Town started — you can't change it here"; in Settings, for a field with a value, it is "in file: … · currently in effect: … — set at startup…". */

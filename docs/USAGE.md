@@ -356,7 +356,7 @@ Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 - A changed list of apps takes effect at the next switch-on.
 - The node matches apps by exe name.
 
-The setting "Never open sites directly" (`socks.strict`) works only with the setup address (PAC), that is, in the modes "one browser" and "system proxy settings". In the step-by-step setup, the same choice is "Keep sites closed". A SOCKS5 proxy that you enter by hand never opens sites while Mesh Town is stopped. In the virtual network mode, Mesh Town removes the virtual network when it stops, and all traffic goes directly. The setting itself:
+The setting "Never open sites directly" (`socks.strict`) works only with the setup address (PAC), that is, in the modes "one browser" and "system proxy settings". The step-by-step setup uses the same name. A SOCKS5 proxy that you enter by hand never opens sites while Mesh Town is stopped. In the virtual network mode, Mesh Town removes the virtual network when it stops, and all traffic goes directly. The setting itself:
 [CONFIG-FILE.md](CONFIG-FILE.md).
 
 ## Site checks

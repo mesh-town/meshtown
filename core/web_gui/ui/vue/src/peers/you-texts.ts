@@ -11,4 +11,5 @@ export const youSameName = (first: string): string => `Use the same name as in "
 export const youExitLabel = (net: string): string => forDevice(`Let members of "${net}" open sites through this computer`);
 export const youLeaveHint = (net: string): string =>
   forDevice(`This computer leaves "${net}" permanently. Your other towns stay. To join again, you need a new invite.`);
+export const YOU_DELETE_NOTE = "Only admins can do this. You can't undo it.";
 export const YOU_LEAVE_BTN = "Leave town…";

@@ -7,6 +7,8 @@ import Stack from "../common/ui/Stack.vue";
 import ButtonRow from "../common/ui/ButtonRow.vue";
 import DiagChecks from "./DiagChecks.vue";
 import DiagSpecialist from "./DiagSpecialist.vue";
+import DiagTabs from "./DiagTabs.vue";
+import LogSection from "../log/LogSection.vue";
 import {
   DIAG_EVENTS_EMPTY, DIAG_EVENTS_TITLE, DIAG_FULL_LOG_LINK, DIAG_LOADING, DIAG_STATE_TITLE, DIAG_STORE_MISSING, DIAG_SUMMARY_BTN,
   DIAG_SUMMARY_LABEL,
@@ -22,7 +24,9 @@ const checks = computed(() => diagnosticRows(store));
 
 <template>
   <div id="diagnostics-root">
-    <Card v-if="store.state === null"><p class="hint">{{ DIAG_LOADING }}</p></Card>
+    <DiagTabs :active="store.diagTab" />
+    <LogSection v-if="store.diagTab === 'log'" />
+    <Card v-else-if="store.state === null"><p class="hint">{{ DIAG_LOADING }}</p></Card>
     <template v-else>
       <Card :title="DIAG_STATE_TITLE">
         <DiagChecks :checks="checks" />

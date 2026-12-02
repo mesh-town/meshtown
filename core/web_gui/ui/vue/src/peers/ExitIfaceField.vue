@@ -16,7 +16,12 @@ import { PEERS_NO_STORE } from "./peers-texts.ts";
 import { EXIT_IFACE_LABEL, exitIfaceHint } from "./exit-iface-texts.ts";
 import { ifaceOptions, ifaceStateText } from "./exit-iface-view.ts";
 
-const props = defineProps<{ slot: string }>();
+const props = withDefaults(defineProps<{ slot: string; idSuffix?: string }>(), { idSuffix: "" });
+const ids = computed(() => ({
+  select: `you-exit-iface${props.idSuffix}`,
+  state: `you-exit-iface-state${props.idSuffix}`,
+  status: `you-exit-iface-status${props.idSuffix}`,
+}));
 const store = inject(STORE_KEY);
 if (!store) throw new Error(PEERS_NO_STORE);
 
@@ -42,12 +47,12 @@ async function onChange(ev: Event): Promise<void> {
 
 <template>
   <Stack gap="s">
-    <Field :label="forDevice(EXIT_IFACE_LABEL)" for-id="you-exit-iface" :hint="exitIfaceHint()">
-      <select id="you-exit-iface" class="input" :value="current ?? ''" :disabled="access.readOnly" @change="onChange">
+    <Field :label="forDevice(EXIT_IFACE_LABEL)" :for-id="ids.select" :hint="exitIfaceHint()">
+      <select :id="ids.select" class="input" :value="current ?? ''" :disabled="access.readOnly" @change="onChange">
         <option v-for="[value, label] in options" :key="value" :value="value">{{ label }}</option>
       </select>
     </Field>
-    <p class="hint warn" id="you-exit-iface-state" role="status" :hidden="!stateText">{{ stateText }}</p>
-    <p class="field-status" :class="status.cls" id="you-exit-iface-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+    <p class="hint warn" :id="ids.state" role="status" :hidden="!stateText">{{ stateText }}</p>
+    <p class="field-status" :class="status.cls" :id="ids.status" role="status" :hidden="!status.text">{{ status.text }}</p>
   </Stack>
 </template>

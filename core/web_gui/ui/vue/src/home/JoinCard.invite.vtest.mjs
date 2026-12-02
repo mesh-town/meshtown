@@ -46,6 +46,27 @@ afterEach(() => {
 });
 
 describe("JoinCard > the one invite form", () => {
+  it("pasting the whole message joins", async () => {
+    route({
+      "/api/network/inspect": { label: "family", id_hex: "x", place: "new", slot: "new" },
+      "/api/network/join": { label: "family", restart: true, slot: "main" },
+    });
+    mounted = mountSection(JoinCard, { state: baseState() });
+    // A text field turns the line breaks of a paste into spaces.
+    const message = "Join my private group in Mesh Town. The invite works once and is valid for 24 hours. 3. Paste this invite: " + INVITE;
+    await mounted.wrapper.get("#join-key-input").setValue(message);
+    await press(mounted.wrapper);
+    expect(api).toHaveBeenCalledWith("POST", "/api/network/join", { key: INVITE });
+  });
+
+  it("two different invites in a message give the invite error", async () => {
+    route({ "/api/network/inspect": { label: "family", id_hex: "x", place: "new", slot: "new" } });
+    mounted = mountSection(JoinCard, { state: baseState() });
+    await mounted.wrapper.get("#join-key-input").setValue(INVITE + " and mesh-invite2-xyz");
+    await press(mounted.wrapper);
+    expect(mounted.wrapper.get("#join-key-error").text()).toContain("doesn't look like an invite");
+  });
+
   it("`main` was removed: the note says the invite brings the computer back, the join enters `main`", async () => {
     route({
       "/api/network/inspect": { label: "family", id_hex: "main-hex", place: "return", slot: "main" },

@@ -89,6 +89,13 @@ export class SettingsSection {
     }
   }
 
+  /** Expands "Advanced" when the proxy port field is hidden there. */
+  async openProxyPort(): Promise<void> {
+    if (!(await this.socksPort.isVisible())) {
+      await this.page.getByText('Advanced', { exact: true }).click();
+    }
+  }
+
   /** Types a value into the `checks.provider_dns` field and clicks "Save". */
   async saveProviderDns(value: string): Promise<void> {
     await this.openExpert();

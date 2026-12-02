@@ -18,7 +18,7 @@ export function summaryLogPath(state: DiagState): string | null {
   return "/api/log?after=" + after + "&limit=" + LOG_LINES;
 }
 
-const checkLine = (c: CheckRow): string => LEVEL_ICON[c.level] + " " + c.text;
+const checkLine = (c: CheckRow): string => [LEVEL_ICON[c.level], c.text].filter((part) => part !== "").join(" ");
 const logLine = (e: LogLine): string => formatLogTime(e.t) + " [" + e.tag + "] " + e.text;
 
 // Snapshot values that must not remain in the log lines.
