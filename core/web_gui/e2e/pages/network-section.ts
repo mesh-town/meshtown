@@ -29,7 +29,7 @@ export class DiagnosticsSection {
     this.keyCard = page.getByRole('region', { name: 'Town key' });
     this.keyShowButton = this.keyCard.getByRole('button', { name: 'Show', exact: true });
     this.keyHideButton = this.keyCard.getByRole('button', { name: 'Hide', exact: true });
-    this.inviteButton = page.getByRole('button', { name: 'Invite a member' });
+    this.inviteButton = page.locator('#netkey-invite-btn');
     this.inviteValue = page.locator('dialog[open]').getByLabel('Invite to send');
   }
 
