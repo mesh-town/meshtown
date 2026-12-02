@@ -56,6 +56,18 @@ describe("useInvite", () => {
   });
 });
 
+describe("useInvite: forget", () => {
+  it("forget clears invite text and qr", async () => {
+    const w = await setupRequested({ invite: SECRET, qr: "<svg></svg>" });
+    assert.notEqual(w.i.inviteText.value, "");
+    assert.notEqual(w.i.inviteQr.value, "");
+    w.i.forget();
+    assert.equal(w.i.inviteText.value, "");
+    assert.equal(w.i.inviteQr.value, "");
+    w.unmount();
+  });
+});
+
 describe("useInvite: warning", () => {
   it("empty before the request", () => {
     const w = setupIdle();

@@ -10,7 +10,7 @@ import { PEERS_INVITE_ONE, peersNetLine } from "./peers-texts.ts";
 
 const props = defineProps<{ slot: string; name: string; who: string; admins: string; note?: string | null }>();
 const store = inject(STORE_KEY)!;
-const { inviteText, inviteQr, busy, status, warning, request } = useInvite(store, undefined, () => props.slot);
+const { inviteText, inviteQr, busy, status, warning, request, forget } = useInvite(store, undefined, () => props.slot);
 const nameDialog = ref<InstanceType<typeof InviteNameDialog>>();
 const shareDialog = ref<InstanceType<typeof InviteShareDialog>>();
 const shareName = ref("");
@@ -31,6 +31,6 @@ async function invite(name: string): Promise<void> {
     <button v-else type="button" class="btn btn-primary" id="peers-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ PEERS_INVITE_ONE }}</button>
   </div>
   <InviteNameDialog v-if="!note" ref="nameDialog" :slot="slot" @confirm="invite" />
-  <InviteShareDialog ref="shareDialog" id-prefix="peers-" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" />
+  <InviteShareDialog ref="shareDialog" id-prefix="peers-" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" @closed="forget" />
   <p v-if="status" class="hint" id="peers-invite-status" role="status">{{ status }}</p>
 </template>

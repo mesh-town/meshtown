@@ -16,7 +16,7 @@ import Stack from "../common/ui/Stack.vue";
 defineProps<{ full?: boolean; quiet?: boolean }>();
 const store = inject(STORE_KEY)!;
 const { hasNet, members, netStatus, notice } = useHomeContext(store);
-const { inviteText, inviteQr, busy, status, warning, request } = useInvite(store);
+const { inviteText, inviteQr, busy, status, warning, request, forget } = useInvite(store);
 const nameDialog = ref<InstanceType<typeof InviteNameDialog>>();
 const shareDialog = ref<InstanceType<typeof InviteShareDialog>>();
 const shareName = ref("");
@@ -36,7 +36,7 @@ async function invite(name: string): Promise<void> {
       <ButtonRow><button type="button" :class="quiet ? 'btn' : 'btn btn-primary'" id="netkey-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button></ButtonRow>
       <InviteNameDialog ref="nameDialog" :slot="store.lead" @confirm="invite" />
     </template>
-    <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" />
+    <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" @closed="forget" />
     <p class="hint" id="home-members-count" :hidden="!members">{{ members }}</p>
     <p class="hint" id="home-net-status" :hidden="!netStatus">{{ netStatus }}</p>
     <p v-if="!note" class="hint" id="invite-hint">{{ HOME_INVITE_HINT }}</p>

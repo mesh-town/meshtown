@@ -286,6 +286,15 @@ describe("InviteCard: the form and the hint", () => {
 });
 
 describe("InviteCard: after the click", () => {
+  it("closing share window forgets invite", async () => {
+    const { wrapper } = mountInvite();
+    await click(wrapper);
+    expect(wrapper.html()).toContain(SECRET);
+    wrapper.get("#invite-share-close").element.click();
+    await flushPromises();
+    expect(wrapper.html()).not.toContain(SECRET);
+  });
+
   it("opens the share window titled with the name, the status stays empty", async () => {
     const { wrapper } = mountInvite();
     await click(wrapper);

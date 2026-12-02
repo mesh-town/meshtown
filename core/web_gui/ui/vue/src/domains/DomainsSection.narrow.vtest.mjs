@@ -132,6 +132,12 @@ describe("site checks", () => {
         expect(card.find(".domain-card-others").exists()).toBe(false);
       });
 
+      it("card hides others while checking", () => {
+        const domains = DOMAINS.map((d) => ({ ...d, checking: true }));
+        const card = cards(mountNarrow({ state: baseState({ domains, route: { exits: [ACTIVE] } }) }).wrapper)[0];
+        expect(card.find(".domain-card-others").exists()).toBe(false);
+      });
+
       it("a click makes this member the only exit", async () => {
         const { wrapper, store } = mountNarrow({ state: blockedViaState() });
         await buttonByText(cards(wrapper)[0], "Use peer-two as exit").trigger("click");

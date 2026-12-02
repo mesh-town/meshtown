@@ -18,6 +18,7 @@ interface InviteView {
   status: ComputedRef<string>;
   warning: ComputedRef<string>;
   request: (forWhom: string) => Promise<InviteResult>;
+  forget: () => void; // drops the text and the QR, e.g. when the share window closes
 }
 
 
@@ -33,6 +34,10 @@ export function useInvite(store: Store, deps: Pick<HomeDeps, "api" | "clipboard"
     busy: computed(() => inv.value.busy),
     status: computed(() => inv.value.status),
     warning: computed(() => inv.value.warning),
+    forget: () => {
+      inv.value.text = "";
+      inv.value.qr = "";
+    },
     request: (forWhom) => requestInvite(inv.value, store, deps, forWhom, slot()),
   };
 }
