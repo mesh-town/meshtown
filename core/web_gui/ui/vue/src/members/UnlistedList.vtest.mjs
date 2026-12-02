@@ -4,8 +4,8 @@
  * They cannot be removed (they are not members); the only thing to do with them is to block / unblock them on this computer.
  * Props: `rows: { id: string; id_full: string; name: string | null; blocked_by_me: boolean }[]` (rows of `GET /api/members`).
  * Emits: `pick(key, idFull)` with key `"block"` or `"unblock"` — the parent opens the dialog (block) or calls the API (unblock).
- * Markup: `details#unlisted-list` with `summary` "Not in the member list (N)"; per row an `li` with the name (or the short `id` when
- *   there is no name), the short id in `.peer-code`, the badge `.peer-badge` "Not a member", and a `MemberMenu` (toggle
+ * Markup: `details#unlisted-list` with `summary` "Computers that tried to join (N)"; per row an `li` with the name (or the short `id` when
+ *   there is no name), the short id in `.peer-code`, the badge `.peer-badge` "Not a member, can't use the town", and a `MemberMenu` (toggle
  *   `button[data-member-menu=<id_full>]`) with ONE item: `block` "Block on this computer…" or, for a blocked node, `unblock` "Unblock".
  *   No rows — nothing is rendered. */
 
@@ -23,7 +23,7 @@ describe("UnlistedList", () => {
   describe("with two rows", () => {
     it("is a <details> whose summary counts them", () => {
       const { page } = setup([STRAY, NAMELESS_BLOCKED]);
-      expect(page.summary()).toBe("Not in the member list (2)");
+      expect(page.summary()).toBe("Computers that tried to join (2)");
       expect(wrapper.get("details#unlisted-list").exists()).toBe(true);
     });
 
@@ -32,9 +32,9 @@ describe("UnlistedList", () => {
       expect(page.rows()).toHaveLength(2);
       expect(page.row(0).text()).toContain("old-laptop");
       expect(page.row(0).get(".peer-code").text()).toBe("dddd4444");
-      expect(page.row(0).get(".peer-badge").text()).toBe("Not a member");
+      expect(page.row(0).get(".peer-badge").text()).toBe("Not a member, can't use the town");
       expect(page.row(1).text()).toContain("eeee5555");
-      expect(page.row(1).get(".peer-badge").text()).toBe("Not a member");
+      expect(page.row(1).get(".peer-badge").text()).toBe("Not a member, can't use the town");
     });
   });
 

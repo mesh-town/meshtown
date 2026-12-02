@@ -129,6 +129,23 @@ describe("deleting the town", () => {
     });
   });
 
+  describe("delete row", () => {
+    it("admin: leave and delete sit in different blocks, a note under delete", async () => {
+      const page = await openTwoManaged({ meRole: "admin" });
+      const del = page.wrapper.get("#you-delete-block");
+      expect(del.find("#you-leave").exists()).toBe(false);
+      expect(del.find("#you-delete-net-btn").exists()).toBe(true);
+      expect(page.wrapper.get("#you-leave").element.closest("#you-delete-block")).toBeNull();
+      expect(del.get("#you-delete-note").text()).toBe("Only admins can do this. You can't undo it.");
+    });
+
+    it("member: no button and no note", async () => {
+      const page = await openTwoManaged({ meRole: "member", admins: [ANNA_FULL] });
+      expect(page.wrapper.find("#you-delete-net-btn").exists()).toBe(false);
+      expect(page.wrapper.find("#you-delete-note").exists()).toBe(false);
+    });
+  });
+
   describe("a member", () => {
     it("has no entry", async () => {
       const page = await openTwoManaged({ meRole: "member", admins: [ANNA_FULL] });
