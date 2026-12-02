@@ -8,6 +8,7 @@ mod ctl;
 mod enable;
 mod halt;
 mod hold_push;
+mod lift;
 mod links;
 mod notes;
 mod orphan;

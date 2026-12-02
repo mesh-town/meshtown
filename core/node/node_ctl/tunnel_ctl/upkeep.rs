@@ -41,6 +41,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             (TunnelStatus::Error(_), None) if self.wished() && self.lost() => {
                 self.reconnect().await
             }
+            (TunnelStatus::Error(_), None) if !self.wished() && self.unlifted() => {
+                self.retry_lift().await
+            }
             _ => {}
         }
     }
