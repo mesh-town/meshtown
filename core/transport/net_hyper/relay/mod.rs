@@ -5,6 +5,8 @@ pub(crate) mod host;
 pub(crate) mod opts;
 pub(crate) mod served;
 mod source;
+#[cfg(test)]
+pub(crate) mod test_stub;
 
 pub(crate) use book::{RelayBook, RelayPick};
 pub(crate) use host::{spawn_host, RelayHost};
