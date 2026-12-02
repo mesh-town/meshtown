@@ -210,11 +210,11 @@ fn configured_window_is_the_one_in_force() {
     let process = ProcessSettings::default();
     configure_exit_limits(&limits, &process, MemoryDefaults::LARGE, ram, 400);
 
-    // then: they get the automatic rule with the budget by memory (1 GiB / 16 = 64 MiB)
+    // then: they get the automatic rule with the budget by memory (1 GiB / 16 = 64 MiB, capped at 8 MiB)
     let w = recv_window_in_force();
     assert_eq!(
         (w.max_bytes, w.budget_bytes),
-        (4_194_304, Some(64 * 1024 * 1024))
+        (4_194_304, Some(8 * 1024 * 1024))
     );
     set_recv_window_in_force(None);
 }
