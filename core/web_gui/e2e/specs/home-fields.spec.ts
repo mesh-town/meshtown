@@ -4,6 +4,7 @@ const NEW_NAME = 'webcheck-home-name';
 
 test('21-home-name-autosave: the name in Towns → This computer is saved on Enter', async ({ app, api }) => {
   await app.nameCard.openFromHome();
+
   await test.step('the field status "Saved" within ≤ 3 s after Enter', async () => {
     await app.nameCard.rename(NEW_NAME);
     await expect.soft(app.nameCard.nameStatus).toHaveText('Saved', { timeout: 4000 });
