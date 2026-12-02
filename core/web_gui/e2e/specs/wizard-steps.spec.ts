@@ -179,8 +179,10 @@ test.describe('layout of the wizard screens', () => {
     const hint = page.locator('#wizard-screen').getByText('Other members see this name');
     const row = page.locator('#wizard-screen .home-exit-toggle');
     await expect(row).toBeVisible();
-    const [h, r] = [await hint.boundingBox(), await row.boundingBox()];
-    expect(r!.y - (h!.y + h!.height)).toBeGreaterThanOrEqual(8);
+    // Both boxes in one call: the wizard scrolls smoothly, two separate reads can see two scroll positions.
+    const [hEl, rEl] = [await hint.elementHandle(), await row.elementHandle()];
+    const gap = await page.evaluate(([a, b]) => b!.getBoundingClientRect().top - a!.getBoundingClientRect().bottom, [hEl, rEl]);
+    expect(gap).toBeGreaterThanOrEqual(8);
   });
 
   test('130-wizard-strip-side: the strip of steps stands left of the page on a wide card and above it on a narrow one', async ({ app, page }) => {
