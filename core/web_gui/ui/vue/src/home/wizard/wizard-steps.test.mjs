@@ -4,7 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripSteps, validStep, visibleRows, wizardPath,
+  isPhoneOs, joinedLineOn, markOnEnter, navKind, nextStep, prevStep, reanchor, screenOf, settleStep, startStep, stepProgress, stripScreens, stripSteps, validStep, visibleRows, wizardPath,
 } from "./wizard-steps.ts";
 
 const ctx = (over = {}) => ({ hasNet: true, inApp: false, proxyOn: true, scope: "system", os: "mac", skipped: false, router: false, ...over });
@@ -208,16 +208,28 @@ describe("nextStep and prevStep", () => {
 });
 
 describe("stepProgress", () => {
-  it("given the guide step on the all-apps path, then it is step 6 of 6", () => {
-    assert.deepEqual(stepProgress(ctx(), "guide"), { n: 6, m: 6 });
+  it("given the guide step on the all-apps path, then it is step 3 of 3", () => {
+    assert.deepEqual(stepProgress(ctx(), "guide"), { n: 3, m: 3 });
   });
 
   it("given the join step, then it counts as step 1", () => {
-    assert.deepEqual(stepProgress(ctx({ hasNet: false }), "join"), { n: 1, m: 6 });
+    assert.deepEqual(stepProgress(ctx({ hasNet: false }), "join"), { n: 1, m: 3 });
   });
 
-  it("given a step outside the path, then n is 1 and m is the path length", () => {
-    assert.deepEqual(stepProgress(ctx({ proxyOn: false }), "guide"), { n: 1, m: 3 });
+  it("the bar has three steps Join, Exit, Browser", () => {
+    const path = ["scope", "os", "mode", "browser", "strict", "guide", "on"];
+    for (const c of [ctx(), ctx({ scope: "browser" }), ctx({ router: true }), ctx({ scope: "system", os: "windows", tunnel: true, mode: "tunnel" })]) {
+      const ids = stripScreens(c, "exit", new Set()).map((t) => t.id);
+      assert.equal(ids.length, 3);
+      assert.deepEqual(ids.slice(0, 2), ["join", "exit"]);
+      assert.ok(path.includes(ids[2]), ids[2]);
+    }
+  });
+
+  it("step counter never jumps past the shown screen", () => {
+    const c = ctx({ scope: "browser" });
+    assert.deepEqual(stepProgress(c, "exit"), { n: 2, m: 3 });
+    for (const row of ["scope", "browser", "strict", "guide"]) assert.deepEqual(stepProgress(c, row), { n: 3, m: 3 }, row);
   });
 });
 

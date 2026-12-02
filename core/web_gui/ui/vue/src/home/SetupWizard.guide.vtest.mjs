@@ -13,7 +13,7 @@ import { SETTINGS_SOCKS_LOCALNET } from "../settings/settings-texts.ts";
 import { UPDATE_ANDROID_DOWNLOAD_URL } from "./update-texts.ts";
 import { IOS_ROUTER_LINK, IOS_VIA_COMPUTER, SITE_DEVICES_URL } from "./wizard/device-texts.ts";
 import { TERM_TIPS } from "./wizard/term-hints.ts";
-import { ALL_APPS_BROWSER_STEPS, ALL_APPS_LINUX_SMALL, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard/wizard-texts.ts";
+import { ALL_APPS_BROWSER_STEPS, ALL_APPS_LINUX_SMALL, WIZ_CHECK_STEP, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard/wizard-texts.ts";
 
 let mounted;
 const mount = (opts) => (mounted = mountWizard({ mark: "browser", scope: "system", ...opts }));
@@ -30,7 +30,7 @@ describe("SetupWizard > guide > all apps", () => {
   ])("system steps per OS: %s", async (os, steps, small) => {
     const { wrapper } = mount();
     await toGuide(wrapper, { os });
-    expect(items(wrapper, "#pac-steps > li").slice(1)).toEqual(steps);
+    expect(items(wrapper, "#pac-steps > li").slice(1, -1)).toEqual(steps);
     expect(smallLines(wrapper).slice(0, small.length)).toEqual(small);
     expect(wrapper.get("#pac-steps > li").find("#pac-copy-btn").exists(), "the first item is the address").toBe(true);
   });
@@ -101,12 +101,21 @@ describe("SetupWizard > guide > copying the address", () => {
   });
 });
 
+describe("SetupWizard > guide > the check item", () => {
+  it("the last item of the instruction is the meshtown check", async () => {
+    const { wrapper } = mount();
+    await toGuide(wrapper);
+    expect(wrapper.findAll("#pac-steps > li").at(-1).attributes("id")).toBe("guide-check");
+    expect(items(wrapper, "#guide-check")[0]).toBe(WIZ_CHECK_STEP);
+  });
+});
+
 describe("SetupWizard > guide > only in one browser", () => {
   it("firefox has its own steps and the copy row", async () => {
     const { wrapper } = mount({ scope: "browser" });
     await toGuide(wrapper, { browser: "firefox" });
     expect(wrapper.get("#pac-url-text").text()).toBe(PAC_URL);
-    expect(items(wrapper, "#pac-steps > li").slice(1)).toEqual(FIREFOX_STEPS);
+    expect(items(wrapper, "#pac-steps > li").slice(1, -1)).toEqual(FIREFOX_STEPS);
     expect(wrapper.find("#guide-to-system").exists()).toBe(false);
     expect(wrapper.find("#more-options").exists()).toBe(true);
     expect(wrapper.find("#strict-choice").exists()).toBe(true);
@@ -134,7 +143,7 @@ describe("SetupWizard > guide > only in one browser", () => {
     await click(wrapper, "#guide-to-system");
     expect(rows(wrapper)).toEqual(["scope", "os", "strict", "guide"]);
     expect(document.activeElement).toBe(wrapper.get("#wizard-q-os").element);
-    expect(progress(wrapper)).toBe("Step 6 of 6");
+    expect(progress(wrapper)).toBe("Step 3 of 3");
     expect(localStorage.getItem(SCOPE_KEY)).toBe("system");
   });
 });
@@ -148,7 +157,7 @@ describe("SetupWizard > guide > phones", () => {
     expect(link.attributes("target")).toBe("_blank");
     expect(link.attributes("rel")).toContain("noopener");
     expect(wrapper.get("#guide-intro").text()).toBe(ANDROID_INTRO);
-    expect(items(wrapper, "#pac-steps > li").slice(1)).toEqual(ANDROID_STEPS);
+    expect(items(wrapper, "#pac-steps > li").slice(1, -1)).toEqual(ANDROID_STEPS);
     expect(wrapper.get("#pac-steps > li").text()).toContain("On the phone, download the Mesh Town app:");
     expect(wrapper.get("#pac-steps > li").text()).toContain("app: meshtown.apk");
     expect(wrapper.find("#pac-copy-btn").exists()).toBe(false);

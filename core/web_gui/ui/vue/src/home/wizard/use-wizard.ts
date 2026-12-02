@@ -14,7 +14,7 @@ import { tunnelOffered } from "./what-options.ts";
 import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
 import { scrollTarget } from "./scroll-target.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
-import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows, whatOf } from "./wizard-steps.ts";
+import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripScreens, visibleRows, whatOf } from "./wizard-steps.ts";
 import type { NavKind, WhatId, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
 
 export interface WizardView {
@@ -69,7 +69,7 @@ export function useWizard(store: Store): WizardView {
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
   const ctx = computed<WizardCtx>(() => ctxOf(state.value, env.value));
   const step = computed(() => stepOf(state.value, env.value));
-  const strip = computed(() => stripSteps(ctx.value, step.value, new Set(form.wizard.visited)));
+  const strip = computed(() => stripScreens(ctx.value, step.value, new Set(form.wizard.visited)));
 
   watch(step, (s) => { if (!form.wizard.visited.includes(s)) form.wizard.visited = [...form.wizard.visited, s]; }, { immediate: true });
 

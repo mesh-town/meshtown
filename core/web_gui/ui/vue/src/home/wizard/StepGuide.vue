@@ -26,7 +26,7 @@ const showAddress = computed(() => !router.value || routerPacUrl(store.state ?? 
 
 <template>
   <p v-if="guide.intro" id="guide-intro"><TermText :text="guide.intro" /></p>
-  <ol v-if="guide.copy || guide.steps.length" id="pac-steps">
+  <ol v-if="guide.copy || guide.steps.length || guide.check" id="pac-steps">
     <li v-if="guide.copy && proxy.on">
       <template v-if="showAddress">
         <TermText :text="WIZ_COPY_ITEM" /> <code class="mono" id="pac-url-text">{{ pacText }}</code> <button type="button" class="btn btn-sm" id="pac-copy-btn" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac', pacText)">{{ form.browser.copied === "pac" ? HOME_COPIED : HOME_COPY_ADDR }}</button>
@@ -37,6 +37,7 @@ const showAddress = computed(() => !router.value || routerPacUrl(store.state ?? 
     <li v-for="(s, i) in guide.steps" :key="i">
       <TermText :text="s.text" /><template v-if="s.href">{{ " " }}<a id="guide-app-link" :href="s.href" target="_blank" rel="noopener">{{ s.link ?? WIZ_APP_LINK }}</a></template>
     </li>
+    <li v-if="guide.check" id="guide-check"><TermText :text="guide.check" /></li>
   </ol>
   <p v-for="(t, i) in guide.small" :key="'s' + i" class="hint pac-small"><TermText :text="t" /></p>
   <template v-if="guide.browserSteps.length">

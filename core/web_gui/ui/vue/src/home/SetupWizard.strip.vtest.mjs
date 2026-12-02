@@ -14,7 +14,7 @@ describe("SetupWizard > strip", () => {
   it("shows the named steps with the current one marked", () => {
     const { wrapper } = mount();
     expect(wrapper.get("#wizard-strip").attributes("aria-label")).toBe("Setup steps");
-    expect(names(wrapper)).toEqual(["✓Join", "✓Exit", "✓How to use", "✓System", "✓When stopped", "6Set up"]);
+    expect(names(wrapper)).toEqual(["✓Join", "✓Exit", "3Browser"]);
     expect(wrapper.get("#wizard-strip-guide").attributes("aria-current")).toBe("step");
   });
 
@@ -24,24 +24,16 @@ describe("SetupWizard > strip", () => {
     expect(wrapper.get("#wizard-strip-guide").element.tagName).toBe("SPAN");
   });
 
-  it("the rows already open are buttons, the instruction under the cursor is not", () => {
+  it("the strip holds one item for the questions page; it is not a button under the cursor", () => {
     const { wrapper } = mount();
-    expect(wrapper.get("#wizard-strip-os").element.tagName).toBe("BUTTON");
+    expect(wrapper.find("#wizard-strip-os").exists(), "no item for a row").toBe(false);
     expect(wrapper.get("#wizard-strip-guide").element.tagName).toBe("SPAN");
-  });
-
-  it("a click on a row of the page puts the focus on it and keeps the page", async () => {
-    const { wrapper } = mount();
-    await click(wrapper, "#wizard-strip-os");
-    expect(step(wrapper)).toBe("choices");
-    expect(document.activeElement).toBe(wrapper.get("#wizard-q-os").element);
   });
 
   it("a click on a row seen before, from the exit screen, returns to the page with the rows open", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#wizard-strip-exit");
     expect(step(wrapper)).toBe("exit");
-    expect(wrapper.get("#wizard-strip-os").element.tagName, "not seen yet: locked").toBe("SPAN");
     await click(wrapper, "#wizard-strip-guide");
     expect(step(wrapper)).toBe("choices");
     expect(cursor(wrapper)).toBe("guide");
@@ -65,6 +57,6 @@ describe("SetupWizard > strip", () => {
   it("the strip is gone when the start failed, and the progress line stays for readers", () => {
     const { wrapper } = mount({ startError: true });
     expect(wrapper.find("#wizard-strip").exists()).toBe(false);
-    expect(mount().wrapper.get("#wizard-progress").text()).toBe("Step 6 of 6");
+    expect(mount().wrapper.get("#wizard-progress").text()).toBe("Step 3 of 3");
   });
 });

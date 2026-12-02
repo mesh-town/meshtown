@@ -100,8 +100,8 @@ export function prevStep(ctx: WizardCtx, cur: StepId): StepId | null {
 }
 
 export function stepProgress(ctx: WizardCtx, cur: StepId): { n: number; m: number } {
-  const path = wizardPath(ctx);
-  return { n: Math.max(path.indexOf(cur), 0) + 1, m: path.length };
+  const screens = screenList(ctx);
+  return { n: Math.max(screens.indexOf(screenOf(cur)), 0) + 1, m: screens.length };
 }
 
 export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
@@ -125,6 +125,11 @@ export type ScreenId = "choices" | "join" | "exit" | "connect";
 /** The screen a step lives on: the questions and the instruction share one page, the other steps have their own. */
 export function screenOf(step: StepId): ScreenId {
   return step === "scope" || step === "os" || step === "mode" || step === "on" || step === "browser" || step === "strict" || step === "guide" ? "choices" : step;
+}
+
+/** The screens of the path, in order: the counter and the strip count screens, not questions. */
+function screenList(ctx: WizardCtx): ScreenId[] {
+  return [...new Set(wizardPath(ctx).map(screenOf))];
 }
 
 /** The rows of the questions page: the choice steps of the path from the first up to the cursor. */
@@ -159,4 +164,17 @@ export function stripSteps(ctx: WizardCtx, cur: StepId, visited: ReadonlySet<Ste
   const path = wizardPath(ctx);
   const at = path.indexOf(cur);
   return path.map((id, i) => ({ id, state: stripState(ctx, id, i, at, visited) }));
+}
+
+/** The strip over the screens: the questions page is one item, standing for the furthest of its rows that was seen. */
+export function stripScreens(ctx: WizardCtx, cur: StepId, visited: ReadonlySet<StepId>): StripStep[] {
+  const steps = stripSteps(ctx, cur, visited);
+  const out: StripStep[] = [];
+  for (const t of steps) {
+    const last = out[out.length - 1];
+    if (!last || screenOf(last.id) !== screenOf(t.id)) { out.push(t); continue; }
+    const keep = last.state === "current" || t.state === "locked";
+    if (!keep || t.state === "current") out[out.length - 1] = t;
+  }
+  return out;
 }

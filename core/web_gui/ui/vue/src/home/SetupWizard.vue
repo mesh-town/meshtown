@@ -16,11 +16,12 @@ import {
 import { useHomeContext } from "./use-home.ts";
 import ChoicesScreen from "./wizard/ChoicesScreen.vue";
 import StepExit from "./wizard/StepExit.vue";
+import { isAlone } from "./wizard/alone.ts";
 import StepJoin from "./wizard/StepJoin.vue";
 import { tunnelBranch } from "./wizard/wizard-steps.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 import { useWizard } from "./wizard/use-wizard.ts";
-import { WIZ_BACK, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
+import { CHECK_URL, WIZ_BACK, WIZ_CHECK_BTN, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
 import Card from "../common/ui/Card.vue";
 
 const store = inject(STORE_KEY)!;
@@ -31,6 +32,8 @@ const inApp = inAppPage();
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
+// A lone creator on the exit step: the screen asks for the first member.
+const aloneExit = computed(() => w.step.value === "exit" && isAlone(store.state));
 // In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
 const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ctx.value) && tunnelView(store.state)?.running !== true);
 </script>
@@ -51,17 +54,18 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
           <Stack gap="m" id="wizard-screen" :data-step="w.screen.value">
             <ChoicesScreen v-if="w.screen.value === 'choices'" :w="w" />
             <template v-else>
-              <h3 v-if="w.step.value !== 'join'" id="wizard-q" class="wizard-q" tabindex="-1">{{ question }}</h3>
+              <h3 v-if="w.step.value !== 'join' && !aloneExit" id="wizard-q" class="wizard-q" tabindex="-1">{{ question }}</h3>
               <StepJoin v-if="w.step.value === 'join'" />
-              <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" />
+              <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" @skip="w.goNext" />
               <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step" class="wizard-connect-step">{{ HOME_WIZARD_STEP_CONNECT }}</p>
             </template>
           </Stack>
           <ButtonRow v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">
             <button v-if="w.back.value" type="button" class="link-more" id="wizard-back" @click="w.goBack"><span aria-hidden="true">←</span> {{ WIZ_BACK }}</button>
+            <a v-if="w.nav.value === 'finish' && w.step.value === 'guide'" id="wizard-check-browser" class="btn" :href="CHECK_URL" target="_blank" rel="noopener">{{ WIZ_CHECK_BTN }}</a>
             <button v-if="w.nav.value === 'skip'" type="button" id="wizard-skip" class="link-more ui-push-end" @click="w.skip">{{ WIZ_SKIP }}</button>
             <button v-else-if="finishNoVpn" type="button" class="link-more" id="wizard-finish-novpn" @click="w.finish()">{{ WIZ_FINISH_NO_VPN }}</button>
-            <button v-else-if="w.nav.value" type="button" class="btn btn-primary ui-push-end" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
+            <button v-else-if="w.nav.value && !aloneExit" type="button" class="btn btn-primary ui-push-end" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
           </ButtonRow>
         </Stack>
       </div></div>
@@ -70,5 +74,5 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
   <Card v-if="inApp && hasNet" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
     <NodeNameField with-save />
   </Card>
-  <InviteCard v-if="hasNet" quiet />
+  <InviteCard v-if="hasNet && !aloneExit" quiet />
 </template>

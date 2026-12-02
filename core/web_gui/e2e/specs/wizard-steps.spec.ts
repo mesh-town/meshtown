@@ -7,18 +7,18 @@ import { WIZARD_TEXT } from '../pages/home/wizard';
 test.describe('the setup wizard of a node in a network', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
 
-  test('125-wizard-steps: exit first → Next → all apps → instruction opens under the answers → Finish: the progress counts 2, 6, 6 of 6, the instruction shows the address, Finish opens Overview and keeps the done mark', async ({ app, page }) => {
+  test('125-wizard-steps: exit first → Next → all apps → instruction opens under the answers → Finish: the progress counts 2, 3, 3 of 3, the instruction shows the address, Finish opens Overview and keeps the done mark', async ({ app, page }) => {
     const wizard = app.wizard;
 
-    await test.step('given: a node in a network, the Setup tab is open — the exit screen comes first, step 2 of 6, Next not Finish', async () => {
+    await test.step('given: a node in a network, the Setup tab is open — the exit screen comes first, step 2 of 3, Next not Finish', async () => {
       await wizard.open();
       await wizard.expectScreen('exit');
-      await expect.soft(wizard.progress).toHaveText('Step 2 of 6');
+      await expect.soft(wizard.progress).toHaveText('Step 2 of 3');
       await expect.soft(wizard.nextButton).toBeVisible();
       await expect.soft(wizard.finishButton).toHaveCount(0);
     });
 
-    await test.step('when Next is clicked, then the questions page opens at the instruction with one browser and Firefox pressed, step 6 of 6, and the browser mark is kept', async () => {
+    await test.step('when Next is clicked, then the questions page opens at the instruction with one browser and Firefox pressed, step 3 of 3, and the browser mark is kept', async () => {
       await wizard.next();
       await wizard.expectCursor('guide');
       await expect.soft(wizard.rows).toHaveCount(4);
@@ -28,17 +28,19 @@ test.describe('the setup wizard of a node in a network', () => {
       await expect.soft(wizard.rowHeading('strict')).toHaveText(WIZARD_TEXT.strictQuestion);
       await expect.soft(wizard.tile('strict-off')).toHaveAttribute('aria-pressed', 'true');
       await expect.soft(wizard.rowHeading('guide')).toHaveText('Set up Firefox');
-      await expect.soft(wizard.progress).toHaveText('Step 6 of 6');
+      await expect.soft(wizard.progress).toHaveText('Step 3 of 3');
       await expect.poll(() => wizard.setupMark()).toBe('browser');
     });
 
-    await test.step('when "All apps" is chosen, then the system and instruction rows open under it, step 6 of 6, the last button is Finish', async () => {
+    await test.step('when "All apps" is chosen, then the system and instruction rows open under it, step 3 of 3, the last button is Finish', async () => {
       await wizard.tile('scope-system').click();
       await wizard.expectCursor('guide');
       await expect.soft(wizard.rows).toHaveCount(4);
       await expect.soft(wizard.rowHeading('os')).toHaveText(WIZARD_TEXT.osQuestion);
       await expect.soft(wizard.rows.filter({ has: page.locator('#browser-seg') })).toHaveCount(0);
-      await expect.soft(wizard.progress).toHaveText('Step 6 of 6');
+      await expect.soft(wizard.progress).toHaveText('Step 3 of 3');
+      await expect.soft(wizard.strip.locator('li')).toHaveCount(3);
+      await expect.soft(wizard.region.locator('#wizard-check-browser')).toHaveAttribute('href', 'http://meshtown/');
       await expect.soft(wizard.finishButton).toBeVisible();
     });
 
