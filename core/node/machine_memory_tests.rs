@@ -164,7 +164,7 @@ mod line {
         let unknown = memory_line(None, 200, 400, auto);
         assert_eq!(
             unknown,
-            "memory: machine unknown, exit streams 200, warn 400 MiB, recv window auto to 4096 KiB, recv budget 128 MiB"
+            "memory: machine unknown, exit streams 200, warn 400 MiB, recv window auto to 4096 KiB, recv budget 8 MiB"
         );
     }
 }
@@ -184,7 +184,7 @@ fn fixed_key_gives_the_fixed_window() {
 
 #[test]
 fn zero_keys_give_the_budget_by_ram() {
-    let cases = [(16, 2), (64, 4), (128, 8), (2048, 128), (16_384, 128)];
+    let cases = [(16, 2), (64, 4), (128, 8), (2048, 8), (16_384, 8)];
     for (ram_mib, budget_mib) in cases {
         let w = recv_window(0, 0, Some(ram_mib * MIB));
         assert_eq!(w.max_bytes, MAX, "ram {ram_mib}");
@@ -201,7 +201,7 @@ fn unknown_ram_gets_the_largest_budget() {
     let w = recv_window(0, 0, None);
     assert_eq!(
         (w.max_bytes, w.budget_bytes),
-        (MAX, Some(128 * BYTES_PER_MIB))
+        (MAX, Some(8 * BYTES_PER_MIB))
     );
 }
 
