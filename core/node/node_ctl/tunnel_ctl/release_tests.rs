@@ -329,3 +329,65 @@ async fn release_error_then_off_clears() {
     rig.ctl.enable().await;
     assert!(matches!(rig.ctl.status(), TunnelStatus::On { .. }));
 }
+
+/// A rig whose release failed after the VPN was turned off: the status is the release error.
+async fn failed_release(name: &str) -> Rig {
+    let rig = fresh(name);
+    rig.ctl.enable().await;
+    rig.link.release_fails.store(true, Ordering::SeqCst);
+    off(&rig);
+    rig.ctl.disable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    rig
+}
+
+fn releases(rig: &Rig) -> usize {
+    rig.events().iter().filter(|e| *e == "release").count()
+}
+
+#[tokio::test(start_paused = true)]
+async fn tick_retries_failed_release_and_clears_error() {
+    let rig = failed_release("tick-retries-release").await;
+    rig.link.release_fails.store(false, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+    assert_eq!(
+        rig.events().last().unwrap(),
+        "release",
+        "{:?}",
+        rig.events()
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn tick_keeps_error_while_release_fails() {
+    let rig = failed_release("tick-keeps-error").await;
+    let (status, before) = (rig.ctl.status(), releases(&rig));
+    rig.ctl.tick().await;
+    rig.ctl.tick().await;
+    assert_eq!(rig.ctl.status(), status);
+    assert_eq!(releases(&rig), before + 2, "{:?}", rig.events());
+}
+
+#[tokio::test(start_paused = true)]
+async fn tick_does_not_retry_release_when_wished_on() {
+    let rig = failed_release("tick-no-retry-on").await;
+    let (status, before) = (rig.ctl.status(), releases(&rig));
+    rig.ctl.shared.set_wish(true);
+    rig.ctl.tick().await;
+    assert_eq!(releases(&rig), before, "{:?}", rig.events());
+    assert_eq!(rig.ctl.status(), status);
+}
+
+#[tokio::test(start_paused = true)]
+async fn new_start_forgets_the_failed_release() {
+    let rig = failed_release("new-start-forgets").await;
+    rig.ctl.shared.set_wish(true);
+    rig.ctl.set_proxy(false);
+    rig.ctl.enable().await;
+    assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
+    let before = releases(&rig);
+    off(&rig);
+    rig.ctl.tick().await;
+    assert_eq!(releases(&rig), before, "{:?}", rig.events());
+}

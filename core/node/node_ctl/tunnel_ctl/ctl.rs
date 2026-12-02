@@ -46,6 +46,8 @@ pub(super) struct Inner {
     pub(super) no_route: bool,
     /// The service stopped answering under a wished VPN: `tick` starts again once it answers.
     pub(super) lost: bool,
+    /// The last release was refused and the status is that error: `tick` sends it again while the wish is "off".
+    pub(super) unlifted: bool,
 }
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
@@ -65,6 +67,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             orphan: None,
             no_route: false,
             lost: false,
+            unlifted: false,
         };
         let (feed, _) = watch::channel(TunnelStatus::Off);
         Self {
@@ -207,25 +210,6 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
-    /// The VPN is off for good (the wish says so) and the helper is gone: the service stops keeping the apps
-    /// offline. A tunnel that only failed, while the wish is still "on", keeps the protection. A refusal is an
-    /// `Error` that tells the user how to get out.
-    pub(super) async fn lift_protection(&self, session: Option<Session>) {
-        if self.wished() {
-            return;
-        }
-        let session = session.unwrap_or(Session {
-            port: 0,
-            token: String::new(),
-        });
-        if let Err(e) = self.link.release(&session).await {
-            self.set(TunnelStatus::Error(format!(
-                "Apps in the virtual network stay offline: {}. To fix this, turn on the virtual network. Then turn it off. Or run \"meshtown tunnel-service release\".",
-                refusal_reason(&e)
-            )));
-        }
-    }
-
     /// The tunnel is down: the status is set at once (nothing is left that the user waits for), then the sockets
     /// are plain again, which restarts the slots and may take long.
     /// A wish for "off" that comes while the sockets are being made plain ends the wait for that (the restarts
@@ -276,7 +260,7 @@ pub(super) fn joined(
 pub(super) const PROXY_OFF: &str = "the proxy is off. Turn it on to use the virtual network";
 
 /// The service's word on a refusal without the wrapping of the channel.
-fn refusal_reason(e: &anyhow::Error) -> String {
+pub(super) fn refusal_reason(e: &anyhow::Error) -> String {
     let text = format!("{e:#}");
     text.strip_prefix("the helper refused: ")
         .unwrap_or(&text)
