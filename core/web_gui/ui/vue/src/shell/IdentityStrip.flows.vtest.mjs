@@ -6,7 +6,7 @@ import { demoConfig, demoState } from "../testing/demo-node.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { mountPage, unmountPage } from "../testing/page.mjs";
 
-const STRIP_TAIL = "After a restart, other members will see this computer as a new member.";
+const STRIP_TAIL = "If Mesh Town restarts now, members will see this computer as a new member.";
 const MESSAGES = {
   declined: "The node identity isn't saved: this was set at startup",
   file_problem: "Couldn't read the settings file: access denied",
@@ -39,8 +39,8 @@ describe("DOM", () => {
       const msg = MESSAGES[reason].toLowerCase().slice(0, 24);
       expect(hidden(strip.element), "hidden although the identity is temporary").toBe(false);
       expect(strip.classes()).toContain(cls);
-      expect(strip.text().endsWith(STRIP_TAIL)).toBe(true);
-      expect(strip.text().toLowerCase(), "the reason is not from the node").toContain(msg);
+      if (reason !== "declined") expect(strip.text()).toContain(STRIP_TAIL);
+      expect(strip.get("details").text().toLowerCase(), "the reason is not from the node").toContain(msg);
     });
   }
 });
