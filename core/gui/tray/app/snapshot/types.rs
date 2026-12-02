@@ -105,6 +105,9 @@ pub struct TrayNode {
     pub id_full: String,
     #[serde(deserialize_with = "lenient::opt_u64")]
     pub uptime_sec: Option<u64>,
+    /// This node's release version; a missing key gives `None`.
+    #[serde(deserialize_with = "lenient::opt_string")]
+    pub version: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
@@ -168,6 +171,9 @@ pub struct TrayPeer {
     /// `peers[].overloaded`: the reason the member's exit says it is overloaded; a missing key gives `None`.
     #[serde(deserialize_with = "lenient::opt_string")]
     pub overloaded: Option<String>,
+    /// The release the member runs; a missing key gives `None`.
+    #[serde(deserialize_with = "lenient::opt_string")]
+    pub version: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]

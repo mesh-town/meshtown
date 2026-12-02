@@ -24,6 +24,7 @@ mod overview_poll;
 mod poll_types;
 mod poller;
 mod poller_cmd;
+mod poller_events;
 mod poller_exit;
 mod poller_invite;
 mod poller_phase;

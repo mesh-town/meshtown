@@ -90,6 +90,13 @@ async fn click_on(node_body: Value, clipboard: Clipboard, slot: Option<&str>) ->
     click
 }
 
+impl Taps {
+    /// The notices shown so far.
+    pub(super) fn notices(&self) -> Vec<Notice> {
+        self.notices.lock().unwrap().clone()
+    }
+}
+
 pub(super) fn poller_on(port: u16, taps: &Taps, clipboard: Clipboard) -> Poller {
     let (notes, log, copied) = (taps.notes.clone(), taps.log.clone(), taps.copied.clone());
     let (notices, order) = (taps.notices.clone(), taps.order.clone());
@@ -126,6 +133,7 @@ pub(super) fn poller_on(port: u16, taps: &Taps, clipboard: Clipboard) -> Poller 
         notes_visible_until: None,
         start_fail: StartFail::new(Box::new(|| None), Box::new(|| None), Box::new(|_n| {})),
         timing: PollTiming::PROD,
+        events: Default::default(),
     }
 }
 

@@ -48,6 +48,7 @@ mod serve_checkbox {
                 Box::new(|_n| {}),
             ),
             timing: PollTiming::PROD,
+            events: Default::default(),
         }
     }
 

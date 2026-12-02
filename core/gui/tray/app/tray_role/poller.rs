@@ -19,6 +19,7 @@ use crate::gui::tray::NodeCmd;
 use super::overview_poll::fetch_node_reply;
 use super::poll_types::{CopyFn, NotifyFn, Once, PollEnv, PollTiming};
 use super::poller_cmd::{on_cmd, wants_snapshot};
+use super::poller_events::EventDetector;
 use super::poller_phase::Phase;
 use super::start_fail::StartFail;
 use super::views::grey_view;
@@ -124,6 +125,8 @@ pub(super) struct Poller {
     pub(super) notes_visible_until: Option<Instant>,
     pub(super) start_fail: StartFail,
     pub(super) timing: PollTiming,
+    /// Notifications about important events (a lost exit, a long offline, a new release).
+    pub(super) events: EventDetector,
 }
 
 /// Poll timer: the first tick comes after `timing.poll_interval`, missed ticks are delayed.
@@ -222,7 +225,10 @@ async fn step(
             Ok(phase)
         }
         PollEvent::Tick => match poller.tick(&mut phase, quit_triggers).await {
-            Ok(()) => Ok(phase),
+            Ok(()) => {
+                poller.reset_events_without_node(&phase);
+                Ok(phase)
+            }
             Err(by) => Err(poller.quit_tray(by, phase).await),
         },
     }

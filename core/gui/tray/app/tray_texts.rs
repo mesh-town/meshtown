@@ -276,3 +276,30 @@ pub const HIDDEN_ICON_OPEN_SETTINGS_TEXT: &str = "Open System Settings";
 /// Second dialog button: close without going there.
 #[cfg(target_os = "macos")]
 pub const HIDDEN_ICON_LATER_TEXT: &str = "Not now";
+
+// ---- Notifications about important events ----
+
+/// Title: a selected exit stopped answering.
+pub(crate) const EXIT_LOST_TITLE: &str = "Exit offline";
+/// Body: the named exits cannot be reached.
+pub(crate) fn exit_lost_body(names: &str) -> String {
+    format!("{names} can't be reached.")
+}
+/// Title: the exit that was lost answers again.
+pub(crate) const EXIT_BACK_TITLE: &str = "Exit is back";
+/// Body: the named exits are reachable again.
+pub(crate) fn exit_back_body(names: &str) -> String {
+    format!("{names} is reachable again.")
+}
+/// Title: the node has been offline for a long time.
+pub(crate) const OFFLINE_TITLE: &str = "No connection";
+/// Body: how long the node has had no connection to other members.
+pub(crate) fn offline_body(minutes: u64) -> String {
+    format!("{APP_NAME} has had no connection to other members for {minutes} minutes.")
+}
+/// Title: a newer release is out.
+pub(crate) const UPDATE_TITLE: &str = "Update available";
+/// Body: the version that is available.
+pub(crate) fn update_body(version: &str) -> String {
+    format!("{APP_NAME} {version} is available.")
+}

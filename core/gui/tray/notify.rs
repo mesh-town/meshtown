@@ -1,6 +1,7 @@
 //! System notifications: running the platform's notification tool and the short-lived worker thread
 //! that keeps a slow tool off the poller.
 
+use std::borrow::Cow;
 use std::io::ErrorKind;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread::JoinHandle;
@@ -9,10 +10,28 @@ use std::time::{Duration, Instant};
 use super::backend::TrayBackend;
 
 /// A notification to show: a short title and a body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Notice {
-    pub(crate) title: &'static str,
-    pub(crate) body: &'static str,
+    pub(crate) title: Cow<'static, str>,
+    pub(crate) body: Cow<'static, str>,
+}
+
+impl Notice {
+    /// A notice made of fixed texts.
+    pub(crate) const fn fixed(title: &'static str, body: &'static str) -> Self {
+        Self {
+            title: Cow::Borrowed(title),
+            body: Cow::Borrowed(body),
+        }
+    }
+
+    /// A notice with a fixed title and a body built at run time.
+    pub(crate) fn with_body(title: &'static str, body: String) -> Self {
+        Self {
+            title: Cow::Borrowed(title),
+            body: Cow::Owned(body),
+        }
+    }
 }
 
 /// The log reason when the notification program is not installed.
@@ -89,7 +108,7 @@ pub(crate) fn spawn_notify(
     tray: &'static dyn TrayBackend,
     notice: Notice,
 ) -> Option<JoinHandle<()>> {
-    spawn_notify_text(tray, notice.title, notice.body.to_string())
+    spawn_thread(tray, notice.title.into_owned(), notice.body.into_owned())
 }
 
 /// Like `spawn_notify`, for a body made at run time.
@@ -98,10 +117,18 @@ pub(crate) fn spawn_notify_text(
     title: &'static str,
     body: String,
 ) -> Option<JoinHandle<()>> {
+    spawn_thread(tray, title.to_string(), body)
+}
+
+fn spawn_thread(
+    tray: &'static dyn TrayBackend,
+    title: String,
+    body: String,
+) -> Option<JoinHandle<()>> {
     let spawned = std::thread::Builder::new()
         .name("tray-notify".into())
         .spawn(move || {
-            if let Err(reason) = tray.notify(title, &body) {
+            if let Err(reason) = tray.notify(&title, &body) {
                 log_refusal(reason);
             }
         });
@@ -111,7 +138,7 @@ pub(crate) fn spawn_notify_text(
 }
 
 fn log_refusal(reason: &str) {
-    crate::node::output::say("tray", format!("invite: notification not shown — {reason}"));
+    crate::node::output::say("tray", format!("notification not shown — {reason}"));
 }
 
 #[cfg(test)]

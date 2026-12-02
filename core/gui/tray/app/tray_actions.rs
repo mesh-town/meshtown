@@ -56,10 +56,7 @@ struct ReachTexts {
 }
 
 fn notice(body: &'static str) -> Notice {
-    Notice {
-        title: INVITE_NOTICE_TITLE,
-        body,
-    }
+    Notice::fixed(INVITE_NOTICE_TITLE, body)
 }
 
 /// The system notification after a successful copy; `None` when the invite does not depend on this computer.
