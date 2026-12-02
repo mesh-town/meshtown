@@ -80,7 +80,7 @@ describe("the step-by-step setup after creating a network", () => {
     const screen = wizard(wrapper).get("#wizard-screen");
     expect(screen.attributes("data-step")).toBe("exit");
     expect(shown(screen.element)).toBe(true);
-    expect(shown(wizard(wrapper).get("#first-invite-btn").element)).toBe(true);
+    expect(shown(wizard(wrapper).get("#netkey-invite-btn").element)).toBe(true);
     expect(wizard(wrapper).get("#wizard-q").text()).toBe("Invite the first member");
     expect(shown(wizard(wrapper).get("#wizard-exit-skip").element)).toBe(true);
 

@@ -132,12 +132,20 @@ describe("SetupWizard > exit screen", () => {
     expect(texts).not.toContain("Done");
   });
 
+  it("quiet invite card hidden while the first-invite screen shows", () => {
+    const self = baseState().peers.filter((p) => p.self);
+    const { wrapper } = mount({ mark: "exit", over: { peers: self } });
+    expect(wrapper.findAll("#home-invite")).toHaveLength(1);
+    expect(wrapper.get("#wizard-screen").find("#home-invite").exists(), "the card is inside the step").toBe(true);
+    expect(wrapper.findAll('[id="netkey-invite-btn"]')).toHaveLength(1);
+  });
+
   it("joined but alone: the exit step asks to invite the first member; with members — the usual choice", () => {
     const self = baseState().peers.filter((p) => p.self);
     const alone = mount({ mark: "exit", over: { peers: self } });
     expect(alone.wrapper.get("#wizard-exit-alone").text()).toContain("Invite the first member");
     expect(alone.wrapper.find("#wizard-next").exists()).toBe(false);
-    expect(alone.wrapper.findAll("#first-invite-btn")).toHaveLength(1);
+    expect(alone.wrapper.findAll("#netkey-invite-btn")).toHaveLength(1);
     unmountWizard(alone);
     const { wrapper } = mount({ mark: "exit" });
     expect(wrapper.find("#exit-searching").exists()).toBe(false);

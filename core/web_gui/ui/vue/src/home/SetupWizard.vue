@@ -74,5 +74,5 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
   <Card v-if="inApp && hasNet" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
     <NodeNameField with-save />
   </Card>
-  <InviteCard v-if="hasNet" quiet />
+  <InviteCard v-if="hasNet && !aloneExit" quiet />
 </template>

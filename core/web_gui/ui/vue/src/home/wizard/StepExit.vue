@@ -4,7 +4,7 @@
 import { computed, inject } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import ExitCard from "../ExitCard.vue";
-import InviteFirst from "./InviteFirst.vue";
+import InviteCard from "../InviteCard.vue";
 import ThisComputerCard from "../ThisComputerCard.vue";
 import { useHomeContext } from "../use-home.ts";
 import { isAlone } from "./alone.ts";
@@ -20,7 +20,7 @@ const alone = computed(() => isAlone(store.state));
 <template>
   <div v-if="alone" id="wizard-exit-alone" class="wizard-exit-alone">
     <h3 id="wizard-q" class="wizard-q" tabindex="-1">{{ WIZ_EXIT_ALONE_TITLE }}</h3>
-    <InviteFirst />
+    <InviteCard />
     <p class="hint" id="wizard-exit-alone-hint">{{ WIZ_EXIT_ALONE_HINT }}</p>
     <button type="button" class="link-more" id="wizard-exit-skip" @click="$emit('skip')">{{ WIZ_SKIP }}</button>
   </div>
