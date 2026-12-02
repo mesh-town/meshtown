@@ -55,7 +55,7 @@ describe("PendingInvites", () => {
   it("an invite without a label says so", async () => {
     api.mockResolvedValue(invitesReply([openInvite({ for_whom: null, mine: false })]));
     await open();
-    expect(wrapper.get("[data-invite]").text()).toContain("no name");
+    expect(wrapper.get("[data-invite]").text()).toMatch(/^Invite of .+\d/);
   });
 
   it("no invites — a quiet empty line", async () => {

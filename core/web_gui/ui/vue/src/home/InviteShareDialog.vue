@@ -8,8 +8,8 @@ import { defaultHomeDeps } from "./home-actions.ts";
 import { HOME_INVITE_VALUE_ARIA } from "./home-card-texts.ts";
 import { HOME_INVITE_QR_ALT, HOME_INVITE_QR_TOO_LONG } from "./invite-qr-texts.ts";
 import {
-  INVITE_SHARE_AS_QR, INVITE_SHARE_AS_TEXT, INVITE_SHARE_CLOSE, INVITE_SHARE_COPIED, INVITE_SHARE_COPY, INVITE_SHARE_GROUP, INVITE_SHARE_INSTALL,
-  INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, INVITE_SHARE_SCAN, inviteShareTitle,
+  INVITE_SHARE_AS_QR, INVITE_SHARE_AS_TEXT, INVITE_SHARE_CLOSE, INVITE_SHARE_COPIED, INVITE_SHARE_COPY, INVITE_SHARE_COPY_BARE, INVITE_SHARE_GROUP, INVITE_SHARE_INSTALL,
+  INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, INVITE_SHARE_SCAN, inviteShareMessage, inviteShareTitle,
 } from "./invite-share-texts.ts";
 import { UPDATE_DOWNLOAD_URL } from "./update-texts.ts";
 
@@ -36,8 +36,8 @@ function onClosed(): void {
   emit("closed");
 }
 
-async function copyText(): Promise<void> {
-  const done = await writeClipboard(defaultHomeDeps, props.text);
+async function copyText(whole: boolean): Promise<void> {
+  const done = await writeClipboard(defaultHomeDeps, whole ? inviteShareMessage(UPDATE_DOWNLOAD_URL, props.text) : props.text);
   copy.value = done ? "done" : "manual";
 }
 
@@ -67,7 +67,8 @@ defineExpose({ open, close });
     <div v-if="mode === 'text'" class="invite-share-body" :id="idPrefix + 'invite-share-text'">
       <p class="hint"><code class="mono invite-value" :id="idPrefix + 'invite-value'" :aria-label="HOME_INVITE_VALUE_ARIA">{{ text }}</code></p>
       <div class="btn-row">
-        <button type="button" class="btn" :id="idPrefix + 'invite-share-copy'" @click="copyText">{{ INVITE_SHARE_COPY }}</button>
+        <button type="button" class="btn" :id="idPrefix + 'invite-share-copy'" @click="copyText(true)">{{ INVITE_SHARE_COPY }}</button>
+        <button type="button" class="btn" :id="idPrefix + 'invite-share-copy-bare'" @click="copyText(false)">{{ INVITE_SHARE_COPY_BARE }}</button>
         <span v-if="copy" class="hint" :id="idPrefix + 'invite-share-copy-status'" role="status">{{ copy === "done" ? INVITE_SHARE_COPIED : INVITE_SHARE_MANUAL }}</span>
       </div>
     </div>

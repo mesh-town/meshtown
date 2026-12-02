@@ -9,7 +9,7 @@ import InviteShareDialog from "../home/InviteShareDialog.vue";
 import InviteShareIcon from "../home/InviteShareIcon.vue";
 import { getInvites, inviteErrorText, relabelInvite } from "./invites-api.ts";
 import type { OpenInvite } from "./invites-api.ts";
-import { INVITES_COPY, INVITES_EMPTY, INVITES_NO_NAME, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TITLE, invitedBy, issuedAt, labelAria } from "./invites-texts.ts";
+import { INVITES_COPY, INVITES_EMPTY, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TITLE, invitedBy, inviteOf, issuedAt, labelAria } from "./invites-texts.ts";
 import { useKeptInvite } from "./use-kept-invite.ts";
 
 const props = defineProps<{ slot: string; meAdmin: boolean; refreshKey?: string | number; issueRevision?: number }>();
@@ -66,10 +66,10 @@ watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], 
       <li v-for="i in invites" :key="i.hash" class="peer-row invite-row" :data-invite="i.hash">
         <span class="peer-who">
           <form v-if="i.mine" class="invite-edit" @submit.prevent="save(i)">
-            <input class="input" type="text" maxlength="64" :value="draftOf(i)" :placeholder="INVITES_NO_NAME" :aria-label="labelAria" @input="drafts[i.hash] = ($event.target as HTMLInputElement).value">
+            <input class="input" type="text" maxlength="64" :value="draftOf(i)" :placeholder="inviteOf(i.made_unix)" :aria-label="labelAria" @input="drafts[i.hash] = ($event.target as HTMLInputElement).value">
             <button v-if="dirty(i)" type="submit" class="btn btn-sm">{{ INVITES_SAVE }}</button>
           </form>
-          <span v-else class="peer-name" :class="{ 'invite-unnamed': !i.for_whom }">{{ i.for_whom ?? INVITES_NO_NAME }}</span>
+          <span v-else class="peer-name" :class="{ 'invite-unnamed': !i.for_whom }">{{ i.for_whom ?? inviteOf(i.made_unix) }}</span>
           <span v-if="errors[i.hash] || kept.failed.value[i.hash]" class="field-error-text" role="alert">{{ errors[i.hash] || kept.failed.value[i.hash] }}</span>
           <span v-if="i.kept" class="invite-share-links">
             <button type="button" class="invite-share-link" data-act="copy" @click="copyInvite(i)"><InviteShareIcon kind="copy" />{{ INVITES_COPY }}</button>
