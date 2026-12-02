@@ -33,6 +33,8 @@ export class HomeWizard {
   /** The "Setup" and "Overview" tabs of Home. */
   readonly setupTab: Locator;
   readonly overviewTab: Locator;
+  /** The heading of the whole card ("Set up …"). */
+  readonly title: Locator;
   /** The screen container; its `data-step` names the current screen. */
   readonly screen: Locator;
   /** The heading of the exit or connect screen (it takes the focus after a screen change). */
@@ -60,6 +62,7 @@ export class HomeWizard {
     this.setupTab = page.getByRole('tab', { name: 'Setup', exact: true });
     this.overviewTab = page.getByRole('tab', { name: 'Overview', exact: true });
     // anchor — id: the screen container and the heading have no role or label of their own
+    this.title = this.region.locator('#home-wizard-title');
     this.screen = this.region.locator('#wizard-screen');
     this.question = this.region.locator('#wizard-q');
     this.rows = this.region.locator('#wizard-screen .wizard-row');
