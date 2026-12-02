@@ -12,7 +12,7 @@ const FIRST_NETWORK_INDEX = 1;
 const FIELD_PATH = 'exit.interface';
 
 // The field is in Settings → Advanced, a closed block: open it first.
-async function openAdvanced(app: { tabs: { open(name: 'settings'): Promise<void> } }, page: Page): Promise<void> {
+async function openAdvanced(app: { tabs: { open(name: 'settings'): Promise<unknown> } }, page: Page): Promise<void> {
   await app.tabs.open('settings');
   const details = page.locator('#settings-expert-details');
   if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) await details.locator('summary').click();

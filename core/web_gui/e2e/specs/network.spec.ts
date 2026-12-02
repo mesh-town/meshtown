@@ -80,6 +80,7 @@ test('15-invite: invite: GET /api/network/invite, the share window shows it and 
   });
 
   await page.locator('dialog[open] #invite-share-copy-bare').click();
+
   await test.step('the "Copy invite only" button puts the bare invite on the clipboard', async () => {
     await expect.poll(() => net.clipboard(), { timeout: 6000 }).toBe(shown);
   });
