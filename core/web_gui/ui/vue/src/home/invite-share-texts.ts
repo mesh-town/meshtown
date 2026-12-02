@@ -14,6 +14,17 @@ export const INVITE_SHARE_GROUP = "How to send the invite";
 export const INVITE_SHARE_AS_TEXT = "Send as text";
 export const INVITE_SHARE_AS_QR = "Send as QR code";
 export const INVITE_SHARE_COPY = "Copy";
+export const INVITE_SHARE_COPY_BARE = "Copy invite only";
+
+/** The message "Copy" puts in the clipboard: what the new member needs, in one piece. */
+export const inviteShareMessage = (install: string, invite: string): string => [
+  "Join my private group in Mesh Town.",
+  "1. Install Mesh Town: " + install,
+  "2. Open Mesh Town. Choose \u201cJoin with an invite\u201d.",
+  "3. Paste this invite:",
+  invite,
+  "The invite works once and is valid for 24 hours.",
+].join("\n");
 export const INVITE_SHARE_COPIED = "Copied";
 export const INVITE_SHARE_MANUAL = "Select and copy it by hand";
 export const INVITE_SHARE_CLOSE = "Done";

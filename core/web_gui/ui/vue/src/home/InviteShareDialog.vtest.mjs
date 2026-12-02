@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import InviteShareDialog from "./InviteShareDialog.vue";
 import { HOME_INVITE_QR_TOO_LONG } from "./invite-qr-texts.ts";
+import { inviteShareMessage } from "./invite-share-texts.ts";
 import { UPDATE_DOWNLOAD_URL } from "./update-texts.ts";
 
 const INVITE = "mesh-invite2-abcdefgh";
@@ -66,11 +67,21 @@ describe("InviteShareDialog", () => {
     expect(w.text()).toContain("too long");
   });
 
-  it("\"Copy\" writes the full string to the clipboard and says Copied", async () => {
+  it("\"Copy\" writes the whole message and says Copied", async () => {
     const written = [];
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => void written.push(t) }, configurable: true });
     const w = await opened();
     await w.get("#invite-share-copy").trigger("click");
+    await flushPromises();
+    expect(written).toEqual([inviteShareMessage(UPDATE_DOWNLOAD_URL, INVITE)]);
+    expect(w.get("#invite-share-copy-status").text()).toBe("Copied");
+  });
+
+  it("\"Copy invite only\" writes the bare invite", async () => {
+    const written = [];
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => void written.push(t) }, configurable: true });
+    const w = await opened();
+    await w.get("#invite-share-copy-bare").trigger("click");
     await flushPromises();
     expect(written).toEqual([INVITE]);
     expect(w.get("#invite-share-copy-status").text()).toBe("Copied");

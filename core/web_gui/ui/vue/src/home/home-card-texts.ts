@@ -42,7 +42,8 @@ export const findOkText = (domain: string): string => domain + " opens through:"
 export const HOME_INVITE_TITLE = "Invite to this town";
 export const HOME_INVITE_BTN = "Invite a member";
 export const HOME_INVITE_HINT = "After you create the invite, a window shows how to send it. The invite works once and is valid for 24 hours. Send it to one person in a private message.";
-export const HOME_INVITE_FOR_LABEL = "For whom (optional, only admins see it)";
+export const HOME_INVITE_FOR_LABEL = "Name for this invite (only admins see it)";
+export const HOME_INVITE_FOR_EXAMPLE = "Example: Anna, laptop";
 export const HOME_INVITE_VALUE_ARIA = "Invite to send";
 
 // JoinCard

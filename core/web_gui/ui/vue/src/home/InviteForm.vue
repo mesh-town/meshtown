@@ -11,6 +11,7 @@ import { inAppPage } from "./browser-setup.ts";
 import { HOME_JOIN_SCAN, SCAN_INVITE_URL } from "./invite-qr-texts.ts";
 import { netTitle } from "./invite-join-actions.ts";
 import type { InviteOutcome } from "./invite-join-actions.ts";
+import { inviteFromMessage } from "./invite-param.ts";
 import { highlightParts } from "./join-actions.ts";
 import type { InviteFormIds, InviteJoin } from "./use-invite-join.ts";
 import ButtonRow from "../common/ui/ButtonRow.vue";
@@ -27,8 +28,11 @@ const showNote = computed(() => !!note.value && !form.inviteError && !(outcome.v
 const describedBy = computed(() => `${props.ids.error} ${props.ids.note}`);
 
 // Editing the field withdraws the refusal of the string that was in it.
-watch(() => form.inviteInput, () => {
+// A whole pasted invite message shrinks to the invite inside it.
+watch(() => form.inviteInput, (text) => {
   form.inviteError = null;
+  const bare = inviteFromMessage(text);
+  if (bare !== text.trim()) form.inviteInput = bare;
 });
 
 const setInput = (el: unknown): void => {
