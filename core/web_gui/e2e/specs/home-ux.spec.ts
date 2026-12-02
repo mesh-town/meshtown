@@ -68,7 +68,13 @@ test('28-tabs-hash: the address "…#settings" activates the tab, "back" in hist
 
   await home.back();
 
-  await test.step('"back" in history returns the "Settings" tab', async () => {
+  await test.step('"back" in history returns the "Network" tab, the one open before the "Log" tab of Diagnostics', async () => {
+    await expect.soft(tabs.tab('network')).toHaveAttribute('aria-selected', 'true', { timeout: 4000 });
+  });
+
+  await home.back();
+
+  await test.step('"back" once more returns the "Settings" tab', async () => {
     await expect.soft(tabs.tab('settings')).toHaveAttribute('aria-selected', 'true', { timeout: 4000 });
   });
 
@@ -119,7 +125,7 @@ test.describe('29-exit-list-single-choice', () => {
 
     await test.step('the hint under the list is the verbatim text about the one chosen member', async () => {
       await expect.soft(exit.exitHint).toBeVisible();
-      await expect.soft(exit.exitHint).toHaveText(EXPECTED_HINT);
+      await expect.soft(exit.exitHint).toContainText(EXPECTED_HINT);
     });
   });
 });

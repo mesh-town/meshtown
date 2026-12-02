@@ -8,6 +8,8 @@ test.describe('136-home-browser-probe', () => {
     const card = app.proxyCard;
     await expect.soft(card.probeStatus).toContainText('Browser: not connected', { timeout: DOM_TIMEOUT_MS });
     await expect.soft(card.probeConnect).toBeVisible();
+    await expect.soft(card.tiles).toBeVisible();
+    await card.pickScope('system');
     await expect.soft(card.pacRow).toBeVisible();
   });
 
@@ -22,11 +24,14 @@ test.describe('136-home-browser-probe', () => {
       await expect.soft(card.probeConnect).toBeHidden();
 
       await card.probeSetupToggle.click();
+      await expect.soft(card.tiles).toBeVisible();
+      await card.pickScope('system');
       await expect.soft(card.pacRow).toBeVisible();
       await expect.soft(card.probeSetupToggle).toHaveText('Hide setup');
 
       await card.probeSetupToggle.click();
       await expect.soft(card.pacRow).toBeHidden();
+      await expect.soft(card.tiles).toBeHidden();
     });
   });
 });

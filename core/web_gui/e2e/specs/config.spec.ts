@@ -141,6 +141,7 @@ test('43-settings-dirty-marker-and-intro: the unsaved-settings marker is readabl
   });
 
   await test.step('#tab-settings.has-dirty::after: the text is readable without hovering ("not saved")', async () => {
+    await app.settings.openProxyPort();
     await app.settings.typeSocksPort('1090');
     await expect.soft(app.settings.tab).toHaveClass(/has-dirty/);
     expect.soft(await app.settings.tabAfterContent()).toContain('not saved');
