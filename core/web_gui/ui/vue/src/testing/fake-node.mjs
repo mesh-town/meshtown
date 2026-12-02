@@ -33,6 +33,8 @@ const BUILTIN = {
   "GET /api/config": (node) => reply(200, { rev: node.rev, config: copy(node.config), file: null, ...configMeta(node) }),
   "PUT /api/config": (node, body) => spec(putConfig(node, body || {})),
   "POST /api/actions/restart": (node) => spec(restartNode(node)),
+  // The browser check runs on every page that applies; the fake node has no probe proxy, so the answer is "unknown".
+  "GET /api/browser-probe": () => reply(200, {}),
   "GET /api/log": (node, _body, query) => logReply(node, query),
   // A node of an older version has no member list: the page asks anyway and must live with the 404.
   // A test that wants the list sets `node.routes["GET /api/members"]` (and the `POST /api/members/<action>` routes).

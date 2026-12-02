@@ -112,4 +112,16 @@ describe("browser probe", () => {
     await refreshProbe(store, {}, rd);
     assert.equal(runs, 3);
   });
+
+  it("a check that does not apply does not hold the 15 s gap", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 Firefox/120.0" });
+    let runs = 0;
+    const rd = { run: async () => (runs++, "connected"), now: () => 100_000 };
+    await refreshProbe({ state: null }, {}, rd);
+    assert.equal(runs, 0);
+    assert.equal(browserProbe.state, "unknown");
+    await refreshProbe({ state: ON }, {}, rd);
+    assert.equal(runs, 1);
+    assert.equal(browserProbe.state, "connected");
+  });
 });
