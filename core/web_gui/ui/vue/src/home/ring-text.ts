@@ -1,15 +1,13 @@
-/* Ring texts: the center, the legend, the arc tooltip. */
+/* Ring texts: the center, the legend, the ring tooltip. */
 
 import type { PanelLevel } from "./home-view.ts";
 import type { RingRole } from "./ring-config.ts";
-import type { RingArc } from "./ring-arcs.ts";
 import { roleGroups } from "./ring-members.ts";
 import type { RingMember } from "./ring-members.ts";
-import { HOME_RING_SINGLE_VIA_BUSY, busyLegendText } from "./exit-busy-texts.ts";
+import { busyLegendText } from "./exit-busy-texts.ts";
 import {
-  HOME_LINK_OFFLINE, HOME_LINK_ONLINE, HOME_RING_ALONE, HOME_RING_NO_NET, HOME_RING_SINGLE_CLIENT, HOME_RING_SINGLE_VIA,
-  HOME_RING_SINGLE_ONLINE_RELAYED, HOME_RING_SINGLE_VIA_RELAYED, ringOnlineRelayedGroupText,
-  ringClientGroupText, ringCenterMainText, ringOfflineGroupText, ringOnlineGroupText, ringViaGroupText, ringViaLegendText,
+  HOME_LINK_ONLINE, HOME_RING_ALONE, HOME_RING_NO_NET, ringCenterMainText, ringClientGroupText, ringMembersOnlineText, ringViaGroupText, ringViaLegendText,
+  TIP_EXIT_BUSY, TIP_EXIT_NONE, TIP_EXIT_RELAYED, TIP_NO_MEMBERS, tipExitLine, tipListLine,
 } from "./home-flow-texts.ts";
 
 export interface RingCenter {
@@ -36,48 +34,43 @@ export function ringLenBucket(main: string): "s" | "m" | "l" {
   return main.length <= 8 ? "m" : "l";
 }
 
-const GROUP_TEXT: Record<RingRole, (count: number, hasVia: boolean) => string> = {
-  via: ringViaGroupText,
-  client: ringClientGroupText,
-  online: ringOnlineGroupText,
-  offline: ringOfflineGroupText,
-};
+const isBusyVia = (list: RingMember[]): boolean => list[0].busy === true;
 
-const groupText = (role: RingRole, count: number, relayed: boolean, hasVia: boolean): string =>
-  role === "online" && relayed ? ringOnlineRelayedGroupText(count) : GROUP_TEXT[role](count, hasVia);
-
-const isBusyVia = (role: RingRole, list: RingMember[]): boolean => role === "via" && list[0].busy === true;
-
-const legendOf = (role: RingRole, list: RingMember[], relayed: boolean, hasVia: boolean): string => {
-  if (isBusyVia(role, list)) return busyLegendText(list[0].label, relayed);
-  return role === "via" ? ringViaLegendText(list[0].label, relayed) : groupText(role, list.length, relayed, hasVia);
-};
-
-export function ringLegend(members: RingMember[]): RingLegendItem[] {
-  const hasVia = members.some((m) => m.role === "via");
-  return roleGroups(members).map((g) => ({ role: g.role, text: legendOf(g.role, g.list, g.relayed, hasVia), relayed: g.relayed, ...(isBusyVia(g.role, g.list) ? { busy: true as const } : {}) }));
+function legendOf(role: RingRole, list: RingMember[], relayed: boolean): string {
+  if (role === "client") return ringClientGroupText(list.length);
+  if (role === "via" && isBusyVia(list)) return busyLegendText(list[0].label, relayed);
+  return role === "via" && list.length === 1 ? ringViaLegendText(list[0].label, relayed) : ringViaGroupText(list.length);
 }
 
-const SINGLE_TEXT: Record<RingRole, string> = {
-  via: HOME_RING_SINGLE_VIA,
-  client: HOME_RING_SINGLE_CLIENT,
-  online: HOME_LINK_ONLINE,
-  offline: HOME_LINK_OFFLINE,
-};
+/** Exit and client lines by group, then one "N of M members online" line (the online and offline roles together). */
+export function ringLegend(members: RingMember[]): RingLegendItem[] {
+  const special = roleGroups(members).filter((g) => g.role === "via" || g.role === "client");
+  const items = special.map((g): RingLegendItem => ({ role: g.role, text: legendOf(g.role, g.list, g.relayed), relayed: g.relayed, ...(g.role === "via" && isBusyVia(g.list) ? { busy: true as const } : {}) }));
+  const online = members.filter((m) => m.role !== "offline").length;
+  if (members.length === 0) return items;
+  return [...items, { role: "online", text: ringMembersOnlineText(online, members.length), relayed: false }];
+}
 
-// The tooltip of a single arc whose path goes through another member (by role).
-const SINGLE_RELAYED: Partial<Record<RingRole, string>> = {
-  via: HOME_RING_SINGLE_VIA_RELAYED,
-  online: HOME_RING_SINGLE_ONLINE_RELAYED,
-};
+const MAX_NAMES = 5;
 
-const singleText = (m: RingMember, role: RingRole): string => {
-  if (role === "via" && m.busy) return HOME_RING_SINGLE_VIA_BUSY;
-  return (m.relayed && SINGLE_RELAYED[role]) || SINGLE_TEXT[role];
-};
+function namesText(list: RingMember[]): string {
+  const names = list.slice(0, MAX_NAMES).map((m) => m.label).join(", ");
+  return list.length > MAX_NAMES ? `${names} and ${list.length - MAX_NAMES} more` : names;
+}
 
-// `hasVia` — the ring has an exit member, so the online group reads "Also online".
-export function arcTitle(arc: RingArc, hasVia = false): string {
-  if (arc.members.length === 1) return `${arc.members[0].label} — ${singleText(arc.members[0], arc.role)}`;
-  return groupText(arc.role, arc.members.length, arc.members.every((m) => m.relayed), hasVia);
+function exitLine(via: RingMember[]): string {
+  if (via.length === 0) return TIP_EXIT_NONE;
+  const notes = [via[0].relayed ? TIP_EXIT_RELAYED : "", via[0].busy ? TIP_EXIT_BUSY : ""].join("");
+  return tipExitLine(namesText(via), notes);
+}
+
+/** The tooltip of the whole ring: who is the exit and who is in the town, by name. One line per non-empty group. */
+export function ringTooltip(members: RingMember[]): string {
+  if (members.length === 0) return TIP_NO_MEMBERS;
+  const by = (role: RingRole): RingMember[] => members.filter((m) => m.role === role);
+  const lines = [exitLine(by("via"))];
+  if (by("client").length > 0) lines.push(tipListLine("client", namesText(by("client"))));
+  if (by("online").length > 0) lines.push(tipListLine("online", namesText(by("online"))));
+  if (by("offline").length > 0) lines.push(tipListLine("offline", namesText(by("offline"))));
+  return lines.join("\n");
 }

@@ -1,6 +1,6 @@
 /* The header and "Home" and the loading grace period: in one snapshot `#status-line` and `#home-net-status`
  * name the same network state. There is no address directory, the node has been running for a long time (`node.uptime_sec` ≥ 60 s) — the state is
- * from the node's knowledge; the node started recently (< 60 s) — "loading town data…". The whole page on a mock node. */
+ * from the node's knowledge; the node started recently (< 60 s) — "Loading…". The whole page on a mock node. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_PEER_ONE, DEMO_PEER_TWO, demoConfig, demoState } from "../testing/demo-node.mjs";
@@ -50,26 +50,26 @@ describe("the node has been running for a long time (3600 s), no address directo
 });
 
 describe("the node started recently (10 s), no address directory", () => {
-  it("two others offline — the header \"loading town data…\", \"Home\" \"Loading town data…\"", async () => {
+  it("two others offline — the header \"Loading…\", \"Home\" \"Loading…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 10 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
-    expect(textOf(wrapper, "#home-net-status")).toBe("Loading town data…");
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · Loading…$/);
+    expect(textOf(wrapper, "#home-net-status")).toBe("Loading…");
   });
 
-  it("only you in the network — \"loading town data…\" in the header only, the status on \"Home\" is hidden", async () => {
+  it("only you in the network — \"Loading…\" in the header only, the status on \"Home\" is hidden", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(0), uptime: 10 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · Loading…$/);
     expect(shown(wrapper.get("#home-net-status").element)).toBe(false);
   });
 });
 
 describe("the 60 s boundary, no address directory, two others offline", () => {
-  it("59 s — the header is still \"loading town data…\"", async () => {
+  it("59 s — the header is still \"Loading…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 59 });
 
-    expect(textOf(wrapper, "#status-line")).toMatch(/ · loading town data…$/);
+    expect(textOf(wrapper, "#status-line")).toMatch(/ · Loading…$/);
   });
 
   it("60 s — the header is already \"all other members are offline\"", async () => {

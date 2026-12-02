@@ -136,10 +136,12 @@ describe("diagnosticChecks > peers", () => {
 });
 
 describe("diagnosticChecks > exit", () => {
-  it("direct — ok \"In the browser, sites open directly\" (NET_NAME)", () => {
+  it("no exit chosen row has no check mark and a Choose an exit link", () => {
     const r = pick(snapshot({ route: { state: "direct", exits: [] } }), "exit");
-    assert.equal(r.level, "ok");
-    assert.equal(r.text, "In the browser, sites open directly");
+    assert.equal(r.level, "plain");
+    assert.equal(LEVEL_ICON[r.level], "");
+    assert.equal(r.text, "No exit chosen. Sites open directly.");
+    assert.deepEqual(r.link, { text: "Choose an exit", href: "#home" });
   });
 
   it("exit — the name of the exits[] item with active:true, not the first", () => {
@@ -221,8 +223,8 @@ describe("diagnosticChecks > edge cases", () => {
   });
 
   it("every row has a level out of the four allowed, and there is an icon for it", () => {
-    for (const r of diagnosticChecks(snapshot())) assert.ok(LEVEL_ICON[r.level], r.key);
-    assert.deepEqual(LEVEL_ICON, { ok: "✓", warn: "⚠", bad: "✗", none: "—" });
+    for (const r of diagnosticChecks(snapshot())) assert.ok(r.level in LEVEL_ICON, r.key);
+    assert.deepEqual(LEVEL_ICON, { ok: "✓", warn: "⚠", bad: "✗", none: "—", plain: "" });
   });
 
   it("no text contains a bare \"via the network\"", () => {

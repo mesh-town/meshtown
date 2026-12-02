@@ -1,4 +1,4 @@
-/* The member ring: a path per arc, <title> tooltips, dashes for an empty set, text in the center. */
+/* The member ring: a path per arc, one title on the wrapper, dashes for an empty set, text in the center. */
 
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
@@ -81,21 +81,12 @@ describe("RingMark", () => {
       expect(mountRing(many({ online: 2 })).get("path").attributes("stroke")).toBeUndefined();
     });
 
-    it("in the <title> of a single arc — the member's label", () => {
-      const w = mountRing([{ role: "via", label: "Dad's PC", idFull: "x" }, ...many({ online: 1 })]);
-      expect(w.findAll("path")[0].get("title").text()).toBe("Dad's PC — your exit, online");
-    });
-
-    it("in the <title> of a multi-member arc — the count by role", () => {
-      const w = mountRing(many({ online: 40 }));
-      expect(w.get("path title").text()).toBe("Online: 40");
-    });
-
-    it("with a chosen exit among the members — the online arc says \"Also online: N\"", () => {
-      const w = mountRing([{ role: "via", label: "Dad's PC", idFull: "x" }, ...many({ online: 40 })]);
-      const titles = w.findAll("path title").map((t) => t.text());
-      expect(titles).toContain("Also online: 40");
-      expect(titles).not.toContain("Online: 40");
+    it("ring wrapper has one title, arcs have none", () => {
+      const w = mountRing([{ role: "via", label: "Dad's PC", idFull: "x" }, ...many({ online: 2 })]);
+      expect(w.findAll("title")).toHaveLength(0);
+      expect(w.attributes("title")).toBe("Exit: Dad's PC\nOnline: online-0, online-1");
+      expect(w.attributes("aria-label")).toBe(w.attributes("title"));
+      expect(w.attributes("tabindex")).toBe("0");
     });
 
     it("the ring is not dashed if there are members", () => {

@@ -1,6 +1,6 @@
 /* Network status on "Home" and the loading grace period: there is no address directory, but the node has been running for a long time
  * (`node.uptime_sec` ≥ 60 s) — "Home" speaks from what the node knows ("invite" / "all offline"), not "Loading…";
- * with `uptime_sec` < 60 s it is still "Loading town data…". The whole page on a stub node. */
+ * with `uptime_sec` < 60 s it is still "Loading…". The whole page on a stub node. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { noCatalogOthersText } from "../common/words.ts";
@@ -9,7 +9,7 @@ import { createFakeNode } from "../testing/fake-node.mjs";
 import { mountPage, unmountPage } from "../testing/page.mjs";
 import { shown } from "../testing/dom.mjs";
 
-const LOADING = "Loading town data…";
+const LOADING = "Loading…";
 const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
 const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
 
@@ -59,7 +59,7 @@ describe("the node has been running for a long time (3600 s), no address directo
 });
 
 describe("the 60 s boundary, no address directory", () => {
-  it("59 s — still \"Loading town data…\"", async () => {
+  it("59 s — still \"Loading…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 59 });
 
     expect(statusText(wrapper)).toBe(LOADING);
@@ -73,20 +73,20 @@ describe("the 60 s boundary, no address directory", () => {
 });
 
 describe("the node started recently (10 s), no address directory", () => {
-  it("on the network only you — no \"Loading town data…\": the status is hidden", async () => {
+  it("on the network only you — no \"Loading…\": the status is hidden", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(0), uptime: 10 });
 
     expect(shown(wrapper.get("#home-net-status").element)).toBe(false);
     expect(statusText(wrapper)).not.toContain("Loading");
   });
 
-  it("two others known, offline — \"Loading town data…\"", async () => {
+  it("two others known, offline — \"Loading…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2), uptime: 10 });
 
     expect(statusText(wrapper)).toBe(LOADING);
   });
 
-  it("uptime unknown (the snapshot has no uptime_sec) — \"Loading town data…\"", async () => {
+  it("uptime unknown (the snapshot has no uptime_sec) — \"Loading…\"", async () => {
     const { wrapper } = await setup({ peers: selfAndOffline(2) });
 
     expect(statusText(wrapper)).toBe(LOADING);

@@ -125,11 +125,11 @@ describe("netStatusText", () => {
   it("no network — null", () => assert.equal(netStatusText(state({ network: null, peers: [] })), null));
 
   describe("loading town data (address directory not connected)", () => {
-    it("only your own row in the snapshot — \"Loading town data…\"", () => {
+    it("only your own row in the snapshot — \"Loading…\"", () => {
       assert.equal(netStatusText(state({ peers: [self()], transport: dht(false) })), LOADING);
     });
 
-    it("peers is empty — the same \"Loading town data…\"", () => {
+    it("peers is empty — the same \"Loading…\"", () => {
       assert.equal(netStatusText(state({ peers: [], transport: dht(false) })), LOADING);
     });
 
@@ -234,7 +234,7 @@ describe("exitServerHint", () => {
 
 // The texts are verbatim, not from `common/words.ts`: the test checks the words, not a reference to the constant.
 const ALONE_INVITE = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
-const LOADING = "Loading town data…";
+const LOADING = "Loading…";
 
 function self() {
   return { self: true, online: true };

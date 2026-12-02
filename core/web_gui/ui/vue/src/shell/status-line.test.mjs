@@ -113,14 +113,14 @@ describe("statusLine", () => {
         assert.equal(got.text, HEAD + "invite members");
       });
 
-      it("only the own row, directory not connected — \"loading town data…\", not \"invite\" and not \"only you so far\"", () => {
+      it("only the own row, directory not connected — \"Loading…\", not \"invite\" and not \"only you so far\"", () => {
         const got = statusLine(node("running", { peers: [SELF], transport: dht(false) }), createConn());
-        assert.equal(got.text, HEAD + "loading town data…");
+        assert.equal(got.text, HEAD + "Loading…");
       });
 
-      it("snapshot without transport — also \"loading town data…\"", () => {
+      it("snapshot without transport — also \"Loading…\"", () => {
         const got = statusLine(node("running", { peers: [SELF] }), createConn());
-        assert.equal(got.text, HEAD + "loading town data…");
+        assert.equal(got.text, HEAD + "Loading…");
       });
 
       it("one other member offline, directory connected — \"the other member is offline\"", () => {
@@ -133,9 +133,9 @@ describe("statusLine", () => {
         assert.equal(got.text, HEAD + "all other members are offline");
       });
 
-      it("other members offline, directory not connected — \"loading town data…\"", () => {
+      it("other members offline, directory not connected — \"Loading…\"", () => {
         const got = statusLine(node("running", { peers: [SELF, OFFLINE, OFFLINE], transport: dht(false) }), createConn());
-        assert.equal(got.text, HEAD + "loading town data…");
+        assert.equal(got.text, HEAD + "Loading…");
       });
 
       it("another member online, directory not connected — \"1 member online\": loading does not override connectivity", () => {
@@ -203,9 +203,9 @@ describe("statusLine of a computer removed by an admin", () => {
 describe("othersOnlineText", () => {
   // `peers` are functions: SELF/OFFLINE/ONLINE are declared at the bottom of the file, while `describe` reads the table when the module loads.
   const rows = [
-    { others: "no other rows (only the own one)", peers: () => [SELF], noTransport: "loading town data…", notJoined: "loading town data…", joined: "invite members" },
-    { others: "one other member offline", peers: () => [SELF, OFFLINE], noTransport: "loading town data…", notJoined: "loading town data…", joined: "the other member is offline" },
-    { others: "two other members offline", peers: () => [SELF, OFFLINE, OFFLINE], noTransport: "loading town data…", notJoined: "loading town data…", joined: "all other members are offline" },
+    { others: "no other rows (only the own one)", peers: () => [SELF], noTransport: "Loading…", notJoined: "Loading…", joined: "invite members" },
+    { others: "one other member offline", peers: () => [SELF, OFFLINE], noTransport: "Loading…", notJoined: "Loading…", joined: "the other member is offline" },
+    { others: "two other members offline", peers: () => [SELF, OFFLINE, OFFLINE], noTransport: "Loading…", notJoined: "Loading…", joined: "all other members are offline" },
     { others: "one other member online", peers: () => [SELF, ONLINE], noTransport: "1 member online", notJoined: "1 member online", joined: "1 member online" },
   ];
 
@@ -254,8 +254,8 @@ describe("othersOnlineText", () => {
       assert.equal(othersOnlineText({ peers: null, transport: dht(true) }), "invite members");
     });
 
-    it("peers empty, no directory — \"loading town data…\"", () => {
-      assert.equal(othersOnlineText({ peers: [] }), "loading town data…");
+    it("peers empty, no directory — \"Loading…\"", () => {
+      assert.equal(othersOnlineText({ peers: [] }), "Loading…");
     });
 
     it("an offline member without the self field is also another member: \"the other member is offline\"", () => {
