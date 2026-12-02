@@ -104,7 +104,7 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
         prefixed += usize::from(path_exists(&router, &slotted).await);
     }
     // then
-    assert_eq!(found, 14, "process paths");
+    assert_eq!(found, 15, "process paths");
     assert_eq!(prefixed, 0, "process paths under a slot prefix");
 }
 
