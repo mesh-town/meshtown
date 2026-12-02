@@ -21,7 +21,7 @@ pub(crate) enum NetworkCmd {
         /// Print the town key as mesh2-…, not as words.
         #[arg(long)]
         raw: bool,
-        /// Print a new town key. Mesh Town does not need to be running. The admin is the computer whose key is in the settings file.
+        /// Print only a new town key. The command adds no town. Mesh Town does not need to run. The first admin of the town is the computer that uses the settings file (see --config). If there is no settings file, the command creates it.
         #[arg(long)]
         key_only: bool,
     },

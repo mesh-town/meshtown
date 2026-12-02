@@ -173,7 +173,8 @@ fn busy_page_port_stops_before_exchange() {
     let err = hold_page_port(&dir.file(), port).expect_err("busy");
     // then
     assert!(
-        err.to_string().contains(&format!("Port {port} is in use")),
+        err.to_string()
+            .contains(&format!("Port {port} for the Mesh Town page is in use")),
         "{err}"
     );
 }

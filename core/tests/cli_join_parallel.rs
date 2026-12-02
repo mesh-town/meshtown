@@ -39,7 +39,7 @@ fn one_round(round: usize) -> Result<(), String> {
     println!("{report}");
     let joined = outs
         .iter()
-        .filter(|o| o.1.contains("joined the town"))
+        .filter(|o| o.1.contains("asked to join the town"))
         .count();
     let already = outs
         .iter()

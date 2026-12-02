@@ -31,7 +31,7 @@ impl fmt::Display for NotRunning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{NET_NAME} is not running on port {}. To start it, run `{} run`, start the service, or use the icon. If it uses another port, add --web-port <PORT>.",
+            "{NET_NAME} is not running on port {}. To start it, run `{} run` or use the icon. On Linux, you can also start the meshtown service. If it uses another port, add --web-port <PORT>.",
             self.port,
             crate::cli::program_name::program_name()
         )

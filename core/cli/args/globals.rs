@@ -12,13 +12,13 @@ pub(crate) const HEADING: &str = "Global options";
 /// Options shared by all commands.
 #[derive(clap::Args, Clone, Debug, Default)]
 pub(crate) struct Globals {
-    /// Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: next to the program, or in the standard location.
+    /// Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: config.json next to the program, if that file exists. Otherwise the standard folder of your system. To see the path, run `config path`.
     #[arg(long, global = true, value_name = "PATH", env = "MESHTOWN_CONFIG", hide_env = true, help_heading = HEADING)]
     pub(crate) config: Option<PathBuf>,
-    /// Port of the Mesh Town page on 127.0.0.1. Default: the port in the settings file, then 7777. For `run`, 0 means any free port.
+    /// Port of the Mesh Town page. Default: the port in the settings file, then 7777. For `run`, 0 means any free port.
     #[arg(long, global = true, value_name = "PORT", help_heading = HEADING)]
     pub(crate) web_port: Option<u16>,
-    /// The town to use. Give its name, its id or the start of its id. Default: the first town.
+    /// The town to use: its name, its town number, or the first 4 or more characters of its ID. `network list` shows them. Default: the first town. `status` without this option shows all towns. With several towns, `leave` and `network delete` need this option.
     #[arg(long, global = true, value_name = "TOWN", help_heading = HEADING)]
     pub(crate) net: Option<String>,
     /// Print the reply as one line of JSON.
@@ -38,6 +38,15 @@ pub(crate) enum Global {
 }
 
 impl Global {
+    /// The id of the option in the `clap` command.
+    pub(super) fn id(self) -> &'static str {
+        match self {
+            Global::Net => "net",
+            Global::Json => "json",
+            Global::Yes => "yes",
+        }
+    }
+
     fn flag(self) -> &'static str {
         match self {
             Global::Net => "--net",

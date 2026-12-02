@@ -157,7 +157,12 @@ mod with_a_node {
         );
         assert_eq!(lines(&settled(&node, &["network", "list"])).len(), 3);
         let json = settled(&node, &["network", "list", "--json"]);
-        assert!(out(&json).contains("\"nets\""), "{}", out(&json));
+        assert!(
+            out(&json).contains("\"nets\""),
+            "{} / {}",
+            out(&json),
+            err(&json)
+        );
         // when: the second one is deleted by its label
         let gone = settled(&node, &["network", "delete", "--yes", "--net", "other"]);
         assert_eq!(code(&gone), Some(0), "stderr: {}", err(&gone));

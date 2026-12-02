@@ -4,9 +4,10 @@
 
 use super::globals::Globals;
 use super::help::{
-    has_tray, hide_refused_yes, rename_commands, root_help, sub_help_flag, with_program_name, HELP,
-    HELP_HINT, HELP_ORDER,
+    has_tray, rename_commands, root_help, sub_help_flag, with_program_name, HELP, HELP_HINT,
+    HELP_ORDER,
 };
+use super::help_globals::hide_refused_globals;
 use crate::cli::program_name::program_name;
 use clap::parser::ValueSource;
 use clap::{ArgAction, ArgMatches, CommandFactory, Parser, Subcommand};
@@ -59,7 +60,7 @@ impl Cli {
         let cmd = rename_commands(cmd, program_name());
         let mut cmd = with_help_flags(cmd);
         cmd.build();
-        let cmd = hide_refused_yes(cmd);
+        let cmd = hide_refused_globals(cmd);
         let text = root_help(&cmd, has_tray());
         cmd.override_help(text)
     }
@@ -118,7 +119,7 @@ pub(crate) enum CliCommand {
     /// Manage the towns of this computer: list, create, show a key, inspect a key, delete.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown network <COMMAND>")]
     Network(crate::cli::commands::network::NetworkArgs),
-    /// Reset the Mesh Town page password and print a one-time sign-in link
+    /// Remove the Mesh Town page password, sign everyone out and print a one-time sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown password reset [--config <PATH>] [--web-port <PORT>]")]
     Password {
         /// What to do with the password. The only action is `reset`.
@@ -133,7 +134,7 @@ pub(crate) enum CliCommand {
     /// Open the Mesh Town page in the browser, or print a sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown open [--print] [--config <PATH>] [--web-port <PORT>]")]
     Open {
-        /// Print the link. Do not start a browser.
+        /// Do not start a browser. The command always prints the link.
         #[arg(long)]
         print: bool,
     },

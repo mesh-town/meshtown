@@ -14,14 +14,14 @@ const SHOW_HELP: &str = "Show help";
 const SHOW_VERSION: &str = "Show version";
 const TOP_HELP_TEXT: &str = "Show help. For help on one command, run: meshtown run --help";
 
-/// Two terminal lines of 80 columns.
-const LINE_LIMIT: usize = 160;
+/// Three terminal lines of 80 columns.
+const LINE_LIMIT: usize = 240;
 
 // The texts are fixed. `clap` drops the trailing period of a one-paragraph description, so
 // the help lines are compared without it (`ends_with_text`).
 const INVITE: &str = "Invite to a town: a string mesh-invite2-… from a running member. The invite works once. Or use the MESHTOWN_INVITE variable.";
-const KEY: &str = "Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file.";
-const RUN_CONFIG: &str = "Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: next to the program, or in the standard location.";
+const KEY: &str = "Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file. A key of another town adds that town to this computer.";
+const RUN_CONFIG: &str = "Path to the settings file (JSON). Or use the MESHTOWN_CONFIG variable. Default: config.json next to the program, if that file exists. Otherwise the standard folder of your system. To see the path, run `config path`.";
 
 /// Subcommand help: each has its own `-h, --help` line, with no reference to another command's help.
 mod subcommand_help {
@@ -118,7 +118,7 @@ mod top_help {
     }
 }
 
-/// `run --help`: lines fit into two terminal lines, the texts of `--invite`, `--key`, `--config` are fixed.
+/// `run --help`: lines fit into three terminal lines, the texts of `--invite`, `--key`, `--config` are fixed.
 mod run_help {
     use super::*;
 

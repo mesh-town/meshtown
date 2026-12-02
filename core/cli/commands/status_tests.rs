@@ -14,15 +14,18 @@ fn two_nets() -> Vec<Value> {
 #[test]
 fn lines_for_two_nets_with_exit_and_proxy() {
     let lines = status_lines(&two_nets());
-    assert_eq!(lines[0], "home\tonline\t2/3 online\texit\tproxy");
-    assert_eq!(lines[1], "work\tconnecting\t0/1 online");
+    assert_eq!(lines[0], "home\tonline\t2/3 others online\texit\tproxy");
+    assert_eq!(lines[1], "work\tconnecting\t0/1 others online");
 }
 
 #[test]
 fn line_for_node_without_network() {
     let net = json!({"id": "main", "label": null, "id_hex": null, "status": "no_key",
                      "peers_online": 0, "peers_total": 0});
-    assert_eq!(status_lines(&[net]), ["(no town)\tno_key\t0/0 online"]);
+    assert_eq!(
+        status_lines(&[net]),
+        ["(no town)\tno_key\t0/0 others online"]
+    );
 }
 
 fn nets_reply(status: &str, id_hex: Value) -> Value {
@@ -96,7 +99,7 @@ fn excluded_net_prints_reason_line() {
         json!({"excluded_by": "anna", "excluded_reason": "spam"}),
     ));
     assert_eq!(lines.len(), 3, "{lines:?}");
-    assert_eq!(lines[1], "Excluded: spam");
+    assert_eq!(lines[1], "Removed by an admin: spam");
     assert!(lines[2].starts_with("work\t"), "{lines:?}");
 }
 
@@ -105,7 +108,7 @@ fn excluded_net_without_reason_says_not_given() {
     let lines = excluded_lines(excluded_net(
         json!({"excluded_by": "anna", "excluded_reason": null}),
     ));
-    assert_eq!(lines[1], "Excluded: no reason given");
+    assert_eq!(lines[1], "Removed by an admin: no reason given");
 }
 
 #[test]
@@ -121,7 +124,7 @@ fn esc_in_reason_does_not_reach_the_terminal() {
     ));
     let all = lines.join("\n");
     assert!(!all.contains('\u{1b}') && !all.contains('\u{7}'), "{all:?}");
-    assert!(lines[1].starts_with("Excluded: "), "{lines:?}");
+    assert!(lines[1].starts_with("Removed by an admin: "), "{lines:?}");
 }
 
 #[test]

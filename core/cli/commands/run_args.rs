@@ -8,7 +8,7 @@ pub(crate) struct RunArgs {
     /// Invite to a town: a string mesh-invite2-… from a running member. The invite works once. Or use the MESHTOWN_INVITE variable.
     #[arg(long, env = "MESHTOWN_INVITE", hide_env = true, value_name = "TEXT")]
     pub(crate) invite: Option<String>,
-    /// Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file.
+    /// Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file. A key of another town adds that town to this computer.
     #[arg(long, env = "MESHTOWN_KEY", hide_env = true, value_name = "KEY")]
     pub(crate) key: Option<String>,
     /// The settings file: filled from the global `--config` by `with_globals`.
@@ -32,7 +32,7 @@ pub(crate) struct RunArgs {
     /// Do not start the local proxy (SOCKS5 and HTTP).
     #[arg(long, overrides_with = "socks")]
     pub(crate) no_socks: bool,
-    /// Let other members open sites through this computer. This computer becomes an exit.
+    /// Let other members open sites through this computer. This computer becomes an exit. Default: the value in the settings file, then on (off on Android).
     #[arg(long, overrides_with = "no_exit")]
     pub(crate) exit: bool,
     /// Do not let other members open sites through this computer.
@@ -41,7 +41,7 @@ pub(crate) struct RunArgs {
     /// Treat a site as blocked for this computer. Mesh Town does not check the site. You can use this option more than once.
     #[arg(long = "block-site", value_name = "SITE")]
     pub(crate) blocked_domains: Vec<String>,
-    /// Change a setting for this run, once or more. Quote text that looks like JSON. The tray reads the proxy port from --socks-port.
+    /// Change a setting for this run, once or more. Quote text that looks like JSON. With `tray`, set the proxy port with --socks-port, not with --set.
     #[arg(long = "set", value_name = "PATH=VALUE")]
     pub(crate) set: Vec<String>,
     /// The page port: filled from the global `--web-port` by `with_globals`.

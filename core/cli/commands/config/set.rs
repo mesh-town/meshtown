@@ -32,7 +32,8 @@ pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
 const HOLD_PATHS: [&str; 3] = ["tunnel.apps", "tunnel.apps_mode", "socks.strict"];
 
 /// What is said when the service did not take the new settings.
-const HOLD_NOT_TAKEN: &str = "The virtual network helper did not receive the change. The change applies when Mesh Town starts again.";
+const HOLD_NOT_TAKEN: &str =
+    "The VPN service did not receive the change. The change applies when Mesh Town starts again.";
 
 /// After a save into the file: when `set` changed what the service protects by, `send` hands it the list and the
 /// strictness the file now holds (it answers whether the service took them); the note is the line to print.
@@ -83,7 +84,7 @@ fn refusal(r: SetRefusal) -> anyhow::Error {
             "There is no setting `{path}`. To see all settings, run `{prog} config get`."
         ))),
         SetRefusal::ReadOnly("web.port") => {
-            anyhow::anyhow!("Use --web-port to set the page port. Mesh Town does not store it.")
+            anyhow::anyhow!("You cannot change the page port with this command. To change it, edit web.port in the settings file, then restart Mesh Town. For one run, use --web-port.")
         }
         SetRefusal::ReadOnly(path) => anyhow::anyhow!("You cannot change `{path}`."),
         SetRefusal::NetworkKey => {
