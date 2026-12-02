@@ -4,10 +4,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { baseConfig, baseState, mountSection, PEER_FULL } from "../../testing/section.mjs";
 import StepExit from "./StepExit.vue";
+import { netName } from "../../core/slots.ts";
+import { WIZ_EXIT_COMPUTER_TITLE } from "./wizard-texts.ts";
 
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
-const COMPUTER_TITLE = "This computer (optional)";
+const COMPUTER_TITLE = "This computer in";
 const WARNING = "Sites open directly until you choose a member above.";
 let mounted;
 
@@ -19,7 +21,7 @@ describe("StepExit", () => {
     it("shows the list of exits, the \"This computer\" subtitle and the computer card", () => {
       const { wrapper } = setup({ inApp: false });
       expect(wrapper.find("#home-exit").exists(), "the exit list").toBe(true);
-      expect(wrapper.findAll("h4").map((h) => h.text())).toContain(COMPUTER_TITLE);
+      expect(wrapper.findAll("h4").map((h) => h.text())).toContain(`${COMPUTER_TITLE} "main"`);
       expect(wrapper.find("#home-name").exists(), "the computer name field").toBe(true);
       expect(wrapper.find("#home-exit-server").exists(), "the \"allow others\" switch").toBe(true);
     });
@@ -29,7 +31,7 @@ describe("StepExit", () => {
     it("shows the list of exits but neither the subtitle nor the computer card", () => {
       const { wrapper } = setup({ inApp: true });
       expect(wrapper.find("#home-exit").exists(), "the exit list").toBe(true);
-      expect(wrapper.text()).not.toContain(COMPUTER_TITLE);
+      expect(wrapper.text()).not.toContain(`${COMPUTER_TITLE} "main"`);
       expect(wrapper.find("#home-name").exists()).toBe(false);
       expect(wrapper.find("#home-exit-server").exists()).toBe(false);
     });
@@ -48,6 +50,21 @@ describe("StepExit", () => {
     });
   });
 
+  describe("this computer block", () => {
+    it("this computer heading names the town", () => {
+      const { wrapper } = setup({ inApp: false });
+      expect(wrapper.findAll("h4").map((h) => h.text())).toContain(WIZ_EXIT_COMPUTER_TITLE(netName(mounted.store.nets, mounted.store.lead)));
+      expect(wrapper.text()).not.toContain("(optional)");
+    });
+
+    it("toggle has the shared text and the Towns hint", () => {
+      const { wrapper } = setup({ inApp: false });
+      const net = netName(mounted.store.nets, mounted.store.lead);
+      expect(wrapper.get("#home-exit-server").text()).toContain(`Let members of "${net}" open sites through this computer`);
+      expect(wrapper.get("#wizard-exit-computer-later").text()).toBe('You can change this later in "Towns".');
+    });
+  });
+
   describe("order", () => {
     it("the warning follows the exit list and comes before the \"This computer\" block", () => {
       const { wrapper } = setup({ inApp: false });
@@ -55,7 +72,7 @@ describe("StepExit", () => {
       const at = (s) => html.indexOf(s);
       expect(at('id="exit-direct-warn"')).toBeGreaterThan(at('id="exit-list"'));
       expect(at('id="exit-direct-warn"')).toBeLessThan(at(COMPUTER_TITLE));
-      expect(wrapper.findAll("h4").map((h) => h.text())).toContain("This computer (optional)");
+      expect(wrapper.findAll("h4").map((h) => h.text())).toContain(`${COMPUTER_TITLE} "main"`);
     });
   });
 

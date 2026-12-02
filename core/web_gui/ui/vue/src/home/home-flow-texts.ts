@@ -77,6 +77,7 @@ export const JOIN_WAITING = "Invite sent. Waiting for a member of the town to co
 export const waitingStatusText = (netQuoted: string): string =>
   "Invite sent. Waiting for a member of" + netQuoted + forDevice(" to come online and accept this computer. This page will update.");
 export const HOME_JOIN_ACTION = "join the town";
+export const homeLabelTooLong = (max: string): string => `The name is too long. Use up to ${max} characters.`;
 export const HOME_CREATE_FAILED = "Couldn't create the town — try again";
 export const joinedStatusText = (netQuoted: string): string =>
   NET_NAME + " is restarting and joining the town" + netQuoted +

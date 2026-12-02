@@ -172,7 +172,7 @@ test.describe('layout of the wizard screens', () => {
     await expect(wizard.title).toBeInViewport();
   });
 
-  test('128-wizard-exit-spacing: on the exit screen the name hint is at least 8px above the "Allow other members" row', async ({ app, page }) => {
+  test('128-wizard-exit-spacing: on the exit screen the name hint is at least 8px above the "Let members" row', async ({ app, page }) => {
     const wizard = app.wizard;
     await wizard.openQuestions();
     await wizard.toGuide('system', 'mac');

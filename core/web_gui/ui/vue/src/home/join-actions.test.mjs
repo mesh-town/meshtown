@@ -245,6 +245,14 @@ describe("createNetwork", () => {
       assert.equal(w.form.busy, "");
     });
 
+    it("too long name says the limit", async () => {
+      const body = { error: "invalid", message: "this name doesn't fit", fields: [{ path: "label", message: "the label of network X is longer than 64 characters (got 70): shorten it." }] };
+      const w = setup({ fail: new ApiError(422, "invalid", "this name doesn't fit", body) });
+      w.form.label = "a".repeat(70);
+      await createNetwork(w.form, w.store, w.deps);
+      assert.equal(w.form.labelError, "The name is too long. Use up to 64 characters.");
+    });
+
     it("timeout: the program name under the field is written as is, as on the whole page", async () => {
       const w = setup({ fail: new ApiError(0, "timeout", API_ERROR_TEXT.timeout) });
       w.form.label = "family";
