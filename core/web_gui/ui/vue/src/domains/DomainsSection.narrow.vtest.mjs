@@ -210,7 +210,7 @@ describe("site checks", () => {
   describe("on a wide screen", () => {
     it("the table stays and there are no cards", () => {
       const { wrapper } = mountNarrow({}, false);
-      expect(wrapper.find('table[aria-label="Site checks"]').exists()).toBe(true);
+      expect(wrapper.find('table[aria-label="Sites"]').exists()).toBe(true);
       expect(wrapper.find("div.domain-cards").exists()).toBe(false);
     });
 

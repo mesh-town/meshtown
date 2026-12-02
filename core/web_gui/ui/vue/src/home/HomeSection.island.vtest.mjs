@@ -13,7 +13,7 @@ const NET_TITLE = "webcheck-wizard-net";
 const SECRET = "mesh-invite2-Zq9xK2mP7vLw4TnB8cRd5YfH3jUe6GaS";
 const NO_GARBAGE = /\bnull\b|\bundefined\b/;
 const BARE_THROUGH_NETWORK = /through the network(?! Mesh Town)/;
-const OTHER_TABS = ["peers", "domains", "network", "log", "settings"];
+const OTHER_TABS = ["peers", "domains", "network", "settings"];
 const LISTEN = "127.0.0.1:1080";
 
 beforeEach(() => {

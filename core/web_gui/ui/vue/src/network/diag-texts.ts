@@ -158,3 +158,8 @@ export const DIAG_LOG_UNAVAILABLE_PREFIX = "log unavailable: ";
 export const DIAG_SUMMARY_LOG_HEADER = "Latest log lines:";
 export const DIAG_HIDDEN_TOKEN = "token=‹hidden›";
 export const DIAG_HIDDEN_ADDR = "‹address›";
+
+// --- Tabs ---
+export const DIAG_TABS_LABEL = "Diagnostics views";
+export const DIAG_TAB_STATUS = "Status";
+export const DIAG_TAB_LOG = "Log";

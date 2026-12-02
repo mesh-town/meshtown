@@ -34,12 +34,12 @@ async function advanceUntil(done, limitMs) {
 }
 
 describe("a regular start", () => {
-  it("the first screen is visible, the \"Log\" tab shows its panel", async () => {
+  it("the first screen is visible, the \"Diagnostics\" tab shows its panel", async () => {
     const { wrapper } = await mountPage(makeNode());
     expect(shown(wrapper.get("#sec-home").element)).toBe(true);
-    await openTab(wrapper, "log");
-    expect(wrapper.get("#tab-log").attributes("aria-selected")).toBe("true");
-    expect(shown(wrapper.get("#sec-log").element)).toBe(true);
+    await openTab(wrapper, "network");
+    expect(wrapper.get("#tab-network").attributes("aria-selected")).toBe("true");
+    expect(shown(wrapper.get("#sec-network").element)).toBe(true);
   });
 });
 

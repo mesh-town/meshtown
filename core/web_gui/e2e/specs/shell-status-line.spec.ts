@@ -29,10 +29,10 @@ test.describe('65-shell-status-line', () => {
 
       await test.step('on "Log" and "Settings" the line is the same', async () => {
         const text = ((await top.statusLine.textContent()) ?? '').trim();
-        for (const section of ['log', 'settings'] as const) {
-          expect(await app.tabs.open(section), `tab "${section}" opened`).toBe(true);
-          await expect(top.statusLine, `line on "${section}"`).toHaveText(text);
-        }
+        expect(await app.openLog(), 'Log tab opened').toBe(true);
+        await expect(top.statusLine, 'line on "Log"').toHaveText(text);
+        expect(await app.tabs.open('settings'), 'tab "settings" opened').toBe(true);
+        await expect(top.statusLine, 'line on "settings"').toHaveText(text);
       });
 
       await test.step('exit is an unknown id: red dot and "offline"', async () => {

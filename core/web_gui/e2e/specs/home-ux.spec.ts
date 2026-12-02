@@ -58,10 +58,11 @@ test('28-tabs-hash: the address "…#settings" activates the tab, "back" in hist
     await expect.soft(tabs.tab('settings')).toHaveAttribute('aria-selected', 'true', { timeout: 4000 });
   });
 
-  await tabs.click('log');
+  await tabs.click('network');
+  await page.locator('#diag-tab-log').click();
 
-  await test.step('clicking the "Log" tab changes the address to "…#log"', async () => {
-    await expect.soft(tabs.tab('log')).toHaveAttribute('aria-selected', 'true', { timeout: 4000 });
+  await test.step('clicking the "Log" tab of Diagnostics changes the address to "…#log"', async () => {
+    await expect.soft(page.locator('#diag-tab-log')).toHaveAttribute('aria-selected', 'true', { timeout: 4000 });
     expect.soft(await home.hash()).toBe('#log');
   });
 

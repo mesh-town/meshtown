@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures/index';
 
-test('68-shell-hash-nav: address #log selects "Log", "Back" returns to "Home"; #overview and a junk hash give "Home"; after a change the page is scrolled to the top', async ({
+test('68-shell-hash-nav: address #log selects Diagnostics and its "Log" tab, "Back" returns to "Home"; #overview and a junk hash give "Home"; after a change the page is scrolled to the top', async ({
   app,
   page,
   target,
@@ -8,9 +8,9 @@ test('68-shell-hash-nav: address #log selects "Log", "Back" returns to "Home"; #
   const at = (hash: string) => page.goto(`${target.origin}/${hash}`);
   const scrollY = () => page.evaluate(() => window.scrollY);
 
-  await test.step('go to #log — the "Log" tab is selected', async () => {
+  await test.step('go to #log — the Diagnostics "Log" tab is selected', async () => {
     await at('#log');
-    await app.tabs.expectShown('log');
+    await app.tabs.expectLogShown();
   });
 
   await test.step('"Back" — "Home"', async () => {
@@ -20,7 +20,7 @@ test('68-shell-hash-nav: address #log selects "Log", "Back" returns to "Home"; #
 
   await test.step('#nope — "Home"', async () => {
     await at('#log');
-    await app.tabs.expectShown('log');
+    await app.tabs.expectLogShown();
     await at('#nope');
     await app.tabs.expectShown('home');
   });

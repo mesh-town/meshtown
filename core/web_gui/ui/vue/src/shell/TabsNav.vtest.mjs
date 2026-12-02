@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import TabsNav from "./TabsNav.vue";
 
-const NAMES = ["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"];
+const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings"];
 let wrapper;
 
 afterEach(() => {
@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("TabsNav", () => {
   describe("markup", () => {
-    it("a tablist with the network logo and six role=tab tabs in page order, the second is Networks", () => {
+    it("a tablist with the network logo and five role=tab tabs in page order, the second is Networks", () => {
       wrapper = mountNav({ active: "home" });
       expect(wrapper.get("[role=tablist]").get(".brand-name").text()).toBe("Mesh Town");
       expect(wrapper.findAll("[role=tab]").map((t) => t.text())).toEqual(NAMES);
@@ -29,9 +29,9 @@ describe("TabsNav", () => {
 
     it("a tab is a link to the section hash and controls its panel", () => {
       wrapper = mountNav({ active: "home" });
-      const log = wrapper.get("#tab-log");
-      expect(log.attributes("href")).toBe("#log");
-      expect(log.attributes("aria-controls")).toBe("sec-log");
+      const diag = wrapper.get("#tab-network");
+      expect(diag.attributes("href")).toBe("#network");
+      expect(diag.attributes("aria-controls")).toBe("sec-network");
     });
   });
 
@@ -48,16 +48,16 @@ describe("TabsNav", () => {
       const scroll = vi.fn();
       HTMLElement.prototype.scrollIntoView = scroll;
       wrapper = mountNav({ active: "home" });
-      await wrapper.setProps({ active: "log" });
+      await wrapper.setProps({ active: "network" });
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
     });
 
     it("no scrollIntoView — changing the tab does not crash", async () => {
       wrapper = mountNav({ active: "home" });
-      await wrapper.setProps({ active: "log" });
+      await wrapper.setProps({ active: "network" });
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(wrapper.get("#tab-log").classes()).toContain("active");
+      expect(wrapper.get("#tab-network").classes()).toContain("active");
     });
   });
 
@@ -72,7 +72,7 @@ describe("TabsNav", () => {
 
     it("changing the active tab does not lose the label", async () => {
       wrapper = mountNav({ active: "settings", dirty: true });
-      await wrapper.setProps({ active: "log" });
+      await wrapper.setProps({ active: "network" });
       expect(wrapper.get("#tab-settings").classes()).toContain("has-dirty");
       await wrapper.setProps({ active: "settings" });
       expect(wrapper.get("#tab-settings").classes()).toContain("has-dirty");

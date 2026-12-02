@@ -1,4 +1,4 @@
-/* The tab bar inside the Android app: no "Site checks", "Diagnostics", "Log" and no network name block. */
+/* The tab bar inside the Android app: no "Sites", "Diagnostics" and no network name block. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export const SECTIONS = ['home', 'peers', 'domains', 'network', 'log', 'settings'] as const;
+export const SECTIONS = ['home', 'peers', 'domains', 'network', 'settings'] as const;
 export type Section = (typeof SECTIONS)[number];
 
 const EXPECT_SHOWN_TIMEOUT_MS = 2000;
@@ -9,16 +9,14 @@ const EXPECT_SHOWN_TIMEOUT_MS = 2000;
 export const TAB_NAMES: Record<Section, string> = {
   home: 'Home',
   peers: 'Towns',
-  domains: 'Site checks',
+  domains: 'Sites',
   network: 'Diagnostics',
-  log: 'Log',
   settings: 'Settings',
 };
 
-/** Narrow screen (`max-width: 720px`): the rare sections hide under the "More ▾" button and "Site checks" is called "Sites". */
+/** Narrow screen (`max-width: 720px`): the rare sections hide under the "More ▾" button. */
 export const NARROW_MAX_WIDTH = 720;
-export const NARROW_MORE: readonly Section[] = ['network', 'log'];
-const NARROW_TAB_NAMES: Partial<Record<Section, string>> = { domains: 'Sites' };
+export const NARROW_MORE: readonly Section[] = ['network'];
 
 /** Tab strip (`role=tablist`) and navigation between page sections. */
 export class TabsBar {
@@ -43,8 +41,7 @@ export class TabsBar {
   }
 
   private nameOf(section: Section): RegExp {
-    const names = [TAB_NAMES[section], NARROW_TAB_NAMES[section]].filter(Boolean).join('|');
-    return new RegExp(`^(${names})(\\s|$)`);
+    return new RegExp(`^(${TAB_NAMES[section]})(\\s|$)`);
   }
 
   /** The tab by name; "Towns" can carry the counter of requests that wait for this node ("Towns 1 request needs your confirmation"). On a narrow screen a "More" section is an item of the open menu. */
@@ -106,6 +103,23 @@ export class TabsBar {
     } catch {
       // A preparatory wait with no label — the error is swallowed, the test goes on.
     }
+  }
+
+  /** The Log tab inside Diagnostics (the old `#log` address opens it too): selected, and the log window is visible. */
+  async expectLogShown(): Promise<void> {
+    await this.expectShown('network');
+    await expect(this.page.locator('#diag-tab-log')).toHaveAttribute('aria-selected', 'true', {
+      timeout: EXPECT_SHOWN_TIMEOUT_MS,
+    });
+    await expect(this.page.locator('#logwin')).toBeVisible({ timeout: EXPECT_SHOWN_TIMEOUT_MS });
+  }
+
+  /** Opens Diagnostics and then its Log tab; the click writes `#log`. */
+  async openLog(): Promise<boolean> {
+    if (!(await this.open('network'))) return false;
+    await this.page.locator('#diag-tab-log').click();
+    await this.expectLogShown();
+    return true;
   }
 
   /** The strip scrolls: `scrollWidth` and `clientWidth` of the strip (a value function — cannot be expressed with a locator). */
