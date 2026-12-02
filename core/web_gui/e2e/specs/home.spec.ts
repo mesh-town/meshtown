@@ -65,7 +65,7 @@ test('76-home-pac-card: the browser card — the PAC auto-config address is visi
     await expect.soft(card.card.getByText(WIZARD_TEXT.whatQuestion)).toHaveCount(0);
   });
 
-  await test.step('the card offers the tiles of the wizard "In one browser" and "As a system proxy"', async () => {
+  await test.step('the card offers the tiles of the wizard "In one browser" and "In all apps"', async () => {
     await expect.soft(card.scopeSystem).toContainText(WIZARD_TEXT.proxyTile);
     await expect.soft(card.scopeBrowser).toContainText(WIZARD_TEXT.browserTile);
   });

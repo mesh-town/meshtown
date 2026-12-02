@@ -6,7 +6,7 @@ import { NET_NAME } from '../glossary';
 export const WIZARD_TEXT = {
   title: `Set up ${NET_NAME}`,
   whatQuestion: `How to use ${NET_NAME}`,
-  proxyTile: 'As a system proxy',
+  proxyTile: 'In all apps',
   browserTile: 'In one browser',
   osQuestion: 'Which system are you setting up?',
   strictQuestion: 'When Mesh Town is stopped',

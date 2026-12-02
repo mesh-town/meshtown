@@ -130,7 +130,7 @@ describe("manual setup", () => {
     it("MANUAL_INTRO_BASE — for programs without the setup address: server, port, SOCKS5", () => {
       assert.equal(
         MANUAL_INTRO_BASE,
-        `Some apps can't use the setup address. Enter the server and port. Set the proxy type to "SOCKS5". An app set up this way can't connect while ${NET_NAME} is stopped. The "Keep sites closed" choice does not apply to it.`,
+        `Some apps can't use the setup address. Enter the server and port. Set the proxy type to "SOCKS5". An app set up this way can't connect while ${NET_NAME} is stopped. The "Never open sites directly" choice does not apply to it.`,
       );
       assert.ok(MANUAL_INTRO_BASE.endsWith(" does not apply to it."));
     });

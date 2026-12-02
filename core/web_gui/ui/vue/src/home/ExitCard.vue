@@ -8,7 +8,7 @@ import { exitViaText } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { countryTag, exitMetaText, exitBusyMark, exitValue, notOffered } from "./exit-list.ts";
 import {
-  HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, HOME_FIND_LEAD,
+  HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, HOME_FIND_LEAD,
   HOME_FIND_NO_NET, HOME_FIND_PLACEHOLDER, findCheckingText, findEmptyText, findOkText,
 } from "./home-card-texts.ts";
 import { NETS_EXIT_ALL, NETS_EXIT_NONE_IN, NETS_EXIT_NOT_OFFERED, NETS_EXIT_NO_NET } from "./nets-texts.ts";
@@ -42,7 +42,7 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
       <p v-else-if="!candidates.length && !multi" class="hint">{{ HOME_EXIT_NONE }}</p>
       <p v-if="noProxyNet" class="hint alert" id="exit-no-net">{{ NETS_EXIT_NO_NET }}</p>
     </div>
-    <p v-if="!multi" class="hint" id="exit-list-hint" :hidden="!candidates.length">{{ store.state?.socks?.strict === true ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}</p>
+    <p v-if="!multi" class="hint" id="exit-list-hint" :hidden="!candidates.length">{{ store.state?.socks?.strict === true ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}<template v-if="!bare">{{ " " }}<a href="#settings" class="link-more" id="exit-list-change">{{ HOME_EXIT_LIST_CHANGE }}</a></template></p>
     <p class="field-status" :class="form.exitStatus.cls" id="exit-list-status" role="status" :hidden="!form.exitStatus.text">{{ form.exitStatus.text }}</p>
     <template v-if="!bare">
       <div v-if="hasNet" class="hero-row">

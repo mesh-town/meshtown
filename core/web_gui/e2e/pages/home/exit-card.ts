@@ -41,7 +41,7 @@ export class HomeExitCard {
     this.choices = this.root.getByRole('radio', { name: CANDIDATE_NAME });
     this.exitBoxes = this.choices;
     this.emptyHint = this.root.getByText('No other member offers');
-    this.exitHint = page.getByText(/^Sites go through the one member you choose/);
+    this.exitHint = page.getByText(/^Sites open through the member you choose/);
     this.card = page.getByRole('region', { name: 'Choose an exit' });
     // a list row is a `label` without a role; the box of the whole row is needed
     this.exitRows = this.root.locator('label');

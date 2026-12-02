@@ -18,6 +18,17 @@ const BROWSERS = ["chrome", "edge", "safari", "firefox", "other"];
 const guide = (scope, os, browser, lan = "none") => guideFor(scope, os, browser, lan);
 const ids = (tiles) => tiles.map(([id]) => id);
 
+describe("setup address wording", () => {
+  it("main text says setup address, the proxy port only in Details", async () => {
+    const texts = await import("./wizard-texts.ts");
+    const modes = await import("./mode-texts.ts");
+    assert.equal(texts.WIZ_COPY_ITEM, "Copy this setup address:");
+    const main = [texts.WIZ_COPY_ITEM, texts.WIZ_ONE_BROWSER_OTHER, modes.WHAT_PROXY, modes.WHAT_PROXY_NOTE, ...ALL_APPS_BROWSER_STEPS].join(" ");
+    assert.ok(!/1080|SOCKS5|local proxy/.test(main), main);
+    assert.ok(modes.whatDetailsText("proxy", "127.0.0.1:1080").includes("the local proxy 127.0.0.1:1080 (SOCKS5 and HTTP)"));
+  });
+});
+
 describe("guideFor", () => {
   describe("whole system on a computer", () => {
     for (const os of ["mac", "windows", "linux"]) {

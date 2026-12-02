@@ -62,11 +62,28 @@ describe("ExitCard", () => {
 
   it("the list hint follows strict mode", () => {
     const { wrapper } = mountExit();
-    expect(wrapper.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT);
+    expect(wrapper.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT + " Change");
     mounted.wrapper.unmount();
     const strict = mountExit(baseState({ socks: { ...baseState().socks, strict: true } })).wrapper;
-    expect(strict.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT_STRICT);
+    expect(strict.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT_STRICT + " Change");
     expect(HOME_EXIT_LIST_HINT_STRICT).not.toBe(HOME_EXIT_LIST_HINT);
+  });
+
+  it("hint follows the stopped setting: opens directly", () => {
+    const { wrapper } = mountExit();
+    expect(wrapper.get("#exit-list-hint").text()).toContain("Sites open through the member you choose. If that member goes offline, sites open directly.");
+  });
+
+  it("hint follows the stopped setting: sites don't open", () => {
+    const { wrapper } = mountExit(baseState({ socks: { ...baseState().socks, strict: true } }));
+    expect(wrapper.get("#exit-list-hint").text()).toContain("If that member goes offline, sites don't open.");
+  });
+
+  it("Change link is present", () => {
+    const { wrapper } = mountExit();
+    const link = wrapper.get("#exit-list-hint a");
+    expect(link.text()).toBe("Change");
+    expect(link.attributes("href")).toBe("#settings");
   });
 
   it("choice status — role=status and empty until a choice is made", () => {

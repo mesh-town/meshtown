@@ -12,7 +12,6 @@ import {
 import { SETTINGS_SOCKS_LOCALNET } from "../settings/settings-texts.ts";
 import { UPDATE_ANDROID_DOWNLOAD_URL } from "./update-texts.ts";
 import { IOS_ROUTER_LINK, IOS_VIA_COMPUTER, SITE_DEVICES_URL } from "./wizard/device-texts.ts";
-import { TERM_TIPS } from "./wizard/term-hints.ts";
 import { ALL_APPS_BROWSER_STEPS, ALL_APPS_LINUX_SMALL, WIZ_CHECK_STEP, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard/wizard-texts.ts";
 
 let mounted;
@@ -40,7 +39,7 @@ describe("SetupWizard > guide > all apps", () => {
     await toGuide(wrapper);
     const first = wrapper.get("#pac-steps > li");
     expect(first.get("#pac-url-text").text()).toBe(PAC_URL);
-    expect(plain(first)).toContain("Copy this address (PAC):");
+    expect(plain(first)).toContain("Copy this setup address:");
     expect(first.get("#pac-copy-btn").text()).toBe("Copy address");
   });
 
@@ -67,15 +66,6 @@ describe("SetupWizard > guide > all apps", () => {
     const { wrapper } = mount();
     await toGuide(wrapper, { os: "mac" });
     expect(smallLines(wrapper)).not.toContain(ALL_APPS_LINUX_SMALL);
-  });
-
-  it("the word PAC is a focusable term with its tip", async () => {
-    const { wrapper } = mount();
-    await toGuide(wrapper);
-    const term = wrapper.get("#pac-steps > li .term");
-    expect(term.text()).toContain("PAC");
-    expect(term.attributes("tabindex")).toBe("0");
-    expect(term.get('[role="tooltip"]').text()).toBe(TERM_TIPS.PAC);
   });
 });
 
