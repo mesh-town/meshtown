@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The main button of the exit step for a lone creator: the same name and share dialogs as the "Invite a member" card.
+// The main button of the exit step for a lone creator: the same name and share dialogs as the "Invite a member" card (ids with the `first-` prefix: the card stays on the page).
 import { inject, ref } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { HOME_INVITE_BTN } from "../home-card-texts.ts";
@@ -21,9 +21,9 @@ async function invite(name: string): Promise<void> {
 
 <template>
   <div>
-    <button type="button" class="btn btn-primary" id="netkey-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button>
+    <button type="button" class="btn btn-primary" id="first-invite-btn" :disabled="busy" @click="nameDialog?.open()">{{ HOME_INVITE_BTN }}</button>
     <InviteNameDialog ref="nameDialog" :slot="store.lead" @confirm="invite" />
-    <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" @closed="forget" />
-    <p class="hint" id="invite-status" role="status" :hidden="!status">{{ status }}</p>
+    <InviteShareDialog ref="shareDialog" :text="inviteText" :qr="inviteQr" :name="shareName" :warning="warning" id-prefix="first-" @closed="forget" />
+    <p class="hint" id="first-invite-status" role="status" :hidden="!status">{{ status }}</p>
   </div>
 </template>

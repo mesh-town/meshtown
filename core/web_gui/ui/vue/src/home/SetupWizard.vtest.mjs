@@ -137,7 +137,7 @@ describe("SetupWizard > exit screen", () => {
     const alone = mount({ mark: "exit", over: { peers: self } });
     expect(alone.wrapper.get("#wizard-exit-alone").text()).toContain("Invite the first member");
     expect(alone.wrapper.find("#wizard-next").exists()).toBe(false);
-    expect(alone.wrapper.findAll("#netkey-invite-btn")).toHaveLength(1);
+    expect(alone.wrapper.findAll("#first-invite-btn")).toHaveLength(1);
     unmountWizard(alone);
     const { wrapper } = mount({ mark: "exit" });
     expect(wrapper.find("#exit-searching").exists()).toBe(false);

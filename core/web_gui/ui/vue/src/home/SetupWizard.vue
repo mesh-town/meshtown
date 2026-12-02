@@ -32,7 +32,7 @@ const inApp = inAppPage();
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
-// A lone creator on the exit step: the screen asks for the first member; the invite card below stays hidden (same ids).
+// A lone creator on the exit step: the screen asks for the first member.
 const aloneExit = computed(() => w.step.value === "exit" && isAlone(store.state));
 // In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
 const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ctx.value) && tunnelView(store.state)?.running !== true);
@@ -74,5 +74,5 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
   <Card v-if="inApp && hasNet" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
     <NodeNameField with-save />
   </Card>
-  <InviteCard v-if="hasNet && !aloneExit" quiet />
+  <InviteCard v-if="hasNet" quiet />
 </template>
