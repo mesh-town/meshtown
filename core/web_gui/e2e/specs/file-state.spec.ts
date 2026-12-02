@@ -45,6 +45,7 @@ test.describe('--field-error socks.port', () => {
 
   test('5-field-error: --field-error socks.port: the error is visible next to the field', async ({ app }) => {
     await app.tabs.open('settings');
+    await app.settings.openExpert();
 
     await test.step(`the error next to field ${FIELD_PATH} is visible`, async () => {
       await expect.soft(app.fileBanner.fieldErrorsHint).toBeVisible();
