@@ -2,6 +2,7 @@
 
 import { NET_NAME } from "../../common/words.ts";
 import { WHAT_QUESTION } from "./mode-texts.ts";
+import { screenOf } from "./wizard-steps.ts";
 import type { StepId, WizBrowser } from "./wizard-steps.ts";
 import { HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
 
@@ -11,8 +12,14 @@ export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
   join: "Join", scope: "How to use", os: "System", mode: "Apps", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect", on: "Turn on",
 };
+export const WIZ_CHOICES_NAME = "Browser";
+/** The name on the strip: the questions page is one item. */
+export const wizStepName = (id: StepId): string => (screenOf(id) === "choices" ? WIZ_CHOICES_NAME : WIZ_STEP_NAMES[id]);
 export const WIZ_NEXT = "Next";
 export const WIZ_SKIP = "Skip this step";
+export const CHECK_URL = "http://meshtown/";
+export const WIZ_CHECK_STEP = `Open ${CHECK_URL} in this browser. If the page says "This browser is connected to ${NET_NAME}", the setup is complete.`;
+export const WIZ_CHECK_BTN = "Check the browser";
 export const WIZ_FINISH = "Finish";
 export const WIZ_FINISH_NO_VPN = "Finish without the virtual network";
 
@@ -37,6 +44,8 @@ export const WIZ_COPY_ITEM = "Copy this address (PAC):";
 export const WIZ_APP_LINK = "meshtown.apk";
 export const WIZ_APP_ITEM = `On the phone, download the ${NET_NAME} app:`;
 export const WIZ_EXIT_LIST_HINT = "Sites go through the one member you choose.";
+export const WIZ_EXIT_ALONE_TITLE = "Invite the first member";
+export const WIZ_EXIT_ALONE_HINT = "You can choose an exit when a member joins.";
 export const WIZ_EXIT_COMPUTER_TITLE = "This computer (optional)";
 export const WIZ_EXIT_DIRECT_WARN = "Sites open directly until you choose a member above.";
 export const MANUAL_TOGGLE_HAND = "Set up by hand (if the steps above didn't work) ▸";

@@ -73,12 +73,10 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.find("#mode-seg").exists()).toBe(false);
   });
 
-  it("the last step of the VPN branch is named Turn on, the middle one Apps", async () => {
+  it("the VPN branch keeps the three screens on the strip; the last row has its own heading", async () => {
     const { wrapper } = mount();
     await click(wrapper, "#scope-tunnel");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-1).text()).toContain("Turn on");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-2).text()).toContain("Apps");
-    expect(wrapper.findAll("#wizard-strip .ui-steps__item").at(-3).text()).toContain("How to use");
+    expect(wrapper.findAll("#wizard-strip .ui-steps__item").map((li) => li.text().replace(/\s+/g, " "))).toEqual(["✓Join", "✓Exit", "3Browser"]);
     expect(wrapper.find("#wizard-q-on").text()).toBe("Last step: turn on the virtual network");
     expect(wrapper.find("#wz-app-list-q").exists()).toBe(false);
     expect(wrapper.get("#wz-app-list [role=radiogroup]").attributes("aria-labelledby")).toBe("wizard-q-mode");

@@ -213,3 +213,16 @@ describe("manualBrowser", () => {
     assert.equal(manualBrowser("firefox"), "firefox");
   });
 });
+
+describe("the check item", () => {
+  it("every guide ends with the meshtown check", () => {
+    const text = 'Open http://meshtown/ in this browser. If the page says "This browser is connected to Mesh Town", the setup is complete.';
+    for (const lan of ["none", "shared", "router"]) {
+      for (const os of ["mac", "windows", "linux", "android", "ios"]) {
+        for (const scope of ["browser", "system"]) {
+          for (const b of BROWSERS) assert.equal(guide(scope, os, b, lan).check, text, `${scope} ${os} ${b} ${lan}`);
+        }
+      }
+    }
+  });
+});

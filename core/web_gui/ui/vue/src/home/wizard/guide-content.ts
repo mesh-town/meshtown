@@ -13,7 +13,7 @@ import {
 } from "./device-texts.ts";
 import { isPhoneOs } from "./wizard-steps.ts";
 import type { WizBrowser } from "./wizard-steps.ts";
-import { ALL_APPS_BROWSER_STEPS, ALL_APPS_BROWSERS_TITLE, ALL_APPS_LINUX_SMALL, BROWSER_NAMES, WIZ_ALL_APPS_TITLE, WIZ_APP_ITEM, WIZ_GUIDE_TITLE, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard-texts.ts";
+import { ALL_APPS_BROWSER_STEPS, ALL_APPS_BROWSERS_TITLE, ALL_APPS_LINUX_SMALL, BROWSER_NAMES, WIZ_ALL_APPS_TITLE, WIZ_APP_ITEM, WIZ_CHECK_STEP, WIZ_GUIDE_TITLE, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard-texts.ts";
 
 export interface GuideStep {
   text: string;
@@ -34,9 +34,11 @@ export interface Guide {
   more: boolean;
   /** Show the address from the network list (a phone reaches the computer through it). */
   lanPac: boolean;
+  /** The last item of every instruction: open the check page and read the result. */
+  check: string;
 }
 
-const BLANK: Guide = { title: "", copy: false, intro: "", steps: [], small: [], browserTitle: "", browserSteps: [], browserSmall: [], toSystem: false, more: false, lanPac: false };
+const BLANK: Guide = { title: "", copy: false, intro: "", steps: [], small: [], browserTitle: "", browserSteps: [], browserSmall: [], toSystem: false, more: false, lanPac: false, check: "" };
 
 const TILES: Record<OsId, BrowserId[]> = {
   mac: ["firefox", "safari", "chrome", "edge"],
@@ -109,6 +111,10 @@ function routerGuide(os: OsId): Guide {
 }
 
 export function guideFor(scope: ProxyScope, os: OsId, browser: WizBrowser, lan: LanMode): Guide {
+  return { ...pickGuide(scope, os, browser, lan), check: WIZ_CHECK_STEP };
+}
+
+function pickGuide(scope: ProxyScope, os: OsId, browser: WizBrowser, lan: LanMode): Guide {
   if (lan === "router") return routerGuide(os);
   if (os === "ios") return iosGuide(lan);
   if (isPhoneOs(os)) return phoneGuide(os);

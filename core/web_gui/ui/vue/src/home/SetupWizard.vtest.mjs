@@ -132,11 +132,12 @@ describe("SetupWizard > exit screen", () => {
     expect(texts).not.toContain("Done");
   });
 
-  it("joined but alone: a spinner and \"Looking for other members\"; with members — the usual choice", () => {
+  it("joined but alone: the exit step asks to invite the first member; with members — the usual choice", () => {
     const self = baseState().peers.filter((p) => p.self);
     const alone = mount({ mark: "exit", over: { peers: self } });
-    expect(alone.wrapper.get("#exit-searching .spinner").exists()).toBe(true);
-    expect(alone.wrapper.get("#exit-searching").text()).toContain("Looking for other members");
+    expect(alone.wrapper.get("#wizard-exit-alone").text()).toContain("Invite the first member");
+    expect(alone.wrapper.find("#wizard-next").exists()).toBe(false);
+    expect(alone.wrapper.findAll("#netkey-invite-btn")).toHaveLength(1);
     unmountWizard(alone);
     const { wrapper } = mount({ mark: "exit" });
     expect(wrapper.find("#exit-searching").exists()).toBe(false);
