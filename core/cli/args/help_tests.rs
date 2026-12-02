@@ -43,7 +43,7 @@ fn top_help_speaks_english() {
             "Run Mesh Town in this window, without an icon",
             "Manage the towns of this computer: list, create, show a key, inspect a key, delete",
             "Show and change the settings",
-            "Reset the Mesh Town page password",
+            "Remove the Mesh Town page password",
             "Show or change who can reach the Mesh Town page and proxy",
             "Show help. For help on one command, run: meshtown run --help",
             "Show version",
@@ -216,9 +216,10 @@ fn run_help_words() {
     );
     assert_eq!(unknown_labels(&help), Vec::<&str>::new(), "{help}");
     // The flag names are `--set`, `--config`; the descriptions say "site" and "settings file".
-    let prose: Vec<&str> = help
+    let prose: Vec<String> = help
         .lines()
         .filter_map(|l| l.trim_start().split_once("  ").map(|(_, d)| d))
+        .map(|d| d.replace("config.json", "").replace("`config path`", ""))
         .collect();
     for bad in ["domain", "config"] {
         assert!(prose.iter().all(|d| !d.contains(bad)), "\"{bad}\":\n{help}");

@@ -81,7 +81,7 @@ fn report(joined: &Joined) {
     }
     println!("{}", joined.label);
     eprintln!(
-        "Mesh Town saved the town key in {}. To start Mesh Town, run `{} run`, start the service, or use the icon.",
+        "Mesh Town saved the town key in {}. To start Mesh Town, run `{} run` or use the icon. On Linux, you can also start the meshtown service.",
         joined.path.display(),
         program_name()
     );
@@ -89,7 +89,7 @@ fn report(joined: &Joined) {
 
 /// The refusal for a page port that something else holds.
 pub(super) fn busy_text(port: u16) -> String {
-    format!("Port {port} is in use. Mesh Town may be starting. Try to join again in one minute.")
+    format!("Port {port} for the Mesh Town page is in use. Mesh Town may be starting. Try to join again in one minute. If another program uses this port, add --web-port <PORT>.")
 }
 
 /// Takes the page port for the exchange. A busy port means a node is starting or running there.

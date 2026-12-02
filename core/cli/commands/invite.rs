@@ -6,7 +6,7 @@ use crate::cli::args::{Global, Globals};
 /// Arguments of `invite`.
 #[derive(clap::Args)]
 pub(crate) struct InviteArgs {
-    /// A note about who the invite is for. The list of invites shows this note.
+    /// A note about who the invite is for. On the Mesh Town page, admins see the note in "Pending invites" and next to the member who joins with this invite.
     #[arg(long = "for", value_name = "NOTE")]
     pub(crate) note: Option<String>,
 }

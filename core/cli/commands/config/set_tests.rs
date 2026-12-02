@@ -170,7 +170,7 @@ fn config_set_offline_notes_absent_service() {
     let note = hold_note(&field("socks.strict", "true"), &file, |_, _| false);
     assert_eq!(
         note,
-        Some("The virtual network helper did not receive the change. The change applies when Mesh Town starts again.")
+        Some("The VPN service did not receive the change. The change applies when Mesh Town starts again.")
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

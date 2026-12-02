@@ -143,7 +143,10 @@ async fn a_port_that_drops_the_connection_gives_the_busy_advice() {
     let _ = std::fs::remove_dir_all(&dir);
     // then: the advice of a busy port, not the socket error
     let text = format!("{err:#}");
-    assert!(text.contains(&format!("Port {port} is in use")), "{text}");
+    assert!(
+        text.contains(&format!("Port {port} for the Mesh Town page is in use")),
+        "{text}"
+    );
     assert!(text.contains("Try to join again"), "{text}");
     assert!(!text.contains("reset"), "{text}");
 }

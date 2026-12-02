@@ -194,6 +194,13 @@ fn no_reason_column_for_a_plain_member() {
     assert_eq!(r.len(), 6);
     assert_eq!(
         head(&me),
-        ["ID", "STATUS", "ONLINE", "ADMIN", "BLOCKED", "NAME"]
+        [
+            "ID",
+            "STATUS",
+            "ONLINE",
+            "ADMIN",
+            "BLOCKED ON THIS COMPUTER",
+            "NAME"
+        ]
     );
 }

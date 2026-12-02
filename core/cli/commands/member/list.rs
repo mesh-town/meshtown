@@ -14,7 +14,14 @@ fn has_reason(reply: &Value) -> bool {
 
 /// The table head: `ID STATUS ONLINE ADMIN BLOCKED NAME`, then `REASON` when the reply carries it.
 pub(crate) fn head(reply: &Value) -> Vec<&'static str> {
-    let mut head = vec!["ID", "STATUS", "ONLINE", "ADMIN", "BLOCKED", "NAME"];
+    let mut head = vec![
+        "ID",
+        "STATUS",
+        "ONLINE",
+        "ADMIN",
+        "BLOCKED ON THIS COMPUTER",
+        "NAME",
+    ];
     head.extend(has_reason(reply).then_some("REASON"));
     head
 }

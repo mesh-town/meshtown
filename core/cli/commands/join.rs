@@ -220,6 +220,11 @@ fn key_lock(node: &Node, text: &JoinText) -> Option<FileLock> {
     FileLock::exclusive(&path, KEY_LOCK_WAIT).ok().flatten()
 }
 
+/// What a join with a town key says: the key only asks, an admin of the town must accept the computer.
+const JOIN_KEY_TEXT: &str = "This computer asked to join the town. A town admin must accept it.";
+/// What a join with an invite says when the command does not wait for the answer.
+const JOIN_INVITE_TEXT: &str = "This computer joined the town. It reconnects to the new town.";
+
 async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Result<()> {
     let _lock = key_lock(node, text);
     if already_joined(node, text)? {
@@ -242,7 +247,8 @@ async fn join_live(node: &Node, args: &JoinArgs, text: &JoinText) -> anyhow::Res
             drop_slot_if_refused(node, &slot, &waited);
             waited?;
         }
-        _ => eprintln!("This computer joined the town. It reconnects to the new town."),
+        (JoinText::Key(_), _) => eprintln!("{JOIN_KEY_TEXT}"),
+        _ => eprintln!("{JOIN_INVITE_TEXT}"),
     }
     println!("{label}");
     Ok(())

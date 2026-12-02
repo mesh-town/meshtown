@@ -27,7 +27,11 @@ fn join_key_on_live_node_prints_label() {
     // then: exit 0, the label alone on stdout
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(stdout(&out).trim(), "our-room");
-    assert!(stderr(&out).contains("joined the town"), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("asked to join the town"),
+        "{}",
+        stderr(&out)
+    );
 }
 
 #[test]
@@ -67,7 +71,7 @@ fn join_same_key_again_says_already() {
         stderr(&out)
     );
     assert!(
-        !stderr(&out).contains("joined the town"),
+        !stderr(&out).contains("asked to join the town"),
         "{}",
         stderr(&out)
     );

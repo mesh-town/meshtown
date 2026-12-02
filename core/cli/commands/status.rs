@@ -13,7 +13,7 @@ use crate::members::access::reason_text::reason_text;
 /// Arguments of `status`.
 #[derive(clap::Args)]
 pub(crate) struct StatusArgs {
-    /// Wait until the town is online.
+    /// Wait until the first town is online. To wait for another town, add --net. If Mesh Town is not running, wait for it to start.
     #[arg(long)]
     pub(crate) wait_online: bool,
     /// How long to wait for the town, in seconds.
@@ -74,19 +74,19 @@ fn shown_nets(overview: &Value, slot: Option<&str>) -> Vec<Value> {
 }
 
 /// One tab-separated line per network: the label, the status, the peers online, then `exit` and `proxy` when set.
-/// A network an admin removed this computer from has an `Excluded:` line under it.
+/// A network an admin removed this computer from has a `Removed by an admin:` line under it.
 pub(super) fn status_lines(nets: &[Value]) -> Vec<String> {
     let lines = |n| std::iter::once(status_line(n)).chain(excluded_line(n));
     nets.iter().flat_map(lines).collect()
 }
 
-/// `Excluded: <reason>` when `excluded_by` is a string (an admin removed the computer); nothing for a
+/// `Removed by an admin: <reason>` when `excluded_by` is a string (an admin removed the computer); nothing for a
 /// computer that left, one dropped by the failures of its peers, or a node that does not send the key.
 fn excluded_line(net: &Value) -> Option<String> {
     net["excluded_by"].as_str()?;
     let reason = net["excluded_reason"].as_str().and_then(reason_text);
     Some(format!(
-        "Excluded: {}",
+        "Removed by an admin: {}",
         reason.as_deref().unwrap_or("no reason given")
     ))
 }
@@ -101,7 +101,7 @@ fn status_line(net: &Value) -> String {
         .filter(|(key, _)| net[*key].as_bool() == Some(true))
         .map(|(_, word)| format!("\t{word}"))
         .collect::<String>();
-    format!("{label}\t{status}\t{online}/{total} online{flags}")
+    format!("{label}\t{status}\t{online}/{total} others online{flags}")
 }
 
 /// Looks at the node once: is the wanted network online, still coming up, or never going to be.
