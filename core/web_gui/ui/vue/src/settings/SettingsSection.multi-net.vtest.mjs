@@ -19,7 +19,6 @@ const B_LABEL = "my devices";
 const INTERVAL = "900";
 const NEW_PORT = "1081";
 const REFUSAL = "disk is full";
-const NAME_PER_NET = "Your name is set for each town: Towns → the town's tab → This computer.";
 const CAPTION = "Applies to all your towns.";
 const PARTIAL = "some towns did not accept it";
 
@@ -170,16 +169,12 @@ describe("SettingsSection.nets", () => {
   });
 
   describe("the node name", () => {
-    it("is replaced by a pointer to Networks when there are two networks", async () => {
-      const { wrapper } = await setup();
-      expect(section(wrapper).find("#settings-node-name").exists(), "name field").toBe(false);
-      expect(flat(section(wrapper))).toContain(NAME_PER_NET);
-    });
-
-    it("is an ordinary field when there is one network", async () => {
-      const { wrapper } = await setup({ nets: oneNet() });
-      expect(section(wrapper).find("#settings-node-name").exists(), "name field").toBe(true);
-      expect(flat(section(wrapper))).not.toContain(NAME_PER_NET);
+    it("has no field in Settings with two networks or with one", async () => {
+      for (const extra of [{}, { nets: oneNet() }]) {
+        const { wrapper } = await setup(extra);
+        expect(section(wrapper).find("#settings-node-name").exists(), "name field").toBe(false);
+        expect(section(wrapper).find("#settings-name-per-net").exists(), "pointer").toBe(false);
+      }
     });
   });
 

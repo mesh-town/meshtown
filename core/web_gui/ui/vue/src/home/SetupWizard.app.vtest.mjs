@@ -168,10 +168,11 @@ describe("inside the Android app", () => {
       expect(mounted.wrapper.text()).not.toContain("coming soon");
     });
 
-    it("the name field says phone and the exit server switch is absent", () => {
+    it("the line says phone and the exit server switch is absent", () => {
       setAppUserAgent();
       mounted = mountSection(HomeSection, { config: baseConfig(), state: baseState() });
-      expect(mounted.wrapper.find("label[for=field-node-name]").text()).toBe("This phone's name");
+      expect(mounted.wrapper.get("#home-computer-line").text()).toMatch(/^This phone's name in ".*": finch-unwary\. Change$/);
+      expect(mounted.wrapper.find("#field-node-name").exists()).toBe(false);
       expect(mounted.wrapper.find("#field-exit-enabled").exists()).toBe(false);
     });
   });

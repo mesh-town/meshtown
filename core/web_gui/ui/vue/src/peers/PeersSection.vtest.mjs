@@ -22,10 +22,10 @@ describe("PeersSection", () => {
     expect(rows[2].text()).toContain("member cccc3333");
   });
 
-  it("your own row — \"Others can open sites through you\", the refusing one — \"Not available as an exit\"", () => {
+  it("your own row — \"Members can open sites through this computer\", the refusing one — \"Not available as an exit\"", () => {
     const { wrapper } = mountPeers();
     const rows = wrapper.findAll("[role=list] > li");
-    expect(rows[0].text()).toContain("Others can open sites through you");
+    expect(rows[0].text()).toContain("Members can open sites through this computer");
     expect(rows[2].text()).toContain("Not available as an exit");
   });
 

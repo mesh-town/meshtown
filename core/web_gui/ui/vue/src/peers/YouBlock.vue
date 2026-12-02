@@ -22,7 +22,7 @@ import Stack from "../common/ui/Stack.vue";
 import ExitIfaceField from "./ExitIfaceField.vue";
 import ExitLoadField from "./ExitLoadField.vue";
 import { PEERS_NO_STORE } from "./peers-texts.ts";
-import { YOU_LEAVE_BTN, YOU_NAME_PLACEHOLDER, youExitLabel, youExitOff, youLeaveHint, youNameHint, youNameLabel, youSameName, youTitle } from "./you-texts.ts";
+import { YOU_LEAVE_BTN, YOU_NAME_PLACEHOLDER, youExitLabel, youLeaveHint, youNameHint, youNameLabel, youSameName, youTitle } from "./you-texts.ts";
 
 const props = defineProps<{ slot: string }>();
 const emit = defineEmits<{ (e: "leave"): void; (e: "delete"): void }>();
@@ -97,7 +97,7 @@ defineExpose({ focusName: (): void => input.value?.focus() });
             <span class="toggle-inline-text">{{ youExitLabel(net) }}</span>
             <span class="toggle"><input id="you-exit-toggle" type="checkbox" :checked="exitOn" :disabled="exitAccess.readOnly" @change="onToggle"><span class="toggle-track"></span></span>
           </label>
-          <p class="hint" id="you-exit-hint">{{ exitOn ? exitServerHint(true, net) : youExitOff(net) }}</p>
+          <p class="hint" id="you-exit-hint">{{ exitOn ? exitServerHint(true) : exitServerHint(false) }}</p>
           <p class="setting-desc cli-note" id="you-exit-cli-note" :hidden="!exitAccess.cliNote">{{ exitAccess.cliNote }}</p>
           <p class="field-status" :class="exitStatus.cls" id="you-exit-status" role="status" :hidden="!exitStatus.text">{{ exitStatus.text }}</p>
         </Stack>

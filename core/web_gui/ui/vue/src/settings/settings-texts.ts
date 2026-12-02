@@ -21,10 +21,7 @@ export const SETTINGS_BAD_FILE_NAME = "config.json.bad-<date>";
 export const SETTINGS_FIELD_ERRORS_HINT = NET_NAME + " couldn't read some settings in the file. It uses default values for them:";
 export const SETTINGS_MAIN_TITLE = "General";
 export const SETTINGS_NET_TITLE = "This town";
-export const SETTINGS_LEAVE_TITLE = "Leave town";
-export const SETTINGS_LEAVE_BTN = "Leave town…";
-export const leaveHint = (net?: string | null): string =>
-  forDevice("This computer leaves " + (net ? "\"" + net + "\"" : "the town") + " permanently. To join again, you need a new invite.");
+export const SETTINGS_TOWN_LINK = "Town settings \u2192";
 export const SETTINGS_STOP_PREFIX = "Stop ";
 export const SETTINGS_EXPERT_TITLE = "Advanced";
 export const SETTINGS_PAGE_TITLE = "Page";
@@ -123,8 +120,6 @@ export const SETTINGS_TOKEN_ROTATED = NET_NAME + " made a new token and now uses
 
 // --- Several networks ---
 export const SETTINGS_PARTIAL = "Saved, but some towns did not accept it:";
-export const SETTINGS_NAME_PER_NET = "Your name is set for each town: Towns \u2192 the town's tab \u2192 This computer.";
 export const SETTINGS_ALL_NETS = "Applies to all your towns.";
 export const SETTINGS_STOP_ALL = "Stops all your towns. ";
-export const SETTINGS_LEAVE_DELETE_MULTI = "To leave or delete a town, open Towns \u2192 its tab \u2192 This computer.";
 export const SETTINGS_WEB_ACCESS_MULTI = "Which connections of this computer can open this page (Wi-Fi, cable)";

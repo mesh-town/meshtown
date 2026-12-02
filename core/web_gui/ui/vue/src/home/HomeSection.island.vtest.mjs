@@ -39,19 +39,11 @@ describe("the Home tab is not rebuilt by polling", () => {
   it("the name field with typed text and the \"As usual\" radio button stay the same nodes", async () => {
     const node = makeNode();
     const { wrapper } = await mountPage(node);
-    const field = wrapper.get("#field-node-name");
     const direct = wrapper.get("#exit-direct");
-    expect(shown(field.element)).toBe(true);
-    field.element.focus();
-    await field.setValue("abc");
 
     await polls(node, 2);
 
-    expect(wrapper.get("#field-node-name").element, "the name field was rebuilt by polling").toBe(field.element);
     expect(wrapper.get("#exit-direct").element, "the \"As usual\" radio button was rebuilt by polling").toBe(direct.element);
-    expect(field.element.isConnected).toBe(true);
-    expect(field.element.value).toBe("abc");
-    expect(document.activeElement).toBe(field.element);
   });
 });
 

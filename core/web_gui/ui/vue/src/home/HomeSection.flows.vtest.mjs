@@ -22,23 +22,14 @@ const noNetState = () => demoState({ network: null, peers: [], domains: [], port
 const puts = (node) => node.calls.filter((c) => c.method === "PUT" && c.path === "/api/config");
 const buttonByText = (wrapper, text) => wrapper.findAll("button").find((b) => b.text().trim() === text);
 
-describe("\"exit via me\" is saved at once", () => {
-  it("the switch sends a PUT with the inverted exit.enabled, status \"Saved\"", async () => {
+describe("\"exit via me\" on Home", () => {
+  it("one line with the state and a link to the Towns tab; no switch, no PUT", async () => {
     const node = makeNode({ config: demoConfig({ exit: { enabled: false } }) });
     const { wrapper } = await mountPage(node);
-    const toggle = wrapper.get("#field-exit-enabled");
-    const before = node.config.exit.enabled;
-    expect(typeof before, "was — a boolean value, not null").toBe("boolean");
-
-    await toggle.setValue(!before);
-    await settle();
-
-    expect(puts(node)).toHaveLength(1);
-    expect(puts(node)[0].body.config.exit.enabled, "was=" + before).toBe(!before);
-    expect(node.config.exit.enabled).toBe(!before);
-    const status = wrapper.get("#field-exit-enabled-status");
-    expect(shown(status.element)).toBe(true);
-    expect(status.text()).toBe("Saved");
+    expect(wrapper.find("#field-exit-enabled").exists()).toBe(false);
+    expect(wrapper.get("#home-computer-line").text()).toBe("Members can't open sites through this computer. Change");
+    expect(wrapper.get("#home-computer-change").attributes("href")).toMatch(/^#peers\/[^/]+\/device$/);
+    expect(puts(node)).toHaveLength(0);
   });
 });
 

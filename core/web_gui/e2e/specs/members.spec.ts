@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures/index';
 import type { MeshApi } from '../fixtures/api';
 import { MembersSection } from '../pages/members-section';
+import { NetSubTabs } from '../pages/net-subtabs';
 import { MEMBERS_WORDS as W } from '../pages/glossary';
 
 // The demo node serves five members: you (the only admin), peer-one and peer-two (ordinary members), peer-three (already
@@ -123,25 +124,20 @@ test.describe('--second-admin', () => {
   test.use({ targetFlags: { extraArgs: ['--second-admin'] } });
   test.skip(({ targetKind }) => targetKind === 'node', 'leaving is checked on the demo node, whose member list is fixed; skipped before the target starts');
 
-  test('87-members-leave-settings: "Leave town…" in Settings → the dialog → the card "You left the town"', async ({ app, page, targetKind }) => {
+  test('87-members-leave-settings: "Leave town…" in Towns → This computer → the dialog → the card "You left the town"', async ({ app, page, targetKind }) => {
     test.skip(targetKind === 'node', 'leaving is checked on the demo node, whose member list is fixed');
     const members = new MembersSection(page);
-    await app.tabs.open('settings');
+    await app.tabs.open('peers');
+    await new NetSubTabs(page).open('device');
 
     await test.step('the button asks first', async () => {
-      await members.settingsLeaveButton().click();
+      await members.youLeaveButton().click();
       await expect(members.dialogTitle(W.leaveTitle)).toBeVisible();
       await expect(members.dialogButton(W.dialogCancel)).toBeFocused();
     });
 
-    await test.step('confirming: the line under the button says so and the button goes', async () => {
+    await test.step('confirming: the Towns tab shows the card with the way back instead of the list', async () => {
       await members.dialogButton(W.leaveAction).click();
-      await expect(members.statusText(W.leftStatus)).toBeVisible();
-      await expect(members.settingsLeaveButton()).toHaveCount(0);
-    });
-
-    await test.step('the Members section shows the card with the way back instead of the list', async () => {
-      await app.tabs.open('peers');
       await expect(members.leftCard).toBeVisible();
       await expect(members.list).toHaveCount(0);
     });

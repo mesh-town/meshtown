@@ -1,24 +1,39 @@
 import type { Locator, Page } from '@playwright/test';
+import { NetSubTabs } from '../net-subtabs';
 
 export interface ToggleLayout {
   toggleIsFirstChild: boolean;
   justifyContent: string;
 }
 
-/** The "This computer's name" and "Allow other members to open sites through this computer" cards on Home. */
+/** "This computer": the line on Home (state and a "Change" link) and the name and switch in Towns → This computer. */
 export class HomeNameCard {
+  /** The one line on Home: the state text and the link. */
+  readonly homeLine: Locator;
+  readonly changeLink: Locator;
   readonly nameField: Locator;
   readonly nameStatus: Locator;
   readonly exitToggle: Locator;
   /** The toggle row: it has no role in the markup, so this is the checkbox itself, and `layout()` measures the row. */
   readonly exitToggleRow: Locator;
+  private readonly subs: NetSubTabs;
 
-  constructor(page: Page) {
-    this.nameField = page.getByRole('textbox', { name: "This computer's name" });
-    // anchor — id: the card has several `role="status"` paragraphs; the status of exactly this field is needed
-    this.nameStatus = page.locator('#field-node-name-status');
-    this.exitToggle = page.getByRole('checkbox', { name: /^Allow other members to open sites through/ });
+  constructor(private readonly page: Page) {
+    this.subs = new NetSubTabs(page);
+    this.homeLine = page.locator('#home-computer-line');
+    this.changeLink = page.locator('#home-computer-change');
+    this.nameField = page.locator('#you-name');
+    // anchor — id: the block has several `role="status"` paragraphs; the status of exactly this field is needed
+    this.nameStatus = page.locator('#you-name-status');
+    this.exitToggle = page.locator('#you-exit-toggle');
     this.exitToggleRow = this.exitToggle;
+  }
+
+  /** Follows the "Change" link of Home to Towns → This computer. */
+  async openFromHome(): Promise<void> {
+    await this.changeLink.click();
+    await this.subs.tab('device').waitFor({ state: 'visible' });
+    await this.nameField.waitFor({ state: 'visible' });
   }
 
   /** Fills in the name and confirms with Enter — autosave, as in `case_21`. */

@@ -1,7 +1,7 @@
 /* The "Networks" tab on a node with several networks: the "Rename" entry points and leaving a town.
  * Town A is `main` ("friends", peer-one and peer-two), town B is `k7q2xa` ("my devices", one other member: old-laptop).
- * Contract: with two or more towns "Rename" (the link of your row and the item of its menu) opens This computer of the
- * town on show (`#peers/<slot>/device`) and focuses the name field of the "You in" block, `#you-name`; with one town it opens Home (`#home`) as before.
+ * Contract: "Rename" (the link of your row and the item of its menu) opens This computer of the
+ * town on show (`#peers/<slot>/device`) and focuses the name field of the "This computer" block, `#you-name`.
  * Leaving B sends one `POST /api/net/k7q2xa/members/leave {confirm:true}`, drops the tab of B and keeps the phrase under the list. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,16 +49,19 @@ describe("rename", () => {
   });
 
   describe("one town", () => {
-    it("the link of your row still leads to Home", async () => {
+    it("the link of your row opens This computer of the town and focuses the name field", async () => {
       const page = await setup({ nets: 1 });
-      expect(page.renameLink().attributes("href")).toBe("#home");
+      await page.whenRenameLinkClicked();
+      expect(location.hash).toBe("#peers/main/device");
+      expect(page.has("#you-block")).toBe(true);
+      expect(page.focusedId()).toBe("you-name");
     });
 
-    it("the menu item opens Home", async () => {
+    it("the menu item opens This computer", async () => {
       const page = await setup({ nets: 1 });
       await page.whenMenuItemPicked("rename");
-      expect(location.hash).toBe("#home");
-      expect(page.has("#you-name"), "there is no \"You in\" block with one town").toBe(false);
+      expect(location.hash).toBe("#peers/main/device");
+      expect(page.has("#you-name")).toBe(true);
     });
   });
 });

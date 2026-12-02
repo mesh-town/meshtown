@@ -100,11 +100,10 @@ export function netStatusText(state: Partial<NodeState> | null | undefined): str
 }
 
 // The explanation under the "Allow others…" switch.
-export function exitServerHint(enabled: boolean, label: string | null): string {
-  return enabled
-    ? "On: members of the town" + quotedNet(label) +
-      " can open sites through your internet connection, and sites will see your IP address."
-    : forDevice("Off: no one can open sites through this computer.");
+export function exitServerHint(enabled: boolean): string {
+  return forDevice(enabled
+    ? "Members can open sites through this computer. Sites see its IP address."
+    : "Members can't open sites through this computer.");
 }
 
 // Home tabs: the strip caption and the button texts.

@@ -14,7 +14,6 @@ import { NET_A, NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 import { PEER2_FULL, SELF_FULL, baseConfig, baseState } from "../testing/section.mjs";
 
-const HINT_KEY = "meshtown.netsHintSeen";
 const HINT = "You’re now in 2 towns.";
 const SECRET = "mesh-invite2-SECRETSECRET";
 const FULL_E = "E".repeat(64);
@@ -32,7 +31,6 @@ describe("one town", () => {
     expect(page.tabs()[0].classes()).toContain("active");
     expect(page.tabs()[0].attributes("aria-current")).toBe("page");
     expect(page.tabs()[1].text()).toBe("+");
-    expect(page.wrapper.find("#peers-nets-hint").exists(), "no hint with one town").toBe(false);
   });
 
   it("offers \"Invite a member\" above the list", async () => {
@@ -135,41 +133,19 @@ describe("two towns", () => {
     });
   });
 
-  describe("the hint", () => {
-    it("is shown with the number of towns", async () => {
+  describe("no hint", () => {
+    it("no hint about several towns with two towns", async () => {
       const page = await openTwo();
-      expect(page.sectionText()).toContain(HINT);
-      expect(page.sectionText()).toContain("Each town has its own tab here.");
+      expect(page.wrapper.find("#peers-nets-hint").exists()).toBe(false);
+      expect(page.sectionText()).not.toContain("You’re now in");
     });
 
-    it("\"OK\" hides it and remembers that it was seen", async () => {
-      const page = await openTwo();
-      await page.whenHintAcknowledged();
-      expect(page.sectionText()).not.toContain(HINT);
-      expect(localStorage.getItem(HINT_KEY)).toBe("1");
-    });
-
-    it("does not come back after the page is opened again", async () => {
-      const first = await openTwo();
-      await first.whenHintAcknowledged();
-      unmountPage();
-      const again = await openTwo();
-      expect(again.sectionText()).not.toContain(HINT);
-    });
-
-    it("is not shown when it was seen before", async () => {
-      localStorage.setItem(HINT_KEY, "1");
-      const page = await openTwo();
-      expect(page.sectionText()).not.toContain(HINT);
-    });
-
-    it("forgets it was seen when the node falls to one town", async () => {
-      localStorage.setItem(HINT_KEY, "1");
-      const page = await openTwo();
-      page.node.slotList = page.node.slotList.filter((s) => s.id !== NET_B);
-      await polls(page.node, 2);
-      expect(page.tabs(), "only the town and \"+\" are left").toHaveLength(2);
-      expect(localStorage.getItem(HINT_KEY)).toBeNull();
+    it("no hint about several towns with three towns", async () => {
+      const opts = audienced(twoNets(bNet()));
+      opts.slots.push({ id: "m3n4pq", label: "work", id_hex: opts.slots[1].id_hex, members: opts.slots[1].members });
+      const page = await mountOn(createFakeNode(opts), "peers");
+      expect(page.wrapper.find("#peers-nets-hint").exists()).toBe(false);
+      expect(page.sectionText()).not.toContain("You’re now in");
     });
   });
 });
@@ -402,7 +378,6 @@ function pageOf(node, wrapper, store) {
       await submitInviteDialog(await openInviteDialog(wrapper, "#peers-invite-btn"));
       await settle();
     },
-    whenHintAcknowledged: () => click(section().findAll("button").find((b) => b.text().trim() === "OK")),
     async whenTabClicked(name) {
       const tab = tabNamed(name);
       await tab.trigger("click");
