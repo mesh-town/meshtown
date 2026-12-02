@@ -7,7 +7,7 @@ import { NET_NAME } from "../common/words.ts";
 import { ApiError, API_ERROR_TEXT } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import { NET_A, NET_B } from "../testing/overview-fixtures.mjs";
-import { chipTags, downloadUrl, effectiveLogNet, emptyFeed, entryPasses, formatLogTime, lineNetTag, logNetFilters, mergePoll, pollErrorText, pollPath, ringHint, logRingMaxLines, trimRing, visibleEntries } from "./log-view.ts";
+import { chipTags, downloadUrl, effectiveLogNet, emptyFeed, entryPasses, formatLogTime, lineNetTag, logNetFilters, mergePoll, pollErrorText, pollPath, reportUrl, ringHint, logRingMaxLines, trimRing, visibleEntries } from "./log-view.ts";
 import { LOG_GAP_TEXT } from "./log-texts.ts";
 
 const line = (seq, tag = "net", text = "line " + seq) => ({ seq, t: seq, tag, text });
@@ -109,6 +109,9 @@ describe("texts and addresses", () => {
   it("pollPath and downloadUrl", () => {
     assert.equal(pollPath(12), "/api/log?after=12&limit=500");
     assert.equal(downloadUrl("a b&c"), "/api/log/download?token=a%20b%26c");
+  });
+  it("reportUrl: the support report address with the token", () => {
+    assert.equal(reportUrl("a b&c"), "/api/support-report?token=a%20b%26c");
   });
   it("pollErrorText: status 0 — silently, anything else — \"Couldn't update the log: …\"", () => {
     assert.equal(pollErrorText({ status: 0, message: "Node is not responding" }), "");

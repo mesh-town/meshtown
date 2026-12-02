@@ -44,6 +44,16 @@ describe("LogSection", () => {
     expect(btn.text()).toBe("Pause");
   });
 
+  it("\"Download support report\" goes to the report address with the token and the hint is shown", async () => {
+    api.mockResolvedValue(REPLY);
+    setToken("tok en");
+    const { wrapper } = await mountLog({ activeSection: "log" });
+    expect(wrapper.get("#log-report-btn").text()).toBe("Download support report");
+    expect(wrapper.get("#log-report-hint").text()).toContain("without keys or invite codes");
+    await wrapper.get("#log-report-btn").trigger("click");
+    expect(navigateTo).toHaveBeenCalledWith("/api/support-report?token=tok%20en");
+  });
+
   it("another section — api is not called, neither at once nor on the timer", async () => {
     const { wrapper } = await mountLog({ activeSection: "home" });
     await vi.advanceTimersByTimeAsync(3000);

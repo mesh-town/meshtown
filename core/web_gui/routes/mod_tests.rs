@@ -28,10 +28,11 @@ const NET_PATHS: [&str; 19] = [
     "members/leave",
 ];
 
-const PROCESS_PATHS: [&str; 14] = [
+const PROCESS_PATHS: [&str; 15] = [
     "/api/apps/installed",
     "/api/log",
     "/api/log/download",
+    "/api/support-report",
     "/api/actions/stop",
     "/api/auth/status",
     "/api/auth/token",
@@ -108,10 +109,10 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
 }
 
 #[test]
-fn the_route_count_is_sixty_four() {
+fn the_route_count_is_sixty_five() {
     assert_eq!(
         PAGES.len() + 2 * NET_PATHS.len() + PROCESS_PATHS.len(),
-        64,
+        65,
         "pages, network paths twice, process paths"
     );
 }

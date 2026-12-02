@@ -1,0 +1,90 @@
+//! `/api/support-report`: one text file for whoever helps the user: version, state and log, without keys or invites.
+
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use axum::extract::{Extension, State};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use serde_json::Value;
+
+use super::log::line_text;
+use super::state::full_state;
+use super::support_redact::redact;
+use crate::node::output::NET_NAME;
+use crate::web_gui::http::{json_err, ConnInfo};
+use crate::web_gui::{App, LogPage};
+
+/// The program version as `--version` prints it: the package version and the short commit hash.
+const VERSION: &str = env!("MESHTOWN_BUILD_VERSION");
+
+/// `YYYY-MM-DD HH:MM:SS UTC` of a Unix time (civil-from-days, proleptic Gregorian).
+fn utc_text(unix: u64) -> String {
+    let (days, rem) = ((unix / 86_400) as i64, unix % 86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let (h, m, s) = (rem / 3_600, rem % 3_600 / 60, rem % 60);
+    format!("{year:04}-{month:02}-{day:02} {h:02}:{m:02}:{s:02} UTC")
+}
+
+fn header_section(state: &Value, boot_id: &str, now_unix: u64) -> String {
+    let uptime = state["node"]["uptime_sec"].as_u64().unwrap_or(0);
+    format!(
+        "== {NET_NAME} support report ==\nversion: {VERSION}\nos: {} {}\nuptime_sec: {uptime}\nboot_id: {boot_id}\ncreated: {}\n",
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        utc_text(now_unix),
+    )
+}
+
+/// The report text before masking.
+fn report_text(state: &Value, page: &LogPage, now_unix: u64) -> String {
+    let state_text = serde_json::to_string_pretty(state).unwrap_or_default();
+    let log: String = page.lines.iter().map(line_text).collect();
+    let head = header_section(state, &page.boot_id, now_unix);
+    format!("{head}\n== State ==\n{state_text}\n\n== Log ==\n{log}")
+}
+
+pub(super) async fn support_report_handler(
+    State(app): State<Arc<App>>,
+    conn: Option<Extension<ConnInfo>>,
+) -> Response {
+    let slot = app.host.main_slot();
+    let conn = conn.map(|Extension(c)| c);
+    let Some(state) = full_state(&app, &slot, conn.as_ref()).await else {
+        return json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            &format!("internal {NET_NAME} error"),
+        );
+    };
+    let page = slot.node.log_after(0, usize::MAX, None);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let body = redact(&report_text(&state, &page, now), &app.shared.token());
+    let filename = format!("meshtown-report-{}.txt", page.boot_id);
+    let disposition = HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
+        .unwrap_or_else(|_| HeaderValue::from_static("attachment"));
+    let plain = HeaderValue::from_static("text/plain; charset=utf-8");
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, plain),
+            (header::CONTENT_DISPOSITION, disposition),
+        ],
+        body,
+    )
+        .into_response()
+}
+
+#[cfg(test)]
+#[path = "support_report_tests.rs"]
+mod tests;

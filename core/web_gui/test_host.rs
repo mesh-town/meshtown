@@ -178,6 +178,7 @@ pub(crate) struct SnapNode {
     pub(crate) restarts: AtomicUsize,
     pub(crate) stops: AtomicUsize,
     pub(crate) proxy: Mutex<Option<crate::proxy::ProxyFace>>,
+    pub(crate) log: Mutex<Vec<super::LogLine>>,
 }
 
 impl SnapNode {
@@ -194,7 +195,21 @@ impl SnapNode {
             restarts: AtomicUsize::new(0),
             stops: AtomicUsize::new(0),
             proxy: Mutex::new(None),
+            log: Mutex::new(Vec::new()),
         })
+    }
+
+    /// Appends a line to the log this node serves, as the journal's `say` does.
+    pub(crate) fn say(&self, tag: &str, text: &str) {
+        let mut log = self.log.lock().unwrap();
+        let seq = log.len() as u64 + 1;
+        log.push(super::LogLine {
+            seq,
+            t: seq as f64,
+            tag: tag.to_string(),
+            text: text.to_string(),
+            ..Default::default()
+        });
     }
 
     /// What `applied_proxy` reports from now on (`None` by default).
@@ -240,7 +255,13 @@ impl NodeControl for SnapNode {
         self.snapshot.lock().unwrap().clone()
     }
     fn log_after(&self, _after: u64, _limit: usize, _net: Option<&str>) -> LogPage {
-        LogPage::default()
+        let lines = self.log.lock().unwrap().clone();
+        LogPage {
+            boot_id: "boot1".to_string(),
+            last_seq: lines.len() as u64,
+            lines,
+            ..LogPage::default()
+        }
     }
     fn find_exit(&self, _domain: &str) -> Result<(), ActionError> {
         Ok(())
