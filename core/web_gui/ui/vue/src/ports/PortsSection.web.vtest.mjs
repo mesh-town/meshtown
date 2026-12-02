@@ -212,11 +212,25 @@ describe("members with the same name", () => {
   });
 });
 
-describe("the hints under the table", () => {
-  it("are three paragraphs: the browser, https errors, other programs", () => {
+const LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here.";
+
+describe("the lead line", () => {
+  it("lead line: is the first text of the tab, above the first card", () => {
     const { wrapper } = when_shown([row({})]);
 
-    const hints = wrapper.findAll(".card")[0].findAll("p.hint").slice(-3).map((p) => p.text());
+    expect(wrapper.element.firstElementChild.id).toBe("ports-lead");
+    expect(wrapper.get("#ports-lead").text()).toBe(LEAD);
+  });
+});
+
+describe("the hints under the table", () => {
+  it("are three paragraphs in a closed \"Details\": the browser, https errors, other programs", () => {
+    const { wrapper } = when_shown([row({})]);
+
+    const details = wrapper.get(".card details");
+    expect(details.get("summary").text()).toBe("Details");
+    expect(details.attributes("open")).toBeUndefined();
+    const hints = details.findAll("p.hint").map((p) => p.text());
     expect(hints).toHaveLength(3);
     expect(hints[0]).toBe("Click an address to open it in this browser. It works in a browser set up to use Mesh Town (see the Home tab). Type addresses with http:// at the start, or the browser may search the web instead.");
     expect(hints[1]).toContain("Mesh Town can't explain errors on https:// addresses");

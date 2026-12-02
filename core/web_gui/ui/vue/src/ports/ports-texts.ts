@@ -64,6 +64,8 @@ export const PORTS_COL_AUDIENCE = "Shared with";
 export const PORTS_COL_STATUS = "Status";
 export const PORTS_COL_PEER = "Member";
 export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). All members, or only the members you choose, can see and open it. Nobody else can see it or open it. You can change the name and \"Shared with\" with the \"Edit\" button.";
+export const PORTS_LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here.";
+export const PORTS_NET_DETAILS = "Details";
 export const PORTS_NET_HINTS = [
   "Click an address to open it in this browser. It works in a browser set up to use Mesh Town (see the Home tab). Type addresses with http:// at the start, or the browser may search the web instead.",
   "Mesh Town can't explain errors on https:// addresses: if one doesn't open, the browser shows its own error. To see why, open the same address with http:// at the start and :443 at the end — for example, http://home-openwrt.meshtown:443.",

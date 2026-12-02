@@ -13,7 +13,7 @@ import type { NetPortItem } from "./ports-view.ts";
 import { audienceText, configPorts, localUsedText, netPortItems, netRowKey, nodeLabel, ownRows, sameNameNodes, takenLocals } from "./ports-view.ts";
 import { portKey, protoOf } from "./ports-proto.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
-import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_MINE_TITLE, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
+import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
 
 // The ports of one network: the members' ports shared with us and the ones we publish there.
 // The parent mounts it with `:key="slot"`, so statuses, errors and the open editor do not move between networks.
@@ -70,6 +70,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
 </script>
 
 <template>
+  <p id="ports-lead" class="hint">{{ PORTS_LEAD }}</p>
   <Card :title="PORTS_NET_TITLE">
    <Stack gap="m">
     <div class="table-scroll">
@@ -85,7 +86,10 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
       </table>
     </div>
     <p v-if="sameName.size" class="hint">{{ PORTS_SAME_NAME_HINT }}</p>
-    <p v-for="h in PORTS_NET_HINTS" :key="h" class="hint">{{ h }}</p>
+    <details id="ports-net-details">
+      <summary>{{ PORTS_NET_DETAILS }}</summary>
+      <Stack gap="s"><p v-for="h in PORTS_NET_HINTS" :key="h" class="hint">{{ h }}</p></Stack>
+    </details>
    </Stack>
   </Card>
   <Card :title="PORTS_MINE_TITLE">
