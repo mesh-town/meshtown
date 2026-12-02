@@ -120,12 +120,15 @@ export function splitHostPort(listen: string): HostPort {
   return { host: bracketed ? host.slice(1, -1) : host, port: listen.slice(idx + 1) };
 }
 
+// A browser cannot open `0.0.0.0`: the own-browser address uses the loopback instead.
+const noWildcardHost = (url: string): string => url.replace(/^(https?:\/\/)0\.0\.0\.0(?=[:/]|$)/, "$1127.0.0.1");
+
 // `{ on: false }` — the proxy is off or there is no address; otherwise the address and port for the steps.
 export function proxyView(state: Partial<NodeState> | null): ProxyView {
   const socks = state && state.socks;
   if (!socks || !socks.enabled || !socks.listen) return { on: false };
   const routerPac = routerPacUrl(state);
-  const pacUrl = routerPac ?? (socks.pac_url || "http://" + socks.listen + "/proxy.pac");
+  const pacUrl = routerPac ?? noWildcardHost(socks.pac_url || "http://" + socks.listen + "/proxy.pac");
   return { on: true, ...splitHostPort(routerPac ? new URL(routerPac).host : socks.listen), pacUrl, ...(socks.lan && socks.lan.length ? { lan: socks.lan } : {}) };
 }
 

@@ -97,7 +97,7 @@ export interface HomeContext {
   findExit: () => Promise<"empty" | "sent" | "failed">;
   saveName: () => Promise<"same" | "saved" | "failed">;
   saveExitServer: (checked: boolean) => Promise<ExitSaveResult>;
-  copy: (kind: StepValue) => Promise<"fallback" | "copied">;
+  copy: (kind: StepValue, value?: string) => Promise<"fallback" | "copied">;
   pickBrowser: (id: BrowserId) => void;
   pickOs: (id: OsId) => void;
   pickScope: (scope: ProxyScope) => void;
@@ -280,7 +280,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
     findExit: () => findExit(form, deps),
     saveName: () => saveName(form, store, deps),
     saveExitServer: (checked: boolean) => saveExitServer(form, store, checked, deps),
-    copy: (kind: StepValue) => copyValue(form, kind, proxyCopyText(proxyOf(store, form, deps), kind), deps),
+    copy: (kind: StepValue, value?: string) => copyValue(form, kind, value ?? proxyCopyText(proxyOf(store, form, deps), kind), deps),
     pickBrowser: (id: BrowserId) => { form.browser.choice = id; },
     pickOs: (id: OsId) => { form.browser.os = id; saveOs(id, deps.storage); },
     pickScope: (scope: ProxyScope) => { form.browser.scope = scope; writeProxyScope(scope, deps.storage); },
