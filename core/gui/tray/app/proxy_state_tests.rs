@@ -10,6 +10,7 @@ fn socks(enabled: bool, listen: Option<&str>) -> TraySocks {
     TraySocks {
         enabled,
         listen: listen.map(str::to_string),
+        strict: false,
     }
 }
 

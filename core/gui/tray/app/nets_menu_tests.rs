@@ -32,7 +32,7 @@ mod nets_from_slots {
             ..friends()
         };
 
-        assert_eq!(title_of(net), "friends — 2 of 3 online");
+        assert_eq!(title_of(net), "friends — you and 3 others, 2 online");
     }
 
     #[test]
@@ -44,7 +44,7 @@ mod nets_from_slots {
             ..friends()
         };
 
-        assert_eq!(title_of(net), "friends — 3 of 3 online");
+        assert_eq!(title_of(net), "friends — you and 3 others, all online");
     }
 
     #[test]
@@ -56,11 +56,14 @@ mod nets_from_slots {
             ..friends()
         };
 
-        assert_eq!(title_of(net), "friends — 2 of 3 online, 1 to accept");
+        assert_eq!(
+            title_of(net),
+            "friends — you and 3 others, 2 online, 1 to accept"
+        );
     }
 
     #[test]
-    fn title_of_offline_network_says_no_connection() {
+    fn title_of_offline_network_says_other_members_are_offline() {
         let net = NetSpec {
             label: Some("my devices"),
             status: "offline",
@@ -69,7 +72,7 @@ mod nets_from_slots {
 
         let nets = nets_from_slots(&visible(&[net]));
 
-        assert_eq!(nets[0].title, "my devices — no connection");
+        assert_eq!(nets[0].title, "my devices — other members are offline");
         assert!(!nets[0].online, "an offline network is not online");
     }
 
@@ -154,7 +157,7 @@ mod nets_from_slots {
 
         let nets = nets_from_slots(&visible(&[net]));
 
-        assert_eq!(nets[0].title, "friends — 2 of 3 online");
+        assert_eq!(nets[0].title, "friends — you and 3 others, 2 online");
         assert!(nets[0].peers.is_empty() && !nets[0].serves_exit);
     }
 }
@@ -212,7 +215,10 @@ mod role_in_titles {
     fn a_member_title_has_no_tail() {
         let extra = json!({ "me_admin": false, "can_invite": false });
 
-        assert_eq!(title_with(friends(), extra), "friends — 2 of 3 online");
+        assert_eq!(
+            title_with(friends(), extra),
+            "friends — you and 3 others, 2 online"
+        );
     }
 
     #[test]
@@ -221,7 +227,7 @@ mod role_in_titles {
 
         assert_eq!(
             title_with(friends(), extra),
-            "friends — 2 of 3 online · you're an admin"
+            "friends — you and 3 others, 2 online · you're an admin"
         );
     }
 
@@ -233,7 +239,10 @@ mod role_in_titles {
         };
         let extra = json!({ "me_admin": false });
 
-        assert_eq!(title_with(offline, extra), "friends — no connection");
+        assert_eq!(
+            title_with(offline, extra),
+            "friends — other members are offline"
+        );
     }
 
     #[test]
@@ -246,7 +255,7 @@ mod role_in_titles {
 
         assert_eq!(
             title_with(offline, extra),
-            "friends — no connection · you're an admin"
+            "friends — other members are offline · you're an admin"
         );
     }
 
@@ -261,7 +270,10 @@ mod role_in_titles {
 
         // then
         let title = nets_from_slots(&vis).remove(0).title;
-        assert_eq!(title, "friends — 2 of 3 online · you're an admin");
+        assert_eq!(
+            title,
+            "friends — you and 3 others, 2 online · you're an admin"
+        );
     }
 }
 

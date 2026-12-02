@@ -22,6 +22,7 @@ pub(super) fn grey_view(page: PageState, node: NodeState) -> View {
         ring: Ring::EMPTY,
         disk: None,
         net: NetLink::NoNetwork,
+        strict: false,
     }
 }
 
@@ -45,6 +46,7 @@ pub(super) fn snapshot_view_nets(snap: &TraySnapshot, any_online: bool) -> View 
         ring: view_ring::ring_of(snap),
         disk: view_disk::disk_of(snap),
         net,
+        strict: snap.socks.strict,
     }
 }
 
@@ -152,6 +154,7 @@ pub(super) const ABSENT_VIEW: View = View {
     ring: Ring::EMPTY,
     disk: None,
     net: NetLink::NoNetwork,
+    strict: false,
 };
 pub(super) const STOPPING_VIEW: View = View {
     color: TrayColor::Grey,
@@ -160,6 +163,7 @@ pub(super) const STOPPING_VIEW: View = View {
     ring: Ring::EMPTY,
     disk: None,
     net: NetLink::NoNetwork,
+    strict: false,
 };
 pub(super) const RUNNING_UNAVAILABLE_VIEW: View = View {
     color: TrayColor::Grey,
@@ -168,6 +172,7 @@ pub(super) const RUNNING_UNAVAILABLE_VIEW: View = View {
     ring: Ring::EMPTY,
     disk: None,
     net: NetLink::NoNetwork,
+    strict: false,
 };
 
 #[cfg(test)]

@@ -39,6 +39,7 @@ pub(super) fn build_poll_env(
         token_path,
         web_enabled: settings.process.web_enabled,
         proxy: ProxyState::of_plan(proxy_plan),
+        socks_strict: settings.process.socks_strict,
         spawn: Box::new(move || spawn_child(&argv)),
         send_view: super::super::first_run::view_sender(show_tx),
         send_exit_menu: Box::new(move |m| show_exits_tx(TrayCmd::ExitMenu(m))),

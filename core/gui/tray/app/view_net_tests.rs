@@ -17,7 +17,7 @@ fn net_link(value: &serde_json::Value) -> NetLink {
 const LINKS: [NetLink; 4] = [
     NetLink::NoNetwork,
     NetLink::Connecting,
-    NetLink::Lost,
+    NetLink::Lost(2),
     NetLink::Joined,
 ];
 
@@ -29,6 +29,7 @@ fn view(color: TrayColor, page: PageState, node: NodeState, net: NetLink) -> Vie
         ring: Ring::EMPTY,
         disk: None,
         net,
+        strict: false,
     }
 }
 
@@ -57,9 +58,9 @@ mod net_link {
         let cases = [
             ("starting", NetLink::Connecting),
             ("stopping", NetLink::Connecting),
-            ("offline", NetLink::Lost),
+            ("offline", NetLink::Lost(2)),
             ("online", NetLink::Joined),
-            ("weird", NetLink::Lost),
+            ("weird", NetLink::Lost(2)),
         ];
         for (status, expected) in cases {
             let state = json!({ "node": { "status": status }, "network": { "name": "x" } });
@@ -79,22 +80,22 @@ mod net_link {
     #[test]
     fn offline_long_after_start_is_lost() {
         let state = json!({ "node": { "status": "offline", "uptime_sec": 90 }, "network": { "name": "x" } });
-        assert_eq!(net_link(&state), NetLink::Lost);
+        assert_eq!(net_link(&state), NetLink::Lost(2));
     }
 
     #[test]
     fn offline_grace_border_belongs_to_lost() {
         let at = |sec: u64| json!({ "node": { "status": "offline", "uptime_sec": sec } });
         assert_eq!(net_link(&at(59)), NetLink::Connecting);
-        assert_eq!(net_link(&at(60)), NetLink::Lost);
-        assert_eq!(net_link(&at(61)), NetLink::Lost);
+        assert_eq!(net_link(&at(60)), NetLink::Lost(2));
+        assert_eq!(net_link(&at(61)), NetLink::Lost(2));
     }
 
     #[test]
     fn offline_without_uptime_is_lost() {
         for uptime in [json!(null), json!("5"), json!(-1)] {
             let state = json!({ "node": { "status": "offline", "uptime_sec": uptime } });
-            assert_eq!(net_link(&state), NetLink::Lost, "{uptime}");
+            assert_eq!(net_link(&state), NetLink::Lost(2), "{uptime}");
         }
     }
 
@@ -106,7 +107,7 @@ mod net_link {
             ("starting", 5, NetLink::Connecting),
             ("starting", 90, NetLink::Connecting),
             ("stopping", 90, NetLink::Connecting),
-            ("weird", 5, NetLink::Lost),
+            ("weird", 5, NetLink::Lost(2)),
         ];
         for (status, uptime, expected) in cases {
             let state = json!({ "node": { "status": status, "uptime_sec": uptime } });
@@ -123,7 +124,7 @@ mod net_link {
     #[test]
     fn missing_network_key_counts_as_present() {
         let state = json!({ "node": { "status": "offline" } });
-        assert_eq!(net_link(&state), NetLink::Lost);
+        assert_eq!(net_link(&state), NetLink::Lost(2));
     }
 
     #[test]
@@ -152,7 +153,10 @@ mod grey_texts {
                 "You haven't joined a town yet".to_string(),
             ),
             (NetLink::Connecting, connecting.clone()),
-            (NetLink::Lost, "No connection to your town".to_string()),
+            (
+                NetLink::Lost(2),
+                "All other members are offline".to_string(),
+            ),
             (NetLink::Joined, connecting),
         ];
         for route in routes() {

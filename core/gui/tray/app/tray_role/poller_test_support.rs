@@ -195,6 +195,7 @@ impl Rig {
             token_path,
             web_enabled,
             proxy,
+            socks_strict: false,
             spawn,
             send_view: sink(Mutex::new(ev_tx.clone()), Seen::View),
             send_exit_menu: sink(Mutex::new(ev_tx.clone()), Seen::Exits),

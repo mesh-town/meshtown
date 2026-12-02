@@ -18,10 +18,11 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
-            "Mesh Town is stopped — sites won't open through it"
+            "Mesh Town is stopped — sites in the browser open directly, without an exit"
         );
     }
 
@@ -34,6 +35,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -50,6 +52,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -75,6 +78,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -91,6 +95,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -118,6 +123,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -135,6 +141,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         };
         assert_eq!(
             node_status_menu_line(view, &RouteLine::Direct),
@@ -150,6 +157,7 @@ mod status_line {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         }
     }
 
@@ -188,7 +196,7 @@ mod status_line {
         let route = RouteLine::Unavailable(Some("Alex".to_string()));
         assert_eq!(
             node_status_menu_line(running_green(), &route),
-            "🔴 Alex is offline — sites won't open until it's back"
+            "🔴 Alex is offline — sites open directly and see where you really are"
         );
     }
 
@@ -197,7 +205,7 @@ mod status_line {
         let route = RouteLine::Unavailable(None);
         assert_eq!(
             node_status_menu_line(running_green(), &route),
-            "Chosen members are offline — sites won't open"
+            "Chosen members are offline — sites open directly and see where you really are"
         );
     }
 
@@ -226,7 +234,7 @@ mod status_line {
         let links = [
             NetLink::NoNetwork,
             NetLink::Connecting,
-            NetLink::Lost,
+            NetLink::Lost(2),
             NetLink::Joined,
         ];
         for route in &routes() {
@@ -241,6 +249,7 @@ mod status_line {
                                 ring: Ring::EMPTY,
                                 disk: None,
                                 net,
+                                strict: false,
                             };
                             assert_names_network(&node_status_menu_line(view, route));
                             assert_names_network(&page_text(view));
@@ -285,6 +294,7 @@ fn status_line_names_overloaded_exit() {
         ring: Ring::EMPTY,
         disk: None,
         net: NetLink::Joined,
+        strict: false,
     };
 
     // when

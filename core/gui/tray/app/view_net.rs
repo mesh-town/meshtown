@@ -1,7 +1,7 @@
 //! The reason for a grey icon when the page is ready: what the snapshot says about the node's network, and the menu words.
 
 use super::NetLink;
-use crate::gui::tray::app::snapshot::{TrayNodeStatus, TraySnapshot};
+use crate::gui::tray::app::snapshot::{TrayNodeStatus, TrayPeer, TraySnapshot};
 use crate::gui::tray::app::tray_texts::{
     net_connecting_status_text, net_lost_status_text, net_none_status_text, page_join_text,
     page_open_text,
@@ -29,9 +29,19 @@ pub fn net_link(snap: &TraySnapshot) -> NetLink {
         TrayNodeStatus::Online => NetLink::Joined,
         TrayNodeStatus::Starting | TrayNodeStatus::Stopping => NetLink::Connecting,
         TrayNodeStatus::Offline if just_started(snap) => NetLink::Connecting,
-        TrayNodeStatus::Offline | TrayNodeStatus::Unknown => NetLink::Lost,
+        TrayNodeStatus::Offline | TrayNodeStatus::Unknown => NetLink::Lost(others_of(snap)),
     }
 }
+
+/// How many other members the town has. A snapshot without the member list reads as several.
+fn others_of(snap: &TraySnapshot) -> u32 {
+    let count = |peers: &[_]| peers.iter().filter(|p: &&TrayPeer| !p.is_self).count();
+    let known = snap.peers.as_deref().map(count);
+    known.map_or(SEVERAL_OTHERS, |n| u32::try_from(n).unwrap_or(u32::MAX))
+}
+
+/// The number of other members that stands for "an unknown number of them".
+const SEVERAL_OTHERS: u32 = 2;
 
 /// The node has been running for less than `CONNECTING_GRACE_SEC` seconds (by the snapshot's `node.uptime_sec`).
 fn just_started(snap: &TraySnapshot) -> bool {
@@ -44,7 +54,7 @@ pub(super) fn grey_status(net: NetLink) -> String {
     match net {
         NetLink::NoNetwork => net_none_status_text(),
         NetLink::Connecting | NetLink::Joined => net_connecting_status_text(),
-        NetLink::Lost => net_lost_status_text(),
+        NetLink::Lost(others) => net_lost_status_text(others),
     }
 }
 

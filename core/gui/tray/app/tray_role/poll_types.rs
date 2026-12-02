@@ -60,6 +60,8 @@ pub(super) struct PollEnv {
     pub(super) web_enabled: bool,
     /// The proxy as the settings file and the tray flags name it: an address or the reason it is "off".
     pub(super) proxy: ProxyState,
+    /// `socks.strict` from the settings file.
+    pub(super) socks_strict: bool,
     pub(super) spawn: Box<dyn FnMut() -> std::io::Result<Child> + Send>,
     /// Production: `CmdTx::send(TrayCmd::Update)`.
     pub(super) send_view: Box<dyn Fn(View) + Send>,
@@ -95,6 +97,7 @@ impl PollEnv {
             token_path,
             web_enabled,
             proxy,
+            socks_strict,
             spawn,
             send_view,
             send_exit_menu,
@@ -112,6 +115,7 @@ impl PollEnv {
             port,
             token_path,
             proxy,
+            socks_strict,
             spawn,
             send_view,
             send_exit_menu,

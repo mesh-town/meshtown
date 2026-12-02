@@ -36,6 +36,7 @@ fn view_with(color: TrayColor, ring: Ring) -> View {
         ring,
         disk: None,
         net: NetLink::NoNetwork,
+        strict: false,
     }
 }
 

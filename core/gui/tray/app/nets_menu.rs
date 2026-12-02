@@ -41,6 +41,8 @@ pub struct NetMenu {
     pub invite_admins_only: bool,
     /// The network name for texts; the slot id when it has no name.
     pub label: String,
+    /// How many other members the network has.
+    pub others: u32,
 }
 
 /// The exits of one network, under its own header in "Exit via…".
@@ -82,6 +84,7 @@ fn net_menu(slot: &SlotView) -> NetMenu {
         own_overloaded: snap.own_exit_overloaded(),
         invite_admins_only: !slot.can_invite,
         label,
+        others: slot.peers_total,
     }
 }
 
@@ -96,7 +99,7 @@ fn title_of(slot: &SlotView, label: &str) -> String {
             slot.peers_total,
             slot.members_admitting,
         ),
-        false => net_offline_title_text(label),
+        false => net_offline_title_text(label, slot.peers_total),
     };
     format!("{base}{}", admin_tail(slot.admin))
 }

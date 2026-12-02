@@ -211,6 +211,9 @@ pub struct TraySocks {
     pub enabled: bool,
     #[serde(deserialize_with = "lenient::opt_string")]
     pub listen: Option<String>,
+    /// `socks.strict`: without a chosen exit that is online, sites do not open at all. A missing field is `false`.
+    #[serde(deserialize_with = "lenient::bool_or_false")]
+    pub strict: bool,
 }
 
 impl TraySnapshot {

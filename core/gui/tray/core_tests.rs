@@ -238,6 +238,7 @@ fn view_with_node(
         ring: crate::gui::tray::app::view_ring::Ring::EMPTY,
         disk: None,
         net: crate::gui::tray::app::view::NetLink::NoNetwork,
+        strict: false,
     }
 }
 
@@ -299,7 +300,7 @@ fn idle_note_restores_stopped_line() {
     assert_eq!(core.drain_commands(), None);
     assert_eq!(
         core.menu_first_line(),
-        "Mesh Town is stopped — sites won't open through it"
+        "Mesh Town is stopped — sites in the browser open directly, without an exit"
     );
 }
 

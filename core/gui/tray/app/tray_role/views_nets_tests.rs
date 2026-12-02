@@ -182,7 +182,7 @@ mod two_networks {
 
         // then
         assert_eq!(view.color, TrayColor::Grey);
-        assert_eq!(view.net, NetLink::Lost);
+        assert_eq!(view.net, NetLink::Lost(0));
     }
 }
 
@@ -254,7 +254,7 @@ mod snapshot_view_nets {
 
         // then
         assert_eq!(view.color, TrayColor::Grey);
-        assert_eq!(view.net, NetLink::Lost);
+        assert_eq!(view.net, NetLink::Lost(0));
         assert_eq!(snapshot_view(&snap), view, "the plain view is the same");
     }
 }

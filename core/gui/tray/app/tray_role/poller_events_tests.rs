@@ -46,7 +46,10 @@ fn exit_lost_after_two_polls() {
     let out = d.observe(&exits(false), at(20));
 
     assert_eq!(titles(&out), ["Exit offline"]);
-    assert_eq!(out[0].body, "Berlin can't be reached.");
+    assert_eq!(
+        out[0].body,
+        "Berlin can't be reached. Sites open directly and see where you really are."
+    );
     assert!(
         d.observe(&exits(false), at(30)).is_empty(),
         "once per transition"
@@ -75,7 +78,7 @@ fn exit_back_after_lost() {
     let out = d.observe(&exits(true), at(30));
 
     assert_eq!(titles(&out), ["Exit is back"]);
-    assert_eq!(out[0].body, "Berlin is reachable again.");
+    assert_eq!(out[0].body, "Berlin can be reached again.");
     assert!(d.observe(&exits(true), at(40)).is_empty());
 }
 
@@ -190,4 +193,47 @@ fn reset_on_absent() {
         d.observe(&node("offline"), at(400)).is_empty(),
         "the streak restarted"
     );
+}
+
+#[test]
+fn exit_lost_with_strict_says_sites_do_not_open() {
+    let mut d = EventDetector::default();
+    let strict = |online: bool| {
+        let mut s = exits(online);
+        s.socks.strict = true;
+        s
+    };
+    d.observe(&strict(true), at(0));
+    d.observe(&strict(false), at(10));
+
+    let out = d.observe(&strict(false), at(20));
+
+    assert_eq!(out[0].body, "Berlin can't be reached. Sites don't open.");
+}
+
+fn two_exits(first: bool, second: bool) -> TraySnapshot {
+    snap(json!({
+        "node": {"status": "online", "version": "0.3.5"},
+        "route": {"exits": [
+            {"name": "Berlin", "online": first},
+            {"name": "Oslo", "online": second},
+        ]},
+    }))
+}
+
+#[test]
+fn exit_back_names_only_the_exits_that_are_online() {
+    let mut d = EventDetector::default();
+    d.observe(&two_exits(true, true), at(0));
+    d.observe(&two_exits(false, false), at(10));
+    let lost = d.observe(&two_exits(false, false), at(20));
+    assert_eq!(
+        lost[0].body,
+        "Berlin, Oslo can't be reached. Sites open directly and see where you really are."
+    );
+
+    let out = d.observe(&two_exits(false, true), at(30));
+
+    assert_eq!(titles(&out), ["Exit is back"]);
+    assert_eq!(out[0].body, "Oslo can be reached again.");
 }

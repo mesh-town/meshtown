@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::gui::tray::app::local_api::{ApiError, Reply};
 use crate::gui::tray::app::overview::{main_slot, parse_overview, visible_slots};
-use crate::gui::tray::app::snapshot::{TrayNodeStatus, TraySnapshot};
+use crate::gui::tray::app::snapshot::{TrayChosenExit, TrayNodeStatus, TraySnapshot};
 use crate::gui::tray::app::tray_texts::{
     exit_back_body, exit_lost_body, offline_body, update_body, EXIT_BACK_TITLE, EXIT_LOST_TITLE,
     OFFLINE_TITLE, UPDATE_TITLE,
@@ -60,6 +60,12 @@ fn full_snapshot(state_json: &Value) -> Option<TraySnapshot> {
         .then(|| TraySnapshot::from_value(&slot.state))
 }
 
+/// The names of the exits, joined by commas; an exit without a name shows its id.
+fn exit_names<'a>(exits: impl Iterator<Item = &'a TrayChosenExit>) -> String {
+    let names = exits.map(|e| e.name.as_deref().or(e.id.as_deref()).unwrap_or("Exit"));
+    names.collect::<Vec<_>>().join(", ")
+}
+
 /// How long the node must stay offline before the notice.
 pub(super) const OFFLINE_NOTICE_AFTER: Duration = Duration::from_secs(5 * 60);
 /// How many polls in a row without an online exit make it lost.
@@ -106,7 +112,8 @@ impl EventDetector {
         if exits.iter().any(|e| e.online) {
             self.exit_seen_online = true;
             self.exit_dark_polls = 0;
-            let names = self.exit_lost_names.take()?;
+            self.exit_lost_names.take()?;
+            let names = exit_names(exits.iter().filter(|e| e.online));
             return Some(Notice::with_body(EXIT_BACK_TITLE, exit_back_body(&names)));
         }
         self.exit_dark_polls += 1;
@@ -116,13 +123,10 @@ impl EventDetector {
         if !lost {
             return None;
         }
-        let names = exits
-            .iter()
-            .map(|e| e.name.as_deref().or(e.id.as_deref()).unwrap_or("Exit"))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let names = exit_names(exits.iter());
         self.exit_lost_names = Some(names.clone());
-        Some(Notice::with_body(EXIT_LOST_TITLE, exit_lost_body(&names)))
+        let body = exit_lost_body(&names, snap.socks.strict);
+        Some(Notice::with_body(EXIT_LOST_TITLE, body))
     }
 
     fn observe_offline(&mut self, snap: &TraySnapshot, now: Instant) -> Option<Notice> {
