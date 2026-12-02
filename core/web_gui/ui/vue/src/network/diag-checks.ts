@@ -5,9 +5,10 @@ import { NET_NAME, peerLabel, quotedNet, routeViaText } from "../common/words.ts
 import { isMulti, netName, slotState } from "../core/slots.ts";
 import { targetSlots } from "../core/save-config.ts";
 import type { Store } from "../core/store.ts";
+import { browserProbe } from "../home/use-browser-probe.ts";
 import type { NetBrief, NodeRuntime, NetworkInfo, NodeState, PeerInfo, RouteState, SocksInfo, TransportInfo, ChosenExit } from "../core/api-types.ts";
 import {
-  DIAG_DIRECTORY_LABEL, DIAG_DIRECTORY_OK, DIAG_DIRECTORY_WARN, DIAG_EXIT_CHOOSE, DIAG_EXIT_DEFAULT_NAME, DIAG_EXIT_LABEL, DIAG_EXIT_NONE, DIAG_EXIT_VIA_DEFAULT,
+  DIAG_BROWSER_CONNECTED, DIAG_BROWSER_NOT_CONNECTED, DIAG_DIRECTORY_LABEL, DIAG_DIRECTORY_OK, DIAG_DIRECTORY_WARN, DIAG_EXIT_CHOOSE, DIAG_EXIT_DEFAULT_NAME, DIAG_EXIT_LABEL, DIAG_EXIT_NONE, DIAG_EXIT_VIA_DEFAULT,
   DIAG_NODE_RUNNING, DIAG_NODE_STARTING, DIAG_NODE_STOPPING, DIAG_NO_DATA, DIAG_NO_NETWORK, DIAG_PEERS_ALONE, DIAG_PEERS_LABEL,
   DIAG_PEERS_NONE_ONLINE, DIAG_PROXY_LABEL, DIAG_PROXY_OFF, diagExitUnavailableText, diagMibText, diagNetworkJoinedText, DIAG_NETWORK_JOINED_NO_LABEL,
   diagNetAloneText, diagNetDirectoryWarnText, diagNetNoConnectionText, diagNetPeersText, diagPeersOnlineText, diagProxyOnText, diagRouteWontOpenText, diagRunningMinutesText, diagRunningUptimeText, diagUptimeText,
@@ -161,8 +162,15 @@ function multiExitRow(store: Store, slots: string[]): CheckRow {
   return row("exit", "ok", routeViaText(via));
 }
 
-/** The status rows of the page: with one network exactly `diagnosticChecks(state)`. */
-export function diagnosticRows(store: Store): CheckRow[] {
+// The result of the check on the Home card; no row while it is unknown.
+function browserRows(): CheckRow[] {
+  const state = browserProbe.state;
+  if (state === "connected") return [row("browser", "ok", DIAG_BROWSER_CONNECTED)];
+  if (state === "not-connected") return [row("browser", "warn", DIAG_BROWSER_NOT_CONNECTED)];
+  return [];
+}
+
+function processAndNetRows(store: Store): CheckRow[] {
   if (!isMulti(store)) return diagnosticChecks(store.state);
   const slots = targetSlots(store);
   const main = store.slots.main?.state ?? store.state;
@@ -171,4 +179,9 @@ export function diagnosticRows(store: Store): CheckRow[] {
     return netRows(brief, slotState(store, id), netName(store.nets, id));
   });
   return [nodeRow(main?.node), ...perNet, multiExitRow(store, slots), proxyRow(main?.socks)];
+}
+
+/** The status rows of the page: with one network and an unknown browser check exactly `diagnosticChecks(state)`. */
+export function diagnosticRows(store: Store): CheckRow[] {
+  return [...processAndNetRows(store), ...browserRows()];
 }
