@@ -2,7 +2,8 @@ import { test, expect, type ConfigDoc } from '../fixtures/index';
 
 const NEW_NAME = 'webcheck-home-name';
 
-test('21-home-name-autosave: the name on the first screen is saved on Enter', async ({ app, api }) => {
+test('21-home-name-autosave: the name in Towns → This computer is saved on Enter', async ({ app, api }) => {
+  await app.nameCard.openFromHome();
   await test.step('the field status "Saved" within ≤ 3 s after Enter', async () => {
     await app.nameCard.rename(NEW_NAME);
     await expect.soft(app.nameCard.nameStatus).toHaveText('Saved', { timeout: 4000 });
@@ -16,8 +17,9 @@ test('21-home-name-autosave: the name on the first screen is saved on Enter', as
 });
 
 test.describe('22-home-name-blank', () => {
-  test('22-home-name-blank: an empty name on the first screen is replaced with a random one', async ({ app, api }) => {
+  test('22-home-name-blank: an empty name in Towns → This computer is replaced with a random one', async ({ app, api }) => {
     const name = app.nameCard;
+    await name.openFromHome();
     const before = await api.getJson<ConfigDoc>('/api/config');
     const name0 = before.body?.config?.node?.name;
 

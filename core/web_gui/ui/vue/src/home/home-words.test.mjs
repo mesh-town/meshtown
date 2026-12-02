@@ -215,20 +215,12 @@ describe("netStatusText", () => {
 });
 
 describe("exitServerHint", () => {
-  it("on — members of the network can exit via your internet, sites will see your address", () => {
-    assert.equal(
-      exitServerHint(true, "family"),
-      "On: members of the town \"family\" can open sites through your internet connection, and sites will see your IP address."
-    );
+  it("on — members can open sites, sites see the address", () => {
+    assert.equal(exitServerHint(true), "Members can open sites through this computer. Sites see its IP address.");
   });
 
-  it("off — \"nobody opens sites through this computer\"", () => {
-    assert.equal(exitServerHint(false, "family"), "Off: no one can open sites through this computer.");
-  });
-
-  it("no label — no empty quotes and no \"null\"", () => {
-    const text = exitServerHint(true, null);
-    assert.equal(text, "On: members of the town can open sites through your internet connection, and sites will see your IP address.");
+  it("off — members cannot open sites", () => {
+    assert.equal(exitServerHint(false), "Members can't open sites through this computer.");
   });
 });
 

@@ -14,8 +14,8 @@ const PUT_B = "/api/net/" + NET_B + "/config";
 const NAME_A = "alice-box";
 const NAME_B = "bob-box";
 const STALE = "settings were changed in another tab";
-const ON_TEXT = 'On: members of the town "my devices" can open sites through your internet connection, and sites will see your IP address.';
-const OFF_TEXT = `Off: members of "my devices" can't open sites through your internet connection.`;
+const ON_TEXT = "Members can open sites through this computer. Sites see its IP address.";
+const OFF_TEXT = "Members can't open sites through this computer.";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
@@ -23,7 +23,7 @@ afterEach(() => unmountPage());
 describe("on the first town", () => {
   it("is titled with the name of the town", async () => {
     const page = await openTwo({ hash: "peers/main/device" });
-    expect(page.title()).toBe('You in "friends"');
+    expect(page.title()).toBe('This computer in "friends"');
   });
 
   it("shows the name of this computer in that town", async () => {
@@ -40,7 +40,7 @@ describe("on the first town", () => {
 describe("on the second town", () => {
   it("is titled with the name of the town", async () => {
     const page = await openTwo();
-    expect(page.title()).toBe('You in "my devices"');
+    expect(page.title()).toBe('This computer in "my devices"');
   });
 
   it("shows the name of this computer in that town, not in the first", async () => {

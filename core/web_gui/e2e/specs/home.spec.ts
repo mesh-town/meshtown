@@ -17,10 +17,9 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
   // layout, so the transitional line is hidden.
   await page.locator('#home-net-status').evaluate((el) => ((el as HTMLElement).hidden = true));
 
-  await test.step('the bottom of the exit, name and members fields and of the browser card tiles fits in 800px', async () => {
+  await test.step('the bottom of the computer line, exit and members fields and of the browser card tiles fits in 800px', async () => {
     const fields = {
-      'exit (#field-exit-enabled)': app.nameCard.exitToggle,
-      'name (#field-node-name)': app.nameCard.nameField,
+      'computer line (#home-computer-line)': app.nameCard.homeLine,
       '#home-exit': app.exitCard.card,
       '#scope-seg (browser card tiles)': app.proxyCard.tiles,
     };

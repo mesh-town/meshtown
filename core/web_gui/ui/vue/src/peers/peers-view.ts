@@ -2,6 +2,7 @@
  * id, the connection, the action. */
 
 import { agoText } from "../common/words.ts";
+import { forDevice } from "../common/device.ts";
 import {
   PEERS_DIRECT, PEERS_OFFLINE, PEERS_OVERLOADED_LIMIT, PEERS_OVERLOADED_MEMORY, PEERS_OVERLOADED_OTHER, PEERS_OVERLOADED_SELF, PEERS_OVERLOADED_SHARE, PEERS_ONLINE, PEERS_RELAY, PEERS_SELF_EXIT_OFF, PEERS_SELF_EXIT_ON,
   peersOfflineSeenText, peersOlderTitleText, peersRttText,
@@ -68,7 +69,7 @@ function onlineText(p: PeerInfo): string {
 
 // The connection line: for "You" — whether sites can be opened through you, for the others — the state and the path.
 export function peerMetaText(p: PeerInfo, state: NodeState): string {
-  if (p.self) return state.exit.enabled ? PEERS_SELF_EXIT_ON : PEERS_SELF_EXIT_OFF;
+  if (p.self) return forDevice(state.exit.enabled ? PEERS_SELF_EXIT_ON : PEERS_SELF_EXIT_OFF);
   return p.online ? onlineText(p) : offlineText(p);
 }
 

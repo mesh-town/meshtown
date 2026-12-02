@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from "vue";
 import { NET_NAME } from "../common/words.ts";
-import { forDevice } from "../common/device.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { isMulti } from "../core/slots.ts";
 import ButtonRow from "../common/ui/ButtonRow.vue";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import DeletedBanner from "../members/DeletedBanner.vue";
-import { canDeleteNet } from "../members/managed-ctx.ts";
-import { MENU_DELETE_NETWORK } from "../members/members-managed-texts.ts";
 import { targetSlots } from "../core/save-config.ts";
 import { useExcluded } from "../members/use-excluded.ts";
-import ConfirmDialog from "../members/ConfirmDialog.vue";
-import { useMembersActions } from "../members/use-members-actions.ts";
-import { meId } from "../members/members-ids.ts";
-import NodeNameField from "../home/NodeNameField.vue";
 import { ADD_NET_LINK } from "../home/add-net-texts.ts";
 import { peersHash } from "../shell/nav.ts";
 import SettingField from "./SettingField.vue";
@@ -32,7 +25,7 @@ import {
   SETTINGS_BAD_FILE_NAME, SETTINGS_BROKEN_HINT, SETTINGS_BROKEN_TITLE, SETTINGS_CONFLICT_HINT, SETTINGS_CONFLICT_OVERWRITE,
   SETTINGS_CONFLICT_RELOAD, SETTINGS_CONFLICT_TITLE, SETTINGS_EXPERT_TITLE, SETTINGS_FIELD_ERRORS_HINT, SETTINGS_FILE_LABEL,
   SETTINGS_LOADING, SETTINGS_MAIN_TITLE, SETTINGS_NET_TITLE, SETTINGS_PAGE_TITLE, SETTINGS_RESTART_NOTE, SETTINGS_SAME_NETS_LINK,
-  SETTINGS_LEAVE_BTN, SETTINGS_LEAVE_DELETE_MULTI, SETTINGS_LEAVE_TITLE, SETTINGS_NAME_PER_NET, SETTINGS_STOP_ALL, SETTINGS_STOP_PREFIX, SETTINGS_STORE_MISSING, leaveHint, stoppedNoteText,
+  SETTINGS_STOP_ALL, SETTINGS_STOP_PREFIX, SETTINGS_STORE_MISSING, SETTINGS_TOWN_LINK, stoppedNoteText,
 } from "./settings-texts.ts";
 import { useSettings } from "./use-settings.ts";
 
@@ -42,9 +35,7 @@ const s = useSettings(store);
 const { bar, banner } = s; // top level — refs are unwrapped in the template
 const root = ref<HTMLElement | null>(null);
 const { excluded } = useExcluded(store);
-const { status: leaveStatus, dialog, pick } = useMembersActions(store);
 const multi = computed(() => isMulti(store));
-const canDelete = computed(() => canDeleteNet(store.state?.network));
 const hasKeyNet = computed(() => targetSlots(store).length > 0);
 const labeled = (f: Field): Field => ({ ...f, title: fieldLabel(f, multi.value) });
 const ready = computed(() => !!(store.config && store.configMeta));
@@ -109,7 +100,6 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
         </Stack></div>
         <Card id="settings-main-card" :title="SETTINGS_MAIN_TITLE">
           <Stack gap="s">
-            <div id="settings-node-name-row"><p v-if="multi" id="settings-name-per-net" class="hint">{{ forDevice(SETTINGS_NAME_PER_NET) }}</p><NodeNameField v-else id-base="settings-node-name" /></div>
             <template v-for="f in mainFields" :key="f.path">
               <SettingField :field="f" :view="s.view(f)" @edit="s.edit" />
               <NetworksBlock v-if="f.path === 'socks.access' && where === 'main'" context="settings" />
@@ -125,17 +115,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
         <button type="button" class="btn btn-danger ui-self-start" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
         <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
         <DeletedBanner />
-        <p v-if="multi" id="settings-leave-multi" class="hint">{{ forDevice(SETTINGS_LEAVE_DELETE_MULTI) }}</p>
-        <Stack v-else-if="store.state && store.state.network && !excluded" id="settings-leave-row" gap="s" class="ui-nested">
-          <h3 class="setting-title">{{ SETTINGS_LEAVE_TITLE }}</h3>
-          <p class="hint">{{ leaveHint(store.state.network.label) }}</p>
-          <ButtonRow>
-            <button type="button" class="btn btn-danger" id="settings-leave-btn" @click="pick('leave', meId(store.state))">{{ SETTINGS_LEAVE_BTN }}</button>
-            <button v-if="canDelete" type="button" class="btn btn-danger ui-btn-delete" id="settings-delete-net-btn" @click="pick('delete-network', meId(store.state))">{{ MENU_DELETE_NETWORK }}</button>
-          </ButtonRow>
-        </Stack>
-        <p id="settings-leave-status" role="status" class="field-status" :class="leaveStatus.cls" :hidden="!leaveStatus.text">{{ leaveStatus.text }}</p>
-        <ConfirmDialog ref="dialog" />
+        <p v-if="store.state && store.state.network && !excluded" id="settings-town-link" class="addlink"><a class="quiet" :href="peersHash(store.lead, 'device')">{{ SETTINGS_TOWN_LINK }}</a></p>
       </Stack>
     </Card>
 

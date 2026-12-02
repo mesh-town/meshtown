@@ -82,9 +82,9 @@ export class MembersSection {
     return this.dialog.getByRole('button', { name: label, exact: true });
   }
 
-  /** The "Leave town…" button of the Settings tab (the own row of the member list has the same item in its menu). */
-  settingsLeaveButton(): Locator {
-    return this.page.getByRole('tabpanel', { name: /^Settings/ }).getByRole('button', { name: W.menuLeave, exact: true });
+  /** The "Leave town…" button of Towns → This computer (the own row of the member list has the same item in its menu). */
+  youLeaveButton(): Locator {
+    return this.page.locator('#you-leave');
   }
 
   badge(name: string, text: string): Locator {

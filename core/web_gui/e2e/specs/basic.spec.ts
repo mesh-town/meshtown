@@ -6,19 +6,14 @@ test.describe('--cli-override node.name', () => {
 
   test('2-cli-override: --cli-override node.name: shown as set at startup (rust — the first screen, node — the form)', async ({
     app,
+    page,
   }) => {
-    await app.tabs.open('settings');
+    await app.nameCard.openFromHome();
 
     await test.step('the field is shown as set at startup', async () => {
-      const phrase = GLOSSARY.cliOverrideNote;
-      // The phrase may be on the first screen or in Settings: look at both sections.
-      await expect
-        .poll(async () => {
-          const home = (await app.homePanel.root.textContent()) ?? '';
-          const settings = (await app.settings.root.textContent()) ?? '';
-          return phrase.test(`${home}\n${settings}`);
-        })
-        .toBe(true);
+      const note = page.locator('#you-name-cli-note');
+      await expect(note).toBeVisible();
+      await expect(note).toHaveText(GLOSSARY.cliOverrideNote);
     });
   });
 });

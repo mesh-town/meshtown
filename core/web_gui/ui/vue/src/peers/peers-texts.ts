@@ -20,8 +20,8 @@ export function peersRttText(ms: number): string {
   return ms + " ms";
 }
 
-export const PEERS_SELF_EXIT_ON = "Others can open sites through you";
-export const PEERS_SELF_EXIT_OFF = "Others can't open sites through you";
+export const PEERS_SELF_EXIT_ON = "Members can open sites through this computer";
+export const PEERS_SELF_EXIT_OFF = "Members can't open sites through this computer";
 
 export const PEERS_NO_STORE = "PeersSection: store not provided (STORE_KEY)";
 export const PEERS_LOADING = "Loading…";
@@ -56,8 +56,6 @@ export const peersBrokenNet = (): string =>
   "This town can't start: its saved settings can't be read, for example a town key from an older version. Ask an admin for a new invite to join it again.";
 export const PEERS_NEW_NET = "New town";
 const PEERS_TAB_NO_CONN = "no connection";
-export const PEERS_NETS_HINT_OK = "OK";
-export const PEERS_NETS_HINT_KEY = "meshtown.netsHintSeen";
 
 // "only you" · "you and 1 other, online" · "you and 2 others, both online" · "you and 5 others, all online" · "you and 5 others, 3 online".
 export function peersWhoText(online: number, total: number): string {
@@ -83,11 +81,6 @@ export function peersTabTitle(net: string, online: number, total: number, down: 
 
 export function peersVotesTitle(n: number): string {
   return `${n} to confirm`;
-}
-
-export function peersNetsHint(n: number, inApp = false): string {
-  const own = inApp ? `Your name and "Leave town"` : `Your name, "Let members open sites" and "Leave town"`;
-  return `You’re now in ${n} towns. Each town has its own tab here. ${own} are now in each town’s tab.`;
 }
 
 /** How long the refusal has to stand before the plate shows: right after joining "0 online" is normal. */

@@ -41,11 +41,6 @@ describe("Settings in the app", () => {
     const note = wrapper.get("#stop-node-btn").element.nextElementSibling.textContent;
     expect(note).not.toMatch(/icon|clock/);
   });
-
-  it("the Leave hint says this phone", () => {
-    const { wrapper } = setup(APP_UA);
-    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This phone leaves \"demo-network\" permanently. To join again, you need a new invite.");
-  });
 });
 
 describe("Settings on a desktop", () => {
@@ -54,11 +49,6 @@ describe("Settings on a desktop", () => {
     const note = wrapper.get("#stop-node-btn").element.nextElementSibling.textContent.trim();
     expect(note).toBe(stoppedNote({ strict: false, vpn: false }, false));
     expect(note).toContain("icon near the clock");
-  });
-
-  it("the Leave hint says this computer", () => {
-    const { wrapper } = setup(DESKTOP_UA);
-    expect(wrapper.get("#settings-leave-row .hint").text()).toBe("This computer leaves \"demo-network\" permanently. To join again, you need a new invite.");
   });
 });
 

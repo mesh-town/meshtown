@@ -1,12 +1,10 @@
-/* Texts of the multi-network "Members" section: the tab labels, the tab head and the hint. */
+/* Texts of the multi-network "Members" section: the tab labels, the tab head. */
 
-import { afterEach, describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   ADMISSION_REFUSED_NONE,
   PEERS_INVITE_ONE,
-  PEERS_NETS_HINT_KEY,
-  PEERS_NETS_HINT_OK,
   PEERS_NEW_NET,
   PEERS_TAB_BROKEN_SUB,
   peersBrokenNet,
@@ -14,7 +12,6 @@ import {
   PEERS_TAB_JOINING,
   PEERS_TAB_JOINING_SUB,
   peersNetLine,
-  peersNetsHint,
   peersTabSub,
   peersTabTitle,
   peersWhoText,
@@ -79,28 +76,6 @@ describe("tab head", () => {
   });
 });
 
-describe("peersNetsHint", () => {
-  it("names the number of towns", () => {
-    assert.equal(
-      peersNetsHint(3),
-      "You’re now in 3 towns. Each town has its own tab here. " +
-        "Your name, \"Let members open sites\" and \"Leave town\" are now in each town’s tab.",
-    );
-  });
-});
-
-describe("peersNetsHint in the app", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("the app hint does not name Let members open sites", () => {
-    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android" });
-    assert.equal(
-      peersNetsHint(2, true),
-      "You’re now in 2 towns. Each town has its own tab here. Your name and \"Leave town\" are now in each town’s tab.",
-    );
-  });
-});
-
 describe("the broken-network texts", () => {
   it("name the tab and the reason", () => {
     assert.equal(PEERS_TAB_BROKEN_SUB, "can't start");
@@ -119,10 +94,5 @@ describe("fixed strings", () => {
     assert.equal(PEERS_TAB_JOINING, "Joining the town…");
     assert.equal(PEERS_TAB_JOINING_SUB, "joining…");
     assert.equal(PEERS_NEW_NET, "New town");
-  });
-
-  it("the hint button and its storage key", () => {
-    assert.equal(PEERS_NETS_HINT_OK, "OK");
-    assert.equal(PEERS_NETS_HINT_KEY, "meshtown.netsHintSeen");
   });
 });

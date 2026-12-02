@@ -47,8 +47,8 @@ describe("countryText", () => {
 
 describe("peerMetaText", () => {
   it("\"You\" — whether sites can be opened through you", () => {
-    assert.equal(peerMetaText(ME, STATE), "Others can open sites through you");
-    assert.equal(peerMetaText(ME, { exit: { enabled: false } }), "Others can't open sites through you");
+    assert.equal(peerMetaText(ME, STATE), "Members can open sites through this computer");
+    assert.equal(peerMetaText(ME, { exit: { enabled: false } }), "Members can't open sites through this computer");
   });
 
   it("online — path and latency", () => {

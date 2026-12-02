@@ -243,7 +243,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   const networkLabel = computed(() => netOf(store)?.label || null);
   const exitServer = computed((): ExitServerView => {
     const checked = !!getPath(netConfig(store, store.lead) as ConfigDocument | null, "exit.enabled");
-    return { checked, ...configFieldAccess(metaOf(store, store.lead), "exit.enabled"), hint: exitServerHint(checked, networkLabel.value) };
+    return { checked, ...configFieldAccess(metaOf(store, store.lead), "exit.enabled"), hint: exitServerHint(checked) };
   });
 
   useAutoExit(store, deps, autoGroup, (slot, id) => chooseExit(form, store, exitValue(slot, id, multi.value), deps));

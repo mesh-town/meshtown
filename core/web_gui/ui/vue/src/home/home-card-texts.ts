@@ -101,7 +101,9 @@ export const HOME_PANEL_DIRECT = "Open sites directly";
 
 // ThisComputerCard
 export const HOME_COMPUTER_TITLE = "This computer";
-export const HOME_COMPUTER_ALLOW = "Allow other members to open sites through this computer";
+export const HOME_COMPUTER_CHANGE = "Change";
+export const homeComputerAppLine = (net: string, name: string): string => `This phone's name in "${net}": ${name}.`;
+export const homeComputerAllow = (net: string): string => forDevice(`Let members of "${net}" open sites through this computer`);
 
 // The same question under the virtual network answer: what the chosen apps do while the node is stopped.
 export const HOME_WIZARD_STRICT_VPN_LEAD = "Choose what the apps do while " + NET_NAME + " is stopped.";

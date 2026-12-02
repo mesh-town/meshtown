@@ -31,9 +31,9 @@ describe("HomeSection > tabs, no network", () => {
     expect(tab(wrapper, "main").attributes("aria-selected")).toBe("false");
     expect(tab(wrapper, "main").attributes("aria-controls")).toBe("home-tabpanel");
     expect(wrapper.find("#home-start-title").exists()).toBe(true);
-    expect(wrapper.find("#field-node-name").exists()).toBe(false);
+    expect(wrapper.find("#home-computer-line").exists()).toBe(false);
     await tab(wrapper, "main").trigger("click");
-    expect(wrapper.find("#field-node-name").exists()).toBe(true);
+    expect(wrapper.find("#home-computer-line").exists()).toBe(true);
     expect(wrapper.find("#home-start-title").exists()).toBe(false);
     expect(labelled(wrapper, "main")).toBe(true);
   });

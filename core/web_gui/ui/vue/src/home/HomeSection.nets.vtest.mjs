@@ -240,15 +240,10 @@ describe("Home with one network", () => {
       expect(wrapper.get("#invite-value").text()).toBe(INVITE);
     });
 
-    it("the computer name is written into that slot's config", async () => {
-      const { wrapper, node } = await setupSecondOnly();
-      const field = wrapper.get("#field-node-name");
-      await field.setValue("laptop-two");
-      await field.trigger("blur");
-      await settle();
-      const puts = node.calls.filter((c) => c.method === "PUT" && c.path.endsWith("/config"));
-      expect(puts.map((c) => c.path), "only the slot's config is written").toEqual(["/api/net/" + NET_B + "/config"]);
-      expect(puts[0].body.config.node.name).toBe("laptop-two");
+    it("the This computer line points to the Towns tab of that slot", async () => {
+      const { wrapper } = await setupSecondOnly();
+      expect(wrapper.find("#field-node-name").exists(), "no name field on Home").toBe(false);
+      expect(wrapper.get("#home-computer-change").attributes("href")).toBe("#peers/" + NET_B + "/device");
     });
 
     it("the page shows no network rows", async () => {
