@@ -9,6 +9,7 @@ use tokio::task::JoinHandle;
 
 use crate::config::config_file::{IfaceFilter, ListenAccess, ProcessSettings};
 use crate::node::output::say;
+use crate::proxy::mesh::probe::ProbeBoard;
 use crate::proxy::route::RouteCtx;
 use crate::proxy::serve::serve_front;
 use crate::proxy::{bind_proxy_listener, Admission, ProxyConfig};
@@ -101,6 +102,11 @@ impl ProxyFront {
     /// The shared directory of the running networks' configurations.
     pub(crate) fn nets(&self) -> NetDirectory {
         self.0.nets.clone()
+    }
+
+    /// The browser probe marks seen by the proxy: a request to `http://meshtown/_probe/<id>` notes `<id>`.
+    pub fn probes(&self) -> ProbeBoard {
+        self.0.nets.probes()
     }
 
     /// Mesh addresses of every device the running networks list, one per device; `net` is the network where the device is online, else the lowest slot.

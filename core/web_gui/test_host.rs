@@ -42,6 +42,7 @@ struct State {
     broken: Vec<NetSlotId>,
     claim: Result<(), HostError>,
     front: Option<ProxyFront>,
+    probes_seen: Vec<String>,
     proxy_net: NetSlotId,
     check_lock_free_of: Option<NetSlotId>,
     lock_was_free: Option<bool>,
@@ -64,6 +65,7 @@ impl FakeHost {
                 broken: Vec::new(),
                 claim: Ok(()),
                 front: None,
+                probes_seen: Vec::new(),
                 proxy_net: NetSlotId::main(),
                 check_lock_free_of: None,
                 lock_was_free: None,
@@ -97,6 +99,11 @@ impl FakeHost {
 
     pub(crate) fn set_front(&self, front: Option<ProxyFront>) {
         self.state().front = front;
+    }
+
+    /// The probe ids the host answers `true` for.
+    pub(crate) fn set_probes_seen(&self, ids: &[&str]) {
+        self.state().probes_seen = ids.iter().map(|s| s.to_string()).collect();
     }
 
     pub(crate) fn set_proxy_net(&self, id: NetSlotId) {
@@ -164,6 +171,10 @@ impl HostControl for FakeHost {
 
     fn proxy_front(&self) -> Option<ProxyFront> {
         self.state().front.clone()
+    }
+
+    fn browser_probe_seen(&self, id: &str) -> bool {
+        self.state().probes_seen.iter().any(|s| s == id)
     }
 }
 

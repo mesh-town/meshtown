@@ -22,6 +22,8 @@ import { TUNNEL_BANNER_REPAIR, TUNNEL_REPAIR, VPN_POWER_NO_TOWN } from "../commo
 import { tunnelView } from "./tunnel-toggle.ts";
 import { repairTunnel } from "./tunnel-actions.ts";
 import AppsSummary from "./AppsSummary.vue";
+import BrowserStatus from "./BrowserStatus.vue";
+import { useBrowserProbe } from "./use-browser-probe.ts";
 import TermText from "./wizard/TermText.vue";
 import { WHAT_PROXY } from "./wizard/mode-texts.ts";
 import { tunnelOffered } from "./wizard/what-options.ts";
@@ -41,6 +43,10 @@ const what = computed(() => whatShown(form.browser, offered.value, store.state?.
 const viaTunnel = computed(() => what.value === "tunnel");
 // The power block where the VPN tile is chosen, or where the proxy is off and the VPN is the only thing left to switch.
 const showVpn = computed(() => offered.value && (viaTunnel.value || !proxy.value.on));
+const { shown: probe } = useBrowserProbe(store);
+const setupOpen = ref(false);
+// A connected browser folds the card into one line; the repair banner stays.
+const folded = computed(() => probe.value === "connected" && !setupOpen.value);
 const repair = computed(() => tunnelView(store.state)?.repair === true);
 const repairing = ref(false);
 const repairError = ref("");
@@ -61,12 +67,14 @@ const LAN_LEAD = { single: HOME_LAN_LEAD_SINGLE, home: HOME_LAN_LEAD_HOME, multi
 <template>
   <Card class="home-proxy-card" id="home-proxy" title-id="home-proxy-title" :title="offered ? HOME_CARD_TITLE_VPN : PAC_TITLE">
     <Stack gap="m">
+    <BrowserStatus v-if="probe !== 'unknown'" :connected="probe === 'connected'" :open="setupOpen" @connect="h.setMark('browser')" @toggle="setupOpen = !setupOpen" />
     <p v-if="!proxy.on" id="proxy-hint">{{ HOME_PROXY_OFF }} <a href="#settings">{{ HOME_PROXY_OFF_LINK }}</a></p>
     <div v-if="repair" id="tunnel-repair-banner" class="banner" role="alert">
       <span>{{ TUNNEL_BANNER_REPAIR }}</span>
       <button type="button" class="btn btn-sm" id="tunnel-repair" :disabled="repairing" @click="runRepair">{{ TUNNEL_REPAIR }}</button>
     </div>
     <p v-if="repairError" id="tunnel-error" class="field-error-text" role="alert">{{ repairError }}</p>
+    <template v-if="!folded">
     <WhatTiles v-if="proxy.on" :offered="offered" :running="store.state?.tunnel?.status === 'on'" :picked="what" @pick="(id) => pickWhat(form, h.pickScope, id)" />
     <template v-if="showVpn">
       <VpnPower context="home" :quiet="panelCoversVpn(h.panel.value)" :blocked="store.state?.network ? undefined : VPN_POWER_NO_TOWN" @exit="h.pickOther" />
@@ -107,6 +115,7 @@ const LAN_LEAD = { single: HOME_LAN_LEAD_SINGLE, home: HOME_LAN_LEAD_HOME, multi
     </template>
     <ManualSetup v-if="what && scope && !viaTunnel" />
     <p class="hint"><button type="button" class="link-more" @click="h.setMark('browser')">{{ WIZARD_AGAIN }}</button></p>
+    </template>
     </Stack>
   </Card>
 </template>

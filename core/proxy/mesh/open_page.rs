@@ -14,6 +14,7 @@ use super::catalog::{addresses, suggest_labels, Device};
 use super::host::{mesh_url, MeshHost, MESH_SUFFIX};
 use super::page::{MeshChoice, MeshPage, OpenPort, PageKind};
 use super::page_serve::serve_page;
+use super::probe::ProbeBoard;
 
 /// How long the shared documents may take to be read for a page.
 pub(super) const DOC_READ_TIMEOUT: Duration = Duration::from_secs(2);
@@ -27,6 +28,8 @@ pub(super) struct Ask<'a> {
     device: Option<&'a Device>,
     address: String,
     pub(super) entry: &'a NetEntry,
+    /// Where a browser probe request is noted; only the bare name `meshtown` sets it.
+    probes: Option<ProbeBoard>,
 }
 
 /// The ports a device has opened to this node, without the requested one.
@@ -45,7 +48,14 @@ impl<'a> Ask<'a> {
             device: None,
             address: String::new(),
             entry: &entries[0],
+            probes: None,
         }
+    }
+
+    /// Notes the browser probe requests of this page in `probes`.
+    pub(super) fn with_probes(mut self, probes: ProbeBoard) -> Ask<'a> {
+        self.probes = Some(probes);
+        self
     }
 
     pub(super) fn of_device(
@@ -66,6 +76,7 @@ impl<'a> Ask<'a> {
             device: Some(device),
             address,
             entry,
+            probes: None,
         }
     }
 
@@ -76,7 +87,7 @@ impl<'a> Ask<'a> {
             host: self.host_text(),
             kind,
         };
-        let (send, recv) = serve_page(page);
+        let (send, recv) = serve_page(page, self.probes.clone());
         OpenedUpstream::stream(format!("mesh page: {label}"), send, recv)
     }
 
