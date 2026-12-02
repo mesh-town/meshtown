@@ -383,3 +383,21 @@ test.describe('the invite form in a browser', () => {
     await expect(page.locator(SCAN_LINK)).toHaveCount(0);
   });
 });
+
+test.describe('the invite dialogs', () => {
+  test.skip(({ targetKind }) => targetKind === 'node', 'the demo registry keeps the town the button needs');
+
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    test(`137-invite-dialog-centered: invite dialogs are centered at ${size.width}x${size.height}`, async ({ app, page }) => {
+      await page.setViewportSize(size);
+      await app.netCard.inviteButton.first().click();
+      const dialog = page.getByRole('dialog', { name: 'Invite a member' });
+      await expect(dialog).toBeVisible();
+      const box = await dialog.boundingBox();
+      expect(box, 'the dialog has a box').not.toBeNull();
+      const centerX = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+      expect(Math.abs(centerX - size.width / 2), 'the middle of the dialog is the middle of the window').toBeLessThanOrEqual(2);
+      expect(box?.y ?? 0, 'the dialog is below the top edge').toBeGreaterThan(0);
+    });
+  }
+});

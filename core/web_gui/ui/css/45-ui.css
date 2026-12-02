@@ -51,9 +51,10 @@
   .ui-stack--s{gap:6px;}
   .ui-stack--m{gap:10px;}
   .ui-stack--l{gap:16px;}
-  .ui-stack > *,.ui-stack > .ui-choice{margin:0;}
+  /* A modal dialog inside a stack keeps the automatic margin of the browser: that margin centers it in the window. `:where` keeps the specificity of the rule unchanged. */
+  .ui-stack > :where(:not(dialog)),.ui-stack > .ui-choice{margin:0;}
   /* A section class on a child (`.log-toolbar`, `.row-inline`) may set a vertical margin of its own; in a stack the gap is the only space. */
-  .ui-stack.ui-stack > *{margin-block:0;}
+  .ui-stack.ui-stack > :where(:not(dialog)){margin-block:0;}
   .ui-stack > .dialog-actions{margin-top:0;}
   .ui-stack > h2,.ui-stack > h3,.ui-stack > h2.member-dialog-title{margin:0;}
   /* A hidden stack or row takes no space (their `display:flex` would otherwise beat the attribute). */
