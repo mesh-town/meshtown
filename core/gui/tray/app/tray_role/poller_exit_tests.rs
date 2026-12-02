@@ -104,6 +104,7 @@ mod send_exit_edit_round_trip {
                 Box::new(|_n| {}),
             ),
             timing: T,
+            events: Default::default(),
         };
         (handle, dir, poller)
     }

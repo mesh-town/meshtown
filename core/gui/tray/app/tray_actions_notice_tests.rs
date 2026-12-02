@@ -15,10 +15,10 @@ fn spread_has_no_notice() {
 fn issuer_and_one_notice_asks_to_keep_on() {
     assert_eq!(
         invite_notice(InviteReach::IssuerAndOne),
-        Some(Notice {
-            title: INVITE_NOTICE_TITLE,
-            body: INVITE_NOTICE_ISSUER_AND_ONE_BODY,
-        })
+        Some(Notice::fixed(
+            INVITE_NOTICE_TITLE,
+            INVITE_NOTICE_ISSUER_AND_ONE_BODY
+        ))
     );
 }
 
@@ -26,10 +26,10 @@ fn issuer_and_one_notice_asks_to_keep_on() {
 fn issuer_only_notice_says_only_this_computer() {
     assert_eq!(
         invite_notice(InviteReach::IssuerOnly),
-        Some(Notice {
-            title: INVITE_NOTICE_TITLE,
-            body: INVITE_NOTICE_ISSUER_ONLY_BODY,
-        })
+        Some(Notice::fixed(
+            INVITE_NOTICE_TITLE,
+            INVITE_NOTICE_ISSUER_ONLY_BODY
+        ))
     );
 }
 

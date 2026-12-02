@@ -257,3 +257,7 @@ mod click_support;
 // What the poller does with the system notification after a click.
 #[path = "poller_invite_notice_tests.rs"]
 mod notice;
+
+// The event detector wired into the poller: same recorded outputs as the click tests.
+#[path = "poller_events_link_tests.rs"]
+mod events_link;

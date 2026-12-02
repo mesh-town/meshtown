@@ -145,6 +145,7 @@ fn attach_without_nets_shows_not_responding_at_once() {
         notes_visible_until: None,
         start_fail: StartFail::new(Box::new(|| None), Box::new(|| None), Box::new(|_n| {})),
         timing: PollTiming::PROD,
+        events: Default::default(),
     };
 
     // when: the first answer of the node on the port holds a single-network state, without `nets`

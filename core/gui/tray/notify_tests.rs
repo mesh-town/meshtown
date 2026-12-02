@@ -9,17 +9,14 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Mutex;
 use std::time::Duration;
 
-const NOTICE: Notice = Notice {
-    title: "Title of the test",
-    body: "Body of the test",
-};
+const NOTICE: Notice = Notice::fixed("Title of the test", "Body of the test");
 
 mod spawn_notify {
     use super::*;
 
     #[test]
     fn spawn_notify_passes_title_and_body() {
-        let handle = spawn_notify(&REMEMBERING, NOTICE).expect("the thread starts");
+        let handle = spawn_notify(&REMEMBERING, NOTICE.clone()).expect("the thread starts");
 
         handle.join().expect("the worker does not panic");
 
@@ -32,14 +29,14 @@ mod spawn_notify {
 
     #[test]
     fn spawn_notify_logs_refusal() {
-        let handle = spawn_notify(&REFUSING, NOTICE).expect("the thread starts");
+        let handle = spawn_notify(&REFUSING, NOTICE.clone()).expect("the thread starts");
 
         let joined = handle.join();
 
         assert!(joined.is_ok(), "a refusal must not panic the worker");
         let text = journal_text();
         assert!(
-            text.contains("invite: notification not shown — refused-by-test-stub"),
+            text.contains("notification not shown — refused-by-test-stub"),
             "journal: {text}"
         );
     }

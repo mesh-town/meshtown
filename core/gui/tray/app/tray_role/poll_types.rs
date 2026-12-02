@@ -125,6 +125,7 @@ impl PollEnv {
             notes_visible_until: None,
             start_fail,
             timing,
+            events: Default::default(),
         };
         (poller, web_enabled, cmds, QuitTriggers::new(signal, quit))
     }

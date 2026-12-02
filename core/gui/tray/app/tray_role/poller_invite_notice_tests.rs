@@ -142,15 +142,9 @@ mod network_slot_click {
 // ---- notice helpers ----
 
 fn issuer_only_notice() -> Notice {
-    Notice {
-        title: INVITE_NOTICE_TITLE,
-        body: INVITE_NOTICE_ISSUER_ONLY_BODY,
-    }
+    Notice::fixed(INVITE_NOTICE_TITLE, INVITE_NOTICE_ISSUER_ONLY_BODY)
 }
 
 fn issuer_and_one_notice() -> Notice {
-    Notice {
-        title: INVITE_NOTICE_TITLE,
-        body: INVITE_NOTICE_ISSUER_AND_ONE_BODY,
-    }
+    Notice::fixed(INVITE_NOTICE_TITLE, INVITE_NOTICE_ISSUER_AND_ONE_BODY)
 }

@@ -191,6 +191,7 @@ impl Poller {
         let v = match shown {
             Some((menu, view)) => {
                 *seen_200 = true;
+                self.watch_reply_events(&reply);
                 self.show_exits(menu);
                 view
             }
@@ -223,6 +224,7 @@ impl Poller {
         match (&reply, shown) {
             (_, Some((menu, view))) => {
                 *failed_poll_count = 0;
+                self.watch_reply_events(&reply);
                 self.show_exits(menu);
                 self.show(view);
             }
