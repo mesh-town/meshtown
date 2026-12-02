@@ -65,3 +65,14 @@ fn text_without_a_secret_is_unchanged() {
     let text = format!("+  1.0s [node] peer {ROOT} up, mesh2-short, a-b-c, ID ok\n");
     assert_eq!(redact(&text, "tok"), text);
 }
+
+#[test]
+fn uppercase_invite_code_is_masked() {
+    assert_eq!(redact("x MESH-INVITE2-ABCDEFGH", ""), format!("x {MASK}"));
+}
+
+#[test]
+fn legacy_key_is_masked() {
+    let out = redact(&format!("key mesh1-{}", &RAW[6..]), "");
+    assert_eq!(out, format!("key {MASK}"));
+}

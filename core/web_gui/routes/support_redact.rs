@@ -2,7 +2,7 @@
 //!
 //! Works on runs of key characters (letters, digits, `-`, `_`), so a secret glued to a label or a
 //! `?token=` prefix is found as well. Forms masked: `mesh-invite1-…`/`mesh-invite2-…`, the raw key
-//! `mesh2-…`, the words key `word-word-<21 chars>-<52 chars>`, a page token (52 characters of the
+//! `mesh2-…` or `mesh1-…`, the words key `word-word-<21 chars>-<52 chars>`, a page token (52 characters of the
 //! token alphabet, or the live token itself) and the value after `token=`.
 
 use crate::web_gui::token;
@@ -11,7 +11,7 @@ use crate::web_gui::token;
 pub(super) const MASK: &str = "<redacted>";
 
 const INVITE_PREFIXES: [&str; 2] = ["mesh-invite1-", "mesh-invite2-"];
-const RAW_KEY_PREFIX: &str = "mesh2-";
+const RAW_KEY_PREFIXES: [&str; 2] = ["mesh2-", "mesh1-"];
 const RAW_KEY_MIN: usize = 20;
 const GROUP_CHARS: usize = 21;
 const ROOT_CHARS: usize = 52;
@@ -36,8 +36,11 @@ fn secret_start(run: &str) -> Option<usize> {
 }
 
 fn raw_key_start(lower: &str) -> Option<usize> {
-    let at = lower.find(RAW_KEY_PREFIX)?;
-    let tail = &lower[at + RAW_KEY_PREFIX.len()..];
+    let (at, prefix) = RAW_KEY_PREFIXES
+        .iter()
+        .filter_map(|p| lower.find(p).map(|at| (at, p)))
+        .min()?;
+    let tail = &lower[at + prefix.len()..];
     let body = tail
         .split(|c: char| !c.is_ascii_alphanumeric())
         .next()

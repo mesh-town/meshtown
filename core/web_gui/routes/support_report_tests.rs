@@ -123,3 +123,25 @@ async fn report_requires_auth() {
     assert_ne!(want.0, StatusCode::OK);
     assert_eq!((got.0, got.3), (want.0, want.3));
 }
+
+#[tokio::test]
+async fn report_accepts_query_token() {
+    let f = setup();
+    let path = format!("/api/support-report?token={TOKEN}");
+    let (status, disposition, _, _) = get(&f.router, &path, false).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(disposition.starts_with("attachment;"), "{disposition}");
+}
+
+#[tokio::test]
+async fn report_masks_sign_in_link() {
+    const TEMP: &str = "TEMPTEMPTEMP9876543210ZYXWVTSRQPNMKHGFEDCBA2345";
+    let f = setup();
+    let line = format!(
+        "Mesh Town page: http://127.0.0.1:{PORT}/?token={TEMP} — sign-in link, valid for 5 minutes, single use"
+    );
+    f.node.say("web", &line);
+    let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
+    assert!(!body.contains(TEMP), "{body}");
+    assert!(body.contains("sign-in link"), "{body}");
+}
