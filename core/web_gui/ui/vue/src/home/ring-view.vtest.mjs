@@ -17,7 +17,7 @@ describe("ringView", () => {
   });
 
   it("center — \"N of M online\"", () => {
-    expect(ringView(snap()).center).toEqual({ main: "2 of 3", sub: "others online" });
+    expect(ringView(snap()).center).toEqual({ main: "2 of 3", sub: "online" });
   });
 
   it("legend — by roles with members", () => {

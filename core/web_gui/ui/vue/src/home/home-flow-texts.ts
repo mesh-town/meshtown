@@ -102,7 +102,7 @@ export const inviteWaitingText = (netQuoted: string): string =>
 export const ringCenterMainText = (online: number, total: number): string => `${online} of ${total}`;
 export const HOME_RING_ALONE = "only you";
 export const HOME_RING_NO_NET = "no town";
-export const HOME_RING_ONLINE = "others online";
+export const HOME_RING_ONLINE = "online";
 export const ringViaGroupText = (n: number): string => `Exits: ${n}`;
 export const ringClientGroupText = (n: number): string => `Opening sites through you: ${n}`;
 export const ringMembersOnlineText = (online: number, total: number): string => `${online} of ${total} other ${total === 1 ? "member" : "members"} online`;

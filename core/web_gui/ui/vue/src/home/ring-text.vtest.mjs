@@ -17,11 +17,11 @@ describe("ringCenter", () => {
   describe("members present", () => {
     it("\"N of M\": N not offline, M all members", () => {
       const m = members({ via: 1, client: 2, online: 3, offline: 4 });
-      expect(ringCenter(m, true)).toEqual({ main: "6 of 10", sub: "others online" });
+      expect(ringCenter(m, true)).toEqual({ main: "6 of 10", sub: "online" });
     });
 
     it("all offline — \"0 of 3\"", () => {
-      expect(ringCenter(members({ offline: 3 }), true)).toEqual({ main: "0 of 3", sub: "others online" });
+      expect(ringCenter(members({ offline: 3 }), true)).toEqual({ main: "0 of 3", sub: "online" });
     });
 
     it("the town flag does not affect the text", () => {
