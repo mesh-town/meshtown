@@ -55,7 +55,9 @@ fn full_snapshot(state_json: &Value) -> Option<TraySnapshot> {
     };
     let visible = visible_slots(all);
     let slot = main_slot(&visible)?;
-    Some(TraySnapshot::from_value(&slot.state)).filter(|_| slot.state.is_object())
+    slot.state
+        .is_object()
+        .then(|| TraySnapshot::from_value(&slot.state))
 }
 
 /// How long the node must stay offline before the notice.
