@@ -68,4 +68,5 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   title?: string; // why the item is disabled
+  note?: string; // second line inside the item
 }

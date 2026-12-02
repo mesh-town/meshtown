@@ -135,6 +135,7 @@
 .mi:hover,.mi:focus-visible{background:var(--accent-soft);}
 .mi.danger{color:var(--red);}
 .mi[aria-disabled="true"]{color:var(--fg-muted);cursor:default;opacity:.6;}
+.mi-note{display:block;font-size:12px;margin-top:2px;}
 .warn-card{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-fg);}
 details.removed>summary{cursor:pointer;color:var(--fg-muted);}
 .excluded-card{border-left:4px solid var(--red);}

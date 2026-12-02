@@ -6,7 +6,6 @@ import { NET_NAME } from "../common/words.ts";
 export const MENU_MAKE_ADMIN = "Make admin";
 export const MENU_MAKE_MEMBER = "Make regular member";
 export const MENU_GIVE_UP = "Stop being an admin";
-export const MENU_GIVE_UP_ONLY = "Stop being an admin (you're the only admin)";
 export const MENU_REMOVE = "Remove from town…";
 export const MENU_REMOVE_ADMINS_ONLY = "Remove from town (admins only)";
 export const MENU_DELETE_NETWORK = "Delete town for everyone…";

@@ -183,6 +183,15 @@ describe("MemberMenu", () => {
     });
   });
 
+  describe("note", () => {
+    it("shows the note inside a disabled item", async () => {
+      const { menu } = setup({ items: [{ key: "give-up", label: "Stop being an admin", disabled: true, note: "Make another member an admin first" }] });
+      await menu.open();
+      expect(menu.item("give-up").text()).toContain("Make another member an admin first");
+      expect(menu.item("give-up").attributes("aria-disabled")).toBe("true");
+    });
+  });
+
   describe("the items change while the menu is open (a poll re-renders the row)", () => {
     it("the menu stays open and the toggle is the same element", async () => {
       const { menu, wrapper } = setup();
