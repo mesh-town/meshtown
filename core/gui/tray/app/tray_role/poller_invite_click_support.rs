@@ -114,6 +114,7 @@ pub(super) fn poller_on(port: u16, taps: &Taps, clipboard: Clipboard) -> Poller 
         port,
         token_path: PathBuf::from("/nonexistent/token"),
         proxy: ProxyState::Off(ProxyOff::DisabledInSettings),
+        socks_strict: false,
         spawn: Box::new(|| panic!("spawn must not be called")),
         send_view: Box::new(|_v| {}),
         send_exit_menu: Box::new(|_m| {}),

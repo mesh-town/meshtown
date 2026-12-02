@@ -26,6 +26,7 @@ fn view(ring: Ring, color: TrayColor, node: NodeState) -> View {
         ring,
         disk: None,
         net: NetLink::Joined,
+        strict: false,
     }
 }
 

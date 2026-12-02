@@ -1,7 +1,7 @@
 //! Drawing the tray view and the exits submenu: a change goes to the tray and into the log.
 
 use crate::gui::tray::app::exit_menu::{disabled_exit_menu, ExitMenu};
-use crate::gui::tray::app::view::{self, PageState, TrayColor, View};
+use crate::gui::tray::app::view::{self, NodeState, PageState, TrayColor, View};
 
 use super::poller::Poller;
 
@@ -9,9 +9,21 @@ impl Poller {
     /// A view change: if the new one differs from the last, it goes to the tray and into the log;
     /// a grey view also turns the exits submenu off.
     pub(super) fn show(&mut self, view: View) {
+        let view = self.with_stopped_strict(view);
         self.forget_start_note(view.node);
         self.show_changed_view(view);
         self.turn_exit_menu_off_when_grey(view);
+    }
+
+    /// A stopped node has no snapshot: its `strict` comes from the settings file.
+    fn with_stopped_strict(&self, view: View) -> View {
+        match view.node {
+            NodeState::Absent => View {
+                strict: self.socks_strict,
+                ..view
+            },
+            _ => view,
+        }
     }
 
     /// Draws the view when it differs from the last one shown.

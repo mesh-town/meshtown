@@ -15,10 +15,10 @@ use crate::web_gui::RouteMode;
 use super::exit_menu::OFFLINE_EXIT_MARK;
 use super::snapshot::{TrayNodeStatus, TraySnapshot};
 use super::tray_texts::{
-    page_open_text, port_busy_hint_text, route_direct_text, route_exit_busy_text,
-    route_exit_offline_text, route_via_text, status_absent_text, status_starting_text,
-    status_unresponsive_text, BUSY_EXIT_MARK, DISABLED_HINT, NODE_ITEM_STOPPING_TEXT,
-    PAGE_STARTING_TEXT, PAGE_UNAVAILABLE_TEXT, ROUTE_ALL_OFFLINE_TEXT, START_TEXT,
+    page_open_text, port_busy_hint_text, route_all_offline_text, route_direct_text,
+    route_exit_busy_text, route_exit_offline_text, route_via_text, status_absent_text,
+    status_starting_text, status_unresponsive_text, BUSY_EXIT_MARK, DISABLED_HINT,
+    NODE_ITEM_STOPPING_TEXT, PAGE_STARTING_TEXT, PAGE_UNAVAILABLE_TEXT, START_TEXT,
     STATUS_STOPPING_TEXT, STOP_TEXT,
 };
 use super::view_disk::Disk;
@@ -88,8 +88,9 @@ pub enum NetLink {
     NoNetwork,
     /// There is a network and the node is connecting (`starting`, restart `stopping`).
     Connecting,
-    /// There is a network and no connection (`offline` and an unknown status).
-    Lost,
+    /// There is a network and no other member is online (`offline` and an unknown status). The number is how
+    /// many other members the town has; an unknown number reads as several.
+    Lost(u32),
     /// There is a network and the node is in it (never grey).
     Joined,
 }
@@ -107,6 +108,9 @@ pub struct View {
     pub disk: Option<Disk>,
     /// What the snapshot says about the node's network; affects only the texts of the grey `Ready`/`Running` view.
     pub net: NetLink,
+    /// `socks.strict`: with no exit that is online, sites do not open. It picks the words of the lines about
+    /// a lost exit and a stopped node.
+    pub strict: bool,
 }
 
 impl View {
@@ -120,6 +124,7 @@ impl View {
             ring: Ring::EMPTY,
             disk: None,
             net: NetLink::NoNetwork,
+            strict: false,
         }
     }
 }
@@ -199,13 +204,13 @@ pub enum RouteLine {
 /// and while the node is running and responding, a short note about the selected exit (`route`, see `exit_menu.rs`).
 pub fn node_status_menu_line(view: View, route: &RouteLine) -> String {
     match view.node {
-        NodeState::Absent => status_absent_text(),
+        NodeState::Absent => status_absent_text(view.strict),
         NodeState::Starting => status_starting_text(),
         NodeState::Stopping => STATUS_STOPPING_TEXT.to_string(),
         NodeState::Unknown => unknown::unknown_status(view.page),
         NodeState::Running if view.page == PageState::Unavailable => status_unresponsive_text(),
         NodeState::Running if outside_network(view) => net::grey_status(view.net),
-        NodeState::Running => route_line_text(route),
+        NodeState::Running => route_line_text(route, view.strict),
     }
 }
 
@@ -217,14 +222,16 @@ fn outside_network(view: View) -> bool {
 }
 
 /// The third part of the status line for `Running`: text by the selected exit.
-fn route_line_text(route: &RouteLine) -> String {
+fn route_line_text(route: &RouteLine, strict: bool) -> String {
     match route {
         RouteLine::Direct => route_direct_text(),
         RouteLine::Via(name) => route_via_text(name, false),
         RouteLine::ViaRelay(name) => route_via_text(name, true),
         RouteLine::ViaBusy(name) => route_exit_busy_text(BUSY_EXIT_MARK, name),
-        RouteLine::Unavailable(Some(name)) => route_exit_offline_text(OFFLINE_EXIT_MARK, name),
-        RouteLine::Unavailable(None) => ROUTE_ALL_OFFLINE_TEXT.to_string(),
+        RouteLine::Unavailable(Some(name)) => {
+            route_exit_offline_text(OFFLINE_EXIT_MARK, name, strict)
+        }
+        RouteLine::Unavailable(None) => route_all_offline_text(strict),
     }
 }
 
@@ -285,6 +292,10 @@ mod icon_tests;
 #[cfg(test)]
 #[path = "view_status_tests.rs"]
 mod status_tests;
+
+#[cfg(test)]
+#[path = "view_meaning_tests.rs"]
+mod meaning_tests;
 
 #[cfg(test)]
 #[path = "view_menu_tests.rs"]

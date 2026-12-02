@@ -44,7 +44,7 @@ fn no_network_view_triggers_open_once() {
 #[test]
 fn joined_view_never_triggers() {
     let (send, log) = sender();
-    for net in [NetLink::Joined, NetLink::Connecting, NetLink::Lost] {
+    for net in [NetLink::Joined, NetLink::Connecting, NetLink::Lost(2)] {
         send(ready(net));
     }
     assert_eq!(lines(&log), ["update", "update", "update"]);

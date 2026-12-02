@@ -13,6 +13,7 @@ fn open_text_matches_state() {
         ring: Ring::EMPTY,
         disk: None,
         net: NetLink::NoNetwork,
+        strict: false,
     };
     assert_eq!(page_text(view(PageState::Ready)), "Open Mesh Town…");
     assert_eq!(

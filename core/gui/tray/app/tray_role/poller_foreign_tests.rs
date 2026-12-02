@@ -132,6 +132,7 @@ fn attach_without_nets_shows_not_responding_at_once() {
         port: 0,
         token_path: std::path::PathBuf::from("/nonexistent/token"),
         proxy: ProxyState::Off(ProxyOff::DisabledInSettings),
+        socks_strict: false,
         spawn: Box::new(|| panic!("spawn must not be called")),
         send_view: Box::new(move |v| sink.lock().unwrap().push(v)),
         send_exit_menu: Box::new(|_m| {}),
@@ -163,4 +164,42 @@ fn attach_without_nets_shows_not_responding_at_once() {
         shown.lock().unwrap().as_slice(),
         &[super::super::views::RUNNING_UNAVAILABLE_VIEW]
     );
+}
+
+#[test]
+fn stopped_node_view_carries_the_strict_choice_of_the_settings() {
+    use super::super::start_fail::StartFail;
+    use crate::gui::tray::app::proxy_state::{ProxyOff, ProxyState};
+    use std::sync::{Arc, Mutex};
+    // given: a poller whose settings say strict, and a view of a stopped node
+    let shown = Arc::new(Mutex::new(Vec::new()));
+    let sink = shown.clone();
+    let mut p = Poller {
+        port: 0,
+        token_path: std::path::PathBuf::from("/nonexistent/token"),
+        proxy: ProxyState::Off(ProxyOff::DisabledInSettings),
+        socks_strict: true,
+        spawn: Box::new(|| panic!("spawn must not be called")),
+        send_view: Box::new(move |v| sink.lock().unwrap().push(v)),
+        send_exit_menu: Box::new(|_m| {}),
+        log: Box::new(|_line| {}),
+        last_view: None,
+        last_exit_menu: None,
+        copy_to_clipboard_fn: Arc::new(|_text: &str| Ok(())),
+        notify_fn: Arc::new(|_notice| {}),
+        send_invite_note: Box::new(|_note| {}),
+        send_serve_note: Box::new(|_n| {}),
+        notes_visible_until: None,
+        start_fail: StartFail::new(Box::new(|| None), Box::new(|| None), Box::new(|_n| {})),
+        timing: PollTiming::PROD,
+        events: Default::default(),
+    };
+
+    // when
+    p.show(super::super::views::ABSENT_VIEW);
+
+    // then: the tray gets the strict flag
+    let views = shown.lock().unwrap();
+    assert_eq!(views.len(), 1);
+    assert!(views[0].strict);
 }

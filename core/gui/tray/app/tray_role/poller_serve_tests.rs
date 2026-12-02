@@ -28,6 +28,7 @@ mod serve_checkbox {
         Poller {
             port,
             token_path,
+            socks_strict: false,
             spawn: Box::new(|| panic!("spawn must not be called")),
             send_view: Box::new(|_v| {}),
             send_exit_menu: Box::new(|_m| {}),

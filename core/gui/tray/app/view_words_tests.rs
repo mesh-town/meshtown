@@ -79,7 +79,7 @@ mod status_line {
             let route = RouteLine::Unavailable(Some("peer-one · DE".to_string()));
             assert_eq!(
                 node_status_menu_line(view, &route),
-                "🔴 peer-one · DE is offline — sites won't open until it's back"
+                "🔴 peer-one · DE is offline — sites open directly and see where you really are"
             );
         }
 
@@ -127,5 +127,6 @@ fn view(node: NodeState, color: TrayColor, page: PageState) -> View {
         ring: Ring::EMPTY,
         disk: None,
         net: NetLink::NoNetwork,
+        strict: false,
     }
 }

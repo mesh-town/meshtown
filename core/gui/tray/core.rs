@@ -111,7 +111,7 @@ pub struct Core {
     /// The network the last "Invite a member" click was for.
     invite_slot: Option<String>,
     /// Names of the shown networks that have no connection.
-    offline_nets: Vec<String>,
+    offline_nets: Vec<(String, u32)>,
     /// The last applied "Exit via…" model, for the optimistic re-application on a click.
     last_exit: Option<crate::gui::tray::app::exit_menu::ExitMenu>,
     /// The `tunnel` block of the last snapshot.
@@ -270,7 +270,7 @@ impl Core {
             .nets
             .iter()
             .filter(|n| !n.online && !n.joining)
-            .map(|n| n.label.clone())
+            .map(|n| (n.label.clone(), n.others))
             .collect();
         let note = self.net_invite_note();
         if let Some(ui) = &mut self.ui {

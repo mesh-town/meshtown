@@ -134,6 +134,7 @@ fn directly_click_clears_the_exit_of_the_chosen_network() {
         online: true,
         peers: Vec::new(),
         peers_more: 0,
+        others: 0,
         serves_exit: false,
         admitting: 0,
         own_overloaded: false,

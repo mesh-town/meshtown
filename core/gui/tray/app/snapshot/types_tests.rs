@@ -197,3 +197,15 @@ fn snapshot_without_new_keys_reads_as_not_busy() {
     assert!(!s.own_exit_overloaded());
     assert!(snap(json!({"exit": {"load": {"overloaded": "limit"}}})).own_exit_overloaded());
 }
+
+#[test]
+fn socks_strict_is_read_and_defaults_to_false() {
+    assert!(
+        snap(json!({"socks": {"enabled": true, "strict": true}}))
+            .socks
+            .strict
+    );
+    assert!(!snap(json!({"socks": {"enabled": true}})).socks.strict);
+    assert!(!snap(json!({"socks": {"strict": "yes"}})).socks.strict);
+    assert!(!snap(json!({})).socks.strict);
+}

@@ -34,7 +34,7 @@ fn grey_snapshot_with_peers_keeps_ring() {
     assert_eq!(view.ring.count(RingRole::Offline), 1);
     assert_eq!(
         view.net,
-        NetLink::Lost,
+        NetLink::Lost(2),
         "a snapshot without a network key — the network exists"
     );
 }
@@ -168,4 +168,22 @@ fn state_reply_without_nets_gives_none() {
     use crate::gui::tray::app::local_api::stub_node::{state_json, StateSpec};
     let single = state_json(&StateSpec::default());
     assert!(views_from_state_json(&single, &ProxyState::Off(ProxyOff::NoSocksFlag)).is_none());
+}
+
+#[test]
+fn snapshot_view_carries_the_strict_choice() {
+    let mut value = snapshot("online", "direct", vec![]);
+    assert!(!snapshot_view(&value).strict);
+    value["socks"] = json!({ "strict": true });
+    assert!(snapshot_view(&value).strict);
+}
+
+#[test]
+fn offline_view_counts_the_other_members() {
+    let alone = snapshot_view(&snapshot("offline", "direct", vec![]));
+    assert_eq!(alone.net, NetLink::Lost(0));
+    let mut me = peer("me", false);
+    me["self"] = json!(true);
+    let one = snapshot_view(&snapshot("offline", "direct", vec![me, peer("a", false)]));
+    assert_eq!(one.net, NetLink::Lost(1));
 }

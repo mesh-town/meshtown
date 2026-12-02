@@ -77,9 +77,21 @@ pub(crate) fn serve_disable_failed_text(reason: &str) -> String {
 
 // ---- Menu status line (the item is inactive) ----
 
-/// There is no node: the browser proxy will not open anything.
-pub(crate) fn status_absent_text() -> String {
-    format!("{NET_NAME} is stopped — sites won't open through it")
+/// There is no node. Sites open directly; with the strict choice they do not open.
+pub(crate) fn status_absent_text(strict: bool) -> String {
+    match strict {
+        true => format!("{NET_NAME} is stopped — sites in the browser don't open"),
+        false => {
+            format!("{NET_NAME} is stopped — sites in the browser open directly, without an exit")
+        }
+    }
+}
+/// What happens to sites while no chosen exit is online.
+fn sites_without_exit(strict: bool) -> &'static str {
+    match strict {
+        true => "sites don't open",
+        false => "sites open directly and see where you really are",
+    }
 }
 /// Our own node was removed from the town: nothing opens through it.
 pub(crate) fn status_excluded_text() -> String {
@@ -129,8 +141,12 @@ pub(crate) fn route_via_text(name: &str, relayed: bool) -> String {
     format!("In the browser, sites open through {name}")
 }
 /// The selected exit is offline; `mark` is the sign before the name.
-pub(crate) fn route_exit_offline_text(mark: &str, name: &str) -> String {
-    format!("{mark} {name} is offline — sites won't open until it's back")
+pub(crate) fn route_exit_offline_text(mark: &str, name: &str, strict: bool) -> String {
+    let tail = match strict {
+        true => "sites don't open until it's back",
+        false => sites_without_exit(false),
+    };
+    format!("{mark} {name} is offline — {tail}")
 }
 /// The selected exit is overloaded (we may reach it through another member too).
 pub(crate) fn route_exit_busy_text(mark: &str, name: &str) -> String {
@@ -147,7 +163,12 @@ pub(crate) const OWN_OVERLOAD_ITEM_TEXT: &str =
 /// The tail of the icon hint while this computer's own exit turns members away.
 pub(crate) const OWN_OVERLOAD_TOOLTIP_TAIL: &str = " · refusing connections from members";
 /// Several exits are selected and none is online.
-pub(crate) const ROUTE_ALL_OFFLINE_TEXT: &str = "Chosen members are offline — sites won't open";
+pub(crate) fn route_all_offline_text(strict: bool) -> String {
+    format!(
+        "Chosen members are offline — {}",
+        sites_without_exit(strict)
+    )
+}
 /// Grey icon: not joined to a town yet.
 pub(crate) fn net_none_status_text() -> String {
     "You haven't joined a town yet".to_string()
@@ -156,9 +177,14 @@ pub(crate) fn net_none_status_text() -> String {
 pub(crate) fn net_connecting_status_text() -> String {
     "Connecting to your town…".to_string()
 }
-/// Grey icon: no connection to your town.
-pub(crate) fn net_lost_status_text() -> String {
-    "No connection to your town".to_string()
+/// Grey icon: no other member is on the line. `others` is the number of other members of the town.
+pub(crate) fn net_lost_status_text(others: u32) -> String {
+    match others {
+        0 => "Only you in your town for now",
+        1 => "The other member is offline",
+        _ => "All other members are offline",
+    }
+    .to_string()
 }
 
 // ---- The "Open" item and its hints ----
@@ -282,14 +308,16 @@ pub const HIDDEN_ICON_LATER_TEXT: &str = "Not now";
 /// Title: a selected exit stopped answering.
 pub(crate) const EXIT_LOST_TITLE: &str = "Exit offline";
 /// Body: the named exits cannot be reached.
-pub(crate) fn exit_lost_body(names: &str) -> String {
-    format!("{names} can't be reached.")
+pub(crate) fn exit_lost_body(names: &str, strict: bool) -> String {
+    let mut tail = sites_without_exit(strict).to_string();
+    tail[..1].make_ascii_uppercase();
+    format!("{names} can't be reached. {tail}.")
 }
 /// Title: the exit that was lost answers again.
 pub(crate) const EXIT_BACK_TITLE: &str = "Exit is back";
-/// Body: the named exits are reachable again.
+/// Body: the named exits, which are online now, can be reached again.
 pub(crate) fn exit_back_body(names: &str) -> String {
-    format!("{names} is reachable again.")
+    format!("{names} can be reached again.")
 }
 /// Title: the node has been offline for a long time.
 pub(crate) const OFFLINE_TITLE: &str = "No connection";

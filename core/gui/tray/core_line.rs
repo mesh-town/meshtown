@@ -118,7 +118,7 @@ impl Core {
     fn offline_tail(&self) -> String {
         self.offline_nets
             .iter()
-            .map(|label| no_connection_tail(label))
+            .map(|(label, others)| no_connection_tail(label, *others))
             .collect()
     }
 

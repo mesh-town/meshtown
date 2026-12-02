@@ -26,5 +26,8 @@ async fn lost_exit_notice_reaches_notify_fn_once() {
     let notices = taps.notices();
     assert_eq!(notices.len(), 1, "{notices:?}");
     assert_eq!(notices[0].title, EXIT_LOST_TITLE);
-    assert_eq!(notices[0].body, "Berlin can't be reached.");
+    assert_eq!(
+        notices[0].body,
+        "Berlin can't be reached. Sites open directly and see where you really are."
+    );
 }

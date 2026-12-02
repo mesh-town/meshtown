@@ -111,6 +111,8 @@ pub(super) struct Poller {
     pub(super) token_path: PathBuf,
     /// Proxy from the settings and tray flags, for the grey views and for the "off" reason on a live node.
     pub(super) proxy: ProxyState,
+    /// `socks.strict` of the settings file: the words of the line for a stopped node.
+    pub(super) socks_strict: bool,
     pub(super) spawn: Box<dyn FnMut() -> std::io::Result<Child> + Send>,
     pub(super) send_view: Box<dyn Fn(View) + Send>,
     pub(super) send_exit_menu: Box<dyn Fn(ExitMenu) + Send>,

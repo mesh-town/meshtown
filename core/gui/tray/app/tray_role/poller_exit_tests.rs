@@ -86,6 +86,7 @@ mod send_exit_edit_round_trip {
         let poller = Poller {
             port,
             proxy: ProxyState::Off(ProxyOff::DisabledInSettings),
+            socks_strict: false,
             token_path: token_path.clone(),
             spawn: Box::new(|| panic!("spawn must not be called in the exits edit test")),
             send_view: Box::new(|_v| {}),

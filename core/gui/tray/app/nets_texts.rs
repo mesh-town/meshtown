@@ -8,18 +8,37 @@ pub(crate) const JOINING_TITLE: &str = "New town — joining…";
 /// The "Invite a member" item of a network submenu.
 pub(crate) const NET_INVITE_TEXT: &str = "Invite a member";
 
-/// The submenu header of an online network: `friends — 2 of 3 online, 1 to confirm`.
+/// Who is in the town and who is online, counted without this computer: `only you`,
+/// `you and 1 other, online`, `you and 5 others, 3 online`.
+pub(crate) fn peers_who_text(online: u32, total: u32) -> String {
+    if total == 0 {
+        return "only you".to_string();
+    }
+    let noun = if total == 1 { "other" } else { "others" };
+    let who = format!("you and {total} {noun}, ");
+    match (online == total, total) {
+        (false, _) => format!("{who}{online} online"),
+        (true, 1) => format!("{who}online"),
+        (true, 2) => format!("{who}both online"),
+        (true, _) => format!("{who}all online"),
+    }
+}
+
+/// The submenu header of an online network: `friends — you and 3 others, 2 online, 1 to accept`.
 pub(crate) fn net_title_text(label: &str, online: u32, total: u32, admitting: u32) -> String {
-    let base = format!("{label} — {online} of {total} online");
+    let base = format!("{label} — {}", peers_who_text(online, total));
     match admitting {
         0 => base,
         n => format!("{base}, {n} to accept"),
     }
 }
 
-/// The submenu header of a network without a connection.
-pub(crate) fn net_offline_title_text(label: &str) -> String {
-    format!("{label} — no connection")
+/// The submenu header of a network where no other member is online; `others` is the number of other members.
+pub(crate) fn net_offline_title_text(label: &str, others: u32) -> String {
+    match others {
+        0 => format!("{label} — only you"),
+        _ => format!("{label} — other members are offline"),
+    }
 }
 
 /// The tail of a header for an admin of the network: ` · you're an admin`; a member gets none.
@@ -82,9 +101,12 @@ pub(crate) fn admit_text(label: &str) -> String {
     format!("A computer is waiting to join \"{label}\". Open Members…")
 }
 
-/// The icon hint tail for a network that lost its connection.
-pub(crate) fn no_connection_tail(label: &str) -> String {
-    format!(" · {label}: no connection")
+/// The icon hint tail for a network where no other member is online.
+pub(crate) fn no_connection_tail(label: &str, others: u32) -> String {
+    match others {
+        0 => format!(" · {label}: only you"),
+        _ => format!(" · {label}: other members are offline"),
+    }
 }
 
 #[cfg(test)]
