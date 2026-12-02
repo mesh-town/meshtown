@@ -13,7 +13,7 @@ describe("selectOptions", () => {
   it("in the app: access options name this phone", () => {
     vi.stubGlobal("navigator", { userAgent: APP_UA });
     assert.deepEqual(labels("web.access", "localhost"), ["From this phone only", "From this phone and the local network"]);
-    assert.deepEqual(labels("socks.access", "localhost"), ["This phone only", "Local network devices (TV, phone)"]);
+    assert.deepEqual(labels("socks.access", "localhost"), ["This phone only", "Devices in the local network (TV, phone)"]);
   });
 
   it("in the app: an unknown value is appended after the translated options", () => {
@@ -26,6 +26,6 @@ describe("selectOptions", () => {
   it("on a desktop: the labels are as before", () => {
     vi.stubGlobal("navigator", { userAgent: DESKTOP_UA });
     assert.deepEqual(labels("web.access", "localhost"), ["From this computer only", "From this computer and the local network"]);
-    assert.deepEqual(labels("socks.access", "localnet"), ["This computer only", "Local network devices (TV, phone)"]);
+    assert.deepEqual(labels("socks.access", "localnet"), ["This computer only", "Devices in the local network (TV, phone)"]);
   });
 });

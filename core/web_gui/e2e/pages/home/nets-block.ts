@@ -58,7 +58,7 @@ export class NetsBlock {
   readonly hereNote: Locator;
   // no anchor: the line "From the same networks as the proxy" in "Settings → Page", no role or label, `same-nets`
   readonly sameNets: Locator;
-  /** The mode lists in Settings: "Who can use the proxy" (main) and "Who can access the settings page" (for a specialist). */
+  /** The mode lists in Settings: "Devices that can use Mesh Town" (main) and "Who can access the settings page" (for a specialist). */
   readonly socksAccess: Locator;
   readonly webAccess: Locator;
 
@@ -71,7 +71,7 @@ export class NetsBlock {
     this.autoNote = page.locator('#nets-auto-note');
     this.hereNote = page.locator('#nets-here-note');
     this.sameNets = page.locator('#same-nets');
-    this.socksAccess = page.getByRole('combobox', { name: 'Who can use the proxy' });
+    this.socksAccess = page.getByRole('combobox', { name: 'Devices that can use Mesh Town' });
     this.webAccess = page.getByRole('combobox', { name: 'Who can access the settings page' });
   }
 
