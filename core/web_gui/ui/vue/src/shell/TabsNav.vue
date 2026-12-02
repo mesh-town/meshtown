@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The tab bar: the network logo and the tab links (on a narrow screen Diagnostics and Log go under a "More" menu);
+// The tab bar: the network logo and the tab links (on a narrow screen Diagnostics goes under a "More" menu);
 // the active one scrolls into the visible part.
 import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
 import { useNarrow } from "../common/use-narrow.ts";
@@ -53,7 +53,7 @@ const marked = (id: string): boolean => id === "settings" && props.dirty;
       :aria-controls="'sec-' + v.id"
       :aria-selected="active === v.id ? 'true' : 'false'"
       :title="marked(v.id) ? SHELL_TAB_UNSAVED : undefined"
-    >{{ viewTab(v, narrow) }}<span v-if="v.id === 'peers' && votes > 0" class="chip" :aria-label="chipLabel(votes)" :title="CHIP_TITLE">{{ votes }}</span></a>
+    >{{ viewTab(v) }}<span v-if="v.id === 'peers' && votes > 0" class="chip" :aria-label="chipLabel(votes)" :title="CHIP_TITLE">{{ votes }}</span></a>
     <div v-if="split.more.length > 0" ref="moreBox" class="tab-more">
       <button type="button" class="tab tab-more-btn" :class="{ active: !!activeMore }" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" @click="menuOpen = !menuOpen"><span class="tab-more-text">{{ moreLabel }}</span><span aria-hidden="true">&nbsp;▾</span></button>
       <div v-if="menuOpen" class="tab-menu" role="menu">

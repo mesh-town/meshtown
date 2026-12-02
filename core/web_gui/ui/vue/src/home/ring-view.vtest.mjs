@@ -23,8 +23,7 @@ describe("ringView", () => {
   it("legend — by roles with members", () => {
     expect(ringView(snap(), "green").legend).toEqual([
       { role: "via", text: "Your exit: Exit", relayed: false },
-      { role: "online", text: "Also online: 1", relayed: false },
-      { role: "offline", text: "Offline: 1", relayed: false },
+      { role: "online", text: "2 of 3 members online", relayed: false },
     ]);
   });
 

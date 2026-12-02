@@ -34,7 +34,7 @@ describe("TabsNav on a narrow screen", () => {
 
     it("has no sections of the menu among the main tabs", () => {
       const { nav } = setup({ active: "home" });
-      for (const id of ["ports", "network", "log"]) expect(nav.find("[role=tab]#tab-" + id).exists(), id).toBe(false);
+      for (const id of ["ports", "network"]) expect(nav.find("[role=tab]#tab-" + id).exists(), id).toBe(false);
     });
   });
 
@@ -44,13 +44,13 @@ describe("TabsNav on a narrow screen", () => {
       expect(menuOpen(nav)).toBe(false);
     });
 
-    it("opens on click and lists Diagnostics and Log as links to their sections", async () => {
+    it("opens on click and lists Diagnostics as a link to its section", async () => {
       const { nav } = setup({ active: "home" });
       await moreButton(nav).trigger("click");
       const items = nav.get("[role=menu]").findAll("[role=menuitem]");
-      expect(items.map((i) => i.text())).toEqual(["Diagnostics", "Log"]);
-      expect(items.map((i) => i.attributes("id"))).toEqual(["tab-network", "tab-log"]);
-      expect(items.map((i) => i.attributes("href"))).toEqual(["#network", "#log"]);
+      expect(items.map((i) => i.text())).toEqual(["Diagnostics"]);
+      expect(items.map((i) => i.attributes("id"))).toEqual(["tab-network"]);
+      expect(items.map((i) => i.attributes("href"))).toEqual(["#network"]);
     });
 
     it("a second click on \"More\" closes it", async () => {
@@ -84,8 +84,8 @@ describe("TabsNav on a narrow screen", () => {
 
   describe("the active section is under \"More\"", () => {
     it("the button is active and named after the section, ordinary tabs are not active", () => {
-      const { nav } = setup({ active: "log" });
-      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("Log ▾");
+      const { nav } = setup({ active: "network" });
+      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("Diagnostics ▾");
       expect(moreButton(nav).classes()).toContain("active");
       for (const t of nav.findAll("[role=tab]").filter((t) => !t.text().includes("▾"))) {
         expect(t.classes(), t.text()).not.toContain("active");
@@ -118,12 +118,12 @@ describe("TabsNav on a narrow screen", () => {
   });
 
   describe("the window is resized", () => {
-    it("growing to a wide window brings back the logo and all six tabs", async () => {
+    it("growing to a wide window brings back the logo and all five tabs", async () => {
       const { nav, media } = setup({ active: "home" });
       media.change(false);
       await nav.vm.$nextTick();
       expect(nav.find(".tabs-brand").exists()).toBe(true);
-      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"]);
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Sites", "Diagnostics", "Settings"]);
       expect(moreButton(nav)).toBeUndefined();
     });
   });
@@ -148,7 +148,7 @@ function tabLabels(nav) {
   return nav.findAll("[role=tab]").map((t) => t.text().replace(/\d+$/, "")).filter((t) => !t.includes("▾"));
 }
 
-/** The "More ▾" / "Log ▾" button: the first button or link of the strip whose text ends with the arrow. */
+/** The "More ▾" / "Diagnostics ▾" button: the first button or link of the strip whose text ends with the arrow. */
 function moreButton(nav) {
   return nav.findAll("button, a, [role=tab]").find((e) => e.text().endsWith("▾"));
 }

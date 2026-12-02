@@ -3,12 +3,12 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  NARROW_MORE, SECTIONS, SECTION_VIEWS, openableSection, parseHash, peersHash, peersTail, pickPeersTab, sectionViews, splitTabs,
+  diagHash, diagTabOf, NARROW_MORE, SECTIONS, SECTION_VIEWS, openableSection, parseHash, peersHash, peersTail, pickPeersTab, sectionViews, splitTabs,
 } from "./nav.ts";
 
 describe("parseHash", () => {
   it("a known section in the hash — its name, with the hash sign and without", () => {
-    assert.equal(parseHash("#log"), "log");
+    assert.equal(parseHash("#network"), "network");
     assert.equal(parseHash("home"), "home");
   });
 
@@ -26,14 +26,14 @@ describe("parseHash", () => {
 });
 
 describe("SECTION_VIEWS", () => {
-  it("seven sections in tab order, ports is not one of them", () => {
-    assert.deepEqual(SECTIONS, ["home", "peers", "apps", "domains", "network", "log", "settings"]);
+  it("six sections in tab order, ports is not one of them", () => {
+    assert.deepEqual(SECTIONS, ["home", "peers", "apps", "domains", "network", "settings"]);
     assert.deepEqual(SECTION_VIEWS.map((v) => v.id), SECTIONS);
   });
 
   it("tab labels: the peers section is called Networks", () => {
     assert.deepEqual(SECTION_VIEWS.map((v) => v.tab), [
-      "Home", "Towns", "Apps", "Site checks", "Diagnostics", "Log", "Settings",
+      "Home", "Towns", "Apps", "Sites", "Diagnostics", "Settings",
     ]);
   });
 
@@ -59,21 +59,38 @@ describe("sectionViews", () => {
 });
 
 describe("openableSection", () => {
-  it("a computer opens any known section", () => assert.equal(openableSection("#log", false), "log"));
+  it("a computer opens any known section", () => assert.equal(openableSection("#log", false), "network"));
   it("the phone app sends a hidden section to Home", () => assert.equal(openableSection("#log", true), "home"));
   it("the phone app keeps a visible section", () => assert.equal(openableSection("#peers", true), "peers"));
   it("garbage goes to Home", () => assert.equal(openableSection("#bogus", false), "home"));
 });
 
-describe("splitTabs", () => {
-  it("the \"More\" sections are diagnostics and log", () => {
-    assert.deepEqual(NARROW_MORE, ["network", "log"]);
+describe("top bar", () => {
+  it("top bar has five sections without Log, plus Apps when the VPN is there", () => {
+    const ids = sectionViews(false, false).map((v) => v.id);
+    assert.deepEqual(ids, ["home", "peers", "domains", "network", "settings"]);
+    assert.ok(!SECTIONS.includes("log"));
   });
 
-  it("on a computer with the VPN — five main tabs and two under \"More\", in tab order", () => {
+  it("old #log hash opens Diagnostics Log tab", () => {
+    assert.equal(parseHash("#log"), "network");
+    assert.equal(diagTabOf("#log"), "log");
+    assert.equal(diagTabOf("#network"), "status");
+    assert.equal(diagTabOf(""), "status");
+    assert.equal(diagHash("log"), "#log");
+    assert.equal(diagHash("status"), "#network");
+  });
+});
+
+describe("splitTabs", () => {
+  it("the \"More\" section is diagnostics", () => {
+    assert.deepEqual(NARROW_MORE, ["network"]);
+  });
+
+  it("on a computer with the VPN — five main tabs and one under \"More\", in tab order", () => {
     const { main, more } = splitTabs(sectionViews(false));
     assert.deepEqual(main.map((v) => v.id), ["home", "peers", "apps", "domains", "settings"]);
-    assert.deepEqual(more.map((v) => v.id), ["network", "log"]);
+    assert.deepEqual(more.map((v) => v.id), ["network"]);
   });
 
   it("in the phone app — nothing is left for \"More\"", () => {

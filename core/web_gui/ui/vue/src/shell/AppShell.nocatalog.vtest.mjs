@@ -1,7 +1,7 @@
 /* The header and "Home" with an unavailable address directory: in one snapshot `#status-line` and
  * `#home-net-status` name the same network state. The node has been running for a long time (`node.uptime_sec` ≥ 60 s), itself reported
  * `transport.dht.joined === false`, none of the others are online — "Home" names both "offline" and the unavailable directory; the header says
- * "members can't find you automatically" only when there are no other rows, otherwise "offline". The words are verbatim. The whole page on a mock node. */
+ * "no other members yet" only when there are no other rows, otherwise "offline". The words are verbatim. The whole page on a mock node. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_PEER_ONE, DEMO_PEER_TWO, demoConfig, demoState } from "../testing/demo-node.mjs";
@@ -13,10 +13,10 @@ afterEach(unmountPage);
 
 describe("the node has been running for a long time (120 s), the directory is not connected (joined: false), no others online", () => {
   describe("only you in the network", () => {
-    it("the header \"… · members can't find you automatically\", the status on \"Home\" is hidden (the counter invites)", async () => {
+    it("the header \"… · no other members yet\", the status on \"Home\" is hidden (the counter invites)", async () => {
       const page = await setup({ peers: selfAndOffline(0) });
 
-      expect(page.header()).toMatch(/ · members can't find you automatically$/);
+      expect(page.header()).toMatch(/ · no other members yet$/);
       expect(page.statusShown()).toBe(false);
       expect(page.status()).toBe("");
     });
@@ -50,7 +50,7 @@ describe("the node has been running for a long time (120 s), the directory is no
     it("no others — the header names the unavailable directory, \"Home\" has no status, no \"loading\"", async () => {
       const page = await setup({ peers: selfAndOffline(0) });
 
-      expect(page.header()).toContain("members can't find you automatically");
+      expect(page.header()).toContain("no other members yet");
       expect(page.status()).toBe("");
       expect((page.header() + page.status()).toLowerCase()).not.toContain("loading town data");
     });
@@ -79,11 +79,11 @@ describe("another is online, the directory is not connected (joined: false), the
 });
 
 describe("the node started recently (30 s), the directory is not connected", () => {
-  it("the header \"… · loading town data…\", \"Home\" \"Loading town data…\"", async () => {
+  it("the header \"… · Loading…\", \"Home\" \"Loading…\"", async () => {
     const page = await setup({ peers: selfAndOffline(1), uptime: 30 });
 
-    expect(page.header()).toMatch(/ · loading town data…$/);
-    expect(page.status()).toBe("Loading town data…");
+    expect(page.header()).toMatch(/ · Loading…$/);
+    expect(page.status()).toBe("Loading…");
   });
 });
 

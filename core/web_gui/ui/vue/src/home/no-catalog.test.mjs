@@ -10,7 +10,7 @@ import { createConn } from "../shell/conn.ts";
 import { othersOnlineText, statusLine } from "../shell/status-line.ts";
 import { membersCountText, netStatusText } from "./home-words.ts";
 
-const HEADER_TAIL = "members can't find you automatically";
+const HEADER_TAIL = "no other members yet";
 const ALONE =
   "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
 const ONE_OFFLINE =
@@ -125,12 +125,12 @@ describe("address directory connected (joined: true), node running for a long ti
 });
 
 describe("node started recently (30 s), no directory — still \"loading\"", () => {
-  it("Home: \"Loading town data…\"", () => {
-    assert.equal(setup({ others: 1, uptime: 30 }).statusText(), "Loading town data…");
+  it("Home: \"Loading…\"", () => {
+    assert.equal(setup({ others: 1, uptime: 30 }).statusText(), "Loading…");
   });
 
-  it("header: \"loading town data…\"", () => {
-    assert.equal(setup({ others: 1, uptime: 30 }).headerTail(), "loading town data…");
+  it("header: \"Loading…\"", () => {
+    assert.equal(setup({ others: 1, uptime: 30 }).headerTail(), "Loading…");
   });
 });
 

@@ -1,9 +1,9 @@
-/* Navigation: seven sections, tab order and the address hash. */
+/* Navigation: six sections, tab order and the address hash. */
 
 import type { NetSub } from "./net-subs.ts";
-import { SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_DOMAINS_NARROW, SHELL_TAB_HOME, SHELL_TAB_LOG, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
+import { SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_HOME, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
 
-export type SectionId = "home" | "peers" | "apps" | "domains" | "network" | "log" | "settings";
+export type SectionId = "home" | "peers" | "apps" | "domains" | "network" | "settings";
 interface SectionView {
   id: SectionId;
   tab: string;
@@ -16,12 +16,11 @@ export const SECTION_VIEWS: SectionView[] = [
   { id: "apps", tab: SHELL_TAB_APPS, title: SHELL_TAB_APPS },
   { id: "domains", tab: SHELL_TAB_DOMAINS, title: SHELL_TAB_DOMAINS },
   { id: "network", tab: SHELL_TAB_NETWORK, title: SHELL_TAB_NETWORK },
-  { id: "log", tab: SHELL_TAB_LOG, title: SHELL_TAB_LOG },
   { id: "settings", tab: SHELL_TAB_SETTINGS, title: SHELL_TAB_SETTINGS },
 ];
 
 // Sections the phone app does not show.
-const APP_HIDDEN: SectionId[] = ["apps", "domains", "network", "log"];
+const APP_HIDDEN: SectionId[] = ["apps", "domains", "network"];
 
 // Without the VPN on this build (`tunnel.available` false) there is no Apps tab either.
 export const sectionViews = (inApp: boolean, tunnel = true): SectionView[] =>
@@ -34,6 +33,7 @@ export const SECTIONS: SectionId[] = SECTION_VIEWS.map((v) => v.id);
 export function parseHash(hash: string | null | undefined): SectionId | null {
   const h = (hash || "").replace(/^#/, "");
   if (h.startsWith("peers/")) return "peers";
+  if (h === "log") return "network";
   return SECTIONS.find((id) => id === h) ?? null;
 }
 
@@ -65,7 +65,7 @@ export function openableSection(hash: string | null | undefined, inApp: boolean,
 }
 
 // Sections that live under the "More" menu on a narrow screen.
-export const NARROW_MORE: SectionId[] = ["network", "log"];
+export const NARROW_MORE: SectionId[] = ["network"];
 
 // Splits the tab list into the ordinary tabs and the ones under "More".
 export function splitTabs(views: SectionView[]): { main: SectionView[]; more: SectionView[] } {
@@ -75,6 +75,14 @@ export function splitTabs(views: SectionView[]): { main: SectionView[]; more: Se
   };
 }
 
-// The tab text and heading of a section; "Site checks" is shortened to "Sites" on a narrow screen.
-export const viewTab = (v: SectionView, narrow: boolean): string => (narrow && v.id === "domains" ? SHELL_TAB_DOMAINS_NARROW : v.tab);
-export const viewTitle = (v: SectionView, narrow: boolean): string | null => (v.title === null ? null : viewTab({ ...v, tab: v.title }, narrow));
+// The tab text and heading of a section.
+export const viewTab = (v: SectionView): string => v.tab;
+export const viewTitle = (v: SectionView): string | null => v.title;
+
+export type DiagTab = "status" | "log";
+
+// The Diagnostics tab for an address hash: the old `#log` address opens the Log tab.
+export const diagTabOf = (hash: string | null | undefined): DiagTab => ((hash || "").replace(/^#/, "") === "log" ? "log" : "status");
+
+// The address hash that opens a Diagnostics tab.
+export const diagHash = (tab: DiagTab): string => (tab === "log" ? "#log" : "#network");

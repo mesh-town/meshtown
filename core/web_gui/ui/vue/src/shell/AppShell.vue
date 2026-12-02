@@ -9,7 +9,6 @@ import type { Store } from "../core/store.ts";
 import AppsSection from "../apps/AppsSection.vue";
 import DomainsSection from "../domains/DomainsSection.vue";
 import HomeSection from "../home/HomeSection.vue";
-import LogSection from "../log/LogSection.vue";
 import DiagnosticsSection from "../network/DiagnosticsSection.vue";
 import PeersSection from "../peers/PeersSection.vue";
 import LoginScreen from "../login/LoginScreen.vue";
@@ -26,7 +25,6 @@ import OverloadStrip from "./OverloadStrip.vue";
 import { inAppPage } from "../home/browser-setup.ts";
 import { sectionViews, viewTitle } from "./nav.ts";
 import type { SectionId } from "./nav.ts";
-import { useNarrow } from "../common/use-narrow.ts";
 import { useFavicon } from "./use-favicon.ts";
 import { SHELL_NO_STORE } from "./shell-texts.ts";
 import { useShell } from "./use-shell.ts";
@@ -34,14 +32,12 @@ import { useGallery } from "./use-gallery.ts";
 import UiGallery from "../common/ui/UiGallery.vue";
 
 const views = computed(() => sectionViews(inAppPage(), store.config?.tunnel?.available === true));
-const narrow = useNarrow();
 const VIEWS: Record<SectionId, Component> = {
   home: HomeSection,
   apps: AppsSection,
   peers: PeersSection,
   domains: DomainsSection,
   network: DiagnosticsSection,
-  log: LogSection,
   settings: SettingsSection,
 };
 
@@ -84,7 +80,7 @@ function onLoggedIn(): void {
             :aria-labelledby="'tab-' + v.id"
             :hidden="gallery || store.activeSection !== v.id"
           >
-            <h2 v-if="v.title" class="tab-title">{{ viewTitle(v, narrow) }}</h2>
+            <h2 v-if="v.title" class="tab-title">{{ viewTitle(v) }}</h2>
             <component :is="VIEWS[v.id]" />
           </section>
           <UiGallery v-if="gallery" />

@@ -204,7 +204,7 @@ test.describe('ui kit', () => {
       const views: [string, () => Promise<void>][] = [
         ['services', async () => { await app.tabs.open('peers'); await subs.open('services'); await expect(page.locator('#ports-own-tbody')).toBeAttached(); }],
         ['domains', async () => { await app.tabs.open('domains'); await expect(page.locator('#domain-add-btn')).toBeVisible(); }],
-        ['log', async () => { await app.tabs.open('log'); await expect(page.locator('#logwin')).toBeVisible(); }],
+        ['log', async () => { await app.openLog(); await expect(page.locator('#logwin')).toBeVisible(); }],
         ['network', async () => { await app.tabs.open('network'); await expect(page.locator('#diagnostics-root')).toBeVisible(); }],
       ];
       for (const [name, open] of views) {

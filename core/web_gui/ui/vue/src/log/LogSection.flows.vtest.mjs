@@ -18,7 +18,11 @@ const pause = (wrapper) => wrapper.get("#log-pause-btn");
 
 async function openLog(node) {
   const { wrapper } = await mountPage(node);
-  await openTab(wrapper, "log");
+  await openTab(wrapper, "network");
+  await wrapper.get("#diag-tab-log").trigger("click"); // writes `#log`; happy-dom does not fire `hashchange` itself
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+  await vi.advanceTimersByTimeAsync(0);
+  await settle();
   return wrapper;
 }
 

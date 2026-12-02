@@ -33,7 +33,7 @@ describe("DomainsSection", () => {
 
   it("\"Site checks\" table: a row per site, marks by column", () => {
     const { wrapper } = mountDomains();
-    const table = wrapper.get('table[aria-label="Site checks"]');
+    const table = wrapper.get('table[aria-label="Sites"]');
     const rows = table.findAll("tbody tr");
     expect(rows).toHaveLength(2);
     expect(rows[0].text()).toContain("example.org");

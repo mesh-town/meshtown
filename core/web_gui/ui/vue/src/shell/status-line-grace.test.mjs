@@ -1,16 +1,16 @@
-/* The "loading town data" period in the header tail and "members can't find you automatically" (
+/* The "loading town data" period in the header tail and "no other members yet" (
  * `othersOnlineText(state)`). The address directory is not connected and the node started recently (`node.uptime_sec` < 60 s,
- * unknown also counts as "recently") — "loading town data…"; a long-running node (≥ 60 s) with `transport.dht.joined === false`,
- * with no other rows — "members can't find you automatically", and with known but offline ones — "offline" (Home names the directory); a long-running node without transport in the snapshot speaks from
+ * unknown also counts as "recently") — "Loading…"; a long-running node (≥ 60 s) with `transport.dht.joined === false`,
+ * with no other rows — "no other members yet", and with known but offline ones — "offline" (Home names the directory); a long-running node without transport in the snapshot speaks from
  * what the node knows. An online member is always "N members online". */
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { othersOnlineText } from "./status-line.ts";
 
-const LOADING = "loading town data…";
+const LOADING = "Loading…";
 
-const NO_CATALOG = "members can't find you automatically";
+const NO_CATALOG = "no other members yet";
 
 // What the header says when there is no address directory, by node uptime: `noTransport` — the snapshot has no transport
 // ("unknown"), `notJoined` — the node reported joined: false.
@@ -103,16 +103,16 @@ describe("othersOnlineText and the loading period", () => {
     }
   });
 
-  describe("60 s boundary, directory not connected (joined: false): 59 — still loading, 60 — already \"members can't find you automatically\"", () => {
-    it("59 s, no other members — \"loading town data…\"", () => {
+  describe("60 s boundary, directory not connected (joined: false): 59 — still loading, 60 — already \"no other members yet\"", () => {
+    it("59 s, no other members — \"Loading…\"", () => {
       assert.equal(othersOnlineText({ peers: [SELF], transport: dht(false), node: { uptime_sec: 59 } }), LOADING);
     });
 
-    it("60 s, no other members — \"members can't find you automatically\"", () => {
+    it("60 s, no other members — \"no other members yet\"", () => {
       assert.equal(othersOnlineText({ peers: [SELF], transport: dht(false), node: { uptime_sec: 60 } }), NO_CATALOG);
     });
 
-    it("59 s, another member offline — \"loading town data…\"", () => {
+    it("59 s, another member offline — \"Loading…\"", () => {
       assert.equal(othersOnlineText({ peers: [SELF, OFFLINE], transport: dht(false), node: { uptime_sec: 59 } }), LOADING);
     });
 
@@ -122,7 +122,7 @@ describe("othersOnlineText and the loading period", () => {
   });
 
   describe("60 s boundary, no transport in the snapshot: the header says nothing about the directory", () => {
-    it("59 s, no other members — \"loading town data…\"", () => {
+    it("59 s, no other members — \"Loading…\"", () => {
       assert.equal(othersOnlineText({ peers: [SELF], node: { uptime_sec: 59 } }), LOADING);
     });
 
@@ -136,11 +136,11 @@ describe("othersOnlineText and the loading period", () => {
   });
 
   describe("uptime unknown, directory not connected (joined: false)", () => {
-    it("no node in the snapshot — \"loading town data…\": no uptime, no directory phrase", () => {
+    it("no node in the snapshot — \"Loading…\": no uptime, no directory phrase", () => {
       assert.equal(othersOnlineText({ peers: [SELF, OFFLINE], transport: dht(false) }), LOADING);
     });
 
-    it("uptime_sec is null — \"loading town data…\"", () => {
+    it("uptime_sec is null — \"Loading…\"", () => {
       assert.equal(othersOnlineText({ peers: [SELF], transport: dht(false), node: { uptime_sec: null } }), LOADING);
     });
   });
@@ -154,7 +154,7 @@ describe("othersOnlineText and the loading period", () => {
       assert.equal(othersOnlineText({ peers: [SELF, OFFLINE, OFFLINE], transport: dht(false), node: { uptime_sec: 7200 } }), "all other members are offline");
     });
 
-    it("the directory record existed before (record.published) — also \"members can't find you automatically\"", () => {
+    it("the directory record existed before (record.published) — also \"no other members yet\"", () => {
       const transport = { ...dht(false), record: { published: true, ttl_sec: 3600 } };
       assert.equal(othersOnlineText({ peers: [SELF], transport, node: { uptime_sec: 7200 } }), NO_CATALOG);
     });
@@ -164,7 +164,7 @@ describe("othersOnlineText and the loading period", () => {
     });
   });
 
-  describe("the snapshot does not say a strict `false` about the directory — \"unknown\", \"members can't find you automatically\" is not said", () => {
+  describe("the snapshot does not say a strict `false` about the directory — \"unknown\", \"no other members yet\" is not said", () => {
     const unknownCatalogs = [
       { label: "transport present, no dht", transport: {} },
       { label: "dht is null", transport: { dht: null } },
@@ -195,11 +195,11 @@ describe("othersOnlineText and the loading period", () => {
       assert.equal(othersOnlineText({ peers: [SELF, { online: false }], node: { uptime_sec: 3600 } }), "the other member is offline");
     });
 
-    it("peers not set, joined: false — \"members can't find you automatically\"", () => {
+    it("peers not set, joined: false — \"no other members yet\"", () => {
       assert.equal(othersOnlineText({ transport: dht(false), node: { uptime_sec: 3600 } }), NO_CATALOG);
     });
 
-    it("peers empty, joined: false — \"members can't find you automatically\"", () => {
+    it("peers empty, joined: false — \"no other members yet\"", () => {
       assert.equal(othersOnlineText({ peers: [], transport: dht(false), node: { uptime_sec: 3600 } }), NO_CATALOG);
     });
 

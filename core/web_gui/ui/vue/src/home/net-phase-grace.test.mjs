@@ -199,7 +199,7 @@ describe("netStatusText and the loading deadline", () => {
   const NO_CATALOG_ALONE = "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
   const NO_CATALOG_ONE = "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
   const NO_CATALOG_ALL = "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
-  const LOADING = "Loading town data…";
+  const LOADING = "Loading…";
   // `settled` — the text of a long-running node by the directory key: noTransport — "unknown", notJoined — "unavailable", joined — connected.
   const snapshots = [
     { others: "no others", peers: () => [self()], settled: { noTransport: ALONE_INVITE_TEXT, notJoined: NO_CATALOG_ALONE, joined: ALONE_INVITE_TEXT } },
@@ -224,17 +224,17 @@ describe("netStatusText and the loading deadline", () => {
             assert.equal(got, settled);
           });
 
-          it("node started 10 s ago — \"Loading town data…\"", () => {
+          it("node started 10 s ago — \"Loading…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over(), node: { uptime_sec: 10 } }));
             assert.equal(got, LOADING);
           });
 
-          it("node running for 59 s — still \"Loading town data…\"", () => {
+          it("node running for 59 s — still \"Loading…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over(), node: { uptime_sec: 59 } }));
             assert.equal(got, LOADING);
           });
 
-          it("deadline unknown (no node) — \"Loading town data…\"", () => {
+          it("deadline unknown (no node) — \"Loading…\"", () => {
             const got = netStatusText(state({ peers: snap.peers(), ...catalog.over() }));
             assert.equal(got, LOADING);
           });

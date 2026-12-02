@@ -10,7 +10,7 @@ import AppShell from "./AppShell.vue";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
-const NAMES = ["Home", "Towns", "Site checks", "Diagnostics", "Log", "Settings"];
+const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings"];
 let mounted;
 
 beforeEach(() => {
@@ -28,23 +28,23 @@ afterEach(() => {
 
 describe("AppShell", () => {
   describe("tabs and panels", () => {
-    it("six role=tab tabs and six tabpanels named after the tabs, the second is Networks", async () => {
+    it("five role=tab tabs and five tabpanels named after the tabs, the second is Networks", async () => {
       const { wrapper } = await mountShell();
       expect(wrapper.findAll("#tabs [role=tab]").map((t) => t.text())).toEqual(NAMES);
       const panels = wrapper.findAll("[role=tabpanel][id^=sec-]");
-      expect(panels).toHaveLength(6);
+      expect(panels).toHaveLength(5);
       const labelled = panels.map((p) => wrapper.get("#" + p.attributes("aria-labelledby")).text());
       expect(labelled).toEqual(NAMES);
     });
 
     it("the active one by the store — aria-selected, the other panels hidden", async () => {
       const { wrapper, store } = await mountShell();
-      store.activeSection = "log";
+      store.activeSection = "network";
       await flushPromises();
-      expect(wrapper.get("#tab-log").attributes("aria-selected")).toBe("true");
+      expect(wrapper.get("#tab-network").attributes("aria-selected")).toBe("true");
       expect(wrapper.get("#tab-home").attributes("aria-selected")).toBe("false");
       const visible = wrapper.findAll("[role=tabpanel][id^=sec-]").filter((p) => p.attributes("hidden") === undefined);
-      expect(visible.map((p) => p.attributes("id"))).toEqual(["sec-log"]);
+      expect(visible.map((p) => p.attributes("id"))).toEqual(["sec-network"]);
     });
 
     it("the starting section — from the address hash", async () => {

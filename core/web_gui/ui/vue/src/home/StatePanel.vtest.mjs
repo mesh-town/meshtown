@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import StatePanel from "./StatePanel.vue";
+import { ringLegend } from "./ring-text.ts";
 
 describe("StatePanel", () => {
   it("draws nothing without a panel", () => {
@@ -57,6 +58,17 @@ describe("StatePanel > member ring", () => {
         expect.arrayContaining(["ring-legend-offline"]),
       ]);
       expect(items.map((li) => li.text())).toEqual(["Online: 1", "Offline: 1"]);
+    });
+
+    it("legend shows one N of M members online line", () => {
+      const members = [
+        { role: "via", label: "nas", idFull: "n", relayed: false },
+        { role: "online", label: "a", idFull: "a", relayed: true },
+        { role: "online", label: "b", idFull: "b", relayed: false },
+        { role: "offline", label: "c", idFull: "c", relayed: false },
+      ];
+      const w = mountWithRing({}, { members, center: { main: "3 of 4", sub: "online" }, legend: ringLegend(members) });
+      expect(w.findAll("ul.ring-legend > li").map((li) => li.text())).toEqual(["Your exit: nas", "3 of 4 members online"]);
       const sub = w.get(".state-sub").element;
       expect(sub.compareDocumentPosition(w.get("ul.ring-legend").element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

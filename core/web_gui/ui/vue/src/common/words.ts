@@ -140,7 +140,7 @@ export const ALONE_TEXT = "only you for now";
 export const ALONE_INVITE_TEXT = "Click \"Invite a member\". Send the invite. The new member appears here when they connect.";
 
 // Three network states: the header and Home take their words from here.
-export const NET_LOADING_TEXT = "loading town data…";
+export const NET_LOADING_TEXT = "Loading…";
 export const ALONE_INVITE_SHORT = "invite members";
 
 export function offlineOthersText(n: number): string {
@@ -148,7 +148,7 @@ export function offlineOthersText(n: number): string {
 }
 
 // The address directory is unavailable after 60 s of running: lead to an invite.
-export const NO_CATALOG_SHORT = "members can't find you automatically";
+export const NO_CATALOG_SHORT = "no other members yet";
 export const NO_CATALOG_INVITE_TEXT = NET_NAME + " can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
 
 export function noCatalogOthersText(n: number): string {

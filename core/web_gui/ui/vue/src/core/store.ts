@@ -25,6 +25,7 @@ interface StoreState {
   restartSlots: string[]; // slots with changes that need a restart
   notices: Notice[]; // notes the node keeps until they are acknowledged
   lead: string; // the leading slot: `state` and `members` are its
+  diagTab: "status" | "log"; // the Diagnostics tab, from the address only
   peersTab: string | null;
   netSub: NetSub; // the sub-tab of a network tab, from the address only
   source: "overview" | null; // which request the last accepted snapshot came from
@@ -51,6 +52,7 @@ export function createStore(): Store {
     restartSlots: [],
     notices: [],
     lead: "main",
+    diagTab: "status",
     peersTab: null,
     netSub: "members",
     source: null,

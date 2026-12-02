@@ -8,11 +8,9 @@ export const SHELL_NO_STORE = "AppShell: store not provided (STORE_KEY)";
 export const SHELL_TAB_HOME = "Home";
 export const SHELL_TAB_PEERS = "Towns";
 export const SHELL_TAB_APPS = "Apps";
-export const SHELL_TAB_DOMAINS = "Site checks";
-export const SHELL_TAB_DOMAINS_NARROW = "Sites";
+export const SHELL_TAB_DOMAINS = "Sites";
 export const SHELL_TAB_MORE = "More";
 export const SHELL_TAB_NETWORK = "Diagnostics";
-export const SHELL_TAB_LOG = "Log";
 export const SHELL_TAB_SETTINGS = "Settings";
 
 export const SHELL_RESTARTED = NET_NAME + " is responding again";

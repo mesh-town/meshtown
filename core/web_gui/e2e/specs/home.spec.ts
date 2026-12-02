@@ -4,7 +4,7 @@ import { WIZARD_TEXT } from '../pages/home/wizard';
 import { SECTIONS } from '../pages/tabs-bar';
 
 const VIEWPORT = { width: 1280, height: 800 };
-const TAB_LABELS = ['Home', /^Towns\d*$/, 'Site checks', 'Diagnostics', 'Log', 'Settings'];
+const TAB_LABELS = ['Home', /^Towns\d*$/, 'Sites', 'Diagnostics', 'Settings'];
 
 test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Advanced" and without #nav', async ({
   app,

@@ -11,6 +11,7 @@ export const HOME_EXIT_NOT_OFFERED = "not an exit";
 export const HOME_EXIT_OVERLOADED = " · overloaded";
 export const HOME_LINK_DIRECT = "direct";
 export const HOME_LINK_RELAY = "through another member";
+export const HOME_LINK_SLOWER = "slower route";
 export const rttMsText = (ms: number): string => ms + " ms";
 
 // browser-setup.ts
@@ -99,16 +100,18 @@ export const HOME_RING_ALONE = "only you";
 export const HOME_RING_NO_NET = "no town";
 export const ringViaGroupText = (n: number): string => `Exits: ${n}`;
 export const ringClientGroupText = (n: number): string => `Opening sites through you: ${n}`;
-export const ringOnlineGroupText = (n: number, alsoOnline = false): string => `${alsoOnline ? "Also online" : "Online"}: ${n}`;
-export const ringOnlineRelayedGroupText = (n: number): string => `Online through another member: ${n}`;
-export const ringOfflineGroupText = (n: number): string => `Offline: ${n}`;
+export const ringMembersOnlineText = (online: number, total: number): string => `${online} of ${total} ${total === 1 ? "member" : "members"} online`;
 export const ringViaLegendText = (label: string, relayed = false): string =>
   `Your exit: ${label}${relayed ? " — through another member" : ""}`;
+// The ring tooltip lines.
+export const TIP_EXIT_NONE = "Exit: not chosen";
+export const TIP_EXIT_RELAYED = " (slower route)";
+export const TIP_EXIT_BUSY = " (overloaded)";
+export const TIP_NO_MEMBERS = "No other members yet";
+export const tipExitLine = (names: string, notes: string): string => `Exit: ${names}${notes}`;
+const TIP_LIST_LABEL = { client: "Uses this computer as exit", online: "Online", offline: "Offline" } as const;
+export const tipListLine = (group: keyof typeof TIP_LIST_LABEL, names: string): string => `${TIP_LIST_LABEL[group]}: ${names}`;
 export const HOME_RING_RELAYING = "Passing traffic for other members";
-export const HOME_RING_SINGLE_VIA = "your exit, online";
-export const HOME_RING_SINGLE_ONLINE_RELAYED = "online through another member";
-export const HOME_RING_SINGLE_VIA_RELAYED = "your exit, online through another member";
-export const HOME_RING_SINGLE_CLIENT = "opens sites through you";
 
 // use-join.ts
 export const HOME_TITLE_CREATE = "Create a new town";
