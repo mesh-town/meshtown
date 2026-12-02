@@ -53,6 +53,10 @@ impl HostControl for HostSlots {
         self.proxy.get().and_then(|s| s.front())
     }
 
+    fn browser_probe_seen(&self, id: &str) -> bool {
+        self.proxy_front().is_some_and(|f| f.probes().seen(id))
+    }
+
     fn notices(&self) -> Vec<Notice> {
         self.notices.list()
     }

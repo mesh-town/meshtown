@@ -7,6 +7,7 @@ use crate::config::config_file::NetSlotId;
 use crate::exit::PeerConnPool;
 use crate::proxy::mesh::catalog::{addresses, devices, rows_of, Device};
 use crate::proxy::mesh::host::{host_url, MESH_SUFFIX};
+use crate::proxy::mesh::probe::ProbeBoard;
 use crate::proxy::ProxyConfig;
 use crate::transport::net::{PeerId, PORT};
 
@@ -47,22 +48,33 @@ impl MeshAddress {
 
 /// Published configuration of every running network; clones share the same map.
 #[derive(Clone, Default)]
-pub(crate) struct NetDirectory(Arc<RwLock<BTreeMap<NetSlotId, NetEntry>>>);
+pub(crate) struct NetDirectory {
+    map: Arc<RwLock<BTreeMap<NetSlotId, NetEntry>>>,
+    probes: ProbeBoard,
+}
 
 impl NetDirectory {
+    /// The browser probe marks the proxy has seen.
+    pub(crate) fn probes(&self) -> ProbeBoard {
+        self.probes.clone()
+    }
+
     pub(crate) fn put(&self, id: &NetSlotId, cfg: ProxyConfig) {
-        self.0
+        self.map
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), NetEntry::new(id.clone(), cfg));
     }
 
     pub(crate) fn remove(&self, id: &NetSlotId) {
-        self.0.write().unwrap_or_else(|e| e.into_inner()).remove(id);
+        self.map
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id);
     }
 
     pub(crate) fn get(&self, id: &NetSlotId) -> Option<ProxyConfig> {
-        self.0
+        self.map
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .get(id)
@@ -71,7 +83,7 @@ impl NetDirectory {
 
     /// All running networks, ascending by slot id.
     pub(crate) fn entries(&self) -> Vec<NetEntry> {
-        self.0
+        self.map
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .values()

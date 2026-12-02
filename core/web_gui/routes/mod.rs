@@ -20,6 +20,7 @@ mod actions;
 mod apps;
 mod auth;
 mod auth_password;
+mod browser_probe;
 mod config;
 mod domains;
 pub(crate) mod helpers;
@@ -53,7 +54,7 @@ mod tunnel;
 use helpers::{bad_method, fallback_404, reject_mutations_while_stopping};
 
 const CSP: &str =
-    "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+    "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com http://meshtown; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 /// Builds the router of the node page: routes by group, then the shared `fallback` (404) and a layer
 /// of headers and guards (order, outside to inside: headers → guard::guard_middleware →
@@ -142,6 +143,10 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         .route(
             "/api/apps/installed",
             get(apps::installed_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/browser-probe",
+            get(browser_probe::probe_handler).fallback(bad_method),
         )
         .route("/api/log", get(log::log_handler).fallback(bad_method))
         .route(
@@ -283,6 +288,10 @@ fn register_token(router: Router<Arc<App>>) -> Router<Arc<App>> {
 #[cfg(test)]
 #[path = "apps_tests.rs"]
 mod apps_tests;
+
+#[cfg(test)]
+#[path = "browser_probe_tests.rs"]
+mod browser_probe_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

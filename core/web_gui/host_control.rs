@@ -78,6 +78,10 @@ pub trait HostControl: Send + Sync {
     fn proxy_front(&self) -> Option<ProxyFront> {
         None
     }
+    /// True when the proxy has seen the browser probe request with this id (`http://meshtown/_probe/<id>`).
+    fn browser_probe_seen(&self, _id: &str) -> bool {
+        false
+    }
     /// What the page must show until it is acknowledged, oldest first.
     fn notices(&self) -> Vec<Notice> {
         Vec::new()
@@ -149,6 +153,10 @@ impl HostControl for SingleSlotHost {
 
     fn proxy_front(&self) -> Option<ProxyFront> {
         self.front.clone()
+    }
+
+    fn browser_probe_seen(&self, id: &str) -> bool {
+        self.front.as_ref().is_some_and(|f| f.probes().seen(id))
     }
 }
 

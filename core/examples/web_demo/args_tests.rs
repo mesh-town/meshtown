@@ -45,3 +45,9 @@ fn release_build_has_no_ui_dir() {
     // the flag exists only with the development feature
     assert!(Args::try_parse_from(["web_demo", "--ui-dir", "somewhere"]).is_err());
 }
+
+#[test]
+fn browser_connected_is_off_by_default_and_parsed() {
+    assert!(!Args::parse_from(["web_demo"]).browser_connected);
+    assert!(Args::parse_from(["web_demo", "--browser-connected"]).browser_connected);
+}

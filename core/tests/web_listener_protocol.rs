@@ -362,6 +362,10 @@ fn assert_html_page(resp: &Resp) {
         csp.contains("img-src data:"),
         "CSP must allow the data: icon {csp}"
     );
+    assert!(
+        csp.contains("connect-src 'self' https://api.github.com http://meshtown;"),
+        "CSP must allow the browser probe request {csp}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

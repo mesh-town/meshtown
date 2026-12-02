@@ -113,3 +113,29 @@ mod two_nets {
         assert_eq!(body["error"], "too_many_nets");
     }
 }
+
+mod browser_probe {
+    use super::*;
+
+    const ID: &str = "0123456789abcdef0123456789abcdef";
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn without_the_flag_the_probe_is_not_seen() {
+        let demo = setup(1).await;
+
+        let (status, body) = demo.get(&format!("/api/browser-probe?id={ID}")).await;
+
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["seen"], false);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn with_the_flag_the_probe_is_seen() {
+        let demo = setup_with(1, &["--browser-connected"]).await;
+
+        let (status, body) = demo.get(&format!("/api/browser-probe?id={ID}")).await;
+
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["seen"], true);
+    }
+}

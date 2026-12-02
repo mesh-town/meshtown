@@ -12,6 +12,7 @@ use super::catalog::{devices, lookup, rows_of, Device, Lookup};
 use super::connected::connected_kind;
 use super::host::MeshHost;
 use super::open_page::{ambiguous, not_found, Ask};
+use super::probe::ProbeBoard;
 
 /// Opens a connection to the target: a `.meshtown` host is answered by the node itself and never reaches
 /// route choice, an exit or DNS; any other target goes through `open_chosen_route`.
@@ -23,17 +24,23 @@ pub(crate) async fn open_target(
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
     if let Some(host) = MeshHost::parse(target) {
-        return Ok(open_mesh(nets.entries_or(cfg), host, port).await);
+        return Ok(open_mesh(nets.entries_or(cfg), host, port, nets.probes()).await);
     }
     open_chosen_route(cfg, target, port, tag).await
 }
 
 /// Opens `host`:`port` inside the mesh. Never fails: whatever cannot be reached is answered with a page.
-async fn open_mesh(entries: Vec<NetEntry>, host: MeshHost, port: u16) -> OpenedUpstream {
+async fn open_mesh(
+    entries: Vec<NetEntry>,
+    host: MeshHost,
+    port: u16,
+    probes: ProbeBoard,
+) -> OpenedUpstream {
     let list = devices(rows_of(&entries));
     if host.label.is_empty() {
         let kind = connected_kind(&entries, &list).await;
         return Ask::bare(&entries, &host, port)
+            .with_probes(probes)
             .page("connected", kind)
             .await;
     }
