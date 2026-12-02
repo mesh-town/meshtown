@@ -229,7 +229,9 @@ public class MainActivity extends Activity {
         showStrip(StatusText.strip(s, NodeService.canConnect, on, NodeService.pathReady, pending));
         if (!s.reachable) {
             loaded = false;
-            showSplash(Splash.message(SystemClock.elapsedRealtime() - waitingSince));
+            String message = Splash.message(SystemClock.elapsedRealtime() - waitingSince);
+            showSplash(message);
+            showStrip(new StatusText.Line(message, 0));
         } else if (!loaded) {
             splashText = null;
             waitingSince = SystemClock.elapsedRealtime();

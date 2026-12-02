@@ -5,7 +5,8 @@ import android.content.pm.PackageInstaller;
 /** Short user-facing text for a failed install session. */
 final class UpdateStatus {
     static final String OTHER_KEY =
-            "The update has a different signature from this app. Install the official app once by hand.";
+            "The update has a different signature from this app. To install the official app, remove this app first. "
+                    + "This erases its settings, and you need a new invite to join your town again.";
     static final String UP_TO_DATE = "Mesh Town is already up to date.";
 
     private UpdateStatus() {}

@@ -18,6 +18,11 @@ public class StatusTextTest {
     private static final NodeState LOST = NodeState.parse("{\"network\":{\"label\":\"probe\",\"masked\":\"mt1-...\",\"id_hex\":\"ab\"},\"route\":"
             + "{\"state\":\"unavailable\",\"exits\":[{\"id\":\"a\",\"name\":\"peer-one\",\"online\":false}]}}");
 
+    private static final NodeState OFFERED = NodeState.parse("{\"network\":{\"label\":\"probe\",\"masked\":\"mt1-...\",\"id_hex\":\"ab\"},"
+            + "\"peers\":[{\"self\":true},{\"exit\":true,\"online\":true}]}");
+    private static final NodeState LOST_STRICT = NodeState.parse("{\"socks\":{\"strict\":true},\"network\":{\"label\":\"probe\",\"masked\":\"mt1-...\",\"id_hex\":\"ab\"},\"route\":"
+            + "{\"state\":\"unavailable\",\"exits\":[{\"id\":\"a\",\"name\":\"peer-one\",\"online\":false}]}}");
+
     private static void line(String text, int dot, StatusText.Line l) {
         assertEquals(text, l.text);
         assertEquals(dot, l.dotColor);
@@ -41,7 +46,9 @@ public class StatusTextTest {
 
     @Test
     public void stripWhenReady() {
-        line("Ready. Tap Connect to open sites through Mesh Town", 0, StatusText.strip(DIRECT, true, false, false));
+        line("Ready. Tap Connect. No exit is chosen, so sites open directly.", 0,
+                StatusText.strip(DIRECT, true, false, false));
+        line("Ready. Tap Connect to open sites through peer-one", 0, StatusText.strip(CHOSEN_DIRECT, true, false, false));
     }
 
     @Test
@@ -51,8 +58,10 @@ public class StatusTextTest {
 
     @Test
     public void stripConnectedDirectly() {
-        line("● Connected. Sites open directly. Choose an exit above", StatusText.GREEN,
+        line("● Connected. Sites open directly. No member offers an exit now", StatusText.GREEN,
                 StatusText.strip(DIRECT, true, true, true));
+        line("● Connected. Sites open directly. Choose an exit above", StatusText.GREEN,
+                StatusText.strip(OFFERED, true, true, true));
     }
 
     @Test
@@ -73,9 +82,9 @@ public class StatusTextTest {
 
     @Test
     public void stripExitUnreachable() {
-        line("● Waiting for peer-one. If it stays offline, choose another exit", StatusText.ORANGE,
+        line("● peer-one is offline. Sites open directly and see where you really are. Choose another exit.", StatusText.ORANGE,
                 StatusText.strip(LOST, true, true, false));
-        line("● Waiting for peer-one. If it stays offline, choose another exit", StatusText.ORANGE,
+        line("● peer-one is offline. Sites open directly and see where you really are. Choose another exit.", StatusText.ORANGE,
                 StatusText.strip(LOST, true, true, true));
     }
 
@@ -108,7 +117,9 @@ public class StatusTextTest {
     public void noticeWhenConnected() {
         StatusText.Notice n = StatusText.notice(DIRECT, true, true);
         assertEquals("Connected", n.title);
-        assertEquals("Sites open directly. Choose an exit in the app to open sites through it.", n.text);
+        assertEquals("Sites open directly. No member offers an exit now.", n.text);
+        assertEquals("Sites open directly. Choose an exit in the app to open sites through it.",
+                StatusText.notice(OFFERED, true, true).text);
         assertEquals("Sites open through peer-one", StatusText.notice(VIA, true, true).text);
         assertEquals("Connected", StatusText.notice(VIA, true, true).title);
     }
@@ -116,9 +127,10 @@ public class StatusTextTest {
     @Test
     public void noticeWhenExitUnreachable() {
         StatusText.Notice n = StatusText.notice(LOST, true, true);
-        assertEquals("Waiting for your exit", n.title);
-        assertEquals("Waiting for peer-one. If it stays offline, choose another exit", n.text);
-        assertEquals("peer-one is offline. Choose another exit.", StatusText.exitOffline(LOST).text);
+        assertEquals("Your exit is offline", n.title);
+        assertEquals("peer-one is offline. Sites open directly and see where you really are. Choose another exit.", n.text);
+        assertEquals("peer-one is offline. Sites open directly and see where you really are. Choose another exit.",
+                StatusText.exitOffline(LOST).text);
         assertEquals("Exit offline", StatusText.exitOffline(LOST).title);
     }
 
@@ -131,7 +143,7 @@ public class StatusTextTest {
         assertEquals("Connecting…", StatusText.tileSubtitle(VIA, true, false));
         assertEquals("On · peer-one", StatusText.tileSubtitle(VIA, true, true));
         assertEquals("Connecting…", StatusText.tileSubtitle(CHOSEN_DIRECT, true, true));
-        assertEquals("Waiting for peer-one", StatusText.tileSubtitle(LOST, true, true));
+        assertEquals("Exit offline", StatusText.tileSubtitle(LOST, true, true));
     }
 
     @Test
@@ -198,7 +210,33 @@ public class StatusTextTest {
 
     @Test
     public void pending_connect_says_it_will_connect_when_members_are_found() {
-        line("Mesh Town connects when it finds other members", 0, StatusText.strip(DIRECT, false, false, false, true));
+        line("Mesh Town connects when it finds other members, or after 45 seconds.", 0, StatusText.strip(DIRECT, false, false, false, true));
         line("Join or create a town first", 0, StatusText.strip(OUT, false, false, false, true));
+    }
+
+    @Test
+    public void exit_offline_with_strict_says_sites_do_not_open() {
+        String text = "peer-one is offline. Sites don't open. Choose another exit.";
+        line("● " + text, StatusText.ORANGE, StatusText.strip(LOST_STRICT, true, true, true));
+        assertEquals(text, StatusText.notice(LOST_STRICT, true, true).text);
+        assertEquals(text, StatusText.exitOffline(LOST_STRICT).text);
+    }
+
+    @Test
+    public void exit_offline_without_a_name_says_your_exit() {
+        NodeState s = NodeState.parse("{\"network\":{\"label\":\"probe\"},\"route\":{\"state\":\"unavailable\",\"exits\":[{\"id\":\"a\"},{\"id\":\"b\"}]}}");
+        assertTrue(StatusText.exitOffline(s).text.startsWith("Your exit is offline. Sites open directly"));
+    }
+
+    @Test
+    public void strict_is_read_from_socks_and_defaults_to_false() {
+        assertTrue(LOST_STRICT.strict);
+        assertEquals(false, LOST.strict);
+    }
+
+    @Test
+    public void unreachable_node_is_starting_not_outside_a_town() {
+        line(Splash.STARTING, 0, StatusText.strip(NodeState.UNREACHABLE, false, false, false));
+        line(Splash.STARTING, 0, StatusText.strip(NodeState.UNREACHABLE, false, true, false));
     }
 }
