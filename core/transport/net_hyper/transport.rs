@@ -40,6 +40,8 @@ mod race;
 mod relay;
 
 #[cfg(test)]
+mod close_tests;
+#[cfg(test)]
 mod connect_opts_tests;
 #[cfg(test)]
 mod direct_fallback_tests;

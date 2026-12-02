@@ -15,8 +15,8 @@ use townjump_dht_peeroxide::PeeroxideRelay;
 
 /// How often the node mode is polled.
 pub(crate) const RELAY_MODE_POLL: Duration = Duration::from_secs(30);
-/// How long `close` waits for the host task: the relay's own 5 s close plus a margin.
-const HOST_CLOSE_WAIT: Duration = Duration::from_secs(6);
+/// How long `close` waits for the host task; a relay that needs more time leaves its record to expire.
+const HOST_CLOSE_WAIT: Duration = Duration::from_secs(1);
 
 /// How long a running relay may stay without a conclusive reachability reading before it is closed.
 pub(crate) const REACH_GRACE: Duration = Duration::from_secs(90);
@@ -274,6 +274,10 @@ async fn close_relay<R: ServedRelay>(relay: Option<R>) {
 fn short(key: &[u8; 32]) -> String {
     key.iter().take(4).map(|b| format!("{b:02x}")).collect()
 }
+
+#[cfg(test)]
+#[path = "host_close_tests.rs"]
+mod close_tests;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]
