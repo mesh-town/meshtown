@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/index';
-import { NetSubTabs } from '../pages/net-subtabs';
+import type { Page } from '@playwright/test';
 
-// The field "Send exit traffic through" in This computer: a choice is saved to the config and survives a reload;
+// The field "Send exit traffic through" in Settings → Advanced: a choice is saved to the config and survives a reload;
 // a bad value of `exit.interface` in the settings file is reported next to the other file errors.
 
 const SELECT = '#you-exit-iface';
@@ -11,11 +11,16 @@ const SAVED = 'Saved';
 const FIRST_NETWORK_INDEX = 1;
 const FIELD_PATH = 'exit.interface';
 
+// The field is in Settings → Advanced, a closed block: open it first.
+async function openAdvanced(app: { tabs: { open(name: 'settings'): Promise<void> } }, page: Page): Promise<void> {
+  await app.tabs.open('settings');
+  const details = page.locator('#settings-expert-details');
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) await details.locator('summary').click();
+}
+
 test('exit-interface-save: the first network after "Any" is picked, saved, and still chosen after a reload', async ({ app, page }) => {
-  const subs = new NetSubTabs(page);
   const select = page.locator(SELECT);
-  await app.tabs.open('peers');
-  await subs.open('device');
+  await openAdvanced(app, page);
   await expect(select).toBeVisible();
 
   const values = await select.locator('option').evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value));
@@ -31,8 +36,7 @@ test('exit-interface-save: the first network after "Any" is picked, saved, and s
 
   await test.step('when the page is reloaded, then the same network is still chosen', async () => {
     await page.reload();
-    await app.tabs.open('peers');
-    await subs.open('device');
+    await openAdvanced(app, page);
     await expect.soft(page.locator(SELECT)).toHaveValue(picked);
   });
 });

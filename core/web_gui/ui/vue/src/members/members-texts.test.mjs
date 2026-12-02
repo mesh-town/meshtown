@@ -9,7 +9,7 @@ import * as t from "./members-texts.ts";
 describe("marks and row lines", () => {
   it("marks after the name", () => {
     assert.equal(t.BADGE_BLOCKED, "Blocked on this computer");
-    assert.equal(t.BADGE_UNLISTED, "Not a member");
+    assert.equal(t.BADGE_UNLISTED, "Not a member, can't use the town");
     assert.equal(t.BADGE_PENDING, "Waiting to join");
   });
 
@@ -62,7 +62,7 @@ describe("the lists under the members", () => {
   });
 
   it("nodes that are not in the member list", () => {
-    assert.equal(t.unlistedSummary(2), "Not in the member list (2)");
+    assert.equal(t.unlistedSummary(2), "Computers that tried to join (2)");
   });
 });
 

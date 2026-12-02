@@ -196,9 +196,9 @@ describe("saveDraft", () => {
     });
 
     it("an error in a \"Main\" field — \"For specialists\" is not expanded", async () => {
-      const fields = [{ path: "socks.port", message: "in use" }];
+      const fields = [{ path: "checks.interval_sec", message: "bad" }];
       const w = setup({ script: [fail("invalid", 422, { fields })] });
-      editField(w.form, "socks.port", "1");
+      editField(w.form, "checks.interval_sec", "1");
       await saveDraft(w.form, w.store, w.deps);
       assert.equal(w.form.expertOpen, false);
     });

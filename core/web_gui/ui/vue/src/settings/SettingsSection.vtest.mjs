@@ -24,6 +24,15 @@ function mountSettings() {
 }
 
 describe("SettingsSection", () => {
+  it("proxy in advanced: the proxy switch and port sit in Advanced, the access list does not", () => {
+    const { wrapper } = mountSettings();
+    const expert = wrapper.get("#settings-expert-details");
+    expect(expert.find("#field-socks-port").exists()).toBe(true);
+    expect(expert.find("#field-socks-enabled").exists()).toBe(true);
+    expect(wrapper.find("#field-socks-access").exists()).toBe(true);
+    expect(expert.find("#field-socks-access").exists()).toBe(false);
+  });
+
   it("with no edits the save bar is hidden; after a field edit it is visible and \"Save\" is enabled", async () => {
     const { wrapper } = mountSettings();
     expect(wrapper.get("#settings-save-bar").attributes("hidden")).toBeDefined();

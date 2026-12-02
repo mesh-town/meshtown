@@ -109,14 +109,14 @@ describe("a node that is not in the member list (status unlisted)", () => {
   it("is not in the list of members but in a group below it, counted in its summary", async () => {
     const page = await openMembersPage({ members: withStray() });
     expect(page.listCodes()).not.toContain(STRAY.code);
-    expect(page.summaryOf("#unlisted-list")).toBe("Not in the member list (1)");
+    expect(page.summaryOf("#unlisted-list")).toBe("Computers that tried to join (1)");
     expect(page.wrapper.get("#unlisted-list").text()).toContain(STRAY.name);
     expect(page.wrapper.get("#unlisted-list").text()).toContain(STRAY.code);
   });
 
-  it("is marked \"Not a member\"", async () => {
+  it("is marked \"Not a member, can't use the town\"", async () => {
     const page = await openMembersPage({ members: withStray() });
-    expect(page.wrapper.get("#unlisted-list .peer-badge").text()).toBe("Not a member");
+    expect(page.wrapper.get("#unlisted-list .peer-badge").text()).toBe("Not a member, can't use the town");
   });
 
   it("can only be blocked: no ban in its menu", async () => {

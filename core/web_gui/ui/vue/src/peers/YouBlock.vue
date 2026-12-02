@@ -19,10 +19,9 @@ import ButtonRow from "../common/ui/ButtonRow.vue";
 import Card from "../common/ui/Card.vue";
 import Field from "../common/ui/Field.vue";
 import Stack from "../common/ui/Stack.vue";
-import ExitIfaceField from "./ExitIfaceField.vue";
 import ExitLoadField from "./ExitLoadField.vue";
 import { PEERS_NO_STORE } from "./peers-texts.ts";
-import { YOU_LEAVE_BTN, YOU_NAME_PLACEHOLDER, youExitLabel, youLeaveHint, youNameHint, youNameLabel, youSameName, youTitle } from "./you-texts.ts";
+import { YOU_DELETE_NOTE, YOU_LEAVE_BTN, YOU_NAME_PLACEHOLDER, youExitLabel, youLeaveHint, youNameHint, youNameLabel, youSameName, youTitle } from "./you-texts.ts";
 
 const props = defineProps<{ slot: string }>();
 const emit = defineEmits<{ (e: "leave"): void; (e: "delete"): void }>();
@@ -101,15 +100,19 @@ defineExpose({ focusName: (): void => input.value?.focus() });
           <p class="setting-desc cli-note" id="you-exit-cli-note" :hidden="!exitAccess.cliNote">{{ exitAccess.cliNote }}</p>
           <p class="field-status" :class="exitStatus.cls" id="you-exit-status" role="status" :hidden="!exitStatus.text">{{ exitStatus.text }}</p>
         </Stack>
-        <ExitIfaceField v-if="exitOn" :slot="slot" />
         <ExitLoadField v-if="exitOn" :slot="slot" />
       </template>
       <Stack gap="s" class="ui-nested">
         <p class="hint">{{ youLeaveHint(net) }}</p>
         <ButtonRow>
           <button type="button" class="btn btn-danger" id="you-leave" @click="emit('leave')">{{ YOU_LEAVE_BTN }}</button>
-          <button v-if="canDelete" type="button" class="btn btn-danger ui-btn-delete" id="you-delete-net-btn" @click="emit('delete')">{{ MENU_DELETE_NETWORK }}</button>
         </ButtonRow>
+      </Stack>
+      <Stack v-if="canDelete" gap="s" class="ui-nested" id="you-delete-block">
+        <ButtonRow>
+          <button type="button" class="btn btn-danger ui-btn-delete" id="you-delete-net-btn" @click="emit('delete')">{{ MENU_DELETE_NETWORK }}</button>
+        </ButtonRow>
+        <p class="hint" id="you-delete-note">{{ YOU_DELETE_NOTE }}</p>
       </Stack>
     </Stack>
   </Card>

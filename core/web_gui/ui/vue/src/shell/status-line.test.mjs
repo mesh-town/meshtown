@@ -277,53 +277,45 @@ describe("othersOnlineText", () => {
 });
 
 describe("identityStrip", () => {
-  const CONSEQUENCE = "After a restart, other members will see this computer as a new member.";
-  const CONSEQUENCE_HIM = CONSEQUENCE;
+  const CONSEQUENCE = "If " + NET_NAME + " restarts now, members will see this computer as a new member.";
 
   it("identity is not temporary — null", () => {
     assert.equal(identityStrip(node("running", { node: { status: "running", identity: "persistent" } }), null), null);
     assert.equal(identityStrip(null, null), null);
   });
 
-  it("declined without a file — fallback text and the declined class", () => {
-    const got = identityStrip(temporary("declined"), null);
+  it("identity texts: declined — no file, the raw reason only in details", () => {
+    const got = identityStrip(temporary("declined"), { path: null, message: "the settings file is not used (--no-config)" });
     assert.equal(got.cls, "identity-strip-declined");
-    assert.equal(got.text, NET_NAME + " was started in a mode that doesn't remember this computer. " + CONSEQUENCE_HIM);
+    assert.equal(got.text, NET_NAME + " runs without a settings file. It doesn't keep changes after a restart.");
+    assert.equal(got.details, "the settings file is not used (--no-config)");
+    assert.ok(!/JSON|--no-config/.test(got.text));
+    assert.equal(identityStrip(temporary("declined"), null).details, undefined);
   });
 
-  it("declined with file.message — the reason with a capital letter instead of the fallback text", () => {
-    const got = identityStrip(temporary("declined"), { message: "the --ephemeral flag" });
-    assert.equal(got.text, "The --ephemeral flag. " + CONSEQUENCE);
-  });
-
-  it("file_preserved — the note about the preserved file, the network name, the reason", () => {
+  it("identity texts: file_preserved — the note, the consequence, the raw reason in details", () => {
     const got = identityStrip(temporary("file_preserved"), { message: "can't be rewritten" });
     assert.equal(got.cls, "identity-strip-preserved");
     assert.match(got.text, /^Mesh Town couldn't update the settings file\. It did not change the file/);
-    assert.match(got.text, /access to your town\. /);
-    assert.match(got.text, /Can't be rewritten\. After a restart/);
-  });
-
-  it("file_preserved without a reason — the note and the consequence", () => {
-    const got = identityStrip(temporary("file_preserved"), null);
     assert.ok(got.text.endsWith("town. " + CONSEQUENCE), got.text);
+    assert.equal(got.details, "can't be rewritten");
+    assert.equal(identityStrip(temporary("file_preserved"), null).details, undefined);
   });
 
-  it("any other reason — problem; field_errors joined with \"; \"", () => {
-    const file = { message: "broken config", field_errors: [{ path: "socks.port", message: "not a number" }, { path: "a", message: "b" }] };
+  it("identity texts: file problem — the path in brackets, field_errors joined with \"; \" in details", () => {
+    const file = { path: "/etc/meshtown/config.json", message: "Couldn't parse JSON: error at line 1, column 3", field_errors: [{ path: "socks.port", message: "not a number" }, { path: "a", message: "b" }] };
     const got = identityStrip(temporary("bad_file"), file);
     assert.equal(got.cls, "identity-strip-problem");
-    assert.equal(got.text, "Broken config; Proxy port (SOCKS5 and HTTP) (socks.port): not a number; a: b. " + CONSEQUENCE);
+    assert.equal(got.text, NET_NAME + " can't read its settings file (/etc/meshtown/config.json). " + CONSEQUENCE);
+    assert.equal(got.details, "Couldn't parse JSON: error at line 1, column 3; Proxy port (SOCKS5 and HTTP) (socks.port): not a number; a: b");
+    assert.ok(!/JSON|--no-config/.test(got.text));
   });
 
-  it("any other reason without a file — fallback text about the settings file", () => {
+  it("file problem without a file or a path — no brackets, no details", () => {
     const got = identityStrip(temporary("bad_file"), null);
-    assert.equal(got.text, NET_NAME + " couldn't remember this computer: there is an error in the settings file. " + CONSEQUENCE_HIM);
-  });
-
-  it("only field_errors, no message — the reason comes from them", () => {
-    const got = identityStrip(temporary("bad_file"), { field_errors: [{ path: "x", message: "y" }] });
-    assert.equal(got.text, "X: y. " + CONSEQUENCE);
+    assert.equal(got.text, NET_NAME + " can't read its settings file. " + CONSEQUENCE);
+    assert.equal(got.details, undefined);
+    assert.equal(identityStrip(temporary("bad_file"), { path: null, field_errors: [{ path: "x", message: "y" }] }).details, "x: y");
   });
 });
 

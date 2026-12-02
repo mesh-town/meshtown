@@ -49,6 +49,7 @@ test.describe('9-cli-override-value: --cli-override socks.port=2000: the file an
     await test.step('the page shows the effective flag value, different from the file value', async () => {
       // the page is already opened by the fixture: the note is re-read from the snapshot without rebuilding the form
       await app.tabs.open('settings');
+      await app.settings.openExpert();
       await expect.soft(app.settings.root).toContainText(socksPort);
     });
 

@@ -48,7 +48,7 @@ describe("nets-texts", () => {
     });
   });
 
-  describe("the \"Who can use the proxy\" description", () => {
+  describe("the \"Devices that can use Mesh Town\" description", () => {
     it("DESC_SOCKS_ACCESS_NETS — any device from the networks selected below", () => {
       expect(texts.DESC_SOCKS_ACCESS_NETS).toBe(
         "In local network mode, the proxy has no password. Any device on the networks you choose below can use it. The change takes effect after Mesh Town restarts.",

@@ -123,7 +123,8 @@ describe("menuItems", () => {
       const items = menuItems(selfRow({ admin: true }), adminCtx({ onlyAdmin: true }));
       const item = items.find((i) => i.key === "give-up");
       assert.equal(item.disabled, true);
-      assert.equal(item.label, "Stop being an admin (you're the only admin)");
+      assert.equal(item.label, "Stop being an admin");
+      assert.equal(item.note, "Make another member an admin first");
       assert.deepEqual(keys(items), ["rename", "give-up", "leave", "delete-network"]);
     });
 
