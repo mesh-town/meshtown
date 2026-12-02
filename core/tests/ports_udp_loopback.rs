@@ -90,21 +90,33 @@ impl Udp {
     }
 }
 
+/// B opens A's UDP `port` on a free local number and returns it. Another program can take the number between
+/// the probe and the node's bind; then the listener is `bind_failed` and the next number is tried (up to 5).
+async fn open_on_free_port(a: &RunningNode, b: &RunningNode, port: u16) -> u16 {
+    for _ in 0..5 {
+        let local = free_udp_port().await;
+        b.set_ports_opened(vec![opened_as(a, Proto::Udp, port, local)]);
+        for _ in 0..100 {
+            match listener_state(b, Proto::Udp, local) {
+                Some(OpenState::BindFailed(_)) => break,
+                Some(OpenState::Listening) => return local,
+                _ => tokio::time::sleep(Duration::from_millis(50)).await,
+            }
+        }
+    }
+    panic!("no free local UDP port after 5 tries");
+}
+
 /// An echo on a free UDP port, published by A for `circle`, opened by B on a free local port.
 async fn setup(circle: Circle) -> Udp {
     let echo = udp::spawn_udp_echo(IpAddr::V4(Ipv4Addr::LOCALHOST))
         .await
         .expect("udp echo");
     let (a, b) = pair_ports(vec![]).await;
-    let local = free_udp_port().await;
-    let s = Udp {
-        a,
-        b,
-        port: echo.port(),
-        local,
-    };
+    let port = echo.port();
+    let local = open_on_free_port(&a, &b, port).await;
+    let s = Udp { a, b, port, local };
     s.when_published_for(circle);
-    s.b.set_ports_opened(vec![opened_as(&s.a, Proto::Udp, s.port, local)]);
     wait_for(Duration::from_secs(10), "A's entry at B", || async {
         seen_ports(&s.b, &s.a).await == vec![(Proto::Udp, s.port)]
     })
