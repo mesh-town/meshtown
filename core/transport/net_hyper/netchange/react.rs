@@ -1,5 +1,6 @@
 //! Reaction to a network change: close sessions → `suspend` → `resume`.
 
+use super::change::Change;
 use super::source::{NetEvent, NetEvents};
 use crate::node::output::say;
 use crate::transport::net::stream::BoxFuture;
@@ -78,8 +79,8 @@ async fn wait_event(
         if let Round::Done(w) = wait_round(events, stop, since.is_some()).await {
             return w;
         }
-        if let Some(NetEvent::Changed) = events.recheck().await {
-            return Wait::Event(NetEvent::Changed);
+        if let Some(e @ NetEvent::Changed(_)) = events.recheck().await {
+            return Wait::Event(e);
         }
         if since.is_some_and(|t| t.elapsed() >= FORCE_RESUME_ASLEEP) {
             return Wait::Forced;
@@ -151,14 +152,14 @@ async fn forced_resume(react: &dyn NetReact, asleep: &mut Option<Instant>) {
     resume_or_stay_asleep(react, asleep).await;
 }
 
-async fn changed(react: &dyn NetReact, asleep: &mut Option<Instant>) {
+fn changed_line(why: &Change, n: usize, ms: u128) -> String {
+    format!("network changed ({why}): closed {n} sessions, resuming in {ms} ms")
+}
+
+async fn changed(why: &Change, react: &dyn NetReact, asleep: &mut Option<Instant>) {
     let t0 = Instant::now();
     let n = react_to_change(react, asleep).await;
-    let ms = t0.elapsed().as_millis();
-    say(
-        "hyper",
-        format!("network changed: closed {n} sessions, resuming in {ms} ms"),
-    );
+    say("hyper", changed_line(why, n, t0.elapsed().as_millis()));
 }
 
 /// The source ended on its own: a suspended DHT must not stay suspended for good.
@@ -179,7 +180,7 @@ fn warn_on_err(what: &str, r: Result<(), String>) {
 async fn react_to(event: NetEvent, react: &dyn NetReact, asleep: &mut Option<Instant>) {
     match event {
         NetEvent::Lost => lost(react, asleep).await,
-        NetEvent::Changed => changed(react, asleep).await,
+        NetEvent::Changed(why) => changed(&why, react, asleep).await,
     }
 }
 
@@ -206,3 +207,7 @@ pub(crate) async fn react_loop(
 #[cfg(test)]
 #[path = "react_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "react_scenario_tests.rs"]
+mod scenario_tests;
