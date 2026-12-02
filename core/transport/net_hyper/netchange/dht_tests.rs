@@ -111,6 +111,50 @@ async fn connect_during_reaction_waits_for_resume() {
     assert!(!conn.is_closed());
 }
 
+/// Binds `A` and reacts to a network change at once, as `react_loop` does on `Changed`;
+/// the first announce is still running. Returns after the pause and `resume`.
+async fn change_right_after_bind(
+    cl: &Cluster,
+    pause: Duration,
+) -> (Arc<HyperTransport>, Arc<HyperTransport>) {
+    let b = node(cl, 2).await;
+    let opts = HyperOpts {
+        bootstrap: Some(cl.bootstrap()),
+        ..Default::default()
+    };
+    let a = HyperTransport::bind(secret(1), opts)
+        .await
+        .expect("node came up");
+    a.serve(&[AUTH, PORT]);
+    let react = a.net_react();
+    react.close_sessions(CODE_NET_CHANGED, NET_CHANGED.as_bytes());
+    react.suspend().await.expect("suspend");
+    tokio::time::sleep(pause).await;
+    react.resume().await.expect("resume");
+    (a, b)
+}
+
+async fn start_survives_change(pause: Duration) {
+    let cl = cluster(3).await;
+    let (a, b) = change_right_after_bind(&cl, pause).await;
+    timeout(Duration::from_secs(20), a.wait_listen_outcome())
+        .await
+        .expect("announce outcome within 20 s")
+        .expect("announce succeeded");
+    let conn = dial(&b, &a).await;
+    assert!(!conn.is_closed());
+}
+
+#[tokio::test]
+async fn network_change_right_after_bind_does_not_fail_the_start() {
+    start_survives_change(Duration::from_millis(1500)).await;
+}
+
+#[tokio::test]
+async fn lost_at_start_and_back_within_the_retries_does_not_fail_the_start() {
+    start_survives_change(Duration::from_secs(5)).await;
+}
+
 #[test]
 fn hyper_opts_default_does_not_watch() {
     assert!(!HyperOpts::default().watch_net);
