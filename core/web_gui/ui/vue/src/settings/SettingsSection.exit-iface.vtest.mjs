@@ -19,7 +19,7 @@ async function open(opts) {
   return wrapper.get("#settings-expert-details");
 }
 
-const fields = (adv) => adv.findAll("#you-exit-iface");
+const fields = (adv) => adv.findAll("select[id^=you-exit-iface]");
 const titles = (adv) => adv.findAll("#settings-exit-iface h3").map((h) => h.text());
 
 describe("SettingsSection.exit-iface", () => {
@@ -49,5 +49,22 @@ describe("SettingsSection.exit-iface", () => {
     const adv = await open(opts);
     expect(fields(adv)).toHaveLength(1);
     expect(titles(adv)).toEqual(["my devices"]);
+  });
+
+  it("two towns with exit on: two selects with different ids, each label for equals its select id", async () => {
+    const opts = twoNets({ config: cfg(true) });
+    opts.config = cfg(true);
+    const adv = await open(opts);
+    const ids = fields(adv).map((s) => s.attributes("id"));
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) {
+      expect(adv.findAll(`label[for="${id}"]`)).toHaveLength(1);
+      expect(adv.findAll(`[id="${id}"]`)).toHaveLength(1);
+    }
+  });
+
+  it("one town: id is exactly you-exit-iface", async () => {
+    const adv = await open({ state: baseState(), config: cfg(true) });
+    expect(fields(adv).map((s) => s.attributes("id"))).toEqual(["you-exit-iface"]);
   });
 });

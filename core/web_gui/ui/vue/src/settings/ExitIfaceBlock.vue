@@ -22,7 +22,7 @@ const withExit = computed(() => slots.value.filter((id) => !!getPath(netConfig(s
   <Stack v-if="!inApp && withExit.length" gap="s" id="settings-exit-iface">
     <Stack v-for="id in withExit" :key="id" gap="s">
       <h3 v-if="slots.length > 1" class="ui-subtitle">{{ netName(store.nets, id) }}</h3>
-      <ExitIfaceField :slot="id" />
+      <ExitIfaceField :slot="id" :id-suffix="slots.length > 1 ? `-${id}` : ''" />
     </Stack>
   </Stack>
 </template>

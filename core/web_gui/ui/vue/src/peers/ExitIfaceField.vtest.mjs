@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { twoNets } from "../testing/overview-fixtures.mjs";
 import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
+import { mount } from "@vue/test-utils";
+import ExitIfaceField from "./ExitIfaceField.vue";
+import { STORE_KEY } from "../core/store.ts";
 import { baseConfig } from "../testing/section.mjs";
 
 const REFUSED_TEXT = "Local port 5353 is already in use";
@@ -136,6 +139,18 @@ describe("any network sends null", () => {
     const page = await open({ iface: "wg0" });
     await page.whenPicked("");
     expect(page.status()).toBe("Saved");
+  });
+});
+
+describe("idSuffix", () => {
+  it("idSuffix is appended to the three ids and to the label for", async () => {
+    const page = await open();
+    const field = mount(ExitIfaceField, { props: { slot: "main", idSuffix: "-x" }, global: { provide: { [STORE_KEY]: page.store } } });
+    expect(field.get("select").attributes("id")).toBe("you-exit-iface-x");
+    expect(field.get("label").attributes("for")).toBe("you-exit-iface-x");
+    expect(field.find("#you-exit-iface-state-x").exists()).toBe(true);
+    expect(field.find("#you-exit-iface-status-x").exists()).toBe(true);
+    field.unmount();
   });
 });
 
