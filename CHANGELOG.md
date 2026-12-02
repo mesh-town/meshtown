@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Receive window: a stream now grows its window by itself up to 4 MiB, and the memory that unread data of all streams may hold follows
-  the RAM of the computer (`node.recv_budget_mib`, 1/16 of RAM within 2…128 MiB by default). The budget holds for each town. `node.recv_window_fixed_kib` keeps a fixed
+  the RAM of the computer (`node.recv_budget_mib`, 1/16 of RAM within 2…8 MiB by default). The budget holds for each town. `node.recv_window_fixed_kib` keeps a fixed
   window. The old key `node.recv_window_kib` is ignored.
 - `status` shows `Excluded: <reason>` on a computer an administrator removed; `member list` shows administrators and
   the removed computer a `REASON` column.

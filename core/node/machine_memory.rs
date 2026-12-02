@@ -115,7 +115,7 @@ const AUTO_WINDOW_MAX_KIB: u64 = 4096;
 const BUDGET_RAM_DIVISOR: u64 = 16;
 /// Bounds of the automatic budget, MiB.
 const BUDGET_MIN_MIB: u64 = 2;
-const BUDGET_MAX_MIB: u64 = 128;
+const BUDGET_MAX_MIB: u64 = 8;
 
 /// Receive side of the stream limits of the node.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -128,7 +128,7 @@ pub struct RecvWindow {
 
 /// The receive window from the keys `node.recv_window_fixed_kib` and `node.recv_budget_mib`.
 /// A fixed window gives no budget. Otherwise the window grows by itself up to 4 MiB
-/// and the budget is the key value, or 1/16 of the RAM within 2…128 MiB (128 MiB when the RAM is unknown).
+/// and the budget is the key value, or 1/16 of the RAM within 2…8 MiB (8 MiB when the RAM is unknown).
 pub(crate) fn recv_window(fixed_kib: u64, budget_mib: u64, ram_kib: Option<u64>) -> RecvWindow {
     if fixed_kib > 0 {
         return RecvWindow {
