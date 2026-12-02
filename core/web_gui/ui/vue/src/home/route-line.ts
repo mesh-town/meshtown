@@ -23,7 +23,8 @@ export interface RouteHead {
 
 export const WONT_OPEN = "Sites won't open";
 export const OPEN_DIRECTLY_RED = "Exit unavailable, sites open directly";
-const wontOpen = (strict: boolean): RouteHead => ({ level: "red", text: strict ? WONT_OPEN : OPEN_DIRECTLY_RED });
+export const wontOpenLine = (strict: boolean): string => (strict ? WONT_OPEN : OPEN_DIRECTLY_RED);
+const wontOpen = (strict: boolean): RouteHead => ({ level: "red", text: wontOpenLine(strict) });
 
 // The member chosen as the exit, when it is known in the network and no longer offers an exit.
 function stoppedOffering(peer: PeerInfo | undefined): boolean {

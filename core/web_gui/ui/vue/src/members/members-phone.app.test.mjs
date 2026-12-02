@@ -14,7 +14,7 @@ import { leaveMultiBody } from "./members-texts.ts";
 
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
-const TAIL = " — sites won't open until you choose another exit";
+const TAIL = " — sites open directly and see where you really are";
 const REASON = "Couldn't update the member list: ";
 
 describe("leaveMultiBody", () => {

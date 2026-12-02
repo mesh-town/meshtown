@@ -103,7 +103,7 @@ export function onBadToken(conn: Conn): void {
 export function onBadOrigin(conn: Conn, body?: ApiErrorBodyLoose | null): void {
   const first = conn.strip?.kind !== "bad_origin";
   if (first && body && body.message) console.warn("Mesh Town:", body.message);
-  setStrip(conn, "bad_origin", shellBadOriginText());
+  setStrip(conn, "bad_origin", shellBadOriginText(body));
 }
 
 export function onStopping(conn: Conn): void {

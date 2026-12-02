@@ -2,6 +2,8 @@
  * the exit list without banned members, and the header line / state panel that carry the warning. Pure functions. */
 
 import { forDevice } from "../common/device.ts";
+import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT } from "../common/words.ts";
+import type { NodeState } from "../core/api-types.ts";
 import type { ExitCandidate } from "../home/exit-list.ts";
 import type { StatePanelView } from "../home/home-view.ts";
 import type { StatusLine } from "../shell/status-line.ts";
@@ -17,7 +19,7 @@ export interface ExitWarning {
   hint: string;
 }
 
-const TAIL = " — sites won't open until you choose another exit";
+const tailOf = (strict: boolean): string => " — " + (strict ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL);
 const WARNING_TAIL: Record<ExitWarningKind, string> = {
   removed: "was banned from the town",
   left: "left the town",
@@ -36,19 +38,21 @@ function isBlocked(row: MemberRow): boolean {
   return !!row.blocked_by_me;
 }
 
-function warningOf(id: string, row: MemberRow | undefined, names: Record<string, string>): ExitWarning | null {
+function warningOf(id: string, row: MemberRow | undefined, names: Record<string, string>, strict: boolean): ExitWarning | null {
   const kind = kindOf(row);
   if (!kind) return null;
   const name = names[id] || id.slice(0, 8);
   const what = name + " " + forDevice(WARNING_TAIL[kind]);
-  return { id, kind, text: "Your exit " + what + TAIL, hint: what + ". Choose another exit below." };
+  return { id, kind, text: "Your exit " + what + tailOf(strict), hint: what + ". Choose another exit below." };
 }
 
-export function exitWarning(chosen: string[], members: MembersReply | null | undefined, meExcluded: boolean): ExitWarning | null {
-  if (meExcluded || !members) return null;
+// `state` tells whether another chosen exit works (then the warning stays off) and whether sites may open directly.
+export function exitWarning(chosen: string[], members: MembersReply | null | undefined, meExcluded: boolean, state?: Partial<NodeState> | null): ExitWarning | null {
+  if (meExcluded || !members || state?.route?.state === "exit") return null;
+  const strict = state?.socks?.strict === true;
   const names = displayNames(members);
   const byId = new Map(members.members.map((m) => [m.id_full, m]));
-  const found = chosen.map((id) => warningOf(id, byId.get(id), names));
+  const found = chosen.map((id) => warningOf(id, byId.get(id), names, strict));
   return found.find((w) => w !== null) || null;
 }
 

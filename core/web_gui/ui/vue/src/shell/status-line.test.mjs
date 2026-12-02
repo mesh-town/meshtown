@@ -1,6 +1,6 @@
 /* `status-line.ts`: the header status line, "N online" and the identity strip. */
 
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../common/words.ts";
 import { createConn } from "./conn.ts";
@@ -64,7 +64,14 @@ describe("statusLine", () => {
       const got = statusLine(node("running", { node: { status: "running", start_error: "port busy" } }), createConn());
       assert.equal(got.level, "red");
       assert.ok(got.text.includes("port busy"));
-      assert.ok(got.text.includes("Log"));
+      assert.ok(got.text.includes("Diagnostics"));
+    });
+
+    it("in the phone app the text does not point to a missing tab", () => {
+      vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android" });
+      const got = statusLine(node("running", { node: { status: "running", start_error: "port busy" } }), createConn());
+      vi.unstubAllGlobals();
+      assert.equal(got.text.split(" · ")[0], "Mesh Town couldn't start: port busy.");
     });
 
     it("empty reason falls through to no network", () => {

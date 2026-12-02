@@ -123,7 +123,7 @@ describe("deleting the town", () => {
     it("the admin reads that the town is gone and dismisses it with OK", async () => {
       const page = await openTwoManaged({ meRole: "admin" });
       await page.whenDeleteConfirmed();
-      expect(page.wrapper.get("#deleted-net-banner").text()).toContain('You deleted "work". All members have left it.');
+      expect(page.wrapper.get("#deleted-net-banner").text()).toContain('You deleted "work". Each member leaves the town when their Mesh Town receives the deletion.');
       await page.wrapper.get("#deleted-net-ok").trigger("click");
       expect(page.wrapper.find("#deleted-net-banner").exists()).toBe(false);
     });

@@ -2,11 +2,12 @@
 
 import { ref } from "vue";
 import type { Ref } from "vue";
+import { NET_NAME } from "../common/words.ts";
 
 const deleted = ref<string | null>(null);
 
 export const DELETED_OK = "OK";
-export const deletedBannerText = (net: string): string => `You deleted "${net}". All members have left it.`;
+export const deletedBannerText = (net: string): string => `You deleted "${net}". Each member leaves the town when their ${NET_NAME} receives the deletion.`;
 
 interface DeletedBannerApi {
   deleted: Ref<string | null>;

@@ -12,14 +12,14 @@ const WONT = { level: "red", text: "Sites won't open" };
 
 describe("statusLine with a held admission refusal", () => {
   describe("no route override", () => {
-    it("red \"Sites won't open\" instead of \"Sites open directly\", with the network and the others tail", () => {
+    it("red \"Exit unavailable, sites open directly\" instead of \"Sites open directly\", with the network and the others tail", () => {
       const got = statusLine(joined({ peers: [SELF, OFFLINE], transport: dht(true) }), createConn(), null, null, REFUSED);
-      expect(got).toEqual({ level: "red", text: "Sites won't open · family · the other member is offline" });
+      expect(got).toEqual({ level: "red", text: "Exit unavailable, sites open directly · family · the other member is offline" });
     });
 
     it("the tail is the usual one: all other members offline", () => {
       const got = statusLine(joined({ peers: [SELF, OFFLINE, OFFLINE], transport: dht(true) }), createConn(), null, null, REFUSED);
-      expect(got.text).toBe("Sites won't open · family · all other members are offline");
+      expect(got.text).toBe("Exit unavailable, sites open directly · family · all other members are offline");
     });
 
     // Note: the rule only says "instead of Sites open directly"; this reads it as "the refusal also beats an exit line of the leading network".
@@ -27,7 +27,12 @@ describe("statusLine with a held admission refusal", () => {
       const route = { state: "exit", exits: [{ id: "bbbb2222", name: "peer-one", active: true }] };
       const got = statusLine(joined({ route, peers: [SELF, OFFLINE], transport: dht(true) }), createConn(), null, null, REFUSED);
       expect(got.level).toBe("red");
-      expect(got.text).toMatch(/^Sites won't open · family · /);
+      expect(got.text).toMatch(/^Exit unavailable, sites open directly · family · /);
+    });
+
+    it("with the strict choice the refusal line says the sites do not open", () => {
+      const got = statusLine(joined({ peers: [SELF, OFFLINE], transport: dht(true), socks: { strict: true } }), createConn(), null, null, REFUSED);
+      expect(got.text).toBe("Sites won't open · family · the other member is offline");
     });
 
     it("refused = null: the line is the usual one", () => {

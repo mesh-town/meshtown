@@ -63,10 +63,15 @@ describe("PasswordRow", () => {
     expect(w.emitted("loggedout")).toHaveLength(1);
   });
 
-  it("access ≠ listening — a restart hint; equal — without it", async () => {
+  it("a wider access choice than the listening one — a restart hint; equal — without it", async () => {
     const w = await mountRow({ access: "localnet", listening: "localhost" });
-    expect(w.text()).toContain("takes effect after Mesh Town restarts");
+    expect(w.text()).toContain("can open this page only after Mesh Town restarts");
     const w2 = await mountRow();
-    expect(w2.text()).not.toContain("takes effect after Mesh Town restarts");
+    expect(w2.text()).not.toContain("only after Mesh Town restarts");
+  });
+
+  it("a narrower access choice takes effect at once — no restart hint", async () => {
+    const w = await mountRow({ access: "localhost", listening: "localnet" });
+    expect(w.text()).not.toContain("only after Mesh Town restarts");
   });
 });

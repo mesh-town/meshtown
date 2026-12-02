@@ -8,7 +8,7 @@ import { mountPage, openTab, polls, settle, unmountPage } from "../testing/page.
 import { shown } from "../testing/dom.mjs";
 
 const EXIT_VIA = "Use as exit";
-const EXIT_CHOSEN = ["✓ Your exit", "Your exit — unavailable right now"];
+const EXIT_CHOSEN = ["✓ Your exit", "Your exit is unavailable — sites open directly and see where you really are"];
 const REMEMBERED_KEY = "meshtown.exitsRemembered";
 
 beforeEach(() => localStorage.clear());

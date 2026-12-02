@@ -26,7 +26,7 @@ export const GLOSSARY = {
   /** Start of the short route phrase in the header status line (browser): "Sites open directly" / "Sites open through <name>". */
   routeLinePrefix: 'Sites open ',
   /** Row mark: the exit is chosen but will not open sites right now. */
-  exitChosenDown: 'Your exit — unavailable right now',
+  exitChosenDown: 'Your exit is unavailable',
   /** Row mark: the member has not allowed opening sites through them. */
   exitRefused: 'Not available as an exit',
   /** Hint under the exit list on Home (single choice). */

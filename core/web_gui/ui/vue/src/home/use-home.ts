@@ -230,7 +230,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   const mode = computed(() => homeMode(store.state, setupMark.value));
   const notice = useNotice(store);
   const chosen = computed(() => chosenExitIds(store));
-  const warning = computed(() => exitWarning(chosen.value, store.members, isMeExcluded(store.state, store.members)));
+  const warning = computed(() => exitWarning(chosen.value, store.members, isMeExcluded(store.state, store.members), store.state));
   const multi = computed(() => isMulti(store));
   const leadCandidates = computed(() => memberExits(exitCandidates(store.state, chosen.value, leadRemembered(store, deps)), store.members));
   const groups = computed(() => (multi.value ? exitGroups(store, chosen.value, rememberedIn(storageOf(deps))) : [{ slot: store.lead, title: "", items: leadCandidates.value }]));

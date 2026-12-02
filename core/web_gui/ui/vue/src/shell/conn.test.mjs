@@ -132,6 +132,12 @@ describe("strips by response code", () => {
     assert.deepEqual(conn.strip, { kind: "bad_origin", text: "You opened this page from the wrong address. Open it from the Mesh Town icon near the clock." });
   });
 
+  it("onBadOrigin with the bad_peer code — the text says this device cannot open the page", () => {
+    const conn = createConn();
+    onBadOrigin(conn, { error: "bad_peer", message: "x" });
+    assert.equal(conn.strip.text, "This device can't open the Mesh Town page now. Open the page on the computer that runs Mesh Town.");
+  });
+
   it("onBadOrigin without message or body — the same text", () => {
     const a = createConn();
     onBadOrigin(a, {});
