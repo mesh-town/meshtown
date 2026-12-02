@@ -3,7 +3,7 @@
 import { computed, inject } from "vue";
 import ButtonRow from "../../common/ui/ButtonRow.vue";
 import { STORE_KEY } from "../../core/store.ts";
-import { isRouter, routerPacUrl } from "../../lan/nets-view.ts";
+import { isRouter, routerPacUrl, sharedPacUrl } from "../../lan/nets-view.ts";
 import NetworksSummary from "../../lan/NetworksSummary.vue";
 import { HOME_COPIED, HOME_COPY_ADDR } from "../home-card-texts.ts";
 import { copyAriaLabel } from "../pac-setup.ts";
@@ -13,12 +13,14 @@ import MoreOptions from "./MoreOptions.vue";
 import TermText from "./TermText.vue";
 import { WIZ_APP_LINK, WIZ_COPY_ITEM, WIZ_TO_SYSTEM } from "./wizard-texts.ts";
 
-defineProps<{ guide: Guide }>();
+const props = defineProps<{ guide: Guide }>();
 defineEmits<{ toSystem: [] }>();
 const store = inject(STORE_KEY)!;
 const { form, proxy, ...h } = useHomeContext(store);
 const router = computed(() => isRouter(store.state ?? {}));
 // On a router whose proxy is closed to the home network there is no address to hand out.
+// A phone guide shows the computer's address in the network; the other guides show the proxy's own address.
+const pacText = computed(() => (props.guide.lanPac ? sharedPacUrl(store.state ?? {}) : null) ?? (proxy.value.on ? proxy.value.pacUrl : ""));
 const showAddress = computed(() => !router.value || routerPacUrl(store.state ?? {}) !== null);
 </script>
 
@@ -27,7 +29,7 @@ const showAddress = computed(() => !router.value || routerPacUrl(store.state ?? 
   <ol v-if="guide.copy || guide.steps.length" id="pac-steps">
     <li v-if="guide.copy && proxy.on">
       <template v-if="showAddress">
-        <TermText :text="WIZ_COPY_ITEM" /> <code class="mono" id="pac-url-text">{{ proxy.pacUrl }}</code> <button type="button" class="btn btn-sm" id="pac-copy-btn" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac')">{{ form.browser.copied === "pac" ? HOME_COPIED : HOME_COPY_ADDR }}</button>
+        <TermText :text="WIZ_COPY_ITEM" /> <code class="mono" id="pac-url-text">{{ pacText }}</code> <button type="button" class="btn btn-sm" id="pac-copy-btn" :aria-label="copyAriaLabel('pac', form.browser.copied)" @click="h.copy('pac', pacText)">{{ form.browser.copied === "pac" ? HOME_COPIED : HOME_COPY_ADDR }}</button>
         <p class="hint" id="pac-copy-note" :hidden="form.browser.noteKind !== 'pac' || !form.browser.note">{{ form.browser.note }}</p>
       </template>
       <NetworksSummary v-if="router" />

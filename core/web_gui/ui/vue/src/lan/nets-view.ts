@@ -83,11 +83,19 @@ export function routerPacUrl(state: NetsInput): string | null {
   const own = state.socks?.pac_url;
   if (!isRouter(state)) return null;
   if (own && !LOOPBACK_PAC.test(own)) return own;
+  return lanPacUrl(state);
+}
+
+/** The auto-configuration address from `socks.lan`: the "Home network" item, else the first one; no addresses — `null`. */
+export function lanPacUrl(state: NetsInput): string | null {
   const items = lanItems(state);
   if (items.length === 0) return null;
   const pick = items.find((i) => i.title === NETS_IFACE_HOME_TITLE) ?? items[0];
   return "http://" + pick.addr + "/proxy.pac";
 }
+
+/** The address a phone uses when this computer shares the proxy with the local network; otherwise `null`. */
+export const sharedPacUrl = (state: NetsInput): string | null => (!isRouter(state) && lanView(state) !== null ? lanPacUrl(state) : null);
 
 /** The address line for other devices; `null` — the proxy is closed from the network. */
 export function lanView(state: NetsInput): LanView | null {

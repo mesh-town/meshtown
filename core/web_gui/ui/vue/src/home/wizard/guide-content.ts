@@ -32,9 +32,11 @@ export interface Guide {
   browserSmall: string[];
   toSystem: boolean;
   more: boolean;
+  /** Show the address from the network list (a phone reaches the computer through it). */
+  lanPac: boolean;
 }
 
-const BLANK: Guide = { title: "", copy: false, intro: "", steps: [], small: [], browserTitle: "", browserSteps: [], browserSmall: [], toSystem: false, more: false };
+const BLANK: Guide = { title: "", copy: false, intro: "", steps: [], small: [], browserTitle: "", browserSteps: [], browserSmall: [], toSystem: false, more: false, lanPac: false };
 
 const TILES: Record<OsId, BrowserId[]> = {
   mac: ["firefox", "safari", "chrome", "edge"],
@@ -86,7 +88,7 @@ function systemGuide(os: OsId): Guide {
 
 function iosGuide(lan: LanMode): Guide {
   const title = WIZ_GUIDE_TITLE(osLabel("ios"));
-  if (lan === "shared") return { ...BLANK, title, copy: true, intro: IOS_VIA_COMPUTER, steps: textSteps(IOS_WIFI_STEPS), small: [WIFI_ONLY_SMALL] };
+  if (lan === "shared") return { ...BLANK, title, copy: true, lanPac: true, intro: IOS_VIA_COMPUTER, steps: textSteps(IOS_WIFI_STEPS), small: [WIFI_ONLY_SMALL] };
   const steps = [{ text: IOS_ROUTER_ITEM, href: SITE_DEVICES_URL, link: IOS_ROUTER_LINK }, { text: IOS_SHARE_ITEM }];
   return { ...BLANK, title, intro: IOS_NO_APP, steps };
 }
