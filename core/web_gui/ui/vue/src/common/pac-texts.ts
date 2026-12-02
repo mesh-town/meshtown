@@ -134,6 +134,10 @@ export const VPN_POWER_ON_ALL = (exit: string): string => `All apps go through $
 export const VPN_POWER_ON_CHOSEN = (exit: string): string => `The apps you chose go through ${exit}.`;
 export const VPN_POWER_NO_EXIT_TITLE = "The virtual network is on — apps connect directly";
 export const VPN_POWER_NO_EXIT_NOTE = "To send them through another member, choose an exit.";
+export const VPN_POWER_NO_EXIT_TITLE_DOWN = "The virtual network is on — apps connect directly";
+export const VPN_POWER_NO_EXIT_TITLE_DOWN_STRICT = "The virtual network is on — apps can't connect";
+export const VPN_POWER_NO_EXIT_NOTE_DOWN = "Your exit is offline. Choose another exit.";
+export const VPN_POWER_REPAIR_TITLE = "The virtual network needs repair";
 export const VPN_POWER_NO_TOWN = "Join a town first. The virtual network sends apps through the members of your town.";
 export const VPN_POWER_CHOOSE_EXIT = "Choose an exit";
 export const VPN_POWER_TURN_OFF = "Turn off";
@@ -146,4 +150,5 @@ export const TUNNEL_STATE_ON_IFACE = (iface: string, chosen = false): string => 
 export const TUNNEL_STATE_ERROR = (reason: string | null): string => (reason ? `Couldn't turn on: ${reason}` : "Couldn't turn on the virtual network.");
 export const TUNNEL_NO_RIGHTS = "Couldn't get administrator rights.";
 export const TUNNEL_BANNER_REPAIR = NET_NAME + " did not restore your network settings after its previous run.";
+export const VPN_POWER_REPAIR_NOTE = TUNNEL_BANNER_REPAIR + " Click \"Repair\" to restore them.";
 export const TUNNEL_ACTION_FAILED = "Couldn't repair the network settings. Try again.";

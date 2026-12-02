@@ -10,7 +10,7 @@ import { bannedStatusText } from "../members/members-texts.ts";
 import { forDevice } from "../common/device.ts";
 import { inAppPage } from "../home/browser-setup.ts";
 import { statePanel } from "../home/home-view.ts";
-import { WONT_OPEN } from "../home/route-line.ts";
+import { wontOpenLine } from "../home/route-line.ts";
 import type { RouteHead } from "../home/route-line.ts";
 import { netPhase } from "../home/home-words.ts";
 import { joinProgress } from "../home/join-progress.ts";
@@ -96,7 +96,7 @@ function plainNet(label: unknown): string {
 // The route override decides; without it a held admission refusal paints the line red; otherwise the node's own route.
 function routePart(state: NodeState, route: RouteHead | null, refused: Refused | null): { level: StatusLevel; line: string } {
   if (route) return { level: route.level, line: route.text };
-  if (refused) return { level: "red", line: WONT_OPEN };
+  if (refused) return { level: "red", line: wontOpenLine(state.socks?.strict === true) };
   const own = statePanel(state);
   return { level: own.level, line: own.line ?? own.main };
 }

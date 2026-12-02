@@ -76,7 +76,7 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
   watch(() => peersSlots(store.nets, store.slots).join(",") + "|" + String(store.source === null), syncPeersTab, { flush: "pre" });
 
   const refused = useHeldRefusal(() => refusedNow(refusedFlag(store, store.lead), store.members));
-  const status = computed(() => withExitWarning(statusLine(store.state, conn, store.members, routeLine(store), refused.value), exitWarning(chosenExitIds(store), store.members, isMeExcluded(store.state, store.members))));
+  const status = computed(() => withExitWarning(statusLine(store.state, conn, store.members, routeLine(store), refused.value), exitWarning(chosenExitIds(store), store.members, isMeExcluded(store.state, store.members), store.state)));
   const strip = computed(() => stripView(conn));
   const identity = computed(() => identityStrip(store.state, store.configFile));
   const ready = computed(() => store.state !== null && store.configRev !== null);

@@ -1,6 +1,7 @@
 // Texts of the "Towns" tab: connection, the old-version mark, action captions.
 
 import { forDevice } from "../common/device.ts";
+import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT } from "../common/words.ts";
 
 export function peersOlderTitleText(peerVersion: string | null | undefined, ownVersion: string | null | undefined): string {
   return "This member has Mesh Town " + peerVersion + ", you have " + ownVersion + ". Ask them to update Mesh Town.";
@@ -29,7 +30,9 @@ export const PEERS_YOU_PREFIX = "You: ";
 export const PEERS_OLDER = "older version";
 export const PEERS_EDIT = "Rename";
 export const PEERS_CHOSEN_OK = "✓ Your exit";
-export const PEERS_CHOSEN_DOWN = "Your exit — unavailable right now";
+export function peersChosenDownText(strict: boolean): string {
+  return "Your exit is unavailable — " + (strict ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL);
+}
 export const PEERS_OVERLOADED_BADGE = "Overloaded";
 export const PEERS_OVERLOADED_SELF = "This computer refuses connections from members.";
 export const PEERS_OVERLOADED_LIMIT = "It has reached its connection limit.";

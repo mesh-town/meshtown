@@ -68,8 +68,13 @@ describe("diagnosticChecks > directory", () => {
   });
 
   it("record read from the DHT (read_sec) — ok, even if joined is not there yet", () => {
-    const st = snapshot({ transport: { dht: { joined: false }, record: { read_sec: 7 } } });
+    const st = snapshot({ transport: { dht: { joined: false }, record: { read_sec: 7, ttl_sec: 600 } } });
     assert.equal(pick(st, "directory").level, "ok");
+  });
+
+  it("a read older than the entry lifetime is not fresh — warn", () => {
+    const st = snapshot({ transport: { dht: { joined: false }, record: { read_sec: 601, ttl_sec: 600 } } });
+    assert.equal(pick(st, "directory").level, "warn");
   });
 
   it("dht not connected — warn", () => {
@@ -105,7 +110,7 @@ describe("diagnosticChecks > peers", () => {
     const peers = [{ self: true, online: true }, { id: "a", online: true }, { id: "b", online: false }];
     const r = pick(snapshot({ peers }), "peers");
     assert.equal(r.level, "warn");
-    assert.equal(r.text, "1 of 2 members online");
+    assert.equal(r.text, "You and 2 others, 1 online");
     assert.equal(r.href, "#peers");
   });
 
@@ -123,15 +128,15 @@ describe("diagnosticChecks > peers", () => {
     ];
     const r = pick(snapshot({ peers }), "peers");
     assert.equal(r.level, "ok");
-    assert.equal(r.text, "3 of 3 members online");
+    assert.equal(r.text, "You and 3 others, all online");
     assert.equal(r.href, "#peers");
   });
 
-  it("plural by the number of members: 1, 21, 5", () => {
+  it("the number of other members: 1, 21, 5", () => {
     const text = (n) => pick(snapshot({ peers: Array.from({ length: n }, (_, i) => ({ id: "p" + i, online: true })) }), "peers").text;
-    assert.equal(text(1), "1 of 1 member online");
-    assert.equal(text(21), "21 of 21 members online");
-    assert.equal(text(5), "5 of 5 members online");
+    assert.equal(text(1), "You and 1 other, online");
+    assert.equal(text(21), "You and 21 others, all online");
+    assert.equal(text(5), "You and 5 others, all online");
   });
 });
 

@@ -46,8 +46,8 @@ const BUILDERS: Record<DialogKind, Builder> = {
     title: "Block " + c.name + forDevice(" on this computer?"),
     body: [c.name + forDevice(" won't be able to connect to this computer or open sites through it. Its open connections to you are cut.")],
     hint:
-      forDevice("Only this computer is affected: ") + c.name +
-      ' stays in the town and keeps working with other members. To remove it for everyone, choose "Remove from town" instead.',
+      forDevice("Only this computer is affected. ") +
+      'The town and its other members do not change. To remove a member for everyone, an admin chooses "Remove from town".',
     action: "Block " + c.name,
   }),
   leave: (c) => (c.multi ? leaveMulti(c) : {

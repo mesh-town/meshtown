@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Password row in "Settings": "Set"/"Change" (the old password is not asked) and "Sign out".
 // The node status is read on mount and after every settings save (`revision`): it shows
-// that an access change has not taken effect yet (`access` ≠ `listening`).
+// that a widened access choice has not taken effect yet (`localnet` wanted, `localhost` listening).
+// Narrowing takes effect at once.
 import { computed, onMounted, ref, watch } from "vue";
 import { errReason } from "../common/words.ts";
 import { TOKEN_KEY } from "../core/token.ts";
@@ -19,7 +20,7 @@ const failed = ref<boolean>(false);
 const busy = ref<boolean>(false);
 
 const passwordSet = computed(() => !!status.value && status.value.password_set);
-const needsRestart = computed(() => !!status.value && status.value.access !== status.value.listening);
+const needsRestart = computed(() => !!status.value && status.value.access === "localnet" && status.value.listening === "localhost");
 
 async function refresh(): Promise<void> {
   status.value = await authStatus().catch(() => null);

@@ -16,7 +16,11 @@ export const SHELL_TAB_SETTINGS = "Settings";
 export const SHELL_RESTARTED = NET_NAME + " is responding again";
 export const SHELL_BAD_ORIGIN = "You opened this page from the wrong address. Open it from the " + NET_NAME + " icon near the clock.";
 export const SHELL_BAD_ORIGIN_APP = "You opened this page from the wrong address. Open it from the " + NET_NAME + " app.";
-export const shellBadOriginText = (): string => (inAppPage() ? SHELL_BAD_ORIGIN_APP : SHELL_BAD_ORIGIN);
+export const SHELL_BAD_PEER = "This device can't open the " + NET_NAME + " page now. Open the page on the computer that runs " + NET_NAME + ".";
+export const shellBadOriginText = (body?: { error?: string } | null): string => {
+  if (body?.error === "bad_peer") return SHELL_BAD_PEER;
+  return inAppPage() ? SHELL_BAD_ORIGIN_APP : SHELL_BAD_ORIGIN;
+};
 export const SHELL_STOPPED = NET_NAME + " is stopped. To start it, click the " + NET_NAME + " icon near the clock and choose \"Start " + NET_NAME + "\". You don't need to reload the page.";
 export const SHELL_STOPPED_APP = NET_NAME + " is stopped. To start it, open the " + NET_NAME + " app. You don't need to reload the page.";
 export const SHELL_CHANGED = "Settings were changed in another browser tab or by " + NET_NAME + " itself";

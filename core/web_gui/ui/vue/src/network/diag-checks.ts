@@ -11,7 +11,7 @@ import {
   DIAG_BROWSER_CONNECTED, DIAG_BROWSER_NOT_CONNECTED, DIAG_DIRECTORY_LABEL, DIAG_DIRECTORY_OK, DIAG_DIRECTORY_WARN, DIAG_EXIT_CHOOSE, DIAG_EXIT_DEFAULT_NAME, DIAG_EXIT_LABEL, DIAG_EXIT_NONE, DIAG_EXIT_VIA_DEFAULT,
   DIAG_NODE_RUNNING, DIAG_NODE_STARTING, DIAG_NODE_STOPPING, DIAG_NO_DATA, DIAG_NO_NETWORK, DIAG_PEERS_ALONE, DIAG_PEERS_LABEL,
   DIAG_PEERS_NONE_ONLINE, DIAG_PROXY_LABEL, DIAG_PROXY_OFF, diagExitUnavailableText, diagMibText, diagNetworkJoinedText, DIAG_NETWORK_JOINED_NO_LABEL,
-  diagNetAloneText, diagNetDirectoryWarnText, diagNetNoConnectionText, diagNetPeersText, diagPeersOnlineText, diagProxyOnText, diagRouteWontOpenText, diagRunningMinutesText, diagRunningUptimeText, diagUptimeText,
+  diagNetAloneText, diagNetDirectoryWarnText, diagNetNoConnectionText, diagNetPeersText, diagPeersOnlineText, diagProxyOnText, diagRunningMinutesText, diagRunningUptimeText, diagUptimeText,
 } from "./diag-texts.ts";
 
 type CheckLevel = "ok" | "warn" | "bad" | "none" | "plain";
@@ -74,7 +74,8 @@ function networkRow(network: NetworkInfo | null | undefined): CheckRow {
 
 function directoryRow(transport: TransportInfo | undefined): CheckRow {
   if (!transport) return noData("directory", DIAG_DIRECTORY_LABEL);
-  const read = transport.record && transport.record.read_sec != null;
+  const rec = transport.record;
+  const read = !!rec && rec.read_sec != null && rec.read_sec <= rec.ttl_sec;
   if ((transport.dht && transport.dht.joined) || read) {
     return row("directory", "ok", DIAG_DIRECTORY_OK);
   }
@@ -149,14 +150,14 @@ export function netRows(brief: NetBrief, state: NodeState | null, name: string =
   return [...rows, row("directory:" + brief.id, "warn", diagNetDirectoryWarnText(name))];
 }
 
-function multiExitRow(store: Store, slots: string[]): CheckRow {
+function multiExitRow(store: Store, slots: string[], strict: boolean): CheckRow {
   const slot = slots.find((id) => store.nets.find((n) => n.id === id)?.proxy);
   const state = slot ? slotState(store, slot) : null;
   const route = state?.route;
   if (!slot || !route || route.state === "direct") return noExitRow();
   const peers = state.peers || [];
   const exits = route.exits || [];
-  if (route.state === "unavailable") return row("exit", "bad", diagRouteWontOpenText(exits.length ? peerLabel(exits[0], false, peers) : DIAG_EXIT_DEFAULT_NAME));
+  if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers, strict));
   const active = exits.find((e) => e.active);
   const via = (active ? peerLabel(active, false, peers) : DIAG_EXIT_VIA_DEFAULT) + " (" + netName(store.nets, slot) + ")";
   return row("exit", "ok", routeViaText(via));
@@ -178,7 +179,7 @@ function processAndNetRows(store: Store): CheckRow[] {
     const brief = store.nets.find((n) => n.id === id) as NetBrief;
     return netRows(brief, slotState(store, id), netName(store.nets, id));
   });
-  return [nodeRow(main?.node), ...perNet, multiExitRow(store, slots), proxyRow(main?.socks)];
+  return [nodeRow(main?.node), ...perNet, multiExitRow(store, slots, main?.socks?.strict === true), proxyRow(main?.socks)];
 }
 
 /** The status rows of the page: with one network and an unknown browser check exactly `diagnosticChecks(state)`. */

@@ -10,7 +10,7 @@ import type { MemberRow, MembersReply } from "../members/members-types.ts";
 import { managedFacts, menuItems, rowDecor } from "../members/members-view.ts";
 import { PEERS_DETAILS, PEERS_TRAFFIC_TITLE } from "./peers-texts.ts";
 import { peerTrafficText } from "./traffic-view.ts";
-import { invitedAsText, PEERS_ADMIN_BADGE, PEERS_CHOSEN_DOWN, PEERS_CHOSEN_OK, PEERS_EDIT, PEERS_OLDER, PEERS_OVERLOADED_BADGE, PEERS_REFUSED, PEERS_YOU_PREFIX } from "./peers-texts.ts";
+import { invitedAsText, PEERS_ADMIN_BADGE, PEERS_CHOSEN_OK, PEERS_EDIT, PEERS_OLDER, PEERS_OVERLOADED_BADGE, PEERS_REFUSED, PEERS_YOU_PREFIX, peersChosenDownText } from "./peers-texts.ts";
 import { countryCell, olderMark, olderTitle, peerAction, overloadTitle, peerDotClass, peerMetaText, versionText } from "./peers-view.ts";
 
 const props = defineProps<{ peer: PeerInfo; state: NodeState; chosen: string[]; member?: MemberRow | null; me?: string; list?: MembersReply | null }>();
@@ -44,7 +44,7 @@ const rowTitle = computed(() => (props.peer.self && props.state.node.id_full) ||
     <span class="peer-action">
       <a v-if="action.kind === 'self'" href="#" class="peer-note" @click="onRename">{{ PEERS_EDIT }}</a>
       <span v-else-if="action.kind === 'chosen-ok'" class="peer-chosen">{{ PEERS_CHOSEN_OK }}</span>
-      <span v-else-if="action.kind === 'chosen-down'" class="peer-chosen">{{ PEERS_CHOSEN_DOWN }}</span>
+      <span v-else-if="action.kind === 'chosen-down'" class="peer-chosen">{{ peersChosenDownText(state.socks?.strict === true) }}</span>
       <button v-else-if="action.kind === 'button'" type="button" class="btn btn-sm" :data-exit-via="peer.id_full" :aria-label="EXIT_VIA_HIM + ': ' + name" @click="emit('exit-via', peer.id_full)">{{ EXIT_VIA_HIM }}</button>
       <span v-else-if="action.kind === 'refused'" class="peer-note">{{ PEERS_REFUSED }}</span>
       <button v-if="decor.mainAction === 'unblock'" type="button" class="btn btn-sm" data-member-action="unblock" :aria-label="unblockAria(name)" @click="emit('member-pick', 'unblock', peer.id_full)">{{ ACTION_UNBLOCK }}</button>

@@ -49,7 +49,7 @@ describe("LogSection", () => {
     setToken("tok en");
     const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });
     expect(wrapper.get("#log-report-btn").text()).toBe("Download support report");
-    expect(wrapper.get("#log-report-hint").text()).toContain("without keys or invite codes");
+    expect(wrapper.get("#log-report-hint").text()).toContain("It hides keys, invite codes and page links");
     await wrapper.get("#log-report-btn").trigger("click");
     expect(navigateTo).toHaveBeenCalledWith("/api/support-report?token=tok%20en");
   });

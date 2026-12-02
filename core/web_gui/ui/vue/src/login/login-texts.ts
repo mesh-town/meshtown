@@ -1,6 +1,7 @@
 // Sign-in texts: the password screen, the first password setup, the "password not set yet" instructions.
 
 import { NET_NAME } from "../common/words.ts";
+import { SETTINGS_TITLE_WEB_ACCESS } from "../settings/settings-texts.ts";
 
 export const LOGIN_TOO_MANY_TRIES = "Too many attempts. Try again later.";
 
@@ -28,7 +29,7 @@ export function nopwRunRemoteText(host: string): string {
 
 export const LOGIN_NO_PASSWORD_TITLE = "Password not set yet";
 export const LOGIN_TITLE = "Sign in";
-export const LOGIN_HINT = "This page is password-protected. Enter the password you set the first time you opened it.";
+export const LOGIN_HINT = "This page is password-protected. Enter the password you set for it.";
 export const LOGIN_PASSWORD_LABEL = "Password";
 export const LOGIN_SUBMIT = "Sign in";
 
@@ -37,7 +38,7 @@ export const SETUP_TITLE = "Set a password";
 export const SETUP_HINT = "The password protects this settings page. From now on, you'll sign in with it instead of the link " + NET_NAME + " printed.";
 export const SETUP_AGAIN_LABEL = "Password again";
 export const SETUP_MISMATCH = "Passwords don't match";
-export const SETUP_ACCESS_LABEL = "Who can access the settings page";
+export const SETUP_ACCESS_LABEL = SETTINGS_TITLE_WEB_ACCESS;
 export const SETUP_ACCESS_HINT = "You can change this later in \"Settings\". This choice controls only access to the " + NET_NAME + " settings. It does not control access to the town or to traffic.";
 export const SETUP_CONTINUE = "Continue";
 export const LOGIN_SET_PASSWORD = "Set password";
@@ -66,8 +67,8 @@ export function passwordLogoutFailedText(reason: string): string {
 
 export const PASSWORD_ROW_TITLE = "Page password";
 export const PASSWORD_IS_SET = "A password is set. Use it to sign in to this page.";
-export const PASSWORD_NOT_SET = "No password yet. The page opens only from the link " + NET_NAME + " prints at startup.";
-export const PASSWORD_NEEDS_RESTART = "The access choice takes effect after " + NET_NAME + " restarts.";
+export const PASSWORD_NOT_SET = "No password yet. You open this page with a sign-in link that works once. Set a password to sign in without a link.";
+export const PASSWORD_NEEDS_RESTART = "Other devices on the local network can open this page only after " + NET_NAME + " restarts.";
 export const PASSWORD_NEW_LABEL = "New password";
 export const PASSWORD_CHANGE = "Change password";
 export const PASSWORD_LOGOUT = "Sign out";

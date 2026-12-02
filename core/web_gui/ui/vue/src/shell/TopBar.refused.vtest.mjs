@@ -27,10 +27,10 @@ describe("the header line with a held admission refusal", () => {
     expect(page.wrapper.find(".dot-red").exists()).toBe(false);
   });
 
-  it("after the delay: red, starting with \"Sites won't open\"", async () => {
+  it("after the delay: red, starting with \"Exit unavailable, sites open directly\"", async () => {
     const page = await open();
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
-    expect(line(page).text()).toMatch(/^Sites won't open/);
+    expect(line(page).text()).toMatch(/^Exit unavailable, sites open directly/);
     expect(page.wrapper.find(".dot-red").exists()).toBe(true);
   });
 
@@ -43,7 +43,7 @@ describe("the header line with a held admission refusal", () => {
   it("the server drops the flag: green again", async () => {
     const page = await open();
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
-    expect(line(page).text()).toMatch(/^Sites won't open/);
+    expect(line(page).text()).toMatch(/^Exit unavailable, sites open directly/);
     page.node.state = flagged(false);
     await polls(page.node, 1);
     expect(line(page).text()).toMatch(/^Sites open directly/);

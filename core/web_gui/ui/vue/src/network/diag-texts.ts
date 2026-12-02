@@ -2,6 +2,7 @@
 
 import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT, NET_NAME } from "../common/words.ts";
 import { plural } from "../common/locale.ts";
+import { peersWhoText } from "../peers/peers-texts.ts";
 
 // --- Shared by components ---
 export const DIAG_STORE_MISSING = "STORE_KEY not provided";
@@ -67,7 +68,6 @@ export const DIAG_EXIT_LABEL = "How sites open";
 export const DIAG_EXIT_VIA_DEFAULT = "the chosen member";
 export const DIAG_PROXY_LABEL = "Browser proxy";
 export const DIAG_PROXY_OFF = "The browser proxy is off";
-const DIAG_ROUTE_WONT_OPEN_PREFIX = "In the browser, sites won’t open through ";
 
 export function diagNetNoConnectionText(net: string): string {
   return net + ": no connection to the town";
@@ -82,11 +82,7 @@ export function diagNetDirectoryWarnText(net: string): string {
 }
 
 export function diagNetPeersText(net: string, online: number, total: number): string {
-  return net + ": " + online + " of " + total + " " + plural(total, "member", "members") + " online";
-}
-
-export function diagRouteWontOpenText(peer: string): string {
-  return DIAG_ROUTE_WONT_OPEN_PREFIX + peer;
+  return net + ": " + peersWhoText(online, total);
 }
 
 export function diagUptimeText(hours: number, minutes: number): string {
@@ -112,8 +108,8 @@ export function diagNetworkJoinedText(name: string): string {
 }
 
 export function diagPeersOnlineText(online: number, total: number): string {
-  const noun = plural(total, "member", "members");
-  return online + " of " + total + " " + noun + " online";
+  const who = peersWhoText(online, total);
+  return who.charAt(0).toUpperCase() + who.slice(1);
 }
 
 export function diagExitUnavailableText(name: string, strict: boolean): string {

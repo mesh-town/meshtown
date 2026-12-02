@@ -44,7 +44,7 @@ describe("block", () => {
   it("says that only this computer is affected and points to \"Remove from town\"", () => {
     assert.equal(
       spec("block").hint,
-      'Only this computer is affected: old-laptop stays in the town and keeps working with other members. To remove it for everyone, choose "Remove from town" instead.',
+      'Only this computer is affected. The town and its other members do not change. To remove a member for everyone, an admin chooses "Remove from town".',
     );
   });
 

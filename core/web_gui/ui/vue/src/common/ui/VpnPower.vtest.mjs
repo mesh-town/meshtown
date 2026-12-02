@@ -10,9 +10,9 @@ vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() 
 
 const EXIT = [{ id: "bob", id_full: "bob-full", name: "Bob", active: true }];
 let mounted;
-const mount = (tunnel, { exits = [], mode = "all", props = {}, socks = { enabled: false, listen: "" } } = {}) => (mounted = mountSection(VpnPower, {
+const mount = (tunnel, { exits = [], mode = "all", props = {}, socks = { enabled: false, listen: "" }, routeState = undefined } = {}) => (mounted = mountSection(VpnPower, {
   props: { context: "wizard", ...props },
-  state: baseState({ tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel }, route: { exits }, socks }),
+  state: baseState({ tunnel: { enabled: false, status: "off", iface: null, error: null, ...tunnel }, route: { exits, ...(routeState ? { state: routeState } : {}) }, socks }),
   config: baseConfig({ tunnel: { available: true, apps_mode: mode, apps: mode === "selected" ? ["a.exe"] : [] } }),
 }));
 const title = (w) => w.get("#tunnel-state").text();
@@ -74,6 +74,26 @@ describe("VpnPower", () => {
     expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
     await wrapper.get("#tunnel-choose-exit").trigger("click");
     expect(wrapper.emitted("exit")).toHaveLength(1);
+  });
+
+  it("the exit is offline: the title says what apps do, the note names the cause", () => {
+    let { wrapper } = mount({ enabled: true, status: "on" }, { routeState: "unavailable", socks: { enabled: true, listen: "127.0.0.1:1080" } });
+    expect(title(wrapper)).toBe("The virtual network is on — apps connect directly");
+    expect(wrapper.get(".vpn-power__note").text()).toBe("Your exit is offline. Choose another exit.");
+    wrapper.unmount();
+    ({ wrapper } = mount({ enabled: true, status: "on" }, { routeState: "unavailable", socks: { enabled: true, listen: "127.0.0.1:1080", strict: true } }));
+    expect(title(wrapper)).toBe("The virtual network is on — apps can't connect");
+    expect(wrapper.get(".vpn-power__note").text()).toBe("Your exit is offline. Choose another exit.");
+  });
+
+  it("needs repair: the repair title, the note and a Repair button that calls the repair route", async () => {
+    api.mockResolvedValue({});
+    const { wrapper } = mount({ status: "needs_repair" });
+    expect(title(wrapper)).toBe("The virtual network needs repair");
+    expect(wrapper.get(".vpn-power__note").text()).toBe("Mesh Town did not restore your network settings after its previous run. Click \"Repair\" to restore them.");
+    expect(wrapper.find("#tunnel-turn-on").exists()).toBe(false);
+    await wrapper.get("#tunnel-repair").trigger("click");
+    expect(api).toHaveBeenCalledWith("POST", "/api/tunnel/repair");
   });
 
   it("error: the reason, Try again, and the proxy link in the wizard only", async () => {

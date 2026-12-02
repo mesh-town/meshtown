@@ -5,7 +5,7 @@
  *    `members` is excluded (`excluded.how === "left"` → kind "left", anything else → "banned") or blocked on this computer
  *    (`blocked_by_me` → kind "blocked").
  *    The result is `{ id, kind, text, hint }`, `text` is "Your exit {name} {was banned from the town | left the town | is blocked on
- *    this computer} — sites won't open until you choose another exit" (no final period); the name is the `displayNames` one.
+ *    this computer} — sites open directly and see where you really are" (no final period); the name is the `displayNames` one.
  *    `hint` is the short line above the exit list: "{name} {was banned from the town | left the town | is blocked on this
  *    computer}. Choose another exit below."
  *    `null` when nothing is wrong, when `meExcluded` is set (the whole computer is out then) or when `members` is null (no list).
@@ -22,7 +22,7 @@ import { exitWarning, memberExits, warnPanel, withExitWarning } from "./exit-mem
 import { PEER2_FULL, PEER_FULL } from "../testing/section.mjs";
 import { excludedInfo, membersReply, peerOneRow, peerTwoRow, selfRow } from "../testing/members-fixtures.mjs";
 
-const TAIL = " — sites won't open until you choose another exit";
+const TAIL = " — sites open directly and see where you really are";
 const REMOVED_TEXT = "Your exit peer-one was banned from the town" + TAIL;
 const REMOVED_HINT = "peer-one was banned from the town. Choose another exit below.";
 const WARNING = { id: PEER_FULL, kind: "removed", text: REMOVED_TEXT, hint: REMOVED_HINT };
@@ -40,6 +40,18 @@ describe("exitWarning", () => {
     it("reports kind removed with the sentence about the removal", () => {
       const warning = exitWarning([PEER_FULL], reply(removedOne()), false);
       assert.deepEqual(warning, WARNING);
+    });
+  });
+
+  describe("the node state", () => {
+    it("the strict choice: the tail says sites do not open", () => {
+      const warning = exitWarning([PEER_FULL], reply(removedOne()), false, { socks: { strict: true }, route: { state: "unavailable" } });
+      assert.equal(warning.text, "Your exit peer-one was banned from the town — sites don't open");
+    });
+
+    it("another chosen exit works: no warning, the green panel stays", () => {
+      const warning = exitWarning([PEER_FULL, PEER2_FULL], reply(removedOne()), false, { route: { state: "exit" } });
+      assert.equal(warning, null);
     });
   });
 

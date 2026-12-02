@@ -24,11 +24,11 @@ async function mounted(flag) {
 }
 
 describe("the header line and the refusal flag", () => {
-  it("flag on: red \"Sites won't open\" only after the delay", async () => {
+  it("flag on: red \"Exit unavailable, sites open directly\" only after the delay", async () => {
     const env = await mounted(true);
-    assert.ok(!/^Sites won't open/.test(env.shell.status.value.text));
+    assert.ok(!/^Exit unavailable, sites open directly/.test(env.shell.status.value.text));
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
-    assert.match(env.shell.status.value.text, /^Sites won't open/);
+    assert.match(env.shell.status.value.text, /^Exit unavailable, sites open directly/);
     assert.equal(env.shell.status.value.level, "red");
     env.unmount();
   });
@@ -36,7 +36,7 @@ describe("the header line and the refusal flag", () => {
   it("flag off: never", async () => {
     const env = await mounted(false);
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS * 2);
-    assert.ok(!/^Sites won't open/.test(env.shell.status.value.text));
+    assert.ok(!/^Exit unavailable, sites open directly/.test(env.shell.status.value.text));
     env.unmount();
   });
 
@@ -44,7 +44,7 @@ describe("the header line and the refusal flag", () => {
     const env = await mounted(true);
     await vi.advanceTimersByTimeAsync(ADMISSION_REFUSED_DELAY_MS);
     env.store.nets = [net(false)];
-    assert.ok(!/^Sites won't open/.test(env.shell.status.value.text));
+    assert.ok(!/^Exit unavailable, sites open directly/.test(env.shell.status.value.text));
     env.unmount();
   });
 });

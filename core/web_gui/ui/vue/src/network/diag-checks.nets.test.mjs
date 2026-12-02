@@ -50,15 +50,15 @@ describe("diagnosticRows > two networks", () => {
       assert.equal(texts.filter((t) => t.startsWith("my devices: ")).length, 1, texts.join(" | "));
     });
 
-    it("some members online — \"friends: 1 of 2 members online\" (warn)", () => {
-      const r = rowWith(diagnosticRows(twoNetStore()), "friends: 1 of 2");
-      assert.equal(r.text, "friends: 1 of 2 members online");
+    it("some members online — \"friends: you and 2 others, 1 online\" (warn)", () => {
+      const r = rowWith(diagnosticRows(twoNetStore()), "friends: you and 2 others");
+      assert.equal(r.text, "friends: you and 2 others, 1 online");
       assert.equal(r.level, "warn");
     });
 
     it("all members online — ok", () => {
       const store = twoNetStore({ peersB: [self(), other("a", true), other("b", true)] });
-      const r = rowWith(diagnosticRows(store), "my devices: 2 of 2");
+      const r = rowWith(diagnosticRows(store), "my devices: you and 2 others");
       assert.equal(r.level, "ok");
     });
 
@@ -71,7 +71,7 @@ describe("diagnosticRows > two networks", () => {
 
     it("the first network stays as it was when only the second is offline", () => {
       const store = twoNetStore({ peersB: [self(), other("a", false)] });
-      assert.equal(rowWith(diagnosticRows(store), "friends: ").text, "friends: 1 of 2 members online");
+      assert.equal(rowWith(diagnosticRows(store), "friends: ").text, "friends: you and 2 others, 1 online");
     });
 
     it("nobody else in a network — \"my devices: nobody else is here yet\" (warn)", () => {
@@ -120,7 +120,13 @@ describe("diagnosticRows > two networks", () => {
       const route = { state: "unavailable", exits: [{ id: "bbbb2222", name: "peer-one", active: false }] };
       const r = pick(diagnosticRows(twoNetStore({ routeA: route })), "exit");
       assert.equal(r.level, "bad");
-      assert.ok(r.text.includes("peer-one"), r.text);
+      assert.equal(r.text, "peer-one is offline — sites open directly and see where you really are");
+    });
+
+    it("the exit is unreachable and the strict choice is on — sites don't open", () => {
+      const route = { state: "unavailable", exits: [{ id: "bbbb2222", name: "peer-one", active: false }] };
+      const r = pick(diagnosticRows(twoNetStore({ routeA: route, strict: true })), "exit");
+      assert.equal(r.text, "peer-one is offline — sites don't open");
     });
   });
 });
@@ -154,7 +160,7 @@ function twoNetStore(o = {}) {
   const peersB = o.peersB || [self(), { id: "bbbb2222", name: "peer-one", online: true }, other("dddd4444", true)];
   const proxyIn = o.proxyIn || "main";
   return overviewStore([
-    net("main", "friends", { peers: peersA, dht: o.dhtA !== false, route: o.routeA, proxy: proxyIn === "main", uptime: 180, socks: "127.0.0.1:1080" }),
+    net("main", "friends", { peers: peersA, dht: o.dhtA !== false, route: o.routeA, proxy: proxyIn === "main", uptime: 180, socks: "127.0.0.1:1080", strict: o.strict }),
     net("k7q2xa", "my devices", { peers: peersB, route: o.routeB, proxy: proxyIn === "k7q2xa", uptime: 9999, socks: "127.0.0.1:2080" }),
   ]);
 }
@@ -192,7 +198,7 @@ function slotState(s) {
     transport: { relay: { serving: false }, dht: { joined: s.dht !== false } },
     peers,
     route: s.route || { state: "direct", exits: [] },
-    socks: { enabled: true, listen: s.socks || "127.0.0.1:1080" },
+    socks: { enabled: true, listen: s.socks || "127.0.0.1:1080", strict: s.strict === true },
   });
 }
 
