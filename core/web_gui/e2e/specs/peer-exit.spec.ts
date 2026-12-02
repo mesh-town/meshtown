@@ -94,8 +94,9 @@ test('17-peer-exit: nodes of other members have exit — a text and a button in 
     }
   });
 
-  await test.step('in #peers-list the country is a code for peer-one (RU), "—" for peer-two', async () => {
-    await peers.expectCountries({ 'peer-one': 'RU', 'peer-two': '—' });
+  await test.step('in #peers-list the country is a code for peer-one (RU), no cell and no dash for peer-two', async () => {
+    await peers.expectCountries({ 'peer-one': 'RU' });
+    await expect.soft(peers.items.filter({ hasText: 'peer-two' }).locator('.peer-country')).toHaveCount(0);
   });
 
   await test.step('in #peers-list the version: "You" has its own without "older", peer-one has 0.0.9 and "older", peer-two (version=null) has neither a version nor a mark', async () => {

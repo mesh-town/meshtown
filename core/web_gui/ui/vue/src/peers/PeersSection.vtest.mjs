@@ -64,18 +64,18 @@ describe("PeersSection", () => {
 
 describe("PeersSection: member version in the row", () => {
   describe("version older than yours", () => {
-    it("shown next to the name and the country, after the country", () => {
+    it("shown under Details, after the country", () => {
       const { wrapper } = mountPeers();
       const row = rowOf(wrapper, "peer-one");
-      expect(row.get(".peer-who .peer-version").text()).toBe(OLD_VERSION);
+      expect(row.get(".peer-who .peer-details .peer-version").text()).toBe(OLD_VERSION);
       expect(isBefore(row.get(".peer-country"), row.get(".peer-version"))).toBe(true);
     });
 
-    it("the \"older\" mark follows the version", () => {
+    it("the \"older\" mark stays in the row, before Details", () => {
       const { wrapper } = mountPeers();
       const row = rowOf(wrapper, "peer-one");
       expect(row.get(".peer-who .peer-older").text()).toBe("older version");
-      expect(isBefore(row.get(".peer-version"), row.get(".peer-older"))).toBe(true);
+      expect(isBefore(row.get(".peer-older"), row.get(".peer-details"))).toBe(true);
     });
 
     it("the mark's hint names both versions and what to do", () => {
