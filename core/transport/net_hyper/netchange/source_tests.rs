@@ -181,31 +181,31 @@ fn route_to_other_physical_is_a_change() {
 
 // Readings through the real `Tracker`.
 
-fn ifc(name: &str, addrs: &[Ipv4Addr]) -> Seen {
+pub(super) fn ifc(name: &str, addrs: &[Ipv4Addr]) -> Seen {
     (
         name.to_string(),
         addrs.iter().map(|a| IpAddr::V4(*a)).collect(),
     )
 }
 
-fn ip(d: u8) -> Ipv4Addr {
+pub(super) fn ip(d: u8) -> Ipv4Addr {
     Ipv4Addr::new(192, 168, 1, d)
 }
 
-type Reading = (Vec<Seen>, Option<&'static str>, Option<Instant>);
+pub(super) type Reading = (Vec<Seen>, Option<&'static str>, Option<Instant>);
 
-fn events_of(row: Vec<Reading>) -> Vec<NetEvent> {
+pub(super) fn events_of(row: Vec<Reading>) -> Vec<NetEvent> {
     let mut it = row.into_iter();
     let (seen, route, woke) = it.next().unwrap();
     let mut tracker = Tracker::new(&seen, route, woke);
     it.filter_map(|(s, r, w)| tracker.step(&s, r, w)).collect()
 }
 
-fn lan() -> Reading {
+pub(super) fn lan() -> Reading {
     (vec![ifc("en0", &[ip(5)])], Some("en0"), None)
 }
 
-fn with_bridge() -> Reading {
+pub(super) fn with_bridge() -> Reading {
     let seen = vec![
         ifc("en0", &[ip(5)]),
         ifc("bridge100", &[Ipv4Addr::new(192, 168, 64, 1)]),
@@ -246,20 +246,24 @@ fn route_interface_address_change_is_one_event() {
         None,
     );
     let got = events_of(vec![with_bridge(), moved]);
-    assert!(
-        matches!(&got[..], [NetEvent::Changed(Change::Addrs { .. })]),
-        "{got:?}"
-    );
+    let want = Change::Addrs {
+        route: "en0".into(),
+        from: vec![ip(5)],
+        to: vec![ip(6)],
+    };
+    assert_eq!(got, vec![NetEvent::Changed(want)]);
 }
 
 #[test]
 fn second_address_on_route_interface_is_one_event() {
     let two = (vec![ifc("en0", &[ip(5), ip(6)])], Some("en0"), None);
     let got = events_of(vec![lan(), two]);
-    assert!(
-        matches!(&got[..], [NetEvent::Changed(Change::Addrs { .. })]),
-        "{got:?}"
-    );
+    let want = Change::Addrs {
+        route: "en0".into(),
+        from: vec![ip(5)],
+        to: vec![ip(5), ip(6)],
+    };
+    assert_eq!(got, vec![NetEvent::Changed(want)]);
 }
 
 #[test]
@@ -268,20 +272,6 @@ fn wake_is_one_event_with_a_third_party_interface() {
     let woke = (seen, route, Some(Instant::now()));
     let got = events_of(vec![with_bridge(), woke]);
     assert_eq!(got, vec![NetEvent::Changed(Change::Woke)]);
-}
-
-#[test]
-fn own_adapter_and_bridge_together_are_silent() {
-    let both = (
-        vec![
-            ifc("en0", &[ip(5)]),
-            ifc("wintun", &[Ipv4Addr::new(10, 0, 0, 2)]),
-            ifc("bridge100", &[Ipv4Addr::new(192, 168, 64, 1)]),
-        ],
-        Some("wintun"),
-        None,
-    );
-    assert!(events_of(vec![lan(), both, lan()]).is_empty());
 }
 
 #[test]

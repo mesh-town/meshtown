@@ -230,3 +230,7 @@ impl NetEvents for NetwatchSource {
 #[cfg(test)]
 #[path = "source_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "source_own_tests.rs"]
+mod own_tests;
