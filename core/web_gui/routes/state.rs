@@ -33,19 +33,29 @@ pub(super) async fn state_handler(
     conn: Option<Extension<ConnInfo>>,
 ) -> Response {
     let conn = conn.map(|Extension(c)| c);
-    wait_for_fresh_snapshot(&slot).await;
-    let Some(mut value) = state_of(&app, &slot, conn.as_ref()) else {
+    let Some(value) = full_state(&app, &slot, conn.as_ref()).await else {
         return json_err(
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
             &format!("internal {NET_NAME} error"),
         );
     };
+    (StatusCode::OK, axum::Json(value)).into_response()
+}
+
+/// The whole body of `/api/state` for one slot; the support report prints the same value.
+pub(super) async fn full_state(
+    app: &App,
+    slot: &SlotHandle,
+    conn: Option<&ConnInfo>,
+) -> Option<Value> {
+    wait_for_fresh_snapshot(slot).await;
+    let mut value = state_of(app, slot, conn)?;
     // The slot's config lock is released by now; `briefs` takes the locks one by one.
     apply_host(&mut value, &slot.id, briefs(app.host.as_ref()));
     apply_notices(&mut value, app.host.notices());
     super::tunnel::apply_tunnel(&mut value);
-    (StatusCode::OK, axum::Json(value)).into_response()
+    Some(value)
 }
 
 /// The state of one slot as `/api/state` sends it, without the list of networks. `/api/overview` carries

@@ -94,6 +94,10 @@ export function downloadUrl(token: string): string {
   return "/api/log/download?token=" + encodeURIComponent(token);
 }
 
+export function reportUrl(token: string): string {
+  return "/api/support-report?token=" + encodeURIComponent(token);
+}
+
 // The key of a line for `v-for`: an entry has `seq`, a gap does not.
 function keyed(entry: LogEntry): KeyedEntry {
   return entry.gap ? { gap: true, key: "gap" } : { ...entry, key: "l" + entry.seq };

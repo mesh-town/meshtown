@@ -4,8 +4,8 @@ import { navigateTo } from "../common/navigate.ts";
 import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import { getToken } from "../core/token.ts";
-import { chipTags, downloadUrl, effectiveLogNet, formatLogTime, lineNetTag, logNetFilters, ringHint, visibleEntries } from "./log-view.ts";
-import { LOG_AUTOSCROLL, LOG_DOWNLOAD, LOG_LOADING, LOG_NETWORK_LABEL, LOG_PAUSE, LOG_RESUME, LOG_SEARCH_EMPTY, LOG_SEARCH_PLACEHOLDER, LOG_STORE_MISSING, LOG_TAG_ALL, LOG_WINDOW_LABEL, LOG_GAP_TEXT } from "./log-texts.ts";
+import { chipTags, downloadUrl, effectiveLogNet, formatLogTime, lineNetTag, logNetFilters, reportUrl, ringHint, visibleEntries } from "./log-view.ts";
+import { LOG_AUTOSCROLL, LOG_DOWNLOAD, LOG_LOADING, LOG_NETWORK_LABEL, LOG_PAUSE, LOG_REPORT_DOWNLOAD, LOG_REPORT_HINT, LOG_RESUME, LOG_SEARCH_EMPTY, LOG_SEARCH_PLACEHOLDER, LOG_STORE_MISSING, LOG_TAG_ALL, LOG_WINDOW_LABEL, LOG_GAP_TEXT } from "./log-texts.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import { useLogFeed } from "./use-log-feed.ts";
@@ -49,6 +49,10 @@ function download(): void {
   navigateTo(downloadUrl(getToken()));
 }
 
+function downloadReport(): void {
+  navigateTo(reportUrl(getToken()));
+}
+
 // The tag is not in the list of the node's new start — the filter must not stick, we return to "all".
 watch(tags, (list) => {
   if (tag.value !== "all" && !list.includes(tag.value)) tag.value = "all";
@@ -82,7 +86,9 @@ watch([shown, autoscroll], scrollDown, { flush: "post" });
       </span>
       <button type="button" class="btn btn-sm" :class="{ active: paused }" id="log-pause-btn" @click="togglePause">{{ paused ? LOG_RESUME : LOG_PAUSE }}</button>
       <button type="button" class="btn btn-sm" id="log-download-btn" @click="download">{{ LOG_DOWNLOAD }}</button>
+      <button type="button" class="btn btn-sm" id="log-report-btn" @click="downloadReport">{{ LOG_REPORT_DOWNLOAD }}</button>
     </div>
+    <p class="hint" id="log-report-hint">{{ LOG_REPORT_HINT }}</p>
     <p v-if="pollError" class="field-error-text" role="alert" id="log-poll-error">{{ pollError }}</p>
     <div ref="logWindowEl" class="log-window" id="logwin" role="log" aria-live="off" tabindex="0" :aria-label="LOG_WINDOW_LABEL" @scroll="onScroll">
       <div role="list">

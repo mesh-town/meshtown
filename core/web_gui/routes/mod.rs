@@ -45,6 +45,8 @@ mod state;
 mod state_fresh;
 mod state_host;
 mod state_net;
+mod support_redact;
+mod support_report;
 mod token_rotate;
 mod tunnel;
 
@@ -145,6 +147,10 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         .route(
             "/api/log/download",
             get(log::log_download_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/support-report",
+            get(support_report::support_report_handler).fallback(bad_method),
         )
         .route(
             "/api/actions/stop",

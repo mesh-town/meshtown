@@ -26,7 +26,7 @@ fn line_json(l: &LogLine) -> Value {
 }
 
 /// One line of the downloaded text; the `[<id>] ` prefix only on lines whose label is shown.
-fn line_text(l: &LogLine) -> String {
+pub(super) fn line_text(l: &LogLine) -> String {
     let prefix = match (l.shown, &l.net) {
         (true, Some(id)) => format!("[{id}] "),
         _ => String::new(),
