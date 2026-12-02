@@ -33,7 +33,11 @@ export async function refreshProbe(
   if (!opts.force && now - browserProbe.checkedAt < MIN_GAP_MS) return;
   busy = true;
   try {
-    browserProbe.state = probeApplies(store.state) ? await deps.run() : "unknown";
+    if (!probeApplies(store.state)) {
+      browserProbe.state = "unknown"; // a check that does not apply does not hold the gap
+      return;
+    }
+    browserProbe.state = await deps.run();
     browserProbe.checkedAt = deps.now();
   } finally {
     busy = false;

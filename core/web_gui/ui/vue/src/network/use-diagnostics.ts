@@ -7,6 +7,7 @@ import type { ComputedRef, Ref } from "vue";
 import type { NetworkInfo } from "../core/api-types.ts";
 import type { Store } from "../core/store.ts";
 import { netIdOf } from "../core/slots.ts";
+import { refreshProbe } from "../home/use-browser-probe.ts";
 import { diagnosticChecks } from "./diag-checks.ts";
 import type { CheckRow } from "./diag-checks.ts";
 import { aboutLines, eventRows, transportRows } from "./diag-details.ts";
@@ -46,6 +47,7 @@ export function useDiagnostics(store: Store, deps: DiagDeps = defaultDiagDeps): 
   const keyText = computed(() => keyTextOf(networkKeyState.value, store.state && store.state.network));
   const about = computed(() => aboutLines(store.state && store.state.node));
 
+  void refreshProbe(store); // one check on open; it keeps its own 15 s gap
   watch(() => netIdOf(store), (netId) => resetKeyIfNetChanged(networkKeyState.value, netId), { immediate: true });
   onUnmounted(() => {
     resetKeyIfNetChanged(networkKeyState.value, null);

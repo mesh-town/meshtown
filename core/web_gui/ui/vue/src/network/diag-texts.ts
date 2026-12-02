@@ -166,3 +166,7 @@ export const DIAG_HIDDEN_ADDR = "‹address›";
 export const DIAG_TABS_LABEL = "Diagnostics views";
 export const DIAG_TAB_STATUS = "Status";
 export const DIAG_TAB_LOG = "Log";
+
+// --- Browser check ---
+export const DIAG_BROWSER_CONNECTED = "This browser is connected to " + NET_NAME;
+export const DIAG_BROWSER_NOT_CONNECTED = "This browser is not connected to " + NET_NAME + ". Open \"Home\" → \"Setup\".";
