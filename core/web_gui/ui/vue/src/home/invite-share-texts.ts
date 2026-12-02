@@ -21,9 +21,9 @@ export const inviteShareMessage = (install: string, invite: string): string => [
   "Join my private group in Mesh Town.",
   "1. Install Mesh Town: " + install,
   "2. Open Mesh Town. Choose \u201cJoin with an invite\u201d.",
+  "The invite works once and is valid for 24 hours.",
   "3. Paste this invite:",
   invite,
-  "The invite works once and is valid for 24 hours.",
 ].join("\n");
 export const INVITE_SHARE_COPIED = "Copied";
 export const INVITE_SHARE_MANUAL = "Select and copy it by hand";

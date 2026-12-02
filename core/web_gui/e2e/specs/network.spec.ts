@@ -65,16 +65,23 @@ test('15-invite: invite: GET /api/network/invite, the share window shows it and 
 
   await page.locator('dialog[open] #invite-share-copy').click();
   await expect.poll(() => net.clipboard(), { timeout: 6000 }).not.toBeNull();
-  const clip = await net.clipboard();
+  const message = (await net.clipboard()) ?? '';
+  const clip = message.match(/mesh-invite[a-z0-9-]*/)?.[0] ?? null;
   const seen = await page.evaluate(() => (window as unknown as { __inv: string[] }).__inv);
 
-  await test.step('the "Copy" button puts the invite on the clipboard', async () => {
+  await test.step('the "Copy" button puts the whole message with the invite on the clipboard', async () => {
+    expect.soft(message.startsWith('Join my private group')).toBe(true);
     expect.soft(clip?.startsWith(INVITE_PREFIX)).toBe(true);
     expect.soft(clip !== null && seen.includes(clip), 'the clipboard matches the reply the page received').toBe(true);
   });
 
   await test.step('the window shows the same text', async () => {
     expect.soft(shown).toBe(clip);
+  });
+
+  await page.locator('dialog[open] #invite-share-copy-bare').click();
+  await test.step('the "Copy invite only" button puts the bare invite on the clipboard', async () => {
+    await expect.poll(() => net.clipboard(), { timeout: 6000 }).toBe(shown);
   });
 
   void app;

@@ -29,9 +29,11 @@ describe("withoutInvite", () => {
 
 describe("an invite inside a pasted message", () => {
   const message = (invite) => "Join my group.\n1. Install: https://example.org\n3. Paste this invite:\n" + invite + "\nThe invite works once.";
+  const last = (invite) => "Join my group.\nThe invite works once.\n3. Paste this invite:\n" + invite;
   it("finds the invite inside a pasted message", () => {
     assert.equal(inviteFromMessage(message("mesh-invite2-abc")), inviteFromMessage("  mesh-invite2-abc "));
     assert.equal(inviteFromMessage(message("MESH-INVITE2-ABC")), "mesh-invite2-abc");
+    assert.equal(inviteFromMessage(last("mesh-invite2-abc")), "mesh-invite2-abc");
   });
   it("two different invites in one message are refused", () => {
     const two = message("mesh-invite2-abc") + "\n" + message("mesh-invite2-xyz");

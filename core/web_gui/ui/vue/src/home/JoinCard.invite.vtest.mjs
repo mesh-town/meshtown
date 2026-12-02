@@ -53,7 +53,7 @@ describe("JoinCard > the one invite form", () => {
     });
     mounted = mountSection(JoinCard, { state: baseState() });
     // A text field turns the line breaks of a paste into spaces.
-    const message = "Join my private group in Mesh Town. 3. Paste this invite: " + INVITE + " The invite works once and is valid for 24 hours.";
+    const message = "Join my private group in Mesh Town. The invite works once and is valid for 24 hours. 3. Paste this invite: " + INVITE;
     await mounted.wrapper.get("#join-key-input").setValue(message);
     await press(mounted.wrapper);
     expect(api).toHaveBeenCalledWith("POST", "/api/network/join", { key: INVITE });

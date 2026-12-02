@@ -14,6 +14,7 @@ describe("inviteShareMessage", () => {
     assert.ok(text.includes(INSTALL));
     assert.ok(text.split("\n").includes(INVITE));
     assert.ok(text.includes("valid for 24 hours"));
+    assert.equal(text.split("\n").at(-1), INVITE);
   });
   it("copy invite only gives the bare invite", () => {
     assert.equal(inviteFromMessage(inviteShareMessage(INSTALL, INVITE)), INVITE);
