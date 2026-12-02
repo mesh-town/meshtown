@@ -88,9 +88,39 @@ async fn host_without_proxy_answers_false() {
         SnapNode::new(Default::default()),
         config_with_key(None),
     );
-    // The default method of `HostControl` is used: this host has no proxy front.
+    // This host has no proxy front, so its own `browser_probe_seen` finds no board and answers false.
     let host = crate::web_gui::single_slot_host(main.node.clone(), config_with_key(None));
     let (status, body) = send(&test_app(host).0, Method::GET, &path(ID), "").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["seen"], false);
+}
+
+#[tokio::test]
+async fn single_slot_host_reads_probes_of_its_proxy_front() {
+    let main = slot_handle(
+        "main",
+        SnapNode::new(Default::default()),
+        config_with_key(None),
+    );
+    let settings = crate::config::config_file::ProcessSettings {
+        socks_port: 0,
+        ..Default::default()
+    };
+    let front = crate::proxy::ProxyFront::bind(&settings)
+        .await
+        .expect("a free loopback port");
+    front.probes().note(ID);
+    let host = crate::web_gui::single_slot_host_with_front(
+        main.node.clone(),
+        config_with_key(None),
+        Some(front.clone()),
+    );
+    let router = test_app(host).0;
+
+    let (_, seen) = send(&router, Method::GET, &path(ID), "").await;
+    let (_, unseen) = send(&router, Method::GET, &path(OTHER), "").await;
+
+    assert_eq!(seen["seen"], true);
+    assert_eq!(unseen["seen"], false);
+    front.close().await;
 }

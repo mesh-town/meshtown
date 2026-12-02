@@ -68,8 +68,10 @@ fn id_of_accepts_only_get_with_32_lower_hex() {
     let query = format!("GET /_probe/{ID}?x HTTP/1.1\r\n\r\n");
     let post = format!("POST /_probe/{ID} HTTP/1.1\r\n\r\n");
     let other = format!("GET /x/_probe/{ID} HTTP/1.1\r\n\r\n");
+    let extra = format!("GET /_probe/{ID} HTTP/1.1 x\r\n\r\n");
+    let v20 = format!("GET /_probe/{ID} HTTP/2.0\r\n\r\n");
     let v10 = format!("GET /_probe/{ID} HTTP/1.0\r\n\r\n");
-    let table: [(&str, Option<&str>); 9] = [
+    let table: [(&str, Option<&str>); 11] = [
         (&good, Some(ID)),
         (&v10, Some(ID)),
         (&upper, None),
@@ -79,6 +81,8 @@ fn id_of_accepts_only_get_with_32_lower_hex() {
         (&post, None),
         ("GET /_probe/ HTTP/1.1\r\n\r\n", None),
         (&other, None),
+        (&extra, None),
+        (&v20, None),
     ];
     for (head, want) in table {
         assert_eq!(probe_id_of(head.as_bytes()), want, "{head:?}");

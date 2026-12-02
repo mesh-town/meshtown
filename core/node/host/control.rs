@@ -65,3 +65,7 @@ impl HostControl for HostSlots {
         self.notices.ack(id)
     }
 }
+
+#[cfg(test)]
+#[path = "control_probe_tests.rs"]
+mod probe_tests;
