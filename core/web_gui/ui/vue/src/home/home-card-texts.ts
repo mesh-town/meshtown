@@ -29,7 +29,7 @@ export const HOME_EXIT_SEARCHING = "Looking for other members… Members appear 
 export const HOME_EXIT_NONE = "No other member offers their connection as an exit yet, so sites open directly.";
 export const HOME_EXIT_LIST_HINT_STRICT = "Sites open through the member you choose. If that member goes offline, sites don't open.";
 export const HOME_EXIT_LIST_HINT = "Sites open through the member you choose. If that member goes offline, sites open directly.";
-export const HOME_EXIT_LIST_CHANGE = "Change";
+export const HOME_EXIT_LIST_CHANGE = "Change this in Settings";
 export const HOME_FIND_LEAD = "Not sure which member to use? Check a site:";
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";
@@ -99,7 +99,7 @@ export const HOME_CARD_TITLE_VPN = "How this computer uses " + NET_NAME;
 // StatePanel
 export const HOME_PANEL_ARIA = "How sites open right now";
 export const HOME_PANEL_PICK_OTHER = "Choose another exit";
-export const HOME_PANEL_DIRECT = "Open sites directly";
+export const HOME_PANEL_DIRECT = "Stop using an exit";
 
 // ThisComputerCard
 export const HOME_COMPUTER_TITLE = "This computer";

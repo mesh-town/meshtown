@@ -62,10 +62,10 @@ describe("ExitCard", () => {
 
   it("the list hint follows strict mode", () => {
     const { wrapper } = mountExit();
-    expect(wrapper.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT + " Change");
+    expect(wrapper.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT + " Change this in Settings");
     mounted.wrapper.unmount();
     const strict = mountExit(baseState({ socks: { ...baseState().socks, strict: true } })).wrapper;
-    expect(strict.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT_STRICT + " Change");
+    expect(strict.get("#exit-list-hint").text()).toBe(HOME_EXIT_LIST_HINT_STRICT + " Change this in Settings");
     expect(HOME_EXIT_LIST_HINT_STRICT).not.toBe(HOME_EXIT_LIST_HINT);
   });
 
@@ -82,7 +82,7 @@ describe("ExitCard", () => {
   it("Change link is present", () => {
     const { wrapper } = mountExit();
     const link = wrapper.get("#exit-list-hint a");
-    expect(link.text()).toBe("Change");
+    expect(link.text()).toBe("Change this in Settings");
     expect(link.attributes("href")).toBe("#settings");
   });
 

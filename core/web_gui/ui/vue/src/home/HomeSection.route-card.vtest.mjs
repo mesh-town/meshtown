@@ -21,6 +21,8 @@ function show(store) {
   return wrapper;
 }
 
+const strict = (s) => { s.socks = { ...(s.socks || {}), strict: true }; };
+
 function unavailableIn(store, slot, mutate = () => {}) {
   const state = store.slots[slot].state;
   state.route = { ...state.route, state: "unavailable" };
@@ -34,15 +36,23 @@ const dotOf = (w) => w.get(".state-panel .state-dot");
 describe("Home route card with two networks, proxy in a non-leading one", () => {
   it("exit offline: red \"Sites won't open\" with a red dot", () => {
     const store = unavailableIn(netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]), "k7q2xa",
-      (s) => s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }));
+      (s) => { s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }); strict(s); });
     const w = show(store);
     expect(card(w).text()).toBe(WONT);
     expect(dotOf(w).classes()).toContain("red");
   });
 
+  it("exit offline, strict is off: red \"Exit unavailable, sites open directly\"", () => {
+    const store = unavailableIn(netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]), "k7q2xa",
+      (s) => s.peers.forEach((p) => { if (p.id_full === Y) p.online = false; }));
+    const w = show(store);
+    expect(card(w).text()).toBe("Exit unavailable, sites open directly");
+    expect(dotOf(w).classes()).toContain("red");
+  });
+
   it("exit missing from the peers: red \"Sites won't open\"", () => {
     const store = unavailableIn(netsStore([net("main", "home", [X], [], false), net("k7q2xa", "work", [Y], [Y], true)]), "k7q2xa",
-      (s) => { s.peers = s.peers.filter((p) => p.id_full !== Y); });
+      (s) => { s.peers = s.peers.filter((p) => p.id_full !== Y); strict(s); });
     const w = show(store);
     expect(card(w).text()).toBe(WONT);
     expect(dotOf(w).classes()).toContain("red");

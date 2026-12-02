@@ -16,7 +16,7 @@ const EXIT_ID = "dddd4444";
 const EXIT_FULL = "D".repeat(64);
 const INVITE = "mesh-invite2-SECRETSECRET";
 const goneText = (net) => `p is no longer in "${net}" — sites won’t open through it.`;
-const offlineText = (net) => `p (${net}) is offline — sites won't open until it's back.`;
+const offlineText = (net) => `p (${net}) is offline — sites open directly and see where you really are.`;
 
 afterEach(unmountPage);
 

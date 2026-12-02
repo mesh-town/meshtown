@@ -8,30 +8,30 @@ import { RING } from "./ring-config.ts";
 
 describe("ringView", () => {
   it("no snapshot — null", () => {
-    expect(ringView(null, "green")).toBeNull();
+    expect(ringView(null)).toBeNull();
   });
 
   it("members match ringMembers: the exit first, label from the name", () => {
-    const v = ringView(snap(), "green");
+    const v = ringView(snap());
     expect(v.members.map((m) => [m.role, m.label])).toEqual([["via", "Exit"], ["online", "aa"], ["offline", "zz"]]);
   });
 
   it("center — \"N of M online\"", () => {
-    expect(ringView(snap(), "green").center).toEqual({ main: "2 of 3", sub: "online" });
+    expect(ringView(snap()).center).toEqual({ main: "2 of 3", sub: "online" });
   });
 
   it("legend — by roles with members", () => {
-    expect(ringView(snap(), "green").legend).toEqual([
+    expect(ringView(snap()).legend).toEqual([
       { role: "via", text: "Your exit: Exit", relayed: false },
-      { role: "online", text: "2 of 3 members online", relayed: false },
+      { role: "online", text: "2 of 3 other members online", relayed: false },
     ]);
   });
 
-  it("without members: green — \"only you\", red — \"no network\", legend is empty", () => {
+  it("without members: in a town — \"only you\", without a town — \"no town\", legend is empty", () => {
     const empty = { peers: [], route: { state: "direct", exits: [] }, exit: { clients: [] } };
-    expect(ringView(empty, "green").center).toEqual({ main: "only you", sub: "" });
-    expect(ringView(empty, "red").center).toEqual({ main: "no town", sub: "" });
-    expect(ringView(empty, "green").legend).toEqual([]);
+    expect(ringView({ ...empty, network: {} }).center).toEqual({ main: "only you", sub: "" });
+    expect(ringView(empty).center).toEqual({ main: "no town", sub: "" });
+    expect(ringView(empty).legend).toEqual([]);
   });
 });
 

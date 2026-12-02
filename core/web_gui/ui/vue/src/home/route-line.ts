@@ -22,7 +22,8 @@ export interface RouteHead {
 }
 
 export const WONT_OPEN = "Sites won't open";
-const wontOpen: RouteHead = { level: "red", text: WONT_OPEN };
+export const OPEN_DIRECTLY_RED = "Exit unavailable, sites open directly";
+const wontOpen = (strict: boolean): RouteHead => ({ level: "red", text: strict ? WONT_OPEN : OPEN_DIRECTLY_RED });
 
 // The member chosen as the exit, when it is known in the network and no longer offers an exit.
 function stoppedOffering(peer: PeerInfo | undefined): boolean {
@@ -42,15 +43,16 @@ function chosenHead(store: Store, slot: string): RouteHead | null {
   const state = stateOf(store, slot);
   const id = chosenOf(store, slot, chosenExitIds(store))[0];
   if (!state) return null;
-  if (slot !== store.lead && state.route?.state === "unavailable") return wontOpen;
+  const strict = state.socks?.strict === true;
+  if (slot !== store.lead && state.route?.state === "unavailable") return wontOpen(strict);
   if (id === undefined) return null;
   const peer = (state.peers || []).find((p) => p.id_full === id);
-  if (stoppedOffering(peer)) return wontOpen;
+  if (stoppedOffering(peer)) return wontOpen(strict);
   return peer ? viaHead(store, slot, peer, state) : null;
 }
 
 export function routeLine(store: Store): RouteHead | null {
   if (!isMulti(store)) return null;
   const slot = proxySlotOf(store);
-  return slot === null ? wontOpen : chosenHead(store, slot);
+  return slot === null ? wontOpen(true) : chosenHead(store, slot);
 }

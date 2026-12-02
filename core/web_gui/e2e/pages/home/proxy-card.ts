@@ -22,7 +22,7 @@ export class HomeProxyCard {
   readonly osButtons: Locator;
   /** The pressed system button (`aria-pressed="true"`) — exactly one. */
   readonly osPressed: Locator;
-  /** The "Browser: connected" or "Browser: not connected" line, and its button ("Connect the browser" or "Show setup"). */
+  /** The "This browser: connected" or "This browser: not connected" line, and its button ("Connect this browser" or "Show setup"). */
   readonly probeStatus: Locator;
   readonly probeConnect: Locator;
   readonly probeSetupToggle: Locator;
@@ -52,7 +52,7 @@ export class HomeProxyCard {
     this.osButtons = this.osGroup.getByRole('button');
     this.osPressed = this.osGroup.getByRole('button', { pressed: true });
     this.probeStatus = page.locator('#browser-status');
-    this.probeConnect = page.getByRole('button', { name: 'Connect the browser', exact: true });
+    this.probeConnect = page.getByRole('button', { name: 'Connect this browser', exact: true });
     this.probeSetupToggle = page.getByRole('button', { name: /^(Show|Hide) setup$/ });
     // anchor — id: the row is a plain paragraph without a role
     this.pacRow = page.locator('#pac-row');
