@@ -12,6 +12,7 @@ import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
 import { tunnelOffered } from "./what-options.ts";
 import { applyEvent, ctxOf, guideOf, shownBrowser, shownOs, stepOf } from "./wizard-machine.ts";
+import { scrollTarget } from "./scroll-target.ts";
 import type { WizardEnv, WizardEvent, WizardState } from "./wizard-machine.ts";
 import { joinedLineOn, markOnEnter, navKind, prevStep, screenOf, stepProgress, stripSteps, visibleRows, whatOf } from "./wizard-steps.ts";
 import type { NavKind, WhatId, ScreenId, StepId, StripStep, WizBrowser, WizardCtx } from "./wizard-steps.ts";
@@ -46,7 +47,15 @@ export interface WizardView {
 function focusById(id: string): void {
   const el = document.getElementById(id);
   el?.focus({ preventScroll: true });
-  (el?.closest(".wizard-row") ?? el)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  const row = el?.closest(".wizard-row") ?? el;
+  if (!row) return;
+  const card = row.closest(".wizard-card");
+  const top = card ? card.getBoundingClientRect().top : null;
+  if (card && scrollTarget(top, row.getBoundingClientRect().bottom, document.documentElement.clientHeight) === "card") {
+    card.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  } else {
+    row.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }
 }
 
 

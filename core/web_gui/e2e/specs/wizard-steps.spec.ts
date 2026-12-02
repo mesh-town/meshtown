@@ -160,6 +160,16 @@ test.describe('the answers of the setup wizard', () => {
 test.describe('layout of the wizard screens', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
 
+  test('135-wizard-scroll-title: in a 1366x768 window Next from the exit screen leaves the card heading in the window', async ({ app, page }) => {
+    const wizard = app.wizard;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await wizard.open();
+    await wizard.expectScreen('exit');
+    await wizard.next();
+    await wizard.expectCursor('guide');
+    await expect(wizard.title).toBeInViewport();
+  });
+
   test('128-wizard-exit-spacing: on the exit screen the name hint is at least 8px above the "Allow other members" row', async ({ app, page }) => {
     const wizard = app.wizard;
     await wizard.openQuestions();
