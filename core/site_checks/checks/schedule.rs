@@ -181,9 +181,11 @@ impl DomainState {
 }
 
 impl Schedule {
-    /// The base interval doubled `streak` times, capped at `max`.
+    /// The base interval doubled `streak` times, capped at the larger of `max` and the base interval:
+    /// a slow base interval is never shortened by the cap.
     pub(super) fn backoff_interval(&self, streak: u32) -> Duration {
-        (self.base_interval() * (1 << streak)).min(self.max)
+        let base = self.base_interval();
+        (base * (1 << streak)).min(self.max.max(base))
     }
 }
 

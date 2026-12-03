@@ -145,7 +145,7 @@ impl EventDetector {
         }
         let since = *self.offline_since.get_or_insert(now);
         let due = now.saturating_duration_since(since) >= OFFLINE_NOTICE_AFTER;
-        if !due || self.offline_told {
+        if !due || self.offline_told || !has_other_members(snap) {
             return None;
         }
         self.offline_told = true;
@@ -161,6 +161,11 @@ impl EventDetector {
         }
         Some(Notice::with_body(UPDATE_TITLE, update_body(&newest)))
     }
+}
+
+/// Whether the network has a member other than this node; alone, the node has no one to lose.
+fn has_other_members(snap: &TraySnapshot) -> bool {
+    snap.peers.iter().flatten().any(|p| !p.is_self)
 }
 
 /// `1.2.3` (an optional leading `v`) as numbers; `None` for anything that is not dotted digits.
