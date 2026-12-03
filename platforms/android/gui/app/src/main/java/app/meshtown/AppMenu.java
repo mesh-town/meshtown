@@ -59,12 +59,28 @@ final class AppMenu {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xFFC62828);
     }
 
-    /** Stops the tunnel and the node like Quit, then erases the app data; the system closes the process. */
+    /** Leaves the towns, stops the tunnel and the node like Quit, then erases the app data; the system closes the process. */
     private void startOver() {
-        activity.startService(new Intent(activity, NodeService.class).setAction(NodeService.ACTION_QUIT));
-        anchor.postDelayed(() -> {
-            ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
-            am.clearApplicationUserData();
-        }, WIPE_DELAY_MS);
+        boolean leave = NodeService.state.inNetwork && !NodeService.state.excluded;
+        ResetFlow.Towns towns = new ResetFlow.Towns() {
+            @Override
+            public java.util.List<String> slots() throws Exception {
+                return NodeApi.townSlots(activity);
+            }
+
+            @Override
+            public void leave(String slot) throws Exception {
+                NodeApi.leaveTown(activity, slot);
+            }
+        };
+        Thread flow = new Thread(() -> {
+            ResetFlow.run(leave, towns, ResetFlow.LEAVE_LIMIT_MS, () -> activity.startService(
+                    new Intent(activity, NodeService.class).setAction(NodeService.ACTION_QUIT)));
+            anchor.postDelayed(() -> {
+                ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+                am.clearApplicationUserData();
+            }, WIPE_DELAY_MS);
+        }, "start-over");
+        flow.start();
     }
 }
