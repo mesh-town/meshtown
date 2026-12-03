@@ -234,22 +234,27 @@ impl HyperTransport {
         }
     }
 
+    // The relay host stops in parallel with the server, so the slower of the two sets the close time.
     async fn close_inner(&self) {
         if self.close_started.swap(true, Ordering::SeqCst) {
             return;
         }
         self.ctx.close_sessions(0, b"transport closed");
-        let _ = self.server.close().await;
-        if let Some(saver) = &self.saver {
-            saver.finish().await;
-        }
         let host = self.host_slot().take();
         let stop_host = async {
             if let Some(host) = host {
                 host.close().await;
             }
         };
-        let _ = tokio::join!(stop_host, self.node.destroy());
+        // The server withdraws its announcement before the DHT node is destroyed.
+        let stop_server = async {
+            let _ = self.server.close().await;
+            if let Some(saver) = &self.saver {
+                saver.finish().await;
+            }
+            let _ = self.node.destroy().await;
+        };
+        tokio::join!(stop_host, stop_server);
         self.closed.send_replace(true);
     }
 }
