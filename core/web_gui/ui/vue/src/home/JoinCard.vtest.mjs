@@ -98,6 +98,15 @@ describe("JoinCard", () => {
     expect(wrapper.get("#create-box").attributes("hidden")).toBeUndefined();
   });
 
+  it("an excluded computer does not see \"Create a new town\"", async () => {
+    expect(mountJoin({ state: baseState() }).wrapper.find("#create-toggle").exists()).toBe(true);
+    mounted.wrapper.unmount();
+    const state = baseState();
+    state.members = { me_excluded: true };
+    const { wrapper } = mountJoin({ state });
+    expect(wrapper.find("#create-toggle").exists()).toBe(false);
+  });
+
   describe("join", () => {
     it("shows the outdated key text from the server", async () => {
       const text = "This key has an old format. Ask for a new key.";

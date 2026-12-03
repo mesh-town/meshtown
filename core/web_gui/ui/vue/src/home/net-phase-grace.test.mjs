@@ -197,8 +197,8 @@ describe("netStatusText and the loading deadline", () => {
   const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
   const OFFLINE_ALL = "All other members are offline. Mesh Town is looking for them in the address directory.";
   const NO_CATALOG_ALONE = "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
-  const NO_CATALOG_ONE = "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
-  const NO_CATALOG_ALL = "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  const NO_CATALOG_ONE = "The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
+  const NO_CATALOG_ALL = "All other members are offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
   const LOADING = "Loading…";
   // `settled` — the text of a long-running node by the directory key: noTransport — "unknown", notJoined — "unavailable", joined — connected.
   const snapshots = [

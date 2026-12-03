@@ -1,7 +1,7 @@
 // Sign-in texts: the password screen, the first password setup, the "password not set yet" instructions.
 
 import { NET_NAME } from "../common/words.ts";
-import { SETTINGS_TITLE_WEB_ACCESS } from "../settings/settings-texts.ts";
+import { SETTINGS_TITLE_WEB_ACCESS, SETTINGS_WEB_LOCALNET_HINT } from "../settings/settings-texts.ts";
 
 export const LOGIN_TOO_MANY_TRIES = "Too many attempts. Try again later.";
 
@@ -40,6 +40,7 @@ export const SETUP_AGAIN_LABEL = "Password again";
 export const SETUP_MISMATCH = "Passwords don't match";
 export const SETUP_ACCESS_LABEL = SETTINGS_TITLE_WEB_ACCESS;
 export const SETUP_ACCESS_HINT = "You can change this later in \"Settings\". This choice controls only access to the " + NET_NAME + " settings. It does not control access to the town or to traffic.";
+export const SETUP_ACCESS_LOCALNET_HINT = SETTINGS_WEB_LOCALNET_HINT;
 export const SETUP_CONTINUE = "Continue";
 export const LOGIN_SET_PASSWORD = "Set password";
 

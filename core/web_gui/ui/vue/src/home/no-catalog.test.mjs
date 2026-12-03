@@ -14,9 +14,9 @@ const HEADER_TAIL = "no other members yet";
 const ALONE =
   "Mesh Town can't reach the address directory that helps members find each other. Invite members anyway: the invite contains your address, so they can connect without the directory.";
 const ONE_OFFLINE =
-  "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  "The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
 const ALL_OFFLINE =
-  "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  "All other members are offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
 
 describe("address directory unavailable: node running for a long time, joined: false, no others online", () => {
   describe("Home (netStatusText)", () => {
@@ -26,14 +26,22 @@ describe("address directory unavailable: node running for a long time, joined: f
       });
     });
 
+    describe("advice by member count", () => {
+      it("other members exist: wait, no invite advice; nobody else: the invite advice", () => {
+        for (const others of [1, 2, 3]) assert.match(setup({ others }).statusText(), /Wait until a member is online\.$/);
+        for (const others of [1, 2, 3]) assert.doesNotMatch(setup({ others }).statusText(), /nvite/);
+        assert.match(setup({ others: 0 }).statusText(), /Invite members anyway/);
+      });
+    });
+
     describe("one other offline", () => {
-      it("\"The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite…\"", () => {
+      it("\"The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.\"", () => {
         assert.equal(setup({ others: 1 }).statusText(), ONE_OFFLINE);
       });
     });
 
     describe("two others offline", () => {
-      it("\"All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite…\"", () => {
+      it("\"All other members are offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.\"", () => {
         assert.equal(setup({ others: 2 }).statusText(), ALL_OFFLINE);
       });
     });

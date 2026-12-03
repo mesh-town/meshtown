@@ -155,5 +155,5 @@ export const NO_CATALOG_INVITE_TEXT = NET_NAME + " can't reach the address direc
 
 export function noCatalogOthersText(n: number): string {
   const first = offlineOthersText(n);
-  return first.charAt(0).toUpperCase() + first.slice(1) + ", and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  return first.charAt(0).toUpperCase() + first.slice(1) + ", and the address directory that helps members find each other is unavailable. Wait until a member is online.";
 }

@@ -10,9 +10,9 @@ import { mountPage, unmountPage } from "../testing/page.mjs";
 import { shown } from "../testing/dom.mjs";
 
 const NO_CATALOG_ONE =
-  "The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  "The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
 const NO_CATALOG_ALL =
-  "All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite: it contains your address, so they can connect without the directory.";
+  "All other members are offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.";
 const OFFLINE_ONE = "The other member is offline. Mesh Town is looking for them in the address directory.";
 const LOADING = "Loading…";
 
@@ -29,7 +29,7 @@ describe("the node has been running a while (120 s), the directory is not connec
   });
 
   describe("one other member offline", () => {
-    it("the status is visible: \"The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite…\"", async () => {
+    it("the status is visible: \"The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.\"", async () => {
       const page = await setup({ peers: selfAndOffline(1) });
 
       expect(page.statusShown()).toBe(true);
@@ -38,7 +38,7 @@ describe("the node has been running a while (120 s), the directory is not connec
   });
 
   describe("two other members offline", () => {
-    it("the status: \"All other members are offline, and the address directory that helps members find each other is unavailable. Send an invite…\"", async () => {
+    it("the status: \"All other members are offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.\"", async () => {
       const page = await setup({ peers: selfAndOffline(2) });
 
       expect(page.statusText()).toBe(NO_CATALOG_ALL);
