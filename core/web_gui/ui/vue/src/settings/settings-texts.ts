@@ -83,11 +83,9 @@ export const SETTINGS_DESC_PROBE_INTERVAL = "Sends test data to each member and 
 export const SETTINGS_TITLE_LOG_RING = "Log size";
 export const SETTINGS_DESC_LOG_RING = "How many lines " + NET_NAME + " keeps in memory (from 200 to 20,000).";
 export const SETTINGS_TITLE_WEB_ENABLED = NET_NAME + " web page";
-const SIGN_IN_WINDOW = "sign-in window";
-export const SETTINGS_WEB_LOCALNET_HINT = "Devices in your local network can see the " + SIGN_IN_WINDOW + ". To sign in, they need the password.";
 export const SETTINGS_TITLE_WEB_PORT = "Web page port";
 export const SETTINGS_TITLE_WEB_ACCESS = "Who can open the " + NET_NAME + " page";
-export const SETTINGS_DESC_WEB_ACCESS = SETTINGS_WEB_LOCALNET_HINT + " This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
+export const SETTINGS_DESC_WEB_ACCESS = "If you allow the local network, devices in it can see the sign-in window, but they need the password to sign in. This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
 
 export function settingsFileValueText(value: string | number): string {
   return String(value) + " — set in the file";
