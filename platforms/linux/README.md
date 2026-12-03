@@ -8,7 +8,8 @@ Crate `meshtown-linux` (a Rust package): the node with a tray icon. The package 
 - `cli/` — the binary entry point.
 - `gui/` — the tray, clipboard and URL opening.
 - `build/` — packaging: `build.sh` cross-builds static binaries in a container; `keenetic/`, `openwrt/` and `mips/`
-  hold the router targets, `debian/` the `.deb` package and the apt repository.
+  hold the router targets, `debian/` the `.deb` package and the apt repository, `user-install/` the `install.sh` script
+  that installs a build into the home folder as a systemd user service (published to the `linux/` folder of the dist repository).
 
 ## Commands
 
