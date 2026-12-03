@@ -3,6 +3,7 @@
 #![cfg(target_os = "linux")]
 
 mod autostart;
+mod autostart_portal;
 mod backend;
 mod clipboard;
 mod notify;
