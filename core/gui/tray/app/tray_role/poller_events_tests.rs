@@ -26,6 +26,14 @@ fn node(status: &str) -> TraySnapshot {
     snap(json!({"node": {"status": status}}))
 }
 
+fn offline_with_peers(peers: serde_json::Value) -> TraySnapshot {
+    snap(json!({"node": {"status": "offline"}, "peers": peers}))
+}
+
+fn offline_with_member() -> TraySnapshot {
+    offline_with_peers(json!([{"self": true}, {"name": "Other"}]))
+}
+
 fn with_peer_version(own: &str, peer: &str) -> TraySnapshot {
     snap(json!({
         "node": {"status": "online", "version": own},
@@ -101,40 +109,66 @@ fn no_exits_chosen_silent() {
 #[test]
 fn offline_five_minutes_once() {
     let mut d = EventDetector::default();
-    assert!(d.observe(&node("offline"), at(T0_SECS)).is_empty());
-    assert!(d.observe(&node("offline"), at(T0_SECS + 299)).is_empty());
+    assert!(d.observe(&offline_with_member(), at(T0_SECS)).is_empty());
+    assert!(d
+        .observe(&offline_with_member(), at(T0_SECS + 299))
+        .is_empty());
 
-    let out = d.observe(&node("offline"), at(T0_SECS + 300));
+    let out = d.observe(&offline_with_member(), at(T0_SECS + 300));
 
     assert_eq!(titles(&out), ["No connection"]);
     assert_eq!(
         out[0].body,
         "Mesh Town has had no connection to other members for 5 minutes."
     );
-    assert!(d.observe(&node("offline"), at(T0_SECS + 900)).is_empty());
+    assert!(d
+        .observe(&offline_with_member(), at(T0_SECS + 900))
+        .is_empty());
 }
 
 #[test]
 fn offline_short_silent() {
     let mut d = EventDetector::default();
-    d.observe(&node("offline"), at(0));
+    d.observe(&offline_with_member(), at(0));
     d.observe(&node("online"), at(200));
     assert!(
-        d.observe(&node("offline"), at(400)).is_empty(),
+        d.observe(&offline_with_member(), at(400)).is_empty(),
         "the streak restarted"
     );
-    assert!(d.observe(&node("offline"), at(600)).is_empty());
+    assert!(d.observe(&offline_with_member(), at(600)).is_empty());
 }
 
 #[test]
 fn offline_repeats_after_online() {
     let mut d = EventDetector::default();
-    d.observe(&node("offline"), at(0));
-    assert_eq!(d.observe(&node("offline"), at(300)).len(), 1);
+    d.observe(&offline_with_member(), at(0));
+    assert_eq!(d.observe(&offline_with_member(), at(300)).len(), 1);
     d.observe(&node("online"), at(310));
-    d.observe(&node("offline"), at(320));
+    d.observe(&offline_with_member(), at(320));
 
-    assert_eq!(d.observe(&node("offline"), at(620)).len(), 1);
+    assert_eq!(d.observe(&offline_with_member(), at(620)).len(), 1);
+}
+
+#[test]
+fn offline_alone_silent() {
+    let mut d = EventDetector::default();
+    let alone = || offline_with_peers(json!([{"self": true}]));
+    assert!(d.observe(&alone(), at(0)).is_empty());
+    assert!(d.observe(&alone(), at(400)).is_empty());
+    assert!(d.observe(&node("offline"), at(800)).is_empty());
+}
+
+#[test]
+fn offline_notice_when_first_member_appears() {
+    let mut d = EventDetector::default();
+    d.observe(&offline_with_peers(json!([{"self": true}])), at(0));
+    assert!(d
+        .observe(&offline_with_peers(json!([{"self": true}])), at(400))
+        .is_empty());
+
+    let out = d.observe(&offline_with_member(), at(410));
+
+    assert_eq!(titles(&out), ["No connection"]);
 }
 
 #[test]
@@ -187,10 +221,10 @@ fn reset_on_absent() {
         "never online since the reset"
     );
 
-    d.observe(&node("offline"), at(40));
+    d.observe(&offline_with_member(), at(40));
     d.reset();
     assert!(
-        d.observe(&node("offline"), at(400)).is_empty(),
+        d.observe(&offline_with_member(), at(400)).is_empty(),
         "the streak restarted"
     );
 }

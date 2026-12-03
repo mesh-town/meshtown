@@ -38,7 +38,7 @@ pub(crate) struct RunArgs {
     /// Do not let other members open sites through this computer.
     #[arg(long, overrides_with = "exit")]
     pub(crate) no_exit: bool,
-    /// Treat a site as blocked for this computer. Mesh Town does not check the site. You can use this option more than once.
+    /// For tests. The site check marks the site as blocked and does not check it. The option does not block the site. You can use this option more than once.
     #[arg(long = "block-site", value_name = "SITE")]
     pub(crate) blocked_domains: Vec<String>,
     /// Change a setting for this run, once or more. Quote text that looks like JSON. With `tray`, set the proxy port with --socks-port, not with --set.

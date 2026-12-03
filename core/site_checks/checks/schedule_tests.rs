@@ -85,6 +85,29 @@ mod backoff_interval {
         assert_eq!(schedule.backoff_interval(2), Duration::from_secs(1200));
         assert_eq!(schedule.backoff_interval(4), Duration::from_secs(3600));
     }
+
+    #[test]
+    fn slow_base_grows_to_its_own_interval() {
+        let schedule = Schedule::with_base_interval(Duration::from_secs(21600));
+        assert_eq!(schedule.backoff_interval(0), Duration::from_secs(21600));
+        assert_eq!(schedule.backoff_interval(2), Duration::from_secs(21600));
+        assert_eq!(schedule.backoff_interval(4), Duration::from_secs(21600));
+    }
+
+    #[test]
+    fn fast_base_keeps_the_hour_cap() {
+        let schedule = Schedule::with_base_interval(Duration::from_secs(600));
+        assert_eq!(schedule.backoff_interval(2), Duration::from_secs(2400));
+        assert_eq!(schedule.backoff_interval(4), Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn live_change_of_base_moves_the_cap() {
+        let schedule = Schedule::with_base_interval(Duration::from_secs(600));
+        assert_eq!(schedule.backoff_interval(4), Duration::from_secs(3600));
+        schedule.set_base_interval(Duration::from_secs(21600));
+        assert_eq!(schedule.backoff_interval(4), Duration::from_secs(21600));
+    }
 }
 
 #[test]
