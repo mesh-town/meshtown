@@ -72,3 +72,15 @@ async fn claim_with_admin_verdicts_writes_the_claim() {
     assert_eq!(result, Ok(()));
     assert_eq!(node.count("invite-claim/").await, 1);
 }
+
+#[tokio::test]
+async fn claim_counts_only_admin_issue_records() {
+    // given: the only issue record of the invite is written by a plain member
+    let node = managed_node().await;
+    node.when_issued_by(pid(5), now(), "Mallory");
+    // when: the first phase runs directly
+    let result = node.when_claim_placed_directly().await;
+    // then: refused, and no claim is written
+    assert_eq!(result, Err(RedeemCode::NotFromAdmin));
+    assert_eq!(node.count("invite-claim/").await, 0);
+}
