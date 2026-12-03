@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mesh_town.MeshTown</id>
+  <name>Mesh Town</name>
+  <summary>Reach your devices from anywhere, with no port forwarding, no central server and no accounts</summary>
+  <developer id="io.github.mesh_town">
+    <name>Mesh Town</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>Mesh Town connects your computers, phones and routers into a town. A town is a private group of computers. Only its members can reach each other.</p>
+    <p>From a café, a train or another country, you can reach the services on your devices: SSH to a home server, RDP to the office machine, a NAS or a router web panel.</p>
+    <p>You need no public IP, no routing setup, no server to keep running and no account in someone else's service.</p>
+  </description>
+  <launchable type="desktop-id">io.github.mesh_town.MeshTown.desktop</launchable>
+  <url type="homepage">https://mesh-town.github.io/</url>
+  <url type="vcs-browser">https://github.com/mesh-town/meshtown</url>
+  <url type="bugtracker">https://github.com/mesh-town/meshtown/issues</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.3.513" date="2026-12-04"/>
+  </releases>
+</component>
