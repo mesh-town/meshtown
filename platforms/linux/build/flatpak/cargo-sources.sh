@@ -1,6 +1,6 @@
 #!/bin/sh
 # Write cargo-sources.json next to this script, from the Cargo.lock of the repository root.
-# Usage: cargo-sources.sh [repository root]   (default: three levels above platforms/linux)
+# Usage: cargo-sources.sh [repository root]   (default: the root, four levels above this folder)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=${1:-$(cd "$here/../../../.." && pwd)}
