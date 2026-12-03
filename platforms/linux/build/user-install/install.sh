@@ -125,5 +125,5 @@ else
 fi
 
 echo "Mesh Town is installed: $bin"
-echo "Open the page with: meshtown open"
-echo "Remove it with: sh install.sh --uninstall"
+echo "Open the page with: $bin open"
+echo "Remove it with: curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh -s -- --uninstall"
