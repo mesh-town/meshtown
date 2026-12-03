@@ -70,8 +70,9 @@ flatpak-builder --user --install --force-clean .tmp/flatpak-build platforms/linu
 
 `build/flatpak/flatpak_repo.sh update <repo dir> <bundle> --key <key file>` imports a bundle into the signed ostree
 repository and writes `meshtown.flatpakrepo` and the `.flatpakref` file next to it. `scripts/release/dist/publish.sh`
-calls it with the key `MESHTOWN_APT_KEY`; the result is `linux/flatpak/` of the dist repository. The manifest sets the
-branch `stable`; without that field `flatpak-builder` exports to `master`. Install from the dist repository:
+calls it with the key `MESHTOWN_APT_KEY`; the result is `linux/flatpak/` of the dist repository. The workflow
+`flatpak.yml` gives `flatpak-builder` the flag `--default-branch=stable`; without it the app goes to the branch `master`.
+The manifest has no toplevel `branch` field, because the Flathub linter refuses it. Install from the dist repository:
 `flatpak install --user <URL of linux/flatpak/io.github.mesh_town.MeshTown.flatpakref>`.
 
 `manifest.py` needs the flags `--version <X.Y.Z>` and `--date <YYYY-MM-DD>` in both modes (without them it exits with code 2).
