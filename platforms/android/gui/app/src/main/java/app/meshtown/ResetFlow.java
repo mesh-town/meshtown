@@ -12,6 +12,7 @@ final class ResetFlow {
         void leave(String slot) throws Exception;
     }
 
+    private static final String MAIN = "main";
     static final long LEAVE_LIMIT_MS = 10_000;
 
     private ResetFlow() {
@@ -31,8 +32,15 @@ final class ResetFlow {
     private static void leaveAll(Towns towns, long limitMs) {
         Thread worker = new Thread(() -> {
             try {
-                for (String slot : towns.slots()) {
-                    leaveOne(towns, slot);
+                // The main town goes last: leaving it can restart the node and fail the other calls.
+                List<String> slots = towns.slots();
+                for (String slot : slots) {
+                    if (!MAIN.equals(slot)) {
+                        leaveOne(towns, slot);
+                    }
+                }
+                if (slots.contains(MAIN)) {
+                    leaveOne(towns, MAIN);
                 }
             } catch (Exception e) {
                 // The node did not answer: the reset goes on.

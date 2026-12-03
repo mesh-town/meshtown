@@ -44,13 +44,30 @@ public class ResetFlowTest {
     @Test
     public void inTownLeavesEveryTownBeforeStop() {
         ResetFlow.run(true, new FakeTowns(false, false, false), 5000, () -> events.add("stop"));
-        assertEquals(Arrays.asList("leave main", "leave ab12", "stop"), events);
+        assertEquals(Arrays.asList("leave ab12", "leave main", "stop"), events);
     }
 
     @Test
     public void failedLeaveStillStops() {
         ResetFlow.run(true, new FakeTowns(false, true, false), 5000, () -> events.add("stop"));
-        assertEquals(Arrays.asList("leave main", "leave ab12", "stop"), events);
+        assertEquals(Arrays.asList("leave ab12", "leave main", "stop"), events);
+    }
+
+    @Test
+    public void mainTownLeavesLast() {
+        ResetFlow.Towns towns = new ResetFlow.Towns() {
+            @Override
+            public List<String> slots() {
+                return Arrays.asList("main", "abc123");
+            }
+
+            @Override
+            public void leave(String slot) {
+                events.add(slot);
+            }
+        };
+        ResetFlow.run(true, towns, 5000, () -> { });
+        assertEquals(Arrays.asList("abc123", "main"), events);
     }
 
     @Test
@@ -63,7 +80,7 @@ public class ResetFlowTest {
     public void silentNodeStopsAfterTheLimit() {
         long start = System.currentTimeMillis();
         ResetFlow.run(true, new FakeTowns(false, false, true), 200, () -> events.add("stop"));
-        assertEquals(Arrays.asList("leave main", "stop"), events);
+        assertEquals(Arrays.asList("leave ab12", "stop"), events);
         assertEquals(true, System.currentTimeMillis() - start < 5000);
     }
 
