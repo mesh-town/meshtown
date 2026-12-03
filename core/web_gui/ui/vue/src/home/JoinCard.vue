@@ -74,7 +74,7 @@ const statusText = computed(() => (refusedText(refusal.info.value) === null && !
         </template>
       </InviteForm>
     </div>
-    <a href="#" class="link-more" id="create-toggle" v-if="hasNet" @click.prevent="j.toggleCreate">{{ HOME_CREATE_TOGGLE }}</a>
+    <a href="#" class="link-more" id="create-toggle" v-if="hasNet && !gone" @click.prevent="j.toggleCreate">{{ HOME_CREATE_TOGGLE }}</a>
     <div id="create-box" :hidden="!showCreate">
       <Stack gap="s">
       <Field :label="HOME_CREATE_LABEL" for-id="create-label-input">

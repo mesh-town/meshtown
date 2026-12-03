@@ -40,6 +40,7 @@ export const SETUP_AGAIN_LABEL = "Password again";
 export const SETUP_MISMATCH = "Passwords don't match";
 export const SETUP_ACCESS_LABEL = SETTINGS_TITLE_WEB_ACCESS;
 export const SETUP_ACCESS_HINT = "You can change this later in \"Settings\". This choice controls only access to the " + NET_NAME + " settings. It does not control access to the town or to traffic.";
+export const SETUP_ACCESS_LOCALNET_HINT = "Devices in your local network can see the sign-in window, but they need the password to sign in.";
 export const SETUP_CONTINUE = "Continue";
 export const LOGIN_SET_PASSWORD = "Set password";
 

@@ -61,7 +61,7 @@ describe("LogSection", () => {
     expect(wrapper.find("[role=log]").exists()).toBe(true);
   });
 
-  it("\"Download .log\" goes to the download address with the token via navigateTo", async () => {
+  it("\"Download the full log\" goes to the download address with the token via navigateTo", async () => {
     api.mockResolvedValue(REPLY);
     setToken("tok en");
     const { wrapper } = await mountLog({ activeSection: "network", diagTab: "log" });

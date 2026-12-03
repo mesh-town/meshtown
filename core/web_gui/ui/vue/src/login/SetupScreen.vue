@@ -9,7 +9,7 @@ import { errReason } from "../common/words.ts";
 import { WEB_ACCESS_OPTIONS } from "../settings/settings-fields.ts";
 import { setPassword } from "./login-api.ts";
 import type { AuthAccess } from "./login-api.ts";
-import { LOGIN_SET_PASSWORD, SETUP_ACCESS_HINT, SETUP_ACCESS_LABEL, SETUP_AGAIN_LABEL, SETUP_CONTINUE, SETUP_HINT, SETUP_MISMATCH, SETUP_NO_STORE, SETUP_TITLE, setupAccessFailedText, setupPasswordFailedText, setupPasswordLabelText } from "./login-texts.ts";
+import { LOGIN_SET_PASSWORD, SETUP_ACCESS_HINT, SETUP_ACCESS_LABEL, SETUP_ACCESS_LOCALNET_HINT, SETUP_AGAIN_LABEL, SETUP_CONTINUE, SETUP_HINT, SETUP_MISMATCH, SETUP_NO_STORE, SETUP_TITLE, setupAccessFailedText, setupPasswordFailedText, setupPasswordLabelText } from "./login-texts.ts";
 
 // "From this computer and the local network" goes first: it is selected by default.
 const ACCESS_CHOICES = [...WEB_ACCESS_OPTIONS].reverse();
@@ -72,6 +72,7 @@ async function submit() {
       <select id="setup-access" v-model="access" class="input auth-input">
         <option v-for="o in ACCESS_CHOICES" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
       </select>
+      <p v-if="access === 'localnet'" class="hint" id="setup-access-localnet-hint">{{ SETUP_ACCESS_LOCALNET_HINT }}</p>
       <p class="hint">{{ SETUP_ACCESS_HINT }}</p>
       <p id="setup-error" v-if="error" class="auth-error" role="alert">{{ error }}</p>
       <div class="btn-row">

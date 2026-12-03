@@ -87,9 +87,9 @@ describe("DomainsSection with two networks", () => {
   });
 
   describe("the footer", () => {
-    it("says the list stays on this computer and other members can't see it", async () => {
+    it("says the list stays on this computer and results go to other members", async () => {
       const { wrapper } = await setup();
-      expect(wrapper.get("#sec-domains").text()).toContain("The site list stays on this computer; other members can't see it.");
+      expect(wrapper.get("#sec-domains").text()).toContain("The site list stays on this computer. Each check result goes to the other members together with the site name.");
     });
   });
 
@@ -199,7 +199,7 @@ describe("DomainsSection with one network", () => {
     expect(node.calls.filter((c) => c.method === "POST" && c.path.endsWith("/domains")).map((c) => c.path)).toEqual([DOMAINS_A]);
     expect(node.calls.some((c) => c.path.startsWith("/api/net/")), "no request to a network address").toBe(false);
     expect(wrapper.get("#domains-head-row").text()).not.toContain("friends");
-    expect(wrapper.get("#sec-domains").text()).toContain("other members can't see it");
+    expect(wrapper.get("#sec-domains").text()).toContain("together with the site name");
   });
 });
 

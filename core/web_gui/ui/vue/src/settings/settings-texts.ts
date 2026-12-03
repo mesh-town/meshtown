@@ -71,6 +71,7 @@ export const SETTINGS_DESC_SOCKS_STRICT = "If " + NET_NAME + " or your exit is u
 export const SETTINGS_TITLE_SOCKS_ACCESS = "Devices that can use the browser proxy";
 export const SETTINGS_TITLE_CHECKS_ENABLED = "Check sites automatically";
 export const SETTINGS_DESC_CHECKS_ENABLED = "If you turn this off, a site is checked only when you add it or click \"Check all\" or \"Check again\".";
+export const SETTINGS_DESC_CHECKS_INTERVAL = "If the result of a site does not change, the pause between its checks doubles. The longest pause is one hour or the chosen value, whichever is longer.";
 export const SETTINGS_TITLE_CHECKS_INTERVAL = "How often to check sites";
 export const SETTINGS_TITLE_DOH_SERVER = "Server for checking site addresses";
 export const SETTINGS_DESC_HOST_PORT = "An IP address and a port, like 1.1.1.1:443. A site name does not work. " + NET_NAME + " finds site addresses with this server: for the checks, for sites it opens directly and for members who use this computer as their exit. If the server does not answer, those sites do not open.";
@@ -84,7 +85,7 @@ export const SETTINGS_DESC_LOG_RING = "How many lines " + NET_NAME + " keeps in 
 export const SETTINGS_TITLE_WEB_ENABLED = NET_NAME + " web page";
 export const SETTINGS_TITLE_WEB_PORT = "Web page port";
 export const SETTINGS_TITLE_WEB_ACCESS = "Who can open the " + NET_NAME + " page";
-export const SETTINGS_DESC_WEB_ACCESS = "This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
+export const SETTINGS_DESC_WEB_ACCESS = "If you allow the local network, devices in it can see the sign-in window, but they need the password to sign in. This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
 
 export function settingsFileValueText(value: string | number): string {
   return String(value) + " — set in the file";

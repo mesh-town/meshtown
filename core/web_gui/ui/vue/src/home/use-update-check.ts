@@ -1,5 +1,5 @@
-// The newest known release: the latest GitHub release (asked on mount and every 6 hours) or a newer version
-// announced by a member, whichever is higher. A failed request leaves the GitHub part empty and nothing else changes.
+// The newest known release: the latest GitHub release (asked on mount and every 6 hours). Member versions do not count.
+// A failed request leaves it empty and nothing else changes.
 import { computed, onMounted, onUnmounted, ref, type Ref } from "vue";
 import type { NodeState } from "../core/api-types-state.ts";
 import { UPDATE_LATEST_API_URL } from "./update-texts.ts";
@@ -38,7 +38,7 @@ export function useUpdateCheck(state: Ref<NodeState | null>) {
   const fromGithub = ref<string | null>(null);
   const dismissedNow = ref<string | null>(null);
   const own = computed(() => state.value?.node.version ?? null);
-  const latest = computed(() => newestVersion([fromGithub.value, ...(state.value?.peers ?? []).map((p) => p.version)]));
+  const latest = computed(() => newestVersion([fromGithub.value]));
   const newer = computed(() => (latest.value !== null && compareVersions(latest.value, own.value) === 1 ? latest.value : null));
   const visible = computed(() => newer.value !== null && dismissedNow.value !== newer.value && !readDismissed(newer.value));
 

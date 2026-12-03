@@ -38,9 +38,9 @@ describe("UpdateBanner", () => {
     expect(wrapper.get("#update-hint").text()).toContain("brew upgrade meshtown");
   });
 
-  it("shows the banner when a member runs a newer version", async () => {
+  it("stays hidden when a member runs a version above the release", async () => {
     const wrapper = await mountBanner(release(OWN_VERSION), baseState({ peers: peersWith("7.1.0") }));
-    expect(wrapper.get("#update-banner").text()).toContain("Mesh Town 7.1.0 is available");
+    expect(wrapper.find("#update-banner").exists()).toBe(false);
   });
 
   it("stays hidden when versions are equal or older", async () => {

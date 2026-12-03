@@ -5,7 +5,7 @@ import { NET_NAME } from "../common/words.ts";
 export const DOMAINS_VERDICT_OK = "opens";
 export const DOMAINS_VERDICT_DNS_MISMATCH = "blocked by provider (wrong address)";
 export const DOMAINS_VERDICT_NETWORK_BLOCKED = "blocked by provider";
-export const DOMAINS_VERDICT_SITE_GEOBLOCK = "blocked for this country";
+export const DOMAINS_VERDICT_SITE_GEOBLOCK = "site refuses access";
 export const DOMAINS_VERDICT_ANTIBOT = "robot check";
 export const DOMAINS_VERDICT_DOWN = "site is down";
 
@@ -23,7 +23,7 @@ export function domainsUnknownCodeText(verdict: string): string {
 export const DOMAINS_NOTE_OK = "the site opens";
 export const DOMAINS_NOTE_DNS_MISMATCH = "the internet provider of the computer that checked answers with a wrong address for the site";
 export const DOMAINS_NOTE_NETWORK_BLOCKED = "the internet provider of the computer that checked blocks the connection";
-export const DOMAINS_NOTE_SITE_GEOBLOCK = "the site itself blocks visitors from the country of the computer that checked";
+export const DOMAINS_NOTE_SITE_GEOBLOCK = "the site itself refuses access to the computer that checked";
 export const DOMAINS_NOTE_ANTIBOT = "the site asks you to prove you're not a robot; it usually opens in the browser";
 export const DOMAINS_NOTE_DOWN = "the site is not responding";
 export const DOMAINS_VERDICT_HERE = "doesn't open from here";
@@ -83,10 +83,10 @@ export const DOMAINS_DETAILS = "Details";
 export const DOMAINS_DETAILS_HIDE = "Hide";
 export const DOMAINS_ROW_DIRECT = "This computer, directly";
 export const DOMAINS_EMPTY = "No sites yet. Enter an address above. Click \"Add\".";
-export const DOMAINS_HINT_INTRO = NET_NAME + " checks the sites automatically: from this computer and through each member who shares their internet. If the result of a site does not change, the pause between checks grows, up to one hour.";
+export const DOMAINS_HINT_INTRO = NET_NAME + " checks the sites automatically: from this computer and through each member who shares their internet. If the result of a site does not change, the pause between checks doubles, up to one hour or the chosen value, whichever is longer.";
 export const DOMAINS_HINT_CHECKS_OFF = "Automatic checks are off. To check the sites, click \"Check all\".";
 export const DOMAINS_NO_EXIT = "No member shares their internet yet, so " + NET_NAME + " checks sites only from your connection.";
-export const DOMAINS_HINT_LOCAL = "The site list stays on this computer; other members can't see it.";
+export const DOMAINS_HINT_LOCAL = "The site list stays on this computer. Each check result goes to the other members together with the site name.";
 
 export const DOMAINS_CHECKING_ROW = "checking…";
 export const DOMAINS_RECHECK = "Check again";

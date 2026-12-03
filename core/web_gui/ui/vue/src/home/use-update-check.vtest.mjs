@@ -1,4 +1,4 @@
-/* The version source of the update check: the latest release of the distribution repository, with a fallback to peers. */
+/* The version source of the update check: the latest release of the distribution repository; member versions do not count. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -37,13 +37,21 @@ describe("useUpdateCheck source", () => {
     expect(wrapper.text()).toBe("9.0.0");
   });
 
-  it("falls back to the version a peer announces when the lookup answers 404", async () => {
+  it("ignores a member version above the release: no banner", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ tag_name: "v" + OWN_VERSION }) })));
+    const state = baseState();
+    state.peers = state.peers.map((p) => (p.self ? p : { ...p, version: "9.1.0" }));
+    mountCheck(state);
+    await flushPromises();
+    expect(wrapper.text()).toBe("");
+  });
+
+  it("ignores a member version when the lookup answers 404", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })));
     const state = baseState();
     state.peers = state.peers.map((p) => (p.self ? p : { ...p, version: "9.1.0" }));
     mountCheck(state);
     await flushPromises();
-    expect(OWN_VERSION).not.toBe("9.1.0");
-    expect(wrapper.text()).toBe("9.1.0");
+    expect(wrapper.text()).toBe("");
   });
 });

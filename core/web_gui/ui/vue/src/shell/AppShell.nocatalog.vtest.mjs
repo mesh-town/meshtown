@@ -30,10 +30,10 @@ describe("the node has been running for a long time (120 s), the directory is no
       expect(page.header()).not.toContain("address directory");
     });
 
-    it("\"Home\" \"The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite…\"", async () => {
+    it("\"Home\" \"The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online.\"", async () => {
       const page = await setup({ peers: selfAndOffline(1) });
 
-      expect(page.status()).toMatch(/^The other member is offline, and the address directory that helps members find each other is unavailable. Send an invite/);
+      expect(page.status()).toMatch(/^The other member is offline, and the address directory that helps members find each other is unavailable. Wait until a member is online/);
     });
   });
 
