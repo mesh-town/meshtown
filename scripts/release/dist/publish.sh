@@ -8,7 +8,9 @@
 # SHA256SUMS and README.md; the root gets README.md and version.txt.
 # A folder linux/debian/ in <src-dir> is an apt repository: its packages go to pool/, dists/ is rebuilt and signed
 # with the key file MESHTOWN_APT_KEY (required then; MESHTOWN_APT_PUBKEY overrides the public key). Without it in
-# <src-dir>, linux/debian/ comes from the current main. The root gets an empty .nojekyll: Pages serves the tree as is.
+# <src-dir>, linux/debian/ comes from the current main. A file linux/flatpak/*.flatpak in <src-dir> is a Flatpak bundle:
+# it goes into the signed ostree repository linux/flatpak/repo/ of the repository (the key file MESHTOWN_APT_KEY is
+# required then), and the bundle itself is not stored. Without it, linux/flatpak/ comes from the current main. The root gets an empty .nojekyll: Pages serves the tree as is.
 # The ssh key, if any, comes from GIT_SSH_COMMAND of the caller; the repository URL can be overridden with
 # MESHTOWN_DIST_PUBLISH_URL.
 set -euo pipefail
@@ -41,6 +43,17 @@ deb_src="$src/linux/debian"
 if [ -d "$deb_src" ]; then
   if [ -z "${MESHTOWN_APT_KEY:-}" ] || [ ! -f "$MESHTOWN_APT_KEY" ]; then
     echo "publish.sh: $deb_src needs MESHTOWN_APT_KEY (a key file); the apt repository is never published unsigned" >&2
+    exit 1
+  fi
+fi
+
+flatpak_src=""
+for f in "$src"/linux/flatpak/*.flatpak; do
+  if [ -f "$f" ]; then flatpak_src="$f"; fi
+done
+if [ -n "$flatpak_src" ]; then
+  if [ -z "${MESHTOWN_APT_KEY:-}" ] || [ ! -f "$MESHTOWN_APT_KEY" ]; then
+    echo "publish.sh: $flatpak_src needs MESHTOWN_APT_KEY (a key file); the Flatpak repository is never published unsigned" >&2
     exit 1
   fi
 fi
@@ -93,6 +106,11 @@ if [ -d "$deb_src" ]; then
   write_sums "$work/linux/debian"
   deb_table "$work/linux/debian" "$dist_pages_url/linux/debian" > "$prev/table"
   render "$here/templates/debian.md.in" "$version" "$prev/table" > "$work/linux/debian/README.md"
+fi
+if [ -n "$flatpak_src" ]; then
+  mkdir -p "$work/linux/flatpak"
+  flatpak_repo="${MESHTOWN_FLATPAK_REPO_SCRIPT:-$here/../../../platforms/linux/build/flatpak/flatpak_repo.sh}"
+  "$flatpak_repo" update "$work/linux/flatpak/repo" "$flatpak_src" --key "$MESHTOWN_APT_KEY"
 fi
 if [ "$published" -eq 0 ]; then
   echo "publish.sh: $src has no system folders" >&2

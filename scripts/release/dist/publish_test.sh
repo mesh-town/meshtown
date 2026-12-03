@@ -182,4 +182,55 @@ else
   echo "publish_test: skip debian (no gpg)"
 fi
 
+# A Flatpak bundle in linux/flatpak/: refused without a key; with a key it goes through flatpak_repo.sh (here a fake)
+# into linux/flatpak/repo/ of the clone, and the bundle itself is not stored.
+flatpak_test() {
+  local remote="$tmp/remote-fp.git" head fclone="$tmp/fclone" keys="$tmp/fpkeys"
+  mkdir -p "$keys" "$tmp/fake"
+  printf 'secret\n' > "$keys/secret.asc"
+  cat > "$tmp/fake/flatpak_repo.sh" <<'F'
+#!/usr/bin/env bash
+# fake: records the call, keeps what an earlier call left in the repository
+mkdir -p "$2"
+if [ -f "$2/marker" ]; then echo again >> "$2/marker"; else echo first > "$2/marker"; fi
+echo "$*" > "$2/../call.txt"
+F
+  chmod +x "$tmp/fake/flatpak_repo.sh"
+  git init -q --bare -b main "$remote"
+  export MESHTOWN_DIST_PUBLISH_URL="file://$remote"
+  export MESHTOWN_FLATPAK_REPO_SCRIPT="$tmp/fake/flatpak_repo.sh"
+  unset MESHTOWN_APT_KEY
+  rm -rf "$tmp/src"
+  make_src "$tmp/src" 0.3.16 linux
+  mkdir -p "$tmp/src/linux/flatpak"
+  printf 'fake bundle\n' > "$tmp/src/linux/flatpak/meshtown-0.3.16.flatpak"
+  head="$(git -C "$remote" rev-parse --verify -q main || echo none)"
+  if "$here/publish.sh" "$tmp/src" 0.3.16 > /dev/null 2>&1; then fail "published linux/flatpak without a key"; fi
+  [ "$head" = "$(git -C "$remote" rev-parse --verify -q main || echo none)" ] || fail "the remote moved after a refused Flatpak publication"
+  export MESHTOWN_APT_KEY="$keys/secret.asc"
+  "$here/publish.sh" "$tmp/src" 0.3.16 > /dev/null
+  git clone -q "$remote" "$fclone"
+  [ "$(cat "$fclone/linux/flatpak/repo/marker")" = first ] || fail "flatpak_repo.sh was not called once"
+  grep -q "^update .*/linux/flatpak/repo .*meshtown-0.3.16.flatpak --key $keys/secret.asc\$" "$fclone/linux/flatpak/call.txt" || fail "bad flatpak_repo.sh arguments"
+  [ -z "$(find "$fclone" -name '*.flatpak' -not -path '*/.git/*')" ] || fail "a .flatpak file is stored in dist"
+  # The next publication starts from the repository of the clone.
+  rm -rf "$tmp/src"
+  make_src "$tmp/src" 0.3.17 linux
+  mkdir -p "$tmp/src/linux/flatpak"
+  printf 'fake bundle\n' > "$tmp/src/linux/flatpak/meshtown-0.3.17.flatpak"
+  "$here/publish.sh" "$tmp/src" 0.3.17 > /dev/null
+  rm -rf "$fclone"
+  git clone -q "$remote" "$fclone"
+  [ "$(wc -l < "$fclone/linux/flatpak/repo/marker" | tr -d ' ')" = 2 ] || fail "the repository was not taken from the clone"
+  # A publication without linux/flatpak/ leaves it as it was.
+  rm -rf "$tmp/src"
+  make_src "$tmp/src" 0.3.18 linux
+  "$here/publish.sh" "$tmp/src" 0.3.18 > /dev/null
+  rm -rf "$tmp/fclone2"
+  git clone -q "$remote" "$tmp/fclone2"
+  diff -r "$fclone/linux/flatpak" "$tmp/fclone2/linux/flatpak" > /dev/null || fail "linux/flatpak changed by a publication without it"
+  unset MESHTOWN_APT_KEY MESHTOWN_FLATPAK_REPO_SCRIPT
+}
+flatpak_test
+
 echo "publish_test: ok"
