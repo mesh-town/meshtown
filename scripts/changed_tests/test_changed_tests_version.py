@@ -41,6 +41,12 @@ class VersionOnly(unittest.TestCase):
         self.assertFalse(cargo_version.version_only("Cargo.toml", None, "x"))
         self.assertFalse(cargo_version.version_only("Cargo.toml", "x", None))
 
+    def test_binary_file_is_kept_without_reading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "shot.png").write_bytes(b"\x89PNG\r\n\x1a\n\xff\xfe")
+            kept = cargo_version.drop_version_only(["shot.png"], lambda _path: None, Path(tmp))
+        self.assertEqual(kept, ["shot.png"])
+
 
 def _run_main(repo):
     out = io.StringIO()

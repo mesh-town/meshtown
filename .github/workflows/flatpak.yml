@@ -48,8 +48,13 @@ jobs:
         run: |
           set -euo pipefail
           dir=platforms/linux/build/flatpak
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p;}' Cargo.toml | head -n 1)
+          if [ -z "$version" ]; then
+            echo "cannot read version from Cargo.toml" >&2
+            exit 1
+          fi
           "$dir/cargo-sources.sh"
-          python3 "$dir/manifest.py" --local "$PWD" > "$dir/$APP_ID.json"
+          python3 "$dir/manifest.py" --version "$version" --date "$(date -u +%F)" --local "$PWD" > "$dir/$APP_ID.json"
           flatpak-builder --user --install-deps-from=flathub --repo=repo --force-clean build "$dir/$APP_ID.json"
           mkdir -p out
           flatpak build-bundle repo out/meshtown.flatpak "$APP_ID" stable --runtime-repo="$FLATHUB"
