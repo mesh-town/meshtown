@@ -3,7 +3,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  diagHash, diagTabOf, NARROW_MORE, SECTIONS, SECTION_VIEWS, openableSection, parseHash, peersHash, peersTail, pickPeersTab, sectionViews, splitTabs,
+  diagHash, diagTabOf, NARROW_MORE, SECTIONS, SECTION_VIEWS, homeStep, openableSection, parseHash, peersHash, peersTail, pickPeersTab, sectionViews, splitTabs,
 } from "./nav.ts";
 
 describe("parseHash", () => {
@@ -22,6 +22,20 @@ describe("parseHash", () => {
     assert.equal(parseHash(""), null, "empty");
     assert.equal(parseHash("#"), null, "a lone hash sign");
     assert.equal(parseHash(undefined), null, "no hash");
+  });
+});
+
+describe("homeStep", () => {
+  it("#home/<step> — the home section and the step", () => {
+    assert.equal(parseHash("#home/exit"), "home");
+    assert.equal(homeStep("#home/exit"), "exit");
+  });
+
+  it("an unknown step — home without a step", () => {
+    assert.equal(parseHash("#home/zzz"), "home");
+    assert.equal(homeStep("#home/zzz"), null);
+    assert.equal(homeStep("#home"), null);
+    assert.equal(homeStep("#peers/exit"), null);
   });
 });
 
@@ -117,7 +131,7 @@ describe("peers tab in the hash", () => {
     });
 
     it("a tail on any other section is not a section", () => {
-      assert.equal(parseHash("#home/x"), null);
+      assert.equal(parseHash("#apps/x"), null);
       assert.equal(parseHash("#log/main"), null);
     });
 

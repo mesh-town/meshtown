@@ -1,9 +1,10 @@
 /* The setup wizard on the page: the answers and the cursor live in the section's `form`; `applyEvent` computes every
  * move, this file feeds it the environment and carries out what a move needs (the answers, the mark, the focus). */
 
-import { computed, nextTick, watch } from "vue";
+import { computed, nextTick, onUnmounted, watch } from "vue";
 import type { ComputedRef } from "vue";
 import type { Store } from "../../core/store.ts";
+import { homeHash, homeStep } from "../../shell/nav.ts";
 import { lanMode } from "../../lan/nets-view.ts";
 import { detectOs, inAppPage, pageUserAgent, proxyView } from "../browser-setup.ts";
 import type { OsId } from "../browser-setup.ts";
@@ -108,6 +109,26 @@ export function useWizard(store: Store): WizardView {
     if (mark) h.setMark(mark, true);
     if (ev.kind === "toSystem") focusSoon("os");
   };
+
+  // The address names the step: `#home/<step>`, written without a history entry and without `hashchange`.
+  // An address step opens when the strip lets the user go there (passed or seen before); any other one is corrected.
+  const writeAddress = (): void => {
+    if (store.activeSection !== "home" || location.hash === homeHash(step.value)) return;
+    history.replaceState(history.state, "", homeHash(step.value));
+  };
+  const openAddress = (): void => {
+    const want = homeStep(location.hash);
+    if (want !== null && want !== step.value) dispatch({ kind: "strip", id: want });
+    writeAddress();
+  };
+  const onHash = (): void => { if (homeStep(location.hash) !== null) openAddress(); };
+  openAddress();
+  watch(step, writeAddress);
+  addEventListener("hashchange", onHash);
+  onUnmounted(() => {
+    removeEventListener("hashchange", onHash);
+    if (homeStep(location.hash) !== null) history.replaceState(history.state, "", homeHash());
+  });
 
   return {
     step, strip, ctx, router: computed(() => env.value.lan === "router"), goStep: (id) => dispatch({ kind: "strip", id }),
