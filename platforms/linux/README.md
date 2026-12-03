@@ -64,7 +64,7 @@ Trial build from the local tree:
 
 ```sh
 platforms/linux/build/flatpak/cargo-sources.sh
-python3 platforms/linux/build/flatpak/manifest.py --local "$PWD" > platforms/linux/build/flatpak/local.json
+python3 platforms/linux/build/flatpak/manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --local "$PWD" > platforms/linux/build/flatpak/local.json
 flatpak-builder --user --install --force-clean .tmp/flatpak-build platforms/linux/build/flatpak/local.json
 ```
 
@@ -74,4 +74,6 @@ calls it with the key `MESHTOWN_APT_KEY`; the result is `linux/flatpak/` of the 
 branch `stable`; without that field `flatpak-builder` exports to `master`. Install from the dist repository:
 `flatpak install --user <URL of linux/flatpak/io.github.mesh_town.MeshTown.flatpakref>`.
 
-For Flathub, use `manifest.py --git <tag> <commit>` instead of `--local`.
+`manifest.py` needs the flags `--version <X.Y.Z>` and `--date <YYYY-MM-DD>` in both modes (without them it exits with code 2).
+The build writes both values into the `<release>` line of the metainfo file.
+For Flathub, use `manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --git <tag> <commit>` instead of `--local`.

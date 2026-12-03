@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Print the Flatpak manifest (JSON) of Mesh Town. Standard library only.
 
-  manifest.py --local <repository root>      build from a local tree (trial, own repository)
-  manifest.py --git <tag> <commit>           build from a git tag (Flathub)
+  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --local <repository root>   build from a local tree
+  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --git <tag> <commit>        build from a git tag (Flathub)
+
+The build writes the version and the date into the <release> line of the metainfo file.
 
 Both variants read cargo-sources.json from the folder of the manifest (see cargo-sources.sh).
 """
 
 import json
+import re
 import sys
 
 APP_ID = "io.github.mesh_town.MeshTown"
@@ -39,27 +42,62 @@ WL_CLIPBOARD = {
     ],
 }
 
+METAINFO = f"platforms/linux/build/flatpak/{APP_ID}.metainfo.xml"
+USAGE = "usage: manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> (--local <root> | --git <tag> <commit>)"
+
+
+def release_command(version, date):
+    """The sed command that sets the only <release> line of the metainfo file."""
+    line = f'<release version="{version}" date="{date}"/>'
+    return f"sed -i 's|<release version=\"[^\"]*\" date=\"[^\"]*\"/>|{line}|' {METAINFO}"
+
+
+def build_commands(version, date):
+    return [
+        # core/Cargo.toml adds "dylib" for the tests; the release builds remove it, as the release scripts do.
+        'sed -i "/^crate-type *=/d" core/Cargo.toml',
+        release_command(version, date),
+        *BUILD_COMMANDS,
+    ]
+
+
 BUILD_COMMANDS = [
-    # core/Cargo.toml adds "dylib" for the tests; the release builds remove it, as the release scripts do.
-    'sed -i "/^crate-type *=/d" core/Cargo.toml',
     "cargo --offline build --release -p meshtown-linux",
     f"install -Dm755 target/release/meshtown-linux /app/bin/{BINARY}",
     f"install -Dm644 platforms/linux/build/flatpak/{APP_ID}.desktop /app/share/applications/{APP_ID}.desktop",
-    f"install -Dm644 platforms/linux/build/flatpak/{APP_ID}.metainfo.xml /app/share/metainfo/{APP_ID}.metainfo.xml",
+    f"install -Dm644 {METAINFO} /app/share/metainfo/{APP_ID}.metainfo.xml",
     f"install -Dm644 platforms/linux/build/flatpak/{APP_ID}.svg /app/share/icons/hicolor/scalable/apps/{APP_ID}.svg",
 ]
 
 
+def split_flags(args):
+    """Return (version, date, remaining args); raise ValueError when a flag is missing or malformed."""
+    values, rest, i = {}, [], 0
+    while i < len(args):
+        if args[i] in ("--version", "--date") and i + 1 < len(args):
+            values[args[i]] = args[i + 1]
+            i += 2
+        else:
+            rest.append(args[i])
+            i += 1
+    version, date = values.get("--version"), values.get("--date")
+    if not version or not date or not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise ValueError(USAGE)
+    return version, date, rest
+
+
 def app_source(args):
     """The source of the app module: a local directory or a pinned git tag."""
+    if not args:
+        raise ValueError(USAGE)
     if args[0] == "--local" and len(args) == 2:
         return {"type": "dir", "path": args[1]}
     if args[0] == "--git" and len(args) == 3:
         return {"type": "git", "url": REPO_URL, "tag": args[1], "commit": args[2]}
-    raise ValueError("usage: manifest.py --local <root> | --git <tag> <commit>")
+    raise ValueError(USAGE)
 
 
-def app_module(source):
+def app_module(source, version, date):
     return {
         "name": "meshtown",
         "buildsystem": "simple",
@@ -67,12 +105,13 @@ def app_module(source):
             "append-path": "/usr/lib/sdk/rust-stable/bin",
             "env": {"CARGO_HOME": "/run/build/meshtown/cargo"},
         },
-        "build-commands": BUILD_COMMANDS,
+        "build-commands": build_commands(version, date),
         "sources": [source, "cargo-sources.json"],
     }
 
 
 def build_manifest(args):
+    version, date, rest = split_flags(args)
     return {
         "id": APP_ID,
         # flatpak-builder exports to the branch "master" without this field; the repository serves "stable".
@@ -83,7 +122,7 @@ def build_manifest(args):
         "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
         "command": BINARY,
         "finish-args": list(FINISH_ARGS),
-        "modules": [WL_CLIPBOARD, app_module(app_source(args))],
+        "modules": [WL_CLIPBOARD, app_module(app_source(rest), version, date)],
     }
 
 

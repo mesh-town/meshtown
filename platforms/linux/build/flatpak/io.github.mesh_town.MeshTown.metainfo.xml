@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.mesh_town.MeshTown</id>
   <name>Mesh Town</name>
-  <summary>Reach your devices from anywhere, with no port forwarding, no central server and no accounts</summary>
+  <summary>Reach your devices from anywhere</summary>
   <developer id="io.github.mesh_town">
     <name>Mesh Town</name>
   </developer>
@@ -20,6 +20,20 @@
   <content_rating type="oars-1.1">
     <content_attribute id="social-info">mild</content_attribute>
   </content_rating>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/town.png</image>
+      <caption>See which devices of your town are online</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/devices.png</image>
+      <caption>Open the apps that your devices share</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/settings.png</image>
+      <caption>Choose who can use the proxy and when sites are checked</caption>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="0.3.513" date="2026-12-04"/>
   </releases>

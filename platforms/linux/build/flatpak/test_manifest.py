@@ -3,6 +3,8 @@
 Run from the tree root: python3 -m unittest discover -s platforms/linux/build/flatpak -t platforms/linux/build/flatpak
 """
 
+import contextlib
+import io
 import re
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,6 +15,9 @@ import manifest
 HERE = Path(__file__).resolve().parent
 APP_ID = "io.github.mesh_town.MeshTown"
 ALLOWED_AT = ("noreply",)
+V = ["--version", "0.9.1", "--date", "2027-01-02"]
+METAINFO = HERE / f"{APP_ID}.metainfo.xml"
+ROOT = HERE.parents[3]
 
 
 def app_module(args):
@@ -21,32 +26,66 @@ def app_module(args):
 
 class ManifestTests(unittest.TestCase):
     def test_local_source_is_dir(self):
-        source = app_module(["--local", "/some/root"])["sources"][0]
+        source = app_module(V + ["--local", "/some/root"])["sources"][0]
         self.assertEqual(source, {"type": "dir", "path": "/some/root"})
 
     def test_git_source_pins_commit(self):
-        source = app_module(["--git", "v1.2.3", "abc123"])["sources"][0]
+        source = app_module(V + ["--git", "v1.2.3", "abc123"])["sources"][0]
         self.assertEqual(source["type"], "git")
         self.assertEqual(source["tag"], "v1.2.3")
         self.assertEqual(source["commit"], "abc123")
 
     def test_branch_is_stable(self):
-        self.assertEqual(manifest.build_manifest(["--local", "/r"])["branch"], "stable")
+        self.assertEqual(manifest.build_manifest(V + ["--local", "/r"])["branch"], "stable")
 
     def test_command_and_binary_name(self):
-        built = manifest.build_manifest(["--local", "/r"])
+        built = manifest.build_manifest(V + ["--local", "/r"])
         self.assertEqual(built["command"], "meshtown")
-        commands = app_module(["--local", "/r"])["build-commands"]
+        commands = app_module(V + ["--local", "/r"])["build-commands"]
         self.assertTrue(any(c.endswith(" /app/bin/meshtown") for c in commands))
-        self.assertIn("cargo-sources.json", app_module(["--local", "/r"])["sources"])
+        self.assertIn("cargo-sources.json", app_module(V + ["--local", "/r"])["sources"])
 
     def test_build_removes_dylib_crate_type(self):
-        commands = app_module(["--local", "/r"])["build-commands"]
+        commands = app_module(V + ["--local", "/r"])["build-commands"]
         self.assertIn("crate-type", commands[0])
-        self.assertTrue(commands[1].startswith("cargo --offline build"))
+        self.assertTrue(commands[2].startswith("cargo --offline build"))
+
+    def test_release_line_rewritten(self):
+        command = app_module(V + ["--local", "/r"])["build-commands"][1]
+        self.assertTrue(command.startswith("sed "))
+        self.assertIn(f"{APP_ID}.metainfo.xml", command)
+        self.assertIn("0.9.1", command)
+        self.assertIn("2027-01-02", command)
+
+    def test_release_sed_matches_metainfo(self):
+        command = app_module(V + ["--local", "/r"])["build-commands"][1]
+        match = re.search(r"sed -i 's\|(.*?)\|(.*)\|' ", command)
+        pattern = match.group(1).replace('\\"', '"')
+        text = METAINFO.read_text(encoding="utf-8")
+        result, count = re.subn(pattern, match.group(2).replace('\\"', '"'), text)
+        self.assertEqual(count, 1)
+        self.assertIn('<release version="0.9.1" date="2027-01-02"/>', result)
+
+    def test_missing_version_refuses(self):
+        for args in (["--local", "/r"], ["--date", "2027-01-02", "--local", "/r"], ["--version", "0.9.1", "--local", "/r"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(manifest.main(args), 2)
+
+    def test_summary_short(self):
+        root = ET.parse(METAINFO).getroot()
+        self.assertLessEqual(len(root.findtext("summary")), 35)
+
+    def test_screenshots(self):
+        root = ET.parse(METAINFO).getroot()
+        shots = root.findall("./screenshots/screenshot")
+        self.assertGreaterEqual(len([s for s in shots if s.get("type") == "default"]), 1)
+        prefix = "https://raw.githubusercontent.com/mesh-town/meshtown/"
+        for image in root.iter("image"):
+            self.assertTrue(image.text.startswith(prefix), image.text)
+            self.assertTrue((ROOT / "docs/screenshots/linux" / image.text.rsplit("/", 1)[1]).is_file(), image.text)
 
     def test_finish_args(self):
-        args = manifest.build_manifest(["--local", "/r"])["finish-args"]
+        args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
         self.assertEqual(args[:6], [
             "--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11",
             "--talk-name=org.kde.StatusNotifierWatcher", "--talk-name=org.freedesktop.Notifications",
