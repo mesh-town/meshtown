@@ -1,4 +1,4 @@
-//! Starting the node without a network key: the node page is the only way into the network.
+//! Starting the node without a town key: the node page is the only way into the network.
 //! What is not here: choosing the launch branch and parsing flags — that is in `commands.rs`; the branch with a key is in
 //! `run_key.rs`. The page and its shutdown are handled by `crate::node::host`.
 
@@ -25,7 +25,7 @@ fn hint_lines() {
     );
 }
 
-/// The branch without a network key (except `--no-config`): starts the node page and waits until the person
+/// The branch without a town key (except `--no-config`): starts the node page and waits until the person
 /// joins the network by invite or creates a new one on the page.
 pub(super) async fn run_without_key(
     overrides: CliOverrides,

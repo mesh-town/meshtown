@@ -1,4 +1,4 @@
-//! Joining by invite in the `run` command: decides whether to spend the invite, waits for the network key from
+//! Joining by invite in the `run` command: decides whether to spend the invite, waits for the town key from
 //! members and writes the received key to the settings file.
 //! What it does not do: start the node or parse the invite string (that is `crate::invite`).
 
@@ -37,7 +37,7 @@ pub(crate) enum InviteStep {
 /// What this run did with the invite before the node started.
 #[derive(Clone, Debug)]
 pub(crate) enum InviteUse {
-    /// The invite was spent to get the network key.
+    /// The invite was spent to get the town key.
     Redeemed(ParsedInvite),
     /// The key was already there: the invite is kept for later.
     Kept(ParsedInvite),

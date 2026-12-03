@@ -1,4 +1,4 @@
-//! Starting the node with a network key: parsing the key, building `Relaunch` and `NodeConfig`, the page and the node.
+//! Starting the node with a town key: parsing the key, building `Relaunch` and `NodeConfig`, the page and the node.
 //! What is not here: choosing the launch branch and parsing flags — that is in `commands.rs`.
 
 use crate::config::config_file::{CliOverrides, RunConfig};
@@ -10,7 +10,7 @@ use crate::node::IdentityState;
 use super::run_invite::InviteUse;
 use super::run_nokey::run_without_key;
 
-/// Parses the main network key. `Ok(None)` — the key does not parse but there is a settings file, so the node
+/// Parses the main town key. `Ok(None)` — the key does not parse but there is a settings file, so the node
 /// starts without a network and the page shows the field; without a file there is nothing to show, so it is an error.
 pub(super) fn main_key(key_text: &str, run: &RunConfig) -> anyhow::Result<Option<NetworkKeyInput>> {
     match parse_user_input(key_text) {

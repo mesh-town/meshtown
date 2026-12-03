@@ -17,7 +17,7 @@ const fn row(old: &'static [&'static str], new: &'static str) -> Renamed {
 
 /// Every replaced name.
 pub(super) const RENAMED: &[Renamed] = &[
-    row(&["keygen"], "network create --key-only"),
+    row(&["keygen"], "town create --key-only"),
     row(&["config-path"], "config path"),
     row(&["ifaces"], "access ifaces"),
     row(&["access", "localhost"], "access page localhost"),

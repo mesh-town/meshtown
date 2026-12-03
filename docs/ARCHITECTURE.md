@@ -239,8 +239,8 @@ The program does not use Argon2id. The program, not a human, sets the entropy, a
 An attacker cannot guess the key by brute force, so a slow key derivation function gives no benefit. The known-answer
 test `key_from_tail_known_answer` checks the key for a fixed input.
 
-The program also accepts the machine form `mesh2-…`. The commands `meshtown network create --key-only --raw` and
-`meshtown network key --raw` print it.
+The program also accepts the machine form `mesh2-…`. The commands `meshtown town create --key-only --raw` and
+`meshtown town key --raw` print it.
 
 The program does not accept a key in the older format (`mesh1-…`, or three words with a group). The parser recognizes
 the key and answers that it comes from an older version. The answer also says that an admin has to send a new invite.

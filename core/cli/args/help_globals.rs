@@ -1,4 +1,4 @@
-//! Which global options (`--net`, `--json`, `--yes`) the help of each command lists. A command that refuses
+//! Which global options (`--town`, `--json`, `--yes`) the help of each command lists. A command that refuses
 //! an option does not list it.
 
 use super::globals::Global;
@@ -23,12 +23,12 @@ pub(super) const TAKES: &[(&[&str], &[Global])] = &[
     (&["member", "block"], &[Net, Json]),
     (&["member", "unblock"], &[Net, Json]),
     (&["member", "admin"], &[Net, Json]),
-    (&["network"], &[Net, Json, Yes]),
-    (&["network", "list"], &[Json]),
-    (&["network", "create"], &[Net, Json]),
-    (&["network", "key"], &[Net, Json]),
-    (&["network", "inspect"], &[Json]),
-    (&["network", "delete"], &[Net, Yes]),
+    (&["town"], &[Net, Json, Yes]),
+    (&["town", "list"], &[Json]),
+    (&["town", "create"], &[Net, Json]),
+    (&["town", "key"], &[Net, Json]),
+    (&["town", "inspect"], &[Json]),
+    (&["town", "delete"], &[Net, Yes]),
 ];
 
 /// The global options the command at `path` accepts.

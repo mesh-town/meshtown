@@ -47,9 +47,9 @@ fn replaced_name_no_longer_parses_and_has_a_hint() {
     assert!(refused.is_err());
     assert_eq!(
         hint(&["meshtown", "keygen"]),
-        Some("network create --key-only")
+        Some("town create --key-only")
     );
-    assert!(hint(&["meshtown", "network", "create"]).is_none());
+    assert!(hint(&["meshtown", "town", "create"]).is_none());
 }
 
 #[test]

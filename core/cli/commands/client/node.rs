@@ -1,4 +1,4 @@
-//! A running node as the commands see it: the page, the network chosen with `--net`, and requests that
+//! A running node as the commands see it: the page, the network chosen with `--town`, and requests that
 //! turn a refusal into an `ApiError` and a missing node into `NotRunning`.
 
 use serde_json::{json, Value};
@@ -15,16 +15,16 @@ type Call<'a> = dyn FnMut(&str, &str, Option<&Value>) -> anyhow::Result<Value> +
 /// The node found on its page port.
 pub(crate) struct Node {
     pub target: Target,
-    /// `/api`, or `/api/net/{slot}` when `--net` picked a network.
+    /// `/api`, or `/api/net/{slot}` when `--town` picked a network.
     pub base: String,
     /// The reply of `GET /api/nets` taken when connecting: `{"nets": [...]}`.
     pub nets: Value,
-    /// Whether `--net` was typed.
+    /// Whether `--town` was typed.
     pub explicit_net: bool,
 }
 
 impl Node {
-    /// Finds the node: `GET /api/nets`, then the network named by `--net`. No answer is `NotRunning`.
+    /// Finds the node: `GET /api/nets`, then the network named by `--town`. No answer is `NotRunning`.
     pub(crate) fn connect(g: &Globals) -> anyhow::Result<Node> {
         let target = Target::resolve(g.config.clone(), g.web_port).map_err(anyhow::Error::msg)?;
         let nets = request(&target, "GET", "/api/nets", None)?;
@@ -55,12 +55,12 @@ impl Node {
         request(&self.target, method, path, body)
     }
 
-    /// A command on one network needs `--net` when the computer has several.
+    /// A command on one network needs `--town` when the computer has several.
     pub(crate) fn require_net(&self, command: &str) -> anyhow::Result<()> {
         let count = net_list(&self.nets).len();
         match (count > 1, self.explicit_net) {
             (true, false) => Err(anyhow::Error::new(UsageError(format!(
-                "This computer is in {count} towns. Choose one with --net <TOWN>: {}. For help, run: {} {command} --help",
+                "This computer is in {count} towns. Choose one with --town <TOWN>: {}. For help, run: {} {command} --help",
                 describe_nets(&self.nets),
                 program_name()
             )))),

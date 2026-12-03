@@ -1,4 +1,4 @@
-//! `network key`: prints the key of the network, so a person can join with it.
+//! `town key`: prints the key of the network, so a person can join with it.
 
 use serde_json::Value;
 
@@ -9,7 +9,7 @@ use crate::cli::exit::UsageError;
 use crate::cli::program_name::program_name;
 
 pub(super) fn run(raw: bool, g: &Globals) -> anyhow::Result<()> {
-    g.allow("network key", &[Global::Net, Global::Json])?;
+    g.allow("town key", &[Global::Net, Global::Json])?;
     refuse_raw_json(raw, g)?;
     let node = Node::connect(g)?;
     let reply = node.call("GET", &node.net_path("network/key"), None)?;
@@ -26,7 +26,7 @@ pub(super) fn run(raw: bool, g: &Globals) -> anyhow::Result<()> {
 fn refuse_raw_json(raw: bool, g: &Globals) -> anyhow::Result<()> {
     match raw && g.json {
         true => Err(anyhow::Error::new(UsageError(format!(
-            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} network key --help",
+            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} town key --help",
             program_name()
         )))),
         false => Ok(()),
@@ -38,7 +38,7 @@ fn key_of(reply: &Value) -> anyhow::Result<String> {
     match reply["key"].as_str() {
         Some(key) => Ok(key.to_string()),
         None => anyhow::bail!(
-            "You haven't joined a town yet. To create a town, run `{0} network create <name>`. To join a town, run `{0} join`.",
+            "You haven't joined a town yet. To create a town, run `{0} town create <name>`. To join a town, run `{0} join`.",
             program_name()
         ),
     }

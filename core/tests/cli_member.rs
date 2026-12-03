@@ -90,7 +90,7 @@ mod with_a_node {
 
     fn node_with_network() -> CliNode {
         let node = CliNode::start(&[]);
-        let made = node.cli(&["network", "create", "ourgame"]);
+        let made = node.cli(&["town", "create", "ourgame"]);
         assert_eq!(code(&made), Some(0), "stderr: {}", err(&made));
         node
     }
@@ -143,7 +143,7 @@ mod with_a_node {
     #[test]
     fn own_name_resolves_to_self() {
         let node = CliNode::start(&["--set", "node.name=alpha"]);
-        let made = node.cli(&["network", "create", "ourgame"]);
+        let made = node.cli(&["town", "create", "ourgame"]);
         assert_eq!(code(&made), Some(0), "stderr: {}", err(&made));
         let o = settled(&node, &["member", "admit", "alpha"]);
         assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
@@ -159,7 +159,7 @@ mod with_a_node {
     #[test]
     fn unknown_net_lists_nets() {
         let node = node_with_network();
-        let o = settled(&node, &["member", "list", "--net", "nope"]);
+        let o = settled(&node, &["member", "list", "--town", "nope"]);
         assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
         assert!(err(&o).contains("no town matches"), "{}", err(&o));
     }

@@ -73,13 +73,13 @@ fn table_matches_the_allow_calls_of_the_handlers() {
 #[test]
 fn help_lists_only_the_options_a_command_takes() {
     let cases: [(&[&str], &[&str], &[&str]); 7] = [
-        (&["stop"], &[], &["--net", "--json", "--yes"]),
-        (&["run"], &[], &["--net", "--json", "--yes"]),
-        (&["join"], &[], &["--net", "--json", "--yes"]),
-        (&["access", "proxy"], &[], &["--net", "--json", "--yes"]),
-        (&["network", "list"], &["--json"], &["--net", "--yes"]),
-        (&["network", "delete"], &["--net", "--yes"], &["--json"]),
-        (&["invite"], &["--net", "--json"], &["--yes"]),
+        (&["stop"], &[], &["--town", "--json", "--yes"]),
+        (&["run"], &[], &["--town", "--json", "--yes"]),
+        (&["join"], &[], &["--town", "--json", "--yes"]),
+        (&["access", "proxy"], &[], &["--town", "--json", "--yes"]),
+        (&["town", "list"], &["--json"], &["--town", "--yes"]),
+        (&["town", "delete"], &["--town", "--yes"], &["--json"]),
+        (&["invite"], &["--town", "--json"], &["--yes"]),
     ];
     for (path, shown, hidden) in cases {
         let help = nested_help(path);
@@ -95,10 +95,10 @@ fn help_lists_only_the_options_a_command_takes() {
 #[test]
 fn hiding_keeps_the_options_parsable() {
     for args in [
-        vec!["meshtown", "network", "list", "--json"],
-        vec!["meshtown", "network", "delete", "--yes", "--net", "x"],
-        vec!["meshtown", "member", "list", "--net", "x", "--json"],
-        vec!["meshtown", "leave", "--yes", "--json", "--net", "x"],
+        vec!["meshtown", "town", "list", "--json"],
+        vec!["meshtown", "town", "delete", "--yes", "--town", "x"],
+        vec!["meshtown", "member", "list", "--town", "x", "--json"],
+        vec!["meshtown", "leave", "--yes", "--json", "--town", "x"],
     ] {
         let parsed = Cli::command().try_get_matches_from(args.clone());
         assert!(parsed.is_ok(), "{args:?}: {parsed:?}");

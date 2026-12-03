@@ -1,14 +1,14 @@
-//! `network list`: the networks of this computer as a table, or the node's reply with `--json`.
+//! `town list`: the networks of this computer as a table, or the node's reply with `--json`.
 
 use serde_json::Value;
 
 use crate::cli::args::{Global, Globals};
 use crate::cli::commands::client::{print_json, print_table, Node};
 
-const HEAD: [&str; 6] = ["SLOT", "NAME", "ID", "STATUS", "ROLE", "ONLINE"];
+const HEAD: [&str; 6] = ["NUMBER", "NAME", "ID", "STATUS", "ROLE", "ONLINE"];
 
 pub(super) fn run(g: &Globals) -> anyhow::Result<()> {
-    g.allow("network list", &[Global::Json])?;
+    g.allow("town list", &[Global::Json])?;
     let node = Node::connect(g)?;
     let reply = node.call("GET", "/api/nets", None)?;
     match g.json {

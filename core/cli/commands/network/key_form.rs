@@ -1,4 +1,4 @@
-//! The machine form of a network key.
+//! The machine form of a town key.
 
 use crate::members::network_key::{managed_key_with_label, parse_user_input};
 

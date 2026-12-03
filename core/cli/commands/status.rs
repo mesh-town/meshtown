@@ -13,7 +13,7 @@ use crate::members::access::reason_text::reason_text;
 /// Arguments of `status`.
 #[derive(clap::Args)]
 pub(crate) struct StatusArgs {
-    /// Wait until the first town is online. To wait for another town, add --net. If Mesh Town is not running, wait for it to start.
+    /// Wait until the first town is online. To wait for another town, add --town. If Mesh Town is not running, wait for it to start.
     #[arg(long)]
     pub(crate) wait_online: bool,
     /// How long to wait for the town, in seconds.
@@ -47,7 +47,7 @@ fn show(node: &Node, g: &Globals) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The slot `--net` picked, `None` for all networks.
+/// The slot `--town` picked, `None` for all networks.
 fn chosen_slot(node: &Node) -> Option<&str> {
     node.base
         .strip_prefix("/api/net/")

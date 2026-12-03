@@ -47,7 +47,7 @@ fn computed_path_needs_node() {
 #[test]
 fn network_key_and_unknown_paths_are_refused() {
     let e = pick("network.key").unwrap_err();
-    assert!(e.to_string().contains("network key"), "{e}");
+    assert!(e.to_string().contains("town key"), "{e}");
     let e = pick("probe.interval").unwrap_err();
     assert!(e.downcast_ref::<UsageError>().is_some(), "{e}");
 }

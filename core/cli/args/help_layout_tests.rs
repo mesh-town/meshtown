@@ -172,16 +172,15 @@ mod config_path_help {
 #[cfg(feature = "gui")]
 fn sub_names() -> Vec<&'static str> {
     vec![
-        "tray", "run", "join", "status", "stop", "invite", "leave", "network", "config",
-        "password", "access",
+        "tray", "run", "join", "status", "stop", "invite", "leave", "town", "config", "password",
+        "access",
     ]
 }
 
 #[cfg(not(feature = "gui"))]
 fn sub_names() -> Vec<&'static str> {
     vec![
-        "run", "join", "status", "stop", "invite", "leave", "network", "config", "password",
-        "access",
+        "run", "join", "status", "stop", "invite", "leave", "town", "config", "password", "access",
     ]
 }
 

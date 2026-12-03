@@ -89,7 +89,7 @@ pub(crate) fn plan_cli_key(source: &ConfigSource, cli_key: Option<&str>) -> anyh
     Ok(net)
 }
 
-/// The network key of the settings file, read without touching anything.
+/// The town key of the settings file, read without touching anything.
 pub(crate) fn peek_file_key(path: &Path) -> Option<String> {
     match config_file::load_config_file(path) {
         LoadedConfigFile::Parsed(p) => p.settings.net.network_key,

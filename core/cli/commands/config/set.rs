@@ -115,7 +115,7 @@ pub(super) fn live_refusal(set: &FieldSet, current: &Value) -> Option<String> {
             set.path()
         )),
         (_, true) => Some(format!(
-            "`{}` applies to all towns. Run the command without --net.",
+            "`{}` applies to all towns. Run the command without --town.",
             set.path()
         )),
         _ => None,

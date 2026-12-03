@@ -96,7 +96,7 @@ What you give up: Mesh Town connects the ports of programs (TCP and UDP), not wh
 
 ## Several towns: who sees what
 
-A node holds up to 8 towns at once; add one with **Join or create another town** on the page or with `meshtown network create`. In each town the node has its own identity and name, its own member list and its own shared ports. Each town also has its own relay: a member that forwards traffic when two nodes cannot connect directly; members of one
+A node holds up to 8 towns at once; add one with **Join or create another town** on the page or with `meshtown town create`. In each town the node has its own identity and name, its own member list and its own shared ports. Each town also has its own relay: a member that forwards traffic when two nodes cannot connect directly; members of one
 town learn nothing about another — not the devices, not their names, not the ports.
 
 - `home-lab`: the NAS, the home server and your laptop. Nobody else is in it.

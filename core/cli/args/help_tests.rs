@@ -25,7 +25,7 @@ fn sub_help(name: &str) -> String {
 }
 
 fn sub_names() -> Vec<&'static str> {
-    let mut v = vec!["run", "network", "config", "password", "access"];
+    let mut v = vec!["run", "town", "config", "password", "access"];
     if cfg!(feature = "gui") {
         v.push("tray");
     }
@@ -92,7 +92,7 @@ fn groups_in_order() {
         "  status ",
         "  stop ",
         "  invite ",
-        "  network ",
+        "  town ",
         "  open ",
         "  password ",
         "  access ",
@@ -283,7 +283,7 @@ fn small(names: &[&'static str]) -> clap::Command {
 fn name_missing_from_command_is_not_printed() {
     let help = root_help(&small(&["run", "status"]), false);
     assert!(help.contains("Start:\n  run "), "{help}");
-    assert!(!help.contains("  network "), "{help}");
+    assert!(!help.contains("  town "), "{help}");
     assert!(!help.contains("Network:"), "{help}");
     assert!(!help.contains("  join "), "{help}");
 }
@@ -307,7 +307,7 @@ fn root_help_lists_global_options() {
     for flag in [
         "--config <PATH>",
         "--web-port <PORT>",
-        "--net <TOWN>",
+        "--town <TOWN>",
         "--json",
         "--yes",
         "-h, --help",
@@ -341,7 +341,7 @@ fn member_help_hides_refused_globals() {
     ] {
         let help = nested_help(&["member", action]);
         assert!(!help.contains("--yes"), "member {action}:\n{help}");
-        assert!(help.contains("--net"), "member {action}:\n{help}");
+        assert!(help.contains("--town"), "member {action}:\n{help}");
     }
     assert!(!sub_help("status").contains("--yes"));
 }
@@ -349,5 +349,16 @@ fn member_help_hides_refused_globals() {
 #[test]
 fn help_keeps_yes_where_it_is_taken() {
     assert!(sub_help("leave").contains("--yes"));
-    assert!(nested_help(&["network", "delete"]).contains("--yes"));
+    assert!(nested_help(&["town", "delete"]).contains("--yes"));
+}
+
+#[test]
+fn help_hides_old_names() {
+    for help in [top(), sub_help("town")] {
+        assert!(!help.contains("--net"), "{help}");
+        assert!(!help.contains("  network "), "{help}");
+    }
+    // the old names still parse
+    let parsed = Cli::command().try_get_matches_from(["meshtown", "network", "list", "--net", "x"]);
+    assert!(parsed.is_ok(), "{parsed:?}");
 }

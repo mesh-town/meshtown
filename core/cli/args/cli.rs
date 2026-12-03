@@ -115,9 +115,9 @@ pub(crate) enum CliCommand {
     /// List the members of the town. Accept, remove or block a member, or make a member an admin.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown member <COMMAND>")]
     Member(crate::cli::commands::member::MemberArgs),
-    // group: network
+    // group: town
     /// Manage the towns of this computer: list, create, show a key, inspect a key, delete.
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown network <COMMAND>")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown town <COMMAND>", name = "town", alias = "network")]
     Network(crate::cli::commands::network::NetworkArgs),
     /// Remove the Mesh Town page password, sign everyone out and print a one-time sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown password reset [--config <PATH>] [--web-port <PORT>]")]

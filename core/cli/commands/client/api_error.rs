@@ -84,16 +84,14 @@ pub(crate) fn refusal_advice(code: &str) -> Option<String> {
         "last_admin" => {
             format!("First, make another member an admin: `{prog} member admin <member>`.")
         }
-        "network_deleted" | "unknown_net" => format!("See `{prog} network list`."),
+        "network_deleted" | "unknown_net" => format!("See `{prog} town list`."),
         "network_present" => {
-            format!(
-                "Choose another town with --net, or run `{prog} network list` to see your towns."
-            )
+            format!("Choose another town with --town, or run `{prog} town list` to see your towns.")
         }
         "net_already_added" => {
-            format!("This town is already on this computer: `{prog} network list`.")
+            format!("This town is already on this computer: `{prog} town list`.")
         }
-        "too_many_nets" => format!("First, leave a town: `{prog} leave --net <town> --yes`."),
+        "too_many_nets" => format!("First, leave a town: `{prog} leave --town <town> --yes`."),
         "busy" => "Try again in a moment.".to_string(),
         "stopping" => {
             format!("{NET_NAME} is stopping. Wait until it has stopped, then start it again.")

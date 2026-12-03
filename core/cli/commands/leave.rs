@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use super::client::{print_json, Node};
 use crate::cli::args::{Global, Globals};
 
-/// `leave` has no options of its own: the network is `--net`, the confirmation is `--yes`.
+/// `leave` has no options of its own: the network is `--town`, the confirmation is `--yes`.
 #[derive(clap::Args)]
 pub(crate) struct LeaveArgs {}
 
@@ -28,7 +28,7 @@ pub(crate) async fn run(args: LeaveArgs, g: &Globals) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The label of the network being left: the one `--net` named, otherwise the first.
+/// The label of the network being left: the one `--town` named, otherwise the first.
 fn net_label(node: &Node) -> String {
     let slot = node
         .base
