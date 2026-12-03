@@ -116,11 +116,12 @@ impl InviteServer {
 
     /// Phase 1: a verdict and one's own claim; if not `Grant` — its code.
     async fn place_claim(&self, ledger: &Ledger, hash: &str) -> Result<(), RedeemCode> {
+        let Some(admins) = self.record_authors() else {
+            return Err(RedeemCode::NotReady); // no admin list yet: write no claim
+        };
         let _guard = self.gate.lock().await;
         let now_unix = net_mainline::unix_now();
-        let verdict = ledger
-            .verdict(hash, now_unix, self.record_authors().as_ref())
-            .await;
+        let verdict = ledger.verdict(hash, now_unix, Some(&admins)).await;
         if verdict != IssueVerdict::Grant {
             return Err(code_from(verdict));
         }
