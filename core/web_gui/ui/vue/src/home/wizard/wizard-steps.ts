@@ -6,6 +6,7 @@ import type { SetupMark } from "../home-actions.ts";
 import type { ProxyScope } from "../proxy-scope.ts";
 
 export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect" | "on";
+export const STEP_IDS: StepId[] = ["join", "scope", "os", "mode", "browser", "strict", "guide", "exit", "connect", "on"];
 export type ModeId = "proxy" | "tunnel";
 export type WizBrowser = BrowserId | "other";
 export type NavKind = "next" | "skip" | "finish" | "done";

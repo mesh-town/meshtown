@@ -1,5 +1,7 @@
 /* Navigation: six sections, tab order and the address hash. */
 
+import { STEP_IDS } from "../home/wizard/wizard-steps.ts";
+import type { StepId } from "../home/wizard/wizard-steps.ts";
 import type { NetSub } from "./net-subs.ts";
 import { SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_HOME, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
 
@@ -33,9 +35,19 @@ export const SECTIONS: SectionId[] = SECTION_VIEWS.map((v) => v.id);
 export function parseHash(hash: string | null | undefined): SectionId | null {
   const h = (hash || "").replace(/^#/, "");
   if (h.startsWith("peers/")) return "peers";
+  if (h.startsWith("home/")) return "home";
   if (h === "log") return "network";
   return SECTIONS.find((id) => id === h) ?? null;
 }
+
+// The wizard step named by `#home/<step>`; an unknown name or another address — `null`.
+export function homeStep(hash: string | null | undefined): StepId | null {
+  const m = /^home\/([a-z]+)$/.exec((hash || "").replace(/^#/, ""));
+  return STEP_IDS.find((id) => id === m?.[1]) ?? null;
+}
+
+// The address hash of the Home section with an optional wizard step.
+export const homeHash = (step: StepId | null = null): string => (step === null ? "#home" : `#home/${step}`);
 
 const PEERS_TAIL = /^peers\/(?:(add)|(main|[a-z2-7]{6})(?:\/(?:members|services|device))?)$/;
 

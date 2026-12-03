@@ -230,6 +230,21 @@ test.describe('layout of the wizard screens', () => {
 test.describe('the choice groups of the wizard', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'the proxy is on in the demo node snapshot; on a real node it depends on startup flags');
 
+  test('wizard_address_opens_step: the address names the step; a link to #home/exit opens the exit screen from the questions page', async ({ app, page }) => {
+    const wizard = app.wizard;
+
+    await test.step('given: the questions page is open — the address names its step', async () => {
+      await wizard.openQuestions();
+      await expect.soft(page).toHaveURL(/#home\/guide$/);
+    });
+
+    await test.step('when the address changes to #home/exit, then the exit screen opens', async () => {
+      await page.evaluate(() => { location.hash = '#home/exit'; });
+      await wizard.expectScreen('exit');
+      await expect.soft(page).toHaveURL(/#home\/exit$/);
+    });
+  });
+
   test('picked_choice_is_highlighted: in a choice group the pressed button has the soft accent background and its neighbour does not', async ({ app, page }) => {
     await app.wizard.open();
     await app.wizard.next();
