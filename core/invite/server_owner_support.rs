@@ -157,6 +157,12 @@ impl Node {
             .await
     }
 
+    /// The first phase alone: the verdict and the claim.
+    pub(super) async fn when_claim_placed_directly(&self) -> Result<(), RedeemCode> {
+        let ledger = Ledger::of(&self.list);
+        self.server.place_claim(&ledger, &issued().hash_hex()).await
+    }
+
     /// An issue record of the invite as arrived from `author`, who names itself as the issuer.
     pub(super) fn when_issued_by(&self, author: PeerId, made_unix: u64, who: &str) {
         let rec = issue_record(made_unix, Some(who));

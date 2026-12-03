@@ -49,3 +49,26 @@ async fn settle_ignores_a_claim_of_a_non_admin() {
     assert_eq!((code, key.is_some()), (RedeemCode::Ok, true));
     assert_eq!(node.count("acl/admit/").await, 1);
 }
+
+#[tokio::test]
+async fn claim_without_admin_verdicts_answers_not_ready() {
+    // given: a server whose access view has no verdicts, over a list with one issued invite
+    let node = setup_node(AccessView::open()).await;
+    // when: the first phase runs directly
+    let result = node.when_claim_placed_directly().await;
+    // then: not ready, and no claim is written
+    assert_eq!(result, Err(RedeemCode::NotReady));
+    assert_eq!(node.count("invite-claim/").await, 0);
+}
+
+#[tokio::test]
+async fn claim_with_admin_verdicts_writes_the_claim() {
+    // given: a managed network where the server is the admin and issued the invite
+    let node = managed_node().await;
+    node.when_issued_by(me(), now(), "Masha");
+    // when: the first phase runs directly
+    let result = node.when_claim_placed_directly().await;
+    // then: granted, and the claim is written
+    assert_eq!(result, Ok(()));
+    assert_eq!(node.count("invite-claim/").await, 1);
+}
