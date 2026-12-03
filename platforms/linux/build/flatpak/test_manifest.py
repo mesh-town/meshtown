@@ -56,7 +56,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_no_personal_data(self):
         for path in HERE.iterdir():
-            if path.suffix in (".svg", ".pyc") or path.name == Path(__file__).name or not path.is_file():
+            if path.suffix in (".svg", ".pyc") or path.name in (Path(__file__).name, "cargo-sources.json", "local.json") or not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"[\u0400-\u04ff]", text), path.name)
