@@ -181,6 +181,21 @@ fn collected_domains_checking_and_blocked() {
     assert!(!blocked_d.checking);
 }
 
+// The exit-check flag follows `exit_in_progress` and leaves `checking` alone.
+#[test]
+fn collected_domains_checking_exits_is_separate() {
+    let mut inputs = base(pair(1));
+    inputs.domain_names = vec!["via.com".to_string(), "idle.com".to_string()];
+    inputs.exit_in_progress = ["via.com".to_string()].into_iter().collect();
+
+    let snap = build(inputs).snap;
+    let via = snap.domains.iter().find(|d| d.name == "via.com").unwrap();
+    assert!(via.checking_exits);
+    assert!(!via.checking);
+    let idle = snap.domains.iter().find(|d| d.name == "idle.com").unwrap();
+    assert!(!idle.checking_exits);
+}
+
 // 12. read_sec: a read 7 s ago -> Some(7); no read -> null in /api/state.
 #[test]
 fn read_sec_reflects_last_dht_read() {

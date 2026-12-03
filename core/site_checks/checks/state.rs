@@ -110,6 +110,11 @@ impl Checks {
         self.in_progress.domains_in_progress()
     }
 
+    /// A snapshot of the domains whose check through at least one exit is running right now.
+    pub fn domains_checking_exits(&self) -> HashSet<String> {
+        self.pairs_in_progress.domains()
+    }
+
     /// The DoH server address — for the start line.
     pub fn doh_server(&self) -> SocketAddr {
         self.resolver.server()

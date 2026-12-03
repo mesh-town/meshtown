@@ -36,7 +36,7 @@ export const HOME_FIND_ARIA = "Site to check";
 export const HOME_FIND_BTN = "Check";
 export const HOME_FIND_NO_NET = "Join a town to check sites through other members.";
 export const findCheckingText = (domain: string): string => "Checking " + domain + " with other members…";
-export const findEmptyText = (domain: string): string => domain + " doesn't open for any other member.";
+export const findEmptyText = (domain: string): string => domain + " doesn't open through any other member.";
 export const findOkText = (domain: string): string => domain + " opens through:";
 
 // InviteCard

@@ -183,7 +183,7 @@ export function findExitView(state: Partial<NodeState> | null, domain: string): 
 }
 
 function findVerdictView(state: Partial<NodeState> | null, domain: string, entry: DomainInfo | undefined): FindExitView {
-  if (!entry || entry.checking) return view("checking", domain);
+  if (!entry || entry.checking || entry.checking_exits) return view("checking", domain);
   return checkedView(state, domain, entry.checks || {});
 }
 

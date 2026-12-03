@@ -69,6 +69,8 @@ pub(super) struct Inputs<'a> {
     pub domain_names: Vec<String>,
     pub check_views: Vec<CheckView>,
     pub in_progress: HashSet<String>,
+    /// Domains whose check through an exit is running (`Checks::domains_checking_exits`).
+    pub exit_in_progress: HashSet<String>,
     /// Results of this node's checks through members' exits: (domain, exit's id) → record. They take the
     /// place of the exit member's own `chk/` record in that member's column.
     pub exit_checks: HashMap<(String, PeerId), CheckRecord>,
@@ -227,6 +229,7 @@ fn build_domains(i: &Inputs<'_>, peers: &[PeerInfo]) -> Vec<DomainInfo> {
             name: name.clone(),
             checks,
             checking: i.in_progress.contains(name),
+            checking_exits: i.exit_in_progress.contains(name),
         });
     }
     out
