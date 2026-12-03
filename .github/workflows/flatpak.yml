@@ -11,6 +11,13 @@ on:
         required: false
         type: string
         default: ""
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch to build (default - the selected ref)
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +41,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub "$FLATHUB"
+      # Ubuntu 24.04 blocks the user namespaces of bwrap.
+      - name: Allow user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Build
         run: |
           set -euo pipefail

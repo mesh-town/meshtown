@@ -12,11 +12,22 @@ cat > "$tmp/bin/flatpak" <<'F'
 #!/bin/sh
 echo "flatpak $*" >> "$CALLS"
 F
+cat > "$tmp/bin/ostree" <<'F'
+#!/bin/sh
+echo "ostree $*" >> "$CALLS"
+repo="${3#--repo=}"
+mkdir -p "$repo" && : > "$repo/config"
+F
 cat > "$tmp/bin/gpg" <<'F'
 #!/bin/sh
 echo "gpg $*" >> "$CALLS"
-case " $* " in
-  *" --list-secret-keys "*) echo "fpr:::::::::ABCDEF0123456789:" ;;
+all=" $* "
+while [ "$#" -gt 1 ]; do
+  if [ "$1" = --homedir ]; then echo "home $2" >> "$HOMES"; fi
+  shift
+done
+case "$all" in
+  *" --list-secret-keys "*) [ -n "${FAKE_NO_SECRET:-}" ] || echo "fpr:::::::::ABCDEF0123456789:" ;;
   *" --export "*) printf 'fake public key' ;;
 esac
 F
@@ -25,7 +36,7 @@ cat > "$tmp/bin/gpgconf" <<'F'
 exit 0
 F
 chmod +x "$tmp/bin/"*
-export CALLS="$tmp/calls"
+export CALLS="$tmp/calls" HOMES="$tmp/home.txt"
 export PATH="$tmp/bin:$PATH"
 printf 'secret\n' > "$tmp/key.asc"
 printf 'bundle\n' > "$tmp/x.flatpak"
@@ -63,7 +74,53 @@ test_no_key_refuses() {
   [ ! -e "$tmp/none" ] || fail "the repository was touched"
 }
 
+test_first_run_inits_repo() {
+  run "$tmp/key.asc" > /dev/null
+  local init import
+  init="$(grep -n '^ostree init --mode=archive-z2' "$CALLS" | head -1 | cut -d: -f1)"
+  import="$(grep -n '^flatpak build-import-bundle' "$CALLS" | head -1 | cut -d: -f1)"
+  [ -n "$init" ] && [ -n "$import" ] && [ "$init" -lt "$import" ] || fail "ostree init is not called before the import"
+}
+
+test_existing_repo_gets_empty_folders() {
+  : > "$CALLS"; rm -rf "$tmp/out"; mkdir -p "$tmp/out/repo"
+  : > "$tmp/out/repo/config"
+  "$here/flatpak_repo.sh" update "$tmp/out/repo" "$tmp/x.flatpak" --key "$tmp/key.asc" > /dev/null
+  ! grep -q '^ostree ' "$CALLS" || fail "ostree called for an existing repository"
+  [ -d "$tmp/out/repo/refs/remotes" ] && [ -d "$tmp/out/repo/tmp" ] || fail "empty folders are not restored"
+}
+
+test_empty_dir_refuses() {
+  local code=0
+  : > "$CALLS"; rm -rf "$tmp/out"; mkdir -p "$tmp/out/repo"
+  "$here/flatpak_repo.sh" update "$tmp/out/repo" "$tmp/x.flatpak" --key "$tmp/key.asc" > /dev/null 2>&1 || code=$?
+  [ "$code" = 1 ] || fail "exit code $code, want 1"
+  [ ! -s "$CALLS" ] || fail "flatpak or ostree called for a folder without config"
+}
+
+test_no_secret_key_refuses() {
+  local code=0
+  : > "$CALLS"; rm -rf "$tmp/out"; mkdir "$tmp/out"
+  FAKE_NO_SECRET=1 "$here/flatpak_repo.sh" update "$tmp/out/repo" "$tmp/x.flatpak" --key "$tmp/key.asc" > /dev/null 2>&1 || code=$?
+  [ "$code" = 1 ] || fail "exit code $code, want 1"
+  ! grep -q '^flatpak ' "$CALLS" || fail "flatpak called without a secret key"
+  [ ! -e "$tmp/out/repo" ] || fail "the repository was created"
+}
+
+test_gnupghome_removed() {
+  run "$tmp/key.asc" > /dev/null
+  local home
+  home="$(sed -n 's/^home //p' "$tmp/home.txt" | head -1)"
+  [ -n "$home" ] || fail "fake gpg did not record the home"
+  [ ! -e "$home" ] || fail "GNUPGHOME is not removed"
+}
+
 test_update_signs_and_prunes
+test_first_run_inits_repo
+test_existing_repo_gets_empty_folders
+test_empty_dir_refuses
+test_no_secret_key_refuses
+test_gnupghome_removed
 test_flatpakrepo_and_ref
 test_no_key_refuses
 echo "flatpak_repo_test: real repo — on Deck (skipped here)"

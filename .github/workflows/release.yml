@@ -215,7 +215,8 @@ jobs:
   dist:
     name: Distribution repository
     needs: [check-tag, publish, android, flatpak, windows-installer]
-    # A failed Android or Flatpak build must not stop the other systems: android/ or linux/flatpak/ is then left as it is.
+    # A failed Android build, or a failed Flatpak build or signing, must not stop the other systems: android/ or
+    # linux/flatpak/ is then left as it is.
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -281,9 +282,12 @@ jobs:
             echo "::notice::no signed APK: android/ is not updated"
           fi
           if [ -f flatpak/meshtown.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
-            sudo apt-get install -y flatpak
-            mkdir -p dist-src/linux/flatpak
-            cp flatpak/meshtown.flatpak "dist-src/linux/flatpak/meshtown-${VERSION}.flatpak"
+            if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
+              mkdir -p dist-src/linux/flatpak
+              cp flatpak/meshtown.flatpak "dist-src/linux/flatpak/meshtown-${VERSION}.flatpak"
+            else
+              echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
+            fi
           else
             echo "::notice::no Flatpak bundle or no DIST_APT_KEY: linux/flatpak/ is not updated"
           fi

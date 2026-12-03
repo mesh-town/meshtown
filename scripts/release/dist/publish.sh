@@ -10,7 +10,7 @@
 # with the key file MESHTOWN_APT_KEY (required then; MESHTOWN_APT_PUBKEY overrides the public key). Without it in
 # <src-dir>, linux/debian/ comes from the current main. A file linux/flatpak/*.flatpak in <src-dir> is a Flatpak bundle:
 # it goes into the signed ostree repository linux/flatpak/repo/ of the repository (the key file MESHTOWN_APT_KEY is
-# required then), and the bundle itself is not stored. Without it, linux/flatpak/ comes from the current main. The root gets an empty .nojekyll: Pages serves the tree as is.
+# required then; a failed update leaves linux/flatpak/ as it was), and the bundle itself is not stored. Without it, linux/flatpak/ comes from the current main. The root gets an empty .nojekyll: Pages serves the tree as is.
 # The ssh key, if any, comes from GIT_SSH_COMMAND of the caller; the repository URL can be overridden with
 # MESHTOWN_DIST_PUBLISH_URL.
 set -euo pipefail
@@ -108,9 +108,18 @@ if [ -d "$deb_src" ]; then
   render "$here/templates/debian.md.in" "$version" "$prev/table" > "$work/linux/debian/README.md"
 fi
 if [ -n "$flatpak_src" ]; then
-  mkdir -p "$work/linux/flatpak"
+  # The update runs in a copy: a failure leaves linux/flatpak/ as it was and does not stop the other systems.
   flatpak_repo="${MESHTOWN_FLATPAK_REPO_SCRIPT:-$here/../../../platforms/linux/build/flatpak/flatpak_repo.sh}"
-  "$flatpak_repo" update "$work/linux/flatpak/repo" "$flatpak_src" --key "$MESHTOWN_APT_KEY"
+  rm -rf "$prev/flatpak"
+  mkdir -p "$prev/flatpak"
+  if [ -d "$work/linux/flatpak/repo" ]; then cp -R "$work/linux/flatpak/repo" "$prev/flatpak/repo"; fi
+  if "$flatpak_repo" update "$prev/flatpak/repo" "$flatpak_src" --key "$MESHTOWN_APT_KEY"; then
+    rm -rf "$work/linux/flatpak"
+    mkdir -p "$work/linux"
+    cp -R "$prev/flatpak" "$work/linux/flatpak"
+  else
+    echo "publish.sh: the Flatpak repository is not updated; linux/flatpak/ is left as it was" >&2
+  fi
 fi
 if [ "$published" -eq 0 ]; then
   echo "publish.sh: $src has no system folders" >&2

@@ -30,6 +30,11 @@ if [ ! -f "$bundle" ]; then
   exit 1
 fi
 
+if [ -d "$repo" ] && [ ! -f "$repo/config" ]; then
+  echo "flatpak_repo.sh: not an ostree repository: $repo" >&2
+  exit 1
+fi
+
 home="$(mktemp -d)"
 trap 'gpgconf --homedir "$home" --kill gpg-agent > /dev/null 2>&1 || true; rm -rf "$home"' EXIT
 chmod 700 "$home"
@@ -43,7 +48,12 @@ id="$ids"
 sign_id="--gpg-sign=$id"
 sign_home="--gpg-homedir=$home"
 
-mkdir -p "$repo"
+if [ ! -d "$repo" ]; then
+  mkdir -p "$(dirname "$repo")"
+  ostree init --mode=archive-z2 --repo="$repo"
+fi
+# git does not keep empty folders; ostree needs them.
+for d in refs/heads refs/remotes refs/mirrors tmp state extensions objects; do mkdir -p "$repo/$d"; done
 flatpak build-import-bundle "$sign_id" "$sign_home" "$repo" "$bundle"
 flatpak build-update-repo "$sign_id" "$sign_home" --generate-static-deltas --prune --prune-depth=1 "$repo"
 
