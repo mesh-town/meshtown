@@ -8,8 +8,9 @@ Crate `meshtown-linux` (a Rust package): the node with a tray icon. The package 
 - `cli/` — the binary entry point.
 - `gui/` — the tray, clipboard and URL opening.
 - `build/` — packaging: `build.sh` cross-builds static binaries in a container; `keenetic/`, `openwrt/` and `mips/`
-  hold the router targets, `debian/` the `.deb` package and the apt repository, `user-install/` the `install.sh` script
-  that installs a build into the home folder as a systemd user service (published to the `linux/` folder of the dist repository).
+  hold the router targets, `debian/` the `.deb` package and the apt repository, `flatpak/` the Flatpak manifest,
+  `user-install/` the `install.sh` script that installs a build into the home folder as a systemd user service
+  (published to the `linux/` folder of the dist repository).
 
 ## Commands
 
@@ -54,3 +55,17 @@ Tests: `make test-py`. The test run skips the tests that need `dpkg-deb`, `apt-g
 - `core/` (the path dependency in `Cargo.toml`);
 - `scripts/release/lib.sh` and `scripts/release/dist/`;
 - the workspace root, from which `cargo` runs.
+
+## Flatpak
+
+`build/flatpak/manifest.py` prints the manifest of `io.github.mesh_town.MeshTown` (JSON, standard library only).
+`build/flatpak/cargo-sources.sh` writes `cargo-sources.json` (the crate sources, not kept in git) from `Cargo.lock`.
+Trial build from the local tree:
+
+```sh
+platforms/linux/build/flatpak/cargo-sources.sh
+python3 platforms/linux/build/flatpak/manifest.py --local "$PWD" > platforms/linux/build/flatpak/local.json
+flatpak-builder --user --install --force-clean .tmp/flatpak-build platforms/linux/build/flatpak/local.json
+```
+
+For Flathub, use `manifest.py --git <tag> <commit>` instead of `--local`.
