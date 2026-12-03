@@ -37,13 +37,19 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(any(c.endswith(" /app/bin/meshtown") for c in commands))
         self.assertIn("cargo-sources.json", app_module(["--local", "/r"])["sources"])
 
+    def test_build_removes_dylib_crate_type(self):
+        commands = app_module(["--local", "/r"])["build-commands"]
+        self.assertIn("crate-type", commands[0])
+        self.assertTrue(commands[1].startswith("cargo --offline build"))
+
     def test_finish_args(self):
         args = manifest.build_manifest(["--local", "/r"])["finish-args"]
         self.assertEqual(args[:6], [
             "--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11",
             "--talk-name=org.kde.StatusNotifierWatcher", "--talk-name=org.freedesktop.Notifications",
         ])
-        self.assertEqual(args[6:], ["--own-name=org.kde.*"])
+        # Flathub refuses the wildcard org.kde.*: the name is exact.
+        self.assertEqual(args[6:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
         for bad in ("--filesystem=*", "--socket=session-bus", "--device=all"):
             self.assertNotIn(bad, args)
 
