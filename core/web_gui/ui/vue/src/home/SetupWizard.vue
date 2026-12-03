@@ -5,6 +5,7 @@ import ButtonRow from "../common/ui/ButtonRow.vue";
 import Stack from "../common/ui/Stack.vue";
 import StepStrip from "../common/ui/StepStrip.vue";
 import { quotedNet } from "../common/words.ts";
+import { peersHash } from "../shell/nav.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { inAppPage } from "./browser-setup.ts";
 import InviteCard from "./InviteCard.vue";
@@ -21,7 +22,7 @@ import StepJoin from "./wizard/StepJoin.vue";
 import { tunnelBranch } from "./wizard/wizard-steps.ts";
 import { tunnelView } from "./tunnel-toggle.ts";
 import { useWizard } from "./wizard/use-wizard.ts";
-import { CHECK_URL, WIZ_BACK, WIZ_CHECK_BTN, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
+import { CHECK_URL, WIZ_BACK, WIZ_CHECK_BTN, WIZ_DEVICES_LEAD, WIZ_DEVICES_LINK, WIZ_FINISH, WIZ_FINISH_NO_VPN, WIZ_NEXT, WIZ_PROGRESS, WIZ_QUESTIONS, WIZ_SKIP } from "./wizard/wizard-texts.ts";
 import Card from "../common/ui/Card.vue";
 
 const store = inject(STORE_KEY)!;
@@ -29,6 +30,8 @@ const { hasNet, networkLabel } = useHomeContext(store);
 const w = useWizard(store);
 const inApp = inAppPage();
 // A failed start: the network is saved but the node is not running, so the setup would point at nothing.
+// The line after "Finish" points at the tab that shares ports; the app hides that tab.
+const devicesHref = computed(() => peersHash(store.lead, "services"));
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
 const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
 const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
@@ -67,6 +70,7 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
             <button v-else-if="finishNoVpn" type="button" class="link-more" id="wizard-finish-novpn" @click="w.finish()">{{ WIZ_FINISH_NO_VPN }}</button>
             <button v-else-if="w.nav.value && !aloneExit" type="button" class="btn btn-primary ui-push-end" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
           </ButtonRow>
+          <p v-if="w.nav.value === 'finish' && !inApp" id="wizard-devices" class="hint">{{ WIZ_DEVICES_LEAD }}<a id="wizard-devices-link" :href="devicesHref">{{ WIZ_DEVICES_LINK }}</a>.</p>
         </Stack>
       </div></div>
     </template>

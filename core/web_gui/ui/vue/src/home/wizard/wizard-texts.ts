@@ -4,7 +4,8 @@ import { NET_NAME } from "../../common/words.ts";
 import { WHAT_QUESTION } from "./mode-texts.ts";
 import { screenOf } from "./wizard-steps.ts";
 import type { StepId, WizBrowser } from "./wizard-steps.ts";
-import { HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
+import { NET_SUB_SERVICES } from "../../peers/peers-texts.ts";
+import { HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
 
 export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}`;
 export const WIZ_BACK = "Back";
@@ -21,20 +22,24 @@ export const CHECK_URL = "http://meshtown/";
 export const WIZ_CHECK_STEP = `Open ${CHECK_URL} in this browser. If the page says "This browser is connected to ${NET_NAME}", the setup is complete.`;
 export const WIZ_CHECK_BTN = "Check the browser";
 export const WIZ_FINISH = "Finish";
+export const WIZ_DEVICES_LEAD = "To reach your devices from other members, see ";
+export const WIZ_DEVICES_LINK = NET_SUB_SERVICES;
 export const WIZ_FINISH_NO_VPN = "Finish without the virtual network";
 
 export const WIZ_Q_OS = "Which system are you setting up?";
 export const WIZ_Q_DEVICE = "Which device are you connecting to the router?";
 export const WIZ_Q_BROWSER = "Which browser do you use?";
+/** Title of the Android "connect" step: it is always the last step of the app path. */
+const WIZ_TURN_ON_LAST = "Last step: turn on the virtual network";
 export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = {
   scope: WHAT_QUESTION,
   os: WIZ_Q_OS,
   mode: "Which apps should use the virtual network?",
-  on: "Last step: turn on the virtual network",
+  on: WIZ_TURN_ON_LAST,
   browser: WIZ_Q_BROWSER,
   strict: HOME_WIZARD_STRICT_Q,
   exit: HOME_WIZARD_STEP_EXIT,
-  connect: HOME_WIZARD_STEP_CONNECT,
+  connect: WIZ_TURN_ON_LAST,
 };
 
 export const WIZ_GUIDE_TITLE = (name: string): string => `Set up ${name}`;
