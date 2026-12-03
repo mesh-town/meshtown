@@ -203,10 +203,20 @@ jobs:
       publish: false
     secrets: inherit
 
+  flatpak:
+    name: Flatpak bundle
+    needs: [check-tag]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      ref: ${{ github.ref_name }}
+
   dist:
     name: Distribution repository
-    needs: [check-tag, publish, android, windows-installer]
-    # A failed Android build must not stop the other systems: android/ is then left as it is.
+    needs: [check-tag, publish, android, flatpak, windows-installer]
+    # A failed Android build, or a failed Flatpak build or signing, must not stop the other systems: android/ or
+    # linux/flatpak/ is then left as it is.
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -230,6 +240,11 @@ jobs:
         with:
           name: android-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: flatpak-bundle
+          path: flatpak
       - name: Publish to mesh-town/meshtown-dist
         run: |
           set -euo pipefail
@@ -265,6 +280,16 @@ jobs:
             cp "apk/meshtown-${VERSION}.apk" dist-src/android/
           else
             echo "::notice::no signed APK: android/ is not updated"
+          fi
+          if [ -f flatpak/meshtown.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
+            if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
+              mkdir -p dist-src/linux/flatpak
+              cp flatpak/meshtown.flatpak "dist-src/linux/flatpak/meshtown-${VERSION}.flatpak"
+            else
+              echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
+            fi
+          else
+            echo "::notice::no Flatpak bundle or no DIST_APT_KEY: linux/flatpak/ is not updated"
           fi
           key="$RUNNER_TEMP/deploy-key"
           printf '%s\n' "$DIST_DEPLOY_KEY" > "$key"

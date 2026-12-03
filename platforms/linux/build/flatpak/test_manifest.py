@@ -30,6 +30,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(source["tag"], "v1.2.3")
         self.assertEqual(source["commit"], "abc123")
 
+    def test_branch_is_stable(self):
+        self.assertEqual(manifest.build_manifest(["--local", "/r"])["branch"], "stable")
+
     def test_command_and_binary_name(self):
         built = manifest.build_manifest(["--local", "/r"])
         self.assertEqual(built["command"], "meshtown")

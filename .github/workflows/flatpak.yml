@@ -1,0 +1,60 @@
+name: flatpak
+
+# Builds the Flatpak bundle of Mesh Town from the tree of the given ref. The release workflow signs it into the
+# repository linux/flatpak/ of mesh-town/meshtown-dist.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag or branch to build (default - the ref of the caller)
+        required: false
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch to build (default - the selected ref)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  APP_ID: io.github.mesh_town.MeshTown
+  FLATHUB: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+jobs:
+  bundle:
+    name: build the bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install Flatpak
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub "$FLATHUB"
+      # Ubuntu 24.04 blocks the user namespaces of bwrap.
+      - name: Allow user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build
+        run: |
+          set -euo pipefail
+          dir=platforms/linux/build/flatpak
+          "$dir/cargo-sources.sh"
+          python3 "$dir/manifest.py" --local "$PWD" > "$dir/$APP_ID.json"
+          flatpak-builder --user --install-deps-from=flathub --repo=repo --force-clean build "$dir/$APP_ID.json"
+          mkdir -p out
+          flatpak build-bundle repo out/meshtown.flatpak "$APP_ID" stable --runtime-repo="$FLATHUB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-bundle
+          path: out
+          if-no-files-found: error

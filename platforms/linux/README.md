@@ -68,4 +68,10 @@ python3 platforms/linux/build/flatpak/manifest.py --local "$PWD" > platforms/lin
 flatpak-builder --user --install --force-clean .tmp/flatpak-build platforms/linux/build/flatpak/local.json
 ```
 
+`build/flatpak/flatpak_repo.sh update <repo dir> <bundle> --key <key file>` imports a bundle into the signed ostree
+repository and writes `meshtown.flatpakrepo` and the `.flatpakref` file next to it. `scripts/release/dist/publish.sh`
+calls it with the key `MESHTOWN_APT_KEY`; the result is `linux/flatpak/` of the dist repository. The manifest sets the
+branch `stable`; without that field `flatpak-builder` exports to `master`. Install from the dist repository:
+`flatpak install --user <URL of linux/flatpak/io.github.mesh_town.MeshTown.flatpakref>`.
+
 For Flathub, use `manifest.py --git <tag> <commit>` instead of `--local`.
