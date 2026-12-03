@@ -196,6 +196,7 @@ dist-urls:
 # The publishing script of the distribution repository, against a local bare repository.
 test-dist:
 	scripts/release/dist/publish_test.sh
+	sh platforms/linux/build/user-install/install_test.sh
 	bash scripts/release/lib_test.sh
 	scripts/release/dist/release_test.sh
 	scripts/release/winget/winget_test.sh

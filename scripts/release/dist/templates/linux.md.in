@@ -6,7 +6,18 @@ without a version are the latest version (@VERSION@ at the last publication).
 
 Earlier versions are attached to the [releases](https://github.com/mesh-town/meshtown-dist/releases) of this repository.
 
-## Install
+## Install with one command
+
+```sh
+curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh
+```
+
+The script needs no root. It installs the program into `~/.local/bin` and runs the node as a systemd user service.
+Run it again to update. To remove Mesh Town, run `curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh -s -- --uninstall`.
+
+On a Steam Deck the service also runs in game mode. The tray icon shows only in desktop mode.
+
+## Install by hand
 
 Unpack an archive with `tar xzf <file>` and run the program from the folder it creates.
 

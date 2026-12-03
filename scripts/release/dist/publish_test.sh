@@ -80,6 +80,11 @@ for folder in macos windows linux android; do
     || fail "SHA256SUMS in $folder does not list every file"
 done
 
+for f in install.sh meshtown.svg; do
+  [ -s "$clone/linux/$f" ] || fail "linux/$f is missing"
+  grep -q "  $f\$" "$clone/linux/SHA256SUMS" || fail "SHA256SUMS in linux lacks $f"
+done
+
 # The folders left out of the partial publication are the ones of the 0.3.13 commit.
 prev_commit="$(git -C "$clone" rev-parse HEAD)"
 publish 0.3.13 macos windows linux

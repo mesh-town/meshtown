@@ -76,6 +76,10 @@ for folder in $folders; do
       echo "publish.sh: no files for $version in $src/$folder" >&2
       exit 1
     fi
+    if [ "$folder" = linux ]; then
+      cp "$here/../../../platforms/linux/build/user-install/install.sh" "$work/linux/install.sh"
+      cp "$here/../../../platforms/linux/build/user-install/meshtown.svg" "$work/linux/meshtown.svg"
+    fi
     published=$((published + 1))
     write_sums "$work/$folder"
     files_table "$work/$folder" "$folder" > "$prev/table"
