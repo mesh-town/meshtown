@@ -102,6 +102,7 @@ pub(crate) async fn collect(
         domain_names: parts.list,
         check_views: parts.views,
         in_progress: node.checks.domains_in_progress(),
+        exit_in_progress: node.checks.domains_checking_exits(),
         exit_checks: node.checks.exit_results(),
         telemetry: node.telemetry.view(),
         addr: crate::invite::own_addr(&node.stack, node.id),

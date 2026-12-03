@@ -149,6 +149,7 @@ fn build_demo_domain_infos(st: &DemoState) -> Vec<DomainInfo> {
             name: d.name.clone(),
             checks: build_domain_checks(d, st),
             checking: d.checking_until.is_some(),
+            checking_exits: false,
         })
         .collect()
 }

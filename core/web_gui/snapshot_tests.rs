@@ -93,6 +93,7 @@ const FILLED_KEYS: &[&str] = &[
     "snapshot_age_ms",
     "domains",
     "domains[].checking",
+    "domains[].checking_exits",
     "domains[].checks",
     "domains[].checks.{}",
     "domains[].checks.{}.age_sec",

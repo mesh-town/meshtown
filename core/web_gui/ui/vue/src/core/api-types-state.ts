@@ -258,6 +258,8 @@ export interface DomainInfo {
   /** The key is the member's short id; `null` — there is no record from them. */
   checks: Record<string, CheckInfo | null>;
   checking: boolean;
+  /** A check through a member's exit is running; absent = `false`. */
+  checking_exits?: boolean;
 }
 
 export interface CheckInfo {

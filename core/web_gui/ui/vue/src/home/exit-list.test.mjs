@@ -182,6 +182,11 @@ describe("findExitView", () => {
       assert.equal(findExitView(state, "example.com").kind, "checking");
     });
 
+    it("checking false, checking_exits true — checking, not empty", () => {
+      const state = withDomain({ checking: false, checking_exits: true, checks: { p: { verdict: "blocked" } } });
+      assert.equal(findExitView(state, "example.com").kind, "checking");
+    });
+
     it("no verdicts yet — checking", () => {
       assert.equal(findExitView(withDomain({ checking: false, checks: {} }), "example.com").kind, "checking");
     });

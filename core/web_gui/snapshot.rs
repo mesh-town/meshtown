@@ -172,6 +172,8 @@ pub struct DomainInfo {
     pub name: String,
     pub checks: std::collections::BTreeMap<String, Option<CheckInfo>>,
     pub checking: bool,
+    /// True while a check of the site through a member's exit is running.
+    pub checking_exits: bool,
 }
 
 #[derive(Clone, Debug, Default, serde::Serialize)]

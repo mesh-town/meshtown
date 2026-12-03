@@ -42,6 +42,12 @@ impl PairsInProgress {
             key,
         })
     }
+
+    /// The domains that have at least one pair in work.
+    pub(super) fn domains(&self) -> HashSet<String> {
+        let set = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        set.iter().map(|(domain, _)| domain.clone()).collect()
+    }
 }
 
 impl Drop for PairGuard {
