@@ -34,14 +34,14 @@ fn unknown_text_lists_commands() {
         names,
         [
             "tray", "run", "join", "status", "stop", "invite", "leave", "access", "config",
-            "member", "network", "password", "open"
+            "member", "town", "password", "open"
         ]
     );
     #[cfg(not(feature = "gui"))]
     assert_eq!(
         names,
         [
-            "run", "join", "status", "stop", "invite", "leave", "access", "config", "network",
+            "run", "join", "status", "stop", "invite", "leave", "access", "config", "town",
             "password", "open"
         ]
     );

@@ -18,8 +18,8 @@ pub(crate) struct Globals {
     /// Port of the Mesh Town page. Default: the port in the settings file, then 7777. For `run`, 0 means any free port.
     #[arg(long, global = true, value_name = "PORT", help_heading = HEADING)]
     pub(crate) web_port: Option<u16>,
-    /// The town to use: its name, its town number, or the first 4 or more characters of its ID. `network list` shows them. Default: the first town. `status` without this option shows all towns. With several towns, `leave` and `network delete` need this option.
-    #[arg(long, global = true, value_name = "TOWN", help_heading = HEADING)]
+    /// The town to use: its name, its town number, or the first 4 or more characters of its ID. `town list` shows them. Default: the first town. `status` without this option shows all towns. With several towns, `leave` and `town delete` need this option.
+    #[arg(long = "town", alias = "net", global = true, value_name = "TOWN", help_heading = HEADING)]
     pub(crate) net: Option<String>,
     /// Print the reply as one line of JSON.
     #[arg(long, global = true, help_heading = HEADING)]
@@ -49,7 +49,7 @@ impl Global {
 
     fn flag(self) -> &'static str {
         match self {
-            Global::Net => "--net",
+            Global::Net => "--town",
             Global::Json => "--json",
             Global::Yes => "--yes",
         }
@@ -71,7 +71,7 @@ impl Globals {
         }
     }
 
-    /// Refuses `--web-port 0` outside `run`, and any of `--net`, `--json`, `--yes` that the command doesn't use.
+    /// Refuses `--web-port 0` outside `run`, and any of `--town`, `--json`, `--yes` that the command doesn't use.
     pub(crate) fn allow(&self, command: &str, allowed: &[Global]) -> anyhow::Result<()> {
         self.check_web_port(command)?;
         let unused = [Global::Net, Global::Json, Global::Yes]

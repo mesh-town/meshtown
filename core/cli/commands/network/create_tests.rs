@@ -68,7 +68,7 @@ fn network_present_without_net_adds_a_slot() {
 fn network_present_with_net_stops_without_a_second_call() {
     let (result, seen) = run_with(vec![Err((409, "network_present"))], true);
     let text = format!("{:#}", result.unwrap_err());
-    assert!(text.contains("do not use --net"), "{text}");
+    assert!(text.contains("do not use --town"), "{text}");
     assert_eq!(seen, [step("POST", "/api/net/n2/network/create")]);
 }
 

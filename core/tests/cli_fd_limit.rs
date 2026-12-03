@@ -49,7 +49,7 @@ fn key_only_raw_stdout_is_one_line() {
     std::fs::create_dir_all(&dir).expect("temporary directory");
     let config = dir.join("config.json");
     let args = [
-        "network",
+        "town",
         "create",
         "--key-only",
         "--raw",

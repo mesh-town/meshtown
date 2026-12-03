@@ -32,7 +32,7 @@ pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
 /// Commands the table doesn't name go to `OTHER`.
 const GROUPS: &[(&str, &[&str])] = &[
     ("Start", &["run", "join", "status", "stop", "tray"]),
-    ("Town", &["invite", "leave", "network", "member"]),
+    ("Town", &["invite", "leave", "town", "member"]),
     ("Mesh Town page", &["open", "password", "access"]),
     ("Settings", &["config"]),
 ];

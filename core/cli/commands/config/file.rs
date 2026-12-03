@@ -14,7 +14,7 @@ use crate::config::config_file::fields::FIELDS;
 use crate::config::config_file::{self, FieldSet, LoadedConfigFile, SaveError, Settings};
 use crate::node::output::NET_NAME;
 
-/// Where the command acts. With `--net` only a running node can answer: no node is "not running".
+/// Where the command acts. With `--town` only a running node can answer: no node is "not running".
 pub(super) fn place(g: &Globals) -> anyhow::Result<Route> {
     match route(g)? {
         Route::File(_) if g.net.is_some() => Err(anyhow::Error::new(NotRunning {

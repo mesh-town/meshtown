@@ -102,7 +102,7 @@ fn read_only_from_get_refused() {
     let why = live_refusal(&field("probe.interval_sec", "20"), &current);
     assert!(why
         .unwrap()
-        .contains("applies to all towns. Run the command without --net."));
+        .contains("applies to all towns. Run the command without --town."));
     assert!(live_refusal(
         &field("probe.interval_sec", "20"),
         &json!({"read_only": []})

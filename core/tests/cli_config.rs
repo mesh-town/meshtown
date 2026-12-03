@@ -60,7 +60,7 @@ fn bare_file_refusals_have_their_codes() {
 #[test]
 fn bare_file_with_net_is_not_running() {
     let dir = scratch_dir("config-net");
-    let o = mesh(&["config", "get", "--net", "main"], &dir, free_port());
+    let o = mesh(&["config", "get", "--town", "main"], &dir, free_port());
     assert_eq!(code(&o), 3, "{}", err(&o));
     let _ = std::fs::remove_dir_all(&dir);
 }

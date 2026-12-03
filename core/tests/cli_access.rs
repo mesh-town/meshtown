@@ -390,7 +390,7 @@ fn show_live_json_shape() {
 #[test]
 fn write_commands_refuse_yes_json_net() {
     let dir = seeded("access-refuse");
-    for flags in [&["--yes"][..], &["--json"], &["--net", "x"]] {
+    for flags in [&["--yes"][..], &["--json"], &["--town", "x"]] {
         let mut args = vec!["access", "page", "localhost"];
         args.extend_from_slice(flags);
         let o = mesh(&args, &dir, free_port());

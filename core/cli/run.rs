@@ -3,7 +3,7 @@
 //! What it does: parses the command line arguments (`cli.rs`) and passes them to the subcommand
 //! executor (`commands.rs`): `run`, `join`, `status`, `stop` and the other commands.
 //! What it doesn't do: it holds no node business logic — that is in the `meshtown` library;
-//! it prints the network key nowhere except `network create` and `network key`.
+//! it prints the town key nowhere except `town create` and `town key`.
 //! Starting with no arguments substitutes one itself (`crate::cli::args::with_default_subcommand`):
 //! the help when the process has no tray backend, `tray` when the platform binary handed one in.
 //! Links: `commands` calls `crate::members::network_key`, `crate::members::words`,

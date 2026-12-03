@@ -66,7 +66,7 @@ pub(crate) async fn run_node_command(args: RunArgs, m: &ArgMatches) -> anyhow::R
     launch_prepared(args, overrides, run, invited).await
 }
 
-/// Starts the node from a prepared run: with the network key when one is set, otherwise without it.
+/// Starts the node from a prepared run: with the town key when one is set, otherwise without it.
 async fn launch_prepared(
     args: RunArgs,
     overrides: CliOverrides,

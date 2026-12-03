@@ -28,7 +28,7 @@ fn busy_socks_port_names_flag_and_port() {
     std::fs::create_dir_all(&dir).expect("temporary directory");
     let config = dir.join("config.json");
     let made = mesh(&[
-        "network",
+        "town",
         "create",
         "--key-only",
         "--raw",

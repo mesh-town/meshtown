@@ -10,12 +10,12 @@ pub(crate) struct NetworkArgs {
 #[derive(clap::Subcommand)]
 pub(crate) enum NetworkCmd {
     /// List the towns of this computer
-    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network list")]
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown town list")]
     List,
     /// Create a town with this computer as its admin. This computer stays in its other towns.
-    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network create [--raw] [--key-only] <NAME>…")]
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown town create [--raw] [--key-only] <NAME>…")]
     Create {
-        /// A town name, words separated by spaces: `meshtown network create our game`.
+        /// A town name, words separated by spaces: `meshtown town create our game`.
         #[arg(value_name = "NAME", help_heading = "Options")]
         label: Vec<String>,
         /// Print the town key as mesh2-…, not as words.
@@ -26,20 +26,20 @@ pub(crate) enum NetworkCmd {
         key_only: bool,
     },
     /// Print the key of the town, to hand to a person who joins with it
-    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network key [--raw]")]
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown town key [--raw]")]
     Key {
         /// Print the town key as mesh2-…, not in the form from the settings file.
         #[arg(long)]
         raw: bool,
     },
     /// Show what a key or an invite is: the town name, its id and where it leads
-    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network inspect <KEY_OR_INVITE>")]
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown town inspect <KEY_OR_INVITE>")]
     Inspect {
         /// A town key (words or mesh2-…) or an invite.
         #[arg(value_name = "KEY_OR_INVITE", help_heading = "Options")]
         text: String,
     },
     /// Delete the town for everyone (admins only)
-    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown network delete --yes [--net <TOWN>]")]
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown town delete --yes [--town <TOWN>]")]
     Delete,
 }

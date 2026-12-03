@@ -13,16 +13,16 @@ The command is named the same on every system: `meshtown` is the build with the 
 without it (the node runs in the terminal until Ctrl+C). The examples below use `meshtown`. In the build without the tray, type `meshtown-cli` instead, for example `meshtown-cli run …`. The hints that the program prints use the command name as you started it.
 
 ```sh
-meshtown network create our gaming room   # new town on the running node; this node is its admin and stays in its other towns
-meshtown network create --key-only [--raw] [NAME]...   # only print a new town key; no running node, the admin is the computer of the settings file
-meshtown network list                 # this computer's towns (--json for the node's reply)
-meshtown network key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
-meshtown network inspect "<key or invite>"   # what a key or an invite is, without joining
-meshtown network delete --yes [--net NETWORK]   # delete the town for everyone (admins only)
+meshtown town create our gaming room   # new town on the running node; this node is its admin and stays in its other towns
+meshtown town create --key-only [--raw] [NAME]...   # only print a new town key; no running node, the admin is the computer of the settings file
+meshtown town list                 # this computer's towns (--json for the node's reply)
+meshtown town key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
+meshtown town inspect "<key or invite>"   # what a key or an invite is, without joining
+meshtown town delete --yes [--town TOWN]   # delete the town for everyone (admins only)
 meshtown member list                  # the members of the town; admit, exclude, unexclude, block, unblock, admin: see Members
 meshtown join "<invite or key>" [--timeout SECONDS]   # join a town on the running node, or write it into the settings file
 meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts connections from (see below)
-MESHTOWN_KEY="<key from network create --key-only or from an admin>" \
+MESHTOWN_KEY="<key from town create --key-only or from an admin>" \
   meshtown run [--key KEY] [--invite TEXT] [--config PATH] [--no-config] [--set PATH=VALUE]... [--site SITE]... \
   [--socks-port N] [--socks-access localhost|localnet] [--socks] [--no-socks] [--exit] [--no-exit] \
   [--block-site SITE]... [--web-port N]
@@ -107,7 +107,7 @@ If you give no key (no flag, no variable, no entry in the settings file), the no
     [node] You haven't joined a town yet. Open the Mesh Town page at the address above. Then click "Join with an invite" or "Create a new town".
     [node] If you have an invite, run this in another terminal: meshtown join "<invite>"
 
-On the "Home" tab of the page, click "Join with an invite" or "Create a new town". The node then starts working. It does not restart the process. The node never creates a town without your action: a key appears only when you click a button on the page or run `join` or `network create`.
+On the "Home" tab of the page, click "Join with an invite" or "Create a new town". The node then starts working. It does not restart the process. The node never creates a town without your action: a key appears only when you click a button on the page or run `join` or `town create`.
 
 With `--no-config` and no key it is an error right away, without waiting. It is also an error right away if the page
 did not come up (for example, the `--web-port` port is busy) and there is no key.
@@ -170,10 +170,10 @@ A key or an invite in the older format is refused with a message that it comes f
 
 **Create.** If this computer is in no town, click "Create a new town" on the "Home" tab. Otherwise, click "Join or create another town". The form asks for a name and creates the town. The tray menu has the item `Add a town…`, which opens the same form.
 
-**Command line.** `meshtown network create <label>` creates a town on the running node and prints its key. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a slot, use `--net <slot>`. `network create
+**Command line.** `meshtown town create <label>` creates a town on the running node and prints its key. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a slot, use `--town <slot>`. `town create
 --key-only` needs no node: it creates the settings file when there is none and prints a key whose first admin is
-this computer; `--raw` prints the machine form. `network list` shows the slots, `network key` prints the saved key
-(`--raw` for the machine form of the same town), `network inspect` explains a key or an invite, and `network delete
+this computer; `--raw` prints the machine form. `town list` shows the slots, `town key` prints the saved key
+(`--raw` for the machine form of the same town), `town inspect` explains a key or an invite, and `town delete
 --yes` deletes a town for everyone.
 
 **Invite.** Only an admin can create an invite. For everyone else, the page shows a note with the names of the admins instead of the button, and the tray item is disabled. If someone uses an invite that an admin did not create, the node refuses it.
@@ -195,7 +195,7 @@ A node can be in up to 8 towns at once. Use it to keep devices apart: a town for
 the family or friends, one per client or contractor. A member of one town learns nothing about another.
 
 **Add a town.** On the page, "+" on the "Towns" tab: "Create" asks for a name, "Join" takes an invite. The
-tray has `Add a town…`. In a terminal: `meshtown network create <label>` (this computer becomes its admin) or
+tray has `Add a town…`. In a terminal: `meshtown town create <label>` (this computer becomes its admin) or
 `meshtown join "<invite>"`. Each added town lives in `nets/<id>/config.json` next to the main settings file and
 starts with the main town's launch flags except `--key`. The phone app joins a second town the same way; it
 does not share ports.
@@ -207,8 +207,8 @@ whose exit list it uses), the Mesh Town page and the tray. Through the proxy, `h
 number can be opened only once across all towns. Open http://meshtown/ to check that the browser goes through
 Mesh Town and to see the ports shared with you.
 
-**Invite into the right town.** "Invite a member" and `invite` act on the town whose tab is open (`--net
-<network>` in the terminal). An invite names its town, and Mesh Town accepts a node that joins with an invite at once. A node that joined with the town key waits as `pending` until a member accepts it on the page or with `meshtown member admit <member>`.
+**Invite into the right town.** "Invite a member" and `invite` act on the town whose tab is open (`--town
+<town>` in the terminal). An invite names its town, and Mesh Town accepts a node that joins with an invite at once. A node that joined with the town key waits as `pending` until a member accepts it on the page or with `meshtown member admit <member>`.
 
 **Leave or remove.** A member leaves one town without touching the others ("This computer" → "Leave town…"). An
 admin removes a member from one town only; the member keeps its other towns.
@@ -249,7 +249,7 @@ prints the node's reply instead of the table.
 
 `admit`, `exclude`, `unexclude` and `admin` need the admin role in the town. `block` and `unblock` do not need it, because a block stays on this computer only. If you choose your own computer or try to take the role from the only admin, the command refuses. It prints what the node said and what to do next. Repeating an action that is already done
 changes nothing and exits with code 0 (`Nothing changed: …`). `--reason` can have up to 80 characters and no control characters. The removed member and the admins can see the reason. Other members cannot. If an admin removed this computer, `status` prints `Excluded: <reason>` under the town line. If the admin gave no reason, `status` prints `Excluded: no reason given`.
-If the computer is in several towns, `--net <network>` chooses the town. Exit codes: 0 done, 1 refused by the
+If the computer is in several towns, `--town <town>` chooses the town. Exit codes: 0 done, 1 refused by the
 node or no such member, 2 wrong command line, 3 no node running.
 
 Accept the member who waits, on a node with its own settings file:

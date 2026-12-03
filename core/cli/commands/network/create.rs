@@ -1,4 +1,4 @@
-//! `network create`: makes a network on the running node, or with `--key-only` only prints a new key.
+//! `town create`: makes a network on the running node, or with `--key-only` only prints a new key.
 
 use serde_json::{json, Value};
 
@@ -31,11 +31,11 @@ pub(super) fn run(
 ) -> anyhow::Result<()> {
     match key_only_mode {
         true => {
-            g.allow("network create", &[])?;
+            g.allow("town create", &[])?;
             key_only(label, raw, g.config.as_deref())
         }
         false => {
-            g.allow("network create", &[Global::Net, Global::Json])?;
+            g.allow("town create", &[Global::Net, Global::Json])?;
             on_node(label, raw, g)
         }
     }
@@ -55,7 +55,7 @@ fn checked_label(words: &[String]) -> anyhow::Result<String> {
     let prog = program_name();
     if words.is_empty() {
         return Err(usage(format!(
-            "A town needs a name. Run `{prog} network create <name>`. To print only a key, add --key-only."
+            "A town needs a name. Run `{prog} town create <name>`. To print only a key, add --key-only."
         )));
     }
     normalize_label(&words.join(" ")).map_err(|e| usage(format!("{e}")))
@@ -64,7 +64,7 @@ fn checked_label(words: &[String]) -> anyhow::Result<String> {
 fn refuse_raw_json(raw: bool, g: &Globals) -> anyhow::Result<()> {
     match raw && g.json {
         true => Err(usage(format!(
-            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} network create --help",
+            "--json prints the reply without changes. You cannot use --raw with --json. For help, run: {} town create --help",
             program_name()
         ))),
         false => Ok(()),
@@ -75,7 +75,7 @@ fn usage(text: String) -> anyhow::Error {
     anyhow::Error::new(UsageError(text))
 }
 
-/// Creates the network in the chosen slot. A slot that has a network is not touched: without `--net` a new slot
+/// Creates the network in the chosen slot. A slot that has a network is not touched: without `--town` a new slot
 /// is added and the network goes there.
 fn create_in(
     call: &mut Call<'_>,
@@ -87,7 +87,7 @@ fn create_in(
         Ok(body) => created(body, None),
         Err(e) if !is_present(&e) => Err(e),
         Err(_) if explicit_net => {
-            anyhow::bail!("That town already exists. To create a new town, do not use --net.")
+            anyhow::bail!("That town already exists. To create a new town, do not use --town.")
         }
         Err(_) => in_new_slot(call, label),
     }
@@ -137,7 +137,7 @@ fn print_created(c: &Created, label: &str, raw: bool, g: &Globals) -> anyhow::Re
     let shown = c.body["label"].as_str().unwrap_or(label);
     eprintln!("Mesh Town created the town \"{shown}\". This computer is its admin.");
     eprintln!(
-        "To invite others, run: {} invite [--net <town>]",
+        "To invite others, run: {} invite [--town <town>]",
         program_name()
     );
     if let Some(slot) = &c.new_slot {

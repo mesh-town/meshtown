@@ -1,4 +1,4 @@
-//! `network create --key-only`: prints a new network key whose root, the first admin, is the node identity of the
+//! `town create --key-only`: prints a new town key whose root, the first admin, is the node identity of the
 //! settings file (the same identity `run` takes from it). It needs no running node.
 
 use std::path::Path;
@@ -97,7 +97,7 @@ fn parsed_identity(path: &Path, p: ParsedConfigFile) -> anyhow::Result<PeerId> {
     match p.secret {
         SecretRead::Valid(secret) => Ok(secret.peer_id()),
         SecretRead::Missing | SecretRead::Bad(_) => anyhow::bail!(
-            "The settings file {} does not have a key for this computer yet. Start {NET_NAME} once with `{} run`. Then run `{} network create --key-only` again.",
+            "The settings file {} does not have a key for this computer yet. Start {NET_NAME} once with `{} run`. Then run `{} town create --key-only` again.",
             path.display(),
             crate::cli::program_name::program_name(),
             crate::cli::program_name::program_name()

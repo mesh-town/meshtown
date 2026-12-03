@@ -1,4 +1,4 @@
-//! `network inspect`: tells what a key or an invite is, without joining anything.
+//! `town inspect`: tells what a key or an invite is, without joining anything.
 
 use serde_json::{json, Value};
 
@@ -6,7 +6,7 @@ use crate::cli::args::{Global, Globals};
 use crate::cli::commands::client::{print_json, Node};
 
 pub(super) fn run(text: &str, g: &Globals) -> anyhow::Result<()> {
-    g.allow("network inspect", &[Global::Json])?;
+    g.allow("town inspect", &[Global::Json])?;
     let node = Node::connect(g)?;
     let reply = node.call("POST", "/api/network/inspect", Some(&json!({"key": text})))?;
     match g.json {

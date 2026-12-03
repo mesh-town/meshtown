@@ -27,7 +27,7 @@ pub(super) fn run(path: Option<&str>, g: &Globals) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The field a typed path names; the network key is never shown here.
+/// The field a typed path names; the town key is never shown here.
 fn pick(path: &str) -> anyhow::Result<&'static Field> {
     let field = field_by_path(path).ok_or_else(|| {
         anyhow::Error::new(UsageError(format!(
@@ -37,7 +37,7 @@ fn pick(path: &str) -> anyhow::Result<&'static Field> {
     })?;
     match field.redacted {
         true => anyhow::bail!(
-            "This command does not show the town key. Use `{} network key`.",
+            "This command does not show the town key. Use `{} town key`.",
             program_name()
         ),
         false => Ok(field),
