@@ -66,12 +66,15 @@ def drop_version_only(
     paths: list[str], old_text: Callable[[str], str | None], root: Path
 ) -> list[str]:
     """`paths` without the Cargo files whose change is a version bump only."""
-    kept = []
-    for path in paths:
-        new = (root / path).read_text() if (root / path).is_file() else None
-        if not (is_cargo_file(path) and version_only(path, old_text(path), new)):
-            kept.append(path)
-    return kept
+    return [path for path in paths if not _is_version_bump(path, old_text, root)]
+
+
+def _is_version_bump(path: str, old_text: Callable[[str], str | None], root: Path) -> bool:
+    """Read only Cargo files: other changed files can be binary (images)."""
+    if not is_cargo_file(path):
+        return False
+    new = (root / path).read_text() if (root / path).is_file() else None
+    return version_only(path, old_text(path), new)
 
 
 def _git_out(args: list[str]) -> str | None:
