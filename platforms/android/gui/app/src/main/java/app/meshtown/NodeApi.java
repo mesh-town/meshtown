@@ -71,6 +71,22 @@ final class NodeApi {
         }
     }
 
+    /** Ids of the towns the node holds, from {@code /api/nets}; throws when the node does not answer. */
+    static java.util.List<String> townSlots(Context ctx) throws Exception {
+        org.json.JSONArray nets = new JSONObject(request(token(ctx), "GET", "/api/nets", null)).getJSONArray("nets");
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < nets.length(); i++) {
+            ids.add(nets.getJSONObject(i).getString("id"));
+        }
+        return ids;
+    }
+
+    /** Leaves one town, the call behind the Leave button of the node page; throws on any refusal. */
+    static void leaveTown(Context ctx, String slot) throws Exception {
+        String path = "main".equals(slot) ? "/api/members/leave" : "/api/net/" + slot + "/members/leave";
+        request(token(ctx), "POST", path, new JSONObject().put("confirm", true).toString());
+    }
+
     /** One call to the local node; throws on any status but 200. */
     private static String request(String token, String method, String path, String body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + WEB_PORT + path).openConnection();
