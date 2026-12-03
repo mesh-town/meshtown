@@ -4,7 +4,6 @@
 mod exchange;
 
 use super::sync_hub::MemSyncNet;
-use crate::clock::unix_micros;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::{
@@ -15,11 +14,19 @@ use crate::transport::net::sync_backend::REPLICA_DOMAINS;
 use bytes::Bytes;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
 
 const EVENT_QUEUE: usize = 256;
 
 type Key = (PeerId, Vec<u8>);
+
+/// Current time in microseconds since the Unix epoch; `0` with a broken clock.
+fn unix_micros() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_micros() as u64)
+}
 
 #[derive(Default)]
 struct ReplicaState {
