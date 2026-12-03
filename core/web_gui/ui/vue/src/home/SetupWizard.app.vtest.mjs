@@ -30,6 +30,15 @@ describe("inside the Android app", () => {
       expect(wrapper.get("#wizard-joined").text()).toBe("✓ You joined the town \"family\"");
     });
 
+    it("connect step title differs from its hint", async () => {
+      const { wrapper } = mountApp();
+      await click(wrapper, "#wizard-next");
+      expect(step(wrapper)).toBe("connect");
+      expect(wrapper.get("#wizard-q").text()).toBe("Last step: turn on the virtual network");
+      expect(wrapper.get("#wizard-q").text()).not.toBe(wrapper.get("#wizard-connect-step").text());
+      expect(wrapper.find("#wizard-devices").exists()).toBe(false);
+    });
+
     it("app path is join, exit, connect with Done", async () => {
       const { wrapper } = mountApp();
       expect([step(wrapper), progress(wrapper)]).toEqual(["exit", "Step 2 of 3"]);

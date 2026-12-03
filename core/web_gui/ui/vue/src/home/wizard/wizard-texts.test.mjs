@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { NET_NAME } from "../../common/words.ts";
-import { HOME_WIZARD_DONE, HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
+import { HOME_WIZARD_DONE, HOME_WIZARD_STEP_EXIT, HOME_WIZARD_STRICT_Q } from "../home-card-texts.ts";
 import * as what from "./mode-texts.ts";
 import * as texts from "./wizard-texts.ts";
 
@@ -55,7 +55,7 @@ describe("questions", () => {
       browser: "Which browser do you use?",
       strict: HOME_WIZARD_STRICT_Q,
       exit: HOME_WIZARD_STEP_EXIT,
-      connect: HOME_WIZARD_STEP_CONNECT,
+      connect: "Last step: turn on the virtual network",
     });
   });
 

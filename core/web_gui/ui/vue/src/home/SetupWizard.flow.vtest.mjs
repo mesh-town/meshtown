@@ -239,6 +239,17 @@ describe("SetupWizard > exit", () => {
     expect(wrapper.get("#wizard-next").text()).toBe("Finish");
   });
 
+  it("finish step shows the Shared ports link", () => {
+    const { wrapper } = mount({ mark: "browser", scope: "system" });
+    expect(wrapper.get("#wizard-devices").text()).toBe("To reach your devices from other members, see Shared ports.");
+    expect(wrapper.get("#wizard-devices-link").attributes("href")).toBe("#peers/main/services");
+  });
+
+  it("the exit step has no devices line", () => {
+    const { wrapper } = mount({ mark: "exit" });
+    expect(wrapper.find("#wizard-devices").exists()).toBe(false);
+  });
+
   it("finish writes done", async () => {
     const { wrapper } = mount({ mark: "browser", scope: "system" });
     await click(wrapper, "#wizard-next");
