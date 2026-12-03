@@ -114,8 +114,6 @@ def build_manifest(args):
     version, date, rest = split_flags(args)
     return {
         "id": APP_ID,
-        # flatpak-builder exports to the branch "master" without this field; the repository serves "stable".
-        "branch": "stable",
         "runtime": "org.freedesktop.Platform",
         "runtime-version": "26.08",
         "sdk": "org.freedesktop.Sdk",

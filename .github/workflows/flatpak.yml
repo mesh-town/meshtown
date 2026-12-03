@@ -55,7 +55,7 @@ jobs:
           fi
           "$dir/cargo-sources.sh"
           python3 "$dir/manifest.py" --version "$version" --date "$(date -u +%F)" --local "$PWD" > "$dir/$APP_ID.json"
-          flatpak-builder --user --install-deps-from=flathub --repo=repo --force-clean build "$dir/$APP_ID.json"
+          flatpak-builder --user --install-deps-from=flathub --default-branch=stable --repo=repo --force-clean build "$dir/$APP_ID.json"
           mkdir -p out
           flatpak build-bundle repo out/meshtown.flatpak "$APP_ID" stable --runtime-repo="$FLATHUB"
       - uses: actions/upload-artifact@v4

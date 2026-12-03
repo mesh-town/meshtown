@@ -35,8 +35,10 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(source["tag"], "v1.2.3")
         self.assertEqual(source["commit"], "abc123")
 
-    def test_branch_is_stable(self):
-        self.assertEqual(manifest.build_manifest(V + ["--local", "/r"])["branch"], "stable")
+    def test_no_toplevel_branch(self):
+        # The Flathub linter refuses a toplevel "branch"; the dist build gives --default-branch=stable.
+        for source in (["--local", "/r"], ["--git", "v1.2.3", "abc123"]):
+            self.assertNotIn("branch", manifest.build_manifest(V + source))
 
     def test_command_and_binary_name(self):
         built = manifest.build_manifest(V + ["--local", "/r"])
