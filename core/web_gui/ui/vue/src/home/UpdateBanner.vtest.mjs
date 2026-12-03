@@ -36,6 +36,7 @@ describe("UpdateBanner", () => {
     expect(link.attributes("href")).toBe("https://github.com/mesh-town/meshtown-dist#readme");
     expect(link.attributes("rel")).toBe("noopener");
     expect(wrapper.get("#update-hint").text()).toContain("brew upgrade meshtown");
+    expect(wrapper.get("#update-hint").text()).toContain("Flatpak: flatpak update");
   });
 
   it("stays hidden when a member runs a version above the release", async () => {

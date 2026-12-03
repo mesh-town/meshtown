@@ -46,3 +46,17 @@ fn install_registers_the_static_handle() {
 
     assert!(meshtown_core::autostart::installed().is_some());
 }
+
+#[test]
+fn flatpak_env_picks_portal() {
+    let var = |name: &str| (name == "FLATPAK_ID").then(|| "io.github.mesh_town.MeshTown".into());
+
+    assert!(use_portal(&var, false));
+}
+
+#[test]
+fn plain_env_picks_desktop_file() {
+    let var = |_: &str| None;
+
+    assert!(!use_portal(&var, false));
+}
