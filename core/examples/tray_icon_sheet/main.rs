@@ -21,6 +21,9 @@
 //! in production the icon for zero is solid: `ring_to_draw` returns `None`). Cases "exit-busy", "exit-busy-relay",
 //! "own-overload-dot" and "exit-busy-and-dot" follow the relay ones.
 
+// The included tray files carry test modules that need the full crate layout; skip them in test builds.
+#![cfg(not(test))]
+
 mod image;
 mod png;
 mod sheet;
