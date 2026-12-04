@@ -1,6 +1,7 @@
 //! Tests of the window host with a fake window process.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use super::*;
 
@@ -10,6 +11,8 @@ struct Shared {
     lines: Vec<String>,
     stdin_closed: bool,
     exit: Option<i32>,
+    /// The exit code that a new process shows at once.
+    exit_at_start: Option<i32>,
 }
 
 struct FakeProc(Arc<Mutex<Shared>>);
@@ -44,6 +47,7 @@ impl WindowLauncher for FakeLauncher {
             return Err(io::Error::other("no permission"));
         }
         shared.lines.push(first_line.to_string());
+        shared.exit = shared.exit_at_start;
         drop(shared);
         Ok(Some(Box::new(FakeProc(self.shared.clone()))))
     }
@@ -56,7 +60,10 @@ fn host(has_program: bool, fails: bool) -> (WindowHost, Arc<Mutex<Shared>>) {
         has_program,
         fails,
     };
-    (WindowHost::new(Box::new(launcher)), shared)
+    (
+        WindowHost::with_grace(Box::new(launcher), Duration::ZERO),
+        shared,
+    )
 }
 
 #[test]
@@ -113,4 +120,31 @@ fn quit_closes_child_stdin() {
     assert!(host.open("http://127.0.0.1:1/"));
     host.close();
     assert!(shared.lock().unwrap().stdin_closed);
+}
+
+#[test]
+fn early_exit_opens_browser_now() {
+    let (host, shared) = host(true, false);
+    shared.lock().unwrap().exit_at_start = Some(127);
+    assert!(!host.open("http://127.0.0.1:1/"));
+    assert!(matches!(*host.state.lock().unwrap(), State::Off));
+}
+
+#[test]
+fn early_exit_switches_window_off() {
+    let (host, shared) = host(true, false);
+    shared.lock().unwrap().exit_at_start = Some(127);
+    assert!(!host.open("http://127.0.0.1:1/"));
+    assert!(!host.open("http://127.0.0.1:1/"));
+    assert_eq!(shared.lock().unwrap().spawns, 1);
+}
+
+#[test]
+fn exit_code_127_after_start_is_broken() {
+    let (host, shared) = host(true, false);
+    assert!(host.open("http://127.0.0.1:1/"));
+    shared.lock().unwrap().exit = Some(127);
+    assert!(!host.open("http://127.0.0.1:1/"));
+    assert!(!host.open("http://127.0.0.1:1/"));
+    assert_eq!(shared.lock().unwrap().spawns, 1);
 }
