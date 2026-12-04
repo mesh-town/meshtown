@@ -13,6 +13,7 @@
 //! `clipboard.rs` — writing a string to the OS clipboard with an external program (`copy_via`);
 //! `backend.rs` — the `TrayBackend` trait: the platform loop, wake-up, opening a link, the clipboard and system notifications;
 //! `notify.rs` — the notification seam: `run_notifier` (an external tool without a console window) and `spawn_notify` (a short-lived thread);
+//! `window_child.rs` — the desktop window as a child process; `single.rs` — one tray per configuration folder;
 //! `test_tray.rs` — a backend stub for tests;
 //! `spin.rs` — the spinner of a starting node (frame number, the ticker thread `tray-spin`);
 //! `frame_cache.rs` — built spinner frames kept by picture;
@@ -39,10 +40,12 @@ mod node_cmd;
 mod notify;
 mod overload_item;
 pub(crate) mod relaying_item;
+mod single;
 mod spin;
 #[cfg(test)]
 pub(crate) mod test_tray;
 mod tunnel_item;
+mod window_child;
 
 pub use crate::node::output::APP_NAME;
 pub use app::quit::{exit_now, QuitSignal};
@@ -58,3 +61,4 @@ pub(crate) use core::{channel, run, NodeCmd, TrayCmd};
 pub use core::{log_tray, Core};
 pub use icon_retry::{raise_with_retry, IconHost, Raise, RetryPlan};
 pub use notify::{run_notifier, REASON_NOTIFY_FAILED, REASON_NOTIFY_NO_TOOL};
+pub(crate) use single::{enter as enter_single, spawn_show_watcher, Entry};

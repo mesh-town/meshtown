@@ -10,7 +10,10 @@ impl Core {
     pub(super) fn handle_menu(&mut self, id: &str) {
         let target = parse_menu_id(id);
         match target {
-            MenuTarget::Quit => self.quit.request(),
+            MenuTarget::Quit => {
+                self.tray.close_window();
+                self.quit.request();
+            }
             MenuTarget::Node => self.click_node(),
             MenuTarget::Tunnel => self.click_tunnel(),
             // The status line, the proxy line, a network header or an unknown id — silently.
@@ -48,7 +51,7 @@ impl Core {
         let Some(url) = link_for(target, &base, &self.facts) else {
             return;
         };
-        if let Err(e) = self.tray.open_url(&url) {
+        if let Err(e) = self.tray.open_page(&url) {
             log_tray(&format!("browser did not open: {e}"));
         }
     }

@@ -20,6 +20,8 @@ fn open_app_plist_golden() {
 		<string>/usr/bin/open</string>
 		<string>-a</string>
 		<string>/Applications/MeshTown.app</string>
+		<string>--args</string>
+		<string>tray</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

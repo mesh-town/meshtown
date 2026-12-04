@@ -41,7 +41,7 @@ pub(super) fn build_poll_env(
         proxy: ProxyState::of_plan(proxy_plan),
         socks_strict: settings.process.socks_strict,
         spawn: Box::new(move || spawn_child(&argv)),
-        send_view: super::super::first_run::view_sender(show_tx),
+        send_view: super::super::first_run::view_sender(show_tx, args.open),
         send_exit_menu: Box::new(move |m| show_exits_tx(TrayCmd::ExitMenu(m))),
         copy_to_clipboard_fn: std::sync::Arc::new(move |text: &str| tray.copy_to_clipboard(text)),
         notify_fn: std::sync::Arc::new(move |n| {
