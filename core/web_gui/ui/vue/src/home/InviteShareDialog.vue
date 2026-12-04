@@ -9,9 +9,8 @@ import { HOME_INVITE_VALUE_ARIA } from "./home-card-texts.ts";
 import { HOME_INVITE_QR_ALT, HOME_INVITE_QR_TOO_LONG } from "./invite-qr-texts.ts";
 import {
   INVITE_SHARE_AS_QR, INVITE_SHARE_AS_TEXT, INVITE_SHARE_CLOSE, INVITE_SHARE_COPIED, INVITE_SHARE_COPY, INVITE_SHARE_COPY_BARE, INVITE_SHARE_GROUP, INVITE_SHARE_INSTALL,
-  INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, INVITE_SHARE_SCAN, inviteShareMessage, inviteShareTitle,
+  INVITE_SHARE_INSTALL_URL, INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, INVITE_SHARE_SCAN, inviteShareMessage, inviteShareTitle,
 } from "./invite-share-texts.ts";
-import { UPDATE_DOWNLOAD_URL } from "./update-texts.ts";
 
 const props = withDefaults(defineProps<{ text: string; qr: string; name: string; warning: string; idPrefix?: string }>(), { idPrefix: "" });
 const id = useId();
@@ -37,7 +36,7 @@ function onClosed(): void {
 }
 
 async function copyText(whole: boolean): Promise<void> {
-  const done = await writeClipboard(defaultHomeDeps, whole ? inviteShareMessage(UPDATE_DOWNLOAD_URL, props.text) : props.text);
+  const done = await writeClipboard(defaultHomeDeps, whole ? inviteShareMessage(INVITE_SHARE_INSTALL_URL, props.text) : props.text);
   copy.value = done ? "done" : "manual";
 }
 
@@ -50,7 +49,7 @@ defineExpose({ open, close });
     <h2 :id="id + '-title'" class="member-dialog-title">{{ inviteShareTitle(name) }}</h2>
     <p class="hint">{{ INVITE_SHARE_LEAD }}</p>
     <ol class="invite-share-steps">
-      <li><a :href="UPDATE_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">{{ INVITE_SHARE_INSTALL }}</a></li>
+      <li><a :href="INVITE_SHARE_INSTALL_URL" target="_blank" rel="noopener noreferrer">{{ INVITE_SHARE_INSTALL }}</a></li>
       <li>{{ INVITE_SHARE_OPEN }}</li>
       <li>{{ mode === "qr" ? INVITE_SHARE_SCAN : INVITE_SHARE_PASTE }}</li>
     </ol>

@@ -6,7 +6,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import InviteShareDialog from "./InviteShareDialog.vue";
 import { HOME_INVITE_QR_TOO_LONG } from "./invite-qr-texts.ts";
 import { inviteShareMessage } from "./invite-share-texts.ts";
-import { UPDATE_DOWNLOAD_URL } from "./update-texts.ts";
 
 const INVITE = "mesh-invite2-abcdefgh";
 const QR = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E";
@@ -39,7 +38,7 @@ describe("InviteShareDialog", () => {
 
   it("shows the install link and the steps for the new member", async () => {
     const w = await opened();
-    expect(w.get("ol a").attributes("href")).toBe(UPDATE_DOWNLOAD_URL);
+    expect(w.get("ol a").attributes("href")).toBe("https://mesh-town.github.io/#install");
     expect(w.get("ol").text()).toContain("Open it. Choose “Join with an invite”.");
     expect(w.get("ol").text()).toContain("Paste the invite into “Invite you received”");
     expect(w.text()).toContain("The invite works once and is valid for 24 hours. Send it only to this person.");
@@ -73,7 +72,7 @@ describe("InviteShareDialog", () => {
     const w = await opened();
     await w.get("#invite-share-copy").trigger("click");
     await flushPromises();
-    expect(written).toEqual([inviteShareMessage(UPDATE_DOWNLOAD_URL, INVITE)]);
+    expect(written).toEqual([inviteShareMessage("https://mesh-town.github.io/#install", INVITE)]);
     expect(w.get("#invite-share-copy-status").text()).toBe("Copied");
   });
 
