@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checking the boundary between the core (`core/`) and the platform crates (`platforms/<OS>/`) (`make boundary`).
 
-Three kinds of checks:
+Three kinds of checks (the standalone window crate `window/` follows the core rules for includes and may have no path dependency):
   * manifests (`cargo metadata --no-deps`): the core has no path dependency into `platforms/`; a platform crate
     depends by path only on `meshtown-core`;
   * `include_str!`, `include_bytes!`, `include!` and `#[path = ...]` in `*.rs` do not leave their own tree
@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+SINGLE_ZONES = {"core", "window"}
 ROOT_FILES = {"Cargo.toml", "Cargo.lock"}
 ROOT_DIRS = {".tmp", "target", "dist"}
 ASCENT_RE = re.compile(r"(?<![.\w])(\.\.(?:/\.\.)*)(?![.\w])(/[\w./-]*)?")
@@ -49,7 +50,7 @@ def within(path: Path, base: Path) -> bool:
 
 def zone_of(root: Path, rel: str) -> Path:
     parts = Path(rel).parts
-    return root / parts[0] if parts[0] == "core" else root / parts[0] / parts[1]
+    return root / parts[0] if parts[0] in SINGLE_ZONES else root / parts[0] / parts[1]
 
 
 def allowed_target(root: Path, target: Path, own: Path, manifest: bool) -> bool:
@@ -81,7 +82,15 @@ def dep_violations(pkg: dict, root: Path) -> list:
         return core_dep_violations(pkg, root)
     if manifest.parent.parent == root / "platforms":
         return platform_dep_violations(pkg, root)
+    if manifest == root / "window" / "Cargo.toml":
+        return window_dep_violations(pkg, root)
     return []
+
+
+def window_dep_violations(pkg: dict, root: Path) -> list:
+    """The window crate is standalone: it has no path dependency at all."""
+    return [Violation("window/Cargo.toml", "window-path-dep", dep["name"] + " path=" + os.path.relpath(dep["path"], root))
+            for dep in pkg["dependencies"] if dep.get("path")]
 
 
 def core_dep_violations(pkg: dict, root: Path) -> list:
@@ -113,7 +122,7 @@ def manifest_violations(meta: dict, root: Path) -> list:
 
 
 def tracked_files(root: Path) -> list:
-    cmd = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "core", "platforms"]
+    cmd = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "core", "window", "platforms"]
     proc = subprocess.run(cmd, cwd=root, capture_output=True)
     if proc.returncode != 0:
         raise CannotCheck("not a git tree: " + proc.stderr.decode(errors="replace").strip())
@@ -129,7 +138,7 @@ def read_text(path: Path):
 
 def rs_literal_violations(root: Path, rel: str, text: str) -> list:
     zone = zone_of(root, rel)
-    kind = "core" if zone.name == "core" else "platform"
+    kind = zone.name if zone.name in SINGLE_ZONES else "platform"
     found = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for env, lit in [(m.group(1), m.group(2)) for m in INCLUDE_RE.finditer(line)] + \
