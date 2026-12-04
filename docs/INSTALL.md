@@ -144,7 +144,7 @@ Phones, tablets and other computers can reach the town through a node's proxy. E
   proxy for the home network. Set `"socks": {"access": "localnet"}` in the settings file. Then restart the service.
 
 The proxy has no password. Any device on the home network can use it. If the guest Wi-Fi is not separate from the home network, guest devices can use it too. Do
-not open port 1080 on the WAN side (the internet side of the router).
+not open port 1080 on the WAN side (the router's internet side).
 
 ## Release archives
 

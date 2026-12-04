@@ -2,7 +2,7 @@
 
 This document explains where the file is, how the node reads it at startup, and which source wins: the file or the
 command line. It also explains how the node rewrites the file when the page changes settings. `WEB-API.md` describes
-the structure of the config, the field types and the transport between the page and the node: see section 2
+the config structure, the field types and the transport between the page and the node: see section 2
 "Config schema" and sections 1.6–1.7.
 
 **One schema for both documents.** The file stores the same `config` object that the page gets from
@@ -36,8 +36,8 @@ Notes:
   settings as the service.
 - **A file next to the binary is portable mode** (a flash drive, a directory on a router). The node looks for this
   file first, so a portable copy always takes priority over a copy installed in the system.
-- **The node creates a new settings file only in the standard location** (rule 4), even if the directory of the
-  binary is writable. The binary may be in `/usr/bin` or `Program Files`, and the node must not leave files there.
+- **The node creates a new settings file only in the standard location** (rule 4), even if the binary's
+  directory is writable. The binary may be in `/usr/bin` or `Program Files`, and the node must not leave files there.
   To make a portable file, put `config.json` next to the program, or copy it from another computer. The node reads
   it at the next start. An explicit `--config` is the exception: the node looks for the file and creates it at
   that path.
@@ -127,7 +127,7 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `exit.stream_window_kib` | no flag | `0` (by computer memory: 128 on ≤128 MiB, off otherwise) | `process.exit_stream_window_kib` (`core/config/config_file/process_settings.rs`); KiB of site-to-client data an exit stream may have unacknowledged, 0…65536; non-zero values below 64 count as 64. Smaller values save router memory (above about 4096 the window no longer saves any) and cap one download at about window ÷ round-trip time. Takes effect for new streams; open streams keep their window |
 | `exit.interface` | no flag | `null` (any interface) | `settings.exit_interface` (`core/config/config_file/net_settings.rs`); the interface name that exit connections use, 1–64 bytes, see "Exit through another VPN" below. Takes effect at once; open connections keep their path |
 | `node.memory_warn_mib` | no flag | `400` (by computer memory: 24 on ≤128 MiB, 64 on ≤512 MiB, 400 otherwise) | `process.node_memory_warn_mib`; memory guard threshold, MiB, `0` = off. The default `400` means "by computer memory", so an explicit 400 on a computer with ≤512 MiB also counts as automatic. On such computers the exit also refuses new streams near this value; above 512 MiB with the default 400 it refuses only by the stream limit |
-| `node.recv_window_fixed_kib` | no flag | `0` (the node chooses the window: it grows by itself up to 4096 KiB per stream) | `process.node_recv_window_fixed_kib`; fixed window of one stream, KiB, 0…65536. `0` = the node chooses the window. A value above `0` keeps the window at this size and sets no memory budget. A stream cannot carry more than window ÷ round-trip time, so on long paths a small window caps the speed of one transfer. Takes effect after a restart; the start-up memory line names the value in force. The retired key `node.recv_window_kib` is ignored |
+| `node.recv_window_fixed_kib` | no flag | `0` (the node chooses the window: it grows by itself up to 4096 KiB per stream) | `process.node_recv_window_fixed_kib`; one stream's fixed window, KiB, 0…65536. `0` = the node chooses the window. A value above `0` keeps the window at this size and sets no memory budget. A stream cannot carry more than window ÷ round-trip time, so on long paths a small window caps one transfer's speed. Takes effect after a restart; the start-up memory line names the value in force. The retired key `node.recv_window_kib` is ignored |
 | `node.recv_budget_mib` | no flag | `0` (by computer memory: 1/16 of RAM, 2…8 MiB; 8 MiB when the RAM is unknown) | `process.node_recv_budget_mib`; soft cap on the unread data of all streams together, MiB, 0…65536. The limit holds for each town: every town the node joins has its own budget. Used only when `node.recv_window_fixed_kib` is `0`. Takes effect after a restart; the start-up memory line names the value in force |
 | `socks.enabled` | `--socks` / `--no-socks` | `true` | `cfg.socks.enabled` (`node/config.rs`) |
 | `socks.port` | `--socks-port` | 1080 | `cfg.socks.port` (`node/config.rs`) |
@@ -221,8 +221,8 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
 
 - **`config` is the body of `PUT /api/config` plus one field: `network.key`.** Apart from the key, the match is
   complete, field for field, with no conversion in either direction.
-- **The node secret is in the envelope, next to `config`, not inside it.** The envelope is the outer object of the
-  file, the object that holds `config`. The page gets the whole document in `GET /api/config`, and the document may
+- **The node secret is in the envelope, next to `config`, not inside it.** The envelope is the file's
+  outer object, the object that holds `config`. The page gets the whole document in `GET /api/config`, and the document may
   become a backup file. The secret must reach neither of them. If you restore a backup on a second computer, two
   nodes have one identity, and the town cannot distinguish them. One rule replaces an exception list: **the page
   sees only `config`, the node reads the whole file**.
@@ -244,7 +244,7 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
   version numbers in one file always diverge.
 - **`rev`** is the config revision, the same as in `GET /api/config`. The node stores it in the file, not in
   memory. If it were in memory, a restart would reset the counter. A tab that was open before the restart could
-  then overwrite the edits of other tabs without getting `stale_rev`. It grows by 1 on every successful write.
+  then overwrite other tabs' edits without getting `stale_rev`. It grows by 1 on every successful write.
 - **`saved_at`** is UTC, ISO-8601, for humans only; the node does not parse it.
 - **"Read only" is about the page, not the file.** The node computes these fields and does not store them:
   `network.label` and `network.masked` (from the town key), `autostart.available` and `autostart.reason`
@@ -303,7 +303,7 @@ Two rules explain this:
 - **No secret in the file** (first start, or a file from an old version): the node generates a secret. The node
   writes it on the first write and keeps it.
 - **The secret did not parse** (not base64, wrong length): the rule from the table above applies. The node takes a
-  new secret and adds a line to `field_errors`. The identity of the node changes, so the page must say so in words,
+  new secret and adds a line to `field_errors`. The node's identity changes, so the page must say so in words,
   not with an icon. For the town, this is a different node.
 - **The file is read-only** (for example on a router): the node **works** with a temporary identity that is new on
   every start. The node says so in the log and on the page. The node must still start. Otherwise a router node would
@@ -390,7 +390,7 @@ request.
 
 **Manual edit while the node runs.** The file belongs to the node while it runs. A hand edit takes effect at the
 next start, and a page save before that start overwrites the hand edit. The `rev` check catches only a hand edit
-that changed `rev`. The node does not protect against this loss. To change the settings of a running node, use the
+that changed `rev`. The node does not protect against this loss. To change a running node's settings, use the
 page.
 
 ---
@@ -426,14 +426,14 @@ The settings export has no key, so a copy restores the settings but not the town
 - **`version` greater than the known one**: the node does not read the file and does **not overwrite** it until the
   person saves from the page (section 5). So a return to an older version does not remove the settings without a
   warning.
-- If a new version changes the meaning of a field, the node needs a separate migration. The migration reads the old
+- If a new version changes a field's meaning, the node needs a separate migration. The migration reads the old
   version, writes the new version, and keeps the previous file under the name `config.json.v<old>-<date>`. There are
   no such migrations now.
 
 ### 8.1 The `web.access` field
 
-`web.access` is the optional string `"localhost"` or `"localnet"`. It sets who may open the settings page of the
-node:
+`web.access` is the optional string `"localhost"` or `"localnet"`. It sets who may open the node's
+settings page:
 
 - `localhost`: only this computer.
 - `localnet`: also devices on the local network (private addresses `10/8`, `172.16/12`, `192.168/16`,
@@ -487,7 +487,7 @@ build default.
   it.
 - `discovery` is how the node learns the IP addresses of other nodes. The value is a non-empty list of `invite`,
   `cache` and `hyperdht`, without repeats. The default is `["invite","cache","hyperdht"]`.
-- `sync` is how the node exchanges the shared state of the town. The string `"mesh"` (default) means that the node
+- `sync` is how the node exchanges the town's shared state. The string `"mesh"` (default) means that the node
   keeps its own topic membership, which it sends over all its connections (flooding), and its own records. The
   author signs each record, the node reconciles the records with other nodes, and the node stores them as files in
   the `replica/` directory. `"mem"` is for tests only, and `config.json` does not accept it.
@@ -511,7 +511,7 @@ build default.
   future change of the default. This is an exception to the rule in section 8 that the next write completes the
   file. An old binary loses the `net` section on write (section 8, unknown field).
 
-## 9. Files of extra towns
+## 9. Extra town files
 
 Besides the main town, the node can run more towns in the same process. Each extra town has a town number (the
 town's number in this node's list) and keeps its own settings file in a folder beside the main one:
@@ -534,7 +534,7 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   files beside it (peer cache, peer names, replica).
 - **The node ignores process keys.** `exit.max_streams`, `exit.stream_window_kib`, `socks.*`, `proxy.*`, `web.*`,
   `log.*`, `node.memory_*`, `node.recv_window_fixed_kib`, `node.recv_budget_mib`, `autostart.*` and `tunnel.*` always come from the main file. If
-  the file of an extra town contains such keys (for example a copy of the main file), this is not an error. The node
+  an extra town's file contains such keys (for example a copy of the main file), this is not an error. The node
   writes one log line that names the keys, and the keys disappear on the next write.
 - **Command-line flags** for one town (for example `--key` and `--exit`) apply to the main town only. Flags for the
   process (SOCKS, the page port) apply to all towns.
@@ -548,4 +548,4 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   `nets/left-<id>-<UTC time>/` (for the main town, `nets/left-main-<UTC time>/` with a copy of its `config.json`
   and cache files). The node never starts a folder named `left-*` and never reuses its name as an id.
 - **Return to an older version.** An older build does not read `nets/`. It runs the main town as before and does
-  not change the files of the extra towns. After the next upgrade, the extra towns start again.
+  not change the extra towns' files. After the next upgrade, the extra towns start again.

@@ -12,7 +12,7 @@ For an added town (`/api/net/{slot}/config`, see 1.11 in `WEB-API.md`), the town
 town in this node's list:
 
 - The process fields (`exit.max_streams`, `exit.stream_window_kib`, `socks.*`, `web.*`, `log.*`, `node.memory_*`,
-  `autostart.*`, `tunnel.*`) show the values of the primary town, and `read_only` lists them.
+  `autostart.*`, `tunnel.*`) show the primary town's values, and `read_only` lists them.
 - `cli_overrides` lists the town fields that launch flags set (every flag except `--key` applies to added
   towns too).
 - A `PUT` does not change the process fields and gives no error. It writes only the town fields to the file of
@@ -45,7 +45,7 @@ town in this node's list:
 ```
 
 - `read_only` — fields that the node ignores on save. The order in `read_only`, `restart_fields`, `changed` and
-  `restart_pending` follows the field order of the file (rows of the `config_file::fields::FIELDS` table).
+  `restart_pending` follows the file's field order (rows of the `config_file::fields::FIELDS` table).
   `web.enabled` is read-only because the Mesh Town page cannot turn itself off. After that, nothing could turn
   the page on again.
 - `restart_fields` — fields whose change takes effect only after a node restart. The page warns about them
@@ -69,7 +69,7 @@ town in this node's list:
   A saved `socks.*` field then takes effect at the next start with the proxy, not at a restart. So
   `restart_pending` does not list such fields. Always `false` for an added town.
 - `cli_overrides` — fields that the launch flags override (for example, `["socks.port"]`). The command line has
-  priority over the file for each field, not for the whole document. The other fields of the file stay valid.
+  priority over the file for each field, not for the whole document. The file's other fields stay valid.
 
   **The `config` document always has the file value, not the effective value.** The node does not mix flag
   values into it. The page sends the whole document when it saves (section 1.7). A flag value in the document
@@ -151,7 +151,7 @@ Success, 200:
 - `cli_overrides` and `file` have the same fields and meaning as in `GET /api/config` (section 1.6): the fields
   that launch flags currently override, and the file state after the write.
 - The node allows saving a field from `cli_overrides`. The value goes into the file and works from the next run
-  without the flag. The effective result of this run does not change. The response returns such a field as
+  without the flag. This run's effective result does not change. The response returns such a field as
   **what is now in the file**, not the effective value (section 1.6: the document is always about the file).
 
 Stale revision, 409:
@@ -194,9 +194,9 @@ The node refuses with 422 a `ports.opened` list that adds a `local` port that an
 opened. The error text is `local port L is already opened in network "<name>"` (`local UDP port L …` for UDP).
 The node counts ports by `(proto, local)`. If the town has no label, `<name>` is `Network` and the first four
 characters of its id. Otherwise, it is the label of the town. Only a `local` that is new in the list
-counts: a conflict that is already in the file does not block the save of other fields.
+counts: a conflict that is already in the file does not block saving other fields.
 
-The errors in `fields` follow the field order of the file. The error text is:
+The errors in `fields` follow the file's field order. The error text is:
 
 - for an editable field: the `put_text` of the table row, if the row has one (`ports.published`,
   `ports.opened`). Otherwise, the text states the expected value of the form:
@@ -242,7 +242,7 @@ town key into the settings file and increase `rev`.
 
 | Path | Body | Response | What it does |
 |---|---|---|---|
-| `POST /api/actions/find-exit` | `{"domain":"example.org"}` | 202 `{"domain":"example.org","added":true}` | The "Site won't open" scenario from "Home": adds the domain to this node's list and starts an immediate check of the domain on this node. This action has one path, because it is one intention of the person. |
+| `POST /api/actions/find-exit` | `{"domain":"example.org"}` | 202 `{"domain":"example.org","added":true}` | The "Site won't open" scenario from "Home": adds the domain to this node's list and starts an immediate domain check on this node. This action has one path, because it is one intention of the person. |
 | `POST /api/actions/check-domain` | `{"domain":"x.com"}` | 202 `{"domain":"x.com"}` | An immediate check of one domain. In the snapshot, the domain gets `checking: true`, and then an updated record. The `⟳` button in the domain row calls this action (section 4.5). If the domain already has `checking: true`, the answer is 409 `busy`. |
 | `POST /api/actions/check-all` | empty | 202 `{"queued":7}` | The "Check all" button. |
 | `POST /api/domains` | `{"domain":"figma.com"}` | 200 `{"domain":"figma.com"}` | Adds a domain to this node's list. The node does not send the domain to other members. If the name is not valid, the answer is 422 `invalid`. |
@@ -255,7 +255,7 @@ town key into the settings file and increase `rev`.
 | `POST /api/network/delete` | `{"confirm":true}` | 200, the member list as for `members/leave` | An admin deletes the town for everyone. Without `confirm: true`, the answer is 422 `invalid`. Other answers: 409 `not_admin`, `network_deleted`. See "Members and deletion" below. |
 | `GET /api/network/invite` | — | 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}` | The "Invite a member" button calls this action. It issues a **new single-use** invite on every call; see "Invites" below. |
 | `GET /api/network/key` | — | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya"}` | The page calls it only when the person presses the "Show" button of the town key. The key stays in page memory until the town changes. To share the town, use an invite (`GET /api/network/invite`). The route returns the whole key, for embedding and debugging. |
-| `POST /api/token/rotate` | empty | 200 `{"token":"…","url":"http://127.0.0.1:7777/?token=…"}` | A new persistent token (the tray and scripts read it from the `web-token` file). The old one stops working at once, and the page rewrites its own `sessionStorage`. It also invalidates all cookie sessions **except the session of this request**. Otherwise, a session that someone opened with a leaked token would stay valid after the revocation. |
+| `POST /api/token/rotate` | empty | 200 `{"token":"…","url":"http://127.0.0.1:7777/?token=…"}` | A new persistent token (the tray and scripts read it from the `web-token` file). The old one stops working at once, and the page rewrites its own `sessionStorage`. It also invalidates all cookie sessions **except this request's session**. Otherwise, a session that someone opened with a leaked token would stay valid after the revocation. |
 | `POST /api/actions/stop` | empty | 202 `{"stopping":true}` | Stops the node. The node sends the response and then stops. The page shows the "Mesh Town is stopped" state and stops polling. |
 | `POST /api/actions/restart` | empty | 202 `{"restart":true}` | Restarts the node in the same process. The node reads the settings file again, and the CLI flags stay the same. If the node is not running (offline, starting, stopping), the answer is 409 `busy`. If the node has no town key (no town yet), the restart applies the pending `socks.*` settings to the process-wide proxy and answers 202 `{"restart":true}`. The node refuses the restart with 409 `busy` in three cases: no `socks.*` field is pending, a launch flag sets one, or the proxy cannot bind again (the text says why). |
 
@@ -280,13 +280,13 @@ with an optional `keep_ports`. The route accepts three forms: the readable town 
     protocol until it gets the key or a final refusal. The `node.invite_join` field of `/api/state` shows the
     progress (below).
   - When the node gets the key, it writes the key to the settings file (using `keep_ports` from the request) and
-    joins without a restart of the process. If the node cannot write the file, it joins anyway and writes the
+    joins without a process restart. If the node cannot write the file, it joins anyway and writes the
     reason to the log.
   - The node uses the addresses from the string only for this join and does not write them to the config.
-  - A new `join` call, the creation of a town, or a node stop cancels the wait.
+  - A new `join` call, town creation, or a node stop cancels the wait.
   - The answer is 422 `invalid_key` **without** `word`. The `message` field has a text for a person:
-    - an old-format string `mesh-invite1-…` or an invite of format 2: "This invite has an old format. Ask for a new invite."
-    - a string older than a day: "This invite was issued more than a day ago and is no longer valid. Ask a member of the town for a new one."
+    - an old-format string `mesh-invite1-…` or a format 2 invite: "This invite has an old format. Ask for a new invite."
+    - a string older than a day: "The invite has run out: it is valid for a day, and no member let this computer in during that time. Ask whoever sent it for a new one."
     - a corrupted string.
   - If the invite is used, unknown to the members, or from another town, the answer is not 422. The `refused`
     state appears in `node.invite_join`.
@@ -297,8 +297,8 @@ with an optional `keep_ports`. The route accepts three forms: the readable town 
 **`POST /api/network/create`** creates a new town. The body is `{"label":"our gaming room"}`.
 
 - Response 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya","label":"our-gaming-room","restart":true}`.
-- Every town has an admin. The town key contains the node id of the creator
-  (`label--word-word-group-<52 characters>`). The creator is the first admin of the town. The page advises the
+- Every town has an admin. The town key contains the creator's node id
+  (`label--word-word-group-<52 characters>`). The creator is the first town admin. The page advises the
   person to make a second member an admin.
 - This response contains the full key. After that, only `GET /api/network/key` and the invite
   `GET /api/network/invite` return it. The page does not show the key a second time.
@@ -325,8 +325,8 @@ the label (`null` if none) and the town identifier.
   - a 32-byte one-time secret;
   - 4 bytes of the town identifier (the newcomer checks that the key came from that town);
   - the issue time and the label;
-  - the IP addresses of this node and up to 4 other members (`MAX_INVITE_PEERS = 5`).
-- The node writes only the hash of the secret into the shared document of the town. The node records the issue
+  - this node's IP addresses and up to 4 other members (`MAX_INVITE_PEERS = 5`).
+- The node writes only the secret's hash into the town's shared document. The node records the issue
   first, and then returns the string.
 - `qr` is the same string as a QR code in an SVG document (error correction level L, QR version 25 or smaller).
   If the string is too long for a QR code of that size, the value is `null`.
@@ -343,14 +343,14 @@ In a town (`{base}` as in section 1.12, `WEB-API-members.md`):
   - If the id is missing, or `admin` is missing or not a boolean, the answer is 400 `bad_request`. If the id is
     malformed, the answer is 422 `invalid`.
   - The reply is the member list with `changed`.
-- `exclude` is the decision of one admin.
+- `exclude` is one admin's decision.
 - `POST {base}/network/delete` with `{"confirm":true}` closes the town for everybody. Without this body, the
   answer is 422 `invalid`. The members leave the town, and this node leaves it too. The reply is the same as for
   `members/leave`.
 - Further 409 refusals:
   - `not_admin`: the action needs an admin. This includes `network/invite`:
     409 `{"error":"not_admin","message":…}`.
-  - `creator`: the creator of the town cannot lose the role, and no one can exclude the creator.
+  - `creator`: the town creator cannot lose the role, and no one can exclude the creator.
   - `last_admin`: the only admin cannot lose the role.
   - `network_deleted`: the town was closed.
 
@@ -359,18 +359,17 @@ In a town (`{base}` as in section 1.12, `WEB-API-members.md`):
 In `GET /api/state`, in the `node` section, the `invite_join` field is `null` (no join by invite) or an object
 `{"state": "waiting"|"refused", "message": "…", "label": "…"|null, "expires_unix": 1234567890}`:
 
-- `waiting` — the node waits for members of the town (the text is "Waiting for members of the town: as soon as anyone from the invite
-  is online, this computer will join the town."). `expires_unix` — the time when the invite expires (the issue
+- `waiting` — the node waits for members of the town (the text is "Invite sent. Waiting for a town member to come online and accept this computer. This page will update."). `expires_unix` — the time when the invite expires (the issue
   time plus one day).
 - `refused` — a final refusal. `message` is the text for a person. The reasons are: another node has already
   joined (the invite is single-use); the members do not know the invite (the invite is revoked or expired, or
-  the string is damaged); the time is over; or a member answered with a key of another town. The page shows
+  the string is damaged); the time is over; or a member answered with another town's key. The page shows
   `message` without a change.
 
 The field becomes `null` when the node gets the key and joins the town. The same happens when a new
 `join` starts, a town is created, or the node stops. A refusal stays visible until a new join replaces it.
 
-**A known limit.** The node marks an invite as used with a mark in the shared document of the town. The document
+**A known limit.** The node marks an invite as used with a mark in the town's shared document. The document
 reaches the members in tens of milliseconds.
 
 - If two members receive the same string within this time (tens of milliseconds), both may give the key, and two
@@ -424,7 +423,7 @@ This section describes the whole `config` document. Values use seconds and bytes
 | `socks.enabled` | boolean | `true` | — | **yes** (the port is taken at startup, `ARCHITECTURE.md`, "How the node works", item 1) | `core/node/config.rs`, `core/cli/commands.rs` (the `--no-socks` flag) | "Settings", the "Browser proxy" row — next to the port; "Home" → the "Browser proxy" card |
 | `socks.strict` | boolean | `false` | — | no (applies at once) | `core/proxy/pac.rs` | "Settings" → "Never open sites directly" |
 | `socks.port` | integer | 1080 | 1024…65535; a busy port — 422 | **yes** | `core/node/config.rs`, `core/cli/commands.rs` | "Settings" → "Proxy port (SOCKS5 and HTTP)"; the port belongs to the process (one proxy listener for all towns), not to a town number |
-| `proxy.net` | string: `main` or a town id | `"main"` | 6 characters a-z, 2-7 or `main`, otherwise 422. In the primary config, a town id that is not on the node gives 404 `unknown_net`, and the node does not change the file | no (the proxy changes to the exit of the named town at once) | `core/proxy/front/`, `core/web_gui/routes/config.rs` | not shown |
+| `proxy.net` | string: `main` or a town id | `"main"` | 6 characters a-z, 2-7 or `main`, otherwise 422. In the primary config, a town id that is not on the node gives 404 `unknown_net`, and the node does not change the file | no (the proxy changes to the named town's exit at once) | `core/proxy/front/`, `core/web_gui/routes/config.rs` | not shown |
 | `checks.enabled` | boolean | `true` | — | no | `core/node/config.rs`, `core/cli/commands.rs` (the `--set checks.enabled=false` option) | "Settings", the "Check sites from the list" row — next to the interval |
 | `checks.interval_sec` | integer | 900 | 30…86400; list on the page: 300, 900, 1800, 3600, 21600 | no | `core/cli/commands.rs` | "Settings" → "How often to check sites" |
 | `checks.doh_server` | string `address:port` | `"1.1.1.1:443"` | parsed as `SocketAddr` | **yes** | `core/cli/commands.rs`, `core/node/config.rs` | not shown |
@@ -432,7 +431,7 @@ This section describes the whole `config` document. Values use seconds and bytes
 | `probe.interval_sec` | integer | 300 | 5…86400; list on the page: 60, 300, 600, 1800, 3600 | no | `core/cli/commands.rs`, `core/node/config.rs` | "Settings" → "How often to check connection speed" |
 | `route.exits` | list of strings (full node ids) | `[]` | no repeats, up to 64 entries; the order is the priority. An id that the node cannot parse, a repeat, or too many entries give 422 `invalid` | no (on the fly — `RouteCtx::set_chosen_exits`, without reconnects) | `core/proxy/route.rs`, `core/node/config.rs` | "Nodes" — a checkbox and the order of the chosen exits in the member list |
 | `ports.published` | list of objects `{port, proto, name, for}`: `port` 1…65535, `proto` `"tcp"` (default; the node writes it to the file only for UDP) or `"udp"`, `name` a string up to 64 characters (none — empty), `for` — `"all"` or a list of full node ids (up to 64) | `[]` | `for` is required (if it is missing or has another value, the node refuses; it does not read it as "all"). No repeated `(proto, port)`, up to 64 entries. Any damage makes the whole list invalid: 422 `invalid` on PUT (text: `a list of publications {port, proto, name, for} without repeated (proto, port), up to 64, proto is "tcp" (default) or "udp", for is "all" or a list of ids`), `[]` and a line in `field_errors` when the node reads the file | no (on the fly — the node's table of shared ports, without reconnects) | `core/ports_sharing/`, `core/node/config.rs` | "Ports" — the ports that this node shares |
-| `ports.opened` | list of objects `{node, port, proto, local}`: `proto` as above; the full node id, its port, the listener's local port (1…65535) | `[]` | no repeats of `(node, proto, port)` and `(proto, local)`, up to 64 entries; a new `local` that another town of this node already opened gives 422 `local port L is already opened in network "<name>"` (`local UDP port L …` for UDP) (a conflict that is already in the file does not block other fields). Any damage makes the whole list invalid, as above (text: `a list of {node, port, proto, local} without repeats of (node, proto, port) and (proto, local), up to 64, proto is "tcp" (default) or "udp"`) | no (on the fly — the opened-port listeners) | `core/ports_sharing/`, `core/node/config.rs` | "Ports" — the ports of other members that this node opened |
+| `ports.opened` | list of objects `{node, port, proto, local}`: `proto` as above; the full node id, its port, the listener's local port (1…65535) | `[]` | no repeats of `(node, proto, port)` and `(proto, local)`, up to 64 entries; a new `local` that another town of this node already opened gives 422 `local port L is already opened in network "<name>"` (`local UDP port L …` for UDP) (a conflict that is already in the file does not block other fields). Any damage makes the whole list invalid, as above (text: `a list of {node, port, proto, local} without repeats of (node, proto, port) and (proto, local), up to 64, proto is "tcp" (default) or "udp"`) | no (on the fly — the opened-port listeners) | `core/ports_sharing/`, `core/node/config.rs` | "Ports" — other members' ports that this node opened |
 | `web.enabled` | boolean | `true` | read-only (in `read_only`): the page cannot turn itself off, because nothing could turn it on again | — | web listener | not shown |
 | `web.access` | string `"localhost"` or `"localnet"` | `"localnet"` | an unknown value — 422 `invalid`; **not** in `restart_fields`. A narrower mode (`localnet` → `localhost`) takes effect at once: the node stops admitting clients from the local network. A wider mode, when the listener socket is on `127.0.0.1`, takes effect after the process restarts. `GET /api/auth/status` shows the difference (`access` ≠ `listening`, `WEB-API.md` 1.10). The "Restart" button (a town restart) does not open the page listener again | — | `core/web_gui/auth/access.rs` | "Settings" → "Who can access the settings page" (explanation: this is only about access to the node settings, not to the town or traffic) |
 | `web.port` | integer | 7777 | 1024…65535; read-only (in `read_only`, which is why it is not in `restart_fields`) | — | — | page header, no input field |

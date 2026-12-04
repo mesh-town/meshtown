@@ -250,7 +250,7 @@ mod not_opened {
             }
             let body = body_of(&page);
             assert!(
-                body.contains("aria-label=\"Copy message for the owner of A&amp;B\""),
+                body.contains("aria-label=\"Copy message for A&amp;B's owner\""),
                 "{body}"
             );
         }

@@ -14,9 +14,9 @@ This is part 4 of 4. It continues section "1. HTTP API contract" (subsection 1.1
 
 | Field | Meaning |
 |---|---|
-| `me` | the full id of this node |
+| `me` | this node's full id |
 | `me_excluded` | the members who banned this node |
-| `me_pending`, `me_admission` | `me_pending`: this node waits for an admin to admit it. `me_admission`: the request of this node while it waits, otherwise `null` |
+| `me_pending`, `me_admission` | `me_pending`: this node waits for an admin to admit it. `me_admission`: this node's request while it waits, otherwise `null` |
 | `counts` | `{"members","excluded","unlisted","pending"}` |
 | `members` | the rows, see below |
 | `changed` | only in replies to actions: whether the action changed anything |
@@ -25,7 +25,7 @@ This is part 4 of 4. It continues section "1. HTTP API contract" (subsection 1.1
 A row of `members`: `id` (short), `id_full` (64 hex digits), `name`, `self`, `online`, `status`, `excluded`,
 `blocked_by_me`, `denied_by_me`, `last_seen_sec`, `last_refusal`, `admission`, `admin`, `invited_as`.
 
-- `status` is one of `member`, `pending`, `unlisted`, `excluded`. After the row of this node, the rows follow in that order.
+- `status` is one of `member`, `pending`, `unlisted`, `excluded`. After this node's row, the rows follow in that order.
 - `admin` is `true` for a town admin.
 - `invited_as` is `null` or the note ("for whom") that the inviting admin gave to the invite. The node used this invite to join.
   The node shows `admission.label`, `me_admission.label` and `invited_as` only to a viewer who is an admin.
@@ -34,7 +34,7 @@ A row of `members`: `id` (short), `id_full` (64 hex digits), `name`, `self`, `on
   - `how`: `removed` or `left`;
   - `at_unix`;
   - `by`: the 64-digit id of the member whose record excluded the node (the node itself, if it left);
-  - `reason`: the note of the removal. Admins see it on every excluded row. The removed
+  - `reason`: the removal note. Admins see it on every excluded row. The removed
     member sees it on its own row. For everyone else the key is absent. `null` means that nobody gave a reason
     (this is always true for a node that left).
 - `denied_by_me` is `null` or the reason why this node refuses the row: `left`, `excluded`, `blocked`, `removed`, `unlisted`.
@@ -51,7 +51,7 @@ A row of `members`: `id` (short), `id_full` (64 hex digits), `name`, `self`, `on
 
 A refusal is 409 with `error` set to the code:
 
-- `self_target`: the id is the id of this node.
+- `self_target`: the id is this node's id.
 - `not_member`: the id is not in the list.
 - `left`: this node left the town. A node that other members removed from the list gets the same refusal for every
   action except `leave`, `unexclude` and `unblock`.
@@ -65,7 +65,7 @@ A write failure is 500 `internal`.
 
 - `exclude` — an admin decision to remove the node (details in
   "Members and deletion" in `WEB-API-config.md`). The page calls it "Remove from town…".
-- `unexclude` — withdraws this node's own `exclude` entry in the shared document. The entries of other members stay. If there is
+- `unexclude` — withdraws this node's own `exclude` entry in the shared document. Other members' entries stay. If there is
   nothing to withdraw, the reply has `changed:false`. There is no "nothing to withdraw" refusal. The page has no control for it.
 - `admit` — an admin admits a node that waits to join. An admin also uses `admit` to restore an
   excluded node. If the node is already a member, the reply is 200 with `changed: false`. `not_pending` is only

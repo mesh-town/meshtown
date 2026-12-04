@@ -8,7 +8,7 @@ export const NETS_EXIT_ALL = "(one exit for all your towns)";
 export const NETS_EXIT_NONE_IN = "No member of this town offers an exit yet.";
 const NETS_EXIT_CHOOSE = "Choose an exit or \"Directly, without an exit\".";
 export const netsExitNoNetText = (strict: boolean): string =>
-  (strict ? "Sites won't open" : "Sites open directly") + ": you're no longer in the town of the chosen exit. " + NETS_EXIT_CHOOSE;
+  (strict ? "Sites won't open" : "Sites open directly") + ": you're no longer in the chosen exit's town. " + NETS_EXIT_CHOOSE;
 export const netsExitNotOfferedText = (name: string, strict: boolean): string =>
   `${name} no longer offers an exit, so sites ${strict ? "won't open" : "open directly"}. Choose another exit or "Directly, without an exit".`;
 export const NETS_DIRECT = "Sites open directly";
