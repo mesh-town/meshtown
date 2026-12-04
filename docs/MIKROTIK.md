@@ -9,8 +9,8 @@ All commands are RouterOS 7 console commands (WinBox terminal or SSH).
 - **RouterOS 7.21 or newer.** The commands below use `mountlists=`, which replaced `mounts=` in 7.21. On an older 7.x
   version, write `mounts=` in the `/container/add` command.
 - **You need a model with an ARM, ARM64 or x86 CPU** and the `container` package. MIPS models (mipsbe, mmips, smips) and PPC cannot run containers. The hEX Refresh (EN7562CT) runs only 32-bit ARMv5 images, so it cannot run Mesh Town.
-- **About 30 MB of disk space** for the image and the node data. If you have an external USB drive or disk, use it. Small models have little internal flash memory (the built-in storage of the router). A fast disk makes the unpacking quicker.
-- **Memory.** The node needs memory for its network tables. After the start, check the memory use with `/container/print`. To limit the memory of the node, set `memory-high=` on the container.
+- **About 30 MB of disk space** for the image and the node data. If you have an external USB drive or disk, use it. Small models have little internal flash memory (the router's built-in storage). A fast disk makes the unpacking quicker.
+- **Memory.** The node needs memory for its network tables. After the start, check the memory use with `/container/print`. To limit the node's memory, set `memory-high=` on the container.
 - **A DNS server** in `/ip/dns` (or `dns=` on the container). RouterOS 7.24 and newer do not start a container that has neither.
 
 ## Enable containers
@@ -71,9 +71,9 @@ If the directory does not exist, RouterOS creates it. Do not delete it. If you d
 ```
 
 - `root-dir` must not exist yet. Do not share it with another container. Put it on the disk too.
-- `logging=yes` writes the output of the node to the RouterOS log. The sign-in link appears there at the first start.
+- `logging=yes` writes the node's output to the RouterOS log. The sign-in link appears there at the first start.
 - `start-on-boot=yes` starts the node after a router reboot.
-- `dns=` sets the DNS server of the container. If `/ip/dns` has servers, remove `dns=`.
+- `dns=` sets the container's DNS server. If `/ip/dns` has servers, remove `dns=`.
 - There is an image for each architecture: `ghcr.io/mesh-town/meshtown:<version>-arm64`, `<version>-arm` and `<version>-amd64`. The plain tag (`latest` or `<version>`) should give you the right image. If the container does not start and shows an "exec format" error, use the tag of your architecture (`/system/resource/print`, field `architecture-name`).
 - If you see a certificate error while pulling, check the router clock first. If the clock is correct and the error stays, set `check-certificate=no`. This stops the certificate check for this container. Use it only if nothing else helps.
 
@@ -87,7 +87,7 @@ Wait until `/container/print` shows `status=stopped`. This means that RouterOS u
 
 When the router cannot reach the registry, load a tar for your architecture instead. The release has one file per
 architecture, `meshtown-container-<version>-arm64.tar`, `-arm.tar` and `-amd64.tar`, and
-`meshtown-container-<version>.sha256sums` with their checksums. On a computer, download the files from the [GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) page. Check the checksum (`shasum -a 256 -c meshtown-container-<version>.sha256sums --ignore-missing`). Then put the tar (an archive of the image) on the disk of the router. For this, use WinBox "Files", `scp`, or `/tool/fetch` from a server that you control. Then run:
+`meshtown-container-<version>.sha256sums` with their checksums. On a computer, download the files from the [GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) page. Check the checksum (`shasum -a 256 -c meshtown-container-<version>.sha256sums --ignore-missing`). Then put the tar (an image archive) on the router's disk. For this, use WinBox "Files", `scp`, or `/tool/fetch` from a server that you control. Then run:
 
 ```
 /container/add file=disk1/meshtown-container-<version>-arm64.tar interface=veth1 root-dir=disk1/meshtown mountlists=meshtown dns=1.1.1.1 logging=yes start-on-boot=yes name=meshtown
@@ -106,9 +106,9 @@ The link looks like `http://172.17.0.2:7777/?token=...`. Open the link without c
 
 ## Page and proxy
 
-**The page** is at `http://172.17.0.2:7777`, and only at this address. Computers on your LAN reach this address through the router, which has the `containers` subnet. Do not forward the page to the own address of the router with a `dst-nat` rule. The node checks the address that the browser used to open the page. It refuses any other address with a "403" error. This check protects the page from malicious websites. You cannot switch it off.
+**The page** is at `http://172.17.0.2:7777`, and only at this address. Computers on your LAN reach this address through the router, which has the `containers` subnet. Do not forward the page to the router's own address with a `dst-nat` rule. The node checks the address that the browser used to open the page. It refuses any other address with a "403" error. This check protects the page from malicious websites. You cannot switch it off.
 
-**The proxy** is at `172.17.0.2:1080`, also only at this address. If a computer has no route to the `containers` subnet, forward the port to the LAN address of the router. Replace `192.168.88.1` with the LAN address of the router:
+**The proxy** is at `172.17.0.2:1080`, also only at this address. If a computer has no route to the `containers` subnet, forward the port to the router's LAN address. Replace `192.168.88.1` with the router's LAN address:
 
 ```
 /ip/firewall/nat/add chain=dstnat action=dst-nat protocol=tcp dst-address=192.168.88.1 dst-port=1080 to-addresses=172.17.0.2 to-ports=1080
@@ -121,7 +121,7 @@ Programs that use the proxy (a browser setting, `socks5h://172.17.0.2:1080`) rea
 as described in [USAGE.md](USAGE.md). Do not open the proxy to the internet: forward port 1080 only for LAN
 addresses.
 
-Nothing else needs forwarding. The UDP port of the node is random, and the node uses it only for outgoing connections. So you need no UDP rule.
+Nothing else needs forwarding. The node's UDP port is random, and the node uses it only for outgoing connections. So you need no UDP rule.
 
 ## Town key and invite
 

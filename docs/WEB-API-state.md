@@ -13,7 +13,7 @@ The lists below give exact enum values and field notes, by group.
 - `node.start_error` is a string with the reason if the last start (a join or a restart) failed. After the failure the
   process waits for a town again (`status` is `"offline"`). Otherwise it is `null`. A new start clears it.
 - `node.version` — the binary version string. The page shows it in the "About" section of the diagnostics.
-- `node.id_full` — the full node identifier. The page shows it only as a tooltip (`title`) on the row of this node in
+- `node.id_full` — the full node identifier. The page shows it only as a tooltip (`title`) on this node's row in
   "Towns". It is not in the page text.
 - `node.identity`: `"persistent"` — the node saved its identity, so it stays the same member of this town after a
   restart. `"temporary"` — the node did not save it, so after a restart other members see this computer as a new member.
@@ -38,15 +38,15 @@ The lists below give exact enum values and field notes, by group.
 
   `node.identity_reason` comes from `FileReport` in the config layer (`identity_declined` and `overwrite_refused` next
   to `persistent_identity`, `CONFIG-FILE.md`). The page gets all three values as **structured fields**. The page does
-  not parse the text of `message`. The text is for a person and can change at any time, so the behavior of the page
+  not parse the `message` text. The text is for a person and can change at any time, so the page's behavior
   must not depend on it.
 - `node.invite_join` — `null` or `{"state": "waiting"|"refused", "message", "label", "expires_unix"}`:
   the progress of a join with a single-use invite (`POST /api/network/join` with a `mesh-invite2-…` string).
   `waiting` — the node looks for the members that the string names. `refused` — a final refusal; `message` has its text.
   The node removes the field in four cases: it has joined the town, a new join starts, the user creates a town, or the
   node stops. For more, see `WEB-API-config.md`, section "The `node.invite_join` field and single-use invites".
-- `tunnel` is present only in builds with the tunnel helper, and only after the node has a settings file (the files of
-  the helper are beside it). Otherwise the key is absent. The value is
+- `tunnel` is present only in builds with the tunnel helper, and only after the node has a settings file (the helper's
+  files are beside it). Otherwise the key is absent. The value is
   `{"state": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error"}`.
   `iface` is the physical interface that the node's own traffic uses to leave while the state is `on`. `error` is the
   reason after a failure, and `null` otherwise. `needs_repair` — a helper stopped and left the DNS changed.
@@ -56,7 +56,7 @@ The lists below give exact enum values and field notes, by group.
   404. The switch itself is the setting `tunnel.enabled` (`WEB-API-config.md`).
 - `boot_id` — random 8 hexadecimal characters, new on every process start. A changed `boot_id` means that the node
   restarted. Then the page clears the log and reads the config again.
-- `snapshot_age_ms` — the age of the collected state behind this answer, in milliseconds. It is `0` before the first
+- `snapshot_age_ms` — the collected state's age behind this answer, in milliseconds. It is `0` before the first
   collection. The node collects the state only while the page reads it. So after an idle pause, the first answer waits
   up to 2 s for a fresh collection. If there is no fresh collection after 2 s, the answer has the old state and its age.
 - `now` — seconds since node start with one decimal place, the same scale as the log lines
@@ -71,7 +71,7 @@ The lists below give exact enum values and field notes, by group.
   the buttons "Join with an invite" and "Create town". The node does not create a town itself.
   Otherwise, `network` has `label`, `masked` and `id_hex`. It also shows who runs the town and what this node can do
   in it:
-  - `root`: the full id of the town creator (an admin who cannot lose the role).
+  - `root`: the town creator's full id (an admin who cannot lose the role).
   - `me_role`: `"admin"` or `"member"`.
   - `admins`: full admin ids in ascending order.
   - `can_invite`, `can_remove`, `can_set_admins`, `can_delete_network`, `can_leave`: the actions open to this node.
@@ -79,45 +79,45 @@ The lists below give exact enum values and field notes, by group.
     all `false` except `can_leave`. The page shows no control whose flag is off.
   - `excluded_by`: `{"id": "<id_full>", "name": "…"}` when an admin excluded this node (`name` is the known
     member name, otherwise the short id). It is `null` otherwise, and after the node left on its own.
-  - `excluded_reason`: the note of that removal (a string). It is `null` if nobody gave a note, if an admin did not
+  - `excluded_reason`: that removal's note (a string). It is `null` if nobody gave a note, if an admin did not
     exclude the node, or if the node left on its own.
 
 **Peers (`peers[]`)**
 
 - `peers[].name` — the node name (`config.node.name`, section 2, `WEB-API-config.md`), its own or one that the
   user changed. It can have any Unicode text. The field is **optional**: the name can be absent or empty, and then the
-  page shows `id`. The name of this node is always there. The node gets the names of other members through the shared
+  page shows `id`. This node's name is always there. The node gets other members' names through the shared
   town document and matches them with peers after a delay. So for the first minutes after a join, some members have no
   names. The page must handle this. The page shows the name in "Towns" instead of the `id` alone. The tooltip
-  (`title`) with the full `id_full` is only on the row of this node.
+  (`title`) with the full `id_full` is only on this node's row.
 - `peers[].id_full` — the full identifier of **each** node, and not only of this node (unlike `node.id_full`). The page
   and the tray need it as a `route.exits` value when the user chooses exits (the checkbox puts `p.id_full` into the
   list), and not only for the tooltip. Other rows do not show it in the page text.
 - `peers[].role` — `"admin"` or `"member"`. The field is present once the node has the admin list of the town, and
   absent before the node is up.
 - `peers[].path`: `"direct"`, `"relay"`, `null` (no path, or it is this node).
-- `peers[].exit`: on the row of this node, `true`/`false` — whether exit is on for this node. On other rows,
+- `peers[].exit`: on this node's row, `true`/`false` — whether exit is on for this node. On other rows,
   `true`/`false` — the value that the node announced itself (the `node/exit/` key in the shared town document).
   `null` — the node is not in the town, or there is no flag (a build without it, or the announcement has not arrived).
   The page shows "—" for `null`.
 - `peers[].through_peer_bps` — integer, bytes/s: our traffic through this peer as an exit (outgoing
   EXIT connections to it; sent + received over a sliding 10 s, divided by 10). The node does not count direct exit,
-  port forwarding (`PORT`), volume probes and sync. The field is always present. The value is `0` on the row of this
-  node and when there is no data. An old node does not send the field, so the reader treats its absence as `0`.
-- `peers[].through_us_bps` — the same for the traffic of this peer through our exit (incoming EXIT connections from it).
+  port forwarding (`PORT`), volume probes and sync. The field is always present. The value is `0` on this
+  node's row and when there is no data. An old node does not send the field, so the reader treats its absence as `0`.
+- `peers[].through_us_bps` — the same for this peer's traffic through our exit (incoming EXIT connections from it).
   The window, composition and defaults are the same as for `through_peer_bps`.
 - `peers[].through_peer_bytes`, `peers[].through_us_bytes` — integers: the same two directions as bytes over the last 7
   UTC days. The node keeps the values across restarts, and the speed window does not cut them. The fields are always
-  present. The value is `0` on the row of this node and when there is no data.
-- `peers[].overloaded` — `null`, or the reason that the exit of the member reports for its overload: `"limit"` (the cap
+  present. The value is `0` on this node's row and when there is no data.
+- `peers[].overloaded` — `null`, or the reason that the member's exit reports for its overload: `"limit"` (the cap
   on all streams), `"share"` (one member reached its share), `"memory"` (the process memory guard), `"other"` (a word
   from a newer version). The node counts the record (`node/exit-load/` in the shared town document) only if two things
-  are true: its author is online with the exit flag on, and the time of the record is within 25 minutes of the clock of
-  this node, earlier or later. The node judges the age when it builds the snapshot, not when it reads the document. The
-  row of this node comes from the live state of this process, not from the document, and only while the exit of this
-  town is on. An old node does not send the field, so the reader treats its absence as `null`.
+  are true: its author is online with the exit flag on, and the record's time is within 25 minutes of this node's
+  clock, earlier or later. The node judges the age when it builds the snapshot, not when it reads the document. The
+  row of this node comes from the live state of this process, not from the document, and only while this
+  town's exit is on. An old node does not send the field, so the reader treats its absence as `null`.
 - `peers[].version` — the Mesh Town program version of the member, a string like `0.1.0` (digits, letters,
-  `.`, `-`, `+`, up to 32 characters). The row of this node has the version of this build, like `node.version`. At
+  `.`, `-`, `+`, up to 32 characters). The row of this node has this build's version, like `node.version`. At
   startup, each other node announces its version with the `node/version/` key in the shared town document, if the
   recorded version is different. `null` — the member has not announced a version (a build before this field, or the
   record has not arrived), or announced an invalid one. An offline member shows the last announced version. The page
@@ -129,7 +129,7 @@ The lists below give exact enum values and field notes, by group.
   `{"name": "wg0", "state": …}`, where `state` is `up`, `down`, `missing` (no such interface on this computer) or
   `unsupported` (this system cannot bind to an interface). If `state` is not `up`, the node refuses exit connections
   (reply code 8).
-- `exit.load` — `null` while the exit of this town is off. Otherwise it is the load of the exit itself:
+- `exit.load` — `null` while this town's exit is off. Otherwise it is the load of the exit itself:
   `streams` (open now), `limit` (the cap in force), `limit_auto` (the cap that the computer memory gives; this is the
   value for the setting 0), `overloaded` (the reason as in `peers[].overloaded`, while the overload lasts, otherwise
   `null`), `admitted` and `refused` (streams over the last 10 minutes, the whole process), `members`
@@ -139,7 +139,7 @@ The lists below give exact enum values and field notes, by group.
   is open, or it closed less than 30 s ago. The list has members of this town only, in ascending order. `[]` — there
   are no clients, or exit is off.
   - A client that disconnected without closing the connection (a powered-off node, a link break) disappears after
-    32–35 s. When the connection is lost, the node marks the client as offline among the members of the town. The list
+    32–35 s. When the connection is lost, the node marks the client as offline among the town members. The list
     shows only online members, so the 30-second QUIC wait does not make the window longer.
   - A client that a signal stopped disappears within a second.
   - A client that left and came back within 30 s is in the list again until the end of the window, even
@@ -156,7 +156,7 @@ The lists below give exact enum values and field notes, by group.
   - `exit` — whether its "works as an exit" flag is on (`null` — unknown);
   - `active` — whether this node is currently the first suitable candidate (`true` for at most one element);
   - `overloaded` — as `peers[].overloaded` for this exit (for this node: the live state);
-  - `turned_away` — `null`, or `{"refused": N, "attempts": M}`: the own connections of this node to the exit over the
+  - `turned_away` — `null`, or `{"refused": N, "attempts": M}`: this node's own connections to the exit over the
     last 2 minutes, while the exit keeps refusing them (at least 5 refusals and 20 % of the attempts; it ends after 2
     quiet minutes). It is never set for this node;
   - `busy` — `overloaded != null || turned_away != null`: the page and the tray use this one value;
@@ -183,7 +183,7 @@ The lists below give exact enum values and field notes, by group.
 
 - `ports.published[]` — the ports that this node shares. `proto`: `"tcp"` or `"udp"`. `local`: `"unknown"` (not
   checked), `"ok"` (the port responds), `"refused"` (does not respond). For UDP it is always `"unknown"`.
-- `ports.network[]` — ports of other nodes: entries with the scope "all" and a readable value while the author is in
+- `ports.network[]` — other nodes' ports: entries with the scope "all" and a readable value while the author is in
   the town, plus every port opened here. The ports that this node shares are not in `network`. `(node, proto, port)`
   identifies a row: TCP 53 and UDP 53 of one node are two rows. Fields:
   - `proto` — `"tcp"` or `"udp"` in every row.
@@ -193,9 +193,9 @@ The lists below give exact enum values and field notes, by group.
   - `opened` — `state` is `"binding"` (the node is still binding a UDP socket), `"listening"` or `"bind_failed"`.
     `error` is the bind error text, and is present only with `bind_failed`.
   - `last_error` — the outcome of the last failed attempt to reach the sharing node: `null` (none yet, or the
-    last attempt succeeded), `"offline"`, `"not_opened"`, `"no_service"`, `"timed_out"` or `"failed"`. For UDP the node makes the attempt when the first datagram
-    of a new sender arrives.
-  - `web_url` — always `null` for UDP. For other ports it is the link to the port at the mesh address of the member
+    last attempt succeeded), `"offline"`, `"not_opened"`, `"no_service"`, `"timed_out"` or `"failed"`. For UDP the node makes the attempt when a new sender's
+    first datagram arrives.
+  - `web_url` — always `null` for UDP. For other ports it is the link to the port at the member's mesh address
     (`http://<name>.meshtown`, with `:port` unless the port is 80, and `https://` for 443). It is `null` if the member
     does not share the port with this node (`published: false`) or no proxy handles mesh addresses.
 

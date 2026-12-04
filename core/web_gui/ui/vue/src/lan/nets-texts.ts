@@ -12,7 +12,7 @@ export const SAVED_NOTE = "Saved. The change takes effect after " + NET_NAME + "
 export const ROUTER_RESTART_NOTE = "The page is not available for a few seconds. Then it opens again automatically.";
 
 export const WARN_PROVIDER =
-  "If you choose this network, any device on the network that this router is connected to can use the proxy without a password and open this page. Examples are the network of your main home router and the network of your internet provider. Choose it only if that network is also yours.";
+  "If you choose this network, any device on the network that this router is connected to can use the proxy without a password and open this page. Examples are your main home router's network and your internet provider's network. Choose it only if that network is also yours.";
 export const HERE_NOTE = "You opened this page through this network, so you can't turn off access for it here. To do that, open the page from another network or from this computer.";
 
 export const PAC_INTRO_ROUTER =

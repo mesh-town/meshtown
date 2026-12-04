@@ -18,7 +18,7 @@ const WHAT_DETAILS_NO_ADDRESS = "the local proxy";
 const WHAT_DETAILS: Record<"browser" | "proxy" | "tunnel", string> = {
   browser: "Firefox gets the setup address (a PAC file) or {addr}, SOCKS5. Nothing changes in the system. Other browsers use the system setting: choose \"In all apps\" for them.",
   proxy: `The setup address is a PAC file that ${NET_NAME} provides. It tells apps to use {addr} (SOCKS5 and HTTP). Only apps that use the system proxy follow it. Games, some messaging apps and command-line tools connect directly. Only TCP traffic goes through ${NET_NAME}.`,
-  tunnel: `A system service adds a virtual network adapter. It sends the traffic of the chosen apps to ${NET_NAME}: all TCP ports, UDP and DNS. ${NET_NAME} finds the apps by program name (.exe on Windows, .app on macOS). Other apps connect directly. The virtual network does not start while another VPN is on: a computer can use only one VPN at a time.`,
+  tunnel: `A system service adds a virtual network adapter. It sends the chosen apps' traffic to ${NET_NAME}: all TCP ports, UDP and DNS. ${NET_NAME} finds the apps by program name (.exe on Windows, .app on macOS). Other apps connect directly. The virtual network does not start while another VPN is on: a computer can use only one VPN at a time.`,
 };
 
 /** The longer explanation under the chosen tile; `listen` is the local proxy address like `127.0.0.1:1080`. */

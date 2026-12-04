@@ -78,7 +78,7 @@ export const HOME_LABEL_EMPTY = "Enter a name, for example \"family\".";
 export const JOIN_STALLED = NET_NAME + " didn't respond after joining the town. Open the \"Diagnostics\" tab and look in the log for details.";
 export const JOIN_STALLED_APP = NET_NAME + " didn't respond after joining the town. Try again later.";
 export const JOIN_STALLED_SILENT = NET_NAME + " didn't respond after joining the town. Look in the meshtown.log file next to the settings file, or in the terminal window where you started " + NET_NAME + ".";
-export const JOIN_WAITING = "Invite sent. Waiting for a member of the town to come online and accept this computer. This page will update.";
+export const JOIN_WAITING = "Invite sent. Waiting for a town member to come online and accept this computer. This page will update.";
 export const waitingStatusText = (netQuoted: string): string =>
   "Invite sent. Waiting for a member of" + netQuoted + forDevice(" to come online and accept this computer. This page will update.");
 export const HOME_JOIN_ACTION = "join the town";

@@ -11,7 +11,7 @@ works in five steps:
 2. **Handshake.** It uses a secret to check that the other node knows the same key.
 3. **Transport.** It keeps a connection over the `hyper` transport. This transport is an adapter to the townjump
    library. The library uses hole punching to open a direct path through a NAT. A NAT is a router function that hides
-   the private addresses of computers.
+   computers' private addresses.
 4. **Relay fallback.** If a direct connection fails, the node connects through a relay. Another member of the same
    town runs the relay (see "Relay").
 5. **Shared state.** The nodes share a topic (a member list that each node passes on to its neighbors) and a replica, a
@@ -26,8 +26,8 @@ A relay connects only members of its own town. The receiving side sees that a re
 member runs it. It reports `relay`.
 
 - A member serves as a relay unless it is behind a NAT that gives each connection a different external port. The
-  node reads the NAT type from the reachability report of the transport library.
-- The member advertises its relay key as the record `relay/v1` in the replica of the town. A member with a public
+  node reads the NAT type from the transport library's reachability report.
+- The member advertises its relay key as the record `relay/v1` in the town's replica. A member with a public
   address writes 38 bytes, the key followed by the address. A member behind a NAT with stable ports writes only the
   32-byte key. Other members dial it by key through the DHT with hole punching. Older readers ignore the tail.
 - The node tries candidates with an address first. The node closes a relay that is unfit and tries it again after
@@ -67,11 +67,11 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/transport/net_hyperdht/` | the `hyperdht` discovery source: joining the DHT, publishing and reading the record |
 | `core/transport/net_mainline/record.rs` | record format and encryption (member list); no networking |
 | `core/transport/transfer_probe.rs` | volume probe over an established connection |
-| `core/transport/peers_cache.rs` | cache of the last seen peer address of each node |
-| `core/members/network_key.rs` | town key from a label and a random part (normalization, SHA-256), derived subkeys; recognizes a key of an older format and refuses it |
-| `core/members/network_key/managed.rs` | the key that carries the node id of the town creator, its text forms |
+| `core/transport/peers_cache.rs` | cache of each node's last seen peer address |
+| `core/members/network_key.rs` | town key from a label and a random part (normalization, SHA-256), derived subkeys; recognizes an older-format key and refuses it |
+| `core/members/network_key/managed.rs` | the key that carries the town creator's node id, its text forms |
 | `core/members/access/authority.rs` | records of power: what an admission, a grant, a revocation or a closing says |
-| `core/members/access/managed/` | the tally of a town with admins: roles, exclusions, closing of the town |
+| `core/members/access/managed/` | the tally of a town with admins: roles, exclusions, closing the town |
 | `core/members/access/abilities.rs` | what this node may do in its town (flags for the Mesh Town page and the tray) |
 | `core/members/words.rs`, `core/members/wordlist/` | EFF word list, word pool, the random part of the key and its validation |
 | `core/members/handshake.rs` | handshake with the town secret |
@@ -80,7 +80,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/members/sync/flood/` | topic membership, passed on from node to node over `meshtown/sync/1` |
 | `core/members/sync/replica/` | record replica: entries, signatures, reconciliation over `meshtown/replica/1`, replica file |
 | `core/node/` | node assembly from all modules (`start/`), the main loop, process host (`host/`), output |
-| `core/node/peer_path.rs` | the connection path of another node and watching for its changes |
+| `core/node/peer_path.rs` | another node's connection path and watching for its changes |
 | `core/node/output.rs` | single formatted output to stdout |
 | `core/proxy/` | SOCKS5 server (a local proxy that programs use to open connections), connection over the chosen path, console commands, route choice (`route.rs`) |
 | `core/proxy/domains.rs`, `core/proxy/domains/` | the domain list in the replica |
@@ -93,7 +93,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/config/config_file/` | settings file: reading, writing, merging with flags, node secret |
 | `core/invite/` | invite string: building, parsing, issuing and using |
 | `core/cli/` | command-line parsing and subcommands (`run`, `join`, `network`, `member`, …), node console |
-| `core/web_gui/` | the Mesh Town page of the node (`ui/`, Vue) and its HTTP API |
+| `core/web_gui/` | the node's Mesh Town page (`ui/`, Vue) and its HTTP API |
 | `core/gui/` | tray support code that the platform crates use (feature `gui`) |
 | `platforms/<os>/` | the desktop app of one operating system: tray, packaging (see "Crates") |
 
@@ -122,8 +122,8 @@ Android is a Gradle application (`platforms/android/gui/`). It is not a workspac
   `#[path]` in `core/` that leaves `core/`.
 - A platform crate depends only on `meshtown-core` among the workspace packages, through its public API (third-party
   crates are fine).
-- Scripts and `Makefile`s of a platform stay inside its directory. There are four exceptions. The first is the path
-  dependency on `core/` (only in the `Cargo.toml` of the platform). The others are `scripts/release/lib.sh`,
+- A platform's scripts and `Makefile`s stay inside its directory. There are four exceptions. The first is the path
+  dependency on `core/` (only in the platform's `Cargo.toml`). The others are `scripts/release/lib.sh`,
   `scripts/release/dist/` and the workspace root. The workspace root is the directory where `cargo` runs (root
   `Cargo.toml` and `Cargo.lock`, `.tmp/`, `target/`, `dist/`).
 - The core may contain operating-system code when a node without a tray needs it (console, file limits, signals). The
@@ -160,9 +160,9 @@ file and the line of each path that leaves the platform directory.
 
 A phase error closes the network stack. The node returns the error without change.
 
-The `hyperdht` source periodically publishes the key of the node into a shared roster record. It also reads the keys
-of the other nodes from that record (see "Protocols"). When the node knows these keys, it finds the addresses of the
-other nodes through the transport.
+The `hyperdht` source periodically publishes the node's key into a shared roster record. It also reads the keys
+of the other nodes from that record (see "Protocols"). When the node knows these keys, it finds the other
+nodes' addresses through the transport.
 
 The main loop (`run_node_loop`, `core/node/event_loop.rs`):
 
@@ -182,13 +182,13 @@ Each entry holds the node controller, the config state of the Mesh Town page and
 The page and the signal reach the nodes only through that map.
 
 A replica of signed entries (`core/members/sync/replica/`) stores the shared records: site check results, shared ports
-and the domain list. The replica is this node's copy of the shared document of the town.
+and the domain list. The replica is this node's copy of the town's shared document.
 
 - The node derives the replica identifier and the topic from the town key.
 - After the handshake, members reconcile the replica over `meshtown/replica/1`. When a new member joins, the node
   starts to reconcile with it.
 - Topic membership spreads from node to node over `meshtown/sync/1`.
-- The author of an entry is the node key, and every entry carries the signature of the author.
+- An entry's author is the node key, and every entry carries the author's signature.
 - If the node has a settings file, it stores the replica in the `replica/` directory next to `docs-store/`: in
   `domains.bin`, or in `<name>-<10 hex>.bin` for other towns (`core/members/sync/replica/file.rs`). Otherwise it keeps
   the replica in memory.
@@ -248,7 +248,7 @@ The parser refuses an older-format invite in the same way.
 
 ## Town administration
 
-Every town has admins. The key of a town comes from a random part and the node id of its creator (`root`), so another
+Every town has admins. A town's key comes from a random part and its creator's node id (`root`), so another
 creator gives another town. The human form is `label--word-word-group-<root>`, the machine form `mesh2-…`. An invite is
 a version 4 invite: it carries the root next to the label and the addresses (`core/invite/parse.rs`).
 
@@ -256,14 +256,14 @@ The creator is the root and, at first, the only admin. The Mesh Town page advise
 Then an admin can still manage the town if the creator loses the computer.
 
 - The set of admitted nodes starts at the root.
-- The admission record of any admin counts (except a witness's).
+- Any admin's admission record counts (except a witness's).
 - One admin decides on removing a node.
 - The root always stays an admin.
 
 The signed record of the town stores the roles as power records (`Grant`, `Revoke`, `Close`), next to the admissions.
 
 - The tally (`core/members/access/managed/`) replays the power records in order. A record counts if its author is an
-  admin at that moment. An exclusion voids all earlier records of the excluded node.
+  admin at that moment. An exclusion voids all the excluded node's earlier records.
 - The last admin cannot give up the admin role (`last_admin`).
 - An admin writes `Close`. This record ends the town for everyone. Members that see it leave the town automatically.
 - `access::abilities` derives the flags `can_invite`, `can_remove`, `can_set_admins`, `can_delete_network` and
@@ -274,7 +274,7 @@ The signed record of the town stores the roles as power records (`Grant`, `Revok
 ## Protocols
 
 - **Town key** (`core/members/network_key.rs`): the human form is `label--word-word-group-<root>` (the label does not
-  affect the key), the machine form is `mesh2-…`, both with the node id of the creator. All other keys are subkeys that
+  affect the key), the machine form is `mesh2-…`, both with the creator's node id. All other keys are subkeys that
   `blake3::derive_key` derives with different contexts.
 - **DHT record** (format in `core/transport/net_mainline/record.rs`, publishing and reading in
   `core/transport/net_hyperdht/`): a mutable record whose signing key and salt come from subkeys. The value is
@@ -337,12 +337,11 @@ Busy reply, 1 byte: the version byte, then the exit closes the stream for writin
 slot (`exit.max_streams` or the memory guard). Clients older than this reply see a request without an answer and try
 the next exit.
 
-The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the IP address
-of the domain, the connection. The exit serves any domain on any port. The exit owner controls only `exit.enabled`. The
+The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's IP address, the connection. The exit serves any domain on any port. The exit owner controls only `exit.enabled`. The
 frame has no personal data: no client string, no request path. The exit sees only the domain name and the port.
 
 The requesting side chooses the path (`route::choose_route`, `core/proxy/route.rs`). The choice does not depend on the
-domain of the request, and one choice covers the whole connection. The config field `route.exits` sets the candidates:
+request's domain, and one choice covers the whole connection. The config field `route.exits` sets the candidates:
 the order of the nodes is their priority, and the default is an empty list. `PUT /api/config` changes the list while
 the node runs. The path choice works as follows:
 
@@ -358,7 +357,7 @@ The node closes open connections that use an exit not in the `route.exits` list.
 ### `meshtown/port/1`
 
 A request to open a connection to a port that a node shares. The node replies with a code. Then the connection bytes
-follow, and `exit::splice` splices them. The TCP target is always the own loopback address of the node (`127.0.0.1`,
+follow, and `exit::splice` splices them. The TCP target is always the node's own loopback address (`127.0.0.1`,
 then `[::1]`).
 
 Request frame, 3 bytes:
@@ -390,7 +389,7 @@ its own loopback.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `list/<domain>/` | `v1` | the domain is in the list (record of the author) |
+| `list/<domain>/` | `v1` | the domain is in the list (the author's record) |
 | `list/<domain>/` | empty (tombstone) | the author removed the domain |
 | `port/tcp/<port>/` | postcard `PortRecord { v, name, audience }`: `v` — 1 byte (1); `name` — varint length and UTF-8; `audience` — varint of the variant (0 = everyone, 1 = list: varint number of keys and 32 bytes each) | the author shares their port; example "web"/everyone — `01 03 77 65 62 00` |
 | `port/tcp/<port>/` | empty (tombstone) | the author stopped sharing the port |
@@ -399,23 +398,23 @@ its own loopback.
 
 ### Outsider without the key
 
-An outsider who does not know the town key sees in the DHT only the public signing key, the salt and the ciphertext of
-the record. From them the outsider cannot get the record key, the handshake key, or the topic identifier
+An outsider who does not know the town key sees in the DHT only the public signing key, the salt and the record
+ciphertext. From them the outsider cannot get the record key, the handshake key, or the topic identifier
 (`blake3::derive_key` is irreversible, and the contexts of all subkeys differ).
 
 - They cannot forge a record without the signing key.
-- They cannot pass the handshake without the handshake key. The tags depend on the fresh nonces of both sides and on
+- They cannot pass the handshake without the handshake key. The tags depend on both sides' fresh nonces and on
   both node identifiers from TLS. An attacker gains nothing by replaying an intercepted exchange.
 
 ### Outsider with a node identifier
 
-An outsider who learned the identifier of a node (for example, from intercepted traffic) can open a connection to it.
+An outsider who learned a node's identifier (for example, from intercepted traffic) can open a connection to it.
 Only the `auth` and `invite` services answer the outsider. Every other service refuses a node that has not passed the
 handshake. Without the town key, the outsider cannot pass the handshake and does not know the topic identifier.
 
 ### Guessed random part
 
-A person who guesses the random part can find the records of the town and can pass the handshake. That person is not a
+A person who guesses the random part can find the town's records and can pass the handshake. That person is not a
 member until a member admits them to the member list.
 
 The key derivation salt is the same for the whole application. An outsider can therefore compute the keys for a list of
@@ -431,18 +430,18 @@ Anyone who knows the town key can write and read the shared records, so write ac
 
 - The replica service answers only after the handshake on the town secret, and the node derives the replica identifier
   from the town key.
-- Any member can remove any domain. The timestamps of the writing nodes decide the order of edits.
+- Any member can remove any domain. The writing nodes' timestamps decide the edit order.
 - A record value has no domain, no addresses and no node identifier. The domain is in the record key. The node gives
   keys only to members that pass the handshake.
 - A check record that an outsider obtains shows only "a domain at a node in a class".
 
 ### Reachability checks
 
-A reachability check must not use the TUN adapter of the node. The TUN adapter is a virtual network adapter of the
-operating system. In virtual network mode, it sends the traffic of this computer to the exit. If the check used it,
+A reachability check must not use the node's TUN adapter. The TUN adapter is a virtual network adapter of the
+operating system. In virtual network mode, it sends this computer's traffic to the exit. If the check used it,
 the check would measure the exit and not this computer. The node prevents this in three ways:
 
-- It never calls the system resolver. It sets the DoH server by IP address and takes the IP address of the domain from
+- It never calls the system resolver. It sets the DoH server by IP address and takes the domain's IP address from
   the DoH reply.
 - It rejects a reply from the fake-ip pool (198.18.0.0/15).
 - It opens its sockets itself and binds them to a named interface. When the resolver has an interface set, the check
@@ -471,5 +470,5 @@ The TCP connection of a check opens in one place: `connect_tcp` in `core/site_ch
 - There are no limits on the number of domains or records.
 - A deleted domain stays in the replica as an empty record (a tombstone). The node does not remove it.
 - Out of scope: a relay run by a non-member.
-- The DNS query identifier is zero. This is acceptable for the reply of the ISP, because the node does not use IP
+- The DNS query identifier is zero. This is acceptable for the ISP's reply, because the node does not use IP
   addresses from it.

@@ -38,7 +38,7 @@ The demo node (`core/examples/web_demo/`) is a light way to try the page without
     make web-demo
     # http://127.0.0.1:7777/?token=dev
 
-To run the full browser tests (Playwright, including an invite, joining with it and the "exit" flag of another member in the node table), use:
+To run the full browser tests (Playwright, including an invite, joining with it and another member's "exit" flag in the node table), use:
 
     make web-check                            # all cases
     make web-check ONLY=10-identity           # one case (several: ONLY="1 10-identity")

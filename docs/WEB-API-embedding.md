@@ -153,4 +153,4 @@ reads the document with a separate call, `config_file::load_config_file(path)`, 
   may have damaged or deleted the file, and `load_config_file` then returns something other than `Parsed`.
 - Then there is nothing to put in the 409, so the answer is a 500 `config_write_failed` with the cause in
   `file.message`.
-- The page shows a file problem and not a revision conflict. The edits of the user stay in the form.
+- The page shows a file problem and not a revision conflict. The user's edits stay in the form.

@@ -44,16 +44,17 @@ pub(super) const PAGE_H2_SHARED_PORTS: &str = "Ports {name} shared with you";
 pub(super) const PAGE_NO_SHARED_PORTS: &str = "{name} hasn't shared any ports with you yet.";
 pub(super) const PAGE_ALSO_OFFLINE: &str = "{name} is also offline right now.";
 pub(super) const PAGE_H2_GET_ACCESS: &str = "How to get access";
-pub(super) const PAGE_BODY_GET_ACCESS: &str = "Ask the owner of {name} to share port {port} with you. On {name}'s Mesh Town page, they need to:";
+pub(super) const PAGE_BODY_GET_ACCESS: &str =
+    "Ask {name}'s owner to share port {port} with you. On {name}'s Mesh Town page, they need to:";
 pub(super) const PAGE_STEP_OPEN_TAB: &str =
-    "Open the Towns tab, then the Shared ports tab of your town.";
+    "Open the Towns tab, then your town's Shared ports tab.";
 pub(super) const PAGE_STEP_PUBLISH: &str =
     "Under “Ports I share”, enter port {port} and click “Share port” — or click “Edit” if it's already there.";
 pub(super) const PAGE_STEP_SHARE: &str =
     "In “Shared with”, choose “All members”, or “Selected members” and tick {me}.";
 pub(super) const PAGE_MESSAGE_LABEL: &str = "Message for the owner:";
 pub(super) const PAGE_MESSAGE: &str = "Hi! Could you share port {port} of {name} with me in Mesh Town? Towns → Shared ports → Ports I share → port {port}, Shared with: All members, or Selected members → {me}.";
-pub(super) const PAGE_COPY_MESSAGE_LABEL: &str = "Copy message for the owner of {name}";
+pub(super) const PAGE_COPY_MESSAGE_LABEL: &str = "Copy message for {name}'s owner";
 pub(super) const PAGE_THEN_TRY_AGAIN: &str = "Then click “Try again”.";
 
 pub(super) const PAGE_TITLE_OFFLINE: &str = "{name} is offline";
@@ -68,7 +69,7 @@ pub(super) const PAGE_BODY_REFUSED: &str =
     "{name} is online, but no program on port {port} accepted the connection.";
 pub(super) const PAGE_BODY_TIMED_OUT: &str =
     "{name} is online, but port {port} didn't answer in time.";
-pub(super) const PAGE_BODY_NO_SERVICE_TODO: &str = "Ask the owner of {name} to check that port {port} is shared with you and that the program on it is running. On their Mesh Town page, the Shared ports tab shows who it's shared with and whether an app answered.";
+pub(super) const PAGE_BODY_NO_SERVICE_TODO: &str = "Ask {name}'s owner to check that port {port} is shared with you and that the program on it is running. On their Mesh Town page, the Shared ports tab shows who it's shared with and whether an app answered.";
 
 pub(super) const PAGE_SCRIPT: &str = "document.addEventListener('click',function(e){\
 var b=e.target.closest('[data-copy]');if(!b)return;\

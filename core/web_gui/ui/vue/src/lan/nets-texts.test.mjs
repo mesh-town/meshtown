@@ -23,7 +23,7 @@ describe("nets-texts", () => {
   describe("warnings", () => {
     it("WARN_PROVIDER — the price of the \"Internet provider network\" checkbox", () => {
       expect(texts.WARN_PROVIDER).toBe(
-        "If you choose this network, any device on the network that this router is connected to can use the proxy without a password and open this page. Examples are the network of your main home router and the network of your internet provider. Choose it only if that network is also yours.",
+        "If you choose this network, any device on the network that this router is connected to can use the proxy without a password and open this page. Examples are your main home router's network and your internet provider's network. Choose it only if that network is also yours.",
       );
     });
 

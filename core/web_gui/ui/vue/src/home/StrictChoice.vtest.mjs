@@ -27,7 +27,7 @@ describe("StrictChoice", () => {
   it("the lead, two tiles and the hint of the pressed one", async () => {
     api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
     const { wrapper } = mountChoice(false);
-    expect(wrapper.get("#strict-lead").text()).toBe("While Mesh Town runs, sites see the location of your exit. Choose what the browser does when it can't reach Mesh Town or your exit. This happens, for example, when you quit Mesh Town or the exit goes offline.");
+    expect(wrapper.get("#strict-lead").text()).toBe("While Mesh Town runs, sites see your exit's location. Choose what the browser does when it can't reach Mesh Town or your exit. This happens, for example, when you quit Mesh Town or the exit goes offline.");
     expect(wrapper.get("#strict-off").text()).toBe("Open sites directly");
     expect(wrapper.get("#strict-on").text()).toBe("Never open sites directly");
     expect(wrapper.get("#strict-hint").text()).toBe("Sites keep working, but they see where you really are.");

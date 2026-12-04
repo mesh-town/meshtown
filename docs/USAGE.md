@@ -19,7 +19,7 @@ meshtown town list                 # this computer's towns (--json for the node'
 meshtown town key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
 meshtown town inspect "<key or invite>"   # what a key or an invite is, without joining
 meshtown town delete --yes [--town TOWN]   # delete the town for everyone (admins only)
-meshtown member list                  # the members of the town; admit, exclude, unexclude, block, unblock, admin: see Members
+meshtown member list                  # the town members; admit, exclude, unexclude, block, unblock, admin: see Members
 meshtown join "<invite or key>" [--timeout SECONDS]   # join a town on the running node, or write it into the settings file
 meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts connections from (see below)
 MESHTOWN_KEY="<key from town create --key-only or from an admin>" \
@@ -98,7 +98,7 @@ What the flags and the subcommand do:
   first line of the log: `config: <path> (…)`.
 
 The file is secret because it holds the town key and the node secret. The node creates the file with the access mode `0600` (only you can read and write it) and the directory with `0700`. Field formats, writing and versions are described in
-[CONFIG-FILE.md](CONFIG-FILE.md). The node also saves domain lists, cached IP addresses of members and the shared town document on disk next to the settings file.
+[CONFIG-FILE.md](CONFIG-FILE.md). The node also saves domain lists, members' cached IP addresses and the shared town document on disk next to the settings file.
 
 ## First run without a key
 
@@ -135,8 +135,8 @@ The new node joins at once, without a search in the DHT (the public directory wh
   retrying, for up to a day. While the node waits, the page and the tray are not available. If you need the interface at once, join from the page.
 - The node writes the received key to the settings file (only `network.key` changes). After a restart, the node joins the town without an invite. With `--no-config` there is no file: the node
   warns that the key is not saved and **does not print it**. It works until a restart, and then you need a new invite.
-- With `--key` of the same town the invite is not spent; with a key of another town it is an error.
-- If the settings file already holds a key of another town, the invite is spent and the received key is saved as a
+- With `--key` of the same town the invite is not spent; with another town's key it is an error.
+- If the settings file already holds another town's key, the invite is spent and the received key is saved as a
   separate town beside the main one (`nets/<id>/config.json` in the settings file folder). The main
   town, its key and its file stay as they were, and the node starts both. An invite of a town the node already
   has is not spent.
@@ -178,12 +178,12 @@ this computer; `--raw` prints the machine form. `town list` shows the slots, `to
 
 **Invite.** Only an admin can create an invite. For everyone else, the page shows a note with the names of the admins instead of the button, and the tray item is disabled. If someone uses an invite that an admin did not create, the node refuses it.
 
-**Admins.** In the member list, an admin opens the `⋯` menu of a row and chooses `Make admin` or `Make regular member`. An admin can stop being an admin with `Stop being an admin`, unless this admin is the only one. The only admin cannot leave the town or stop being an admin. The page then asks this admin to make another member an admin or to delete the town. Make a second admin soon.
+**Admins.** In the member list, an admin opens a row's `⋯` menu and chooses `Make admin` or `Make regular member`. An admin can stop being an admin with `Stop being an admin`, unless this admin is the only one. The only admin cannot leave the town or stop being an admin. The page then asks this admin to make another member an admin or to delete the town. Make a second admin soon.
 
-**Remove.** An admin chooses `Remove from town…` for a member. The decision of one admin is enough. Mesh Town disconnects the removed node from all members. The node needs a new invite to join again.
+**Remove.** An admin chooses `Remove from town…` for a member. One admin's decision is enough. Mesh Town disconnects the removed node from all members. The node needs a new invite to join again.
 It sees which admin removed it.
 
-**Delete for everyone.** Choose `Delete town for everyone…` (in the row of the admin). The page asks you to type the town name. All members leave the town, including this computer. You cannot undo this. A member that was offline leaves the town automatically when it learns about the deletion.
+**Delete for everyone.** Choose `Delete town for everyone…` (in the admin's row). The page asks you to type the town name. All members leave the town, including this computer. You cannot undo this. A member that was offline leaves the town automatically when it learns about the deletion.
 
 **What a regular member sees.** The town name, the line `You and 5 others · 4 online · Admins: …` (who is in and online, then the admins), the `Admin` badge on rows,
 and a greyed `Remove from town (admins only)`. A member can still leave the town and block a node on this
@@ -263,7 +263,7 @@ meshtown member admit laptop --config /etc/meshtown/config.json
 
 Nodes connect to each other directly and find a way through their routers (NAT hole punching). NAT is the router function that lets many devices share one internet address. Some mobile operators and a few routers block this method. Then the node connects through a third member of the same town. This member is a relay: it forwards the traffic. You do not need to set up anything. Relaying is on by default.
 
-- **Who relays.** Any member of the town can relay, except a member behind a NAT that gives every connection a different external port (a "random" NAT). Some mobile operators use such a NAT. The relay needs no public address. A member can relay only after it has learned its own NAT type. This takes some time after start.
+- **Who relays.** Any town member can relay, except a member behind a NAT that gives every connection a different external port (a "random" NAT). Some mobile operators use such a NAT. The relay needs no public address. A member can relay only after it has learned its own NAT type. This takes some time after start.
 - **Who may use it.** Only members of the same town; your node relays only for them.
 - **What the relaying member sees.** The two members encrypt the traffic end to end, so no one between them can read it. The relaying member can see which members it connects, when they send data and how much. It cannot see the content.
 - **What the page shows.** In the member list and next to an exit, the path reads `direct` or
@@ -301,7 +301,7 @@ curl -x socks5h://127.0.0.1:1080 https://example.com/
 curl -x http://127.0.0.1:1080 https://example.com/
 ```
 
-Use `socks5h` (with the `h`). Then the node looks up the IP address of the name. With `socks5`, `curl` looks up the IP address with the system resolver and gives the node the IP address. In both cases the node chooses the path by the same rule.
+Use `socks5h` (with the `h`). Then the node looks up the name's IP address. With `socks5`, `curl` looks up the IP address with the system resolver and gives the node the IP address. In both cases the node chooses the path by the same rule.
 
 **Path choice.** The exit list is the settings field `route.exits`, an array of node IDs in priority order.
 
@@ -318,9 +318,9 @@ To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use t
 
 `--socks-access` sets who can reach the proxy: `localhost` (this computer only, the default) or `localnet` (the local network too). To change it on a running node, use `meshtown access proxy localhost|localnet`. This command restarts the proxy. `--set probe.full_cycle=true` is a testing option. It tests the speed with 1 MiB to all members, not only to the chosen exit.
 
-`meshtown access ifaces NAME...` sets the network interfaces that the node accepts connections from. It sets them for the proxy and for the page together (`socks.ifaces` and `web.ifaces`). `NAME` is an interface name such as `br-lan`, the single word `auto` (automatic) or `*` (no restriction). If the node is running, the command applies the change through `PUT /api/config`. Otherwise the command writes the settings file (`--config PATH`; `--web-port N` names the page of the running node). With `--if-unset`, the command writes only if the file has neither field yet. Use this in autostart scripts.
+`meshtown access ifaces NAME...` sets the network interfaces that the node accepts connections from. It sets them for the proxy and for the page together (`socks.ifaces` and `web.ifaces`). `NAME` is an interface name such as `br-lan`, the single word `auto` (automatic) or `*` (no restriction). If the node is running, the command applies the change through `PUT /api/config`. Otherwise the command writes the settings file (`--config PATH`; `--web-port N` names the running node's page). With `--if-unset`, the command writes only if the file has neither field yet. Use this in autostart scripts.
 
-If you give no action, `meshtown access` prints who can reach the page and the proxy, and on which networks (`page localnet`, `proxy localhost`, `ifaces auto`). `--json` prints the same four values in the format of the `config` document.
+If you give no action, `meshtown access` prints who can reach the page and the proxy, and on which networks (`page localnet`, `proxy localhost`, `ifaces auto`). `--json` prints the same four values in the `config` document format.
 `meshtown access page localhost|localnet` and `meshtown access proxy localhost|localnet` change the first two.
 
 `--block-site SITE` (you can repeat it) affects only the site checks (see below). The node treats the domain as blocked and does not check it. The flag does not change the path choice.
@@ -336,7 +336,7 @@ exit on | exit off — turn working as an exit on or off
 
 ## Virtual network mode
 
-On Windows and macOS, the node can also send the traffic of the whole computer, or only of the apps you choose, through Mesh Town. This is the virtual network mode. It is off by default. At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS in a password window. Later starts do not ask. For details, see [TUNNEL-MODE.md](TUNNEL-MODE.md): what the mode does, how to turn it off and what "Repair" does.
+On Windows and macOS, the node can also send the whole computer's traffic, or only of the apps you choose, through Mesh Town. This is the virtual network mode. It is off by default. At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS in a password window. Later starts do not ask. For details, see [TUNNEL-MODE.md](TUNNEL-MODE.md): what the mode does, how to turn it off and what "Repair" does.
 
 ## Which mode to choose
 
@@ -371,15 +371,15 @@ check example.com
 checks
 ```
 
-The check does not use the system resolver. The address of the DoH server (DNS over HTTPS) is a number (`checks.doh_server`, `1.1.1.1:443` by default). The check takes the IP address of the domain from the answer of this server. If the answer holds an address from the fake-IP pool (`198.18.0.0/15`), the check rejects it and opens no connection.
+The check does not use the system resolver. The DoH server address (DNS over HTTPS) is a number (`checks.doh_server`, `1.1.1.1:443` by default). The check takes the domain's IP address from this server's answer. If the answer holds an address from the fake-IP pool (`198.18.0.0/15`), the check rejects it and opens no connection.
 
-`--set checks.provider_dns=192.168.1.1:53` adds a comparison with the DNS server of your internet provider. If the answers differ, the class is `blocked: address spoofed`. The node uses the answers of the provider for nothing else.
+`--set checks.provider_dns=192.168.1.1:53` adds a comparison with your internet provider's DNS server. If the answers differ, the class is `blocked: address spoofed`. The node uses the provider's answers for nothing else.
 
 `--set checks.enabled=false` turns the site checks off. The node keeps only the domain list.
 
 ## Shared ports
 
-A member can share a port of a program that runs on this computer and listens on `127.0.0.1`: a web page, an SSH server, a file share. All members of the town, or only the members you choose, can see the port and open it. No one else can see it or open it.
+A member can share a port of a program that runs on this computer and listens on `127.0.0.1`: a web page, an SSH server, a file share. All town members, or only the members you choose, can see the port and open it. No one else can see it or open it.
 
 Everything is in the "Shared ports" section of a town's tab on the "Towns" page. The section has two cards. It shows only that town.
 
@@ -396,7 +396,7 @@ In "Ports I share", enter a port (1 to 65535). If you want, enter a name (up to 
 - Browsers block some ports. Mesh Town marks such a row "not for the browser". For these ports, use "Open on this computer".
 
 A port is TCP or UDP. When you share a port, choose the protocol. For a UDP port the node starts a UDP listener on
-`127.0.0.1:<number>` instead, and the row has no browser address. The status of a UDP port is always "not checked for UDP". If the publishing node is too old to serve UDP, the row says so after the first attempt.
+`127.0.0.1:<number>` instead, and the row has no browser address. UDP port status is always "not checked for UDP". If the publishing node is too old to serve UDP, the row says so after the first attempt.
 A TCP and a UDP port of the same number are two separate shared ports. UDP port limits and behavior: [Limitations](LIMITATIONS.md).
 
 The settings file holds the same data for each town:
@@ -423,7 +423,7 @@ On the other member, `dig @127.0.0.1 -p 2053 example.com` then goes through the 
 
 ## Mesh Town page
 
-The Mesh Town page is the web interface of the node. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.
+The Mesh Town page is the node's web interface. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.
 
 ## Reading the output
 

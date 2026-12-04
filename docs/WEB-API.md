@@ -34,7 +34,7 @@ The document has these parts:
   `localhost` — `127.0.0.1`, `localnet` (default) — `0.0.0.0`. The default port is 7777.
   The node does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
   The mode affects only access to the node settings page, not the town or traffic.
-- **Several towns.** A node can work with several towns at once. The routes of one town exist under two
+- **Several towns.** A node can work with several towns at once. One town's routes exist under two
   paths:
   `/api/<route>` serves the primary town, and `/api/net/{slot}/<route>` serves the town with the id `{slot}`
   (`main` for the primary one). The same handler serves both. An id that names no town gives
@@ -88,7 +88,7 @@ The document has these parts:
 - **Session cookie:** `mesh_<first 10 characters of the node public key>=<id>; Path=/; HttpOnly;
   SameSite=Strict; Max-Age=604800` (7 days from sign-in, the node does not extend it), without `Secure` because the node
   serves the page over HTTP.
-  - The node key in the name stops two nodes on one computer from overwriting the sessions of each other
+  - The node key in the name stops two nodes on one computer from overwriting each other's sessions
     (a cookie does not distinguish ports).
   - The session id is 32 random bytes in the same text form as the token.
   - The session table is in process memory, so a node restart ends all sessions.
@@ -97,7 +97,7 @@ The document has these parts:
   expose them to the local network.
   - If you share the page port with the town through `ports.published`, the page receives the connection from the IP
     address `127.0.0.1` (the node itself connects to the local port), and the connection bypasses the access mode. A
-    member of the town can then guess the password, and the guesses share the attempt counter with the owner on
+    town member can then guess the password, and the guesses share the attempt counter with the owner on
     `127.0.0.1`. Do not share the page port.
   - On a router, the `localnet` mode listens on all interfaces, and the client IP filter accepts private IP addresses.
     If the WAN address from the ISP is private (`10/8`, `172.16/12`), only the WAN firewall blocks strangers (OpenWrt
@@ -154,7 +154,7 @@ code, and `default-src 'none'` stays.
 The node sends the full state on every request; there are no partial responses. The path
 `/api/net/{slot}/state` answers for one town. Besides the fields below, every state has:
 
-- `api` — the version of the multi-town reply (`2`);
+- `api` — the multi-town reply version (`2`);
 - `slot` — the id of the town that the state describes;
 - `nets` — a short summary of every town of the node (see 1.11).
 
@@ -391,8 +391,8 @@ What each endpoint does:
 - **`link`** — the same as `meshtown open`. It returns sign-in URLs without changing the password, the sessions or
   earlier temporary tokens. If no password is set, the URLs have a new temporary token. If a password is set, the URLs
   have no token (`password_set:true`). Only the persistent token in the header works.
-- **`logout`** — closes the session of the request and erases the cookie; without a session it only erases the cookie.
-- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the session of the request.
+- **`logout`** — closes the request's session and erases the cookie; without a session it only erases the cookie.
+- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the request's session.
 
 **Attempt limiter** — by client IP address, separately for each IP address:
 
@@ -415,7 +415,7 @@ What each endpoint does:
 ### 1.11 Towns: `/api/net/{slot}`, `/api/nets`, `/api/overview`
 
 A town number (the town's number in this node's list) stands for one town that the node works with. Its id is six
-characters `[a-z2-7]`. The id of the primary town is `main`. A town number may be empty: it waits for a town key (see
+characters `[a-z2-7]`. The primary town's id is `main`. A town number may be empty: it waits for a town key (see
 `network/join` and `network/create`).
 
 **Route classes.** The town routes exist twice: under `/api` for the primary town and under
@@ -428,7 +428,7 @@ All other routes are process routes and exist once, without a prefix. `/api/net/
 `not_found`), because the log belongs to the process. To filter the log, use `?net=`. The path of a town number that
 someone left, or of a town number that does not exist, gives 404 `unknown_net`.
 
-**`NetBrief`** — the short form of one town, used in `nets`:
+**`NetBrief`** — one town's short form, used in `nets`:
 
 | Field | Meaning |
 |---|---|
@@ -483,7 +483,7 @@ leaving in the town (if it has one), and then removes the town number:
   the neighbor.
 - The primary town stays as an empty town number with a new node identity. The node removes its key and its shared ports
   from the settings file and moves its files to `nets/left-main-<time>/`. The page needs no
-  restart. After a process restart, the name of the page cookie changes, so the person must sign in again.
+  restart. After a process restart, the page cookie's name changes, so the person must sign in again.
 - The answer is 200 `{"left":bool,"announced":bool,"nets":[…]}` plus the member list fields of the other `members/*`
   replies (`me`, `members`, `counts`, …; with no members and zero counts when the town number had no town or is
   broken). `left` is `true` when the node wrote the record (`false` when the node was
