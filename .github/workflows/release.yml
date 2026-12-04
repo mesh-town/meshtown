@@ -53,10 +53,18 @@ jobs:
           {"target": "x86_64-pc-windows-msvc", "os": "windows-latest", "zig": false}
         ]
 
+  # The desktop window for Linux, built on Debian 12. The .deb packages and the dist archives wait for it.
+  window-linux:
+    name: window (Linux)
+    needs: check-tag
+    uses: ./.github/workflows/linux-window.yml
+    with:
+      version: ${{ needs.check-tag.outputs.version }}
+
   # Publishes the release in this repository. The other jobs wait for it.
   publish:
     name: publish release
-    needs: [check-tag, build]
+    needs: [check-tag, build, window-linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -132,7 +140,7 @@ jobs:
 
   dist-release:
     name: release in the distribution repository
-    needs: [check-tag, build, windows-installer]
+    needs: [check-tag, build, window-linux, windows-installer]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -224,7 +232,7 @@ jobs:
 
   dist:
     name: Distribution repository
-    needs: [check-tag, publish, android, flatpak, windows-installer]
+    needs: [check-tag, publish, window-linux, android, flatpak, windows-installer]
     # A failed Android build, or a failed Flatpak build or signing, must not stop the other systems: android/ or
     # linux/flatpak/ is then left as it is.
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
@@ -274,7 +282,8 @@ jobs:
           cp "unpacked/meshtown-cli-${VERSION}-${win}/meshtown-cli.exe" "dist-src/windows/meshtown-cli-${VERSION}.exe"
           cp "assets/meshtown-setup-${VERSION}.exe" "dist-src/windows/meshtown-setup-${VERSION}.exe"
           for arch in x86_64 aarch64; do
-            cp "assets/meshtown-${VERSION}-${arch}-unknown-linux-musl.tar.gz" "dist-src/linux/meshtown-linux-${arch}-${VERSION}.tar.gz"
+            scripts/release/dist/add_window.sh "assets/meshtown-${VERSION}-${arch}-unknown-linux-musl.tar.gz" \
+              "assets/meshtown-window-${VERSION}-${arch}-unknown-linux-gnu.tar.gz" "dist-src/linux/meshtown-linux-${arch}-${VERSION}.tar.gz"
             cp "assets/meshtown-cli-${VERSION}-${arch}-unknown-linux-musl.tar.gz" "dist-src/linux/meshtown-cli-linux-${arch}-${VERSION}.tar.gz"
           done
           umask 077

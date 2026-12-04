@@ -13,6 +13,7 @@ curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh
 ```
 
 The script needs no root. It installs the program into `~/.local/bin` and runs the node as a systemd user service.
+The window of the app needs the `libwebkit2gtk-4.1-0` library. Without it, the app opens the page in the browser.
 Run it again to update. To remove Mesh Town, run `curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh -s -- --uninstall`.
 
 On a Steam Deck the service also runs in game mode. The tray icon shows only in desktop mode.

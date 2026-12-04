@@ -118,6 +118,35 @@ git clone -q "file://$stray_remote" "$tmp/stray-after"
 [ ! -e "$tmp/stray-after/macos/MeshTown-macos-arm64-0.3.1.zip" ] || fail "stray versioned copies are removed from macos"
 [ ! -e "$tmp/stray-after/windows/meshtown-0.3.1.exe" ] || fail "stray versioned copies are removed from all folders"
 
+# Both packages carry the window program.
+window_debs_test() { # window_debs_test <debian-dir>
+  local arch
+  for arch in amd64 arm64; do
+    python3 - "$1/meshtown_$arch.deb" <<'PY' || fail "meshtown_$arch.deb has no meshtown-window"
+import gzip, io, sys, tarfile
+raw = open(sys.argv[1], "rb").read()
+pos = 8
+while pos + 60 <= len(raw):
+    name = raw[pos:pos + 16].decode().strip().rstrip("/")
+    size = int(raw[pos + 48:pos + 58])
+    if name == "data.tar.gz":
+        names = tarfile.open(fileobj=io.BytesIO(gzip.decompress(raw[pos + 60:pos + 60 + size]))).getnames()
+        sys.exit(0 if "./usr/bin/meshtown-window" in names else 1)
+    pos += 60 + size + size % 2
+sys.exit(1)
+PY
+  done
+}
+
+# Without the window archive build_debs.sh stops and names the missing file.
+missing_window_test() {
+  local err code=0
+  find "$tmp/assets" -name 'meshtown-window-*' -delete
+  err="$("$here/build_debs.sh" "$tmp/assets" "$tmp/none" 0.3.13 2>&1)" || code=$?
+  [ "$code" != 0 ] || fail "build_debs.sh accepted a missing window archive"
+  case "$err" in *missing*meshtown-window*) ;; *) fail "no 'missing' line for the window: $err" ;; esac
+}
+
 # The apt repository: linux/debian/ built from fake archives, signed with a throwaway key.
 debian_test() {
   local py="$here/../../../platforms/linux/build/debian" keys="$tmp/keys" v arch rust remote head dclone
@@ -141,6 +170,11 @@ debian_test() {
         printf '#!/bin/sh\necho fake %s\n' "$1" > "$tmp/bin/pkg/meshtown-$1-$rust-unknown-linux-musl/meshtown"
         chmod +x "$tmp/bin/pkg/meshtown-$1-$rust-unknown-linux-musl/meshtown"
         tar czf "$tmp/assets/meshtown-$1-$rust-unknown-linux-musl.tar.gz" -C "$tmp/bin/pkg" .
+        rm -rf "$tmp/bin/wpkg"
+        mkdir -p "$tmp/bin/wpkg/meshtown-window-$1-$rust-unknown-linux-gnu"
+        printf '#!/bin/sh\necho window %s\n' "$1" > "$tmp/bin/wpkg/meshtown-window-$1-$rust-unknown-linux-gnu/meshtown-window"
+        chmod +x "$tmp/bin/wpkg/meshtown-window-$1-$rust-unknown-linux-gnu/meshtown-window"
+        tar czf "$tmp/assets/meshtown-window-$1-$rust-unknown-linux-gnu.tar.gz" -C "$tmp/bin/wpkg" .
       done
       "$here/build_debs.sh" "$tmp/assets" "$tmp/src/linux/debian" "$1" > /dev/null
     fi
@@ -156,6 +190,8 @@ debian_test() {
     [ ! -f "$d/pool/main/m/meshtown/meshtown_0.3.9_$arch.deb" ] || fail "pool keeps 0.3.9 $arch"
     cmp "$d/meshtown_$arch.deb" "$d/pool/main/m/meshtown/meshtown_0.3.13_$arch.deb" || fail "meshtown_$arch.deb is not the newest"
   done
+  window_debs_test "$d"
+  missing_window_test
   gpgv --keyring "$keys/meshtown.gpg" "$d/dists/stable/InRelease" > /dev/null 2>&1 || fail "InRelease does not verify"
   grep -q "meshtown_0.3.13_amd64.deb" "$d/README.md" || fail "debian/README.md lacks 0.3.13"
   sums_check "$d" || fail "SHA256SUMS in linux/debian"
@@ -245,5 +281,8 @@ F
   unset MESHTOWN_APT_KEY MESHTOWN_FLATPAK_REPO_SCRIPT
 }
 flatpak_test
+
+# The archive for the install script carries the window program (a Makefile target would be outside this folder).
+"$here/add_window_test.sh" > /dev/null || fail "add_window_test"
 
 echo "publish_test: ok"

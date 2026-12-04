@@ -1,0 +1,73 @@
+name: linux-window
+
+# Builds the desktop window for Linux (amd64, arm64) against the web view libraries of Debian 12, so that the
+# program runs on Debian 12 and on newer systems. Uploads each archive as an asset-<name> artifact.
+# Called by the release and build workflows.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Package version, for example 0.2.7
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  window:
+    name: window (${{ matrix.rust }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    container: debian:12
+    # In a container the default shell is sh (dash in Debian), which has no pipefail.
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, rust: x86_64}
+          - {os: ubuntu-24.04-arm, rust: aarch64}
+    env:
+      VERSION: ${{ inputs.version }}
+      NAME: meshtown-window-${{ inputs.version }}-${{ matrix.rust }}-unknown-linux-gnu
+    steps:
+      - name: Install build tools and web view libraries
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates curl git pkg-config \
+            libwebkit2gtk-4.1-dev libgtk-3-dev
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: window-debian12-${{ matrix.rust }}
+      # The release build has no dylib crate type (it is only for the fast local loop) and remaps source paths.
+      - name: Build the window
+        run: |
+          set -euo pipefail
+          sed -i '/^crate-type = /d' core/Cargo.toml
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$GITHUB_WORKSPACE=/src"
+          cargo build --release --locked -p meshtown-window
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p "out/$NAME"
+          cp target/release/meshtown-window LICENSE "out/$NAME/"
+          tar czf "out/$NAME.tar.gz" -C out "$NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-window-${{ matrix.rust }}-unknown-linux-gnu
+          path: out/${{ env.NAME }}.tar.gz
+          if-no-files-found: error

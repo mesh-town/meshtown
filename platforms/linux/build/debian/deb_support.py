@@ -122,13 +122,17 @@ def prepared(test):
     return inputs
 
 
-def setup(test, arch="amd64", version=VERSION, with_license=True, binary_bytes=None) -> Opened:
+def setup(test, arch="amd64", version=VERSION, with_license=True, binary_bytes=None, with_window=False) -> Opened:
     """A built and opened package; every call gets a directory of its own."""
     inputs = prepared(test)
     if binary_bytes is not None:
         inputs.binary.write_bytes(binary_bytes)
+    window = None
+    if with_window:
+        window = inputs.tmp / "window"
+        window.write_bytes(b"window program\n")
     path = deb.build_deb(inputs.binary, version, arch, inputs.out, keyring=inputs.keyring,
-                         license_file=inputs.license if with_license else None)
+                         license_file=inputs.license if with_license else None, window=window)
     return Opened(path)
 
 

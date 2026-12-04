@@ -47,6 +47,26 @@ class Control(unittest.TestCase):
         # then
         self.assertEqual([k for k in fields if "Depends" in k], [], "the binary is static")
 
+    def test_window_adds_binary_and_recommends(self):
+        # given
+        built = setup(self, with_window=True)
+        # when
+        fields = control_fields(built.control_text())
+        # then
+        self.assertEqual(built.data_file_modes()["usr/bin/meshtown-window"], 0o755)
+        self.assertEqual(built.data_file("usr/bin/meshtown-window"), b"window program\n")
+        self.assertEqual(fields["Recommends"], "libwebkit2gtk-4.1-0")
+        self.assertEqual([k for k in fields if "Depends" in k], [])
+
+    def test_no_window_no_recommends(self):
+        # given
+        built = setup(self)
+        # when
+        fields = control_fields(built.control_text())
+        # then
+        self.assertNotIn("Recommends", fields)
+        self.assertNotIn("usr/bin/meshtown-window", built.data_file_modes())
+
     def test_installed_size_is_in_kibibytes_of_the_data(self):
         # given
         built = setup(self, binary_bytes=b"\0" * 10240)
