@@ -78,6 +78,13 @@ impl Core {
         self.quit.clone()
     }
 
+    /// A handle that raises the same request as the "Open" menu item; the platform loop keeps it for a reopen
+    /// of the application that does not come through the menu.
+    pub fn open_request(&self) -> impl Fn() + Send + Sync + 'static {
+        let tx = self.tx.clone();
+        move || tx.send(super::TrayCmd::Menu(super::MENU_OPEN.to_string()))
+    }
+
     /// `TrayCmd::MenuOpened`: asks the node poller for a snapshot now instead of at the next tick.
     pub(super) fn refresh_node(&self) {
         let _ = self.node_cmd_tx.send(NodeCmd::Refresh);
