@@ -1,6 +1,7 @@
 //! `meshtown-window`: the window with the node page. The tray starts it and writes commands to its
-//! standard input (see `command`). The address with the session token never goes through arguments
-//! or the environment.
+//! standard input (see `command`). The address from the input never goes through arguments or the
+//! environment. An own-origin address that the page sends to the browser does go to the browser as an
+//! argument, like the `open_url` call of the tray.
 //!
 //! Exit codes: 0 — the user closed the window or the input ended; 2 — the first line is not `open`
 //! with a loopback address; 3 — the web view cannot start.

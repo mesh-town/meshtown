@@ -47,6 +47,16 @@ pub fn is_web_link(url: &str) -> bool {
     plain && (url.starts_with("http://") || url.starts_with("https://"))
 }
 
+/// The navigation decision: true keeps `url` in the window. Any other address goes to `out` (the browser)
+/// and the window stays where it is.
+pub fn route(origin: Origin, url: &str, out: impl FnOnce(&str)) -> bool {
+    if origin.allows(url) {
+        return true;
+    }
+    out(url);
+    false
+}
+
 #[cfg(test)]
 #[path = "nav_tests.rs"]
 mod tests;

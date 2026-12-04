@@ -59,3 +59,26 @@ fn first_line_must_be_open() {
     let outside = Command::Open("https://example.org/".to_string());
     assert_eq!(Origin::from_first_command(&outside), None);
 }
+
+#[test]
+fn port_zero_is_not_an_origin() {
+    assert_eq!(Origin::parse("http://127.0.0.1:0/"), None);
+}
+
+#[test]
+fn control_and_backslash_go_out() {
+    assert_eq!(Origin::parse("http://127.0.0.1:7777/a\\b"), None);
+    assert_eq!(Origin::parse("http://127.0.0.1:7777/a b"), None);
+    assert_eq!(Origin::parse("http://127.0.0.1:7777/?token=t\nshow"), None);
+}
+
+#[test]
+fn route_keeps_own_origin_and_sends_rest_out() {
+    let o = origin();
+    let mut sent: Vec<String> = Vec::new();
+    assert!(route(o, "http://127.0.0.1:7777/x", |u| sent.push(u.to_string())));
+    assert!(sent.is_empty());
+    assert!(!route(o, "https://example.org/", |u| sent.push(u.to_string())));
+    assert_eq!(sent, vec!["https://example.org/".to_string()]);
+    assert!(!route(o, "http://127.0.0.1:7777@evil.example/", |_| {}));
+}

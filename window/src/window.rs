@@ -10,7 +10,7 @@ use tao::window::{Window, WindowBuilder};
 use wry::{NewWindowResponse, WebView, WebViewBuilder};
 
 use crate::command::{self, Command};
-use crate::nav::Origin;
+use crate::nav::{self, Origin};
 use crate::{browser, log};
 
 /// Exit code: the web view cannot start (no web view runtime, no display).
@@ -118,7 +118,7 @@ fn build_webview(window: &Window, origin: Origin, first_url: &str) -> WebView {
         .with_user_agent(user_agent())
         .with_clipboard(true)
         .with_devtools(false)
-        .with_navigation_handler(move |url| route(origin, &url))
+        .with_navigation_handler(move |url| nav::route(origin, &url, route_out))
         .with_new_window_req_handler(|url, _| {
             route_out(&url);
             NewWindowResponse::Deny
@@ -146,15 +146,6 @@ fn attach(builder: WebViewBuilder, window: &Window) -> wry::Result<WebView> {
 #[cfg(not(all(unix, not(target_os = "macos"))))]
 fn attach(builder: WebViewBuilder, window: &Window) -> wry::Result<WebView> {
     builder.build(window)
-}
-
-/// The navigation handler: true keeps the address in the window, false sends it to the browser.
-fn route(origin: Origin, url: &str) -> bool {
-    if origin.allows(url) {
-        return true;
-    }
-    route_out(url);
-    false
 }
 
 fn route_out(url: &str) {

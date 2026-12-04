@@ -2,10 +2,15 @@
 
 /// Opens `url` in the default browser. The error text never contains the link.
 pub fn open(url: &str) -> Result<(), String> {
+    open_with(url, open_os)
+}
+
+/// The same with a replaceable system call: `spawn` runs only for a plain web link.
+fn open_with(url: &str, spawn: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
     if !crate::nav::is_web_link(url) {
         return Err("not a web link".to_string());
     }
-    open_os(url)
+    spawn(url)
 }
 
 #[cfg(not(windows))]
@@ -65,3 +70,7 @@ fn open_os(url: &str) -> Result<(), String> {
         Err(format!("ShellExecuteW returned {}", result as isize))
     }
 }
+
+#[cfg(test)]
+#[path = "browser_tests.rs"]
+mod tests;

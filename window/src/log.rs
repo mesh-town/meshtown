@@ -14,7 +14,12 @@ pub fn line(text: &str) {
 
 /// Writes one journal line about an address, without the query.
 pub fn about_url(text: &str, url: &str) {
-    line(&format!("{text}: {}", redact(url)));
+    line(&url_line(text, url));
+}
+
+/// The journal text about an address, without the query and fragment.
+pub fn url_line(text: &str, url: &str) -> String {
+    format!("{text}: {}", redact(url))
 }
 
 #[cfg(test)]
