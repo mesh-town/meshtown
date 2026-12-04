@@ -9,16 +9,23 @@ use crate::gui::tray::app::view::NodeState;
 type Log = Arc<Mutex<Vec<String>>>;
 
 fn sender() -> (Box<dyn Fn(View) + Send>, Log) {
+    sender_with(false)
+}
+
+fn sender_with(open: bool) -> (Box<dyn Fn(View) + Send>, Log) {
     let log: Log = Arc::default();
     let sink = log.clone();
-    let send = view_sender(move |cmd| {
-        let line = match cmd {
-            TrayCmd::Update(_) => "update".to_string(),
-            TrayCmd::Menu(id) => format!("menu:{id}"),
-            _ => "other".to_string(),
-        };
-        sink.lock().unwrap().push(line);
-    });
+    let send = view_sender(
+        move |cmd| {
+            let line = match cmd {
+                TrayCmd::Update(_) => "update".to_string(),
+                TrayCmd::Menu(id) => format!("menu:{id}"),
+                _ => "other".to_string(),
+            };
+            sink.lock().unwrap().push(line);
+        },
+        open,
+    );
     (send, log)
 }
 
@@ -81,4 +88,16 @@ fn latch_survives_a_net_flap() {
     send(ready(NetLink::Joined));
     send(ready(NetLink::NoNetwork));
     assert_eq!(lines(&log), ["update", "menu:open", "update", "update"]);
+}
+
+#[test]
+fn open_flag_opens_page_in_town() {
+    let (send, log) = sender_with(true);
+    send(ready(NetLink::Connecting));
+    send(ready(NetLink::NoNetwork));
+    let menus = lines(&log)
+        .iter()
+        .filter(|l| l.starts_with("menu:"))
+        .count();
+    assert_eq!(menus, 1);
 }

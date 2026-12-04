@@ -199,7 +199,11 @@ pub(crate) fn with_default_subcommand(
 ) -> Vec<OsString> {
     let mut args: Vec<OsString> = args.into_iter().collect();
     if args.len() == 1 {
-        args.push(OsString::from(if has_tray { "tray" } else { "--help" }));
+        if has_tray {
+            args.extend(["tray", "--open"].map(OsString::from));
+        } else {
+            args.push(OsString::from("--help"));
+        }
     }
     args
 }

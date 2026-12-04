@@ -20,6 +20,12 @@ impl TrayBackend for TestTray {
         Ok(())
     }
 
+    fn open_page(&self, url: &str) -> Result<(), String> {
+        self.open_url(url)
+    }
+
+    fn close_window(&self) {}
+
     fn copy_to_clipboard(&self, _text: &str) -> Result<(), &'static str> {
         Ok(())
     }

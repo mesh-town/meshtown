@@ -27,6 +27,9 @@ pub struct TrayArgs {
     /// Node options, as for meshtown run; written after --.
     #[arg(last = true, value_name = "RUN_OPTIONS")]
     run_args: Vec<OsString>,
+    /// Show the window when the page is ready; when a tray runs already, ask it to show its window.
+    #[arg(long)]
+    pub(crate) open: bool,
 }
 
 #[path = "run_env.rs"]
@@ -43,6 +46,7 @@ pub fn run_tray(
 ) -> ! {
     preflight();
     let (settings, token_path) = read_config_or_exit(g.config.as_deref());
+    let _tray_lock = claim_tray(&token_path, args.open);
     refresh_autostart();
     let port = g.web_port.unwrap_or(settings.process.web_port);
     let _ = PAGE_PORT_AND_TOKEN_PATH.set((port, token_path.clone()));
@@ -51,6 +55,8 @@ pub fn run_tray(
     let (node_tx, node_rx) = tokio::sync::mpsc::unbounded_channel::<NodeCmd>();
     let (tx, core) = crate::gui::tray::channel(quit.clone(), page_url, node_tx, tray);
     let send = tx.clone();
+    let show_tx = tx.clone();
+    crate::gui::tray::spawn_show_watcher(config_dir(&token_path), move |cmd| show_tx.send(cmd));
     let env = build_poll_env(
         (port, token_path),
         (&settings, &args, g),
@@ -61,6 +67,26 @@ pub fn run_tray(
     );
     spawn_poller(env, move |cmd| tx.send(cmd));
     crate::gui::tray::run(core)
+}
+
+/// The folder of the settings file; `token_path` lies in it.
+fn config_dir(token_path: &Path) -> PathBuf {
+    match token_path.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
+/// One tray per configuration folder. Another tray runs: this process asks it for the window (`--open`)
+/// and exits with code 0.
+fn claim_tray(token_path: &Path, open: bool) -> Option<crate::config::config_file::FileLock> {
+    match crate::gui::tray::enter_single(&config_dir(token_path), open) {
+        crate::gui::tray::Entry::Run(lock) => lock,
+        crate::gui::tray::Entry::Exit => {
+            say("the tray runs already; this process exits");
+            exit_now(0);
+        }
+    }
 }
 
 /// A headless environment: without a multi-threaded runtime or graphics the tray does not start.

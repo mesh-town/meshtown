@@ -22,4 +22,18 @@ pub trait TrayBackend: Sync {
     /// Shows a system notification. Called from a short-lived worker thread, never from the event loop;
     /// may block. The error is a ready-made reason for the log.
     fn notify(&self, title: &str, body: &str) -> Result<(), &'static str>;
+
+    /// Opens a page of the node: in the desktop window when there is one, else in the browser.
+    /// Called from the event loop thread on a menu click.
+    fn open_page(&self, url: &str) -> Result<(), String> {
+        if super::window_child::open_in_window(url) {
+            return Ok(());
+        }
+        self.open_url(url)
+    }
+
+    /// The tray quits: closes the desktop window.
+    fn close_window(&self) {
+        super::window_child::close_window();
+    }
 }

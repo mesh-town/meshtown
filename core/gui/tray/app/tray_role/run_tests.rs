@@ -21,6 +21,7 @@ fn parse(argv: &[&str]) -> Result<TrayArgs, clap::Error> {
 fn child_args_empty_is_run() {
     let args = TrayArgs {
         run_args: Vec::new(),
+        open: false,
     };
     assert_eq!(
         child_args(&args, &Globals::default()),
