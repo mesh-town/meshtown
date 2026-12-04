@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "platforms/macos", "platforms/windows", "platforms/linux"]
+members = ["core", "window", "platforms/macos", "platforms/windows", "platforms/linux"]
 default-members = ["core"]
 # Scratch clones (for example the Android build's tun2proxy checkout) live under .tmp/ and are not members.
 exclude = [".tmp", "third_party"]
@@ -8,7 +8,7 @@ exclude = [".tmp", "third_party"]
 # Keep this the first table with a version line: release scripts read the first
 # "version =" line of this file.
 [workspace.package]
-version = "0.3.524"
+version = "0.3.527"
 edition = "2021"
 rust-version = "1.94"
 publish = false

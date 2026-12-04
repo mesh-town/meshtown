@@ -35,7 +35,7 @@ The [`debian/`](debian/README.md) folder is an apt repository with a signed `.de
 flatpak install --user https://mesh-town.github.io/meshtown-dist/linux/flatpak/io.github.mesh_town.MeshTown.flatpakref
 ```
 
-Update with `flatpak update`. The Flatpak repository is signed. On a Steam Deck the node runs only while the tray app is
+The Flatpak package exists for x86_64 and aarch64. Update with `flatpak update`. The Flatpak repository is signed. On a Steam Deck the node runs only while the tray app is
 open. For game mode, use the install script above.
 
 ## Files
