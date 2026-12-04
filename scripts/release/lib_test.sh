@@ -114,6 +114,18 @@ farm_links_third_party() {
   [ -f "$farm/third_party/vend/Cargo.toml" ] || fail "farm_third_party: vendored manifest not reachable"
 }
 
+farm_links_window() {
+  local tree="$tmp/wtree" farm="$tmp/farm6"
+  make_tree "$tree"
+  mkdir -p "$tree/window/src"
+  printf '[package]\nname = "w"\nversion.workspace = true\n' > "$tree/window/Cargo.toml"
+  in_lib "$tree" "build_farm_no_dylib '$farm' >/dev/null"
+  in_lib "$tree" "build_farm_no_dylib '$farm' >/dev/null"
+  [ -L "$farm/window" ] || fail "farm_window: not a link"
+  [ "$(readlink "$farm/window")" = "$tree/window" ] || fail "farm_window: points elsewhere"
+  [ -f "$farm/window/Cargo.toml" ] || fail "farm_window: manifest not reachable"
+}
+
 farm_needs_core() {
   mkdir -p "$tmp/nocore"
   printf '[workspace]\n[workspace.package]\nversion = "1.0.0"\n' > "$tmp/nocore/Cargo.toml"
@@ -135,7 +147,7 @@ wintun_fetch_rejects_bad_hash() {
 }
 
 for t in version_from_workspace_package root_is_required manifest_copy_has_no_crate_type farm_layout farm_layout_with_platforms \
-  farm_rerun_drops_stale_entries farm_links_third_party farm_needs_core wintun_fetch_rejects_bad_hash; do
+  farm_rerun_drops_stale_entries farm_links_third_party farm_links_window farm_needs_core wintun_fetch_rejects_bad_hash; do
   "$t"
   echo "ok: $t"
 done
