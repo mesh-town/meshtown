@@ -2,7 +2,7 @@
 Type=Application
 Name=Mesh Town
 Comment=Reach your devices from anywhere
-Exec=meshtown tray
+Exec=meshtown
 Icon=io.github.mesh_town.MeshTown
 Terminal=false
 Categories=Network;

@@ -25,6 +25,8 @@ permissions:
 env:
   APP_ID: io.github.mesh_town.MeshTown
   FLATHUB: https://dl.flathub.org/repo/flathub.flatpakrepo
+  # The window needs WebKitGTK, which only the GNOME runtime has. Keep in step with GNOME_VERSION of manifest.py.
+  GNOME_VERSION: "50"
 
 jobs:
   bundle:
@@ -43,12 +45,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
       - name: Install Flatpak
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub "$FLATHUB"
+          flatpak install --user -y flathub "org.gnome.Platform//$GNOME_VERSION" "org.gnome.Sdk//$GNOME_VERSION"
       # Ubuntu 24.04 blocks the user namespaces of bwrap.
       - name: Allow user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -61,8 +65,20 @@ jobs:
             echo "cannot read version from Cargo.toml" >&2
             exit 1
           fi
+          # Release notes: the merge titles since the previous tag. Without a previous tag, the metainfo has no notes.
+          if tag=$(git describe --tags --exact-match 2>/dev/null); then
+            previous=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
+          else
+            tag=HEAD
+            previous=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          fi
+          notes=()
+          if [ -n "$previous" ]; then
+            scripts/release/notes.sh "$previous" "$tag" metainfo > "$dir/notes.xml"
+            notes=(--notes "$dir/notes.xml")
+          fi
           "$dir/cargo-sources.sh"
-          python3 "$dir/manifest.py" --version "$version" --date "$(date -u +%F)" --local "$PWD" > "$dir/$APP_ID.json"
+          python3 "$dir/manifest.py" --version "$version" --date "$(date -u +%F)" "${notes[@]}" --local "$PWD" > "$dir/$APP_ID.json"
           flatpak-builder --user --install-deps-from=flathub --default-branch=stable --repo=repo --force-clean build "$dir/$APP_ID.json"
           mkdir -p out
           flatpak build-bundle repo "out/meshtown-${{ matrix.arch }}.flatpak" "$APP_ID" stable --runtime-repo="$FLATHUB"
