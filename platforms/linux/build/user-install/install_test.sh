@@ -85,7 +85,7 @@ test_install_x86_64() {
   [ "$("$home/.local/bin/meshtown")" = "fake x86_64 one" ] || fail "x86_64: wrong program"
   [ -f "$home/.config/systemd/user/meshtown.service" ] || fail "x86_64: no service"
   grep -q "^ExecStart=$home/.local/bin/meshtown run$" "$home/.config/systemd/user/meshtown.service" || fail "x86_64: ExecStart"
-  grep -q "^Exec=$home/.local/bin/meshtown tray$" "$home/.local/share/applications/meshtown.desktop" || fail "x86_64: menu entry"
+  grep -q "^Exec=$home/.local/bin/meshtown$" "$home/.local/share/applications/meshtown.desktop" || fail "x86_64: menu entry"
   [ -f "$home/.local/share/icons/hicolor/scalable/apps/meshtown.svg" ] || fail "x86_64: no icon"
   grep -q -- "--user daemon-reload" "$tmp/systemctl.log" || fail "x86_64: no daemon-reload"
   grep -q -- "--user enable" "$tmp/systemctl.log" || fail "x86_64: no enable"

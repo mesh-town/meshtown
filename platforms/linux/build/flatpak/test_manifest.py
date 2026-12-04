@@ -6,6 +6,8 @@ Run from the tree root: python3 -m unittest discover -s platforms/linux/build/fl
 import contextlib
 import io
 import re
+import shlex
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -89,14 +91,43 @@ class ManifestTests(unittest.TestCase):
 
     def test_finish_args(self):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
-        self.assertEqual(args[:6], [
-            "--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11",
-            "--talk-name=org.kde.StatusNotifierWatcher", "--talk-name=org.freedesktop.Notifications",
-        ])
+        self.assertEqual(args[:4], ["--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11"])
+        self.assertEqual(args[5:7], ["--talk-name=org.kde.StatusNotifierWatcher", "--talk-name=org.freedesktop.Notifications"])
         # Flathub refuses the wildcard org.kde.*: the name is exact.
-        self.assertEqual(args[6:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
+        self.assertEqual(args[7:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
         for bad in ("--filesystem=*", "--socket=session-bus", "--device=all"):
             self.assertNotIn(bad, args)
+
+    def test_runtime_is_gnome(self):
+        built = manifest.build_manifest(V + ["--local", "/r"])
+        self.assertEqual(built["runtime"], "org.gnome.Platform")
+        self.assertEqual(built["sdk"], "org.gnome.Sdk")
+        self.assertIn("org.freedesktop.Sdk.Extension.rust-stable", built["sdk-extensions"])
+
+    def test_finish_args_has_dri(self):
+        self.assertIn("--device=dri", manifest.build_manifest(V + ["--local", "/r"])["finish-args"])
+
+    def test_installs_window_binary(self):
+        commands = app_module(V + ["--local", "/r"])["build-commands"]
+        self.assertIn("-p meshtown-window", " ".join(commands))
+        self.assertTrue(any(c.endswith(" /app/bin/meshtown-window") for c in commands))
+
+    def test_notes_go_into_release(self):
+        notes = "<description>\n<ul><li>Fish &amp; chips | more</li></ul>\n</description>\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes.xml"
+            path.write_text(notes, encoding="utf-8")
+            command = app_module(V + ["--notes", str(path), "--local", "/r"])["build-commands"][1]
+        script = shlex.split(command)[2]
+        self.assertIn('<release version="0.9.1" date="2027-01-02"><description>', script)
+        self.assertIn("Fish \\&amp; chips \\| more", script)
+        self.assertTrue(script.endswith("</description></release>|"))
+        self.assertTrue(command.endswith(METAINFO.name))
+
+    def test_no_notes_keeps_release_line(self):
+        command = app_module(V + ["--local", "/r"])["build-commands"][1]
+        self.assertIn('"/>|<release version="0.9.1" date="2027-01-02"/>|', command)
+        self.assertNotIn("</release>", command)
 
     def test_metainfo_ids_match(self):
         root = ET.parse(HERE / f"{APP_ID}.metainfo.xml").getroot()

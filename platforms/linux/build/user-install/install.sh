@@ -95,7 +95,7 @@ cat > "$entry" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Mesh Town
-Exec=$bin tray
+Exec=$bin
 Icon=meshtown
 Categories=Network;
 Terminal=false
