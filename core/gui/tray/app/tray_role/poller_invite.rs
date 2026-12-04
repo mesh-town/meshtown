@@ -1,7 +1,7 @@
 //! "Invite a member": the poller takes an invite from the node, puts it on the clipboard
 //! and shows the outcome in the menu item for `PollTiming.note_visible_for`. The invite string is a secret: it lives
 //! only in local variables of this file and goes only into `copy`; it never reaches the log, `Debug`, the error
-//! text or the tray channel — only ready-made reason constants go out.
+//! text or the tray channel — only ready-made reason constants and the refusal text of the node go out.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -21,6 +21,9 @@ use super::poller::Poller;
 /// Deadline for a clipboard write: the clipboard program may hang.
 const CLIP_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// At most this many node texts are kept; a further new text gives `REASON_NO_ANSWER`.
+const NODE_REASONS_MAX: usize = 16;
+
 /// Node refusal texts seen so far. A reason is `&'static str`; the node has few texts, so each one is kept once.
 static NODE_REASONS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
@@ -29,6 +32,9 @@ fn node_reason(message: &str) -> &'static str {
     let mut seen = NODE_REASONS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(known) = seen.iter().find(|known| **known == message) {
         return known;
+    }
+    if seen.len() >= NODE_REASONS_MAX {
+        return REASON_NO_ANSWER;
     }
     let kept: &'static str = Box::leak(message.to_string().into_boxed_str());
     seen.push(kept);
