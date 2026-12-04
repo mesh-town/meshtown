@@ -24,7 +24,7 @@ max=8
 # titles: the merge titles between the tags, newest first, at most $max.
 titles() {
   git log --first-parent --format=%s "$from..$to" |
-    sed -n 's/^Version [0-9][0-9.]*: //p' | head -n "$max"
+    sed -n 's/^Version [0-9][0-9.]*: //p' | awk -v max="$max" 'NR <= max'
 }
 
 # xml_escape: escapes & < > in each line of stdin.
