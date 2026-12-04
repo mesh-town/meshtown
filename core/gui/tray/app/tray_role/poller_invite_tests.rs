@@ -13,7 +13,7 @@ use serde_json::json;
 use crate::gui::tray::app::local_api::tests::{start_fake, temp_dir};
 use crate::gui::tray::app::tray_actions::InviteNote;
 use crate::gui::tray::app::tray_texts::{
-    REASON_CLIP_FAILED, REASON_JOINING, REASON_NOT_ADMIN, REASON_NO_ANSWER, REASON_NO_TOOL,
+    REASON_CLIP_FAILED, REASON_NOT_ADMIN, REASON_NO_ANSWER, REASON_NO_TOOL,
 };
 use crate::gui::tray::NodeCmd;
 
@@ -28,9 +28,15 @@ fn invite_from_ok_gives_string() {
 }
 
 #[test]
-fn invite_from_409_is_joining() {
+fn busy_reply_shows_node_message() {
+    let reply = Ok(Reply::Busy("you haven't joined a town yet".to_string()));
+    assert_eq!(invite_from(&reply), Err("you haven't joined a town yet"));
+}
+
+#[test]
+fn invite_from_409_without_message_is_no_answer() {
     let reply = Ok(Reply::OtherStatus(409));
-    assert_eq!(invite_from(&reply), Err(REASON_JOINING));
+    assert_eq!(invite_from(&reply), Err(REASON_NO_ANSWER));
 }
 
 #[test]
@@ -40,9 +46,9 @@ fn invite_from_not_admin_gives_its_own_reason() {
 }
 
 #[test]
-fn invite_from_not_admin_is_not_joining() {
+fn invite_from_not_admin_is_not_busy() {
     let reply = Ok(Reply::NotAdmin);
-    assert_ne!(invite_from(&reply), Err(REASON_JOINING));
+    assert_ne!(invite_from(&reply), Err("you haven't joined a town yet"));
 }
 
 #[test]
@@ -143,7 +149,7 @@ async fn second_click_restarts_timer() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn busy_node_shows_joining() {
+async fn busy_node_shows_its_message() {
     let (handle, mut rig) = foreign_rig("invite-busy", None).await;
 
     rig.cmd(NodeCmd::CopyInvite(None));
@@ -151,7 +157,10 @@ async fn busy_node_shows_joining() {
         .probe
         .invite("Failed", |n| matches!(n, InviteNote::Failed(_)));
 
-    assert_eq!(note, InviteNote::Failed(REASON_JOINING));
+    assert_eq!(
+        note,
+        InviteNote::Failed("the node is still joining the town")
+    );
     assert!(
         rig.clip.lock().unwrap().copied.is_empty(),
         "the stub must not be called"

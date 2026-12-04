@@ -12,6 +12,8 @@ pub(crate) enum Reply {
     Stopping,
     /// 409 `not_admin`: the network lets only its admins do this.
     NotAdmin,
+    /// 409 `busy`: the node refuses for now and says why in `message`.
+    Busy(String),
     OtherStatus(u16),
 }
 

@@ -28,8 +28,6 @@ pub(crate) fn quit_text() -> String {
 
 // ---- Reasons for an invite or checkbox failure ----
 
-/// The node answered 409: it is still joining the town.
-pub(crate) const REASON_JOINING: &str = "This computer is still joining your town";
 /// The node answered 409 `not_admin`: only admins of the town issue invites.
 pub(crate) const REASON_NOT_ADMIN: &str = "only admins can invite to this town";
 /// Other node answers and network failures.

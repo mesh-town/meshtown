@@ -73,6 +73,16 @@ mod conflict {
     }
 
     #[test]
+    fn busy_409_keeps_node_message() {
+        let body = br#"{"error":"busy","message":"you haven't joined a town yet"}"#;
+
+        match reply_from_response(409, body) {
+            Reply::Busy(text) => assert_eq!(text, "you haven't joined a town yet"),
+            other => panic!("expected Busy, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn classify_409_without_body_is_other() {
         assert!(matches!(
             reply_from_response(409, b""),

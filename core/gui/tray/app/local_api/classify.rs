@@ -1,6 +1,6 @@
 //! Response → `Reply` per the contract (`docs/WEB-API.md`): 200 with a JSON object body → `Ok`; any other 200 →
 //! `OtherStatus(200)`; 202 → `Accepted`; 401 → `Unauthorized`; 503 with `error == "stopping"` in the body →
-//! `Stopping`; 409 with `error == "not_admin"` → `NotAdmin`; anything else, including 403 `bad_host`/`bad_origin`, → `OtherStatus(code)`.
+//! `Stopping`; 409 with `error == "not_admin"` → `NotAdmin`; 409 with `error == "busy"` and a `message` → `Busy(message)`; anything else, including 403 `bad_host`/`bad_origin`, → `OtherStatus(code)`.
 
 use serde_json::Value;
 
@@ -27,14 +27,20 @@ pub(crate) fn reply_from_response(status: u16, body: &[u8]) -> Reply {
 struct ErrorBody {
     #[serde(deserialize_with = "lenient::opt_string")]
     error: Option<String>,
+    #[serde(deserialize_with = "lenient::opt_string")]
+    message: Option<String>,
 }
 
-/// A 409 with `error == "not_admin"` means the network lets only admins do this; any other 409 stays `OtherStatus(409)`.
+/// A 409 with `error == "not_admin"` means the network lets only admins do this; `busy` with a message gives `Busy`; any other 409 stays `OtherStatus(409)`.
 fn conflict_or_other(body: &[u8]) -> Reply {
     let value = serde_json::from_slice::<Value>(body).unwrap_or(Value::Null);
     let error: ErrorBody = lenient::from_object(&value);
     match error.error.as_deref() {
         Some("not_admin") => Reply::NotAdmin,
+        Some("busy") => match error.message.filter(|m| !m.is_empty()) {
+            Some(message) => Reply::Busy(message),
+            None => Reply::OtherStatus(409),
+        },
         _ => Reply::OtherStatus(409),
     }
 }
