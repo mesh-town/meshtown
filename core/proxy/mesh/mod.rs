@@ -10,4 +10,5 @@ pub(super) mod page_connected;
 pub(super) mod page_html;
 pub(super) mod page_serve;
 pub(super) mod page_texts;
+pub(super) mod page_tls;
 pub(crate) mod probe;

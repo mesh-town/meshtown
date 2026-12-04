@@ -2,6 +2,7 @@ use super::*;
 use crate::proxy::mesh::page::{render_page, MeshPage, PageKind};
 use crate::proxy::mesh::probe::ProbeBoard;
 use crate::transport::net::{BoxRecv, BoxSend};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::Instant;
@@ -155,36 +156,65 @@ mod request_head {
         use super::*;
 
         #[tokio::test(start_paused = true)]
-        async fn first_byte_0x16_closes_without_a_single_byte() {
+        async fn tls_client_gets_the_page() {
             // given
-            let mut client = setup();
+            let client = setup();
 
             // when
-            client
-                .write(&[0x16, 0x03, 0x01, 0x00, 0x05, 0x01, 0x00])
-                .await;
-            let answer = client.read_until_eof().await;
+            let answer = tls_exchange(client, "drew-chat.meshtown", GET_HEAD).await;
 
             // then
-            assert!(answer.is_empty(), "TLS hello got {} bytes", answer.len());
+            assert_eq!(answer, render_page(&page(), false));
         }
 
         #[tokio::test(start_paused = true)]
-        async fn closes_without_waiting_for_the_head_timeout() {
+        async fn tls_head_gets_no_body() {
+            // given
+            let client = setup();
+
+            // when
+            let answer = tls_exchange(client, "x.meshtown", HEAD_HEAD).await;
+
+            // then
+            assert_eq!(answer, render_page(&page(), true));
+            assert!(body_of(&answer).is_empty());
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn bad_bytes_after_0x16_close_without_bytes() {
             // given
             let mut client = setup();
             let start = Instant::now();
 
             // when
-            client.write(&[0x16]).await;
-            client.read_until_eof().await;
+            client
+                .write(&[0x16, 0x03, 0x01, 0x00, 0x05, 0x01, 0x00, 0x00, 0x01, 0xff])
+                .await;
+            let answer = client.read_until_eof().await;
 
             // then
+            assert!(answer.is_empty(), "bad TLS got {} bytes", answer.len());
             assert!(
                 start.elapsed() < PAGE_HEAD_TIMEOUT,
-                "TLS hello must be refused at once, took {:?}",
+                "took {:?}",
                 start.elapsed()
             );
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn silent_tls_client_is_closed_after_the_head_timeout() {
+            // given
+            let mut client = setup();
+            let start = Instant::now();
+
+            // when
+            client.write_in_background(vec![0x16]);
+            let answer = client.read_until_eof().await;
+
+            // then
+            assert!(answer.is_empty());
+            assert!(start.elapsed() >= PAGE_HEAD_TIMEOUT);
+            assert!(start.elapsed() < PAGE_HEAD_TIMEOUT + Duration::from_secs(1));
         }
     }
 
@@ -310,6 +340,68 @@ impl Client {
         let mut byte = [0u8; 1];
         let read = tokio::time::timeout(Duration::from_millis(10), self.recv.read(&mut byte));
         read.await.is_err()
+    }
+}
+
+/// Runs a TLS client (any certificate accepted) over `client` and returns the decrypted answer.
+async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> Vec<u8> {
+    let Client { send, recv } = client;
+    let io = tokio::io::join(recv, send.expect("send half taken"));
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let mut config = rustls::ClientConfig::builder_with_provider(provider.clone())
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(AnyCert(provider)))
+        .with_no_client_auth();
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    let name = rustls::pki_types::ServerName::try_from(sni.to_string()).unwrap();
+    let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config))
+        .connect(name, io)
+        .await
+        .expect("TLS handshake");
+    tls.write_all(request).await.unwrap();
+    tls.flush().await.unwrap();
+    let mut out = Vec::new();
+    let _ = tls.read_to_end(&mut out).await;
+    out
+}
+
+#[derive(Debug)]
+struct AnyCert(Arc<rustls::crypto::CryptoProvider>);
+
+impl rustls::client::danger::ServerCertVerifier for AnyCert {
+    fn verify_server_cert(
+        &self,
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &[rustls::pki_types::CertificateDer<'_>],
+        _: &rustls::pki_types::ServerName<'_>,
+        _: &[u8],
+        _: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        m: &[u8],
+        c: &rustls::pki_types::CertificateDer<'_>,
+        d: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &rustls::pki_types::CertificateDer<'_>,
+        d: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
     }
 }
 
