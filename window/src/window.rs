@@ -50,10 +50,14 @@ fn build_event_loop() -> EventLoop<UserEvent> {
 /// Shows the window until the user closes it or the input ends. Never returns.
 pub fn run(origin: Origin, first_url: String) -> ! {
     let event_loop = build_event_loop();
+    #[cfg(target_os = "macos")]
+    let _menu = crate::menu::install();
     spawn_reader(event_loop.create_proxy());
     let window = build_window(&event_loop);
-    let webview = build_webview(&window, origin, &first_url);
+    let webview = build_webview(&window, origin, &first_url, event_loop.create_proxy());
     event_loop.run(move |event, _, flow| {
+        #[cfg(target_os = "macos")]
+        let _keep_menu = &_menu;
         *flow = ControlFlow::Wait;
         match event {
             Event::WindowEvent {
@@ -111,7 +115,12 @@ fn build_window(event_loop: &EventLoop<UserEvent>) -> Window {
     })
 }
 
-fn build_webview(window: &Window, origin: Origin, first_url: &str) -> WebView {
+fn build_webview(
+    window: &Window,
+    origin: Origin,
+    first_url: &str,
+    proxy: EventLoopProxy<UserEvent>,
+) -> WebView {
     let mut context = web_context();
     let builder = WebViewBuilder::new_with_web_context(&mut context)
         .with_url(first_url)
@@ -119,8 +128,11 @@ fn build_webview(window: &Window, origin: Origin, first_url: &str) -> WebView {
         .with_clipboard(true)
         .with_devtools(false)
         .with_navigation_handler(move |url| nav::route(origin, &url, route_out))
-        .with_new_window_req_handler(|url, _| {
-            route_out(&url);
+        .with_new_window_req_handler(move |url, _| {
+            let inside = |url: &str| {
+                let _ = proxy.send_event(UserEvent::Command(Command::Open(url.to_string())));
+            };
+            nav::new_window(origin, &url, inside, route_out);
             NewWindowResponse::Deny
         });
     match attach(builder, window) {

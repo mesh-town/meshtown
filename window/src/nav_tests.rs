@@ -82,3 +82,32 @@ fn route_keeps_own_origin_and_sends_rest_out() {
     assert_eq!(sent, vec!["https://example.org/".to_string()]);
     assert!(!route(o, "http://127.0.0.1:7777@evil.example/", |_| {}));
 }
+
+fn decide(url: &str) -> (Vec<String>, Vec<String>) {
+    let (mut inside, mut out) = (Vec::new(), Vec::new());
+    new_window(
+        origin(),
+        url,
+        |u| inside.push(u.to_string()),
+        |u| out.push(u.to_string()),
+    );
+    (inside, out)
+}
+
+#[test]
+fn new_window_own_address_stays_inside() {
+    let url = "http://127.0.0.1:7777/?token=T2";
+    assert_eq!(decide(url), (vec![url.to_string()], vec![]));
+}
+
+#[test]
+fn new_window_foreign_address_goes_out() {
+    let url = "https://example.org/";
+    assert_eq!(decide(url), (vec![], vec![url.to_string()]));
+}
+
+#[test]
+fn new_window_other_port_goes_out() {
+    let url = "http://127.0.0.1:7778/";
+    assert_eq!(decide(url), (vec![], vec![url.to_string()]));
+}
