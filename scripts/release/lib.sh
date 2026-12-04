@@ -110,6 +110,9 @@ build_farm_no_dylib() {
     [ "$farm_name" = Cargo.toml ] && continue
     ln -s "$farm_item" "$1/core/$farm_name"
   done
+  # The window crate is a workspace member without a dylib: the farm links it whole.
+  rm -f "${1:?}/window"
+  [ ! -d "$PROTO/window" ] || ln -s "$PROTO/window" "$1/window"
   rm -rf "${1:?}/platforms"
   for farm_manifest in "$PROTO"/platforms/*/Cargo.toml; do
     [ -f "$farm_manifest" ] || continue
