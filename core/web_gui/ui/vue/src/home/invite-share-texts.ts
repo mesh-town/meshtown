@@ -6,6 +6,8 @@ import { HOME_JOIN_SCAN } from "./invite-qr-texts.ts";
 export const inviteShareTitle = (name: string): string => (name.trim() ? "Invite for " + name.trim() : "Invite ready");
 export const INVITE_SHARE_LEAD = "Tell the new member to do this:";
 export const INVITE_SHARE_INSTALL = "Install Mesh Town";
+/** The "Install" section of the site: it opens the tab for the system of the new member. */
+export const INVITE_SHARE_INSTALL_URL = "https://mesh-town.github.io/#install";
 export const INVITE_SHARE_OPEN = "Open it. Choose “Join with an invite”.";
 export const INVITE_SHARE_PASTE = "Paste the invite into “" + HOME_JOIN_FIELD_LABEL + "”.";
 export const INVITE_SHARE_SCAN = "On Android, tap “" + HOME_JOIN_SCAN + "”. Point the camera here.";
