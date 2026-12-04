@@ -1,0 +1,49 @@
+//! `meshtown-window`: the window with the node page. The tray starts it and writes commands to its
+//! standard input (see `command`). The address with the session token never goes through arguments
+//! or the environment.
+//!
+//! Exit codes: 0 — the user closed the window or the input ended; 2 — the first line is not `open`
+//! with a loopback address; 3 — the web view cannot start.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod browser;
+mod command;
+mod log;
+mod nav;
+mod window;
+
+use std::io::BufRead;
+use std::process::exit;
+
+use command::Command;
+use nav::Origin;
+
+const EXIT_BAD_START: i32 = 2;
+
+fn main() {
+    let (origin, url) = first_command();
+    window::run(origin, url)
+}
+
+/// Reads the first line. It must be `open <loopback address>`; the port of that address is the only
+/// port the window may show.
+fn first_command() -> (Origin, String) {
+    let mut line = String::new();
+    let read = std::io::stdin().lock().read_line(&mut line);
+    if read.map(|n| n == 0).unwrap_or(true) {
+        log::line("no input");
+        exit(EXIT_BAD_START);
+    }
+    let parsed = command::parse(&line);
+    let origin = parsed.as_ref().ok().and_then(Origin::from_first_command);
+    match (parsed, origin) {
+        (Ok(Command::Open(url)), Some(origin)) => {
+            log::about_url("start", &url);
+            (origin, url)
+        }
+        _ => {
+            log::line("the first line is not `open` with a loopback address");
+            exit(EXIT_BAD_START)
+        }
+    }
+}

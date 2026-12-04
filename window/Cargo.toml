@@ -1,0 +1,25 @@
+[package]
+name = "meshtown-window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+license.workspace = true
+description = "Native window with the node page for the Mesh Town tray"
+
+[[bin]]
+name = "meshtown-window"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.38.0"
+wry = "0.58.2"
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

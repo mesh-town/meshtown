@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "platforms/macos", "platforms/windows", "platforms/linux"]
+members = ["core", "window", "platforms/macos", "platforms/windows", "platforms/linux"]
 default-members = ["core"]
 # Scratch clones (for example the Android build's tun2proxy checkout) live under .tmp/ and are not members.
 exclude = [".tmp", "third_party"]

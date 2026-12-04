@@ -1,0 +1,22 @@
+//! Journal lines on the standard error stream. An address enters the journal only without its query and
+//! fragment: the query carries the session token.
+
+/// The address without query and fragment.
+pub fn redact(url: &str) -> String {
+    let end = url.find(['?', '#']).unwrap_or(url.len());
+    url[..end].to_string()
+}
+
+/// Writes one journal line.
+pub fn line(text: &str) {
+    eprintln!("meshtown-window: {text}");
+}
+
+/// Writes one journal line about an address, without the query.
+pub fn about_url(text: &str, url: &str) {
+    line(&format!("{text}: {}", redact(url)));
+}
+
+#[cfg(test)]
+#[path = "log_tests.rs"]
+mod tests;
