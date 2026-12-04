@@ -8,8 +8,8 @@
 # SHA256SUMS and README.md; the root gets README.md and version.txt.
 # A folder linux/debian/ in <src-dir> is an apt repository: its packages go to pool/, dists/ is rebuilt and signed
 # with the key file MESHTOWN_APT_KEY (required then; MESHTOWN_APT_PUBKEY overrides the public key). Without it in
-# <src-dir>, linux/debian/ comes from the current main. A file linux/flatpak/*.flatpak in <src-dir> is a Flatpak bundle:
-# it goes into the signed ostree repository linux/flatpak/repo/ of the repository (the key file MESHTOWN_APT_KEY is
+# <src-dir>, linux/debian/ comes from the current main. A file linux/flatpak/*.flatpak in <src-dir> is a Flatpak bundle (one per architecture):
+# they go into the signed ostree repository linux/flatpak/repo/ of the repository (the key file MESHTOWN_APT_KEY is
 # required then; a failed update leaves linux/flatpak/ as it was), and the bundle itself is not stored. Without it, linux/flatpak/ comes from the current main. The root gets an empty .nojekyll: Pages serves the tree as is.
 # The ssh key, if any, comes from GIT_SSH_COMMAND of the caller; the repository URL can be overridden with
 # MESHTOWN_DIST_PUBLISH_URL.
@@ -47,13 +47,13 @@ if [ -d "$deb_src" ]; then
   fi
 fi
 
-flatpak_src=""
+flatpak_src=()
 for f in "$src"/linux/flatpak/*.flatpak; do
-  if [ -f "$f" ]; then flatpak_src="$f"; fi
+  if [ -f "$f" ]; then flatpak_src+=("$f"); fi
 done
-if [ -n "$flatpak_src" ]; then
+if [ "${#flatpak_src[@]}" -gt 0 ]; then
   if [ -z "${MESHTOWN_APT_KEY:-}" ] || [ ! -f "$MESHTOWN_APT_KEY" ]; then
-    echo "publish.sh: $flatpak_src needs MESHTOWN_APT_KEY (a key file); the Flatpak repository is never published unsigned" >&2
+    echo "publish.sh: ${flatpak_src[0]} needs MESHTOWN_APT_KEY (a key file); the Flatpak repository is never published unsigned" >&2
     exit 1
   fi
 fi
@@ -107,13 +107,13 @@ if [ -d "$deb_src" ]; then
   deb_table "$work/linux/debian" "$dist_pages_url/linux/debian" > "$prev/table"
   render "$here/templates/debian.md.in" "$version" "$prev/table" > "$work/linux/debian/README.md"
 fi
-if [ -n "$flatpak_src" ]; then
+if [ "${#flatpak_src[@]}" -gt 0 ]; then
   # The update runs in a copy: a failure leaves linux/flatpak/ as it was and does not stop the other systems.
   flatpak_repo="${MESHTOWN_FLATPAK_REPO_SCRIPT:-$here/../../../platforms/linux/build/flatpak/flatpak_repo.sh}"
   rm -rf "$prev/flatpak"
   mkdir -p "$prev/flatpak"
   if [ -d "$work/linux/flatpak/repo" ]; then cp -R "$work/linux/flatpak/repo" "$prev/flatpak/repo"; fi
-  if "$flatpak_repo" update "$prev/flatpak/repo" "$flatpak_src" --key "$MESHTOWN_APT_KEY"; then
+  if "$flatpak_repo" update "$prev/flatpak/repo" "${flatpak_src[@]}" --key "$MESHTOWN_APT_KEY"; then
     rm -rf "$work/linux/flatpak"
     mkdir -p "$work/linux"
     cp -R "$prev/flatpak" "$work/linux/flatpak"

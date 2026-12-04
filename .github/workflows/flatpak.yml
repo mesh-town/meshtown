@@ -1,6 +1,6 @@
 name: flatpak
 
-# Builds the Flatpak bundle of Mesh Town from the tree of the given ref. The release workflow signs it into the
+# Builds the Flatpak bundles (x86_64 and aarch64) of Mesh Town from the tree of the given ref. The release workflow signs it into the
 # repository linux/flatpak/ of mesh-town/meshtown-dist.
 
 on:
@@ -28,8 +28,16 @@ env:
 
 jobs:
   bundle:
-    name: build the bundle
-    runs-on: ubuntu-24.04
+    name: build the bundle (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -57,9 +65,9 @@ jobs:
           python3 "$dir/manifest.py" --version "$version" --date "$(date -u +%F)" --local "$PWD" > "$dir/$APP_ID.json"
           flatpak-builder --user --install-deps-from=flathub --default-branch=stable --repo=repo --force-clean build "$dir/$APP_ID.json"
           mkdir -p out
-          flatpak build-bundle repo out/meshtown.flatpak "$APP_ID" stable --runtime-repo="$FLATHUB"
+          flatpak build-bundle repo "out/meshtown-${{ matrix.arch }}.flatpak" "$APP_ID" stable --runtime-repo="$FLATHUB"
       - uses: actions/upload-artifact@v4
         with:
-          name: flatpak-bundle
+          name: flatpak-bundle-${{ matrix.arch }}
           path: out
           if-no-files-found: error

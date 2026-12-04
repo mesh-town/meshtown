@@ -115,7 +115,18 @@ test_gnupghome_removed() {
   [ ! -e "$home" ] || fail "GNUPGHOME is not removed"
 }
 
+test_imports_both_arches() {
+  : > "$CALLS"; rm -rf "$tmp/out"; mkdir "$tmp/out"
+  printf 'arm\n' > "$tmp/a.flatpak"
+  "$here/flatpak_repo.sh" update "$tmp/out/repo" "$tmp/x.flatpak" "$tmp/a.flatpak" --key "$tmp/key.asc" > /dev/null
+  [ "$(grep -c '^flatpak build-import-bundle' "$CALLS")" = 2 ] || fail "want two imports"
+  grep -q "^flatpak build-import-bundle .* $tmp/x.flatpak\$" "$CALLS" || fail "first bundle not imported"
+  grep -q "^flatpak build-import-bundle .* $tmp/a.flatpak\$" "$CALLS" || fail "second bundle not imported"
+  [ "$(grep -c '^flatpak build-update-repo' "$CALLS")" = 1 ] || fail "want one repository update"
+}
+
 test_update_signs_and_prunes
+test_imports_both_arches
 test_first_run_inits_repo
 test_existing_repo_gets_empty_folders
 test_empty_dir_refuses

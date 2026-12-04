@@ -243,7 +243,8 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: flatpak-bundle
+          pattern: flatpak-bundle-*
+          merge-multiple: true
           path: flatpak
       - name: Publish to mesh-town/meshtown-dist
         run: |
@@ -281,15 +282,17 @@ jobs:
           else
             echo "::notice::no signed APK: android/ is not updated"
           fi
-          if [ -f flatpak/meshtown.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
+          if [ -f flatpak/meshtown-x86_64.flatpak ] && [ -f flatpak/meshtown-aarch64.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
             if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
               mkdir -p dist-src/linux/flatpak
-              cp flatpak/meshtown.flatpak "dist-src/linux/flatpak/meshtown-${VERSION}.flatpak"
+              for arch in x86_64 aarch64; do
+                cp "flatpak/meshtown-${arch}.flatpak" "dist-src/linux/flatpak/meshtown-${arch}-${VERSION}.flatpak"
+              done
             else
               echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
             fi
           else
-            echo "::notice::no Flatpak bundle or no DIST_APT_KEY: linux/flatpak/ is not updated"
+            echo "::notice::no Flatpak bundle for both architectures or no DIST_APT_KEY: linux/flatpak/ is not updated"
           fi
           key="$RUNNER_TEMP/deploy-key"
           printf '%s\n' "$DIST_DEPLOY_KEY" > "$key"
