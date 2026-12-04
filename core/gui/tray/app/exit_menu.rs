@@ -19,7 +19,7 @@ use crate::gui::tray::app::snapshot::{
     TrayChosenExit, TrayMembers, TrayPeer, TraySnapshot, TrayTunnel,
 };
 use crate::gui::tray::app::tray_texts::{peer_offline_text, peer_unnamed_text, EMPTY_HINT};
-use crate::gui::tray::app::view::RouteLine;
+use crate::gui::tray::app::view::{net_link, NetLink, RouteLine};
 
 use super::exit_marks;
 
@@ -47,10 +47,19 @@ pub struct ExitMenu {
     pub groups: Vec<ExitGroup>,
     /// We may issue invites in the network the flat menu shows (false: an administered network, we are no admin).
     pub can_invite: bool,
+    /// The node has a town (the snapshot shows a network). Without one the invite has nothing to invite to.
+    pub in_town: bool,
     /// Networks that admins deleted, one note each, right after "Open Mesh Town…".
     pub notices: Vec<Notice>,
     /// The `tunnel` block of the snapshot; `None` hides the "Virtual network" item.
     pub tunnel: Option<Box<TrayTunnel>>,
+}
+
+impl ExitMenu {
+    /// "Invite a member" can be clicked: the node runs, we may invite and there is a town to invite to.
+    pub fn invite_enabled(&self) -> bool {
+        self.enabled && self.can_invite && self.in_town
+    }
 }
 
 /// One submenu item: a node, an identifier for tray commands, a ready label, the "chosen" mark and
@@ -103,6 +112,7 @@ pub fn disabled_exit_menu(proxy: ProxyState) -> ExitMenu {
         nets: Vec::new(),
         groups: Vec::new(),
         can_invite: true,
+        in_town: false,
         notices: Vec::new(),
         tunnel: None,
     }
@@ -131,6 +141,7 @@ pub fn exit_menu_from_snapshot(snap: &TraySnapshot) -> ExitMenu {
         nets: Vec::new(),
         groups: Vec::new(),
         can_invite: true,
+        in_town: !matches!(net_link(snap), NetLink::NoNetwork),
         notices: Vec::new(),
         tunnel: snap.tunnel.clone().map(Box::new),
     }

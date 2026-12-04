@@ -11,6 +11,21 @@ fn exit_menu_from_json(value: &serde_json::Value) -> ExitMenu {
     ))
 }
 
+#[test]
+fn invite_item_disabled_without_town() {
+    let menu = exit_menu_from_json(
+        &json!({ "node": { "status": "online", "id_full": "me00" }, "network": null }),
+    );
+    assert!(menu.enabled);
+    assert!(!menu.invite_enabled());
+}
+
+#[test]
+fn invite_item_enabled_in_town() {
+    let menu = exit_menu_from_json(&json!({ "node": { "status": "online", "id_full": "me00" } }));
+    assert!(menu.invite_enabled());
+}
+
 mod exit_menu_from_json {
     use super::*;
 

@@ -3,8 +3,8 @@
 use super::*;
 use crate::gui::tray::app::start_note::StartNote;
 use crate::gui::tray::app::tray_texts::{
-    INVITE_COPIED_ISSUER_AND_ONE_LINE, INVITE_COPIED_ISSUER_ONLY_LINE, REASON_JOINING,
-    REASON_NO_TOOL, REASON_SERVE_REFUSED,
+    INVITE_COPIED_ISSUER_AND_ONE_LINE, INVITE_COPIED_ISSUER_ONLY_LINE, REASON_NO_TOOL,
+    REASON_SERVE_REFUSED,
 };
 
 #[test]
@@ -23,8 +23,8 @@ fn copied_text_has_check() {
 #[test]
 fn failed_text_names_reason() {
     assert_eq!(
-        invite_item_text(InviteNote::Failed(REASON_JOINING)),
-        "Couldn't copy the invite: This computer is still joining your town"
+        invite_item_text(InviteNote::Failed("you haven't joined a town yet")),
+        "Couldn't copy the invite: you haven't joined a town yet"
     );
 }
 

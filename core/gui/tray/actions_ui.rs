@@ -49,8 +49,7 @@ impl ActionsUi {
         self.can_invite = menu.can_invite;
         self.invite_item
             .set_text(flat_invite_text(self.can_invite, self.note));
-        self.invite_item
-            .set_enabled(menu.enabled && menu.can_invite);
+        self.invite_item.set_enabled(menu.invite_enabled());
         self.serve.set_enabled(menu.enabled);
         self.serve.set_checked(menu.serves_exit);
     }

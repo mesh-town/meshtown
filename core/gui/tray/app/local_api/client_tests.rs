@@ -254,6 +254,7 @@ fn tag(reply: &Reply) -> &'static str {
         Reply::Unauthorized => "401",
         Reply::Stopping => "503",
         Reply::NotAdmin => "409",
+        Reply::Busy(_) => "busy",
         Reply::OtherStatus(_) => "other code",
     }
 }
@@ -284,7 +285,7 @@ async fn get_invite_busy_is_409() {
     let reply = get_invite(port, FAKE_TOKEN, None)
         .await
         .expect("get_invite: the exchange must not fail");
-    assert!(matches!(reply, Reply::OtherStatus(409)));
+    assert!(matches!(reply, Reply::Busy(_)));
 
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);

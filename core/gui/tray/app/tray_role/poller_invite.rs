@@ -3,6 +3,7 @@
 //! only in local variables of this file and goes only into `copy`; it never reaches the log, `Debug`, the error
 //! text or the tray channel — only ready-made reason constants go out.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -11,9 +12,7 @@ use tokio::time::Instant;
 use crate::gui::tray::app::local_api::{ApiError, Reply};
 use crate::gui::tray::app::snapshot::lenient;
 use crate::gui::tray::app::tray_actions::{invite_notice, InviteNote, InviteReach, ServeNote};
-use crate::gui::tray::app::tray_texts::{
-    REASON_CLIP_FAILED, REASON_JOINING, REASON_NOT_ADMIN, REASON_NO_ANSWER,
-};
+use crate::gui::tray::app::tray_texts::{REASON_CLIP_FAILED, REASON_NOT_ADMIN, REASON_NO_ANSWER};
 
 use super::api::{fetch_reply, NodeRequest};
 use super::poll_types::CopyFn;
@@ -22,12 +21,26 @@ use super::poller::Poller;
 /// Deadline for a clipboard write: the clipboard program may hang.
 const CLIP_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// Node refusal texts seen so far. A reason is `&'static str`; the node has few texts, so each one is kept once.
+static NODE_REASONS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+
+/// The node text as a reason with a static lifetime; the same text gives the same string.
+fn node_reason(message: &str) -> &'static str {
+    let mut seen = NODE_REASONS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(known) = seen.iter().find(|known| **known == message) {
+        return known;
+    }
+    let kept: &'static str = Box::leak(message.to_string().into_boxed_str());
+    seen.push(kept);
+    kept
+}
+
 /// Returns the invite string from the node reply, or the reason for refusal (a ready-made constant).
 pub(super) fn invite_from(reply: &Result<Reply, ApiError>) -> Result<String, &'static str> {
     match reply {
         Ok(Reply::Ok(body)) => invite_line_from_body(body).ok_or(REASON_NO_ANSWER),
         Ok(Reply::NotAdmin) => Err(REASON_NOT_ADMIN),
-        Ok(Reply::OtherStatus(409)) => Err(REASON_JOINING),
+        Ok(Reply::Busy(message)) => Err(node_reason(message)),
         Ok(Reply::OtherStatus(_))
         | Ok(Reply::Unauthorized)
         | Ok(Reply::Accepted)
