@@ -8,7 +8,7 @@ pub const FALLBACK_LABEL: &str = "local.meshtown";
 /// How the agent starts the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MacLaunch {
-    /// Open the `.app` through LaunchServices.
+    /// Open the `.app` through LaunchServices with the `tray` argument: at login the app shows no window.
     Open(PathBuf),
     /// Run the binary with the `tray` argument.
     Exe(PathBuf),
@@ -61,7 +61,13 @@ pub fn launch_agent_plist(label: &str, launch: &MacLaunch) -> String {
 
 fn program_arguments(launch: &MacLaunch) -> Vec<String> {
     match launch {
-        MacLaunch::Open(app) => vec!["/usr/bin/open".into(), "-a".into(), lossy(app)],
+        MacLaunch::Open(app) => vec![
+            "/usr/bin/open".into(),
+            "-a".into(),
+            lossy(app),
+            "--args".into(),
+            "tray".into(),
+        ],
         MacLaunch::Exe(exe) => vec![lossy(exe), "tray".into()],
     }
 }
