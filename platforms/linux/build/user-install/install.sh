@@ -9,6 +9,7 @@ bin_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 bin="$bin_dir/meshtown"
+window="$bin_dir/meshtown-window"
 icon="$data_dir/icons/hicolor/scalable/apps/meshtown.svg"
 entry="$data_dir/applications/meshtown.desktop"
 unit="$config_dir/systemd/user/meshtown.service"
@@ -26,7 +27,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   if has_systemd; then
     systemctl --user disable --now meshtown.service > /dev/null 2>&1 || true
   fi
-  rm -f "$bin" "$unit" "$entry" "$icon"
+  rm -f "$bin" "$window" "$unit" "$entry" "$icon"
   if has_systemd; then
     systemctl --user daemon-reload > /dev/null 2>&1 || true
   fi
@@ -85,6 +86,14 @@ mkdir -p "$bin_dir" "$data_dir/applications" "$config_dir/systemd/user"
 cp "$found" "$bin.new"
 chmod 755 "$bin.new"
 mv -f "$bin.new" "$bin"
+
+# The window program is optional: older archives do not have it.
+found_window="$(find "$tmp/x" -type f -name meshtown-window | head -n 1)"
+if [ -n "$found_window" ]; then
+  cp "$found_window" "$window.new"
+  chmod 755 "$window.new"
+  mv -f "$window.new" "$window"
+fi
 
 if [ "$have_icon" = 1 ]; then
   mkdir -p "$(dirname "$icon")"

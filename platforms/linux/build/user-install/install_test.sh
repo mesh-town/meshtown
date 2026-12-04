@@ -36,12 +36,16 @@ chmod +x "$tmp/systemctl"
 # The served folder: one archive per CPU, a script as the program, SHA256SUMS and the icon.
 dist="$tmp/dist"
 mkdir -p "$dist"
-make_dist() { # make_dist <marker>
+make_dist() { # make_dist <marker> [window]
   for a in x86_64 aarch64; do
     rm -rf "$tmp/pkg"
     mkdir -p "$tmp/pkg/meshtown-linux-$a"
     printf '#!/bin/sh\necho fake %s %s\n' "$a" "$1" > "$tmp/pkg/meshtown-linux-$a/meshtown"
     chmod +x "$tmp/pkg/meshtown-linux-$a/meshtown"
+    if [ "${2:-}" = window ]; then
+      printf '#!/bin/sh\necho window %s\n' "$a" > "$tmp/pkg/meshtown-linux-$a/meshtown-window"
+      chmod 644 "$tmp/pkg/meshtown-linux-$a/meshtown-window"
+    fi
     tar czf "$dist/meshtown-linux-$a.tar.gz" -C "$tmp/pkg" .
   done
   cp "$here/meshtown.svg" "$dist/meshtown.svg"
@@ -143,7 +147,33 @@ test_uninstall() {
   grep -q -- "disable --now" "$tmp/systemctl.log" || fail "uninstall: no disable"
 }
 
-for t in test_install_x86_64 test_arch_aarch64 test_arch_unknown test_bad_checksum test_no_systemctl test_reinstall test_uninstall; do
+test_window_installed_next_to_binary() {
+  make_dist one window
+  run_install yes
+  make_dist one
+  [ "$code" = 0 ] || fail "window: code $code: $out"
+  [ -x "$home/.local/bin/meshtown-window" ] || fail "window: not installed or not executable"
+  [ "$("$home/.local/bin/meshtown-window")" = "window x86_64" ] || fail "window: wrong program"
+  [ ! -e "$home/.local/bin/meshtown-window.new" ] || fail "window: .new stays"
+}
+
+test_no_window_in_archive() {
+  run_install yes
+  [ "$code" = 0 ] || fail "no window: code $code: $out"
+  [ ! -e "$home/.local/bin/meshtown-window" ] || fail "no window: a window program appeared"
+}
+
+test_uninstall_removes_window() {
+  make_dist one window
+  run_install yes
+  make_dist one
+  [ -e "$home/.local/bin/meshtown-window" ] || fail "uninstall window: not installed"
+  run_again yes --uninstall
+  [ "$code" = 0 ] || fail "uninstall window: code $code: $out"
+  [ ! -e "$home/.local/bin/meshtown-window" ] || fail "uninstall window: window stays"
+}
+
+for t in test_install_x86_64 test_arch_aarch64 test_arch_unknown test_bad_checksum test_no_systemctl test_reinstall test_uninstall test_window_installed_next_to_binary test_no_window_in_archive test_uninstall_removes_window; do
   "$t"
 done
 echo "install_test: ok"

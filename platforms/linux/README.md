@@ -36,13 +36,15 @@ only the Python standard library. The package holds:
 
 - the binary;
 - a systemd unit that stays disabled until `systemctl enable`;
-- the repository's apt source and key (`keys/meshtown.gpg`).
+- the repository's apt source and key (`keys/meshtown.gpg`);
+- the window program `/usr/bin/meshtown-window`. It needs `libwebkit2gtk-4.1-0` (a `Recommends` entry). Without that
+  library, the app opens the browser.
 
 Related scripts:
 
 - `build/debian/apt_repo.py update` adds packages to an apt repository tree, prunes old versions, rebuilds the
   indexes with by-hash files and signs them with `gpg`.
-- `scripts/release/dist/build_debs.sh <assets> <out> <version>` builds both packages from the release archives.
+- `scripts/release/dist/build_debs.sh <assets> <out> <version>` builds both packages from the release archives (the node and the window).
 - `scripts/release/dist/publish.sh` publishes them to `linux/debian/` in the distribution repository, served at
   `https://mesh-town.github.io/meshtown-dist/linux/debian`.
 

@@ -21,6 +21,8 @@ MAINTAINER = "Mesh Town <340663027+mesh-town@users.noreply.github.com>"
 URL = "https://github.com/mesh-town/meshtown-dist"
 SHORT_DESCRIPTION = "private mesh network node"
 LONG_DESCRIPTION = " Mesh Town connects your devices into one private network."
+# The window needs this library; without it the tray opens the browser instead.
+WINDOW_LIBRARY = "libwebkit2gtk-4.1-0"
 AR_MAGIC = b"!<arch>\n"
 
 
@@ -30,7 +32,7 @@ def _ar_member(name: str, data: bytes) -> bytes:
     return body + (b"\n" if len(data) % 2 else b"")
 
 
-def _data_files(binary: Path, arch: str, keyring: Path, license_file) -> dict:
+def _data_files(binary: Path, arch: str, keyring: Path, license_file, window=None) -> dict:
     """Package path (no './') -> (bytes, mode)."""
     sources = (HERE / "meshtown.sources.in").read_text().replace("@ARCH@", arch)
     files = {
@@ -39,6 +41,8 @@ def _data_files(binary: Path, arch: str, keyring: Path, license_file) -> dict:
         "etc/apt/sources.list.d/meshtown.sources": (sources.encode(), 0o644),
         "usr/share/keyrings/meshtown.gpg": (keyring.read_bytes(), 0o644),
     }
+    if window is not None:
+        files["usr/bin/meshtown-window"] = (Path(window).read_bytes(), 0o755)
     if license_file is not None:
         files["usr/share/doc/meshtown/copyright"] = (Path(license_file).read_bytes(), 0o644)
     return files
@@ -54,16 +58,18 @@ def _data_entries(files: dict):
     return entries
 
 
-def _control(version: str, arch: str, installed_size: int) -> str:
+def _control(version: str, arch: str, installed_size: int, window: bool = False) -> str:
+    recommends = f"Recommends: {WINDOW_LIBRARY}\n" if window else ""
     return (f"Package: {NAME}\nVersion: {version}\nArchitecture: {arch}\nMaintainer: {MAINTAINER}\n"
-            f"Installed-Size: {installed_size}\nSection: net\nPriority: optional\nHomepage: {URL}\n"
+            f"Installed-Size: {installed_size}\nSection: net\nPriority: optional\n{recommends}Homepage: {URL}\n"
             f"Description: {SHORT_DESCRIPTION}\n{LONG_DESCRIPTION}\n")
 
 
 def _control_entries(files: dict, version: str, arch: str):
+    window = "usr/bin/meshtown-window" in files
     size = -(-sum(len(d) for d, _ in files.values()) // 1024)
     md5 = "".join(f"{hashlib.md5(d).hexdigest()}  {p}\n" for p, (d, _) in sorted(files.items()))
-    entries = [("./", None, 0o755), ("./control", _control(version, arch, size).encode(), 0o644),
+    entries = [("./", None, 0o755), ("./control", _control(version, arch, size, window).encode(), 0o644),
                ("./md5sums", md5.encode(), 0o644)]
     for name in ("postinst", "prerm", "postrm"):
         entries.append(("./" + name, (HERE / "scripts" / name).read_bytes(), 0o755))
@@ -81,13 +87,15 @@ def _check(binary: Path, version: str, arch: str, keyring: Path) -> None:
 
 
 def build_deb(binary: Path, version: str, arch: str, out_dir: Path, keyring: Path = KEYRING,
-              license_file: Path | None = None) -> Path:
+              license_file: Path | None = None, window: Path | None = None) -> Path:
     """Writes out_dir/meshtown_<version>_<arch>.deb and returns its path."""
     binary, keyring = Path(binary), Path(keyring)
     _check(binary, version, arch, keyring)
     if license_file is not None and not Path(license_file).is_file():
         raise ValueError(f"license not found: {license_file}")
-    files = _data_files(binary, arch, keyring, license_file)
+    if window is not None and not Path(window).is_file():
+        raise ValueError(f"window not found: {window}")
+    files = _data_files(binary, arch, keyring, license_file, window)
     members = [("debian-binary", b"2.0\n"),
                ("control.tar.gz", tar_gz(_control_entries(files, version, arch))),
                ("data.tar.gz", tar_gz(_data_entries(files)))]
@@ -129,9 +137,10 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--keyring", type=Path, default=KEYRING)
     p.add_argument("--license", type=Path, default=None)
+    p.add_argument("--window", type=Path, default=None)
     a = p.parse_args(argv)
     try:
-        print(build_deb(a.binary, a.version, a.arch, a.out, a.keyring, a.license))
+        print(build_deb(a.binary, a.version, a.arch, a.out, a.keyring, a.license, a.window))
     except ValueError as e:
         print(f"deb.py: {e}", file=sys.stderr)
         return 2
