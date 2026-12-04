@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
 """Print the Flatpak manifest (JSON) of Mesh Town. Standard library only.
 
-  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --local <repository root>   build from a local tree
-  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --git <tag> <commit>        build from a git tag (Flathub)
+  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> [--notes <file>] --local <repository root>   build from a local tree
+  manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> [--notes <file>] --git <tag> <commit>        build from a git tag (Flathub)
 
 The build writes the version and the date into the <release> line of the metainfo file.
+With --notes, the build also puts the content of the file (a <description> element) inside the <release> element.
 
 Both variants read cargo-sources.json from the folder of the manifest (see cargo-sources.sh).
 """
 
 import json
 import re
+import shlex
 import sys
 
 APP_ID = "io.github.mesh_town.MeshTown"
 REPO_URL = "https://github.com/mesh-town/meshtown"
 BINARY = "meshtown"
+WINDOW_BINARY = "meshtown-window"
+GNOME_VERSION = "51"
 
 FINISH_ARGS = [
     "--share=network",
     "--share=ipc",
     "--socket=wayland",
     "--socket=fallback-x11",
+    # The window (WebKitGTK) renders with the GPU.
+    "--device=dri",
     "--talk-name=org.kde.StatusNotifierWatcher",
     "--talk-name=org.freedesktop.Notifications",
     # The tray library (ksni) owns the name org.kde.StatusNotifierItem-<pid>-<n>.
@@ -43,7 +49,7 @@ WL_CLIPBOARD = {
 }
 
 METAINFO = f"platforms/linux/build/flatpak/{APP_ID}.metainfo.xml"
-USAGE = "usage: manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> (--local <root> | --git <tag> <commit>)"
+USAGE = "usage: manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> [--notes <file>] (--local <root> | --git <tag> <commit>)"
 
 
 def release_command(version, date):
@@ -52,18 +58,29 @@ def release_command(version, date):
     return f"sed -i 's|<release version=\"[^\"]*\" date=\"[^\"]*\"/>|{line}|' {METAINFO}"
 
 
-def build_commands(version, date):
+def release_command_with_notes(version, date, notes):
+    """The sed command that sets the only <release> line and puts the notes inside it."""
+    text = " ".join(notes.split())
+    for char in ("\\", "&", "|"):
+        text = text.replace(char, "\\" + char)
+    line = f'<release version="{version}" date="{date}">{text}</release>'
+    script = f's|<release version="[^"]*" date="[^"]*"/>|{line}|'
+    return f"sed -i {shlex.quote(script)} {METAINFO}"
+
+
+def build_commands(version, date, notes=None):
     return [
         # core/Cargo.toml adds "dylib" for the tests; the release builds remove it, as the release scripts do.
         'sed -i "/^crate-type *=/d" core/Cargo.toml',
-        release_command(version, date),
+        release_command_with_notes(version, date, notes) if notes else release_command(version, date),
         *BUILD_COMMANDS,
     ]
 
 
 BUILD_COMMANDS = [
-    "cargo --offline build --release -p meshtown-linux",
+    "cargo --offline build --release -p meshtown-linux -p meshtown-window",
     f"install -Dm755 target/release/meshtown-linux /app/bin/{BINARY}",
+    f"install -Dm755 target/release/{WINDOW_BINARY} /app/bin/{WINDOW_BINARY}",
     f"install -Dm644 platforms/linux/build/flatpak/{APP_ID}.desktop /app/share/applications/{APP_ID}.desktop",
     f"install -Dm644 {METAINFO} /app/share/metainfo/{APP_ID}.metainfo.xml",
     f"install -Dm644 platforms/linux/build/flatpak/{APP_ID}.svg /app/share/icons/hicolor/scalable/apps/{APP_ID}.svg",
@@ -86,6 +103,21 @@ def split_flags(args):
     return version, date, rest
 
 
+def read_notes(args):
+    """Return (notes text or None, remaining args); raise ValueError when --notes has no readable file."""
+    if "--notes" not in args:
+        return None, args
+    i = args.index("--notes")
+    if i + 1 >= len(args):
+        raise ValueError(USAGE)
+    try:
+        with open(args[i + 1], encoding="utf-8") as handle:
+            notes = handle.read()
+    except OSError as error:
+        raise ValueError(f"cannot read notes: {error}") from error
+    return notes, args[:i] + args[i + 2:]
+
+
 def app_source(args):
     """The source of the app module: a local directory or a pinned git tag."""
     if not args:
@@ -97,7 +129,7 @@ def app_source(args):
     raise ValueError(USAGE)
 
 
-def app_module(source, version, date):
+def app_module(source, version, date, notes=None):
     return {
         "name": "meshtown",
         "buildsystem": "simple",
@@ -105,22 +137,24 @@ def app_module(source, version, date):
             "append-path": "/usr/lib/sdk/rust-stable/bin",
             "env": {"CARGO_HOME": "/run/build/meshtown/cargo"},
         },
-        "build-commands": build_commands(version, date),
+        "build-commands": build_commands(version, date, notes),
         "sources": [source, "cargo-sources.json"],
     }
 
 
 def build_manifest(args):
     version, date, rest = split_flags(args)
+    notes, rest = read_notes(rest)
     return {
         "id": APP_ID,
-        "runtime": "org.freedesktop.Platform",
-        "runtime-version": "26.08",
-        "sdk": "org.freedesktop.Sdk",
+        # The window needs webkit2gtk-4.1, which the freedesktop runtime lacks.
+        "runtime": "org.gnome.Platform",
+        "runtime-version": GNOME_VERSION,
+        "sdk": "org.gnome.Sdk",
         "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
         "command": BINARY,
         "finish-args": list(FINISH_ARGS),
-        "modules": [WL_CLIPBOARD, app_module(app_source(rest), version, date)],
+        "modules": [WL_CLIPBOARD, app_module(app_source(rest), version, date, notes)],
     }
 
 

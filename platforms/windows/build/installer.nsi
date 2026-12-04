@@ -1,7 +1,7 @@
 ; Mesh Town installer for Windows x64 (NSIS 3, Unicode, MUI2).
-; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DWINTUN=<path to wintun.dll> -DOUTFILE=<path to the installer> installer.nsi
-; (platforms/windows/build/installer.sh passes all four).
-; The installer puts the exe, wintun.dll (the TUN mode loads it from the exe directory), the icon and the uninstaller under Program Files, adds shortcuts, an
+; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DWINDOW=<path to meshtown-window.exe> -DWINTUN=<path to wintun.dll> -DOUTFILE=<path to the installer> installer.nsi
+; (platforms/windows/build/installer.sh passes all five).
+; The installer puts the exe, meshtown-window.exe (the native window), wintun.dll (the TUN mode loads it from the exe directory), the icon and the uninstaller under Program Files, adds shortcuts, an
 ; Uninstall entry and a firewall rule. It does not install the tunnel service (MeshTownTunnel) and does not enable
 ; autostart: the program does both itself, the service with one administrator prompt when the VPN is first
 ; turned on. The installer only stops the service around the replacement of the files, starts it again if it was
@@ -12,6 +12,9 @@
 !endif
 !ifndef EXE
   !error "define EXE: makensis -DEXE=<path to the gui exe> ..."
+!endif
+!ifndef WINDOW
+  !error "define WINDOW: makensis -DWINDOW=<path to meshtown-window.exe> ..."
 !endif
 !ifndef WINTUN
   !error "define WINTUN: makensis -DWINTUN=<path to wintun.dll> ..."
@@ -65,13 +68,13 @@ VIAddVersionKey "LegalCopyright" "AGPL-3.0-only"
 
 Var WasRunning
 
-; Stops every meshtown.exe whose path is inside $INSTDIR (copies elsewhere stay alive) and waits up to
+; Stops every meshtown.exe and meshtown-window.exe whose path is inside $INSTDIR (copies elsewhere stay alive) and waits up to
 ; 10 s for each to exit. The exit code of powershell is 1 when something was running, 0 otherwise.
 ; The installer is a 32-bit process, so the powershell it starts is 32-bit too, and Get-Process there
 ; leaves Path empty for 64-bit processes; Win32_Process reports ExecutablePath for any bitness.
 !macro StopApp un
 Function ${un}StopApp
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$ids = @(Get-CimInstance Win32_Process | Where-Object { $$_.Name -eq 'meshtown.exe' -and $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith('$INSTDIR\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $$_.ProcessId }); if ($$ids.Count -eq 0) { exit 0 }; Stop-Process -Id $$ids -Force -ErrorAction SilentlyContinue; Wait-Process -Id $$ids -Timeout 10 -ErrorAction SilentlyContinue; exit 1"`
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$ids = @(Get-CimInstance Win32_Process | Where-Object { @('meshtown.exe','meshtown-window.exe') -contains $$_.Name -and $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith('$INSTDIR\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $$_.ProcessId }); if ($$ids.Count -eq 0) { exit 0 }; Stop-Process -Id $$ids -Force -ErrorAction SilentlyContinue; Wait-Process -Id $$ids -Timeout 10 -ErrorAction SilentlyContinue; exit 1"`
   Pop $0
 FunctionEnd
 !macroend
@@ -117,6 +120,7 @@ Section "${APP}" SecMain
 
   SetOutPath "$INSTDIR"
   File "/oname=meshtown.exe" "${EXE}"
+  File "/oname=meshtown-window.exe" "${WINDOW}"
   File "/oname=wintun.dll" "${WINTUN}"
   File "meshtown.ico"
   WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -125,7 +129,7 @@ Section "${APP}" SecMain
   nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Start-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
   Pop $0
 
-  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\meshtown.exe" "tray" "$INSTDIR\meshtown.ico"
+  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\meshtown.exe" "" "$INSTDIR\meshtown.ico"
 
   ; Re-added on every install so an update never leaves duplicates.
   nsExec::Exec `netsh advfirewall firewall delete rule name="${APP}"`
@@ -149,14 +153,18 @@ SectionEnd
 
 Section "Desktop shortcut" SecDesktop
   SetShellVarContext all
-  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\meshtown.exe" "tray" "$INSTDIR\meshtown.ico"
+  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\meshtown.exe" "" "$INSTDIR\meshtown.ico"
 SectionEnd
 
 Function .onInstSuccess
-  ; The tray was running before the update: bring it back, not elevated. explorer.exe drops the
-  ; elevation but passes no arguments, so this relies on the GUI exe starting the tray when run bare.
+  ; The tray was running before the update: bring it back, not elevated, and without the window
+  ; (a bare start opens the window). explorer.exe drops the elevation but passes no arguments,
+  ; so it starts a temporary shortcut that carries the argument "tray".
   ${If} $WasRunning == 1
-    Exec '"$WINDIR\explorer.exe" "$INSTDIR\meshtown.exe"'
+    CreateShortcut "$TEMP\meshtown-restart.lnk" "$INSTDIR\meshtown.exe" "tray"
+    Exec '"$WINDIR\explorer.exe" "$TEMP\meshtown-restart.lnk"'
+    Sleep 2000
+    Delete "$TEMP\meshtown-restart.lnk"
   ${EndIf}
 FunctionEnd
 
@@ -171,6 +179,7 @@ Section "Uninstall"
   Call un.StopApp
 
   Delete "$INSTDIR\meshtown.exe"
+  Delete "$INSTDIR\meshtown-window.exe"
   Delete "$INSTDIR\wintun.dll"
   Delete "$INSTDIR\meshtown.ico"
   Delete "$INSTDIR\uninstall.exe"

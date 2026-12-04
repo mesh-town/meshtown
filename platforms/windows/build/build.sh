@@ -4,7 +4,8 @@
 # The dist/ file name carries the version from Cargo.toml (<v>); after copying the two
 # newest versions of each name stay (build_keep_two, scripts/release/lib.sh).
 #   cli — without tray (--no-default-features --features net-hyper): dist/meshtown-windows-cli-<v>.exe
-#   gui — with tray (package meshtown-windows): dist/meshtown-windows-gui-<v>.exe, plus dist/wintun.dll — the
+#   gui — with tray (package meshtown-windows): dist/meshtown-windows-gui-<v>.exe, plus the native window
+#         (package meshtown-window): dist/meshtown-window-windows-<v>.exe, plus dist/wintun.dll — the
 #         TUN driver library (pinned Wintun release, SHA-256 checked) that has to sit next to meshtown.exe
 # One shared build directory for both kinds ($BUILD_ROOT/make-windows/out), the binary
 # is copied to dist/ right after its own build, there are no prerequisites between kinds.
@@ -33,7 +34,7 @@ case "$KIND" in
     OUT_NAME="meshtown-windows-cli"
     ;;
   gui)
-    FEATURE_FLAG="-p meshtown-windows"
+    FEATURE_FLAG="-p meshtown-windows -p meshtown-window"
     BIN_NAME="meshtown-windows"
     OUT_NAME="meshtown-windows-gui"
     ;;
@@ -65,7 +66,10 @@ mkdir -p "$DIST"
 cp "$WINDOWS_DIR/out/x86_64-pc-windows-gnu/release/$BIN_NAME.exe" "$DIST/$OUT_NAME-$VERSION.exe"
 echo "binary: $DIST/$OUT_NAME-$VERSION.exe"
 if [ "$KIND" = gui ]; then
+  cp "$WINDOWS_DIR/out/x86_64-pc-windows-gnu/release/meshtown-window.exe" "$DIST/meshtown-window-windows-$VERSION.exe"
+  echo "window: $DIST/meshtown-window-windows-$VERSION.exe"
   wintun_fetch "$DIST/wintun.dll"
   echo "wintun: $DIST/wintun.dll"
 fi
 build_keep_two "$DIST" "$OUT_NAME" .exe
+if [ "$KIND" = gui ]; then build_keep_two "$DIST" meshtown-window-windows .exe; fi
