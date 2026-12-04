@@ -164,7 +164,23 @@ mod request_head {
             let answer = tls_exchange(client, "drew-chat.meshtown", GET_HEAD).await;
 
             // then
-            assert_eq!(answer, render_page(&page(), false));
+            assert_eq!(answer.body, render_page(&page(), false));
+            assert_eq!(answer.alpn.as_deref(), Some(b"http/1.1".as_slice()));
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn second_tls_visit_gets_the_same_cert() {
+            // given
+            let (first, second) = (setup(), setup());
+
+            // when
+            let one = tls_exchange(first, "drew-chat.meshtown", GET_HEAD).await;
+            let two = tls_exchange(second, "drew-chat.meshtown", GET_HEAD).await;
+
+            // then
+            assert_eq!(one.cert, two.cert);
+            assert_eq!(one.body, render_page(&page(), false));
+            assert_eq!(two.body, render_page(&page(), false));
         }
 
         #[tokio::test(start_paused = true)]
@@ -176,8 +192,8 @@ mod request_head {
             let answer = tls_exchange(client, "x.meshtown", HEAD_HEAD).await;
 
             // then
-            assert_eq!(answer, render_page(&page(), true));
-            assert!(body_of(&answer).is_empty());
+            assert_eq!(answer.body, render_page(&page(), true));
+            assert!(body_of(&answer.body).is_empty());
         }
 
         #[tokio::test(start_paused = true)]
@@ -344,7 +360,7 @@ impl Client {
 }
 
 /// Runs a TLS client (any certificate accepted) over `client` and returns the decrypted answer.
-async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> Vec<u8> {
+async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> TlsAnswer {
     let Client { send, recv } = client;
     let io = tokio::io::join(recv, send.expect("send half taken"));
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -354,7 +370,7 @@ async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> Vec<u8> {
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(AnyCert(provider)))
         .with_no_client_auth();
-    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
     let name = rustls::pki_types::ServerName::try_from(sni.to_string()).unwrap();
     let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config))
         .connect(name, io)
@@ -362,9 +378,21 @@ async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> Vec<u8> {
         .expect("TLS handshake");
     tls.write_all(request).await.unwrap();
     tls.flush().await.unwrap();
-    let mut out = Vec::new();
-    let _ = tls.read_to_end(&mut out).await;
-    out
+    let mut body = Vec::new();
+    let _ = tls.read_to_end(&mut body).await;
+    let conn = tls.get_ref().1;
+    TlsAnswer {
+        body,
+        cert: conn.peer_certificates().expect("server cert")[0].to_vec(),
+        alpn: conn.alpn_protocol().map(<[u8]>::to_vec),
+    }
+}
+
+/// What a TLS client saw: the decrypted answer, the server certificate and the chosen ALPN.
+struct TlsAnswer {
+    body: Vec<u8>,
+    cert: Vec<u8>,
+    alpn: Option<Vec<u8>>,
 }
 
 #[derive(Debug)]
