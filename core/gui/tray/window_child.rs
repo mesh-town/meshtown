@@ -4,15 +4,26 @@
 //! page and shows the window. The first line of a new window is always `open`. The end of stdin closes the
 //! window. The window exits with code 0 when the user closes it and with code 3 when it cannot create the
 //! web view. Code 3 and a failed start switch the window off until the tray exits: the caller opens the
-//! browser instead.
+//! browser instead. An exit in the first 300 ms after the start and the exit code 127 (the loader did not
+//! find a library) switch the window off in the same way.
 
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 /// The exit code of the window that could not create its web view.
 const EXIT_NO_WEBVIEW: i32 = 3;
+
+/// The exit code of a program that the loader could not start (a missing shared library).
+const EXIT_NO_LOADER: i32 = 127;
+
+/// How long a new window may take to show that it cannot start.
+const START_GRACE: Duration = Duration::from_millis(300);
+
+/// The time between two checks of a new window.
+const START_POLL: Duration = Duration::from_millis(20);
 
 /// The window process, as far as the tray needs it.
 pub(super) trait WindowProc: Send {
@@ -39,13 +50,19 @@ enum State {
 pub(super) struct WindowHost {
     launcher: Box<dyn WindowLauncher>,
     state: Mutex<State>,
+    grace: Duration,
 }
 
 impl WindowHost {
     pub(super) fn new(launcher: Box<dyn WindowLauncher>) -> Self {
+        Self::with_grace(launcher, START_GRACE)
+    }
+
+    pub(super) fn with_grace(launcher: Box<dyn WindowLauncher>, grace: Duration) -> Self {
         WindowHost {
             launcher,
             state: Mutex::new(State::Idle),
+            grace,
         }
     }
 
@@ -75,7 +92,13 @@ impl WindowHost {
 
     fn start(&self, line: &str) -> State {
         match self.launcher.spawn(line) {
-            Ok(Some(proc)) => State::Running(proc),
+            Ok(Some(mut proc)) => match wait_early_exit(proc.as_mut(), self.grace) {
+                Some(code) => {
+                    super::log_tray(&format!("window exited at start with code {code}"));
+                    State::Off
+                }
+                None => State::Running(proc),
+            },
             Ok(None) => State::Off,
             Err(e) => {
                 super::log_tray(&format!("window did not start: {e}"));
@@ -94,6 +117,21 @@ impl WindowHost {
     }
 }
 
+/// Waits up to `grace` for the new window to end. Returns its exit code when it ends.
+fn wait_early_exit(proc: &mut dyn WindowProc, grace: Duration) -> Option<i32> {
+    let deadline = Instant::now() + grace;
+    loop {
+        if let Ok(Some(code)) = proc.try_wait() {
+            return Some(code);
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return None;
+        }
+        std::thread::sleep(left.min(START_POLL));
+    }
+}
+
 enum Live {
     Served,
     /// The window ended and a new one may start.
@@ -109,7 +147,7 @@ fn ask_live(proc: &mut dyn WindowProc, line: &str) -> Live {
             proc.close_stdin();
             Live::Gone
         }
-        Ok(Some(EXIT_NO_WEBVIEW)) | Err(_) => Live::Broken,
+        Ok(Some(EXIT_NO_WEBVIEW | EXIT_NO_LOADER)) | Err(_) => Live::Broken,
         Ok(Some(_)) => Live::Gone,
     }
 }
