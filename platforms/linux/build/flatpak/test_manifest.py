@@ -14,7 +14,8 @@ import manifest
 
 HERE = Path(__file__).resolve().parent
 APP_ID = "io.github.mesh_town.MeshTown"
-ALLOWED_AT = ("noreply",)
+# Shell words with "@" ("$@", "${a[@]}") are not mail addresses.
+ALLOWED_AT = ("noreply", "\"$@\"", "[@]")
 V = ["--version", "0.9.1", "--date", "2027-01-02"]
 METAINFO = HERE / f"{APP_ID}.metainfo.xml"
 ROOT = HERE.parents[3]

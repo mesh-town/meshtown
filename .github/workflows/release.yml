@@ -252,7 +252,8 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: flatpak-bundle
+          pattern: flatpak-bundle-*
+          merge-multiple: true
           path: flatpak
       - name: Publish to mesh-town/meshtown-dist
         run: |
@@ -290,10 +291,17 @@ jobs:
           else
             echo "::notice::no signed APK: android/ is not updated"
           fi
-          if [ -f flatpak/meshtown.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
+          # A failed build of one architecture does not stop the other: its ref in the repository stays as it is.
+          if ls flatpak/meshtown-*.flatpak >/dev/null 2>&1 && [ -n "$DIST_APT_KEY" ]; then
             if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
               mkdir -p dist-src/linux/flatpak
-              cp flatpak/meshtown.flatpak "dist-src/linux/flatpak/meshtown-${VERSION}.flatpak"
+              for arch in x86_64 aarch64; do
+                if [ -f "flatpak/meshtown-${arch}.flatpak" ]; then
+                  cp "flatpak/meshtown-${arch}.flatpak" "dist-src/linux/flatpak/meshtown-${arch}-${VERSION}.flatpak"
+                else
+                  echo "::warning::no Flatpak bundle for ${arch}: its ref is not updated"
+                fi
+              done
             else
               echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
             fi
