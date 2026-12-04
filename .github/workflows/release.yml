@@ -121,7 +121,8 @@ jobs:
           sudo apt-get install -y nsis
           unzip -q "win/meshtown-${VERSION}-x86_64-pc-windows-msvc.zip" -d unpacked
           mkdir -p out
-          DIST="$PWD/out" platforms/windows/build/installer.sh "unpacked/meshtown-${VERSION}-x86_64-pc-windows-msvc/meshtown.exe"
+          pkg="unpacked/meshtown-${VERSION}-x86_64-pc-windows-msvc"
+          DIST="$PWD/out" platforms/windows/build/installer.sh "$pkg/meshtown.exe" "$pkg/meshtown-window.exe"
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
