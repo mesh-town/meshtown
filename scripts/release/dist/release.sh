@@ -4,7 +4,8 @@
 # history of the repository does not grow with every release.
 # Env: GH_TOKEN (a token with write access to the repository; empty: nothing is published and the release stays in
 # $GITHUB_REPOSITORY), MESHTOWN_DIST_REPO (default mesh-town/meshtown-dist), MESHTOWN_DIST_ANCHOR (default releases),
-# GITHUB_OUTPUT (if set, receives "repo=<repository holding the release>").
+# GITHUB_OUTPUT (if set, receives "repo=<repository holding the release>"), MESHTOWN_NOTES_FILE (a file with the list of
+# changes for the release text; default: notes.sh from the git history between the previous tag and the tag).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -67,7 +68,14 @@ if gh release view "$tag" --repo "$repo" > /dev/null 2>&1; then
 else
   notes="$(mktemp)"
   trap 'rm -f "$notes"' EXIT
-  render "$here/templates/release.md.in" "$version" /dev/null > "$notes"
+  changes="$(mktemp)"
+  trap 'rm -f "$notes" "$changes"' EXIT
+  if [ -n "${MESHTOWN_NOTES_FILE:-}" ]; then
+    cp "$MESHTOWN_NOTES_FILE" "$changes"
+  else
+    "$here/../notes.sh" "$(git describe --tags --abbrev=0 "$tag^")" "$tag" md > "$changes"
+  fi
+  render "$here/templates/release.md.in" "$version" "$changes" > "$notes"
   gh release create "$tag" "${files[@]}" --repo "$repo" --target "$anchor" --title "$tag" \
     --notes-file "$notes" --latest
 fi
