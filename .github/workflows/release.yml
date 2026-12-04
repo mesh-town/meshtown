@@ -282,17 +282,22 @@ jobs:
           else
             echo "::notice::no signed APK: android/ is not updated"
           fi
-          if [ -f flatpak/meshtown-x86_64.flatpak ] && [ -f flatpak/meshtown-aarch64.flatpak ] && [ -n "$DIST_APT_KEY" ]; then
+          # A failed build of one architecture does not stop the other: its ref in the repository stays as it is.
+          if ls flatpak/meshtown-*.flatpak >/dev/null 2>&1 && [ -n "$DIST_APT_KEY" ]; then
             if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
               mkdir -p dist-src/linux/flatpak
               for arch in x86_64 aarch64; do
-                cp "flatpak/meshtown-${arch}.flatpak" "dist-src/linux/flatpak/meshtown-${arch}-${VERSION}.flatpak"
+                if [ -f "flatpak/meshtown-${arch}.flatpak" ]; then
+                  cp "flatpak/meshtown-${arch}.flatpak" "dist-src/linux/flatpak/meshtown-${arch}-${VERSION}.flatpak"
+                else
+                  echo "::warning::no Flatpak bundle for ${arch}: its ref is not updated"
+                fi
               done
             else
               echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
             fi
           else
-            echo "::notice::no Flatpak bundle for both architectures or no DIST_APT_KEY: linux/flatpak/ is not updated"
+            echo "::notice::no Flatpak bundle or no DIST_APT_KEY: linux/flatpak/ is not updated"
           fi
           key="$RUNNER_TEMP/deploy-key"
           printf '%s\n' "$DIST_DEPLOY_KEY" > "$key"
