@@ -10,6 +10,8 @@
 mod browser;
 mod command;
 mod log;
+#[cfg(target_os = "macos")]
+mod menu;
 mod nav;
 mod window;
 

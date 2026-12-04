@@ -2534,6 +2534,7 @@ dependencies = [
 name = "meshtown-window"
 version = "0.3.535"
 dependencies = [
+ "muda",
  "tao",
  "windows-sys 0.61.2",
  "wry",

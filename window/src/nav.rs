@@ -57,6 +57,16 @@ pub fn route(origin: Origin, url: &str, out: impl FnOnce(&str)) -> bool {
     false
 }
 
+/// The decision for a request of a new window: an own address loads in this window (`inside`), any
+/// other address goes to the browser (`out`). The request itself is always denied.
+pub fn new_window(origin: Origin, url: &str, inside: impl FnOnce(&str), out: impl FnOnce(&str)) {
+    if origin.allows(url) {
+        inside(url);
+    } else {
+        out(url);
+    }
+}
+
 #[cfg(test)]
 #[path = "nav_tests.rs"]
 mod tests;
