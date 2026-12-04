@@ -53,7 +53,7 @@ jobs:
       - name: Build the window
         run: |
           set -euo pipefail
-          sed -i '' '/^crate-type = /d' core/Cargo.toml
+          sed -i '/^crate-type = /d' core/Cargo.toml
           export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$GITHUB_WORKSPACE=/src"
           cargo build --release --locked -p meshtown-window
       - name: Package
