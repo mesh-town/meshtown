@@ -52,7 +52,7 @@ if [ "${PROFILE:-}" = dev ]; then
   SUF="-dev"
 fi
 
-# build_publish_app <binary in dist/> <arch> — builds the bundle in $BUILD_ROOT/app-stage/<arch>/ and
+# build_publish_app <binary in dist/> <arch> <window binary> — builds the bundle in $BUILD_ROOT/app-stage/<arch>/ and
 # puts the versioned MeshTown-<v>.app and MeshTown-macos-<arch>-<v>.zip into dist/macos-<arch>/; the signature after
 # copying is verified; old versions of the bundle and archive are cleaned.
 build_publish_app() {
@@ -60,7 +60,7 @@ build_publish_app() {
   out="$DIST/macos-$2"
   rm -rf "$stage"
   mkdir -p "$stage" "$out"
-  "$SCRIPT_DIR/app.sh" "$1" "$stage" "$2"
+  WINDOW_BIN="$3" "$SCRIPT_DIR/app.sh" "$1" "$stage" "$2"
   rm -rf "$out/$APP_NAME-$VERSION$SUF.app"
   ditto "$stage/$APP_NAME.app" "$out/$APP_NAME-$VERSION$SUF.app"
   codesign --verify --deep "$out/$APP_NAME-$VERSION$SUF.app"
@@ -93,28 +93,28 @@ case "$KIND" in
     build_keep_two "$DIST" meshtown-macos-cli
     ;;
   app)
-    (cd "$PROTO" && CARGO_TARGET_DIR="$TARGET_DIR" cargo build $CARGO_REL --manifest-path "$FARM" --locked -p meshtown-macos)
+    (cd "$PROTO" && CARGO_TARGET_DIR="$TARGET_DIR" cargo build $CARGO_REL --manifest-path "$FARM" --locked -p meshtown-macos -p meshtown-window)
     mkdir -p "$DIST"
     cp "$TARGET_DIR/$PROFILE_DIR/meshtown-macos" "$DIST/meshtown-macos-gui-$VERSION$SUF"
     echo "binary: $DIST/meshtown-macos-gui-$VERSION$SUF"
     build_keep_two "$DIST" meshtown-macos-gui
-    build_publish_app "$DIST/meshtown-macos-gui-$VERSION$SUF" arm64
+    build_publish_app "$DIST/meshtown-macos-gui-$VERSION$SUF" arm64 "$TARGET_DIR/$PROFILE_DIR/meshtown-window"
     ;;
   app_x86)
     rustup target add x86_64-apple-darwin
     APP_UNIVERSAL_DIR="$BUILD_ROOT/app-universal"
-    (cd "$PROTO" && CARGO_TARGET_DIR="$APP_UNIVERSAL_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos --target x86_64-apple-darwin)
+    (cd "$PROTO" && CARGO_TARGET_DIR="$APP_UNIVERSAL_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos -p meshtown-window --target x86_64-apple-darwin)
     mkdir -p "$DIST"
     cp "$APP_UNIVERSAL_DIR/x86_64-apple-darwin/release/meshtown-macos" "$DIST/meshtown-macos-gui-x86_64-$VERSION"
     echo "binary: $DIST/meshtown-macos-gui-x86_64-$VERSION"
     build_keep_two "$DIST" meshtown-macos-gui-x86_64
-    build_publish_app "$DIST/meshtown-macos-gui-x86_64-$VERSION" x86_64
+    build_publish_app "$DIST/meshtown-macos-gui-x86_64-$VERSION" x86_64 "$APP_UNIVERSAL_DIR/x86_64-apple-darwin/release/meshtown-window"
     ;;
   app_universal)
     rustup target add x86_64-apple-darwin
     APP_UNIVERSAL_DIR="$BUILD_ROOT/app-universal"
-    (cd "$PROTO" && CARGO_TARGET_DIR="$TARGET_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos)
-    (cd "$PROTO" && CARGO_TARGET_DIR="$APP_UNIVERSAL_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos --target x86_64-apple-darwin)
+    (cd "$PROTO" && CARGO_TARGET_DIR="$TARGET_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos -p meshtown-window)
+    (cd "$PROTO" && CARGO_TARGET_DIR="$APP_UNIVERSAL_DIR" cargo build --release --manifest-path "$FARM" --locked -p meshtown-macos -p meshtown-window --target x86_64-apple-darwin)
     mkdir -p "$DIST"
     lipo -create -output "$DIST/meshtown-macos-gui-universal-$VERSION" \
       "$TARGET_DIR/release/meshtown-macos" \
@@ -122,7 +122,10 @@ case "$KIND" in
     echo "binary: $DIST/meshtown-macos-gui-universal-$VERSION"
     lipo -info "$DIST/meshtown-macos-gui-universal-$VERSION"
     build_keep_two "$DIST" meshtown-macos-gui-universal
-    build_publish_app "$DIST/meshtown-macos-gui-universal-$VERSION" universal
+    lipo -create -output "$BUILD_ROOT/app-universal/meshtown-window-universal" \
+      "$TARGET_DIR/release/meshtown-window" \
+      "$APP_UNIVERSAL_DIR/x86_64-apple-darwin/release/meshtown-window"
+    build_publish_app "$DIST/meshtown-macos-gui-universal-$VERSION" universal "$APP_UNIVERSAL_DIR/meshtown-window-universal"
     ;;
   *)
     build_die_unknown_kind "$KIND" cli app app_x86 app_universal

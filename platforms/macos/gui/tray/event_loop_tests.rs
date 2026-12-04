@@ -28,3 +28,18 @@ fn terminate_reply_now_without_quit() {
         NSApplicationTerminateReply::TerminateNow
     );
 }
+
+#[test]
+fn reopen_sends_menu_open() {
+    let calls = std::sync::atomic::AtomicUsize::new(0);
+    let open = || {
+        calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    };
+    assert!(reopen(Some(&open)));
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[test]
+fn reopen_without_request_is_noop() {
+    assert!(reopen(None));
+}

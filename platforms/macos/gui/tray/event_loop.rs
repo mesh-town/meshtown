@@ -51,6 +51,9 @@ unsafe impl Sync for SendSyncBlock {}
 /// borrowed while a command is handled).
 static QUIT: OnceLock<QuitSignal> = OnceLock::new();
 
+/// Raises the "Open" request, set in `run`; the reopen handler must not reach for `CORE` either.
+static OPEN: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
 /// Set once in the delegate after `attach_ui`; before that `wake()` does nothing.
 static WAKE_BLOCK: OnceLock<SendSyncBlock> = OnceLock::new();
 
@@ -100,6 +103,12 @@ define_class!(
         fn should_terminate(&self, _sender: &NSApplication) -> NSApplicationTerminateReply {
             log_tray("quit: Apple Event");
             terminate_reply(QUIT.get())
+        }
+
+        // SAFETY: the signature is correct.
+        #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
+        fn should_handle_reopen(&self, _sender: &NSApplication, _has_visible_windows: bool) -> bool {
+            reopen(OPEN.get().map(|open| &**open))
         }
     }
 
@@ -153,6 +162,7 @@ pub(crate) fn run(core: Core) -> ! {
         fallback(core, "not the main thread");
     };
     let _ = QUIT.set(core.quit_signal());
+    let _ = OPEN.set(Box::new(core.open_request()));
     CORE.with(|cell| *cell.borrow_mut() = Some(core));
 
     let app = NSApplication::sharedApplication(mtm);
@@ -176,6 +186,15 @@ fn terminate_reply(quit: Option<&QuitSignal>) -> NSApplicationTerminateReply {
     };
     quit.request();
     NSApplicationTerminateReply::TerminateLater
+}
+
+/// A second launch of the application (Dock, Finder, Spotlight): asks the tray to show its window, as the "Open" item
+/// does. The answer `true` keeps the system default for the reopen event.
+fn reopen(open: Option<&(dyn Fn() + Send + Sync)>) -> bool {
+    if let Some(open) = open {
+        open();
+    }
+    true
 }
 
 /// The native status item of the raised icon, for the "hidden" check; `None` until `attach_ui`.

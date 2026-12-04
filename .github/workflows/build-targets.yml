@@ -161,7 +161,7 @@ jobs:
             # macOS: the build with the tray goes into MeshTown.app (ad hoc signature, no Developer ID).
             arch="${TARGET%%-*}"
             if [ "$arch" = aarch64 ]; then arch=arm64; fi
-            platforms/macos/build/app.sh stage/meshtown stage/app "$arch"
+            WINDOW_BIN=stage/meshtown-window platforms/macos/build/app.sh stage/meshtown stage/app "$arch"
             cp "stage/app/MeshTown-macos-${arch}.zip" "out/MeshTown-macos-${arch}-${VERSION}.zip"
             # The Homebrew formula unpacks this archive: no AppleDouble entries and a single top-level MeshTown.app/.
             if unzip -Z1 "out/MeshTown-macos-${arch}-${VERSION}.zip" | grep -Eq '(^|/)\._|__MACOSX'; then
@@ -169,6 +169,10 @@ jobs:
               exit 1
             fi
             test "$(unzip -Z1 "out/MeshTown-macos-${arch}-${VERSION}.zip" | cut -d/ -f1 | sort -u)" = "MeshTown.app"
+            if ! unzip -Z1 "out/MeshTown-macos-${arch}-${VERSION}.zip" | grep -Fxq "MeshTown.app/Contents/MacOS/meshtown-window"; then
+              echo "no meshtown-window in the macOS archive" >&2
+              exit 1
+            fi
           else
             pack "meshtown-${VERSION}-${TARGET}" "meshtown$exe" "meshtown$exe"
           fi
