@@ -24,6 +24,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     container: debian:12
+    # In a container the default shell is sh (dash in Debian), which has no pipefail.
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
