@@ -1,6 +1,7 @@
 use super::*;
 use crate::proxy::mesh::page::{render_page, MeshPage, PageKind};
 use crate::proxy::mesh::probe::ProbeBoard;
+use crate::proxy::mesh::tls_test_client;
 use crate::transport::net::{BoxRecv, BoxSend};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -155,36 +156,81 @@ mod request_head {
         use super::*;
 
         #[tokio::test(start_paused = true)]
-        async fn first_byte_0x16_closes_without_a_single_byte() {
+        async fn tls_client_gets_the_page() {
             // given
-            let mut client = setup();
+            let client = setup();
 
             // when
-            client
-                .write(&[0x16, 0x03, 0x01, 0x00, 0x05, 0x01, 0x00])
-                .await;
-            let answer = client.read_until_eof().await;
+            let answer = tls_exchange(client, "drew-chat.meshtown", GET_HEAD).await;
 
             // then
-            assert!(answer.is_empty(), "TLS hello got {} bytes", answer.len());
+            assert_eq!(answer.body, render_page(&page(), false));
+            assert_eq!(answer.alpn.as_deref(), Some(b"http/1.1".as_slice()));
         }
 
         #[tokio::test(start_paused = true)]
-        async fn closes_without_waiting_for_the_head_timeout() {
+        async fn second_tls_visit_gets_the_same_cert() {
+            // given
+            let (first, second) = (setup(), setup());
+
+            // when
+            let one = tls_exchange(first, "drew-chat.meshtown", GET_HEAD).await;
+            let two = tls_exchange(second, "drew-chat.meshtown", GET_HEAD).await;
+
+            // then
+            assert_eq!(one.cert, two.cert);
+            assert_eq!(one.body, render_page(&page(), false));
+            assert_eq!(two.body, render_page(&page(), false));
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn tls_head_gets_no_body() {
+            // given
+            let client = setup();
+
+            // when
+            let answer = tls_exchange(client, "x.meshtown", HEAD_HEAD).await;
+
+            // then
+            assert_eq!(answer.body, render_page(&page(), true));
+            assert!(body_of(&answer.body).is_empty());
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn bad_bytes_after_0x16_close_without_bytes() {
             // given
             let mut client = setup();
             let start = Instant::now();
 
             // when
-            client.write(&[0x16]).await;
-            client.read_until_eof().await;
+            client
+                .write(&[0x16, 0x03, 0x01, 0x00, 0x05, 0x01, 0x00, 0x00, 0x01, 0xff])
+                .await;
+            let answer = client.read_until_eof().await;
 
             // then
+            assert!(answer.is_empty(), "bad TLS got {} bytes", answer.len());
             assert!(
                 start.elapsed() < PAGE_HEAD_TIMEOUT,
-                "TLS hello must be refused at once, took {:?}",
+                "took {:?}",
                 start.elapsed()
             );
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn silent_tls_client_is_closed_after_the_head_timeout() {
+            // given
+            let mut client = setup();
+            let start = Instant::now();
+
+            // when
+            client.write_in_background(vec![0x16]);
+            let answer = client.read_until_eof().await;
+
+            // then
+            assert!(answer.is_empty());
+            assert!(start.elapsed() >= PAGE_HEAD_TIMEOUT);
+            assert!(start.elapsed() < PAGE_HEAD_TIMEOUT + Duration::from_secs(1));
         }
     }
 
@@ -311,6 +357,32 @@ impl Client {
         let read = tokio::time::timeout(Duration::from_millis(10), self.recv.read(&mut byte));
         read.await.is_err()
     }
+}
+
+/// Runs a TLS client (any certificate accepted) over `client` and returns the decrypted answer.
+async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> TlsAnswer {
+    let Client { send, recv } = client;
+    let io = tokio::io::join(recv, send.expect("send half taken"));
+    let connector = tls_test_client::any_cert_connector();
+    let name = rustls::pki_types::ServerName::try_from(sni.to_string()).unwrap();
+    let mut tls = connector.connect(name, io).await.expect("TLS handshake");
+    tls.write_all(request).await.unwrap();
+    tls.flush().await.unwrap();
+    let mut body = Vec::new();
+    let _ = tls.read_to_end(&mut body).await;
+    let conn = tls.get_ref().1;
+    TlsAnswer {
+        body,
+        cert: conn.peer_certificates().expect("server cert")[0].to_vec(),
+        alpn: conn.alpn_protocol().map(<[u8]>::to_vec),
+    }
+}
+
+/// What a TLS client saw: the decrypted answer, the server certificate and the chosen ALPN.
+struct TlsAnswer {
+    body: Vec<u8>,
+    cert: Vec<u8>,
+    alpn: Option<Vec<u8>>,
 }
 
 fn setup() -> Client {
