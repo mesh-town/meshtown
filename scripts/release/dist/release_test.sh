@@ -16,7 +16,14 @@ case "$*" in *"--input -"*) printf 'STDIN %s\n' "$(cat)" >> "$FAKE_LOG" ;; esac
 case "$*" in
   "api repos/"*"/git/ref/heads/"*) [ "${FAKE_REF:-1}" = 1 ] || exit 1 ;;
   "release view "*) [ "${FAKE_RELEASE:-0}" = 1 ] || exit 1 ;;
-  "release create "*) [ "${FAKE_FAIL_CREATE:-0}" = 0 ] || exit 1 ;;
+  "release create "*)
+    # Keep the release text: the file after --notes-file.
+    prev=""
+    for a in "$@"; do
+      if [ "$prev" = "--notes-file" ]; then cp "$a" "$FAKE_NOTES"; fi
+      prev="$a"
+    done
+    [ "${FAKE_FAIL_CREATE:-0}" = 0 ] || exit 1 ;;
   "api "*) echo deadbeef ;;
 esac
 G
@@ -29,6 +36,9 @@ printf 'x\n' > "$tmp/nosums/a.zip"
 
 export PATH="$tmp/bin:$PATH"
 export FAKE_LOG="$tmp/log"
+export FAKE_NOTES="$tmp/notes"
+printf -- '- Sample change\n' > "$tmp/changes"
+export MESHTOWN_NOTES_FILE="$tmp/changes"
 unset GITHUB_REPOSITORY GITHUB_OUTPUT MESHTOWN_DIST_REPO MESHTOWN_DIST_ANCHOR FAKE_REF FAKE_RELEASE FAKE_FAIL_CREATE
 
 # run <args...>: release.sh with a token and a fresh log; sets rc and out.
@@ -93,6 +103,7 @@ for want in "release create v0.3.9" "$tmp/assets/a-0.3.9.zip" "$tmp/assets/b-0.3
 done
 case "$create" in *--generate-notes*) fail "new release: --generate-notes" ;; esac
 grep -qx 'repo=mesh-town/meshtown-dist' "$tmp/output" || fail "new release: output is $(cat "$tmp/output")"
+grep -qx -- '- Sample change' "$tmp/notes" || fail "new release: no change list in the notes: $(cat "$tmp/notes")"
 
 # an existing release: upload with --clobber, then publish the draft
 FAKE_RELEASE=1 run "$tmp/assets" 0.3.9
