@@ -19,7 +19,7 @@ APP_ID = "io.github.mesh_town.MeshTown"
 REPO_URL = "https://github.com/mesh-town/meshtown"
 BINARY = "meshtown"
 WINDOW_BINARY = "meshtown-window"
-GNOME_VERSION = "50"
+GNOME_VERSION = "51"
 
 FINISH_ARGS = [
     "--share=network",

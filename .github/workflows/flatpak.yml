@@ -26,7 +26,7 @@ env:
   APP_ID: io.github.mesh_town.MeshTown
   FLATHUB: https://dl.flathub.org/repo/flathub.flatpakrepo
   # The window needs WebKitGTK, which only the GNOME runtime has. Keep in step with GNOME_VERSION of manifest.py.
-  GNOME_VERSION: "50"
+  GNOME_VERSION: "51"
 
 jobs:
   bundle:
