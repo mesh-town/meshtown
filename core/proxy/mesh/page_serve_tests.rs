@@ -1,8 +1,8 @@
 use super::*;
 use crate::proxy::mesh::page::{render_page, MeshPage, PageKind};
 use crate::proxy::mesh::probe::ProbeBoard;
+use crate::proxy::mesh::tls_test_client;
 use crate::transport::net::{BoxRecv, BoxSend};
-use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::Instant;
@@ -363,19 +363,9 @@ impl Client {
 async fn tls_exchange(client: Client, sni: &str, request: &[u8]) -> TlsAnswer {
     let Client { send, recv } = client;
     let io = tokio::io::join(recv, send.expect("send half taken"));
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let mut config = rustls::ClientConfig::builder_with_provider(provider.clone())
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(AnyCert(provider)))
-        .with_no_client_auth();
-    config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    let connector = tls_test_client::any_cert_connector();
     let name = rustls::pki_types::ServerName::try_from(sni.to_string()).unwrap();
-    let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config))
-        .connect(name, io)
-        .await
-        .expect("TLS handshake");
+    let mut tls = connector.connect(name, io).await.expect("TLS handshake");
     tls.write_all(request).await.unwrap();
     tls.flush().await.unwrap();
     let mut body = Vec::new();
@@ -393,44 +383,6 @@ struct TlsAnswer {
     body: Vec<u8>,
     cert: Vec<u8>,
     alpn: Option<Vec<u8>>,
-}
-
-#[derive(Debug)]
-struct AnyCert(Arc<rustls::crypto::CryptoProvider>);
-
-impl rustls::client::danger::ServerCertVerifier for AnyCert {
-    fn verify_server_cert(
-        &self,
-        _: &rustls::pki_types::CertificateDer<'_>,
-        _: &[rustls::pki_types::CertificateDer<'_>],
-        _: &rustls::pki_types::ServerName<'_>,
-        _: &[u8],
-        _: rustls::pki_types::UnixTime,
-    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
-        Ok(rustls::client::danger::ServerCertVerified::assertion())
-    }
-
-    fn verify_tls12_signature(
-        &self,
-        m: &[u8],
-        c: &rustls::pki_types::CertificateDer<'_>,
-        d: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls12_signature(m, c, d, &self.0.signature_verification_algorithms)
-    }
-
-    fn verify_tls13_signature(
-        &self,
-        m: &[u8],
-        c: &rustls::pki_types::CertificateDer<'_>,
-        d: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls13_signature(m, c, d, &self.0.signature_verification_algorithms)
-    }
-
-    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        self.0.signature_verification_algorithms.supported_schemes()
-    }
 }
 
 fn setup() -> Client {

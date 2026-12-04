@@ -25,7 +25,6 @@ const SITE_BODY: &str = "hello from the site";
 const GHOST_GET: &[u8] = b"GET / HTTP/1.1\r\nHost: ghost.meshtown\r\n\r\n";
 const BARE_GET: &[u8] = b"GET / HTTP/1.1\r\nHost: meshtown\r\n\r\n";
 const SITE_GET: &[u8] = b"GET / HTTP/1.1\r\nHost: site.test\r\n\r\n";
-const TLS_HELLO_START: &[u8] = &[0x16, 0x03, 0x01];
 const NO_CONNECTION_WINDOW: Duration = Duration::from_millis(300);
 
 mod host_in_the_mesh_suffix {
@@ -143,15 +142,15 @@ mod host_in_the_mesh_suffix {
         use super::*;
 
         #[tokio::test]
-        async fn ends_with_eof_and_no_bytes() {
+        async fn gets_the_not_found_page_over_tls() {
             // given
             let t = setup(HashMap::new()).await;
 
             // when
-            let answer = t.fetch("ghost.meshtown", 443, TLS_HELLO_START).await;
+            let answer = t.fetch_tls("ghost.meshtown", 443, GHOST_GET).await;
 
             // then
-            assert!(answer.is_empty(), "TLS must get no answer, got {answer:?}");
+            assert_status(&answer, "404");
         }
     }
 }
@@ -213,6 +212,31 @@ async fn setup(hosts: HashMap<String, SocketAddr>) -> Fixture {
 impl Fixture {
     /// `open_target` for `host:port`, then the client sends `request` and reads the answer until EOF.
     async fn fetch(&self, host: &str, port: u16, request: &[u8]) -> Vec<u8> {
+        let mut client = self.relay_client(host, port, request).await;
+        let mut answer = Vec::new();
+        within("read the answer", client.read_to_end(&mut answer))
+            .await
+            .expect("the answer is read to EOF");
+        answer
+    }
+
+    /// Runs a TLS client (any certificate accepted) through the opened target and returns the decrypted answer.
+    async fn fetch_tls(&self, host: &str, port: u16, request: &[u8]) -> Vec<u8> {
+        let client = self.relay_client(host, port, &[]).await;
+        let name = rustls::pki_types::ServerName::try_from(host.to_string()).unwrap();
+        let connector = crate::proxy::mesh::tls_test_client::any_cert_connector();
+        let mut tls = within("TLS handshake", connector.connect(name, client))
+            .await
+            .expect("TLS handshake");
+        tls.write_all(request).await.unwrap();
+        tls.flush().await.unwrap();
+        let mut answer = Vec::new();
+        let _ = within("read the answer", tls.read_to_end(&mut answer)).await;
+        answer
+    }
+
+    /// Opens the target, relays it to a local socket and returns the other end.
+    async fn relay_client(&self, host: &str, port: u16, request: &[u8]) -> TcpStream {
         let target = Target::Domain(host.to_string());
         let opened = within(
             "open_target",
@@ -221,17 +245,13 @@ impl Fixture {
         .await
         .ok()
         .expect("open_target must open the target");
-        let (mut client, server) = tcp_pair().await;
+        let (client, server) = tcp_pair().await;
         let route = self.cfg.route.clone();
         let request = request.to_vec();
         crate::transport::net::task_label::spawn(async move {
             relay_bytes(opened, &route, server, &request).await
         });
-        let mut answer = Vec::new();
-        within("read the answer", client.read_to_end(&mut answer))
-            .await
-            .expect("the answer is read to EOF");
-        answer
+        client
     }
 }
 
