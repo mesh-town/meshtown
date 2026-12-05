@@ -66,7 +66,7 @@ mod on {
     /// jemalloc reads this symbol at startup (the `_rjem_` prefix is set by `tikv-jemalloc-sys`).
     #[unsafe(no_mangle)]
     pub static _rjem_malloc_conf: ConfPtr =
-        ConfPtr(c"background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0".as_ptr());
+        ConfPtr(c"background_thread:true,thp:never,metadata_thp:disabled,dirty_decay_ms:1000,muzzy_decay_ms:0".as_ptr());
 
     pub(super) fn state() -> &'static str {
         static LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -74,10 +74,21 @@ mod on {
             // SAFETY: `opt.background_thread` is a bool and `opt.dirty_decay_ms` is a ssize_t.
             let bg = unsafe { raw::read::<bool>(b"opt.background_thread\0") };
             let decay = unsafe { raw::read::<isize>(b"opt.dirty_decay_ms\0") };
+            // SAFETY: `opt.thp` is a `const char *` that points to a static string.
+            let thp = unsafe { raw::read::<*const c_char>(b"opt.thp\0") }
+                .ok()
+                .filter(|p| !p.is_null())
+                // SAFETY: the pointer is not null and refers to a NUL-terminated static string.
+                .map(|p| {
+                    unsafe { std::ffi::CStr::from_ptr(p) }
+                        .to_string_lossy()
+                        .into_owned()
+                });
             format!(
-                "build without heap-prof; jemalloc background_thread={} dirty_decay_ms={}",
+                "build without heap-prof; jemalloc background_thread={} dirty_decay_ms={} thp={}",
                 bg.map_or("?".to_string(), |v| v.to_string()),
-                decay.map_or("?".to_string(), |v| v.to_string())
+                decay.map_or("?".to_string(), |v| v.to_string()),
+                thp.unwrap_or_else(|| "?".to_string())
             )
         })
     }
