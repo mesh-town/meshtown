@@ -59,7 +59,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}"
       - name: Install Rust
         run: |
-          rustup toolchain install stable --profile minimal --target aarch64-linux-android
+          rustup toolchain install stable --profile minimal --target aarch64-linux-android --target armv7-linux-androideabi
           rustup default stable
       - uses: Swatinem/rust-cache@v2
       - name: Install cargo-ndk

@@ -50,11 +50,13 @@ mod unix {
     }
 
     /// Raises the soft limit; returns a log line, or `None` if no change is needed.
+    // `rlim_t` is `u32` on 32-bit targets and `u64` elsewhere, so the conversions are not always no-ops.
+    #[allow(clippy::useless_conversion, clippy::unnecessary_cast)]
     pub fn raise() -> Option<String> {
         let mut lim = current()?;
         let soft = lim.rlim_cur;
-        let target = target_for(soft, lim.rlim_max, CAP)?;
-        lim.rlim_cur = target;
+        let target = target_for(soft.into(), lim.rlim_max.into(), CAP)?;
+        lim.rlim_cur = target as libc::rlim_t;
         // SAFETY: `lim` is a valid pointer to a local struct.
         let rc = unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &lim) };
         Some(match rc {
