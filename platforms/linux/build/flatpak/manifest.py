@@ -30,8 +30,8 @@ FINISH_ARGS = [
     "--device=dri",
     "--talk-name=org.kde.StatusNotifierWatcher",
     # Notifications go through the Notification portal, so they need no bus permission.
-    # The tray library (ksni, through tray-icon 0.28) always owns the name org.kde.StatusNotifierItem-<pid>-<n>
-    # and has no option to skip it.
+    # The tray library (ksni) owns the name org.kde.StatusNotifierItem-<pid>-<n>.
+    # tray-icon (up to 0.28) has no option to stop this.
     # In the sandbox the app has PID 2, and the first tray has number 1.
     "--own-name=org.kde.StatusNotifierItem-2-1",
 ]
