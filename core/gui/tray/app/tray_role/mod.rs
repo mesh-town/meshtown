@@ -1,6 +1,6 @@
 //! The `tray` role of the subcommand: runtime and graphics checks, config reading, its own polling loop
 //! for the node, and the switch to the tray loop. The poller is that loop: it asks the local node for the summary of its networks
-//! (`GET /api/overview`) over HTTP every 10 seconds (`poll_interval`) and sends the result to the menu. Files: `run.rs` — arguments and startup (`TrayArgs`, `run_tray`), the link
+//! (`GET /api/overview`) over HTTP every 10 seconds (`poll_interval`; every second until a started node answers) and sends the result to the menu. Files: `run.rs` — arguments and startup (`TrayArgs`, `run_tray`), the link
 //! to the page, reading `web-token`, child processes; `poll_types.rs` — timeouts and `PollEnv` between
 //! startup and the poller; `api.rs` — talking to the node over HTTP and the start policy; `views.rs` —
 //! ready and under-construction tray views; `poller.rs` — the poller's main loop (event selection);
@@ -21,6 +21,7 @@ mod autostart_refresh;
 mod config_doc;
 mod first_run;
 mod overview_poll;
+mod poll_pace;
 mod poll_types;
 mod poller;
 mod poller_cmd;

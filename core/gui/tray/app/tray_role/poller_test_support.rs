@@ -15,6 +15,7 @@ use crate::gui::tray::app::tray_actions::{InviteNote, ServeNote};
 
 pub(crate) const T: PollTiming = PollTiming {
     poll_interval: Duration::from_millis(100),
+    starting_interval: Duration::from_millis(100),
     own_unavailable_after: Duration::from_secs(1),
     // A refused loopback connect takes 2–2.5 s on Windows, so the stop deadline there has to cover one.
     stop_wait: Duration::from_secs(if cfg!(windows) { 5 } else { 1 }),
@@ -185,6 +186,19 @@ impl Rig {
         proxy: ProxyState,
         stub: StartStub,
     ) -> Rig {
+        Rig::start_timed(port, token_path, web_enabled, spawn, proxy, stub, T)
+    }
+
+    /// The same, but with the timeouts of the test's choice.
+    pub(crate) fn start_timed(
+        port: u16,
+        token_path: PathBuf,
+        web_enabled: bool,
+        spawn: Spawn,
+        proxy: ProxyState,
+        stub: StartStub,
+        timing: PollTiming,
+    ) -> Rig {
         let (ev_tx, ev_rx) = mpsc::channel::<Seen>();
         let clip = Arc::new(Mutex::new(ClipStub::default()));
         let (cmd_tx, cmd_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -209,8 +223,10 @@ impl Rig {
             quit: waiter(quit_rx),
             signal: waiter(signal_rx),
         };
-        let task =
-            crate::node::output::spawn_on(&tokio::runtime::Handle::current(), poll_node(env, T));
+        let task = crate::node::output::spawn_on(
+            &tokio::runtime::Handle::current(),
+            poll_node(env, timing),
+        );
         Rig {
             probe: Probe {
                 rx: ev_rx,

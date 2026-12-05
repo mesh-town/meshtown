@@ -8,7 +8,7 @@ use std::process::Child;
 use std::task::Poll;
 
 use tokio::sync::mpsc::UnboundedReceiver;
-use tokio::time::{sleep_until, Instant, MissedTickBehavior};
+use tokio::time::{sleep_until, Instant};
 
 use crate::gui::tray::app::exit_menu::ExitMenu;
 use crate::gui::tray::app::proxy_state::ProxyState;
@@ -17,6 +17,7 @@ use crate::gui::tray::app::view::{NodeState, PageState, View};
 use crate::gui::tray::NodeCmd;
 
 use super::overview_poll::fetch_node_reply;
+use super::poll_pace::{is_starting, Tickers};
 use super::poll_types::{CopyFn, NotifyFn, Once, PollEnv, PollTiming};
 use super::poller_cmd::{on_cmd, wants_snapshot};
 use super::poller_events::EventDetector;
@@ -131,14 +132,6 @@ pub(super) struct Poller {
     pub(super) events: EventDetector,
 }
 
-/// Poll timer: the first tick comes after `timing.poll_interval`, missed ticks are delayed.
-fn poll_ticker(timing: PollTiming) -> tokio::time::Interval {
-    let mut ticker =
-        tokio::time::interval_at(Instant::now() + timing.poll_interval, timing.poll_interval);
-    ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    ticker
-}
-
 /// The poller: phases, menu commands, "Quit" and the signal. Returns the exit code and does not end the process.
 pub(super) async fn poll_node(env: PollEnv, timing: PollTiming) -> i32 {
     let (mut poller, web_enabled, mut cmds, mut quit_triggers) = env.into_poller_parts(timing);
@@ -151,7 +144,7 @@ pub(super) async fn poll_node(env: PollEnv, timing: PollTiming) -> i32 {
         Err(code) => return code,
     };
 
-    let mut ticker = poll_ticker(timing);
+    let mut ticker = Tickers::new(timing);
     let mut cmds_open = true;
     loop {
         phase = match step(
@@ -194,18 +187,23 @@ async fn step(
     quit_triggers: &mut QuitTriggers,
     cmds: &mut UnboundedReceiver<NodeCmd>,
     cmds_open: &mut bool,
-    ticker: &mut tokio::time::Interval,
+    ticker: &mut Tickers,
 ) -> Result<Phase, i32> {
     let ticking = !matches!(phase, Phase::Disabled);
+    let fast = is_starting(&phase);
     let until = poller.notes_visible_until;
     let ev = tokio::select! {
         biased;
         by = quit_triggers.next_quit_cause(), if quit_triggers.has_pending_trigger() => PollEvent::Quit(by),
         cmd = cmds.recv(), if *cmds_open => PollEvent::Cmd(cmd),
         _ = sleep_until(until.unwrap_or_else(Instant::now)), if until.is_some() => PollEvent::NotesExpired,
-        _ = ticker.tick(), if ticking => PollEvent::Tick,
+        _ = ticker.tick(fast), if ticking => PollEvent::Tick,
         else => PollEvent::Quit(QuitCause::Quit),
     };
+    if matches!(ev, PollEvent::Tick) {
+        // A closed window must not stay a zombie until the next "open".
+        crate::gui::tray::window_child::reap_window();
+    }
     match ev {
         PollEvent::Quit(by) => Err(poller.quit_tray(by, phase).await),
         // `Core` is destroyed — the branch is disabled, otherwise the loop would spin idle.
@@ -217,7 +215,7 @@ async fn step(
             let edits = wants_snapshot(&cmd);
             let next = on_cmd(poller, phase, quit_triggers, cmds, cmd).await;
             if edits {
-                // Polling runs every 10 s: after a node edit or a menu open the next tick comes right away, not after the period.
+                // Polling runs every `poll_interval`: after a node edit or a menu open the next tick comes right away, not after the period.
                 ticker.reset_immediately();
             }
             next
@@ -228,6 +226,7 @@ async fn step(
         }
         PollEvent::Tick => match poller.tick(&mut phase, quit_triggers).await {
             Ok(()) => {
+                ticker.settle(fast, is_starting(&phase));
                 poller.reset_events_without_node(&phase);
                 Ok(phase)
             }
@@ -235,6 +234,10 @@ async fn step(
         },
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "poller_pace_tests.rs"]
+mod pace_tests;
 
 #[cfg(test)]
 #[path = "poller_test_support.rs"]

@@ -24,6 +24,8 @@ use super::start_fail::StartFail;
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PollTiming {
     pub(super) poll_interval: Duration,
+    /// The period while our own node has not given its first good reply; at most `poll_interval`.
+    pub(super) starting_interval: Duration,
     /// Our own node with no 200 for longer than this means "The node page is unavailable".
     pub(super) own_unavailable_after: Duration,
     /// The timeout of the "Stop" procedure.
@@ -37,6 +39,7 @@ pub(super) struct PollTiming {
 impl PollTiming {
     pub(super) const PROD: PollTiming = PollTiming {
         poll_interval: Duration::from_secs(10),
+        starting_interval: Duration::from_secs(1),
         own_unavailable_after: Duration::from_secs(30),
         stop_wait: Duration::from_secs(10),
         foreign_gone_after_failures: 3,

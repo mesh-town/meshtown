@@ -107,6 +107,20 @@ impl WindowHost {
         }
     }
 
+    /// Collects the exit code of a window that has ended, so the process does not stay a zombie.
+    /// A window that cannot work here switches the host off; any other ended window leaves it idle.
+    pub(super) fn reap(&self) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let State::Running(proc) = &mut *state else {
+            return;
+        };
+        match proc.try_wait() {
+            Ok(None) => {}
+            Ok(Some(EXIT_NO_WEBVIEW | EXIT_NO_LOADER)) | Err(_) => *state = State::Off,
+            Ok(Some(_)) => *state = State::Idle,
+        }
+    }
+
     /// The tray quits: closes the stdin of the window, which then closes itself.
     pub(super) fn close(&self) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -161,6 +175,13 @@ fn host() -> &'static WindowHost {
 /// Shows `url` in the desktop window. `false`: open the browser instead.
 pub(super) fn open_in_window(url: &str) -> bool {
     host().open(url)
+}
+
+/// Collects an ended window; the tray calls it on every poll tick.
+pub(super) fn reap_window() {
+    if let Some(host) = HOST.get() {
+        host.reap();
+    }
 }
 
 /// Closes the window when the tray quits.
