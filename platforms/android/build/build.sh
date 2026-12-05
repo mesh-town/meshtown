@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the node, the tun2proxy bridge and the APK; copies the APK to dist/android/.
 # Signing: with a release key (MESHTOWN_ANDROID_KEYSTORE, _KEYSTORE_PASS, _KEY_ALIAS, optionally _KEY_PASS) the APK is release-signed; otherwise it is debug-signed.
-# Needs: cargo-ndk, rustup target aarch64-linux-android, Android SDK + NDK, JDK 17+, git.
+# Needs: cargo-ndk, rustup targets aarch64-linux-android and armv7-linux-androideabi, Android SDK + NDK, JDK 17+, git.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,10 +21,10 @@ DIST="${ANDROID_DIST_DIR:-$ROOT/dist/android}"
 T2P_REF="${TUN2PROXY_REF:-657a263ecc1fe11be7ebb2ba9b360456df74b77d}" # tun2proxy 0.8.6
 # The tun2proxy checkout is a separate crate: it must stay outside the workspace tree.
 T2P_SRC="${TUN2PROXY_SRC_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/meshtown/tun2proxy-src}"
-JNI="$GUI/app/src/main/jniLibs/arm64-v8a"
+JNI_ROOT="$GUI/app/src/main/jniLibs"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/Cargo.toml" | head -1)"
 
-mkdir -p "$BUILD" "$JNI" "$DIST" "$(dirname "$T2P_SRC")"
+mkdir -p "$BUILD" "$JNI_ROOT/arm64-v8a" "$JNI_ROOT/armeabi-v7a" "$DIST" "$(dirname "$T2P_SRC")"
 
 # Source paths must not leak into the libraries (panic messages, debug info): the last matching prefix wins,
 # so the most specific ones come last.
@@ -42,9 +42,12 @@ check_no_home() {
 
 echo "== node"
 (cd "$ROOT" && CARGO_TARGET_DIR="$BUILD/android" CARGO_PROFILE_RELEASE_PANIC=unwind \
-  cargo ndk -t arm64-v8a -P 24 build --release --locked --no-default-features --features net-hyper)
-cp "$BUILD/android/aarch64-linux-android/release/meshtown" "$JNI/libmeshtown.so"
-check_no_home "$JNI/libmeshtown.so"
+  cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 build --release --locked --no-default-features --features net-hyper)
+for pair in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi; do
+  abi="${pair%%:*}"; triple="${pair##*:}"
+  cp "$BUILD/android/$triple/release/meshtown" "$JNI_ROOT/$abi/libmeshtown.so"
+  check_no_home "$JNI_ROOT/$abi/libmeshtown.so"
+done
 
 echo "== tun2proxy"
 if [ ! -d "$T2P_SRC/.git" ]; then
@@ -52,9 +55,12 @@ if [ ! -d "$T2P_SRC/.git" ]; then
 fi
 git -C "$T2P_SRC" fetch -q origin "$T2P_REF" 2>/dev/null || true
 git -C "$T2P_SRC" checkout -q "$T2P_REF"
-(cd "$T2P_SRC" && CARGO_TARGET_DIR="$BUILD/android-t2p" cargo ndk -t arm64-v8a -P 24 build --release --lib)
-cp "$BUILD/android-t2p/aarch64-linux-android/release/libtun2proxy.so" "$JNI/libtun2proxy.so"
-check_no_home "$JNI/libtun2proxy.so"
+(cd "$T2P_SRC" && CARGO_TARGET_DIR="$BUILD/android-t2p" cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 build --release --lib)
+for pair in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi; do
+  abi="${pair%%:*}"; triple="${pair##*:}"
+  cp "$BUILD/android-t2p/$triple/release/libtun2proxy.so" "$JNI_ROOT/$abi/libtun2proxy.so"
+  check_no_home "$JNI_ROOT/$abi/libtun2proxy.so"
+done
 
 echo "== apk"
 if [ -n "${MESHTOWN_ANDROID_KEYSTORE:-}" ] && [ -n "${MESHTOWN_ANDROID_KEYSTORE_PASS:-}" ] && [ -n "${MESHTOWN_ANDROID_KEY_ALIAS:-}" ]; then

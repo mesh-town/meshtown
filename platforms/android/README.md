@@ -1,7 +1,8 @@
 # Android
 
 A Gradle application that runs the node as a service behind a system VPN. It is not a Cargo workspace member: the
-node is built from `core/` as a native library for `arm64-v8a`.
+node is built from `core/` as a native library for `arm64-v8a` and `armeabi-v7a`. One APK holds both.
+Chromecast with Google TV runs 32-bit Android — it needs `armeabi-v7a`.
 
 ## Layout
 
@@ -11,8 +12,8 @@ node is built from `core/` as a native library for `arm64-v8a`.
 
 ## Build
 
-Run `platforms/android/build/build.sh` from the repository root. It needs `cargo-ndk`, the Rust target
-`aarch64-linux-android`, the Android SDK and NDK, JDK 17+ and git. Environment variables:
+Run `platforms/android/build/build.sh` from the repository root. It needs `cargo-ndk`, the Rust targets
+`aarch64-linux-android` and `armv7-linux-androideabi`, the Android SDK and NDK, JDK 17+ and git. Environment variables:
 
 | Variable | Meaning |
 |---|---|
