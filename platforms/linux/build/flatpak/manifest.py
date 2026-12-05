@@ -5,6 +5,7 @@
   manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> [--notes <file>] --git <tag> <commit>        build from a git tag (Flathub)
 
 The build writes the version and the date into the <release> line of the metainfo file.
+The build also points the screenshot links of the metainfo file at the tag v<version> instead of main.
 With --notes, the build also puts the content of the file (a <description> element) inside the <release> element.
 
 Both variants read cargo-sources.json from the folder of the manifest (see cargo-sources.sh).
@@ -58,6 +59,13 @@ def release_command(version, date):
     return f"sed -i 's|<release version=\"[^\"]*\" date=\"[^\"]*\"/>|{line}|' {METAINFO}"
 
 
+def screenshots_command(version):
+    """The sed command that moves the screenshot links of the metainfo file from main to the tag of the version."""
+    old = "/meshtown/main/docs/screenshots/"
+    new = f"/meshtown/v{version}/docs/screenshots/"
+    return f"sed -i 's|{old}|{new}|g' {METAINFO}"
+
+
 def release_command_with_notes(version, date, notes):
     """The sed command that sets the only <release> line and puts the notes inside it."""
     text = " ".join(notes.split())
@@ -73,6 +81,7 @@ def build_commands(version, date, notes=None):
         # core/Cargo.toml adds "dylib" for the tests; the release builds remove it, as the release scripts do.
         'sed -i "/^crate-type *=/d" core/Cargo.toml',
         release_command_with_notes(version, date, notes) if notes else release_command(version, date),
+        screenshots_command(version),
         *BUILD_COMMANDS,
     ]
 

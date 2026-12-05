@@ -7,6 +7,8 @@
 Mesh Town connects your computers, phones and routers into a town. A town is a private group of computers. Only its members can reach each other. From a café, a train or another country, you can reach the services on them: SSH to a home server, RDP to the office machine, a NAS or a router web panel. To open a shared web interface, set the browser to use the Mesh Town proxy. The browser then sends its traffic through Mesh Town, and the interface is at `http://<device-name>.meshtown`. No public IP to get, no routing to configure, no server to keep running, no account to
 create in someone else's service.
 
+![The Mesh Town window on Linux. It shows the devices of a town and which of them are online.](docs/screenshots/linux/town.png)
+
 Mesh Town runs on macOS, Windows, Linux and Android. It also runs on OpenWrt, Keenetic and MikroTik routers.
 
 **Download:** [Android (APK)](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) ·
@@ -29,6 +31,7 @@ earlier versions and armv7 or MIPS builds are in its [releases](https://github.c
 | Windows | [meshtown-setup.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-setup.exe) (installer), or [meshtown.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown.exe) (tray, no installation) or [meshtown-cli.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-cli.exe) |
 | Linux | [x86_64](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-x86_64.tar.gz) · [aarch64](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-aarch64.tar.gz) |
 | Debian, Ubuntu | [meshtown_amd64.deb](https://mesh-town.github.io/meshtown-dist/linux/debian/meshtown_amd64.deb) · [meshtown_arm64.deb](https://mesh-town.github.io/meshtown-dist/linux/debian/meshtown_arm64.deb), then run `sudo apt install ./meshtown_<arch>.deb`. To update, run `apt upgrade` ([details](docs/INSTALL.md#debian-ubuntu-apt)) |
+| Flatpak | `flatpak install` from the Mesh Town repository, or a build from source ([Flatpak](platforms/linux/README.md#flatpak)) |
 | Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk): Open the link on the phone. Open the downloaded file. If Android asks, allow installs from this source. (64-bit ARM, Android 7.0 or newer; the [Android guide](https://mesh-town.github.io/install/android/)) |
 | OpenWrt | `wget -O- https://mesh-town.github.io/meshtown-openwrt/install.sh \| sh` |
 | Keenetic (Entware) | `wget -O- https://mesh-town.github.io/meshtown-keenetic/install.sh \| sh` |
