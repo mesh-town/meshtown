@@ -92,11 +92,16 @@ class ManifestTests(unittest.TestCase):
     def test_finish_args(self):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
         self.assertEqual(args[:4], ["--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11"])
-        self.assertEqual(args[5:7], ["--talk-name=org.kde.StatusNotifierWatcher", "--talk-name=org.freedesktop.Notifications"])
+        self.assertEqual(args[5:6], ["--talk-name=org.kde.StatusNotifierWatcher"])
         # Flathub refuses the wildcard org.kde.*: the name is exact.
-        self.assertEqual(args[7:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
+        self.assertEqual(args[6:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
         for bad in ("--filesystem=*", "--socket=session-bus", "--device=all"):
             self.assertNotIn(bad, args)
+
+    def test_finish_args_minimal(self):
+        args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
+        # Notifications use the portal. tray-icon 0.28 cannot skip the tray bus name, so --own-name stays.
+        self.assertFalse([a for a in args if "org.freedesktop.Notifications" in a])
 
     def test_runtime_is_gnome(self):
         built = manifest.build_manifest(V + ["--local", "/r"])

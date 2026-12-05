@@ -29,8 +29,9 @@ FINISH_ARGS = [
     # The window (WebKitGTK) renders with the GPU.
     "--device=dri",
     "--talk-name=org.kde.StatusNotifierWatcher",
-    "--talk-name=org.freedesktop.Notifications",
-    # The tray library (ksni) owns the name org.kde.StatusNotifierItem-<pid>-<n>.
+    # Notifications go through the Notification portal, so they need no bus permission.
+    # The tray library (ksni, through tray-icon 0.28) always owns the name org.kde.StatusNotifierItem-<pid>-<n>
+    # and has no option to skip it.
     # In the sandbox the app has PID 2, and the first tray has number 1.
     "--own-name=org.kde.StatusNotifierItem-2-1",
 ]
