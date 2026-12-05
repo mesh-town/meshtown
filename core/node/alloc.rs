@@ -4,7 +4,8 @@
 //! `[guard]` names the allocation site. Only a build with the `heap-prof` feature on Linux installs jemalloc
 //! (with `profiling`); profiling is switched on by an environment variable
 //! `_RJEM_MALLOC_CONF=prof:true,prof_active:true,lg_prof_sample:19` (the `_rjem_` prefix is set by
-//! `tikv-jemalloc-sys`), without it there is no overhead. Other builds (macOS, Windows, router) don't change the allocator.
+//! `tikv-jemalloc-sys`), without it there is no overhead. Linux musl builds on aarch64 and x86_64 (router) install jemalloc without profiling and with a background
+//! purge thread (the `mod on` below). Other builds (macOS, Windows, glibc, other router targets) don't change the allocator.
 //! Links: `guard` calls `heap_prof_state` at startup and `heap_prof_dump` from the summary thread.
 
 #[cfg(all(feature = "heap-prof", target_os = "linux"))]
@@ -41,7 +42,59 @@ mod on {
     }
 }
 
-#[cfg(not(all(feature = "heap-prof", target_os = "linux")))]
+#[cfg(all(
+    not(feature = "heap-prof"),
+    target_os = "linux",
+    target_env = "musl",
+    any(target_arch = "aarch64", target_arch = "x86_64")
+))]
+mod on {
+    use std::os::raw::c_char;
+
+    use tikv_jemalloc_ctl::raw;
+
+    #[global_allocator]
+    static ALLOC: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
+    /// Pointer to a C string, wrapped so that it can live in a `static`.
+    #[repr(transparent)]
+    pub struct ConfPtr(*const c_char);
+
+    // SAFETY: the pointer refers to an immutable static string.
+    unsafe impl Sync for ConfPtr {}
+
+    /// jemalloc reads this symbol at startup (the `_rjem_` prefix is set by `tikv-jemalloc-sys`).
+    #[unsafe(no_mangle)]
+    pub static _rjem_malloc_conf: ConfPtr =
+        ConfPtr(c"background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0".as_ptr());
+
+    pub(super) fn state() -> &'static str {
+        static LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        LINE.get_or_init(|| {
+            // SAFETY: `opt.background_thread` is a bool and `opt.dirty_decay_ms` is a ssize_t.
+            let bg = unsafe { raw::read::<bool>(b"opt.background_thread\0") };
+            let decay = unsafe { raw::read::<isize>(b"opt.dirty_decay_ms\0") };
+            format!(
+                "build without heap-prof; jemalloc background_thread={} dirty_decay_ms={}",
+                bg.map_or("?".to_string(), |v| v.to_string()),
+                decay.map_or("?".to_string(), |v| v.to_string())
+            )
+        })
+    }
+
+    pub(super) fn dump(_path: &str) -> Result<(), String> {
+        Err("build without heap-prof".into())
+    }
+}
+
+#[cfg(not(any(
+    all(feature = "heap-prof", target_os = "linux"),
+    all(
+        target_os = "linux",
+        target_env = "musl",
+        any(target_arch = "aarch64", target_arch = "x86_64")
+    )
+)))]
 mod on {
     pub(super) fn state() -> &'static str {
         "build without heap-prof"

@@ -121,6 +121,11 @@ rustix = { version = "1", default-features = false, features = ["event", "net", 
 tikv-jemallocator = { version = "0.7", features = ["profiling"], optional = true }
 tikv-jemalloc-ctl = { version = "0.7", optional = true }
 
+# Router builds (musl) use jemalloc with a background purge thread (node/alloc.rs).
+[target.'cfg(all(target_env = "musl", any(target_arch = "aarch64", target_arch = "x86_64")))'.dependencies]
+tikv-jemallocator = "0.7"
+tikv-jemalloc-ctl = "0.7"
+
 [build-dependencies]
 # Compresses the embedded pages at build time (`build.rs`).
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
