@@ -66,6 +66,7 @@ refuse() { # refuse <what> <args...>
 refuse "version 1.2" 1.2 "$tmp/setup.exe"
 refuse "no installer" 1.2.3 "$tmp/missing.exe"
 
+rn=https://github.com/mesh-town/meshtown-dist/releases/tag/v1.2.3
 # submit
 sub() { rc=0; out="$(PATH="$tmp/bin:$base_path" "$here/winget.sh" submit "$@" 2>&1)" || rc=$?; }
 : > "$FAKE_LOG"
@@ -76,10 +77,10 @@ export GITHUB_TOKEN=t
 : > "$FAKE_LOG"
 sub 1.2.3
 [ "$rc" = 0 ] || fail "token: exit $rc"
-[ "$(cat "$FAKE_LOG")" = "update MeshTown.MeshTown --version 1.2.3 --urls $url --submit" ] || fail "komac argv: $(cat "$FAKE_LOG")"
+[ "$(cat "$FAKE_LOG")" = "update MeshTown.MeshTown --version 1.2.3 --urls $url --release-notes-url $rn --submit" ] || fail "komac argv: $(cat "$FAKE_LOG")"
 : > "$FAKE_LOG"
 WINGET_DRY_RUN=1 sub 1.2.3
-[ "$(cat "$FAKE_LOG")" = "update MeshTown.MeshTown --version 1.2.3 --urls $url --dry-run" ] || fail "dry run argv: $(cat "$FAKE_LOG")"
+[ "$(cat "$FAKE_LOG")" = "update MeshTown.MeshTown --version 1.2.3 --urls $url --release-notes-url $rn --dry-run" ] || fail "dry run argv: $(cat "$FAKE_LOG")"
 rc=0
 PATH="/usr/bin:/bin" "$here/winget.sh" submit 1.2.3 > /dev/null 2>&1 || rc=$?
 [ "$rc" != 0 ] || fail "no komac: exit 0"

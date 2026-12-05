@@ -6,7 +6,7 @@
 #       https://github.com/<MESHTOWN_DIST_REPO>/releases/download/v<version> unless --base-url is given.
 #       A wrong version or a missing installer: exit 2, nothing written.
 #   winget.sh submit <version>
-#       komac update MeshTown.MeshTown --version <version> --urls <URL> --submit (--dry-run when WINGET_DRY_RUN=1).
+#       komac update MeshTown.MeshTown --version <version> --urls <URL> --release-notes-url <release page> --submit (--dry-run when WINGET_DRY_RUN=1).
 #       Empty GITHUB_TOKEN: a notice, exit 0, komac is not run. komac not in PATH: exit 1.
 set -euo pipefail
 
@@ -86,7 +86,8 @@ submit() {
   command -v komac > /dev/null 2>&1 || { echo "winget.sh: komac not found in PATH" >&2; exit 1; }
   local mode=--submit
   [ "${WINGET_DRY_RUN:-0}" = 1 ] && mode=--dry-run
-  komac update "$id" --version "$1" --urls "https://github.com/$repo/releases/download/v$1/meshtown-setup-$1.exe" "$mode"
+  komac update "$id" --version "$1" --urls "https://github.com/$repo/releases/download/v$1/meshtown-setup-$1.exe" \
+    --release-notes-url "https://github.com/$repo/releases/tag/v$1" "$mode"
 }
 
 case "${1:-}" in
