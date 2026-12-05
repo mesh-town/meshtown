@@ -6,6 +6,7 @@ node is built from `core/` as a native library for `arm64-v8a`.
 ## Layout
 
 - `gui/` — the Gradle project (`app/`, `gradlew`, `test.sh`).
+- The menu item "Apps in VPN" opens a screen that limits the VPN to chosen apps (`AppsActivity`, `AppChoice`).
 - `build/build.sh` — builds the node, the `tun2proxy` bridge and the APK, and copies the APK to `dist/android/`.
 
 ## Build
