@@ -181,7 +181,7 @@ describe("promise after joining", () => {
 
   describe("failure text", () => {
     it("in the app there is no Diagnostics tab: \"Try again later\"", async () => {
-      vi.stubGlobal("navigator", { userAgent: "MeshTownApp/1.0" });
+      vi.stubGlobal("navigator", { userAgent: "MeshTownApp/Android" });
       const w = await joinedAt("boot-1");
       deadline(w);
       assert.equal(w.form.status, STALLED_APP);

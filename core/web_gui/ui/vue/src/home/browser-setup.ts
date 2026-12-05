@@ -16,8 +16,9 @@ import { pacBlock, type PacBlock } from "./pac-setup.ts";
 export type BrowserId = "chrome" | "edge" | "safari" | "firefox";
 export type OsId = "windows" | "mac" | "linux" | "android" | "ios";
 export type StepValue = "host" | "port" | "lan" | "pac";
-/** The page is open inside the Android app: its WebView appends `MeshTownApp/` to the user agent. */
-export const isAppUserAgent = (userAgent: string): boolean => userAgent.includes("MeshTownApp/");
+/** The page is open inside the Android app: its WebView appends `MeshTownApp/Android` to the user agent.
+ * The desktop window appends `MeshTownApp/Desktop`. It is a computer, so it is not the phone app. */
+export const isAppUserAgent = (userAgent: string): boolean => userAgent.includes("MeshTownApp/Android");
 /** The browser's `userAgent`, empty where there is no `navigator`. */
 export const pageUserAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
 export const inAppPage = (): boolean => typeof navigator !== "undefined" && isAppUserAgent(navigator.userAgent || "");
