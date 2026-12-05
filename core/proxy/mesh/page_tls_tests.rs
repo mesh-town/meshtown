@@ -17,6 +17,25 @@ fn cert_names_the_sni_host() {
     assert!(contains(cert.der.as_ref(), "drew-chat.meshtown"));
 }
 
+fn count(der: &[u8], name: &str) -> usize {
+    der.windows(name.len())
+        .filter(|w| *w == name.as_bytes())
+        .count()
+}
+
+#[test]
+fn cert_subject_is_the_host_name() {
+    // given
+    let name = name_for(Some("drew-chat.meshtown"), "x.meshtown");
+
+    // when
+    let cert = CertCache::default().get(&name).unwrap();
+
+    // then: the name is in the subject, the issuer (self-signed) and the alt names; the rcgen default is gone
+    assert_eq!(count(cert.der.as_ref(), "drew-chat.meshtown"), 3);
+    assert!(!contains(cert.der.as_ref(), "rcgen self signed cert"));
+}
+
 #[test]
 fn no_sni_uses_the_page_host() {
     // given

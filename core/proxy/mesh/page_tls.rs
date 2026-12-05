@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::task::{Context, Poll};
 
-use rcgen::{CertificateParams, KeyPair, PKCS_ECDSA_P256_SHA256};
+use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P256_SHA256};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::ServerConfig;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
@@ -68,7 +68,10 @@ pub(crate) fn global() -> &'static CertCache {
 
 fn make_cert(name: &str) -> Option<PageCert> {
     let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).ok()?;
-    let params = CertificateParams::new(vec![name.to_string()]).ok()?;
+    let mut params = CertificateParams::new(vec![name.to_string()]).ok()?;
+    // The browser shows the subject name: the host name, not the rcgen default.
+    params.distinguished_name = DistinguishedName::new();
+    params.distinguished_name.push(DnType::CommonName, name);
     let cert = params.self_signed(&key).ok()?;
     let der = cert.der().clone();
     let key_der = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(key.serialize_der()));
