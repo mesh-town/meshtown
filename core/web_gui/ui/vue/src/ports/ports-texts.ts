@@ -15,6 +15,7 @@ export const PORTS_STATUS_UNKNOWN = "not checked yet";
 export const PORTS_PROTO_LABEL = "protocol";
 export const PORTS_PROTO_TCP = "TCP";
 export const PORTS_PROTO_UDP = "UDP";
+export const PORTS_PROTO_BOTH = "TCP+UDP";
 export const PORTS_STATUS_UDP = "not checked for UDP";
 
 const portPhrase = (port: number, proto: "tcp" | "udp"): string => (proto === "udp" ? "UDP port " : "Port ") + port;

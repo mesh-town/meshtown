@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import PublishForm from "./PublishForm.vue";
+import { createStore } from "../core/store.ts";
+import { usePortsActions } from "./use-ports-actions.ts";
 
 const B = "B".repeat(64);
 const PEERS = [
@@ -28,10 +30,10 @@ describe("PublishForm: protocol", () => {
       expect(select.attributes("aria-label")).toBe("protocol");
     });
 
-    it("offers TCP and UDP, in that order", () => {
+    it("offers TCP, UDP and TCP+UDP, in that order", () => {
       mountForm();
       const options = wrapper.findAll("#port-add-proto option");
-      expect(options.map((o) => [o.attributes("value"), o.text()])).toEqual([["tcp", "TCP"], ["udp", "UDP"]]);
+      expect(options.map((o) => [o.attributes("value"), o.text()])).toEqual([["tcp", "TCP"], ["udp", "UDP"], ["both", "TCP+UDP"]]);
     });
 
     it("is TCP by default", () => {
@@ -88,6 +90,33 @@ describe("PublishForm: protocol", () => {
       await wrapper.vm.$nextTick();
       expect(wrapper.get("#port-add-port").element.value).toBe("53");
       expect(wrapper.get("#port-add-proto").element.value).toBe("udp");
+    });
+  });
+
+  describe("TCP+UDP chosen", () => {
+    it("is the third option, TCP+UDP", () => {
+      mountForm();
+      const options = wrapper.findAll("#port-add-proto option");
+      expect(options.map((o) => [o.attributes("value"), o.text()])[2]).toEqual(["both", "TCP+UDP"]);
+    });
+
+    it("TCP+UDP publishes both in one save", async () => {
+      const store = createStore();
+      store.config = { ports: { published: [], opened: [] } };
+      store.configRev = 1;
+      const api = vi.fn(async (_m, _p, body) => ({ config: JSON.parse(JSON.stringify(body.config)), rev: body.rev + 1 }));
+      const actions = usePortsActions(store, () => "main", { api, busTarget: new EventTarget(), setTimer: () => {} });
+      mountForm(actions.publish);
+      await fill("53", "dns");
+      await wrapper.get("#port-add-proto").setValue("both");
+      await wrapper.get("#port-add-btn").trigger("click");
+      await vi.waitFor(() => expect(wrapper.get("#port-add-port").element.value).toBe(""));
+      expect(api).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(JSON.stringify(api.mock.calls[0][2].config.ports.published))).toEqual([
+        { port: 53, name: "dns", for: "all" },
+        { port: 53, proto: "udp", name: "dns", for: "all" },
+      ]);
+      expect(wrapper.get("#port-add-proto").element.value).toBe("tcp");
     });
   });
 });

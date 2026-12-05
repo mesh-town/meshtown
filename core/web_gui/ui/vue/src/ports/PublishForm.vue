@@ -5,17 +5,17 @@ import { audienceCandidates, audienceOf } from "./ports-view.ts";
 import type { AudienceMode } from "./ports-view.ts";
 import type { PortAudience } from "./use-ports-actions.ts";
 import AudiencePicker from "./AudiencePicker.vue";
-import { PORTS_NAME_PLACEHOLDER, PORTS_PORT_PLACEHOLDER, PORTS_PROTO_LABEL, PORTS_PROTO_TCP, PORTS_PROTO_UDP, PORTS_PUBLISH } from "./ports-texts.ts";
+import { PORTS_NAME_PLACEHOLDER, PORTS_PORT_PLACEHOLDER, PORTS_PROTO_BOTH, PORTS_PROTO_LABEL, PORTS_PROTO_TCP, PORTS_PROTO_UDP, PORTS_PUBLISH } from "./ports-texts.ts";
 
 const props = defineProps<{
   busy: boolean;
   peers: PeerInfo[];
-  publish: (port: unknown, name: unknown, audience: PortAudience, proto: PortProto) => Promise<boolean>;
+  publish: (port: unknown, name: unknown, audience: PortAudience, proto: PortProto | "both") => Promise<boolean>;
 }>();
 
 const portValue = ref<string | number>("");
 const nameValue = ref<string>("");
-const proto = ref<PortProto>("tcp");
+const proto = ref<PortProto | "both">("tcp");
 const mode = ref<AudienceMode>("all");
 const selected = ref<string[]>([]);
 const candidates = computed(() => audienceCandidates(props.peers));
@@ -41,6 +41,7 @@ async function add(): Promise<void> {
       <select id="port-add-proto" v-model="proto" class="input port-add-proto" :aria-label="PORTS_PROTO_LABEL">
         <option value="tcp">{{ PORTS_PROTO_TCP }}</option>
         <option value="udp">{{ PORTS_PROTO_UDP }}</option>
+        <option value="both">{{ PORTS_PROTO_BOTH }}</option>
       </select>
       <input id="port-add-name" v-model="nameValue" type="text" class="input port-add-name" maxlength="64" :placeholder="PORTS_NAME_PLACEHOLDER">
       <button id="port-add-btn" type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ PORTS_PUBLISH }}</button>

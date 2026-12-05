@@ -12,7 +12,7 @@ import type { ExitSaveStatus } from "../core/exit-via.ts";
 import { CORE_SAVED } from "../core/core-texts.ts";
 import type { PortsConfigKey, PortsConfigLists } from "./ports-view.ts";
 import {
-  configPorts, netRowKey, openedAfterClose, openedAfterOpen, publishedAfterAdd, publishedAfterEdit, publishedAfterRemove, takenLocals,
+  configPorts, netRowKey, openedAfterClose, openedAfterOpen, publishedAfterAdd, publishedAfterAddBoth, publishedAfterEdit, publishedAfterRemove, takenLocals,
 } from "./ports-view.ts";
 import type { PortProto } from "../core/api-types.ts";
 
@@ -32,7 +32,7 @@ interface PortsActions {
   saving: Ref<boolean>;
   /** Refusals of "Open" and "Close" by the row key (`netRowKey`). */
   openErrors: Ref<Record<string, string>>;
-  publish: (portValue: unknown, nameValue: unknown, audience?: PortAudience, proto?: PortProto) => Promise<boolean>;
+  publish: (portValue: unknown, nameValue: unknown, audience?: PortAudience, proto?: PortProto | "both") => Promise<boolean>;
   edit: (port: number, nameValue: unknown, audience: PortAudience, proto?: PortProto) => Promise<boolean>;
   unpublish: (port: number, proto?: PortProto) => Promise<boolean>;
   openNetPort: (slot: string, node: string, port: number, local?: unknown, proto?: PortProto) => Promise<boolean>;
@@ -98,11 +98,13 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
   }
 
   // Success — true (the form is cleared); a validation error — the text in `addError`, no request.
-  async function publish(portValue: unknown, nameValue: unknown, audience: PortAudience = "all", proto: PortProto = "tcp"): Promise<boolean> {
+  async function publish(portValue: unknown, nameValue: unknown, audience: PortAudience = "all", proto: PortProto | "both" = "tcp"): Promise<boolean> {
     if (saving.value) return false;
     const port = Number(portValue);
     const name = String(nameValue ?? "").trim();
-    const res = publishedAfterAdd(current("published"), port, name, audience, proto);
+    const res = proto === "both"
+      ? publishedAfterAddBoth(current("published"), port, name, audience)
+      : publishedAfterAdd(current("published"), port, name, audience, proto);
     addError.value = res.error || "";
     if (!res.list) return false;
     return save("published", res.list);
