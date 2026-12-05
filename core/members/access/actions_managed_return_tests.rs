@@ -1,4 +1,4 @@
-//! Tests of the return of an excluded node in an administered network: a later admission by an
+//! Tests of an excluded node's return to an administered network: a later admission by an
 //! administrator lifts the exclusion for everyone, including the administrator who excluded it.
 
 use super::support::*;

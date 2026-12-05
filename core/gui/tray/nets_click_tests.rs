@@ -239,7 +239,7 @@ mod node_cmd_for {
     }
 
     #[test]
-    fn serve_of_a_network_flips_the_flag_of_that_network() {
+    fn serve_of_a_network_flips_that_network_flag() {
         let facts = facts(&[("main", false, false), ("ab12cd", true, false)]);
 
         let cmds = node_cmd_for(

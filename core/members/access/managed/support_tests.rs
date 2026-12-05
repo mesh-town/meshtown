@@ -1,4 +1,4 @@
-//! Shared helpers of the tests of the managed tally: a scene of records written one after another.
+//! Shared helpers for the managed tally tests: a scene of records written one after another.
 
 // assumed: this file is declared in `managed/mod.rs` as
 // `#[cfg(test)] #[path = "support_tests.rs"] mod support;`.

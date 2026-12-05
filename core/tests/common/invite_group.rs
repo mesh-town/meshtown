@@ -10,7 +10,7 @@ use meshtown_core::transport::net_mainline::unix_now;
 use super::common::{addr_of, wait_members};
 use super::managed::{wait_can_invite, ManagedNet};
 
-/// The permanent keys of the members of a mesh are `MEMBER_SEED + 1`, `MEMBER_SEED + 2`, …
+/// The permanent keys of a mesh's members are `MEMBER_SEED + 1`, `MEMBER_SEED + 2`, …
 const MEMBER_SEED: u8 = 40;
 
 /// The creator of the Managed network and `n - 1` members it admitted and made admins (only admins hold

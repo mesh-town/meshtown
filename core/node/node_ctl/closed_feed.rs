@@ -45,7 +45,7 @@ impl NodeCtl {
         feed_closed(shared, access)
     }
 
-    /// The known name of a member of the current network; `None` without a node.
+    /// The known name of a current-network member; `None` without a node.
     pub(crate) fn peer_name(&self, id: &PeerId) -> Option<String> {
         let node = self.current_node()?;
         node.members.name_of(*id)

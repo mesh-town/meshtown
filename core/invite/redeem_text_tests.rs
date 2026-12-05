@@ -1,4 +1,4 @@
-//! Tests of the wording of the refusals shown to the person who redeems an invite.
+//! Tests of the refusal wording shown to the person who redeems an invite.
 
 use super::RedeemError;
 

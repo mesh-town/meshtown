@@ -189,7 +189,7 @@ fn num(b: &Bytes) -> u32 {
     u32::from_be_bytes(b[..].try_into().expect("a packet of 4 bytes"))
 }
 
-/// The network and slot of the first hint of the connector.
+/// The network and slot of the connector's first hint.
 fn net_and_slot(c: &MemConnector) -> (u64, u64) {
     let addr = c.local_addr();
     decode_hint(&addr.hints[0]).expect("the hint of the connector parses")

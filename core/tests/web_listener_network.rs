@@ -529,7 +529,7 @@ impl Web {
     }
 }
 
-/// The head of an invite of network `key` with the label "island" and a one-time stub secret.
+/// The invite head for network `key` with the label "island" and a one-time stub secret.
 fn invite_head(key: &NetworkKey, made_unix: u64) -> InviteHead {
     let root = NodeSecret::from_bytes(&[7u8; 32]).peer_id();
     InviteHead {

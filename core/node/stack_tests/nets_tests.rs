@@ -217,7 +217,7 @@ struct Fixture {
     node: RunningNode,
 }
 
-/// A real node on loopback: the source of the parts of a proxy config.
+/// A real node on loopback: the source of the proxy config parts.
 async fn setup() -> Fixture {
     let key = crate::members::network_key::NetworkKey::generate().unwrap();
     let node = crate::node::start_node(crate::node::NodeConfig::for_loopback_test(key))

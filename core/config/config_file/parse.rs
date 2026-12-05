@@ -154,7 +154,7 @@ fn unknown_root_keys(root_obj: &serde_json::Map<String, Value>) -> Vec<String> {
         .collect()
 }
 
-/// Paths (`config.<key>` and `config.<section>.<key>`) of the unknown and of the retired fields inside `config`.
+/// Paths (`config.<key>` and `config.<section>.<key>`) to the unknown and retired fields inside `config`.
 fn unknown_config_paths(cfg: &Value) -> (Vec<String>, Vec<String>) {
     let mut unknown: Vec<String> = Vec::new();
     let mut retired: Vec<String> = Vec::new();

@@ -30,7 +30,7 @@ pub(crate) const MENU_PROXY: &str = "proxy";
 pub(crate) const MENU_INVITE: &str = "invite";
 /// Identifier of the "Allow sites to open via this computer" checkbox.
 pub(crate) const MENU_SERVE: &str = "serve";
-/// Common id prefix of the leaves of the "Exit via…" submenu: the bare prefix without
+/// Common id prefix of the "Exit via…" submenu leaves: the bare prefix without
 /// a tail is the "As usual" item (clear the choice), the prefix + the node's `id_full` toggles that node.
 pub(crate) const MENU_EXIT_PREFIX: &str = "exit:";
 

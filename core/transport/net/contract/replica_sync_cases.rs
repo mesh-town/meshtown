@@ -11,7 +11,7 @@ use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::{live, ReplicaEntry, ReplicaEvent};
 use crate::transport::net::sync_backend::REPLICA_DOMAINS;
 
-/// Time of the entries of the "tie" case (Unix microseconds): one for both entries.
+/// Time of the "tie" case entries (Unix microseconds): one for both entries.
 const TIE_TS: u64 = 1_700_000_000_000_000;
 
 pub(crate) async fn scan_order_author_then_key(pair: SyncPair) {

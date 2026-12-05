@@ -1,4 +1,4 @@
-//! Tests of the text of a JSON syntax error (`parse.rs`: `parse_text`).
+//! Tests of the JSON syntax error text (`parse.rs`: `parse_text`).
 //! Included from `parse.rs`: `#[cfg(test)] #[path = "parse_json_error_tests.rs"] mod json_error_tests;`.
 //! Split out of `parse_tests.rs`: that file is already over the 400-line ceiling.
 

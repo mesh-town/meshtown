@@ -1,4 +1,4 @@
-//! Tests of the cache of last known member addresses (`peers_cache.rs`).
+//! Tests of the last-known member address cache (`peers_cache.rs`).
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};

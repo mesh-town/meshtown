@@ -3,7 +3,7 @@ export const NET_NAME = 'Mesh Town';
 
 /** Words of the program's single dictionary: visible texts are kept in one place. */
 export const GLOSSARY = {
-  /** Heading of the first column of the domain table. */
+  /** The first domain-table column heading. */
   siteColumn: 'Site',
   /** Heading of the "For you" column in the domain table. */
   youColumn: 'For you',

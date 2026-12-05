@@ -117,7 +117,7 @@ const BUDGET_RAM_DIVISOR: u64 = 16;
 const BUDGET_MIN_MIB: u64 = 2;
 const BUDGET_MAX_MIB: u64 = 8;
 
-/// Receive side of the stream limits of the node.
+/// Receive side of the node's stream limits.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RecvWindow {
     /// Cap on the receive window of one stream, bytes: how much unread data a peer may have in flight towards us.

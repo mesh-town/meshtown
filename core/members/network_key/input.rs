@@ -12,7 +12,7 @@ use crate::node::output::NET_NAME;
 use super::managed::{parse_managed, NetworkKeyInput as KeyInput};
 use super::{normalize_dashed, normalize_label, NetworkKey, CTX_TAIL_SALT, LABEL_SEPARATOR};
 
-/// Prefix of the machine form of a key of an older Mesh Town.
+/// Prefix of the machine form of an older Mesh Town key.
 const LEGACY_PREFIX: &str = "mesh1-";
 
 /// Fast hash of the normalized random part: SHA-256(salt ‖ 0x0A ‖ part) → 32 bytes.

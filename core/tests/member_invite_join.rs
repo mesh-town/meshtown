@@ -23,7 +23,7 @@ use common::{quick_opts, redeem_via, wait_until, ENTRY_LIMIT_SECS, OWNER_SEED};
 use invite_deal::deal;
 use managed::{start_joined, wait_can_invite, ManagedNet};
 
-/// The seed of the permanent key of the node that has no invitation.
+/// The permanent key seed of the node that has no invitation.
 const OUTSIDER_SEED: u8 = 6;
 
 /// The ceiling of one wait for a membership change.

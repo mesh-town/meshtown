@@ -174,7 +174,7 @@ describe("Shared services of the main network", () => {
     expect(publishedOf(node, PUT_A)).toContainEqual({ port: 9090, name: "db", for: "all" });
   });
 
-  it("the audience choice lists the members of the main network, not of the second one", async () => {
+  it("the audience choice lists the main network's members, not the second one's", async () => {
     const { wrapper } = await setup("main");
     await wrapper.get("#port-add-audience-nodes").setValue();
     const ids = wrapper.findAll("#port-add-audience-list [data-port-audience-node]").map((b) => b.attributes("data-port-audience-node"));

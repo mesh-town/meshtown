@@ -1,4 +1,4 @@
-//! Tests of the redial state of a known but not yet connected member
+//! Tests of a known but not yet connected member's redial state
 //! (`node/redial.rs`): memory of the last address and the failure counter per id (`Redial`), the pause with
 //! growth and a cap (`redial_pause`), which attempts are loud (`is_loud`). All synchronous, time is
 //! `tokio::time::Instant::now()` plus manual shifts, no sleeping — the whole file takes < 1 s.

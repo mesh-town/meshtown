@@ -41,7 +41,7 @@ describe("slotVotes", () => {
       const { store } = setup({ [A]: { rows: [pendingRow()] }, [B]: { rows: [pendingRow(), pendingRow({ id_full: "F".repeat(64) })] } });
       assert.deepEqual([slotVotes(store, A), slotVotes(store, B)], [1, 2]);
     });
-    it("requests of B do not leak into the number of A", () => {
+    it("B's requests do not leak into A's number", () => {
       const { store } = setup({ [B]: { rows: [pendingRow(), pendingRow({ id_full: "F".repeat(64) })] } });
       assert.equal(slotVotes(store, A), 0);
     });

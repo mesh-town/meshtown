@@ -14,7 +14,7 @@ export function adminsLineText(admins: string[], me: string, names: Record<strin
   return `Admins: ${list.join(", ")}`;
 }
 
-/** The display names of the admins of a Managed network in a slot; `undefined` before the snapshot arrives. */
+/** The display names of a Managed network's admins in a slot; `undefined` before the snapshot arrives. */
 export function adminNamesOf(store: Store, slot: string): string[] | undefined {
   const net = stateOf(store, slot)?.network;
   if (!net?.admins?.length) return undefined;

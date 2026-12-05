@@ -1,4 +1,4 @@
-//! Tests of the publishing side of a UDP session (`serve_udp_stream`): frames from the stream become datagrams
+//! Tests of the UDP session's publishing side (`serve_udp_stream`): frames from the stream become datagrams
 //! to the local port, replies of that port become frames, a foreign sender is not heard, the loop ends with the stream.
 
 use std::net::SocketAddr;

@@ -40,7 +40,7 @@ export function stayText(names: string[]): string {
 }
 
 /** `via` — the exit the computer keeps using, when it is not direct: the member and the network it is in.
- * `admins` — the display names of the admins of the network (absent while they are not known). */
+ * `admins` — the network admins' display names (absent while they are not known). */
 export function joinedBanner(net: string, via: { peer: string; net: string } | null, admins?: string[]): string {
   const managed = admins && admins.length > 0 ? ` Only admins invite and remove members here. Admins: ${admins.join(", ")}.` : "";
   const base = `You joined "${net}".${managed}`;

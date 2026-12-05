@@ -84,7 +84,7 @@ describe("parseOverview", () => {
     }
   });
 
-  describe("fields of a brief of the wrong type", () => {
+  describe("fields of a wrong-type brief", () => {
     it("label and id_hex that are not strings become null", () => {
       const raw = rawOverview();
       Object.assign(raw.nets[0], { label: 5, id_hex: {} });

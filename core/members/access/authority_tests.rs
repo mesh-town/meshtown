@@ -1,4 +1,4 @@
-//! Tests of the records of power (`authority.rs`).
+//! Tests of the power records (`authority.rs`).
 
 use super::*;
 

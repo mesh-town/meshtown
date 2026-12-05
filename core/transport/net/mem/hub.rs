@@ -288,7 +288,7 @@ impl fmt::Debug for MemNet {
     }
 }
 
-/// One `mem` network per process: the nodes of the tests of one binary share it, isolation is by network key and secret.
+/// One `mem` network per process: the nodes in one binary's tests share it, isolation is by network key and secret.
 pub fn process_net() -> Arc<MemNet> {
     static NET: OnceLock<Arc<MemNet>> = OnceLock::new();
     NET.get_or_init(MemNet::new).clone()

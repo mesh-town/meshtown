@@ -1,4 +1,4 @@
-//! Options of the relay node of this member: the permanent key, who may pair through it and how it is announced.
+//! Options of this member's relay node: the permanent key, who may pair through it and how it is announced.
 
 use crate::transport::net::id::PeerId;
 use crate::transport::net_hyper::keys::peer_of;

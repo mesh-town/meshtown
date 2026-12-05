@@ -12,7 +12,7 @@ pub const PORT_RECORD_VERSION: u8 = 1;
 
 const PORT_PREFIXES: [&str; 2] = ["port/tcp/", "port/udp/"];
 
-/// Prefix of the publication keys of a protocol: `port/tcp/` or `port/udp/`.
+/// The publication key prefix of a protocol: `port/tcp/` or `port/udp/`.
 pub fn port_prefix(proto: Proto) -> &'static str {
     PORT_PREFIXES[proto as usize]
 }

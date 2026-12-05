@@ -1,4 +1,4 @@
-//! Tests of the small guards of the publishing loop: which socket errors only echo a closed port, and the
+//! Tests of the publishing loop's small guards: which socket errors only echo a closed port, and the
 //! bound on the frame buffer.
 
 use std::io::{self, ErrorKind};

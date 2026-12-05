@@ -190,7 +190,7 @@ test.describe('layout of the wizard screens', () => {
     expect(gap).toBeGreaterThanOrEqual(8);
   });
 
-  test('130-wizard-strip-side: the strip of steps stands left of the page on a wide card and above it on a narrow one', async ({ app, page }) => {
+  test('130-wizard-strip-side: the step strip stands left of the page on a wide card and above it on a narrow one', async ({ app, page }) => {
     const wizard = app.wizard;
     await page.setViewportSize({ width: 1280, height: 900 });
     await wizard.openQuestions();

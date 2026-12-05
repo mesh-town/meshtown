@@ -39,7 +39,7 @@ write_sums() {
   done
 }
 
-# files_table <dir> <folder>: a markdown table "file -> link" of the files of <dir> (not SHA256SUMS and README.md).
+# files_table <dir> <folder>: a markdown table "file -> link" for the files in <dir> (not SHA256SUMS and README.md).
 files_table() {
   local f name
   printf '| File | Link |\n|---|---|\n'

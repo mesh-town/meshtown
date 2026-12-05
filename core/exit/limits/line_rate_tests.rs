@@ -1,4 +1,4 @@
-//! Tests of the keyed limiter of repeated log lines: a window and a held-back count per key.
+//! Tests of the keyed repeated-log-line limiter: a window and a held-back count per key.
 
 use super::*;
 

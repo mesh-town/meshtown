@@ -1,4 +1,4 @@
-/* Texts of the one question of the setup wizard: what goes through the network, and the tiles that answer it. */
+/* Texts of the setup wizard's one question: what goes through the network, and the tiles that answer it. */
 
 import { NET_NAME } from "../../common/words.ts";
 

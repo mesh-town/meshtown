@@ -7,7 +7,7 @@ use data_encoding::HEXLOWER;
 const SOURCE_WORDLIST: &str = include_str!("wordlist/eff_large_wordlist.txt");
 /// The SHA-256 of the source list file.
 const WORDLIST_SHA256: &str = "addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e";
-/// The SHA-256 of the second column of the source (the words in file order) joined with `\n`,
+/// The SHA-256 of the source's second column (the words in file order) joined with `\n`,
 /// without a trailing `\n`. Computed from the source file, independent of how the words are embedded.
 const WORDS_SHA256: &str = "abae49761b88f3f1ba31ef944bea1f61b795a3cd7e1cfb7d276ed45bf77967ba";
 

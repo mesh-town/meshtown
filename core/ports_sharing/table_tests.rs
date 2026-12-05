@@ -1,4 +1,4 @@
-//! Tests of the table of our own publications (`table.rs`).
+//! Tests of our own publication table (`table.rs`).
 
 use std::time::Duration;
 
@@ -179,7 +179,7 @@ mod two_protocols {
     }
 
     #[test]
-    fn status_of_tcp_is_not_carried_to_udp_of_the_same_number() {
+    fn tcp_status_is_not_carried_to_the_same_number_udp() {
         // given: TCP 53 was checked
         let t = PublishedPortsTable::new(vec![p(53, "a")]);
         t.set_local_state(Proto::Tcp, 53, LocalState::Ok);
@@ -190,7 +190,7 @@ mod two_protocols {
     }
 
     #[test]
-    fn status_of_tcp_survives_when_udp_of_the_same_number_is_added() {
+    fn tcp_status_survives_when_the_same_number_udp_is_added() {
         let t = PublishedPortsTable::new(vec![p(53, "a")]);
         t.set_local_state(Proto::Tcp, 53, LocalState::Ok);
         t.set_published(vec![p(53, "a"), pp(Proto::Udp, 53, "a")]);

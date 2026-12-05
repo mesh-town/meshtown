@@ -32,7 +32,7 @@ pub const WORDLIST_LEN: usize = 7_776;
 pub const TAIL_POOL_LEN: usize = 7_772;
 /// How many words are in the random part of the key.
 pub const TAIL_WORDS: usize = 2;
-/// How many characters are in the group of the random part of the key (21 × 5 bits = 105 bits).
+/// How many characters are in a group of the key's random part (21 × 5 bits = 105 bits).
 pub const TAIL_CHUNK_CHARS: usize = 21;
 /// How many parts are in the random part of the key: two words and a group of characters.
 pub const TAIL_PARTS: usize = TAIL_WORDS + 1;

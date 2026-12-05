@@ -50,7 +50,7 @@ mod dialed_path {
     }
 
     #[tokio::test]
-    async fn come_out_of_listen_in_the_order_of_dials() {
+    async fn come_out_of_listen_in_dial_order() {
         let net = MemNet::new();
         let (a, b, c) = (
             net.connector(&secret(1)),

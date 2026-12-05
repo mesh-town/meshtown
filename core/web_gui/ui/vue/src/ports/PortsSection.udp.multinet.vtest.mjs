@@ -68,7 +68,7 @@ describe("UDP in several networks", () => {
         expect(publishedOf(node, PUT_B)).toEqual([TCP, { port: 53, proto: "udp", name: "resolver", for: "all" }]);
       });
 
-      it("the editor of the UDP row is filled from the UDP audience, not the TCP one of the same number", async () => {
+      it("the UDP row editor is filled from the UDP audience, not the same-number TCP one", async () => {
         const { wrapper } = await setup(NET_B, { b: { own: [{ ...TCP, for: [ALICE] }, UDP] } });
         await wrapper.get('[data-port-edit="53/udp"]').trigger("click");
         await settle();

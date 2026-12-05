@@ -1,4 +1,4 @@
-//! Tests of the reason of an exclusion in the ledger (`closure.rs`): which record's note is shown.
+//! Tests of an exclusion's reason in the ledger (`closure.rs`): which record's note is shown.
 
 use crate::members::access::managed::support::Scene;
 use crate::members::access::tally::{How, Ledger};

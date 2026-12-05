@@ -6,7 +6,7 @@ use crate::transport::net::{PeerId, ReplicaEntry};
 
 use super::record::{parse_entry, parse_key, AclKind, Parsed, Via};
 
-/// Subjects of the live records of `kind` written by `me` in `entries`.
+/// Subjects of the live `kind` records written by `me` in `entries`.
 pub(super) fn live_subjects(
     entries: &[ReplicaEntry],
     me: PeerId,
@@ -21,7 +21,7 @@ pub(super) fn live_subjects(
     entries.iter().filter_map(subject).collect()
 }
 
-/// Subjects of the live admits of `me` that are only witnesses.
+/// Subjects of `me`'s live admits that are only witnesses.
 pub(super) fn witnessed_subjects(entries: &[ReplicaEntry], me: PeerId) -> BTreeSet<PeerId> {
     let subject = |e: &ReplicaEntry| match parse_entry(e) {
         Parsed::Record { author, value, .. }
@@ -34,7 +34,7 @@ pub(super) fn witnessed_subjects(entries: &[ReplicaEntry], me: PeerId) -> BTreeS
     entries.iter().filter_map(subject).collect()
 }
 
-/// Subjects of the tombstones of `kind` written by `me`: records I took back.
+/// Subjects of the `kind` tombstones written by `me`: records I took back.
 pub(super) fn withdrawn_subjects(
     entries: &[ReplicaEntry],
     me: PeerId,

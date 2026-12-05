@@ -1,4 +1,4 @@
-//! Tests of the labels of admission requests (`reasons.rs`): whose note counts and which notes are shown.
+//! Tests of the admission request labels (`reasons.rs`): whose note counts and which notes are shown.
 
 use std::collections::BTreeMap;
 

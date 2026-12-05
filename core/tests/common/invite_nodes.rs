@@ -85,7 +85,7 @@ impl Rig {
     }
 }
 
-/// The config of a node of the Managed network whose base is `base` and whose creator is the loopback root: the
+/// The config of a Managed network node whose base is `base` and whose creator is the loopback root: the
 /// list is consulted, the permanent key is that of `seed`.
 pub(crate) fn member_config(base: &NetworkKey, seed: u8) -> NodeConfig {
     let key = managed_key(&base.to_bytes(), &loopback_root());

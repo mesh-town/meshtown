@@ -95,7 +95,7 @@ pub enum NetLink {
     Joined,
 }
 
-/// The full icon state: color, page state, node state and the composition of the ring of sectors.
+/// The full icon state: color, page state, node state and the composition of the sector ring.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct View {
     pub color: TrayColor,

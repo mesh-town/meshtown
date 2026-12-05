@@ -43,7 +43,7 @@ async fn from_a_stranger_and_an_admin_grants() {
 }
 
 #[tokio::test]
-async fn fresh_one_of_a_stranger_does_not_save_an_expired_one_of_an_admin() {
+async fn fresh_stranger_invite_does_not_save_an_expired_admin_invite() {
     // given: the admin issued long ago, the stranger "issued" just now
     let rig = setup().await;
     rig.given_issue_by(admin(), NOW - TTL - 1);
@@ -175,7 +175,7 @@ mod mixed_formats {
     use super::*;
 
     #[tokio::test]
-    async fn v1_of_a_holder_admin_does_not_hinder_v2_of_an_admin_author() {
+    async fn holder_admin_v1_does_not_hinder_admin_author_v2() {
         // given: a v1 record of an admin next to the v2 record of another admin
         let rig = setup().await;
         rig.given_v1_issue_by(admin(), NOW - 10);
@@ -187,7 +187,7 @@ mod mixed_formats {
     }
 
     #[tokio::test]
-    async fn v1_of_an_admin_next_to_v2_of_a_stranger_is_not_admin() {
+    async fn admin_v1_next_to_stranger_v2_is_not_admin() {
         // given: a v1 record of an admin and a v2 record of a node that is not an admin
         let rig = setup().await;
         rig.given_v1_issue_by(admin(), NOW - 10);
@@ -199,7 +199,7 @@ mod mixed_formats {
     }
 
     #[tokio::test]
-    async fn v1_of_a_non_admin_next_to_v2_of_an_admin_grants() {
+    async fn non_admin_v1_next_to_admin_v2_grants() {
         // given: a v1 record of a node that is not an admin and the v2 record of an admin
         let rig = setup().await;
         rig.given_v1_issue_by(stranger(), NOW - 10);

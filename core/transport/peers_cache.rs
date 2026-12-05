@@ -39,7 +39,7 @@ pub const TTL_SECS: u64 = 30 * 24 * 3600;
 pub const REFRESH_SECS: u64 = 3600;
 pub const PEERS_CACHE_FORMAT_VERSION: u8 = 1;
 
-/// Cache of the addresses of members of one network. Disabled (`path = None`) if the node has no settings file —
+/// Cache of one network's member addresses. Disabled (`path = None`) if the node has no settings file —
 /// then `load` does not read, `save` does not write.
 #[derive(Debug)]
 pub struct PeersCache {

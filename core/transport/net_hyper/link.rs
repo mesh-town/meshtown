@@ -24,7 +24,7 @@ pub struct PathFacts {
     pub relay: Option<RelayRef>,
     /// The relay path of the connection, if it runs through a relay; turns `Direct` when the data moves off the relay.
     pub relay_path: Option<watch::Receiver<RelayPath>>,
-    /// The local id of the control stream of the connection, when the library reports one.
+    /// The local id of the connection's control stream, when the library reports one.
     pub stream_id: Option<u32>,
 }
 

@@ -1,8 +1,8 @@
-//! Tasks of the exit streams of one connection: they end together with it.
+//! Tasks of one connection's exit streams: they end together with it.
 
 use tokio::task::AbortHandle;
 
-/// Abort handles of the stream tasks of one connection; dropping the set aborts every task still running.
+/// Abort handles of one connection's stream tasks; dropping the set aborts every task still running.
 #[derive(Default)]
 pub(super) struct StreamTasks(Vec<AbortHandle>);
 

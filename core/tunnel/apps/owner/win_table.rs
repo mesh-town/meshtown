@@ -13,7 +13,7 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 };
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 
-/// The process id that owns the local end `src` of a connection of the given transport.
+/// The process id that owns the local end `src` of a connection over the given transport.
 pub(super) fn owner_pid(src: SocketAddr, proto: Proto) -> Option<u32> {
     let mut rows = match proto {
         Proto::Tcp if src.is_ipv4() => tcp4(),

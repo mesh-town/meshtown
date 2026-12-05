@@ -1,4 +1,4 @@
-//! Pure parsers of the arrays of the `ports` section (`published`, `opened`): the list is either valid as a whole or
+//! Pure parsers of the `ports` section arrays (`published`, `opened`): the list is either valid as a whole or
 //! dropped as a whole (`[]` and one error with the path), like `route.exits`. The field table calls them.
 
 use std::collections::HashSet;

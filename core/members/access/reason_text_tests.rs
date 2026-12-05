@@ -1,4 +1,4 @@
-//! Tests of the cleaning of an exclusion note (`reason_text.rs`).
+//! Tests of exclusion note cleaning (`reason_text.rs`).
 
 use super::*;
 

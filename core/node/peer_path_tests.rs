@@ -19,7 +19,7 @@ use std::time::Duration;
 use super::hint_tests::SETTLE;
 use super::{record_peer_up, watch_path};
 
-/// Seeds of the peers of fake streams: no other test takes them, so a short id in the
+/// Seeds of the fake-stream peers: no other test takes them, so a short id in the
 /// shared log unambiguously points at the lines of this very test.
 const TWO_EVENTS_SEED: u8 = 0x51;
 const ONE_EVENT_SEED: u8 = 0x52;

@@ -1,4 +1,4 @@
-/* Texts of the strip of notices: a network an admin deleted. */
+/* Texts of the notices strip: a network an admin deleted. */
 
 import { forDevice } from "../common/device.ts";
 import type { Notice } from "../core/api-types.ts";

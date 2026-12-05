@@ -35,7 +35,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// What was learned from the shared document.
 pub struct DocEvidence {
-    /// The time of the freshest check of each author.
+    /// The time of each author's freshest check.
     pub check_seen_unix: HashMap<PeerId, u64>,
     /// The time of each author's last write.
     pub doc_seen_unix: HashMap<PeerId, u64>,

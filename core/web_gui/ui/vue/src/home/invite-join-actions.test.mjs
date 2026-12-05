@@ -82,7 +82,7 @@ describe("sendInvite > an invite", () => {
 });
 
 describe("sendInvite > a word key", () => {
-  it("add: a slot of its own — /api/nets, then the address of that slot", async () => {
+  it("add: its own slot — /api/nets, then that slot's address", async () => {
     const w = setup({
       "POST /api/nets": { slot: "neta22", fresh: true },
       "POST /api/net/neta22/network/join": { label: "family", restart: true },

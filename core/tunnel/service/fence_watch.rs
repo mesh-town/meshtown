@@ -134,7 +134,7 @@ fn close_each(fence: &mut Fence, found: Vec<String>) -> Vec<String> {
     closed
 }
 
-/// The full paths of the executables of the running processes that can be opened.
+/// The full executable paths of the running processes that can be opened.
 fn running_images() -> Vec<String> {
     let mut pids = vec![0u32; 8192];
     let mut bytes = 0u32;

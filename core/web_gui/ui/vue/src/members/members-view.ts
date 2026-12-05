@@ -1,4 +1,4 @@
-/* Pure logic of the members part of the page; the row decoration and the `⋯` menu are in `members-rows.ts`,
+/* Pure logic of the page's members part; the row decoration and the `⋯` menu are in `members-rows.ts`,
  * lookups and the confirm rules in `members-ids.ts`. */
 
 import type { MemberRow, MembersReply } from "./members-types.ts";

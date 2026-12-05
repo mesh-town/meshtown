@@ -22,7 +22,7 @@ const SOCKINFO_TCP: i32 = 2;
 const INI_IPV4: u8 = 1;
 const INI_IPV6: u8 = 2;
 
-/// The process id that owns the local end `src` of a connection of the given transport.
+/// The process id that owns the local end `src` of a connection over the given transport.
 pub(super) fn owner_pid(src: SocketAddr, proto: Proto) -> Option<u32> {
     let mut rows = Vec::new();
     for pid in mac_sys::pids() {

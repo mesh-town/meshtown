@@ -1,4 +1,4 @@
-//! Tests of the order of the boot writes (`boot.rs`): a newcomer marker goes first, a failed promotion leaves the marker without the flag.
+//! Tests of the boot write order (`boot.rs`): a newcomer marker goes first, a failed promotion leaves the marker without the flag.
 //! Child of `boot_tests.rs`: `Rig`, `setup`, `NOW` and the other helpers are there.
 
 use super::*;
