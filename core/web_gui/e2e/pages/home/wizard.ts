@@ -130,7 +130,7 @@ export class HomeWizard {
     await expect(this.screen).toHaveAttribute('data-step', screen);
   }
 
-  /** The heading of a row of the questions page. */
+  /** A questions-page row heading. */
   rowHeading(row: WizardRow): Locator {
     // anchor — id: the heading has no label of its own besides its (long) question
     return this.region.locator(`#wizard-q-${row}`);

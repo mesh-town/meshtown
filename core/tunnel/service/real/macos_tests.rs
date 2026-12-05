@@ -26,7 +26,7 @@ pub(in crate::tunnel::service::real) fn memo() -> Memo {
     }
 }
 
-/// Runs `restore_in` on `dir`; the calls of the DNS and of the wall are counted.
+/// Runs `restore_in` on `dir`; the DNS and wall calls are counted.
 fn run_restore(dir: &std::path::Path) -> (usize, Vec<Hold>) {
     let puts = Cell::new(0);
     let closed = std::cell::RefCell::new(Vec::new());

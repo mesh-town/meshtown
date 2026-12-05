@@ -98,7 +98,7 @@ mod addresses_of_devices {
         use super::*;
 
         #[test]
-        fn address_of_a_dashed_name_and_of_a_hex_tail_do_not_clash() {
+        fn dashed_name_and_hex_tail_addresses_do_not_clash() {
             let fixture = trap();
 
             let map = addresses(&fixture.devs);

@@ -261,7 +261,7 @@ async function add(wrapper, name) {
 // Paths of the node's requests with this method that end with `tail`, in the order they were sent.
 const posts = (node, method, tail) => node.calls.filter((c) => c.method === method && c.path.endsWith(tail)).map((c) => c.path);
 
-// Texts of the cells of a site's row.
+// Texts of the cells in a site's row.
 function cells(wrapper, name) {
   const row = wrapper.findAll("#domains-tbody tr").find((tr) => tr.text().includes(name));
   expect(row, "row of " + name).toBeTruthy();

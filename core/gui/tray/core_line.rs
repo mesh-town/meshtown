@@ -67,7 +67,7 @@ impl Core {
         }
     }
 
-    /// `(slot, text)` of the invite row of a network submenu while a note is shown.
+    /// `(slot, text)` of the invite row in a network submenu while a note is shown.
     pub(super) fn net_invite_note(&self) -> Option<(String, String)> {
         let label = self.invite_net_label()?;
         let slot = self.invite_slot.clone()?;

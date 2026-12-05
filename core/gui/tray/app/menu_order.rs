@@ -10,9 +10,9 @@ use crate::gui::tray::core::{MENU_INVITE, MENU_OPEN, MENU_SERVE, MENU_STATUS};
 use crate::gui::tray::extras_ui::MENU_ADD;
 use crate::gui::tray::relaying_item::MENU_RELAYING;
 
-/// Prefix of the id of a network submenu; the slot follows.
+/// A network submenu id prefix; the slot follows.
 pub(crate) const NET_MENU_PREFIX: &str = "net-menu:";
-/// Prefix of the id of a deleted-network note; the note number follows.
+/// A deleted-network note id prefix; the note number follows.
 pub(crate) const NOTICE_PREFIX: &str = "notice:";
 
 /// The ids at the top of the menu: status, the relaying line when shown, open, a note per number in `notice_ids`,

@@ -1,4 +1,4 @@
-//! Tests of the two texts of an issued invite: the full string and the shorter one for the QR code.
+//! Tests of an issued invite's two texts: the full string and the shorter one for the QR code.
 
 use super::*;
 use crate::invite::{parse, InviteSecret};

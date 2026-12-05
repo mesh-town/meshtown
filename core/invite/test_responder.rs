@@ -112,12 +112,12 @@ async fn answer(conn: &dyn PeerConn, reply: [u8; REPLY_LEN]) -> io::Result<()> {
     send.shutdown().await
 }
 
-/// The base of the key of the network the invite was issued from: what a member answers with.
+/// The base of the network key the invite was issued from: what a member answers with.
 pub(crate) fn own_key() -> NetworkKey {
     NetworkKey::from_bytes([1; 32])
 }
 
-/// The head of an invite of the network made from `own_key()`, just issued.
+/// The invite head for the network made from `own_key()`, just issued.
 pub(crate) fn head() -> InviteHead {
     let root = NodeSecret::from_bytes(&[7; 32]).peer_id();
     InviteHead {

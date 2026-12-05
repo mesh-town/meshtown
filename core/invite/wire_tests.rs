@@ -1,4 +1,4 @@
-//! Tests of the frames of the invite key-issuing protocol (`wire.rs`).
+//! Tests of the invite key-issuing protocol frames (`wire.rs`).
 //!
 //! The legacy request is 33 bytes `[V][secret 32]`, the response is 34 bytes `[V][code][key 32 or zeros]`;
 //! the codes are fixed by the protocol. The owner request (kind 3) is covered by `wire_owner_tests.rs`.

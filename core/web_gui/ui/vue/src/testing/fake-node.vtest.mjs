@@ -114,7 +114,7 @@ describe("fake-node > overview", () => {
       expect((await get(node, `/api/net/${SLOT_B}/members`)).members.length).toBe(1);
     });
 
-    it("the config of a slot is its own: a write to slot B leaves the document of main alone", async () => {
+    it("a slot's config is its own: a write to slot B leaves main's document alone", async () => {
       const node = setup(twoSlots());
       const before = await get(node, "/api/config");
       const slotCfg = await get(node, `/api/net/${SLOT_B}/config`);

@@ -1,4 +1,4 @@
-//! Tests of the boot of the membership list (`boot.rs`), second part: whom a boot must never admit, what a
+//! Tests of the membership list boot (`boot.rs`), second part: whom a boot must never admit, what a
 //! restart re-asserts, the ceiling on new records and the text of the log line. Child of `boot_tests.rs`:
 //! `Rig`, `setup`, `NOW` and the other helpers are there.
 

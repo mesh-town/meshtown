@@ -1,4 +1,4 @@
-//! Tests of the text of a refusal from the node (`api_error.rs`).
+//! Tests of the refusal text from the node (`api_error.rs`).
 
 use super::*;
 

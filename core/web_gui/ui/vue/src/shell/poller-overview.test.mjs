@@ -76,7 +76,7 @@ describe("two networks", () => {
   });
 
   describe("the main network has no key", () => {
-    it("the state of the other network leads, with socks and web of the main one", async () => {
+    it("the other network's state leads, with the main network's socks and web", async () => {
       const env = setup(keylessMain());
       await env.cycle();
       expect(env.store.lead).toBe(NET_B);

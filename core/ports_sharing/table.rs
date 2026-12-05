@@ -8,7 +8,7 @@ use tokio::sync::Notify;
 use super::record::PortRecord;
 use super::types::{Audience, Proto, Published};
 
-/// Result of the last check of the port on this device.
+/// Result of the last port check on this device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LocalState {
     /// Not checked.

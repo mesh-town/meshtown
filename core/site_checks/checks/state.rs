@@ -105,7 +105,7 @@ impl Checks {
         self.in_progress.end(&domain);
     }
 
-    /// A snapshot of the set of domains being checked right now.
+    /// A snapshot of the domains being checked right now.
     pub fn domains_in_progress(&self) -> HashSet<String> {
         self.in_progress.domains_in_progress()
     }

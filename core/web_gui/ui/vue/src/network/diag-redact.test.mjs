@@ -17,7 +17,7 @@ describe("redactLine", () => {
     assert.match(out, /e5f6a7b8/);
   });
 
-  it("a short id is the beginning of the full one: the tail of the full one does not remain", () => {
+  it("a short id is the beginning of the full one: the full one's tail does not remain", () => {
     const full = "ab12cd34ef" + "0".repeat(54);
     const out = redactLine("node ab12cd34ef, identity " + full, ["ab12cd34ef", full]);
     assert.equal(out, "node ‹id›, identity ‹id›");

@@ -125,7 +125,7 @@ describe("ExitCard warning about the chosen exit", () => {
 const removed = (over = {}) => peerOneRow({ status: "excluded", online: false, denied_by_me: "excluded", excluded: excludedInfo(), ...over });
 const blocked = () => peerOneRow({ blocked_by_me: true, denied_by_me: "blocked" });
 
-// The member list of the three nodes of `baseState`; `one` replaces the row of peer-one.
+// The member list of `baseState`'s three nodes; `one` replaces the row of peer-one.
 function members({ one = peerOneRow(), meExcluded = false } = {}) {
   return membersReply({ rows: [selfRow(), one, peerTwoRow({ name: "peer-two", online: true })], me_excluded: meExcluded });
 }

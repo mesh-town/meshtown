@@ -186,7 +186,7 @@ impl Members {
         self.state.lock().unwrap().names.get(&id).cloned()
     }
 
-    /// A copy of the map of known member names — under the same lock, a snapshot at the moment of the call
+    /// A copy of the known-member-name map — under the same lock, a snapshot at the moment of the call
     /// (the node snapshot `collect` needs all names at once, not one by one through `name_of`).
     pub fn names(&self) -> HashMap<PeerId, String> {
         self.state.lock().unwrap().names.clone()

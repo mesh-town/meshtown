@@ -126,7 +126,7 @@ describe("visibleSlots", () => {
   });
 
   describe("order", () => {
-    it("follows the order of nets, not of the slices", () => {
+    it("follows the net order, not the slice order", () => {
       const { nets, slots } = setup([
         brief(C, { id_hex: "9c0100" }),
         brief("main", { id_hex: "aaaa11" }),

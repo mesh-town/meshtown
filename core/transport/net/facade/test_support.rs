@@ -55,7 +55,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Shared journal of the order of events of several parts of one test.
+/// Shared journal of the event order across the parts of one test.
 #[derive(Clone, Default)]
 pub(crate) struct Journal(Arc<Mutex<Vec<&'static str>>>);
 

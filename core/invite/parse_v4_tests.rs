@@ -1,4 +1,4 @@
-//! Tests of the invite string of format 4 (the body, then the network kind and the
+//! Tests of the format 4 invite string (the body, then the network kind and the
 //! creator's node id): layout, parsing and refusals (`parse.rs`).
 
 use std::net::SocketAddr;

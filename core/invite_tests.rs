@@ -289,7 +289,7 @@ fn a_secret() -> InviteSecret {
     InviteSecret::from_bytes(core::array::from_fn(|i| 0x60 + i as u8))
 }
 
-/// Head of an invite of the network `key()`, built at the moment `made_unix`.
+/// Head of an invite for the network `key()`, built at the moment `made_unix`.
 fn head_made_at(made_unix: u64) -> InviteHead {
     InviteHead {
         secret: InviteSecret::from_bytes([0xC7; 32]),
@@ -300,7 +300,7 @@ fn head_made_at(made_unix: u64) -> InviteHead {
     }
 }
 
-/// Head of an invite of the network `key()` with a label.
+/// Head of an invite for the network `key()` with a label.
 fn head_with_label(label: &str) -> InviteHead {
     InviteHead {
         label: Some(label.to_string()),

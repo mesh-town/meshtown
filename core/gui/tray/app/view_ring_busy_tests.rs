@@ -1,4 +1,4 @@
-//! Tests of the orange sector of an overloaded exit: roles from the snapshot and the sector colour in the raster.
+//! Tests of an overloaded exit's orange sector: roles from the snapshot and the sector colour in the raster.
 
 use super::*;
 use crate::gui::tray::app::view::ICON_SIDE_PX;

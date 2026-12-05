@@ -1,4 +1,4 @@
-//! Data of the tally of the membership list: the input records and the resulting ledger.
+//! Data of the membership list tally: the input records and the resulting ledger.
 //!
 //! What it does: declares the plain types that go into and come out of `tally`, and the queries on
 //! `Ledger`. The counting itself is `managed::tally`, re-exported here.
@@ -29,7 +29,7 @@ pub struct TallyInput {
     pub votes: Vec<VoteIn>,
     /// Records of power: admissions, grants, revocations and the closing of the network.
     pub powers: Vec<PowerIn>,
-    /// The raw `note` of the exclusion record of (author, subject); cleaned when the ledger is built.
+    /// The raw `note` of the (author, subject) exclusion record; cleaned when the ledger is built.
     pub notes: BTreeMap<(PeerId, PeerId), String>,
 }
 

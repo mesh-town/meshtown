@@ -1,4 +1,4 @@
-//! Tests of the pure parts of the invite join client (`redeem.rs`).
+//! Tests of the invite join client's pure parts (`redeem.rs`).
 //!
 //! No network here: the outcome of a round of polling members (`round_outcome`), the growth of the
 //! pause between rounds (`next_pause`) and checking the other side's id (`peer_is`). The end-to-end join over a

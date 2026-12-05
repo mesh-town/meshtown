@@ -1,4 +1,4 @@
-/* The `⋯` menu of a row of a managed network: roles and blocks. Pure functions. */
+/* The `⋯` menu of a managed-network row: roles and blocks. Pure functions. */
 
 import {
   MENU_DELETE_NETWORK, MENU_GIVE_UP, MENU_MAKE_ADMIN, MENU_MAKE_MEMBER, MENU_REMOVE, MENU_REMOVE_ADMINS_ONLY, TITLE_ADMINS_ONLY,

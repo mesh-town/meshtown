@@ -96,7 +96,7 @@ impl NetRoles {
     }
 }
 
-/// The author of the exclusion of this node, when an admin excluded it (a leave has no author):
+/// The author of this node's exclusion, when an admin excluded it (a leave has no author):
 /// the author of the record, with the name the list knows for it or else its short id.
 fn excluded_by(r: &MembersReply) -> Option<(String, String)> {
     let mine = r.members.iter().find(|m| m.is_self)?;
@@ -109,7 +109,7 @@ fn excluded_by(r: &MembersReply) -> Option<(String, String)> {
     Some((by.clone(), name))
 }
 
-/// The note of the removal of this node, when an admin removed it and gave one.
+/// The note on this node's removal, when an admin removed it and gave one.
 fn excluded_reason(r: &MembersReply) -> Option<String> {
     let mine = r.members.iter().find(|m| m.is_self)?;
     let gone = mine.excluded.as_ref().filter(|e| e.how == "removed")?;

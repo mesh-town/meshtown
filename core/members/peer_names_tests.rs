@@ -1,4 +1,4 @@
-//! Tests of the storage of last known member names (`peer_names.rs`).
+//! Tests of the last-known member name storage (`peer_names.rs`).
 
 use std::path::{Path, PathBuf};
 

@@ -1,4 +1,4 @@
-//! Tests of the page links of menu clicks and of the facts taken from the menu model.
+//! Tests of the menu-click page links and of the facts taken from the menu model.
 
 use super::*;
 use crate::gui::tray::app::exit_menu::disabled_exit_menu;

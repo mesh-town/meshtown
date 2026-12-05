@@ -1,4 +1,4 @@
-//! Tests of the table of replaced names (`renamed.rs`).
+//! Tests of the replaced-names table (`renamed.rs`).
 
 use super::*;
 use crate::cli::test_args::to_os;

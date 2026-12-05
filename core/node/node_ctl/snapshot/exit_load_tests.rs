@@ -1,4 +1,4 @@
-//! Tests of the overload fields of the snapshot: when a record counts, the own row, the chosen exit and `exit.load`.
+//! Tests of the snapshot overload fields: when a record counts, the own row, the chosen exit and `exit.load`.
 
 use super::tests::{base, pair};
 use super::*;

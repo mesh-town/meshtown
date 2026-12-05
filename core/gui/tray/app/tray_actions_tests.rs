@@ -1,4 +1,4 @@
-//! Tests of the texts of the "Invite a member" tray items (`tray_actions.rs`).
+//! Tests of the "Invite a member" tray item texts (`tray_actions.rs`).
 
 use super::*;
 use crate::gui::tray::app::start_note::StartNote;

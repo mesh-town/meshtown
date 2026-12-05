@@ -254,7 +254,7 @@ mod equality_and_order {
     }
 
     #[test]
-    fn order_of_ids_follows_the_order_of_their_bytes() {
+    fn id_order_follows_the_order_of_their_bytes() {
         let ids: Vec<PeerId> = (1..=8).map(id_of).collect();
         for a in &ids {
             for b in &ids {

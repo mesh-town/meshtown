@@ -107,7 +107,7 @@ fn late_signal_is_refusal_unless_cancelled() {
         .parse()
         .unwrap();
     let _ = (std::fs::remove_file(&file_a), std::fs::remove_file(&file_b));
-    // SAFETY: plain `kill` of a child process of this test.
+    // SAFETY: plain `kill` of this test's child process.
     unsafe { libc::kill(pid_a, libc::SIGTERM) };
     late_b.cancel();
     let rt = tokio::runtime::Builder::new_current_thread()

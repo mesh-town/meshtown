@@ -240,7 +240,7 @@ fn module_in_path(segment: &str) -> (usize, usize) {
     )
 }
 
-/// Coordinates of the dark modules of the code, from its colors in row order.
+/// Coordinates of the code's dark modules, from its colors in row order.
 fn dark_in_code(code: &QrCode) -> BTreeSet<(usize, usize)> {
     let width = code.width();
     let colors = code.to_colors();

@@ -1,4 +1,4 @@
-//! Row order and the fields of the rows of the member list reply (`report.rs`); fixtures are in
+//! Row order and the fields of the member list reply rows (`report.rs`); fixtures are in
 //! `report_tests.rs`.
 
 use super::*;

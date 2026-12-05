@@ -229,7 +229,7 @@ fn block_key_is_outside_the_shared_prefix() {
 
 #[test]
 fn grant_revoke_close_round_trip() {
-    // given: A's records of the three kinds of administration; a close names its author
+    // given: A's records of the three administration kinds; a close names its author
     let (a, s) = (pid(2), pid(5));
     let hex = HEXLOWER.encode(s.as_bytes());
     let cases = [

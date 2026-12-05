@@ -108,7 +108,7 @@ function joinedNetworkLine(state: NodeState & { network: NonNullable<NodeState["
 }
 
 // `{ level: "green"|"red"|"grey", text }` — in the order of the branches. `route` (several networks) replaces
-// the "how sites open" part of the line of the leading network.
+// the "how sites open" part of the leading network's line.
 export function statusLine(state: NodeState | null, conn: Conn, _members: MembersReply | null = null, route: RouteHead | null = null, refused: Refused | null = null): StatusLine {
   return absenceLine(state, conn) || (state && (waitingLine(state) || startFailedLine(state) || noNetworkLine(state) || excludedLine(state) || joinedNetworkLine(state as Parameters<typeof joinedNetworkLine>[0], route, refused))) || grey(NOT_RESPONDING_TEXT);
 }

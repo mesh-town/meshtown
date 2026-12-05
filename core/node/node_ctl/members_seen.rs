@@ -1,4 +1,4 @@
-//! Ages of the signs of life of every known node, for the `last_seen_sec` of the member rows.
+//! Ages of every known node's signs of life, for the member rows' `last_seen_sec`.
 //! It reads the same sources as the peer snapshot (connections, telemetry, the address cache and
 //! the document) but not the site checks, and writes nothing.
 

@@ -74,7 +74,7 @@ export function setup(specs, opts) {
   return { store, ov, ids };
 }
 
-// What a successful read of the config of a slot leaves in its slice.
+// What a successful read of a slot's config leaves in its slice.
 export function markConfigRead(store, id) {
   const slice = store.slots[id];
   slice.bootId = slice.state.boot_id;

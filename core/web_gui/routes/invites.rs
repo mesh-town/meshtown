@@ -37,7 +37,7 @@ pub(super) fn register_invites(router: Router<Arc<App>>, base: &str) -> Router<A
         )
 }
 
-/// The reply of the list or of the edit; a refusal is 409 with its code.
+/// The list or edit reply; a refusal is 409 with its code.
 fn reply(result: Result<InvitesReply, MemberError>) -> Response {
     match result {
         Ok(body) => (StatusCode::OK, axum::Json(body)).into_response(),

@@ -19,7 +19,7 @@ afterEach(unmountPage);
 
 describe("rename", () => {
   describe("two towns", () => {
-    it("the link of your row opens This computer of the town on show and focuses the name field", async () => {
+    it("your row's link opens the shown town's This computer and focuses the name field", async () => {
       const page = await setup({ hash: "peers/" + NET_B });
       await page.whenRenameLinkClicked();
       expect(location.hash).toBe("#peers/" + NET_B + "/device");
@@ -49,7 +49,7 @@ describe("rename", () => {
   });
 
   describe("one town", () => {
-    it("the link of your row opens This computer of the town and focuses the name field", async () => {
+    it("your row's link opens the town's This computer and focuses the name field", async () => {
       const page = await setup({ nets: 1 });
       await page.whenRenameLinkClicked();
       expect(location.hash).toBe("#peers/main/device");

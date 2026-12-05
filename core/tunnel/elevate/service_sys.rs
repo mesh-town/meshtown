@@ -94,7 +94,7 @@ fn service_state() -> ServiceState {
     }
 }
 
-/// The SID of the user of this process, in its string form.
+/// The SID of this process's user, in its string form.
 fn own_sid() -> io::Result<String> {
     let mut token: HANDLE = std::ptr::null_mut();
     // SAFETY: the pseudo handle of this process is valid; `token` is a valid out pointer, closed below.

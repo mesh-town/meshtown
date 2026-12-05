@@ -1,4 +1,4 @@
-//! Tests of the tally of an administered network as a whole (`closure.rs`): the exclusion of an admin
+//! Tests of an administered network's tally as a whole (`closure.rs`): the exclusion of an admin
 //! voids what the admin wrote before, and the result does not depend on the order of the input.
 
 use std::collections::BTreeSet;

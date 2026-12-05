@@ -24,9 +24,9 @@ pub const ACL_PREFIX: &[u8] = b"acl/";
 pub const BLOCK_PREFIX: &[u8] = b"acl-block/";
 /// Key of the boot marker.
 pub const BOOT_KEY: &[u8] = b"acl/boot";
-/// Note of the boot marker of a node that counts admissions by one confirmation.
+/// The boot marker note of a node that counts admissions by one confirmation.
 pub const BOOT_NOTE_ADMISSION: &str = "admission-v2";
-/// Key of the closing record of a managed network.
+/// The closing record key of a managed network.
 pub const CLOSE_KEY: &[u8] = b"acl/close";
 
 /// What a record says.

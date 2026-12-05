@@ -1,4 +1,4 @@
-//! Tests of the lazy cache of the spinner frames (`frame_cache.rs`). The cache is generic, so the tests use
+//! Tests of the lazy spinner-frame cache (`frame_cache.rs`). The cache is generic, so the tests use
 //! `T = u32`: the built "icon" is the number of the `build` call that made it, which tells a cached frame
 //! from a rebuilt one.
 

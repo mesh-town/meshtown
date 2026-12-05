@@ -149,7 +149,7 @@ mod sys {
         Ok(out)
     }
 
-    /// The metric of the default route of an adapter, if it has one.
+    /// The metric of an adapter's default route, if it has one.
     pub(super) fn metric_of(index: u32) -> Option<u32> {
         let found = rows().ok()?;
         found

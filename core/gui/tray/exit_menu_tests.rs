@@ -1,4 +1,4 @@
-//! Tests of the rows of the exits submenu: an offline item is dimmed, regardless of the "chosen" mark.
+//! Tests of the exits submenu rows: an offline item is dimmed, regardless of the "chosen" mark.
 
 use super::*;
 use crate::gui::tray::app::exit_menu::{disabled_exit_menu, ExitItem};

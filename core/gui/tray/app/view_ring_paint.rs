@@ -1,4 +1,4 @@
-//! The raster of the ring of sectors by member (`Ring`): geometry, gaps, smoothing by subsampling.
+//! The sector ring raster by member (`Ring`): geometry, gaps, smoothing by subsampling.
 //!
 //! What it does: draws a `Ring` into a `side×side` RGBA square. The centre is `side/2`, the outer radius
 //! `side·16/36`, the thickness is whole pixels per `ring_spec`; pixel coverage is 8×8 subsampling, the pixel's RGB
@@ -52,10 +52,10 @@ pub const LIT_RGB: [u8; 3] = [255, 255, 255];
 /// The colour slot of the highlighted sector; the slots before it are the roles.
 const LIT_SLOT: usize = RING_ROLE_COUNT;
 
-/// The colour of the outline of the highlighted sector: dark grey.
+/// The highlighted sector's outline colour: dark grey.
 pub const LIT_OUTLINE_RGB: [u8; 3] = [40, 40, 40];
 
-/// The colour slot of the outline of the highlighted sector.
+/// The highlighted sector's outline colour slot.
 const OUTLINE_SLOT: usize = RING_ROLE_COUNT + 1;
 
 /// The number of colour slots: every role, the highlight and its outline.
@@ -106,7 +106,7 @@ struct Shape<'a> {
     sector_angle_rad: f64,
     /// 0 means no gaps.
     half_gap_px: f64,
-    /// The width of the outline of the highlighted sector, at least half a pixel.
+    /// The highlighted sector's outline width, at least half a pixel.
     outline_px: f64,
 }
 

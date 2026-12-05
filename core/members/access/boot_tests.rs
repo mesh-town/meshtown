@@ -1,4 +1,4 @@
-//! Tests of the boot of the membership list (`boot.rs`): the class of the node and the boot marker. The rules about whom never to
+//! Tests of the membership list boot (`boot.rs`): the class of the node and the boot marker. The rules about whom never to
 //! admit, the ceiling and the log line are in `boot_rules_tests.rs`.
 //! Nodes: `me` is the own node (seed 1), the others are named by what they do in the test.
 

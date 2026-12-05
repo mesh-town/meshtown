@@ -264,7 +264,7 @@ fn ip_hint() -> AddrHint {
     AddrHint::Ip("127.0.0.1:9".parse().unwrap())
 }
 
-/// The network and slot of the first hint of the connector.
+/// The network and slot of the connector's first hint.
 fn net_and_slot(c: &Arc<MemConnector>) -> (u64, u64) {
     decode_hint(&c.local_addr().hints[0]).expect("the hint of the connector parses")
 }

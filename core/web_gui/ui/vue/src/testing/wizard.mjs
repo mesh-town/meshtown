@@ -59,7 +59,7 @@ export function unmountWizard(mounted) {
 /** The screen the wizard shows now (`data-step` of `#wizard-screen`): `choices`, `join`, `exit` or `connect`. */
 export const step = (wrapper) => wrapper.get("#wizard-screen").attributes("data-step");
 
-/** The ids of the rows of the questions page, top to bottom (`scope`, `os`, `browser`, `guide`). */
+/** The ids of the questions page rows, top to bottom (`scope`, `os`, `browser`, `guide`). */
 export const rows = (wrapper) => wrapper.findAll(".wizard-row").map((r) => r.attributes("data-step"));
 
 /** The open step: the last row of the questions page, or the screen when it is not the questions page. */
@@ -68,10 +68,10 @@ export const cursor = (wrapper) => rows(wrapper).at(-1) ?? step(wrapper);
 /** The text of the step indicator, e.g. "Step 2 of 6". */
 export const progress = (wrapper) => wrapper.get("#wizard-progress").text();
 
-/** Texts of the buttons of a tile group (`#scope-seg`, `#os-seg`, `#browser-seg`). */
+/** The button texts of a tile group (`#scope-seg`, `#os-seg`, `#browser-seg`). */
 export const tiles = (wrapper, group) => wrapper.findAll("#" + group + " button").map((b) => b.text());
 
-/** Names of the pressed tiles of a group: `["chrome"]` for a pressed `#browser-chrome` in `browser-seg`. */
+/** The pressed tile names of a group: `["chrome"]` for a pressed `#browser-chrome` in `browser-seg`. */
 export const pressedTiles = (wrapper, group) => {
   const prefix = group.replace("-seg", "-");
   return wrapper.findAll("#" + group + " button").filter((b) => b.attributes("aria-pressed") === "true").map((b) => b.attributes("id").slice(prefix.length));

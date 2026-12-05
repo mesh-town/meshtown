@@ -15,7 +15,7 @@ use crate::node::node_ctl::NodeCtl;
 use crate::transport::net::contract::pid;
 use crate::web_gui::{ConfigState, SlotHandle};
 
-/// The text of the key of the network "alpha".
+/// The text of the "alpha" network key.
 fn key_text() -> String {
     crate::members::network_key::managed_key_with_label(Some("alpha"), &[3; 32], &pid(3))
 }

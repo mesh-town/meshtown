@@ -1,4 +1,4 @@
-//! Tests of the retry of the recompute: a failed scan publishes nothing and the next tick tries again, and a
+//! Tests of the recompute retry: a failed scan publishes nothing and the next tick tries again, and a
 //! failure never erases a view that was already published.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
