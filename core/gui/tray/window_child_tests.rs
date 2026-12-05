@@ -148,3 +148,33 @@ fn exit_code_127_after_start_is_broken() {
     assert!(!host.open("http://127.0.0.1:1/"));
     assert_eq!(shared.lock().unwrap().spawns, 1);
 }
+
+#[test]
+fn reap_marks_ended_window_off() {
+    let (host, shared) = host(true, false);
+    assert!(host.open("http://127.0.0.1:1/"));
+    shared.lock().unwrap().exit = Some(0);
+    host.reap();
+    assert!(matches!(*host.state.lock().unwrap(), State::Idle));
+    assert!(host.open("http://127.0.0.1:1/"));
+    assert_eq!(shared.lock().unwrap().spawns, 2);
+}
+
+#[test]
+fn reap_switches_broken_window_off() {
+    let (host, shared) = host(true, false);
+    assert!(host.open("http://127.0.0.1:1/"));
+    shared.lock().unwrap().exit = Some(3);
+    host.reap();
+    assert!(matches!(*host.state.lock().unwrap(), State::Off));
+}
+
+#[test]
+fn reap_keeps_live_window() {
+    let (host, shared) = host(true, false);
+    assert!(host.open("http://127.0.0.1:1/a"));
+    host.reap();
+    assert!(matches!(*host.state.lock().unwrap(), State::Running(_)));
+    assert!(host.open("http://127.0.0.1:1/b"));
+    assert_eq!(shared.lock().unwrap().spawns, 1);
+}

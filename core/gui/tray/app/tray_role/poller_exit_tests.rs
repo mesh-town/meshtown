@@ -67,6 +67,7 @@ mod send_exit_edit_round_trip {
 
     const T: PollTiming = PollTiming {
         poll_interval: Duration::from_millis(100),
+        starting_interval: Duration::from_millis(100),
         own_unavailable_after: Duration::from_secs(1),
         stop_wait: Duration::from_secs(1),
         foreign_gone_after_failures: 3,
