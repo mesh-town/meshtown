@@ -66,7 +66,23 @@ mod on {
     /// jemalloc reads this symbol at startup (the `_rjem_` prefix is set by `tikv-jemalloc-sys`).
     #[unsafe(no_mangle)]
     pub static _rjem_malloc_conf: ConfPtr =
-        ConfPtr(c"background_thread:true,thp:never,metadata_thp:disabled,dirty_decay_ms:1000,muzzy_decay_ms:0".as_ptr());
+        ConfPtr(c"background_thread:true,narenas:1,thp:never,metadata_thp:disabled,dirty_decay_ms:1000,muzzy_decay_ms:0".as_ptr());
+
+    /// Runs before `main` (and before most allocations): switches transparent huge pages off for the whole process.
+    extern "C" fn disable_thp() {
+        // SAFETY: `PR_SET_THP_DISABLE` takes one integer argument; the other arguments must be zero.
+        unsafe { libc::prctl(libc::PR_SET_THP_DISABLE, 1, 0, 0, 0) };
+    }
+
+    #[used]
+    #[unsafe(link_section = ".init_array")]
+    static DISABLE_THP_INIT: extern "C" fn() = disable_thp;
+
+    /// Current `PR_GET_THP_DISABLE` value of the process, or -1 when the call fails.
+    fn thp_disable() -> i32 {
+        // SAFETY: `PR_GET_THP_DISABLE` takes no arguments besides zeros and returns the flag.
+        unsafe { libc::prctl(libc::PR_GET_THP_DISABLE, 0, 0, 0, 0) }
+    }
 
     pub(super) fn state() -> &'static str {
         static LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -85,10 +101,11 @@ mod on {
                         .into_owned()
                 });
             format!(
-                "build without heap-prof; jemalloc background_thread={} dirty_decay_ms={} thp={}",
+                "build without heap-prof; jemalloc background_thread={} dirty_decay_ms={} thp={} thp_disable={}",
                 bg.map_or("?".to_string(), |v| v.to_string()),
                 decay.map_or("?".to_string(), |v| v.to_string()),
-                thp.unwrap_or_else(|| "?".to_string())
+                thp.unwrap_or_else(|| "?".to_string()),
+                thp_disable()
             )
         })
     }
