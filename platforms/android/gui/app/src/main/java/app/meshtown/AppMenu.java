@@ -13,6 +13,7 @@ import android.view.View;
 final class AppMenu {
     private static final int MENU_QUIT = 1;
     private static final int MENU_START_OVER = 2;
+    private static final int MENU_APPS = 3;
     /** The page asks for the start-over dialog by navigating here. */
     static final String START_OVER_URL = "meshtown-app://start-over";
     private static final long WIPE_DELAY_MS = 1500;
@@ -26,6 +27,7 @@ final class AppMenu {
 
     void create(Menu menu) {
         menu.add(Menu.NONE, MENU_QUIT, Menu.NONE, "Quit Mesh Town");
+        menu.add(Menu.NONE, MENU_APPS, Menu.NONE, "Apps in VPN");
         menu.add(Menu.NONE, MENU_START_OVER, Menu.NONE, StatusText.resetMenuTitle(NodeService.state));
     }
 
@@ -37,6 +39,10 @@ final class AppMenu {
     boolean select(MenuItem item) {
         if (item.getItemId() == MENU_START_OVER) {
             confirmStartOver();
+            return true;
+        }
+        if (item.getItemId() == MENU_APPS) {
+            activity.startActivity(new Intent(activity, AppsActivity.class));
             return true;
         }
         if (item.getItemId() != MENU_QUIT) {

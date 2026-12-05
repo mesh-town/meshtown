@@ -1,14 +1,19 @@
 package app.meshtown;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
+import java.util.HashSet;
+import java.util.Set;
 import com.github.shadowsocks.bg.Tun2proxy;
 
 /** Routes all device traffic into the node's SOCKS5 port; the node itself lives in {@link NodeService}. */
 public class TunnelService extends VpnService {
     static final String ACTION_STOP = "app.meshtown.STOP";
+    /** Rebuilds the tunnel after the app choice changed. */
+    static final String ACTION_RELOAD = "app.meshtown.RELOAD";
     private static final String TAG = "MeshTown";
     static final int SOCKS_PORT = 1080;
     /** The DNS server given to the system; the pool of made-up answer addresses must not contain it. */
@@ -27,6 +32,10 @@ public class TunnelService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (intent != null && ACTION_RELOAD.equals(intent.getAction())) {
+            reload();
+            return START_NOT_STICKY;
+        }
         if (!running) {
             running = true;
             TunnelTile.refresh(this);
@@ -40,6 +49,16 @@ public class TunnelService extends VpnService {
         return START_NOT_STICKY;
     }
 
+    private void reload() {
+        if (!running) {
+            return;
+        }
+        shutdown();
+        running = true;
+        TunnelTile.refresh(this);
+        new Thread(this::bringUp, "mesh-up").start();
+    }
+
     private void bringUp() {
         try {
             Builder b = new Builder()
@@ -50,7 +69,7 @@ public class TunnelService extends VpnService {
                     .addRoute("::", 0)
                     .addDnsServer(DNS_SERVER)
                     .setMtu(1500);
-            b.addDisallowedApplication(getPackageName());
+            applyAppChoice(b);
             tun = b.establish();
             if (tun == null) {
                 throw new IllegalStateException("VPN permission was revoked");
@@ -69,6 +88,32 @@ public class TunnelService extends VpnService {
             shutdown();
             stopSelf();
         }
+    }
+
+    private void applyAppChoice(Builder b) throws PackageManager.NameNotFoundException {
+        String own = getPackageName();
+        Set<String> chosen = Prefs.appPackages(this);
+        AppChoice choice = AppChoice.plan(Prefs.appMode(this), chosen, installed(chosen), own);
+        for (String pkg : choice.allowed) {
+            b.addAllowedApplication(pkg);
+        }
+        for (String pkg : choice.disallowed) {
+            b.addDisallowedApplication(pkg);
+        }
+    }
+
+    /** The chosen packages that exist on this device. */
+    private Set<String> installed(Set<String> chosen) {
+        Set<String> found = new HashSet<>();
+        for (String pkg : chosen) {
+            try {
+                getPackageManager().getApplicationInfo(pkg, 0);
+                found.add(pkg);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // removed since the choice was saved
+            }
+        }
+        return found;
     }
 
     private synchronized void shutdown() {
