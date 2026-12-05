@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private static final int REQ_VPN = 1;
     private static final int REQ_NOTIFY = 2;
     private Button button;
+    private TvMenu tvMenu;
     private AppMenu menu;
     private LinearLayout bar;
     private TextView hint;
@@ -94,6 +95,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bar.addView(button, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tvMenu = new TvMenu(this, menu);
+        if (tvMenu.buttonOrNull() != null) {
+            bar.addView(tvMenu.buttonOrNull(), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         root.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -131,6 +137,11 @@ public class MainActivity extends Activity {
     public boolean onPrepareOptionsMenu(Menu menu) {
         this.menu.prepare(menu);
         return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        return tvMenu.onKeyUp(keyCode) || super.onKeyUp(keyCode, event);
     }
 
     @Override
