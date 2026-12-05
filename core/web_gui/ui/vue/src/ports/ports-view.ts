@@ -51,6 +51,14 @@ export function publishedAfterAdd(list: PublishedPortConfig[], port: number, nam
   return { list: list.concat([proto === "udp" ? { port, proto, name, for: audience } : { port, name, for: audience }]) };
 }
 
+// Both protocols at once: a TCP entry and a UDP entry with the same port, name and audience.
+// If the port is already published over either protocol, nothing is added.
+export function publishedAfterAddBoth(list: PublishedPortConfig[], port: number, name: string, audience: "all" | string[] = "all"): PublishedAfterAdd {
+  const tcp = publishedAfterAdd(list, port, name, audience, "tcp");
+  if (!tcp.list) return tcp;
+  return publishedAfterAdd(tcp.list, port, name, audience, "udp");
+}
+
 // The first 10 characters of the full id.
 export function shortId(idFull: string): string {
   return idFull.slice(0, SHORT_ID_CHARS);

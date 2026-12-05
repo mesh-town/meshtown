@@ -4,7 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import * as view from "./ports-view.ts";
-import { PORTS_ADD_ERROR_NO_NODES } from "./ports-texts.ts";
+import { PORTS_ADD_ERROR_NO_NODES, portsAlreadyPublishedText } from "./ports-texts.ts";
 
 const TCP_DNS = { port: 53, name: "dns", for: "all" };
 const UDP_DNS = { port: 53, proto: "udp", name: "dns", for: "all" };
@@ -330,3 +330,22 @@ describe("lastErrorText", () => {
 function netRow(over) {
   return { node: "ab", node_name: "finch", online: true, port: 53, name: "dns", published: true, opened: null, web_url: null, ...over };
 }
+
+describe("publishedAfterAddBoth", () => {
+  it("both adds tcp and udp entries", () => {
+    const res = view.publishedAfterAddBoth([], 53, "dns", ["aa"]);
+    assert.deepEqual(res.list, [{ port: 53, name: "dns", for: ["aa"] }, { port: 53, proto: "udp", name: "dns", for: ["aa"] }]);
+  });
+
+  it("both refuses when tcp is taken", () => {
+    const res = view.publishedAfterAddBoth([TCP_DNS], 53, "dns", "all");
+    assert.equal(res.error, portsAlreadyPublishedText(53, "tcp"));
+    assert.equal(res.list, undefined);
+  });
+
+  it("both refuses when udp is taken", () => {
+    const res = view.publishedAfterAddBoth([UDP_DNS], 53, "dns", "all");
+    assert.equal(res.error, portsAlreadyPublishedText(53, "udp"));
+    assert.equal(res.list, undefined);
+  });
+});
