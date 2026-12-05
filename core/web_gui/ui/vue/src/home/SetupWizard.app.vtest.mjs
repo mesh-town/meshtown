@@ -187,6 +187,16 @@ describe("inside the Android app", () => {
   });
 });
 
+describe("inside the desktop window", () => {
+  it("desktop window shows computer texts", () => {
+    const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) MeshTownApp/Desktop";
+    mounted = mountWizard({ ua, label: "family" });
+    expect(mounted.wrapper.find("#home-phone-card").exists()).toBe(false);
+    expect(mounted.wrapper.text()).not.toContain("This phone's name");
+    expect(mounted.wrapper.text()).not.toContain("This phone");
+  });
+});
+
 function setAppUserAgent() {
   Object.defineProperty(navigator, "userAgent", { value: APP_UA, configurable: true });
 }
