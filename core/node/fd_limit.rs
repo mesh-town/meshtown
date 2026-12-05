@@ -50,6 +50,8 @@ mod unix {
     }
 
     /// Raises the soft limit; returns a log line, or `None` if no change is needed.
+    // `rlim_t` is `u32` on 32-bit targets and `u64` elsewhere, so the conversions are not always no-ops.
+    #[allow(clippy::useless_conversion, clippy::unnecessary_cast)]
     pub fn raise() -> Option<String> {
         let mut lim = current()?;
         let soft = lim.rlim_cur;
