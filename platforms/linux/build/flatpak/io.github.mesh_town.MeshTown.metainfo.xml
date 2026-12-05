@@ -13,8 +13,13 @@
     <p>From a café, a train or another country, you can reach the services on your devices: SSH to a home server, RDP to the office machine, a NAS or a router web panel.</p>
     <p>You need no public IP, no routing setup, no server to keep running and no account in someone else's service.</p>
   </description>
+  <branding>
+    <color type="primary" scheme_preference="light">#0c6d63</color>
+    <color type="primary" scheme_preference="dark">#39bcae</color>
+  </branding>
   <launchable type="desktop-id">io.github.mesh_town.MeshTown.desktop</launchable>
   <url type="homepage">https://mesh-town.github.io/</url>
+  <url type="help">https://github.com/mesh-town/meshtown/blob/main/docs/USAGE.md</url>
   <url type="vcs-browser">https://github.com/mesh-town/meshtown</url>
   <url type="bugtracker">https://github.com/mesh-town/meshtown/issues</url>
   <content_rating type="oars-1.1">
