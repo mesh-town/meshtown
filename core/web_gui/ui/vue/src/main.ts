@@ -4,10 +4,12 @@ import { createApp } from "vue";
 import { COMMON_SHELL_NO_APP } from "./common/common-texts.ts";
 import { STORE_KEY, createStore } from "./core/store.ts";
 import { adoptAndExchangeToken } from "./login/token-exchange.ts";
+import { inTvPage } from "./home/browser-setup.ts";
 import AppShell from "./shell/AppShell.vue";
 import { defaultShellDeps } from "./shell/shell-deps.ts";
 
 async function start(root: HTMLElement): Promise<void> {
+  if (inTvPage()) document.documentElement.classList.add("tv");
   await adoptAndExchangeToken(defaultShellDeps);
   const app = createApp(AppShell);
   app.provide(STORE_KEY, createStore());

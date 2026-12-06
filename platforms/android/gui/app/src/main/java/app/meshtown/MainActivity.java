@@ -21,8 +21,10 @@ import java.net.URLEncoder;
 public class MainActivity extends Activity {
     private static final int REQ_VPN = 1;
     private static final int REQ_NOTIFY = 2;
+    private static final int TV_TEXT_ZOOM = 125;
     private Button button;
     private TvMenu tvMenu;
+    private boolean focusMoved;
     private AppMenu menu;
     private TextView hint;
     private WebView web;
@@ -46,8 +48,13 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new PageClient(this, menu, () -> scan.start()));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " MeshTownApp/Android");
+        boolean tv = TvMenu.isTv(this);
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " MeshTownApp/Android" + (tv ? " MeshTownTV" : ""));
+        if (tv) web.getSettings().setTextZoom(TV_TEXT_ZOOM);
         tvMenu = new TvMenu(this, menu);
+        if (tv && getActionBar() != null) {
+            getActionBar().hide();
+        }
         ScreenLayout screen = ScreenLayout.build(this, web, button, hint, tvMenu.buttonOrNull());
         setContentView(screen.root);
         waitingSince = SystemClock.elapsedRealtime();
@@ -159,7 +166,8 @@ public class MainActivity extends Activity {
 
     /** The line above the button; the dot, when there is one, is a coloured span, not a view. */
     private void showStrip(StatusText.Line line) {
-        SpannableString text = new SpannableString(line.text);
+        String shown = TvMenu.isTv(this) ? line.text.replace("Tap Connect", "Press Connect") : line.text;
+        SpannableString text = new SpannableString(shown);
         if (line.dotColor != 0) {
             text.setSpan(new ForegroundColorSpan(line.dotColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
@@ -178,6 +186,10 @@ public class MainActivity extends Activity {
         boolean enabled = on || s.inNetwork;
         button.setEnabled(enabled);
         tintButton(on, enabled);
+        if (ConnectFocus.shouldMove(TvMenu.isTv(this), focusMoved, enabled, web.hasFocus())) {
+            focusMoved = true;
+            button.requestFocus();
+        }
         showStrip(StatusText.strip(s, NodeService.canConnect, on, NodeService.pathReady, pending));
         if (!s.reachable) {
             loaded = false;

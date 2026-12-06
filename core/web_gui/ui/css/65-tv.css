@@ -1,0 +1,14 @@
+/* TV mode: the page runs in the Android TV app (class `tv` on <html>, set from the user agent). */
+.tv a:focus-visible,
+.tv button:focus-visible,
+.tv input:focus-visible,
+.tv select:focus-visible,
+.tv .tab:focus-visible,
+.tv .ntab:focus-visible,
+.tv .home-tab:focus-visible,
+.tv [tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.tv .exit-tile:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px;}
+/* The radio inside a tile is invisible: the frame goes on the tile. */
+.tv .exit-tile input:focus-visible{outline:none;}
+/* There is no browser on the TV. */
+.tv a[target="_blank"]{display:none;}

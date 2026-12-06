@@ -1,0 +1,66 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures/index';
+import { patchMainState } from '../helpers/overview-route';
+
+// TV mode: the TV app adds `MeshTownTV` to the user agent. The page gets the class `tv` on <html>,
+// tabs as a strip on top (the window is 700 px wide), no links to the outside, and an arrow on the exit tiles
+// moves the focus without a change of the exit.
+
+const TV = { width: 700, height: 540 };
+const TV_UA = 'Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android MeshTownTV';
+const MANY = 4;
+const STRIP_MAX_HEIGHT = 60;
+
+interface DemoPeer {
+  id: string;
+  id_full: string;
+  name?: string | null;
+  self?: boolean;
+  exit?: boolean;
+  online?: boolean;
+}
+
+async function withManyExits(page: Page): Promise<void> {
+  await patchMainState(page, (body: { peers?: DemoPeer[] }) => {
+    const peers = body.peers ?? [];
+    const base = peers.find((p) => !p.self) ?? ({ id: 'x', id_full: 'x', online: true } as DemoPeer);
+    const extra = Array.from({ length: MANY }, (_, i) => {
+      const full = String(i + 1).padStart(2, '0') + 'ab'.repeat(31);
+      return { ...base, id: full.slice(0, 8), id_full: full, name: `tile-${i + 1}`, exit: true, online: true, self: false };
+    });
+    return { ...body, peers: [...peers, ...extra] };
+  });
+}
+
+test.describe('TV mode', () => {
+  test.use({ userAgent: TV_UA, viewport: TV });
+
+  test('the page has the class tv and the tabs stand in a strip on top', async ({ page, app, target }) => {
+    await app.open(target.origin, target.token);
+    await expect(page.locator('html')).toHaveClass(/\btv\b/);
+    const strip = await page.locator('#tabs').boundingBox();
+    expect(strip).not.toBeNull();
+    expect(strip!.y).toBeLessThan(STRIP_MAX_HEIGHT);
+    expect(strip!.height).toBeLessThan(STRIP_MAX_HEIGHT);
+    expect(strip!.width).toBeGreaterThan(TV.width / 2);
+  });
+
+  test('no link to the outside is visible', async ({ page, app, target }) => {
+    await app.open(target.origin, target.token);
+    await expect(page.locator('html')).toHaveClass(/\btv\b/);
+    await expect(page.locator('a[target="_blank"]:visible')).toHaveCount(0);
+  });
+
+  test('the arrow down on the exit tiles does not change the exit', async ({ page, app, target }) => {
+    await withManyExits(page);
+    await app.open(target.origin, target.token);
+    const radios = page.locator('#exit-list input.exit-choice');
+    await expect(radios.nth(MANY - 1)).toBeAttached();
+    const selected = page.locator('#exit-list input[type="radio"]:checked');
+    const before = await selected.evaluate((el) => (el as HTMLInputElement).value);
+    await radios.first().focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await expect(selected).toHaveCount(1);
+    expect(await selected.evaluate((el) => (el as HTMLInputElement).value)).toBe(before);
+  });
+});
