@@ -18,16 +18,17 @@ describe("netSubViews", () => {
   });
 
   describe("in the phone app", () => {
-    it("has no services section but keeps members and device", () => {
+    it("has the services section and keeps members and device", () => {
       const ids = netSubViews(true).map((s) => s.id);
-      assert.ok(!ids.includes("services"), "services is hidden");
+      assert.ok(ids.includes("services"), "services is shown");
       assert.ok(ids.includes("members"), "members stays");
       assert.ok(ids.includes("device"), "device stays");
     });
 
-    it("two sections: Members and This phone, services is hidden", () => {
+    it("three sections: Members, Shared ports and This phone", () => {
       assert.deepEqual(netSubViews(true), [
         { id: "members", label: "Members" },
+        { id: "services", label: "Shared ports" },
         { id: "device", label: "This phone" },
       ]);
     });
@@ -78,8 +79,8 @@ describe("pickNetSub", () => {
   });
 
   describe("in the phone app", () => {
-    it("services is hidden → members", () => {
-      assert.equal(pickNetSub("services", true), "members");
+    it("services is kept", () => {
+      assert.equal(pickNetSub("services", true), "services");
     });
 
     it("members and device are kept", () => {

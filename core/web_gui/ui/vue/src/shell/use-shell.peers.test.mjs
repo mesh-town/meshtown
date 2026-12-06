@@ -149,19 +149,19 @@ describe("the section inside the network tab (store.netSub)", () => {
   });
 
   describe("in the phone app", () => {
-    it("app: /services → members", async () => {
+    it("app: /services stays", async () => {
       vi.stubGlobal("navigator", { userAgent: APP_UA });
       const w = await mountPeers({ hash: "#peers/" + NET_B + "/services" });
       assert.equal(w.store.peersTab, NET_B, "the network stays");
-      assert.equal(w.store.netSub, "members");
+      assert.equal(w.store.netSub, "services");
     });
 
-    it("app: a hashchange to /services → members", async () => {
+    it("app: a hashchange to /services stays", async () => {
       vi.stubGlobal("navigator", { userAgent: APP_UA });
       const w = await mountPeers({ hash: "#peers" });
       w.goTo("#peers/" + NET_B + "/services");
       await settle();
-      assert.equal(w.store.netSub, "members");
+      assert.equal(w.store.netSub, "services");
     });
 
     it("app: /device stays", async () => {
