@@ -24,7 +24,7 @@ async function withManyExits(page: Page): Promise<void> {
       const full = String(i + 1).padStart(2, '0') + 'ab'.repeat(31);
       return { ...base, id: full.slice(0, 8), id_full: full, name: `tile-${i + 1}`, exit: true, online: true, self: false };
     });
-    return { ...body, peers: [...peers.filter((p) => p.self), ...extra] };
+    return { ...body, peers: [...peers, ...extra] };
   });
 }
 
@@ -57,13 +57,18 @@ test.describe('exit tiles', () => {
       expect(b!.x, 'left edges differ').toBeGreaterThan(a!.x + 100);
     });
 
-    test('picking a tile keeps every tile box', async ({ page, app, target }) => {
+    test('picking a tile keeps every tile box', async ({ page, app, api, target }) => {
+      // Pick a real demo member: the demo refuses an exit it does not know, and the choice would roll back.
+      const state = await api.getJson<{ peers?: DemoPeer[] }>('/api/state');
+      const real = (state.body?.peers ?? []).find((p) => !p.self && p.exit);
+      test.skip(!real, 'no exit member in the demo');
       await withManyExits(page);
       await app.open(target.origin, target.token);
-      await expect(candidateTiles(page).nth(1)).toBeVisible();
+      const radio = page.locator(`#exit-list input.exit-choice[data-id="${real!.id_full}"]`);
+      await expect(radio).toBeVisible();
       const before = await boxes(tiles(page));
-      await candidateTiles(page).nth(1).click();
-      await expect(candidateTiles(page).nth(1).getByRole('radio')).toBeChecked();
+      await page.locator('#exit-list .exit-tile').filter({ has: page.locator(`input[data-id="${real!.id_full}"]`) }).click();
+      await expect(radio).toBeChecked();
       const after = await boxes(tiles(page));
       expect(after).toEqual(before);
     });
