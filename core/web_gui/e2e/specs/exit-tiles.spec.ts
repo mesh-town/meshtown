@@ -40,7 +40,13 @@ async function boxes(loc: Locator) {
   return out;
 }
 
-const noScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+// The page clips horizontal overflow (`overflow-x: clip`), so scrollWidth alone does not see a tile past the edge.
+const noScroll = (page: Page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const tilesFit = [...document.querySelectorAll('#exit-list .exit-tile')].every((t) => t.getBoundingClientRect().right <= width + 0.5);
+    return tilesFit && document.documentElement.scrollWidth <= width;
+  });
 
 test.describe('exit tiles', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a single node, no other members');
