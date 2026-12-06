@@ -30,7 +30,7 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
     <p class="hint" id="exit-explain">{{ HOME_EXIT_EXPLAIN }}</p>
     <p v-if="warning" id="exit-warning" class="alert">{{ warning.hint }}</p>
     <div id="exit-list">
-      <div class="exit-tiles"><label class="exit-row exit-tile exit-tile-direct"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
+      <div class="exit-tiles exit-tiles-direct"><label class="exit-row exit-tile"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
       <template v-for="g in exitGroups" :key="g.slot">
         <h3 v-if="multi" class="exit-group-title" :data-slot="g.slot">{{ g.title }}</h3>
         <div v-if="g.items.length" class="exit-tiles" :data-slot="g.slot">

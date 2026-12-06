@@ -68,11 +68,11 @@
   }
   /* Exit choice as tiles: equal tiles, at least 160px wide; those that do not fit wrap to the next row. */
   .exit-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:0 0 8px;}
+  .exit-tiles-direct{grid-template-columns:repeat(auto-fill,minmax(min(100%,328px),1fr));}
   .exit-tile{margin:0;border-color:var(--border);flex-wrap:wrap;align-content:flex-start;}
   .exit-tile .exit-meta{flex:0 0 100%;text-align:left;padding-left:0;}
   /* The radio dot stays in the DOM (keyboard, v-model) but is invisible: it covers the whole tile and takes the click. */
   .exit-tile{position:relative;}
-  .exit-tile-direct{grid-column:span 2;}
   .exit-tile input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
   .exit-tile input:disabled{cursor:default;}
   .exit-tile:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px;}

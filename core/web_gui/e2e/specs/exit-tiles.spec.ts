@@ -142,6 +142,17 @@ test.describe('exit tiles', () => {
     });
   });
 
+  test.describe('narrowest', () => {
+    test.use({ viewport: { width: 320, height: 700 } });
+
+    test('nothing passes the window edge at 320 px', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(MANY - 1)).toBeVisible();
+      expect(await noScroll(page)).toBe(true);
+    });
+  });
+
   test.describe('two towns', () => {
     test.use({ viewport: { width: 1100, height: 900 }, targetFlags: { extraArgs: ['--nets', '2'] } });
 
