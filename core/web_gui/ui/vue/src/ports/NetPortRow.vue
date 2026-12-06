@@ -17,7 +17,8 @@ const props = withDefaults(defineProps<{
   usedText?: (local: number) => string;
   error?: string;
   sameName?: boolean;
-}>(), { busy: false, taken: undefined, usedText: undefined, error: "", sameName: false });
+  readonly?: boolean;
+}>(), { busy: false, taken: undefined, usedText: undefined, error: "", sameName: false, readonly: false });
 const emit = defineEmits<{
   (e: "open", row: NetPort, local: number | string): void;
   (e: "close", row: NetPort): void;
@@ -85,7 +86,7 @@ function cancelChange(): void {
         </template>
       </div>
     </td>
-    <td :data-label="PORTS_COL_PROGRAMS">
+    <td v-if="!readonly" :data-label="PORTS_COL_PROGRAMS">
       <div class="opencell" :class="{ changing: !!row.opened && row.opened.state !== 'bind_failed' && changing }">
         <div v-if="row.opened && row.opened.state === 'bind_failed'" class="field-error-text">{{ portStatusText(row) }}</div>
         <template v-if="row.opened && row.opened.state === 'bind_failed'">

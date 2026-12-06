@@ -9,8 +9,8 @@ export const NET_SUBS: NetSub[] = ["members", "services", "device"];
 
 const LABELS: Record<NetSub, string> = { members: NET_SUB_MEMBERS, services: NET_SUB_SERVICES, device: NET_SUB_DEVICE };
 
-// Sub-tabs the phone app does not show.
-const APP_HIDDEN: NetSub[] = ["services"];
+// Sub-tabs the phone app does not show (none now).
+const APP_HIDDEN: NetSub[] = [];
 
 export const netSubViews = (inApp: boolean): { id: NetSub; label: string }[] =>
   NET_SUBS.filter((id) => !(inApp && APP_HIDDEN.includes(id))).map((id) => ({ id, label: deviceText(LABELS[id], inApp) }));

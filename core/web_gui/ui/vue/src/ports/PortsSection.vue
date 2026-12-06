@@ -4,6 +4,7 @@ import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import { isMulti, netConfig, netName, stateOf } from "../core/slots.ts";
 import type { NetPort, PeerInfo, PortProto } from "../core/api-types.ts";
+import { inAppPage } from "../home/browser-setup.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import NetPortRow from "./NetPortRow.vue";
@@ -42,6 +43,9 @@ function startEdit(key: string): void {
   editing.value = key;
 }
 
+// The phone app only lists the shared ports: no "Ports you share" card and no column for opening them.
+const readonly = inAppPage();
+
 const multi = computed<boolean>(() => isMulti(store));
 const sameName = computed<Set<string>>(() => sameNameNodes(net.value.map((it) => it.row)));
 const rowKeyOf = (it: NetPortItem): string => netRowKey(it.row);
@@ -75,11 +79,11 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
    <Stack gap="m">
     <div class="table-scroll">
       <table class="data stack" :aria-label="PORTS_NET_TITLE">
-        <thead><tr><th>{{ PORTS_COL_PEER }}</th><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_BROWSER }}</th><th>{{ PORTS_COL_PROGRAMS }}</th></tr></thead>
+        <thead><tr><th>{{ PORTS_COL_PEER }}</th><th>{{ PORTS_COL_PORT }}</th><th>{{ PORTS_COL_BROWSER }}</th><th v-if="!readonly">{{ PORTS_COL_PROGRAMS }}</th></tr></thead>
         <tbody id="ports-net-tbody">
-          <tr v-if="!net.length"><td colspan="4" class="hint">{{ PORTS_EMPTY_NET }}</td></tr>
+          <tr v-if="!net.length"><td :colspan="readonly ? 3 : 4" class="hint">{{ PORTS_EMPTY_NET }}</td></tr>
           <NetPortRow
-            v-for="it in net" :key="rowKeyOf(it)" :row="it.row" :busy="saving" :taken="takenSet(it)" :same-name="sameName.has(it.row.node)" :used-text="usedTextFor(it)" :error="openErrors[rowKeyOf(it)]"
+            v-for="it in net" :key="rowKeyOf(it)" :row="it.row" :busy="saving" :taken="takenSet(it)" :same-name="sameName.has(it.row.node)" :readonly="readonly" :used-text="usedTextFor(it)" :error="openErrors[rowKeyOf(it)]"
             @open="(row: NetPort, local: number | string) => openNetPort(it.slot, row.node, row.port, local, protoOf(row))" @close="(row: NetPort) => closeNetPort(it.slot, row.node, row.port, protoOf(row))"
           />
         </tbody>
@@ -92,7 +96,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     </details>
    </Stack>
   </Card>
-  <Card :title="PORTS_MINE_TITLE">
+  <Card v-if="!readonly" :title="PORTS_MINE_TITLE">
    <Stack gap="m">
     <div class="table-scroll">
       <table class="data stack" :aria-label="PORTS_MINE_TITLE">
