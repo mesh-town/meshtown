@@ -12,6 +12,7 @@
     <p>Mesh Town connects your computers, phones and routers into a town. A town is a private group of computers. Only its members can reach each other.</p>
     <p>From a café, a train or another country, you can reach the services on your devices: SSH to a home server, RDP to the office machine, a NAS or a router web panel.</p>
     <p>You need no public IP, no routing setup, no server to keep running and no account in someone else's service.</p>
+    <p>This build has no VPN mode. Your programs and browser reach the town through the SOCKS proxy of the node.</p>
   </description>
   <branding>
     <color type="primary" scheme_preference="light">#0c6d63</color>
