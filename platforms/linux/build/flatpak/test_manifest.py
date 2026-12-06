@@ -117,7 +117,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_finish_args_minimal(self):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
-        # Notifications use the portal. the vendored tray-icon skips the tray bus name in the sandbox.
+        # Notifications use the portal. The vendored tray-icon skips the tray bus name in the sandbox.
         self.assertFalse([a for a in args if "org.freedesktop.Notifications" in a])
 
     def test_runtime_is_gnome(self):
