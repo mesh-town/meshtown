@@ -12,14 +12,8 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.net.URLEncoder;
 
@@ -30,7 +24,6 @@ public class MainActivity extends Activity {
     private Button button;
     private TvMenu tvMenu;
     private AppMenu menu;
-    private LinearLayout bar;
     private TextView hint;
     private WebView web;
     private boolean loaded;
@@ -44,77 +37,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
         button = new Button(this);
         button.setOnClickListener(v -> toggle());
         menu = new AppMenu(this, button);
         hint = new TextView(this);
         hint.setText("Join or create a town first");
-        hint.setGravity(android.view.Gravity.CENTER);
-        hint.setMinHeight(Math.round(28 * getResources().getDisplayMetrics().density));
         web = new WebView(this);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (AppMenu.START_OVER_URL.equals(r.getUrl().toString())) {
-                    menu.confirmStartOver();
-                    return true;
-                }
-                if (InviteScan.URL.equals(r.getUrl().toString())) {
-                    scan.start();
-                    return true;
-                }
-                if (UpdateLink.matches(r.getUrl().toString())) {
-                    UpdateInstaller.start(MainActivity.this,
-                            UpdateLink.source(r.getUrl().toString(), BuildConfig.UPDATE_TEST_URL));
-                    return true;
-                }
-                if ("https".equals(r.getUrl().getScheme())) {
-                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, r.getUrl()));
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame() && NodeService.state.reachable) {
-                    v.postDelayed(() -> v.loadUrl(NodeApi.pageUrl(MainActivity.this)), 1500);
-                }
-            }
-        });
+        web.setWebViewClient(new PageClient(this, menu, () -> scan.start()));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " MeshTownApp/Android");
-        root.addView(web, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.addView(hint, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar.addView(button, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tvMenu = new TvMenu(this, menu);
-        if (tvMenu.buttonOrNull() != null) {
-            bar.addView(tvMenu.buttonOrNull(), new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        root.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
-        });
-        // The root shrinks under adjustResize, so the visible frame is compared with the screen height.
-        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            android.graphics.Rect frame = new android.graphics.Rect();
-            root.getWindowVisibleDisplayFrame(frame);
-            int screen = getResources().getDisplayMetrics().heightPixels;
-            bar.setVisibility(KeyboardGuard.isOpen(screen, frame.height()) ? View.GONE : View.VISIBLE);
-        });
-        setContentView(root);
+        ScreenLayout screen = ScreenLayout.build(this, web, button, hint, tvMenu.buttonOrNull());
+        setContentView(screen.root);
         waitingSince = SystemClock.elapsedRealtime();
         showSplash(Splash.STARTING);
         scan = new ScanFlow(this, text -> {
@@ -150,18 +85,24 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Back walks the page history while the page sits on a tab other than Home (tabs are address-hash
-     * links, so each switch is a history entry); otherwise the app moves to the background, the node
-     * and the VPN keep running.
+     * On a TV, Back from the page moves focus to the panel. Otherwise it walks the page history while the
+     * page sits on a tab other than Home (tabs are address-hash links); else the app moves to the
+     * background, the node and the VPN keep running.
      */
     @Override
     public void onBackPressed() {
         String url = web.getUrl();
-        if (web.canGoBack() && url != null && url.contains("#")) {
-            web.goBack();
-            return;
+        boolean tabHistory = web.canGoBack() && url != null && url.contains("#");
+        switch (BackTarget.of(TvMenu.isTv(this), web.hasFocus(), tabHistory)) {
+            case PANEL:
+                button.requestFocus();
+                break;
+            case PAGE_BACK:
+                web.goBack();
+                break;
+            default:
+                moveTaskToBack(true);
         }
-        moveTaskToBack(true);
     }
 
     @Override
