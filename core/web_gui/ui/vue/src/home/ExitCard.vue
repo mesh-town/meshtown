@@ -30,11 +30,13 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
     <p class="hint" id="exit-explain">{{ HOME_EXIT_EXPLAIN }}</p>
     <p v-if="warning" id="exit-warning" class="alert">{{ warning.hint }}</p>
     <div id="exit-list">
-      <label class="exit-row"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label>
+      <div class="exit-tiles"><label class="exit-row exit-tile"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
       <template v-for="g in exitGroups" :key="g.slot">
         <h3 v-if="multi" class="exit-group-title" :data-slot="g.slot">{{ g.title }}</h3>
+        <div v-if="g.items.length" class="exit-tiles" :data-slot="g.slot">
+        <label v-for="c in g.items" :key="c.idFull" class="exit-row exit-tile"><input type="radio" name="exit-choice" class="exit-choice" :data-id="c.idFull" :data-slot="g.slot" :value="exitValue(g.slot, c.idFull, multi)" :disabled="c.blocked" v-model="form.exitChoice" @change="h.chooseExit(exitValue(g.slot, c.idFull, multi))"><span class="exit-label-text" :data-id="c.idFull">{{ c.label }}{{ countryTag(c) }}</span><span class="exit-meta" :data-id="c.idFull">{{ exitMetaText(c) }}<span v-if="exitBusyMark(c)" class="exit-busy">{{ exitBusyMark(c) }}</span></span></label>
+        </div>
         <template v-for="c in g.items" :key="c.idFull">
-        <label class="exit-row"><input type="radio" name="exit-choice" class="exit-choice" :data-id="c.idFull" :data-slot="g.slot" :value="exitValue(g.slot, c.idFull, multi)" :disabled="c.blocked" v-model="form.exitChoice" @change="h.chooseExit(exitValue(g.slot, c.idFull, multi))"><span class="exit-label-text" :data-id="c.idFull">{{ c.label }}{{ countryTag(c) }}</span><span class="exit-meta" :data-id="c.idFull">{{ exitMetaText(c) }}<span v-if="exitBusyMark(c)" class="exit-busy">{{ exitBusyMark(c) }}</span></span></label>
         <p v-if="notOffered(c)" class="hint alert exit-not-offered" :data-slot="g.slot">{{ netsExitNotOfferedText(c.label, strict) }}</p>
         </template>
         <p v-if="multi && !g.items.length" class="hint exit-group-none" :data-slot="g.slot">{{ NETS_EXIT_NONE_IN }}</p>

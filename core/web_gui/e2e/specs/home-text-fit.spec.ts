@@ -91,7 +91,7 @@ const overlap = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test(
-  '75-exit-meta-no-overlap-375: at 375 the exit caption does not cross the member name, at 1280 it sits to the right of it',
+  '75-exit-meta-no-overlap-375: at 375 the exit caption does not cross the member name, at 1280 it sits under it',
   async ({ page, target, app, targetKind }) => {
     test.skip(targetKind === 'node', 'the member roster mock is designed for the demo target');
     await mockPeers(page, 6, 6);
@@ -116,11 +116,12 @@ test(
       expect.soft(meta.y, 'the caption is below the name').toBeGreaterThanOrEqual(label.y + label.height - 1);
     });
 
-    await test.step('1280: the caption is to the right of the name, on the same line', async () => {
+    await test.step('1280: the caption is under the name, left edges close', async () => {
       await app.resize(WIDE);
       const { label, meta } = await rects();
       expect.soft(overlap(label, meta)).toBe(false);
-      expect.soft(meta.x, 'the caption is to the right of the name').toBeGreaterThanOrEqual(label.x + label.width);
+      expect.soft(meta.y, 'the caption is under the name').toBeGreaterThanOrEqual(label.y + label.height - 1);
+      expect.soft(Math.abs(meta.x - label.x), 'the left edges are close').toBeLessThanOrEqual(30);
     });
   },
 );

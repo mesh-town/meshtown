@@ -88,7 +88,7 @@ test('28-tabs-hash: the address "…#settings" activates the tab, "back" in hist
 test.describe('29-exit-list-single-choice', () => {
   test.skip(({ targetKind }) => targetKind === 'node', 'a single node, no other members (like 17-peer-exit)');
 
-  test('29-exit-list-single-choice: #exit-list: each option on its own row, clicking a node makes it the only chosen one, a hint about one node (single choice)', async ({ app, api }) => {
+  test('29-exit-list-single-choice: #exit-list: the options keep their order, clicking a node makes it the only chosen one, a hint about one node (single choice)', async ({ app, api }) => {
     const exit = app.exitCard;
     const state = await api.getJson<StateDoc>('/api/state');
     const peers = (state.body?.peers ?? []).filter((p) => !p.self);
@@ -96,12 +96,12 @@ test.describe('29-exit-list-single-choice', () => {
     test.skip(peers.length < 2, `fewer than two demo members on the target (peers=${peers.length})`);
     const [a, b] = peers as [Peer, Peer];
 
-    await test.step('each option on its own row (the row top grows from top to bottom)', async () => {
+    await test.step('the options keep their order (a row top never goes back)', async () => {
       await expect.soft(exit.list).toHaveCount(1);
       await expect.soft(exit.exitRows.nth(2), 'fewer than three rows').toBeVisible();
       const tops = await exit.rowTops();
       expect.soft(tops.length, `tops=${tops}`).toBeGreaterThanOrEqual(3);
-      const sorted = tops.every((t, i) => i === 0 || (tops[i - 1] as number) < t);
+      const sorted = tops.every((t, i) => i === 0 || (tops[i - 1] as number) <= t);
       expect.soft(sorted, `tops=${tops}`).toBe(true);
     });
 

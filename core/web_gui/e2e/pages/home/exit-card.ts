@@ -8,6 +8,8 @@ const CANDIDATE_NAME = /^(?!Directly)/;
 /** Boxes of the radio button and the label of one exit list row. */
 export interface RadioRow {
   inputLeft: number;
+  rowTop: number;
+  rowLeft: number;
   inputRight: number;
   labelLeft: number;
 }
@@ -104,7 +106,10 @@ export class HomeExitCard {
       const input = await row.getByRole('radio').boundingBox();
       // getByText takes the innermost element with the text — the row label.
       const label = await row.getByText(/\S/).first().boundingBox();
+      const box = await row.boundingBox();
       out.push({
+        rowTop: box?.y ?? NaN,
+        rowLeft: box?.x ?? NaN,
         inputLeft: input?.x ?? NaN,
         inputRight: input ? input.x + input.width : NaN,
         labelLeft: label?.x ?? NaN,
@@ -113,7 +118,7 @@ export class HomeExitCard {
     return out;
   }
 
-  /** All rows are radio buttons, left edges on one vertical, the radio button to the left of the label (no rows — a skip annotation). */
+  /** All rows are radio buttons (tiles): tiles of one row share a top, the first tiles of the rows share a left edge, the radio button to the left of the label (no rows — a skip annotation). */
   async expectRadiosAligned(): Promise<void> {
     const rows = await this.radioRows();
     if (rows.length === 0) {
@@ -122,8 +127,13 @@ export class HomeExitCard {
     }
     await expect.soft(this.root.getByRole('textbox'), 'not radio buttons: input fields').toHaveCount(0);
     await expect.soft(this.root.getByRole('checkbox'), 'not radio buttons: checkboxes').toHaveCount(0);
-    const edges = rows.map((r) => r.inputLeft);
-    expect.soft(Math.max(...edges) - Math.min(...edges), `left edges=${edges}`).toBeLessThanOrEqual(1);
+    const rowStarts = new Map<number, number[]>();
+    for (const r of rows) {
+      const key = [...rowStarts.keys()].find((t) => Math.abs(t - r.rowTop) <= 1) ?? r.rowTop;
+      rowStarts.set(key, [...(rowStarts.get(key) ?? []), r.rowLeft]);
+    }
+    const firsts = [...rowStarts.values()].map((lefts) => Math.min(...lefts));
+    expect.soft(Math.max(...firsts) - Math.min(...firsts), `first tile left edges=${firsts}`).toBeLessThanOrEqual(1);
     for (const r of rows) {
       expect.soft(r.inputRight, `radio button is to the right of the label: ${JSON.stringify(r)}`).toBeLessThanOrEqual(r.labelLeft);
     }
