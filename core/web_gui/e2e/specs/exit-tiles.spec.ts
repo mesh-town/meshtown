@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures/index';
 import { patchMainState } from '../helpers/overview-route';
 
 // The exit choice is a grid of equal tiles: the tiles of a town stand in a row and wrap to the next row.
+// Tiles are at least 160 px wide: 4 in a row at 1100 px, 2 at 760 px (the list is 462 px wide there), 2 at 390 px. The radio dot is invisible.
 // Layout is measured in a real browser; the demo members are cloned so that a town has five exits.
 
 interface DemoPeer {
@@ -30,6 +31,12 @@ async function withManyExits(page: Page): Promise<void> {
 
 const tiles = (page: Page): Locator => page.locator('#exit-list .exit-tile');
 const candidateTiles = (page: Page): Locator => page.locator('#exit-list .exit-tiles[data-slot] .exit-tile');
+
+// Tiles of the first row: those with the same top as the first tile.
+async function perRow(loc: Locator): Promise<number> {
+  const all = await boxes(loc);
+  return all.filter((b) => Math.abs(b.y - all[0]!.y) <= 1).length;
+}
 
 async function boxes(loc: Locator) {
   const out = [];
@@ -63,6 +70,28 @@ test.describe('exit tiles', () => {
       expect(b!.x, 'left edges differ').toBeGreaterThan(a!.x + 100);
     });
 
+    test('four tiles stand in a row at 1100 px', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(MANY - 1)).toBeVisible();
+      expect(await perRow(candidateTiles(page))).toBe(4);
+    });
+
+    test('the radio dot is hidden, the tile shows the focus', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      const radio = page.locator('#exit-list input.exit-choice').first();
+      await expect(radio).toBeAttached();
+      expect(await radio.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+      const checked = page.locator('#exit-list input[type="radio"]:checked');
+      await checked.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const tile = page.locator('#exit-list .exit-tile:has(input:focus-visible)');
+      await expect(tile).toHaveCount(1);
+      expect(await tile.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    });
+
     test('picking a tile keeps every tile box', async ({ page, app, api, target }) => {
       // Pick a real demo member: the demo refuses an exit it does not know, and the choice would roll back.
       const state = await api.getJson<{ peers?: DemoPeer[] }>('/api/state');
@@ -90,6 +119,7 @@ test.describe('exit tiles', () => {
       const all = await boxes(candidateTiles(page));
       const first = all[0]!;
       expect(all.some((b) => b.y > first.y + 10), `tops ${all.map((b) => b.y)}`).toBe(true);
+      expect(await perRow(candidateTiles(page))).toBe(2);
       expect(await noScroll(page)).toBe(true);
     });
   });
@@ -97,16 +127,16 @@ test.describe('exit tiles', () => {
   test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('one tile fills the row on a phone: one left edge, growing tops, the list width, no horizontal scroll', async ({ page, app, target }) => {
+    test('two tiles share a row on a phone: tiles stay inside the list, no horizontal scroll', async ({ page, app, target }) => {
       await withManyExits(page);
       await app.open(target.origin, target.token);
       await expect(candidateTiles(page).nth(MANY - 1)).toBeVisible();
+      expect(await perRow(candidateTiles(page))).toBe(2);
       const all = await boxes(tiles(page));
       const list = (await page.locator('#exit-list').boundingBox())!;
       for (const [i, b] of all.entries()) {
-        expect(Math.abs(b.x - all[0]!.x), `left edge of tile ${i}`).toBeLessThanOrEqual(1);
-        expect(Math.abs(b.width - list.width), `width of tile ${i}`).toBeLessThanOrEqual(1);
-        expect(b.y, `top of tile ${i}`).toBeGreaterThan(i > 0 ? all[i - 1]!.y : -1);
+        expect(b.x, `left edge of tile ${i}`).toBeGreaterThanOrEqual(list.x - 1);
+        expect(b.x + b.width, `right edge of tile ${i}`).toBeLessThanOrEqual(list.x + list.width + 1);
       }
       expect(await noScroll(page)).toBe(true);
     });

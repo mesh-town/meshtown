@@ -134,22 +134,15 @@ describe("exitMetaText", () => {
 });
 
 describe("countryTag", () => {
-  it("a known code — the country in words: \" · France\"", () => {
-    assert.equal(countryTag({ country: "FR" }), " · France");
-    assert.equal(countryTag({ country: "DE" }), " · Germany");
+  it("a code — two capital letters: \" · FR\"", () => {
+    assert.equal(countryTag({ country: "FR" }), " · FR");
+    assert.equal(countryTag({ country: "DE" }), " · DE");
   });
 
-  it("an unknown code (the name equals the code) — the code as it is", () => {
+  it("a lower-case code goes to capitals; an unknown or malformed code stays as it is", () => {
+    assert.equal(countryTag({ country: "fr" }), " · FR");
     assert.equal(countryTag({ country: "XX" }), " · XX");
-  });
-
-  it("a malformed code that Intl rejects — the code as it is, no exception", () => {
-    assert.equal(countryTag({ country: "abc" }), " · abc");
-  });
-
-  it("no Intl.DisplayNames in the runtime — the code as it is", () => {
-    vi.stubGlobal("Intl", { ...Intl, DisplayNames: undefined });
-    assert.equal(countryTag({ country: "RU" }), " · RU");
+    assert.equal(countryTag({ country: "abc" }), " · ABC");
   });
 
   it("no country — empty", () => assert.equal(countryTag({ country: null }), ""));
