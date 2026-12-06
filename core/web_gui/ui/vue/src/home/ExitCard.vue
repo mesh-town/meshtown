@@ -6,7 +6,7 @@
 import { computed, inject } from "vue";
 import { exitViaText } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
-import { countryTag, exitMetaText, exitBusyMark, exitValue, notOffered } from "./exit-list.ts";
+import { countryName, countryTag, exitMetaText, exitBusyMark, exitValue, notOffered } from "./exit-list.ts";
 import {
   HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, HOME_FIND_LEAD,
   HOME_FIND_NO_NET, HOME_FIND_PLACEHOLDER, findCheckingText, findEmptyText, findOkText,
@@ -30,11 +30,11 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
     <p class="hint" id="exit-explain">{{ HOME_EXIT_EXPLAIN }}</p>
     <p v-if="warning" id="exit-warning" class="alert">{{ warning.hint }}</p>
     <div id="exit-list">
-      <div class="exit-tiles"><label class="exit-row exit-tile"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
+      <div class="exit-tiles exit-tiles-direct"><label class="exit-row exit-tile"><input type="radio" name="exit-choice" id="exit-direct" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
       <template v-for="g in exitGroups" :key="g.slot">
         <h3 v-if="multi" class="exit-group-title" :data-slot="g.slot">{{ g.title }}</h3>
         <div v-if="g.items.length" class="exit-tiles" :data-slot="g.slot">
-        <label v-for="c in g.items" :key="c.idFull" class="exit-row exit-tile"><input type="radio" name="exit-choice" class="exit-choice" :data-id="c.idFull" :data-slot="g.slot" :value="exitValue(g.slot, c.idFull, multi)" :disabled="c.blocked" v-model="form.exitChoice" @change="h.chooseExit(exitValue(g.slot, c.idFull, multi))"><span class="exit-label-text" :data-id="c.idFull">{{ c.label }}{{ countryTag(c) }}</span><span class="exit-meta" :data-id="c.idFull">{{ exitMetaText(c) }}<span v-if="exitBusyMark(c)" class="exit-busy">{{ exitBusyMark(c) }}</span></span></label>
+        <label v-for="c in g.items" :key="c.idFull" class="exit-row exit-tile"><input type="radio" name="exit-choice" class="exit-choice" :data-id="c.idFull" :data-slot="g.slot" :value="exitValue(g.slot, c.idFull, multi)" :disabled="c.blocked" v-model="form.exitChoice" @change="h.chooseExit(exitValue(g.slot, c.idFull, multi))"><span class="exit-label-text" :data-id="c.idFull" :title="c.country ? countryName(c.country) : undefined">{{ c.label }}{{ countryTag(c) }}</span><span class="exit-meta" :data-id="c.idFull">{{ exitMetaText(c) }}<span v-if="exitBusyMark(c)" class="exit-busy">{{ exitBusyMark(c) }}</span></span></label>
         </div>
         <template v-for="c in g.items" :key="c.idFull">
         <p v-if="notOffered(c)" class="hint alert exit-not-offered" :data-slot="g.slot">{{ netsExitNotOfferedText(c.label, strict) }}</p>

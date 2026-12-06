@@ -44,13 +44,13 @@ function uniq<T>(list: T[]): T[] {
   return [...new Set(list)];
 }
 
-// The country code as text, without a flag emoji.
+// The two-letter country code in capitals, without a flag emoji.
 export function countryTag(item: { country: string | null }): string {
-  return item.country ? " · " + countryName(item.country) : "";
+  return item.country ? " · " + item.country.toUpperCase() : "";
 }
 
 // "FR" → "France"; no `Intl.DisplayNames`, an unknown code or a result equal to the code — the code as is.
-function countryName(code: string): string {
+export function countryName(code: string): string {
   try {
     return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
   } catch {

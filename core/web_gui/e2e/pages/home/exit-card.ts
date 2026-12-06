@@ -10,6 +10,8 @@ export interface RadioRow {
   inputLeft: number;
   rowTop: number;
   rowLeft: number;
+  rowRight: number;
+  labelRight: number;
   inputRight: number;
   labelLeft: number;
 }
@@ -110,6 +112,8 @@ export class HomeExitCard {
       out.push({
         rowTop: box?.y ?? NaN,
         rowLeft: box?.x ?? NaN,
+        rowRight: box ? box.x + box.width : NaN,
+        labelRight: label ? label.x + label.width : NaN,
         inputLeft: input?.x ?? NaN,
         inputRight: input ? input.x + input.width : NaN,
         labelLeft: label?.x ?? NaN,
@@ -118,7 +122,7 @@ export class HomeExitCard {
     return out;
   }
 
-  /** All rows are radio buttons (tiles): tiles of one row share a top, the first tiles of the rows share a left edge, the radio button to the left of the label (no rows — a skip annotation). */
+  /** All rows are radio buttons (tiles): tiles of one row share a top, the first tiles of the rows share a left edge, the label inside the tile (no rows — a skip annotation). */
   async expectRadiosAligned(): Promise<void> {
     const rows = await this.radioRows();
     if (rows.length === 0) {
@@ -135,7 +139,8 @@ export class HomeExitCard {
     const firsts = [...rowStarts.values()].map((lefts) => Math.min(...lefts));
     expect.soft(Math.max(...firsts) - Math.min(...firsts), `first tile left edges=${firsts}`).toBeLessThanOrEqual(1);
     for (const r of rows) {
-      expect.soft(r.inputRight, `radio button is to the right of the label: ${JSON.stringify(r)}`).toBeLessThanOrEqual(r.labelLeft);
+      expect.soft(r.labelLeft, `label starts inside the tile: ${JSON.stringify(r)}`).toBeGreaterThanOrEqual(r.rowLeft - 0.5);
+      expect.soft(r.labelRight, `label ends inside the tile: ${JSON.stringify(r)}`).toBeLessThanOrEqual(r.rowRight + 0.5);
     }
   }
 }

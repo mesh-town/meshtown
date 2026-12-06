@@ -96,7 +96,7 @@ test(
     test.skip(targetKind === 'node', 'the member roster mock is designed for the demo target');
     await mockPeers(page, 6, 6);
     await app.open(target.origin, target.token);
-    const rects = async (): Promise<{ label: Box; meta: Box }> =>
+    const rects = async (): Promise<{ label: Box; meta: Box; row: Box }> =>
       page.evaluate(() => {
         const row = document.querySelector('#exit-list .exit-row:has(.exit-choice)') as HTMLElement;
         const pick = (sel: string): Box => {
@@ -105,20 +105,23 @@ test(
           const b = range.getBoundingClientRect();
           return { x: b.x, y: b.y, width: b.width, height: b.height };
         };
-        return { label: pick('.exit-label-text'), meta: pick('.exit-meta') };
+        const r = row.getBoundingClientRect();
+        return { label: pick('.exit-label-text'), meta: pick('.exit-meta'), row: { x: r.x, y: r.y, width: r.width, height: r.height } };
       });
 
     await test.step('375: the name and caption rectangles do not overlap, the caption is below the name', async () => {
       await app.resize(NARROW);
       await expect(page.locator('#exit-list .exit-meta').first()).toContainText('through another member');
-      const { label, meta } = await rects();
+      const { label, meta, row } = await rects();
+      expect.soft(label.x >= row.x - 0.5 && label.x + label.width <= row.x + row.width + 0.5 && meta.x + meta.width <= row.x + row.width + 0.5, 'text stays inside the tile').toBe(true);
       expect.soft(overlap(label, meta), `the name ${JSON.stringify(label)} and the caption ${JSON.stringify(meta)} overlap`).toBe(false);
       expect.soft(meta.y, 'the caption is below the name').toBeGreaterThanOrEqual(label.y + label.height - 1);
     });
 
     await test.step('1280: the caption is under the name, left edges close', async () => {
       await app.resize(WIDE);
-      const { label, meta } = await rects();
+      const { label, meta, row } = await rects();
+      expect.soft(label.x >= row.x - 0.5 && label.x + label.width <= row.x + row.width + 0.5 && meta.x + meta.width <= row.x + row.width + 0.5, 'text stays inside the tile').toBe(true);
       expect.soft(overlap(label, meta)).toBe(false);
       expect.soft(meta.y, 'the caption is under the name').toBeGreaterThanOrEqual(label.y + label.height - 1);
       expect.soft(Math.abs(meta.x - label.x), 'the left edges are close').toBeLessThanOrEqual(30);

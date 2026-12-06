@@ -66,10 +66,16 @@
     .exit-row,.port-audience-row{flex-wrap:wrap;}
     .exit-meta{flex:0 0 100%;text-align:left;padding-left:24px;}
   }
-  /* Exit choice as tiles: equal tiles, at least 220px wide; those that do not fit wrap to the next row. */
-  .exit-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:0 0 8px;}
+  /* Exit choice as tiles: equal tiles, at least 160px wide; those that do not fit wrap to the next row. */
+  .exit-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:0 0 8px;}
+  .exit-tiles-direct{grid-template-columns:repeat(auto-fill,minmax(min(100%,328px),1fr));}
   .exit-tile{margin:0;border-color:var(--border);flex-wrap:wrap;align-content:flex-start;}
-  .exit-tile .exit-meta{flex:0 0 100%;text-align:left;padding-left:24px;}
+  .exit-tile .exit-meta{flex:0 0 100%;text-align:left;padding-left:0;}
+  /* The radio dot stays in the DOM (keyboard, v-model) but is invisible: it covers the whole tile and takes the click. */
+  .exit-tile{position:relative;}
+  .exit-tile input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+  .exit-tile input:disabled{cursor:default;}
+  .exit-tile:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px;}
   .home-exit-toggle{justify-content:space-between;}
   .peer-list{list-style:none;margin:0;padding:0;} .peer-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--border);font-size:13px;} .peer-row:last-child{border-bottom:none;}
   .peer-who{flex:1;min-width:0;} .peer-name{font-weight:600;font-size:14px;} .peer-country::before{content:"· ";} .peer-code{font-size:11.5px;color:var(--fg-muted);} .peer-version{font-size:11.5px;color:var(--fg-muted);margin-left:6px;} .peer-details{margin-top:2px;font-size:11.5px;color:var(--fg-muted);} .peer-details>summary{cursor:pointer;} .peer-details>span{margin-right:8px;} .peer-older{font-size:11px;color:var(--fg-muted);font-style:italic;margin-left:6px;}
