@@ -1,0 +1,119 @@
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '../fixtures/index';
+import { patchMainState } from '../helpers/overview-route';
+
+// The exit choice is a grid of equal tiles: the tiles of a town stand in a row and wrap to the next row.
+// Layout is measured in a real browser; the demo members are cloned so that a town has five exits.
+
+interface DemoPeer {
+  id: string;
+  id_full: string;
+  name?: string | null;
+  self?: boolean;
+  exit?: boolean;
+  online?: boolean;
+}
+
+const MANY = 5;
+
+async function withManyExits(page: Page): Promise<void> {
+  await patchMainState(page, (body: { peers?: DemoPeer[] }) => {
+    const peers = body.peers ?? [];
+    const base = peers.find((p) => !p.self) ?? ({ id: 'x', id_full: 'x', online: true } as DemoPeer);
+    const extra = Array.from({ length: MANY }, (_, i) => {
+      const full = String(i + 1).padStart(2, '0') + 'ab'.repeat(31);
+      return { ...base, id: full.slice(0, 8), id_full: full, name: `tile-${i + 1}`, exit: true, online: true, self: false };
+    });
+    return { ...body, peers: [...peers.filter((p) => p.self), ...extra] };
+  });
+}
+
+const tiles = (page: Page): Locator => page.locator('#exit-list .exit-tile');
+const candidateTiles = (page: Page): Locator => page.locator('#exit-list .exit-tiles[data-slot] .exit-tile');
+
+async function boxes(loc: Locator) {
+  const out = [];
+  for (const t of await loc.all()) {
+    const b = await t.boundingBox();
+    if (b) out.push(b);
+  }
+  return out;
+}
+
+const noScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test.describe('exit tiles', () => {
+  test.skip(({ targetKind }) => targetKind === 'node', 'a single node, no other members');
+
+  test.describe('wide', () => {
+    test.use({ viewport: { width: 1100, height: 900 } });
+
+    test('tiles of a town share a row: the first two tiles have one top and different left edges', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(1)).toBeVisible();
+      const [a, b] = await boxes(candidateTiles(page));
+      expect(Math.abs(a!.y - b!.y), `tops ${a!.y} ${b!.y}`).toBeLessThanOrEqual(1);
+      expect(b!.x, 'left edges differ').toBeGreaterThan(a!.x + 100);
+    });
+
+    test('picking a tile keeps every tile box', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(1)).toBeVisible();
+      const before = await boxes(tiles(page));
+      await candidateTiles(page).nth(1).click();
+      await expect(candidateTiles(page).nth(1).getByRole('radio')).toBeChecked();
+      const after = await boxes(tiles(page));
+      expect(after).toEqual(before);
+    });
+  });
+
+  test.describe('medium', () => {
+    test.use({ viewport: { width: 760, height: 900 } });
+
+    test('tiles wrap to the next row: a tile stands below the first one, no horizontal scroll', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(MANY - 1)).toBeVisible();
+      const all = await boxes(candidateTiles(page));
+      const first = all[0]!;
+      expect(all.some((b) => b.y > first.y + 10), `tops ${all.map((b) => b.y)}`).toBe(true);
+      expect(await noScroll(page)).toBe(true);
+    });
+  });
+
+  test.describe('phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('one tile fills the row on a phone: one left edge, growing tops, the list width, no horizontal scroll', async ({ page, app, target }) => {
+      await withManyExits(page);
+      await app.open(target.origin, target.token);
+      await expect(candidateTiles(page).nth(MANY - 1)).toBeVisible();
+      const all = await boxes(tiles(page));
+      const list = (await page.locator('#exit-list').boundingBox())!;
+      for (const [i, b] of all.entries()) {
+        expect(Math.abs(b.x - all[0]!.x), `left edge of tile ${i}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(b.width - list.width), `width of tile ${i}`).toBeLessThanOrEqual(1);
+        expect(b.y, `top of tile ${i}`).toBeGreaterThan(i > 0 ? all[i - 1]!.y : -1);
+      }
+      expect(await noScroll(page)).toBe(true);
+    });
+  });
+
+  test.describe('two towns', () => {
+    test.use({ viewport: { width: 1100, height: 900 }, targetFlags: { extraArgs: ['--nets', '2'] } });
+
+    test('towns stack one under another: the second title is below every tile of the first', async ({ page, app, target }) => {
+      await app.open(target.origin, target.token);
+      const titles = page.locator('#exit-list .exit-group-title');
+      await expect(titles).toHaveCount(2);
+      const second = (await titles.nth(1).boundingBox())!;
+      const slot = await titles.first().getAttribute('data-slot');
+      const firstTiles = await boxes(page.locator(`#exit-list .exit-tiles[data-slot="${slot}"] .exit-tile`));
+      for (const b of firstTiles) {
+        expect(second.y, 'second title is below the first town').toBeGreaterThanOrEqual(b.y + b.height);
+      }
+    });
+  });
+});
