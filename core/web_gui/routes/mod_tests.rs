@@ -70,8 +70,8 @@ async fn path_exists(router: &axum::Router, path: &str) -> bool {
 }
 
 #[test]
-fn twelve_static_pages() {
-    assert_eq!(PAGES.len(), 12, "static pages");
+fn thirteen_static_pages() {
+    assert_eq!(PAGES.len(), 13, "static pages");
 }
 
 #[tokio::test]
@@ -110,10 +110,10 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
 }
 
 #[test]
-fn the_route_count_is_sixty_six() {
+fn the_route_count_is_sixty_seven() {
     assert_eq!(
         PAGES.len() + 2 * NET_PATHS.len() + PROCESS_PATHS.len(),
-        66,
+        67,
         "pages, network paths twice, process paths"
     );
 }
