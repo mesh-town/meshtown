@@ -119,9 +119,10 @@ public class AppsActivity extends Activity {
         save = new Button(this);
         save.setText("Save");
         save.setOnClickListener(v -> save());
+        // "Save" is above the list: on a TV remote it is one press from the modes, not after every app.
         root.addView(modes);
-        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(save);
+        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         return root;
     }
 
