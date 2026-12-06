@@ -81,6 +81,7 @@ export const HOME_WIZARD_JOINED_NOT_RUNNING = "The town is saved, but " + NET_NA
 export const HOME_WIZARD_STEP_EXIT = "Choose an exit";
 export const HOME_WIZARD_DONE = "Done";
 export const HOME_WIZARD_STEP_CONNECT = "Tap Connect at the bottom of the screen";
+export const HOME_WIZARD_STEP_CONNECT_TV = "Press Connect on the left panel";
 export const HOME_WIZARD_MORE = "More options";
 export const HOME_WIZARD_STRICT_Q = "When " + NET_NAME + " is stopped";
 export const HOME_WIZARD_STRICT_LEAD = "While " + NET_NAME + " runs, sites see your exit's location. Choose what the browser does when it can't reach " + NET_NAME + " or your exit. This happens, for example, when you quit " + NET_NAME + " or the exit goes offline.";

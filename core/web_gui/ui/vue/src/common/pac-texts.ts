@@ -29,6 +29,10 @@ export const ANDROID_STEPS: string[] = [
   "In the app, tap \"Join with an invite\" and paste the invite.",
   "Choose an exit. Tap \"Connect\" at the bottom of the screen.",
 ];
+const CONNECT_STEP_PHONE = "Choose an exit. Tap \"Connect\" at the bottom of the screen.";
+const CONNECT_STEP_TV = "Choose an exit. Press \"Connect\" on the left panel.";
+/** The steps for the Android app; the last one names the place of the Connect button (phone or TV). */
+export const androidSteps = (tv: boolean): string[] => [...ANDROID_STEPS.slice(0, -1), tv ? CONNECT_STEP_TV : CONNECT_STEP_PHONE];
 export const IOS_NO_APP = `There is no ${NET_NAME} app for iPhone and iPad. They can still open sites through ${NET_NAME} if it runs on your router or on a computer on the same Wi‑Fi.`;
 
 export const MANUAL_TOGGLE = "Not working? Set up by hand ▸";

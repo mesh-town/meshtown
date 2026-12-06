@@ -4,7 +4,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
-  browserSteps, browserWarnText, detectBrowser, detectOs, isAppUserAgent, proxyState, proxyView, splitHostPort,
+  browserSteps, browserWarnText, detectBrowser, detectOs, isAppUserAgent, isTvUserAgent, proxyState, proxyView, splitHostPort,
 } from "./browser-setup.ts";
 import { pacBlock } from "./pac-setup.ts";
 import { PAC_INTRO } from "../common/pac-texts.ts";
@@ -358,5 +358,15 @@ describe("isAppUserAgent", () => {
   it("desktop window agent is not the phone app", () => {
     const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) MeshTownApp/Desktop";
     assert.equal(isAppUserAgent(ua), false);
+  });
+});
+
+describe("isTvUserAgent", () => {
+  it("is true for the TV app and false for the phone app and a browser", () => {
+    const base = "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile";
+    assert.equal(isTvUserAgent(base + " MeshTownApp/Android MeshTownTV"), true);
+    assert.equal(isTvUserAgent(base + " MeshTownApp/Android"), false);
+    assert.equal(isTvUserAgent(base), false);
+    assert.equal(isTvUserAgent(""), false);
   });
 });

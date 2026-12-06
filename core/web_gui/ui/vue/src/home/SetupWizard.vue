@@ -7,12 +7,12 @@ import StepStrip from "../common/ui/StepStrip.vue";
 import { quotedNet } from "../common/words.ts";
 import { peersHash } from "../shell/nav.ts";
 import { STORE_KEY } from "../core/store.ts";
-import { inAppPage } from "./browser-setup.ts";
+import { inAppPage, inTvPage } from "./browser-setup.ts";
 import InviteCard from "./InviteCard.vue";
 import NodeNameField from "./NodeNameField.vue";
 import {
   HOME_PHONE_TITLE, HOME_WIZARD_DONE, HOME_WIZARD_JOINED, HOME_WIZARD_JOINED_NOT_RUNNING, HOME_WIZARD_RESTART,
-  HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_TITLE,
+  HOME_WIZARD_STEP_CONNECT, HOME_WIZARD_STEP_CONNECT_TV, HOME_WIZARD_TITLE,
 } from "./home-card-texts.ts";
 import { useHomeContext } from "./use-home.ts";
 import ChoicesScreen from "./wizard/ChoicesScreen.vue";
@@ -60,7 +60,7 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
               <h3 v-if="w.step.value !== 'join' && !aloneExit" id="wizard-q" class="wizard-q" tabindex="-1">{{ question }}</h3>
               <StepJoin v-if="w.step.value === 'join'" />
               <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" @skip="w.goNext" />
-              <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step" class="wizard-connect-step">{{ HOME_WIZARD_STEP_CONNECT }}</p>
+              <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step" class="wizard-connect-step">{{ inTvPage() ? HOME_WIZARD_STEP_CONNECT_TV : HOME_WIZARD_STEP_CONNECT }}</p>
             </template>
           </Stack>
           <ButtonRow v-if="w.step.value !== 'join' && (w.back.value || w.nav.value)" class="wizard-nav">

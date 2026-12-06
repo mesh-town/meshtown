@@ -21,6 +21,9 @@ export type StepValue = "host" | "port" | "lan" | "pac";
 export const isAppUserAgent = (userAgent: string): boolean => userAgent.includes("MeshTownApp/Android");
 /** The browser's `userAgent`, empty where there is no `navigator`. */
 export const pageUserAgent = (): string => (typeof navigator === "undefined" ? "" : navigator.userAgent || "");
+/** The page is open on a TV: the Android TV app appends `MeshTownTV` to the user agent after `MeshTownApp/Android`. */
+export const isTvUserAgent = (userAgent: string): boolean => isAppUserAgent(userAgent) && userAgent.includes("MeshTownTV");
+export const inTvPage = (): boolean => isTvUserAgent(pageUserAgent());
 export const inAppPage = (): boolean => typeof navigator !== "undefined" && isAppUserAgent(navigator.userAgent || "");
 
 interface BrowserStep {

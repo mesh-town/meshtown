@@ -94,7 +94,7 @@ final class ScreenLayout {
         return new ScreenLayout(root, null);
     }
 
-    /** White 3 dp frame and a 1.05 scale while the button holds focus. */
+    /** Amber 3 dp frame and a 1.05 scale while the button holds focus. */
     private static void markFocus(Activity activity, View button) {
         button.setForeground(activity.getDrawable(R.drawable.tv_focus_ring));
         button.setOnFocusChangeListener((v, focused) -> {
