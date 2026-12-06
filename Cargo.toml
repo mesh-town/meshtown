@@ -41,5 +41,7 @@ strip = false
 debug = "line-tables-only"
 
 # tun2proxy with a per-session router (see third_party/tun2proxy/PATCHES.md); the rest is the published 0.8.6.
+# tray-icon 0.25.1 skips the tray bus name inside Flatpak (see third_party/tray-icon/PATCHES.md).
 [patch.crates-io]
 tun2proxy = { path = "third_party/tun2proxy" }
+tray-icon = { path = "third_party/tray-icon" }

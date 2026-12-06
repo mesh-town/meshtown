@@ -109,14 +109,15 @@ class ManifestTests(unittest.TestCase):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
         self.assertEqual(args[:4], ["--share=network", "--share=ipc", "--socket=wayland", "--socket=fallback-x11"])
         self.assertEqual(args[5:6], ["--talk-name=org.kde.StatusNotifierWatcher"])
-        # Flathub refuses the wildcard org.kde.*: the name is exact.
-        self.assertEqual(args[6:], ["--own-name=org.kde.StatusNotifierItem-2-1"])
+        # The tray skips its bus name in the sandbox, so no --own-name is needed.
+        self.assertEqual(len(args), 6)
+        self.assertFalse([a for a in args if a.startswith("--own-name")])
         for bad in ("--filesystem=*", "--socket=session-bus", "--device=all"):
             self.assertNotIn(bad, args)
 
     def test_finish_args_minimal(self):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]
-        # Notifications use the portal. tray-icon 0.28 cannot skip the tray bus name, so --own-name stays.
+        # Notifications use the portal. The vendored tray-icon skips the tray bus name in the sandbox.
         self.assertFalse([a for a in args if "org.freedesktop.Notifications" in a])
 
     def test_runtime_is_gnome(self):
@@ -124,6 +125,11 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(built["runtime"], "org.gnome.Platform")
         self.assertEqual(built["sdk"], "org.gnome.Sdk")
         self.assertIn("org.freedesktop.Sdk.Extension.rust-stable", built["sdk-extensions"])
+
+    def test_metainfo_describes_proxy(self):
+        text = METAINFO.read_text()
+        self.assertIn("SOCKS", text)
+        self.assertIn("no VPN mode", text)
 
     def test_finish_args_has_dri(self):
         self.assertIn("--device=dri", manifest.build_manifest(V + ["--local", "/r"])["finish-args"])
