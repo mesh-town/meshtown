@@ -23,6 +23,8 @@ SHORT_DESCRIPTION = "private mesh network node"
 LONG_DESCRIPTION = " Mesh Town connects your devices into one private network."
 # The window needs this library; without it the tray opens the browser instead.
 WINDOW_LIBRARY = "libwebkit2gtk-4.1-0"
+# The tunnel service holds the network with an nftables table when the VPN stops.
+FIREWALL = "nftables"
 AR_MAGIC = b"!<arch>\n"
 
 
@@ -59,7 +61,7 @@ def _data_entries(files: dict):
 
 
 def _control(version: str, arch: str, installed_size: int, window: bool = False) -> str:
-    recommends = f"Recommends: {WINDOW_LIBRARY}\n" if window else ""
+    recommends = f"Recommends: {WINDOW_LIBRARY}, {FIREWALL}\n" if window else f"Recommends: {FIREWALL}\n"
     return (f"Package: {NAME}\nVersion: {version}\nArchitecture: {arch}\nMaintainer: {MAINTAINER}\n"
             f"Installed-Size: {installed_size}\nSection: net\nPriority: optional\n{recommends}Homepage: {URL}\n"
             f"Description: {SHORT_DESCRIPTION}\n{LONG_DESCRIPTION}\n")

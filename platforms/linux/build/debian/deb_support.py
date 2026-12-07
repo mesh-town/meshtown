@@ -185,7 +185,7 @@ class Result:
 class Sandbox:
     """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal."""
 
-    def __init__(self, test, systemd, manual_unit, fail_verb):
+    def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False):
         self.base = tmpdir(test)
         self.root = self.base / "root"
         self.root.mkdir()
@@ -205,9 +205,23 @@ class Sandbox:
             (self.root / MANUAL_UNIT).parent.mkdir(parents=True)
             (self.root / MANUAL_UNIT).write_text("[Service]\nExecStart=/bin/true\n")
 
+        self.meshtown_log = self.base / "meshtown.log"
+        self.meshtown_log.write_text("")
+        if tunnel_unit:
+            unit = self.root / "etc/systemd/system/meshtown-tunnel.service"
+            unit.parent.mkdir(parents=True, exist_ok=True)
+            unit.write_text("[Service]\n")
+        program = self.root / "usr/bin/meshtown"
+        program.parent.mkdir(parents=True)
+        program.write_text('#!/bin/sh\necho "$@" >> "$MESHTOWN_LOG"\nexit 1\n')
+        program.chmod(0o755)
+
+    def meshtown_calls(self):
+        return [line for line in self.meshtown_log.read_text().splitlines() if line.strip()]
+
     def run(self, script, *args):
         env = {"PATH": f"{self.bin_dir}:/usr/bin:/bin", "DPKG_ROOT": str(self.root),
-               "SYSTEMCTL_LOG": str(self.log), "FAIL_VERB": self.fail_verb}
+               "SYSTEMCTL_LOG": str(self.log), "MESHTOWN_LOG": str(self.meshtown_log), "FAIL_VERB": self.fail_verb}
         done = subprocess.run([shutil.which("sh"), str(SCRIPTS / script), *args], env=env,
                               capture_output=True, text=True, timeout=30)
         return Result(done)
@@ -219,5 +233,5 @@ class Sandbox:
         return [next(w for w in line.split() if not w.startswith("-")) for line in self.journal()]
 
 
-def sandbox(test, systemd=True, manual_unit=False, fail_verb=None) -> Sandbox:
-    return Sandbox(test, systemd, manual_unit, fail_verb)
+def sandbox(test, systemd=True, manual_unit=False, fail_verb=None, tunnel_unit=False) -> Sandbox:
+    return Sandbox(test, systemd, manual_unit, fail_verb, tunnel_unit)

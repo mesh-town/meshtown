@@ -55,16 +55,16 @@ class Control(unittest.TestCase):
         # then
         self.assertEqual(built.data_file_modes()["usr/bin/meshtown-window"], 0o755)
         self.assertEqual(built.data_file("usr/bin/meshtown-window"), b"window program\n")
-        self.assertEqual(fields["Recommends"], "libwebkit2gtk-4.1-0")
+        self.assertEqual(fields["Recommends"], "libwebkit2gtk-4.1-0, nftables")
         self.assertEqual([k for k in fields if "Depends" in k], [])
 
-    def test_no_window_no_recommends(self):
+    def test_recommends_nftables(self):
         # given
         built = setup(self)
         # when
         fields = control_fields(built.control_text())
         # then
-        self.assertNotIn("Recommends", fields)
+        self.assertEqual(fields["Recommends"], "nftables")
         self.assertNotIn("usr/bin/meshtown-window", built.data_file_modes())
 
     def test_installed_size_is_in_kibibytes_of_the_data(self):

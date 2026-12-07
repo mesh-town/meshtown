@@ -10,7 +10,7 @@ use super::links::ClientLink as Link;
 use super::links::ServiceLink as Link;
 use super::links::{NodeRebind, Restart, SystemRoute};
 use super::TunnelCtl;
-use crate::config::config_file::fields::TUNNEL_AVAILABLE;
+use crate::config::config_file::fields::tunnel_available;
 use crate::config::config_file::RunConfig;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::tunnel::elevate::ServiceStart as Elevation;
@@ -79,7 +79,7 @@ pub(crate) fn start(run_config: &RunConfig, node: impl Restart + Send + Sync + '
     };
     let (handle, run) = actor(
         Arc::new(controller(&plan, node)),
-        start_wish(&plan, TUNNEL_AVAILABLE),
+        start_wish(&plan, tunnel_available()),
     );
     // The handle is the process's one: a node started by a test would take the place of the stub that the
     // tests of the repair route install, and its loop ends with the test's runtime.

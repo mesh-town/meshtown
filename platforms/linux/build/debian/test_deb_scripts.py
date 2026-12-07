@@ -142,6 +142,24 @@ class PrermScript(unittest.TestCase):
         self.assertEqual(box.verbs(), ["stop", "disable"])
         self.assertTrue(all("meshtown" in line for line in box.journal()), box.journal())
 
+    def test_prerm_uninstalls_tunnel_service(self):
+        # given: the tunnel unit exists and the program fails (the removal goes on)
+        box = sandbox(self, systemd=True, tunnel_unit=True)
+        # when
+        result = box.run("prerm", "remove")
+        # then
+        self.assertEqual(result.code, 0, result.err)
+        self.assertEqual(box.meshtown_calls(), ["tunnel-service uninstall"])
+
+    def test_prerm_without_tunnel_unit_does_not_call_the_program(self):
+        # given
+        box = sandbox(self, systemd=True)
+        # when
+        result = box.run("prerm", "remove")
+        # then
+        self.assertEqual(result.code, 0, result.err)
+        self.assertEqual(box.meshtown_calls(), [])
+
     def test_upgrade_does_nothing(self):
         # given
         box = sandbox(self, systemd=True)

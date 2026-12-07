@@ -1,8 +1,13 @@
 #!/bin/sh
-# Removal stops and disables the service; an upgrade leaves it to postinst.
+# Removal stops and disables the service and removes the tunnel service; an upgrade leaves it to postinst.
 set -e
 
 [ "$1" = remove ] || exit 0
+
+# The tunnel service (a root systemd unit) goes with the package.
+if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown-tunnel.service" ]; then
+    "$DPKG_ROOT/usr/bin/meshtown" tunnel-service uninstall || true
+fi
 
 if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown.service" ] || [ ! -d "$DPKG_ROOT/run/systemd/system" ]; then
     exit 0

@@ -87,7 +87,7 @@ impl ConfigState {
         if let Some(sec) = obj.get_mut("tunnel").and_then(Value::as_object_mut) {
             sec.insert(
                 "available".to_string(),
-                Value::Bool(fields::TUNNEL_AVAILABLE),
+                Value::Bool(fields::tunnel_available()),
             );
             sec.insert(
                 "reason".to_string(),

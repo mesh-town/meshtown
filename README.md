@@ -88,7 +88,7 @@ Every option, the settings file and the Mesh Town page: [docs/USAGE.md](docs/USA
 | A tunnel or relay service | An account with the provider, your traffic through its servers | No account, no provider in the middle |
 | A mesh network with a coordination server | An account or a self-hosted coordination server every device signs in to | The member list lives with the members |
 
-What you give up: Mesh Town connects the ports of programs (TCP and UDP), not whole IP networks. On Windows and macOS, the virtual network mode also carries programs that cannot use a proxy. See [Limitations](#limitations).
+What you give up: Mesh Town connects the ports of programs (TCP and UDP), not whole IP networks. On Windows, macOS and Linux, the virtual network mode also carries programs that cannot use a proxy. See [Limitations](#limitations).
 
 ## Not for you if
 
@@ -132,8 +132,8 @@ More in [SECURITY.md](SECURITY.md).
 
 ## Limitations
 
-- Mesh Town shares the ports of programs (TCP and UDP) on the device itself. It does not connect a subnet on desktops and routers. Windows and macOS have the virtual network mode. Linux has no such mode. On Android, the app takes the phone's traffic through the system VPN service and gives it to the node's proxy (tun2proxy).
-- On Linux, Mesh Town is a SOCKS5/HTTP proxy, not a system-wide tunnel (a path that carries all traffic of the computer). A program must use a proxy or connect to `127.0.0.1:<port>`. On Windows and macOS, the virtual network mode carries programs that cannot use a proxy.
+- Mesh Town shares the ports of programs (TCP and UDP) on the device itself. It does not connect a subnet on desktops and routers. Windows, macOS and Linux have the virtual network mode. On Android, the app takes the phone's traffic through the system VPN service and gives it to the node's proxy (tun2proxy).
+- By default, Mesh Town is a SOCKS5/HTTP proxy, not a system-wide tunnel (a path that carries all traffic of the computer). A program must use a proxy or connect to `127.0.0.1:<port>`. On Windows, macOS and Linux (not in Flatpak), the virtual network mode carries programs that cannot use a proxy.
 - You choose the exit from a list that you set. Traffic goes through one exit only, and Mesh Town does not count it. IPv6 works only through an exit.
 - Some mobile operators block direct connections between nodes.
 
