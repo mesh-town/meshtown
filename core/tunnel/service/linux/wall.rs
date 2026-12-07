@@ -3,12 +3,18 @@
 //! of their own (`inet meshtown`) with one chain on the output hook. Other tables stay as they are. The text of
 //! the table and the reading of the answer of `nft` are plain functions, so tests run on any system.
 
+use std::net::IpAddr;
+
 use crate::tunnel::service::fence::local_networks;
 use crate::tunnel::service::hold::Hold;
 
 #[cfg(target_os = "linux")]
 #[path = "wall_sys.rs"]
 mod sys;
+
+/// The DNS servers of the system.
+#[path = "resolvers.rs"]
+mod resolvers;
 
 /// The device of the hold tunnel: the programs off the list leave through it while the wall stands.
 pub(crate) const HOLD_TUN: &str = "mthold0";
@@ -34,16 +40,37 @@ fn networks(v6: bool) -> String {
     list.join(", ")
 }
 
+/// The permits for name lookups: two rules (TCP and UDP) per server, or for any address when they are unknown
+/// (`None`, or an empty list).
+fn dns_rules(dns: Option<&[IpAddr]>) -> Vec<String> {
+    let to = |target: String| {
+        [
+            format!("{target}tcp dport 53 accept"),
+            format!("{target}udp dport 53 accept"),
+        ]
+    };
+    match dns.filter(|servers| !servers.is_empty()) {
+        None => to(String::new()).to_vec(),
+        Some(servers) => servers.iter().flat_map(|ip| to(daddr(ip))).collect(),
+    }
+}
+
+/// The address match of one server, with the space that follows it.
+fn daddr(ip: &IpAddr) -> String {
+    let family = if ip.is_ipv6() { "ip6" } else { "ip" };
+    format!("{family} daddr {ip} ")
+}
+
 /// The rules of the chain, one per line; the last one blocks all that no rule let through.
-fn chain_rules(hold: &Hold) -> Vec<String> {
+fn chain_rules(hold: &Hold, dns: Option<&[IpAddr]>) -> Vec<String> {
     let mut rules = vec![
         "oifname \"lo\" accept".to_string(),
         format!("ip daddr {{ {} }} accept", networks(false)),
         format!("ip6 daddr {{ {} }} accept", networks(true)),
-        "tcp dport 53 accept".to_string(),
-        "udp dport 53 accept".to_string(),
-        "udp dport { 67, 68, 546, 547 } accept".to_string(),
     ];
+    rules.extend(dns_rules(dns));
+    rules.push("udp sport { 67, 68 } udp dport { 67, 68 } accept".to_string());
+    rules.push("udp sport { 546, 547 } udp dport { 546, 547 } accept".to_string());
     if !hold.apps.is_empty() {
         rules.push(format!("oifname \"{HOLD_TUN}\" accept"));
         rules.push("meta skuid 0 accept".to_string());
@@ -54,7 +81,7 @@ fn chain_rules(hold: &Hold) -> Vec<String> {
 
 /// The text for `nft -f -`: it creates the table if it is missing, deletes it and makes it again, so the swap
 /// is one transaction and the network is never open between the old rules and the new ones.
-pub(super) fn table_text(hold: &Hold) -> String {
+pub(super) fn table_text(hold: &Hold, dns: Option<&[IpAddr]>) -> String {
     let mut lines = vec![
         "table inet meshtown".to_string(),
         "delete table inet meshtown".to_string(),
@@ -62,7 +89,11 @@ pub(super) fn table_text(hold: &Hold) -> String {
         "  chain out {".to_string(),
         "    type filter hook output priority 0; policy accept;".to_string(),
     ];
-    lines.extend(chain_rules(hold).into_iter().map(|r| format!("    {r}")));
+    lines.extend(
+        chain_rules(hold, dns)
+            .into_iter()
+            .map(|r| format!("    {r}")),
+    );
     lines.extend(["  }".to_string(), "}".to_string()]);
     lines.join("\n") + "\n"
 }
@@ -86,12 +117,12 @@ pub(super) fn open_result(reply: std::io::Result<Reply>) -> anyhow::Result<()> {
     }
 }
 
-/// Puts the table in place for `hold` with `run` (arguments, text for the input).
-pub(super) fn close_with<F>(run: F, hold: &Hold) -> anyhow::Result<()>
+/// Puts the table in place for `hold` with `run` (arguments, text for the input); `dns` are the servers of the system.
+pub(super) fn close_with<F>(run: F, hold: &Hold, dns: Option<&[IpAddr]>) -> anyhow::Result<()>
 where
     F: FnOnce(&[&str], Option<&str>) -> std::io::Result<Reply>,
 {
-    close_result(run(&["-f", "-"], Some(&table_text(hold))))
+    close_result(run(&["-f", "-"], Some(&table_text(hold, dns))))
 }
 
 /// Takes the table away with `run`.
@@ -104,7 +135,7 @@ where
 
 #[cfg(target_os = "linux")]
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
-    close_with(sys::nft, hold)
+    close_with(sys::nft, hold, resolvers::system_servers().as_deref())
 }
 
 #[cfg(target_os = "linux")]
