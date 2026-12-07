@@ -6,7 +6,7 @@ use tun2proxy::Proto;
 
 use super::OwnerLookup;
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(test, unix)))]
 mod linux_table;
 #[cfg(target_os = "macos")]
 mod mac_image;
