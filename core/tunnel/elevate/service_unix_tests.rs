@@ -19,15 +19,15 @@ fn connected(euid: u32, answer: Answer) -> Raw {
     Raw {
         peer,
         loaded: false,
-        plist: false,
+        unit: false,
     }
 }
 
-fn missing(loaded: bool, plist: bool) -> Raw {
+fn missing(loaded: bool, unit: bool) -> Raw {
     Raw {
         peer: Peer::Missing,
         loaded,
-        plist,
+        unit,
     }
 }
 
@@ -126,7 +126,7 @@ fn loaded_no_socket_waits() {
 }
 
 #[test]
-fn plist_not_loaded_installs() {
+fn unit_not_loaded_installs() {
     let raw = missing(false, true);
     assert_eq!(classify(raw), (PipeOpen::Missing, ServiceState::Stopped));
     let mut m = Fake::new(raw);
@@ -170,7 +170,7 @@ fn quiet_root_peer_is_starting() {
 #[cfg(target_os = "macos")]
 #[tokio::test]
 async fn ask_refuses_non_root_server() {
-    use super::super::service_mac_sys::ask_at;
+    use super::super::service_unix_sys::ask_at;
     use crate::tunnel::client::Cmd;
     use tokio::io::AsyncReadExt;
     // SAFETY: `geteuid` takes no arguments and cannot fail.
@@ -226,7 +226,7 @@ fn eacces_asks_install_once() {
     let raw = Raw {
         peer: Peer::Denied,
         loaded: true,
-        plist: true,
+        unit: true,
     };
     assert_eq!(classify(raw).0, PipeOpen::Denied);
     let mut m = Fake::new(raw);
