@@ -43,7 +43,7 @@ export function withoutApp(list: string[], name: string): string[] {
 
 /** The installed applications the node knows of; an empty list when there are none or the node does not answer. */
 export async function fetchInstalledApps(api: ApiFn = coreApi): Promise<InstalledApp[]> {
-  const body = await api("GET", "/api/apps/installed").catch(() => null);
+  const body = await Promise.resolve(api("GET", "/api/apps/installed")).catch(() => null);
   const apps = (body as { apps?: unknown } | null)?.apps;
   return Array.isArray(apps) ? (apps as InstalledApp[]).filter((a) => typeof a?.name === "string") : [];
 }
