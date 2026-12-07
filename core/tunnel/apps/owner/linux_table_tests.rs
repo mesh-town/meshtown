@@ -135,3 +135,25 @@ fn exe_drops_deleted_suffix() {
     assert_eq!(exe_of(dir.path(), 5).as_deref(), Some("/usr/bin/curl"));
     assert_eq!(exe_of(dir.path(), 6), None);
 }
+
+#[test]
+fn image_of_reads_v6_tables() {
+    // A dual-stack socket (Java, `::` for UDP) appears only in `tcp6` and `udp6`.
+    let dir = root();
+    table(
+        dir.path(),
+        "tcp6",
+        &[row("0000000000000000FFFF00000200000A:1F90", 31)],
+    );
+    table(
+        dir.path(),
+        "udp6",
+        &[row("00000000000000000000000000000000:1F91", 32)],
+    );
+    process(dir.path(), 400, 31, "/usr/bin/java");
+    process(dir.path(), 401, 32, "/usr/bin/dig");
+    let tcp = image_of(dir.path(), src([10, 0, 0, 2], 8080), Proto::Tcp);
+    assert_eq!(tcp.as_deref(), Some("/usr/bin/java"));
+    let udp = image_of(dir.path(), src([10, 0, 0, 2], 8081), Proto::Udp);
+    assert_eq!(udp.as_deref(), Some("/usr/bin/dig"));
+}
