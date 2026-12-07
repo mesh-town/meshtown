@@ -1,7 +1,7 @@
-//! macOS: the node asks the tunnel service (a LaunchDaemon, one for the machine) through its local socket. The
+//! Unix: the node asks the tunnel service (a LaunchDaemon on macOS, one for the machine) through its local socket. The
 //! password window is shown only to install it, or to replace a service that speaks another protocol. What the
 //! raw look at the socket means is decided here, purely and on every host; the system calls are in
-//! `service_mac_sys`. The moves themselves (`next_step`, `start_with`) are those of Windows.
+//! `service_unix_sys`. The moves themselves (`next_step`, `start_with`) are those of Windows.
 
 // The macOS build uses all of it, the others only the tested parts.
 #![allow(dead_code)]
@@ -40,10 +40,10 @@ pub(crate) enum Peer {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Raw {
     pub(crate) peer: Peer,
-    /// `launchctl print system/<label>` succeeded.
+    /// The daemon is loaded (on macOS, `launchctl print` succeeded).
     pub(crate) loaded: bool,
-    /// The property list of the daemon is on disk.
-    pub(crate) plist: bool,
+    /// The unit file (on macOS, the property list) of the daemon is on disk.
+    pub(crate) unit: bool,
 }
 
 /// What a failed connect means.
@@ -95,7 +95,7 @@ fn running(pid: u32, answer: Answer) -> ServiceState {
 
 /// The daemon when nobody answers at the socket: loaded and coming up, installed and not loaded, or not there.
 fn daemon(raw: Raw) -> ServiceState {
-    match (raw.loaded, raw.plist) {
+    match (raw.loaded, raw.unit) {
         (true, _) => ServiceState::Starting,
         (false, true) => ServiceState::Stopped,
         (false, false) => ServiceState::Absent,
@@ -103,5 +103,5 @@ fn daemon(raw: Raw) -> ServiceState {
 }
 
 #[cfg(test)]
-#[path = "service_mac_tests.rs"]
+#[path = "service_unix_tests.rs"]
 mod tests;

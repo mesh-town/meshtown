@@ -7,11 +7,11 @@ mod late;
 mod linux;
 mod macos;
 mod service;
-mod service_mac;
-#[cfg(target_os = "macos")]
-mod service_mac_sys;
 #[cfg(windows)]
 mod service_sys;
+mod service_unix;
+#[cfg(target_os = "macos")]
+mod service_unix_sys;
 mod system;
 mod windows;
 
