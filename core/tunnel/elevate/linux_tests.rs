@@ -1,4 +1,4 @@
-use super::command::{late_failure, pkexec_failure, ElevateError};
+use super::command::{late_failure, pkexec_failure, run_outcome, ElevateError};
 
 #[test]
 fn pkexec_failure_codes() {
@@ -133,4 +133,60 @@ fn spawn_error_reaches_the_caller() {
         Err(ElevateError::Os(e)) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
         other => panic!("{:?}", other.map(|_| ())),
     }
+}
+
+#[test]
+fn run_outcome_maps_codes() {
+    assert!(run_outcome(Some(0), false).is_ok());
+    assert!(run_outcome(Some(0), true).is_ok());
+    assert!(matches!(
+        run_outcome(Some(126), false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        run_outcome(Some(127), false),
+        Err(ElevateError::NoAgent)
+    ));
+    assert!(matches!(
+        run_outcome(None, false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        run_outcome(Some(1), false),
+        Err(ElevateError::Os(_))
+    ));
+    // Root runs the program itself: 126 and 127 are then its own codes, not answers of `pkexec`.
+    assert!(matches!(
+        run_outcome(Some(126), true),
+        Err(ElevateError::Os(_))
+    ));
+    assert!(matches!(
+        run_outcome(Some(127), true),
+        Err(ElevateError::Os(_))
+    ));
+}
+
+/// Linux only: the plan is run to its end and the code is the answer.
+#[cfg(target_os = "linux")]
+#[test]
+fn run_waits_and_maps_refusal() {
+    use super::command::Plan;
+    let sh = |code: i32| Plan {
+        program: "sh".into(),
+        args: vec!["-c".into(), format!("sleep 0.3; exit {code}")],
+    };
+    let began = std::time::Instant::now();
+    assert!(super::linux::run_plan(sh(0), false).is_ok());
+    assert!(
+        began.elapsed() >= std::time::Duration::from_millis(300),
+        "waited"
+    );
+    assert!(matches!(
+        super::linux::run_plan(sh(126), false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        super::linux::run_plan(sh(127), false),
+        Err(ElevateError::NoAgent)
+    ));
 }

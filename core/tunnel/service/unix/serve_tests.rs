@@ -58,8 +58,16 @@ fn admits_root_and_listed_uid() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Root is let in by rule, so a test of a refusal has no user to refuse when it runs as root.
+fn is_root() -> bool {
+    my_uid() == 0
+}
+
 #[tokio::test]
 async fn unlisted_uid_gets_error_line() {
+    if is_root() {
+        return;
+    }
     let dir = dir("unlisted");
     let (socket, stop) = start(&dir);
     let answer = ask(&socket, "status").await;
@@ -74,6 +82,9 @@ async fn unlisted_uid_gets_error_line() {
 
 #[tokio::test]
 async fn users_file_read_per_connection() {
+    if is_root() {
+        return;
+    }
     let dir = dir("perconn");
     let (socket, stop) = start(&dir);
     assert_eq!(ask(&socket, "status").await, error_line(NOT_ALLOWED));

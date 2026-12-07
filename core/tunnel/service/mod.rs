@@ -2,7 +2,7 @@
 //! a named pipe that only the system and the users let in at install time can open. This part is the logic and
 //! the protocol, without the system calls of the service manager and of the pipe.
 
-// The service runs on Windows and macOS: what only the other one uses (the pipe, the installer) stays for the tests.
+// The service runs on Windows, macOS and Linux: what only the other one uses (the pipe, the installer) stays for the tests.
 #![cfg_attr(not(windows), allow(dead_code))]
 
 pub(crate) mod args;
@@ -34,7 +34,7 @@ pub(crate) mod scan;
 #[cfg(windows)]
 mod scm;
 pub(crate) mod session;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(in crate::tunnel) mod unix;
 
 pub(crate) use command::run_command;

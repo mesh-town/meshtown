@@ -146,10 +146,10 @@ pub(crate) enum CliCommand {
     #[cfg(feature = "tunnel")]
     #[command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-helper --state <PATH> (--socks <PORT> --parent <PID> --control <PORT> --token-file <PATH> | --restore)")]
     TunnelHelper(crate::tunnel::HelperArgs),
-    /// The system-wide tunnel's service (Windows): `run` is what the service manager starts, `install` sets it up
+    /// The system-wide tunnel's service: `run` is what the service manager starts, `install` sets it up
     #[cfg(feature = "tunnel")]
-    #[cfg_attr(not(target_os = "macos"), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <SID>)"))]
-    #[cfg_attr(target_os = "macos", command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <UID> | uninstall)"))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <SID>)"))]
+    #[cfg_attr(any(target_os = "macos", target_os = "linux"), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <UID> | uninstall)"))]
     TunnelService(crate::tunnel::service::args::ServiceArgs),
 }
 

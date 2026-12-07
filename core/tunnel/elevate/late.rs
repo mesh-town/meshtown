@@ -21,7 +21,7 @@ impl LateRefusal {
         }
     }
 
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the fake and Linux
+    #[allow(dead_code)] // the fake; the Linux start goes through the service
     /// A channel for the one late error and its receiver.
     pub(crate) fn channel() -> (oneshot::Sender<ElevateError>, Self) {
         let (tx, rx) = oneshot::channel();
@@ -32,7 +32,7 @@ impl LateRefusal {
         (tx, late)
     }
 
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // Linux and the fake
+    #[allow(dead_code)] // the fake; the Linux start goes through the service
     /// The way to take the start back: what `cancel` calls (Linux: ends the `pkexec` whose window is still open).
     /// It answers whether the start was taken back for good.
     pub(crate) fn with_cancel(mut self, cancel: impl Fn() -> bool + Send + Sync + 'static) -> Self {
@@ -40,7 +40,7 @@ impl LateRefusal {
         self
     }
 
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // Linux
+    #[allow(dead_code)] // the Linux start goes through the service
     /// As `with_cancel`, except for a `direct` start (no password window, the helper runs from the first moment):
     /// there is nothing to take back, and a helper that runs is stopped the usual way, not killed.
     pub(crate) fn with_cancel_unless_direct(

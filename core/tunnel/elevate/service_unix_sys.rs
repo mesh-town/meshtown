@@ -1,10 +1,9 @@
 //! The system calls of `service_unix`: the socket, the peer's credentials, the daemon manager, the install window.
 
-#![cfg(target_os = "macos")]
+#![cfg(any(target_os = "macos", target_os = "linux"))]
 
 use std::io;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
@@ -15,10 +14,7 @@ use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
 use super::service_unix::{answer_of, classify, refusal, Answer, Peer, Raw};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
-use crate::tunnel::service::proto::{LABEL, MAX_REQUEST, PLIST, SOCKET};
-
-/// The file of the daemon on disk: the property list on macOS.
-const UNIT_FILE: &str = PLIST;
+use crate::tunnel::service::proto::{MAX_REQUEST, SOCKET};
 
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
 const EXCHANGE: Duration = Duration::from_secs(5);
@@ -97,15 +93,10 @@ async fn status_of(stream: UnixStream) -> Answer {
     }
 }
 
-/// The daemon manager lists the daemon as loaded (`launchctl print`).
-fn daemon_loaded() -> bool {
-    Command::new("/bin/launchctl")
-        .args(["print", &format!("system/{LABEL}")])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-}
+#[cfg(target_os = "linux")]
+use super::service_unix_linux::{daemon_loaded, install, UNIT_FILE};
+#[cfg(target_os = "macos")]
+use super::service_unix_mac::{daemon_loaded, install, UNIT_FILE};
 
 /// The system under a start.
 pub(crate) struct Sys {
@@ -154,13 +145,4 @@ impl Machine for Sys {
     fn pause(&mut self) {
         std::thread::sleep(WAIT_STEP);
     }
-}
-
-/// The password window that installs the service for the user of this process.
-fn install() -> Result<(), ElevateError> {
-    // SAFETY: `getuid` takes no arguments and cannot fail.
-    let uid = unsafe { libc::getuid() };
-    let exe = std::env::current_exe().map_err(ElevateError::Os)?;
-    let argv = ["tunnel-service", "install", "--user", &uid.to_string()].map(str::to_string);
-    super::admin_spawn(&exe, &argv)
 }

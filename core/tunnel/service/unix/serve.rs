@@ -5,12 +5,16 @@ mod log;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::Context;
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "linux")]
+use crate::tunnel::service::linux::serve_sys as sys;
+#[cfg(target_os = "macos")]
 use crate::tunnel::service::mac::serve_sys as sys;
 use crate::tunnel::service::pipe::serve_connection;
 use crate::tunnel::service::proto::{error_line, DATA, NOT_ALLOWED, SOCKET};
@@ -77,10 +81,19 @@ async fn serve<R: Runner>(mut stream: UnixStream, data: PathBuf, sessions: Arc<S
     if !admits(uid, &read_users(&data)) {
         let line = format!("{}\n", error_line(NOT_ALLOWED));
         let _ = stream.write_all(line.as_bytes()).await;
+        refuse_cleanly(&mut stream).await;
         return;
     }
     let handle = |pid: u32, line: String| async move { sessions.handle(pid, &line).await };
     serve_connection(stream, pid, handle).await;
+}
+
+/// Closes after the refusal without a reset: a close with unread data makes Linux send a reset, and the client
+/// would lose the line. So the service ends its side, then reads what the client sent (for a short time).
+async fn refuse_cleanly(stream: &mut UnixStream) {
+    let _ = stream.shutdown().await;
+    let mut sink = [0u8; 512];
+    let _ = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut sink)).await;
 }
 
 /// Root and the users on record are let in.

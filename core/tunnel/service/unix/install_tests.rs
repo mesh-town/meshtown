@@ -1,11 +1,23 @@
 use super::{install_with, parse_users, secured_dirs, uninstall_with, Env};
 use crate::cli::exit::UsageError;
-use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
+#[cfg(target_os = "macos")]
+use crate::tunnel::service::proto::PLIST;
+#[cfg(target_os = "linux")]
+use crate::tunnel::service::proto::UNIT as PLIST;
+use crate::tunnel::service::proto::{DATA, HELPER, SOCKET};
 
+#[cfg(not(target_os = "linux"))]
 const TOP: &str = "/Library/Application Support";
+#[cfg(target_os = "linux")]
+const TOP: &str = "/var/lib";
+/// The folder `uninstall` removes last when it is empty: the data folder itself on Linux, its parent on macOS.
+#[cfg(not(target_os = "linux"))]
+const DATA_PARENT: &str = "/Library/Application Support/Mesh Town";
+#[cfg(target_os = "linux")]
+const DATA_PARENT: &str = DATA;
 
 fn install(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
-    install_with(env, user, &format!("unit of {HELPER}"))
+    install_with(env, user, |helper| format!("unit of {helper}"))
 }
 
 /// A stand-in that records what changed the system; the questions it answers are not recorded.
@@ -15,6 +27,9 @@ struct Fake {
     loaded: bool,
     users: Vec<String>,
     dns_fails: bool,
+    exe: String,
+    unit: String,
+    copied_from: String,
     calls: Vec<String>,
 }
 
@@ -26,6 +41,9 @@ impl Fake {
             loaded,
             users: users.iter().map(|u| u.to_string()).collect(),
             dns_fails: false,
+            exe: "/Applications/meshtown".to_string(),
+            unit: String::new(),
+            copied_from: String::new(),
             calls: Vec::new(),
         }
     }
@@ -41,7 +59,7 @@ impl Env for Fake {
         self.root
     }
     fn exe(&self) -> anyhow::Result<String> {
-        Ok("/Applications/meshtown".to_string())
+        Ok(self.exe.clone())
     }
     fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()> {
         self.note(&format!("admin {}", argv.join(" ")))
@@ -58,11 +76,13 @@ impl Env for Fake {
     fn helper_is(&mut self, _exe: &str) -> anyhow::Result<bool> {
         Ok(self.same)
     }
-    fn copy_helper(&mut self, _exe: &str) -> anyhow::Result<()> {
+    fn copy_helper(&mut self, exe: &str) -> anyhow::Result<()> {
+        self.copied_from = exe.to_string();
         self.note("copy 0755")
     }
     fn write_unit(&mut self, text: &str) -> anyhow::Result<()> {
         assert!(text.contains(HELPER));
+        self.unit = text.to_string();
         self.note("unit 0644")
     }
     fn loaded(&mut self) -> anyhow::Result<bool> {
@@ -161,7 +181,7 @@ fn uninstall_removes_all_and_opens_wall() {
         format!("remove {PLIST}"),
         format!("remove {HELPER}"),
         format!("remove {DATA}"),
-        "remove empty /Library/Application Support/Mesh Town".to_string(),
+        format!("remove empty {DATA_PARENT}"),
         format!("remove {SOCKET}"),
     ];
     assert_eq!(env.calls, want);
@@ -191,6 +211,7 @@ fn uninstall_not_root_asks_password() {
     assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
 }
 
+#[cfg(not(target_os = "linux"))]
 #[test]
 fn data_dirs_are_secured_with_their_parents() {
     let want = [
@@ -198,6 +219,25 @@ fn data_dirs_are_secured_with_their_parents() {
         "/Library/Application Support/Mesh Town/tunnel",
     ];
     assert_eq!(secured_dirs(DATA, TOP), want);
+}
+
+/// On Linux the data folder sits directly in `/var/lib`, which is root's: only the data folder is secured.
+#[test]
+fn secured_dirs_linux_is_data_only() {
+    let want = ["/var/lib/meshtown-tunnel"];
+    assert_eq!(secured_dirs("/var/lib/meshtown-tunnel", "/var/lib"), want);
+}
+
+/// The unit starts the copy of the program, not the program the user ran (it may be outside the system folders).
+#[test]
+fn unit_runs_the_copy_not_the_program() {
+    let exe = "/opt/user-bin/meshtown";
+    let mut env = Fake::new(false, false, &[]);
+    env.exe = exe.to_string();
+    install(&mut env, "501").unwrap();
+    assert_eq!(env.unit, format!("unit of {HELPER}"));
+    assert!(!env.unit.contains(exe), "{}", env.unit);
+    assert_eq!(env.copied_from, exe);
 }
 
 #[test]
