@@ -210,3 +210,26 @@ fn run_plan_127_reads_stderr() {
         Err(ElevateError::NotAccepted)
     ));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancel_prompt_kills_waiting_pkexec() {
+    use super::command::{ElevateError, Plan};
+    let plan = Plan {
+        program: "sh".into(),
+        args: vec!["-c".into(), "sleep 30".into()],
+    };
+    let runner = std::thread::spawn(move || super::linux::run_plan(plan, false));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let start = std::time::Instant::now();
+    assert!(super::linux::cancel_prompt());
+    let result = runner.join().unwrap();
+    assert!(matches!(result, Err(ElevateError::Refused)), "{result:?}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancel_prompt_without_prompt_is_false() {
+    assert!(!super::linux::cancel_prompt());
+}

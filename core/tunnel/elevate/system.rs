@@ -16,6 +16,11 @@ pub(crate) trait Elevate: Send + Sync + 'static {
     fn restores(&self) -> bool {
         true
     }
+
+    /// Ends the start that waits for the password window; `true` when one was ended. Only Linux can.
+    fn cancel_prompt(&self) -> bool {
+        false
+    }
 }
 
 // Windows and macOS ask the service instead (`ServiceStart`); this elevation is for the other systems.

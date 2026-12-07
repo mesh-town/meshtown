@@ -21,9 +21,16 @@ pub(super) struct Gate {
     cancels: Option<Arc<AtomicUsize>>,
     /// The cancel counts but does not succeed (the helper already runs as root).
     cancel_fails: bool,
+    /// Counts the calls of `cancel_prompt`.
+    pub(super) prompts: Arc<AtomicUsize>,
 }
 
 impl Elevate for Gate {
+    fn cancel_prompt(&self) -> bool {
+        self.prompts.fetch_add(1, Ordering::SeqCst);
+        true
+    }
+
     fn spawn_helper(&self, _: &HelperArgs) -> Result<LateRefusal, ElevateError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let released = self.rx.lock().unwrap().recv_timeout(Duration::from_secs(5));
@@ -106,6 +113,7 @@ fn gate_with(
         refuse,
         cancels,
         cancel_fails,
+        prompts: Arc::default(),
     };
     harness(name, gate, release, calls)
 }
