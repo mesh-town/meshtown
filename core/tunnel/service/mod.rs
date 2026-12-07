@@ -18,6 +18,8 @@ pub(crate) mod hold;
 pub(crate) mod install;
 #[cfg(windows)]
 mod install_sys;
+#[cfg(any(target_os = "linux", test))]
+pub(in crate::tunnel) mod linux;
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel) mod mac;
 pub(crate) mod pipe;
