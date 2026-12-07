@@ -1,9 +1,9 @@
-//! Unix: the node asks the tunnel service (a LaunchDaemon on macOS, one for the machine) through its local socket. The
+//! Unix: the node asks the tunnel service (a LaunchDaemon on macOS, a systemd unit on Linux, one for the machine) through its local socket. The
 //! password window is shown only to install it, or to replace a service that speaks another protocol. What the
 //! raw look at the socket means is decided here, purely and on every host; the system calls are in
 //! `service_unix_sys`. The moves themselves (`next_step`, `start_with`) are those of Windows.
 
-// The macOS build uses all of it, the others only the tested parts.
+// The macOS and Linux builds use all of it, the others only the tested parts.
 #![allow(dead_code)]
 
 use std::io;
@@ -40,7 +40,7 @@ pub(crate) enum Peer {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Raw {
     pub(crate) peer: Peer,
-    /// The daemon is loaded (on macOS, `launchctl print` succeeded).
+    /// The daemon is loaded (`launchctl print` on macOS, `systemctl is-active` on Linux succeeded).
     pub(crate) loaded: bool,
     /// The unit file (on macOS, the property list) of the daemon is on disk.
     pub(crate) unit: bool,

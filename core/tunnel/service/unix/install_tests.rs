@@ -1,8 +1,15 @@
 use super::{install_with, parse_users, secured_dirs, uninstall_with, Env};
 use crate::cli::exit::UsageError;
-use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
+#[cfg(target_os = "macos")]
+use crate::tunnel::service::proto::PLIST;
+#[cfg(target_os = "linux")]
+use crate::tunnel::service::proto::UNIT as PLIST;
+use crate::tunnel::service::proto::{DATA, HELPER, SOCKET};
 
+#[cfg(not(target_os = "linux"))]
 const TOP: &str = "/Library/Application Support";
+#[cfg(target_os = "linux")]
+const TOP: &str = "/var/lib";
 
 fn install(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
     install_with(env, user, &format!("unit of {HELPER}"))
@@ -191,6 +198,7 @@ fn uninstall_not_root_asks_password() {
     assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
 }
 
+#[cfg(not(target_os = "linux"))]
 #[test]
 fn data_dirs_are_secured_with_their_parents() {
     let want = [
@@ -198,6 +206,13 @@ fn data_dirs_are_secured_with_their_parents() {
         "/Library/Application Support/Mesh Town/tunnel",
     ];
     assert_eq!(secured_dirs(DATA, TOP), want);
+}
+
+/// On Linux the data folder sits directly in `/var/lib`, which is root's: only the data folder is secured.
+#[test]
+fn secured_dirs_linux_is_data_only() {
+    let want = ["/var/lib/meshtown-tunnel"];
+    assert_eq!(secured_dirs("/var/lib/meshtown-tunnel", "/var/lib"), want);
 }
 
 #[test]

@@ -1,11 +1,9 @@
 //! The system side of `install` on macOS: the files of the service and `launchctl`. Nothing here runs in a test.
 
 use std::fs::{self, File};
-use std::io::{self, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::Context;
 
@@ -13,10 +11,12 @@ use crate::cli::exit::UsageError;
 use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
 use crate::tunnel::service::unix::install::{parse_users, secured_dirs, Env};
-use crate::tunnel::state::{create_new, remove_if_there};
+use crate::tunnel::service::unix::sys_files::{
+    put, remove_dir_if_empty, remove_path, same_bytes, secure_dir, wait_for_socket,
+};
+use crate::tunnel::state::remove_if_there;
 
 const LAUNCHCTL: &str = "/bin/launchctl";
-const DIR_MODE: u32 = 0o755;
 const WAIT: Duration = Duration::from_secs(15);
 
 pub(super) struct Sys;
@@ -28,59 +28,6 @@ fn launchctl(args: &[&str]) -> anyhow::Result<bool> {
         .context("cannot run launchctl")?
         .status;
     Ok(status.success())
-}
-
-fn ignore_missing(done: io::Result<()>) -> anyhow::Result<()> {
-    match done {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e.into()),
-        _ => Ok(()),
-    }
-}
-
-/// Writes `bytes` to a new file next to `path` (root's, with `mode`) and renames it over `path`.
-fn put(path: &str, bytes: &mut dyn io::Read, mode: u32) -> anyhow::Result<()> {
-    let tmp = format!("{path}.new");
-    remove_if_there(Path::new(&tmp))?;
-    if let Some(dir) = Path::new(path).parent() {
-        fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
-    }
-    let mut file =
-        create_new(Path::new(&tmp), mode).with_context(|| format!("cannot create {tmp}"))?;
-    io::copy(bytes, &mut file)?;
-    chown_root(&file)?;
-    file.flush()?;
-    file.sync_all()?;
-    fs::rename(&tmp, path).with_context(|| format!("cannot replace {path}"))
-}
-
-/// Makes the file root's, group wheel.
-fn chown_root(file: &File) -> anyhow::Result<()> {
-    use std::os::fd::AsRawFd;
-    // SAFETY: the descriptor belongs to `file`, which is open for the whole call.
-    let done = unsafe { libc::fchown(file.as_raw_fd(), 0, 0) };
-    match done {
-        0 => Ok(()),
-        _ => Err(io::Error::last_os_error()).context("cannot give the file to root"),
-    }
-}
-
-/// Makes `dir` exist as root's folder with mode 0755; a link in its place is refused.
-fn secure_dir(dir: &str) -> anyhow::Result<()> {
-    match fs::create_dir(dir) {
-        Err(e) if e.kind() != io::ErrorKind::AlreadyExists => {
-            return Err(e).with_context(|| format!("cannot create {dir}"))
-        }
-        _ => {}
-    }
-    anyhow::ensure!(fs::symlink_metadata(dir)?.is_dir(), "{dir} is not a folder");
-    let folder = File::open(dir)?;
-    folder.set_permissions(fs::Permissions::from_mode(DIR_MODE))?;
-    chown_root(&folder)
-}
-
-fn same_bytes(a: &str, b: &str) -> io::Result<bool> {
-    let (a, b) = (fs::read(a)?, fs::read(b)?);
-    Ok(a == b)
 }
 
 impl Env for Sys {
@@ -149,14 +96,7 @@ impl Env for Sys {
     }
 
     fn wait_socket(&mut self) -> anyhow::Result<()> {
-        let end = Instant::now() + WAIT;
-        while Instant::now() < end {
-            if Path::new(SOCKET).exists() {
-                return Ok(());
-            }
-            std::thread::sleep(Duration::from_millis(200));
-        }
-        anyhow::bail!("the service did not come up in {} s", WAIT.as_secs())
+        wait_for_socket(SOCKET, WAIT)
     }
 
     fn wall_open(&mut self) -> anyhow::Result<()> {
@@ -172,15 +112,11 @@ impl Env for Sys {
     }
 
     fn remove_empty_dir(&mut self, path: &str) -> anyhow::Result<()> {
-        // A folder that is not empty is somebody else's too: it stays.
-        let _ = fs::remove_dir(path);
+        remove_dir_if_empty(path);
         Ok(())
     }
 
     fn remove(&mut self, path: &str) -> anyhow::Result<()> {
-        match Path::new(path).is_dir() {
-            true => ignore_missing(fs::remove_dir_all(path)),
-            false => Ok(remove_if_there(Path::new(path))?),
-        }
+        remove_path(path)
     }
 }

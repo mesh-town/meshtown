@@ -1,23 +1,10 @@
-//! The system calls of the service socket: the socket file, who is at the other end of a connection.
+//! The system calls of the service socket on macOS: who is at the other end of a connection.
 
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
 
-use tokio::net::{UnixListener, UnixStream};
+use tokio::net::UnixStream;
 
-use crate::tunnel::state::remove_if_there;
-
-/// The mode of the socket file: anybody may connect, the service decides who is let in.
-const SOCKET_MODE: u32 = 0o666;
-
-/// The socket at `path`: a file left by an earlier run is removed first; anybody may connect.
-pub(in crate::tunnel::service) fn bind(path: &Path) -> std::io::Result<UnixListener> {
-    remove_if_there(path)?;
-    let listener = UnixListener::bind(path)?;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(SOCKET_MODE))?;
-    Ok(listener)
-}
+pub(in crate::tunnel::service) use crate::tunnel::service::unix::sys_files::bind;
 
 /// The user and the process at the other end of the connection; none if the system cannot say.
 pub(in crate::tunnel::service) fn peer(stream: &UnixStream) -> Option<(u32, u32)> {

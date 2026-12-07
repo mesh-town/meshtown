@@ -60,7 +60,10 @@ pub(super) fn hold_note(
 
 /// Asks the tunnel service for the `hold` (a separate thread and runtime: the command runs inside one). Where
 /// there is no service there is nothing to tell, so nothing is noted.
-#[cfg(all(feature = "tunnel", any(windows, target_os = "macos")))]
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
 fn tell_service(apps: &[String], hold: bool) -> bool {
     use crate::tunnel::{client::Cmd, elevate::service_ask};
     let cmd = Cmd::hold(apps, hold);
@@ -77,7 +80,10 @@ fn tell_service(apps: &[String], hold: bool) -> bool {
     matches!(sent, Ok(Ok(_)))
 }
 
-#[cfg(not(all(feature = "tunnel", any(windows, target_os = "macos"))))]
+#[cfg(not(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+)))]
 fn tell_service(_apps: &[String], _hold: bool) -> bool {
     true
 }

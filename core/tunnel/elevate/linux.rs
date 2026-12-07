@@ -9,7 +9,8 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use super::command::{
-    late_failure, linux_plan, pick_pkexec, window_outcome, ElevateError, Plan, PKEXEC_PATHS,
+    late_failure, linux_plan, pick_pkexec, run_outcome, window_outcome, ElevateError, Plan,
+    PKEXEC_PATHS,
 };
 use super::late::LateRefusal;
 
@@ -22,6 +23,28 @@ pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<LateRefusal, ElevateE
     let plan = linux_plan(exe, argv, is_root(), find_pkexec)?;
     let direct = plan.program == exe;
     spawn_plan(plan, direct)
+}
+
+/// Runs the program as root (`pkexec` or as is for root) and waits for its end, with no early window: the
+/// install of the service ends when this returns. The code of the end is the answer, see `run_outcome`.
+pub(crate) fn run(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
+    let plan = linux_plan(exe, argv, is_root(), find_pkexec)?;
+    let direct = plan.program == exe;
+    run_plan(plan, direct)
+}
+
+/// Runs the plan on a thread of its own that lives as long as the child (see `spawn_plan` for why).
+pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let status = Command::new(&plan.program).args(&plan.args).status();
+        let _ = tx.send(status);
+    });
+    let status = rx
+        .recv()
+        .map_err(|e| ElevateError::Os(std::io::Error::other(e)))?
+        .map_err(ElevateError::Os)?;
+    run_outcome(status.code(), direct)
 }
 
 /// Starts the plan on a thread of its own that lives as long as the child: `pkexec` asks the kernel for a signal

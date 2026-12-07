@@ -135,6 +135,25 @@ pub(crate) fn pkexec_outcome(code: Option<i32>, direct: bool) -> Result<(), Elev
     }
 }
 
+/// What a program that was waited for to its end (`run`) came to: 0 is success. Through `pkexec`, 126 and 127 are
+/// its own answers (no, no agent) and a signal is a no; any other end is the program's own failure. A program
+/// started directly (`direct`, root) has only its own failure.
+pub(crate) fn run_outcome(code: Option<i32>, direct: bool) -> Result<(), ElevateError> {
+    if code == Some(0) {
+        return Ok(());
+    }
+    let own = || match code {
+        Some(code) => ElevateError::Os(io::Error::other(format!(
+            "the program ended with code {code}"
+        ))),
+        None => ElevateError::Os(io::Error::other("a signal ended the program")),
+    };
+    match (direct, late_failure(code, false)) {
+        (false, Some(e)) => Err(e),
+        _ => Err(own()),
+    }
+}
+
 /// `exit` is `None` when the child did not exit within the early window: it is running, so it started.
 pub(crate) fn window_outcome(exit: Option<Option<i32>>, direct: bool) -> Result<(), ElevateError> {
     match exit {

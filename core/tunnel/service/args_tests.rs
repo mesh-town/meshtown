@@ -13,7 +13,7 @@ fn parse(line: &[&str]) -> Result<ServiceCommand, clap::Error> {
     Wrap::try_parse_from(all).map(|w| w.args.command)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 #[test]
 fn install_needs_a_sid() {
     assert_eq!(parse(&["run"]).unwrap(), ServiceCommand::Run);
@@ -22,7 +22,7 @@ fn install_needs_a_sid() {
     assert!(parse(&["install", "--user", "S-1-5-21-1-2-3"]).is_ok());
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 #[test]
 fn run_and_install_are_parsed() {
     assert_eq!(parse(&["run"]).unwrap(), ServiceCommand::Run);
@@ -42,9 +42,9 @@ fn release_parses() {
     assert!(parse(&["release", "--user", "S-1-5-21-1-2-3"]).is_err());
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
-fn install_user_is_uid_on_macos() {
+fn install_user_is_uid_on_unix() {
     let want = ServiceCommand::Install {
         user: "501".to_string(),
     };

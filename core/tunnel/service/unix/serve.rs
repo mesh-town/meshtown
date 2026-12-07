@@ -11,6 +11,9 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::{UnixListener, UnixStream};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "linux")]
+use crate::tunnel::service::linux::serve_sys as sys;
+#[cfg(target_os = "macos")]
 use crate::tunnel::service::mac::serve_sys as sys;
 use crate::tunnel::service::pipe::serve_connection;
 use crate::tunnel::service::proto::{error_line, DATA, NOT_ALLOWED, SOCKET};

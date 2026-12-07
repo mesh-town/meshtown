@@ -1,4 +1,4 @@
-//! Windows (macOS: `service_unix`): the node asks the tunnel service (one for the machine, running with system rights) through its named
+//! Windows (macOS and Linux: `service_unix`): the node asks the tunnel service (one for the machine, running with system rights) through its named
 //! pipe instead of starting a helper with a UAC window each time. The window is shown once, to install the
 //! service. What decides the next move is pure and tested on every host; the system calls are in `service_sys`.
 
@@ -198,27 +198,27 @@ impl Elevate for ServiceStart {
 #[cfg(windows)]
 pub(crate) use super::service_sys::{ask, Sys};
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) use super::service_unix_sys::{ask, Sys};
 
 /// Sends `line` (a `start`) to the service, installing it with one password or UAC window when it is not there
-/// (or, on macOS, is old), and waits for it to come up. Runs on a thread of its own (`spawn_blocking`), so it may
+/// (or, on macOS and Linux, is old), and waits for it to come up. Runs on a thread of its own (`spawn_blocking`), so it may
 /// block on the runtime's handle.
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) fn start_through_service(line: &str) -> Result<(), ElevateError> {
     start_with(&mut Sys::new(), line)
 }
 
-/// The service exists only on Windows and macOS.
-#[cfg(not(any(windows, target_os = "macos")))]
+/// The service exists only on Windows, macOS and Linux.
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn start_through_service(_line: &str) -> Result<(), ElevateError> {
     Err(ElevateError::NoAgent)
 }
 
 /// The answer of the service to `cmd`.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 pub(crate) async fn ask(
     _cmd: crate::tunnel::client::Cmd,
 ) -> anyhow::Result<crate::tunnel::client::Reply> {
-    anyhow::bail!("the tunnel service exists only on Windows and macOS")
+    anyhow::bail!("the tunnel service exists only on Windows, macOS and Linux")
 }

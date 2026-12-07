@@ -11,7 +11,10 @@ use tokio::net::TcpStream;
 use super::control::{is_nonce, mac_matches, new_nonce, reply_mac, request_mac};
 
 /// How long a whole request may take.
-#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "macos", target_os = "linux"),
+    allow(dead_code)
+)]
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// A command of the channel.
@@ -21,16 +24,25 @@ pub(crate) enum Cmd {
     Stop,
     Reload,
     /// Built only by the `tunnel-service release` command (Windows, macOS).
-    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "macos", target_os = "linux")),
+        allow(dead_code)
+    )]
     Release,
     /// The new list and strictness for the saved protection (the service only; the body is the JSON of `hold`).
-    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "macos", target_os = "linux")),
+        allow(dead_code)
+    )]
     Hold(String),
 }
 
 impl Cmd {
     /// The `hold` command with `apps` and the strictness.
-    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "macos", target_os = "linux")),
+        allow(dead_code)
+    )]
     pub(crate) fn hold(apps: &[String], hold: bool) -> Self {
         Cmd::Hold(serde_json::json!({ "apps": apps, "hold": hold }).to_string())
     }
@@ -60,7 +72,10 @@ pub(crate) struct Reply {
 }
 
 /// Sends `cmd` to the helper on 127.0.0.1 and reads its answer; an answer not signed with the token is an error.
-#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "macos", target_os = "linux"),
+    allow(dead_code)
+)]
 pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Reply> {
     let word = cmd.word();
     let exchange = exchange(control_port, token, &word);
@@ -70,7 +85,10 @@ pub(crate) async fn ask(control_port: u16, token: &str, cmd: Cmd) -> Result<Repl
     parse_reply(&line)
 }
 
-#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "macos", target_os = "linux"),
+    allow(dead_code)
+)]
 async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
     let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await?;
     let (read, mut write) = stream.into_split();
@@ -90,7 +108,10 @@ async fn exchange(port: u16, token: &str, cmd: &str) -> Result<String> {
 }
 
 /// The JSON of an answer line `<json> <mac>`, if the signature is the helper's for this very request.
-#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "macos", target_os = "linux"),
+    allow(dead_code)
+)]
 fn signed_json(token: &str, nonce_c: &str, cmd: &str, line: &str) -> Result<String> {
     let (json, mac) = line
         .trim_end()
