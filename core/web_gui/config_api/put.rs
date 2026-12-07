@@ -64,17 +64,27 @@ impl ConfigState {
         reject_web_lockout(self, &new, conn)?;
         reject_taken_locals(self, &new, taken)?;
         apply_autostart(self, &merged)?;
-        // An opened list in the body is re-applied even if unchanged, so failed binds are retried.
-        let reapply_opened = get_path(&config_in, "ports.opened").is_some();
+        let reapply = reapplied_paths(&config_in);
         Ok(write_new_settings(
             self,
             new,
             loaded,
             file.as_ref(),
-            (rev_in, reapply_opened),
+            (rev_in, reapply),
             node,
         ))
     }
+}
+
+/// Paths named in the body that act again even if unchanged: an opened list (failed binds are retried)
+/// and a `true` for `tunnel.enabled` (a failed start is tried again).
+fn reapplied_paths(config_in: &Value) -> Vec<&'static str> {
+    let opened = get_path(config_in, "ports.opened").is_some();
+    let tunnel = get_path(config_in, "tunnel.enabled") == Some(&Value::Bool(true));
+    [("ports.opened", opened), ("tunnel.enabled", tunnel)]
+        .into_iter()
+        .filter_map(|(path, named)| named.then_some(path))
+        .collect()
 }
 
 /// Steps 1–2: the body is JSON, an object with fields `rev` (an integer) and `config` (an object).
