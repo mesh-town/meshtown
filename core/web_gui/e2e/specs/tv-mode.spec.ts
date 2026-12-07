@@ -32,6 +32,9 @@ async function withManyExits(page: Page): Promise<void> {
   });
 }
 
+// The TV WebView moves the focus by spatial navigation; Chromium needs the flag for the same.
+test.use({ launchOptions: { args: ['--enable-spatial-navigation'] } });
+
 test.describe('TV mode', () => {
   test.use({ userAgent: TV_UA, viewport: TV });
 
@@ -62,5 +65,28 @@ test.describe('TV mode', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     await expect(selected).toHaveCount(1);
     expect(await selected.evaluate((el) => (el as HTMLInputElement).value)).toBe(before);
+  });
+
+  test('the remote reaches the exit tiles and OK picks one', async ({ page, app, target }) => {
+    await withManyExits(page);
+    await app.open(target.origin, target.token);
+    const tiles = page.locator('#exit-list label.exit-tile');
+    await expect(tiles.nth(MANY)).toBeAttached();
+    const selected = page.locator('#exit-list input[type="radio"]:checked');
+    const before = await selected.evaluate((el) => (el as HTMLInputElement).value);
+    await page.locator('.ring-mark').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('label.exit-tile:focus')).toHaveCount(1);
+    const firstTile = tiles.filter({ has: page.locator('input.exit-choice') }).first();
+    await firstTile.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#exit-list label.exit-tile:focus')).toHaveCount(1);
+    await expect(firstTile).not.toBeFocused();
+    expect(await selected.evaluate((el) => (el as HTMLInputElement).value)).toBe(before);
+    const id = await tiles.locator('input.exit-choice:not(:checked):not(:disabled)').first().getAttribute('data-id');
+    const pick = page.locator(`#exit-list input.exit-choice[data-id="${id}"]`);
+    await pick.locator('xpath=..').focus();
+    await page.keyboard.press('Enter');
+    await expect(pick).toBeChecked();
   });
 });
