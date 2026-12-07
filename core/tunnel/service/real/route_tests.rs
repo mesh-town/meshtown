@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::net::IpAddr;
 
 use super::{ensure_default, parse_default, reclaim_default, route_result, DefaultRoute};
-use crate::tunnel::service::mac::held::net::Net;
+use crate::tunnel::service::mac::held_net::Net;
 
 const PRESENT: &str = "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>\n";
 const MISSING: &str = "route: writing to routing socket: not in table\n";

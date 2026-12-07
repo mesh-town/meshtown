@@ -1,9 +1,7 @@
-//! The service loop on macOS: the socket, who is let in, the connections, the signals.
+//! The service loop on macOS and Linux: the socket, who is let in, the connections, the signals.
 
 #[path = "serve_log.rs"]
 mod log;
-#[path = "serve_sys.rs"]
-mod sys;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +11,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::{UnixListener, UnixStream};
 use tokio_util::sync::CancellationToken;
 
+use crate::tunnel::service::mac::serve_sys as sys;
 use crate::tunnel::service::pipe::serve_connection;
 use crate::tunnel::service::proto::{error_line, DATA, NOT_ALLOWED, SOCKET};
 use crate::tunnel::service::real::{self, SystemRunner};
@@ -34,7 +33,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
     crate::node::output::spawn(stop_on_signal(stop.clone()));
     accept_loop(listener, PathBuf::from(DATA), sessions.clone(), stop).await;
     sessions.shutdown().await;
-    match crate::node::output::spawn_blocking(super::held::stop).await {
+    match crate::node::output::spawn_blocking(real::stop_held).await {
         Ok(Ok(())) => {}
         Ok(Err(e)) => {
             crate::node::output::say("hold", format!("cannot stop the hold tunnel: {e:#}"))

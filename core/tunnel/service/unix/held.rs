@@ -3,8 +3,8 @@
 //! It runs on its own OS thread with its own runtime, so `start` and `stop` are synchronous.
 
 use std::future::Future;
-use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -18,26 +18,21 @@ use tokio_util::sync::CancellationToken;
 use crate::node::output::say;
 use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
-use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
-use crate::tunnel::service::real::macos::{
-    adopt_or_backup, erase_mark, put_back, write_mark, DNS_FILE, TUNNEL_STARTED,
-};
-use crate::tunnel::service::real::state_dns;
+use crate::tunnel::service::real::unix_files::{adopt_or_backup, erase_mark, put_back, write_mark};
 use crate::tunnel::state::DnsBackup;
-use crate::tunnel::{dns, run};
 
 use super::direct;
 
-#[path = "held_net.rs"]
-pub(in crate::tunnel) mod net;
-use net::Net;
+/// The network as the hold tunnel sees it: the interface that leads out and its router. A change of either part
+/// means the tunnel has to be built again. How the system tells it is in the module of that system.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Net {
+    pub(crate) iface: String,
+    pub(crate) router: IpAddr,
+}
 
-/// How long the loop waits for the network or after a failed run.
-const PAUSE: Duration = Duration::from_secs(1);
-/// How often a live tunnel looks at the network.
-const POLL: Duration = Duration::from_secs(2);
 /// How long `stop` waits for the tunnel to give the routes and the DNS back.
-const STOP_WAIT: Duration = Duration::from_secs(10);
+pub(in crate::tunnel::service) const STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// The tunnel seam: SOCKS address, list, token, physical interface, name of the tunnel device.
 type TunnelSeam = Box<
@@ -50,48 +45,22 @@ type RestoreSeam = Box<dyn Fn(&DnsBackup) -> std::io::Result<()> + Send + Sync>;
 type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
-pub(super) struct Seams {
+pub(in crate::tunnel::service) struct Seams {
     /// The network now (primary interface and router); none while there is no network.
-    pub(super) net: Box<dyn Fn() -> Fut<Option<Net>> + Send + Sync>,
+    pub(in crate::tunnel::service) net: Box<dyn Fn() -> Fut<Option<Net>> + Send + Sync>,
     /// The tunnel to the SOCKS address with the list on the interface, until the token is cancelled.
-    pub(super) tunnel: TunnelSeam,
+    pub(in crate::tunnel::service) tunnel: TunnelSeam,
     /// How often a live tunnel compares the network with the one it was built for.
-    pub(super) poll: Duration,
-    pub(super) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
-    pub(super) restore: RestoreSeam,
-    pub(super) pause: Duration,
-    pub(super) stop_wait: Duration,
-    pub(super) dns_file: PathBuf,
+    pub(in crate::tunnel::service) poll: Duration,
+    pub(in crate::tunnel::service) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
+    pub(in crate::tunnel::service) restore: RestoreSeam,
+    pub(in crate::tunnel::service) pause: Duration,
+    pub(in crate::tunnel::service) stop_wait: Duration,
+    pub(in crate::tunnel::service) dns_file: PathBuf,
     /// Where the device name of the running tunnel is recorded for the node.
-    pub(super) tun_file: PathBuf,
+    pub(in crate::tunnel::service) tun_file: PathBuf,
     /// Raised when a copy of the DNS is taken: a stale file's put-back then stands aside.
-    pub(super) started: &'static AtomicBool,
-}
-
-impl Seams {
-    fn system() -> Self {
-        Self {
-            net: Box::new(|| {
-                Box::pin(async {
-                    crate::node::output::spawn_blocking(net::primary)
-                        .await
-                        .ok()
-                        .flatten()
-                })
-            }),
-            tunnel: Box::new(|addr, apps, stop, _, tun| {
-                Box::pin(run::tunnel_named(addr.port(), apps, stop, Some(tun)))
-            }),
-            poll: POLL,
-            backup: Box::new(dns::backup),
-            restore: Box::new(state_dns::put_dns),
-            pause: PAUSE,
-            stop_wait: STOP_WAIT,
-            dns_file: Path::new(DATA).join(DNS_FILE),
-            tun_file: Path::new(DATA).join(HOLD_TUN_FILE),
-            started: &TUNNEL_STARTED,
-        }
-    }
+    pub(in crate::tunnel::service) started: &'static AtomicBool,
 }
 
 /// A live hold tunnel: the list it was started with, its token and the signal of its end.

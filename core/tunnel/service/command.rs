@@ -56,7 +56,7 @@ async fn install(user: String) -> anyhow::Result<()> {
 #[cfg(target_os = "macos")]
 pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     match command {
-        ServiceCommand::Run => super::mac::serve::run().await,
+        ServiceCommand::Run => super::unix::serve::run().await,
         ServiceCommand::Install { user } => super::mac::install::install(&user),
         ServiceCommand::Release => release().await,
         ServiceCommand::Uninstall => super::mac::install::uninstall(),

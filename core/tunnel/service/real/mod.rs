@@ -8,6 +8,8 @@ mod macos_hold;
 mod other;
 #[cfg(not(windows))]
 mod pid;
+#[cfg(target_os = "macos")]
+pub(in crate::tunnel::service) mod unix_files;
 /// The tunnel's gateway: the `--tun-gateway` default of `tun2proxy`. `tproxy-config` sets the default route to it
 /// and writes it as the DNS server of the tunnel.
 #[cfg(target_os = "macos")]
@@ -34,7 +36,7 @@ use other as platform;
 use windows as platform;
 
 #[cfg(target_os = "macos")]
-pub(crate) use macos::restore_stale_dns;
+pub(crate) use macos::{restore_stale_dns, stop_held};
 #[cfg(not(windows))]
 pub(crate) use pid::Process;
 #[cfg(target_os = "macos")]

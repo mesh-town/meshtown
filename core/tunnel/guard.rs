@@ -76,7 +76,7 @@ pub(crate) fn reads(
 ) -> impl FnOnce() -> (Option<String>, Option<String>) + Send + 'static {
     move || {
         (
-            super::service::mac::held::net::primary().map(|n| n.iface),
+            super::service::mac::held_net::primary().map(|n| n.iface),
             read_mark(&dir.join(super::service::proto::HOLD_TUN_FILE)),
         )
     }

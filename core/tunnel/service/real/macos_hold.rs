@@ -1,12 +1,7 @@
-//! macOS: the record of the protection (the hold) and the `pf` wall it keeps shut.
+//! macOS: the `pf` wall that the record of the protection (the hold) keeps shut.
 
-use super::macos::{read_file, write_file};
-use crate::tunnel::service::hold::Hold;
-use crate::tunnel::service::mac;
-use crate::tunnel::service::proto::DATA;
-
-/// The name of the file with the hold.
-const HOLD_FILE: &str = "hold";
+use super::unix_files::store;
+use crate::tunnel::service::{mac, unix};
 
 /// The `pf` anchor: shut with the record, opened without it.
 pub(super) mod wall {
@@ -27,8 +22,8 @@ pub(super) mod wall {
 }
 
 /// Stops the hold tunnel of the service before the tunnel of the node starts; none running is fine.
-pub(super) fn stop_held() -> anyhow::Result<()> {
-    mac::held::stop()
+pub(crate) fn stop_held() -> anyhow::Result<()> {
+    unix::held::stop()
 }
 
 /// The start of the node's tunnel failed: the hold on record is kept up again (the tail of `restore`).
@@ -40,48 +35,3 @@ pub(super) fn rehold() {
         tracing::warn!("cannot close the wall again: {e:#}");
     }
 }
-
-/// The record of the protection: the file `hold` of the data directory.
-pub(super) mod store {
-    use std::path::Path;
-
-    use super::{read_file, write_file, Hold, DATA, HOLD_FILE};
-    use crate::tunnel::state::remove_if_there;
-
-    pub(crate) fn write(hold: Option<&Hold>) -> anyhow::Result<()> {
-        Ok(write_in(Path::new(DATA), hold)?)
-    }
-
-    /// The record; one that cannot be read is erased and counts as none.
-    pub(crate) fn read() -> Option<Hold> {
-        read_in(Path::new(DATA))
-    }
-
-    pub(in crate::tunnel::service::real) fn write_in(
-        dir: &Path,
-        hold: Option<&Hold>,
-    ) -> std::io::Result<()> {
-        let path = dir.join(HOLD_FILE);
-        match hold {
-            Some(hold) => write_file(&path, hold),
-            None => remove_if_there(&path),
-        }
-    }
-
-    pub(in crate::tunnel::service::real) fn read_in(dir: &Path) -> Option<Hold> {
-        let path = dir.join(HOLD_FILE);
-        if !path.exists() {
-            return None;
-        }
-        let decoded = read_file::<Hold>(&path);
-        if decoded.is_none() {
-            tracing::warn!("the record of the protection cannot be read; erased");
-            let _ = std::fs::remove_file(&path);
-        }
-        decoded
-    }
-}
-
-#[cfg(test)]
-#[path = "macos_hold_tests.rs"]
-mod tests;

@@ -1,6 +1,12 @@
-use super::{install_with as install, parse_users, secured_dirs, uninstall_with, Env};
+use super::{install_with, parse_users, secured_dirs, uninstall_with, Env};
 use crate::cli::exit::UsageError;
 use crate::tunnel::service::proto::{DATA, HELPER, PLIST, SOCKET};
+
+const TOP: &str = "/Library/Application Support";
+
+fn install(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
+    install_with(env, user, &format!("unit of {HELPER}"))
+}
 
 /// A stand-in that records what changed the system; the questions it answers are not recorded.
 struct Fake {
@@ -55,18 +61,18 @@ impl Env for Fake {
     fn copy_helper(&mut self, _exe: &str) -> anyhow::Result<()> {
         self.note("copy 0755")
     }
-    fn write_plist(&mut self, text: &str) -> anyhow::Result<()> {
+    fn write_unit(&mut self, text: &str) -> anyhow::Result<()> {
         assert!(text.contains(HELPER));
-        self.note("plist 0644")
+        self.note("unit 0644")
     }
     fn loaded(&mut self) -> anyhow::Result<bool> {
         Ok(self.loaded)
     }
-    fn bootout(&mut self) -> anyhow::Result<()> {
-        self.note("bootout")
+    fn unload(&mut self) -> anyhow::Result<()> {
+        self.note("unload")
     }
-    fn bootstrap(&mut self) -> anyhow::Result<()> {
-        self.note("bootstrap")
+    fn load(&mut self) -> anyhow::Result<()> {
+        self.note("load")
     }
     fn wait_socket(&mut self) -> anyhow::Result<()> {
         self.note("wait")
@@ -90,16 +96,16 @@ impl Env for Fake {
 }
 
 #[test]
-fn fresh_install_copies_writes_bootstraps() {
+fn fresh_install_copies_writes_loads() {
     let mut env = Fake::new(false, false, &[]);
     install(&mut env, "501").unwrap();
     let want = [
         "data dir",
         "users 501",
         "copy 0755",
-        "plist 0644",
-        "bootout",
-        "bootstrap",
+        "unit 0644",
+        "unload",
+        "load",
         "wait",
     ];
     assert_eq!(env.calls, want);
@@ -109,14 +115,14 @@ fn fresh_install_copies_writes_bootstraps() {
 fn same_binary_running_does_nothing() {
     let mut env = Fake::new(true, true, &["501"]);
     install(&mut env, "501").unwrap();
-    assert_eq!(env.calls, ["data dir", "plist 0644"]);
+    assert_eq!(env.calls, ["data dir", "unit 0644"]);
 }
 
 #[test]
 fn new_uid_only_appends_user() {
     let mut env = Fake::new(true, true, &["501"]);
     install(&mut env, "502").unwrap();
-    assert_eq!(env.calls, ["data dir", "users 501,502", "plist 0644"]);
+    assert_eq!(env.calls, ["data dir", "users 501,502", "unit 0644"]);
 }
 
 #[test]
@@ -126,9 +132,9 @@ fn changed_binary_restarts() {
     let want = [
         "data dir",
         "copy 0755",
-        "plist 0644",
-        "bootout",
-        "bootstrap",
+        "unit 0644",
+        "unload",
+        "load",
         "wait",
     ];
     assert_eq!(env.calls, want);
@@ -147,9 +153,9 @@ fn zero_uid_refused_nothing_touched() {
 #[test]
 fn uninstall_removes_all_and_opens_wall() {
     let mut env = Fake::new(true, true, &["501"]);
-    uninstall_with(&mut env).unwrap();
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
     let want = [
-        "bootout".to_string(),
+        "unload".to_string(),
         "wall open".to_string(),
         "dns back".to_string(),
         format!("remove {PLIST}"),
@@ -164,7 +170,7 @@ fn uninstall_removes_all_and_opens_wall() {
 #[test]
 fn uninstall_puts_dns_back_before_removing_data() {
     let mut env = Fake::new(true, true, &["501"]);
-    uninstall_with(&mut env).unwrap();
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
     let at = |what: &str| env.calls.iter().position(|c| c == what).unwrap();
     assert!(at("dns back") < at(&format!("remove {DATA}")));
 }
@@ -173,7 +179,7 @@ fn uninstall_puts_dns_back_before_removing_data() {
 fn uninstall_goes_on_when_dns_put_back_fails() {
     let mut env = Fake::new(true, true, &["501"]);
     env.dns_fails = true;
-    uninstall_with(&mut env).unwrap();
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
     assert_eq!(env.calls.last().unwrap(), &format!("remove {SOCKET}"));
 }
 
@@ -181,7 +187,7 @@ fn uninstall_goes_on_when_dns_put_back_fails() {
 fn uninstall_not_root_asks_password() {
     let mut env = Fake::new(true, true, &["501"]);
     env.root = false;
-    uninstall_with(&mut env).unwrap();
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
     assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
 }
 
@@ -191,16 +197,16 @@ fn data_dirs_are_secured_with_their_parents() {
         "/Library/Application Support/Mesh Town",
         "/Library/Application Support/Mesh Town/tunnel",
     ];
-    assert_eq!(secured_dirs(DATA), want);
+    assert_eq!(secured_dirs(DATA, TOP), want);
 }
 
 #[test]
-fn same_binary_not_loaded_bootstraps() {
+fn same_binary_not_loaded_loads() {
     let mut env = Fake::new(true, false, &["501"]);
     install(&mut env, "501").unwrap();
     assert_eq!(
         env.calls,
-        ["data dir", "plist 0644", "bootout", "bootstrap", "wait"]
+        ["data dir", "unit 0644", "unload", "load", "wait"]
     );
 }
 

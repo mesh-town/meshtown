@@ -1,19 +1,12 @@
 //! The network as the hold tunnel sees it: the primary interface and its router, from the system's global IPv4 state.
 //! The device of the hold tunnel itself never becomes the primary interface, so the answer stays the physical one.
 
-use std::net::IpAddr;
-
 use crate::tunnel::service::mac::scutil;
 
 /// The state key that names the primary interface and the router.
 const KEY: &str = "State:/Network/Global/IPv4";
 
-/// The fingerprint of the network: a change of either part means the tunnel has to be built again.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Net {
-    pub(crate) iface: String,
-    pub(crate) router: IpAddr,
-}
+pub(crate) use crate::tunnel::service::unix::held::Net;
 
 impl Net {
     /// The interface is a tunnel device (the hold tunnel's own, or another VPN's).

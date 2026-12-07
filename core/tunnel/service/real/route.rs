@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::process::Command;
 
-use crate::tunnel::service::mac::held::net::{self, Net};
+use crate::tunnel::service::mac::held_net::{self as net, Net};
 
 /// The default route as `route -n get default` prints it.
 #[derive(Debug, PartialEq, Eq)]
