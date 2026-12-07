@@ -234,3 +234,18 @@ fn timeout_without_wait_online_is_refused() {
     let err = crate::cli::test_args::parse_err(&["status", "--timeout", "5"]);
     assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
 }
+
+#[test]
+fn cli_parses_vpn_and_tunnel_alias() {
+    use crate::cli::commands::vpn::VpnCmd;
+    for word in ["vpn", "tunnel"] {
+        let m = Cli::command()
+            .try_get_matches_from(to_os(&["meshtown", word, "apps", "add", "x"]))
+            .expect("vpn apps add parses");
+        let cli = Cli::from_arg_matches(&m).expect("parse");
+        assert!(matches!(
+            cli.command,
+            CliCommand::Vpn(a) if matches!(a.cmd, VpnCmd::Apps(_))
+        ));
+    }
+}

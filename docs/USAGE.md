@@ -354,6 +354,7 @@ Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 - It does not start while another VPN uses the default route (the path for all internet traffic).
 - There is one virtual network per computer. All users share it, also after "Switch user".
 - A changed list of apps takes effect at the next switch-on.
+- To see or change the list of apps in the console, run `meshtown vpn apps list`, `meshtown vpn apps add <APP>...` or `meshtown vpn apps remove <APP>...`.
 - The node matches apps by exe name.
 
 The setting "Never open sites directly" (`socks.strict`) works only with the setup address (PAC), that is, in the modes "one browser" and "system proxy settings". The step-by-step setup uses the same name. A SOCKS5 proxy that you enter by hand never opens sites while Mesh Town is stopped. In the virtual network mode, Mesh Town removes the virtual network when it stops, and all traffic goes directly. The setting itself:

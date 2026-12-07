@@ -111,6 +111,10 @@ pub(crate) enum CliCommand {
     /// Show and change the settings, in the running Mesh Town or in the settings file
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown config <COMMAND>")]
     Config(crate::cli::commands::config::ConfigArgs),
+    // group: vpn
+    /// Show and change the apps that the VPN sends through Mesh Town
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown vpn <COMMAND>", name = "vpn", alias = "tunnel")]
+    Vpn(crate::cli::commands::vpn::VpnArgs),
     // group: member
     /// List the members of the town. Accept, remove or block a member, or make a member an admin.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown member <COMMAND>")]

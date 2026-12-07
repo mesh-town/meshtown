@@ -15,7 +15,7 @@ use crate::config::config_file::{self, FieldSet, LoadedConfigFile, SaveError, Se
 use crate::node::output::NET_NAME;
 
 /// Where the command acts. With `--town` only a running node can answer: no node is "not running".
-pub(super) fn place(g: &Globals) -> anyhow::Result<Route> {
+pub(crate) fn place(g: &Globals) -> anyhow::Result<Route> {
     match route(g)? {
         Route::File(_) if g.net.is_some() => Err(anyhow::Error::new(NotRunning {
             port: page_port(g)?,
@@ -45,7 +45,7 @@ pub(super) fn document(s: &Settings) -> Value {
 
 /// The file as the reply of `GET /api/config` would show it: `{"rev": N, "config": {...}}`.
 /// A missing file is the defaults at revision 0 (with a note); a damaged one is an error.
-pub(super) fn body(path: &Path) -> anyhow::Result<Value> {
+pub(crate) fn body(path: &Path) -> anyhow::Result<Value> {
     match config_file::load_config_file(path) {
         LoadedConfigFile::Parsed(p) => Ok(json!({"rev": p.rev, "config": document(&p.settings)})),
         LoadedConfigFile::Absent => {

@@ -34,7 +34,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("Start", &["run", "join", "status", "stop", "tray"]),
     ("Town", &["invite", "leave", "town", "member"]),
     ("Mesh Town page", &["open", "password", "access"]),
-    ("Settings", &["config"]),
+    ("Settings", &["config", "vpn"]),
 ];
 
 /// The heading of the commands that are in no group.

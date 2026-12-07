@@ -33,7 +33,7 @@ fn unknown_text_lists_commands() {
     assert_eq!(
         names,
         [
-            "tray", "run", "join", "status", "stop", "invite", "leave", "access", "config",
+            "tray", "run", "join", "status", "stop", "invite", "leave", "access", "config", "vpn",
             "member", "town", "password", "open"
         ]
     );
@@ -41,7 +41,7 @@ fn unknown_text_lists_commands() {
     assert_eq!(
         names,
         [
-            "run", "join", "status", "stop", "invite", "leave", "access", "config", "town",
+            "run", "join", "status", "stop", "invite", "leave", "access", "config", "vpn", "town",
             "password", "open"
         ]
     );
