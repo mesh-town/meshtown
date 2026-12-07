@@ -220,7 +220,8 @@ fn cancel_prompt_kills_waiting_pkexec() {
     use super::command::{ElevateError, Plan};
     let plan = Plan {
         program: "sh".into(),
-        args: vec!["-c".into(), "sleep 30".into()],
+        // `exec`: one process, as `pkexec` is; a child of `sh` would keep stderr open after the kill.
+        args: vec!["-c".into(), "exec sleep 30".into()],
     };
     let runner = std::thread::spawn(move || super::linux::run_plan(plan, false));
     std::thread::sleep(std::time::Duration::from_millis(300));
