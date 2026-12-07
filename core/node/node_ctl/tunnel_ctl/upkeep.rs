@@ -15,6 +15,18 @@ const MISS_LIMIT: u32 = 3;
 /// Ticks in a row that a state file nobody can read may stay before the tunnel needs a repair.
 const UNREADABLE_LIMIT: u32 = 3;
 
+const STOPPED: &str = "the system service stopped answering";
+
+/// What one look at the helper found.
+enum Look {
+    /// The helper runs on this interface.
+    Running(String),
+    /// The service answered `off`: it was restarted and has no session.
+    Restarted,
+    /// No answer, or a state that is not `running` or `off`.
+    Silent,
+}
+
 /// How often the helper is asked while the tunnel is on.
 pub(crate) const WATCH_PERIOD: Duration = Duration::from_secs(5);
 
@@ -80,18 +92,30 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 
     async fn watch(&self, iface: &str, session: &Session) {
         match self.look(session).await {
-            Some(seen) => self.follow(iface, seen, session).await,
-            None => self.miss().await,
+            Look::Running(seen) => self.follow(iface, seen, session).await,
+            Look::Restarted => self.restarted().await,
+            Look::Silent => self.miss().await,
         }
     }
 
-    /// Asks `status`, then sends `reload` (every time); the interface the helper reports, `None` on any miss.
-    async fn look(&self, session: &Session) -> Option<String> {
-        let reply = self.link.status(session).await.ok()?;
-        if reply.state != "running" {
-            return None;
+    /// Asks `status`, then sends `reload` (every time). A service that answers `off` was restarted and has
+    /// no session; any other miss (no answer, other state) is `Silent`.
+    async fn look(&self, session: &Session) -> Look {
+        let Ok(reply) = self.link.status(session).await else {
+            return Look::Silent;
+        };
+        match reply.state.as_str() {
+            "running" => self.reloaded(session).await,
+            "off" => Look::Restarted,
+            _ => Look::Silent,
         }
-        self.link.reload(session).await.ok().map(|r| r.iface)
+    }
+
+    async fn reloaded(&self, session: &Session) -> Look {
+        match self.link.reload(session).await {
+            Ok(reply) => Look::Running(reply.iface),
+            Err(_) => Look::Silent,
+        }
     }
 
     async fn miss(&self) {
@@ -103,8 +127,17 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             missed
         };
         if missed {
-            self.fail("the system service stopped answering".into())
-                .await;
+            self.fail(STOPPED.into()).await;
+        }
+    }
+
+    /// The service answered with no session: the session is lost at once, and the usual start follows in the
+    /// same tick (as after `MISS_LIMIT` misses, without the wait).
+    async fn restarted(&self) {
+        self.lock().lost = true;
+        self.fail(STOPPED.into()).await;
+        if self.wished() {
+            self.reconnect().await;
         }
     }
 

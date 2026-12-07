@@ -66,6 +66,9 @@ mod reconnect_tests;
 #[path = "release_tests.rs"]
 mod release_tests;
 #[cfg(test)]
+#[path = "restart_tests.rs"]
+mod restart_tests;
+#[cfg(test)]
 #[path = "retry_tests.rs"]
 mod retry_tests;
 #[cfg(test)]
