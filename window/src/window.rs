@@ -179,12 +179,14 @@ fn user_agent() -> String {
 }
 
 /// Windows: the web view data lives in `%LOCALAPPDATA%\MeshTown\webview`, never next to the program files.
+#[cfg(windows)]
 fn web_context() -> wry::WebContext {
-    #[cfg(windows)]
-    {
-        let base = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from);
-        return wry::WebContext::new(base.map(|b| b.join("MeshTown").join("webview")));
-    }
-    #[cfg(not(windows))]
+    let base = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from);
+    wry::WebContext::new(base.map(|b| b.join("MeshTown").join("webview")))
+}
+
+/// Other systems: the web view keeps its data in its default place.
+#[cfg(not(windows))]
+fn web_context() -> wry::WebContext {
     wry::WebContext::new(None)
 }
