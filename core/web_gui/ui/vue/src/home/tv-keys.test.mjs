@@ -26,3 +26,27 @@ describe("nearestInDirection (grid 3x2)", () => {
     assert.equal(go(4, "down"), null);
   });
 });
+
+describe("nearestInDirection (wide tile above a row)", () => {
+  const wide = { left: 0, top: 0, right: 301, bottom: 40 };
+  const row = [0, 1, 2].map((c) => ({ left: c * 100, top: 60, right: c * 100 + 90, bottom: 100 }));
+  // The centre of the wide tile is 150.5, the centre of the middle tile is 145.
+  it("right from the middle tile: the right tile", () => {
+    assert.equal(nearestInDirection(row[1], [wide, row[0], row[2]], "right"), 2);
+  });
+  it("up from the middle tile: the wide tile", () => {
+    assert.equal(nearestInDirection(row[1], [wide, row[0], row[2]], "up"), 0);
+  });
+  it("down from the wide tile: a tile of the row", () => {
+    assert.notEqual(nearestInDirection(wide, row, "down"), null);
+  });
+});
+
+describe("nearestInDirection (overlap)", () => {
+  it("an element overlapping along the arrow axis is not ahead", () => {
+    const self = { left: 0, top: 0, right: 100, bottom: 40 };
+    const over = { left: 50, top: 100, right: 250, bottom: 140 };
+    assert.equal(nearestInDirection(self, [over], "right"), null);
+    assert.equal(nearestInDirection(self, [{ left: 50, top: 20, right: 150, bottom: 60 }], "down"), null);
+  });
+});

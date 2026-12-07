@@ -18,15 +18,16 @@ const CROSS_WEIGHT = 2;
 
 const centre = (r: TvRect): { x: number; y: number } => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 });
 
-/** The step from `from` to `to` as `[along the arrow, across it]`; `along` is positive when `to` lies ahead. */
-function steps(from: TvRect, to: TvRect, dir: TvDirection): [number, number] {
+/** The step from `from` to `to` as `[gap along the arrow, miss across it]`; the gap is `null` unless `to` lies ahead,
+ * that is, its near edge is not closer than the far edge of `from` (one pixel of slack). */
+function steps(from: TvRect, to: TvRect, dir: TvDirection): [number | null, number] {
   const a = centre(from);
   const b = centre(to);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (dir === "right") return [dx, Math.abs(dy)];
-  if (dir === "left") return [-dx, Math.abs(dy)];
-  return dir === "down" ? [dy, Math.abs(dx)] : [-dy, Math.abs(dx)];
+  const gap = (g: number): number | null => (g >= -1 ? Math.max(0, g) : null);
+  if (dir === "right") return [gap(to.left - from.right), Math.abs(b.y - a.y)];
+  if (dir === "left") return [gap(from.left - to.right), Math.abs(b.y - a.y)];
+  if (dir === "down") return [gap(to.top - from.bottom), Math.abs(b.x - a.x)];
+  return [gap(from.top - to.bottom), Math.abs(b.x - a.x)];
 }
 
 /** The index of the nearest rectangle in the direction, or `null` when none lies ahead. */
@@ -35,8 +36,9 @@ export function nearestInDirection(from: TvRect, others: TvRect[], dir: TvDirect
   let bestScore = Infinity;
   others.forEach((rect, i) => {
     const [along, across] = steps(from, rect, dir);
+    if (along === null) return;
     const score = along + CROSS_WEIGHT * across;
-    if (along > 0 && score < bestScore) {
+    if (score < bestScore) {
       best = i;
       bestScore = score;
     }
