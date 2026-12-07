@@ -3,13 +3,13 @@
 #![cfg(target_os = "linux")]
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use super::command::{
-    late_failure, linux_plan, pick_pkexec, run_outcome, window_outcome, ElevateError, Plan,
+    late_failure, linux_plan, pick_pkexec, run_outcome_stderr, window_outcome, ElevateError, Plan,
     PKEXEC_PATHS,
 };
 use super::late::LateRefusal;
@@ -39,14 +39,21 @@ pub(crate) fn run(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
 pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let status = Command::new(&plan.program).args(&plan.args).status();
-        let _ = tx.send(status);
+        let out = Command::new(&plan.program)
+            .args(&plan.args)
+            .stderr(Stdio::piped())
+            .output();
+        let _ = tx.send(out);
     });
-    let status = rx
+    let out = rx
         .recv()
         .map_err(|e| ElevateError::Os(std::io::Error::other(e)))?
         .map_err(ElevateError::Os)?;
-    run_outcome(status.code(), direct)
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    stderr
+        .lines()
+        .for_each(|line| tracing::info!("pkexec: {line}"));
+    run_outcome_stderr(out.status.code(), &stderr, direct)
 }
 
 #[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel

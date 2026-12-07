@@ -3,7 +3,7 @@
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
 import { computed, inject, onMounted, ref, watch } from "vue";
 import {
-  APPS_ADD, APPS_ADD_BY_NAME, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
+  APPS_ADD, APPS_ADD_BY_NAME, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_LINUX, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { detectOs } from "../browser-setup.ts";
@@ -22,7 +22,8 @@ const typed = ref("");
 const error = ref("");
 const picker = ref<HTMLInputElement | null>(null);
 const os = detectOs(typeof navigator === "undefined" ? "" : navigator.userAgent || "");
-const placeholder = os === "mac" ? APPS_INPUT_PLACEHOLDER_MAC : APPS_INPUT_PLACEHOLDER;
+const PLACEHOLDERS: Record<string, string> = { mac: APPS_INPUT_PLACEHOLDER_MAC, linux: APPS_INPUT_PLACEHOLDER_LINUX };
+const placeholder = PLACEHOLDERS[os] ?? APPS_INPUT_PLACEHOLDER;
 const installed = ref<InstalledApp[]>([]);
 const byName = ref(false);
 const pickable = computed(() => installed.value.length > 0 && !byName.value);
