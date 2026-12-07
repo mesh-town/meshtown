@@ -4,11 +4,11 @@
 
 use std::net::{IpAddr, SocketAddr};
 
-/// One row of a table: the local end and the owner.
-pub(super) struct Row {
+/// One row of a table: the local end and the owner (a process id, or a socket inode on Linux).
+pub(super) struct Row<Id = u32> {
     pub(super) addr: IpAddr,
     pub(super) port: u16,
-    pub(super) pid: u32,
+    pub(super) pid: Id,
 }
 
 /// An IPv4 address as a dual-stack socket sees it: `::ffff:a.b.c.d`.
@@ -35,9 +35,12 @@ fn rank(row: IpAddr, src: IpAddr) -> Option<u8> {
 /// their order. Rows of process 0 (connections in `TIME_WAIT` belong to nobody) are skipped. The best fit wins:
 /// the exact address (also as `::ffff:a.b.c.d`), then a wildcard of the source's own family, then `::` for an
 /// IPv4 source; among equals the first row.
-pub(super) fn pick_owner(src: SocketAddr, rows: &[Row]) -> Option<u32> {
+pub(super) fn pick_owner<Id: Copy + Default + PartialEq>(
+    src: SocketAddr,
+    rows: &[Row<Id>],
+) -> Option<Id> {
     rows.iter()
-        .filter(|r| r.port == src.port() && r.pid != 0)
+        .filter(|r| r.port == src.port() && r.pid != Id::default())
         .filter_map(|r| rank(r.addr, src.ip()).map(|rank| (rank, r.pid)))
         .min_by_key(|(rank, _)| *rank)
         .map(|(_, pid)| pid)
