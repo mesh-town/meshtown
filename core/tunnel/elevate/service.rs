@@ -1,4 +1,4 @@
-//! Windows (macOS: `service_mac`): the node asks the tunnel service (one for the machine, running with system rights) through its named
+//! Windows (macOS: `service_unix`): the node asks the tunnel service (one for the machine, running with system rights) through its named
 //! pipe instead of starting a helper with a UAC window each time. The window is shown once, to install the
 //! service. What decides the next move is pure and tested on every host; the system calls are in `service_sys`.
 
@@ -199,7 +199,7 @@ impl Elevate for ServiceStart {
 pub(crate) use super::service_sys::{ask, Sys};
 
 #[cfg(target_os = "macos")]
-pub(crate) use super::service_mac_sys::{ask, Sys};
+pub(crate) use super::service_unix_sys::{ask, Sys};
 
 /// Sends `line` (a `start`) to the service, installing it with one password or UAC window when it is not there
 /// (or, on macOS, is old), and waits for it to come up. Runs on a thread of its own (`spawn_blocking`), so it may

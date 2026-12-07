@@ -1,4 +1,4 @@
-//! The system calls of `service_mac`: the socket, the peer's credentials, `launchctl`, the install window.
+//! The system calls of `service_unix`: the socket, the peer's credentials, the daemon manager, the install window.
 
 #![cfg(target_os = "macos")]
 
@@ -13,9 +13,12 @@ use tokio::net::UnixStream;
 
 use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
-use super::service_mac::{answer_of, classify, refusal, Answer, Peer, Raw};
+use super::service_unix::{answer_of, classify, refusal, Answer, Peer, Raw};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{LABEL, MAX_REQUEST, PLIST, SOCKET};
+
+/// The file of the daemon on disk: the property list on macOS.
+const UNIT_FILE: &str = PLIST;
 
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
 const EXCHANGE: Duration = Duration::from_secs(5);
@@ -94,7 +97,8 @@ async fn status_of(stream: UnixStream) -> Answer {
     }
 }
 
-fn launchctl_loaded() -> bool {
+/// The daemon manager lists the daemon as loaded (`launchctl print`).
+fn daemon_loaded() -> bool {
     Command::new("/bin/launchctl")
         .args(["print", &format!("system/{LABEL}")])
         .stdout(Stdio::null())
@@ -122,13 +126,9 @@ impl Machine for Sys {
     fn look(&mut self) -> (PipeOpen, ServiceState) {
         let peer = self.handle.block_on(peer());
         let missing = peer == Peer::Missing;
-        let loaded = missing && launchctl_loaded();
-        let plist = missing && Path::new(PLIST).exists();
-        classify(Raw {
-            peer,
-            loaded,
-            plist,
-        })
+        let loaded = missing && daemon_loaded();
+        let unit = missing && Path::new(UNIT_FILE).exists();
+        classify(Raw { peer, loaded, unit })
     }
 
     fn send(&mut self, line: &str) -> Result<(), ElevateError> {

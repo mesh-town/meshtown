@@ -124,6 +124,8 @@ async fn execute(
         CliCommand::Access(args) => crate::cli::commands::access::run(args, g).await,
         // group: config
         CliCommand::Config(args) => crate::cli::commands::config::run(args, g).await,
+        // group: vpn
+        CliCommand::Vpn(args) => crate::cli::commands::vpn::run(args, g).await,
         // group: member
         CliCommand::Member(args) => crate::cli::commands::member::run(args, g).await,
         // group: network

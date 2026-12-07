@@ -14,6 +14,8 @@ mod path;
 mod set;
 
 pub(crate) use cmd::{ConfigArgs, ConfigCmd};
+pub(crate) use file::{body, place};
+pub(crate) use set::{refusal, write_field};
 
 use crate::cli::args::Globals;
 

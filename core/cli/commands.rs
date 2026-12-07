@@ -35,6 +35,8 @@ mod run_nokey;
 mod run_set;
 pub(crate) mod status;
 pub(crate) mod stop;
+// group: vpn
+pub(crate) mod vpn;
 pub(crate) use invite::InviteArgs;
 pub(crate) use join::JoinArgs;
 pub(crate) use leave::LeaveArgs;
