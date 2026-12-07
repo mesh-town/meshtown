@@ -163,6 +163,8 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         let done = tokio::select! {
             done = &mut task => done,
             _ = self.shared.wish_off() => {
+                // The password window is closed; the start then ends with a refusal in `orphan`.
+                self.elevate.cancel_prompt();
                 self.lock().orphan = Some(Orphan::pending(task, session.clone()));
                 return Err(WITHDRAWN.into());
             }

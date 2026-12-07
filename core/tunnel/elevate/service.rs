@@ -193,6 +193,11 @@ impl Elevate for ServiceStart {
     fn restores(&self) -> bool {
         false
     }
+
+    #[cfg(target_os = "linux")]
+    fn cancel_prompt(&self) -> bool {
+        super::linux::cancel_prompt()
+    }
 }
 
 #[cfg(windows)]

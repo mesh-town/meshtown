@@ -170,6 +170,7 @@ fn run_outcome_maps_codes() {
 #[cfg(target_os = "linux")]
 #[test]
 fn run_waits_and_maps_refusal() {
+    let _serial = serial();
     use super::command::Plan;
     let sh = |code: i32| Plan {
         program: "sh".into(),
@@ -195,6 +196,7 @@ fn run_waits_and_maps_refusal() {
 #[cfg(target_os = "linux")]
 #[test]
 fn run_plan_127_reads_stderr() {
+    let _serial = serial();
     use super::command::Plan;
     let sh = |script: &str| Plan {
         program: "sh".into(),
@@ -209,4 +211,37 @@ fn run_plan_127_reads_stderr() {
         super::linux::run_plan(sh("exit 127"), false),
         Err(ElevateError::NotAccepted)
     ));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancel_prompt_kills_waiting_pkexec() {
+    let _serial = serial();
+    use super::command::{ElevateError, Plan};
+    let plan = Plan {
+        program: "sh".into(),
+        // `exec`: one process, as `pkexec` is; a child of `sh` would keep stderr open after the kill.
+        args: vec!["-c".into(), "exec sleep 30".into()],
+    };
+    let runner = std::thread::spawn(move || super::linux::run_plan(plan, false));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let start = std::time::Instant::now();
+    assert!(super::linux::cancel_prompt());
+    let result = runner.join().unwrap();
+    assert!(matches!(result, Err(ElevateError::Refused)), "{result:?}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancel_prompt_without_prompt_is_false() {
+    let _serial = serial();
+    assert!(!super::linux::cancel_prompt());
+}
+
+/// The slot of the waiting `pkexec` is one per process: the tests that use it run one at a time.
+#[cfg(target_os = "linux")]
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }

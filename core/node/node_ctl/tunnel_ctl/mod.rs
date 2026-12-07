@@ -48,6 +48,9 @@ mod no_restore_tests;
 #[path = "node_rebind_tests.rs"]
 mod node_rebind_tests;
 #[cfg(test)]
+#[path = "orphan_cancel_tests.rs"]
+mod orphan_cancel_tests;
+#[cfg(test)]
 #[path = "orphan_late_tests.rs"]
 mod orphan_late_tests;
 #[cfg(test)]
