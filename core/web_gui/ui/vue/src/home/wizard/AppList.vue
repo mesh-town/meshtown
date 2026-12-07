@@ -27,7 +27,7 @@ const installed = ref<InstalledApp[]>([]);
 const byName = ref(false);
 const pickable = computed(() => installed.value.length > 0 && !byName.value);
 onMounted(async () => {
-  if (os === "mac") installed.value = await fetchInstalledApps();
+  installed.value = await fetchInstalledApps();
 });
 const pid = (id: string): string => props.idPrefix + id;
 const ready = computed(() => !only.value || list.value.length > 0);

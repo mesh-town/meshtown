@@ -1,5 +1,5 @@
-//! `GET /api/apps/installed`: the applications installed on this computer, for the app picker. Only macOS lists any;
-//! elsewhere (and in builds without the `tunnel` feature) the list is empty.
+//! `GET /api/apps/installed`: the applications installed on this computer, for the app picker. macOS and Linux list
+//! some; elsewhere (and in builds without the `tunnel` feature) the list is empty.
 
 use axum::response::{IntoResponse, Response};
 use serde_json::{json, Value};
