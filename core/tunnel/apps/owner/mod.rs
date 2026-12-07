@@ -1,4 +1,4 @@
-//! The owner of a connection: the program behind a local address and port. Windows and macOS; elsewhere nobody is found.
+//! The owner of a connection: the program behind a local address and port. Windows, macOS and Linux; elsewhere nobody is found.
 
 use std::net::SocketAddr;
 
@@ -6,6 +6,8 @@ use tun2proxy::Proto;
 
 use super::OwnerLookup;
 
+#[cfg(any(target_os = "linux", test))]
+mod linux_table;
 #[cfg(target_os = "macos")]
 mod mac_image;
 #[cfg(target_os = "macos")]
@@ -41,7 +43,14 @@ impl OwnerLookup for SystemOwners {
     }
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "linux")]
+impl OwnerLookup for SystemOwners {
+    fn image_of(&self, src: SocketAddr, proto: Proto) -> Option<String> {
+        linux_table::image_of(std::path::Path::new("/proc"), src, proto)
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 impl OwnerLookup for SystemOwners {
     fn image_of(&self, _src: SocketAddr, _proto: Proto) -> Option<String> {
         None
