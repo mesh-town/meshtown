@@ -65,6 +65,14 @@ pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
     run_outcome_stderr(code, &stderr, direct)
 }
 
+/// Empties the slot, unless another run has put its own child there since.
+fn clear_slot(child: &Arc<Mutex<Child>>) {
+    let mut slot = prompt_slot();
+    if slot.as_ref().is_some_and(|held| Arc::ptr_eq(held, child)) {
+        *slot = None;
+    }
+}
+
 /// Starts the child, keeps it in `PROMPT` while it runs, and returns its exit code and stderr.
 fn run_child(plan: &Plan) -> std::io::Result<(Option<i32>, String)> {
     let mut child = Command::new(&plan.program)
@@ -84,7 +92,7 @@ fn run_child(plan: &Plan) -> std::io::Result<(Option<i32>, String)> {
     let child = Arc::new(Mutex::new(child));
     *prompt_slot() = Some(child.clone());
     let code = wait_child(&child);
-    *prompt_slot() = None;
+    clear_slot(&child);
     let stderr = reader.join().unwrap_or_default();
     Ok((code?, stderr))
 }
