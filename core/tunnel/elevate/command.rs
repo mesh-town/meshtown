@@ -15,6 +15,8 @@ pub(crate) enum ElevateError {
     Refused,
     /// Nothing to ask with: no `pkexec`, no polkit agent, no `osascript`.
     NoAgent,
+    /// `pkexec` ran, but the administrator password was wrong or not allowed.
+    NotAccepted,
     Os(io::Error),
 }
 
@@ -23,6 +25,7 @@ impl fmt::Display for ElevateError {
         match self {
             Self::Refused => f.write_str("the administrator prompt was refused"),
             Self::NoAgent => f.write_str("no way to ask for administrator rights"),
+            Self::NotAccepted => f.write_str("the administrator password was not accepted"),
             Self::Os(e) => write!(f, "cannot start the helper: {e}"),
         }
     }
@@ -114,6 +117,34 @@ pub(crate) fn pkexec_failure(code: Option<i32>) -> Option<ElevateError> {
         Some(126) => Some(ElevateError::Refused),
         Some(127) => Some(ElevateError::NoAgent),
         _ => None,
+    }
+}
+
+/// `pkexec` ends with 127 both without an agent and after a wrong password; only its message tells them apart.
+pub(crate) fn pkexec_127(stderr: &str) -> ElevateError {
+    match stderr.contains("No authentication agent") {
+        true => ElevateError::NoAgent,
+        false => ElevateError::NotAccepted,
+    }
+}
+
+/// Like `pkexec_failure`, with the text `pkexec` wrote to stderr.
+pub(crate) fn pkexec_failure_stderr(code: Option<i32>, stderr: &str) -> Option<ElevateError> {
+    match code {
+        Some(127) => Some(pkexec_127(stderr)),
+        _ => pkexec_failure(code),
+    }
+}
+
+/// Like `run_outcome`, with the text `pkexec` wrote to stderr.
+pub(crate) fn run_outcome_stderr(
+    code: Option<i32>,
+    stderr: &str,
+    direct: bool,
+) -> Result<(), ElevateError> {
+    match (direct, code) {
+        (false, Some(127)) => Err(pkexec_127(stderr)),
+        _ => run_outcome(code, direct),
     }
 }
 

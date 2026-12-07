@@ -108,6 +108,7 @@ export const APPS_ALL = "All apps";
 export const APPS_INPUT_LABEL = "App name or full path";
 export const APPS_INPUT_PLACEHOLDER = "chatapp.exe";
 export const APPS_INPUT_PLACEHOLDER_MAC = "Chat App.app";
+export const APPS_INPUT_PLACEHOLDER_LINUX = "firefox";
 export const APPS_ADD = "Add";
 export const APPS_FIND_LABEL = "Find an app";
 export const APPS_FIND_NONE = "No installed app matches your search.";

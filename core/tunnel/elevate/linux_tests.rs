@@ -187,6 +187,26 @@ fn run_waits_and_maps_refusal() {
     ));
     assert!(matches!(
         super::linux::run_plan(sh(127), false),
+        Err(ElevateError::NotAccepted)
+    ));
+}
+
+/// Linux only: the text of `pkexec` tells no agent from a wrong password.
+#[cfg(target_os = "linux")]
+#[test]
+fn run_plan_127_reads_stderr() {
+    use super::command::Plan;
+    let sh = |script: &str| Plan {
+        program: "sh".into(),
+        args: vec!["-c".into(), script.into()],
+    };
+    let none = sh("echo \"No authentication agent found.\" >&2; exit 127");
+    assert!(matches!(
+        super::linux::run_plan(none, false),
         Err(ElevateError::NoAgent)
+    ));
+    assert!(matches!(
+        super::linux::run_plan(sh("exit 127"), false),
+        Err(ElevateError::NotAccepted)
     ));
 }

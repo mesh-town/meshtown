@@ -12,6 +12,7 @@ import { h } from "vue";
 vi.mock("../../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
 const WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const LINUX_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0";
 const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const setUa = (value) => Object.defineProperty(navigator, "userAgent", { value, configurable: true });
 
@@ -75,6 +76,8 @@ describe("AppList", () => {
     win.wrapper.unmount();
     setUa(MAC_UA);
     expect(mountWith(AppList, undefined, "selected").wrapper.get("#app-name").attributes("placeholder")).toBe("Chat App.app");
+    setUa(LINUX_UA);
+    expect(mountWith(AppList, undefined, "selected").wrapper.get("#app-name").attributes("placeholder")).toBe("firefox");
   });
 
   it("removes_a_row", async () => {

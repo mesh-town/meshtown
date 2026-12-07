@@ -280,3 +280,37 @@ fn pkexec_is_taken_from_fixed_paths_only() {
     );
     assert_eq!(pick_pkexec(&PKEXEC_PATHS, |_| false), None);
 }
+
+#[test]
+fn pkexec_127_without_agent_is_no_agent() {
+    let text = "Error executing command as another user: No authentication agent found.";
+    assert!(matches!(
+        pkexec_failure_stderr(Some(127), text),
+        Some(ElevateError::NoAgent)
+    ));
+}
+
+#[test]
+fn pkexec_127_otherwise_is_not_accepted() {
+    let text = "Error executing command as another user: Not authorized";
+    assert!(matches!(
+        pkexec_failure_stderr(Some(127), text),
+        Some(ElevateError::NotAccepted)
+    ));
+    assert_eq!(
+        ElevateError::NotAccepted.to_string(),
+        "the administrator password was not accepted"
+    );
+}
+
+#[test]
+fn pkexec_126_is_refused() {
+    assert!(matches!(
+        pkexec_failure_stderr(Some(126), "Not authorized"),
+        Some(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        run_outcome_stderr(Some(127), "Not authorized", true),
+        Err(ElevateError::Os(_))
+    ));
+}
