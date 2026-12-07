@@ -1,0 +1,37 @@
+use super::*;
+
+fn ip(text: &str) -> IpAddr {
+    text.parse().unwrap()
+}
+
+#[test]
+fn parses_nameserver_lines() {
+    let text = "# comment\n; other\nnameserver 192.0.2.1\n  nameserver   2001:db8::1  \n\
+        nameserver 192.0.2.2 # tail\nnameserver foo\nnameserver\nsearch lan\n\
+        nameserver fe80::1%eth0\nnameservers 192.0.2.9\n";
+    assert_eq!(
+        parse_nameservers(text),
+        [
+            ip("192.0.2.1"),
+            ip("2001:db8::1"),
+            ip("192.0.2.2"),
+            ip("fe80::1")
+        ]
+    );
+}
+
+#[test]
+fn merge_joins_files_without_repeats() {
+    let a = Some("nameserver 127.0.0.53\n".to_string());
+    let b = Some("nameserver 192.0.2.1\nnameserver 127.0.0.53\n".to_string());
+    assert_eq!(
+        merge(&[a, None, b]),
+        Some(vec![ip("127.0.0.53"), ip("192.0.2.1")])
+    );
+}
+
+#[test]
+fn merge_without_servers_is_unknown() {
+    assert_eq!(merge(&[None, None]), None);
+    assert_eq!(merge(&[Some("search lan\n".to_string())]), None);
+}

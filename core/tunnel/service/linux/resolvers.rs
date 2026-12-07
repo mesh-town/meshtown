@@ -1,0 +1,52 @@
+//! The DNS servers of the system, as the wall needs them: the lines `nameserver <ip>` of `resolv.conf`.
+
+use std::net::IpAddr;
+
+/// The files with the servers: the resolver file, and the one with the servers `systemd-resolved` asks.
+#[cfg(target_os = "linux")]
+const FILES: [&str; 2] = ["/etc/resolv.conf", "/run/systemd/resolve/resolv.conf"];
+
+/// The address of one `nameserver` line; the comment, the zone (`%iface`) and unusable text are dropped.
+fn nameserver(line: &str) -> Option<IpAddr> {
+    let code = line.split(['#', ';']).next().unwrap_or_default();
+    let mut words = code.split_whitespace();
+    let (key, value) = (words.next()?, words.next()?);
+    let bare = value.split('%').next().unwrap_or_default();
+    (key == "nameserver").then(|| bare.parse().ok())?
+}
+
+/// The servers named in the text of a `resolv.conf`, in order.
+pub(super) fn parse_nameservers(text: &str) -> Vec<IpAddr> {
+    text.lines().filter_map(nameserver).collect()
+}
+
+/// The servers of all the texts, each once. No text at all (none could be read) or no server: `None`.
+pub(super) fn merge(texts: &[Option<String>]) -> Option<Vec<IpAddr>> {
+    let mut all: Vec<IpAddr> = Vec::new();
+    for ip in texts.iter().flatten().flat_map(|t| parse_nameservers(t)) {
+        if !all.contains(&ip) {
+            all.push(ip);
+        }
+    }
+    (!all.is_empty()).then_some(all)
+}
+
+/// The servers of the system, or `None` (with a warning) when no file shows any.
+#[cfg(target_os = "linux")]
+pub(super) fn system_servers() -> Option<Vec<IpAddr>> {
+    let texts: Vec<Option<String>> = FILES
+        .iter()
+        .map(|f| std::fs::read_to_string(f).ok())
+        .collect();
+    let servers = merge(&texts);
+    if servers.is_none() {
+        tracing::warn!(
+            "cannot read the DNS servers of the system; name lookups may go to any address"
+        );
+    }
+    servers
+}
+
+#[cfg(test)]
+#[path = "resolvers_tests.rs"]
+mod tests;
