@@ -73,11 +73,15 @@ fn parse_uid(text: &str) -> anyhow::Result<u32> {
     }
 }
 
-/// Installs the service for the user `user` (a user id) and waits for its socket; `unit` is the text of the file
-/// of the service. The running service is left
+/// Installs the service for the user `user` (a user id) and waits for its socket; `unit` makes the text of the file
+/// of the service from the path of the service program. The running service is left
 /// alone when the program is the same and the user is already let in; a new user only joins the list, which the
 /// service reads at every connection.
-pub(crate) fn install_with(env: &mut impl Env, user: &str, unit: &str) -> anyhow::Result<()> {
+pub(crate) fn install_with(
+    env: &mut impl Env,
+    user: &str,
+    unit: impl Fn(&str) -> String,
+) -> anyhow::Result<()> {
     let uid = parse_uid(user)?.to_string();
     let exe = env.exe()?;
     let loaded = env.loaded()?;
@@ -91,7 +95,7 @@ pub(crate) fn install_with(env: &mut impl Env, user: &str, unit: &str) -> anyhow
     if !same {
         env.copy_helper(&exe)?;
     }
-    env.write_unit(unit)?;
+    env.write_unit(&unit(HELPER))?;
     match same && loaded {
         true => Ok(()),
         false => restart(env),

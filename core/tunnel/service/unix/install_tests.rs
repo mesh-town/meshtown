@@ -12,7 +12,7 @@ const TOP: &str = "/Library/Application Support";
 const TOP: &str = "/var/lib";
 
 fn install(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
-    install_with(env, user, &format!("unit of {HELPER}"))
+    install_with(env, user, |helper| format!("unit of {helper}"))
 }
 
 /// A stand-in that records what changed the system; the questions it answers are not recorded.
@@ -22,6 +22,9 @@ struct Fake {
     loaded: bool,
     users: Vec<String>,
     dns_fails: bool,
+    exe: String,
+    unit: String,
+    copied_from: String,
     calls: Vec<String>,
 }
 
@@ -33,6 +36,9 @@ impl Fake {
             loaded,
             users: users.iter().map(|u| u.to_string()).collect(),
             dns_fails: false,
+            exe: "/Applications/meshtown".to_string(),
+            unit: String::new(),
+            copied_from: String::new(),
             calls: Vec::new(),
         }
     }
@@ -48,7 +54,7 @@ impl Env for Fake {
         self.root
     }
     fn exe(&self) -> anyhow::Result<String> {
-        Ok("/Applications/meshtown".to_string())
+        Ok(self.exe.clone())
     }
     fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()> {
         self.note(&format!("admin {}", argv.join(" ")))
@@ -65,11 +71,13 @@ impl Env for Fake {
     fn helper_is(&mut self, _exe: &str) -> anyhow::Result<bool> {
         Ok(self.same)
     }
-    fn copy_helper(&mut self, _exe: &str) -> anyhow::Result<()> {
+    fn copy_helper(&mut self, exe: &str) -> anyhow::Result<()> {
+        self.copied_from = exe.to_string();
         self.note("copy 0755")
     }
     fn write_unit(&mut self, text: &str) -> anyhow::Result<()> {
         assert!(text.contains(HELPER));
+        self.unit = text.to_string();
         self.note("unit 0644")
     }
     fn loaded(&mut self) -> anyhow::Result<bool> {
@@ -213,6 +221,18 @@ fn data_dirs_are_secured_with_their_parents() {
 fn secured_dirs_linux_is_data_only() {
     let want = ["/var/lib/meshtown-tunnel"];
     assert_eq!(secured_dirs("/var/lib/meshtown-tunnel", "/var/lib"), want);
+}
+
+/// The unit starts the copy of the program, not the program the user ran (it may be outside the system folders).
+#[test]
+fn unit_runs_the_copy_not_the_program() {
+    let exe = "/opt/user-bin/meshtown";
+    let mut env = Fake::new(false, false, &[]);
+    env.exe = exe.to_string();
+    install(&mut env, "501").unwrap();
+    assert_eq!(env.unit, format!("unit of {HELPER}"));
+    assert!(!env.unit.contains(exe), "{}", env.unit);
+    assert_eq!(env.copied_from, exe);
 }
 
 #[test]

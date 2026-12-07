@@ -109,3 +109,7 @@ pub(in crate::tunnel::service) fn wait_for_socket(
     }
     anyhow::bail!("the service did not come up in {} s", limit.as_secs())
 }
+
+#[cfg(test)]
+#[path = "sys_files_tests.rs"]
+mod tests;
