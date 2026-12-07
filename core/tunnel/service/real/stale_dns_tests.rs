@@ -4,8 +4,8 @@ use std::sync::mpsc::channel;
 use std::sync::Mutex;
 
 use super::{restore_stale_in, start_in, Retry};
-use crate::tunnel::service::real::macos::tests::{dir, memo, read_back};
-use crate::tunnel::service::real::macos::{adopt_or_backup, write_file, DNS_FILE};
+use crate::tunnel::service::real::unix_files::tests::{dir, memo, read_back};
+use crate::tunnel::service::real::unix_files::{adopt_or_backup, write_file, DNS_FILE};
 use crate::tunnel::state::{DnsBackup, ServiceDns};
 
 #[test]

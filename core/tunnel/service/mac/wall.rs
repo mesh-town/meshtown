@@ -221,11 +221,11 @@ impl<P: Pf + Held> Wall<P> {
 
 impl Held for sys::SysPf {
     fn start(&self, hold: &Hold, tun: &str) {
-        blocking(|| super::held::start(hold, tun));
+        blocking(|| crate::tunnel::service::unix::held::start(hold, tun));
     }
 
     fn stop(&self) -> anyhow::Result<()> {
-        blocking(super::held::stop)
+        blocking(crate::tunnel::service::unix::held::stop)
     }
 }
 

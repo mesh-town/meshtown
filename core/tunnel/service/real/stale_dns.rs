@@ -6,8 +6,8 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 use super::dns_copy::without_tunnel;
-use super::macos::{erase_mark, DNS_FILE, START_GATE, TUNNEL_STARTED};
 use super::state_dns;
+use super::unix_files::{erase_mark, DNS_FILE, START_GATE, TUNNEL_STARTED};
 use crate::tunnel::dns;
 use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::state::DnsBackup;

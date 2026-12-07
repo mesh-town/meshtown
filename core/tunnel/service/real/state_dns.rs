@@ -11,7 +11,7 @@ use crate::tunnel::dns;
 use crate::tunnel::state::DnsBackup;
 
 use super::dns_copy::without_tunnel;
-use super::macos::{START_GATE, TUNNEL_STARTED};
+use super::unix_files::{START_GATE, TUNNEL_STARTED};
 use super::TUN_GATEWAY;
 use crate::tunnel::service::mac::scutil;
 const KEY_PREFIX: &str = "State:/Network/Service/";

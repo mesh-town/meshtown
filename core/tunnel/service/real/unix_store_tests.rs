@@ -1,6 +1,6 @@
-use super::{store, HOLD_FILE};
+use super::store::{self, HOLD_FILE};
 use crate::tunnel::service::hold::Hold;
-use crate::tunnel::service::real::macos::tests::{dir, hold};
+use crate::tunnel::service::real::unix_files::tests::{dir, hold};
 
 #[test]
 fn hold_file_roundtrip() {

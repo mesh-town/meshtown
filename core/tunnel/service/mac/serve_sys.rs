@@ -12,7 +12,7 @@ use crate::tunnel::state::remove_if_there;
 const SOCKET_MODE: u32 = 0o666;
 
 /// The socket at `path`: a file left by an earlier run is removed first; anybody may connect.
-pub(super) fn bind(path: &Path) -> std::io::Result<UnixListener> {
+pub(in crate::tunnel::service) fn bind(path: &Path) -> std::io::Result<UnixListener> {
     remove_if_there(path)?;
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(SOCKET_MODE))?;
@@ -20,7 +20,7 @@ pub(super) fn bind(path: &Path) -> std::io::Result<UnixListener> {
 }
 
 /// The user and the process at the other end of the connection; none if the system cannot say.
-pub(super) fn peer(stream: &UnixStream) -> Option<(u32, u32)> {
+pub(in crate::tunnel::service) fn peer(stream: &UnixStream) -> Option<(u32, u32)> {
     let fd = stream.as_raw_fd();
     let (mut uid, mut gid) = (0 as libc::uid_t, 0 as libc::gid_t);
     // SAFETY: `fd` is the open socket of `stream`; the out pointers are valid for the call.

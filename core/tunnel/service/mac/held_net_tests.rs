@@ -1,3 +1,5 @@
+use std::net::IpAddr;
+
 use super::*;
 
 const SHOWN: &str = "<dictionary> {\n  PrimaryInterface : en0\n  PrimaryService : 4D0C\n  Router : 192.168.1.1\n}\n";

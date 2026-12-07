@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::*;
-use crate::tunnel::service::real::macos::write_file;
+use crate::tunnel::service::real::unix_files::write_file;
 use crate::tunnel::state::ServiceDns;
 
 const SHORT: Duration = Duration::from_millis(10);

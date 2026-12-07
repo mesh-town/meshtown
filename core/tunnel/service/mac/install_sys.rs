@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::Context;
 
-use super::Env;
 use crate::cli::exit::UsageError;
 use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
+use crate::tunnel::service::unix::install::{parse_users, secured_dirs, Env};
 use crate::tunnel::state::{create_new, remove_if_there};
 
 const LAUNCHCTL: &str = "/bin/launchctl";
@@ -101,14 +101,14 @@ impl Env for Sys {
     }
 
     fn make_data_dir(&mut self) -> anyhow::Result<()> {
-        for dir in super::secured_dirs(DATA) {
+        for dir in secured_dirs(DATA, super::TOP) {
             secure_dir(&dir)?;
         }
         Ok(())
     }
 
     fn users(&mut self) -> anyhow::Result<Vec<String>> {
-        super::parse_users(fs::read_to_string(format!("{DATA}/users")))
+        parse_users(fs::read_to_string(format!("{DATA}/users")))
     }
 
     fn set_users(&mut self, users: &[String]) -> anyhow::Result<()> {
@@ -125,7 +125,7 @@ impl Env for Sys {
         put(HELPER, &mut src, 0o755)
     }
 
-    fn write_plist(&mut self, text: &str) -> anyhow::Result<()> {
+    fn write_unit(&mut self, text: &str) -> anyhow::Result<()> {
         put(PLIST, &mut text.as_bytes(), 0o644)
     }
 
@@ -133,7 +133,7 @@ impl Env for Sys {
         launchctl(&["print", &format!("system/{LABEL}")])
     }
 
-    fn bootout(&mut self) -> anyhow::Result<()> {
+    fn unload(&mut self) -> anyhow::Result<()> {
         let done = launchctl(&["bootout", &format!("system/{LABEL}")])?;
         anyhow::ensure!(
             done || !self.loaded()?,
@@ -142,7 +142,7 @@ impl Env for Sys {
         Ok(remove_if_there(Path::new(SOCKET))?)
     }
 
-    fn bootstrap(&mut self) -> anyhow::Result<()> {
+    fn load(&mut self) -> anyhow::Result<()> {
         let done = launchctl(&["bootstrap", "system", PLIST])?;
         anyhow::ensure!(done, "launchctl could not load the service");
         Ok(())
@@ -164,7 +164,7 @@ impl Env for Sys {
     }
 
     fn put_dns_back(&mut self) -> anyhow::Result<()> {
-        use crate::tunnel::service::real::{macos::DNS_FILE, state_dns};
+        use crate::tunnel::service::real::{state_dns, unix_files::DNS_FILE};
         let saved = fs::read_to_string(Path::new(DATA).join(DNS_FILE));
         let saved = saved.ok().and_then(|t| serde_json::from_str(&t).ok());
         state_dns::dns_back(saved, state_dns::put_dns, state_dns::heal)

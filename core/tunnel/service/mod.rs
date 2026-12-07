@@ -32,5 +32,7 @@ pub(crate) mod scan;
 #[cfg(windows)]
 mod scm;
 pub(crate) mod session;
+#[cfg(target_os = "macos")]
+pub(in crate::tunnel) mod unix;
 
 pub(crate) use command::run_command;
