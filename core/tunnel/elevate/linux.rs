@@ -41,6 +41,8 @@ pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
     std::thread::spawn(move || {
         let out = Command::new(&plan.program)
             .args(&plan.args)
+            // English text from `pkexec`, so `No authentication agent` is found in any system language.
+            .env("LC_ALL", "C")
             .stderr(Stdio::piped())
             .output();
         let _ = tx.send(out);
