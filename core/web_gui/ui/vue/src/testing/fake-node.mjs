@@ -35,6 +35,8 @@ const BUILTIN = {
   "POST /api/actions/restart": (node) => spec(restartNode(node)),
   // The browser check runs on every page that applies; the fake node has no probe proxy, so the answer is "unknown".
   "GET /api/browser-probe": () => reply(200, {}),
+  // The app picker asks on every page that lists apps; the fake node has none installed.
+  "GET /api/apps/installed": () => reply(200, { apps: [] }),
   "GET /api/log": (node, _body, query) => logReply(node, query),
   // A node of an older version has no member list: the page asks anyway and must live with the 404.
   // A test that wants the list sets `node.routes["GET /api/members"]` (and the `POST /api/members/<action>` routes).

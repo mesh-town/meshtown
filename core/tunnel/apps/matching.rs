@@ -14,6 +14,8 @@ enum Entry {
     Path(String),
     /// A bundle (`Some App.app`, or its full path): any program inside it, helpers included.
     Bundle(String),
+    /// A folder (the line ends with `/`): any program below it.
+    Folder(String),
 }
 
 /// The text of a path in one spelling: lower case, `\` for separators.
@@ -45,7 +47,9 @@ impl AppList {
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
             .map(normal)
             .map(|l| {
-                if l.ends_with(".app") {
+                if l.ends_with('\\') {
+                    Entry::Folder(l)
+                } else if l.ends_with(".app") {
                     Entry::Bundle(l)
                 } else if l.contains('\\') {
                     Entry::Path(l)
@@ -60,7 +64,9 @@ impl AppList {
     /// The entries as lines, in the spelling `parse` reads back.
     pub(crate) fn lines(&self) -> Vec<String> {
         let text = |entry: &Entry| match entry {
-            Entry::Name(text) | Entry::Path(text) | Entry::Bundle(text) => text.clone(),
+            Entry::Name(text) | Entry::Path(text) | Entry::Bundle(text) | Entry::Folder(text) => {
+                text.clone()
+            }
         };
         self.entries.iter().map(text).collect()
     }
@@ -80,6 +86,7 @@ impl AppList {
             Entry::Name(name) => file_name(&image) == name,
             Entry::Path(path) => &image == path,
             Entry::Bundle(bundle) => in_bundle(&image, bundle),
+            Entry::Folder(folder) => image.starts_with(folder.as_str()),
         })
     }
 }

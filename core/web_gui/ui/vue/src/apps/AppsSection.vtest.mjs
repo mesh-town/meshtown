@@ -61,7 +61,7 @@ describe("AppsSection", () => {
     const { wrapper } = mountWith(undefined, true);
     await wrapper.get("#apps-only").setValue(true);
     await flushPromises();
-    expect(api).not.toHaveBeenCalled();
+    expect(api.mock.calls.filter((c) => c[0] !== "GET")).toEqual([]);
     expect(wrapper.get("#app-need-one").text()).toBe("Add an app, or choose All apps");
   });
 

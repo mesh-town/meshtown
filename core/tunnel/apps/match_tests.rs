@@ -73,3 +73,13 @@ fn bundle_full_path_matches_inside() {
     assert!(!apps.sends("/Applications/Google Chrome.app.bak/Contents/MacOS/x"));
     assert!(!apps.sends("/Other/Google Chrome.app/Contents/MacOS/x"));
 }
+
+#[test]
+fn folder_entry_matches_program_below() {
+    let apps = list("/opt/google/chrome/\n");
+    assert!(apps.sends("/opt/google/chrome/chrome"));
+    assert!(apps.sends("/opt/google/chrome/nested/helper"));
+    assert!(!apps.sends("/opt/google/chromium/x"));
+    assert!(!apps.sends("/opt/google/chrome"));
+    assert_eq!(apps.lines().len(), 1);
+}
