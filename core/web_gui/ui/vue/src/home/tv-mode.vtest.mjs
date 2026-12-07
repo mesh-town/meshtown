@@ -1,5 +1,5 @@
 /* TV mode of the page (user agent with `MeshTownTV`): no scan button, the wizard names the left panel,
- * an arrow on an exit radio moves the focus and does not pick the exit. */
+ * an arrow on an exit tile moves the focus and does not pick the exit. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -50,22 +50,42 @@ describe("TV mode", () => {
     unmountWizard(mounted);
   });
 
-  it("an arrow on an exit radio does not pick the exit", async () => {
+  it("tiles take the focus and the radios do not, on a TV only", async () => {
+    for (const [ua, tv] of [[TV_UA, true], [APP_UA, false]]) {
+      setUa(ua);
+      const mounted = mountSection(ExitCard, { state: baseState() });
+      await flushPromises();
+      const tiles = mounted.wrapper.findAll("label.exit-tile");
+      expect(tiles.length).toBeGreaterThan(1);
+      for (const tile of tiles) {
+        expect(tile.attributes("tabindex")).toBe(tv ? "0" : undefined);
+        expect(tile.get("input").attributes("tabindex")).toBe(tv ? "-1" : undefined);
+      }
+      mounted.wrapper.unmount();
+    }
+  });
+
+  it("Enter on a tile picks its exit and an arrow does not", async () => {
     setUa(TV_UA);
     const mounted = mountSection(ExitCard, { state: baseState() });
     wrapper = mounted.wrapper;
     await flushPromises();
-    api.mockClear();
     const radio = wrapper.get(`input.exit-choice[data-id="${PEER_FULL}"]`);
     const direct = wrapper.get("#exit-direct");
-    for (const key of ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"]) {
+    const press = (tile, key) => {
       const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      direct.element.dispatchEvent(event);
-      expect(event.defaultPrevented, key).toBe(true);
-    }
+      tile.dispatchEvent(event);
+      return event;
+    };
+    const directTile = direct.element.closest("label");
+    const radioTile = radio.element.closest("label");
+    api.mockClear();
+    for (const key of ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"]) expect(press(directTile, key).defaultPrevented, key).toBe(true);
     await flushPromises();
     expect(direct.element.checked).toBe(true);
-    expect(radio.element.checked).toBe(false);
     expect(api).not.toHaveBeenCalled();
+    press(radioTile, "Enter");
+    await flushPromises();
+    expect(api).toHaveBeenCalled();
   });
 });

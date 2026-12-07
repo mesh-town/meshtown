@@ -1,6 +1,5 @@
-/* Remote-control arrows on the exit radios (TV page only). In Chromium an arrow inside a radio group picks the
- * neighbour radio. On a TV that would change the exit while the focus only passes. So the arrow moves the focus
- * to the nearest focusable element in its direction, and only OK/Enter (a click) picks. */
+/* Remote-control keys on the exit tiles (TV page only). The tile takes the focus (its radio is invisible), an arrow
+ * moves the focus to the nearest focusable element in its direction, and only OK/Enter/Space picks. */
 
 import { inTvPage } from "./browser-setup.ts";
 
@@ -13,7 +12,7 @@ export interface TvRect {
 }
 
 const ARROWS: Record<string, TvDirection> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button, input:not([tabindex="-1"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 /** A cross-axis miss counts double: the next item in the same row or column wins. */
 const CROSS_WEIGHT = 2;
 
@@ -50,7 +49,7 @@ function visibleTargets(self: HTMLElement): HTMLElement[] {
   return all.filter((el) => el !== self && !(el as HTMLInputElement).disabled && el.getClientRects().length > 0);
 }
 
-/** `keydown` handler for the exit radios: on a TV an arrow moves the focus and does not pick. */
+/** On a TV an arrow moves the focus and does not pick. */
 export function onTvArrow(event: KeyboardEvent): void {
   const dir = ARROWS[event.key];
   if (!dir || !inTvPage()) return;
@@ -59,4 +58,15 @@ export function onTvArrow(event: KeyboardEvent): void {
   const targets = visibleTargets(self);
   const at = nearestInDirection(self.getBoundingClientRect(), targets.map((el) => el.getBoundingClientRect()), dir);
   if (at !== null) targets[at].focus();
+}
+
+/** `keydown` handler for an exit tile: arrows move the focus; Enter and Space click the tile's radio. */
+export function onTvTileKey(event: KeyboardEvent): void {
+  if (!inTvPage()) return;
+  if (ARROWS[event.key]) return onTvArrow(event);
+  const tile = event.currentTarget as HTMLElement;
+  if (event.target !== tile || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  const radio = tile.querySelector<HTMLInputElement>("input");
+  if (radio && !radio.disabled) radio.click();
 }
