@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 
 use super::cmd::AppsCmd;
-use super::plan::{plan, Action};
+use super::plan::{plan, Action, Refusal};
 use crate::cli::args::{Global, Globals};
 use crate::cli::commands::access::settings_io::Route;
 use crate::cli::commands::client::print_json;
@@ -74,10 +74,10 @@ fn change(route: Route, old: &[String], action: Action, g: &Globals) -> anyhow::
 }
 
 /// An empty name is wrong input; a name that is not in the list is a plain failure.
-fn refusal(why: String) -> anyhow::Error {
-    match why.contains("cannot be empty") {
-        true => anyhow::Error::new(UsageError(why)),
-        false => anyhow::anyhow!(why),
+fn refusal(why: Refusal) -> anyhow::Error {
+    match why {
+        Refusal::Empty => anyhow::Error::new(UsageError(why.text())),
+        Refusal::Missing(_) => anyhow::anyhow!(why.text()),
     }
 }
 

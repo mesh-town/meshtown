@@ -29,14 +29,14 @@ pub(crate) enum AppsCmd {
     /// Add apps to the list. An app that is in the list already stays as it is.
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn apps add <APP>... [--town <TOWN>] [--json]")]
     Add {
-        /// The exe name of an app, for example firefox.exe. Letter case does not matter.
+        /// The program file name of an app (for example firefox.exe or firefox) or its full path. Letter case does not matter.
         #[arg(value_name = "APP", required = true, help_heading = "Options")]
         apps: Vec<String>,
     },
     /// Remove apps from the list
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn apps remove <APP>... [--town <TOWN>] [--json]")]
     Remove {
-        /// The exe name of an app, as `vpn apps list` shows it. Letter case does not matter.
+        /// The program file name of an app (for example firefox.exe or firefox) or its full path. Letter case does not matter.
         #[arg(value_name = "APP", required = true, help_heading = "Options")]
         apps: Vec<String>,
     },

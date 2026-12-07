@@ -6,6 +6,29 @@ pub(super) enum Action<'a> {
     Remove(&'a [String]),
 }
 
+/// Why a change is refused.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Refusal {
+    /// An app name is empty.
+    Empty,
+    /// These apps to remove are not in the list.
+    Missing(Vec<String>),
+}
+
+impl Refusal {
+    /// The text for the person, one line for each missing app.
+    pub(super) fn text(&self) -> String {
+        match self {
+            Refusal::Empty => "An app name cannot be empty.".to_string(),
+            Refusal::Missing(apps) => apps
+                .iter()
+                .map(|a| format!("{a} is not in the list"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        }
+    }
+}
+
 /// The new list and the notes to print.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Plan {
@@ -24,19 +47,19 @@ fn position(list: &[String], app: &str) -> Option<usize> {
 }
 
 /// Applies `action` to `old`. An empty name, or a name to remove that is not in the list, is a refusal.
-pub(super) fn plan(old: &[String], action: Action) -> Result<Plan, String> {
+pub(super) fn plan(old: &[String], action: Action) -> Result<Plan, Refusal> {
     match action {
         Action::Add(apps) => add(old, apps),
         Action::Remove(apps) => remove(old, apps),
     }
 }
 
-fn add(old: &[String], apps: &[String]) -> Result<Plan, String> {
+fn add(old: &[String], apps: &[String]) -> Result<Plan, Refusal> {
     let mut list = old.to_vec();
     let mut notes = Vec::new();
     for app in apps {
         if app.trim().is_empty() {
-            return Err("An app name cannot be empty.".to_string());
+            return Err(Refusal::Empty);
         }
         match position(&list, app) {
             Some(_) => notes.push(format!("{app} is already in the list")),
@@ -46,7 +69,7 @@ fn add(old: &[String], apps: &[String]) -> Result<Plan, String> {
     Ok(Plan { list, notes })
 }
 
-fn remove(old: &[String], apps: &[String]) -> Result<Plan, String> {
+fn remove(old: &[String], apps: &[String]) -> Result<Plan, Refusal> {
     let mut list = old.to_vec();
     let mut missing = Vec::new();
     for app in apps {
@@ -54,7 +77,7 @@ fn remove(old: &[String], apps: &[String]) -> Result<Plan, String> {
             Some(at) => {
                 list.remove(at);
             }
-            None => missing.push(format!("{app} is not in the list")),
+            None => missing.push(app.clone()),
         }
     }
     match missing.is_empty() {
@@ -62,7 +85,7 @@ fn remove(old: &[String], apps: &[String]) -> Result<Plan, String> {
             list,
             notes: Vec::new(),
         }),
-        false => Err(missing.join("\n")),
+        false => Err(Refusal::Missing(missing)),
     }
 }
 

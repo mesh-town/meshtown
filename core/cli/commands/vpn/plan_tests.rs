@@ -20,8 +20,10 @@ fn add_skips_present_app_any_case() {
 
 #[test]
 fn add_rejects_empty_name() {
-    assert!(plan(&list(&["a.exe"]), Action::Add(&list(&[""]))).is_err());
-    assert!(plan(&[], Action::Add(&list(&["  "]))).is_err());
+    let one = plan(&list(&["a.exe"]), Action::Add(&list(&[""])));
+    assert_eq!(one.unwrap_err(), Refusal::Empty);
+    let two = plan(&[], Action::Add(&list(&["  "])));
+    assert_eq!(two.unwrap_err(), Refusal::Empty);
 }
 
 #[test]
@@ -37,5 +39,6 @@ fn remove_drops_app_any_case() {
 #[test]
 fn remove_missing_app_fails() {
     let why = plan(&list(&["a.exe"]), Action::Remove(&list(&["c.exe"]))).unwrap_err();
-    assert_eq!(why, "c.exe is not in the list");
+    assert_eq!(why, Refusal::Missing(list(&["c.exe"])));
+    assert_eq!(why.text(), "c.exe is not in the list");
 }
