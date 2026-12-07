@@ -4,6 +4,8 @@
 mod command;
 mod fake;
 mod late;
+// The direct start (`pkexec` on the helper) has no caller on Linux now: the service starts the tunnel.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 mod linux;
 mod macos;
 mod service;
