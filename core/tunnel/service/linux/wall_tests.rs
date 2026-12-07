@@ -86,6 +86,7 @@ fn replace_is_one_transaction() {
     assert_eq!(lines[0], "table inet meshtown");
     assert_eq!(lines[1], "delete table inet meshtown");
     assert!(lines[2].starts_with("table inet meshtown {"));
+    assert!(text.contains("type filter hook output priority 0; policy accept;"));
 }
 
 #[test]
@@ -127,4 +128,26 @@ fn close_feeds_table_text_to_nft() {
     let (args, input) = seen.unwrap();
     assert_eq!(args, "-f -");
     assert_eq!(input.unwrap(), table_text(&hold(&["curl"])));
+}
+
+#[test]
+fn open_deletes_our_table() {
+    let mut seen = None;
+    let run = |args: &[&str], input: Option<&str>| {
+        seen = Some((args.join(" "), input.map(str::to_string)));
+        reply(0, "")
+    };
+    open_with(run).unwrap();
+    assert_eq!(
+        seen.unwrap(),
+        ("delete table inet meshtown".to_string(), None)
+    );
+}
+
+#[test]
+fn launch_failure_other_than_missing_is_error() {
+    let run = |_: &[&str], _: Option<&str>| Err(Error::from(ErrorKind::PermissionDenied));
+    let err = close_with(run, &hold(&[])).unwrap_err();
+    assert!(err.to_string().starts_with("cannot run nft"));
+    assert!(open_with(run).is_err());
 }
