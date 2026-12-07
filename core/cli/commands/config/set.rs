@@ -15,12 +15,17 @@ use crate::node::output::NET_NAME;
 pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
     g.allow("config set", &[Global::Net, Global::Json])?;
     let set = FieldSet::check(path, value_of(value)).map_err(refusal)?;
-    match place(g)? {
-        Route::Live(node) => live(&node, &set, g.json),
+    write_field(place(g)?, &set, g.json)
+}
+
+/// Writes one checked field: through the running node, or into the settings file with the note for the service.
+pub(crate) fn write_field(route: Route, set: &FieldSet, json: bool) -> anyhow::Result<()> {
+    match route {
+        Route::Live(node) => live(&node, set, json),
         Route::File(file) => {
-            save(&file, &set)?;
-            eprintln!("{}", saved_note(&set, &file));
-            if let Some(note) = hold_note(&set, &file, tell_service) {
+            save(&file, set)?;
+            eprintln!("{}", saved_note(set, &file));
+            if let Some(note) = hold_note(set, &file, tell_service) {
                 eprintln!("{note}");
             }
             Ok(())
@@ -77,7 +82,7 @@ fn tell_service(_apps: &[String], _hold: bool) -> bool {
     true
 }
 
-fn refusal(r: SetRefusal) -> anyhow::Error {
+pub(crate) fn refusal(r: SetRefusal) -> anyhow::Error {
     let prog = program_name();
     match r {
         SetRefusal::Unknown(path) => anyhow::Error::new(UsageError(format!(
