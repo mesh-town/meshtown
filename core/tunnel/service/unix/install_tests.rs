@@ -10,6 +10,11 @@ use crate::tunnel::service::proto::{DATA, HELPER, SOCKET};
 const TOP: &str = "/Library/Application Support";
 #[cfg(target_os = "linux")]
 const TOP: &str = "/var/lib";
+/// The folder `uninstall` removes last when it is empty: the data folder itself on Linux, its parent on macOS.
+#[cfg(not(target_os = "linux"))]
+const DATA_PARENT: &str = "/Library/Application Support/Mesh Town";
+#[cfg(target_os = "linux")]
+const DATA_PARENT: &str = DATA;
 
 fn install(env: &mut impl Env, user: &str) -> anyhow::Result<()> {
     install_with(env, user, |helper| format!("unit of {helper}"))
@@ -176,7 +181,7 @@ fn uninstall_removes_all_and_opens_wall() {
         format!("remove {PLIST}"),
         format!("remove {HELPER}"),
         format!("remove {DATA}"),
-        "remove empty /Library/Application Support/Mesh Town".to_string(),
+        format!("remove empty {DATA_PARENT}"),
         format!("remove {SOCKET}"),
     ];
     assert_eq!(env.calls, want);
