@@ -119,3 +119,46 @@ fn stale_tunnel_enabled_does_not_block_other_fields() {
     assert!(state.file_settings.process.tunnel_enabled);
     cleanup(&dir);
 }
+
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
+#[test]
+fn put_tunnel_enabled_true_again_reaches_the_node() {
+    if !crate::config::config_file::fields::tunnel_available() {
+        return;
+    }
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let on = |state: &ConfigState| {
+        put_body(
+            state.file_report.rev,
+            serde_json::json!({"tunnel": {"enabled": true}}),
+        )
+    };
+    assert_eq!(body_json(state.put(&on(&state), &node)).0, StatusCode::OK);
+    assert_eq!(body_json(state.put(&on(&state), &node)).0, StatusCode::OK);
+    let applied = node.applied.lock().unwrap().clone();
+    assert_eq!(
+        applied,
+        vec![vec!["tunnel.enabled"], vec!["tunnel.enabled"]]
+    );
+    cleanup(&dir);
+}
+
+#[test]
+fn put_unchanged_other_field_is_not_applied() {
+    let dir = temp_dir();
+    let mut state = new_state(&dir);
+    let node = StubNode::new();
+    let same = state.file_settings.net.checks_enabled;
+    let body = put_body(
+        state.file_report.rev,
+        serde_json::json!({"checks": {"enabled": same}}),
+    );
+    assert_eq!(body_json(state.put(&body, &node)).0, StatusCode::OK);
+    assert!(node.applied.lock().unwrap().is_empty());
+    cleanup(&dir);
+}
