@@ -2,10 +2,13 @@ use std::sync::Mutex;
 
 use super::*;
 
+/// The calls that the fake portal records: the autostart flag and the command line.
+type Calls = Mutex<Vec<(bool, Vec<String>)>>;
+
 /// Answers with a fixed code and records the calls.
 struct Fake {
     code: u32,
-    calls: &'static Mutex<Vec<(bool, Vec<String>)>>,
+    calls: &'static Calls,
 }
 
 impl Portal for Fake {
@@ -16,10 +19,10 @@ impl Portal for Fake {
     }
 }
 
-fn entry(name: &str, code: u32) -> (PortalEntry, &'static Mutex<Vec<(bool, Vec<String>)>>) {
+fn entry(name: &str, code: u32) -> (PortalEntry, &'static Calls) {
     let dir = std::env::temp_dir().join(format!("meshtown-portal-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let calls: &'static Mutex<Vec<(bool, Vec<String>)>> = Box::leak(Box::default());
+    let calls: &'static Calls = Box::leak(Box::default());
     let portal = Box::new(Fake { code, calls });
     (PortalEntry::new(dir.join("meshtown/mark"), portal), calls)
 }
