@@ -35,3 +35,9 @@ fn merge_without_servers_is_unknown() {
     assert_eq!(merge(&[None, None]), None);
     assert_eq!(merge(&[Some("search lan\n".to_string())]), None);
 }
+
+#[test]
+fn trailing_comment_without_space_is_dropped() {
+    let text = "nameserver 192.0.2.3#tail\nnameserver 192.0.2.4;tail\n";
+    assert_eq!(parse_nameservers(text), [ip("192.0.2.3"), ip("192.0.2.4")]);
+}
