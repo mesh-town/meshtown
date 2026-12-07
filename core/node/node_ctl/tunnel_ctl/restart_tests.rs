@@ -65,3 +65,38 @@ async fn other_state_counts_as_miss() {
     rig.ctl.tick().await;
     assert!(is_lost(rig.ctl.status()), "{:?}", rig.ctl.status());
 }
+
+#[tokio::test(start_paused = true)]
+async fn restarted_service_with_vpn_wished_off_does_not_start() {
+    let rig = Rig::new("restart-off", FakeElevate::default(), Ok("en0".into()));
+    rig.ctl.enable().await;
+    rig.ctl.shared.set_wish(false);
+    rig.link.queued.lock().unwrap().push_back(state("off"));
+    rig.link.answers.store(true, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert_eq!(spawns(&rig), 1);
+    let status = rig.ctl.status();
+    assert!(
+        !matches!(status, TunnelStatus::On { .. } | TunnelStatus::Starting),
+        "{status:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn restarted_service_starts_once_it_answers_again() {
+    let rig = Rig::new("restart-later", FakeElevate::default(), Ok("en0".into()));
+    rig.ctl.enable().await;
+    rig.link.queued.lock().unwrap().push_back(state("off"));
+    rig.link.answers.store(false, Ordering::SeqCst);
+    rig.ctl.tick().await;
+    assert!(is_lost(rig.ctl.status()), "{:?}", rig.ctl.status());
+    assert_eq!(spawns(&rig), 1);
+    rig.link.answers.store(true, Ordering::SeqCst);
+    *rig.link.current.lock().unwrap() = Some(super::fakes::running("en0"));
+    rig.ctl.tick().await;
+    assert_eq!(spawns(&rig), 2);
+    let on = TunnelStatus::On {
+        iface: "en0".into(),
+    };
+    assert_eq!(rig.ctl.status(), on);
+}

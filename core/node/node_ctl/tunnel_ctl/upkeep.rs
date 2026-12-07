@@ -136,9 +136,14 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     async fn restarted(&self) {
         self.lock().lost = true;
         self.fail(STOPPED.into()).await;
-        if self.wished() {
-            self.reconnect().await;
+        self.reconnect_if_wished().await;
+    }
+
+    async fn reconnect_if_wished(&self) {
+        if !self.wished() {
+            return;
         }
+        self.reconnect().await;
     }
 
     async fn follow(&self, known: &str, seen: String, session: &Session) {
