@@ -2,6 +2,7 @@
 //! "off only" and the memory guard exit threshold.
 
 use std::net::SocketAddr;
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -85,8 +86,7 @@ fn number_in<T: TryFrom<u64> + PartialOrd>(v: &Value, min: &T, max: &T) -> Optio
 #[allow(dead_code)] // the kind of builds without the helper; the tests use it everywhere
 pub(crate) struct OffOnly;
 
-/// Whether this build has the tunnel helper for this system (what the file may hold; tests only).
-#[cfg(test)]
+/// Whether this build has the tunnel helper for this system (what the file may hold).
 pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
     feature = "tunnel",
     any(
@@ -96,12 +96,23 @@ pub(crate) const TUNNEL_SUPPORTED: bool = cfg!(all(
     )
 ));
 
-/// Whether the VPN mode is offered: the helper exists and the system is Windows or macOS. Elsewhere the setting
-/// is still read from the file (a wish), but nothing offers or starts it.
-pub(crate) const TUNNEL_AVAILABLE: bool = cfg!(all(
-    feature = "tunnel",
-    any(target_os = "windows", target_os = "macos")
-));
+/// Present in every Flatpak sandbox: the sandbox cannot install the tunnel service.
+const FLATPAK_FILE: &str = "/.flatpak-info";
+/// Exists while systemd is the init system: the Linux tunnel service is a systemd unit.
+const SYSTEMD_DIR: &str = "/run/systemd/system";
+
+/// Whether the VPN mode is offered for a build that has the helper (`build_ok`): not in a Flatpak sandbox.
+pub(crate) fn available(build_ok: bool, flatpak_file: &Path) -> bool {
+    build_ok && !flatpak_file.exists()
+}
+
+/// Whether the VPN mode is offered: the helper exists on this system, the program is not in a Flatpak sandbox,
+/// and on Linux systemd runs. Elsewhere the setting is still read from the file (a wish), but nothing offers
+/// or starts it.
+pub(crate) fn tunnel_available() -> bool {
+    let systemd = !cfg!(target_os = "linux") || Path::new(SYSTEMD_DIR).is_dir();
+    available(TUNNEL_SUPPORTED, Path::new(FLATPAK_FILE)) && systemd
+}
 
 /// The kind of `tunnel.enabled`: a switch where the helper exists (the `tunnel` feature on a desktop system),
 /// off-only elsewhere.

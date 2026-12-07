@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
-import { PAC_INTRO, PAC_TITLE } from "../common/pac-texts.ts";
+import { PAC_INTRO } from "../common/pac-texts.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState } from "../testing/section.mjs";
@@ -39,10 +39,10 @@ describe("BrowserCard > the one question", () => {
     expect(HOME_CARD_TITLE_VPN).toBe("How this computer uses Mesh Town");
   });
 
-  it("another system: two tiles and the old heading", () => {
+  it("another system of the page: the tiles follow the node", () => {
     const w = mountCard({ ua: LINUX_FIREFOX });
-    expect(tileIds(w)).toEqual(["scope-browser", "scope-system"]);
-    expect(w.get("#home-proxy-title").text()).toBe(PAC_TITLE);
+    expect(tileIds(w)).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
+    expect(w.get("#home-proxy-title").text()).toBe(HOME_CARD_TITLE_VPN);
   });
 
   it("the VPN tile shows the VPN panel and no proxy address", async () => {

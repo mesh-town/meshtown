@@ -2,7 +2,7 @@
 
 This page lists in detail what Mesh Town 0.3.x does not do. The short list is in [README.md](../README.md#limitations).
 
-- **The virtual network mode exists on Windows and macOS only.** On Linux, Mesh Town gives you a local SOCKS5/HTTP proxy and shared ports. A program must support a proxy (`socks5h://`, a browser setting) or connect to `127.0.0.1:<port>`. On Windows and macOS, the virtual network mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)) sends all TCP, UDP and name lookups of the chosen apps, or of all apps, through Mesh Town. Without this mode, a program needs its own proxy support.
+- **The virtual network mode exists on Windows, macOS and Linux (with systemd, not in Flatpak).** Without it, Mesh Town gives you a local SOCKS5/HTTP proxy and shared ports. A program must support a proxy (`socks5h://`, a browser setting) or connect to `127.0.0.1:<port>`. With the virtual network mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)) sends all TCP, UDP and name lookups of the chosen apps, or of all apps, through Mesh Town. Without this mode, a program needs its own proxy support.
 - **Shared ports are TCP or UDP.** A port works only for programs that listen on the computer that shares it. A UDP port works only for programs that listen on `127.0.0.1`. The computer that opens a UDP port also opens it on its own `127.0.0.1` only.
 - **Shared UDP ports travel over reliable streams and have limits.**
   - Datagrams travel over a reliable stream, not as raw datagrams (a datagram is one separate packet). They arrive in order and do not get lost on the way. A stalled link delays everything behind it. The node truncates a datagram that is larger than 2048 bytes.

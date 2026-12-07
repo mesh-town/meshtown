@@ -24,6 +24,9 @@ have() { command -v "$1" > /dev/null 2>&1; }
 has_systemd() { have systemctl; }
 
 if [ "${1:-}" = "--uninstall" ]; then
+  if [ -e /etc/systemd/system/meshtown-tunnel.service ] && [ -x "$bin_dir/meshtown" ]; then
+    "$bin_dir/meshtown" tunnel-service uninstall || true
+  fi
   if has_systemd; then
     systemctl --user disable --now meshtown.service > /dev/null 2>&1 || true
   fi

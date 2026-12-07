@@ -336,18 +336,18 @@ exit on | exit off — turn working as an exit on or off
 
 ## Virtual network mode
 
-On Windows and macOS, the node can also send the whole computer's traffic, or only of the apps you choose, through Mesh Town. This is the virtual network mode. It is off by default. At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS in a password window. Later starts do not ask. For details, see [TUNNEL-MODE.md](TUNNEL-MODE.md): what the mode does, how to turn it off and what "Repair" does.
+On Windows, macOS and Linux, the node can also send the whole computer's traffic, or only of the apps you choose, through Mesh Town. This is the virtual network mode. It is off by default. At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS and Linux in a password window. Later starts do not ask. For details, see [TUNNEL-MODE.md](TUNNEL-MODE.md): what the mode does, how to turn it off and what "Repair" does.
 
 ## Which mode to choose
 
-The proxy modes are the default and need no administrator rights. The virtual network mode exists on Windows and macOS only.
+The proxy modes are the default and need no administrator rights. The virtual network mode exists on Windows, macOS and Linux only.
 
 | Mode | When to use it | What it catches | What bypasses it | Administrator rights | When Mesh Town is stopped | When the chosen exit is unreachable |
 |---|---|---|---|---|---|---|
 | One browser (setup address or extension) | To test Mesh Town. It does not change your system settings. | The sites of that browser | Every other program | Not needed | Sites open directly. With "Never open sites directly" on, they do not open. | Sites open directly. With "Never open sites directly" on, they do not open. |
 | System proxy settings (setup address) | All browsers and programs that read the system proxy | Their TCP connections to sites | Programs without system proxy support (games, some messengers, the console, services), UDP, local addresses | Not needed | As above | As above |
 | SOCKS5 set by hand | One program with its own proxy field | Only that program | Everything else | Not needed | Sites do not open. "Never open sites directly" does not apply. | Sites open directly. With "Never open sites directly" on, they do not open. |
-| Virtual network (Windows and macOS) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One prompt at the first start (a Windows prompt or a macOS password window). Later the service starts without a prompt, also after a reboot. | The virtual network is removed and everything goes direct | Sites open directly. With "Never open sites directly" on, they do not open. |
+| Virtual network (Windows, macOS, Linux) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One prompt at the first start (a Windows prompt or a password window). Later the service starts without a prompt, also after a reboot. | The virtual network is removed and everything goes direct | Sites open directly. With "Never open sites directly" on, they do not open. |
 
 Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 

@@ -77,7 +77,7 @@ pub(super) fn reject_unavailable_fields(
         blocked.push(("autostart.enabled", autostart_view(state.autostart).reason));
     }
     // A stale `true` already in the file does not lock the other settings; only turning it on does.
-    if !fields::TUNNEL_AVAILABLE
+    if !fields::tunnel_available()
         && get_path(merged, "tunnel.enabled")
             .and_then(Value::as_bool)
             .unwrap_or(false)

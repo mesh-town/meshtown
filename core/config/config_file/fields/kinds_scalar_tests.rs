@@ -2,7 +2,7 @@
 
 use serde_json::{json, Value};
 
-use super::super::kinds_scalar::OffOnly;
+use super::super::kinds_scalar::{available, OffOnly};
 use super::super::value::Kind;
 
 use crate::config::config_file::{parse_text, ProcessSettings, Settings};
@@ -310,4 +310,22 @@ fn to_json_ipv6() {
     // then: the address is a string with brackets
     assert_eq!(super::OptAddr.to_json(&Some(addr)), Some(json!("[::1]:53")));
     assert_eq!(super::OptAddr.to_json(&None), Some(Value::Null));
+}
+
+#[test]
+fn available_false_in_flatpak() {
+    // given: the Flatpak marker file exists; when: availability is asked; then: no, also for a build with the helper
+    let marker = std::env::temp_dir().join(format!("flatpak-info-{}", std::process::id()));
+    std::fs::write(&marker, "").expect("write the marker");
+    let got = available(true, &marker);
+    std::fs::remove_file(&marker).ok();
+    assert!(!got);
+}
+
+#[test]
+fn available_on_linux_build() {
+    // given: a build with the helper and no marker file; then: available; without the helper: not
+    let none = std::path::Path::new("/nonexistent/.flatpak-info");
+    assert!(available(true, none));
+    assert!(!available(false, none));
 }

@@ -46,8 +46,13 @@ describe("SetupWizard > the one question", () => {
     expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
   });
 
-  it("not_offered_on_linux, with no tunnel block either: two tiles", () => {
-    for (const opts of [{ ua: LINUX_FIREFOX }, { config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
+  it("offered_on_linux_page: the node decides", () => {
+    const { wrapper } = mount({ ua: LINUX_FIREFOX });
+    expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system", "scope-tunnel"]);
+  });
+
+  it("not_offered_when_the_node_says_no, with no tunnel block either: two tiles", () => {
+    for (const opts of [{ config: baseConfig({ tunnel: { available: false } }) }, { state: baseState({ socks: { enabled: true, listen: "127.0.0.1:1080" } }) }]) {
       const { wrapper } = mount(opts);
       expect(wrapper.findAll("#scope-seg .btn").map((b) => b.attributes("id"))).toEqual(["scope-browser", "scope-system"]);
       expect(tileNotes(wrapper)).toHaveLength(2);

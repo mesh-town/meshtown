@@ -14,11 +14,13 @@ use super::command::{
 };
 use super::late::LateRefusal;
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// How long to wait for `pkexec` to give up early. It exits at once without an agent (127) and after the dialog
 /// is dismissed (126); an authorized helper keeps running, so no exit within this time reads as started. A "no"
 /// given later than this arrives through the returned `LateRefusal`.
 const EARLY_EXIT: Duration = Duration::from_secs(3);
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 pub(super) fn spawn(exe: &Path, argv: &[String]) -> Result<LateRefusal, ElevateError> {
     let plan = linux_plan(exe, argv, is_root(), find_pkexec)?;
     let direct = plan.program == exe;
@@ -47,6 +49,7 @@ pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
     run_outcome(status.code(), direct)
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// Starts the plan on a thread of its own that lives as long as the child: `pkexec` asks the kernel for a signal
 /// when the thread that spawned it ends, and a thread of a blocking pool ends after a short idle time.
 pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, ElevateError> {
@@ -85,9 +88,11 @@ pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, Elevat
     })
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// How often the child is looked at; the lock is free in between, so a kill gets in.
 const CHILD_POLL: Duration = Duration::from_millis(100);
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// Waits for the child to end; the exit code (`None` when a signal ended it).
 pub(super) fn wait_child(child: &Mutex<Child>) -> std::io::Result<Option<i32>> {
     loop {
@@ -99,11 +104,13 @@ pub(super) fn wait_child(child: &Mutex<Child>) -> std::io::Result<Option<i32>> {
     }
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// Ends the child; an error (`EPERM` once `pkexec` has become the root helper) means it could not be ended.
 pub(super) fn kill_child(child: &Mutex<Child>) -> std::io::Result<()> {
     child.lock().unwrap_or_else(|e| e.into_inner()).kill()
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// The window has passed: a refusal of `pkexec` is sent on, anything else needs no word. `cancelled`: our own kill.
 fn report_late(
     code: std::io::Result<Option<i32>>,

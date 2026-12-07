@@ -4,9 +4,15 @@ use super::*;
 #[cfg(not(windows))]
 use crate::transport::net::NodeSecret;
 
-#[cfg(all(feature = "tunnel", any(windows, target_os = "macos")))]
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
 #[test]
 fn put_tunnel_enabled_is_taken() {
+    if !crate::config::config_file::fields::tunnel_available() {
+        return; // a Linux host without systemd, or a Flatpak sandbox
+    }
     let dir = temp_dir();
     let mut state = new_state(&dir);
     let node = StubNode::new();
@@ -18,7 +24,10 @@ fn put_tunnel_enabled_is_taken() {
     cleanup(&dir);
 }
 
-#[cfg(all(not(feature = "tunnel"), any(windows, target_os = "macos")))]
+#[cfg(all(
+    not(feature = "tunnel"),
+    any(windows, target_os = "macos", target_os = "linux")
+))]
 #[test]
 fn put_tunnel_enabled_is_not_available() {
     let dir = temp_dir();
@@ -38,7 +47,7 @@ fn put_tunnel_enabled_is_not_available() {
     cleanup(&dir);
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 #[test]
 fn put_tunnel_enabled_refused_elsewhere() {
     let dir = temp_dir();
@@ -51,24 +60,27 @@ fn put_tunnel_enabled_refused_elsewhere() {
     assert_eq!(v["error"], "not_available");
     assert_eq!(
         v["message"],
-        "The virtual network is available on Windows and macOS only"
+        "The virtual network is available on Windows, macOS and Linux only"
     );
     assert!(!state.file_settings.process.tunnel_enabled);
     cleanup(&dir);
 }
 
 #[test]
-fn tunnel_available_on_windows_and_macos() {
+fn tunnel_available_on_desktop_systems() {
     let dir = temp_dir();
     let state = new_state(&dir);
     let body = state.config_get_body();
     let tunnel = &body["config"]["tunnel"];
-    let want = cfg!(all(feature = "tunnel", any(windows, target_os = "macos")));
-    assert_eq!(tunnel["available"], want, "{tunnel:?}");
-    if !cfg!(any(windows, target_os = "macos")) {
+    assert_eq!(
+        tunnel["available"],
+        crate::config::config_file::fields::tunnel_available(),
+        "{tunnel:?}"
+    );
+    if !cfg!(any(windows, target_os = "macos", target_os = "linux")) {
         assert_eq!(
             tunnel["reason"],
-            "The virtual network is available on Windows and macOS only"
+            "The virtual network is available on Windows, macOS and Linux only"
         );
     }
     cleanup(&dir);

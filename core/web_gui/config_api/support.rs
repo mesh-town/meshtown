@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::config::config_file::fields;
 
 pub(crate) const AUTOSTART_REASON: &str = "Available only in the desktop app with the tray icon";
-const TUNNEL_REASON_OS: &str = "The virtual network is available on Windows and macOS only";
+const TUNNEL_REASON_OS: &str = "The virtual network is available on Windows, macOS and Linux only";
 const TUNNEL_REASON_BUILD: &str =
     "The virtual network is not available in this build or on this system";
 
@@ -16,8 +16,8 @@ const TUNNEL_REASON_BUILD: &str =
 /// is available.
 pub(crate) fn tunnel_reason() -> &'static str {
     match (
-        fields::TUNNEL_AVAILABLE,
-        cfg!(any(windows, target_os = "macos")),
+        fields::tunnel_available(),
+        cfg!(any(windows, target_os = "macos", target_os = "linux")),
     ) {
         (true, _) => "",
         (false, false) => TUNNEL_REASON_OS,
