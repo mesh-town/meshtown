@@ -14,6 +14,7 @@ pub use clap::ValueEnum;
 use ipstack::{IpStackStream, IpStackTcpStream, IpStackUdpStream};
 use proxy_handler::{ProxyHandler, ProxyHandlerManager};
 use router::{KeyedSet, NoRouter};
+use router_cache::CachedRouter;
 use socks::SocksProxyManager;
 pub use socks5_impl::UserKey;
 #[cfg(feature = "udpgw")]
@@ -62,6 +63,7 @@ mod http;
 mod no_proxy;
 mod proxy_handler;
 mod router;
+mod router_cache;
 mod session_info;
 pub mod socket_transfer;
 mod socks;
@@ -231,6 +233,9 @@ where
 {
     log::info!("{} {} starting...", env!("CARGO_PKG_NAME"), version_info!());
 
+    // Sessions of one application socket share one lookup for a short time.
+    let router: Arc<dyn SessionRouter> = Arc::new(CachedRouter::new(router));
+
     let server_addr = if let Some(addr) = args.proxy.addr.as_ref() {
         addr.resolve_using_tokio().await?.next()
     } else {
@@ -383,7 +388,9 @@ where
                 let count = task_count.fetch_add(1, Relaxed).saturating_add(1);
                 log::trace!("Session count {count}");
                 let mut info = SessionInfo::new(udp.local_addr(), udp.peer_addr(), IpProtocol::Udp);
+                let lookup_started = std::time::Instant::now();
                 let route_key = router.credentials(udp.local_addr(), Proto::Udp);
+                log::debug!("route lookup for {} took {} ms", udp.local_addr(), lookup_started.elapsed().as_millis());
                 let mgr = managers.get(route_key.clone());
                 if info.dst.port() == DNS_PORT {
                     if is_private_ip(info.dst.ip()) {

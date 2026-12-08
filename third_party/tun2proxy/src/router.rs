@@ -4,7 +4,7 @@ use socks5_impl::UserKey;
 use std::{collections::HashMap, net::SocketAddr, sync::Arc, sync::Mutex};
 
 /// The transport of a session, as the router sees it.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum Proto {
     Tcp,
     Udp,
