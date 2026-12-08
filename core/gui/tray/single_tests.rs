@@ -65,3 +65,22 @@ fn show_flag_becomes_menu_open() {
     assert!(!dir.join(SHOW_NAME).exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn missing_dir_is_created_and_locked() {
+    let dir = scratch("missing").join("a").join("b");
+    assert!(!dir.exists());
+    let entry = enter(&dir, false);
+    assert!(dir.is_dir());
+    assert!(matches!(entry, Entry::Run(Some(_))));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn second_enter_on_new_dir_exits() {
+    let dir = scratch("newdir").join("fresh");
+    let _held = first(&dir);
+    assert!(matches!(enter(&dir, true), Entry::Exit));
+    assert!(dir.join(SHOW_NAME).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

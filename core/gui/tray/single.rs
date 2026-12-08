@@ -27,6 +27,10 @@ pub(crate) enum Entry {
 /// Takes the tray lock in `dir`. Taken already: `open` asks the other tray to show its window.
 /// Taken now: removes a request file left by an earlier run.
 pub(crate) fn enter(dir: &Path, open: bool) -> Entry {
+    // First start after an install: the folder does not exist yet.
+    if std::fs::create_dir_all(dir).is_err() {
+        return Entry::Run(None);
+    }
     match FileLock::exclusive(&dir.join(LOCK_NAME), Duration::ZERO) {
         Ok(lock) => {
             let _ = std::fs::remove_file(dir.join(SHOW_NAME));
