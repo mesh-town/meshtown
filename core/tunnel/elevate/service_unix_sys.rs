@@ -12,7 +12,7 @@ use tokio::net::UnixStream;
 
 use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
-use super::service_unix::{answer_of, classify, refusal, Answer, Peer, Raw};
+use super::service_unix::{answer_of, classify, outdated, refusal, Answer, Peer, Raw};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{MAX_REQUEST, SOCKET};
 
@@ -119,13 +119,7 @@ impl Sys {
 impl Machine for Sys {
     fn look(&mut self) -> (PipeOpen, ServiceState) {
         let peer = self.handle.block_on(peer());
-        self.outdated = matches!(
-            peer,
-            Peer::Connected {
-                answer: Answer::OtherBuild,
-                ..
-            }
-        );
+        self.outdated = outdated(peer);
         let missing = peer == Peer::Missing;
         let loaded = missing && daemon_loaded();
         let unit = missing && Path::new(UNIT_FILE).exists();

@@ -25,8 +25,5 @@ pub(super) fn install(update: bool) -> Result<(), ElevateError> {
     let uid = unsafe { libc::getuid() };
     let exe = std::env::current_exe().map_err(ElevateError::Os)?;
     let argv = ["tunnel-service", "install", "--user", &uid.to_string()].map(str::to_string);
-    match update {
-        true => super::admin_spawn_update(&exe, &argv),
-        false => super::admin_spawn(&exe, &argv),
-    }
+    super::admin_spawn_install(&exe, &argv, update)
 }

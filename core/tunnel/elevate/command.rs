@@ -78,9 +78,13 @@ pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
     osascript_args(exe, argv, " >/dev/null 2>&1 &", PROMPT)
 }
 
-/// Like `osascript_plan`, for the replacement of a service that the app has outgrown: the window says why.
-pub(crate) fn osascript_update_plan(exe: &Path, argv: &[String]) -> Plan {
-    osascript_args(exe, argv, " >/dev/null 2>&1 &", UPDATE_PROMPT)
+/// Like `osascript_plan`; with `update` (the service is of another app version) the window says why.
+pub(crate) fn osascript_install_plan(exe: &Path, argv: &[String], update: bool) -> Plan {
+    let prompt = match update {
+        true => UPDATE_PROMPT,
+        false => PROMPT,
+    };
+    osascript_args(exe, argv, " >/dev/null 2>&1 &", prompt)
 }
 
 /// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an

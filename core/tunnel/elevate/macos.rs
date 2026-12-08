@@ -7,16 +7,16 @@ use std::path::Path;
 use std::process::Command;
 
 use super::command::{
-    osascript_failure, osascript_plan, osascript_update_plan, osascript_wait_plan, ElevateError,
+    osascript_failure, osascript_install_plan, osascript_plan, osascript_wait_plan, ElevateError,
 };
 
 pub(crate) fn spawn(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
     osascript(osascript_plan(exe, argv))
 }
 
-/// Like `spawn`, with the window text for the replacement of an outdated service.
-pub(crate) fn spawn_update(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
-    osascript(osascript_update_plan(exe, argv))
+/// Like `spawn`; `update` puts the reason for the replacement of the service in the window.
+pub(crate) fn spawn_install(exe: &Path, argv: &[String], update: bool) -> Result<(), ElevateError> {
+    osascript(osascript_install_plan(exe, argv, update))
 }
 
 /// Runs the program with administrator rights and waits for it; its failure is the error.

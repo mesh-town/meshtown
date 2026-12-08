@@ -5,7 +5,7 @@ use super::super::service::{
     next_step, start_with, Machine, PipeOpen, ServiceState, Step, NOT_SERVICE, NOT_STARTED,
     WAIT_STEP,
 };
-use super::{answer_of, classify, Answer, Peer, Raw};
+use super::{answer_of, classify, outdated, Answer, Peer, Raw};
 use crate::tunnel::service::proto::PROTO;
 
 const PID: u32 = 4242;
@@ -265,4 +265,28 @@ fn answer_without_version_is_replaced() {
     let answer = answer_of(&status_text(None));
     assert_eq!(answer, Answer::OtherBuild);
     assert_eq!(classify(connected(0, answer)).0, PipeOpen::Denied);
+}
+
+#[test]
+fn outdated_service_gets_update_prompt() {
+    let root = |answer| Peer::Connected {
+        pid: PID,
+        euid: 0,
+        answer,
+    };
+    assert!(outdated(root(answer_of(&status_text(Some("0.0.1-other"))))));
+    assert!(outdated(root(answer_of(&status_text(None)))));
+    assert!(outdated(root(Answer::Version(PROTO + 1))));
+    let own = status_text(Some(env!("CARGO_PKG_VERSION")));
+    assert!(!outdated(root(answer_of(&own))));
+    assert!(!outdated(root(Answer::NotAllowed)));
+    assert!(!outdated(root(Answer::None)));
+    let other_user = Peer::Connected {
+        pid: PID,
+        euid: 1000,
+        answer: Answer::OtherBuild,
+    };
+    assert!(!outdated(other_user));
+    assert!(!outdated(Peer::Missing));
+    assert!(!outdated(Peer::Denied));
 }

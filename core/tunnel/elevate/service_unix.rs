@@ -20,7 +20,7 @@ pub(crate) enum Answer {
     NotAllowed,
     /// The service answered with this protocol version (0 when the line has none).
     Version(u32),
-    /// The protocol is ours, but the service has another app version, or none: it is older than this app.
+    /// The protocol is ours, but the service has another app version, or none.
     OtherBuild,
 }
 
@@ -71,6 +71,18 @@ pub(crate) fn answer_of(text: &str) -> Answer {
         true => Answer::OtherBuild,
         false => Answer::Version(proto),
     }
+}
+
+/// The root service answered, but it is not of this build: the window says the app was updated.
+pub(crate) fn outdated(peer: Peer) -> bool {
+    matches!(
+        peer,
+        Peer::Connected {
+            euid: 0,
+            answer: Answer::OtherBuild,
+            ..
+        }
+    ) || matches!(peer, Peer::Connected { euid: 0, answer: Answer::Version(v), .. } if v != PROTO)
 }
 
 /// The pair `next_step` takes. Only a root process may be the service: a socket held by another user is not it.
