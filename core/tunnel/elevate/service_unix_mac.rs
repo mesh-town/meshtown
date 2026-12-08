@@ -18,11 +18,12 @@ pub(super) fn daemon_loaded() -> bool {
         .is_ok_and(|s| s.success())
 }
 
-/// The password window that installs the service for the user of this process.
-pub(super) fn install() -> Result<(), ElevateError> {
+/// The password window that installs the service for the user of this process; `update` says that the service
+/// is replaced because the app has a newer version.
+pub(super) fn install(update: bool) -> Result<(), ElevateError> {
     // SAFETY: `getuid` takes no arguments and cannot fail.
     let uid = unsafe { libc::getuid() };
     let exe = std::env::current_exe().map_err(ElevateError::Os)?;
     let argv = ["tunnel-service", "install", "--user", &uid.to_string()].map(str::to_string);
-    super::admin_spawn(&exe, &argv)
+    super::admin_spawn_install(&exe, &argv, update)
 }

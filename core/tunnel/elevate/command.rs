@@ -53,14 +53,17 @@ fn applescript_escape(s: &str) -> String {
 /// The line the password window shows under the system's own text.
 const PROMPT: &str = "Mesh Town wants to make changes to its VPN service.";
 
-fn osascript_args(exe: &Path, argv: &[String], tail: &str) -> Plan {
+/// The line the password window shows when the app replaces a service of another version.
+const UPDATE_PROMPT: &str = "Mesh Town was updated. Enter your password to update its VPN service.";
+
+fn osascript_args(exe: &Path, argv: &[String], tail: &str, prompt: &str) -> Plan {
     let mut words = vec![shell_quote(&exe.to_string_lossy())];
     words.extend(argv.iter().map(|a| shell_quote(a)));
     let line = format!("{}{tail}", words.join(" "));
     let script = format!(
         "do shell script \"{}\" with administrator privileges with prompt \"{}\"",
         applescript_escape(&line),
-        applescript_escape(PROMPT)
+        applescript_escape(prompt)
     );
     Plan {
         program: "osascript".into(),
@@ -72,14 +75,23 @@ fn osascript_args(exe: &Path, argv: &[String], tail: &str) -> Plan {
 /// word, then the whole line is escaped as an AppleScript string. Output goes to `/dev/null` and the helper is put
 /// in the background, otherwise `osascript` would wait for it to exit.
 pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
-    osascript_args(exe, argv, " >/dev/null 2>&1 &")
+    osascript_args(exe, argv, " >/dev/null 2>&1 &", PROMPT)
+}
+
+/// Like `osascript_plan`; with `update` (the service is of another app version) the window says why.
+pub(crate) fn osascript_install_plan(exe: &Path, argv: &[String], update: bool) -> Plan {
+    let prompt = match update {
+        true => UPDATE_PROMPT,
+        false => PROMPT,
+    };
+    osascript_args(exe, argv, " >/dev/null 2>&1 &", prompt)
 }
 
 /// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an
 /// error with the program's stderr.
 #[cfg(target_os = "macos")]
 pub(crate) fn osascript_wait_plan(exe: &Path, argv: &[String]) -> Plan {
-    osascript_args(exe, argv, "")
+    osascript_args(exe, argv, "", PROMPT)
 }
 
 /// `osascript` failed: error -128 is "User canceled".

@@ -5,7 +5,7 @@ use super::super::service::{
     next_step, start_with, Machine, PipeOpen, ServiceState, Step, NOT_SERVICE, NOT_STARTED,
     WAIT_STEP,
 };
-use super::{classify, Answer, Peer, Raw};
+use super::{answer_of, classify, outdated, Answer, Peer, Raw};
 use crate::tunnel::service::proto::PROTO;
 
 const PID: u32 = 4242;
@@ -145,7 +145,6 @@ fn nothing_installs() {
 
 #[test]
 fn answer_lines_are_read() {
-    use super::answer_of;
     let not_allowed = format!(
         "{{\"error\":\"{}\"}}",
         crate::tunnel::service::proto::NOT_ALLOWED
@@ -198,7 +197,6 @@ async fn ask_refuses_non_root_server() {
 
 #[test]
 fn refusal_before_proto() {
-    use super::answer_of;
     let no_proto = format!(
         "{{\"error\":\"{}\"}}",
         crate::tunnel::service::proto::NOT_ALLOWED
@@ -233,4 +231,62 @@ fn eacces_asks_install_once() {
     assert!(start_with(&mut m, "start {}").is_err());
     assert_eq!(m.installs, 1);
     assert!(m.sent.is_empty());
+}
+
+fn status_text(version: Option<&str>) -> String {
+    match version {
+        Some(v) => format!("{{\"state\":\"idle\",\"proto\":{PROTO},\"version\":\"{v}\"}}"),
+        None => format!("{{\"state\":\"idle\",\"proto\":{PROTO}}}"),
+    }
+}
+
+#[test]
+fn same_version_is_used() {
+    let answer = answer_of(&status_text(Some(env!("CARGO_PKG_VERSION"))));
+    assert_eq!(answer, Answer::Version(PROTO));
+    assert_eq!(
+        classify(connected(0, answer)).0,
+        PipeOpen::Open { server: PID }
+    );
+}
+
+#[test]
+fn other_version_is_replaced() {
+    let answer = answer_of(&status_text(Some("0.0.1-other")));
+    assert_eq!(answer, Answer::OtherBuild);
+    assert_eq!(classify(connected(0, answer)).0, PipeOpen::Denied);
+    let mut m = Fake::new(connected(0, answer));
+    assert!(start_with(&mut m, "start {}").is_err());
+    assert_eq!(m.installs, 1);
+}
+
+#[test]
+fn answer_without_version_is_replaced() {
+    let answer = answer_of(&status_text(None));
+    assert_eq!(answer, Answer::OtherBuild);
+    assert_eq!(classify(connected(0, answer)).0, PipeOpen::Denied);
+}
+
+#[test]
+fn outdated_service_gets_update_prompt() {
+    let root = |answer| Peer::Connected {
+        pid: PID,
+        euid: 0,
+        answer,
+    };
+    assert!(outdated(root(answer_of(&status_text(Some("0.0.1-other"))))));
+    assert!(outdated(root(answer_of(&status_text(None)))));
+    assert!(outdated(root(Answer::Version(PROTO + 1))));
+    let own = status_text(Some(env!("CARGO_PKG_VERSION")));
+    assert!(!outdated(root(answer_of(&own))));
+    assert!(!outdated(root(Answer::NotAllowed)));
+    assert!(!outdated(root(Answer::None)));
+    let other_user = Peer::Connected {
+        pid: PID,
+        euid: 1000,
+        answer: Answer::OtherBuild,
+    };
+    assert!(!outdated(other_user));
+    assert!(!outdated(Peer::Missing));
+    assert!(!outdated(Peer::Denied));
 }

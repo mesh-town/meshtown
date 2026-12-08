@@ -12,7 +12,7 @@ use tokio::net::UnixStream;
 
 use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
-use super::service_unix::{answer_of, classify, refusal, Answer, Peer, Raw};
+use super::service_unix::{answer_of, classify, outdated, refusal, Answer, Peer, Raw};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{MAX_REQUEST, SOCKET};
 
@@ -102,6 +102,8 @@ use super::service_unix_mac::{daemon_loaded, install, UNIT_FILE};
 pub(crate) struct Sys {
     handle: tokio::runtime::Handle,
     began: Instant,
+    /// The last look found a service of another app version.
+    outdated: bool,
 }
 
 impl Sys {
@@ -109,6 +111,7 @@ impl Sys {
         Self {
             handle: tokio::runtime::Handle::current(),
             began: Instant::now(),
+            outdated: false,
         }
     }
 }
@@ -116,6 +119,7 @@ impl Sys {
 impl Machine for Sys {
     fn look(&mut self) -> (PipeOpen, ServiceState) {
         let peer = self.handle.block_on(peer());
+        self.outdated = outdated(peer);
         let missing = peer == Peer::Missing;
         let loaded = missing && daemon_loaded();
         let unit = missing && Path::new(UNIT_FILE).exists();
@@ -135,7 +139,14 @@ impl Machine for Sys {
     }
 
     fn install(&mut self) -> Result<(), ElevateError> {
-        install()
+        #[cfg(target_os = "linux")]
+        {
+            // The Linux helper has no window text to change.
+            let _ = self.outdated;
+            install()
+        }
+        #[cfg(target_os = "macos")]
+        install(self.outdated)
     }
 
     fn elapsed(&self) -> Duration {

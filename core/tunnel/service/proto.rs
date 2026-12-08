@@ -140,7 +140,7 @@ fn hold(body: &str) -> Result<Request, String> {
 
 /// The answer line with the state of the tunnel.
 pub(crate) fn state_line(state: &str, iface: &str, reason: &str) -> String {
-    serde_json::json!({ "state": state, "iface": iface, "reason": reason, "proto": PROTO })
+    serde_json::json!({ "state": state, "iface": iface, "reason": reason, "proto": PROTO, "version": env!("CARGO_PKG_VERSION") })
         .to_string()
 }
 
