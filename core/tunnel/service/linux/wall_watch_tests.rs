@@ -19,7 +19,13 @@ fn closed(first: &str) -> Mutex<Option<Loaded>> {
 
 #[test]
 fn refresh_reloads_when_resolvers_change() {
-    let standing = closed("203.0.113.1");
+    let standing = Mutex::new(None);
+    let listed = Hold {
+        apps: vec!["a.exe".to_string()],
+        paths: vec![],
+    };
+    let first = ips(&["203.0.113.1"]);
+    close_noted(&standing, &listed, first.as_deref(), |_, _| Ok(())).unwrap();
     let loaded = RefCell::new(Vec::new());
     let load = |h: &Hold, dns: Option<&[IpAddr]>| {
         loaded.borrow_mut().push(table_text(h, dns));
@@ -28,11 +34,35 @@ fn refresh_reloads_when_resolvers_change() {
     let did = refresh_with(&standing, || ips(&["203.0.113.2"]), load).unwrap();
     assert!(did);
     let texts = loaded.borrow();
+    let second = ips(&["203.0.113.2"]);
     assert_eq!(texts.len(), 1);
-    assert!(texts[0].contains("203.0.113.2") && !texts[0].contains("203.0.113.1"));
+    assert_eq!(texts[0], table_text(&listed, second.as_deref()));
+    assert_ne!(texts[0], table_text(&hold(), second.as_deref()));
     // the record follows: the same servers again do nothing
     let again = refresh_with(&standing, || ips(&["203.0.113.2"]), |_, _| panic!("loaded")).unwrap();
     assert!(!again);
+}
+
+#[test]
+fn refresh_keeps_table_without_servers() {
+    let standing = closed("203.0.113.1");
+    let before = standing.lock().unwrap().clone();
+    let did = refresh_with(&standing, || None, |_, _| panic!("loaded")).unwrap();
+    assert!(!did);
+    assert_eq!(*standing.lock().unwrap(), before);
+    assert!(before.unwrap().1.contains("203.0.113.1"));
+}
+
+#[test]
+fn refresh_skips_when_opened_meanwhile() {
+    let standing = closed("203.0.113.1");
+    let servers = || {
+        open_noted(&standing, || Ok(())).unwrap();
+        ips(&["203.0.113.2"])
+    };
+    let did = refresh_with(&standing, servers, |_, _| panic!("loaded")).unwrap();
+    assert!(!did);
+    assert_eq!(*standing.lock().unwrap(), None);
 }
 
 #[test]

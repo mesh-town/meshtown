@@ -22,13 +22,18 @@ pub(super) fn parse_nameservers(text: &str) -> Vec<IpAddr> {
     text.lines().filter_map(nameserver).collect()
 }
 
-/// The servers of all the texts, each once; the address of the tunnel is not one. No text at all (none could be
-/// read) or no server: `None`.
+/// The servers of all the texts, each once. The file of the tunnel names only its own address: that one is not a
+/// server. A file with other servers too is the system's own, and an address in it (a router may have it) stays.
+/// No text at all (none could be read) or no server: `None`.
 pub(super) fn merge(texts: &[Option<String>]) -> Option<Vec<IpAddr>> {
     let mut all: Vec<IpAddr> = Vec::new();
-    for ip in texts.iter().flatten().flat_map(|t| parse_nameservers(t)) {
-        if !all.contains(&ip) && !dns::is_tunnel_gateway(&ip) {
-            all.push(ip);
+    for text in texts.iter().flatten() {
+        let servers = parse_nameservers(text);
+        let ours = dns::points_at_tunnel(text) && servers.iter().all(dns::is_tunnel_gateway);
+        for ip in servers.into_iter().filter(|_| !ours) {
+            if !all.contains(&ip) {
+                all.push(ip);
+            }
         }
     }
     (!all.is_empty()).then_some(all)

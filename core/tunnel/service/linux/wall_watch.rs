@@ -66,14 +66,17 @@ pub(super) fn refresh_with(
     let Some(seen) = locked(standing).clone() else {
         return Ok(false);
     };
-    let dns = servers();
-    let text = table_text(&seen.0, dns.as_deref());
+    // No server shown (a file of the tunnel only, a network that is gone, a failed read): the table stays.
+    let Some(dns) = servers() else {
+        return Ok(false);
+    };
+    let text = table_text(&seen.0, Some(&dns));
     let mut record = locked(standing);
     // A `close` or `open` in the meantime makes this look stale: the next one starts afresh.
     if text == seen.1 || record.as_ref() != Some(&seen) {
         return Ok(false);
     }
-    load(&seen.0, dns.as_deref())?;
+    load(&seen.0, Some(&dns))?;
     *record = Some((seen.0, text));
     Ok(true)
 }
