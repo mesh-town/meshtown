@@ -276,6 +276,8 @@ async fn route_change_gets_its_own_connection() {
     let mut first = rig.accept().await;
     frame(&mut first).await;
     marked.store(true, Ordering::SeqCst);
+    // The router answer is remembered for a short time: wait until the old answer expires.
+    tokio::time::sleep(Duration::from_millis(2100)).await;
     rig.send(5000, [192, 0, 2, 2], 7, b"b");
     let mut second = rig.accept().await;
     assert_eq!(frame(&mut second).await.data, b"b".to_vec());
