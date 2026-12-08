@@ -6,7 +6,7 @@ use crate::tunnel::service::mac::scutil;
 /// The state key that names the primary interface and the router.
 const KEY: &str = "State:/Network/Global/IPv4";
 
-pub(crate) use crate::tunnel::service::unix::held::Net;
+pub(crate) use crate::tunnel::service::unix::held::{Look, Net};
 
 impl Net {
     /// The interface is a tunnel device (the hold tunnel's own, or another VPN's).
@@ -15,11 +15,26 @@ impl Net {
     }
 }
 
+/// The look at the network now. Blocks: callers run it off the tunnel's runtime.
+pub(in crate::tunnel) fn look() -> Look {
+    look_of(scutil::run(&[], &format!("show {KEY}\n")))
+}
+
+/// The look for what `scutil` gave: an error is no answer; text without the pair is no network.
+pub(super) fn look_of(result: anyhow::Result<String>) -> Look {
+    match result {
+        Err(_) => Look::Silent,
+        Ok(text) => parse_primary(&text).map_or(Look::Down, Look::Net),
+    }
+}
+
 /// The network now; none while there is no primary interface or the system does not answer in time.
 /// Blocks: callers run it off the tunnel's runtime.
 pub(in crate::tunnel) fn primary() -> Option<Net> {
-    let text = scutil::run(&[], &format!("show {KEY}\n")).ok()?;
-    parse_primary(&text)
+    match look() {
+        Look::Net(net) => Some(net),
+        Look::Down | Look::Silent => None,
+    }
 }
 
 /// The value of `name : value` in the dictionary `scutil` prints.

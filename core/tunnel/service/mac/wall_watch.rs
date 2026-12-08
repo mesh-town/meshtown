@@ -25,8 +25,14 @@ impl<P: Pf + Held> Wall<P> {
     /// One look: while the wall stands, a filter that lost our token is turned on again, and an anchor whose
     /// text no longer fits the DNS servers of the system is loaded anew. A failure is reported; the next look retries.
     pub(super) fn refresh(&self) {
-        if let Some(loaded) = self.standing() {
-            self.report(self.refresh_from(loaded));
+        match self.standing() {
+            Some(loaded) => self.report(self.refresh_from(loaded)),
+            // The wall is open: the next term of the wall starts with a fresh warning.
+            None => self
+                .warned
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .reset(),
         }
     }
 
@@ -64,16 +70,17 @@ impl<P: Pf + Held> Wall<P> {
         if token.is_none() || last.as_ref() != Some(&seen) {
             return Ok(());
         }
-        let Some(t) = token.as_deref() else {
+        let Some(t) = token.clone() else {
             return Ok(());
         };
-        let held = self.pf.holds(t);
+        let held = self.pf.holds(&t);
         if matches!(held, Ok(true)) && text != *old {
             self.load_text(&text, dns.is_some())?;
         }
         let mut answer = Ok(());
         if !matches!(held, Ok(true)) {
-            *token = Some(self.rearm(&text, dns.is_some())?);
+            let unanswered = held.is_err();
+            *token = Some(self.rearm(&text, dns.is_some(), unanswered.then_some(t.as_str()))?);
             answer = no_answer(held);
         }
         *last = Some((hold.clone(), tun.clone(), text));
@@ -82,12 +89,19 @@ impl<P: Pf + Held> Wall<P> {
 
     /// The filter lost our token: the anchor is checked and loaded, the filter turned on, the new token kept.
     /// A filter that gave no answer counts as one that lost it; `take_filter` gives the old token back.
-    fn rearm(&self, text: &str, known: bool) -> anyhow::Result<String> {
+    /// `unasked` is the token of memory when the filter could not be asked about it: it may still be held,
+    /// so it is given back once, unless `take_filter` gives it back as the token of the file.
+    fn rearm(&self, text: &str, known: bool, unasked: Option<&str>) -> anyhow::Result<String> {
         ensure_anchor_evaluated(&self.pf)?;
         self.load_text(text, known)?;
+        let in_file = self.pf.saved_token();
         let mut fresh = None;
         self.take_filter(&mut fresh)?;
-        fresh.ok_or_else(|| anyhow::anyhow!("no token for the packet filter"))
+        let fresh = fresh.ok_or_else(|| anyhow::anyhow!("no token for the packet filter"))?;
+        if let Some(old) = unasked.filter(|o| *o != fresh && in_file.as_deref() != Some(*o)) {
+            let _ = self.pf.release(old);
+        }
+        Ok(fresh)
     }
 }
 

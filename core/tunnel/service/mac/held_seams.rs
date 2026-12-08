@@ -7,7 +7,7 @@ use super::held_net;
 use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::state_dns;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
-use crate::tunnel::service::unix::held::{Seams, STOP_WAIT};
+use crate::tunnel::service::unix::held::{Look, Seams, STOP_WAIT};
 use crate::tunnel::{dns, run};
 
 /// How long the loop waits for the network or after a failed run.
@@ -20,10 +20,9 @@ impl Seams {
         Self {
             net: Box::new(|| {
                 Box::pin(async {
-                    crate::node::output::spawn_blocking(held_net::primary)
+                    crate::node::output::spawn_blocking(held_net::look)
                         .await
-                        .ok()
-                        .flatten()
+                        .unwrap_or(Look::Silent)
                 })
             }),
             tunnel: Box::new(|addr, apps, stop, _, tun| {
