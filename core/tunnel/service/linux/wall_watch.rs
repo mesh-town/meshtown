@@ -14,6 +14,7 @@ use crate::tunnel::service::hold::Hold;
 pub(super) type Loaded = (Hold, String);
 
 /// The record of the table that stands; none while the wall is open.
+#[cfg(target_os = "linux")]
 pub(super) static STANDING: Mutex<Option<Loaded>> = Mutex::new(None);
 
 /// How often the wall looks at the system.
