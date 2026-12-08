@@ -386,3 +386,6 @@ async fn gateway_close_opens_a_fresh_connection() {
 
 #[path = "udpgw_hub_pause_tests.rs"]
 mod pause;
+
+#[path = "udpgw_hub_expiry_tests.rs"]
+mod expiry;

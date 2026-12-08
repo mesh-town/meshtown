@@ -383,7 +383,9 @@ where
                 let count = task_count.fetch_add(1, Relaxed).saturating_add(1);
                 log::trace!("Session count {count}");
                 let mut info = SessionInfo::new(udp.local_addr(), udp.peer_addr(), IpProtocol::Udp);
+                let lookup_started = std::time::Instant::now();
                 let route_key = router.credentials(udp.local_addr(), Proto::Udp);
+                log::debug!("route lookup for {} took {} ms", udp.local_addr(), lookup_started.elapsed().as_millis());
                 let mgr = managers.get(route_key.clone());
                 if info.dst.port() == DNS_PORT {
                     if is_private_ip(info.dst.ip()) {
