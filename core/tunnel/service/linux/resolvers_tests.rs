@@ -56,3 +56,37 @@ fn router_at_tunnel_address_stays() {
     let text = Some("nameserver 10.0.0.1\nnameserver 192.0.2.1\n".to_string());
     assert_eq!(merge(&[text]), Some(vec![ip("10.0.0.1"), ip("192.0.2.1")]));
 }
+
+fn some(text: &str) -> Option<String> {
+    Some(text.to_string())
+}
+
+fn saved(text: &str) -> Option<DnsBackup> {
+    Some(DnsBackup::ResolvConf(text.to_string()))
+}
+
+#[test]
+fn saved_copy_fills_servers_under_the_mount() {
+    let t = [some("nameserver 10.0.0.1\n"), some("nameserver 10.0.0.1\n")];
+    let got = servers_with(&t, saved("nameserver 192.0.2.53\n"));
+    assert_eq!(got, Some(vec![ip("192.0.2.53")]));
+}
+
+#[test]
+fn no_saved_copy_keeps_none() {
+    let t = [some("nameserver 10.0.0.1\n"), some("nameserver 10.0.0.1\n")];
+    assert_eq!(servers_with(&t, None), None);
+}
+
+#[test]
+fn saved_copy_adds_to_system_servers() {
+    let t = [some("nameserver 1.1.1.1\n")];
+    let got = servers_with(&t, saved("nameserver 192.0.2.53\n"));
+    assert_eq!(got, Some(vec![ip("1.1.1.1"), ip("192.0.2.53")]));
+}
+
+#[test]
+fn saved_copy_of_tunnel_is_dropped() {
+    let t = [some("nameserver 10.0.0.1\n")];
+    assert_eq!(servers_with(&t, saved("nameserver 10.0.0.1\n")), None);
+}
