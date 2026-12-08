@@ -18,6 +18,10 @@ pub(super) fn apply_tunnel(value: &mut Value) {
         let handle = crate::node::node_ctl::tunnel_handle();
         let status = handle.map(|h| (h.status(), h.desired()));
         apply_status(value, status.as_ref().map(|(s, on)| (s, *on)));
+        let refusal = handle.and_then(|h| h.hold_error());
+        if let Some(block) = value.get_mut("tunnel").and_then(|t| t.as_object_mut()) {
+            block.insert("hold_error".into(), json!(refusal));
+        }
     }
     #[cfg(not(feature = "tunnel"))]
     let _ = value;

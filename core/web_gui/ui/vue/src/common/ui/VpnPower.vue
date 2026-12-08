@@ -34,6 +34,7 @@ const kind = computed<Kind>(() => {
   return exitName.value ? "on" : "no-exit";
 });
 const reason = computed(() => actionError.value || store.state?.tunnel?.error || VPN_POWER_ERROR_FALLBACK);
+const holdError = computed(() => (kind.value === "error" ? "" : store.state?.tunnel?.hold_error || ""));
 const chosen = computed(() => appsMode(store.config?.tunnel) === "selected");
 // The chosen exit is offline: the title says what the apps do meanwhile.
 const exitDown = computed(() => store.state?.route?.state === "unavailable");
@@ -72,6 +73,7 @@ async function run(enabled: boolean): Promise<void> {
     <div class="vpn-power__text">
       <p id="tunnel-state" class="vpn-power__title"><span v-if="kind === 'starting'" class="spinner" aria-hidden="true"></span>{{ title }}</p>
       <p class="hint vpn-power__note" :class="{ 'field-error-text': kind === 'error' }" :role="kind === 'error' ? 'alert' : undefined">{{ note }}</p>
+      <p v-if="holdError" id="vpn-power-hold-error" class="hint field-error-text" role="alert">{{ holdError }}</p>
       <p v-if="blocked && (kind === 'off' || kind === 'error')" id="vpn-power-blocked" class="hint vpn-power__blocked">{{ blocked }}</p>
     </div>
     <div class="vpn-power__action">

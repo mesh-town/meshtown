@@ -71,6 +71,8 @@ pub(super) struct FakeLink {
     pub(super) queued: Arc<Mutex<VecDeque<Reply>>>,
     pub(super) stop_fails: Arc<AtomicBool>,
     pub(super) release_fails: Arc<AtomicBool>,
+    /// What `hold` fails with (`None`: it succeeds).
+    pub(super) hold_fails: Arc<Mutex<Option<String>>>,
     /// Whether the service answers with no session (`false` until a test sets it).
     pub(super) answers: Arc<AtomicBool>,
     pub(super) log: Log,
@@ -112,7 +114,10 @@ impl HelperLink for FakeLink {
             .lock()
             .unwrap()
             .push(format!("hold:{}:{hold}", apps.join(",")));
-        Ok(running("en0"))
+        match self.hold_fails.lock().unwrap().clone() {
+            Some(why) => Err(anyhow::anyhow!(why)),
+            None => Ok(running("en0")),
+        }
     }
 
     async fn answers(&self) -> bool {
@@ -255,6 +260,7 @@ impl Rig {
             queued: Arc::default(),
             stop_fails: Arc::default(),
             release_fails: Arc::default(),
+            hold_fails: Arc::default(),
             answers: Arc::default(),
             log: log.clone(),
         };

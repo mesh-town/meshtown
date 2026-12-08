@@ -139,6 +139,7 @@ fn harness<E: Elevate + 'static>(
         queued: Arc::default(),
         stop_fails: Arc::default(),
         release_fails: Arc::default(),
+        hold_fails: Arc::default(),
         answers: Arc::default(),
         log: log.clone(),
     };

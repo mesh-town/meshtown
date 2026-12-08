@@ -218,6 +218,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         let wished = {
             let mut inner = self.lock();
             inner.session = None;
+            self.shared.set_hold_error(None);
             self.put(&mut inner, status);
             self.wished()
         };

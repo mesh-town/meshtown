@@ -66,6 +66,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             inner.no_route = false;
             inner.lost = false;
             inner.unlifted = false;
+            self.shared.set_hold_error(None);
             self.put(&mut inner, TunnelStatus::Starting);
         }
         free
