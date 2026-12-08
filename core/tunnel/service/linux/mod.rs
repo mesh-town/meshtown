@@ -2,6 +2,8 @@
 //! decisions of the installer are in `unix`.
 
 #[cfg(target_os = "linux")]
+mod held_seams;
+#[cfg(target_os = "linux")]
 pub(crate) mod install;
 #[cfg(target_os = "linux")]
 mod install_sys;

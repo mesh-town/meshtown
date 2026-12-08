@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::AtomicBool;
 
-use super::{restore_at, stale_in};
+use super::{close_with, open_with, restore_at, stale_in};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::real::unix_files::tests::{dir, hold};
 use crate::tunnel::service::real::unix_files::{store, write_file, Memo, DNS_FILE};
@@ -97,4 +97,64 @@ fn restore_recloses_all_when_stopping() {
     restore_at(&dir, memo(), true, (|_: &DnsBackup| Ok(()), saved), close);
     assert_eq!(closed.borrow()[1], hold(), "a failed start: the hold stays");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn listed() -> Hold {
+    Hold {
+        apps: vec!["firefox".to_string()],
+        ..Hold::default()
+    }
+}
+
+/// Runs `close_with` with seams that write into `log`; `wall_ok` says whether the wall loads.
+fn run_close(hold: &Hold, wall_ok: bool) -> (anyhow::Result<()>, Vec<&'static str>) {
+    let log = RefCell::new(Vec::new());
+    let result = close_with(
+        hold,
+        |_| {
+            log.borrow_mut().push("wall");
+            wall_ok.then_some(()).ok_or_else(|| anyhow::anyhow!("nft"))
+        },
+        |_| log.borrow_mut().push("start"),
+        || {
+            log.borrow_mut().push("stop");
+            Ok(())
+        },
+    );
+    (result, log.into_inner())
+}
+
+#[test]
+fn close_starts_hold_for_listed_apps() {
+    let (result, log) = run_close(&listed(), true);
+    assert!(result.is_ok());
+    assert_eq!(log, ["wall", "start"]);
+}
+
+#[test]
+fn close_stops_hold_for_all_programs() {
+    let (result, log) = run_close(&Hold::default(), true);
+    assert!(result.is_ok());
+    assert_eq!(log, ["wall", "stop"]);
+}
+
+#[test]
+fn close_keeps_hold_off_when_wall_fails() {
+    let (result, log) = run_close(&listed(), false);
+    assert!(result.is_err());
+    assert_eq!(log, ["wall"]);
+}
+
+#[test]
+fn open_keeps_wall_when_hold_does_not_stop() {
+    let log = RefCell::new(Vec::new());
+    let result = open_with(
+        || anyhow::bail!("stuck"),
+        || {
+            log.borrow_mut().push("wall_open");
+            Ok(())
+        },
+    );
+    assert!(result.is_err());
+    assert!(log.borrow().is_empty());
 }

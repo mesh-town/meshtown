@@ -81,6 +81,15 @@ pub(super) type State = Mutex<Option<Running>>;
 
 static HELD: State = Mutex::new(None);
 
+/// Runs `f`, which may wait for a thread, without holding up the other tasks of a multi-thread runtime.
+pub(in crate::tunnel::service) fn blocking<T>(f: impl FnOnce() -> T) -> T {
+    use tokio::runtime::{Handle, RuntimeFlavor};
+    match Handle::try_current().map(|h| h.runtime_flavor()) {
+        Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(f),
+        _ => f(),
+    }
+}
+
 /// Starts the hold tunnel on the device `tun` for the list of `hold`; the same list while it runs: nothing,
 /// another: it is restarted.
 pub(crate) fn start(hold: &Hold, tun: &str) {

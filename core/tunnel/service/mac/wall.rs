@@ -221,20 +221,13 @@ impl<P: Pf + Held> Wall<P> {
 
 impl Held for sys::SysPf {
     fn start(&self, hold: &Hold, tun: &str) {
-        blocking(|| crate::tunnel::service::unix::held::start(hold, tun));
+        crate::tunnel::service::unix::held::blocking(|| {
+            crate::tunnel::service::unix::held::start(hold, tun)
+        });
     }
 
     fn stop(&self) -> anyhow::Result<()> {
-        blocking(crate::tunnel::service::unix::held::stop)
-    }
-}
-
-/// Runs `f`, which may wait for a thread, without holding up the other tasks of a multi-thread runtime.
-fn blocking<T>(f: impl FnOnce() -> T) -> T {
-    use tokio::runtime::{Handle, RuntimeFlavor};
-    match Handle::try_current().map(|h| h.runtime_flavor()) {
-        Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(f),
-        _ => f(),
+        crate::tunnel::service::unix::held::blocking(crate::tunnel::service::unix::held::stop)
     }
 }
 

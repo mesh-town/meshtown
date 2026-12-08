@@ -12,6 +12,12 @@ use crate::tunnel::state::ServiceDns;
 
 const SHORT: Duration = Duration::from_millis(10);
 
+/// The name of a tunnel device of the system (not ours), as `Net::is_tunnel` knows it.
+#[cfg(target_os = "macos")]
+const SYSTEM_TUN: &str = "utun9";
+#[cfg(target_os = "linux")]
+const SYSTEM_TUN: &str = "tun9";
+
 /// What the stubs saw.
 #[derive(Default)]
 struct Seen {
@@ -371,7 +377,7 @@ fn network_lost_then_back() {
 #[test]
 fn utun_primary_is_not_a_change() {
     let seen = Arc::new(Seen::default());
-    let script = vec![Some(net_of("en0")), Some(net_of("utun9"))];
+    let script = vec![Some(net_of("en0")), Some(net_of(SYSTEM_TUN))];
     let state = State::default();
     start_with(
         &state,
@@ -389,7 +395,7 @@ fn utun_primary_is_not_a_change() {
 fn utun_primary_before_start_waits() {
     let seen = Arc::new(Seen::default());
     let utun = Net {
-        iface: "utun9".to_string(),
+        iface: SYSTEM_TUN.to_string(),
         router: "198.18.0.1".parse().unwrap(),
     };
     let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
@@ -524,4 +530,38 @@ fn failed_tunnel_clears_the_mark() {
     start_with(&state, seams, &hold(&["a.exe"]), "utun12");
     wait_for("the mark is cleared", || !file.exists());
     stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn blocking_runs_directly_on_current_thread() {
+    assert_eq!(blocking(|| 7), 7);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    assert_eq!(rt.block_on(async { blocking(|| 7) }), 7);
+}
+
+#[test]
+fn blocking_frees_the_worker_on_multi_thread() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let seen = rt.block_on(async {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        crate::node::output::spawn(async move {
+            let flag = Arc::new(AtomicBool::new(false));
+            let set = flag.clone();
+            crate::node::output::spawn(async move { set.store(true, SeqCst) });
+            let seen = blocking(|| {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                flag.load(SeqCst)
+            });
+            let _ = tx.send(seen);
+        });
+        rx.await.unwrap()
+    });
+    assert!(seen);
 }
