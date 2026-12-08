@@ -31,18 +31,18 @@ pub(in crate::tunnel::service::real) mod wall {
 fn close(hold: &Hold) -> anyhow::Result<()> {
     nft::close(hold)?;
     if hold.apps.is_empty() {
-        if let Err(e) = held::stop() {
+        if let Err(e) = held::blocking(held::stop) {
             tracing::warn!("cannot stop the hold tunnel: {e:#}");
         }
         return Ok(());
     }
-    held::start(hold, HOLD_TUN);
+    held::blocking(|| held::start(hold, HOLD_TUN));
     Ok(())
 }
 
 /// Stops the hold tunnel, then takes the wall away.
 fn open() -> anyhow::Result<()> {
-    held::stop()?;
+    held::blocking(held::stop)?;
     nft::open()
 }
 

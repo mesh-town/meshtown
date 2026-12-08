@@ -525,3 +525,37 @@ fn failed_tunnel_clears_the_mark() {
     wait_for("the mark is cleared", || !file.exists());
     stop_with(&state, Duration::from_secs(5)).unwrap();
 }
+
+#[test]
+fn blocking_runs_directly_on_current_thread() {
+    assert_eq!(blocking(|| 7), 7);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    assert_eq!(rt.block_on(async { blocking(|| 7) }), 7);
+}
+
+#[test]
+fn blocking_frees_the_worker_on_multi_thread() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let seen = rt.block_on(async {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        crate::node::output::spawn(async move {
+            let flag = Arc::new(AtomicBool::new(false));
+            let set = flag.clone();
+            crate::node::output::spawn(async move { set.store(true, SeqCst) });
+            let seen = blocking(|| {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                flag.load(SeqCst)
+            });
+            let _ = tx.send(seen);
+        });
+        rx.await.unwrap()
+    });
+    assert!(seen);
+}
