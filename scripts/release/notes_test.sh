@@ -65,8 +65,59 @@ more_than_eight_keeps_eight_newest() {
   [ "$(printf '%s\n' "$got" | tail -n 1)" = "- Title 13" ] || fail "more_than_eight: last: $got"
 }
 
+# release_file <version> <text>: commits docs/releases/<version>.md.
+release_file() {
+  mkdir -p docs/releases
+  printf '%s' "$2" > "docs/releases/$1.md"
+  git add docs/releases
+  git commit -q -m "release file $1"
+}
+
+release_file_used_for_md() {
+  release_file 0.0.6 $'First paragraph.\n\n- one\n- two\n'
+  git tag v0.0.6
+  local got
+  got="$("$notes" v0.0.5 v0.0.6 md)"
+  [ "$got" = "$(git show v0.0.6:docs/releases/0.0.6.md)" ] || fail "release_file_used_for_md: got: $got"
+}
+
+release_file_metainfo_paragraphs_and_list() {
+  release_file 0.0.7 $'Fish & chips\nsecond line.\n\nNext <p>.\n\n- one & two\n- three\n'
+  git tag v0.0.7
+  local got want
+  got="$("$notes" v0.0.6 v0.0.7 metainfo)"
+  want="<description><p>Fish &amp; chips second line.</p><p>Next &lt;p&gt;.</p><ul><li>one &amp; two</li><li>three</li></ul></description>"
+  [ "$got" = "$want" ] || fail "release_file_metainfo_paragraphs_and_list: got: $got"
+}
+
+release_file_newest_in_range() {
+  release_file 0.0.8 $'Eight.\n'
+  git tag v0.0.8
+  local got
+  got="$("$notes" v0.0.5 v0.0.8 md)"
+  [ "$got" = "Eight." ] || fail "release_file_newest_in_range: got: $got"
+  # The file 0.0.6.md is not newer than the previous tag v0.0.6.
+  got="$("$notes" v0.0.6 v0.0.7 md)"
+  [ "$got" = "$(git show v0.0.7:docs/releases/0.0.7.md)" ] || fail "release_file_newest_in_range: next: $got"
+  # No release file in range (all are older than the previous tag): the titles again.
+  got="$("$notes" v0.0.8 HEAD md)"
+  [ "$got" = "- Maintenance release" ] || fail "release_file_newest_in_range: none: $got"
+}
+
+no_release_file_lists_titles() {
+  # Older release files exist in the tree, none is in range.
+  local got
+  got="$("$notes" v0.0.8 HEAD metainfo)"
+  [ "$got" = "<description><ul><li>Maintenance release</li></ul></description>" ] ||
+    fail "no_release_file_lists_titles: got: $got"
+}
+
 two_merges_list_two_titles
 no_merges_says_maintenance
 metainfo_escapes_ampersand
 more_than_eight_keeps_eight_newest
+release_file_used_for_md
+release_file_metainfo_paragraphs_and_list
+release_file_newest_in_range
+no_release_file_lists_titles
 echo "notes_test: ok"
