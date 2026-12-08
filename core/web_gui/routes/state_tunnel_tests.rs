@@ -15,13 +15,13 @@ fn state_has_tunnel_block() {
     super::tunnel::apply_status(&mut value, Some((&on, true)));
     assert_eq!(
         value["tunnel"],
-        json!({"enabled": true, "status": "on", "iface": "en0", "error": null})
+        json!({"enabled": true, "status": "on", "iface": "en0", "error": null, "hold_error": null})
     );
     let bad = TunnelStatus::Error("refused".into());
     super::tunnel::apply_status(&mut value, Some((&bad, false)));
     assert_eq!(
         value["tunnel"],
-        json!({"enabled": false, "status": "error", "iface": null, "error": "refused"})
+        json!({"enabled": false, "status": "error", "iface": null, "error": "refused", "hold_error": null})
     );
     let needs = TunnelStatus::NeedsRepair;
     assert_eq!(needs.block(true)["status"], "needs_repair");
