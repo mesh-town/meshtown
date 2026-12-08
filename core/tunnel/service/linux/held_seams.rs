@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use super::wall::HOLD_TUN;
 use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
+use crate::tunnel::service::real::settled;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::service::unix::held::{Net, Seams, STOP_WAIT};
 use crate::tunnel::{dns, run};
@@ -71,6 +72,7 @@ impl Seams {
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
+            now: Box::new(|saved| settled(saved, dns::backup())),
             restore: Box::new(dns::restore),
             pause: PAUSE,
             stop_wait: STOP_WAIT,

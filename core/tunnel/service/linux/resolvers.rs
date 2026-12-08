@@ -2,6 +2,8 @@
 
 use std::net::IpAddr;
 
+use crate::tunnel::dns;
+
 /// The files with the servers: the resolver file, and the one with the servers `systemd-resolved` asks.
 #[cfg(target_os = "linux")]
 const FILES: [&str; 2] = ["/etc/resolv.conf", "/run/systemd/resolve/resolv.conf"];
@@ -20,25 +22,37 @@ pub(super) fn parse_nameservers(text: &str) -> Vec<IpAddr> {
     text.lines().filter_map(nameserver).collect()
 }
 
-/// The servers of all the texts, each once. No text at all (none could be read) or no server: `None`.
+/// The servers of all the texts, each once. The file of the tunnel names only its own address: that one is not a
+/// server. A file with other servers too is the system's own, and an address in it (a router may have it) stays.
+/// No text at all (none could be read) or no server: `None`.
 pub(super) fn merge(texts: &[Option<String>]) -> Option<Vec<IpAddr>> {
     let mut all: Vec<IpAddr> = Vec::new();
-    for ip in texts.iter().flatten().flat_map(|t| parse_nameservers(t)) {
-        if !all.contains(&ip) {
-            all.push(ip);
+    for text in texts.iter().flatten() {
+        let servers = parse_nameservers(text);
+        let ours = dns::points_at_tunnel(text) && servers.iter().all(dns::is_tunnel_gateway);
+        for ip in servers.into_iter().filter(|_| !ours) {
+            if !all.contains(&ip) {
+                all.push(ip);
+            }
         }
     }
     (!all.is_empty()).then_some(all)
 }
 
-/// The servers of the system, or `None` (with a warning) when no file shows any.
+/// The servers of the system, or `None` when no file shows any.
 #[cfg(target_os = "linux")]
-pub(super) fn system_servers() -> Option<Vec<IpAddr>> {
+pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
     let texts: Vec<Option<String>> = FILES
         .iter()
         .map(|f| std::fs::read_to_string(f).ok())
         .collect();
-    let servers = merge(&texts);
+    merge(&texts)
+}
+
+/// The servers of the system, or `None` (with a warning) when no file shows any.
+#[cfg(target_os = "linux")]
+pub(super) fn system_servers() -> Option<Vec<IpAddr>> {
+    let servers = read_servers();
     if servers.is_none() {
         tracing::warn!(
             "cannot read the DNS servers of the system; name lookups may go to any address"

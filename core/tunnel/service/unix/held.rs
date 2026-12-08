@@ -42,6 +42,9 @@ type TunnelSeam = Box<
 /// The DNS put-back seam: the copy goes in, the system says whether it took.
 type RestoreSeam = Box<dyn Fn(&DnsBackup) -> std::io::Result<()> + Send + Sync>;
 
+/// The DNS read-back seam: the copy goes in, the settings the system shows now come out.
+type NowSeam = Box<dyn Fn(&DnsBackup) -> DnsBackup + Send + Sync>;
+
 type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
@@ -53,6 +56,8 @@ pub(in crate::tunnel::service) struct Seams {
     /// How often a live tunnel compares the network with the one it was built for.
     pub(in crate::tunnel::service) poll: Duration,
     pub(in crate::tunnel::service) backup: Box<dyn Fn() -> DnsBackup + Send + Sync>,
+    /// What the system shows once the copy was put back (it gets the copy).
+    pub(in crate::tunnel::service) now: NowSeam,
     pub(in crate::tunnel::service) restore: RestoreSeam,
     pub(in crate::tunnel::service) pause: Duration,
     pub(in crate::tunnel::service) stop_wait: Duration,
@@ -228,7 +233,7 @@ async fn run_once(seams: &Seams, net: &Net, apps: &[String], tun: &str, stop: &C
     if let Err(e) = &result {
         say("hold", format!("the hold tunnel ended: {e:#}"));
     }
-    put_back(&seams.dns_file, &dns, &seams.restore, &seams.backup);
+    put_back(&seams.dns_file, &dns, &seams.restore, || (seams.now)(&dns));
 }
 
 /// The SOCKS server on the loopback for the interface; its address and the task.

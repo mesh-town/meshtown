@@ -41,3 +41,18 @@ fn trailing_comment_without_space_is_dropped() {
     let text = "nameserver 192.0.2.3#tail\nnameserver 192.0.2.4;tail\n";
     assert_eq!(parse_nameservers(text), [ip("192.0.2.3"), ip("192.0.2.4")]);
 }
+
+#[test]
+fn tunnel_gateway_is_dropped() {
+    let text = Some("# tun2proxy\nnameserver 10.0.0.1\n".to_string());
+    assert_eq!(merge(&[text]), None);
+    let both = Some("nameserver 10.0.0.1\n".to_string());
+    let other = Some("nameserver 192.0.2.1\n".to_string());
+    assert_eq!(merge(&[both, other]), Some(vec![ip("192.0.2.1")]));
+}
+
+#[test]
+fn router_at_tunnel_address_stays() {
+    let text = Some("nameserver 10.0.0.1\nnameserver 192.0.2.1\n".to_string());
+    assert_eq!(merge(&[text]), Some(vec![ip("10.0.0.1"), ip("192.0.2.1")]));
+}

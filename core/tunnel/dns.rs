@@ -21,6 +21,12 @@ pub(crate) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
     }
 }
 
+/// Whether `ip` is the address of the tunnel.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn is_tunnel_gateway(ip: &std::net::IpAddr) -> bool {
+    ip.to_string() == TUN_GATEWAY
+}
+
 /// Whether the resolver file still points at the tunnel.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
