@@ -9,7 +9,7 @@ use super::wall::HOLD_TUN;
 use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::settled;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
-use crate::tunnel::service::unix::held::{Net, Seams, STOP_WAIT};
+use crate::tunnel::service::unix::held::{Look, Net, Seams, STOP_WAIT};
 use crate::tunnel::{dns, run};
 
 /// How long the loop waits for the network or after a failed run.
@@ -65,6 +65,7 @@ impl Seams {
                         .await
                         .ok()
                         .flatten()
+                        .map_or(Look::Down, Look::Net)
                 })
             }),
             tunnel: Box::new(|addr, apps, stop, _, tun| {

@@ -58,7 +58,13 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
     Arc::new(Seams {
         net: Box::new(move || {
             let asks = net.net_asks.fetch_add(1, Ordering::SeqCst);
-            Box::pin(async move { (asks >= no_net).then(|| net_of("lo0")) })
+            Box::pin(async move {
+                if asks >= no_net {
+                    Look::Net(net_of("lo0"))
+                } else {
+                    Look::Down
+                }
+            })
         }),
         poll: Duration::from_secs(3600),
         tunnel: Box::new(move |addr, apps, stop, iface, tun| {
@@ -312,7 +318,7 @@ fn pauses_between_attempts() {
 }
 
 /// The stubs with the answers of the network in turn (the last one repeats) and a short poll.
-fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Option<Net>>) -> Arc<Seams> {
+fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Look>) -> Arc<Seams> {
     let mut seams = seams(name, seen, 0, false, false);
     let own = Arc::get_mut(&mut seams).unwrap();
     let asks = seen.clone();
@@ -328,7 +334,7 @@ fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Option<Net>>) -> Arc<Seams
 #[test]
 fn restarts_on_network_change() {
     let seen = Arc::new(Seen::default());
-    let (a, b) = (Some(net_of("en0")), Some(net_of("en1")));
+    let (a, b) = (Look::Net(net_of("en0")), Look::Net(net_of("en1")));
     let state = State::default();
     start_with(
         &state,
@@ -348,7 +354,7 @@ fn same_network_keeps_tunnel() {
     let state = State::default();
     start_with(
         &state,
-        scripted("same", &seen, vec![Some(net_of("en0"))]),
+        scripted("same", &seen, vec![Look::Net(net_of("en0"))]),
         &hold(&["a"]),
         "utun10",
     );
@@ -361,8 +367,8 @@ fn same_network_keeps_tunnel() {
 #[test]
 fn network_lost_then_back() {
     let seen = Arc::new(Seen::default());
-    let a = Some(net_of("en0"));
-    let script = vec![a.clone(), a.clone(), None, None, a];
+    let a = Look::Net(net_of("en0"));
+    let script = vec![a.clone(), a.clone(), Look::Down, Look::Down, a];
     let state = State::default();
     start_with(
         &state,
@@ -376,9 +382,62 @@ fn network_lost_then_back() {
 }
 
 #[test]
+fn a_silent_net_keeps_the_running_tunnel() {
+    let seen = Arc::new(Seen::default());
+    let a = Look::Net(net_of("en0"));
+    let script = vec![a.clone(), Look::Silent, Look::Silent, a];
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("silent-keeps", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
+    wait_for("four polls", || seen.net_asks.load(Ordering::SeqCst) >= 6);
+    assert_eq!(run_count(&seen), 1);
+    assert_eq!(seen.restores.load(Ordering::SeqCst), 0);
+    assert!(TcpStream::connect(seen.runs.lock().unwrap()[0].0).is_ok());
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn a_silent_net_then_a_changed_net_rebuilds() {
+    let seen = Arc::new(Seen::default());
+    let (a, b) = (Look::Net(net_of("en0")), Look::Net(net_of("en1")));
+    let script = vec![a.clone(), a, Look::Silent, b];
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("silent-change", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
+    wait_for("the second run", || run_count(&seen) == 2);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0", "en1"]);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
+fn a_silent_net_before_start_waits_like_no_net() {
+    let seen = Arc::new(Seen::default());
+    let script = vec![Look::Silent, Look::Silent, Look::Net(net_of("en0"))];
+    let state = State::default();
+    start_with(
+        &state,
+        scripted("silent-first", &seen, script),
+        &hold(&["a"]),
+        "utun10",
+    );
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    assert_eq!(*seen.ifaces.lock().unwrap(), ["en0"]);
+    assert!(seen.net_asks.load(Ordering::SeqCst) >= 3);
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+}
+
+#[test]
 fn utun_primary_is_not_a_change() {
     let seen = Arc::new(Seen::default());
-    let script = vec![Some(net_of("en0")), Some(net_of(SYSTEM_TUN))];
+    let script = vec![Look::Net(net_of("en0")), Look::Net(net_of(SYSTEM_TUN))];
     let state = State::default();
     start_with(
         &state,
@@ -399,7 +458,11 @@ fn utun_primary_before_start_waits() {
         iface: SYSTEM_TUN.to_string(),
         router: "198.18.0.1".parse().unwrap(),
     };
-    let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
+    let script = vec![
+        Look::Net(utun.clone()),
+        Look::Net(utun),
+        Look::Net(net_of("en0")),
+    ];
     let state = State::default();
     start_with(
         &state,
@@ -420,7 +483,11 @@ fn network_change_waits_for_the_old_tunnel() {
     let mut b = net_of("en0");
     a.router = "192.168.1.1".parse().unwrap();
     b.router = "10.0.0.1".parse().unwrap();
-    let mut stubs = scripted("wait", &seen, vec![Some(a.clone()), Some(a), Some(b)]);
+    let mut stubs = scripted(
+        "wait",
+        &seen,
+        vec![Look::Net(a.clone()), Look::Net(a), Look::Net(b)],
+    );
     let log: Arc<Mutex<Vec<String>>> = Arc::default();
     let (runs, entries) = (seen.clone(), log.clone());
     Arc::get_mut(&mut stubs).unwrap().tunnel = Box::new(move |addr, apps, stop, iface, _| {

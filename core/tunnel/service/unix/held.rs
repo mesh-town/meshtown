@@ -31,6 +31,18 @@ pub(crate) struct Net {
     pub(crate) router: IpAddr,
 }
 
+/// What one look at the network showed. "No network" and "no answer" differ: a silent system says nothing about
+/// the network, so a live tunnel stays as it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Look {
+    /// The system answered: this is the primary interface and its router.
+    Net(Net),
+    /// The system answered: there is no primary interface.
+    Down,
+    /// The system did not answer (failed, did not start or was too slow).
+    Silent,
+}
+
 /// How long `stop` waits for the tunnel to give the routes and the DNS back.
 pub(in crate::tunnel::service) const STOP_WAIT: Duration = Duration::from_secs(10);
 
@@ -49,8 +61,8 @@ type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// What the loop touches outside itself; tests put their own in.
 pub(in crate::tunnel::service) struct Seams {
-    /// The network now (primary interface and router); none while there is no network.
-    pub(in crate::tunnel::service) net: Box<dyn Fn() -> Fut<Option<Net>> + Send + Sync>,
+    /// The network now: the primary interface and router, no network, or no answer.
+    pub(in crate::tunnel::service) net: Box<dyn Fn() -> Fut<Look> + Send + Sync>,
     /// The tunnel to the SOCKS address with the list on the interface, until the token is cancelled.
     pub(in crate::tunnel::service) tunnel: TunnelSeam,
     /// How often a live tunnel compares the network with the one it was built for.
@@ -179,10 +191,15 @@ async fn pause(seams: &Seams, stop: &CancellationToken) -> bool {
 
 async fn cycle(seams: &Seams, apps: &[String], tun: &str, stop: &CancellationToken) {
     while !stop.is_cancelled() {
-        let Some(net) = (seams.net)().await.filter(|n| !n.is_tunnel()) else {
+        // No network, no answer and a tunnel device in the lead all mean: wait and look again.
+        let Look::Net(net) = (seams.net)().await else {
             pause(seams, stop).await;
             continue;
         };
+        if net.is_tunnel() {
+            pause(seams, stop).await;
+            continue;
+        }
         run_once(seams, &net, apps, tun, stop).await;
         pause(seams, stop).await;
     }
@@ -195,13 +212,13 @@ async fn network_changed(seams: &Seams, built: &Net, run: &CancellationToken) {
             () = run.cancelled() => return,
             () = tokio::time::sleep(seams.poll) => {}
         }
-        let now = (seams.net)().await;
-        // A tunnel device in the lead is not another network: the hold's own device must not count.
-        if now.as_ref().is_some_and(Net::is_tunnel) {
-            continue;
-        }
-        if now.as_ref() != Some(built) {
-            return;
+        match (seams.net)().await {
+            // No answer says nothing about the network: the tunnel stays.
+            Look::Silent => {}
+            // A tunnel device in the lead is not another network: the hold's own device must not count.
+            Look::Net(now) if now.is_tunnel() => {}
+            Look::Net(now) if now == *built => {}
+            Look::Net(_) | Look::Down => return,
         }
     }
 }
