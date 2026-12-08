@@ -2,6 +2,7 @@ use super::super::fakes::Rig;
 use super::super::links::Session;
 use super::TunnelStatus;
 use crate::tunnel::elevate::FakeElevate;
+use serde_json::Value;
 
 fn fresh(name: &str) -> Rig {
     Rig::new(name, FakeElevate::default(), Ok("en0".into()))
@@ -96,4 +97,42 @@ async fn handle_set_apps_and_strict_reach_service() {
     let said = told_after_wait(&log, 2).await;
     assert_eq!(said[1], "hold:new.exe:true");
     assert_eq!(ctl.status(), TunnelStatus::Off);
+}
+
+const NFT: &str =
+    "the helper refused: \"cannot keep the VPN apps offline: Install nftables: no nft\"";
+
+#[tokio::test]
+async fn refused_hold_shows_on_status() {
+    // given: the service refuses the list
+    let rig = fresh("hold-push-refused");
+    *rig.link.hold_fails.lock().unwrap() = Some(NFT.into());
+    // when: the controller passes the list on
+    rig.ctl.push_hold().await;
+    // then: the page block carries the service's words without the channel's prefix
+    let why = rig.ctl.shared().hold_error();
+    let block = rig.ctl.status().block_with(false, why.as_deref());
+    assert_eq!(
+        block["hold_error"],
+        "cannot keep the VPN apps offline: Install nftables: no nft"
+    );
+}
+
+#[tokio::test]
+async fn taken_hold_clears_the_error() {
+    let rig = fresh("hold-push-cleared");
+    *rig.link.hold_fails.lock().unwrap() = Some(NFT.into());
+    rig.ctl.push_hold().await;
+    *rig.link.hold_fails.lock().unwrap() = None;
+    rig.ctl.push_hold().await;
+    assert_eq!(rig.ctl.shared().hold_error(), None);
+}
+
+#[tokio::test]
+async fn silent_service_keeps_no_error() {
+    let rig = fresh("hold-push-silent");
+    *rig.link.hold_fails.lock().unwrap() = Some("no answer".into());
+    rig.ctl.push_hold().await;
+    assert_eq!(rig.ctl.shared().hold_error(), None);
+    assert_eq!(rig.ctl.status().block(false)["hold_error"], Value::Null);
 }

@@ -155,6 +155,8 @@ export interface TunnelInfo {
   status: TunnelStatus;
   iface: string | null;
   error: string | null;
+  /** Why the service refused the apps list or strictness while the VPN is off; `null` when it took them. */
+  hold_error?: string | null;
 }
 
 export interface SocksInfo {

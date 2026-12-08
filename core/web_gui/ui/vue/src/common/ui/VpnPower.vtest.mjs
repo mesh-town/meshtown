@@ -116,4 +116,17 @@ describe("VpnPower", () => {
     expect(quiet({ enabled: true, status: "on" })).toBe(true);
     expect(quiet({ enabled: true, status: "on" }, EXIT)).toBe(true);
   });
+
+  it("shows hold error under the switch", () => {
+    const why = "cannot keep the VPN apps offline: Install nftables: no nft";
+    const { wrapper } = mount({ hold_error: why });
+    const line = wrapper.get("#vpn-power-hold-error");
+    expect(line.text()).toBe(why);
+    expect(line.classes()).toContain("field-error-text");
+  });
+
+  it("no hold error, no line", () => {
+    const { wrapper } = mount({ hold_error: null });
+    expect(wrapper.find("#vpn-power-hold-error").exists()).toBe(false);
+  });
 });

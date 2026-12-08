@@ -23,6 +23,8 @@ pub(crate) struct Shared {
     apps: Mutex<Vec<String>>,
     /// `socks.strict`: the next start asks the helper to keep the apps offline until the VPN is turned off.
     hold: AtomicBool,
+    /// Why the service last refused the list or strictness pushed while no tunnel ran; the page shows it.
+    hold_error: Mutex<Option<String>>,
 }
 
 impl Default for Shared {
@@ -36,6 +38,7 @@ impl Default for Shared {
             desired: AtomicBool::new(false),
             apps: Mutex::new(Vec::new()),
             hold: AtomicBool::new(false),
+            hold_error: Mutex::new(None),
         }
     }
 }
@@ -69,6 +72,17 @@ impl Shared {
 
     pub(super) fn hold(&self) -> bool {
         self.hold.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn set_hold_error(&self, why: Option<String>) {
+        *self.hold_error.lock().unwrap_or_else(|e| e.into_inner()) = why;
+    }
+
+    pub(super) fn hold_error(&self) -> Option<String> {
+        self.hold_error
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// The actor took a wish off its queue; `true` when no newer one waits behind it (only that one is acted on).

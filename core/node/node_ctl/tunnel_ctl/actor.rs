@@ -106,6 +106,11 @@ impl TunnelHandle {
             .clear();
     }
 
+    /// The service's last refusal of the apps list or strictness, for the page; `None` when it took them.
+    pub(crate) fn hold_error(&self) -> Option<String> {
+        self.shared.hold_error()
+    }
+
     /// `tunnel.enabled` as the settings say it.
     pub(crate) fn desired(&self) -> bool {
         self.shared.desired()

@@ -50,6 +50,8 @@ The lists below give exact enum values and field notes, by group.
   `{"state": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error"}`.
   `iface` is the physical interface that the node's own traffic uses to leave while the state is `on`. `error` is the
   reason after a failure, and `null` otherwise. `needs_repair` — a helper stopped and left the DNS changed.
+  `hold_error` is the reason when the service refused the apps list or `socks.strict` while the VPN is off, and `null`
+  otherwise.
   `POST /api/tunnel/repair` (no body) asks the system for administrator rights and restores the DNS. If it succeeds,
   the answer is 200 `{"repaired": true}`. If the user refused the prompt, the repair did not finish in time, or there
   is nothing to repair, the answer is 409 `repair_failed` with the reason. In builds without the helper, the answer is
