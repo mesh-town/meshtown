@@ -230,3 +230,106 @@ fn looks_without_an_answer_warn_once_a_minute() {
     let text = written(|| (0..3).for_each(|_| wall.refresh()));
     assert_eq!(text.matches("WARN").count(), 1, "{text}");
 }
+
+#[test]
+fn a_look_with_the_wall_open_resets_the_warning() {
+    let (fake, wall) = closed("203.0.113.1");
+    let text = written(|| {
+        break_look(&fake, true);
+        wall.refresh();
+        break_look(&fake, false);
+        wall.open().unwrap();
+        wall.refresh();
+        wall.close(&Hold::default()).unwrap();
+        break_look(&fake, true);
+        wall.refresh();
+    });
+    assert_eq!(
+        text.matches("cannot refresh the protection").count(),
+        2,
+        "{text}"
+    );
+}
+
+/// Sets the token in memory to `token`, the file to `file`, and makes the question about the token fail.
+fn lose_track(fake: &Fake, wall: &Wall<Fake>, token: &str, file: Option<&str>) {
+    *wall.token.lock().unwrap() = Some(token.to_string());
+    *fake.saved.borrow_mut() = file.map(str::to_string);
+    *fake.holds_fails.borrow_mut() = true;
+}
+
+#[test]
+fn refresh_gives_back_a_memory_token_the_file_lost() {
+    let (fake, wall) = closed("203.0.113.1");
+    lose_track(&fake, &wall, "5", None);
+    let enabled = count(&fake, "enable");
+    wall.refresh();
+    assert_eq!(count(&fake, "enable") - enabled, 1);
+    assert_eq!(
+        fake.log
+            .borrow()
+            .iter()
+            .filter(|c| *c == "release 5")
+            .count(),
+        1
+    );
+    assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn refresh_gives_back_a_memory_token_that_differs_from_the_file() {
+    let (fake, wall) = closed("203.0.113.1");
+    lose_track(&fake, &wall, "5", Some("9"));
+    let enabled = count(&fake, "enable");
+    wall.refresh();
+    let log = fake.log.borrow();
+    let given = |t: &str| log.iter().filter(|c| **c == format!("release {t}")).count();
+    assert_eq!((given("5"), given("9")), (1, 1));
+    // Two tokens were out (5 and 9); one is left.
+    assert_eq!(
+        2 + (count(&fake, "enable") - enabled) - count(&fake, "release"),
+        1
+    );
+}
+
+fn given(fake: &Fake, token: &str) -> usize {
+    let entry = format!("release {token}");
+    fake.log.borrow().iter().filter(|c| **c == entry).count()
+}
+
+#[test]
+fn refresh_gives_back_a_memory_token_equal_to_the_file_once() {
+    let (fake, wall) = closed("203.0.113.1");
+    lose_track(&fake, &wall, "5", Some("5"));
+    let enabled = count(&fake, "enable");
+    wall.refresh();
+    assert_eq!(given(&fake, "5"), 1);
+    assert_eq!(count(&fake, "enable") - enabled, 1);
+    assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn refresh_keeps_a_fresh_token_equal_to_the_memory_one() {
+    let (fake, wall) = closed("203.0.113.1");
+    lose_track(&fake, &wall, "77", None);
+    let before = given(&fake, "77");
+    wall.refresh();
+    assert_eq!(given(&fake, "77"), before);
+    assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
+    assert_eq!(fake.saved.borrow().as_deref(), Some("77"));
+}
+
+#[test]
+fn refresh_does_not_give_back_a_token_the_filter_lost() {
+    let (fake, wall) = closed("203.0.113.1");
+    *wall.token.lock().unwrap() = Some("5".to_string());
+    *fake.saved.borrow_mut() = None;
+    *fake.on.borrow_mut() = false;
+    let enabled = count(&fake, "enable");
+    wall.refresh();
+    assert_eq!(given(&fake, "5"), 0);
+    assert_eq!(count(&fake, "enable") - enabled, 1);
+    assert_eq!(wall.token.lock().unwrap().as_deref(), Some("77"));
+}

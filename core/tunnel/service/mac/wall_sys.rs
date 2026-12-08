@@ -1,8 +1,9 @@
 //! The seam over the real `pfctl`.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 
@@ -34,35 +35,79 @@ pub(super) fn write_token_in(dir: &Path, token: Option<&str>) -> std::io::Result
 
 pub(super) struct SysPf;
 
+/// How long `pfctl` may take to answer; a later one is killed, so that the lock of the token is not held for ever.
+const PFCTL_WAIT: Duration = Duration::from_secs(10);
+
 fn pfctl(args: &[&str], stdin: Option<&str>) -> anyhow::Result<String> {
-    let mut cmd = Command::new(PFCTL);
-    cmd.args(args).stdin(if stdin.is_some() {
-        Stdio::piped()
-    } else {
-        Stdio::null()
-    });
-    let mut child = cmd
+    let text = run_within(PFCTL, args, stdin, PFCTL_WAIT)?;
+    Ok(text)
+}
+
+/// Runs `program`; its stdout and stderr joined (`pfctl` prints the token on stderr). A program that is still
+/// running after `wait` is killed and reaped, and that is an error; so is a failing exit status.
+pub(super) fn run_within(
+    program: &str,
+    args: &[&str],
+    stdin: Option<&str>,
+    wait: Duration,
+) -> anyhow::Result<String> {
+    let name = Path::new(program)
+        .file_name()
+        .map_or_else(|| program.to_string(), |n| n.to_string_lossy().into_owned());
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .context("run pfctl")?;
+        .with_context(|| format!("run {name}"))?;
+    let readers = (drain(child.stdout.take()), drain(child.stderr.take()));
     if let (Some(text), Some(mut input)) = (stdin, child.stdin.take()) {
-        input
-            .write_all(text.as_bytes())
-            .context("write the rules to pfctl")?;
+        // A program that ends early closes the pipe: its status tells the rest.
+        let _ = input.write_all(text.as_bytes());
     }
-    let out = child.wait_with_output().context("wait for pfctl")?;
+    let status = wait_until(&mut child, wait);
     let text = format!(
         "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        readers.0.join().unwrap_or_default(),
+        readers.1.join().unwrap_or_default()
     );
-    anyhow::ensure!(
-        out.status.success(),
-        "pfctl {args:?} failed: {}",
-        text.trim()
-    );
+    let Some(status) = status? else {
+        anyhow::bail!("{name} {args:?} did not answer in {} s", wait.as_secs());
+    };
+    anyhow::ensure!(status.success(), "{name} {args:?} failed: {}", text.trim());
     Ok(text)
+}
+
+/// Reads a pipe to its end on a thread of its own, so that a full pipe cannot stop the child.
+fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<String> {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
+/// The status of the child once it ended within `wait`; none after a kill of one still running.
+fn wait_until(child: &mut Child, wait: Duration) -> anyhow::Result<Option<ExitStatus>> {
+    let end = Instant::now() + wait;
+    loop {
+        if let Some(status) = child.try_wait().context("wait for the child")? {
+            return Ok(Some(status));
+        }
+        if Instant::now() >= end {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// The token in the output of `pfctl -E` ("Token : 123456").
@@ -159,3 +204,7 @@ pub(super) fn interface_names() -> std::io::Result<Vec<String>> {
     }
     Ok(names)
 }
+
+#[cfg(test)]
+#[path = "wall_sys_tests.rs"]
+mod tests;
