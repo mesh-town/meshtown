@@ -21,6 +21,9 @@ use crate::transport::net::{BoxRecv, BoxSend, PeerId};
 
 use super::super::outcome::{outcome_line, ProxyOutcome};
 
+#[path = "path_gateway_tally.rs"]
+mod tally;
+
 /// The gateway settings of this node's own direct traffic: the resolver and the interface of the direct route,
 /// no member list, none of the exit service's limits (the gateway does not take a slot) (the client is a program of this device).
 fn local_config(cfg: &ProxyConfig) -> ExitConfig {
@@ -67,7 +70,7 @@ pub(crate) async fn serve_local_gateway(
     me: PeerId,
     started: Instant,
 ) -> Result<()> {
-    say("route", "udp gateway → direct (marked)");
+    tally::note_direct();
     socks5::write_reply(&mut stream, socks5::REP_OK).await?;
     let (recv, send) = split(stream);
     let (send, recv): (BoxSend, BoxRecv) = (Box::new(send), Box::new(recv));
