@@ -53,18 +53,23 @@ pub(super) fn servers_with(
     merge(&all)
 }
 
-/// The servers of the system, or `None` when no file shows any.
-#[cfg(target_os = "linux")]
-pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
-    use crate::tunnel::service::real::unix_files::{read_file, DNS_FILE};
-    let texts: Vec<Option<String>> = FILES
+/// The servers of the files `files` and of the saved copy in `dns_file`, or `None` when none shows any.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn read_servers_in(files: &[&std::path::Path], dns_file: &std::path::Path) -> Option<Vec<IpAddr>> {
+    let texts: Vec<Option<String>> = files
         .iter()
         .map(|f| std::fs::read_to_string(f).ok())
         .collect();
-    let saved = read_file::<DnsBackup>(
-        &std::path::Path::new(crate::tunnel::service::proto::DATA).join(DNS_FILE),
-    );
+    let saved = crate::tunnel::service::real::unix_files::read_file::<DnsBackup>(dns_file);
     servers_with(&texts, saved)
+}
+
+/// The servers of the system, or `None` when no file shows any.
+#[cfg(target_os = "linux")]
+pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
+    use crate::tunnel::service::real::unix_files::DNS_FILE;
+    let data = std::path::Path::new(crate::tunnel::service::proto::DATA);
+    read_servers_in(&FILES.map(std::path::Path::new), &data.join(DNS_FILE))
 }
 
 /// The servers of the system, or `None` (with a warning) when no file shows any.

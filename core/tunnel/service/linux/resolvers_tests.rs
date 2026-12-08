@@ -90,3 +90,21 @@ fn saved_copy_of_tunnel_is_dropped() {
     let t = [some("nameserver 10.0.0.1\n")];
     assert_eq!(servers_with(&t, saved("nameserver 10.0.0.1\n")), None);
 }
+
+#[cfg(unix)]
+#[test]
+fn read_servers_in_takes_the_saved_copy() {
+    use crate::tunnel::service::real::unix_files::{write_file, DNS_FILE};
+    let dir = std::env::temp_dir().join(format!("mt-resolvers-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let conf = dir.join("resolv.conf");
+    std::fs::write(&conf, "nameserver 10.0.0.1\n").unwrap();
+    let dns = dir.join(DNS_FILE);
+    let copy = DnsBackup::ResolvConf("nameserver 192.0.2.53\n".into());
+    write_file(&dns, &copy).unwrap();
+    let files = [conf.as_path(), conf.as_path()];
+    assert_eq!(read_servers_in(&files, &dns), Some(vec![ip("192.0.2.53")]));
+    std::fs::remove_file(&dns).unwrap();
+    assert_eq!(read_servers_in(&files, &dns), None);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
