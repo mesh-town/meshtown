@@ -102,6 +102,8 @@ use super::service_unix_mac::{daemon_loaded, install, UNIT_FILE};
 pub(crate) struct Sys {
     handle: tokio::runtime::Handle,
     began: Instant,
+    /// The last look found a service of another app version.
+    outdated: bool,
 }
 
 impl Sys {
@@ -109,6 +111,7 @@ impl Sys {
         Self {
             handle: tokio::runtime::Handle::current(),
             began: Instant::now(),
+            outdated: false,
         }
     }
 }
@@ -116,6 +119,13 @@ impl Sys {
 impl Machine for Sys {
     fn look(&mut self) -> (PipeOpen, ServiceState) {
         let peer = self.handle.block_on(peer());
+        self.outdated = matches!(
+            peer,
+            Peer::Connected {
+                answer: Answer::OtherBuild,
+                ..
+            }
+        );
         let missing = peer == Peer::Missing;
         let loaded = missing && daemon_loaded();
         let unit = missing && Path::new(UNIT_FILE).exists();
@@ -135,7 +145,14 @@ impl Machine for Sys {
     }
 
     fn install(&mut self) -> Result<(), ElevateError> {
-        install()
+        #[cfg(target_os = "linux")]
+        {
+            // The Linux helper has no window text to change.
+            let _ = self.outdated;
+            install()
+        }
+        #[cfg(target_os = "macos")]
+        install(self.outdated)
     }
 
     fn elapsed(&self) -> Duration {

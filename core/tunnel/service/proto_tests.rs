@@ -78,3 +78,10 @@ fn hold_word_round_trips() {
         }
     );
 }
+
+#[test]
+fn status_carries_app_version() {
+    let line = super::state_line("off", "", "");
+    let json: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(json["version"], env!("CARGO_PKG_VERSION"), "{line}");
+}

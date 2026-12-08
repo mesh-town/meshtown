@@ -100,6 +100,16 @@ fn osascript_prompt_names_the_app() {
         .ends_with(" with prompt \"Mesh Town wants to make changes to its VPN service.\""));
 }
 
+#[test]
+fn update_prompt_says_why() {
+    let exe = Path::new("/usr/bin/meshtown");
+    let update = osascript_update_plan(exe, &argv());
+    assert!(update.args[1].contains("was updated"), "{:?}", update.args);
+    let first = osascript_plan(exe, &argv());
+    assert!(!first.args[1].contains("was updated"));
+    assert!(first.args[1].contains("Mesh Town wants to make changes to its VPN service."));
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn osascript_wait_plan_does_not_detach() {
