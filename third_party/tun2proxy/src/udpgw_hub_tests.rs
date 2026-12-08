@@ -391,3 +391,6 @@ mod pause;
 
 #[path = "udpgw_hub_expiry_tests.rs"]
 mod expiry;
+
+#[path = "route_stage_tests.rs"]
+mod route_stage;

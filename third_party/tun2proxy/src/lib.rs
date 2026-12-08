@@ -13,6 +13,7 @@ use crate::{
 pub use clap::ValueEnum;
 use ipstack::{IpStackStream, IpStackTcpStream, IpStackUdpStream};
 use proxy_handler::{ProxyHandler, ProxyHandlerManager};
+use route_stage::RouteStage;
 use router::{KeyedSet, NoRouter};
 use router_cache::CachedRouter;
 use socks::SocksProxyManager;
@@ -62,6 +63,7 @@ mod general_api;
 mod http;
 mod no_proxy;
 mod proxy_handler;
+mod route_stage;
 mod router;
 mod router_cache;
 mod session_info;
@@ -234,7 +236,7 @@ where
     log::info!("{} {} starting...", env!("CARGO_PKG_NAME"), version_info!());
 
     // Sessions of one application socket share one lookup for a short time.
-    let router: Arc<dyn SessionRouter> = Arc::new(CachedRouter::new(router));
+    let mut stage = RouteStage::new(Arc::new(CachedRouter::new(router)));
 
     let server_addr = if let Some(addr) = args.proxy.addr.as_ref() {
         addr.resolve_using_tokio().await?.next()
@@ -326,7 +328,7 @@ where
     let result: std::io::Result<()> = 'run: loop {
         let task_count = task_count.clone();
         let virtual_dns = virtual_dns.clone();
-        let ip_stack_stream = tokio::select! {
+        let routed = tokio::select! {
             _ = shutdown_token.cancelled() => {
                 log::info!("Shutdown received");
                 break 'run Ok(());
@@ -334,15 +336,18 @@ where
             _ = session_tasks.join_next(), if !session_tasks.is_empty() => {
                 continue;
             }
-            ip_stack_stream = ip_stack.accept() => {
-                match ip_stack_stream {
-                    Ok(stream) => stream,
-                    Err(err) => break 'run Err(err.into()),
+            Some(routed) = stage.next() => routed,
+            ip_stack_stream = ip_stack.accept() => match ip_stack_stream {
+                Ok(stream) => {
+                    stage.submit(stream);
+                    continue;
                 }
-            }
+                Err(err) => break 'run Err(err.into()),
+            },
         };
+        let route_key = routed.key;
         let max_sessions = args.max_sessions;
-        match ip_stack_stream {
+        match routed.stream {
             IpStackStream::Tcp(tcp) => {
                 if task_count.load(Relaxed) >= max_sessions {
                     if args.exit_on_fatal_error {
@@ -355,7 +360,7 @@ where
                 let count = task_count.fetch_add(1, Relaxed).saturating_add(1);
                 log::trace!("Session count {count}");
                 let info = SessionInfo::new(tcp.local_addr(), tcp.peer_addr(), IpProtocol::Tcp);
-                let mgr = managers.get(router.credentials(tcp.local_addr(), Proto::Tcp));
+                let mgr = managers.get(route_key);
                 let domain_name = if let Some(virtual_dns) = &virtual_dns {
                     let mut virtual_dns = virtual_dns.lock().await;
                     virtual_dns.touch_ip(&tcp.peer_addr().ip());
@@ -388,9 +393,6 @@ where
                 let count = task_count.fetch_add(1, Relaxed).saturating_add(1);
                 log::trace!("Session count {count}");
                 let mut info = SessionInfo::new(udp.local_addr(), udp.peer_addr(), IpProtocol::Udp);
-                let lookup_started = std::time::Instant::now();
-                let route_key = router.credentials(udp.local_addr(), Proto::Udp);
-                log::debug!("route lookup for {} took {} ms", udp.local_addr(), lookup_started.elapsed().as_millis());
                 let mgr = managers.get(route_key.clone());
                 if info.dst.port() == DNS_PORT {
                     if is_private_ip(info.dst.ip()) {
