@@ -61,6 +61,11 @@ impl CachedRouter {
 
 impl SessionRouter for CachedRouter {
     fn credentials(&self, src: SocketAddr, proto: Proto) -> Option<UserKey> {
+        // One TCP session is one connection with its own local port, so a repeat of the port within the
+        // lifetime of an entry is another socket, often of another program: caching would only risk a wrong route.
+        if proto == Proto::Tcp {
+            return self.inner.credentials(src, proto);
+        }
         let key = (src, proto);
         let started = (self.now)();
         if let Some(answer) = self.fresh(&key, started) {
