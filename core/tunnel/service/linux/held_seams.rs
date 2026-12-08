@@ -29,6 +29,7 @@ fn primary() -> Option<Net> {
     let out = Command::new("ip")
         .args(["-4", "route", "show", "default"])
         .output()
+        .map_err(|e| tracing::warn!("cannot run ip: {e}"))
         .ok()?;
     parse_default(&String::from_utf8_lossy(&out.stdout))
 }

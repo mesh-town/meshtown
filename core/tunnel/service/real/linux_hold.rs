@@ -26,24 +26,19 @@ pub(in crate::tunnel::service::real) mod wall {
     }
 }
 
-/// Shuts the wall for `hold`. With programs on the list the hold tunnel starts after it (its device is let out by
-/// the wall); without them it stops, as the wall for all programs blocks its way out.
+/// Shuts the wall for `hold` and starts or stops the hold tunnel (see `close_with`).
 fn close(hold: &Hold) -> anyhow::Result<()> {
-    nft::close(hold)?;
-    if hold.apps.is_empty() {
-        if let Err(e) = held::blocking(held::stop) {
-            tracing::warn!("cannot stop the hold tunnel: {e:#}");
-        }
-        return Ok(());
-    }
-    held::blocking(|| held::start(hold, HOLD_TUN));
-    Ok(())
+    super::linux::close_with(
+        hold,
+        nft::close,
+        |h| held::blocking(|| held::start(h, HOLD_TUN)),
+        || held::blocking(held::stop),
+    )
 }
 
 /// Stops the hold tunnel, then takes the wall away.
 fn open() -> anyhow::Result<()> {
-    held::blocking(held::stop)?;
-    nft::open()
+    super::linux::open_with(|| held::blocking(held::stop), nft::open)
 }
 
 /// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start) and the wall is

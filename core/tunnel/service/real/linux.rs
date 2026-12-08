@@ -69,6 +69,35 @@ pub(super) fn stale_in(
     put_back(&path, &saved, put, || settled(&saved, now()));
 }
 
+/// Shuts the wall with `wall`. With programs on the list the hold tunnel starts after it (its device is let out
+/// by the wall); without them it stops, as the wall for all programs blocks its way out. A wall that fails
+/// leaves the hold tunnel as it is.
+pub(super) fn close_with(
+    hold: &Hold,
+    wall: impl FnOnce(&Hold) -> anyhow::Result<()>,
+    start: impl FnOnce(&Hold),
+    stop: impl FnOnce() -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    wall(hold)?;
+    if hold.apps.is_empty() {
+        if let Err(e) = stop() {
+            tracing::warn!("cannot stop the hold tunnel: {e:#}");
+        }
+        return Ok(());
+    }
+    start(hold);
+    Ok(())
+}
+
+/// Stops the hold tunnel, then takes the wall away; a hold tunnel that does not stop leaves the wall shut.
+pub(super) fn open_with(
+    stop: impl FnOnce() -> anyhow::Result<()>,
+    wall_open: impl FnOnce() -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    stop()?;
+    wall_open()
+}
+
 /// Stops the hold tunnel of the service before the tunnel of the node starts; none running is fine.
 #[cfg(target_os = "linux")]
 pub(crate) fn stop_held() -> anyhow::Result<()> {
