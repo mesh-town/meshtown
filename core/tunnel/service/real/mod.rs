@@ -3,6 +3,8 @@
 #[cfg(any(target_os = "linux", all(test, target_os = "macos")))]
 mod linux;
 #[cfg(target_os = "linux")]
+pub(in crate::tunnel::service) use linux::settled;
+#[cfg(target_os = "linux")]
 mod linux_hold;
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel::service) mod macos;

@@ -31,6 +31,7 @@ impl Seams {
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
+            now: Box::new(|_| dns::backup()),
             restore: Box::new(state_dns::put_dns),
             pause: PAUSE,
             stop_wait: STOP_WAIT,

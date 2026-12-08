@@ -16,6 +16,10 @@ mod sys;
 #[path = "resolvers.rs"]
 mod resolvers;
 
+/// The look at those servers while the wall stands.
+#[path = "wall_watch.rs"]
+mod watch;
+
 /// The device of the hold tunnel: the programs off the list leave through it while the wall stands.
 pub(crate) const HOLD_TUN: &str = "mthold0";
 
@@ -135,12 +139,16 @@ where
 
 #[cfg(target_os = "linux")]
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
-    close_with(sys::nft, hold, resolvers::system_servers().as_deref())
+    let dns = resolvers::system_servers();
+    let load = |h: &Hold, d: Option<&[IpAddr]>| close_with(sys::nft, h, d);
+    watch::close_noted(&watch::STANDING, hold, dns.as_deref(), load)?;
+    watch::start_ticker();
+    Ok(())
 }
 
 #[cfg(target_os = "linux")]
 pub(crate) fn open() -> anyhow::Result<()> {
-    open_with(sys::nft)
+    watch::open_noted(&watch::STANDING, || open_with(sys::nft))
 }
 
 #[cfg(test)]

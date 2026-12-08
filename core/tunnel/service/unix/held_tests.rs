@@ -81,6 +81,7 @@ fn seams(name: &str, seen: &Arc<Seen>, no_net: usize, fail_first: bool, deaf: bo
             })
         }),
         backup: Box::new(|| DnsBackup::None),
+        now: Box::new(|_| DnsBackup::None),
         restore: Box::new(move |_| {
             saved.restores.fetch_add(1, Ordering::SeqCst);
             Ok(())
@@ -453,6 +454,7 @@ fn held_adopts_stale_dns_file() {
     let own = Arc::get_mut(&mut seams).unwrap();
     let system = stale.clone();
     own.backup = Box::new(move || system.clone());
+    own.now = Box::new(|saved| saved.clone());
     let put = Arc::new(Mutex::new(Vec::new()));
     let seen_put = put.clone();
     own.restore = Box::new(move |got| {
@@ -564,4 +566,24 @@ fn blocking_frees_the_worker_on_multi_thread() {
         rx.await.unwrap()
     });
     assert!(seen);
+}
+
+#[test]
+fn dns_file_goes_when_now_is_settled() {
+    // given: a copy on record, and a system that shows other servers than the copy
+    let seen = Arc::new(Seen::default());
+    let mut seams = seams("settled", &seen, 0, false, false);
+    let copy = DnsBackup::ResolvConf("nameserver 192.0.2.1\n".to_string());
+    write_file(&seams.dns_file, &copy).unwrap();
+    let own = Arc::get_mut(&mut seams).unwrap();
+    own.backup = Box::new(|| DnsBackup::ResolvConf("nameserver 192.0.2.9\n".to_string()));
+    own.now = Box::new(|saved| saved.clone());
+    let file = seams.dns_file.clone();
+    let state = State::default();
+    start_with(&state, seams, &hold(&["a.exe"]), "utun10");
+    wait_for("the tunnel runs", || run_count(&seen) == 1);
+    // when: the loop stops and `now` calls the system settled
+    stop_with(&state, Duration::from_secs(5)).unwrap();
+    // then: the file is gone
+    assert!(!file.exists());
 }

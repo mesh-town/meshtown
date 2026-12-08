@@ -19,7 +19,7 @@ pub(super) use super::unix_files::store;
 
 /// What the system shows once `saved` was put back. The file `resolv.conf` that no longer points at the tunnel
 /// is as good as the copy: the system owns it again, so the copy is no longer needed.
-fn settled(saved: &DnsBackup, now: DnsBackup) -> DnsBackup {
+pub(in crate::tunnel::service) fn settled(saved: &DnsBackup, now: DnsBackup) -> DnsBackup {
     match &now {
         DnsBackup::ResolvConf(text) if !dns::points_at_tunnel(text) => saved.clone(),
         _ => now,
