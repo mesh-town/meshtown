@@ -3,6 +3,7 @@
 use std::net::IpAddr;
 
 use crate::tunnel::dns;
+use crate::tunnel::state::DnsBackup;
 
 /// The files with the servers: the resolver file, and the one with the servers `systemd-resolved` asks.
 #[cfg(target_os = "linux")]
@@ -39,14 +40,36 @@ pub(super) fn merge(texts: &[Option<String>]) -> Option<Vec<IpAddr>> {
     (!all.is_empty()).then_some(all)
 }
 
-/// The servers of the system, or `None` when no file shows any.
-#[cfg(target_os = "linux")]
-pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
-    let texts: Vec<Option<String>> = FILES
+/// The servers of the texts, with those of the saved system text. While the tunnel owns the files, only the saved
+/// copy (`DnsBackup::ResolvConf`) still shows the real servers. Other kinds of copy add nothing.
+pub(super) fn servers_with(
+    texts: &[Option<String>],
+    saved: Option<DnsBackup>,
+) -> Option<Vec<IpAddr>> {
+    let mut all = texts.to_vec();
+    if let Some(DnsBackup::ResolvConf(text)) = saved {
+        all.push(Some(text));
+    }
+    merge(&all)
+}
+
+/// The servers of the files `files` and of the saved copy in `dns_file`, or `None` when none shows any.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn read_servers_in(files: &[&std::path::Path], dns_file: &std::path::Path) -> Option<Vec<IpAddr>> {
+    let texts: Vec<Option<String>> = files
         .iter()
         .map(|f| std::fs::read_to_string(f).ok())
         .collect();
-    merge(&texts)
+    let saved = crate::tunnel::service::real::unix_files::read_file::<DnsBackup>(dns_file);
+    servers_with(&texts, saved)
+}
+
+/// The servers of the system, or `None` when no file shows any.
+#[cfg(target_os = "linux")]
+pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
+    use crate::tunnel::service::real::unix_files::DNS_FILE;
+    let data = std::path::Path::new(crate::tunnel::service::proto::DATA);
+    read_servers_in(&FILES.map(std::path::Path::new), &data.join(DNS_FILE))
 }
 
 /// The servers of the system, or `None` (with a warning) when no file shows any.

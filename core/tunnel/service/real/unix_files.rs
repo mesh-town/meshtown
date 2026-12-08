@@ -130,7 +130,7 @@ pub(in crate::tunnel::service) fn erase_mark(path: &Path) {
 }
 
 /// The value in the file; none if there is no file or it is not a value of this kind.
-pub(in crate::tunnel::service::real) fn read_file<T: serde::de::DeserializeOwned>(
+pub(in crate::tunnel::service) fn read_file<T: serde::de::DeserializeOwned>(
     path: &Path,
 ) -> Option<T> {
     let text = std::fs::read_to_string(path).ok()?;

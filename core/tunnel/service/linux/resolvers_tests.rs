@@ -56,3 +56,55 @@ fn router_at_tunnel_address_stays() {
     let text = Some("nameserver 10.0.0.1\nnameserver 192.0.2.1\n".to_string());
     assert_eq!(merge(&[text]), Some(vec![ip("10.0.0.1"), ip("192.0.2.1")]));
 }
+
+fn some(text: &str) -> Option<String> {
+    Some(text.to_string())
+}
+
+fn saved(text: &str) -> Option<DnsBackup> {
+    Some(DnsBackup::ResolvConf(text.to_string()))
+}
+
+#[test]
+fn saved_copy_fills_servers_under_the_mount() {
+    let t = [some("nameserver 10.0.0.1\n"), some("nameserver 10.0.0.1\n")];
+    let got = servers_with(&t, saved("nameserver 192.0.2.53\n"));
+    assert_eq!(got, Some(vec![ip("192.0.2.53")]));
+}
+
+#[test]
+fn no_saved_copy_keeps_none() {
+    let t = [some("nameserver 10.0.0.1\n"), some("nameserver 10.0.0.1\n")];
+    assert_eq!(servers_with(&t, None), None);
+}
+
+#[test]
+fn saved_copy_adds_to_system_servers() {
+    let t = [some("nameserver 1.1.1.1\n")];
+    let got = servers_with(&t, saved("nameserver 192.0.2.53\n"));
+    assert_eq!(got, Some(vec![ip("1.1.1.1"), ip("192.0.2.53")]));
+}
+
+#[test]
+fn saved_copy_of_tunnel_is_dropped() {
+    let t = [some("nameserver 10.0.0.1\n")];
+    assert_eq!(servers_with(&t, saved("nameserver 10.0.0.1\n")), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn read_servers_in_takes_the_saved_copy() {
+    use crate::tunnel::service::real::unix_files::{write_file, DNS_FILE};
+    let dir = std::env::temp_dir().join(format!("mt-resolvers-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let conf = dir.join("resolv.conf");
+    std::fs::write(&conf, "nameserver 10.0.0.1\n").unwrap();
+    let dns = dir.join(DNS_FILE);
+    let copy = DnsBackup::ResolvConf("nameserver 192.0.2.53\n".into());
+    write_file(&dns, &copy).unwrap();
+    let files = [conf.as_path(), conf.as_path()];
+    assert_eq!(read_servers_in(&files, &dns), Some(vec![ip("192.0.2.53")]));
+    std::fs::remove_file(&dns).unwrap();
+    assert_eq!(read_servers_in(&files, &dns), None);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
