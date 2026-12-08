@@ -4,6 +4,7 @@ use crate::router::{Proto, SessionRouter};
 use ipstack::IpStackStream;
 use socks5_impl::UserKey;
 use std::{
+    collections::HashMap,
     net::SocketAddr,
     sync::Arc,
     time::{Duration, Instant},
@@ -11,10 +12,17 @@ use std::{
 use tokio::sync::{
     Semaphore,
     mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
+    oneshot::{self, error::TryRecvError},
 };
 
 /// Lookups that run at the same time; more wait in their own tasks, not in the accept loop.
 const MAX_LOOKUPS: usize = 64;
+
+/// Sources with a stream on the way; above this the table drops the entries that have ended.
+const MAX_CHAINS: usize = 4096;
+
+/// The end of the last stream of a source that is on its way to the loop.
+type Chains = HashMap<(SocketAddr, Proto), oneshot::Receiver<()>>;
 
 /// A stream with the answer of the router, ready for the accept loop.
 pub(crate) struct Routed {
@@ -26,6 +34,7 @@ pub(crate) struct Routed {
 pub(crate) struct RouteStage {
     router: Arc<dyn SessionRouter>,
     permits: Arc<Semaphore>,
+    chains: Chains,
     tx: UnboundedSender<Routed>,
     rx: UnboundedReceiver<Routed>,
 }
@@ -36,13 +45,14 @@ impl RouteStage {
         Self {
             router,
             permits: Arc::new(Semaphore::new(MAX_LOOKUPS)),
+            chains: Chains::new(),
             tx,
             rx,
         }
     }
 
     /// Starts the lookup for a new stream. The answer comes back through [`RouteStage::next`].
-    pub(crate) fn submit(&self, stream: IpStackStream) {
+    pub(crate) fn submit(&mut self, stream: IpStackStream) {
         let accepted = Instant::now();
         let Some((src, proto)) = source_of(&stream) else {
             let _ = self.tx.send(Routed {
@@ -53,14 +63,33 @@ impl RouteStage {
             return;
         };
         let (router, permits, tx) = (self.router.clone(), self.permits.clone(), self.tx.clone());
+        let (ended, behind) = oneshot::channel();
+        let before = self.chain(src, proto, behind);
         #[allow(clippy::disallowed_methods)] // a lookup task ends with its answer
         tokio::spawn(async move {
-            let _permit = permits.acquire_owned().await;
-            let Some(key) = lookup(router, src, proto).await else {
+            let _ended = ended; // dropped with the task: the next stream of this source may go
+            let permit = permits.acquire_owned().await;
+            if tx.is_closed() {
+                return; // the loop has ended: no use to look up
+            }
+            let found = lookup(router, src, proto).await;
+            drop(permit);
+            let Some(key) = found else {
                 return; // the stream is dropped here: the session closes
             };
+            if let Some(before) = before {
+                let _ = before.await; // streams of one source reach the loop in the order they came
+            }
             let _ = tx.send(Routed { stream, key, accepted });
         });
+    }
+
+    /// Puts `behind` in the place of the last stream of this source; returns that stream's end.
+    fn chain(&mut self, src: SocketAddr, proto: Proto, behind: oneshot::Receiver<()>) -> Option<oneshot::Receiver<()>> {
+        if self.chains.len() >= MAX_CHAINS {
+            self.chains.retain(|_, end| matches!(end.try_recv(), Err(TryRecvError::Empty)));
+        }
+        self.chains.insert((src, proto), behind)
     }
 
     /// The next stream with its answer; waits for ever when no lookup runs.

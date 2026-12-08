@@ -77,6 +77,16 @@ impl Bench {
         }
     }
 
+    /// Last source octet of the next packet at the device.
+    async fn replies_one(&mut self) -> u8 {
+        loop {
+            let bytes = self.from_device.recv().await.expect("device closed");
+            if let Some(NetSlice::Ipv4(ip)) = SlicedPacket::from_ip(&bytes).unwrap().net {
+                return ip.header().source_addr().octets()[3];
+            }
+        }
+    }
+
     /// Everything the gateway saw until it was quiet for `window`.
     async fn gateway_frames(&mut self, window: Duration) -> Vec<Seen> {
         let mut frames = Vec::new();
@@ -278,4 +288,50 @@ async fn lookups_run_at_most_64_at_a_time() {
     assert_eq!(frames.len(), 100, "every flow gets through");
     let most = MOST.load(Ordering::SeqCst);
     assert!((2..=64).contains(&most), "most lookups at once: {most}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocking_lookups_leave_runtime_free() {
+    let router = DelayRouter(|src, _| {
+        let slow = (5001..=5004).contains(&src.port());
+        (if slow { Duration::from_secs(2) } else { Duration::ZERO }, None)
+    });
+    let mut bench = Bench::start(false, |_| {}, Arc::new(router)).await;
+    for i in 1..=4u8 {
+        bench.send_udp(5000 + u16::from(i), [192, 0, 2, i], b"slow");
+    }
+    // not a runtime timer: blocked workers would stall it too
+    std::thread::sleep(Duration::from_millis(100));
+    let started = Instant::now();
+    bench.send_udp(5100, [192, 0, 2, 100], b"quick");
+    let mut from = 0;
+    while from != 100 {
+        let reply = timeout(Duration::from_secs(4), bench.replies_one()).await;
+        from = reply.expect("no reply at all");
+    }
+    let waited = started.elapsed();
+    assert!(
+        waited < Duration::from_millis(600),
+        "reply came after {waited:?}, behind blocked lookups"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ended_loop_stops_waiting_lookups() {
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let router = DelayRouter(|_, _| {
+        CALLS.fetch_add(1, Ordering::SeqCst);
+        (Duration::from_millis(150), None)
+    });
+    let bench = Bench::start(false, |_| {}, Arc::new(router)).await;
+    for i in 0..100u8 {
+        bench.send_udp(5000 + u16::from(i), [192, 0, 2, i + 1], b"x");
+    }
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    bench.stop.cancel();
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    let at_stop = CALLS.load(Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let later = CALLS.load(Ordering::SeqCst);
+    assert_eq!((at_stop, later), (at_stop, at_stop), "lookups went on after the stop");
 }

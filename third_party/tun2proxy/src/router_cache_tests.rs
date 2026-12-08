@@ -133,3 +133,31 @@ fn tcp_asks_every_time() {
     s.cache.credentials(addr(5000), Proto::Tcp);
     assert_eq!(calls(&s), 2);
 }
+
+struct SlowCounting(AtomicUsize);
+
+impl SessionRouter for SlowCounting {
+    fn credentials(&self, _src: SocketAddr, _proto: Proto) -> Option<UserKey> {
+        let n = self.0.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(200));
+        Some(UserKey::new("user", format!("pw{n}")))
+    }
+}
+
+#[test]
+fn in_flight_lookups_share_one_call() {
+    let inner = Arc::new(SlowCounting(AtomicUsize::new(0)));
+    let cache = Arc::new(CachedRouter::new(inner.clone()));
+    let threads: Vec<_> = (0..20)
+        .map(|_| {
+            let cache = cache.clone();
+            std::thread::spawn(move || cache.credentials(addr(5000), Proto::Udp))
+        })
+        .collect();
+    let answers: Vec<_> = threads.into_iter().map(|t| t.join().unwrap()).collect();
+    assert_eq!(inner.0.load(Ordering::SeqCst), 1, "calls of the router");
+    assert!(
+        answers.iter().all(|a| a == &answers[0] && a.is_some()),
+        "answers differ: {answers:?}"
+    );
+}
