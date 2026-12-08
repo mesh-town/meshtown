@@ -21,3 +21,9 @@ fn a_quick_program_gives_its_text() {
 fn a_failing_program_is_an_error() {
     assert!(run_within("/usr/bin/false", &[], None, Duration::from_secs(5)).is_err());
 }
+
+#[test]
+fn a_program_reads_the_given_text() {
+    let text = run_within("/bin/cat", &[], Some("pass all\n"), Duration::from_secs(5));
+    assert_eq!(text.unwrap(), "pass all\n");
+}
