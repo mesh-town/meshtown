@@ -69,7 +69,14 @@ pub(super) fn stale_in(
     put_back(&path, &saved, put, || settled(&saved, now()));
 }
 
-/// Without a hold tunnel there is nothing to stop (the hold tunnel is not on Linux yet).
+/// Stops the hold tunnel of the service before the tunnel of the node starts; none running is fine.
+#[cfg(target_os = "linux")]
+pub(crate) fn stop_held() -> anyhow::Result<()> {
+    crate::tunnel::service::unix::held::stop()
+}
+
+/// Off Linux the module only builds for its tests: no hold tunnel to stop.
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn stop_held() -> anyhow::Result<()> {
     Ok(())
 }
