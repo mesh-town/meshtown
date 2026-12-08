@@ -12,6 +12,12 @@ use crate::tunnel::state::ServiceDns;
 
 const SHORT: Duration = Duration::from_millis(10);
 
+/// The name of a tunnel device of the system (not ours), as `Net::is_tunnel` knows it.
+#[cfg(target_os = "macos")]
+const SYSTEM_TUN: &str = "utun9";
+#[cfg(target_os = "linux")]
+const SYSTEM_TUN: &str = "tun9";
+
 /// What the stubs saw.
 #[derive(Default)]
 struct Seen {
@@ -371,7 +377,7 @@ fn network_lost_then_back() {
 #[test]
 fn utun_primary_is_not_a_change() {
     let seen = Arc::new(Seen::default());
-    let script = vec![Some(net_of("en0")), Some(net_of("utun9"))];
+    let script = vec![Some(net_of("en0")), Some(net_of(SYSTEM_TUN))];
     let state = State::default();
     start_with(
         &state,
@@ -389,7 +395,7 @@ fn utun_primary_is_not_a_change() {
 fn utun_primary_before_start_waits() {
     let seen = Arc::new(Seen::default());
     let utun = Net {
-        iface: "utun9".to_string(),
+        iface: SYSTEM_TUN.to_string(),
         router: "198.18.0.1".parse().unwrap(),
     };
     let script = vec![Some(utun.clone()), Some(utun), Some(net_of("en0"))];
