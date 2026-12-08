@@ -86,10 +86,20 @@ impl UdpGwHubs {
 }
 
 async fn run_flow(mut udp: IpStackUdpStream, to_hub: Sender<Msg>) {
+    let started = std::time::Instant::now();
     let dst = udp.peer_addr();
+    let why = flow_loop(&mut udp, &to_hub, dst).await;
+    log::debug!(
+        "[UdpGw] flow to {dst} of {} ended: {why}, age {} ms",
+        udp.local_addr(),
+        started.elapsed().as_millis()
+    );
+}
+
+async fn flow_loop(udp: &mut IpStackUdpStream, to_hub: &Sender<Msg>, dst: SocketAddr) -> &'static str {
     let (reply, mut replies) = mpsc::channel::<Vec<u8>>(CHANNEL_CAPACITY);
     if to_hub.send(Msg::Open { dst, reply }).await.is_err() {
-        return;
+        return "hub closed at open";
     }
     let mut buf = vec![0u8; 65536];
     loop {
@@ -97,14 +107,16 @@ async fn run_flow(mut udp: IpStackUdpStream, to_hub: Sender<Msg>) {
             read = udp.read(&mut buf) => match read {
                 Ok(n) if n > 0 => {
                     if to_hub.send(Msg::Data { dst, data: buf[..n].to_vec() }).await.is_err() {
-                        break;
+                        return "hub closed at data";
                     }
                 }
-                _ => break,
+                Ok(_) => return "input ended (read 0 bytes)",
+                Err(_) => return "input read error",
             },
             reply = replies.recv() => match reply {
                 Some(data) if udp.write_all(&data).await.is_ok() => {}
-                _ => break,
+                Some(_) => return "write to device failed",
+                None => return "reply channel closed",
             },
         }
     }
@@ -124,6 +136,7 @@ async fn run_hub(env: HubEnv, mut from_flows: Receiver<Msg>) {
     let (sn, local) = (stream.serial_number(), stream.local_addr());
     log::info!("[UdpGw] Beginning stream {sn} {local} for {src}");
 
+    let born = std::time::Instant::now();
     let mut flows: HashMap<SocketAddr, Sender<Vec<u8>>> = HashMap::new();
     let mut recv_acc: Vec<u8> = Vec::with_capacity(4096);
     let mut reusable = false;
@@ -131,7 +144,11 @@ async fn run_hub(env: HubEnv, mut from_flows: Receiver<Msg>) {
         tokio::select! {
             msg = from_flows.recv() => match msg {
                 None => {
-                    log::info!("[UdpGw] Ending stream {sn} {local} for {src}");
+                    let live = flows.values().filter(|f| !f.is_closed()).count();
+                    log::info!(
+                        "[UdpGw] Ending stream {sn} {local} for {src}, live flows {live}, hub age {} ms",
+                        born.elapsed().as_millis()
+                    );
                     reusable = true;
                     break;
                 }

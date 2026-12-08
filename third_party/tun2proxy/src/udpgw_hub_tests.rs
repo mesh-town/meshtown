@@ -383,3 +383,6 @@ async fn gateway_close_opens_a_fresh_connection() {
     reply(&mut fresh, packet.header.conn_id, "192.0.2.1:7", b"back").await;
     expect_reply(&mut rig, "192.0.2.1:7", b"back").await;
 }
+
+#[path = "udpgw_hub_pause_tests.rs"]
+mod pause;
