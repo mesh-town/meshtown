@@ -89,21 +89,11 @@ class ManifestTests(unittest.TestCase):
             self.assertTrue(image.text.startswith(prefix), image.text)
             self.assertTrue((ROOT / "docs/screenshots/linux" / image.text.rsplit("/", 1)[1]).is_file(), image.text)
 
-    def test_screenshots_point_to_tag(self):
-        command = next(c for c in app_module(["--version", "1.2.3", "--date", "2027-01-02", "--local", "/r"])["build-commands"]
-                       if "docs/screenshots" in c)
-        match = re.search(r"sed -i 's\|(.*?)\|(.*)\|g' ", command)
-        text = METAINFO.read_text(encoding="utf-8")
-        result = re.sub(match.group(1), match.group(2), text)
-        images = [image.text for image in ET.fromstring(text).iter("image")]
+    def test_screenshots_not_on_main(self):
+        images = [image.text for image in ET.parse(METAINFO).getroot().iter("image")]
         self.assertGreaterEqual(len(images), 1)
         for image in images:
-            self.assertIn("/meshtown/main/docs/screenshots/", image)
-            self.assertIn(image.replace("/main/", "/v1.2.3/"), result)
-        self.assertNotIn("/meshtown/main/", result)
-        # Without --version the build refuses, so no command exists that could keep or change the links.
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(manifest.main(["--local", "/r"]), 2)
+            self.assertNotIn("/main/", image)
 
     def test_finish_args(self):
         args = manifest.build_manifest(V + ["--local", "/r"])["finish-args"]

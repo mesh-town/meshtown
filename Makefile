@@ -202,6 +202,8 @@ test-dist:
 	bash scripts/release/lib_test.sh
 	scripts/release/dist/release_test.sh
 	scripts/release/winget/winget_test.sh
+	bash scripts/release/notes_test.sh
+	bash scripts/release/on-version_test.sh
 
 UI := core/web_gui/ui
 VUE := $(UI)/vue

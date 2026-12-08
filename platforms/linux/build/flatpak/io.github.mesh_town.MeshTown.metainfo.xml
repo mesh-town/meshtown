@@ -28,19 +28,19 @@
   </content_rating>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/town.png</image>
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/64186ad1fdbe154121ebec5b515198f62676098e/docs/screenshots/linux/town.png</image>
       <caption>See which devices of your town are online</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/devices.png</image>
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/64186ad1fdbe154121ebec5b515198f62676098e/docs/screenshots/linux/devices.png</image>
       <caption>Open the apps that your devices share</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/mesh-town/meshtown/main/docs/screenshots/linux/settings.png</image>
+      <image>https://raw.githubusercontent.com/mesh-town/meshtown/64186ad1fdbe154121ebec5b515198f62676098e/docs/screenshots/linux/settings.png</image>
       <caption>Choose who can use the proxy and when sites are checked</caption>
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.3.513" date="2026-12-04"/>
+    <release version="0.3.585" date="2026-12-08"/>
   </releases>
 </component>
