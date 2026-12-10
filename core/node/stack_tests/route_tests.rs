@@ -289,76 +289,6 @@ mod strictness {
         node.shutdown().await;
     }
 
-    /// The node's strictness as `route_strict` builds it, over a fixed `socks.strict` and tunnel status.
-    #[cfg(feature = "tunnel")]
-    async fn vpn_ctx(
-        node: &crate::node::RunningNode,
-        exits: Vec<PeerId>,
-        config: bool,
-        vpn: Option<crate::node::node_ctl::TunnelStatus>,
-    ) -> RouteCtx {
-        use crate::node::node_ctl::strict_with;
-        RouteCtx::new(node.members.clone(), node.domains.clone(), node.id, exits)
-            .with_strict(Arc::new(move || strict_with(config, vpn.as_ref())))
-    }
-
-    #[cfg(feature = "tunnel")]
-    fn on() -> crate::node::node_ctl::TunnelStatus {
-        crate::node::node_ctl::TunnelStatus::On {
-            iface: "en0".into(),
-        }
-    }
-
-    #[cfg(feature = "tunnel")]
-    #[tokio::test]
-    async fn vpn_on_offline_exits_refuse() {
-        let node = running_node().await;
-        let ctx = vpn_ctx(&node, vec![pair(7)], false, Some(on())).await;
-
-        let route = ctx.choose_now().await.unwrap();
-
-        assert_eq!(route, Route::Refuse("chosen exits are offline"));
-        node.shutdown().await;
-    }
-
-    #[cfg(feature = "tunnel")]
-    #[tokio::test]
-    async fn vpn_off_offline_exits_go_direct() {
-        use crate::node::node_ctl::TunnelStatus;
-        let node = running_node().await;
-        let ctx = vpn_ctx(&node, vec![pair(7)], false, Some(TunnelStatus::Off)).await;
-
-        let route = ctx.choose_now().await.unwrap();
-
-        assert_eq!(route, Route::Direct);
-        node.shutdown().await;
-    }
-
-    #[cfg(feature = "tunnel")]
-    #[tokio::test]
-    async fn config_strict_vpn_off_refuses() {
-        use crate::node::node_ctl::TunnelStatus;
-        let node = running_node().await;
-        let ctx = vpn_ctx(&node, vec![pair(7)], true, Some(TunnelStatus::Off)).await;
-
-        let route = ctx.choose_now().await.unwrap();
-
-        assert_eq!(route, Route::Refuse("chosen exits are offline"));
-        node.shutdown().await;
-    }
-
-    #[cfg(feature = "tunnel")]
-    #[tokio::test]
-    async fn empty_exits_direct_while_vpn_on() {
-        let node = running_node().await;
-        let ctx = vpn_ctx(&node, vec![], false, Some(on())).await;
-
-        let route = ctx.choose_now().await.unwrap();
-
-        assert_eq!(route, Route::Direct);
-        node.shutdown().await;
-    }
-
     #[tokio::test]
     async fn strict_change_applies_to_next_choice() {
         let node = running_node().await;
@@ -393,23 +323,27 @@ mod strictness {
         node.shutdown().await;
     }
 
-    /// The node wires the tunnel status into its route: `On` with offline exits refuses even when `socks.strict` is off.
+    /// A VPN that is on does not change the node's strictness: only `socks.strict` refuses offline exits.
     #[cfg(feature = "tunnel")]
     #[tokio::test]
-    async fn node_route_refuses_offline_exits_while_vpn_on() {
+    async fn node_route_follows_socks_strict_while_vpn_on() {
         let stub = crate::node::node_ctl::tunnel_stub();
         let _turn = stub.turn.lock().await;
-        stub.status.send_replace(on());
+        stub.status
+            .send_replace(crate::node::node_ctl::TunnelStatus::On {
+                iface: "en0".into(),
+            });
         let node = running_node().await;
         node.route.set_chosen_exits(vec![pair(7)]);
 
-        let refused = settle(&node, false, Route::Refuse("chosen exits are offline")).await;
+        let loose = settle(&node, false, Route::Direct).await;
+        let strict = settle(&node, true, Route::Refuse("chosen exits are offline")).await;
+        crate::proxy::set_pac_strict(false);
         stub.status
             .send_replace(crate::node::node_ctl::TunnelStatus::NeedsRepair);
-        let direct = settle(&node, false, Route::Direct).await;
 
-        assert!(refused, "VPN on: the node route refuses");
-        assert!(direct, "VPN needs repair: the node route goes direct");
+        assert!(loose, "VPN on, strict off: the node route goes direct");
+        assert!(strict, "VPN on, strict on: the node route refuses");
         node.shutdown().await;
     }
 
