@@ -76,3 +76,54 @@ async fn wind_down_restores_then_ensures_default() {
     wind_down(move || note(&a, "restore"), move || note(&b, "ensure")).await;
     assert_eq!(*log.lock().unwrap(), ["restore", "ensure"]);
 }
+
+/// A tunnel that ends once `ready` has been called.
+async fn tunnel_after_ready(log: Log) -> anyhow::Result<()> {
+    while !log.lock().unwrap().contains(&"ready") {
+        tokio::task::yield_now().await;
+    }
+    Ok(())
+}
+
+async fn serve(routes_up: bool) -> Vec<&'static str> {
+    let log = Log::default();
+    let (a, b, c) = (log.clone(), log.clone(), log.clone());
+    serve_with(
+        tunnel_after_ready(log.clone()),
+        async move {
+            note(&a, "routes");
+            routes_up
+        },
+        move || note(&b, "wall"),
+        move || note(&c, "ready"),
+    )
+    .await
+    .unwrap();
+    let calls = log.lock().unwrap().clone();
+    calls
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn wall_opens_after_routes_before_ready() {
+    assert_eq!(serve(true).await, ["routes", "wall", "ready"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn late_routes_still_open_and_ready() {
+    assert_eq!(serve(false).await, ["routes", "wall", "ready"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tunnel_end_before_routes_keeps_wall() {
+    let log = Log::default();
+    let (a, b) = (log.clone(), log.clone());
+    let result = serve_with(
+        async { Err(anyhow::anyhow!("tunnel ended")) },
+        std::future::pending::<bool>(),
+        move || note(&a, "wall"),
+        move || note(&b, "ready"),
+    )
+    .await;
+    assert!(result.unwrap_err().to_string().contains("tunnel ended"));
+    assert!(log.lock().unwrap().is_empty());
+}

@@ -1,7 +1,8 @@
 //! Windows: the filters, the record in the registry, the route memo, the process handle.
 
 pub(super) use super::stubs::{
-    ensure_default, reclaim_default, rehold, remember, restore, stop_held,
+    ensure_default, open_wall, reclaim_default, rehold, remember, restore, stop_held,
+    through_tunnel,
 };
 use crate::tunnel::service::session::Owner;
 

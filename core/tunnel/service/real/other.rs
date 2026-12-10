@@ -1,7 +1,8 @@
 //! Where the service does not run (neither Windows nor macOS): no filters, no record.
 
 pub(super) use super::stubs::{
-    ensure_default, reclaim_default, rehold, remember, restore, stop_held,
+    ensure_default, open_wall, reclaim_default, rehold, remember, restore, stop_held,
+    through_tunnel,
 };
 
 /// Here there are no filters; the record alone is written.

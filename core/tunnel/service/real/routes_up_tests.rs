@@ -1,0 +1,47 @@
+use std::time::Duration;
+
+use super::*;
+
+#[tokio::test(start_paused = true)]
+async fn ready_once_probe_sees_tunnel() {
+    let mut calls = 0;
+    let start = tokio::time::Instant::now();
+    let ready = wait_routes(
+        || {
+            calls += 1;
+            calls == 3
+        },
+        Duration::from_millis(20),
+        Duration::from_secs(10),
+    )
+    .await;
+    assert!(ready);
+    assert_eq!(calls, 3);
+    assert_eq!(start.elapsed(), Duration::from_millis(40));
+}
+
+#[tokio::test(start_paused = true)]
+async fn gives_up_after_limit() {
+    let start = tokio::time::Instant::now();
+    let ready = wait_routes(
+        || false,
+        Duration::from_millis(30),
+        Duration::from_millis(100),
+    )
+    .await;
+    assert!(!ready);
+    assert_eq!(start.elapsed(), Duration::from_millis(100));
+}
+
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[test]
+fn tunnel_address_only() {
+    let ok = |s: &str| is_tunnel(Ok(s.parse().unwrap()));
+    assert!(ok("10.0.0.33"));
+    assert!(!ok("10.0.0.5"));
+    assert!(!ok("192.168.1.20"));
+    assert!(!ok("::1"));
+    assert!(!is_tunnel(Err(
+        std::io::ErrorKind::NetworkUnreachable.into()
+    )));
+}

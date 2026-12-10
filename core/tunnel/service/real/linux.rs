@@ -13,7 +13,9 @@ use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::state::DnsBackup;
 
 #[cfg(target_os = "linux")]
-pub(super) use super::linux_hold::{rehold, remember, restore, wall};
+pub(super) use super::linux_hold::{open_wall, rehold, remember, restore, wall};
+#[cfg(target_os = "linux")]
+pub(super) use super::routes_up::through_tunnel;
 #[cfg(target_os = "linux")]
 pub(super) use super::unix_files::store;
 

@@ -6,6 +6,14 @@ pub(super) fn remember() -> RouteMemo {
     win_route::remember()
 }
 
+/// There is no wall to take away here.
+pub(super) fn open_wall() {}
+
+/// The routes are not probed here: the tunnel counts as up.
+pub(super) fn through_tunnel() -> bool {
+    true
+}
+
 /// Without a hold tunnel there is nothing to stop.
 pub(super) fn stop_held() -> anyhow::Result<()> {
     Ok(())
