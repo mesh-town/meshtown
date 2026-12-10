@@ -1,9 +1,11 @@
 //! A hint for the settings page: the sites of the list whose private address no range of the list covers.
 //! The exit refuses such an address, so the site would not open. The check only reports; it changes nothing.
 
-use std::future::Future;
+use std::future::{poll_fn, Future};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::pin::Pin;
+use std::task::Poll;
 
 use serde::Serialize;
 
@@ -38,20 +40,38 @@ impl InternalNet {
 pub(super) async fn uncovered_with<F, Fut>(entries: &[String], lookup: F) -> Vec<Uncovered>
 where
     F: Fn(String) -> Fut,
-    Fut: Future<Output = io::Result<Vec<IpAddr>>> + Send + 'static,
+    Fut: Future<Output = io::Result<Vec<IpAddr>>>,
 {
     let list = InternalList::from_entries(entries);
     let names = site_names(entries);
-    let tasks: Vec<_> = names
-        .iter()
-        .map(|name| tokio::spawn(lookup(name.clone())))
-        .collect();
+    let answers = join_all(names.iter().map(|name| lookup(name.clone())).collect()).await;
     let mut found = Vec::new();
-    for (name, task) in names.into_iter().zip(tasks) {
-        let addresses = task.await.ok().and_then(Result::ok).unwrap_or_default();
+    for (name, answer) in names.into_iter().zip(answers) {
+        let addresses = answer.unwrap_or_default();
         found.extend(first_uncovered(&list, name, &addresses));
     }
     found
+}
+
+/// Polls all futures together and gives their outputs in the order of the futures.
+async fn join_all<Fut: Future>(futures: Vec<Fut>) -> Vec<Fut::Output> {
+    let mut pending: Vec<Pin<Box<Fut>>> = futures.into_iter().map(Box::pin).collect();
+    let mut done: Vec<Option<Fut::Output>> = pending.iter().map(|_| None).collect();
+    poll_fn(|cx| {
+        for (future, slot) in pending.iter_mut().zip(done.iter_mut()) {
+            if slot.is_none() {
+                if let Poll::Ready(output) = future.as_mut().poll(cx) {
+                    *slot = Some(output);
+                }
+            }
+        }
+        match done.iter().all(Option::is_some) {
+            true => Poll::Ready(()),
+            false => Poll::Pending,
+        }
+    })
+    .await;
+    done.into_iter().flatten().collect()
 }
 
 /// The names to look up: a wildcard gives its base name; ranges, invalid entries and repeats are skipped.

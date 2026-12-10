@@ -11,6 +11,5 @@ mod shared;
 #[cfg(test)]
 pub(in crate::exit) mod scripted;
 
-pub(crate) use check::Uncovered;
 pub(crate) use entry::{normalize_entry, InternalList};
 pub use shared::InternalNet;
