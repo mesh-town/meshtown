@@ -28,7 +28,14 @@ async fn actor_serializes_enable_and_disable() {
     events.retain(|e| e != "reload" && e != "status");
     assert_eq!(
         events,
-        ["rebind:en0", "spawn", "stop", "rebind:none", "release"]
+        [
+            "rebind:en0",
+            "spawn",
+            "hold::false",
+            "stop",
+            "rebind:none",
+            "release"
+        ]
     );
 }
 

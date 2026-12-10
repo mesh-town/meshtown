@@ -47,7 +47,11 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             return;
         }
         match self.bring_up(&mut phases).await {
-            Ok(iface) => self.finish_start(iface),
+            Ok(iface) => {
+                self.finish_start(iface);
+                // A change made while the helper started has not reached it yet.
+                self.push_hold().await;
+            }
             Err(why) if why == WITHDRAWN => self.withdraw(true).await,
             Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
             Err(why) => self.fail(why).await,

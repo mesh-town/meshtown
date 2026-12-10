@@ -1,5 +1,5 @@
-//! Telling the tunnel service about a new list or strictness while no tunnel of the node runs: the service takes
-//! the list only with a start, so without this the saved protection would keep the old one until the next start.
+//! Telling the tunnel service about a new list or strictness: a running tunnel takes the list at once, and the
+//! saved protection of an idle one takes it too, so neither keeps the old list until the next start.
 
 use super::ctl::{refusal_reason, TunnelCtl};
 use super::links::{HelperLink, Rebind, Route};
@@ -10,17 +10,17 @@ use crate::tunnel::elevate::Elevate;
 const REFUSED: &str = "the helper refused: ";
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
-    /// Whether no tunnel of the node is up or on its way: `Off` or a failure that left no session behind.
-    fn tunnel_is_idle(&self) -> bool {
+    /// Whether a failure left a session behind: the helper may still be up, so the service is left alone.
+    fn failed_with_session(&self) -> bool {
         let inner = self.lock();
-        let idle = matches!(inner.status, TunnelStatus::Off | TunnelStatus::Error(_));
-        idle && inner.session.is_none()
+        matches!(inner.status, TunnelStatus::Error(_)) && inner.session.is_some()
     }
 
-    /// Sends the current list and strictness to the service when no tunnel runs; a running one keeps its list
-    /// until the next start. A refusal or silence is logged and the status stays as it is.
+    /// Sends the current list and strictness to the service, whether or not a tunnel runs: a running tunnel takes
+    /// the list at once. A failure with a session is left alone. A refusal or silence is logged and the status
+    /// stays as it is.
     pub(super) async fn push_hold(&self) {
-        if !self.tunnel_is_idle() {
+        if self.failed_with_session() {
             return;
         }
         match self.link.hold(&self.apps(), self.strict()).await {

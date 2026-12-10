@@ -70,7 +70,7 @@ impl TunnelHandle {
         let _ = self.cmds.send(Cmd::Wish(on));
     }
 
-    /// The new `tunnel.apps`: the next start of the helper takes it.
+    /// The new `tunnel.apps`: a running tunnel takes the list at once.
     pub(crate) fn set_apps(&self, apps: Vec<String>) {
         self.shared.set_apps(apps);
         let _ = self.cmds.send(Cmd::Hold);

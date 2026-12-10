@@ -29,14 +29,26 @@ async fn set_apps_while_off_tells_service() {
 }
 
 #[tokio::test]
-async fn set_apps_while_on_does_not() {
+async fn set_apps_while_on_tells_service() {
     let rig = fresh("hold-push-on");
     rig.ctl.set(TunnelStatus::On {
         iface: "en0".into(),
     });
     rig.ctl.set_apps(vec!["new.exe".into()]);
     rig.ctl.push_hold().await;
-    assert!(told(&rig).is_empty());
+    assert_eq!(told(&rig), vec!["hold:new.exe:false".to_string()]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn start_sends_list_after_on() {
+    // given: a list set before the start
+    let rig = fresh("hold-push-start");
+    rig.ctl.set_apps(vec!["new.exe".into()]);
+    // when: the tunnel starts and reaches `On`
+    rig.ctl.enable().await;
+    // then: the service heard the current list once, after `On`
+    assert!(matches!(rig.ctl.status(), TunnelStatus::On { .. }));
+    assert_eq!(told(&rig), vec!["hold:new.exe:false".to_string()]);
 }
 
 #[tokio::test]

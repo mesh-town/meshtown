@@ -22,7 +22,7 @@ fn is_error(status: TunnelStatus, part: &str) -> bool {
 async fn enable_rebinds_before_spawn() {
     let rig = rig("rebinds-first");
     rig.ctl.enable().await;
-    assert_eq!(rig.events(), ["rebind:en0", "spawn"]);
+    assert_eq!(rig.events(), ["rebind:en0", "spawn", "hold::false"]);
     assert_eq!(
         rig.ctl.status(),
         TunnelStatus::On {
@@ -80,7 +80,7 @@ async fn disable_sends_stop_then_unbinds() {
     let rig = rig("disable");
     rig.ctl.enable().await;
     rig.ctl.disable().await;
-    assert_eq!(&rig.events()[2..], ["stop", "rebind:none"]);
+    assert_eq!(&rig.events()[3..], ["stop", "rebind:none"]);
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
 }
 
@@ -127,7 +127,7 @@ async fn iface_change_reloads_and_rebinds() {
     *rig.link.current.lock().unwrap() = Some(running("en1"));
     *rig.link.reloaded.lock().unwrap() = Some(running("en1"));
     rig.ctl.tick().await;
-    assert_eq!(&rig.events()[2..], ["reload", "rebind:en1", "reload"]);
+    assert_eq!(&rig.events()[3..], ["reload", "rebind:en1", "reload"]);
     assert_eq!(
         rig.ctl.status(),
         TunnelStatus::On {
@@ -193,7 +193,7 @@ async fn tick_same_iface_only_reloads() {
     let rig = rig("same-iface");
     rig.ctl.enable().await;
     rig.ctl.tick().await;
-    assert_eq!(&rig.events()[2..], ["reload"], "no rebind");
+    assert_eq!(&rig.events()[3..], ["reload"], "no rebind");
     assert_eq!(
         rig.ctl.status(),
         TunnelStatus::On {
@@ -216,7 +216,7 @@ async fn tick_reload_failure_is_error_and_keeps_binding() {
         "{:?}",
         rig.ctl.status()
     );
-    assert_eq!(&rig.events()[2..], ["reload", "reload", "reload", "stop"]);
+    assert_eq!(&rig.events()[3..], ["reload", "reload", "reload", "stop"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -251,7 +251,7 @@ async fn stop_taken_but_state_file_stays_keeps_binding() {
     state_file(&rig, std::process::id());
     rig.ctl.disable().await;
     assert!(is_error(rig.ctl.status(), "may still keep"));
-    assert_eq!(&rig.events()[2..], ["stop"]);
+    assert_eq!(&rig.events()[3..], ["stop"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -347,7 +347,7 @@ async fn disable_with_failed_stop_is_error() {
     rig.link.stop_fails.store(true, Ordering::SeqCst);
     rig.ctl.disable().await;
     assert!(matches!(rig.ctl.status(), TunnelStatus::Error(_)));
-    assert_eq!(&rig.events()[2..], ["stop"]);
+    assert_eq!(&rig.events()[3..], ["stop"]);
 }
 
 #[tokio::test(start_paused = true)]
