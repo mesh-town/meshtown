@@ -379,6 +379,8 @@ mod strictness {
     /// number of times: a wiring bug (always strict, or never strict) never produces the awaited answer.
     #[tokio::test]
     async fn node_route_follows_live_socks_strict() {
+        #[cfg(feature = "tunnel")]
+        let _turn = crate::node::node_ctl::tunnel_stub().turn.lock().await;
         let node = running_node().await;
         node.route.set_chosen_exits(vec![pair(7)]);
 
@@ -388,6 +390,26 @@ mod strictness {
         crate::proxy::set_pac_strict(false);
         assert!(strict, "strict flag on: the node route refuses");
         assert!(loose, "strict flag off: the node route goes direct");
+        node.shutdown().await;
+    }
+
+    /// The node wires the tunnel status into its route: `On` with offline exits refuses even when `socks.strict` is off.
+    #[cfg(feature = "tunnel")]
+    #[tokio::test]
+    async fn node_route_refuses_offline_exits_while_vpn_on() {
+        let stub = crate::node::node_ctl::tunnel_stub();
+        let _turn = stub.turn.lock().await;
+        stub.status.send_replace(on());
+        let node = running_node().await;
+        node.route.set_chosen_exits(vec![pair(7)]);
+
+        let refused = settle(&node, false, Route::Refuse("chosen exits are offline")).await;
+        stub.status
+            .send_replace(crate::node::node_ctl::TunnelStatus::NeedsRepair);
+        let direct = settle(&node, false, Route::Direct).await;
+
+        assert!(refused, "VPN on: the node route refuses");
+        assert!(direct, "VPN needs repair: the node route goes direct");
         node.shutdown().await;
     }
 

@@ -18,6 +18,8 @@ pub(crate) struct Stub {
     pub(crate) wishes: Mutex<Vec<bool>>,
     /// The proxy states the node reported: on or off, and the port.
     pub(crate) proxies: Mutex<Vec<(bool, u16)>>,
+    /// The status the process's handle shows. Tests that set it take `turn` first and restore `NeedsRepair`.
+    pub(crate) status: watch::Sender<TunnelStatus>,
 }
 
 static STUB: OnceLock<Stub> = OnceLock::new();
@@ -31,18 +33,19 @@ pub(crate) fn stub() -> &'static Stub {
             install(TunnelHandle::new(tx, status_rx)),
             "a handle was already there"
         );
-        std::thread::spawn(move || serve(rx, status));
+        std::thread::spawn(move || serve(rx));
         Stub {
             turn: tokio::sync::Mutex::new(()),
             repairs: AtomicUsize::new(0),
             refuse_repair: AtomicBool::new(false),
             wishes: Mutex::new(Vec::new()),
             proxies: Mutex::new(Vec::new()),
+            status,
         }
     })
 }
 
-fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>, _status: watch::Sender<TunnelStatus>) {
+fn serve(mut rx: mpsc::UnboundedReceiver<Cmd>) {
     while let Some(cmd) = rx.blocking_recv() {
         let stub = loop {
             match STUB.get() {
