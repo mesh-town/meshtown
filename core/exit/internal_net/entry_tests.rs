@@ -66,6 +66,9 @@ fn range_outside_private_nets_is_rejected() {
         "169.254.0.0/16",
         "100.64.0.0/10",
         "fd00::/8",
+        "10.0.0.0/33",
+        "10.20.0.0/+16",
+        "10.20.0.0/",
     ];
     for entry in bad {
         assert_eq!(normalize_entry(entry), None, "{entry}");
@@ -92,4 +95,25 @@ fn lift_covers_only_listed_range() {
     for outside in ["10.21.0.0", "192.168.1.1", "::ffff:10.21.0.1"] {
         assert!(!l.lifts(ip(outside)), "{outside}");
     }
+}
+
+#[test]
+fn wildcard_needs_full_labels_before_suffix() {
+    let l = list(&["*.corp.example"]);
+
+    assert!(!l.matches_name(".corp.example"));
+    assert!(!l.matches_name("a..corp.example"));
+    assert!(!l.matches_name("..corp.example"));
+}
+
+#[test]
+fn name_longer_than_253_is_rejected() {
+    let label = |n: usize| "a".repeat(n);
+    let long = [label(63), label(63), label(63), label(61)].join(".");
+    let longer = [label(63), label(63), label(63), label(62)].join(".");
+
+    assert_eq!(long.len(), 253);
+    assert_eq!(normalize_entry(&long).as_deref(), Some(long.as_str()));
+    assert_eq!(longer.len(), 254);
+    assert_eq!(normalize_entry(&longer), None);
 }

@@ -187,11 +187,19 @@ fn internal_net_default_is_empty() {
 #[test]
 fn internal_net_bad_entry_fails_the_field() {
     let many: Vec<String> = (0..65).map(|i| format!("h{i}.corp.example")).collect();
-    let long = format!("{}.example", "a".repeat(250));
+    let label = |n: usize| "a".repeat(n);
+    let name = [label(63), label(63), label(63), label(61)].join(".");
+    let with_dot = format!("{name}.");
 
     assert_eq!(internal_kind().parse(&json!(["*.com"])), None);
     assert_eq!(internal_kind().parse(&json!(many)), None);
-    assert_eq!(internal_kind().parse(&json!([long])), None);
+    assert_eq!(with_dot.chars().count(), 254);
+    assert!(
+        crate::exit::internal_net::normalize_entry(&with_dot).is_some(),
+        "only the kind's length limit refuses it"
+    );
+    assert_eq!(internal_kind().parse(&json!([with_dot])), None);
+    assert_eq!(internal_kind().parse(&json!([1])), None);
 }
 
 #[test]

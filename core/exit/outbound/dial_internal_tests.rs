@@ -136,7 +136,14 @@ async fn listed_name_private_answer_outside_ranges_is_forbidden() {
 
 #[tokio::test]
 async fn listed_name_rebinding_is_forbidden() {
-    for hidden in ["127.0.0.1", "169.254.169.254", "fd12::1"] {
+    for hidden in [
+        "127.0.0.1",
+        "169.254.169.254",
+        "fd12::1",
+        "::1",
+        "::ffff:127.0.0.1",
+        "::ffff:169.254.169.254",
+    ] {
         let (cfg, _) = listed(&["*.corp.example", "10.20.0.0/16"], answers(&[hidden]));
 
         let refusal = refusal_of(dial(&cfg, "wiki.corp.example", 80).await, hidden);
@@ -193,7 +200,7 @@ async fn listed_range_own_address_is_forbidden() {
 
 #[tokio::test(start_paused = true)]
 async fn listed_name_dns_failure_does_not_ask_doh() {
-    for answer in [Answer::Fail, Answer::Hang] {
+    for answer in [Answer::Fail, Answer::Hang, Answer::Ips(vec![])] {
         let (cfg, calls) = listed(&["*.corp.example"], answer);
 
         let refusal = refusal_of(dial(&cfg, "wiki.corp.example", 80).await, "name");
@@ -231,4 +238,34 @@ async fn list_change_applies_to_next_request() {
     let addr = dial(&cfg, "wiki.corp.example", 80).await.expect("opens");
     assert_eq!(addr, SocketAddr::from((PUBLIC, 80)));
     assert_eq!(lookups(&calls), 1);
+}
+
+#[tokio::test]
+async fn listed_mapped_address_connects_as_ipv4() {
+    let (cfg, _) = listed(
+        &["*.corp.example", "10.20.0.0/16"],
+        answers(&["::ffff:10.20.1.5"]),
+    );
+    let want = SocketAddr::from(([10, 20, 1, 5], 80));
+
+    let named = dial(&cfg, "wiki.corp.example", 80).await.expect("a name");
+    let literal = dial(&cfg, "::ffff:10.20.1.5", 80).await.expect("a literal");
+
+    assert_eq!(named, want);
+    assert_eq!(literal, want);
+}
+
+#[tokio::test]
+async fn system_lookup_puts_ipv4_first() {
+    let Ok(found) = InternalNet::default().lookup("localhost").await else {
+        eprintln!("localhost does not resolve — system lookup probe skipped");
+        return;
+    };
+
+    let first_v6 = found.iter().position(IpAddr::is_ipv6);
+    let last_v4 = found.iter().rposition(IpAddr::is_ipv4);
+    assert!(
+        first_v6.zip(last_v4).is_none_or(|(v6, v4)| v4 < v6),
+        "{found:?}"
+    );
 }
