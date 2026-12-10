@@ -6,7 +6,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use crate::exit::outbound::in_v4;
 
 /// The private networks a range must lie in.
-const PRIVATE_V4: [(Ipv4Addr, u8); 3] = [
+pub(super) const PRIVATE_V4: [(Ipv4Addr, u8); 3] = [
     (Ipv4Addr::new(10, 0, 0, 0), 8),
     (Ipv4Addr::new(172, 16, 0, 0), 12),
     (Ipv4Addr::new(192, 168, 0, 0), 16),

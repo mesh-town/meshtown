@@ -4,6 +4,7 @@
 import Field from "../common/ui/Field.vue";
 import Stack from "../common/ui/Stack.vue";
 import { computed, inject, ref, watch } from "vue";
+import { api } from "../core/api.ts";
 import { fieldErrorText, saveSlotFields } from "../core/save-config.ts";
 import { netConfig } from "../core/slots.ts";
 import { STORE_KEY } from "../core/store.ts";
@@ -20,6 +21,8 @@ import {
   EXIT_INTERNAL_LABEL,
   EXIT_INTERNAL_RISK,
   EXIT_INTERNAL_SAVE,
+  exitInternalUncoveredText,
+  type UncoveredSite,
 } from "./exit-internal-texts.ts";
 
 const PATH = "exit.internal_net";
@@ -48,12 +51,25 @@ const status = ref<FieldStatus>(NO_STATUS);
 // A new saved list (a reload, a change from another tab) replaces the text; a refused save keeps what was typed.
 watch(saved, (list) => { text.value = list.join("\n"); });
 
+const uncovered = ref<string[]>([]);
+
 const lines = (): string[] => text.value.split("\n").map((l) => l.trim()).filter((l) => l !== "");
 
 async function onSave(): Promise<void> {
   const changes = { [PATH]: lines() };
   const res = await saveSlotFields(store!, props.slot, changes);
   status.value = res.ok ? { text: HOME_SAVED, cls: "saved" } : { text: fieldErrorText(res.error, changes), cls: "field-error-text" };
+  uncovered.value = res.ok ? await checkList(changes[PATH]) : [];
+}
+
+// Sites of the list with a private address that no range covers; a failed check shows nothing.
+async function checkList(entries: string[]): Promise<string[]> {
+  try {
+    const res = await api<{ uncovered?: UncoveredSite[] }>("POST", "/api/exit-internal/check", { entries });
+    return (res.uncovered ?? []).map(exitInternalUncoveredText);
+  } catch {
+    return [];
+  }
 }
 </script>
 
@@ -66,6 +82,7 @@ async function onSave(): Promise<void> {
     <p class="hint warn">{{ EXIT_INTERNAL_RISK }}</p>
     <p v-if="ifaceChosen" class="hint warn">{{ EXIT_INTERNAL_IFACE }}</p>
     <button :id="ids.save" type="button" class="btn" :disabled="access.readOnly" @click="onSave">{{ EXIT_INTERNAL_SAVE }}</button>
+    <p v-for="line in uncovered" :key="line" class="hint warn you-exit-internal-uncovered">{{ line }}</p>
     <p class="field-status" :class="status.cls" :id="ids.status" role="status" :hidden="!status.text">{{ status.text }}</p>
   </Stack>
 </template>

@@ -23,6 +23,7 @@ mod auth_password;
 mod browser_probe;
 mod config;
 mod domains;
+mod exit_internal_check;
 pub(crate) mod helpers;
 mod inspect;
 #[cfg(test)]
@@ -147,6 +148,10 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         .route(
             "/api/browser-probe",
             get(browser_probe::probe_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/exit-internal/check",
+            post(exit_internal_check::check_handler).fallback(bad_method),
         )
         .route("/api/log", get(log::log_handler).fallback(bad_method))
         .route(
@@ -292,6 +297,10 @@ mod apps_tests;
 #[cfg(test)]
 #[path = "browser_probe_tests.rs"]
 mod browser_probe_tests;
+
+#[cfg(test)]
+#[path = "exit_internal_check_tests.rs"]
+mod exit_internal_check_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]
