@@ -1,4 +1,6 @@
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use tun2proxy::{Proto, SessionRouter};
 
@@ -33,6 +35,24 @@ fn unknown_owner_goes_direct() {
         .credentials(src(2000), Proto::Udp)
         .expect("a login");
     assert_eq!(other.username, "direct");
+}
+
+/// An owner table that counts the owner searches.
+struct Counting(Arc<AtomicUsize>);
+
+impl OwnerLookup for Counting {
+    fn image_of(&self, _src: SocketAddr, _proto: Proto) -> Option<String> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        None
+    }
+}
+
+#[test]
+fn empty_list_skips_the_owner_search() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let router = AppRouter::new(live(AppList::default()), Counting(calls.clone()));
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
 
 #[test]

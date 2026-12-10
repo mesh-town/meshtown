@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard};
 
 use tun2proxy::{Proto, SessionRouter, UserKey};
 
@@ -45,12 +45,20 @@ impl<L: OwnerLookup> AppRouter<L> {
     pub(crate) fn new(list: LiveList, owners: L) -> Self {
         Self { list, owners }
     }
+
+    fn list(&self) -> RwLockReadGuard<'_, AppList> {
+        self.list.read().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 impl<L: OwnerLookup> SessionRouter for AppRouter<L> {
     fn credentials(&self, src: SocketAddr, proto: Proto) -> Option<UserKey> {
+        if self.list().is_empty() {
+            return None;
+        }
         let image = self.owners.image_of(src, proto);
-        let list = self.list.read().unwrap_or_else(PoisonError::into_inner);
+        // The list may become empty while the owner is searched: read it again after the search.
+        let list = self.list();
         let chosen = list.is_empty() || image.is_some_and(|image| list.sends(&image));
         (!chosen).then(|| UserKey::new(DIRECT_LOGIN, ""))
     }
