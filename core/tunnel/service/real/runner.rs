@@ -84,6 +84,10 @@ impl Runner for SystemRunner {
         store::write(Some(hold))
     }
 
+    fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
+        store::write(Some(hold))
+    }
+
     fn saved_hold(&self) -> Option<Hold> {
         store::read()
     }

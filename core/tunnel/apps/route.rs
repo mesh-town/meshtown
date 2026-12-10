@@ -30,6 +30,11 @@ pub(crate) fn snapshot(list: &LiveList) -> AppList {
     list.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
+/// Puts `list` in place of the content of `live`. A poisoned lock still takes it.
+pub(crate) fn replace(live: &LiveList, list: AppList) {
+    *live.write().unwrap_or_else(PoisonError::into_inner) = list;
+}
+
 /// Sends the chosen applications to the mesh (no login) and everything else out directly (the `direct` login).
 pub(crate) struct AppRouter<L> {
     list: LiveList,

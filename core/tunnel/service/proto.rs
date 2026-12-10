@@ -10,7 +10,7 @@ pub(crate) const PIPE: &str = r"\\.\pipe\MeshTownTunnel";
 pub(crate) const SERVICE: &str = "MeshTownTunnel";
 /// The version of the protocol the service and the node speak; a service that answers otherwise is old.
 /// Raise it when the service changes: an installed service is replaced only then.
-pub(crate) const PROTO: u32 = 4;
+pub(crate) const PROTO: u32 = 5;
 /// The answer to a connection from a user the service was not installed for.
 #[cfg_attr(windows, allow(dead_code))]
 pub(crate) const NOT_ALLOWED: &str = "this user may not use the tunnel service";
@@ -71,7 +71,7 @@ pub(crate) enum Request {
         apps: AppList,
         hold: bool,
     },
-    /// The list and the strictness changed while no tunnel runs: the saved protection follows.
+    /// The list and the strictness changed: the saved protection follows. A tunnel that runs takes the list.
     Hold {
         apps: AppList,
         hold: bool,

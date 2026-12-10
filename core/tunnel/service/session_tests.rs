@@ -7,6 +7,7 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use super::{Owner, Run, Runner, Sessions, Up};
+use crate::tunnel::apps::{self, AppList, LiveList};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{BUSY, CLOSING, NOT_OWNER};
 
@@ -17,6 +18,7 @@ const HELD: &str = "start {\"socks\":1080,\"apps\":[],\"hold\":true}";
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Call {
     Hold(Option<Hold>),
+    Save(Hold),
     Run,
 }
 
@@ -46,6 +48,8 @@ struct Fake {
     closing: Arc<Mutex<Vec<bool>>>,
     /// How many of the next `hold` calls are refused.
     refuse: Arc<AtomicUsize>,
+    /// The list of each run, as the service gave it.
+    lists: Arc<Mutex<Vec<LiveList>>>,
 }
 
 impl Runner for Fake {
@@ -60,13 +64,14 @@ impl Runner for Fake {
 
     fn run(
         &self,
-        _run: Run,
+        run: Run,
         stop: CancellationToken,
         up: Up,
     ) -> impl Future<Output = anyhow::Result<()>> + Send {
         let (runs, ends, fail) = (self.runs.clone(), self.ends.clone(), self.fail.clone());
         let closing = self.closing.clone();
         self.calls.lock().unwrap().push(Call::Run);
+        self.lists.lock().unwrap().push(run.apps.clone());
         async move {
             runs.fetch_add(1, Ordering::SeqCst);
             if let Some(why) = fail.lock().unwrap().take() {
@@ -98,6 +103,12 @@ impl Runner for Fake {
         Ok(())
     }
 
+    fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
+        self.calls.lock().unwrap().push(Call::Save(hold.clone()));
+        *self.saved.lock().unwrap() = Some(hold.clone());
+        Ok(())
+    }
+
     fn saved_hold(&self) -> Option<Hold> {
         self.saved.lock().unwrap().clone()
     }
@@ -112,9 +123,18 @@ impl Fake {
     fn holds(&self) -> Vec<Option<Hold>> {
         let hold = |call: Call| match call {
             Call::Hold(h) => Some(h),
-            Call::Run => None,
+            Call::Save(_) | Call::Run => None,
         };
         self.calls().into_iter().filter_map(hold).collect()
+    }
+
+    /// The `save_hold` calls only.
+    fn saves(&self) -> Vec<Hold> {
+        let save = |call: Call| match call {
+            Call::Save(h) => Some(h),
+            Call::Hold(_) | Call::Run => None,
+        };
+        self.calls().into_iter().filter_map(save).collect()
     }
 }
 
