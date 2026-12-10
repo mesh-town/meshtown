@@ -1,11 +1,14 @@
 //! Starting the tunnel helper with administrator rights: the OS asks the user (UAC on Windows, polkit on Linux; the
 //! password window on macOS only installs the service) and the helper then runs detached from the node.
 
+mod auth_plan;
 mod command;
 mod fake;
 mod late;
 mod linux;
 mod macos;
+#[cfg(target_os = "macos")]
+mod macos_auth;
 mod service;
 #[cfg(windows)]
 mod service_sys;
@@ -36,6 +39,9 @@ pub(crate) use system::Elevate;
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 pub(crate) use system::SystemElevate;
 
+#[cfg(test)]
+#[path = "auth_plan_tests.rs"]
+mod auth_plan_tests;
 #[cfg(test)]
 #[path = "command_tests.rs"]
 mod command_tests;

@@ -80,11 +80,15 @@ pub(crate) fn osascript_plan(exe: &Path, argv: &[String]) -> Plan {
 
 /// Like `osascript_plan`; with `update` (the service is of another app version) the window says why.
 pub(crate) fn osascript_install_plan(exe: &Path, argv: &[String], update: bool) -> Plan {
-    let prompt = match update {
+    osascript_args(exe, argv, " >/dev/null 2>&1 &", prompt(update))
+}
+
+/// The line of the password window; with `update` it says why the service is replaced.
+pub(crate) fn prompt(update: bool) -> &'static str {
+    match update {
         true => UPDATE_PROMPT,
         false => PROMPT,
-    };
-    osascript_args(exe, argv, " >/dev/null 2>&1 &", prompt)
+    }
 }
 
 /// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an
