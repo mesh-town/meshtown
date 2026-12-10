@@ -202,6 +202,7 @@ fn exit_cfg_via(site: SocketAddr, limits: ExitLimits, iface: OutIface) -> ExitCo
         limits,
         iface,
         tunnel_iface: OutIface::default(),
+        internal: crate::exit::InternalNet::default(),
     }
 }
 

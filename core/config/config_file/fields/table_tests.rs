@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
-    // then: 45 rows, no repeats
-    assert_eq!(FIELDS.len(), 45);
+    // then: 46 rows, no repeats
+    assert_eq!(FIELDS.len(), 46);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -243,8 +243,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 39 stored paths, 6 computed, 45 rows in all
-        assert_eq!(stored, 39, "stored rows");
+        // then: 40 stored paths, 6 computed, 46 rows in all
+        assert_eq!(stored, 40, "stored rows");
         assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }

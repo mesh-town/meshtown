@@ -87,6 +87,7 @@ fn exit_config_at(server: SocketAddr, hosts: HashMap<String, SocketAddr>) -> Exi
         limits: crate::exit::ExitLimits::unlimited(),
         iface: crate::iface_bind::OutIface::default(),
         tunnel_iface: crate::iface_bind::OutIface::default(),
+        internal: crate::exit::InternalNet::default(),
     }
 }
 

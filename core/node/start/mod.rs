@@ -85,6 +85,7 @@ fn assemble_running(
         proxy_face,
         exit_on: net.exit_on,
         exit_iface: net.exit_iface,
+        exit_internal: net.exit_internal,
         exit_resolver: net.exit_resolver,
         exit_clients: net.exit_clients,
         relay_serving: serving.relay_serving,

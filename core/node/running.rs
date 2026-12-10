@@ -49,6 +49,8 @@ pub struct RunningNode {
     pub exit_on: Arc<AtomicBool>,
     /// The interface the exit connects through; shared with the exit service.
     pub exit_iface: OutIface,
+    /// The internal network list of the exit; shared with the exit service.
+    pub exit_internal: crate::exit::InternalNet,
     /// The exit's own name resolver (bound to `exit_iface`, with its own cache).
     pub exit_resolver: Arc<Resolver>,
     /// The registry of exit clients: who is going online through this node right now; read by `collect`.
@@ -147,6 +149,11 @@ impl RunningNode {
             "exit",
             format!("exit interface: {}", name.unwrap_or("any network")),
         );
+    }
+
+    /// A live handle: the exit's internal network list; the next exit request uses it. Open connections keep going.
+    pub fn set_exit_internal_net(&self, entries: &[String]) {
+        self.exit_internal.set(entries);
     }
 
     /// A live handle: turns scheduled checks on or off without restarting the node.

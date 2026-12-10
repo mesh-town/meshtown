@@ -131,6 +131,42 @@ mod start_keeps_exit_interface {
     }
 }
 
+mod exit_internal_net_reaches_the_node {
+    use super::*;
+
+    const NET_PATH: &str = "exit.internal_net";
+
+    fn listed(node: &RunningNode, name: &str) -> bool {
+        node.exit_internal.current().matches_name(name)
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_start_sets_the_list() {
+        // given: settings with a list
+        let mut cfg = loopback_cfg();
+        cfg.settings.exit_internal_net = vec!["*.corp.example".to_string()];
+        // when: the node starts
+        let node = start_node(cfg).await.unwrap();
+        // then: the shared list holds it
+        assert!(listed(&node, "wiki.corp.example"));
+        node.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_handle_changes_the_shared_list() {
+        // given: an attached node with an empty list
+        let (ctl, node) = attached_node().await;
+        assert!(!listed(&node, "wiki.corp.example"));
+        // when: the path is applied with a list
+        let mut settings = Settings::default();
+        settings.net.exit_internal_net = vec!["*.corp.example".to_string()];
+        ctl.apply_config(&settings, &[NET_PATH]);
+        // then: the list the node shares with the exit has changed
+        assert!(listed(&node, "wiki.corp.example"));
+        finish(ctl, node).await;
+    }
+}
+
 const PATH: &str = "exit.interface";
 
 /// A loopback node attached to a control object, the way the host runs it.

@@ -28,6 +28,7 @@ fn cfg(overrides: HashMap<String, SocketAddr>) -> ExitConfig {
         limits: crate::exit::ExitLimits::unlimited(),
         iface: crate::iface_bind::OutIface::default(),
         tunnel_iface: crate::iface_bind::OutIface::default(),
+        internal: crate::exit::InternalNet::default(),
     };
     cfg.members.add_verified_conn(pid(1));
     cfg

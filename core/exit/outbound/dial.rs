@@ -14,7 +14,10 @@ use tokio::time::timeout;
 
 use super::address_guard::is_own_address;
 use super::refusal::Refusal;
-use super::target::{literal_address, v4_answer, v6_answer, NameAnswer, AAAA_LOOKUP_TIMEOUT};
+use super::target::{
+    internal_answer, literal_address, v4_answer, v6_answer, NameAnswer, AAAA_LOOKUP_TIMEOUT,
+};
+use crate::exit::internal_net::InternalList;
 use crate::exit::server::ExitConfig;
 use crate::iface_bind::{check, connect_tcp};
 use crate::proxy::mesh::host::is_mesh_name;
@@ -85,12 +88,16 @@ where
     if is_mesh_name(target_host) {
         return Err(Refusal::mesh_name(target_host));
     }
+    let internal = cfg.internal.current();
     if let Some(addr) = cfg.host_overrides.get(target_host) {
         return open_one(cfg, target_host, *addr, budget, &connect).await;
     }
     if let Ok(ip) = target_host.parse::<IpAddr>() {
-        let addr = literal_target(ip, target_host, port)?;
+        let addr = literal_target(ip, target_host, port, &internal)?;
         return open_one(cfg, target_host, addr, budget, &connect).await;
+    }
+    if internal.matches_name(target_host) {
+        return open_listed_name(cfg, &internal, target_host, port, budget, &connect).await;
     }
     let v4 = v4_answer(&cfg.resolver, target_host, port).await?;
     open_answers(cfg, target_host, port, budget, &connect, v4).await
@@ -137,13 +144,45 @@ where
     }
 }
 
-/// A literal checked against the guard and the node's own addresses.
+/// A name of the internal network list: the system DNS answers, not DoH. The answer goes through the same guard
+/// as any answer, except that the address ranges of the list are open.
+async fn open_listed_name<S, C, F>(
+    cfg: &ExitConfig,
+    internal: &InternalList,
+    target_host: &str,
+    port: u16,
+    budget: Budget,
+    connect: &C,
+) -> std::result::Result<S, Refusal>
+where
+    C: Fn(SocketAddr) -> F,
+    F: Future<Output = io::Result<S>>,
+{
+    let ips = cfg
+        .internal
+        .lookup(target_host)
+        .await
+        .map_err(|e| Refusal::no_address(format!("{target_host} — system DNS: {e}")))?;
+    let answer = internal_answer(ips, port, internal);
+    let deadline = Instant::now() + budget.total;
+    match connect_in_order(&answer.open, deadline, budget.attempt, connect).await {
+        Ok(stream) => Ok(stream),
+        Err(attempts) => Err(refusal(cfg, target_host, &attempts, answer.any)),
+    }
+}
+
+/// A literal checked against the guard (the list lifts its ranges) and the node's own addresses.
 fn literal_target(
     ip: IpAddr,
     target_host: &str,
     port: u16,
+    internal: &InternalList,
 ) -> std::result::Result<SocketAddr, Refusal> {
-    let addr = literal_address(ip, target_host, port)?;
+    let canonical = ip.to_canonical();
+    let addr = match internal.lifts(canonical) {
+        true => SocketAddr::new(canonical, port),
+        false => literal_address(ip, target_host, port)?,
+    };
     if is_own_address(addr.ip()) {
         return Err(Refusal::forbidden(target_host));
     }

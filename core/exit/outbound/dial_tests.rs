@@ -13,6 +13,8 @@ use crate::exit::test_support::{exit_config, exit_config_with_dead_resolver, ref
 
 #[path = "dial_fallback_tests.rs"]
 mod fallback;
+#[path = "dial_internal_tests.rs"]
+mod internal;
 #[path = "dial_literal_tests.rs"]
 mod literal;
 #[path = "dial_name_tests.rs"]

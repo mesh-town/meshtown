@@ -113,6 +113,7 @@ const BODY_TEXT: &str = r#"{
     },
     "exit": {
       "enabled": false,
+      "internal_net": [],
       "max_streams": 0,
       "stream_window_kib": 0
     },

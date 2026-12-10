@@ -67,12 +67,15 @@ pub(super) fn apply_tunnel_apps(s: &Settings) {
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 17] = [
+const HANDLES: [(&str, Handle); 18] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
     ("exit.interface", |n, e| {
         n.set_exit_interface(e.net.exit_interface.as_deref())
+    }),
+    ("exit.internal_net", |n, e| {
+        n.set_exit_internal_net(&e.net.exit_internal_net)
     }),
     ("checks.enabled", |n, e| {
         n.set_checks_enabled(e.net.checks_enabled)
