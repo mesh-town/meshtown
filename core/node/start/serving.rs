@@ -113,7 +113,8 @@ pub(super) async fn setup_serving(
         boot.id,
         net.route_exits.clone(),
     )
-    .with_strict(std::sync::Arc::new(crate::proxy::pac_strict));
+    // Strict while `socks.strict` is on or the VPN is starting or on.
+    .with_strict(std::sync::Arc::new(crate::node::node_ctl::route_strict));
     let proxy = proxy_config_of(&route, net);
     log_exit_and_blocked(cfg, net);
 
