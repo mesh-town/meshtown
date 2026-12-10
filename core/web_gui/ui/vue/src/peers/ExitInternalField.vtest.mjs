@@ -40,6 +40,18 @@ describe("internal network field", () => {
     expect(page.field().element.value).toBe("*.com");
   });
 
+  it("shows a warning for an uncovered address", async () => {
+    const page = await open({ uncovered: [{ name: "wiki.corp.example", address: "10.20.1.5", range: "10.20.1.0/24" }] });
+    await page.whenSaved("wiki.corp.example");
+    expect(page.warnings()).toEqual(["wiki.corp.example has the private address 10.20.1.5. This address is not in the list. To open this site, add 10.20.1.0/24."]);
+  });
+
+  it("shows no warning for an empty answer", async () => {
+    const page = await open({ uncovered: [] });
+    await page.whenSaved("wiki.corp.example");
+    expect(page.warnings()).toEqual([]);
+  });
+
   it("read-only field cannot be saved", async () => {
     const page = await open({ readOnly: ["exit.internal_net"] });
     expect(page.field().attributes("disabled")).toBeDefined();
@@ -47,7 +59,7 @@ describe("internal network field", () => {
   });
 });
 
-async function open({ exitOn = true, list, readOnly = [], refuse = false } = {}) {
+async function open({ exitOn = true, list, readOnly = [], refuse = false, uncovered = [] } = {}) {
   const opts = twoNets();
   const exit = list === undefined ? { enabled: exitOn } : { enabled: exitOn, internal_net: list };
   opts.config = baseConfig({ exit });
@@ -56,6 +68,7 @@ async function open({ exitOn = true, list, readOnly = [], refuse = false } = {})
   if (readOnly.length > 0) {
     node.routes["GET /api/config"] = () => ({ rev: node.rev, config: structuredClone(node.config), file: null, read_only: readOnly, restart_fields: [], restart_pending: [], cli_overrides: [] });
   }
+  node.routes["POST /api/exit-internal/check"] = { status: 200, body: { uncovered } };
   if (refuse) {
     node.routes["PUT /api/config"] = { status: 422, body: { error: "invalid", message: "not allowed", fields: [{ path: "exit.internal_net", message: BAD_TEXT }] } };
   }
@@ -67,6 +80,7 @@ function pageOf(node, { wrapper, store }) {
   const textOf = (selector) => (wrapper.find(selector).exists() ? wrapper.get(selector).text().replace(/\s+/g, " ").trim() : "");
   return {
     node, wrapper, store, field,
+    warnings: () => wrapper.findAll(".you-exit-internal-uncovered").map((p) => p.text()),
     status: () => textOf("#you-exit-internal-status"),
     puts: () => node.calls.filter((c) => c.method === "PUT" && c.path === "/api/config").map((c) => c.body),
     async whenSaved(value) {
