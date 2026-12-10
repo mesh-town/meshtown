@@ -2,6 +2,7 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard};
 
 use tun2proxy::{Proto, SessionRouter, UserKey};
 
@@ -16,27 +17,49 @@ pub(crate) trait OwnerLookup: Send + Sync {
     fn image_of(&self, src: SocketAddr, proto: Proto) -> Option<String>;
 }
 
+/// The list the router reads for every new session. The service replaces its content while the tunnel runs.
+pub(crate) type LiveList = Arc<RwLock<AppList>>;
+
+/// A shared list that starts as `list`.
+pub(crate) fn live(list: AppList) -> LiveList {
+    Arc::new(RwLock::new(list))
+}
+
+/// A copy of the current list. A poisoned lock still gives its last value.
+pub(crate) fn snapshot(list: &LiveList) -> AppList {
+    list.read().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// Puts `list` in place of the content of `live`. A poisoned lock still takes it.
+pub(crate) fn replace(live: &LiveList, list: AppList) {
+    *live.write().unwrap_or_else(PoisonError::into_inner) = list;
+}
+
 /// Sends the chosen applications to the mesh (no login) and everything else out directly (the `direct` login).
 pub(crate) struct AppRouter<L> {
-    list: AppList,
+    list: LiveList,
     owners: L,
 }
 
 impl<L: OwnerLookup> AppRouter<L> {
-    pub(crate) fn new(list: AppList, owners: L) -> Self {
+    pub(crate) fn new(list: LiveList, owners: L) -> Self {
         Self { list, owners }
+    }
+
+    fn list(&self) -> RwLockReadGuard<'_, AppList> {
+        self.list.read().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 impl<L: OwnerLookup> SessionRouter for AppRouter<L> {
     fn credentials(&self, src: SocketAddr, proto: Proto) -> Option<UserKey> {
-        if self.list.is_empty() {
+        if self.list().is_empty() {
             return None;
         }
-        let chosen = self
-            .owners
-            .image_of(src, proto)
-            .is_some_and(|image| self.list.sends(&image));
+        let image = self.owners.image_of(src, proto);
+        // The list may become empty while the owner is searched: read it again after the search.
+        let list = self.list();
+        let chosen = list.is_empty() || image.is_some_and(|image| list.sends(&image));
         (!chosen).then(|| UserKey::new(DIRECT_LOGIN, ""))
     }
 }

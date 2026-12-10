@@ -41,14 +41,18 @@ fn open() -> anyhow::Result<()> {
     super::linux::open_with(|| held::blocking(held::stop), nft::open)
 }
 
-/// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start) and the wall is
-/// opened, as the tunnel itself keeps the programs off the open network.
+/// Before the tunnel: the DNS is copied into a file (a crash leaves it for the next start). The wall stays
+/// as it is until the routes into the tunnel are up (see `open_wall`).
 pub(in crate::tunnel::service::real) fn remember() -> Memo {
-    let memo = remember_in(Path::new(DATA), dns::backup, &TUNNEL_STARTED);
+    remember_in(Path::new(DATA), dns::backup, &TUNNEL_STARTED)
+}
+
+/// After the routes into the tunnel are up: the wall is taken away, as the tunnel itself keeps the programs
+/// off the open network.
+pub(in crate::tunnel::service::real) fn open_wall() {
     if let Err(e) = nft::open() {
         tracing::warn!("cannot open the wall: {e:#}");
     }
-    memo
 }
 
 /// After the tunnel, however it ended: the DNS is put back and the file goes once the system shows the copy; a

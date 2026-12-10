@@ -82,7 +82,7 @@ async fn off_releases_after_confirmed_stop() {
     rig.ctl.enable().await;
     off(&rig);
     rig.ctl.disable().await;
-    assert_eq!(&rig.events()[2..], ["stop", "rebind:none", "release"]);
+    assert_eq!(&rig.events()[3..], ["stop", "rebind:none", "release"]);
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
 }
 

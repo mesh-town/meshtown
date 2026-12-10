@@ -70,7 +70,7 @@ impl TunnelHandle {
         let _ = self.cmds.send(Cmd::Wish(on));
     }
 
-    /// The new `tunnel.apps`: the next start of the helper takes it.
+    /// The new `tunnel.apps`: a running tunnel takes the list at once.
     pub(crate) fn set_apps(&self, apps: Vec<String>) {
         self.shared.set_apps(apps);
         let _ = self.cmds.send(Cmd::Hold);
@@ -141,6 +141,19 @@ static HANDLE: OnceLock<TunnelHandle> = OnceLock::new();
 /// The process's one handle; `None` while no actor was started (a run without a settings file).
 pub(crate) fn tunnel_handle() -> Option<&'static TunnelHandle> {
     HANDLE.get()
+}
+
+/// Whether a route is strict: `config` is `socks.strict`; a tunnel that is starting or on closes it as well.
+/// `vpn` is the status of the tunnel handle, `None` when there is no handle.
+pub(crate) fn strict_with(config: bool, vpn: Option<&TunnelStatus>) -> bool {
+    config || vpn.is_some_and(TunnelStatus::closes_apps)
+}
+
+/// The strictness of the node's routes now: `socks.strict`, or the tunnel starting or on.
+pub(crate) fn route_strict() -> bool {
+    let handle = tunnel_handle();
+    let status = handle.map(|h| h.status.borrow());
+    strict_with(crate::proxy::pac_strict(), status.as_deref())
 }
 
 /// Makes `handle` the process's one; `false` when there already is one.

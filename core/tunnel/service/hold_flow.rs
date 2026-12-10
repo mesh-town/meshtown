@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use super::{Inner, Run, Runner, Sessions, Shared};
-use crate::tunnel::apps::AppList;
+use crate::tunnel::apps::{self, AppList};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{self, NOT_OWNER};
 use crate::tunnel::service::session::Owner;
@@ -88,19 +88,21 @@ impl<R: Runner> Shared<R> {
     }
 
     fn arm_for(&self, run: &Run) -> Result<(), String> {
-        let record = Hold::for_start(&run.apps, self.runner.saved_hold());
+        let record = Hold::for_start(&apps::snapshot(&run.apps), self.runner.saved_hold());
         let armed = self.runner.hold(Some(&record));
         armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }
 
-    /// `hold`: the list or the strictness changed while the VPN is off. A tunnel that is on keeps its list until
-    /// the next start; without it the record follows: lifted for `hold == false`, otherwise renewed with the new
-    /// list, and only when a record is there (the command updates the protection, it does not turn it on).
+    /// `hold`: the list or the strictness changed. A tunnel that is on takes the new list for its next sessions
+    /// and the record follows, when a record is there; the protection stays as it is, and `hold` is not read.
+    /// Without a tunnel the record follows: lifted for `hold == false`, otherwise renewed with the new list,
+    /// and only when a record is there (the command updates the protection, it does not turn it on).
     pub(super) fn update_hold(&self, apps: &AppList, hold: bool) -> String {
         let mut inner = self.lock();
-        if inner.active.is_some() {
+        if let Some(active) = &inner.active {
+            let live = active.apps.clone();
             drop(inner);
-            return self.status();
+            return self.update_live(&live, apps);
         }
         let done = self.renew(apps, hold);
         if matches!(done, Ok(true)) {
@@ -110,6 +112,18 @@ impl<R: Runner> Shared<R> {
         match done {
             Ok(_) => self.status(),
             Err(why) => proto::error_line(&why),
+        }
+    }
+
+    /// The tunnel is on: its list changes, and so does the record (no wall: a wall would cut the tunnel).
+    fn update_live(&self, live: &apps::LiveList, new: &AppList) -> String {
+        apps::replace(live, new.clone());
+        let Some(saved) = self.runner.saved_hold() else {
+            return self.status();
+        };
+        match self.runner.save_hold(&Hold::for_start(new, Some(saved))) {
+            Ok(()) => self.status(),
+            Err(why) => proto::error_line(&format!("cannot save the VPN apps: {why:#}")),
         }
     }
 

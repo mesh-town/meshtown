@@ -42,8 +42,18 @@ mod tunnel_ctl;
 pub(crate) use tunnel_ctl::stub::stub as tunnel_stub;
 #[cfg(feature = "tunnel")]
 pub(crate) use tunnel_ctl::{
-    start as start_tunnel_control, tunnel_handle, Restart, Restarter, SlotProbe, TunnelStatus,
+    route_strict, start as start_tunnel_control, tunnel_handle, Restart, Restarter, SlotProbe,
+    TunnelStatus,
 };
+
+#[cfg(all(feature = "tunnel", test))]
+pub(crate) use tunnel_ctl::strict_with;
+
+/// Without the tunnel feature only `socks.strict` closes the routes.
+#[cfg(not(feature = "tunnel"))]
+pub(crate) fn route_strict() -> bool {
+    crate::proxy::pac_strict()
+}
 
 pub(crate) mod snapshot;
 

@@ -53,7 +53,7 @@ pub(super) fn apply_tunnel_wish(s: &Settings) {
     let _ = s;
 }
 
-/// Hands `tunnel.apps` (as the mode shapes it) to the tunnel controller: the next start of the helper takes the list.
+/// Hands `tunnel.apps` (as the mode shapes it) to the tunnel controller: a running tunnel takes the list at once.
 pub(super) fn apply_tunnel_apps(s: &Settings) {
     #[cfg(feature = "tunnel")]
     if let Some(tunnel) = super::tunnel_handle() {

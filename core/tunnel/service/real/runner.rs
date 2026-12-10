@@ -3,8 +3,10 @@
 use tokio_util::sync::CancellationToken;
 
 use super::platform::{
-    ensure_default, reclaim_default, rehold, remember, restore, stop_held, store, wall,
+    ensure_default, open_wall, reclaim_default, rehold, remember, restore, stop_held, store,
+    through_tunnel, wall,
 };
+use super::routes_up::{wait_routes, LIMIT, POLL};
 use super::Process;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::session::{Run, Runner, Up};
@@ -47,6 +49,31 @@ async fn wind_down(restore: impl FnOnce(), ensure: impl FnOnce() + Send + 'stati
     let _ = crate::node::output::spawn_blocking(ensure).await;
 }
 
+/// The tunnel runs while, beside it, the service waits for the routes into it; only then the wall is taken away
+/// and the start is reported (`ready`). If the tunnel ends first, the wall stays and `ready` is not called. If
+/// the routes do not appear in time, the wall goes and `ready` follows all the same.
+async fn serve_with(
+    tunnel: impl std::future::Future<Output = anyhow::Result<()>>,
+    routes: impl std::future::Future<Output = bool>,
+    open_wall: impl FnOnce(),
+    ready: impl FnOnce(),
+) -> anyhow::Result<()> {
+    let mut tunnel = std::pin::pin!(tunnel);
+    let opening = async {
+        if !routes.await {
+            tracing::warn!("the routes into the tunnel did not appear in time");
+        }
+        open_wall();
+        ready();
+    };
+    tokio::select! {
+        biased;
+        outcome = &mut tunnel => return outcome,
+        () = opening => {}
+    }
+    tunnel.await
+}
+
 /// The system: what the service uses outside tests.
 pub(crate) struct SystemRunner;
 
@@ -65,8 +92,13 @@ impl Runner for SystemRunner {
         )
         .await?;
         let memo = remember();
-        up.ready(iface);
-        let outcome = tunnel_until(run.socks, run.apps, stop).await;
+        let outcome = serve_with(
+            tunnel_until(run.socks, run.apps, stop),
+            wait_routes(through_tunnel, POLL, LIMIT),
+            open_wall,
+            || up.ready(iface),
+        )
+        .await;
         let reclose = !up.closing();
         wind_down(|| restore(memo, reclose), ensure_default).await;
         outcome
@@ -81,6 +113,10 @@ impl Runner for SystemRunner {
             return wall::lift(|| store::write(None));
         };
         wall::arm(hold, Box::new(|record| store::write(Some(record))))?;
+        store::write(Some(hold))
+    }
+
+    fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
         store::write(Some(hold))
     }
 
