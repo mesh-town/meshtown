@@ -49,21 +49,9 @@ impl<L: OwnerLookup> AppRouter<L> {
 
 impl<L: OwnerLookup> SessionRouter for AppRouter<L> {
     fn credentials(&self, src: SocketAddr, proto: Proto) -> Option<UserKey> {
-        if self
-            .list
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_empty()
-        {
-            return None;
-        }
         let image = self.owners.image_of(src, proto);
-        let chosen = image.is_some_and(|image| {
-            self.list
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .sends(&image)
-        });
+        let list = self.list.read().unwrap_or_else(PoisonError::into_inner);
+        let chosen = list.is_empty() || image.is_some_and(|image| list.sends(&image));
         (!chosen).then(|| UserKey::new(DIRECT_LOGIN, ""))
     }
 }
