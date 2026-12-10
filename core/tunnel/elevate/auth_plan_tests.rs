@@ -194,3 +194,32 @@ fn entry_points_pass_wait_and_prompt() {
     assert!(!wait);
     assert_eq!(entry(Entry::Run), (prompt(false), true));
 }
+
+#[test]
+fn elevated_hands_exec_the_plan_of_its_wait() {
+    for wait in [false, true] {
+        let called = Cell::new(false);
+        let result = elevated(
+            |plan, text, w| {
+                called.set(true);
+                assert_eq!(plan.program, std::path::Path::new("/bin/sh"));
+                assert_eq!(plan.args, auth_plan(EXE, &argv(), wait).args);
+                let script = match wait {
+                    true => r#""$@" 2>&1; /usr/bin/printf '\nexit %s\n' "$?""#,
+                    false => r#""$@" >/dev/null 2>&1 &"#,
+                };
+                assert_eq!(plan.args[2], script);
+                assert_eq!(text, "the text");
+                assert_eq!(w, wait);
+                Some(Ok("exit 0\n".into()))
+            },
+            || Ok(()),
+            EXE,
+            &argv(),
+            "the text",
+            wait,
+        );
+        assert!(called.get());
+        assert!(result.is_ok());
+    }
+}
