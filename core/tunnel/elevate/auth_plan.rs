@@ -21,13 +21,15 @@ const SCRIPT_DETACHED: &str = r#""$@" >/dev/null 2>&1 &"#;
 /// The line break before `exit` keeps output without a final line break apart from the code line.
 const SCRIPT_WAITING: &str = r#""$@" 2>&1; /usr/bin/printf '\nexit %s\n' "$?""#;
 
-/// `/bin/sh -c SCRIPT sh EXE ARGV…`: the shell runs the program with the words unchanged.
+/// `/bin/sh -p -c SCRIPT sh EXE ARGV…`: the shell runs the program with the words unchanged. The system starts the
+/// shell with the real user of the app and the effective user root; without `-p` the shell would drop the root rights.
 pub(crate) fn auth_plan(exe: &str, argv: &[String], wait: bool) -> Plan {
     let script = match wait {
         true => SCRIPT_WAITING,
         false => SCRIPT_DETACHED,
     };
     let mut args = vec![
+        "-p".to_string(),
         "-c".to_string(),
         script.to_string(),
         "sh".to_string(),

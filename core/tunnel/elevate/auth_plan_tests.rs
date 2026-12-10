@@ -21,18 +21,18 @@ fn os_text(e: ElevateError) -> String {
 fn plan_passes_words_as_separate_arguments() {
     let plan = auth_plan(EXE, &argv(), false);
     assert_eq!(plan.program.to_str(), Some("/bin/sh"));
-    assert_eq!(plan.args[0], "-c");
-    assert_eq!(&plan.args[2..], ["sh", EXE, "--name", "a b"]);
-    assert!(!plan.args[1].contains("meshtown"));
-    assert!(!plan.args[1].contains("a b"));
+    assert_eq!(&plan.args[..2], ["-p", "-c"]);
+    assert_eq!(&plan.args[3..], ["sh", EXE, "--name", "a b"]);
+    assert!(!plan.args[2].contains("meshtown"));
+    assert!(!plan.args[2].contains("a b"));
 }
 
 #[test]
 fn scripts_detach_or_wait() {
-    let detached = auth_plan(EXE, &[], false).args[1].clone();
+    let detached = auth_plan(EXE, &[], false).args[2].clone();
     assert!(detached.ends_with(" &"));
     assert!(detached.contains("/dev/null"));
-    let waiting = auth_plan(EXE, &[], true).args[1].clone();
+    let waiting = auth_plan(EXE, &[], true).args[2].clone();
     assert!(!waiting.contains(" &"));
     assert!(!waiting.contains("/dev/null"));
     assert!(waiting.contains("exit"));
@@ -119,7 +119,7 @@ fn scripts_keep_words_whole() {
     let words = ["a  b", "$(echo x)", "*"].map(String::from);
     let out = run_plan(&auth_plan("/bin/echo", &words, true));
     assert_eq!(out.lines().next(), Some("a  b $(echo x) *"));
-    let detached = auth_plan(EXE, &[], false).args[1].clone();
+    let detached = auth_plan(EXE, &[], false).args[2].clone();
     assert!(detached.contains(r#""$@""#));
 }
 
