@@ -55,7 +55,7 @@ async fn wind_down(restore: impl FnOnce(), ensure: impl FnOnce() + Send + 'stati
 async fn serve_with(
     tunnel: impl std::future::Future<Output = anyhow::Result<()>>,
     routes: impl std::future::Future<Output = bool>,
-    open_wall: impl FnOnce() + Send + 'static,
+    open_wall: impl FnOnce(),
     ready: impl FnOnce(),
 ) -> anyhow::Result<()> {
     let mut tunnel = std::pin::pin!(tunnel);
@@ -63,7 +63,7 @@ async fn serve_with(
         if !routes.await {
             tracing::warn!("the routes into the tunnel did not appear in time");
         }
-        let _ = crate::node::output::spawn_blocking(open_wall).await;
+        open_wall();
         ready();
     };
     tokio::select! {
