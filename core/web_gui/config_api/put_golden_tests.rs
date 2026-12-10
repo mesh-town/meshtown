@@ -28,6 +28,7 @@ fn invalid_cases() -> Vec<InvalidCase> {
     let mut cases = invalid_front_cases();
     cases.extend(invalid_rest_cases());
     cases.extend(invalid_recv_cases());
+    cases.extend(invalid_exit_cases());
     cases
 }
 
@@ -89,6 +90,19 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
         case("ports.opened", json!(5), OPENED),
         case("log.ring_lines", json!(1), "an integer 200…20000"),
         case("net.relay", json!("x"), "off or network"),
+        case("autostart.enabled", json!("x"), FLAG),
+        case("tunnel.enabled", json!("x"), TUNNEL_BAD),
+        case(
+            "tunnel.apps",
+            json!("x"),
+            "a list of up to 64 phrases, up to 260 characters each",
+        ),
+        case("tunnel.apps_mode", json!("some"), "all or selected"),
+    ]
+}
+
+fn invalid_exit_cases() -> Vec<InvalidCase> {
+    vec![
         case("exit.max_streams", json!(100_001), "an integer 0…100000"),
         case(
             "exit.stream_window_kib",
@@ -105,14 +119,6 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             json!(["*.com"]),
             "a list of up to 64 entries: a site such as wiki.corp.example or *.corp.example, or a private address range such as 10.20.0.0/16",
         ),
-        case("autostart.enabled", json!("x"), FLAG),
-        case("tunnel.enabled", json!("x"), TUNNEL_BAD),
-        case(
-            "tunnel.apps",
-            json!("x"),
-            "a list of up to 64 phrases, up to 260 characters each",
-        ),
-        case("tunnel.apps_mode", json!("some"), "all or selected"),
     ]
 }
 
