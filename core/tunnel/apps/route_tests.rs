@@ -52,3 +52,22 @@ fn list_change_applies_to_next_session() {
     let key = router.credentials(src(1000), Proto::Tcp).expect("a login");
     assert_eq!(key.username, "direct");
 }
+
+#[test]
+fn poisoned_list_still_routes() {
+    let list = live(AppList::parse("chosen.exe\n"));
+    let writer = list.clone();
+    let died = std::thread::spawn(move || {
+        let _guard = writer.write().unwrap();
+        panic!("the writer dies");
+    })
+    .join();
+    assert!(died.is_err());
+    assert!(list.is_poisoned());
+    let owners = Owners(vec![(1000, r"C:\a\chosen.exe"), (2000, r"C:\a\other.exe")]);
+    let router = AppRouter::new(list.clone(), owners);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    let other = router.credentials(src(2000), Proto::Tcp).expect("a login");
+    assert_eq!(other.username, "direct");
+    assert_eq!(super::snapshot(&list), AppList::parse("chosen.exe\n"));
+}

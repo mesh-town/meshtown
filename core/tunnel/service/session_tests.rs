@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::future::Future;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -48,6 +48,8 @@ struct Fake {
     closing: Arc<Mutex<Vec<bool>>>,
     /// How many of the next `hold` calls are refused.
     refuse: Arc<AtomicUsize>,
+    /// Whether `save_hold` fails.
+    refuse_save: Arc<AtomicBool>,
     /// The list of each run, as the service gave it.
     lists: Arc<Mutex<Vec<LiveList>>>,
 }
@@ -105,6 +107,10 @@ impl Runner for Fake {
 
     fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
         self.calls.lock().unwrap().push(Call::Save(hold.clone()));
+        anyhow::ensure!(
+            !self.refuse_save.load(Ordering::SeqCst),
+            "the record is locked"
+        );
         *self.saved.lock().unwrap() = Some(hold.clone());
         Ok(())
     }

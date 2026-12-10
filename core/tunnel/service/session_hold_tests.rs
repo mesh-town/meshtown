@@ -168,6 +168,24 @@ async fn hold_false_while_running_keeps_record() {
 }
 
 #[tokio::test]
+async fn hold_while_running_save_failure_is_error() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    *fake.saved.lock().unwrap() = Some(old_record());
+    fake.refuse_save.store(true, Ordering::SeqCst);
+    let before = fake.holds().len();
+    let said = s
+        .handle(99, r#"hold {"apps":["new.exe"],"hold":true}"#)
+        .await;
+    assert!(said.contains("cannot save the VPN apps"), "{said}");
+    let list = fake.lists.lock().unwrap()[0].clone();
+    assert_eq!(apps::snapshot(&list), AppList::parse("new.exe"));
+    assert_eq!(fake.saved_hold(), Some(old_record()));
+    assert_eq!(fake.holds().len(), before);
+}
+
+#[tokio::test]
 async fn hold_stops_pending_rearm() {
     // given: the first arming from the record is refused, so `resume` leaves a retry behind
     let (s, fake) = sessions(&[]);

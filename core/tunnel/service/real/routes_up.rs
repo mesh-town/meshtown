@@ -27,13 +27,21 @@ pub(super) async fn wait_routes(
     }
 }
 
+/// One target in each half of the Internet (`0/1` and `128/1`).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+const PROBES: [&str; 2] = ["192.0.2.1:9", "1.1.1.1:9"];
+
 /// True when a packet to the far side of each half of the Internet leaves from the tunnel's address. A UDP
 /// `connect` sends no packet: it only asks the kernel which route and which source address it would use.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(super) fn through_tunnel() -> bool {
-    ["192.0.2.1:9", "1.1.1.1:9"]
-        .iter()
-        .all(|target| is_tunnel(source_for(target)))
+    all_through(PROBES.iter().map(|target| source_for(target)))
+}
+
+/// True when every source address is the tunnel's own.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn all_through(sources: impl IntoIterator<Item = std::io::Result<std::net::IpAddr>>) -> bool {
+    sources.into_iter().all(is_tunnel)
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
