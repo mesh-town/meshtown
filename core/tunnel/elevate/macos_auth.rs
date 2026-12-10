@@ -199,3 +199,7 @@ pub(super) fn exec(plan: &Plan, prompt: &str, wait: bool) -> Option<Result<Strin
     let run = execute_symbol()?;
     Some(exec_with(run, plan, prompt, wait))
 }
+
+#[cfg(test)]
+#[path = "macos_auth_tests.rs"]
+mod tests;
