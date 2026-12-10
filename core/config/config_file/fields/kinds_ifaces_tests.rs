@@ -2,7 +2,7 @@
 
 use serde_json::{json, Value};
 
-use super::IfaceNames;
+use super::{IfaceNames, InternalNetList};
 use crate::config::config_file::fields::value::Kind;
 use crate::config::config_file::IfaceFilter;
 
@@ -165,4 +165,41 @@ mod exit_iface {
             assert_eq!(ExitIface.default_text(&None), "any network");
         }
     }
+}
+
+fn internal_kind() -> InternalNetList {
+    InternalNetList
+}
+
+#[test]
+fn internal_net_default_is_empty() {
+    // given: a settings file without the key
+    let text = json!({"rev": 1, "config": {"version": 1, "exit": {"enabled": true}}}).to_string();
+
+    // when: it is read
+    let parsed = crate::config::config_file::parse_text(&text).expect("the file parses");
+
+    // then: the list is empty and nothing is wrong
+    assert!(parsed.settings.net.exit_internal_net.is_empty());
+    assert!(parsed.field_errors.is_empty(), "{:?}", parsed.field_errors);
+}
+
+#[test]
+fn internal_net_bad_entry_fails_the_field() {
+    let many: Vec<String> = (0..65).map(|i| format!("h{i}.corp.example")).collect();
+    let long = format!("{}.example", "a".repeat(250));
+
+    assert_eq!(internal_kind().parse(&json!(["*.com"])), None);
+    assert_eq!(internal_kind().parse(&json!(many)), None);
+    assert_eq!(internal_kind().parse(&json!([long])), None);
+}
+
+#[test]
+fn internal_net_round_trip() {
+    let value = json!(["*.Corp.example.", "10.20.1.5/16", "*.corp.example"]);
+
+    let parsed = internal_kind().parse(&value).expect("valid entries");
+
+    assert_eq!(parsed, vec!["*.corp.example", "10.20.0.0/16"]);
+    assert_eq!(internal_kind().to_json(&parsed), Some(json!(parsed)));
 }

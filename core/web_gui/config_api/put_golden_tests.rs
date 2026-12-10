@@ -100,6 +100,11 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             json!(""),
             "an interface name (1–64 bytes, no control characters) or null — any network",
         ),
+        case(
+            "exit.internal_net",
+            json!(["*.com"]),
+            "a list of up to 64 entries: a site such as wiki.corp.example or *.corp.example, or a private address range such as 10.20.0.0/16",
+        ),
         case("autostart.enabled", json!("x"), FLAG),
         case("tunnel.enabled", json!("x"), TUNNEL_BAD),
         case(
@@ -262,6 +267,7 @@ mod internal_lists {
             "node.recv_window_fixed_kib",
             "node.recv_budget_mib",
             "exit.interface",
+            "exit.internal_net",
             "autostart.enabled",
             "tunnel.enabled",
             "tunnel.apps",

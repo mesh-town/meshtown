@@ -7,6 +7,7 @@ use tokio::time::timeout;
 
 use super::address_guard::{is_forbidden, is_own_address};
 use super::refusal::Refusal;
+use crate::exit::internal_net::InternalList;
 use crate::site_checks::doh::Resolver;
 
 /// The most addresses of one family tried for a name.
@@ -63,6 +64,28 @@ pub(in crate::exit) fn allowed_addresses(
         .take(MAX_CANDIDATES)
         .map(|ip| SocketAddr::new(ip, port))
         .collect()
+}
+
+/// The answer of the system DNS for a name of the internal network list: closed and own addresses are dropped as in
+/// `allowed_addresses`, except the addresses the list lifts.
+pub(in crate::exit) fn internal_answer(
+    ips: Vec<IpAddr>,
+    port: u16,
+    internal: &InternalList,
+) -> NameAnswer {
+    let open = ips
+        .iter()
+        .map(|ip| ip.to_canonical())
+        .filter(|ip| internal.lifts(*ip) || !is_forbidden(*ip))
+        .filter(|ip| !is_own_address(*ip))
+        .take(MAX_CANDIDATES)
+        .map(|ip| SocketAddr::new(ip, port))
+        .collect();
+    NameAnswer {
+        open,
+        any: !ips.is_empty(),
+        nx: false,
+    }
 }
 
 /// The IPv4 answer for a name. A DoH error is "no address" right away: a second query would only double the wait.

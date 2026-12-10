@@ -32,6 +32,8 @@ pub(super) struct Built {
     pub(super) exit_announce_wakeup: Arc<Notify>,
     /// The interface exit connections are bound to, shared with the exit handler.
     pub(super) exit_iface: OutIface,
+    /// The internal network list of the exit, shared with the exit handler.
+    pub(super) exit_internal: crate::exit::InternalNet,
     /// The exit's own resolver: bound to `exit_iface`, with its own cache.
     pub(super) exit_resolver: Arc<Resolver>,
     /// The interface the proxy's direct routes are bound to; empty — the system routing table.
@@ -62,6 +64,8 @@ pub(super) fn build_stack(
     }
     let direct_iface = crate::transport::net_hyper::iface_hook::tunnel_iface();
     let exit_resolver = Arc::new(serve.resolver.bound_copy(exit_iface.clone()));
+    let internal = crate::exit::InternalNet::default();
+    internal.set(&cfg.settings.exit_internal_net);
     let exit_cfg = ExitConfig {
         enabled: exit_on.clone(),
         members: wired.members.clone(),
@@ -73,6 +77,7 @@ pub(super) fn build_stack(
         limits: crate::exit::ExitLimits::process(),
         iface: exit_iface.clone(),
         tunnel_iface: direct_iface.clone(),
+        internal: internal.clone(),
     };
     let builder = served_builder(cfg, boot, wired, serve, exit_cfg, &domain_list_cell);
     let stack = with_discovery(builder, finding, sync_svcs)?;
@@ -80,6 +85,7 @@ pub(super) fn build_stack(
         exit_on,
         exit_announce_wakeup,
         exit_iface,
+        exit_internal: internal,
         exit_resolver,
         direct_iface,
         domain_list_cell,

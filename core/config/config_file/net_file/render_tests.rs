@@ -176,7 +176,8 @@ const DEFAULTS_TEXT: &str = r#"{
     "node": {},
     "network": {},
     "exit": {
-      "enabled": true
+      "enabled": true,
+      "internal_net": []
     },
     "checks": {
       "enabled": true,
@@ -224,7 +225,11 @@ const ALL_CHANGED_TEXT: &str = r#"{
     },
     "exit": {
       "enabled": false,
-      "interface": "wg0"
+      "interface": "wg0",
+      "internal_net": [
+        "*.corp.example",
+        "10.20.0.0/16"
+      ]
     },
     "checks": {
       "enabled": false,

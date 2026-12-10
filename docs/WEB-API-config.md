@@ -202,6 +202,7 @@ The errors in `fields` follow the file's field order. The error text is:
   `ports.opened`). Otherwise, the text states the expected value of the form:
   - `node.name` — "a string of at most 64 characters, non-empty after trimming whitespace"
   - `exit.interface` — "an interface name (1–64 bytes, no control characters) or null — any network"
+  - `exit.internal_net` — "a list of up to 64 entries: a site such as wiki.corp.example or *.corp.example, or a private address range such as 10.20.0.0/16"
   - `web.access` — "localhost or localnet"
   - `autostart.enabled` with a wrong type — "true or false"
   - `tunnel.enabled` with a wrong type — "true or false" (in a build without the tunnel helper — "false (enabling is unavailable in this build)")
@@ -420,6 +421,7 @@ This section describes the whole `config` document. Values use seconds and bytes
 | `exit.max_streams` | integer | 0 | 0…100000; `0` = by computer memory (20 on ≤128 MiB, 150 on ≤512 MiB, 200 otherwise); process-wide, shared by all towns and split fairly between members | no (on the fly; open streams are not cut) | `core/exit/limits/`, `core/node/node_ctl/live_paths.rs` | "Towns" tab → This computer → Connection limit |
 | `exit.stream_window_kib` | integer | 0 | 0…65536; `0` = by computer memory (128 on ≤128 MiB, off otherwise); non-zero values below 64 count as 64; process-wide, shared by all towns | no (on the fly; new streams only) | `core/exit/limits/`, `core/node/node_ctl/live_paths.rs` | no input field |
 | `exit.interface` | string or null | `null` (any interface) | 1–64 bytes, no control characters; `null` = the regular routing table | no (on the fly; open connections keep their path) | `core/iface_bind/`, `core/node/node_ctl/live_paths.rs` | "Towns" tab → This computer → Send exit traffic through |
+| `exit.internal_net` | list of strings | `[]` (off) | up to 64 entries of up to 253 characters: a site (`wiki.corp.example`, `*.corp.example`) or an IPv4 address range inside 10/8, 172.16/12 or 192.168/16 (`10.20.0.0/16`, `10.20.1.5`); stored in a normal form without repeats | no (on the fly; open connections keep going) | `core/exit/internal_net/`, `core/node/node_ctl/live_paths.rs` | none yet |
 | `socks.enabled` | boolean | `true` | — | **yes** (the port is taken at startup, `ARCHITECTURE.md`, "How the node works", item 1) | `core/node/config.rs`, `core/cli/commands.rs` (the `--no-socks` flag) | "Settings", the "Browser proxy" row — next to the port; "Home" → the "Browser proxy" card |
 | `socks.strict` | boolean | `false` | — | no (applies at once) | `core/proxy/pac.rs` | "Settings" → "Never open sites directly" |
 | `socks.port` | integer | 1080 | 1024…65535; a busy port — 422 | **yes** | `core/node/config.rs`, `core/cli/commands.rs` | "Settings" → "Proxy port (SOCKS5 and HTTP)"; the port belongs to the process (one proxy listener for all towns), not to a town number |

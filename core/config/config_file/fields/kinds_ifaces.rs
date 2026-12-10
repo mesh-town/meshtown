@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 
+use crate::exit::internal_net::normalize_entry;
+
 use super::super::iface_filter::{name_ok, IfaceFilter};
 use super::value::Kind;
 
@@ -55,6 +57,43 @@ impl Kind<Option<String>> for ExitIface {
     }
     fn to_json(&self, v: &Option<String>) -> Option<Value> {
         v.clone().map(Value::from)
+    }
+}
+
+/// The `exit.internal_net` field: sites and private IPv4 ranges the exit opens; every entry is stored in its
+/// normal form, repeats are dropped.
+pub(crate) struct InternalNetList;
+
+const MAX_ENTRIES: usize = 64;
+const MAX_ENTRY_CHARS: usize = 253;
+
+impl Kind<Vec<String>> for InternalNetList {
+    fn parse(&self, v: &Value) -> Option<Vec<String>> {
+        let raw = v.as_array()?;
+        if raw.len() > MAX_ENTRIES {
+            return None;
+        }
+        let mut out: Vec<String> = Vec::new();
+        for item in raw {
+            let text = item
+                .as_str()
+                .filter(|t| t.chars().count() <= MAX_ENTRY_CHARS)?;
+            let entry = normalize_entry(text)?;
+            if !out.contains(&entry) {
+                out.push(entry);
+            }
+        }
+        Some(out)
+    }
+    fn expected(&self) -> String {
+        "a list of up to 64 entries: a site such as wiki.corp.example or *.corp.example, or a private address range such as 10.20.0.0/16"
+            .to_string()
+    }
+    fn default_text(&self, _: &Vec<String>) -> String {
+        "[]".to_string()
+    }
+    fn to_json(&self, v: &Vec<String>) -> Option<Value> {
+        Some(Value::from(v.clone()))
     }
 }
 

@@ -24,6 +24,7 @@ mod ask_reply;
 mod clients;
 mod frame;
 mod gateway_memo;
+pub(crate) mod internal_net;
 mod limits;
 pub(crate) mod load;
 mod outbound;
@@ -50,6 +51,7 @@ pub use frame::{
     EXIT_CODE_PORT_NOT_ALLOWED, EXIT_CODE_REFUSED, EXIT_PROTOCOL_VERSION,
 };
 pub use gateway_memo::{GatewayMemo, GATEWAY_REFUSAL_TTL};
+pub use internal_net::InternalNet;
 pub(crate) use limits::rss_ceiling_kib;
 pub use limits::ExitLimits;
 pub(crate) use limits::KeyedLineRate;

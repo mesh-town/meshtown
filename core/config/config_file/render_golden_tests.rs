@@ -50,7 +50,8 @@ const DEFAULTS_TEXT: &str = r#"{
     "exit": {
       "enabled": true,
       "max_streams": 0,
-      "stream_window_kib": 0
+      "stream_window_kib": 0,
+      "internal_net": []
     },
     "socks": {
       "enabled": true,
@@ -127,7 +128,11 @@ const ALL_CHANGED_TEXT: &str = r#"{
       "enabled": false,
       "max_streams": 40,
       "stream_window_kib": 256,
-      "interface": "wg0"
+      "interface": "wg0",
+      "internal_net": [
+        "*.corp.example",
+        "10.20.0.0/16"
+      ]
     },
     "socks": {
       "enabled": false,

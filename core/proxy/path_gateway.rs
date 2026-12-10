@@ -51,6 +51,7 @@ pub(crate) fn local_exit_config(
         limits: ExitLimits::process(),
         iface,
         tunnel_iface: OutIface::default(),
+        internal: crate::exit::InternalNet::default(),
     }
 }
 

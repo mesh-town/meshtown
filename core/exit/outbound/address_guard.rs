@@ -112,7 +112,7 @@ fn routes_to_self(ip: IpAddr) -> bool {
         .is_ok_and(|local| local.ip() == ip)
 }
 
-fn in_v4(ip: Ipv4Addr, net: Ipv4Addr, len: u8) -> bool {
+pub(in crate::exit) fn in_v4(ip: Ipv4Addr, net: Ipv4Addr, len: u8) -> bool {
     let shift = 32 - u32::from(len);
     u32::from(ip) >> shift == u32::from(net) >> shift
 }

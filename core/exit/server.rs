@@ -22,6 +22,7 @@ use super::frame::{
     parse_exit_request, EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED,
     EXIT_PROTOCOL_VERSION,
 };
+use super::internal_net::InternalNet;
 use super::limits::{Busy, ExitLimits};
 use super::outbound::{open_target, Refusal};
 use super::report;
@@ -56,6 +57,8 @@ pub struct ExitConfig {
     pub iface: OutIface,
     /// The interface of the node's tunnel; used when `iface` is not set, so the exit's sockets stay out of the tunnel.
     pub tunnel_iface: OutIface,
+    /// The sites and address ranges of the owner's internal network the exit opens (`exit.internal_net`).
+    pub internal: InternalNet,
 }
 
 impl ExitConfig {
