@@ -1,7 +1,8 @@
+use std::cell::Cell;
 use std::io;
 
 use super::auth_plan::*;
-use super::command::{prompt, ElevateError};
+use super::command::{prompt, ElevateError, Plan};
 
 const EXE: &str = r#"/tmp/it's "x" $(id)/meshtown"#;
 
@@ -90,4 +91,106 @@ fn wait_result_without_exit_line_is_error() {
 fn prompt_keeps_the_text() {
     assert!(prompt(false).contains("Mesh Town wants to make changes to its VPN service."));
     assert!(prompt(true).contains("was updated"));
+}
+
+#[cfg(unix)]
+fn run_plan(plan: &Plan) -> String {
+    let out = std::process::Command::new(&plan.program)
+        .args(&plan.args)
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[cfg(unix)]
+#[test]
+fn waiting_script_reports_the_real_code() {
+    let args = ["-c".to_string(), "printf boom; exit 3".to_string()];
+    let out = run_plan(&auth_plan("/bin/sh", &args, true));
+    let text = os_text(auth_wait_result(&out).unwrap_err());
+    assert_eq!(text, "boom");
+    assert!(out.contains("boom\nexit 3"));
+    assert!(auth_wait_result(&run_plan(&auth_plan("/usr/bin/true", &[], true))).is_ok());
+}
+
+#[cfg(unix)]
+#[test]
+fn scripts_keep_words_whole() {
+    let words = ["a  b", "$(echo x)", "*"].map(String::from);
+    let out = run_plan(&auth_plan("/bin/echo", &words, true));
+    assert_eq!(out.lines().next(), Some("a  b $(echo x) *"));
+    let detached = auth_plan(EXE, &[], false).args[1].clone();
+    assert!(detached.contains(r#""$@""#));
+}
+
+#[test]
+fn wait_result_takes_only_the_last_line() {
+    assert!(auth_wait_result("exit 0\nexit 1\n").is_err());
+    assert!(auth_wait_result("exit 1\nexit 0\n").is_ok());
+}
+
+#[test]
+fn wait_result_keeps_the_end_of_long_output() {
+    let long = format!("{}END\nexit 1\n", "x".repeat(2000));
+    let text = os_text(auth_wait_result(&long).unwrap_err());
+    assert_eq!(text.chars().count(), 500);
+    assert!(text.ends_with("END"));
+}
+
+fn call(
+    answer: Option<Result<String, ElevateError>>,
+    wait: bool,
+) -> (Result<(), ElevateError>, u32) {
+    let fallbacks = Cell::new(0);
+    let result = elevated(
+        |_, _, _| answer,
+        || {
+            fallbacks.set(fallbacks.get() + 1);
+            Ok(())
+        },
+        "/bin/x",
+        &[],
+        "text",
+        wait,
+    );
+    (result, fallbacks.get())
+}
+
+#[test]
+fn run_failure_output_is_error() {
+    let (result, _) = call(Some(Ok("boom\nexit 1\n".into())), true);
+    assert!(result.is_err());
+    let (result, _) = call(Some(Ok("exit 0\n".into())), true);
+    assert!(result.is_ok());
+}
+
+#[test]
+fn detached_call_ignores_output() {
+    let (result, fallbacks) = call(Some(Ok(String::new())), false);
+    assert!(result.is_ok());
+    assert_eq!(fallbacks, 0);
+}
+
+#[test]
+fn refusal_does_not_fall_back() {
+    let (result, fallbacks) = call(Some(Err(ElevateError::Refused)), false);
+    assert!(matches!(result, Err(ElevateError::Refused)));
+    assert_eq!(fallbacks, 0);
+}
+
+#[test]
+fn missing_call_falls_back() {
+    let (result, fallbacks) = call(None, true);
+    assert!(result.is_ok());
+    assert_eq!(fallbacks, 1);
+}
+
+#[test]
+fn entry_points_pass_wait_and_prompt() {
+    assert_eq!(entry(Entry::Spawn), (prompt(false), false));
+    assert_eq!(entry(Entry::SpawnInstall(false)), (prompt(false), false));
+    let (text, wait) = entry(Entry::SpawnInstall(true));
+    assert!(text.contains("was updated"));
+    assert!(!wait);
+    assert_eq!(entry(Entry::Run), (prompt(false), true));
 }
