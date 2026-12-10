@@ -10,7 +10,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::hold::Hold;
 use super::proto::{self, Request, BUSY, CLOSING, NOT_OWNER};
-use crate::tunnel::apps::AppList;
+use crate::tunnel::apps::{self, LiveList};
 use crate::tunnel::parent;
 
 /// A program whose life is watched; the handle stays valid as long as the value lives (a pid may be reused).
@@ -21,7 +21,7 @@ pub(crate) trait Owner: Send + Sync + 'static {
 /// What to bring up.
 pub(crate) struct Run {
     pub(crate) socks: u16,
-    pub(crate) apps: AppList,
+    pub(crate) apps: LiveList,
     /// The programs stay offline while the tunnel is not up: the service arms the protection first.
     pub(crate) hold: bool,
 }
@@ -138,7 +138,15 @@ impl<R: Runner> Sessions<R> {
             Ok(Request::Release) => self.shared.release(client_pid),
             Ok(Request::Hold { apps, hold }) => self.shared.update_hold(&apps, hold),
             Ok(Request::Start { socks, apps, hold }) => {
-                self.start(client_pid, Run { socks, apps, hold }).await
+                self.start(
+                    client_pid,
+                    Run {
+                        socks,
+                        apps: apps::live(apps),
+                        hold,
+                    },
+                )
+                .await
             }
         }
     }

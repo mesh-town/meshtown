@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use tokio_util::sync::CancellationToken;
 
-use super::apps::{self, AppList, AppRouter};
+use super::apps::{self, AppList, AppRouter, LiveList};
 use super::args::{read_token, HelperArgs, Mode, RunSpec};
 use super::control::{serve, Control};
 use super::state::{self, TunnelState};
@@ -75,7 +75,7 @@ async fn keep_tunnel(spec: &RunSpec, token: &str, iface: &str) -> anyhow::Result
     let parent_watch = parent::watch(spec.parent, stop.clone(), parent::PERIOD, parent::pid_alive);
     crate::node::output::spawn(parent_watch);
     crate::node::output::spawn(stop_on_signal(stop.clone()));
-    let list = apps_of(spec)?;
+    let list = apps::live(apps_of(spec)?);
     tunnel_until(spec.socks, list, stop).await
 }
 
@@ -95,7 +95,7 @@ const RETRY_PAUSE: Duration = Duration::from_secs(2);
 /// A start that fails early is tried again (see `retry_early`).
 pub(crate) async fn tunnel_until(
     socks: u16,
-    apps: AppList,
+    apps: LiveList,
     stop: CancellationToken,
 ) -> anyhow::Result<()> {
     tunnel_named(socks, apps, stop, None).await
@@ -104,7 +104,7 @@ pub(crate) async fn tunnel_until(
 /// `tunnel_until` on the device called `tun` (`utunN`); none: the system picks the name.
 pub(crate) async fn tunnel_named(
     socks: u16,
-    apps: AppList,
+    apps: LiveList,
     stop: CancellationToken,
     tun: Option<String>,
 ) -> anyhow::Result<()> {
@@ -116,7 +116,7 @@ pub(crate) async fn tunnel_named(
 
 async fn once(
     socks: u16,
-    apps: AppList,
+    apps: LiveList,
     stop: CancellationToken,
     tun: Option<&str>,
 ) -> anyhow::Result<()> {
@@ -169,7 +169,7 @@ fn apps_of(spec: &RunSpec) -> anyhow::Result<AppList> {
 }
 
 /// Who decides, per connection, between the mesh and the direct way. An empty list: nobody, all go into the mesh.
-fn router_for(list: AppList) -> Arc<dyn tun2proxy::SessionRouter> {
+fn router_for(list: LiveList) -> Arc<dyn tun2proxy::SessionRouter> {
     Arc::new(AppRouter::new(list, apps::owner::SystemOwners::default()))
 }
 

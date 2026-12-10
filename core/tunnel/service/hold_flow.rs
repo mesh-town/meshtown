@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use super::{Inner, Run, Runner, Sessions, Shared};
-use crate::tunnel::apps::AppList;
+use crate::tunnel::apps::{self, AppList};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{self, NOT_OWNER};
 use crate::tunnel::service::session::Owner;
@@ -88,7 +88,7 @@ impl<R: Runner> Shared<R> {
     }
 
     fn arm_for(&self, run: &Run) -> Result<(), String> {
-        let record = Hold::for_start(&run.apps, self.runner.saved_hold());
+        let record = Hold::for_start(&apps::snapshot(&run.apps), self.runner.saved_hold());
         let armed = self.runner.hold(Some(&record));
         armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }

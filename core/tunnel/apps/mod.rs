@@ -14,7 +14,7 @@ mod route;
 
 pub(crate) use installed::{default_roots, installed_apps};
 pub(crate) use matching::AppList;
-pub(crate) use route::{load, AppRouter, OwnerLookup};
+pub(crate) use route::{live, load, snapshot, AppRouter, LiveList, OwnerLookup};
 
 #[cfg(test)]
 #[path = "installed_tests.rs"]

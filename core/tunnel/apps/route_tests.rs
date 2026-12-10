@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 
 use tun2proxy::{Proto, SessionRouter};
 
-use super::{AppList, AppRouter, OwnerLookup};
+use super::{live, AppList, AppRouter, OwnerLookup};
 
 /// A fixed table of owners by local port.
 struct Owners(Vec<(u16, &'static str)>);
@@ -16,7 +16,7 @@ impl OwnerLookup for Owners {
 
 fn router() -> AppRouter<Owners> {
     let owners = Owners(vec![(1000, r"C:\a\chosen.exe"), (2000, r"C:\a\other.exe")]);
-    AppRouter::new(AppList::parse("chosen.exe\n"), owners)
+    AppRouter::new(live(AppList::parse("chosen.exe\n")), owners)
 }
 
 fn src(port: u16) -> SocketAddr {
@@ -38,6 +38,17 @@ fn unknown_owner_goes_direct() {
 #[test]
 fn chosen_owner_goes_to_the_mesh() {
     assert!(router().credentials(src(1000), Proto::Tcp).is_none());
-    let everything = AppRouter::new(AppList::default(), Owners(vec![]));
+    let everything = AppRouter::new(live(AppList::default()), Owners(vec![]));
     assert!(everything.credentials(src(3000), Proto::Tcp).is_none());
+}
+
+#[test]
+fn list_change_applies_to_next_session() {
+    let list = live(AppList::parse("chosen.exe\n"));
+    let owners = Owners(vec![(1000, r"C:\a\chosen.exe")]);
+    let router = AppRouter::new(list.clone(), owners);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    *list.write().unwrap() = AppList::parse("other.exe\n");
+    let key = router.credentials(src(1000), Proto::Tcp).expect("a login");
+    assert_eq!(key.username, "direct");
 }

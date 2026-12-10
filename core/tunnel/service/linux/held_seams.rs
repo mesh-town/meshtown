@@ -10,7 +10,7 @@ use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::settled;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::service::unix::held::{Look, Net, Seams, STOP_WAIT};
-use crate::tunnel::{dns, run};
+use crate::tunnel::{apps, dns, run};
 
 /// How long the loop waits for the network or after a failed run.
 const PAUSE: Duration = Duration::from_secs(1);
@@ -69,7 +69,12 @@ impl Seams {
                 })
             }),
             tunnel: Box::new(|addr, apps, stop, _, tun| {
-                Box::pin(run::tunnel_named(addr.port(), apps, stop, Some(tun)))
+                Box::pin(run::tunnel_named(
+                    addr.port(),
+                    apps::live(apps),
+                    stop,
+                    Some(tun),
+                ))
             }),
             poll: POLL,
             backup: Box::new(dns::backup),
