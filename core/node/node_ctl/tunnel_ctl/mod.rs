@@ -24,19 +24,14 @@ mod fakes;
 #[cfg(test)]
 pub(crate) mod stub;
 
-#[cfg(test)]
-pub(crate) use actor::strict_with;
+pub(crate) use actor::tunnel_handle;
 #[cfg(test)]
 pub(crate) use actor::{install, Cmd, TunnelHandle};
-pub(crate) use actor::{route_strict, tunnel_handle};
 pub(crate) use ctl::TunnelCtl;
 pub(crate) use links::{Restart, Restarter, SlotProbe, SlotState};
 pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
-#[cfg(test)]
-#[path = "closing_tests.rs"]
-mod closing_tests;
 #[cfg(test)]
 #[path = "failed_start_tests.rs"]
 mod failed_start_tests;

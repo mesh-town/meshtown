@@ -14,12 +14,6 @@ pub(crate) enum TunnelStatus {
 }
 
 impl TunnelStatus {
-    /// Whether the apps are shut off from a direct path: the tunnel is starting or up. An offline exit then
-    /// refuses the connection instead of going direct.
-    pub(crate) fn closes_apps(&self) -> bool {
-        matches!(self, TunnelStatus::Starting | TunnelStatus::On { .. })
-    }
-
     /// The `tunnel` block the page reads: `enabled` is the wish (`tunnel.enabled`); `status` is `off`, `starting`,
     /// `on`, `error` or `needs_repair`; `iface` is the physical interface while on, `error` the reason after a
     /// failure; the other key is `null`.
@@ -40,7 +34,3 @@ impl TunnelStatus {
             "hold_error": hold_error})
     }
 }
-
-#[cfg(test)]
-#[path = "status_tests.rs"]
-mod tests;
