@@ -9,6 +9,7 @@ use crate::transport::net_hyper::{HyperOpts, HyperTransport};
 use crate::transport::net_hyperdht::{
     HyperDhtDiscovery, Pace, Record, RecordKey, RecordStore, RosterKeys,
 };
+use crate::transport::net_mainline::record::{open_as, RECORD_VERSION_KEYS};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -172,4 +173,80 @@ async fn table_size_positive_after_bootstrap() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert!(n.is_some_and(|n| n >= 1), "table size: {n:?}");
+}
+
+fn member_ids(rec: Option<Record>, keys: &RosterKeys) -> Option<Vec<[u8; 32]>> {
+    let rec = rec?;
+    let roster = open_as(&keys.seal_key, &rec.value, RECORD_VERSION_KEYS).ok()?;
+    Some(roster.entries.iter().map(|e| e.id).collect())
+}
+
+async fn members(store: &Arc<dyn RecordStore>, keys: &RosterKeys) -> Option<Vec<[u8; 32]>> {
+    let rec = timeout(WITHIN, store.get(&keys.record_key))
+        .await
+        .expect("get hung")
+        .expect("get");
+    member_ids(rec, keys)
+}
+
+/// Waits until the roster holds every wanted key. Fails when `keep` leaves a read, once it had been there.
+async fn roster_holds(
+    store: &Arc<dyn RecordStore>,
+    keys: &RosterKeys,
+    want: &[[u8; 32]],
+    keep: [u8; 32],
+) {
+    let mut kept = false;
+    loop {
+        let ids = members(store, keys).await.unwrap_or_default();
+        assert!(!kept || ids.contains(&keep), "a live key left the roster");
+        kept |= ids.contains(&keep);
+        if want.iter().all(|w| ids.contains(w)) {
+            return;
+        }
+        tokio::time::sleep(20 * MS).await;
+    }
+}
+
+#[tokio::test]
+async fn fresh_node_keeps_existing_roster() {
+    let cluster = cluster(3).await;
+    let opts = |bootstrap| HyperOpts {
+        bootstrap: Some(bootstrap),
+        ..Default::default()
+    };
+    let a = HyperTransport::bind(secret(1), opts(cluster.bootstrap()))
+        .await
+        .expect("node A");
+    let b = HyperTransport::bind(secret(2), opts(cluster.bootstrap()))
+        .await
+        .expect("node B");
+    let keys = RosterKeys::from_subkeys(&NetworkKey::from_bytes([0x56; 32]).subkeys());
+    let source = |t: &Arc<HyperTransport>| {
+        Arc::new(
+            HyperDhtDiscovery::new(t.records(), keys.clone(), Some(t.me())).with_pace(quick_pace()),
+        )
+    };
+    let (tx_a, _out_a) = mpsc::channel(16);
+    let (tx_b, _out_b) = mpsc::channel(16);
+    let run_a = crate::node::output::spawn(source(&a).run_source(tx_a));
+    let run_b = crate::node::output::spawn(source(&b).run_source(tx_b));
+    let (id_a, id_b) = (*a.me().as_bytes(), *b.me().as_bytes());
+    let store = b.records();
+    timeout(WITHIN, roster_holds(&store, &keys, &[id_a, id_b], id_a))
+        .await
+        .expect("A and B did not meet");
+    // C publishes its first round at once, before its start-up walk ends
+    let c = HyperTransport::bind(secret(3), opts(cluster.bootstrap()))
+        .await
+        .expect("node C");
+    let (tx_c, _out_c) = mpsc::channel(16);
+    let run_c = crate::node::output::spawn(source(&c).run_source(tx_c));
+    let id_c = *c.me().as_bytes();
+    timeout(WITHIN, roster_holds(&store, &keys, &[id_a, id_c], id_a))
+        .await
+        .expect("C did not join the roster");
+    run_a.abort();
+    run_b.abort();
+    run_c.abort();
 }
