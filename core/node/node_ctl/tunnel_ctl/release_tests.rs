@@ -99,6 +99,26 @@ async fn off_releases_before_sockets_are_plain() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn off_ends_wait_after_tunnel_fell_while_on() {
+    use std::time::Duration;
+    let (ctl, log) = stuck_ctl("fell-then-off");
+    let ctl = Arc::new(ctl);
+    ctl.set_hold(true);
+    ctl.shared.set_wish(true);
+    ctl.enable().await;
+    let task = crate::node::output::spawn({
+        let ctl = ctl.clone();
+        async move { ctl.fail("x".into()).await }
+    });
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(!task.is_finished(), "the restart to plain sockets runs");
+    assert!(!log.lock().unwrap().contains(&"release".to_string()));
+    ctl.shared.set_wish(false);
+    let done = tokio::time::timeout(Duration::from_secs(1), task).await;
+    assert!(done.is_ok(), "the wish for off ends the wait");
+}
+
+#[tokio::test(start_paused = true)]
 async fn off_without_session_sends_release() {
     let rig = fresh("off-no-session");
     rig.ctl
