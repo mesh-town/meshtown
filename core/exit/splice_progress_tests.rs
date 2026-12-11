@@ -61,7 +61,7 @@ async fn moving_write_is_not_cut() {
     // given: a peer that takes one byte every `LIMIT - 1 s`
     let (inner, mut peer) = tokio::io::duplex(1);
     let mut counted = Counted::new(inner, Progress::default());
-    let reader = tokio::spawn(async move {
+    let reader = crate::node::output::spawn(async move {
         let mut byte = [0u8; 1];
         while peer.read_exact(&mut byte).await.is_ok() {
             sleep(WRITE_STALL_LIMIT - SEC).await;
