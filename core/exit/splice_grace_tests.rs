@@ -206,3 +206,47 @@ async fn upload_after_the_site_closed_is_cut_only_once_it_stalls() {
     let counts = ended.expect("the stalled upload must be cut");
     assert_eq!(counts.expect("no panic"), (0, 2));
 }
+
+/// A tcp pair with 16 KiB buffers at both ends, so that the stall does not depend on OS autotuning.
+async fn small_buffer_pair() -> (TcpStream, TcpStream) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
+    socket2::SockRef::from(&listener)
+        .set_recv_buffer_size(16 * 1024)
+        .expect("receive buffer");
+    let addr = listener.local_addr().expect("listener address");
+    let (tcp, accepted) = tokio::join!(TcpStream::connect(addr), listener.accept());
+    let tcp = tcp.expect("connection to the listener");
+    socket2::SockRef::from(&tcp)
+        .set_send_buffer_size(16 * 1024)
+        .expect("send buffer");
+    (tcp, accepted.expect("accepted connection").0)
+}
+
+#[tokio::test(start_paused = true)]
+async fn consumer_that_never_reads_ends_the_splice() {
+    // given: a site that never reads, and a client that sends 1 MiB
+    let limit = crate::exit::splice_progress::WRITE_STALL_LIMIT;
+    let (tcp, _site) = small_buffer_pair().await;
+    let (mut client_out, recv_side) = duplex(64 * 1024);
+    let (send_side, _client_in) = duplex(64 * 1024);
+    let (send, recv): (BoxSend, BoxRecv) = (Box::new(send_side), Box::new(recv_side));
+    let mut task = run_splice(send, recv, tcp, None);
+    let _flood = crate::node::output::spawn(async move {
+        let _ = client_out.write_all(&vec![7u8; 1 << 20]).await;
+        client_out
+    });
+    for _ in 0..100 {
+        pump().await;
+    }
+
+    // when: the stall lasts one second short of the limit
+    let still = tokio::time::timeout(limit - Duration::from_secs(1), &mut task).await;
+
+    // then: splice is alive, and it ends once the limit and the silent grace have passed
+    assert!(still.is_err(), "cut before the stall limit");
+    let late = Duration::from_secs(2) + HALF_CLOSE_GRACE_SILENT;
+    let ended = tokio::time::timeout(late, &mut task).await;
+    ended
+        .expect("the stalled write must end the splice")
+        .expect("no panic");
+}
