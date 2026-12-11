@@ -166,3 +166,26 @@ fn directly_click_clears_the_exit_of_the_chosen_network() {
     assert!(node_rx.try_recv().is_err());
     assert!(core.facts.nets.iter().all(|n| !n.exit_chosen));
 }
+
+#[test]
+fn about_click_opens_the_page_at_the_about_section() {
+    let (opened, sent) = click("about");
+    assert_eq!(opened, vec!["http://127.0.0.1:1/#about".to_string()]);
+    assert!(!sent);
+}
+
+#[test]
+fn about_click_without_a_page_stays_silent() {
+    let (node_tx, mut node_rx) = tokio::sync::mpsc::unbounded_channel();
+    let (tx, mut core) = channel(
+        crate::gui::tray::app::quit::QuitSignal::new(),
+        || None,
+        node_tx,
+        &RECORDING,
+    );
+    OPENED.lock().unwrap().clear();
+    tx.send(TrayCmd::Menu("about".to_string()));
+    assert_eq!(core.drain_commands(), None);
+    assert!(OPENED.lock().unwrap().is_empty());
+    assert!(node_rx.try_recv().is_err());
+}

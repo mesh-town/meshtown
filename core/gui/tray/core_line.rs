@@ -16,7 +16,7 @@ use crate::gui::tray::app::view::{
     node_item_text, page_enabled, page_text, start_enabled, stop_enabled, NodeState,
 };
 
-use super::super::menu_build::{picture_for, proxy_item_text};
+use super::super::menu_build::{about_enabled, picture_for, proxy_item_text};
 use crate::gui::tray::app::view_picture::IconPicture;
 
 impl Core {
@@ -165,6 +165,7 @@ impl Core {
         ui.status_item.set_text(&status_text);
         ui.open_item.set_text(&open_text);
         ui.open_item.set_enabled(page_enabled(self.view.page));
+        ui.about_item.set_enabled(about_enabled(self.view.page));
         ui.node_item.set_text(node_item_text(self.view.node));
         ui.node_item
             .set_enabled(start_enabled(self.view.node) || stop_enabled(self.view.node));
