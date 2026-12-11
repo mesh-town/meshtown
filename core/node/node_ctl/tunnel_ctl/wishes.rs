@@ -95,6 +95,11 @@ impl Shared {
         *self.wish.borrow()
     }
 
+    /// The last wish is "on" and the actor has not yet taken it off its queue.
+    pub(super) fn start_waits(&self) -> bool {
+        self.wished() && self.sent.load(Ordering::SeqCst) > self.taken.load(Ordering::SeqCst)
+    }
+
     /// Resolves once the last wish is "off".
     pub(super) async fn wish_off(&self) {
         let mut rx = self.wish.subscribe();

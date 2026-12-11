@@ -132,7 +132,11 @@ impl TunnelHandle {
     }
 
     pub(crate) fn status(&self) -> TunnelStatus {
-        self.status.borrow().clone()
+        let status = self.status.borrow().clone();
+        match status {
+            TunnelStatus::Off if self.shared.start_waits() => TunnelStatus::Starting,
+            other => other,
+        }
     }
 }
 
