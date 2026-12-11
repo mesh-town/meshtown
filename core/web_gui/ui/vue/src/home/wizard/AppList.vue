@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Which apps go through the network when the VPN is on: all of them, or the list the user keeps here.
 // Used in the wizard and on the node page; tells its parent whether the list is enough to turn the VPN on.
-import { computed, inject, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, ref, watch } from "vue";
 import {
   APPS_ADD, APPS_ADD_BY_NAME, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_LINUX, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
@@ -26,11 +26,18 @@ const PLACEHOLDERS: Record<string, string> = { mac: APPS_INPUT_PLACEHOLDER_MAC, 
 const placeholder = PLACEHOLDERS[os] ?? APPS_INPUT_PLACEHOLDER;
 const installed = ref<InstalledApp[]>([]);
 const byName = ref(false);
-const pickable = computed(() => installed.value.length > 0 && !byName.value);
+const pickable = computed(() => installed.value.length > 0);
+const typing = computed(() => !pickable.value || byName.value);
 onMounted(async () => {
   installed.value = await fetchInstalledApps();
 });
 const pid = (id: string): string => props.idPrefix + id;
+// The form opens under the picker, and the picker stays on the screen.
+async function openByName(): Promise<void> {
+  byName.value = true;
+  await nextTick();
+  document.getElementById(pid("app-name"))?.focus();
+}
 const ready = computed(() => !only.value || list.value.length > 0);
 watch(ready, (v) => emit("ready", v), { immediate: true });
 
@@ -74,8 +81,8 @@ async function remove(i: number): Promise<void> {
     </div>
     <div v-if="only" :id="pid('app-editor')">
       <AppPicker v-if="pickable" :installed="installed" :chosen="list" :id-prefix="props.idPrefix" @toggle="onTick" />
-      <button v-if="pickable" type="button" class="link-more" :id="pid('app-by-name')" @click="byName = true">{{ APPS_ADD_BY_NAME }}</button>
-      <form v-else class="app-add" @submit.prevent="add(typed)">
+      <button v-if="!typing" type="button" class="link-more" :id="pid('app-by-name')" @click="openByName">{{ APPS_ADD_BY_NAME }}</button>
+      <form v-if="typing" class="app-add" @submit.prevent="add(typed)">
         <input :id="pid('app-name')" type="text" :aria-label="APPS_INPUT_LABEL" :placeholder="placeholder" v-model="typed" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn btn-sm" :id="pid('app-add')">{{ APPS_ADD }}</button>
         <button v-if="os === 'windows'" type="button" class="btn btn-sm" :id="pid('app-browse')" @click="picker?.click()">{{ APPS_BROWSE }}</button>
