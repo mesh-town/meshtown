@@ -138,8 +138,8 @@ async fn listing_prunes_used_invites() {
 }
 
 #[tokio::test]
-async fn listing_keeps_a_just_made_kept_invite_missing_from_open() {
-    // given: a kept string made just now whose invite is not in the open list
+async fn listing_keeps_a_kept_invite_made_after_the_open_list_was_read() {
+    // given: a kept string made after the open list was read, so its invite is not in that list
     let rig = setup(true).await;
     rig.given_fresh_kept(H1);
     // when
@@ -247,12 +247,12 @@ impl Rig {
     fn given_kept(&self, hash: &str) {
         let dealt = crate::invite::Dealt::without_holders("invite-text".to_string());
         let path = self.kept.as_deref().unwrap();
-        keep(path, hash, unix_now() - 120, &dealt).unwrap();
+        keep(path, hash, unix_now() - 60, &dealt).unwrap();
     }
 
     fn given_fresh_kept(&self, hash: &str) {
         let dealt = crate::invite::Dealt::without_holders("invite-text".to_string());
-        keep(self.kept.as_deref().unwrap(), hash, unix_now(), &dealt).unwrap();
+        keep(self.kept.as_deref().unwrap(), hash, unix_now() + 5, &dealt).unwrap();
     }
 
     fn verdicts(&self) -> Arc<Verdicts> {

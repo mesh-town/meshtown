@@ -63,20 +63,20 @@ fn prune_drops_not_open_and_expired() {
 }
 
 #[test]
-fn prune_keeps_a_young_record_missing_from_open() {
+fn prune_keeps_a_record_made_after_open_was_read() {
     let d = dir("young");
     let path = d.join(KEPT_INVITES_FILE_NAME);
-    keep(&path, H1, NOW - 10, &dealt("young")).unwrap();
+    keep(&path, H1, NOW, &dealt("young")).unwrap();
     prune(&path, &open(&[]), NOW).unwrap();
     assert_eq!(kept_hashes(&path), open(&[H1]));
     std::fs::remove_dir_all(&d).ok();
 }
 
 #[test]
-fn prune_drops_an_old_record_missing_from_open() {
+fn prune_drops_a_record_made_before_open_was_read() {
     let d = dir("older");
     let path = d.join(KEPT_INVITES_FILE_NAME);
-    keep(&path, H1, NOW - 120, &dealt("older")).unwrap();
+    keep(&path, H1, NOW - 1, &dealt("older")).unwrap();
     prune(&path, &open(&[]), NOW).unwrap();
     assert!(!path.exists());
     std::fs::remove_dir_all(&d).ok();
