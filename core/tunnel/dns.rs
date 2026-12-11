@@ -27,6 +27,33 @@ pub(crate) fn is_tunnel_gateway(ip: &std::net::IpAddr) -> bool {
     ip.to_string() == TUN_GATEWAY
 }
 
+/// Whether `target` is a file that systemd-resolved writes itself.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn resolved_owns(target: &std::path::Path) -> bool {
+    target.starts_with("/run/systemd/resolve")
+}
+
+/// systemd stops a unit that starts more than five times in ten seconds, so two restarts keep this gap.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) const RESTART_GAP: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Whether a restart is allowed at `now`, given the time of the last one.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn restart_due(last: Option<std::time::Instant>, now: std::time::Instant) -> bool {
+    last.is_none_or(|t| now.duration_since(t) >= RESTART_GAP)
+}
+
+/// Runs `restart` after `put`, whatever `put` gives, and returns the answer of `put`.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn put_then_restart(
+    put: impl FnOnce() -> std::io::Result<()>,
+    restart: impl FnOnce(),
+) -> std::io::Result<()> {
+    let done = put();
+    restart();
+    done
+}
+
 /// Whether the resolver file still points at the tunnel.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
@@ -134,8 +161,10 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod os {
-    use super::points_at_tunnel;
+    use super::{points_at_tunnel, resolved_owns, restart_due};
     use crate::tunnel::state::DnsBackup;
+    use std::sync::Mutex;
+    use std::time::Instant;
 
     const RESOLV_CONF: &str = "/etc/resolv.conf";
 
@@ -148,10 +177,15 @@ mod os {
 
     /// tun2proxy pins its own file over `/etc/resolv.conf` with a bind mount or writes into it; the copy is put
     /// back only if the file still points at the tunnel, so that a later change by the system stays.
+    /// systemd-resolved cannot replace its file under the mount, so it is restarted to write the file again.
     pub(super) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
         let DnsBackup::ResolvConf(text) = saved else {
             return Ok(());
         };
+        super::put_then_restart(|| put_copy(text), restart_resolved)
+    }
+
+    fn put_copy(text: &str) -> std::io::Result<()> {
         if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
             return Ok(());
         }
@@ -162,6 +196,34 @@ mod os {
             return Ok(());
         }
         std::fs::write(RESOLV_CONF, text)
+    }
+
+    static LAST_RESTART: Mutex<Option<Instant>> = Mutex::new(None);
+
+    /// The result of the command does not change the answer of `restore`; only a failed start is logged.
+    /// A restart less than `RESTART_GAP` after the last one is skipped, because systemd stops a unit that starts
+    /// more than five times in ten seconds.
+    fn restart_resolved() {
+        let Ok(target) = std::fs::canonicalize(RESOLV_CONF) else {
+            return;
+        };
+        if !resolved_owns(&target) {
+            return;
+        }
+        let now = Instant::now();
+        let mut last = LAST_RESTART.lock().unwrap_or_else(|e| e.into_inner());
+        if !restart_due(*last, now) {
+            tracing::debug!("systemd-resolved restart skipped: the last one is too recent");
+            return;
+        }
+        *last = Some(now);
+        drop(last);
+        let started = std::process::Command::new("systemctl")
+            .args(["--no-block", "try-restart", "systemd-resolved.service"])
+            .status();
+        if let Err(e) = started {
+            tracing::warn!("cannot restart systemd-resolved: {e}");
+        }
     }
 }
 

@@ -1,5 +1,39 @@
-use super::dns::{entry_acceptable, parse_servers, parse_services, points_at_tunnel};
+use super::dns::{
+    entry_acceptable, parse_servers, parse_services, points_at_tunnel, put_then_restart,
+    resolved_owns, restart_due,
+};
 use super::state::ServiceDns;
+use std::cell::RefCell;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+#[test]
+fn restart_follows_copy_whatever_it_gives() {
+    for fail in [true, false] {
+        let log = RefCell::new(Vec::new());
+        let done = put_then_restart(
+            || {
+                log.borrow_mut().push("put");
+                if fail {
+                    Err(std::io::Error::other("x"))
+                } else {
+                    Ok(())
+                }
+            },
+            || log.borrow_mut().push("restart"),
+        );
+        assert_eq!(*log.borrow(), ["put", "restart"]);
+        assert_eq!(done.is_err(), fail);
+    }
+}
+
+#[test]
+fn restart_waits_for_the_gap() {
+    let now = Instant::now() + Duration::from_secs(60);
+    assert!(restart_due(None, now));
+    assert!(!restart_due(Some(now - Duration::from_secs(14)), now));
+    assert!(restart_due(Some(now - Duration::from_secs(15)), now));
+}
 
 #[test]
 fn services_skip_the_note_and_disabled_ones() {
@@ -45,4 +79,19 @@ fn restore_refuses_bad_entries() {
         !entry_acceptable(&entry("Wi-Fi", &["1.1.1.1", "evil.example"])),
         "a server that is not an address"
     );
+}
+
+#[test]
+fn resolved_file_is_owned() {
+    assert!(resolved_owns(Path::new("/run/systemd/resolve/resolv.conf")));
+    assert!(resolved_owns(Path::new(
+        "/run/systemd/resolve/stub-resolv.conf"
+    )));
+}
+
+#[test]
+fn static_file_is_not_owned() {
+    assert!(!resolved_owns(Path::new("/etc/resolv.conf")));
+    assert!(!resolved_owns(Path::new("/usr/lib/systemd/resolv.conf")));
+    assert!(!resolved_owns(Path::new("/run/systemd/resolved.conf")));
 }
