@@ -25,6 +25,7 @@ export default defineConfig({
           name: "dom",
           environment: "happy-dom",
           include: ["src/**/*.vtest.mjs"],
+          setupFiles: ["src/testing/no-probe-network.mjs"], // `runProbe` answers "unknown" without the network
           testTimeout: 20000,
           restoreMocks: true,
           unstubGlobals: true,

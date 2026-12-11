@@ -11,7 +11,7 @@ import Stack from "../common/ui/Stack.vue";
 import DomainCards from "./DomainCards.vue";
 import DomainRow from "./DomainRow.vue";
 import {
-  DOMAINS_ADD, DOMAINS_ADDRESS_LABEL, DOMAINS_ADDRESS_PLACEHOLDER, DOMAINS_COL_SITE, DOMAINS_COL_OTHERS, DOMAINS_EMPTY,
+  DOMAINS_ADD, DOMAINS_ADD_EMPTY, DOMAINS_ADDRESS_LABEL, DOMAINS_ADDRESS_PLACEHOLDER, DOMAINS_COL_SITE, DOMAINS_COL_OTHERS, DOMAINS_EMPTY,
   DOMAINS_HINT_INTRO, DOMAINS_HINT_CHECKS_OFF, DOMAINS_NO_EXIT, DOMAINS_HINT_LOCAL, DOMAINS_LEGEND_TITLE, DOMAINS_LOADING, DOMAINS_NO_STORE, DOMAINS_TABLE_LABEL,
   domainsExitSavedText,
 } from "./domains-texts.ts";
@@ -37,6 +37,10 @@ const head = computed(() => viaHead(exitPath(nets.value, proxy.value, exits.valu
 const checkAllOff = computed(() => actions.ui.checkAllBusy || rowsBusy(domains.value));
 
 async function add(): Promise<void> {
+  if (!newDomain.value.trim()) {
+    actions.ui.addError = DOMAINS_ADD_EMPTY;
+    return;
+  }
   if (await actions.add(newDomain.value)) newDomain.value = "";
 }
 
