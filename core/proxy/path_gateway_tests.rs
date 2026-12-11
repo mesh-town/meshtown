@@ -48,7 +48,13 @@ async fn local_config_takes_node_internal_list() {
 async fn local_config_sees_live_list_change() {
     let internal = InternalNet::default();
     let cfg = config_with(internal.clone()).await;
-    assert!(!local_config(&cfg).internal.current().matches_name("a.corp.example"));
+    assert!(!local_config(&cfg)
+        .internal
+        .current()
+        .matches_name("a.corp.example"));
     internal.set(&["*.corp.example".to_string()]);
-    assert!(local_config(&cfg).internal.current().matches_name("a.corp.example"));
+    assert!(local_config(&cfg)
+        .internal
+        .current()
+        .matches_name("a.corp.example"));
 }
