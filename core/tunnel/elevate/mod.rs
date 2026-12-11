@@ -35,6 +35,8 @@ pub(crate) use macos::spawn_install as admin_spawn_install;
 pub(crate) use service::ask as service_ask;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) use service::ServiceStart;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub(crate) use service_unix_sys::service_installed;
 pub(crate) use system::Elevate;
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 pub(crate) use system::SystemElevate;

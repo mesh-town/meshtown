@@ -62,6 +62,7 @@ async fn enable_runs_spawn_off_the_runtime() {
         release_fails: Arc::default(),
         hold_fails: Arc::default(),
         answers: Arc::default(),
+        installed: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         log: log.clone(),
     };
     let dir = super::fakes::temp_dir("off-runtime");

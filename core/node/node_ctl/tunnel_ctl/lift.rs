@@ -13,6 +13,10 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         if self.wished() {
             return;
         }
+        if !self.link.installed().await {
+            self.lock().unlifted = false;
+            return;
+        }
         let session = session.unwrap_or(Session {
             port: 0,
             token: String::new(),

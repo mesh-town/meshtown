@@ -211,6 +211,34 @@ fn uninstall_not_root_asks_password() {
     assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
 }
 
+/// A file that is there, and one that is not (the real path of the service may exist on a developer machine).
+const THERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+const MISSING: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/no-such-unit-file");
+
+#[test]
+fn uninstall_not_root_with_unit_file_asks_password() {
+    let mut env = Fake::new(true, false, &["501"]);
+    env.root = false;
+    uninstall_with(&mut env, THERE, TOP).unwrap();
+    assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
+}
+
+#[test]
+fn uninstall_not_root_without_service_asks_nothing() {
+    let mut env = Fake::new(true, false, &["501"]);
+    env.root = false;
+    uninstall_with(&mut env, MISSING, TOP).unwrap();
+    assert!(env.calls.is_empty(), "{:?}", env.calls);
+}
+
+#[test]
+fn uninstall_not_root_with_loaded_service_asks_password() {
+    let mut env = Fake::new(true, true, &["501"]);
+    env.root = false;
+    uninstall_with(&mut env, MISSING, TOP).unwrap();
+    assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
+}
+
 #[cfg(not(target_os = "linux"))]
 #[test]
 fn data_dirs_are_secured_with_their_parents() {

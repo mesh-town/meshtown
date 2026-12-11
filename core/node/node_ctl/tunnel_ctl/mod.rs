@@ -66,6 +66,9 @@ mod proxy_live_tests;
 #[path = "reconnect_tests.rs"]
 mod reconnect_tests;
 #[cfg(test)]
+#[path = "release_absent_tests.rs"]
+mod release_absent_tests;
+#[cfg(test)]
 #[path = "release_tests.rs"]
 mod release_tests;
 #[cfg(test)]
