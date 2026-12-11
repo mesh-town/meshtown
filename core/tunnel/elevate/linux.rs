@@ -3,7 +3,7 @@
 #![cfg(target_os = "linux")]
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
@@ -13,6 +13,7 @@ use super::command::{
     PKEXEC_PATHS,
 };
 use super::late::LateRefusal;
+use super::prompt_child::{kill_child, wait_child, PromptSlot};
 
 #[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel
 /// How long to wait for `pkexec` to give up early. It exits at once without an agent (127) and after the dialog
@@ -36,17 +37,12 @@ pub(crate) fn run(exe: &Path, argv: &[String]) -> Result<(), ElevateError> {
 }
 
 /// The `pkexec` that waits for the password window, if any: the window closes when this child ends.
-static PROMPT: Mutex<Option<Arc<Mutex<Child>>>> = Mutex::new(None);
-
-fn prompt_slot() -> std::sync::MutexGuard<'static, Option<Arc<Mutex<Child>>>> {
-    PROMPT.lock().unwrap_or_else(|e| e.into_inner())
-}
+static PROMPT: PromptSlot = PromptSlot::new();
 
 /// Ends the `pkexec` that waits for the password window. `false`: none waits, or it could not be ended (`EPERM`
 /// once `pkexec` has become the root helper).
 pub(crate) fn cancel_prompt() -> bool {
-    let child = prompt_slot().clone();
-    child.is_some_and(|child| kill_child(&child).is_ok())
+    PROMPT.cancel()
 }
 
 /// Runs the plan on a thread of its own that lives as long as the child (see `spawn_plan` for why).
@@ -63,14 +59,6 @@ pub(super) fn run_plan(plan: Plan, direct: bool) -> Result<(), ElevateError> {
         .lines()
         .for_each(|line| tracing::info!("pkexec: {line}"));
     run_outcome_stderr(code, &stderr, direct)
-}
-
-/// Empties the slot, unless another run has put its own child there since.
-fn clear_slot(child: &Arc<Mutex<Child>>) {
-    let mut slot = prompt_slot();
-    if slot.as_ref().is_some_and(|held| Arc::ptr_eq(held, child)) {
-        *slot = None;
-    }
 }
 
 /// Starts the child, keeps it in `PROMPT` while it runs, and returns its exit code and stderr.
@@ -90,9 +78,9 @@ fn run_child(plan: &Plan) -> std::io::Result<(Option<i32>, String)> {
         text
     });
     let child = Arc::new(Mutex::new(child));
-    *prompt_slot() = Some(child.clone());
+    PROMPT.set(&child);
     let code = wait_child(&child);
-    clear_slot(&child);
+    PROMPT.clear(&child);
     let stderr = reader.join().unwrap_or_default();
     Ok((code?, stderr))
 }
@@ -134,25 +122,6 @@ pub(super) fn spawn_plan(plan: Plan, direct: bool) -> Result<LateRefusal, Elevat
             kill_child(&child).is_ok()
         })
     })
-}
-
-/// How often the child is looked at; the lock is free in between, so a kill gets in.
-const CHILD_POLL: Duration = Duration::from_millis(100);
-
-/// Waits for the child to end; the exit code (`None` when a signal ended it).
-pub(super) fn wait_child(child: &Mutex<Child>) -> std::io::Result<Option<i32>> {
-    loop {
-        let ended = child.lock().unwrap_or_else(|e| e.into_inner()).try_wait()?;
-        if let Some(status) = ended {
-            return Ok(status.code());
-        }
-        std::thread::sleep(CHILD_POLL);
-    }
-}
-
-/// Ends the child; an error (`EPERM` once `pkexec` has become the root helper) means it could not be ended.
-pub(super) fn kill_child(child: &Mutex<Child>) -> std::io::Result<()> {
-    child.lock().unwrap_or_else(|e| e.into_inner()).kill()
 }
 
 #[cfg_attr(target_os = "linux", allow(dead_code))] // no caller on Linux: the service starts the tunnel

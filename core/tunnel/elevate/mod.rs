@@ -9,6 +9,10 @@ mod linux;
 mod macos;
 #[cfg(target_os = "macos")]
 mod macos_auth;
+#[cfg(target_os = "macos")]
+mod macos_prompt;
+#[cfg(unix)]
+mod prompt_child;
 mod service;
 #[cfg(windows)]
 mod service_sys;
@@ -32,6 +36,8 @@ pub(crate) use linux::run as admin_run;
 pub(crate) use macos::run as admin_run;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::spawn_install as admin_spawn_install;
+#[cfg(target_os = "macos")]
+pub(crate) use macos_prompt::run_prompt;
 pub(crate) use service::ask as service_ask;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) use service::ServiceStart;
@@ -53,6 +59,12 @@ mod late_tests;
 #[cfg(test)]
 #[path = "linux_tests.rs"]
 mod linux_tests;
+#[cfg(all(test, target_os = "macos"))]
+#[path = "macos_prompt_tests.rs"]
+mod macos_prompt_tests;
+#[cfg(all(test, unix))]
+#[path = "prompt_child_tests.rs"]
+mod prompt_child_tests;
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod service_tests;

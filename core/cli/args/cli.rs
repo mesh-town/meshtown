@@ -146,6 +146,14 @@ pub(crate) enum CliCommand {
     #[cfg(feature = "tunnel")]
     #[command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-helper --state <PATH> (--socks <PORT> --parent <PID> --control <PORT> --token-file <PATH> | --restore)")]
     TunnelHelper(crate::tunnel::HelperArgs),
+    /// The password window of the service install, in a process of its own that the node can end
+    #[cfg(all(feature = "tunnel", target_os = "macos"))]
+    #[command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-prompt [--update]")]
+    TunnelPrompt {
+        /// The service is replaced because the app has a newer version.
+        #[arg(long)]
+        update: bool,
+    },
     /// The system-wide tunnel's service: `run` is what the service manager starts, `install` sets it up
     #[cfg(feature = "tunnel")]
     #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <SID>)"))]
