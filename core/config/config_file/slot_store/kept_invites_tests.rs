@@ -56,9 +56,29 @@ fn prune_drops_not_open_and_expired() {
     let old = NOW - INVITE_TTL_SECS - 1;
     keep(&path, H1, NOW, &dealt("live")).unwrap();
     keep(&path, H2, old, &dealt("old")).unwrap();
-    keep(&path, &"ab".repeat(32), NOW, &dealt("used")).unwrap();
+    keep(&path, &"ab".repeat(32), NOW - 120, &dealt("used")).unwrap();
     prune(&path, &open(&[H1, H2]), NOW).unwrap();
     assert_eq!(kept_hashes(&path), open(&[H1]));
+    std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
+fn prune_keeps_a_record_made_after_open_was_read() {
+    let d = dir("young");
+    let path = d.join(KEPT_INVITES_FILE_NAME);
+    keep(&path, H1, NOW, &dealt("young")).unwrap();
+    prune(&path, &open(&[]), NOW).unwrap();
+    assert_eq!(kept_hashes(&path), open(&[H1]));
+    std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
+fn prune_drops_a_record_made_before_open_was_read() {
+    let d = dir("older");
+    let path = d.join(KEPT_INVITES_FILE_NAME);
+    keep(&path, H1, NOW - 1, &dealt("older")).unwrap();
+    prune(&path, &open(&[]), NOW).unwrap();
+    assert!(!path.exists());
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -66,7 +86,7 @@ fn prune_drops_not_open_and_expired() {
 fn prune_to_nothing_removes_the_file() {
     let d = dir("gone");
     let path = d.join(KEPT_INVITES_FILE_NAME);
-    keep(&path, H1, NOW, &dealt("one")).unwrap();
+    keep(&path, H1, NOW - 120, &dealt("one")).unwrap();
     prune(&path, &open(&[]), NOW).unwrap();
     assert!(!path.exists());
     prune(&path, &open(&[]), NOW).unwrap();

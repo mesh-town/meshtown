@@ -34,3 +34,20 @@ fn current_view_is_cached() {
     assert!(Arc::ptr_eq(&a, &b));
     let _ = forwarding();
 }
+
+#[test]
+fn demo_ifaces_replace_the_os_view() {
+    let ip = Ipv4Addr::new(192, 168, 1, 14);
+    let mask = Ipv4Addr::new(255, 255, 255, 0);
+    assert!(set_demo_ifaces(
+        vec![("eth0".into(), ip, mask, true)],
+        Some(ip)
+    ));
+    let view = current_view();
+    assert_eq!(view.addrs.len(), 1);
+    assert_eq!(view.addrs[0].name, "eth0");
+    assert_eq!(view.addrs[0].ip, ip);
+    assert_eq!(view.addrs[0].prefix, 24);
+    assert_eq!(view.default_ip, Some(ip));
+    assert!(!set_demo_ifaces(vec![], None), "a second set is refused");
+}
