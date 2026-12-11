@@ -26,13 +26,18 @@ const USERS_FILE: &str = "users";
 
 /// The service: puts back what a service that died left, takes connections until a signal, then takes the
 /// tunnel down.
+///
+/// After a crash the wall from the hold record goes up before the default route comes back (see `restore_in` in
+/// `real/unix_files.rs`); in the other order the listed programs leave by the direct path. When `bind` fails after
+/// the wall is up, the service exits and launchd starts it again: the wall stays closed for all programs. This is
+/// by design.
 pub(crate) async fn run() -> anyhow::Result<()> {
     log::keep(Path::new(DATA));
     real::restore_stale_dns();
-    let _ = crate::node::output::spawn_blocking(real::restore_default_route).await;
-    let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;
     let sessions = Arc::new(Sessions::new(SystemRunner));
     sessions.resume();
+    let _ = crate::node::output::spawn_blocking(real::restore_default_route).await;
+    let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;
     let stop = CancellationToken::new();
     crate::node::output::spawn(stop_on_signal(stop.clone()));
     accept_loop(listener, PathBuf::from(DATA), sessions.clone(), stop).await;
