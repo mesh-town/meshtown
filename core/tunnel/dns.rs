@@ -27,6 +27,12 @@ pub(crate) fn is_tunnel_gateway(ip: &std::net::IpAddr) -> bool {
     ip.to_string() == TUN_GATEWAY
 }
 
+/// Whether `target` is a file that systemd-resolved writes itself.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn resolved_owns(target: &std::path::Path) -> bool {
+    target.starts_with("/run/systemd/resolve")
+}
+
 /// Whether the resolver file still points at the tunnel.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
@@ -134,7 +140,7 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod os {
-    use super::points_at_tunnel;
+    use super::{points_at_tunnel, resolved_owns};
     use crate::tunnel::state::DnsBackup;
 
     const RESOLV_CONF: &str = "/etc/resolv.conf";
@@ -148,10 +154,17 @@ mod os {
 
     /// tun2proxy pins its own file over `/etc/resolv.conf` with a bind mount or writes into it; the copy is put
     /// back only if the file still points at the tunnel, so that a later change by the system stays.
+    /// systemd-resolved cannot replace its file under the mount, so it is restarted to write the file again.
     pub(super) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
         let DnsBackup::ResolvConf(text) = saved else {
             return Ok(());
         };
+        let done = put_copy(text);
+        restart_resolved();
+        done
+    }
+
+    fn put_copy(text: &str) -> std::io::Result<()> {
         if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
             return Ok(());
         }
@@ -162,6 +175,22 @@ mod os {
             return Ok(());
         }
         std::fs::write(RESOLV_CONF, text)
+    }
+
+    /// The result of the command does not change the answer of `restore`; only a failed start is logged.
+    fn restart_resolved() {
+        let Ok(target) = std::fs::canonicalize(RESOLV_CONF) else {
+            return;
+        };
+        if !resolved_owns(&target) {
+            return;
+        }
+        let started = std::process::Command::new("systemctl")
+            .args(["--no-block", "try-restart", "systemd-resolved.service"])
+            .status();
+        if let Err(e) = started {
+            tracing::warn!("cannot restart systemd-resolved: {e}");
+        }
     }
 }
 

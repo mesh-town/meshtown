@@ -1,5 +1,8 @@
-use super::dns::{entry_acceptable, parse_servers, parse_services, points_at_tunnel};
+use super::dns::{
+    entry_acceptable, parse_servers, parse_services, points_at_tunnel, resolved_owns,
+};
 use super::state::ServiceDns;
+use std::path::Path;
 
 #[test]
 fn services_skip_the_note_and_disabled_ones() {
@@ -45,4 +48,19 @@ fn restore_refuses_bad_entries() {
         !entry_acceptable(&entry("Wi-Fi", &["1.1.1.1", "evil.example"])),
         "a server that is not an address"
     );
+}
+
+#[test]
+fn resolved_file_is_owned() {
+    assert!(resolved_owns(Path::new("/run/systemd/resolve/resolv.conf")));
+    assert!(resolved_owns(Path::new(
+        "/run/systemd/resolve/stub-resolv.conf"
+    )));
+}
+
+#[test]
+fn static_file_is_not_owned() {
+    assert!(!resolved_owns(Path::new("/etc/resolv.conf")));
+    assert!(!resolved_owns(Path::new("/usr/lib/systemd/resolv.conf")));
+    assert!(!resolved_owns(Path::new("/run/systemd/resolved.conf")));
 }
