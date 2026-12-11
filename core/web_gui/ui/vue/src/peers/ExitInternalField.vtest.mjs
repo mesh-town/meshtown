@@ -59,6 +59,56 @@ describe("internal network field", () => {
   });
 });
 
+describe("add range button", () => {
+  const site = { name: "wiki.corp.example", address: "10.20.1.5", range: "10.20.1.0/24" };
+  const other = { name: "db.corp.example", address: "10.30.2.5", range: "10.30.2.0/24" };
+  const checks = (page) => page.node.calls.filter((c) => c.path === "/api/exit-internal/check").length;
+
+  it("shows an Add button with the range for each warning", async () => {
+    const page = await open({ uncovered: [site] });
+    await page.whenSaved("wiki.corp.example");
+    expect(page.adds()).toEqual(["Add 10.20.1.0/24"]);
+    expect(page.warnings()).toHaveLength(1);
+  });
+
+  it("Add button appends the range to the list without saving", async () => {
+    const page = await open({ uncovered: [site] });
+    await page.whenSaved("wiki.corp.example");
+    const before = checks(page);
+    await page.wrapper.get(".you-exit-internal-add").trigger("click");
+    expect(page.field().element.value).toBe("wiki.corp.example\n10.20.1.0/24");
+    expect(page.puts()).toHaveLength(1);
+    expect(checks(page)).toBe(before);
+    expect(page.warnings()).toEqual([]);
+  });
+
+  it("Add button adds one line when the text has a trailing newline", async () => {
+    const page = await open({ uncovered: [site] });
+    await page.whenSaved("a.corp.example");
+    await page.field().setValue("a.corp.example\n");
+    await page.wrapper.get(".you-exit-internal-add").trigger("click");
+    expect(page.field().element.value).toBe("a.corp.example\n10.20.1.0/24");
+  });
+
+  it("Add button does not repeat a range that is in the field", async () => {
+    const page = await open({ uncovered: [site] });
+    await page.whenSaved("wiki.corp.example");
+    await page.field().setValue("wiki.corp.example\n10.20.1.0/24");
+    await page.wrapper.get(".you-exit-internal-add").trigger("click");
+    expect(page.field().element.value).toBe("wiki.corp.example\n10.20.1.0/24");
+    expect(page.warnings()).toEqual([]);
+  });
+
+  it("two warnings with different ranges stay apart", async () => {
+    const page = await open({ uncovered: [site, other] });
+    await page.whenSaved("wiki.corp.example\ndb.corp.example");
+    await page.wrapper.findAll(".you-exit-internal-add")[0].trigger("click");
+    expect(page.field().element.value).toBe("wiki.corp.example\ndb.corp.example\n10.20.1.0/24");
+    expect(page.adds()).toEqual(["Add 10.30.2.0/24"]);
+    expect(page.warnings()).toHaveLength(1);
+  });
+});
+
 async function open({ exitOn = true, list, readOnly = [], refuse = false, uncovered = [] } = {}) {
   const opts = twoNets();
   const exit = list === undefined ? { enabled: exitOn } : { enabled: exitOn, internal_net: list };
@@ -81,6 +131,7 @@ function pageOf(node, { wrapper, store }) {
   return {
     node, wrapper, store, field,
     warnings: () => wrapper.findAll(".you-exit-internal-uncovered").map((p) => p.text()),
+    adds: () => wrapper.findAll(".you-exit-internal-add").map((b) => b.text()),
     status: () => textOf("#you-exit-internal-status"),
     puts: () => node.calls.filter((c) => c.method === "PUT" && c.path === "/api/config").map((c) => c.body),
     async whenSaved(value) {

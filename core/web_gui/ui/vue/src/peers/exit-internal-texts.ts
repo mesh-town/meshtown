@@ -12,3 +12,5 @@ export interface UncoveredSite { name: string; address: string; range: string }
 
 export const exitInternalUncoveredText = (s: UncoveredSite): string =>
   `${s.name} has the private address ${s.address}. This address is not in the list. To open this site, add ${s.range}.`;
+
+export const exitInternalAddText = (s: UncoveredSite): string => `Add ${s.range}`;

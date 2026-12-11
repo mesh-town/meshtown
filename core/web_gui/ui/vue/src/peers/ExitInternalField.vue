@@ -21,6 +21,7 @@ import {
   EXIT_INTERNAL_LABEL,
   EXIT_INTERNAL_RISK,
   EXIT_INTERNAL_SAVE,
+  exitInternalAddText,
   exitInternalUncoveredText,
   type UncoveredSite,
 } from "./exit-internal-texts.ts";
@@ -51,7 +52,7 @@ const status = ref<FieldStatus>(NO_STATUS);
 // A new saved list (a reload, a change from another tab) replaces the text; a refused save keeps what was typed.
 watch(saved, (list) => { text.value = list.join("\n"); });
 
-const uncovered = ref<string[]>([]);
+const uncovered = ref<UncoveredSite[]>([]);
 
 const lines = (): string[] => text.value.split("\n").map((l) => l.trim()).filter((l) => l !== "");
 
@@ -62,11 +63,20 @@ async function onSave(): Promise<void> {
   uncovered.value = res.ok ? await checkList(changes[PATH]) : [];
 }
 
+// Appends the range as one line, without saving; the range covers every warning that names it.
+function addRange(site: UncoveredSite): void {
+  if (!lines().includes(site.range)) {
+    const sep = text.value === "" || text.value.endsWith("\n") ? "" : "\n";
+    text.value = `${text.value}${sep}${site.range}`;
+  }
+  uncovered.value = uncovered.value.filter((u) => u.range !== site.range);
+}
+
 // Sites of the list with a private address that no range covers; a failed check shows nothing.
-async function checkList(entries: string[]): Promise<string[]> {
+async function checkList(entries: string[]): Promise<UncoveredSite[]> {
   try {
     const res = await api<{ uncovered?: UncoveredSite[] }>("POST", "/api/exit-internal/check", { entries });
-    return (res.uncovered ?? []).map(exitInternalUncoveredText);
+    return res.uncovered ?? [];
   } catch {
     return [];
   }
@@ -82,7 +92,10 @@ async function checkList(entries: string[]): Promise<string[]> {
     <p class="hint warn">{{ EXIT_INTERNAL_RISK }}</p>
     <p v-if="ifaceChosen" class="hint warn">{{ EXIT_INTERNAL_IFACE }}</p>
     <button :id="ids.save" type="button" class="btn" :disabled="access.readOnly" @click="onSave">{{ EXIT_INTERNAL_SAVE }}</button>
-    <p v-for="line in uncovered" :key="line" class="hint warn you-exit-internal-uncovered">{{ line }}</p>
+    <div v-for="site in uncovered" :key="site.name + site.address">
+      <p class="hint warn you-exit-internal-uncovered">{{ exitInternalUncoveredText(site) }}</p>
+      <button type="button" class="btn btn-sm you-exit-internal-add" :disabled="access.readOnly" @click="addRange(site)">{{ exitInternalAddText(site) }}</button>
+    </div>
     <p class="field-status" :class="status.cls" :id="ids.status" role="status" :hidden="!status.text">{{ status.text }}</p>
   </Stack>
 </template>
