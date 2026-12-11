@@ -197,3 +197,146 @@ fn dhcp_only_client_exchange() {
     assert!(text.contains("udp sport { 67, 68 } udp dport { 67, 68 } accept"));
     assert!(text.contains("udp sport { 546, 547 } udp dport { 546, 547 } accept"));
 }
+
+const CGROUP_RULE: &str = "socket cgroupv2 level 2 \"system.slice/meshtown-tunnel.service\" accept";
+
+fn chosen_with(rule: &str) -> Mutex<Option<String>> {
+    Mutex::new(Some(rule.to_string()))
+}
+
+/// A runner that records the text of each call and answers with the next code of `codes`.
+fn scripted<'a>(
+    calls: &'a std::cell::RefCell<Vec<String>>,
+    codes: &'a [i32],
+) -> impl FnMut(&[&str], Option<&str>) -> std::io::Result<Reply> + 'a {
+    move |_: &[&str], input: Option<&str>| {
+        let mut log = calls.borrow_mut();
+        log.push(input.unwrap_or_default().to_string());
+        reply(codes[log.len() - 1], "Error: rejected")
+    }
+}
+
+#[test]
+fn selected_lets_out_service_cgroup() {
+    let text = table_text_with(&hold(&["curl"]), None, CGROUP_RULE);
+    let rules = chain(&text);
+    let at = rules.iter().position(|r| *r == CGROUP_RULE).unwrap();
+    assert_eq!(rules[at + 1], "drop");
+    assert!(!text.contains("skuid"));
+}
+
+#[test]
+fn all_apps_has_no_service_rule() {
+    let text = table_text_with(&hold(&[]), None, CGROUP_RULE);
+    assert!(!text.contains("cgroupv2"));
+    assert!(!text.contains("skuid"));
+}
+
+#[test]
+fn refused_cgroup_rule_falls_back_to_root() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    load_choosing(
+        scripted(&calls, &[1, 0, 0]),
+        &hold(&["curl"]),
+        None,
+        &chosen,
+    )
+    .unwrap();
+    {
+        let log = calls.borrow();
+        assert_eq!(log.len(), 2);
+        assert!(log[0].contains("cgroupv2") && !log[0].contains("skuid"));
+        assert!(log[1].contains("meta skuid 0 accept") && !log[1].contains("cgroupv2"));
+    }
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(ROOT_RULE));
+    load_choosing(
+        scripted(&calls, &[1, 0, 0, 0]),
+        &hold(&["curl"]),
+        None,
+        &chosen,
+    )
+    .unwrap();
+    let log = calls.borrow();
+    assert_eq!(log.len(), 3);
+    assert!(log[2].contains("skuid"));
+}
+
+#[test]
+fn second_load_answer_is_the_result() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    let err =
+        load_choosing(scripted(&calls, &[1, 1]), &hold(&["curl"]), None, &chosen).unwrap_err();
+    assert!(err.to_string().contains("rejected"));
+    assert_eq!(calls.borrow().len(), 2);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn failed_second_load_keeps_cgroup_choice() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    let result = load_choosing(scripted(&calls, &[1, 1]), &hold(&["curl"]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(calls.borrow().len(), 2);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn killed_nft_does_not_retry() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let mut count = 0;
+    let run = |_: &[&str], _: Option<&str>| {
+        count += 1;
+        Ok(Reply {
+            code: None,
+            stderr: String::new(),
+        })
+    };
+    let result = load_choosing(run, &hold(&["curl"]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(count, 1);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn root_rule_failure_does_not_retry() {
+    let chosen = chosen_with(ROOT_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    let result = load_choosing(scripted(&calls, &[1, 0]), &hold(&["curl"]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(calls.borrow().len(), 1);
+}
+
+#[test]
+fn missing_nft_does_not_retry() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let mut count = 0;
+    let run = |_: &[&str], _: Option<&str>| {
+        count += 1;
+        Err(Error::from(ErrorKind::NotFound))
+    };
+    let err = load_choosing(run, &hold(&["curl"]), None, &chosen).unwrap_err();
+    assert!(err.to_string().starts_with("Install nftables"));
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn accepted_cgroup_rule_stays() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    load_choosing(scripted(&calls, &[0, 1]), &hold(&["curl"]), None, &chosen).unwrap();
+    assert_eq!(calls.borrow().len(), 1);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn empty_list_failure_does_not_retry() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    let result = load_choosing(scripted(&calls, &[1, 0]), &hold(&[]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(calls.borrow().len(), 1);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
