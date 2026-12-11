@@ -196,7 +196,7 @@ class SelectIntegrationTests(unittest.TestCase):
 
 
 class SelectWebAndScripts(unittest.TestCase):
-    """select() — core/web_gui/ui/, core/examples/ and core/web_gui/e2e/ give web_check; core/web_gui/ui/vue/ and core/web_gui/ui/bundle/ additionally js (core/web_gui/ui/vue/ also web_typecheck), e2e also web_lint."""
+    """select() — core/web_gui/ui/, core/examples/web_demo/ and core/web_gui/e2e/ give web_check (any other example gives a `cargo test --example` build); core/web_gui/ui/vue/ and core/web_gui/ui/bundle/ additionally js (core/web_gui/ui/vue/ also web_typecheck), e2e also web_lint."""
 
     def test_js_file_under_web_selects_web_check_js_and_lib_modules(self):
         sel = changed_tests.select(["core/web_gui/ui/vue/src/shell/status-line.ts"], _sources())
@@ -249,6 +249,22 @@ class SelectWebAndScripts(unittest.TestCase):
 
         self.assertTrue(sel.web_check)
         self.assertFalse(sel.py)
+
+    def test_other_example_folder_selects_its_build_not_web_check(self):
+        sel = changed_tests.select(["core/examples/tray_icon_sheet/main.rs"], _sources())
+
+        self.assertFalse(sel.web_check)
+        self.assertEqual(sel.examples, {"tray_icon_sheet"})
+        self.assertEqual(
+            changed_tests.commands(sel),
+            [["cargo", "test", "-p", "meshtown-core", "--example", "tray_icon_sheet", "--features", "net-hyper", "--no-run"]],
+        )
+
+    def test_example_file_is_selected_like_a_folder(self):
+        sel = changed_tests.select(["core/examples/x.rs"], _sources())
+
+        self.assertFalse(sel.web_check)
+        self.assertEqual(sel.examples, {"x"})
 
     def test_ui_only_diff_selects_no_rust(self):
         sel = changed_tests.select(
