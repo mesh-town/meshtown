@@ -39,7 +39,8 @@ The document has these parts:
   `/api/<route>` serves the primary town, and `/api/net/{slot}/<route>` serves the town with the id `{slot}`
   (`main` for the primary one). The same handler serves both. An id that names no town gives
   404 `unknown_net`. Process routes (the log, sign-in, `actions/stop`, `token/rotate`, `/api/nets`,
-  `/api/overview`) have no prefix. Details in 1.11.
+  `/api/overview`, `/api/notices/ack`, `/api/apps/installed`, `/api/browser-probe`, `/api/exit-internal/check`,
+  `/api/support-report`, `/api/tunnel/repair`) have no prefix. Details in 1.11.
 - **Content type.** All responses are `Content-Type: application/json; charset=utf-8`, except static files and
   the log download.
 - **Headers on every response:**
@@ -138,7 +139,7 @@ The full code list:
 | Method | Path | Content type |
 |---|---|---|
 | GET | `/` | `text/html; charset=utf-8` |
-| GET | `/css/NN-*.css` (8 files, see `core/web_gui/ui/css/`) | `text/css; charset=utf-8` |
+| GET | `/css/NN-*.css` (11 files, see `core/web_gui/ui/css/`) | `text/css; charset=utf-8` |
 | GET | `/bundle/app.js` (built Vue, committed, `make web-build`) | `text/javascript; charset=utf-8` |
 
 These paths do not require credentials (the reason is in 1.1). The node checks the client IP address, `Host` and
@@ -420,7 +421,8 @@ characters `[a-z2-7]`. The primary town's id is `main`. A town number may be emp
 
 **Route classes.** The town routes exist twice: under `/api` for the primary town and under
 `/api/net/{slot}` for any town. They are `state`, `config`, `peer-addresses`, `network/key`, `network/invite`,
-`network/join`, `network/create`, `domains`, `actions/find-exit`, `actions/check-domain`, `actions/check-all`,
+`network/join`, `network/create`, `network/invites`, `network/invites/label`, `network/invites/text`,
+`network/invite-name`, `domains`, `actions/find-exit`, `actions/check-domain`, `actions/check-all`,
 `actions/restart`, `network/inspect`, `network/delete`, `members` and
 `members/{exclude,unexclude,admit,block,unblock,leave,admin}`.
 

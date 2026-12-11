@@ -79,9 +79,9 @@ A write failure is 500 `internal`.
 `block` and `unblock` do not. The node refuses a request to exclude the town creator or to take the role from the creator.
 The answer is 409 `creator`. The creator always stays an admin. A node id in a request is 64 hex digits.
 
-### 1.13 Open invites: `GET {base}/network/invites` and `POST {base}/network/invites/label`
+### 1.13 Open invites: `GET {base}/network/invites`, `POST {base}/network/invites/label` and `POST {base}/network/invites/text`
 
-Both are for admins only. Any other viewer gets 409 `not_admin`. `{base}` is as in 1.12.
+The list and the label edit are for admins only. Any other viewer gets 409 `not_admin`. `{base}` is as in 1.12.
 
 **`GET {base}/network/invites`** — 200 `{"invites":[…]}`: the invites that are still open (issued, not used,
 not expired), newest first. A row:
@@ -97,6 +97,11 @@ not expired), newest first. A row:
 **`POST {base}/network/invites/label`** — body `{"hash":"<64 hex digits>","for":"<text>"}`. It rewrites the note
 of an invite that this node made. An empty or missing `for` clears the note. The node trims the note. The note has at most 64 characters and no control
 characters. The reply is 200 with the list after the edit. Only the admin who made the invite can edit it.
+
+**`POST {base}/network/invites/text`** — body `{"hash":"<64 hex digits>"}`. It gives the strings of an open invite that this
+node made: 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}`. `qr` is a picture drawn from the shorter form of the
+invite, or `null`. The node never writes these strings to the log. An invite that this node cannot show (not its own,
+used, expired or not kept) gives 404 `not_found`.
 
 Errors:
 
