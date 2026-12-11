@@ -4,9 +4,11 @@
 //! the table and the reading of the answer of `nft` are plain functions, so tests run on any system.
 
 use std::net::IpAddr;
+use std::sync::Mutex;
 
 use crate::tunnel::service::fence::local_networks;
 use crate::tunnel::service::hold::Hold;
+use service::ROOT_RULE;
 
 #[cfg(target_os = "linux")]
 #[path = "wall_sys.rs"]
@@ -15,6 +17,10 @@ mod sys;
 /// The DNS servers of the system.
 #[path = "resolvers.rs"]
 mod resolvers;
+
+/// The rule that lets the service out: its cgroup, or every root process.
+#[path = "wall_service.rs"]
+mod service;
 
 /// The look at those servers while the wall stands.
 #[path = "wall_watch.rs"]
@@ -65,8 +71,12 @@ fn daddr(ip: &IpAddr) -> String {
     format!("{family} daddr {ip} ")
 }
 
-/// The rules of the chain, one per line; the last one blocks all that no rule let through.
-fn chain_rules(hold: &Hold, dns: Option<&[IpAddr]>) -> Vec<String> {
+/// The rule of this process that lets the service out (chosen once).
+static CHOSEN: Mutex<Option<String>> = Mutex::new(None);
+
+/// The rules of the chain, one per line; the last one blocks all that no rule let through. `rule` lets the
+/// service out.
+fn chain_rules(hold: &Hold, dns: Option<&[IpAddr]>, rule: &str) -> Vec<String> {
     let mut rules = vec![
         "oifname \"lo\" accept".to_string(),
         format!("ip daddr {{ {} }} accept", networks(false)),
@@ -77,7 +87,7 @@ fn chain_rules(hold: &Hold, dns: Option<&[IpAddr]>) -> Vec<String> {
     rules.push("udp sport { 546, 547 } udp dport { 546, 547 } accept".to_string());
     if !hold.apps.is_empty() {
         rules.push(format!("oifname \"{HOLD_TUN}\" accept"));
-        rules.push("meta skuid 0 accept".to_string());
+        rules.push(rule.to_string());
     }
     rules.push("drop".to_string());
     rules
@@ -86,6 +96,19 @@ fn chain_rules(hold: &Hold, dns: Option<&[IpAddr]>) -> Vec<String> {
 /// The text for `nft -f -`: it creates the table if it is missing, deletes it and makes it again, so the swap
 /// is one transaction and the network is never open between the old rules and the new ones.
 pub(super) fn table_text(hold: &Hold, dns: Option<&[IpAddr]>) -> String {
+    table_text_with(hold, dns, &rule_for(hold, &CHOSEN))
+}
+
+/// The rule that stands in the table for `hold`: no rule is needed when the wall covers all apps.
+fn rule_for(hold: &Hold, chosen: &Mutex<Option<String>>) -> String {
+    match hold.apps.is_empty() {
+        true => ROOT_RULE.to_string(),
+        false => service::current(chosen),
+    }
+}
+
+/// The text of the table with `rule` as the permit of the service.
+fn table_text_with(hold: &Hold, dns: Option<&[IpAddr]>, rule: &str) -> String {
     let mut lines = vec![
         "table inet meshtown".to_string(),
         "delete table inet meshtown".to_string(),
@@ -94,7 +117,7 @@ pub(super) fn table_text(hold: &Hold, dns: Option<&[IpAddr]>) -> String {
         "    type filter hook output priority 0; policy accept;".to_string(),
     ];
     lines.extend(
-        chain_rules(hold, dns)
+        chain_rules(hold, dns, rule)
             .into_iter()
             .map(|r| format!("    {r}")),
     );
@@ -124,9 +147,38 @@ pub(super) fn open_result(reply: std::io::Result<Reply>) -> anyhow::Result<()> {
 /// Puts the table in place for `hold` with `run` (arguments, text for the input); `dns` are the servers of the system.
 pub(super) fn close_with<F>(run: F, hold: &Hold, dns: Option<&[IpAddr]>) -> anyhow::Result<()>
 where
-    F: FnOnce(&[&str], Option<&str>) -> std::io::Result<Reply>,
+    F: FnMut(&[&str], Option<&str>) -> std::io::Result<Reply>,
 {
-    close_result(run(&["-f", "-"], Some(&table_text(hold, dns))))
+    load_choosing(run, hold, dns, &CHOSEN)
+}
+
+/// Loads the table with the rule in `chosen`. When `nft` refuses a cgroup rule, the choice becomes the root rule
+/// for good and the table loads again; the answer of the second load is the result.
+fn load_choosing<F>(
+    mut run: F,
+    hold: &Hold,
+    dns: Option<&[IpAddr]>,
+    chosen: &Mutex<Option<String>>,
+) -> anyhow::Result<()>
+where
+    F: FnMut(&[&str], Option<&str>) -> std::io::Result<Reply>,
+{
+    let rule = rule_for(hold, chosen);
+    let first = run(&["-f", "-"], Some(&table_text_with(hold, dns, &rule)));
+    let refused = matches!(&first, Ok(r) if r.code != Some(0));
+    if !refused || rule == ROOT_RULE {
+        return close_result(first);
+    }
+    if let Err(e) = close_result(first) {
+        tracing::warn!(
+            "nft did not accept the cgroup rule, so the protection does not block programs that run as root: {e:#}"
+        );
+    }
+    service::set(chosen, ROOT_RULE);
+    close_result(run(
+        &["-f", "-"],
+        Some(&table_text_with(hold, dns, ROOT_RULE)),
+    ))
 }
 
 /// Takes the table away with `run`.
