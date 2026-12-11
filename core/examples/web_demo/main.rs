@@ -19,6 +19,7 @@ mod background;
 mod config;
 mod control;
 mod host;
+mod ifaces;
 mod invites;
 mod invites_open;
 mod managed;
@@ -44,6 +45,7 @@ use crate::args::Args;
 use crate::background::run_background;
 use crate::config::prepare_demo_config;
 use crate::host::DemoHost;
+use crate::ifaces::install_demo_ifaces;
 use crate::node::{DemoNetworkOptions, DemoNode};
 use crate::shutdown::{cleanup_dir, wait_for_sigterm};
 
@@ -133,6 +135,7 @@ async fn shutdown_demo(
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
+    install_demo_ifaces();
     let now = current_unix_time()?;
     let (run, dir) = prepare_demo_config(&args, now)?;
 

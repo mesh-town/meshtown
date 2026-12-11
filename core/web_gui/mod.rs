@@ -39,6 +39,8 @@ mod snapshot_load;
 pub(crate) mod test_host;
 mod token;
 
+#[doc(hidden)]
+pub use auth::iface_os::set_demo_ifaces;
 pub use auth::password_file::{remove_password_file, take_password_file, PASSWORD_FILE_NAME};
 pub(crate) use config_api::save_key_of;
 #[doc(hidden)]

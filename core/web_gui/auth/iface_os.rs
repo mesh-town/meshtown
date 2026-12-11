@@ -1,7 +1,7 @@
 //! Reading interfaces from the OS: a view cached for 2 seconds, the default route, packet forwarding.
 
 use std::net::{Ipv4Addr, UdpSocket};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use super::iface_gate::{IfaceView, ViewAddr};
@@ -11,8 +11,26 @@ const VIEW_TTL: Duration = Duration::from_secs(2);
 type Cached = Option<(Instant, Arc<IfaceView>)>;
 static VIEW_CACHE: Mutex<Cached> = Mutex::new(None);
 
-/// The current interface view; one cache per process, an OS error gives an empty view.
+/// A made-up view for demos: when set, it replaces the OS view for the whole process.
+static DEMO_VIEW: OnceLock<Arc<IfaceView>> = OnceLock::new();
+
+/// Replaces the interfaces read from the OS with a made-up set (name, address, mask, has broadcast), once
+/// per process; returns `false` when a set is already in place. For demos only.
+#[doc(hidden)]
+pub fn set_demo_ifaces(
+    addrs: Vec<(String, Ipv4Addr, Ipv4Addr, bool)>,
+    default_ip: Option<Ipv4Addr>,
+) -> bool {
+    let view = Arc::new(view_from(addrs, default_ip, false));
+    DEMO_VIEW.set(view).is_ok()
+}
+
+/// The current interface view; one cache per process, an OS error gives an empty view. A demo view
+/// (`set_demo_ifaces`) comes first.
 pub(crate) fn current_view() -> Arc<IfaceView> {
+    if let Some(demo) = DEMO_VIEW.get() {
+        return demo.clone();
+    }
     let mut slot = VIEW_CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, view)) = slot.as_ref().filter(|(at, _)| at.elapsed() < VIEW_TTL) {
         return view.clone();
