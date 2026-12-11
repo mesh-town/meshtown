@@ -28,11 +28,25 @@ fn checked_follows_state() {
 }
 
 #[test]
-fn starting_is_disabled() {
+fn starting_is_checked_clickable_and_says_starting() {
     let v = view(Some(&block(true, "starting"))).unwrap();
 
-    assert!(!v.enabled);
-    assert!(v.checked);
+    assert!(v.checked && v.enabled);
+    assert_eq!(v.text, "Virtual network (starting…)");
+}
+
+#[test]
+fn on_off_error_are_clickable_with_plain_text() {
+    for (enabled, status, checked) in [
+        (true, "on", true),
+        (false, "off", false),
+        (true, "error", false),
+    ] {
+        let v = view(Some(&block(enabled, status))).unwrap();
+        assert!(v.enabled, "{status}");
+        assert_eq!(v.text, TUNNEL_TEXT, "{status}");
+        assert_eq!(v.checked, checked, "{status}");
+    }
 }
 
 #[test]

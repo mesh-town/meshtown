@@ -44,6 +44,7 @@ mod single;
 mod spin;
 #[cfg(test)]
 pub(crate) mod test_tray;
+mod tunnel_hold;
 mod tunnel_item;
 mod window_child;
 
