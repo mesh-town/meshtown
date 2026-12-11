@@ -163,6 +163,7 @@ class Selection:
     full: bool = False
     whole_bin: bool = False
     web_check: bool = False
+    examples: set[str] = field(default_factory=set)
     web_lint: bool = False
     py: bool = False
     js: bool = False
@@ -257,8 +258,7 @@ def _select_one(path: str, src: Sources, sel: Selection) -> str:
             sel.web_typecheck = True
         return "web"
     if path.startswith(f"{CORE}/examples/"):
-        sel.web_check = True
-        return "web_check"
+        return _select_example(path, sel)
     if path.startswith("scripts/") and path.endswith(".py"):
         sel.py = True
         return "py"
@@ -278,6 +278,16 @@ def _select_one(path: str, src: Sources, sel: Selection) -> str:
         return "web_check + web_lint"
     sel.full = sel.py = sel.js = True
     return "full + py + js (catch-all)"
+
+def _select_example(path: str, sel: Selection) -> str:
+    """`web_demo` is the page itself — `web_check`; any other example is only built (`cargo test --example <name> --no-run`)."""
+    rest = path[len(f"{CORE}/examples/") :]
+    name = rest.split("/")[0].removesuffix(".rs")
+    if name == "web_demo":
+        sel.web_check = True
+        return "web_check"
+    sel.examples.add(name)
+    return f"example build {name}"
 
 LINUX_CFG_RE = re.compile(r'target_os\s*=\s*"linux"')
 FEATURE_CFG_RE = re.compile(r"\bcfg(?:_attr)?\(.*\bfeature\s*=")
@@ -403,6 +413,8 @@ def commands(sel: Selection) -> list[list[str]]:
         cmds.append(["make", "web-typecheck"])
     if sel.bundle_check and not sel.ui_gate:
         cmds.append(["make", "web-bundle-check"])
+    for name in sorted(sel.examples):
+        cmds.append(["cargo", "test", "-p", "meshtown-core", "--example", name, "--features", "net-hyper", "--no-run"])
     if sel.web_check:
         cmds.append(["make", "web-check"])
     if sel.web_lint:
