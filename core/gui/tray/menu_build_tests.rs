@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::gui::tray::app::proxy_state::{ProxyOff, ProxyState};
+use crate::gui::tray::app::tray_texts::about_text;
 
 fn on(addr: &str) -> ProxyState {
     ProxyState::On(addr.to_string())
@@ -87,4 +88,34 @@ fn is_press_only_on_button_down() {
     let moved = plain_event(|id, position, rect| TrayIconEvent::Move { id, position, rect });
     assert!(!is_press(&enter));
     assert!(!is_press(&moved));
+}
+
+#[test]
+fn about_text_names_the_version() {
+    assert_eq!(about_text("1.2.3"), "About Mesh Town 1.2.3…");
+}
+
+#[test]
+fn about_item_sits_between_node_item_and_quit() {
+    assert_eq!(
+        tail_ids(),
+        [Some("node"), None, Some("about"), Some("quit")]
+    );
+}
+
+#[test]
+fn about_item_follows_the_page_availability() {
+    use crate::gui::tray::app::view::{page_enabled, PageState};
+    let pages = [
+        PageState::Unavailable,
+        PageState::Starting,
+        PageState::Ready,
+        PageState::Disabled,
+        PageState::PortBusy(1),
+    ];
+    for page in pages {
+        assert_eq!(about_enabled(page), page_enabled(page), "{page:?}");
+    }
+    assert!(about_enabled(PageState::Ready));
+    assert!(!about_enabled(PageState::Starting));
 }

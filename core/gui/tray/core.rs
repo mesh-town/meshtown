@@ -18,6 +18,8 @@ use crate::gui::tray::app::view::{start_enabled, stop_enabled};
 
 /// Identifier of the "Open" menu item.
 pub(crate) const MENU_OPEN: &str = "open";
+/// Identifier of the "About Mesh Town" menu item.
+pub(crate) const MENU_ABOUT: &str = "about";
 /// Identifier of the "Quit" menu item.
 pub(crate) const MENU_QUIT: &str = "quit";
 /// Identifier of the inactive status line item.
@@ -126,7 +128,7 @@ impl Core {
         let icons = build_icons()?;
         let exit = super::exit_menu::ExitUi::build()?;
         let mut actions = ActionsUi::build(self.invite_note);
-        let (menu, status_item, open_item, node_item, proxy_item) = build_menu(
+        let (menu, status_item, open_item, node_item, proxy_item, about_item) = build_menu(
             self.view,
             &self.route,
             &self.proxy,
@@ -155,6 +157,7 @@ impl Core {
             tray_icon_handle: tray,
             status_item,
             open_item,
+            about_item,
             node_item,
             proxy_item,
             icons,

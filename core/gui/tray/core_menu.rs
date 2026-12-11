@@ -20,6 +20,7 @@ impl Core {
             // The status line, the proxy line, a network header or an unknown id — silently.
             MenuTarget::Unknown => {}
             MenuTarget::Open
+            | MenuTarget::About
             | MenuTarget::Admit
             | MenuTarget::Overload
             | MenuTarget::Add

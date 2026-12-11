@@ -3,13 +3,15 @@
 //! `Core::refresh_ui` (module `core`).
 
 use super::actions_ui::ActionsUi;
-use super::core::{CmdTx, TrayCmd, MENU_NODE, MENU_OPEN, MENU_PROXY, MENU_QUIT, MENU_STATUS};
+use super::core::{
+    CmdTx, TrayCmd, MENU_ABOUT, MENU_NODE, MENU_OPEN, MENU_PROXY, MENU_QUIT, MENU_STATUS,
+};
 use super::frame_cache::FrameCache;
 use crate::gui::tray::app::members_note::alert_wanted;
 use crate::gui::tray::app::proxy_state::{ProxyOff, ProxyState};
 use crate::gui::tray::app::snapshot::TrayMembers;
 use crate::gui::tray::app::tray_texts::{
-    proxy_on_addr_text, proxy_on_host_port_text, quit_text, PROXY_OFF_FLAG_TEXT,
+    about_item_text, proxy_on_addr_text, proxy_on_host_port_text, quit_text, PROXY_OFF_FLAG_TEXT,
     PROXY_OFF_SETTINGS_TEXT,
 };
 use crate::gui::tray::app::view::{View, ICON_SIDE_PX};
@@ -77,7 +79,8 @@ fn on_text(addr: &str) -> String {
 /// → "Open Mesh Town…"/"Join or create a town…" → separator → the "Exit via…" submenu → the proxy item
 /// (inactive) → separator → the actions block (`ActionsUi`: "Invite a member", the checkbox `SERVE_TEXT`) → separator → the node item → separator → "Quit". The text/availability
 /// of the status and proxy items come from `view`/`route`/`proxy`; the submenu has its own `ExitUi::apply_exit_menu`;
-/// "Quit" is always enabled.
+/// "About Mesh Town <version>…" sits before "Quit" and follows the page availability; "Quit" is always enabled.
+#[allow(clippy::type_complexity)]
 pub(super) fn build_menu(
     view: crate::gui::tray::app::view::View,
     route: &crate::gui::tray::app::view::RouteLine,
@@ -87,6 +90,7 @@ pub(super) fn build_menu(
 ) -> Result<
     (
         tray_icon::menu::Menu,
+        tray_icon::menu::MenuItem,
         tray_icon::menu::MenuItem,
         tray_icon::menu::MenuItem,
         tray_icon::menu::MenuItem,
@@ -109,6 +113,12 @@ pub(super) fn build_menu(
         start_enabled(view.node) || stop_enabled(view.node),
         None,
     );
+    let about_item = MenuItem::with_id(
+        MENU_ABOUT,
+        about_item_text(),
+        about_enabled(view.page),
+        None,
+    );
     let quit_item = MenuItem::with_id(MENU_QUIT, quit_text(), true, None);
 
     let menu = Menu::new();
@@ -126,8 +136,27 @@ pub(super) fn build_menu(
     menu.append(&node_item).map_err(|e| e.to_string())?;
     menu.append(&PredefinedMenuItem::separator())
         .map_err(|e| e.to_string())?;
+    menu.append(&about_item).map_err(|e| e.to_string())?;
     menu.append(&quit_item).map_err(|e| e.to_string())?;
-    Ok((menu, status_item, open_item, node_item, proxy_item))
+    Ok((
+        menu,
+        status_item,
+        open_item,
+        node_item,
+        proxy_item,
+        about_item,
+    ))
+}
+
+/// The ids of the menu end in order: the node item, a separator (`None`), "About", "Quit".
+#[cfg(test)]
+pub(super) fn tail_ids() -> [Option<&'static str>; 4] {
+    [Some(MENU_NODE), None, Some(MENU_ABOUT), Some(MENU_QUIT)]
+}
+
+/// Whether "About" is enabled: with the page, like "Open Mesh Town…".
+pub(super) fn about_enabled(page: crate::gui::tray::app::view::PageState) -> bool {
+    crate::gui::tray::app::view::page_enabled(page)
 }
 
 /// Installs the menu click handler: sends `TrayCmd::Menu` through the same `CmdTx`.
@@ -168,6 +197,7 @@ pub(super) struct TrayUi {
     pub(super) tray_icon_handle: tray_icon::TrayIcon,
     pub(super) status_item: tray_icon::menu::MenuItem,
     pub(super) open_item: tray_icon::menu::MenuItem,
+    pub(super) about_item: tray_icon::menu::MenuItem,
     pub(super) node_item: tray_icon::menu::MenuItem,
     pub(super) proxy_item: tray_icon::menu::MenuItem,
     pub(super) icons: [tray_icon::Icon; 4],

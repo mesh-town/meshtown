@@ -9,6 +9,8 @@ use crate::gui::tray::app::members_note::with_anchor;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MenuTarget {
     Open,
+    /// The "About Mesh Town" item: opens the about section of the page.
+    About,
     Admit,
     /// The "this computer is turning members away" item: opens the members section.
     Overload,
@@ -61,6 +63,7 @@ pub fn parse_menu_id(id: &str) -> MenuTarget {
 fn plain_target(id: &str) -> MenuTarget {
     match id {
         "open" => MenuTarget::Open,
+        "about" => MenuTarget::About,
         "admit" => MenuTarget::Admit,
         "overload" => MenuTarget::Overload,
         "add" => MenuTarget::Add,
@@ -133,6 +136,7 @@ fn exit_chosen(menu: &ExitMenu, slot: &str) -> bool {
 pub fn link_for(target: &MenuTarget, base: &str, facts: &MenuFacts) -> Option<String> {
     match target {
         MenuTarget::Open => Some(base.to_string()),
+        MenuTarget::About => Some(with_anchor(base, "about")),
         MenuTarget::Members(slot) => Some(with_anchor(base, &format!("peers/{slot}"))),
         MenuTarget::Admit => Some(with_anchor(base, &admit_anchor(facts))),
         MenuTarget::Overload => Some(with_anchor(base, &overload_anchor(facts))),

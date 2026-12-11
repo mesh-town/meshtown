@@ -25,6 +25,14 @@ pub(crate) const SERVE_TEXT: &str = "Let members open sites through this compute
 pub(crate) fn quit_text() -> String {
     "Quit Mesh Town".to_string()
 }
+/// Text of the about menu item for a version.
+pub(crate) fn about_text(version: &str) -> String {
+    format!("About Mesh Town {version}…")
+}
+/// Text of the about menu item of this build.
+pub(crate) fn about_item_text() -> String {
+    about_text(env!("CARGO_PKG_VERSION"))
+}
 
 // ---- Reasons for an invite or checkbox failure ----
 

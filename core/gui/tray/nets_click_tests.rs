@@ -322,3 +322,28 @@ fn menu_of(specs: &[NetSpec]) -> ExitMenu {
 
 #[path = "nets_click_link_tests.rs"]
 mod link_tests;
+
+mod about {
+    use super::*;
+
+    #[test]
+    fn about_id_is_the_about_target() {
+        assert_eq!(parse_menu_id("about"), MenuTarget::About);
+    }
+
+    #[test]
+    fn about_link_points_at_the_about_section() {
+        let link = link_for(
+            &MenuTarget::About,
+            "http://127.0.0.1:1/?t=x#home",
+            &MenuFacts::default(),
+        );
+        assert_eq!(link.as_deref(), Some("http://127.0.0.1:1/?t=x#about"));
+    }
+
+    #[test]
+    fn about_sends_no_node_command() {
+        let cmds = node_cmd_for(&MenuTarget::About, None, false, &MenuFacts::default());
+        assert!(cmds.is_empty());
+    }
+}
