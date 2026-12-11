@@ -903,6 +903,7 @@ fn config_of(
     );
     ProxyConfig {
         direct_iface: Default::default(),
+        internal: Default::default(),
         route: node.route.clone().with_strict(Arc::new(move || strict)),
         stack: node.stack.clone(),
         pool: PeerConnPool::default(),

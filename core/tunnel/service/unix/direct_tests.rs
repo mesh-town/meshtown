@@ -24,7 +24,12 @@ fn stub_resolver() -> Arc<Resolver> {
 
 /// A server of the module on the loopback with the given host overrides; returns its address.
 async fn server_with(overrides: HashMap<String, SocketAddr>) -> (SocketAddr, CancellationToken) {
-    let config = local_exit_config(stub_resolver(), Arc::new(overrides), OutIface::default());
+    let config = local_exit_config(
+        stub_resolver(),
+        Arc::new(overrides),
+        OutIface::default(),
+        crate::exit::InternalNet::default(),
+    );
     server_on(config).await
 }
 

@@ -18,6 +18,7 @@ pub(super) fn proxy_config_of(route: &RouteCtx, net: &Net) -> ProxyConfig {
         host_overrides: net.exit_hosts.clone(),
         udp_slots: proxy::udp_slots(),
         direct_iface: net.direct_iface.clone(),
+        internal: net.exit_internal.clone(),
     }
 }
 

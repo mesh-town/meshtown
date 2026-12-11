@@ -24,21 +24,28 @@ use super::super::outcome::{outcome_line, ProxyOutcome};
 #[path = "path_gateway_tally.rs"]
 mod tally;
 
-/// The gateway settings of this node's own direct traffic: the resolver and the interface of the direct route,
+#[cfg(test)]
+#[path = "path_gateway_tests.rs"]
+mod tests;
+
+/// The gateway settings of this node's own direct traffic: the resolver, the interface of the direct route and the
+/// internal network list of the node (the same list as the exit of the node),
 /// no member list, none of the exit service's limits (the gateway does not take a slot) (the client is a program of this device).
 fn local_config(cfg: &ProxyConfig) -> ExitConfig {
     local_exit_config(
         cfg.resolver.clone(),
         cfg.host_overrides.clone(),
         cfg.direct_iface.clone(),
+        cfg.internal.clone(),
     )
 }
 
-/// The same settings from their three parts, for a caller that has no `ProxyConfig` (the tunnel service).
+/// The same settings from their four parts, for a caller that has no `ProxyConfig` (the tunnel service).
 pub(crate) fn local_exit_config(
     resolver: Arc<Resolver>,
     host_overrides: Arc<HashMap<String, SocketAddr>>,
     iface: OutIface,
+    internal: crate::exit::InternalNet,
 ) -> ExitConfig {
     ExitConfig {
         enabled: Arc::new(std::sync::atomic::AtomicBool::new(true)),
@@ -51,7 +58,7 @@ pub(crate) fn local_exit_config(
         limits: ExitLimits::process(),
         iface,
         tunnel_iface: OutIface::default(),
-        internal: crate::exit::InternalNet::default(),
+        internal,
     }
 }
 
