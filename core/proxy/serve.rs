@@ -49,6 +49,8 @@ pub struct ProxyConfig {
     pub udp_slots: Arc<tokio::sync::Semaphore>,
     /// The interface direct routes (TCP and UDP) are bound to; empty — the system routing table.
     pub direct_iface: OutIface,
+    /// The internal networks of this node (`exit.internal_net`). A clone shares one list, so a live change shows at once.
+    pub internal: crate::exit::InternalNet,
 }
 
 /// Why the proxy port could not be taken: the port, the kind of error and the OS text. It is printed for a human:

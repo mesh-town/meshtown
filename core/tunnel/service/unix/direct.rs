@@ -39,6 +39,7 @@ pub(super) fn exit_config(iface: &str) -> Result<ExitConfig> {
         Arc::new(resolver),
         Arc::new(HashMap::new()),
         out,
+        crate::exit::InternalNet::default(),
     ))
 }
 

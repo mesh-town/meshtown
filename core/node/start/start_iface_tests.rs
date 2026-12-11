@@ -165,6 +165,21 @@ mod exit_internal_net_reaches_the_node {
         assert!(listed(&node, "wiki.corp.example"));
         finish(ctl, node).await;
     }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn proxy_config_sees_a_live_list_change() {
+        // given: an attached node with an empty list
+        let (ctl, node) = attached_node().await;
+        let proxy = node.proxy_config();
+        assert!(!proxy.internal.current().matches_name("wiki.corp.example"));
+        // when: the path is applied with a list
+        let mut settings = Settings::default();
+        settings.net.exit_internal_net = vec!["*.corp.example".to_string()];
+        ctl.apply_config(&settings, &[NET_PATH]);
+        // then: the proxy config of the node knows the name
+        assert!(proxy.internal.current().matches_name("wiki.corp.example"));
+        finish(ctl, node).await;
+    }
 }
 
 const PATH: &str = "exit.interface";

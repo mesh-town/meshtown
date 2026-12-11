@@ -169,12 +169,18 @@ impl Gateway {
         if trusted || self.allowed.contains(&addr) {
             return true;
         }
-        if is_forbidden(addr.ip()) || is_own_address(addr.ip()) {
+        if self.closed_to_exit(addr.ip()) {
             self.report_refused(conn_id);
             return false;
         }
         self.allowed.insert(addr);
         true
+    }
+
+    /// The same rule as the TCP exit: a listed internal address lifts the filter, an own address stays closed.
+    fn closed_to_exit(&self, ip: IpAddr) -> bool {
+        let lifted = self.cfg.internal.current().lifts(ip.to_canonical());
+        (is_forbidden(ip) && !lifted) || is_own_address(ip)
     }
 }
 
@@ -213,3 +219,7 @@ async fn lookup(resolver: &Resolver, name: &str, port: u16) -> Option<(SocketAdd
 #[cfg(test)]
 #[path = "session_pending_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "admit_internal_tests.rs"]
+mod admit_internal_tests;

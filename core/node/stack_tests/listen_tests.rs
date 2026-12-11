@@ -903,6 +903,7 @@ fn config_of(
     );
     ProxyConfig {
         direct_iface: Default::default(),
+        internal: Default::default(),
         route: node.route.clone().with_strict(Arc::new(move || strict)),
         stack: node.stack.clone(),
         pool: PeerConnPool::default(),
@@ -958,10 +959,13 @@ fn can_bind(port: u16) -> bool {
 }
 
 /// This machine's address for the local network, if it has one.
+/// The first LAN address of this host. A tunnel interface does not count: a VPN on the host takes connections to
+/// its address, so nothing tells whether the front listens there.
 fn lan_ip() -> Option<std::net::Ipv4Addr> {
     crate::web_gui::auth::access::lan_addrs()
-        .first()
-        .map(|(_, ip)| *ip)
+        .into_iter()
+        .find(|(name, _)| !name.starts_with("utun") && !name.starts_with("tun"))
+        .map(|(_, ip)| ip)
 }
 
 /// A TCP server that sends back what it reads.
