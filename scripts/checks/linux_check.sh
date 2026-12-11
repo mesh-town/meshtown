@@ -14,6 +14,7 @@
 #                     loses the cheapest-to-rebuild parts first (incremental data, then compiled artifacts, then
 #                     everything but the lock), one stderr line per step.
 #   LINUX_CHECK_IMAGE — Rust image, default rust:1.98-bookworm.
+# The file $DIR/source-tree keeps the source tree of the last pass (see below).
 # One pass at a time per cache directory: two containers building into one target directory remove each
 # other's artifacts. A second pass waits for the lock `$DIR/.lock`; a lock whose process is gone is taken over.
 set -eu
@@ -52,6 +53,20 @@ shrink() {
 shrink "incremental data" 'target*/debug/incremental'
 shrink "compiled artifacts" 'target*/debug/deps' 'target*/debug/examples' 'target*/debug/.fingerprint' 'target*/debug/build'
 shrink "everything but the lock" 'target' 'target-tray' 'cargo-registry' 'cargo-git'
+# Cargo marks a crate fresh when its source files are older than its last build. The cache is shared between
+# source trees (branches), so a tree with older files would take the artifacts that another tree built. On a
+# change of the source tree, remove the fingerprints of the local crates (meshtown-* and third_party/*): cargo
+# then builds them again, and keeps the dependencies.
+STAMP="$DIR/source-tree"
+TREE="$(git -C "$ROOT" rev-parse 'HEAD^{tree}' 2>/dev/null || echo unknown)"
+if [ "$(cat "$STAMP" 2>/dev/null || true)" != "$TREE" ]; then
+  for name in meshtown $(ls "$ROOT/third_party" 2>/dev/null); do
+    for t in target target-tray; do
+      [ ! -d "$DIR/$t/debug/.fingerprint" ] || find "$DIR/$t/debug/.fingerprint" -maxdepth 1 -type d -name "$name-*" -exec rm -rf {} +
+    done
+  done
+  echo "$TREE" >"$STAMP"
+fi
 "$CONTAINER" run --rm --platform "linux/$ARCH" --memory 8g --cpus 4 \
   -v "$ROOT:/src:ro" -w /src \
   -v "$DIR/cargo-registry:/usr/local/cargo/registry" -v "$DIR/cargo-git:/usr/local/cargo/git" \
