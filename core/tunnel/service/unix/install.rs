@@ -106,10 +106,21 @@ pub(crate) fn install_with(
     }
 }
 
+/// Unloads and loads the service again. When the new service does not come up, the wall of the held tunnel is
+/// opened: a wall without a service can be removed neither from the node nor from the page.
 fn restart(env: &mut impl Env) -> anyhow::Result<()> {
     env.unload()?;
-    env.load()?;
-    env.wait_socket()
+    let started = env.load().and_then(|()| env.wait_socket());
+    if started.is_err() {
+        open_wall_after_failure(env);
+    }
+    started
+}
+
+fn open_wall_after_failure(env: &mut impl Env) {
+    if let Err(e) = env.wall_open() {
+        tracing::warn!("cannot open the wall after a failed restart: {e:#}");
+    }
 }
 
 /// Takes the service away: `unit_file` is the file of the service, `top` the folder above the data folders (see
