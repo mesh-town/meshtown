@@ -47,6 +47,8 @@ pub struct WebShared {
     port: u16,
     token: std::sync::RwLock<String>,
     pub(crate) auth: super::auth::state::AuthState,
+    /// The latest GitHub release, asked only by `GET /api/latest-release`.
+    pub(crate) release: super::latest_release::ReleaseCache,
 }
 
 impl WebShared {
@@ -55,6 +57,7 @@ impl WebShared {
             port,
             token: std::sync::RwLock::new(token),
             auth,
+            release: new_release_cache(),
         }
     }
 
@@ -89,4 +92,14 @@ impl WebShared {
     pub fn open_url(&self) -> String {
         format!("http://127.0.0.1:{}/?token={}", self.port, self.token())
     }
+}
+
+#[cfg(not(test))]
+fn new_release_cache() -> super::latest_release::ReleaseCache {
+    Default::default()
+}
+
+#[cfg(test)]
+fn new_release_cache() -> super::latest_release::ReleaseCache {
+    super::latest_release::offline_cache()
 }

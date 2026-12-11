@@ -31,21 +31,30 @@ async fn counting_forwarder(target: u16, hits: Arc<Mutex<Vec<StdInstant>>>) -> u
     let port = listener.local_addr().unwrap().port();
     crate::node::output::spawn(async move {
         while let Ok((mut inbound, _)) = listener.accept().await {
-            hits.lock().unwrap().push(StdInstant::now());
+            let hits = hits.clone();
             crate::node::output::spawn(async move {
-                let _ = forward(&mut inbound, port, target).await;
+                let _ = forward(&mut inbound, port, target, &hits).await;
             });
         }
     });
     port
 }
 
-async fn forward(inbound: &mut tokio::net::TcpStream, from: u16, to: u16) -> std::io::Result<()> {
+/// Passes one connection on. The release request is not a poll of the state: it is not counted.
+async fn forward(
+    inbound: &mut tokio::net::TcpStream,
+    from: u16,
+    to: u16,
+    hits: &Mutex<Vec<StdInstant>>,
+) -> std::io::Result<()> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let mut out = tokio::net::TcpStream::connect(("127.0.0.1", to)).await?;
     let mut buf = vec![0u8; 8192];
     let n = inbound.read(&mut buf).await?;
     let head = String::from_utf8_lossy(&buf[..n]).replace(&from.to_string(), &to.to_string());
+    if !head.contains("/api/latest-release") {
+        hits.lock().unwrap().push(StdInstant::now());
+    }
     out.write_all(head.as_bytes()).await?;
     tokio::io::copy_bidirectional(inbound, &mut out).await?;
     Ok(())

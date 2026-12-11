@@ -7,7 +7,7 @@
 //! `host_control.rs` — `HostControl` (the slots the page addresses) and `single_slot_host`; `control.rs` — the `NodeControl` trait and errors (`ActionError`, `WebStartError`); `snapshot.rs` —
 //! `NodeSnapshot` and nested structs; `listener.rs` — `start_web_page`/`accept_loop`/`shutdown`;
 //! `routes/` — routes and handlers; `config_api/` — config state and API; `guard.rs` —
-//! request checks; `http.rs` — connection-serving server wrapper; `ring.rs` — log ring;
+//! request checks; `http.rs` — connection-serving server wrapper; `latest_release.rs` — the latest GitHub release for the tray; `ring.rs` — log ring;
 //! `token.rs` — page token; `cookie.rs` — session cookie; `auth/` — sign-in: password hash and file,
 //! temporary tokens and sessions, attempt limiter, address admission, sign-in state (no `App`).
 
@@ -24,6 +24,7 @@ mod host_control;
 mod host_name;
 mod http;
 mod invite_qr;
+pub(crate) mod latest_release;
 mod listener;
 pub(crate) mod members;
 mod net_brief;
