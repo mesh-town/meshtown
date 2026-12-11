@@ -12,6 +12,8 @@ export interface TunnelView {
   checked: boolean;
   /** The tunnel is really up: the node reported `on` (not merely asked for). */
   running: boolean;
+  /** The user asked for the tunnel (`enabled`), whatever came out of it. */
+  wanted: boolean;
   /** No clicks while the node is turning the tunnel on. */
   disabled: boolean;
   label: string;
@@ -30,6 +32,7 @@ export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, 
   return {
     checked: t.enabled && !failed && !repair,
     running: t.status === "on",
+    wanted: t.enabled,
     disabled: t.status === "starting",
     label: labelOf(t.status, t.iface, t.error, modeOf(mode) === "selected"),
     failed,
@@ -37,9 +40,14 @@ export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, 
   };
 }
 
-/** "Turn off" shows while the node reports the tunnel up, in every view and context. */
+/**
+ * "Turn off" shows in every view and context while the tunnel is up, and while the user still asks for it
+ * after a failure (`error`, `needs_repair`): the node keeps trying, and the user must be able to stop it.
+ * `starting` has its own Cancel button.
+ */
 export function canTurnOff(view: TunnelView | null | undefined): boolean {
-  return view?.running === true;
+  if (!view) return false;
+  return view.running || (view.wanted && (view.failed || view.repair));
 }
 
 function labelOf(status: string, iface: string | null, error: string | null, chosen: boolean): string {
