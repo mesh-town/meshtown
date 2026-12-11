@@ -172,31 +172,47 @@ fn offline_notice_when_first_member_appears() {
 }
 
 #[test]
-fn newer_peer_version_once() {
+fn release_newer_than_own_notifies_once() {
     let mut d = EventDetector::default();
-    let out = d.observe(&with_peer_version("0.3.9", "0.3.10"), at(0));
+    d.set_release(Some("v0.3.612".to_string()));
+    let out = d.observe(&with_peer_version("0.3.611", "0.3.611"), at(0));
 
     assert_eq!(titles(&out), ["Update available"]);
-    assert_eq!(out[0].body, "Mesh Town 0.3.10 is available.");
+    assert_eq!(out[0].body, "Mesh Town 0.3.612 is available.");
     assert!(d
-        .observe(&with_peer_version("0.3.9", "0.3.10"), at(10))
+        .observe(&with_peer_version("0.3.611", "0.3.611"), at(10))
         .is_empty());
-    let next = d.observe(&with_peer_version("0.3.9", "0.3.11"), at(20));
-    assert_eq!(next[0].body, "Mesh Town 0.3.11 is available.");
 }
 
 #[test]
-fn same_or_older_version_silent() {
+fn peer_version_newer_than_own_is_silent() {
     let mut d = EventDetector::default();
     assert!(d
-        .observe(&with_peer_version("0.3.9", "0.3.9"), at(0))
+        .observe(&with_peer_version("0.3.9", "0.3.99"), at(0))
         .is_empty());
-    assert!(d
-        .observe(&with_peer_version("0.3.9", "0.3.8"), at(1))
-        .is_empty());
-    assert!(d
-        .observe(&with_peer_version("0.3.9", "junk"), at(2))
-        .is_empty());
+}
+
+#[test]
+fn release_not_newer_or_not_a_version_is_silent() {
+    let mut d = EventDetector::default();
+    for release in [Some("v0.3.9"), Some("0.3.8"), Some("latest"), None] {
+        d.set_release(release.map(str::to_string));
+        let out = d.observe(&with_peer_version("0.3.9", "0.3.9"), at(0));
+        assert!(out.is_empty(), "{release:?}");
+    }
+}
+
+#[test]
+fn release_ask_due_follows_the_table() {
+    let now = at(10_000);
+    let ago = |secs: u64| Some(now - Duration::from_secs(secs));
+    assert!(release_ask_due(None, false, now));
+    assert!(release_ask_due(None, true, now));
+    assert!(!release_ask_due(ago(59), false, now));
+    assert!(release_ask_due(ago(60), false, now));
+    assert!(!release_ask_due(ago(3599), true, now));
+    assert!(release_ask_due(ago(3600), true, now));
+    assert!(!release_ask_due(ago(600), true, now));
 }
 
 #[test]

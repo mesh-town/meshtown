@@ -1,5 +1,5 @@
 //! Notifications about important events: the detector compares the snapshots of consecutive polls and says
-//! each event once per transition — a lost exit, a node offline for long, a newer release among the members.
+//! each event once per transition — a lost exit, a node offline for long, a newer GitHub release.
 //! It is a plain value: no clock and no I/O, the caller passes the snapshot and the time.
 
 use std::collections::HashSet;
@@ -16,6 +16,7 @@ use crate::gui::tray::app::tray_texts::{
 };
 use crate::gui::tray::notify::Notice;
 
+use super::api::{fetch_reply, NodeRequest};
 use super::poller::Poller;
 use super::poller_phase::Phase;
 
@@ -38,6 +39,30 @@ impl Poller {
         }
     }
 
+    /// Asks the node for the latest release when it is time and stores the tag. Silent on any failure.
+    pub(super) async fn ask_release(&mut self) {
+        let now = tokio::time::Instant::now().into_std();
+        if !release_ask_due(
+            self.events.release_asked,
+            self.events.release.is_some(),
+            now,
+        ) {
+            return;
+        }
+        self.events.release_asked = Some(now);
+        let wait = Some(RELEASE_ASK_TIMEOUT);
+        let reply = fetch_reply(
+            self.port,
+            &self.token_path,
+            NodeRequest::LatestRelease,
+            wait,
+        )
+        .await;
+        if let Some(tag) = release_tag(&reply) {
+            self.events.set_release(Some(tag));
+        }
+    }
+
     /// No live snapshot (no node, a busy port, switched off): the transitions in progress are forgotten.
     pub(super) fn reset_events_without_node(&mut self, phase: &Phase) {
         let live = matches!(phase, Phase::OwnNode { .. } | Phase::ForeignNode { .. });
@@ -45,6 +70,34 @@ impl Poller {
             self.events.reset();
         }
     }
+}
+
+/// How long to wait for the node to answer the release request.
+const RELEASE_ASK_TIMEOUT: Duration = Duration::from_secs(5);
+/// Without a tag, the poller asks again after this long.
+const RELEASE_RETRY: Duration = Duration::from_secs(60);
+/// With a tag, the poller asks again after this long.
+const RELEASE_RECHECK: Duration = Duration::from_secs(60 * 60);
+
+/// Whether it is time to ask the node for the latest release: no ask yet — yes; no tag — after 60 s; a tag — after 1 h.
+pub(super) fn release_ask_due(asked: Option<Instant>, have_tag: bool, now: Instant) -> bool {
+    let Some(at) = asked else {
+        return true;
+    };
+    let wait = if have_tag {
+        RELEASE_RECHECK
+    } else {
+        RELEASE_RETRY
+    };
+    now.saturating_duration_since(at) >= wait
+}
+
+/// The tag in a good reply of the node; `None` for `{"tag": null}`, an error or any other reply.
+fn release_tag(reply: &Result<Reply, ApiError>) -> Option<String> {
+    let Ok(Reply::Ok(body)) = reply else {
+        return None;
+    };
+    body.get("tag")?.as_str().map(str::to_string)
 }
 
 /// The full `/api/state` snapshot of a reply: the document itself, or the main network's one inside
@@ -80,6 +133,10 @@ pub(super) struct EventDetector {
     offline_since: Option<Instant>,
     offline_told: bool,
     told_versions: HashSet<String>,
+    /// The tag of the latest GitHub release, as the node told it.
+    release: Option<String>,
+    /// When the poller last asked the node for the release.
+    release_asked: Option<Instant>,
 }
 
 impl EventDetector {
@@ -88,6 +145,8 @@ impl EventDetector {
         let told_versions = std::mem::take(&mut self.told_versions);
         *self = Self {
             told_versions,
+            release: self.release.take(),
+            release_asked: self.release_asked,
             ..Self::default()
         };
     }
@@ -153,13 +212,20 @@ impl EventDetector {
         Some(Notice::with_body(OFFLINE_TITLE, offline_body(minutes)))
     }
 
+    /// Stores the tag of the latest release; the next `observe` compares it with the version of this node.
+    pub(super) fn set_release(&mut self, release: Option<String>) {
+        self.release = release;
+    }
+
     fn observe_version(&mut self, snap: &TraySnapshot) -> Option<Notice> {
         let own = snap.node.as_ref()?.version.as_deref()?;
-        let newest = newest_version(snap.peers.iter().flatten().map(|p| p.version.as_deref()))?;
-        if compare_versions(&newest, own) != Some(1) || !self.told_versions.insert(newest.clone()) {
+        let release = self.release.clone()?;
+        if compare_versions(&release, own) != Some(1) {
             return None;
         }
-        Some(Notice::with_body(UPDATE_TITLE, update_body(&newest)))
+        let shown = release.trim().trim_start_matches('v').to_string();
+        self.told_versions.insert(shown.clone()).then_some(())?;
+        Some(Notice::with_body(UPDATE_TITLE, update_body(&shown)))
     }
 }
 
@@ -191,18 +257,6 @@ pub(super) fn compare_versions(a: &str, b: &str) -> Option<i8> {
         .map(|i| at(&pa, i).cmp(&at(&pb, i)))
         .find(|o| o.is_ne());
     Some(order.map_or(0, |o| o as i8))
-}
-
-/// The newest valid version of the candidates, without a leading `v`.
-fn newest_version<'a>(candidates: impl Iterator<Item = Option<&'a str>>) -> Option<String> {
-    let valid = candidates
-        .flatten()
-        .filter(|v| parse_version(v).is_some())
-        .map(|v| v.trim().trim_start_matches('v').to_string());
-    valid.fold(None, |best: Option<String>, v| match best {
-        Some(b) if compare_versions(&v, &b) != Some(1) => Some(b),
-        _ => Some(v),
-    })
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 //! no token re-read here — that is the `tray_role` poller's job.
 
 use super::classify::reply_from_response;
-use super::paths::{api_path, OVERVIEW_PATH};
+use super::paths::{api_path, LATEST_RELEASE_PATH, OVERVIEW_PATH};
 use super::request::{request_bytes_put, request_bytes_without_body};
 use super::transport::{exchange, exchange_within, INVITE_EXCHANGE_TIMEOUT};
 use super::types::{ApiError, Reply};
@@ -18,6 +18,13 @@ pub(crate) async fn get_state(port: u16, token: &str) -> Result<Reply, ApiError>
 /// The summary of all networks (`GET /api/overview`). The same chain as `get_state`.
 pub(crate) async fn get_overview(port: u16, token: &str) -> Result<Reply, ApiError> {
     let request = request_bytes_without_body("GET", OVERVIEW_PATH, port, token);
+    let (status, body) = exchange(&request, port).await?;
+    Ok(reply_from_response(status, &body))
+}
+
+/// The tag of the latest release (`GET /api/latest-release`). The same chain as `get_state`.
+pub(crate) async fn get_latest_release(port: u16, token: &str) -> Result<Reply, ApiError> {
+    let request = request_bytes_without_body("GET", LATEST_RELEASE_PATH, port, token);
     let (status, body) = exchange(&request, port).await?;
     Ok(reply_from_response(status, &body))
 }

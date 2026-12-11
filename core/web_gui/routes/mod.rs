@@ -30,6 +30,7 @@ mod inspect;
 pub(crate) mod invite_fixture;
 mod invites;
 mod join_target;
+mod latest_release;
 mod log;
 pub(crate) mod nets;
 mod network;
@@ -152,6 +153,10 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         .route(
             "/api/exit-internal/check",
             post(exit_internal_check::check_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/latest-release",
+            get(latest_release::latest_release_handler).fallback(bad_method),
         )
         .route("/api/log", get(log::log_handler).fallback(bad_method))
         .route(
@@ -301,6 +306,10 @@ mod browser_probe_tests;
 #[cfg(test)]
 #[path = "exit_internal_check_tests.rs"]
 mod exit_internal_check_tests;
+
+#[cfg(test)]
+#[path = "latest_release_tests.rs"]
+mod latest_release_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

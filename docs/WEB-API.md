@@ -40,7 +40,7 @@ The document has these parts:
   (`main` for the primary one). The same handler serves both. An id that names no town gives
   404 `unknown_net`. Process routes (the log, sign-in, `actions/stop`, `token/rotate`, `/api/nets`,
   `/api/overview`, `/api/notices/ack`, `/api/apps/installed`, `/api/browser-probe`, `/api/exit-internal/check`,
-  `/api/support-report`, `/api/tunnel/repair`) have no prefix. Details in 1.11.
+  `/api/latest-release`, `/api/support-report`, `/api/tunnel/repair`) have no prefix. Details in 1.11.
 - **Content type.** All responses are `Content-Type: application/json; charset=utf-8`, except static files and
   the log download.
 - **Headers on every response:**

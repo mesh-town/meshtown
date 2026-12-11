@@ -20,7 +20,9 @@ mod response;
 mod transport;
 mod types;
 
-pub(crate) use client::{get_config, get_invite, get_overview, get_state, post_stop, put_config};
+pub(crate) use client::{
+    get_config, get_invite, get_latest_release, get_overview, get_state, post_stop, put_config,
+};
 pub(crate) use types::{ApiError, Reply};
 
 #[cfg(test)]
