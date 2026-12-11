@@ -139,6 +139,8 @@ async fn execute(
             g.allow("tunnel-helper", &[])?;
             crate::tunnel::run_helper(args).await
         }
+        #[cfg(all(feature = "tunnel", target_os = "macos"))]
+        CliCommand::TunnelPrompt { update } => tunnel_prompt(g, update),
         #[cfg(feature = "tunnel")]
         CliCommand::TunnelService(args) => {
             g.allow("tunnel-service", &[])?;
@@ -151,6 +153,14 @@ async fn execute(
             crate::gui::tray::app::tray_role::run_tray(args, g, require_tray(tray)?)
         }
     }
+}
+
+/// The password window of the service install: ends this process with the code for the node. Blocking the
+/// thread is fine here: the process has no other work.
+#[cfg(all(feature = "tunnel", target_os = "macos"))]
+fn tunnel_prompt(g: &crate::cli::args::Globals, update: bool) -> anyhow::Result<()> {
+    g.allow("tunnel-prompt", &[])?;
+    std::process::exit(crate::tunnel::elevate::run_prompt(update))
 }
 
 /// The stdout of every command except `run` and `tray` is data, so the lines the shared code prints through

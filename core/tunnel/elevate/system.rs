@@ -17,7 +17,7 @@ pub(crate) trait Elevate: Send + Sync + 'static {
         true
     }
 
-    /// Ends the start that waits for the password window; `true` when one was ended. Only Linux can.
+    /// Ends the start that waits for the password window; `true` when one was ended. Only Linux and macOS can.
     fn cancel_prompt(&self) -> bool {
         false
     }

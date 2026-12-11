@@ -2,8 +2,6 @@
 //! is given up on kills the child. Linux (`pkexec`) and macOS (the window process) share this code.
 
 #![cfg(unix)]
-// Only Linux uses this code until the macOS window process exists.
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 use std::process::Child;
 use std::sync::{Arc, Mutex, MutexGuard};
