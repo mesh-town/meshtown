@@ -79,4 +79,11 @@ describe("AppPicker", () => {
     await w.get("#app-by-name").trigger("click");
     expect(w.find("#app-name").exists()).toBe(true);
   });
+
+  it("the by-name form keeps the picker on the screen", async () => {
+    const w = await mountMac(undefined, INSTALLED);
+    await w.get("#app-by-name").trigger("click");
+    expect(w.find("#app-find").exists()).toBe(true);
+    expect(w.find("#app-by-name").exists()).toBe(false);
+  });
 });

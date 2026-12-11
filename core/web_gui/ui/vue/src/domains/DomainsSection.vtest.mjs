@@ -167,12 +167,31 @@ describe("DomainsSection", () => {
     expect(wrapper.get("tbody").text()).toContain("No sites yet. Enter an address above. Click \"Add\".");
   });
 
-  it("empty field + \"Add\" — no request, no error", async () => {
+  it("empty field + \"Add\" — no request, the hint in the error field, the button stays enabled", async () => {
     const { wrapper } = mountDomains();
     await wrapper.get("#domain-add-btn").trigger("click");
     await flushPromises();
     expect(api).not.toHaveBeenCalled();
-    expect(wrapper.get("[role=alert]").text()).toBe("");
+    expect(wrapper.get("#domain-add-error").text()).toBe("Enter a site address");
+    expect(wrapper.get("#domain-add-error").attributes("hidden")).toBeUndefined();
+    expect(wrapper.get("#domain-add-input").classes()).toContain("field-error");
+    expect(wrapper.get("#domain-add-btn").attributes("disabled")).toBeUndefined();
+  });
+
+  it("blank field (spaces) + \"Add\" — the same hint, then a typed site clears it and sends the request", async () => {
+    api.mockResolvedValue({});
+    const { wrapper } = mountDomains();
+    await wrapper.get("#domain-add-input").setValue("   ");
+    await wrapper.get("#domain-add-btn").trigger("click");
+    await flushPromises();
+    expect(api).not.toHaveBeenCalled();
+    expect(wrapper.get("#domain-add-error").text()).toBe("Enter a site address");
+    await wrapper.get("#domain-add-input").setValue("new.example");
+    await wrapper.get("#domain-add-btn").trigger("click");
+    await flushPromises();
+    expect(api).toHaveBeenCalledWith("POST", "/api/domains", { domain: "new.example" });
+    expect(wrapper.get("#domain-add-error").text()).toBe("");
+    expect(wrapper.get("#domain-add-input").classes()).not.toContain("field-error");
   });
 
   it("node refusal on add — the text in role=alert, the field is not cleared", async () => {
