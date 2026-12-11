@@ -20,19 +20,19 @@ The table is `PAGES` in the same file:
 | `include_str!` | Route | Content type (table 1.2) |
 |---|---|---|
 | `include_str!("../../web_gui/ui/index.html")` | `GET /` | `text/html; charset=utf-8` |
-| `include_str!("../../web_gui/ui/css/NN-*.css")` (8 files) | `GET /css/NN-*.css` | `text/css; charset=utf-8` |
+| `include_str!("../../web_gui/ui/css/NN-*.css")` (11 files) | `GET /css/NN-*.css` | `text/css; charset=utf-8` |
 | `include_str!("../../web_gui/ui/bundle/app.js")` | `GET /bundle/app.js` | `text/javascript; charset=utf-8` |
 
 At build time `core/build.rs` compresses these files with gzip. The binary holds only the compressed bodies.
 If the `Accept-Encoding` of the request allows gzip, the node answers a page with `Content-Encoding: gzip`. Otherwise (also
 when the header is absent), the node sends the unpacked body. Both answers have `Vary: Accept-Encoding`.
 
-The node does not serve a directory listing of `core/web_gui/ui/`. The handler has exactly 10 paths from `PAGES`. For
+The node does not serve a directory listing of `core/web_gui/ui/`. The handler has exactly 13 paths from `PAGES`. For
 any other path (also for the directory itself), the answer is 404 `not_found`.
 
-Embedded file sizes: `bundle/app.js` ~357 KB, `css/*.css` ~42 KB, `index.html` under 1 KB. In total about 400 KB
-(about 134 KB gzipped, which is how a browser receives them). The static limit is 450,000 bytes. If the files are larger,
-the page-source check `static-limits.test.mjs` gives a warning.
+Embedded file sizes: `bundle/app.js` ~424 KB, `css/*.css` ~54 KB, `index.html` under 1 KB. In total about 480 KB
+(about 162 KB gzipped, which is how a browser receives them). The static limit is 450,000 bytes. The total is now above
+the limit, so the page-source check `static-limits.test.mjs` gives a warning.
 
 ### 3.1 Where the listener sits in the entry point
 

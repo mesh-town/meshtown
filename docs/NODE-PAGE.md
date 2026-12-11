@@ -1,6 +1,6 @@
 # Mesh Town page
 
-The Mesh Town page has a "Home" tab with the essentials: the state, joining a town, the exit choice, a proxy hint, the node name and the permission to be an exit for other members. It has six more tabs: "Towns", "Apps" (only if the virtual network is available), "Site checks", "Diagnostics", "Log" and "Settings". Each tab has its own address after the `#` sign (`#peers`, `#settings`, and so on). On a narrow screen, the tabs form a horizontal strip.
+The Mesh Town page has a "Home" tab with the essentials: the state, joining a town, the exit choice (tiles: "Directly, without an exit" and the members of each town), a proxy hint, the node name and the permission to be an exit for other members. It has five more tabs: "Towns", "Apps" (only if the virtual network is available), "Sites", "Diagnostics" and "Settings". The "Log" tab is inside "Diagnostics". Each tab has its own address after the `#` sign (`#peers`, `#settings`, and so on). On a narrow screen, "Diagnostics" moves into the "More" menu.
 
 The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or create another town") for a new town (see "Several towns on one node" in [USAGE.md](USAGE.md)). A town's tab has three sections:
 
@@ -8,8 +8,12 @@ The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or creat
 - "Shared ports": sharing and opening ports, see [Shared ports](USAGE.md#shared-ports);
 - "This computer": your name in this town, offering an exit to its members, leaving or deleting the town.
 
-The address is `#peers/<network>/<section>` (`members`, `services`, `device`; without the last part, Members opens).
+The address is `#peers/<town>/<section>` (`members`, `services`, `device`; without the last part, Members opens). `<town>` is `main`, a six-character town code or `add`.
 The mobile app shows "Members", "Shared ports" and "This phone". In the app, "Shared ports" is a read-only list of the ports shared with you: the address for the browser and "Copy". It cannot open a port or share one.
+
+The setup wizard has one address for each step: `#home/<step>`. The steps are `join`, `scope`, `os`, `mode`, `browser`, `strict`, `guide`, `exit`, `connect` and `on`.
+
+The tray opens the page in its own window (`meshtown-window`). If the window does not start, the tray opens the browser.
 
 The page is a Vue application. Its sources are in `core/web_gui/ui/vue`. The built result is one file, `core/web_gui/ui/bundle/app.js`, and it is in the repository. `make web-build` rebuilds the file and `make web-bundle-check` checks it. So `cargo build` does not need Node.
 

@@ -128,11 +128,14 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `exit.interface` | no flag | `null` (any interface) | `settings.exit_interface` (`core/config/config_file/net_settings.rs`); the interface name that exit connections use, 1–64 bytes, see "Exit through another VPN" below. Takes effect at once; open connections keep their path |
 | `exit.internal_net` | no flag | `[]` (off) | `settings.exit_internal_net` (`core/config/config_file/net_settings.rs`); a list of up to 64 entries, each up to 253 characters: a site (`wiki.corp.example`, `*.corp.example`) or an IPv4 address range inside 10/8, 172.16/12 or 192.168/16 (`10.20.0.0/16`, `10.20.1.5`). The exit resolves a listed site with the system resolver, not DoH, and connects to an address inside a listed range. Other private addresses stay forbidden. Takes effect at once; open connections keep their path |
 | `node.memory_warn_mib` | no flag | `400` (by computer memory: 24 on ≤128 MiB, 64 on ≤512 MiB, 400 otherwise) | `process.node_memory_warn_mib`; memory guard threshold, MiB, `0` = off. The default `400` means "by computer memory", so an explicit 400 on a computer with ≤512 MiB also counts as automatic. On such computers the exit also refuses new streams near this value; above 512 MiB with the default 400 it refuses only by the stream limit |
+| `node.memory_exit_mib` | no flag (file only) | `900` | `process.node_memory_exit_mib`; memory guard exit threshold, MiB, 0…1048576, `0` = off. When both this value and `node.memory_warn_mib` are non-zero, this value must not be below the warning value; a lower value from the file is raised to the larger of 900 and the warning value |
 | `node.recv_window_fixed_kib` | no flag | `0` (the node chooses the window: it grows by itself up to 4096 KiB per stream) | `process.node_recv_window_fixed_kib`; one stream's fixed window, KiB, 0…65536. `0` = the node chooses the window. A value above `0` keeps the window at this size and sets no memory budget. A stream cannot carry more than window ÷ round-trip time, so on long paths a small window caps one transfer's speed. Takes effect after a restart; the start-up memory line names the value in force. The retired key `node.recv_window_kib` is ignored |
 | `node.recv_budget_mib` | no flag | `0` (by computer memory: 1/16 of RAM, 2…8 MiB; 8 MiB when the RAM is unknown) | `process.node_recv_budget_mib`; soft cap on the unread data of all streams together, MiB, 0…65536. The limit holds for each town: every town the node joins has its own budget. Used only when `node.recv_window_fixed_kib` is `0`. Takes effect after a restart; the start-up memory line names the value in force |
 | `socks.enabled` | `--socks` / `--no-socks` | `true` | `cfg.socks.enabled` (`node/config.rs`) |
 | `socks.port` | `--socks-port` | 1080 | `cfg.socks.port` (`node/config.rs`) |
-| `socks.strict` | no flag | `false` | `process.socks_strict`; when `false`, the auto-config (PAC) file ends the route of ordinary sites with `DIRECT`, so sites open directly while the node is stopped; when `true`, sites do not open while the node is stopped. Takes effect at once |
+| `socks.access` | `--socks-access` | `"localhost"` | `process.socks_access`; `"localhost"` or `"localnet"`: who may use the local proxy, this computer only or also devices on the local network. Takes effect after a restart |
+| `socks.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.socks_ifaces`; the network interfaces over which the proxy accepts clients: `[]` — automatic, `["*"]` — no limit, names — only those (up to 64 names of up to 64 bytes, no repeats). Takes effect after a restart |
+| `socks.strict` | no flag | `false` | `process.socks_strict`; when `false`, the auto-config (PAC) file ends the route of ordinary sites with `DIRECT`, so sites open directly while the node is stopped; when `true`, sites do not open while the node is stopped. The node also refuses a request that needs an exit that is offline when `socks.strict` is `true`. Takes effect at once |
 | `proxy.net` | no flag | `main` | which town's exit the local proxy uses |
 | `checks.enabled` | — | `true` | `settings.checks_enabled` (`core/config/config_file/net_settings.rs`) |
 | `checks.interval_sec` | — | 900 | `settings.check_interval()` (`core/config/config_file/net_settings.rs`) |
@@ -147,6 +150,7 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `web.enabled` | no flag | `true` | `core/web_gui` |
 | `web.port` | `--web-port` | 7777 | `core/web_gui` |
 | `web.access` | no flag (command `meshtown access page localhost\|localnet`) | `"localnet"` | `core/web_gui/auth/access.rs` (section 8.1) |
+| `web.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.web_ifaces`; the network interfaces over which the page accepts clients, same values as `socks.ifaces`. A list that would shut out the current connection gives 422 |
 | `log.ring_lines` | no flag | 2000 | `core/web_gui` |
 | `node.name` | no flag | a name from a pair of pool words (`words.rs`) | node identity |
 | `net.transports`, `net.discovery`, `net.sync`, `net.relay` | no flag | `["hyper"]`, `["invite","cache","hyperdht"]`, `"mesh"`, `"network"` | section 8.3 |
@@ -259,6 +263,8 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
   person wants. When the value changes, the node turns virtual network mode on or off. At a start with `true`, the
   node turns virtual network mode on. If `available` is `false` (a build without the tunnel helper, or a system that
   has none), the node rejects enabling with the code `not_available`, and only `false` gets into the file.
+  A write that names `tunnel.enabled: true` starts the tunnel again, also when the value did not change. Use it after
+  a failed start.
 - **`tunnel.apps` is in the file** (a list of strings, empty by default): the applications whose traffic goes into
   the mesh in virtual network mode when `tunnel.apps_mode` is `selected`. An entry is an executable name
   (`chrome.exe`) or a full path; names match without regard to case. The field is live. The node stores a change at

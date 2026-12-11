@@ -1,12 +1,12 @@
 # The tunnel helper (`meshtown tunnel-helper`)
 
-> **Where this page applies.** The tunnel helper below starts the tunnel with a one-time elevation of rights
-> (`pkexec` on Linux). The node does not use it on the systems that have the virtual network mode. On Windows, the
+> **Where this page applies.** The node does not start the tunnel helper below on Windows, macOS or Linux. On all
+> three systems, the node asks the tunnel service. On Windows, the
 > node asks the `MeshTownTunnel` service. This service runs as SYSTEM and needs one UAC prompt to install. The node
 > talks to it over the named pipe `\\.\pipe\MeshTownTunnel`. On macOS, the node asks the `app.meshtown.tunnel`
-> service. On Linux, the virtual network mode is not available. See [TUNNEL-MODE.md](TUNNEL-MODE.md).
+> service. On Linux, the node asks the `meshtown-tunnel.service` systemd service. See [TUNNEL-MODE.md](TUNNEL-MODE.md).
 
-This is a hidden subcommand. Do not type it by hand. When you turn on the system-wide tunnel (the path that carries all the computer's traffic), the node starts it with administrator rights. The builds with the `tunnel` feature (the default one) include it. The console builds (`--no-default-features --features net-hyper`) do not include it.
+This is a hidden subcommand. Do not type it by hand. When you turn on the system-wide tunnel (the path that carries all the computer's traffic), the tunnel service runs with administrator rights. The builds with the `tunnel` feature (the default one) include it. The console builds (`--no-default-features --features net-hyper`) do not include it.
 
 The helper creates a TUN device (a network card that exists only in software). The TUN device uses tun2proxy, which forwards traffic to the node's SOCKS port on `127.0.0.1`. The helper sets the routes and the DNS (virtual DNS from `198.18.0.0/15`, UDP through the UDP gateway at `240.0.0.1:7300`). It keeps them until it gets the stop command. If another tunnel (`utun*`, `wg*`, `tun*`, `tap*`) already carries the default route, the helper does not start.
 
@@ -29,4 +29,4 @@ meshtown tunnel-helper --state <FILE> --restore
 
 ## Starting with administrator rights
 
-The node starts the helper through `tunnel/elevate`. It passes the path of its own executable and only the arguments above. On Linux, a root node starts a plain child process. Other nodes use `pkexec`. Exit code 126 is a refusal. Exit code 127 or a missing `pkexec` means that no agent can ask for the password. The node reports a refusal only if `pkexec` exits within a few seconds of the start. A failure is `Refused`, `NoAgent` or an OS error. On Windows and macOS, the node asks a service instead (see [TUNNEL-MODE.md](TUNNEL-MODE.md)).
+The node does not start the helper, and it does not use `pkexec`. On Windows, macOS and Linux, the node asks the tunnel service instead (see [TUNNEL-MODE.md](TUNNEL-MODE.md)).

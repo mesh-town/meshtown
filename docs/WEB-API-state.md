@@ -47,8 +47,8 @@ The lists below give exact enum values and field notes, by group.
   node stops. For more, see `WEB-API-config.md`, section "The `node.invite_join` field and single-use invites".
 - `tunnel` is present only in builds with the tunnel helper, and only after the node has a settings file (the helper's
   files are beside it). Otherwise the key is absent. The value is
-  `{"state": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error"}`.
-  `iface` is the physical interface that the node's own traffic uses to leave while the state is `on`. `error` is the
+  `{"enabled", "status": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error", "hold_error"}`.
+  `enabled` is the wanted state. `iface` is the physical interface that the node's own traffic uses to leave while the status is `on`. `error` is the
   reason after a failure, and `null` otherwise. `needs_repair` — a helper stopped and left the DNS changed.
   `hold_error` is the reason when the service refused the apps list or `socks.strict` while the VPN is off, and `null`
   otherwise.

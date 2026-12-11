@@ -2,8 +2,8 @@
 
 ## What this is
 
-A town is a private group of computers. Only its members can reach each other. In the API, the CLI and the settings
-file, a town is called `network`. A node is one running Mesh Town program on one computer. A node that has a town key
+A town is a private group of computers. Only its members can reach each other. In the API and the settings
+file, a town is called `network`. In the CLI, it is called `town`. A node is one running Mesh Town program on one computer. A node that has a town key
 works in five steps:
 
 1. **Discovery.** It finds other nodes with the same key through a record in the public DHT (HyperDHT). A DHT is a
@@ -85,6 +85,8 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/proxy/` | SOCKS5 server (a local proxy that programs use to open connections), connection over the chosen path, console commands, route choice (`route.rs`) |
 | `core/proxy/domains.rs`, `core/proxy/domains/` | the domain list in the replica |
 | `core/exit/` | exit protocol `meshtown/exit/1`: both sides and byte splicing |
+| `core/exit/internal_net/` | the exit list of internal sites and address ranges (`exit.internal_net`) |
+| `core/tunnel/` | virtual network mode: TUN device, tunnel service, app list, protection while stopped |
 | `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records |
 | `core/site_checks/` | reachability checks: `http_min.rs` (minimal HTTP/1.1 client), `doh/` (own resolver for DNS over HTTPS), `reachability/`, `checks/` (records in the replica, schedule), `geoip/` |
 | `core/autostart/` | start at login: the entry that launches the tray app, registered by the platform crate |
@@ -92,17 +94,18 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/iface_bind/` | binding outgoing sockets to a named network interface |
 | `core/config/config_file/` | settings file: reading, writing, merging with flags, node secret |
 | `core/invite/` | invite string: building, parsing, issuing and using |
-| `core/cli/` | command-line parsing and subcommands (`run`, `join`, `network`, `member`, …), node console |
+| `core/cli/` | command-line parsing and subcommands (`run`, `join`, `town`, `member`, …), node console |
 | `core/web_gui/` | the node's Mesh Town page (`ui/`, Vue) and its HTTP API |
 | `core/gui/` | tray support code that the platform crates use (feature `gui`) |
 | `platforms/<os>/` | the desktop app of one operating system: tray, packaging (see "Crates") |
 
 ## Crates
 
-The Cargo workspace (root `Cargo.toml`) has four members:
+The Cargo workspace (root `Cargo.toml`) has five members:
 
 - `core/` — package `meshtown-core`: library (`core/lib.rs`) and the `meshtown` binary (`core/cli/main.rs`). It is the
   node itself. The binary has no tray icon. The tray code is in `platforms/<os>/gui/`.
+- `window/` — package `meshtown-window`: the native window with the node page. The tray starts it.
 - `platforms/linux/`, `platforms/macos/`, `platforms/windows/` — packages `meshtown-linux`, `meshtown-macos`,
   `meshtown-windows`. Each is a library (`gui/lib.rs`, the tray) plus the desktop binary (`cli/main.rs`) with the same
   name as the package. Each depends on `meshtown-core` with the `gui` feature, under `cfg(target_os = …)`.
@@ -311,7 +314,7 @@ Codes:
 - 5 — the node does not work as an exit for you.
 - 6 — the request could not be parsed.
 - 7 — the exit does not allow this IP address (private network, loopback, link-local, multicast, service, or the
-  member's own address; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`).
+  member's own address, or a mesh name `*.meshtown`; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`). The list `exit.internal_net` lets the exit open the listed internal sites and address ranges.
 - 8 — the interface the exit is bound to (`exit.interface`) is missing, down or cannot be bound
   (`EXIT_CODE_INTERFACE_DOWN`).
 
@@ -337,7 +340,7 @@ Busy reply, 1 byte: the version byte, then the exit closes the stream for writin
 slot (`exit.max_streams` or the memory guard). Clients older than this reply see a request without an answer and try
 the next exit.
 
-The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's IP address, the connection. The exit serves any domain on any port. The exit owner controls only `exit.enabled`. The
+The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's IP address, the connection. The exit serves any domain on any port. The exit owner controls `exit.enabled`, `exit.interface`, `exit.max_streams` and `exit.internal_net`. The
 frame has no personal data: no client string, no request path. The exit sees only the domain name and the port.
 
 The requesting side chooses the path (`route::choose_route`, `core/proxy/route.rs`). The choice does not depend on the
@@ -350,7 +353,7 @@ the node runs. The path choice works as follows:
   online and must have the flag "works as an exit" (`node_state::read_exit_flags`).
 - If the stream to a candidate does not open (a transport error), the node tries the next candidate in the list. Any
   reply code that the node receives is final.
-- If no candidate is suitable, the node refuses the connection.
+- If no candidate is suitable and `socks.strict` is on, the node refuses the connection. Otherwise it connects directly.
 
 The node closes open connections that use an exit not in the `route.exits` list. It does not close direct connections.
 
@@ -393,6 +396,8 @@ its own loopback.
 | `list/<domain>/` | empty (tombstone) | the author removed the domain |
 | `port/tcp/<port>/` | postcard `PortRecord { v, name, audience }`: `v` — 1 byte (1); `name` — varint length and UTF-8; `audience` — varint of the variant (0 = everyone, 1 = list: varint number of keys and 32 bytes each) | the author shares their port; example "web"/everyone — `01 03 77 65 62 00` |
 | `port/tcp/<port>/` | empty (tombstone) | the author stopped sharing the port |
+| `port/udp/<port>/` | the same `PortRecord` | the author shares their UDP port |
+| `port/udp/<port>/` | empty (tombstone) | the author stopped sharing the UDP port |
 
 ## Threat model
 

@@ -34,11 +34,14 @@ always the latest build.
 
 | System | File |
 |---|---|
+| Windows, installer | [meshtown-setup.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-setup.exe). For a silent install, run `meshtown-setup.exe /S` |
 | Windows, with the tray icon | [meshtown.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown.exe) |
 | Windows, console only | [meshtown-cli.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-cli.exe) |
 | Linux, x86_64 | [meshtown-linux-x86_64.tar.gz](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-x86_64.tar.gz) |
 | Linux, aarch64 | [meshtown-linux-aarch64.tar.gz](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-aarch64.tar.gz) |
 | Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) |
+
+On Android, the update banner links to the APK. Download it and open it again. The same APK works on 32-bit and 64-bit ARM phones, and on Android TV and Google TV.
 
 On Debian and Ubuntu, use the apt package. It updates together with the other system packages ([Debian, Ubuntu (apt)](#debian-ubuntu-apt)).
 Console-only Linux builds are `meshtown-cli-linux-x86_64.tar.gz` and `meshtown-cli-linux-aarch64.tar.gz` in the same
@@ -47,6 +50,30 @@ folder. Each system's folder also keeps the four latest versions, with `SHA256SU
 The Windows binary has no publisher signature. On the first start, Windows SmartScreen (the Windows check of downloaded programs) may show a warning.
 
 Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` runs the node in a terminal until you press Ctrl+C. They share settings, so do not run both at the same time.
+
+## Linux install script
+
+The script installs Mesh Town for one user. It needs no root. It sets up a systemd user service. Run it:
+
+```sh
+curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh
+```
+
+To update, run the same command again. To remove Mesh Town, run:
+
+```sh
+curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh -s -- --uninstall
+```
+
+## Flatpak
+
+To install, run:
+
+```sh
+flatpak install --user https://mesh-town.github.io/meshtown-dist/linux/flatpak/io.github.mesh_town.MeshTown.flatpakref
+```
+
+To update, run `flatpak update`. The Flatpak build has no virtual network mode ([TUNNEL-MODE.md](TUNNEL-MODE.md)).
 
 ## Debian, Ubuntu (apt)
 
