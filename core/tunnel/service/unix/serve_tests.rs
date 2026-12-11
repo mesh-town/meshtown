@@ -22,8 +22,25 @@ fn my_uid() -> u32 {
     unsafe { libc::getuid() }
 }
 
+/// A uid that is not root, not the test user, and not on any list.
+const STRANGER: u32 = 54_321;
+
+/// The peer of a connection with the uid replaced by `STRANGER`.
+fn stranger(stream: &UnixStream) -> Option<(u32, u32)> {
+    sys::peer(stream).map(|(_, pid)| (STRANGER, pid))
+}
+
 /// A service on a socket in `dir`; the token stops it.
 fn start(dir: &std::path::Path) -> (PathBuf, CancellationToken) {
+    start_with(dir, sys::peer)
+}
+
+/// A service that sees every client as `STRANGER`, also when the test runs as root.
+fn start_as_stranger(dir: &std::path::Path) -> (PathBuf, CancellationToken) {
+    start_with(dir, stranger)
+}
+
+fn start_with(dir: &std::path::Path, peer: super::Peer) -> (PathBuf, CancellationToken) {
     let socket = dir.join("s.sock");
     let listener = sys::bind(&socket).unwrap();
     let sessions = Arc::new(Sessions::new(SystemRunner));
@@ -33,6 +50,7 @@ fn start(dir: &std::path::Path) -> (PathBuf, CancellationToken) {
         dir.to_path_buf(),
         sessions,
         stop.clone(),
+        peer,
     ));
     (socket, stop)
 }
@@ -58,18 +76,10 @@ fn admits_root_and_listed_uid() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Root is let in by rule, so a test of a refusal has no user to refuse when it runs as root.
-fn is_root() -> bool {
-    my_uid() == 0
-}
-
 #[tokio::test]
 async fn unlisted_uid_gets_error_line() {
-    if is_root() {
-        return;
-    }
     let dir = dir("unlisted");
-    let (socket, stop) = start(&dir);
+    let (socket, stop) = start_as_stranger(&dir);
     let answer = ask(&socket, "status").await;
     assert_eq!(answer, error_line(NOT_ALLOWED));
     assert_eq!(
@@ -82,13 +92,10 @@ async fn unlisted_uid_gets_error_line() {
 
 #[tokio::test]
 async fn users_file_read_per_connection() {
-    if is_root() {
-        return;
-    }
     let dir = dir("perconn");
-    let (socket, stop) = start(&dir);
+    let (socket, stop) = start_as_stranger(&dir);
     assert_eq!(ask(&socket, "status").await, error_line(NOT_ALLOWED));
-    std::fs::write(dir.join(USERS_FILE), format!("{}\n", my_uid())).unwrap();
+    std::fs::write(dir.join(USERS_FILE), format!("{STRANGER}\n")).unwrap();
     assert!(ask(&socket, "status").await.contains(r#""state":"off""#));
     std::fs::write(dir.join(USERS_FILE), "").unwrap();
     assert_eq!(ask(&socket, "status").await, error_line(NOT_ALLOWED));
@@ -114,8 +121,13 @@ async fn accept_loop_returns_on_stop() {
     let listener = sys::bind(&dir.join("s.sock")).unwrap();
     let sessions = Arc::new(Sessions::new(SystemRunner));
     let stop = CancellationToken::new();
-    let looped =
-        crate::node::output::spawn(accept_loop(listener, dir.clone(), sessions, stop.clone()));
+    let looped = crate::node::output::spawn(accept_loop(
+        listener,
+        dir.clone(),
+        sessions,
+        stop.clone(),
+        sys::peer,
+    ));
     stop.cancel();
     let done = tokio::time::timeout(std::time::Duration::from_secs(5), looped).await;
     assert!(done.is_ok(), "the loop kept running after the stop");
