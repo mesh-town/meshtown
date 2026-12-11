@@ -305,12 +305,7 @@ async fn offline_note_once_and_not_when_off() {
     rig.ctl.fail("x".into()).await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Error("x".into()));
     let events = rig.events();
-    assert_eq!(
-        events[events.len() - 2],
-        "release",
-        "{:?}",
-        rig.events()
-    );
+    assert_eq!(events[events.len() - 2], "release", "{:?}", rig.events());
 }
 
 #[tokio::test(start_paused = true)]
@@ -325,12 +320,7 @@ async fn release_error_then_off_clears() {
     rig.ctl.disable().await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
     let events = rig.events();
-    assert_eq!(
-        events[events.len() - 2],
-        "release",
-        "{:?}",
-        rig.events()
-    );
+    assert_eq!(events[events.len() - 2], "release", "{:?}", rig.events());
 
     // The same error, then the wish is "on": the start goes through.
     let rig = fresh("release-error-on");
@@ -366,12 +356,7 @@ async fn tick_retries_failed_release_and_clears_error() {
     rig.ctl.tick().await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
     let events = rig.events();
-    assert_eq!(
-        events.last().unwrap(),
-        "release",
-        "{:?}",
-        rig.events()
-    );
+    assert_eq!(events.last().unwrap(), "release", "{:?}", rig.events());
 }
 
 #[tokio::test(start_paused = true)]

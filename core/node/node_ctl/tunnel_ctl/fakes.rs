@@ -316,7 +316,10 @@ impl Rig {
 /// A control whose restart to plain sockets never ends; the log is the one of the fake service.
 pub(super) fn stuck_ctl(
     name: &str,
-) -> (TunnelCtl<LoggedElevate, FakeLink, StuckRebind, FakeRoute>, Log) {
+) -> (
+    TunnelCtl<LoggedElevate, FakeLink, StuckRebind, FakeRoute>,
+    Log,
+) {
     let log = Log::default();
     let link = FakeLink {
         current: Arc::new(Mutex::new(Some(running("en0")))),
