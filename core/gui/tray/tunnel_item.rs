@@ -17,6 +17,8 @@ use crate::gui::tray::app::snapshot::TrayTunnel;
 pub(crate) const MENU_TUNNEL: &str = "tunnel";
 /// The label; the mode is called "Virtual network" everywhere.
 pub(crate) const TUNNEL_TEXT: &str = "Virtual network";
+/// The label while the tunnel starts.
+pub(crate) const TUNNEL_STARTING_TEXT: &str = "Virtual network (starting…)";
 /// The title of the notification about a failed tunnel.
 pub(crate) const TUNNEL_NOTICE_TITLE: &str = "Mesh Town — virtual network";
 
@@ -25,16 +27,23 @@ pub(crate) const TUNNEL_NOTICE_TITLE: &str = "Mesh Town — virtual network";
 pub(crate) struct TunnelView {
     pub(crate) checked: bool,
     pub(crate) enabled: bool,
+    pub(crate) text: &'static str,
 }
 
 /// The checkbox for a `tunnel` block; `None` (no block) — no item. Checked when the user asked for the tunnel
-/// and it neither failed nor needs repair; unavailable while it is starting.
+/// and it neither failed nor needs repair; always clickable, and says "starting" while it starts.
 pub(crate) fn view(tunnel: Option<&TrayTunnel>) -> Option<TunnelView> {
     let t = tunnel?;
     let broken = matches!(t.status.as_str(), "error" | "needs_repair");
+    let starting = t.status == "starting";
     Some(TunnelView {
         checked: t.enabled && !broken,
-        enabled: t.status != "starting",
+        enabled: true,
+        text: if starting {
+            TUNNEL_STARTING_TEXT
+        } else {
+            TUNNEL_TEXT
+        },
     })
 }
 
@@ -85,6 +94,7 @@ impl TunnelUi {
             (Some(v), Some(item)) => {
                 item.set_checked(v.checked);
                 item.set_enabled(v.enabled);
+                item.set_text(v.text);
             }
             (Some(v), None) => self.show(v),
             (None, Some(_)) => self.hide(),
@@ -93,7 +103,7 @@ impl TunnelUi {
     }
 
     fn show(&mut self, v: TunnelView) {
-        let item = CheckMenuItem::with_id(MENU_TUNNEL, TUNNEL_TEXT, v.enabled, v.checked, None);
+        let item = CheckMenuItem::with_id(MENU_TUNNEL, v.text, v.enabled, v.checked, None);
         let at = self
             .menu
             .items()

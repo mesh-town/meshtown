@@ -2,8 +2,9 @@
 //! A child module of `core` — it sees the private fields of `Core`.
 
 use super::super::nets_click::{link_for, node_cmd_for, parse_menu_id, MenuTarget};
-use super::super::tunnel_item::{click_cmd, failure_text, TUNNEL_NOTICE_TITLE};
+use super::super::tunnel_item::{failure_text, TUNNEL_NOTICE_TITLE};
 use super::{log_tray, start_enabled, stop_enabled, Core, NodeCmd};
+use crate::gui::tray::app::snapshot::TrayTunnel;
 
 impl Core {
     /// `TrayCmd::Menu`: a click by item identifier.
@@ -90,10 +91,20 @@ impl Core {
         let _ = self.node_cmd_tx.send(NodeCmd::Refresh);
     }
 
-    /// A click on "Virtual network": the opposite of what the last snapshot said the user asked for.
-    fn click_tunnel(&self) {
-        if let Some(cmd) = click_cmd(self.tunnel.as_ref()) {
-            let _ = self.node_cmd_tx.send(cmd);
+    /// The block the item shows: the held click, or the snapshot's block.
+    pub(super) fn shown_tunnel(&mut self, snap: Option<&TrayTunnel>) -> Option<TrayTunnel> {
+        self.tunnel_hold.shown(snap, std::time::Instant::now())
+    }
+
+    /// A click on "Virtual network": the opposite of the shown mark; the item shows the asked value at once.
+    fn click_tunnel(&mut self) {
+        let now = std::time::Instant::now();
+        let Some((cmd, shown)) = self.tunnel_hold.click(self.tunnel.as_ref(), now) else {
+            return;
+        };
+        let _ = self.node_cmd_tx.send(cmd);
+        if let Some(ui) = &mut self.ui {
+            ui.tunnel.apply(Some(&shown));
         }
     }
 

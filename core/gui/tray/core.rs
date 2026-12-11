@@ -116,6 +116,7 @@ pub struct Core {
     last_exit: Option<crate::gui::tray::app::exit_menu::ExitMenu>,
     /// The `tunnel` block of the last snapshot.
     tunnel: Option<crate::gui::tray::app::snapshot::TrayTunnel>,
+    tunnel_hold: super::tunnel_hold::TunnelHold,
 }
 
 impl Core {
@@ -273,6 +274,7 @@ impl Core {
             .map(|n| (n.label.clone(), n.others))
             .collect();
         let note = self.net_invite_note();
+        let shown_tunnel = self.shown_tunnel(menu.tunnel.as_deref());
         if let Some(ui) = &mut self.ui {
             ui.actions.apply_exit_menu(&menu);
             let shown = note
@@ -281,7 +283,7 @@ impl Core {
             ui.nets.apply(&menu, shown, &mut ui.actions);
             ui.extras.apply_notices(&menu.notices);
             ui.extras.apply_add(&menu);
-            ui.tunnel.apply(menu.tunnel.as_deref());
+            ui.tunnel.apply(shown_tunnel.as_ref());
             ui.exit_submenu.apply_exit_menu(menu);
         }
         self.refresh_ui();
@@ -331,6 +333,7 @@ pub(crate) fn channel(
         offline_nets: Vec::new(),
         last_exit: None,
         tunnel: None,
+        tunnel_hold: Default::default(),
     };
     (tx, core)
 }
