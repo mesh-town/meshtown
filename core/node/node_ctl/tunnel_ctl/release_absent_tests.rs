@@ -17,7 +17,8 @@ fn releases(rig: &Rig) -> usize {
 #[tokio::test(start_paused = true)]
 async fn off_without_service_does_not_release() {
     let rig = fresh("absent-no-release");
-    rig.ctl.set(TunnelStatus::Error("the helper stopped".into()));
+    rig.ctl
+        .set(TunnelStatus::Error("the helper stopped".into()));
     rig.link.installed.store(false, Ordering::SeqCst);
     rig.ctl.shared.set_wish(false);
     rig.ctl.disable().await;
@@ -43,7 +44,8 @@ async fn retry_lift_without_service_clears_error() {
 #[tokio::test(start_paused = true)]
 async fn off_with_service_still_releases() {
     let rig = fresh("present-releases");
-    rig.ctl.set(TunnelStatus::Error("the helper stopped".into()));
+    rig.ctl
+        .set(TunnelStatus::Error("the helper stopped".into()));
     rig.ctl.shared.set_wish(false);
     rig.ctl.disable().await;
     assert_eq!(releases(&rig), 1, "{:?}", rig.events());
