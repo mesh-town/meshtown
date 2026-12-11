@@ -9,7 +9,7 @@ create in someone else's service.
 
 ![The Mesh Town window on Linux. It shows the devices of a town and which of them are online.](docs/screenshots/linux/town.png)
 
-Mesh Town runs on macOS, Windows, Linux and Android. It also runs on OpenWrt, Keenetic and MikroTik routers.
+Mesh Town runs on macOS, Windows, Linux and Android. The same Android APK runs on Android TV and Google TV: use the remote control. Mesh Town also runs on OpenWrt, Keenetic and MikroTik routers.
 
 **Download:** [Android (APK)](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) ·
 [Windows](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-setup.exe) ·
@@ -29,10 +29,11 @@ earlier versions and armv7 or MIPS builds are in its [releases](https://github.c
 |---|---|
 | macOS | `brew install mesh-town/macos/meshtown`, or a zip from [meshtown-dist](https://github.com/mesh-town/meshtown-dist) |
 | Windows | [meshtown-setup.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-setup.exe) (installer), or [meshtown.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown.exe) (tray, no installation) or [meshtown-cli.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-cli.exe) |
+| Linux (no root) | `curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh \| sh`. To update, run the command again ([details](docs/INSTALL.md#linux-install-script)) |
 | Linux | [x86_64](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-x86_64.tar.gz) · [aarch64](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-aarch64.tar.gz) |
 | Debian, Ubuntu | [meshtown_amd64.deb](https://mesh-town.github.io/meshtown-dist/linux/debian/meshtown_amd64.deb) · [meshtown_arm64.deb](https://mesh-town.github.io/meshtown-dist/linux/debian/meshtown_arm64.deb), then run `sudo apt install ./meshtown_<arch>.deb`. To update, run `apt upgrade` ([details](docs/INSTALL.md#debian-ubuntu-apt)) |
-| Flatpak | `flatpak install` from the Mesh Town repository, or a build from source ([Flatpak](platforms/linux/README.md#flatpak)) |
-| Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk): Open the link on the phone. Open the downloaded file. If Android asks, allow installs from this source. (64-bit ARM, Android 7.0 or newer; the [Android guide](https://mesh-town.github.io/install/android/)) |
+| Flatpak | `flatpak install --user https://mesh-town.github.io/meshtown-dist/linux/flatpak/io.github.mesh_town.MeshTown.flatpakref`. To update, run `flatpak update`. You can also build from source ([Flatpak](platforms/linux/README.md#flatpak)) |
+| Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk): Open the link on the phone. Open the downloaded file. If Android asks, allow installs from this source. (32-bit and 64-bit ARM, Android 7.0 or newer; the [Android guide](https://mesh-town.github.io/install/android/)) |
 | OpenWrt | `wget -O- https://mesh-town.github.io/meshtown-openwrt/install.sh \| sh` |
 | Keenetic (Entware) | `wget -O- https://mesh-town.github.io/meshtown-keenetic/install.sh \| sh` |
 | MikroTik (RouterOS 7) | container image `ghcr.io/mesh-town/meshtown:latest` ([setup](docs/MIKROTIK.md)) |
@@ -42,11 +43,11 @@ On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is t
 ## Quick start
 
 1. [Install](#install) Mesh Town. Run `meshtown` without arguments to open the tray app. In a terminal or on a server, run `meshtown-cli`.
-2. Open the Mesh Town page from the tray menu or with the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=…`). If the page asks, set a password.
+2. Click **Open Mesh Town…** in the tray menu. The Mesh Town window opens. If the window cannot start, Mesh Town opens the page in the browser. You can also use the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=…`). If the page asks, set a password.
 3. If a member gave you an invite, click **Join with an invite**. Otherwise, click **Create a new town**. To join in a terminal, run `meshtown join mesh-invite2-…`. To add more towns, click **Join or create another town** on the page.
 4. Open the tab of the town that the person will join. Click **Invite a member**. You get an invite: a single-use string for the next device or person. Only an admin can invite.
 5. Open the **Shared ports** tab of the town. To share a port of this computer, click **Share port**. To use a port that a member shared, click **Open on this computer**. When the browser uses the proxy (step 6), a shared web interface is at `http://<device-name>.meshtown`. The tab shows the link.
-6. To send traffic through a member, set a browser or a program to use the proxy address `127.0.0.1:1080`. Use `socks5h://` so that the node looks up site names, for example: `curl -x socks5h://127.0.0.1:1080 https://example.com/`. Instead of typing the proxy address, you can give the browser the setup address (PAC): `http://127.0.0.1:1080/proxy.pac`. The step-by-step setup on the page asks whether to use it for the whole system or for one browser. If you turn on **Never open sites directly** (`socks.strict`), sites do not open while Mesh Town is stopped. Without it, sites open directly. See [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md).
+6. To send traffic through a member, set a browser or a program to use the proxy address `127.0.0.1:1080`. Use `socks5h://` so that the node looks up site names, for example: `curl -x socks5h://127.0.0.1:1080 https://example.com/`. Instead of typing the proxy address, you can give the browser the setup address (PAC): `http://127.0.0.1:1080/proxy.pac`. The setup on the page asks how to use Mesh Town: in one browser, in all apps or as a virtual network. If you turn on **Never open sites directly** (`socks.strict`), sites do not open while Mesh Town is stopped. Without it, sites open directly. See [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md).
 
 Every option, the settings file and the Mesh Town page: [docs/USAGE.md](docs/USAGE.md).
 
@@ -115,7 +116,7 @@ Whoever creates a town is its first admin. Only admins invite (single-use invite
 
 A member can let the others send traffic out through its internet connection. Set a browser or a program to use the local proxy `127.0.0.1:1080` (SOCKS5 and HTTP on one port). Its connections then leave from the IP address of that member. Use this, for example, to reach a service that accepts connections only from your office or home IP address. Any member can act as an exit
 node, serving only members of its town. SOCKS5 carries UDP too (`UDP ASSOCIATE`), so QUIC and voice calls can
-go out the same way.
+go out the same way. To use a member as an exit, click its tile in **Choose an exit** on the Home page.
 
 ## Safety
 
@@ -134,7 +135,7 @@ More in [SECURITY.md](SECURITY.md).
 
 - Mesh Town shares the ports of programs (TCP and UDP) on the device itself. It does not connect a subnet on desktops and routers. Windows, macOS and Linux have the virtual network mode. On Android, the app takes the phone's traffic through the system VPN service and gives it to the node's proxy (tun2proxy).
 - By default, Mesh Town is a SOCKS5/HTTP proxy, not a system-wide tunnel (a path that carries all traffic of the computer). A program must use a proxy or connect to `127.0.0.1:<port>`. On Windows, macOS and Linux (not in Flatpak), the virtual network mode carries programs that cannot use a proxy.
-- You choose the exit from a list that you set. Traffic goes through one exit only, and Mesh Town does not count it. IPv6 works only through an exit.
+- You choose the exit on the Home page, from tiles. Mesh Town groups the tiles by town. Traffic goes through one exit only, and Mesh Town does not count it. IPv6 works only through an exit.
 - Some mobile operators block direct connections between nodes.
 
 Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md). Releases of the 0.3.x line are a working network node, not a
@@ -145,9 +146,11 @@ hardened product.
 You need Rust 1.94 or newer. To rebuild the Mesh Town page, you also need Node.js 22.18.
 
 ```sh
-cargo build --release --locked -p meshtown-<os>                                 # with the tray; <os> is macos, linux or windows
+cargo build --release --locked -p meshtown-<os>                                 # with the tray; <os> is macos, linux or windows. Add -p meshtown-window for the window
 cargo build --release --locked --no-default-features --features net-hyper     # no tray, for servers
 ```
+
+To get the window, also build `-p meshtown-window`, and put `meshtown-window` next to `meshtown`. Without it, the tray opens the browser.
 
 `make` prints the project command list; `make check` runs the tests and `clippy` as in CI. Release packages, containers
 and the macOS bundle: [docs/BUILDING.md](docs/BUILDING.md).

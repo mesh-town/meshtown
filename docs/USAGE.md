@@ -3,7 +3,7 @@
 This is the reference for running a node: command-line options, the settings file, joining a town, the proxy and
 exit, site checks, the Mesh Town page and the log. For a short introduction see [README.md](../README.md).
 
-In the API, the CLI and the settings file a town is called `network`.
+In the API and in the settings file, a town is called `network`. The CLI says `town`. The old names `network` and `--net` still work.
 
 ## Running the node
 
@@ -22,6 +22,12 @@ meshtown town delete --yes [--town TOWN]   # delete the town for everyone (admin
 meshtown member list                  # the town members; admit, exclude, unexclude, block, unblock, admin: see Members
 meshtown join "<invite or key>" [--timeout SECONDS]   # join a town on the running node, or write it into the settings file
 meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts connections from (see below)
+meshtown status [--wait-online [--timeout SECONDS]]   # the towns of the running node and whether they are online
+meshtown stop                      # stop the running node
+meshtown invite [--for NOTE]       # print a single-use invite to the town
+meshtown leave --yes               # leave the town and delete its data on this computer
+meshtown open [--print]            # open the Mesh Town page in the browser, or print a sign-in link
+meshtown password reset            # remove the page password, sign everyone out and print a one-time sign-in link
 MESHTOWN_KEY="<key from town create --key-only or from an admin>" \
   meshtown run [--key KEY] [--invite TEXT] [--config PATH] [--no-config] [--set PATH=VALUE]... [--site SITE]... \
   [--socks-port N] [--socks-access localhost|localnet] [--socks] [--no-socks] [--exit] [--no-exit] \
@@ -52,7 +58,7 @@ Mesh Town splits the key at the first `--`. The left part is the label. The righ
 
 ## Tray
 
-The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node and opens the Mesh Town page from its menu. On macOS and Windows the node's
+The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node. Its menu item **Open Mesh Town…** opens the Mesh Town window. If the window cannot start, the tray opens the browser. If you start Mesh Town a second time, the open window comes to the front. On macOS and Windows the node's
 log goes to `meshtown.log` and the tray's to `meshtown-tray.log` in the settings directory; Linux does not write
 these files. For the macOS package itself see [platforms/macos/build/README.md](../platforms/macos/build/README.md).
 
@@ -63,7 +69,7 @@ available in the tray builds (the macOS `.app`, the `gui` builds for Linux and W
 or removes a per-user entry, which you can also remove by hand:
 
 - macOS: `~/Library/LaunchAgents/<label>.plist` (a LaunchAgent);
-- Linux: `~/.config/autostart/meshtown.desktop` (or under `$XDG_CONFIG_HOME`);
+- Linux: `~/.config/autostart/meshtown.desktop` (or under `$XDG_CONFIG_HOME`). In a Flatpak, Mesh Town asks the Background portal and makes no autostart file;
 - Windows: the value `Mesh Town` under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 
 If you switch the entry off in the system settings, the page shows the switch as off. On Windows a console window may
@@ -170,7 +176,7 @@ A key or an invite in the older format is refused with a message that it comes f
 
 **Create.** If this computer is in no town, click "Create a new town" on the "Home" tab. Otherwise, click "Join or create another town". The form asks for a name and creates the town. The tray menu has the item `Add a town…`, which opens the same form.
 
-**Command line.** `meshtown town create <label>` creates a town on the running node and prints its key. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a slot, use `--town <slot>`. `town create
+**Command line.** `meshtown town create <label>` creates a town on the running node and prints its key. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a town, use `--town <TOWN>`. TOWN is the name, the number or the first 4 characters of the ID. `town create
 --key-only` needs no node: it creates the settings file when there is none and prints a key whose first admin is
 this computer; `--raw` prints the machine form. `town list` shows the slots, `town key` prints the saved key
 (`--raw` for the machine form of the same town), `town inspect` explains a key or an invite, and `town delete
@@ -274,7 +280,7 @@ Nodes connect to each other directly and find a way through their routers (NAT h
 
 ## Domain list
 
-Every node has its own domain list. The node keeps the list only on this computer and does not send it to other members. The results of site checks (with the site name) still reach all members. This is how the member columns on the "Site checks" tab get their data.
+Every node has its own domain list. The node keeps the list only on this computer and does not send it to other members. The results of site checks (with the site name) still reach all members. This is how the member columns on the "Sites" tab, in the "Site checks" section get their data.
 
 To add a domain at start, use `--site`. You can repeat the flag:
 
@@ -307,10 +313,9 @@ Use `socks5h` (with the `h`). Then the node looks up the name's IP address. With
 
 - If the list is empty, the node connects to the site directly.
 - Otherwise the node tries the exits in list order. It never tries itself. It tries only members that are online and work as an exit. The node tries the next exit only if the connection to the chosen exit did not open. Every response code that an exit sends is final.
-- If no candidate fits, the program gets a refusal with code 4 ("host unreachable").
+- If no chosen exit is online and `socks.strict` is off, the node connects directly. If `socks.strict` is on, the program gets a refusal with code 4 ("host unreachable").
 
-Edit the list through `PUT /api/config` (`config.route.exits`); it applies without a restart. The Mesh Town page and the
-tray change it the same way. There is no automatic choice by country or operator.
+Edit the list through `PUT /api/config` (`config.route.exits`); it applies without a restart. On the Home page, click a tile to choose the exit. There is no automatic choice by country or operator. Use `exit.internal_net` to let an exit reach the sites and address ranges of its own network ([CONFIG-FILE.md](CONFIG-FILE.md)).
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret). If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
 
@@ -344,10 +349,10 @@ The proxy modes are the default and need no administrator rights. The virtual ne
 
 | Mode | When to use it | What it catches | What bypasses it | Administrator rights | When Mesh Town is stopped | When the chosen exit is unreachable |
 |---|---|---|---|---|---|---|
-| One browser (setup address or extension) | To test Mesh Town. It does not change your system settings. | The sites of that browser | Every other program | Not needed | Sites open directly. With "Never open sites directly" on, they do not open. | Sites open directly. With "Never open sites directly" on, they do not open. |
-| System proxy settings (setup address) | All browsers and programs that read the system proxy | Their TCP connections to sites | Programs without system proxy support (games, some messengers, the console, services), UDP, local addresses | Not needed | As above | As above |
+| In one browser (setup address or proxy extension) | To test Mesh Town. It does not change your system settings. | The sites of that browser | Every other program | Not needed | Sites open directly. With "Never open sites directly" on, they do not open. | Sites open directly. With "Never open sites directly" on, they do not open. |
+| In all apps (system proxy settings, setup address) | All browsers and programs that read the system proxy | Their TCP connections to sites | Programs without system proxy support (games, some messengers, the console, services), UDP, local addresses | Not needed | As above | As above |
 | SOCKS5 set by hand | One program with its own proxy field | Only that program | Everything else | Not needed | Sites do not open. "Never open sites directly" does not apply. | Sites open directly. With "Never open sites directly" on, they do not open. |
-| Virtual network (Windows, macOS, Linux) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One prompt at the first start (a Windows prompt or a password window). Later the service starts without a prompt, also after a reboot. | The virtual network is removed and everything goes direct | Sites open directly. With "Never open sites directly" on, they do not open. |
+| As a virtual network (Windows, macOS, Linux) | Programs that have no proxy setting | TCP on all ports, UDP and name lookups, of all programs or of those chosen by exe name | Programs not chosen | One prompt at the first start (a Windows prompt or a password window). Later the service starts without a prompt, also after a reboot. | The virtual network is removed and everything goes direct | Sites open directly. With "Never open sites directly" on, they do not open. |
 
 Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 
@@ -355,9 +360,9 @@ Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 - There is one virtual network per computer. All users share it, also after "Switch user".
 - A changed list of apps takes effect at the next switch-on.
 - To see or change the list of apps in the console, run `meshtown vpn apps list`, `meshtown vpn apps add <APP>...` or `meshtown vpn apps remove <APP>...`.
-- The node matches apps by exe name.
+- The node matches apps by exe name. On macOS and Linux, the page also lists the installed apps to pick from.
 
-The setting "Never open sites directly" (`socks.strict`) works only with the setup address (PAC), that is, in the modes "one browser" and "system proxy settings". The step-by-step setup uses the same name. A SOCKS5 proxy that you enter by hand never opens sites while Mesh Town is stopped. In the virtual network mode, Mesh Town removes the virtual network when it stops, and all traffic goes directly. The setting itself:
+The setting "Never open sites directly" (`socks.strict`) makes sites that use the setup address (PAC) stay closed while Mesh Town is stopped. It also makes the node refuse a request that needs an offline exit. Without it, such sites open directly. The step-by-step setup uses the same name. A SOCKS5 proxy that you enter by hand never opens sites while Mesh Town is stopped. In the virtual network mode, Mesh Town removes the virtual network when it stops, and all traffic goes directly. The setting itself:
 [CONFIG-FILE.md](CONFIG-FILE.md).
 
 ## Site checks
