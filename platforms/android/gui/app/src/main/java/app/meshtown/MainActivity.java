@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         button = new Button(this);
         button.setOnClickListener(v -> toggle());
-        menu = new AppMenu(this, button);
+        menu = new AppMenu(this, button, this::openAbout);
         hint = new TextView(this);
         hint.setText("Join or create a town first");
         web = new WebView(this);
@@ -89,6 +89,14 @@ public class MainActivity extends Activity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         return menu.select(item) || super.onOptionsItemSelected(item);
+    }
+
+    /** Opens the About section of the page; a fragment change does not reload the page. */
+    private void openAbout() {
+        String link = AboutLink.of(web.getUrl());
+        if (link != null) {
+            web.loadUrl(link);
+        }
     }
 
     /**

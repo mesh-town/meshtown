@@ -8,6 +8,7 @@ Chromecast with Google TV runs 32-bit Android — it needs `armeabi-v7a`.
 
 - `gui/` — the Gradle project (`app/`, `gradlew`, `test.sh`).
 - The menu item "Apps in VPN" opens a screen that limits the VPN to chosen apps (`AppsActivity`, `AppChoice`).
+- The menu item "About Mesh Town" opens the About section of the node page (`AboutLink`).
 - `build/build.sh` — builds the node, the `tun2proxy` bridge and the APK, and copies the APK to `dist/android/`.
 
 ## Build
