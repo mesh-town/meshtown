@@ -64,6 +64,21 @@ fn cancel_prompt_ends_a_waiting_child() {
 }
 
 #[test]
+fn service_start_cancel_ends_the_window_process() {
+    use super::service::ServiceStart;
+    use super::system::Elevate;
+
+    let _serial = serial();
+    let runner = std::thread::spawn(|| sh("exec sleep 30"));
+    std::thread::sleep(Duration::from_millis(300));
+    let start = Instant::now();
+    assert!(ServiceStart.cancel_prompt());
+    let result = runner.join().unwrap();
+    assert!(matches!(result, Err(ElevateError::Refused)), "{result:?}");
+    assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+#[test]
 fn cancel_prompt_without_child_is_false() {
     let _serial = serial();
     assert!(!cancel_prompt());
