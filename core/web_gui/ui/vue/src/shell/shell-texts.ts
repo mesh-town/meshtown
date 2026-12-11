@@ -12,6 +12,7 @@ export const SHELL_TAB_DOMAINS = "Sites";
 export const SHELL_TAB_MORE = "More";
 export const SHELL_TAB_NETWORK = "Diagnostics";
 export const SHELL_TAB_SETTINGS = "Settings";
+export const SHELL_TAB_ABOUT = "About";
 
 export const SHELL_RESTARTED = NET_NAME + " is responding again";
 export const SHELL_BAD_ORIGIN = "You opened this page from the wrong address. Open it from the " + NET_NAME + " icon near the clock.";

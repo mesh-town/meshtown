@@ -14,9 +14,9 @@ afterEach(() => {
 });
 
 describe("TabsNav in the app", () => {
-  it("three tabs, the desktop-only ones are absent", () => {
+  it("four tabs, the desktop-only ones are absent", () => {
     wrapper = mount(TabsNav, { props: { active: "home" }, attachTo: document.body });
-    expect(wrapper.findAll("[role=tab]").map((t) => t.text())).toEqual(["Home", "Towns", "Settings"]);
+    expect(wrapper.findAll("[role=tab]").map((t) => t.text())).toEqual(["Home", "Towns", "Settings", "About"]);
   });
 
   it("no network name block", () => {

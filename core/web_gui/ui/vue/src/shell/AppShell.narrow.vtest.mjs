@@ -31,7 +31,7 @@ afterEach(() => {
 describe("AppShell on a narrow screen", () => {
   it("the section heading says \"Sites\", the others keep their names", async () => {
     const { wrapper } = await mountShell(true);
-    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Towns", "Sites", "Diagnostics", "Settings"]);
+    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Towns", "Sites", "Diagnostics", "Settings", "About"]);
   });
 
   it("the tab says \"Sites\" and labels its panel", async () => {

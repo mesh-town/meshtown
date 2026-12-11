@@ -40,14 +40,14 @@ describe("homeStep", () => {
 });
 
 describe("SECTION_VIEWS", () => {
-  it("six sections in tab order, ports is not one of them", () => {
-    assert.deepEqual(SECTIONS, ["home", "peers", "apps", "domains", "network", "settings"]);
+  it("seven sections in tab order, about last, ports is not one of them", () => {
+    assert.deepEqual(SECTIONS, ["home", "peers", "apps", "domains", "network", "settings", "about"]);
     assert.deepEqual(SECTION_VIEWS.map((v) => v.id), SECTIONS);
   });
 
   it("tab labels: the peers section is called Networks", () => {
     assert.deepEqual(SECTION_VIEWS.map((v) => v.tab), [
-      "Home", "Towns", "Apps", "Sites", "Diagnostics", "Settings",
+      "Home", "Towns", "Apps", "Sites", "Diagnostics", "Settings", "About",
     ]);
   });
 
@@ -60,7 +60,7 @@ describe("sectionViews", () => {
   it("on a computer — all sections", () => assert.deepEqual(sectionViews(false), SECTION_VIEWS));
 
   it("in the phone app — without site checks, diagnostics and log", () => {
-    assert.deepEqual(sectionViews(true).map((v) => v.id), ["home", "peers", "settings"]);
+    assert.deepEqual(sectionViews(true).map((v) => v.id), ["home", "peers", "settings", "about"]);
   });
 
   it("apps_tab_follows_tunnel_available", () => {
@@ -80,9 +80,9 @@ describe("openableSection", () => {
 });
 
 describe("top bar", () => {
-  it("top bar has five sections without Log, plus Apps when the VPN is there", () => {
+  it("top bar has six sections without Log, plus Apps when the VPN is there", () => {
     const ids = sectionViews(false, false).map((v) => v.id);
-    assert.deepEqual(ids, ["home", "peers", "domains", "network", "settings"]);
+    assert.deepEqual(ids, ["home", "peers", "domains", "network", "settings", "about"]);
     assert.ok(!SECTIONS.includes("log"));
   });
 
@@ -97,25 +97,33 @@ describe("top bar", () => {
 });
 
 describe("splitTabs", () => {
-  it("the \"More\" section is diagnostics", () => {
-    assert.deepEqual(NARROW_MORE, ["network"]);
+  it("the \"More\" sections are diagnostics and about", () => {
+    assert.deepEqual(NARROW_MORE, ["network", "about"]);
   });
 
-  it("on a computer with the VPN — five main tabs and one under \"More\", in tab order", () => {
+  it("on a computer with the VPN — five main tabs and two under \"More\", in tab order", () => {
     const { main, more } = splitTabs(sectionViews(false));
     assert.deepEqual(main.map((v) => v.id), ["home", "peers", "apps", "domains", "settings"]);
-    assert.deepEqual(more.map((v) => v.id), ["network"]);
+    assert.deepEqual(more.map((v) => v.id), ["network", "about"]);
   });
 
-  it("in the phone app — nothing is left for \"More\"", () => {
+  it("in the phone app — only About is left for \"More\"", () => {
     const { main, more } = splitTabs(sectionViews(true));
     assert.deepEqual(main.map((v) => v.id), ["home", "peers", "settings"]);
-    assert.deepEqual(more, []);
+    assert.deepEqual(more.map((v) => v.id), ["about"]);
   });
 
   it("the views are the same objects, not copies", () => {
     const { more } = splitTabs(SECTION_VIEWS);
     assert.equal(more[0], SECTION_VIEWS.find((v) => v.id === "network"));
+  });
+});
+
+describe("about section", () => {
+  it("parseHash and openableSection know #about, also in the phone app", () => {
+    assert.equal(parseHash("#about"), "about");
+    assert.equal(openableSection("#about", true), "about");
+    assert.equal(openableSection("#about", false), "about");
   });
 });
 

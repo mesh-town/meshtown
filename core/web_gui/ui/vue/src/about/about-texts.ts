@@ -1,0 +1,19 @@
+// Texts of the About section.
+
+export const ABOUT_SITE_URL = "https://mesh-town.github.io/";
+export const ABOUT_VERSION_LABEL = "Version";
+export const ABOUT_NO_VERSION = "—";
+export const ABOUT_CHECKING = "Checking for updates…";
+export const ABOUT_LATEST = "This is the latest version.";
+export const ABOUT_CHECK_FAILED = "Could not check for updates.";
+export const ABOUT_CHECK_AGAIN = "Check again";
+export const ABOUT_UPDATE = "Update";
+export const ABOUT_COMMANDS_TITLE = "Update with the tool that installed Mesh Town:";
+export const ABOUT_COMMANDS: [string, string][] = [
+  ["macOS Homebrew", "brew upgrade meshtown"],
+  ["Debian, Ubuntu", "sudo apt update && sudo apt upgrade"],
+  ["Flatpak", "flatpak update"],
+  ["OpenWrt, Keenetic", "opkg update && opkg upgrade meshtown"],
+  ["OpenWrt 25.12", "apk update && apk upgrade meshtown"],
+];
+export const ABOUT_COMMANDS_MANUAL = "Windows, macOS without Homebrew, Linux archive: download the new file with the button above and install it again.";
