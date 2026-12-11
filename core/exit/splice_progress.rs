@@ -1,16 +1,18 @@
 //! Progress of one splice direction, so that the wait for the second half can tell an idle
 //! half from a busy one: `Counted` counts the bytes a writer accepted, `wait_second_half` waits on idleness.
 
+use std::future::Future;
 use std::io;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::task::{Context, Poll};
+use std::time::Duration;
 
 use portable_atomic::AtomicU64;
 use tokio::io::AsyncWrite;
 use tokio::task::JoinHandle;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout, Sleep};
 
 use super::splice::half_close_grace_after;
 
@@ -28,15 +30,41 @@ impl Progress {
     }
 }
 
+/// The longest a write may wait with no byte accepted before it fails with `TimedOut`.
+/// An idle stream is not cut, and a slow reader that accepts bytes is not cut.
+pub(super) const WRITE_STALL_LIMIT: Duration = Duration::from_secs(120);
+
 /// An `AsyncWrite` that adds every accepted byte to a `Progress`; flush and shutdown pass through.
+/// A write that stays pending for `WRITE_STALL_LIMIT` fails.
 pub(super) struct Counted<W> {
     inner: W,
     progress: Progress,
+    stall: Option<Pin<Box<Sleep>>>,
 }
 
 impl<W> Counted<W> {
     pub(super) fn new(inner: W, progress: Progress) -> Self {
-        Self { inner, progress }
+        Self {
+            inner,
+            progress,
+            stall: None,
+        }
+    }
+}
+
+impl<W> Counted<W> {
+    /// Starts the stall clock if it is not running and polls it; `Some(Err)` once it has expired.
+    fn poll_stall(&mut self, cx: &mut Context<'_>) -> Option<io::Result<usize>> {
+        let clock = self
+            .stall
+            .get_or_insert_with(|| Box::pin(sleep(WRITE_STALL_LIMIT)));
+        match clock.as_mut().poll(cx) {
+            Poll::Ready(()) => Some(Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "the writer accepted no bytes for too long",
+            ))),
+            Poll::Pending => None,
+        }
     }
 }
 
@@ -46,9 +74,15 @@ impl<W: AsyncWrite + Unpin> AsyncWrite for Counted<W> {
         cx: &mut Context<'_>,
         buf: &[u8],
     ) -> Poll<io::Result<usize>> {
-        let polled = Pin::new(&mut self.inner).poll_write(cx, buf);
-        if let Poll::Ready(Ok(n)) = &polled {
-            self.progress.add(*n as u64);
+        let this = &mut *self;
+        let polled = Pin::new(&mut this.inner).poll_write(cx, buf);
+        match &polled {
+            Poll::Ready(Ok(n)) if *n > 0 => {
+                this.progress.add(*n as u64);
+                this.stall = None;
+            }
+            Poll::Pending => return this.poll_stall(cx).map_or(Poll::Pending, Poll::Ready),
+            _ => {}
         }
         polled
     }
