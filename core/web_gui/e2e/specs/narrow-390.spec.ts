@@ -28,7 +28,7 @@ test('95-narrow-tabs-bar: 390×844: the strip has no horizontal overflow and no 
 
   await test.step('the menu lists Diagnostics, Log and stays inside the window', async () => {
     await app.tabs.moreButton.click();
-    await expect.soft(app.tabs.menuItems, 'menu items').toHaveText(['Diagnostics']);
+    await expect.soft(app.tabs.menuItems, 'menu items').toHaveText(['Diagnostics', 'About']);
     expect.soft(await app.right(app.tabs.menu), 'the menu goes beyond the window').toBeLessThanOrEqual(WIDTH);
   });
 

@@ -4,7 +4,7 @@ import { WIZARD_TEXT } from '../pages/home/wizard';
 import { SECTIONS } from '../pages/tabs-bar';
 
 const VIEWPORT = { width: 1280, height: 800 };
-const TAB_LABELS = ['Home', /^Towns\d*$/, 'Sites', 'Diagnostics', 'Settings'];
+const TAB_LABELS = ['Home', /^Towns\d*$/, 'Sites', 'Diagnostics', 'Settings', 'About'];
 
 test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Advanced" and without #nav', async ({
   app,
@@ -42,7 +42,7 @@ test('19-home-first-screen: a newcomer\'s first screen fits in 800px without "Ad
     }
   });
 
-  await test.step('#tabs: six tabs, labels verbatim in order', async () => {
+  await test.step('#tabs: seven tabs, labels verbatim in order', async () => {
     await expect.soft(app.homePanel.tabList).toHaveCount(1);
     await expect.soft(app.homePanel.tabItems).toHaveText(TAB_LABELS);
   });
