@@ -37,6 +37,11 @@ export function tunnelView(state: Pick<NodeState, "tunnel"> | null | undefined, 
   };
 }
 
+/** "Turn off" shows while the node reports the tunnel up, in every view and context. */
+export function canTurnOff(view: TunnelView | null | undefined): boolean {
+  return view?.running === true;
+}
+
 function labelOf(status: string, iface: string | null, error: string | null, chosen: boolean): string {
   if (status === "starting") return TUNNEL_STATE_STARTING;
   if (status === "on") return iface ? TUNNEL_STATE_ON_IFACE(iface, chosen) : chosen ? TUNNEL_STATE_ON_CHOSEN : TUNNEL_STATE_ON;
