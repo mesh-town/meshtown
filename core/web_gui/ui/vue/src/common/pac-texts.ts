@@ -146,6 +146,7 @@ export const VPN_POWER_REPAIR_TITLE = "The virtual network needs repair";
 export const VPN_POWER_NO_TOWN = "Join a town first. The virtual network sends apps through the members of your town.";
 export const VPN_POWER_CHOOSE_EXIT = "Choose an exit";
 export const VPN_POWER_TURN_OFF = "Turn off";
+export const VPN_POWER_CANCEL = "Cancel";
 export const VPN_POWER_ERROR_TITLE = "Couldn't turn on the virtual network";
 export const VPN_POWER_ERROR_FALLBACK = "The system did not give permission, or the system service did not start. Click \"Try again\".";
 export const TUNNEL_STATE_STARTING = "Turning on… If the system asks, allow it.";

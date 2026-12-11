@@ -4,14 +4,14 @@
 import { computed, inject, ref } from "vue";
 import {
   TUNNEL_TRY_AGAIN, TUNNEL_TURN_ON, TUNNEL_USE_PROXY, VPN_POWER_CHOOSE_EXIT, VPN_POWER_ERROR_FALLBACK, VPN_POWER_ERROR_TITLE, VPN_POWER_NO_EXIT_NOTE, VPN_POWER_NO_EXIT_NOTE_DOWN, VPN_POWER_NO_EXIT_TITLE, VPN_POWER_NO_EXIT_TITLE_DOWN, VPN_POWER_NO_EXIT_TITLE_DOWN_STRICT, TUNNEL_REPAIR, VPN_POWER_REPAIR_NOTE, VPN_POWER_REPAIR_TITLE,
-  VPN_POWER_OFF_NOTE, VPN_POWER_OFF_NOTE_PROXY, VPN_POWER_OFF_TITLE, VPN_POWER_ON_ALL, VPN_POWER_ON_CHOSEN, VPN_POWER_ON_TITLE, VPN_POWER_STARTING_NOTE, VPN_POWER_STARTING_TITLE, VPN_POWER_TURN_OFF,
+  VPN_POWER_OFF_NOTE, VPN_POWER_OFF_NOTE_PROXY, VPN_POWER_OFF_TITLE, VPN_POWER_ON_ALL, VPN_POWER_ON_CHOSEN, VPN_POWER_ON_TITLE, VPN_POWER_STARTING_NOTE, VPN_POWER_STARTING_TITLE, VPN_POWER_TURN_OFF, VPN_POWER_CANCEL,
 } from "../pac-texts.ts";
 import { peerLabel } from "../words.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { appsMode } from "../../home/apps-mode.ts";
 import { repairTunnel, setTunnel } from "../../home/tunnel-actions.ts";
 import { proxyView } from "../../home/browser-setup.ts";
-import { tunnelView } from "../../home/tunnel-toggle.ts";
+import { canTurnOff as ruleTurnOff, tunnelView } from "../../home/tunnel-toggle.ts";
 
 const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string; quiet?: boolean }>();
 const emit = defineEmits<{ exit: []; proxy: [] }>();
@@ -51,8 +51,10 @@ const NOTES: Record<Kind, () => string> = {
 const title = computed(() => TITLES[kind.value]());
 const note = computed(() => NOTES[kind.value]());
 // `quiet`: the panel above already speaks about the network, so only the on and no-exit states keep their block.
-const hidden = computed(() => props.quiet === true && (kind.value === "off" || kind.value === "starting" || kind.value === "error"));
-const canTurnOff = computed(() => kind.value === "on" && props.context !== "wizard");
+const hidden = computed(() => props.quiet === true && (kind.value === "off" || kind.value === "error"));
+// `quiet` in `starting`: the words stay hidden, the Cancel button stays.
+const wordsHidden = computed(() => props.quiet === true && kind.value === "starting");
+const canTurnOff = computed(() => ruleTurnOff(view.value));
 
 async function repair(): Promise<void> {
   busy.value = true;
@@ -70,7 +72,7 @@ async function run(enabled: boolean): Promise<void> {
 
 <template>
   <div v-if="view && !hidden" id="vpn-power" class="vpn-power" :class="`vpn-power--${kind}`" :data-context="context" :data-state="kind">
-    <div class="vpn-power__text">
+    <div v-if="!wordsHidden" class="vpn-power__text">
       <p id="tunnel-state" class="vpn-power__title"><span v-if="kind === 'starting'" class="spinner" aria-hidden="true"></span>{{ title }}</p>
       <p class="hint vpn-power__note" :class="{ 'field-error-text': kind === 'error' }" :role="kind === 'error' ? 'alert' : undefined">{{ note }}</p>
       <p v-if="holdError" id="vpn-power-hold-error" class="hint field-error-text" role="alert">{{ holdError }}</p>
@@ -81,6 +83,7 @@ async function run(enabled: boolean): Promise<void> {
       <button v-if="kind === 'repair'" type="button" class="btn btn-primary" id="tunnel-repair" :disabled="busy" @click="repair()">{{ TUNNEL_REPAIR }}</button>
       <button v-if="kind === 'error' && context === 'wizard'" type="button" class="link-more" id="tunnel-use-proxy" @click="emit('proxy')">{{ TUNNEL_USE_PROXY }}</button>
       <button v-if="kind === 'no-exit'" type="button" class="link-more" id="tunnel-choose-exit" @click="emit('exit')">{{ VPN_POWER_CHOOSE_EXIT }}</button>
+      <button v-if="kind === 'starting'" type="button" class="btn" id="tunnel-cancel" :disabled="busy" @click="run(false)">{{ VPN_POWER_CANCEL }}</button>
       <button v-if="canTurnOff" type="button" class="btn" id="tunnel-turn-off" :disabled="busy" @click="run(false)">{{ VPN_POWER_TURN_OFF }}</button>
     </div>
   </div>

@@ -2,7 +2,7 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { tunnelView } from "./tunnel-toggle.ts";
+import { canTurnOff, tunnelView } from "./tunnel-toggle.ts";
 
 const state = (over) => ({ tunnel: { enabled: true, status: "on", iface: "utun4", error: null, ...over } });
 
@@ -53,5 +53,18 @@ describe("tunnelView", () => {
     assert.equal(v.checked, false);
     assert.equal(v.failed, true);
     assert.equal(v.label, "Couldn't turn on: denied");
+  });
+});
+
+describe("canTurnOff", () => {
+  it("is true while the tunnel is on or still wanted after a failure", () => {
+    const rule = (status) => canTurnOff(tunnelView(state({ status })));
+    assert.deepEqual(["off", "starting", "on", "error", "needs_repair"].map(rule), [false, false, true, true, true]);
+    assert.equal(canTurnOff(null), false);
+  });
+
+  it("is false after a failure when the user no longer wants the tunnel", () => {
+    const rule = (status) => canTurnOff(tunnelView(state({ status, enabled: false })));
+    assert.deepEqual(["off", "error", "needs_repair"].map(rule), [false, false, false]);
   });
 });
