@@ -28,9 +28,9 @@ const USERS_FILE: &str = "users";
 /// tunnel down.
 ///
 /// After a crash the wall from the hold record goes up before the default route comes back (see `restore_in` in
-/// `real/unix_files.rs`); in the other order the listed programs leave by the direct path. When `bind` fails after
-/// the wall is up, the service exits and launchd starts it again: the wall stays closed for all programs. This is
-/// by design.
+/// `real/unix_files.rs`); in the other order the listed programs leave by the direct path. If the first try to
+/// put the wall up fails, it is tried again in the background (`rearm`). When `bind` fails after the wall is up,
+/// the service exits and launchd starts it again: the wall stays closed for all programs. This is by design.
 pub(crate) async fn run() -> anyhow::Result<()> {
     log::keep(Path::new(DATA));
     real::restore_stale_dns();
