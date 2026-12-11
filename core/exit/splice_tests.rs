@@ -155,6 +155,42 @@ mod window;
 #[path = "splice_grace_tests.rs"]
 mod grace;
 
+/// `splice_windowed` limits the unsent bytes on the tcp socket while it runs.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[tokio::test]
+async fn splice_limits_unsent_on_the_tcp() {
+    use std::os::fd::{AsRawFd, BorrowedFd};
+
+    // given: the raw descriptor of the tcp end, taken before `splice` owns it
+    let (tcp, _site) = tcp_pair().await;
+    let fd = tcp.as_raw_fd();
+    let (client_out, recv_side) = duplex(64 * 1024);
+    let (send_side, _client_in) = duplex(64 * 1024);
+    let (send, recv): (BoxSend, BoxRecv) = (Box::new(send_side), Box::new(recv_side));
+
+    // when: `splice` runs
+    let task = run_splice(send, recv, tcp, Some(0));
+
+    // then: the socket gets the limit; the descriptor stays open while the task runs
+    let limit = within("the limit is set", async {
+        loop {
+            // SAFETY: the task owns the socket and keeps `fd` open until `client_out` is dropped below.
+            let sock = unsafe { BorrowedFd::borrow_raw(fd) };
+            let value = socket2::SockRef::from(&sock)
+                .tcp_notsent_lowat()
+                .expect("read the limit");
+            if value == crate::node::tcp_tune::TCP_UNSENT_LIMIT {
+                break value;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    assert_eq!(limit, crate::node::tcp_tune::TCP_UNSENT_LIMIT);
+    drop(client_out);
+    task.abort();
+}
+
 /// Wire ends of `splice`: what the client and the site see, and the task itself.
 struct Wires {
     /// The client writes here — this is `splice`'s `recv`.
