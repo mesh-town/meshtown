@@ -108,3 +108,27 @@ async fn idle_writer_keeps_no_clock() {
     // then: the second write is accepted
     counted.write_all(&[2u8; 4]).await.expect("second write");
 }
+
+#[tokio::test(start_paused = true)]
+async fn write_after_idle_gets_a_full_limit() {
+    // given: a full writer that was idle for three limits after its last accepted byte
+    let (inner, mut peer) = tokio::io::duplex(4);
+    let mut counted = Counted::new(inner, Progress::default());
+    counted.write_all(&[1u8; 4]).await.expect("fill");
+    sleep(WRITE_STALL_LIMIT * 3).await;
+
+    // when: the next write waits one second short of the limit before the peer reads
+    let reader = crate::node::output::spawn(async move {
+        sleep(WRITE_STALL_LIMIT - SEC).await;
+        let mut byte = [0u8; 1];
+        peer.read_exact(&mut byte).await.expect("read");
+        peer
+    });
+    let written = timeout(WRITE_STALL_LIMIT * 2, counted.write(&[2u8; 1]))
+        .await
+        .expect("the write must not hang");
+
+    // then: it is accepted, not cut
+    assert_eq!(written.expect("an idle time must not count as a stall"), 1);
+    drop(reader.await.expect("reader"));
+}
