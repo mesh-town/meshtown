@@ -27,6 +27,10 @@ struct Fake {
     loaded: bool,
     users: Vec<String>,
     dns_fails: bool,
+    load_fails: bool,
+    socket_fails: bool,
+    wall_fails: bool,
+    unload_fails: bool,
     exe: String,
     unit: String,
     copied_from: String,
@@ -41,6 +45,10 @@ impl Fake {
             loaded,
             users: users.iter().map(|u| u.to_string()).collect(),
             dns_fails: false,
+            load_fails: false,
+            socket_fails: false,
+            wall_fails: false,
+            unload_fails: false,
             exe: "/Applications/meshtown".to_string(),
             unit: String::new(),
             copied_from: String::new(),
@@ -89,16 +97,24 @@ impl Env for Fake {
         Ok(self.loaded)
     }
     fn unload(&mut self) -> anyhow::Result<()> {
-        self.note("unload")
+        self.note("unload")?;
+        anyhow::ensure!(!self.unload_fails, "unload refused");
+        Ok(())
     }
     fn load(&mut self) -> anyhow::Result<()> {
-        self.note("load")
+        self.note("load")?;
+        anyhow::ensure!(!self.load_fails, "load refused");
+        Ok(())
     }
     fn wait_socket(&mut self) -> anyhow::Result<()> {
-        self.note("wait")
+        self.note("wait")?;
+        anyhow::ensure!(!self.socket_fails, "wait refused");
+        Ok(())
     }
     fn wall_open(&mut self) -> anyhow::Result<()> {
-        self.note("wall open")
+        self.note("wall open")?;
+        anyhow::ensure!(!self.wall_fails, "wall refused");
+        Ok(())
     }
     fn put_dns_back(&mut self) -> anyhow::Result<()> {
         self.note("dns back")?;
@@ -289,4 +305,53 @@ fn users_read_error_is_not_empty_list() {
         parse_users(Ok("501\n502\n".to_string())).unwrap(),
         ["501", "502"]
     );
+}
+
+#[test]
+fn failed_load_opens_the_wall() {
+    let mut env = Fake::new(false, true, &["501"]);
+    env.load_fails = true;
+    let err = install(&mut env, "501").unwrap_err();
+    assert!(err.to_string().contains("load refused"), "{err}");
+    assert_eq!(
+        &env.calls[env.calls.len() - 3..],
+        ["unload", "load", "wall open"]
+    );
+    assert!(!env.calls.contains(&"wait".to_string()));
+}
+
+#[test]
+fn service_that_never_answers_opens_the_wall() {
+    let mut env = Fake::new(false, true, &["501"]);
+    env.socket_fails = true;
+    let err = install(&mut env, "501").unwrap_err();
+    assert!(err.to_string().contains("wait refused"), "{err}");
+    let tail = &env.calls[env.calls.len() - 4..];
+    assert_eq!(tail, ["unload", "load", "wait", "wall open"]);
+}
+
+#[test]
+fn wall_that_cannot_open_keeps_the_first_error() {
+    let mut env = Fake::new(false, true, &["501"]);
+    env.load_fails = true;
+    env.wall_fails = true;
+    let err = install(&mut env, "501").unwrap_err();
+    assert!(err.to_string().contains("load refused"), "{err}");
+    assert!(!format!("{err:#}").contains("wall refused"), "{err:#}");
+}
+
+#[test]
+fn restart_that_works_leaves_the_wall() {
+    let mut env = Fake::new(false, true, &["501"]);
+    install(&mut env, "501").unwrap();
+    assert!(!env.calls.contains(&"wall open".to_string()));
+}
+
+#[test]
+fn failed_unload_leaves_the_wall() {
+    let mut env = Fake::new(false, true, &["501"]);
+    env.unload_fails = true;
+    assert!(install(&mut env, "501").is_err());
+    assert!(!env.calls.contains(&"load".to_string()));
+    assert!(!env.calls.contains(&"wall open".to_string()));
 }

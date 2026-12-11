@@ -110,6 +110,41 @@ pub(in crate::tunnel::service) fn wait_for_socket(
     anyhow::bail!("the service did not come up in {} s", limit.as_secs())
 }
 
+/// Calls `f` until it gives `true`, looking at most once per `step` for up to `limit`; the first look is at once.
+pub(in crate::tunnel::service) fn wait_until(
+    limit: Duration,
+    step: Duration,
+    mut f: impl FnMut() -> bool,
+) -> bool {
+    let end = Instant::now() + limit;
+    loop {
+        if f() {
+            return true;
+        }
+        if Instant::now() >= end {
+            return false;
+        }
+        std::thread::sleep(step);
+    }
+}
+
+/// Calls `f` up to `tries` times with `pause` between the calls; gives the first success or the last error.
+pub(in crate::tunnel::service) fn retry<T>(
+    tries: u32,
+    pause: Duration,
+    mut f: impl FnMut() -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let mut last = f();
+    for _ in 1..tries {
+        if last.is_ok() {
+            break;
+        }
+        std::thread::sleep(pause);
+        last = f();
+    }
+    last
+}
+
 #[cfg(test)]
 #[path = "sys_files_tests.rs"]
 mod tests;
