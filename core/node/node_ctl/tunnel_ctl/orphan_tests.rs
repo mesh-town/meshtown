@@ -141,6 +141,7 @@ fn harness<E: Elevate + 'static>(
         release_fails: Arc::default(),
         hold_fails: Arc::default(),
         answers: Arc::default(),
+        installed: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         log: log.clone(),
     };
     let dir = temp_dir(name);

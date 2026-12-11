@@ -75,6 +75,8 @@ pub(super) struct FakeLink {
     pub(super) hold_fails: Arc<Mutex<Option<String>>>,
     /// Whether the service answers with no session (`false` until a test sets it).
     pub(super) answers: Arc<AtomicBool>,
+    /// Whether the service is on the machine (`true` by default).
+    pub(super) installed: Arc<AtomicBool>,
     pub(super) log: Log,
 }
 
@@ -122,6 +124,10 @@ impl HelperLink for FakeLink {
 
     async fn answers(&self) -> bool {
         self.answers.load(Ordering::SeqCst)
+    }
+
+    async fn installed(&self) -> bool {
+        self.installed.load(Ordering::SeqCst)
     }
 
     async fn release(&self, _: &Session) -> anyhow::Result<Reply> {
@@ -262,6 +268,7 @@ impl Rig {
             release_fails: Arc::default(),
             hold_fails: Arc::default(),
             answers: Arc::default(),
+            installed: Arc::new(AtomicBool::new(true)),
             log: log.clone(),
         };
         let dir = temp_dir(name);

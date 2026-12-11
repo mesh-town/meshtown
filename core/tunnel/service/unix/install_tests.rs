@@ -25,6 +25,8 @@ struct Fake {
     root: bool,
     same: bool,
     loaded: bool,
+    /// Whether the file of the service is there.
+    unit_file: bool,
     users: Vec<String>,
     dns_fails: bool,
     exe: String,
@@ -39,6 +41,7 @@ impl Fake {
             root: true,
             same,
             loaded,
+            unit_file: true,
             users: users.iter().map(|u| u.to_string()).collect(),
             dns_fails: false,
             exe: "/Applications/meshtown".to_string(),
@@ -87,6 +90,9 @@ impl Env for Fake {
     }
     fn loaded(&mut self) -> anyhow::Result<bool> {
         Ok(self.loaded)
+    }
+    fn installed(&mut self, _: &str) -> anyhow::Result<bool> {
+        Ok(self.unit_file || self.loaded)
     }
     fn unload(&mut self) -> anyhow::Result<()> {
         self.note("unload")
@@ -207,6 +213,24 @@ fn uninstall_goes_on_when_dns_put_back_fails() {
 fn uninstall_not_root_asks_password() {
     let mut env = Fake::new(true, true, &["501"]);
     env.root = false;
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
+    assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
+}
+
+#[test]
+fn uninstall_not_root_without_service_asks_nothing() {
+    let mut env = Fake::new(true, false, &["501"]);
+    env.root = false;
+    env.unit_file = false;
+    uninstall_with(&mut env, PLIST, TOP).unwrap();
+    assert!(env.calls.is_empty(), "{:?}", env.calls);
+}
+
+#[test]
+fn uninstall_not_root_with_loaded_service_asks_password() {
+    let mut env = Fake::new(true, true, &["501"]);
+    env.root = false;
+    env.unit_file = false;
     uninstall_with(&mut env, PLIST, TOP).unwrap();
     assert_eq!(env.calls, ["admin tunnel-service uninstall"]);
 }

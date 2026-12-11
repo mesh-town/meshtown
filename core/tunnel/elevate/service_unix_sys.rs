@@ -116,6 +116,11 @@ impl Sys {
     }
 }
 
+/// Whether the service is on this machine: its file is there, or the daemon manager lists it.
+pub(crate) fn service_installed() -> bool {
+    Path::new(UNIT_FILE).exists() || daemon_loaded()
+}
+
 impl Machine for Sys {
     fn look(&mut self) -> (PipeOpen, ServiceState) {
         let peer = self.handle.block_on(peer());

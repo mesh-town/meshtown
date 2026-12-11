@@ -24,6 +24,10 @@ pub(crate) trait Env {
     /// Writes the file of the service the same way: root's, 0644.
     fn write_unit(&mut self, text: &str) -> anyhow::Result<()>;
     fn loaded(&mut self) -> anyhow::Result<bool>;
+    /// Whether the service is on this machine: its file is there, or the service manager knows it.
+    fn installed(&mut self, unit_file: &str) -> anyhow::Result<bool> {
+        Ok(std::path::Path::new(unit_file).exists() || self.loaded()?)
+    }
     /// Unloads the service; one that is not loaded is not an error.
     fn unload(&mut self) -> anyhow::Result<()>;
     fn load(&mut self) -> anyhow::Result<()>;
@@ -109,10 +113,10 @@ fn restart(env: &mut impl Env) -> anyhow::Result<()> {
 }
 
 /// Takes the service away: `unit_file` is the file of the service, `top` the folder above the data folders (see
-/// `secured_dirs`). Without root it asks for the password and runs itself again.
+/// `secured_dirs`). Without root it asks for the password and runs itself again, unless there is no service.
 pub(crate) fn uninstall_with(env: &mut impl Env, unit_file: &str, top: &str) -> anyhow::Result<()> {
     if !env.is_root() {
-        return env.ask_admin(&["tunnel-service".to_string(), "uninstall".to_string()]);
+        return ask_uninstall(env, unit_file);
     }
     env.unload()?;
     env.wall_open()?;
@@ -124,6 +128,14 @@ pub(crate) fn uninstall_with(env: &mut impl Env, unit_file: &str, top: &str) -> 
     }
     env.remove_empty_dir(&secured_dirs(DATA, top)[0])?;
     env.remove(SOCKET)
+}
+
+fn ask_uninstall(env: &mut impl Env, unit_file: &str) -> anyhow::Result<()> {
+    if !env.installed(unit_file)? {
+        println!("The tunnel service is not installed. Nothing to remove.");
+        return Ok(());
+    }
+    env.ask_admin(&["tunnel-service".to_string(), "uninstall".to_string()])
 }
 
 #[cfg(test)]

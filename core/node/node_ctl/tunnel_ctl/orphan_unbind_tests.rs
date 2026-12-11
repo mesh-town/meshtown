@@ -68,6 +68,7 @@ fn rig(name: &str, cancel_works: bool) -> Rig {
         release_fails: Arc::default(),
         hold_fails: Arc::default(),
         answers: Arc::default(),
+        installed: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         log: log.clone(),
     };
     let rebind = StuckRebind {

@@ -4,6 +4,8 @@ use std::time::Duration;
 
 use crate::node::start::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use crate::tunnel::elevate::service_installed;
 use crate::tunnel::elevate::service_ask;
 use crate::tunnel::guard::{physical_iface, GuardError};
 use crate::web_gui::ActionError;
@@ -29,6 +31,10 @@ pub(crate) trait HelperLink {
     /// any: by default there is nothing to lift and nothing is asked.
     async fn release(&self, _session: &Session) -> anyhow::Result<Reply> {
         Ok(idle_reply())
+    }
+    /// Whether the tunnel service is on this machine. Without it there is nothing to lift: by default it is there.
+    async fn installed(&self) -> bool {
+        true
     }
     /// Tells the tunnel service the new list and strictness while no tunnel runs; only the service keeps a
     /// protection, so by default nothing is asked.
@@ -140,6 +146,13 @@ impl HelperLink for ServiceLink {
 
     async fn answers(&self) -> bool {
         service_ask(Cmd::Status).await.is_ok()
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    async fn installed(&self) -> bool {
+        tokio::task::spawn_blocking(service_installed)
+            .await
+            .unwrap_or(true)
     }
 
     async fn hold(&self, apps: &[String], hold: bool) -> anyhow::Result<Reply> {
