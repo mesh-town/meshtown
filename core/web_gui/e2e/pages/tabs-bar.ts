@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export const SECTIONS = ['home', 'peers', 'domains', 'network', 'settings'] as const;
+export const SECTIONS = ['home', 'peers', 'domains', 'network', 'settings', 'about'] as const;
 export type Section = (typeof SECTIONS)[number];
 
 const EXPECT_SHOWN_TIMEOUT_MS = 2000;
@@ -12,11 +12,12 @@ export const TAB_NAMES: Record<Section, string> = {
   domains: 'Sites',
   network: 'Diagnostics',
   settings: 'Settings',
+  about: 'About',
 };
 
 /** Narrow screen (`max-width: 720px`): the rare sections hide under the "More ▾" button. */
 export const NARROW_MAX_WIDTH = 720;
-export const NARROW_MORE: readonly Section[] = ['network'];
+export const NARROW_MORE: readonly Section[] = ['network', 'about'];
 
 /** Tab strip (`role=tablist`) and navigation between page sections. */
 export class TabsBar {

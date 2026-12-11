@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// The page skeleton: the connection and identity strips, tabs, the header with the status line, six sections.
+// The page skeleton: the connection and identity strips, tabs, the header with the status line, seven sections.
 // All sections are mounted at once, visibility is `hidden`; the "section → component" dictionary is here
 // (`nav.ts` does not import `.vue`: it is loaded by the node project without the vue plugin).
 import { computed, inject } from "vue";
 import type { Component } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
+import AboutSection from "../about/AboutSection.vue";
 import AppsSection from "../apps/AppsSection.vue";
 import DomainsSection from "../domains/DomainsSection.vue";
 import HomeSection from "../home/HomeSection.vue";
@@ -39,6 +40,7 @@ const VIEWS: Record<SectionId, Component> = {
   domains: DomainsSection,
   network: DiagnosticsSection,
   settings: SettingsSection,
+  about: AboutSection,
 };
 
 const injected = inject(STORE_KEY);

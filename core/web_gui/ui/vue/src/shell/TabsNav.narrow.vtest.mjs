@@ -48,9 +48,9 @@ describe("TabsNav on a narrow screen", () => {
       const { nav } = setup({ active: "home" });
       await moreButton(nav).trigger("click");
       const items = nav.get("[role=menu]").findAll("[role=menuitem]");
-      expect(items.map((i) => i.text())).toEqual(["Diagnostics"]);
-      expect(items.map((i) => i.attributes("id"))).toEqual(["tab-network"]);
-      expect(items.map((i) => i.attributes("href"))).toEqual(["#network"]);
+      expect(items.map((i) => i.text())).toEqual(["Diagnostics", "About"]);
+      expect(items.map((i) => i.attributes("id"))).toEqual(["tab-network", "tab-about"]);
+      expect(items.map((i) => i.attributes("href"))).toEqual(["#network", "#about"]);
     });
 
     it("a second click on \"More\" closes it", async () => {
@@ -108,22 +108,23 @@ describe("TabsNav on a narrow screen", () => {
   });
 
   describe("in the phone app", () => {
-    it("there is no \"More\" button and no menu, the three tabs remain", () => {
+    it("the \"More\" menu holds only About, the three tabs remain", async () => {
       setUa("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile MeshTownApp/Android");
       const { nav } = setup({ active: "home" });
-      expect(moreButton(nav)).toBeUndefined();
-      expect(nav.find("[role=menu]").exists()).toBe(false);
+      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("More ▾");
+      await moreButton(nav).trigger("click");
+      expect(nav.findAll("[role=menuitem]").map((i) => i.text())).toEqual(["About"]);
       expect(tabLabels(nav)).toEqual(["Home", "Towns", "Settings"]);
     });
   });
 
   describe("the window is resized", () => {
-    it("growing to a wide window brings back the logo and all five tabs", async () => {
+    it("growing to a wide window brings back the logo and all six tabs", async () => {
       const { nav, media } = setup({ active: "home" });
       media.change(false);
       await nav.vm.$nextTick();
       expect(nav.find(".tabs-brand").exists()).toBe(true);
-      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Sites", "Diagnostics", "Settings"]);
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Sites", "Diagnostics", "Settings", "About"]);
       expect(moreButton(nav)).toBeUndefined();
     });
   });

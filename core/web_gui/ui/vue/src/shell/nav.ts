@@ -1,11 +1,11 @@
-/* Navigation: six sections, tab order and the address hash. */
+/* Navigation: seven sections, tab order and the address hash. */
 
 import { STEP_IDS } from "../home/wizard/wizard-steps.ts";
 import type { StepId } from "../home/wizard/wizard-steps.ts";
 import type { NetSub } from "./net-subs.ts";
-import { SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_HOME, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
+import { SHELL_TAB_ABOUT, SHELL_TAB_APPS, SHELL_TAB_DOMAINS, SHELL_TAB_HOME, SHELL_TAB_NETWORK, SHELL_TAB_PEERS, SHELL_TAB_SETTINGS } from "./shell-texts.ts";
 
-export type SectionId = "home" | "peers" | "apps" | "domains" | "network" | "settings";
+export type SectionId = "home" | "peers" | "apps" | "domains" | "network" | "settings" | "about";
 interface SectionView {
   id: SectionId;
   tab: string;
@@ -19,6 +19,7 @@ export const SECTION_VIEWS: SectionView[] = [
   { id: "domains", tab: SHELL_TAB_DOMAINS, title: SHELL_TAB_DOMAINS },
   { id: "network", tab: SHELL_TAB_NETWORK, title: SHELL_TAB_NETWORK },
   { id: "settings", tab: SHELL_TAB_SETTINGS, title: SHELL_TAB_SETTINGS },
+  { id: "about", tab: SHELL_TAB_ABOUT, title: SHELL_TAB_ABOUT },
 ];
 
 // Sections the phone app does not show.
@@ -77,7 +78,7 @@ export function openableSection(hash: string | null | undefined, inApp: boolean,
 }
 
 // Sections that live under the "More" menu on a narrow screen.
-export const NARROW_MORE: SectionId[] = ["network"];
+export const NARROW_MORE: SectionId[] = ["network", "about"];
 
 // Splits the tab list into the ordinary tabs and the ones under "More".
 export function splitTabs(views: SectionView[]): { main: SectionView[]; more: SectionView[] } {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import TabsNav from "./TabsNav.vue";
 
-const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings"];
+const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings", "About"];
 let wrapper;
 
 afterEach(() => {
@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("TabsNav", () => {
   describe("markup", () => {
-    it("a tablist with the network logo and five role=tab tabs in page order, the second is Networks", () => {
+    it("a tablist with the network logo and six role=tab tabs in page order, the second is Networks", () => {
       wrapper = mountNav({ active: "home" });
       expect(wrapper.get("[role=tablist]").get(".brand-name").text()).toBe("Mesh Town");
       expect(wrapper.findAll("[role=tab]").map((t) => t.text())).toEqual(NAMES);

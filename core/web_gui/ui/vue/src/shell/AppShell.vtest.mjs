@@ -10,7 +10,7 @@ import AppShell from "./AppShell.vue";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 
-const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings"];
+const NAMES = ["Home", "Towns", "Sites", "Diagnostics", "Settings", "About"];
 let mounted;
 
 beforeEach(() => {
@@ -28,11 +28,11 @@ afterEach(() => {
 
 describe("AppShell", () => {
   describe("tabs and panels", () => {
-    it("five role=tab tabs and five tabpanels named after the tabs, the second is Networks", async () => {
+    it("six role=tab tabs and six tabpanels named after the tabs, the second is Networks", async () => {
       const { wrapper } = await mountShell();
       expect(wrapper.findAll("#tabs [role=tab]").map((t) => t.text())).toEqual(NAMES);
       const panels = wrapper.findAll("[role=tabpanel][id^=sec-]");
-      expect(panels).toHaveLength(5);
+      expect(panels).toHaveLength(6);
       const labelled = panels.map((p) => wrapper.get("#" + p.attributes("aria-labelledby")).text());
       expect(labelled).toEqual(NAMES);
     });

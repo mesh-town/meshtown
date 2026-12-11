@@ -36,6 +36,7 @@ function writeDismissed(version: string): void {
 
 export function useUpdateCheck(state: Ref<NodeState | null>) {
   const fromGithub = ref<string | null>(null);
+  const checked = ref(false);
   const dismissedNow = ref<string | null>(null);
   const own = computed(() => state.value?.node.version ?? null);
   const latest = computed(() => newestVersion([fromGithub.value]));
@@ -45,6 +46,7 @@ export function useUpdateCheck(state: Ref<NodeState | null>) {
   async function refresh(): Promise<void> {
     const tag = await fetchLatestTag();
     fromGithub.value = parseVersion(tag) === null ? null : tag;
+    checked.value = true;
   }
 
   function dismiss(): void {
@@ -59,5 +61,5 @@ export function useUpdateCheck(state: Ref<NodeState | null>) {
     timer = setInterval(() => void refresh(), RECHECK_MS);
   });
   onUnmounted(() => clearInterval(timer));
-  return { own, newer, visible, dismiss };
+  return { own, latest, newer, checked, visible, dismiss, refresh };
 }
