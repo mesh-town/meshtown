@@ -33,8 +33,8 @@ async fn actor_serializes_enable_and_disable() {
             "spawn",
             "hold::false",
             "stop",
-            "rebind:none",
-            "release"
+            "release",
+            "rebind:none"
         ]
     );
 }

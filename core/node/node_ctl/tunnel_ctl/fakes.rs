@@ -312,3 +312,37 @@ impl Rig {
             .collect()
     }
 }
+
+/// A control whose restart to plain sockets never ends; the log is the one of the fake service.
+pub(super) fn stuck_ctl(
+    name: &str,
+) -> (
+    TunnelCtl<LoggedElevate, FakeLink, StuckRebind, FakeRoute>,
+    Log,
+) {
+    let log = Log::default();
+    let link = FakeLink {
+        current: Arc::new(Mutex::new(Some(running("en0")))),
+        reloaded: Arc::new(Mutex::new(Some(running("en0")))),
+        queued: Arc::default(),
+        stop_fails: Arc::default(),
+        release_fails: Arc::default(),
+        hold_fails: Arc::default(),
+        answers: Arc::default(),
+        installed: Arc::new(AtomicBool::new(true)),
+        log: log.clone(),
+    };
+    let dir = temp_dir(name);
+    let logged = LoggedElevate {
+        inner: Arc::new(FakeElevate::default()),
+        log: log.clone(),
+        state: crate::tunnel::launch::state_path(&dir),
+        restores: Arc::new(AtomicBool::new(true)),
+    };
+    let rebind = StuckRebind {
+        plain_calls: Arc::default(),
+    };
+    let route = FakeRoute::new(Ok("en0".into()));
+    let ctl = TunnelCtl::new(Arc::new(logged), link, rebind, route, dir, 1080);
+    (ctl, log)
+}
