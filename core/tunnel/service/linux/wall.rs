@@ -165,20 +165,24 @@ where
 {
     let rule = rule_for(hold, chosen);
     let first = run(&["-f", "-"], Some(&table_text_with(hold, dns, &rule)));
-    let refused = matches!(&first, Ok(r) if r.code != Some(0));
+    let refused = matches!(&first, Ok(Reply { code: Some(c), .. }) if *c != 0);
     if !refused || rule == ROOT_RULE {
         return close_result(first);
     }
-    if let Err(e) = close_result(first) {
-        tracing::warn!(
-            "nft did not accept the cgroup rule, so the protection does not block programs that run as root: {e:#}"
-        );
-    }
-    service::set(chosen, ROOT_RULE);
-    close_result(run(
+    let cause = close_result(first).err();
+    let second = close_result(run(
         &["-f", "-"],
         Some(&table_text_with(hold, dns, ROOT_RULE)),
-    ))
+    ));
+    if second.is_ok() {
+        service::set(chosen, ROOT_RULE);
+        if let Some(e) = cause {
+            tracing::warn!(
+                "nft did not accept the cgroup rule, so the protection does not block programs that run as root: {e:#}"
+            );
+        }
+    }
+    second
 }
 
 /// Takes the table away with `run`.

@@ -270,6 +270,34 @@ fn second_load_answer_is_the_result() {
         load_choosing(scripted(&calls, &[1, 1]), &hold(&["curl"]), None, &chosen).unwrap_err();
     assert!(err.to_string().contains("rejected"));
     assert_eq!(calls.borrow().len(), 2);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn failed_second_load_keeps_cgroup_choice() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let calls = std::cell::RefCell::new(Vec::new());
+    let result = load_choosing(scripted(&calls, &[1, 1]), &hold(&["curl"]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(calls.borrow().len(), 2);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
+}
+
+#[test]
+fn killed_nft_does_not_retry() {
+    let chosen = chosen_with(CGROUP_RULE);
+    let mut count = 0;
+    let run = |_: &[&str], _: Option<&str>| {
+        count += 1;
+        Ok(Reply {
+            code: None,
+            stderr: String::new(),
+        })
+    };
+    let result = load_choosing(run, &hold(&["curl"]), None, &chosen);
+    assert!(result.is_err());
+    assert_eq!(count, 1);
+    assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
 }
 
 #[test]

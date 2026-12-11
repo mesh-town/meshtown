@@ -43,3 +43,11 @@ fn v2_line_is_found_among_v1_lines() {
         Some("socket cgroupv2 level 2 \"system.slice/meshtown-tunnel.service\" accept")
     );
 }
+
+#[test]
+fn first_choice_is_stored() {
+    let m = Mutex::new(None);
+    let r = current(&m);
+    assert_eq!(r, ROOT_RULE);
+    assert_eq!(m.lock().unwrap().as_deref(), Some(ROOT_RULE));
+}
