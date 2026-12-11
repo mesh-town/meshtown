@@ -19,7 +19,7 @@ use crate::tunnel::state::remove_if_there;
 
 const LAUNCHCTL: &str = "/bin/launchctl";
 const WAIT: Duration = Duration::from_secs(15);
-const UNLOAD_WAIT: Duration = Duration::from_secs(10);
+const UNLOAD_WAIT: Duration = Duration::from_secs(25);
 const UNLOAD_STEP: Duration = Duration::from_millis(200);
 const LOAD_TRIES: u32 = 3;
 const LOAD_PAUSE: Duration = Duration::from_secs(1);
