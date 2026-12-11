@@ -80,14 +80,16 @@ pub fn kept_hashes(path: &Path) -> BTreeSet<String> {
     read(path).into_keys().collect()
 }
 
-/// Drops every record whose hash is not in `open` or that is older than the invite lifetime; an empty
-/// result removes the file. A failure is returned for the caller to log.
+/// Drops every record that is older than the invite lifetime, or whose hash is not in `open` and that
+/// was made before `now`. The caller reads `open` at `now`, so a record made at `now` or later can be
+/// missing from it and stays. An empty result removes the file. A failure is returned for the caller to log.
 pub fn prune(path: &Path, open: &BTreeSet<String>, now: u64) -> io::Result<()> {
     let _guard = locked();
     let mut records = read(path);
     let before = records.len();
     let fresh = |r: &KeptInvite| r.made_unix.saturating_add(INVITE_TTL_SECS) > now;
-    records.retain(|hash, r| open.contains(hash) && fresh(r));
+    let made_after_read = |r: &KeptInvite| r.made_unix >= now;
+    records.retain(|hash, r| fresh(r) && (open.contains(hash) || made_after_read(r)));
     match (records.is_empty(), records.len() == before) {
         (true, _) => remove(path),
         (false, true) => Ok(()),

@@ -138,6 +138,18 @@ async fn listing_prunes_used_invites() {
 }
 
 #[tokio::test]
+async fn listing_keeps_a_kept_invite_made_after_the_open_list_was_read() {
+    // given: a kept string made after the open list was read, so its invite is not in that list
+    let rig = setup(true).await;
+    rig.given_fresh_kept(H1);
+    // when
+    rig.when_listed(None).await.unwrap();
+    // then
+    let path = rig.kept.as_deref().unwrap();
+    assert_eq!(kept_hashes(path), BTreeSet::from([H1.to_string()]));
+}
+
+#[tokio::test]
 async fn text_is_given_only_for_own_open_kept_invite() {
     // given: our open kept invite, another admin's open kept one, and a kept one that is not open at all
     let rig = setup(true).await;
@@ -236,6 +248,11 @@ impl Rig {
         let dealt = crate::invite::Dealt::without_holders("invite-text".to_string());
         let path = self.kept.as_deref().unwrap();
         keep(path, hash, unix_now() - 60, &dealt).unwrap();
+    }
+
+    fn given_fresh_kept(&self, hash: &str) {
+        let dealt = crate::invite::Dealt::without_holders("invite-text".to_string());
+        keep(self.kept.as_deref().unwrap(), hash, unix_now() + 5, &dealt).unwrap();
     }
 
     fn verdicts(&self) -> Arc<Verdicts> {

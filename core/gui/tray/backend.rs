@@ -29,7 +29,12 @@ pub trait TrayBackend: Sync {
         if super::window_child::open_in_window(url) {
             return Ok(());
         }
-        self.open_url(url)
+        self.open_url(&self.browser_url(url))
+    }
+
+    /// The address for the browser: the permanent token of `url` is swapped for a one-time token, or removed.
+    fn browser_url(&self, url: &str) -> String {
+        super::browser_link::for_browser(url)
     }
 
     /// The tray quits: closes the desktop window.
