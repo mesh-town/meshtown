@@ -113,15 +113,40 @@ fn read_servers_in_takes_the_saved_copy() {
     let copy = DnsBackup::ResolvConf("nameserver 192.0.2.53\n".into());
     write_file(&dns, &copy).unwrap();
     let files = [conf.as_path(), conf.as_path()];
+    let net = dir.join("net");
+    std::fs::create_dir_all(net.join(super::super::HOLD_TUN)).unwrap();
+    let no_net = dir.join("no-net");
     assert_eq!(
-        read_servers_in(&files, &dns, true),
+        read_servers_in(&files, &dns, &net),
         Some(vec![ip("192.0.2.53")])
     );
     std::fs::remove_file(&dns).unwrap();
-    assert_eq!(read_servers_in(&files, &dns, true), None);
+    assert_eq!(read_servers_in(&files, &dns, &net), None);
     assert_eq!(
-        read_servers_in(&files, &dns, false),
+        read_servers_in(&files, &dns, &no_net),
         Some(vec![ip("10.0.0.1")])
     );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn read_servers_in_sees_hold_device() {
+    // given: a file with only 10.0.0.1, no saved copy, a fake /sys/class/net
+    let dir = std::env::temp_dir().join(format!("mt-resolvers-dev-{}", std::process::id()));
+    let net = dir.join("net");
+    std::fs::create_dir_all(&net).unwrap();
+    let conf = dir.join("resolv.conf");
+    std::fs::write(&conf, "nameserver 10.0.0.1\n").unwrap();
+    let dns = dir.join("dns");
+    let files = [conf.as_path()];
+    // when/then: no hold device, so 10.0.0.1 is the router
+    assert_eq!(
+        read_servers_in(&files, &dns, &net),
+        Some(vec![ip("10.0.0.1")])
+    );
+    // when/then: the hold device is present, so the file is the file of the tunnel
+    std::fs::create_dir(net.join(super::super::HOLD_TUN)).unwrap();
+    assert_eq!(read_servers_in(&files, &dns, &net), None);
     std::fs::remove_dir_all(&dir).unwrap();
 }

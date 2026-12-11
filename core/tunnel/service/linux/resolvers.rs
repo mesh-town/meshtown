@@ -67,8 +67,9 @@ pub(super) fn servers_with(
 fn read_servers_in(
     files: &[&std::path::Path],
     dns_file: &std::path::Path,
-    tunnel_up: bool,
+    sys_net: &std::path::Path,
 ) -> Option<Vec<IpAddr>> {
+    let tunnel_up = sys_net.join(super::HOLD_TUN).exists();
     let texts: Vec<Option<String>> = files
         .iter()
         .map(|f| std::fs::read_to_string(f).ok())
@@ -82,13 +83,10 @@ fn read_servers_in(
 pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
     use crate::tunnel::service::real::unix_files::DNS_FILE;
     let data = std::path::Path::new(crate::tunnel::service::proto::DATA);
-    let tunnel_up = std::path::Path::new("/sys/class/net")
-        .join(super::wall::HOLD_TUN)
-        .exists();
     read_servers_in(
         &FILES.map(std::path::Path::new),
         &data.join(DNS_FILE),
-        tunnel_up,
+        std::path::Path::new("/sys/class/net"),
     )
 }
 
