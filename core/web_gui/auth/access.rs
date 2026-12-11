@@ -53,13 +53,18 @@ pub(crate) fn lan_from(ip: Option<IpAddr>) -> Option<Ipv4Addr> {
 /// An interface address for the network's devices: the interface name and IPv4.
 pub(crate) type IfaceAddr = (String, Ipv4Addr);
 
-/// Pure selection: not loopback and passes `is_client_allowed(Localnet, ..)`; order — the default-route
+/// Interface name prefixes of tunnels: their addresses are not shown as the network's own.
+const TUNNEL_IFACE_PREFIXES: [&str; 3] = ["utun", "tun", "mthold"];
+
+/// Pure selection: not a tunnel interface, not loopback and passes `is_client_allowed(Localnet, ..)`; order — the default-route
 /// address (`default`) first, the rest by interface name (then by address), without repeats.
 pub(crate) fn lan_addrs_pick(all: Vec<IfaceAddr>, default: Option<Ipv4Addr>) -> Vec<IfaceAddr> {
     let mut kept: Vec<IfaceAddr> = all
         .into_iter()
-        .filter(|(_, ip)| {
-            !ip.is_loopback() && is_client_allowed(ListenAccess::Localnet, IpAddr::V4(*ip))
+        .filter(|(name, ip)| {
+            !TUNNEL_IFACE_PREFIXES.iter().any(|p| name.starts_with(p))
+                && !ip.is_loopback()
+                && is_client_allowed(ListenAccess::Localnet, IpAddr::V4(*ip))
         })
         .collect();
     kept.sort_by(|a, b| {

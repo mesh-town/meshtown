@@ -154,3 +154,22 @@ fn lan_pick_filters_and_orders_default_first() {
     );
     assert!(lan_addrs_pick(vec![], None).is_empty());
 }
+
+#[test]
+fn lan_addrs_pick_skips_tunnel_interfaces() {
+    let ip = |a, b, c, d| Ipv4Addr::new(a, b, c, d);
+    let all = vec![
+        ("utun4".to_string(), ip(10, 0, 0, 2)),
+        ("tun0".to_string(), ip(10, 0, 0, 3)),
+        ("mthold0".to_string(), ip(10, 0, 0, 4)),
+        ("en0".to_string(), ip(192, 168, 1, 5)),
+        ("wg0".to_string(), ip(100, 64, 0, 2)),
+    ];
+    let names = |v: Vec<IfaceAddr>| v.into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+    assert_eq!(names(lan_addrs_pick(all.clone(), None)), ["en0"]);
+    assert_eq!(
+        names(lan_addrs_pick(all, Some(ip(10, 0, 0, 2)))),
+        ["en0"],
+        "a default equal to the tunnel address is not put first"
+    );
+}
