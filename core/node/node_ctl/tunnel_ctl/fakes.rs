@@ -320,6 +320,16 @@ pub(super) fn stuck_ctl(
     TunnelCtl<LoggedElevate, FakeLink, StuckRebind, FakeRoute>,
     Log,
 ) {
+    let rebind = StuckRebind {
+        plain_calls: Arc::default(),
+    };
+    ctl_with(name, rebind)
+}
+
+fn ctl_with<R: Rebind>(
+    name: &str,
+    rebind: R,
+) -> (TunnelCtl<LoggedElevate, FakeLink, R, FakeRoute>, Log) {
     let log = Log::default();
     let link = FakeLink {
         current: Arc::new(Mutex::new(Some(running("en0")))),
@@ -339,10 +349,34 @@ pub(super) fn stuck_ctl(
         state: crate::tunnel::launch::state_path(&dir),
         restores: Arc::new(AtomicBool::new(true)),
     };
-    let rebind = StuckRebind {
-        plain_calls: Arc::default(),
-    };
     let route = FakeRoute::new(Ok("en0".into()));
     let ctl = TunnelCtl::new(Arc::new(logged), link, rebind, route, dir, 1080);
     (ctl, log)
+}
+
+/// A rebinding whose restart to plain sockets (`None`) waits until `gate` is opened.
+#[derive(Clone)]
+pub(super) struct GatedRebind {
+    pub(super) gate: Arc<tokio::sync::Notify>,
+}
+
+impl Rebind for GatedRebind {
+    async fn rebind(&self, iface: Option<&str>) -> bool {
+        if iface.is_none() {
+            self.gate.notified().await;
+        }
+        true
+    }
+}
+
+/// A control whose restart to plain sockets ends only when the returned gate is opened.
+pub(super) fn gated_ctl(
+    name: &str,
+) -> (
+    TunnelCtl<LoggedElevate, FakeLink, GatedRebind, FakeRoute>,
+    Arc<tokio::sync::Notify>,
+) {
+    let gate = Arc::new(tokio::sync::Notify::new());
+    let rebind = GatedRebind { gate: gate.clone() };
+    (ctl_with(name, rebind).0, gate)
 }

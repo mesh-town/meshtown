@@ -256,6 +256,27 @@ mod restart_pending_after_a_restart {
         assert_eq!(body["restart_pending"], json!(["socks.access"]));
     }
 
+    #[tokio::test]
+    async fn get_config_reports_a_pinned_field_after_a_save() {
+        // given: a start flag pinned `exit.enabled`
+        let node = SnapNode::new(Default::default());
+        let f = setup_main_only(&node);
+        f.host.main_slot().config.lock().unwrap().cli_override_paths = vec!["exit.enabled"];
+        let (_, doc) = f.when_get().await;
+        let now = doc["config"]["exit"]["enabled"].as_bool().unwrap();
+        // when
+        let (status, _) = f.when_put("main", json!({"exit": {"enabled": !now}})).await;
+        let (_, body) = f.when_get().await;
+        let (_, state) = send(&f.router, Method::GET, "/api/state", "").await;
+        // then
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["pinned_by_flag"][0]["path"], "exit.enabled");
+        assert!(!state["restart_pending"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("exit.enabled")));
+    }
+
     fn set_boot(node: &SnapNode, id: &str) {
         node.snapshot.lock().unwrap().boot_id = id.to_string();
     }

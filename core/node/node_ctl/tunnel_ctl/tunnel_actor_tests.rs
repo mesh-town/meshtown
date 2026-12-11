@@ -186,3 +186,56 @@ async fn proxy_off_stops_tunnel() {
     assert!(rig.events().contains(&"stop".to_string()));
     assert_eq!(rig.events().last().unwrap(), "rebind:none");
 }
+
+#[tokio::test(start_paused = true)]
+async fn handle_says_starting_while_the_on_wish_waits_behind_the_stop() {
+    let (ctl, gate) = super::fakes::gated_ctl("starting-behind-stop");
+    let ctl = Arc::new(ctl);
+    let (handle, run) = actor(ctl.clone(), false);
+    crate::node::output::spawn(run);
+    handle.wish(true);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(matches!(handle.status(), TunnelStatus::On { .. }));
+    handle.wish(false);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(handle.status(), TunnelStatus::Off, "the stop is blocked");
+    handle.wish(true);
+    assert_eq!(handle.status(), TunnelStatus::Starting);
+    assert_eq!(ctl.status(), TunnelStatus::Off);
+    gate.notify_one();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(matches!(handle.status(), TunnelStatus::On { .. }));
+}
+
+#[tokio::test(start_paused = true)]
+async fn handle_says_off_when_no_wish_waits() {
+    let (ctl, gate) = super::fakes::gated_ctl("off-no-wish");
+    let ctl = Arc::new(ctl);
+    let (handle, run) = actor(ctl.clone(), false);
+    crate::node::output::spawn(run);
+    handle.wish(false);
+    gate.notify_one();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(handle.status(), TunnelStatus::Off, "only an off wish");
+    handle.wish(true);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    handle.wish(false);
+    gate.notify_one();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(handle.status(), TunnelStatus::Off, "the on wish was done");
+}
+
+#[tokio::test(start_paused = true)]
+async fn handle_status_follows_the_newest_wish() {
+    let (ctl, _gate) = super::fakes::gated_ctl("newest-wish");
+    let ctl = Arc::new(ctl);
+    let (handle, run) = actor(ctl.clone(), false);
+    crate::node::output::spawn(run);
+    handle.wish(true);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    handle.wish(false);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    handle.wish(true);
+    handle.wish(false);
+    assert_eq!(handle.status(), TunnelStatus::Off);
+}

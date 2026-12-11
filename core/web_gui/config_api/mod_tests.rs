@@ -279,6 +279,10 @@ mod put_golden_tests;
 mod put_lockout_tests;
 
 #[cfg(test)]
+#[path = "put_pinned_tests.rs"]
+mod put_pinned_tests;
+
+#[cfg(test)]
 #[path = "put_reapply_tests.rs"]
 mod put_reapply_tests;
 

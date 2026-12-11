@@ -198,6 +198,11 @@ impl Elevate for ServiceStart {
     fn cancel_prompt(&self) -> bool {
         super::linux::cancel_prompt()
     }
+
+    #[cfg(target_os = "macos")]
+    fn cancel_prompt(&self) -> bool {
+        super::macos_prompt::cancel_prompt()
+    }
 }
 
 #[cfg(windows)]

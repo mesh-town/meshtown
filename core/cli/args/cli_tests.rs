@@ -249,3 +249,23 @@ fn cli_parses_vpn_and_tunnel_alias() {
         ));
     }
 }
+
+/// The hidden window command takes only `--update`: the node cannot hand it a program to run as root.
+#[cfg(all(feature = "tunnel", target_os = "macos"))]
+#[test]
+fn tunnel_prompt_takes_only_update() {
+    let parse = |args: &[&str]| {
+        let mut line = vec!["meshtown"];
+        line.extend_from_slice(args);
+        Cli::command().try_get_matches_from(to_os(&line))
+    };
+    let m = parse(&["tunnel-prompt", "--update"]).expect("--update parses");
+    let cli = Cli::from_arg_matches(&m).expect("parse");
+    assert!(matches!(
+        cli.command,
+        CliCommand::TunnelPrompt { update: true }
+    ));
+    assert!(parse(&["tunnel-prompt"]).is_ok());
+    assert!(parse(&["tunnel-prompt", "--program", "/bin/sh"]).is_err());
+    assert!(parse(&["tunnel-prompt", "/bin/sh"]).is_err());
+}
