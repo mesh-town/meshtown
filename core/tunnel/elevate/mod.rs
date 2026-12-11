@@ -9,6 +9,8 @@ mod linux;
 mod macos;
 #[cfg(target_os = "macos")]
 mod macos_auth;
+#[cfg(unix)]
+mod prompt_child;
 mod service;
 #[cfg(windows)]
 mod service_sys;
@@ -53,6 +55,9 @@ mod late_tests;
 #[cfg(test)]
 #[path = "linux_tests.rs"]
 mod linux_tests;
+#[cfg(all(test, unix))]
+#[path = "prompt_child_tests.rs"]
+mod prompt_child_tests;
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod service_tests;
