@@ -24,6 +24,9 @@ use crate::tunnel::service::session::{Runner, Sessions};
 /// The file of the data directory with the users of the service, one uid to a line.
 const USERS_FILE: &str = "users";
 
+/// Tells the uid and the pid of the process at the other end of a connection.
+type Peer = fn(&UnixStream) -> Option<(u32, u32)>;
+
 /// The service: puts back what a service that died left, takes connections until a signal, then takes the
 /// tunnel down.
 pub(crate) async fn run() -> anyhow::Result<()> {
@@ -35,7 +38,14 @@ pub(crate) async fn run() -> anyhow::Result<()> {
     sessions.resume();
     let stop = CancellationToken::new();
     crate::node::output::spawn(stop_on_signal(stop.clone()));
-    accept_loop(listener, PathBuf::from(DATA), sessions.clone(), stop).await;
+    accept_loop(
+        listener,
+        PathBuf::from(DATA),
+        sessions.clone(),
+        stop,
+        sys::peer,
+    )
+    .await;
     sessions.shutdown().await;
     match crate::node::output::spawn_blocking(real::stop_held).await {
         Ok(Ok(())) => {}
@@ -55,6 +65,7 @@ async fn accept_loop<R: Runner>(
     data: PathBuf,
     sessions: Arc<Sessions<R>>,
     stop: CancellationToken,
+    peer: Peer,
 ) {
     loop {
         let accepted = tokio::select! {
@@ -63,7 +74,7 @@ async fn accept_loop<R: Runner>(
         };
         match accepted {
             Ok((stream, _)) => {
-                crate::node::output::spawn(serve(stream, data.clone(), sessions.clone()));
+                crate::node::output::spawn(serve(stream, data.clone(), sessions.clone(), peer));
             }
             Err(e) => {
                 tracing::warn!("the connection failed: {e}");
@@ -74,8 +85,13 @@ async fn accept_loop<R: Runner>(
 }
 
 /// One connection: a user who is let in is served, any other is told so.
-async fn serve<R: Runner>(mut stream: UnixStream, data: PathBuf, sessions: Arc<Sessions<R>>) {
-    let Some((uid, pid)) = sys::peer(&stream) else {
+async fn serve<R: Runner>(
+    mut stream: UnixStream,
+    data: PathBuf,
+    sessions: Arc<Sessions<R>>,
+    peer: Peer,
+) {
+    let Some((uid, pid)) = peer(&stream) else {
         return;
     };
     if !admits(uid, &read_users(&data)) {
