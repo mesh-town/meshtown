@@ -17,6 +17,10 @@ use crate::config::config_file::{self, fields, FileReport, RunConfig, Settings, 
 use super::autostart::{autostart_view, fill_autostart};
 use super::support::{field_entry, get_path, json_response, tunnel_reason};
 
+/// Explains a field that a start flag overrides: the file keeps the value, the running node does not use it.
+pub(super) const PINNED_TEXT: &str =
+    "saved to the file; the start flag overrides it until Mesh Town starts without the flag";
+
 pub struct ConfigState {
     pub file: Option<Arc<dyn SettingsFile>>, // settings file; None — the node runs without a file
     pub secret: NodeSecret,                  // node secret, written to the file on every save
@@ -146,15 +150,42 @@ impl ConfigState {
         })
     }
 
+    /// Restart-bound paths not pinned by a start flag whose saved value differs from the value at start.
     pub(crate) fn pending_restart_paths(&self) -> Vec<&'static str> {
+        let restart_paths = fields::restart_paths();
+        self.changed_since_start(|p| {
+            restart_paths.contains(&p) && !self.cli_override_paths.contains(&p)
+        })
+    }
+
+    /// Paths pinned by a start flag whose saved value differs from the value at start.
+    pub(crate) fn pinned_by_flag_paths(&self) -> Vec<&'static str> {
+        self.changed_since_start(|p| self.cli_override_paths.contains(&p))
+    }
+
+    /// The `pinned_by_flag` list of an answer: each path with the text that explains it.
+    pub(crate) fn pinned_by_flag_entries(&self) -> Vec<Value> {
+        self.pinned_by_flag_paths()
+            .into_iter()
+            .map(|p| field_entry(p, PINNED_TEXT))
+            .collect()
+    }
+
+    fn changed_since_start(&self, keep: impl Fn(&'static str) -> bool) -> Vec<&'static str> {
         let cur = self.config_doc_of(&self.file_settings);
         let boot = self.config_doc_of(&self.boot_file_settings);
-        let restart_paths = fields::restart_paths();
+        self.flag_aware_paths()
+            .into_iter()
+            .filter(|&p| keep(p))
+            .filter(|&p| get_path(&cur, p) != get_path(&boot, p))
+            .collect()
+    }
+
+    /// Editable paths, without `socks.*` when a start flag turned the proxy off (these cannot wait for a restart).
+    fn flag_aware_paths(&self) -> Vec<&'static str> {
         fields::editable_paths()
             .into_iter()
-            .filter(|&p| restart_paths.contains(&p) || self.cli_override_paths.contains(&p))
             .filter(|&p| !(self.proxy_off_by_flag && p.starts_with("socks.")))
-            .filter(|&p| get_path(&cur, p) != get_path(&boot, p))
             .collect()
     }
 
@@ -185,6 +216,7 @@ impl ConfigState {
             "read_only": self.read_only_list(),
             "restart_fields": fields::restart_paths(),
             "restart_pending": self.pending_restart_paths(),
+            "pinned_by_flag": self.pinned_by_flag_entries(),
             "proxy_off": self.proxy_off_by_flag,
             "cli_overrides": self.cli_override_paths,
             "file": self.file_block(),

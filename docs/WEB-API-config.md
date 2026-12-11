@@ -68,6 +68,10 @@ town in this node's list:
 - `proxy_off` — `true` when the person started the node with `--no-socks` and the node runs without the proxy.
   A saved `socks.*` field then takes effect at the next start with the proxy, not at a restart. So
   `restart_pending` does not list such fields. Always `false` for an added town.
+- `pinned_by_flag` — a list of `{"path", "message"}`. It names each field from `cli_overrides` whose saved value
+  differs from the value at start. The message is "saved to the file; the start flag overrides it until Mesh Town
+  starts without the flag". `restart_pending` does not list such a field, because a restart with the flag does not
+  apply the saved value. The key is always present. The list is empty when there is nothing to report.
 - `cli_overrides` — fields that the launch flags override (for example, `["socks.port"]`). The command line has
   priority over the file for each field, not for the whole document. The file's other fields stay valid.
 
@@ -145,6 +149,8 @@ Success, 200:
 - `changed` — the fields that the node changed (after it ignores `read_only`).
 - `restart_pending` — the changed fields that wait for a restart. An empty list means that the node applied
   everything at once.
+- `pinned_by_flag` — the same list as in `GET /api/config` (section 1.6). It is always present, and empty when
+  nothing is pinned and changed.
 - `proxy_off` — the same flag as in `GET /api/config` (section 1.6).
 - The response always contains the full document. The page redraws the form from this document. The page does
   not assume that the node has already applied a value.
