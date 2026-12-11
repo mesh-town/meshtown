@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use super::actor::actor;
-use super::fakes::Rig;
+use super::fakes::{stuck_ctl, Rig};
 use super::links::Session;
 use super::TunnelStatus;
 use crate::tunnel::elevate::{ElevateError, FakeElevate};
@@ -82,8 +82,20 @@ async fn off_releases_after_confirmed_stop() {
     rig.ctl.enable().await;
     off(&rig);
     rig.ctl.disable().await;
-    assert_eq!(&rig.events()[3..], ["stop", "rebind:none", "release"]);
+    assert_eq!(&rig.events()[3..], ["stop", "release", "rebind:none"]);
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+}
+
+#[tokio::test(start_paused = true)]
+async fn off_releases_before_sockets_are_plain() {
+    let (ctl, log) = stuck_ctl("off-before-plain");
+    ctl.set_hold(true);
+    ctl.enable().await;
+    ctl.shared.set_wish(false);
+    let done = tokio::time::timeout(std::time::Duration::from_secs(5), ctl.disable()).await;
+    assert!(done.is_err(), "the restart to plain sockets never ends");
+    assert!(log.lock().unwrap().contains(&"release".to_string()));
+    assert_eq!(ctl.status(), TunnelStatus::Off);
 }
 
 #[tokio::test(start_paused = true)]
@@ -193,7 +205,7 @@ async fn tick_retry_after_off_releases() {
     remove_state_file(&rig);
     rig.ctl.tick().await;
     let events = rig.events();
-    assert_eq!(events.last().unwrap(), "release", "{events:?}");
+    assert_eq!(events[events.len() - 2], "release", "{events:?}");
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
 }
 
@@ -292,8 +304,9 @@ async fn offline_note_once_and_not_when_off() {
     off(&rig);
     rig.ctl.fail("x".into()).await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Error("x".into()));
+    let events = rig.events();
     assert_eq!(
-        rig.events().last().unwrap(),
+        events[events.len() - 2],
         "release",
         "{:?}",
         rig.events()
@@ -311,8 +324,9 @@ async fn release_error_then_off_clears() {
     rig.link.release_fails.store(false, Ordering::SeqCst);
     rig.ctl.disable().await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+    let events = rig.events();
     assert_eq!(
-        rig.events().last().unwrap(),
+        events[events.len() - 2],
         "release",
         "{:?}",
         rig.events()
@@ -351,8 +365,9 @@ async fn tick_retries_failed_release_and_clears_error() {
     rig.link.release_fails.store(false, Ordering::SeqCst);
     rig.ctl.tick().await;
     assert_eq!(rig.ctl.status(), TunnelStatus::Off);
+    let events = rig.events();
     assert_eq!(
-        rig.events().last().unwrap(),
+        events.last().unwrap(),
         "release",
         "{:?}",
         rig.events()

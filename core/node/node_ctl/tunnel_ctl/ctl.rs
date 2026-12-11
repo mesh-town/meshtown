@@ -202,8 +202,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         };
         match outcome {
             Halt::Gone => {
-                self.unbind(on_gone).await;
+                let wished = self.mark_unbound(on_gone);
                 self.lift_protection(session_of).await;
+                self.plain_sockets(wished).await;
             }
             Halt::Crashed => self.unbind(TunnelStatus::NeedsRepair).await,
             Halt::Held => self.hold(why.to_string()),
@@ -215,13 +216,21 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     /// A wish for "off" that comes while the sockets are being made plain ends the wait for that (the restarts
     /// already asked for go on by themselves), so the status never waits behind the restart.
     pub(super) async fn unbind(&self, status: TunnelStatus) {
-        let wished = {
-            let mut inner = self.lock();
-            inner.session = None;
-            self.shared.set_hold_error(None);
-            self.put(&mut inner, status);
-            self.wished()
-        };
+        let wished = self.mark_unbound(status);
+        self.plain_sockets(wished).await;
+    }
+
+    /// Drops the session and sets the status at once. Returns whether the tunnel is wished.
+    pub(super) fn mark_unbound(&self, status: TunnelStatus) -> bool {
+        let mut inner = self.lock();
+        inner.session = None;
+        self.shared.set_hold_error(None);
+        self.put(&mut inner, status);
+        self.wished()
+    }
+
+    /// Restarts the slots on plain sockets. A wish for "off" ends the wait when `wished` was true.
+    pub(super) async fn plain_sockets(&self, wished: bool) {
         match wished {
             true => {
                 tokio::select! {
