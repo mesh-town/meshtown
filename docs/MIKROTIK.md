@@ -158,5 +158,5 @@ The directory from the "Storage" section stays, so the node keeps its identity a
 - The node runs inside a container as the console node. It has no tray icon. You do all work on the page.
 - You can open the page only at its page address (see above). Do not make the page available on the internet.
 - Memory and disk use depend on the model; slow flash storage makes the first unpacking slow.
-- The image supports ARM64, 32-bit ARM (ARMv7) and x86_64. A model with a MIPS CPU cannot run containers. Instead, use a computer or another router in the same local network (for OpenWrt and Keenetic, see [INSTALL.md](INSTALL.md#routers)).
+- The image supports ARM64, 32-bit ARM (ARMv7) and x86_64. The 32-bit ARM image (`-arm`) exists only in releases that have the ARMv7 build. A model with a MIPS CPU cannot run containers. Instead, use a computer or another router in the same local network (for OpenWrt and Keenetic, see [INSTALL.md](INSTALL.md#routers)).
 - General program limits: [LIMITATIONS.md](LIMITATIONS.md).
