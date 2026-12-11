@@ -87,7 +87,10 @@ test_existing_repo_gets_empty_folders() {
   : > "$tmp/out/repo/config"
   "$here/flatpak_repo.sh" update "$tmp/out/repo" "$tmp/x.flatpak" --key "$tmp/key.asc" > /dev/null
   ! grep -q '^ostree ' "$CALLS" || fail "ostree called for an existing repository"
-  [ -d "$tmp/out/repo/refs/remotes" ] && [ -d "$tmp/out/repo/tmp" ] || fail "empty folders are not restored"
+  local d
+  for d in refs/heads refs/remotes refs/mirrors tmp state extensions objects; do
+    [ -d "$tmp/out/repo/$d" ] || fail "empty folder $d is not restored"
+  done
 }
 
 test_empty_dir_refuses() {
