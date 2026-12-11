@@ -189,3 +189,46 @@ fn about_click_without_a_page_stays_silent() {
     assert!(OPENED.lock().unwrap().is_empty());
     assert!(node_rx.try_recv().is_err());
 }
+
+static SWAPPED_OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// A backend whose browser address differs from the page address.
+struct SwappingTray;
+static SWAPPING: SwappingTray = SwappingTray;
+
+impl TrayBackend for SwappingTray {
+    fn run(&self, _core: Core) -> ! {
+        unreachable!("tests never start the event loop")
+    }
+    fn wake(&self) {}
+    fn open_url(&self, url: &str) -> Result<(), String> {
+        SWAPPED_OPENED.lock().unwrap().push(url.to_string());
+        Ok(())
+    }
+    fn browser_url(&self, _url: &str) -> String {
+        "http://127.0.0.1:9/swapped".to_string()
+    }
+    fn copy_to_clipboard(&self, _text: &str) -> Result<(), &'static str> {
+        Ok(())
+    }
+    fn notify(&self, _title: &str, _body: &str) -> Result<(), &'static str> {
+        Ok(())
+    }
+}
+
+// The window branch has no test: the window is a child process of the whole program.
+#[test]
+fn open_page_without_a_window_opens_the_swapped_link() {
+    let (node_tx, _node_rx) = tokio::sync::mpsc::unbounded_channel();
+    let (tx, mut core) = channel(
+        crate::gui::tray::app::quit::QuitSignal::new(),
+        || Some("http://127.0.0.1:1/?token=PERMANENT".to_string()),
+        node_tx,
+        &SWAPPING,
+    );
+    SWAPPED_OPENED.lock().unwrap().clear();
+    tx.send(TrayCmd::Menu("add".to_string()));
+    assert_eq!(core.drain_commands(), None);
+    let opened = SWAPPED_OPENED.lock().unwrap().clone();
+    assert_eq!(opened, vec!["http://127.0.0.1:9/swapped".to_string()]);
+}
