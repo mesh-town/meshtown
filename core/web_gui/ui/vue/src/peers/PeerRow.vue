@@ -11,7 +11,7 @@ import { managedFacts, menuItems, rowDecor } from "../members/members-view.ts";
 import { PEERS_DETAILS, PEERS_TRAFFIC_TITLE } from "./peers-texts.ts";
 import { peerTrafficText } from "./traffic-view.ts";
 import { invitedAsText, PEERS_ADMIN_BADGE, PEERS_CHOSEN_OK, PEERS_EDIT, PEERS_OLDER, PEERS_OVERLOADED_BADGE, PEERS_REFUSED, PEERS_YOU_PREFIX, peersChosenDownText } from "./peers-texts.ts";
-import { countryCell, olderMark, olderTitle, peerAction, overloadTitle, peerDotClass, peerMetaText, versionText } from "./peers-view.ts";
+import { countryCell, olderMark, olderTitle, peerAction, overloadTitle, peerDotClass, peerDotTitle, peerMetaText, versionText } from "./peers-view.ts";
 
 const props = defineProps<{ peer: PeerInfo; state: NodeState; chosen: string[]; member?: MemberRow | null; me?: string; list?: MembersReply | null }>();
 const emit = defineEmits<{ (e: "exit-via", idFull: string): void; (e: "member-pick", key: string, idFull: string): void }>();
@@ -22,6 +22,7 @@ function onRename(e: Event): void {
   emit("member-pick", "rename", props.peer.id_full);
 }
 
+const clients = computed(() => props.state.exit?.clients || []);
 const decor = computed(() => rowDecor(props.peer, props.member, props.me || ""));
 const items = computed(() => (props.member ? menuItems(props.member, managedFacts(props.state.network, props.list, props.me || "")) : []));
 const action = computed(() => peerAction(props.peer, props.chosen, !!(props.member && props.member.blocked_by_me)));
@@ -37,7 +38,7 @@ const rowTitle = computed(() => (props.peer.self && props.state.node.id_full) ||
 
 <template>
   <li class="peer-row peer-cols" :class="{ 'peer-self': peer.self }" :title="rowTitle">
-    <span class="dot" :class="peerDotClass(peer)" aria-hidden="true"></span>
+    <span class="dot" :class="peerDotClass(peer, chosen, clients)" :title="peerDotTitle(peer, chosen, clients) || undefined" aria-hidden="true"></span>
     <span class="peer-who"><span class="peer-name">{{ peer.self ? PEERS_YOU_PREFIX : "" }}{{ name }}</span><span v-if="isAdmin" class="peer-badge badge-admin">{{ PEERS_ADMIN_BADGE }}</span><span v-if="busyTitle" class="peer-badge badge-busy" :title="busyTitle">{{ PEERS_OVERLOADED_BADGE }}</span><span v-if="decor.badge" class="peer-badge" :class="'badge-' + decor.badge.tone">{{ decor.badge.text }}</span> <span v-if="countryCell(peer)" class="peer-country">{{ countryCell(peer) }}</span> <span v-if="olderMark(peer, state)" class="peer-older" :title="olderTitle(peer, state)">{{ PEERS_OLDER }}</span><span v-if="invitedAs" class="peer-invited-as">{{ invitedAs }}</span>
       <details v-if="hasDetails" class="peer-details"><summary>{{ PEERS_DETAILS }}</summary><span v-if="peer.id" class="peer-code mono">{{ peer.id }}</span> <span v-if="versionText(peer)" class="peer-version">{{ versionText(peer) }}</span> <span v-if="trafficText" class="peer-line peer-traffic" :title="PEERS_TRAFFIC_TITLE">{{ trafficText }}</span></details></span>
     <span class="peer-meta">{{ meta }}<span v-for="line in decor.lines" :key="line" class="peer-line">{{ line }}</span></span>

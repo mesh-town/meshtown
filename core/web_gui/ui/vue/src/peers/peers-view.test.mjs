@@ -12,6 +12,7 @@ import {
   olderTitle,
   orderedPeers,
   peerAction,
+  peerDotClass,
   peerMetaText,
   versionText,
 } from "./peers-view.ts";
@@ -222,5 +223,26 @@ describe("olderMark and olderTitle", () => {
       assert.equal(olderMark(OLD, { ...STATE_V, node: {} }), false);
       assert.equal(olderMark(OLD, { ...STATE_V, node: { version: null } }), false);
     });
+  });
+});
+
+describe("peerDotClass exit colour", () => {
+  const X = "X".repeat(64);
+  const Y = "Y".repeat(64);
+  const peer = (id_full, over = {}) => ({ self: false, online: true, overloaded: null, id_full, ...over });
+  it("own exit online is exit-coloured", () => {
+    assert.equal(peerDotClass(peer(X), [X], [Y]), "dot-exit");
+  });
+  it("own exit offline is red", () => {
+    assert.equal(peerDotClass(peer(X, { online: false }), [X], []), "dot-red");
+  });
+  it("client online has its own colour, not the exit colour", () => {
+    assert.equal(peerDotClass(peer(Y), [X], [Y]), "dot-client");
+  });
+  it("client offline is grey", () => {
+    assert.equal(peerDotClass(peer(Y, { online: false }), [], [Y]), "dot-grey");
+  });
+  it("overloaded exit stays orange", () => {
+    assert.equal(peerDotClass(peer(X, { overloaded: "limit" }), [X], []), "dot-orange");
   });
 });
