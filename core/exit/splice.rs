@@ -67,6 +67,7 @@ pub(crate) async fn splice_windowed(
     // The trait is needed for shutdown on the TCP half and on the sending half of the stream.
     use tokio::io::AsyncWriteExt;
 
+    crate::node::tcp_tune::limit_unsent(&tcp);
     let (mut tcp_read, tcp_write) = tcp.into_split();
     let (to_tcp, to_quic) = (Progress::default(), Progress::default());
     let mut tcp_write = Counted::new(tcp_write, to_tcp.clone());
