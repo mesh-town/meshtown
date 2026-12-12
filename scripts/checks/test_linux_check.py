@@ -48,5 +48,34 @@ class LinuxCheckFingerprintTests(unittest.TestCase):
             self.assertEqual(self.left(t), ["meshtown-core-0a1b", "tokio-4e5f", "tun2proxy-2c3d"], t)
 
 
+class LinuxCheckTestsStepTests(unittest.TestCase):
+    def shell_line(self, **extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "fake-container"
+            fake.write_text('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done >"$OUT"\n')
+            fake.chmod(0o755)
+            out = Path(tmp) / "args"
+            env = dict(os.environ, LINUX_CHECK_DIR=str(Path(tmp) / "c"), CONTAINER=str(fake), OUT=str(out))
+            env.pop("LINUX_CHECK_TESTS", None)
+            env.update(extra)
+            done = subprocess.run(["sh", str(SCRIPT)], env=env, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return out.read_text()
+
+    def test_default_filter_runs_cargo_test(self):
+        line = self.shell_line()
+        self.assertIn("cargo test --locked", line)
+        self.assertIn("limit_unsent_sets_notsent_lowat", line)
+
+    def test_empty_filter_skips_tests(self):
+        self.assertNotIn("cargo test", self.shell_line(LINUX_CHECK_TESTS=""))
+
+    def test_given_filter_is_in_the_command(self):
+        line = self.shell_line(LINUX_CHECK_TESTS="my_filter_x")
+        self.assertIn("cargo test --locked", line)
+        self.assertIn("-- my_filter_x", line)
+        self.assertNotIn("limit_unsent", line)
+
+
 if __name__ == "__main__":
     unittest.main()
