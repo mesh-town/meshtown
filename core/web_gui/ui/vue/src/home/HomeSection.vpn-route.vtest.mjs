@@ -1,7 +1,7 @@
 /* "Overview" with the VPN on: the state panel names the apps the VPN carries. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import * as actions from "./tunnel-actions.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { applySnapshot } from "../testing/snapshot.mjs";
@@ -98,5 +98,17 @@ describe("the power block beside the panel", () => {
 
   it("network on: the power block stays", () => {
     expect(show("all", "on").find("#vpn-power").exists()).toBe(true);
+  });
+});
+
+describe("turn-on click while an older poll answer is still the state", () => {
+  it("keeps \"Turning on\" after the write until the node reports it, with no flash of \"off\"", async () => {
+    const w = showWanted("off");
+    const spy = vi.spyOn(actions, "setTunnel").mockResolvedValue("");
+    await w.get("#state-vpn-on").trigger("click");
+    await flushPromises();
+    expect(w.get("#route-state").text()).toBe("Turning on the virtual network…");
+    expect(w.find("#state-vpn-on").exists()).toBe(false);
+    spy.mockRestore();
   });
 });
