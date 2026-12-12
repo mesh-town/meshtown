@@ -14,6 +14,10 @@
 #                     loses the cheapest-to-rebuild parts first (incremental data, then compiled artifacts, then
 #                     everything but the lock), one stderr line per step.
 #   LINUX_CHECK_IMAGE — Rust image, default rust:1.98-bookworm.
+#   LINUX_CHECK_TESTS — test name filters (space separated) for `cargo test --lib` after the build: the tests
+#                     that compile only on Linux (socket options, binding to an interface). Default:
+#                     limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket
+#                     session_socket_is_bound. Empty value — no tests run. A red test makes the script fail.
 # The file $DIR/source-tree keeps the source tree of the last pass (see below).
 # One pass at a time per cache directory: two containers building into one target directory remove each
 # other's artifacts. A second pass waits for the lock `$DIR/.lock`; a lock whose process is gone is taken over.
@@ -28,6 +32,13 @@ case "$(uname -m)" in
   arm64 | aarch64) ARCH=arm64 ;;
   *) ARCH=amd64 ;;
 esac
+TESTS="${LINUX_CHECK_TESTS-limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket session_socket_is_bound}"
+RUN_TESTS=
+if [ -n "$TESTS" ]; then
+  RUN_TESTS="s=\$(date +%s)
+    CARGO_TARGET_DIR=/target cargo test --locked -p meshtown-core --no-default-features --features net-hyper --lib -- $TESTS
+    echo \"linux-check: tests took \$((\$(date +%s) - s)) s\" >&2"
+fi
 mkdir -p "$DIR/target" "$DIR/target-tray" "$DIR/cargo-registry" "$DIR/cargo-git"
 LOCK="$DIR/.lock"
 until mkdir "$LOCK" 2>/dev/null; do
@@ -71,8 +82,9 @@ fi
   -v "$ROOT:/src:ro" -w /src \
   -v "$DIR/cargo-registry:/usr/local/cargo/registry" -v "$DIR/cargo-git:/usr/local/cargo/git" \
   -v "$DIR/target:/target" -v "$DIR/target-tray:/target-tray" \
-  -e CARGO_TERM_COLOR=never -e CARGO_INCREMENTAL=0 -e CARGO_PROFILE_DEV_DEBUG=0 "$IMAGE" sh -c '
+  -e CARGO_TERM_COLOR=never -e CARGO_INCREMENTAL=0 -e CARGO_PROFILE_DEV_DEBUG=0 "$IMAGE" sh -c "
     set -e
     CARGO_TARGET_DIR=/target cargo build --locked --all-targets -p meshtown-core --no-default-features --features net-hyper
     CARGO_TARGET_DIR=/target-tray cargo build --locked --all-targets -p meshtown-linux
-  '
+    $RUN_TESTS
+  "
