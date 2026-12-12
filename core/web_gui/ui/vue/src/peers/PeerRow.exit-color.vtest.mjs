@@ -1,4 +1,4 @@
-/* The state dot of a member row: the exit and its clients carry the exit colour and a tooltip. */
+/* The state dot of a member row: the exit and its clients carry two different colours and a tooltip. */
 
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
@@ -16,9 +16,10 @@ describe("PeerRow exit colour", () => {
     expect(dot.attributes("title")).toBe("Your exit");
   });
 
-  it("client row carries the exit colour and its title", () => {
+  it("client row carries the client colour, not the exit colour, and its title", () => {
     const dot = rowOf([], [PEER_FULL]).get(".dot");
-    expect(dot.classes()).toContain("dot-exit");
+    expect(dot.classes()).toContain("dot-client");
+    expect(dot.classes()).not.toContain("dot-exit");
     expect(dot.attributes("title")).toBe("Uses your exit");
   });
 

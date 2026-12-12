@@ -22,6 +22,7 @@
   .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
   .dot-green{background:var(--green);}
   .dot-exit{background:var(--ring-via);}
+  .dot-client{background:var(--ring-client);}
   .dot-grey{background:var(--grey);}
   .dot-red{background:var(--red);}
   .dot-orange{background:var(--busy);}

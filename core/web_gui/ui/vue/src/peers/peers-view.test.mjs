@@ -236,8 +236,8 @@ describe("peerDotClass exit colour", () => {
   it("own exit offline is red", () => {
     assert.equal(peerDotClass(peer(X, { online: false }), [X], []), "dot-red");
   });
-  it("client online is exit-coloured", () => {
-    assert.equal(peerDotClass(peer(Y), [X], [Y]), "dot-exit");
+  it("client online has its own colour, not the exit colour", () => {
+    assert.equal(peerDotClass(peer(Y), [X], [Y]), "dot-client");
   });
   it("client offline is grey", () => {
     assert.equal(peerDotClass(peer(Y, { online: false }), [], [Y]), "dot-grey");

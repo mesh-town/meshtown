@@ -94,10 +94,10 @@ function exitRole(p: DotPeer, chosen: string[], clients: string[]): "via" | "cli
 
 function roleDotClass(role: "via" | "client", online: boolean): string {
   if (role === "via") return online ? "dot-exit" : "dot-red";
-  return online ? "dot-exit" : "dot-grey";
+  return online ? "dot-client" : "dot-grey";
 }
 
-// The state dot class of a row. Overloaded first; then the exit colour of the exit and of its clients.
+// The state dot class of a row. Overloaded first; then the exit colour of the exit, the client colour of its clients.
 export function peerDotClass(p: DotPeer, chosen: string[] = [], clients: string[] = []): string {
   if (overloadTitle(p)) return "dot-orange";
   const role = exitRole(p, chosen, clients);
@@ -105,9 +105,10 @@ export function peerDotClass(p: DotPeer, chosen: string[] = [], clients: string[
   return p.online || p.self ? "dot-green" : "dot-grey";
 }
 
-// The dot tooltip: names the exit colour; "" for the other rows.
+// The dot tooltip: names the exit colour or the client colour; "" for the other rows.
 export function peerDotTitle(p: DotPeer, chosen: string[] = [], clients: string[] = []): string {
-  if (peerDotClass(p, chosen, clients) !== "dot-exit") return "";
+  const cls = peerDotClass(p, chosen, clients);
+  if (cls !== "dot-exit" && cls !== "dot-client") return "";
   return exitRole(p, chosen, clients) === "via" ? PEERS_DOT_EXIT : PEERS_DOT_CLIENT;
 }
 
