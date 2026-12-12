@@ -126,3 +126,6 @@ export function invitedAsText(name: string, label: string | null | undefined): s
 export const PEERS_TRAFFIC_VIA_THEM = "Your traffic: ";
 export const PEERS_TRAFFIC_VIA_YOU = "Their traffic: ";
 export const PEERS_TRAFFIC_TITLE = "Last 7 days. Your traffic: what you sent and received through their exit. Their traffic: what they sent and received through your exit.";
+
+export const PEERS_DOT_EXIT = "Your exit";
+export const PEERS_DOT_CLIENT = "Uses your exit";

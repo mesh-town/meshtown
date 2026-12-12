@@ -4,7 +4,7 @@
 import { agoText } from "../common/words.ts";
 import { forDevice } from "../common/device.ts";
 import {
-  PEERS_OFFLINE, PEERS_OVERLOADED_LIMIT, PEERS_OVERLOADED_MEMORY, PEERS_OVERLOADED_OTHER, PEERS_OVERLOADED_SELF, PEERS_OVERLOADED_SHARE, PEERS_ONLINE, PEERS_RELAY, PEERS_SELF_EXIT_OFF, PEERS_SELF_EXIT_ON,
+  PEERS_DOT_CLIENT, PEERS_DOT_EXIT, PEERS_OFFLINE, PEERS_OVERLOADED_LIMIT, PEERS_OVERLOADED_MEMORY, PEERS_OVERLOADED_OTHER, PEERS_OVERLOADED_SELF, PEERS_OVERLOADED_SHARE, PEERS_ONLINE, PEERS_RELAY, PEERS_SELF_EXIT_OFF, PEERS_SELF_EXIT_ON,
   peersOfflineSeenText, peersOlderTitleText, peersRttText,
 } from "./peers-texts.ts";
 import type { NodeState, PeerInfo } from "../core/api-types.ts";
@@ -83,10 +83,32 @@ export function overloadTitle(p: Pick<PeerInfo, "self" | "online" | "overloaded"
   return OVERLOAD_TITLES[p.overloaded] || PEERS_OVERLOADED_OTHER;
 }
 
-// The state dot class of a row.
-export function peerDotClass(p: Pick<PeerInfo, "self" | "online" | "overloaded">): string {
+type DotPeer = Pick<PeerInfo, "id_full" | "self" | "online" | "overloaded">;
+
+// The exit role of a row: "via" — the exit of this computer, "client" — a member that uses this computer as exit.
+function exitRole(p: DotPeer, chosen: string[], clients: string[]): "via" | "client" | "" {
+  if (p.self) return "";
+  if (chosen.includes(p.id_full)) return "via";
+  return clients.includes(p.id_full) ? "client" : "";
+}
+
+function roleDotClass(role: "via" | "client", online: boolean): string {
+  if (role === "via") return online ? "dot-exit" : "dot-red";
+  return online ? "dot-exit" : "dot-grey";
+}
+
+// The state dot class of a row. Overloaded first; then the exit colour of the exit and of its clients.
+export function peerDotClass(p: DotPeer, chosen: string[] = [], clients: string[] = []): string {
   if (overloadTitle(p)) return "dot-orange";
+  const role = exitRole(p, chosen, clients);
+  if (role) return roleDotClass(role, !!p.online);
   return p.online || p.self ? "dot-green" : "dot-grey";
+}
+
+// The dot tooltip: names the exit colour; "" for the other rows.
+export function peerDotTitle(p: DotPeer, chosen: string[] = [], clients: string[] = []): string {
+  if (peerDotClass(p, chosen, clients) !== "dot-exit") return "";
+  return exitRole(p, chosen, clients) === "via" ? PEERS_DOT_EXIT : PEERS_DOT_CLIENT;
 }
 
 // "You" first, the rest in snapshot order.
