@@ -64,3 +64,109 @@ async fn write_one_still_times_out_on_a_stuck_write() {
     assert_eq!(err.kind(), io::ErrorKind::TimedOut);
     assert!(started.elapsed() >= DEAD_AFTER);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_shutdown_that_does_not_end_is_dropped_at_the_limit() {
+    let started = Instant::now();
+    end_stream(&mut StuckWrite).await;
+    assert!(started.elapsed() >= DEAD_AFTER);
+    assert!(started.elapsed() < DEAD_AFTER * 2);
+}
+
+#[tokio::test]
+async fn the_close_frame_reaches_a_live_peer_before_the_stream_ends() {
+    let (mut mine, mut theirs) = tokio::io::duplex(1024);
+    let close = Ctrl::Close {
+        code: 7,
+        reason: b"bye".to_vec(),
+    };
+    assert!(write_one(&mut mine, &close).await.is_ok());
+    end_stream(&mut mine).await;
+    match read_ctrl(&mut theirs).await.unwrap() {
+        Ctrl::Close { code, reason } => {
+            assert_eq!(code, 7);
+            assert_eq!(&reason[..], b"bye");
+        }
+        other => panic!("expected Close, got {other:?}"),
+    }
+    assert!(
+        read_ctrl(&mut theirs).await.is_err(),
+        "the stream must end after Close"
+    );
+}
+
+/// A stream that takes writes, never has data to read and never finishes its `shutdown`.
+struct HangsOnShutdown;
+
+impl tokio::io::AsyncRead for HangsOnShutdown {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        _: &mut Context<'_>,
+        _: &mut tokio::io::ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Poll::Pending
+    }
+}
+
+impl AsyncWrite for HangsOnShutdown {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        _: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Poll::Ready(Ok(buf.len()))
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Poll::Ready(Ok(()))
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Poll::Pending
+    }
+}
+
+struct NoDial;
+
+impl crate::transport::net_hyper::conn::StreamDialer for NoDial {
+    fn dial(
+        &self,
+        _to: crate::transport::net::id::PeerId,
+    ) -> crate::transport::net::stream::BoxFuture<
+        '_,
+        crate::transport::net::error::NetResult<Box<dyn Duplex>>,
+    > {
+        Box::pin(async { Err(crate::transport::net::error::NetError::NoRoute) })
+    }
+}
+
+fn state(out: mpsc::UnboundedSender<Ctrl>) -> Arc<HyperSessionState> {
+    Arc::new(HyperSessionState {
+        peer: crate::transport::net::id::NodeSecret::from_bytes(&[1; 32]).peer_id(),
+        session: 1,
+        numbered_by_us: true,
+        dialer: Arc::new(NoDial),
+        table: Arc::new(crate::transport::net_hyper::table::Sessions::new()),
+        meter: Arc::new(crate::transport::net_hyper::link::LinkMeter::new()),
+        out,
+        close: std::sync::OnceLock::new(),
+        closed_tx: tokio::sync::watch::channel(false).0,
+    })
+}
+
+#[tokio::test(start_paused = true)]
+async fn write_loop_ends_when_the_shutdown_hangs() {
+    let (out, out_rx) = mpsc::unbounded_channel();
+    let core = state(out);
+    let stream: CtrlStream = Box::new(HangsOnShutdown);
+    let (_r, w) = tokio::io::split(stream);
+    assert!(core.send(Ctrl::Close {
+        code: 0,
+        reason: Vec::new()
+    }));
+    let started = Instant::now();
+    let done = timeout(DEAD_AFTER * 2, write_loop(core, w, out_rx)).await;
+    assert!(done.is_ok(), "write_loop did not end");
+    assert!(started.elapsed() >= DEAD_AFTER);
+    assert!(started.elapsed() < DEAD_AFTER * 2);
+}

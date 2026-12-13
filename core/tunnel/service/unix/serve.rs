@@ -36,11 +36,11 @@ type Peer = fn(&UnixStream) -> Option<(u32, u32)>;
 /// the service exits and launchd starts it again: the wall stays closed for all programs. This is by design.
 pub(crate) async fn run() -> anyhow::Result<()> {
     log::keep(Path::new(DATA));
-    real::restore_stale_dns();
     let sessions = Arc::new(Sessions::new(SystemRunner));
-    sessions.resume();
-    let _ = crate::node::output::spawn_blocking(real::restore_default_route).await;
-    let listener = sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")?;
+    let listener = start_up(Arc::new(Real {
+        sessions: sessions.clone(),
+    }))
+    .await?;
     let stop = CancellationToken::new();
     crate::node::output::spawn(stop_on_signal(stop.clone()));
     accept_loop(
@@ -62,6 +62,50 @@ pub(crate) async fn run() -> anyhow::Result<()> {
         }
     }
     Ok(())
+}
+
+/// The steps of the start, apart from `run` so that a test can record their order.
+trait Steps: Send + Sync + 'static {
+    /// Puts back the DNS settings a dead service left.
+    fn restore_dns(&self);
+    /// Puts the wall up from the hold record, if there is one.
+    fn arm_hold(&self);
+    /// Puts back the default route; blocks.
+    fn restore_route(&self);
+    /// Opens the socket of the service.
+    fn bind(&self) -> anyhow::Result<UnixListener>;
+}
+
+/// The steps on the real system.
+struct Real {
+    sessions: Arc<Sessions<SystemRunner>>,
+}
+
+impl Steps for Real {
+    fn restore_dns(&self) {
+        real::restore_stale_dns();
+    }
+
+    fn arm_hold(&self) {
+        self.sessions.resume();
+    }
+
+    fn restore_route(&self) {
+        real::restore_default_route();
+    }
+
+    fn bind(&self) -> anyhow::Result<UnixListener> {
+        sys::bind(Path::new(SOCKET)).context("cannot make the socket of the service")
+    }
+}
+
+/// The start in its fixed order: DNS, the wall, the route, the socket. A failed `bind` leaves the wall up.
+async fn start_up<S: Steps>(steps: Arc<S>) -> anyhow::Result<UnixListener> {
+    steps.restore_dns();
+    steps.arm_hold();
+    let route = steps.clone();
+    let _ = crate::node::output::spawn_blocking(move || route.restore_route()).await;
+    steps.bind()
 }
 
 /// Takes connections until `stop`; the users are read again for every one.

@@ -46,6 +46,8 @@ pub(super) struct Inner {
     pub(super) no_route: bool,
     /// The service stopped answering under a wished VPN: `tick` starts again once it answers.
     pub(super) lost: bool,
+    /// Starts in a row that the service lost by an answer `off` (see `lost_start`).
+    pub(super) restarts: u32,
     /// The last release was refused and the status is that error: `tick` sends it again while the wish is "off".
     pub(super) unlifted: bool,
 }
@@ -67,6 +69,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             orphan: None,
             no_route: false,
             lost: false,
+            restarts: 0,
             unlifted: false,
         };
         let (feed, _) = watch::channel(TunnelStatus::Off);

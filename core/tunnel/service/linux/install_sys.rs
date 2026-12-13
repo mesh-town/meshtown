@@ -2,7 +2,6 @@
 
 use std::fs::{self, File};
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -14,26 +13,12 @@ use crate::tunnel::service::unix::install::{parse_users, secured_dirs, Env};
 use crate::tunnel::service::unix::sys_files::{
     put, remove_dir_if_empty, remove_path, same_bytes, secure_dir, wait_for_socket,
 };
+use crate::tunnel::service::unix::systemctl::systemctl;
 use crate::tunnel::state::remove_if_there;
 
-const SYSTEMCTL: [&str; 2] = ["/usr/bin/systemctl", "/bin/systemctl"];
 const WAIT: Duration = Duration::from_secs(15);
 
 pub(super) struct Sys;
-
-/// Runs `systemctl` with `args`; true when it exits with code 0. No `systemctl` is an error.
-fn systemctl(args: &[&str]) -> anyhow::Result<bool> {
-    let program = SYSTEMCTL
-        .iter()
-        .find(|p| Path::new(p).is_file())
-        .context("cannot find systemctl: the service needs systemd")?;
-    let status = Command::new(program)
-        .args(args)
-        .output()
-        .context("cannot run systemctl")?
-        .status;
-    Ok(status.success())
-}
 
 fn must(args: &[&str]) -> anyhow::Result<()> {
     anyhow::ensure!(systemctl(args)?, "systemctl {} failed", args.join(" "));

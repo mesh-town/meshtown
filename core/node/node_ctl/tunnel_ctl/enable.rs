@@ -80,6 +80,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     fn finish_start(&self, iface: String) {
         let mut inner = self.lock();
         if inner.status == TunnelStatus::Starting {
+            inner.restarts = 0;
             self.put(&mut inner, TunnelStatus::On { iface });
         }
     }
@@ -249,6 +250,9 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             if let Ok(reply) = self.link.status(session).await {
                 if reply.state == "running" {
                     return Ok(reply.iface);
+                }
+                if reply.state == "off" {
+                    return Err(self.lost_in_start());
                 }
                 if reply.state == "failed" {
                     return Err(self.helper_refused(&reply.reason));

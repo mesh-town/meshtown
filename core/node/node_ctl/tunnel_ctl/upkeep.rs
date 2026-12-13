@@ -15,7 +15,7 @@ const MISS_LIMIT: u32 = 3;
 /// Ticks in a row that a state file nobody can read may stay before the tunnel needs a repair.
 const UNREADABLE_LIMIT: u32 = 3;
 
-const STOPPED: &str = "the system service stopped answering";
+pub(super) const STOPPED: &str = "the system service stopped answering";
 
 /// What one look at the helper found.
 enum Look {
