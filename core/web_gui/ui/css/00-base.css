@@ -24,7 +24,7 @@
     --busy:#d97706;
     --grey:#6b7780;
     --ring-via:#2f6fd0;
-    --ring-client:#7c4dff;
+    --ring-client:#9a50e0;
     --ring-online:var(--green);
     --ring-busy:var(--busy);
     --ring-offline:#8c8c8c;
@@ -63,7 +63,7 @@
       --busy:#f59e0b;
       --grey:#93a2a7;
       --ring-via:#5aaaff;
-      --ring-client:#a78bfa;
+      --ring-client:#bb8cf5;
       --ring-online:var(--green);
       --ring-busy:var(--busy);
       --ring-offline:#6b7780;

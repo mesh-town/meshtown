@@ -12,8 +12,8 @@ const C = SIZE / 2;
 const OPTS = { minArcPx: 4, keepRolePx: 4 };
 
 type Palette = Record<RingRole | "busy", string>;
-const LIGHT: Palette = { via: "#2f6fd0", client: "#7c4dff", online: "#1f8a4c", offline: "#8c8c8c", busy: "#d97706" };
-const DARK: Palette = { via: "#5aaaff", client: "#a78bfa", online: "#4fbd80", offline: "#6b7780", busy: "#f59e0b" };
+const LIGHT: Palette = { via: "#2f6fd0", client: "#9a50e0", online: "#1f8a4c", offline: "#8c8c8c", busy: "#d97706" };
+const DARK: Palette = { via: "#5aaaff", client: "#bb8cf5", online: "#4fbd80", offline: "#6b7780", busy: "#f59e0b" };
 
 const num = (v: number): string => String(Math.round(v * 100) / 100);
 const point = (rad: number): string => `${num(C + R * Math.sin(rad))} ${num(C - R * Math.cos(rad))}`;

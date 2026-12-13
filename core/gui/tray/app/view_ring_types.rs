@@ -50,9 +50,9 @@ pub(super) fn role_rgb(role: RingRole) -> [u8; 3] {
         // Orange: an overloaded exit; red `ExitDown` differs in hue, the amber alert disc by place and shape.
         RingRole::ActiveExitBusy | RingRole::ExitViaRelayBusy => [255, 140, 0],
         // Light blue: on a dark menu row the contrast is about 6:1 (it was about 3.6:1), on a light one about 2:1 — no paler than
-        // the green neighbour (1.8:1); from violet ΔE is about 38.
+        // the green neighbour (1.8:1); from violet ΔE is about 33.
         RingRole::ActiveExit | RingRole::ExitViaRelay => [90, 170, 255],
-        RingRole::ExitClient => [175, 75, 205],
+        RingRole::ExitClient => [154, 80, 224],
         RingRole::Online => [60, 200, 90],
         RingRole::Offline => [140, 140, 140],
     }

@@ -39,8 +39,8 @@ describe("faviconSvg", () => {
     const all = many({ via: 1, client: 1, online: 1, offline: 1 });
     const light = faviconSvg(all, false);
     const dark = faviconSvg(all, true);
-    for (const c of ["#2f6fd0", "#7c4dff", "#1f8a4c", "#8c8c8c"]) expect(light).toContain(c);
-    for (const c of ["#5aaaff", "#a78bfa", "#4fbd80", "#6b7780"]) expect(dark).toContain(c);
+    for (const c of ["#2f6fd0", "#9a50e0", "#1f8a4c", "#8c8c8c"]) expect(light).toContain(c);
+    for (const c of ["#5aaaff", "#bb8cf5", "#4fbd80", "#6b7780"]) expect(dark).toContain(c);
   });
 });
 
