@@ -218,9 +218,8 @@ mod os {
         }
         *last = Some(now);
         drop(last);
-        let started = std::process::Command::new("systemctl")
-            .args(["--no-block", "try-restart", "systemd-resolved.service"])
-            .status();
+        let args = ["--no-block", "try-restart", "systemd-resolved.service"];
+        let started = crate::tunnel::service::unix::systemctl::systemctl(&args);
         if let Err(e) = started {
             tracing::warn!("cannot restart systemd-resolved: {e}");
         }

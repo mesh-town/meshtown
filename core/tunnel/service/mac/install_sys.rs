@@ -2,7 +2,6 @@
 
 use std::fs::{self, File};
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -11,13 +10,12 @@ use crate::cli::exit::UsageError;
 use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
 use crate::tunnel::service::unix::install::{parse_users, secured_dirs, Env};
+use crate::tunnel::service::unix::launchctl::Launchctl;
 use crate::tunnel::service::unix::sys_files::{
     put, remove_dir_if_empty, remove_path, retry, same_bytes, secure_dir, wait_for_socket,
-    wait_until,
 };
 use crate::tunnel::state::remove_if_there;
 
-const LAUNCHCTL: &str = "/bin/launchctl";
 const WAIT: Duration = Duration::from_secs(15);
 const UNLOAD_WAIT: Duration = Duration::from_secs(25);
 const UNLOAD_STEP: Duration = Duration::from_millis(200);
@@ -26,33 +24,8 @@ const LOAD_PAUSE: Duration = Duration::from_secs(1);
 
 pub(super) struct Sys;
 
-/// What `launchctl` did: whether it succeeded and what it wrote to stderr.
-struct Ran {
-    done: bool,
-    stderr: String,
-}
-
-fn launchctl(args: &[&str]) -> anyhow::Result<Ran> {
-    let out = Command::new(LAUNCHCTL)
-        .args(args)
-        .output()
-        .context("cannot run launchctl")?;
-    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-    Ok(Ran {
-        done: out.status.success(),
-        stderr,
-    })
-}
-
-/// One try to load the service; the error holds the text of `launchctl`.
 fn bootstrap() -> anyhow::Result<()> {
-    let ran = launchctl(&["bootstrap", "system", PLIST])?;
-    anyhow::ensure!(
-        ran.done,
-        "launchctl could not load the service: {}",
-        ran.stderr
-    );
-    Ok(())
+    Launchctl::SYSTEM.bootstrap(PLIST)
 }
 
 impl Env for Sys {
@@ -102,18 +75,11 @@ impl Env for Sys {
     }
 
     fn loaded(&mut self) -> anyhow::Result<bool> {
-        Ok(launchctl(&["print", &format!("system/{LABEL}")])?.done)
+        Launchctl::SYSTEM.loaded(LABEL)
     }
 
     fn unload(&mut self) -> anyhow::Result<()> {
-        let ran = launchctl(&["bootout", &format!("system/{LABEL}")])?;
-        // `bootout` ends the service after it returns: wait until the manager forgets it.
-        let gone = wait_until(UNLOAD_WAIT, UNLOAD_STEP, || !self.loaded().unwrap_or(true));
-        anyhow::ensure!(
-            gone,
-            "launchctl could not unload the service: {}",
-            ran.stderr
-        );
+        Launchctl::SYSTEM.unload(LABEL, UNLOAD_WAIT, UNLOAD_STEP)?;
         Ok(remove_if_there(Path::new(SOCKET))?)
     }
 

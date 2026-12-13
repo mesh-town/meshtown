@@ -1,0 +1,100 @@
+//! Runs a system command with a time limit: the service manager and the firewall tool must not hold the caller
+//! for ever.
+
+use std::io::{Read, Write};
+use std::path::Path;
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
+
+use anyhow::Context;
+
+/// A command that ended within its limit.
+pub(in crate::tunnel) struct Ran {
+    pub(in crate::tunnel) done: bool,
+    pub(in crate::tunnel) code: Option<i32>,
+    pub(in crate::tunnel) stdout: String,
+    pub(in crate::tunnel) stderr: String,
+}
+
+impl Ran {
+    /// Stdout and stderr joined (`pfctl` prints its token on stderr).
+    pub(in crate::tunnel) fn text(&self) -> String {
+        format!("{}{}", self.stdout, self.stderr)
+    }
+}
+
+fn name_of(program: &str) -> String {
+    Path::new(program)
+        .file_name()
+        .map_or_else(|| program.to_string(), |n| n.to_string_lossy().into_owned())
+}
+
+/// Runs `program`. A program that is still running after `wait` is killed and reaped, and that is an error. A
+/// failing exit status is not an error here: `done` tells it.
+pub(in crate::tunnel) fn run_timed(
+    program: &str,
+    args: &[&str],
+    stdin: Option<&str>,
+    wait: Duration,
+) -> anyhow::Result<Ran> {
+    let name = name_of(program);
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("run {name}"))?;
+    let readers = (drain(child.stdout.take()), drain(child.stderr.take()));
+    if let (Some(text), Some(mut input)) = (stdin, child.stdin.take()) {
+        // A program that ends early closes the pipe: its status tells the rest.
+        let _ = input.write_all(text.as_bytes());
+    }
+    let status = wait_until(&mut child, wait);
+    let stdout = readers.0.join().unwrap_or_default();
+    let stderr = readers.1.join().unwrap_or_default();
+    let Some(status) = status? else {
+        anyhow::bail!("{name} {args:?} did not answer in {} s", wait.as_secs());
+    };
+    Ok(Ran {
+        done: status.success(),
+        code: status.code(),
+        stdout,
+        stderr,
+    })
+}
+
+/// Reads a pipe to its end on a thread of its own, so that a full pipe cannot stop the child.
+fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<String> {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
+/// The status of the child once it ended within `wait`; none after a kill of one still running.
+fn wait_until(child: &mut Child, wait: Duration) -> anyhow::Result<Option<ExitStatus>> {
+    let end = Instant::now() + wait;
+    loop {
+        if let Some(status) = child.try_wait().context("wait for the child")? {
+            return Ok(Some(status));
+        }
+        if Instant::now() >= end {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[cfg(test)]
+#[path = "timed_tests.rs"]
+mod tests;

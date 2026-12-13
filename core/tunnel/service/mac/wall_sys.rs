@@ -1,14 +1,14 @@
 //! The seam over the real `pfctl`.
 
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::Path;
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::Context;
 
 use super::Pf;
 use crate::tunnel::service::proto::DATA;
+use crate::tunnel::service::unix::timed::run_timed;
 use crate::tunnel::state::{create_new, remove_if_there, PUBLIC};
 
 const PFCTL: &str = "/sbin/pfctl";
@@ -51,63 +51,13 @@ pub(super) fn run_within(
     stdin: Option<&str>,
     wait: Duration,
 ) -> anyhow::Result<String> {
+    let ran = run_timed(program, args, stdin, wait)?;
     let name = Path::new(program)
         .file_name()
         .map_or_else(|| program.to_string(), |n| n.to_string_lossy().into_owned());
-    let mut child = Command::new(program)
-        .args(args)
-        .stdin(if stdin.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .with_context(|| format!("run {name}"))?;
-    let readers = (drain(child.stdout.take()), drain(child.stderr.take()));
-    if let (Some(text), Some(mut input)) = (stdin, child.stdin.take()) {
-        // A program that ends early closes the pipe: its status tells the rest.
-        let _ = input.write_all(text.as_bytes());
-    }
-    let status = wait_until(&mut child, wait);
-    let text = format!(
-        "{}{}",
-        readers.0.join().unwrap_or_default(),
-        readers.1.join().unwrap_or_default()
-    );
-    let Some(status) = status? else {
-        anyhow::bail!("{name} {args:?} did not answer in {} s", wait.as_secs());
-    };
-    anyhow::ensure!(status.success(), "{name} {args:?} failed: {}", text.trim());
+    let text = ran.text();
+    anyhow::ensure!(ran.done, "{name} {args:?} failed: {}", text.trim());
     Ok(text)
-}
-
-/// Reads a pipe to its end on a thread of its own, so that a full pipe cannot stop the child.
-fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<String> {
-    std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        String::from_utf8_lossy(&bytes).into_owned()
-    })
-}
-
-/// The status of the child once it ended within `wait`; none after a kill of one still running.
-fn wait_until(child: &mut Child, wait: Duration) -> anyhow::Result<Option<ExitStatus>> {
-    let end = Instant::now() + wait;
-    loop {
-        if let Some(status) = child.try_wait().context("wait for the child")? {
-            return Ok(Some(status));
-        }
-        if Instant::now() >= end {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Ok(None);
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 /// The token in the output of `pfctl -E` ("Token : 123456").

@@ -1,21 +1,15 @@
 //! macOS: what `service_unix_sys` asks of the system that differs from Linux: the daemon manager and the window.
 
-use std::process::{Command, Stdio};
-
 use super::command::ElevateError;
 use crate::tunnel::service::proto::{LABEL, PLIST};
+use crate::tunnel::service::unix::launchctl::Launchctl;
 
 /// The file of the daemon on disk: the property list.
 pub(super) const UNIT_FILE: &str = PLIST;
 
 /// The daemon manager lists the daemon as loaded (`launchctl print`).
 pub(super) fn daemon_loaded() -> bool {
-    Command::new("/bin/launchctl")
-        .args(["print", &format!("system/{LABEL}")])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    Launchctl::SYSTEM.loaded(LABEL).unwrap_or(false)
 }
 
 /// The password window, in a child process that the node can end (see `macos_prompt`); `update` says that the
