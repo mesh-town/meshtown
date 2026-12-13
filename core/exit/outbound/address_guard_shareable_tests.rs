@@ -85,9 +85,19 @@ fn own_address_closes_a_private_address() {
 
 #[test]
 fn wrapped_own_address_reaches_the_probe_as_ipv4() {
-    // given: a probe that answers only for the plain IPv4 form
+    // given: a probe that records what it is asked and finds no own address
+    let asked = std::cell::RefCell::new(Vec::new());
+    let probe = |a: IpAddr| {
+        asked.borrow_mut().push(a);
+        false
+    };
+    // when: the mapped and the compatible forms of a private address are checked
+    let open = ["::ffff:10.0.0.1", "::10.0.0.1"].map(|a| shareable_unless_own(ip(a), probe));
+    // then: both are open and the probe saw the plain IPv4 form
+    assert_eq!(open, [true, true]);
+    assert_eq!(*asked.borrow(), [ip("10.0.0.1"), ip("10.0.0.1")]);
+    // and: an own address is closed in both forms
     let own = |a: IpAddr| a == ip("10.0.0.1");
-    // then: the mapped and the compatible forms are closed too
     assert!(!shareable_unless_own(ip("::ffff:10.0.0.1"), own));
     assert!(!shareable_unless_own(ip("::10.0.0.1"), own));
 }
