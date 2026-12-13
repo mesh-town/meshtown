@@ -3,13 +3,15 @@
 use super::command::ElevateError;
 use crate::tunnel::service::proto::{LABEL, PLIST};
 use crate::tunnel::service::unix::launchctl::Launchctl;
+use crate::tunnel::service::unix::timed::listed;
 
 /// The file of the daemon on disk: the property list.
 pub(super) const UNIT_FILE: &str = PLIST;
 
-/// The daemon manager lists the daemon as loaded (`launchctl print`).
+/// The daemon manager lists the daemon as loaded (`launchctl print`). A `print` that does not answer counts as
+/// loaded; any other error counts as not loaded.
 pub(super) fn daemon_loaded() -> bool {
-    Launchctl::SYSTEM.loaded(LABEL).unwrap_or(false)
+    listed(Launchctl::SYSTEM.loaded(LABEL))
 }
 
 /// The password window, in a child process that the node can end (see `macos_prompt`); `update` says that the

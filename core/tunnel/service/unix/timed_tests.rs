@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use super::run_timed;
+use super::{listed, run_timed};
 
 fn sh(script: &str, wait: Duration) -> anyhow::Result<super::Ran> {
     run_timed("/bin/sh", &["-c", script], None, wait)
@@ -56,4 +56,18 @@ fn a_program_reads_the_given_text() {
 #[test]
 fn a_missing_program_is_an_error() {
     assert!(run_timed("/nonexistent/prog", &[], None, Duration::from_secs(1)).is_err());
+}
+
+#[test]
+fn a_late_answer_is_not_an_absent_service() {
+    use anyhow::Context;
+    let late = run_timed("/bin/sleep", &["5"], None, Duration::from_millis(200))
+        .map(|ran| ran.done)
+        .context("cannot run the manager");
+    assert!(listed(late));
+    let absent =
+        run_timed("/nonexistent/prog", &[], None, Duration::from_secs(1)).map(|ran| ran.done);
+    assert!(!listed(absent));
+    assert!(!listed(Ok(false)));
+    assert!(listed(Ok(true)));
 }

@@ -221,7 +221,7 @@ mod os {
         let args = ["--no-block", "try-restart", "systemd-resolved.service"];
         let started = crate::tunnel::service::unix::systemctl::systemctl(&args);
         if let Err(e) = started {
-            tracing::warn!("cannot restart systemd-resolved: {e}");
+            tracing::warn!("cannot restart systemd-resolved: {e:#}");
         }
     }
 }

@@ -29,6 +29,34 @@ fn name_of(program: &str) -> String {
         .map_or_else(|| program.to_string(), |n| n.to_string_lossy().into_owned())
 }
 
+/// The error of a program that did not end within its limit.
+#[derive(Debug)]
+pub(in crate::tunnel) struct TimedOut {
+    name: String,
+    args: String,
+    secs: u64,
+}
+
+impl std::fmt::Display for TimedOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} {} did not answer in {} s",
+            self.name, self.args, self.secs
+        )
+    }
+}
+
+impl std::error::Error for TimedOut {}
+
+/// Whether a daemon manager lists the daemon. A manager that is silent does not prove that the daemon is absent.
+pub(in crate::tunnel) fn listed(answer: anyhow::Result<bool>) -> bool {
+    match answer {
+        Ok(listed) => listed,
+        Err(e) => e.downcast_ref::<TimedOut>().is_some(),
+    }
+}
+
 /// Runs `program`. A program that is still running after `wait` is killed and reaped, and that is an error. A
 /// failing exit status is not an error here: `done` tells it.
 pub(in crate::tunnel) fn run_timed(
@@ -58,7 +86,12 @@ pub(in crate::tunnel) fn run_timed(
     let stdout = readers.0.join().unwrap_or_default();
     let stderr = readers.1.join().unwrap_or_default();
     let Some(status) = status? else {
-        anyhow::bail!("{name} {args:?} did not answer in {} s", wait.as_secs());
+        return Err(TimedOut {
+            name,
+            args: format!("{args:?}"),
+            secs: wait.as_secs(),
+        }
+        .into());
     };
     Ok(Ran {
         done: status.success(),
