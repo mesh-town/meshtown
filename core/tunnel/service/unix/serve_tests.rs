@@ -1,11 +1,11 @@
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
-use super::{accept_loop, admits, read_users, sys, USERS_FILE};
+use super::{accept_loop, admits, read_users, start_up, sys, Steps, USERS_FILE};
 use crate::tunnel::service::proto::{error_line, NOT_ALLOWED};
 use crate::tunnel::service::real::SystemRunner;
 use crate::tunnel::service::session::Sessions;
@@ -132,4 +132,66 @@ async fn accept_loop_returns_on_stop() {
     let done = tokio::time::timeout(std::time::Duration::from_secs(5), looped).await;
     assert!(done.is_ok(), "the loop kept running after the stop");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Steps that write their name into a log; `bind` fails when `bind_fails` is set.
+struct Recorded {
+    log: Mutex<Vec<&'static str>>,
+    bind_fails: bool,
+    dir: PathBuf,
+}
+
+impl Recorded {
+    fn new(name: &str, bind_fails: bool) -> Arc<Self> {
+        Arc::new(Self {
+            log: Mutex::new(Vec::new()),
+            bind_fails,
+            dir: dir(name),
+        })
+    }
+
+    fn note(&self, step: &'static str) {
+        self.log.lock().unwrap().push(step);
+    }
+
+    fn seen(&self) -> Vec<&'static str> {
+        self.log.lock().unwrap().clone()
+    }
+}
+
+impl Steps for Recorded {
+    fn restore_dns(&self) {
+        self.note("dns");
+    }
+
+    fn arm_hold(&self) {
+        self.note("hold");
+    }
+
+    fn restore_route(&self) {
+        self.note("route");
+    }
+
+    fn bind(&self) -> anyhow::Result<tokio::net::UnixListener> {
+        self.note("bind");
+        anyhow::ensure!(!self.bind_fails, "no socket");
+        Ok(sys::bind(&self.dir.join("s"))?)
+    }
+}
+
+#[tokio::test]
+async fn run_arms_the_hold_before_the_route_and_the_socket() {
+    let steps = Recorded::new("order", false);
+    let listener = start_up(steps.clone()).await;
+    assert!(listener.is_ok());
+    assert_eq!(steps.seen(), ["dns", "hold", "route", "bind"]);
+}
+
+#[tokio::test]
+async fn a_socket_that_fails_after_the_wall_is_an_error_and_the_wall_stays() {
+    let steps = Recorded::new("nobind", true);
+    let err = start_up(steps.clone()).await.unwrap_err();
+    assert!(format!("{err:#}").contains("no socket"));
+    // The log ends at `bind`: no step takes the wall down.
+    assert_eq!(steps.seen(), ["dns", "hold", "route", "bind"]);
 }
