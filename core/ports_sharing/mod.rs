@@ -22,6 +22,7 @@ pub mod table;
 pub mod target;
 pub mod types;
 mod udp;
+mod withdraw;
 
 #[cfg(test)]
 mod device_tests;

@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use tokio::sync::Notify;
+use tokio::sync::{watch, Notify};
 
 use super::record::PortRecord;
 use super::target::ShareTarget;
@@ -76,6 +76,8 @@ fn kept_state(old: &Rows, p: &Published, target: ShareTarget) -> LocalState {
 pub struct PublishedPortsTable {
     lists: Arc<Mutex<Lists>>,
     changed: Arc<Notify>,
+    /// Counts list replacements; every stream in service waits on it (see `withdraw`).
+    version: Arc<watch::Sender<u64>>,
 }
 
 impl PublishedPortsTable {
@@ -97,6 +99,7 @@ impl PublishedPortsTable {
                 rows,
             })),
             changed: Arc::new(Notify::new()),
+            version: Arc::new(watch::channel(0).0),
         }
     }
 
@@ -119,6 +122,7 @@ impl PublishedPortsTable {
         }
         guard.rows = rows;
         drop(guard);
+        self.version.send_modify(|v| *v += 1);
         self.changed.notify_one();
     }
 
@@ -173,6 +177,11 @@ impl PublishedPortsTable {
             ShareTarget::Device(a) => Some(a.to_string()),
             ShareTarget::Local(_) => None,
         }
+    }
+
+    /// A receiver that sees every replacement after this call. Subscribe BEFORE reading the share.
+    pub(crate) fn subscribe(&self) -> watch::Receiver<u64> {
+        self.version.subscribe()
     }
 
     /// The list change signal; there is a single waiter — the announcer.

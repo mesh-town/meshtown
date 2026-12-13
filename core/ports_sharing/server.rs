@@ -187,6 +187,8 @@ async fn serve_stream(
         .await;
     };
     let port = req.port;
+    // Subscribe before the read: a withdrawal after the read must not be lost.
+    let mut changes = server.table.subscribe();
     let share = server.table.share_of(req.proto, port);
     let is_member = server.members.is_member(peer);
     let target = match admit_share(is_member, share, &peer) {
@@ -199,7 +201,16 @@ async fn serve_stream(
     let branch = req
         .proto
         .pick::<ServeBranch>(serve_tcp_boxed, serve_udp_boxed);
-    branch(server, peer, send, recv, (port, target)).await
+    let still_open = super::withdraw::access_check(&server, peer, req.proto, port, target);
+    let work = branch(server.clone(), peer, send, recv, (port, target));
+    match super::withdraw::until_withdrawn(&mut changes, still_open, work).await {
+        Some(done) => done,
+        None => {
+            let who = server.members.peer_label(peer);
+            say("port", format!("{who}: port {port} access closed"));
+            Ok(())
+        }
+    }
 }
 
 /// One protocol branch of `serve_stream`: the request is already admitted.

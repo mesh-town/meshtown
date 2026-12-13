@@ -219,6 +219,8 @@ Mesh Town and to see the ports shared with you.
 **Leave or remove.** A member leaves one town without touching the others ("This computer" → "Leave town…"). An
 admin removes a member from one town only; the member keeps its other towns.
 
+**Stop sharing.** When the owner stops sharing a port or device, removes a member from its audience, or changes the address of a device, the open connections to it end at once.
+
 Example — a contractor and one server: create `contractor` on the office PC, invite the contractor's laptop, and share port 8080 with "All members" of `contractor`. The laptop sees the office PC and that port, nothing from
 `home-lab`. When the job ends, remove the laptop or delete `contractor` for everyone.
 
