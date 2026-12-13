@@ -81,11 +81,10 @@ const COPY: &str = "nameserver 192.168.1.1\n";
 
 /// Runs `put_copy_at` on a file with `before`; `under` is what the file shows after the unmount.
 fn put_copy_on(before: &str, under: Option<&str>) -> String {
-    let dir = std::env::temp_dir().join(format!(
-        "mt-putcopy-{}-{}",
-        std::process::id(),
-        before.len()
-    ));
+    // `cargo test` runs the tests as threads of one process, so the process id alone does not tell them apart
+    static RUN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let run = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("mt-putcopy-{}-{run}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("resolv.conf");
     std::fs::write(&file, before).unwrap();
