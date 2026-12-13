@@ -1,6 +1,8 @@
 //! Common port publication types: who can see a port, our own publication, somebody else's port opened here.
 //! The only logic is the protocol table.
 
+use std::net::SocketAddrV4;
+
 use crate::transport::net::PeerId;
 use serde::{Deserialize, Serialize};
 
@@ -71,6 +73,28 @@ pub struct Published {
     pub proto: Proto,
     pub name: String,
     pub audience: Audience,
+}
+
+/// A device on the local network shared like a port: the page shows `port` and `proto`, the connection
+/// goes to `address`. The address is never sent to other nodes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedDevice {
+    pub port: u16,
+    pub proto: Proto,
+    pub name: String,
+    pub audience: Audience,
+    pub address: SocketAddrV4,
+}
+
+impl From<&SharedDevice> for Published {
+    fn from(d: &SharedDevice) -> Published {
+        Published {
+            port: d.port,
+            proto: d.proto,
+            name: d.name.clone(),
+            audience: d.audience.clone(),
+        }
+    }
 }
 
 /// Somebody else's port opened here: the node, its port and the local listener port.

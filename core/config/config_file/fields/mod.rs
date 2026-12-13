@@ -1,6 +1,7 @@
 //! The settings field table: one row per path, from which lists, key sets and parsing are taken.
 
 mod doc;
+mod kinds_devices;
 mod kinds_ifaces;
 mod kinds_list;
 mod kinds_named;

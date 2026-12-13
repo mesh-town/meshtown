@@ -1,10 +1,11 @@
-//! The `FIELDS` table: 40 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
+//! The `FIELDS` table: 41 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
 //! Row order is the file output order (`render.rs`); computed rows sit in their own section.
 
 use crate::node::net_names;
 
 use super::super::apps_mode::AppsMode;
 use super::super::settings::ListenAccess;
+use super::kinds_devices::DevicesList;
 use super::kinds_ifaces::{ExitIface, IfaceNames, InternalNetList};
 use super::kinds_list::{NetNames, NetSync, OpenedList, PeerList, PublishedList};
 use super::kinds_relay::NetRelay;
@@ -68,6 +69,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("probe.full_cycle", FileOnly, slot!(net.probe_full_cycle, BoolKind)),
     row!("route.exits", Live, slot!(net.route_exits, PeerList)),
     row!("ports.published", Live, slot!(net.ports_published, PublishedList)),
+    row!("ports.devices", Live, slot!(net.ports_devices, DevicesList)),
     row!("ports.opened", Live, slot!(net.ports_opened, OpenedList)),
     row!("web.enabled", ReadOnly, slot!(process.web_enabled, BoolKind)),
     row!("web.port", ReadOnly, slot!(process.web_port, Port { min: 1024, max: 65535 })),

@@ -169,7 +169,10 @@ fn wire_members(cfg: &NodeConfig, boot: &Boot) -> (Wired, mpsc::UnboundedReceive
 fn serve_parts(cfg: &NodeConfig) -> Result<ServeParts> {
     let (blocked_domains, check_cfg, resolver) = build_resolver_context(cfg)?;
     let exit_hosts = Arc::new(cfg.exit_hosts.clone());
-    let ports = PublishedPortsTable::new(cfg.settings.ports_published.clone());
+    let ports = PublishedPortsTable::with_devices(
+        cfg.settings.ports_published.clone(),
+        cfg.settings.ports_devices.clone(),
+    );
     let exit_clients = Clients::default();
     let exit_traffic = ExitTraffic::with_path(cfg.exit_traffic_path.clone());
     Ok(ServeParts {

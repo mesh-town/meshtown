@@ -63,6 +63,7 @@ impl ConfigState {
         let new = parse_merged_settings(self, &merged)?;
         reject_web_lockout(self, &new, conn)?;
         reject_taken_locals(self, &new, taken)?;
+        reject_device_overlap(self, &new)?;
         apply_autostart(self, &merged)?;
         let reapply = reapplied_paths(&config_in);
         Ok(write_new_settings(
@@ -211,6 +212,26 @@ fn reject_taken_locals(
         }
     }
     Ok(())
+}
+
+/// Step 8c: a device must not use a (protocol, port) pair that a published port already uses: otherwise 422
+/// with a `ports.devices` field error. In a file edited by hand the published row wins instead.
+fn reject_device_overlap(state: &ConfigState, new: &Settings) -> Result<(), Response> {
+    let taken = new.net.ports_devices.iter().find(|d| {
+        new.net
+            .ports_published
+            .iter()
+            .any(|p| (p.proto, p.port) == (d.proto, d.port))
+    });
+    let Some(device) = taken else {
+        return Ok(());
+    };
+    let text = format!(
+        "{}port {} is already published as a port",
+        device.proto.pick("", "UDP "),
+        device.port
+    );
+    Err(state.invalid_response(vec![field_entry("ports.devices", &text)]))
 }
 
 #[cfg(test)]

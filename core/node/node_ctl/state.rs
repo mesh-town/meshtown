@@ -387,3 +387,7 @@ impl NodeCtl {
 #[cfg(test)]
 #[path = "state_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "state_devices_tests.rs"]
+mod devices_tests;

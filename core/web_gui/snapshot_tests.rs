@@ -188,6 +188,7 @@ const FILLED_KEYS: &[&str] = &[
     "ports.network[].published",
     "ports.network[].web_url",
     "ports.published",
+    "ports.published[].device",
     "ports.published[].local",
     "ports.published[].name",
     "ports.published[].port",
@@ -484,6 +485,7 @@ fn filled_ports() -> PortsInfo {
             proto: Proto::Tcp,
             name: text("web"),
             local: text("ok"),
+            device: None,
         }],
         network: vec![network],
     }

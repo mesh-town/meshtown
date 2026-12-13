@@ -10,7 +10,7 @@ use crate::ports_sharing::types::{
     Audience, Opened, Proto, Published, MAX_NAME_CHARS, MAX_PORT_LIST_ENTRIES,
 };
 
-fn port_of(v: &Value, key: &str) -> Option<u16> {
+pub(super) fn port_of(v: &Value, key: &str) -> Option<u16> {
     let n = v.get(key)?.as_u64()?;
     u16::try_from(n).ok().filter(|p| *p != 0)
 }
@@ -19,7 +19,7 @@ fn peer_id_of(v: &Value) -> Option<PeerId> {
     v.as_str()?.parse::<PeerId>().ok()
 }
 
-fn audience_of(v: &Value) -> Option<Audience> {
+pub(super) fn audience_of(v: &Value) -> Option<Audience> {
     match v.get("for")? {
         Value::String(s) if s == "all" => Some(Audience::All),
         Value::Array(a) if a.len() <= MAX_PORT_LIST_ENTRIES => {
@@ -31,14 +31,14 @@ fn audience_of(v: &Value) -> Option<Audience> {
 }
 
 /// `proto` is optional (TCP when absent); only the strings `"tcp"` and `"udp"` are accepted.
-fn proto_of(v: &Value) -> Option<Proto> {
+pub(super) fn proto_of(v: &Value) -> Option<Proto> {
     match v.get("proto") {
         None => Some(Proto::Tcp),
         Some(p) => Proto::parse(p.as_str()?),
     }
 }
 
-fn name_of(v: &Value) -> Option<String> {
+pub(super) fn name_of(v: &Value) -> Option<String> {
     match v.get("name") {
         None => Some(String::new()),
         Some(Value::String(s)) if s.chars().count() <= MAX_NAME_CHARS => Some(s.clone()),

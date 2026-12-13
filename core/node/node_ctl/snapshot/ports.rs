@@ -117,6 +117,7 @@ pub(super) fn build_ports(
             proto: p.proto,
             name: p.name,
             local: local_text(own_local(p.proto, s)).into(),
+            device: None,
         })
         .collect();
     let mut network = Vec::new();

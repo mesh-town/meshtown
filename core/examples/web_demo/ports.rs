@@ -22,6 +22,7 @@ fn own_rows(st: &DemoState) -> Vec<OwnPort> {
             proto: p.proto,
             name: p.name.clone(),
             local: "unknown".to_string(),
+            device: None,
         })
         .collect()
 }

@@ -1,4 +1,4 @@
-//! The publishing side of a UDP session: one stream, one loopback socket connected to the published port.
+//! The publishing side of a UDP session: one stream, one socket connected to the target of the published port.
 //!
 //! What it does: frames from the stream go to the port as datagrams, the port's replies go back as frames.
 //! The socket is bound to `127.0.0.1:0` and connected, so datagrams from other senders never reach the stream.
@@ -11,7 +11,7 @@ use tokio::net::UdpSocket;
 
 use super::pipe::{encode_frame, FrameDecoder};
 use crate::node::output::say;
-use crate::ports_sharing::target::ShareTarget;
+use crate::ports_sharing::target::{Remap, ShareTarget};
 
 /// A datagram longer than this is cut to it.
 const DATAGRAM_LIMIT: usize = 2048;
@@ -25,12 +25,25 @@ enum Event {
 }
 
 /// Serves one stream until it ends or breaks, or the loopback socket fails.
+#[cfg(test)]
 pub(crate) async fn serve_udp_stream<S>(stream: S, target: impl Into<ShareTarget>)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send,
 {
-    let target = target.into();
-    let socket = match target.connect_udp().await {
+    serve_udp_stream_via(
+        stream,
+        target.into(),
+        crate::ports_sharing::target::same_address,
+    )
+    .await
+}
+
+/// `serve_udp_stream` with the address changed just before the socket connects (see `Remap`).
+pub(crate) async fn serve_udp_stream_via<S>(stream: S, target: ShareTarget, remap: Remap)
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send,
+{
+    let socket = match target.connect_udp_via(remap).await {
         Ok(socket) => socket,
         Err(e) => return say("port", format!("udp {target}: local socket failed: {e}")),
     };

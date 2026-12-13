@@ -57,6 +57,7 @@ pub use limits::ExitLimits;
 pub(crate) use limits::KeyedLineRate;
 pub(crate) use limits::LoadView;
 pub(crate) use load::Answer;
+pub(crate) use outbound::{is_private_v4, is_shareable};
 pub use udpgw::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};
 // Consumed by the node-side UDP bridge.
 pub use pool::{ask_exit_to_connect, PeerConnPool, StreamBusy, OPEN_STREAM_TIMEOUT};

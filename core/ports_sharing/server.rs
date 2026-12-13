@@ -23,10 +23,10 @@ use super::frame::{
     PORT_CODE_OK, PORT_CODE_REFUSED,
 };
 use super::table::{LocalState, PublishedPortsTable, Share};
-use super::target::ShareTarget;
 pub use super::target::{connect_loopback_port, LOCAL_CONNECT_TIMEOUT};
+use super::target::{same_address, Remap, ShareTarget};
 use super::types::{Audience, Proto};
-use super::udp::{serve_udp_stream, UdpSession, MAX_UDP_SESSIONS_SERVED, SERVE_IDLE};
+use super::udp::{serve_udp_stream_via, UdpSession, MAX_UDP_SESSIONS_SERVED, SERVE_IDLE};
 use crate::exit::{splice, Direction, ExitTraffic, KeyedLineRate};
 use crate::members::membership::Members;
 use crate::node::output::say;
@@ -45,6 +45,8 @@ pub struct PortServer {
     pub(crate) udp_lines: Arc<KeyedLineRate<(PeerId, u16)>>,
     /// Where the bytes of incoming connections are counted as "through us".
     pub(crate) traffic: ExitTraffic,
+    /// Changes the address of a device just before the connection; the normal value changes nothing.
+    pub(crate) dial_at: Remap,
 }
 
 /// Ports handler for `NetStack`; incoming connections are counted in `traffic`.
@@ -59,6 +61,25 @@ pub fn port_service_counted(
         udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
         udp_lines: Arc::default(),
         traffic,
+        dial_at: same_address,
+    })
+}
+
+/// Like `port_service_counted`, with the address changed before the connection (tests point a private
+/// address at a listener on loopback).
+#[cfg(test)]
+pub(crate) fn port_service_dialing(
+    members: Members,
+    table: PublishedPortsTable,
+    dial_at: Remap,
+) -> Arc<dyn ServiceHandler> {
+    Arc::new(PortServer {
+        members,
+        table,
+        udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
+        udp_lines: Arc::default(),
+        traffic: Default::default(),
+        dial_at,
     })
 }
 
@@ -213,7 +234,7 @@ async fn serve_tcp(
     recv: BoxRecv,
     (port, target): (u16, ShareTarget),
 ) -> Result<()> {
-    let Some(tcp) = target.connect_tcp().await else {
+    let Some(tcp) = target.connect_tcp_via(server.dial_at).await else {
         server
             .table
             .set_local_state(Proto::Tcp, port, LocalState::Refused);
@@ -248,6 +269,17 @@ async fn serve_udp(
     recv: BoxRecv,
     (port, target): (u16, ShareTarget),
 ) -> Result<()> {
+    if !target.is_open() {
+        let why = format!("port {port}/udp does not respond");
+        return refuse(
+            &mut send,
+            &peer,
+            &server.members,
+            &why,
+            PORT_CODE_CONNECT_FAILED,
+        )
+        .await;
+    }
     let Ok(permit) = server.udp_sessions.clone().try_acquire_owned() else {
         let why = format!("port {port}/udp: {}", port_code_text(PORT_CODE_BUSY));
         return refuse(&mut send, &peer, &server.members, &why, PORT_CODE_BUSY).await;
@@ -257,7 +289,7 @@ async fn serve_udp(
         say("port", line);
     }
     let session = UdpSession::new(send, recv, SERVE_IDLE, Some(permit));
-    serve_udp_stream(session, target).await;
+    serve_udp_stream_via(session, target, server.dial_at).await;
     Ok(())
 }
 

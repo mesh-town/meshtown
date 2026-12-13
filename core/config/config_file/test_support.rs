@@ -81,6 +81,7 @@ pub(super) fn sample_settings() -> Settings {
                 name: "網".to_string(),
                 audience: crate::ports_sharing::types::Audience::All,
             }],
+            ports_devices: vec![],
             ports_opened: vec![],
             net_choice: crate::transport::net::NetChoice::default(),
             relay: super::RelayMode::Network,
@@ -90,6 +91,16 @@ pub(super) fn sample_settings() -> Settings {
 
 fn peer_of(b: u8) -> PeerId {
     NodeSecret::from_bytes(&[b; 32]).peer_id()
+}
+
+fn changed_devices() -> Vec<crate::ports_sharing::types::SharedDevice> {
+    vec![crate::ports_sharing::types::SharedDevice {
+        proto: Proto::Udp,
+        port: 5353,
+        name: "camera".to_string(),
+        audience: crate::ports_sharing::types::Audience::All,
+        address: "192.168.1.50:80".parse().expect("address"),
+    }]
 }
 
 fn changed_published() -> Vec<crate::ports_sharing::types::Published> {
@@ -163,6 +174,7 @@ pub(crate) fn all_changed() -> Settings {
             probe_full_cycle: true,
             route_exits: vec![peer_of(9), peer_of(10)],
             ports_published: changed_published(),
+            ports_devices: changed_devices(),
             ports_opened: changed_opened(),
             net_choice: crate::transport::net::NetChoice {
                 transports: vec!["hyper".to_string()],

@@ -118,7 +118,7 @@ mod live_set {
 
     #[test]
     fn live_set_golden() {
-        // given: the set of live paths; then: exactly these 18
+        // given: the set of live paths; then: exactly these 19
         let expected: BTreeSet<&str> = [
             "exit.enabled",
             "checks.enabled",
@@ -126,6 +126,7 @@ mod live_set {
             "probe.interval_sec",
             "route.exits",
             "ports.published",
+            "ports.devices",
             "ports.opened",
             "log.ring_lines",
             "exit.max_streams",
@@ -147,7 +148,7 @@ mod live_set {
         assert_eq!(actual, expected, "the set of live paths changed");
         assert_eq!(
             crate::config::config_file::fields::live_paths().len(),
-            18,
+            19,
             "the list has no duplicates"
         );
     }
@@ -164,7 +165,7 @@ mod handles_and_copy {
         let live: BTreeSet<&str> = fields::live_paths().into_iter().collect();
         assert_eq!(handles, live);
         assert_eq!(HANDLES.len(), live.len());
-        assert_eq!(HANDLES.len(), 18, "one handle per live path");
+        assert_eq!(HANDLES.len(), 19, "one handle per live path");
     }
 
     #[test]

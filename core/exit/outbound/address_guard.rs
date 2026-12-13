@@ -59,6 +59,46 @@ fn is_forbidden_v6(ip: Ipv6Addr) -> bool {
     !in_v6(ip, global, global_len) || CLOSED_V6.iter().any(|&(net, len)| in_v6(ip, net, len))
 }
 
+/// Ranges a shared device may sit in: private networks and the carrier-grade NAT range.
+const SHAREABLE_V4: [(Ipv4Addr, u8); 4] = [
+    (Ipv4Addr::new(10, 0, 0, 0), 8),
+    (Ipv4Addr::new(172, 16, 0, 0), 12),
+    (Ipv4Addr::new(192, 168, 0, 0), 16),
+    (Ipv4Addr::new(100, 64, 0, 0), 10),
+];
+
+/// Tailscale services on this same computer: a probe of the own address does not see them.
+const TAILSCALE_SERVICES: (Ipv4Addr, u8) = (Ipv4Addr::new(100, 100, 100, 0), 24);
+
+/// Whether a shared device may have this address: a private range or the carrier-grade NAT range,
+/// except the service range above. A static table; the own-address probe is a separate step.
+pub(crate) fn is_private_v4(ip: Ipv4Addr) -> bool {
+    let (service, len) = TAILSCALE_SERVICES;
+    SHAREABLE_V4.iter().any(|&(net, len)| in_v4(ip, net, len)) && !in_v4(ip, service, len)
+}
+
+/// An IPv4 inside an IPv6 address becomes plain IPv4 before every check; `is_own_address` is wrong for the wrapped form.
+fn unwrapped(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => v6.to_ipv4().map_or(ip, IpAddr::V4),
+        IpAddr::V4(_) => ip,
+    }
+}
+
+/// Whether the host may connect to a shared device at this address: a private IPv4 that is not an address
+/// of this computer. IPv6 is closed. Called at every connection.
+pub(crate) fn is_shareable(ip: IpAddr) -> bool {
+    shareable_unless_own(ip, is_own_address)
+}
+
+/// `is_shareable` with the own-address probe passed in, so a test can fake it.
+pub(crate) fn shareable_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) -> bool {
+    match unwrapped(ip) {
+        IpAddr::V4(v4) => is_private_v4(v4) && !is_own(IpAddr::V4(v4)),
+        IpAddr::V6(_) => false,
+    }
+}
+
 /// A deliberately unowned address (TEST-NET-1): if binding to it succeeded, the kernel allows binding to addresses
 /// that the computer does not own (Linux `ip_nonlocal_bind`), and the bind probe can't be trusted.
 const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
@@ -125,6 +165,9 @@ fn in_v6(ip: Ipv6Addr, net: Ipv6Addr, len: u8) -> bool {
 #[cfg(test)]
 #[path = "address_guard_link_tests.rs"]
 mod link_tests;
+#[cfg(test)]
+#[path = "address_guard_shareable_tests.rs"]
+mod shareable_tests;
 #[cfg(test)]
 #[path = "address_guard_tests.rs"]
 mod tests;

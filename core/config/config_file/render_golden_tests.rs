@@ -76,6 +76,7 @@ const DEFAULTS_TEXT: &str = r#"{
     },
     "ports": {
       "published": [],
+      "devices": [],
       "opened": []
     },
     "web": {
@@ -178,6 +179,15 @@ const ALL_CHANGED_TEXT: &str = r#"{
           "for": [
             "66be7e332c7a453332bd9d0a7f7db055f5c5ef1a06ada66d98b39fb6810c473a"
           ]
+        }
+      ],
+      "devices": [
+        {
+          "port": 5353,
+          "proto": "udp",
+          "name": "camera",
+          "address": "192.168.1.50:80",
+          "for": "all"
         }
       ],
       "opened": [

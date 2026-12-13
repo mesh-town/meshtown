@@ -310,6 +310,7 @@ export interface OwnPort {
   proto: PortProto;
   name: string;
   local: "unknown" | "ok" | "refused"; // a String in the code, the values come from the `OwnPort` comment
+  device: string | null; // "address:port" behind a shared device; null for a port of this node
 }
 
 /** Port of another node. `published: false` — opened here, and there is no valid "all" record. */

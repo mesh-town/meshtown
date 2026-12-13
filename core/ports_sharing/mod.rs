@@ -24,6 +24,8 @@ pub mod types;
 mod udp;
 
 #[cfg(test)]
+mod device_tests;
+#[cfg(test)]
 pub(crate) mod test_support;
 
 pub use dial::{dial_peer_port, PortDialError, PortReach, PortStream};
@@ -43,4 +45,6 @@ pub use table::{LocalState, PublishedPortsTable};
 pub use target::ShareTarget;
 #[cfg(test)]
 pub use test_support::port_service;
-pub use types::{Audience, Opened, Proto, Published, MAX_NAME_CHARS, MAX_PORT_LIST_ENTRIES};
+pub use types::{
+    Audience, Opened, Proto, Published, SharedDevice, MAX_NAME_CHARS, MAX_PORT_LIST_ENTRIES,
+};
