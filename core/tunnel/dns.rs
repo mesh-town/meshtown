@@ -78,12 +78,33 @@ pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
     points_at(resolv_conf, TUN_GATEWAY)
 }
 
-/// Whether the file may be put back over: it points at the tunnel, or at the gateway of an older version, whose
-/// tunnel can have died and left it. Only the put-back uses this: the file of a router on that old address is
-/// replaced by the saved copy, which the system wrote before the tunnel.
+/// Whether the file may be put back over: it points at the tunnel, or it is exactly the file an older version
+/// wrote, `nameserver 10.0.0.1` and nothing else (tproxy-config writes only that line), and its tunnel can have
+/// died and left it. Any other file with that address, one with a comment or a `search` line, is the system's own
+/// and stays. A system file of that one line cannot be told from the leftover; the put-back replaces it.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn put_back_over(resolv_conf: &str, gateway: &str) -> bool {
-    points_at(resolv_conf, gateway) || points_at(resolv_conf, OLD_GATEWAY)
+    points_at(resolv_conf, gateway) || resolv_conf == format!("nameserver {OLD_GATEWAY}\n")
+}
+
+/// Puts `text` into the file `path` when the file still belongs to the tunnel (see `put_back_over`). `umount`
+/// runs once when it does, and the file is read again, because the file under a bind mount shows through.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn put_copy_at(
+    path: &std::path::Path,
+    text: &str,
+    gateway: &str,
+    umount: impl FnOnce(),
+) -> std::io::Result<()> {
+    let ours = || put_back_over(&std::fs::read_to_string(path).unwrap_or_default(), gateway);
+    if !ours() {
+        return Ok(());
+    }
+    umount();
+    if !ours() {
+        return Ok(());
+    }
+    std::fs::write(path, text)
 }
 
 /// Whether a recorded entry may be applied: the service name is passed as an argument, so it cannot look like an
@@ -185,7 +206,7 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod os {
-    use super::{put_back_over, resolved_owns, restart_due, TUN_GATEWAY};
+    use super::{resolved_owns, restart_due, TUN_GATEWAY};
     use crate::tunnel::state::DnsBackup;
     use std::sync::Mutex;
     use std::time::Instant;
@@ -210,22 +231,12 @@ mod os {
     }
 
     fn put_copy(text: &str) -> std::io::Result<()> {
-        if !put_back_over(
-            &std::fs::read_to_string(RESOLV_CONF).unwrap_or_default(),
-            TUN_GATEWAY,
-        ) {
-            return Ok(());
-        }
-        let _ = std::process::Command::new("umount")
-            .arg(RESOLV_CONF)
-            .status();
-        if !put_back_over(
-            &std::fs::read_to_string(RESOLV_CONF).unwrap_or_default(),
-            TUN_GATEWAY,
-        ) {
-            return Ok(());
-        }
-        std::fs::write(RESOLV_CONF, text)
+        let umount = || {
+            let _ = std::process::Command::new("umount")
+                .arg(RESOLV_CONF)
+                .status();
+        };
+        super::put_copy_at(std::path::Path::new(RESOLV_CONF), text, TUN_GATEWAY, umount)
     }
 
     static LAST_RESTART: Mutex<Option<Instant>> = Mutex::new(None);

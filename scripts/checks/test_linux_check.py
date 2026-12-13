@@ -79,6 +79,7 @@ class LinuxCheckTestsStepTests(unittest.TestCase):
     def test_tunnel_run_follows_with_the_tunnel_feature(self):
         line = self.shell_line()
         self.assertIn("--features net-hyper,tunnel --lib -- tunnel::service::linux", line)
+        self.assertIn("tunnel::service::real", line)
         self.assertIn("tunnel::dns tunnel::run", line)
         self.assertLess(line.index("--features net-hyper --lib"), line.index("--features net-hyper,tunnel"))
 

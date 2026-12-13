@@ -22,3 +22,13 @@ mod values {
 }
 
 pub use values::{GATEWAY as TUN_GATEWAY, IPV4 as TUN_IPV4, NETMASK as TUN_NETMASK};
+
+/// The arguments of `tproxy_setup` with the addresses of the device, so the route and the DNS server it sets
+/// match the device. `general_run_async_with_router` starts from this.
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+pub fn tproxy_args() -> tproxy_config::TproxyArgs {
+    tproxy_config::TproxyArgs::new()
+        .tun_ip(TUN_IPV4)
+        .tun_netmask(TUN_NETMASK)
+        .tun_gateway(TUN_GATEWAY)
+}

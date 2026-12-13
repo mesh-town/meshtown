@@ -42,6 +42,32 @@ fn own_gateway_matches_the_copy() {
     assert_eq!(own, tun2proxy::TUN_GATEWAY);
 }
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[test]
+fn setup_gets_the_addresses_of_the_device() {
+    // the route and the DNS server of the setup come from these fields
+    let args = tun2proxy::tproxy_args();
+    assert_eq!(args.tun_ip, tun2proxy::TUN_IPV4);
+    assert_eq!(args.tun_netmask, tun2proxy::TUN_NETMASK);
+    assert_eq!(args.tun_gateway, tun2proxy::TUN_GATEWAY);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn address_next_to_the_device_is_outside_its_network() {
+    // the /30 network holds the device and its gateway only: 192.0.2.1 must not look local to the device
+    let mask = u32::from(match tun2proxy::TUN_NETMASK {
+        std::net::IpAddr::V4(m) => m,
+        _ => unreachable!(),
+    });
+    let device = match tun2proxy::TUN_IPV4 {
+        std::net::IpAddr::V4(a) => u32::from(a),
+        _ => unreachable!(),
+    };
+    let other = u32::from(std::net::Ipv4Addr::new(192, 0, 2, 1));
+    assert_ne!(other & mask, device & mask);
+}
+
 #[test]
 fn same_network_tells_old_and_new_address_apart() {
     let ip = |t: &str| t.parse::<std::net::IpAddr>().unwrap();
