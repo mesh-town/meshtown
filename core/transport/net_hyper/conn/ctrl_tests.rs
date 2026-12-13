@@ -64,3 +64,33 @@ async fn write_one_still_times_out_on_a_stuck_write() {
     assert_eq!(err.kind(), io::ErrorKind::TimedOut);
     assert!(started.elapsed() >= DEAD_AFTER);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_shutdown_that_does_not_end_is_dropped_at_the_limit() {
+    let started = Instant::now();
+    end_stream(&mut StuckWrite).await;
+    assert!(started.elapsed() >= DEAD_AFTER);
+    assert!(started.elapsed() < DEAD_AFTER * 2);
+}
+
+#[tokio::test]
+async fn the_close_frame_reaches_a_live_peer_before_the_stream_ends() {
+    let (mut mine, mut theirs) = tokio::io::duplex(1024);
+    let close = Ctrl::Close {
+        code: 7,
+        reason: b"bye".to_vec(),
+    };
+    assert!(write_one(&mut mine, &close).await.is_ok());
+    end_stream(&mut mine).await;
+    match read_ctrl(&mut theirs).await.unwrap() {
+        Ctrl::Close { code, reason } => {
+            assert_eq!(code, 7);
+            assert_eq!(&reason[..], b"bye");
+        }
+        other => panic!("expected Close, got {other:?}"),
+    }
+    assert!(
+        read_ctrl(&mut theirs).await.is_err(),
+        "the stream must end after Close"
+    );
+}

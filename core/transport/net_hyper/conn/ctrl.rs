@@ -79,7 +79,13 @@ async fn write_loop(
             break;
         }
     }
-    let _ = w.shutdown().await;
+    end_stream(&mut w).await;
+}
+
+/// Ends the write side of the stream. A peer that never acknowledges the tail cannot hold the loop longer than
+/// `DEAD_AFTER`; the stream is then dropped, as after a failed write.
+async fn end_stream<W: AsyncWrite + Unpin>(w: &mut W) {
+    let _ = timeout(DEAD_AFTER, w.shutdown()).await;
 }
 
 /// Writes a frame; `false` — no more writing is needed (the last frame, an error or a close).
