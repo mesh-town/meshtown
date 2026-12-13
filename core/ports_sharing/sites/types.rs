@@ -58,7 +58,16 @@ impl SiteState {
 pub fn site_name(raw: &str) -> Option<String> {
     let name = normalize_entry(raw)?;
     let plain = !name.contains(['/', '*']) && name.parse::<IpAddr>().is_err();
-    (plain && !reserved(&name)).then_some(name)
+    (plain && !reserved(&name) && !numeric_tail(&name)).then_some(name)
+}
+
+/// Browsers read a name with a number or a hex number as last label as an address.
+fn numeric_tail(name: &str) -> bool {
+    let last = name.rsplit('.').next().unwrap_or("");
+    let hex = last
+        .strip_prefix("0x")
+        .is_some_and(|h| h.bytes().all(|b| b.is_ascii_hexdigit()));
+    last.bytes().all(|b| b.is_ascii_digit()) || hex
 }
 
 fn reserved(name: &str) -> bool {

@@ -168,6 +168,28 @@ fn diff_lists_changed_and_dropped() {
 struct Flaky {
     inner: Arc<MemReplica>,
     bad_key: Vec<u8>,
+    fails: std::sync::atomic::AtomicUsize,
+}
+
+impl Flaky {
+    /// Refuses `set_own` and `del_own` of `bad_key` the first `fails` times.
+    fn new(inner: Arc<MemReplica>, bad_key: Vec<u8>, fails: usize) -> Arc<Flaky> {
+        let fails = std::sync::atomic::AtomicUsize::new(fails);
+        Arc::new(Flaky {
+            inner,
+            bad_key,
+            fails,
+        })
+    }
+
+    fn refuses(&self, key: &[u8]) -> bool {
+        use std::sync::atomic::Ordering::SeqCst;
+        key == self.bad_key
+            && self
+                .fails
+                .fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1))
+                .is_ok()
+    }
 }
 
 impl Replica for Flaky {
@@ -178,12 +200,15 @@ impl Replica for Flaky {
         self.inner.me()
     }
     fn set_own(&self, key: &[u8], value: Bytes) -> BoxFuture<'_, NetResult<()>> {
-        if key == self.bad_key {
+        if self.refuses(key) {
             return Box::pin(async { Err(NetError::Closed) });
         }
         self.inner.set_own(key, value)
     }
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {
+        if self.refuses(key) {
+            return Box::pin(async { Err(NetError::Closed) });
+        }
         self.inner.del_own(key)
     }
     fn get(&self, a: PeerId, key: &[u8]) -> BoxFuture<'_, NetResult<Option<ReplicaEntry>>> {
@@ -215,10 +240,7 @@ async fn failed_write_does_not_stop_other_writes_and_removals() {
     ]);
     r.run().await.unwrap();
     let healthy = r.doc.clone();
-    r.doc = SitesDoc::new(Arc::new(Flaky {
-        inner: r.rep.clone(),
-        bad_key: site_key("bad"),
-    }));
+    r.doc = SitesDoc::new(Flaky::new(r.rep.clone(), site_key("bad"), usize::MAX));
     r.table
         .set_sites(vec![site("bad", &[80]), site("good", &[81])]);
     assert!(r.run().await.is_err());
@@ -226,4 +248,43 @@ async fn failed_write_does_not_stop_other_writes_and_removals() {
     r.doc = healthy;
     r.run().await.unwrap();
     assert_eq!(r.own_names().await, ["bad", "good"]);
+}
+
+#[tokio::test]
+async fn failed_removal_is_retried() {
+    let mut r = rig(vec![site("a", &[80]), site("b", &[81])]);
+    r.run().await.unwrap();
+    let healthy = r.doc.clone();
+    r.doc = SitesDoc::new(Flaky::new(r.rep.clone(), site_key("a"), usize::MAX));
+    r.table.set_sites(vec![]);
+    assert!(r.run().await.is_err());
+    assert_eq!(r.own_names().await, ["a"]);
+    r.doc = healthy;
+    r.run().await.unwrap();
+    assert!(r.own_names().await.is_empty());
+}
+
+#[tokio::test]
+async fn failed_stale_cleanup_is_retried() {
+    let mut r = rig(vec![site("old", &[80])]);
+    r.run().await.unwrap();
+    let healthy = r.doc.clone();
+    r.announced = Announced::new();
+    r.cleaned = false;
+    r.table.set_sites(vec![site("new", &[81])]);
+    r.doc = SitesDoc::new(Flaky::new(r.rep.clone(), site_key("old"), usize::MAX));
+    assert!(r.run().await.is_err());
+    assert_eq!(r.own_names().await, ["new", "old"]);
+    r.doc = healthy;
+    r.run().await.unwrap();
+    assert_eq!(r.own_names().await, ["new"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn failed_write_is_retried_after_30_seconds() {
+    let r = rig(vec![site("a", &[80])]);
+    let flaky = SitesDoc::new(Flaky::new(r.rep.clone(), site_key("a"), 1));
+    let limit = Duration::from_secs(31);
+    let _ = tokio::time::timeout(limit, run_site_announce(flaky, r.table.clone())).await;
+    assert_eq!(r.own_names().await, ["a"]);
 }

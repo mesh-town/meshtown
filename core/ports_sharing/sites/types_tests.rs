@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn site_name_table() {
-    let cases: [(&str, Option<&str>); 22] = [
+    let cases: [(&str, Option<&str>); 35] = [
         ("stand", Some("stand")),
         ("wiki.corp.example", Some("wiki.corp.example")),
         ("Stand.Corp", Some("stand.corp")),
@@ -27,6 +27,19 @@ fn site_name_table() {
         ("caf\u{e9}.corp", None),
         ("xn--caf-dma.corp", Some("xn--caf-dma.corp")),
         ("notlocalhost", Some("notlocalhost")),
+        ("127.1", None),
+        ("10.1", None),
+        ("2130706433", None),
+        ("0x7f000001", None),
+        ("0x7f.1", None),
+        ("0177.0.0.1", None),
+        ("stand.5", None),
+        ("1.0x", None),
+        ("10.20.1.5.", None),
+        ("5stand", Some("5stand")),
+        ("10.corp", Some("10.corp")),
+        ("0xstand", Some("0xstand")),
+        ("stand.x5", Some("stand.x5")),
     ];
     for (raw, want) in cases {
         assert_eq!(site_name(raw).as_deref(), want, "{raw:?}");

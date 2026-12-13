@@ -83,7 +83,7 @@ async fn record_reaches_member_and_old_prefix_scan_ignores_it() {
     a.set_ports_sites(vec![stand()]);
     // then: B reads the site entry with its ports
     wait_for(
-        Duration::from_secs(30),
+        Duration::from_secs(10),
         "the site entry reaches B",
         || async {
             let views = doc_b.read_all().await.unwrap_or_default();
@@ -101,7 +101,7 @@ async fn record_reaches_member_and_old_prefix_scan_ignores_it() {
     a.set_ports_sites(vec![]);
     // then: the entry leaves B's view, and the port stays
     wait_for(
-        Duration::from_secs(30),
+        Duration::from_secs(10),
         "the site entry is removed",
         || async { doc_b.read_all().await.unwrap_or_default().is_empty() },
     )

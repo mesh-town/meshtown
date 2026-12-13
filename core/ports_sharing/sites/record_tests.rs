@@ -82,3 +82,11 @@ fn max_audience_fits_replica_value() {
     assert!(bytes.len() < 4096, "{}", bytes.len());
     assert_eq!(decode_site_record(&bytes), Some(r));
 }
+
+#[test]
+fn record_with_extra_bytes_at_the_end_is_read() {
+    let r = record(vec![80, 443], Audience::All);
+    let mut bytes = encode_site_record(&r);
+    bytes.extend_from_slice(&[7, 7]);
+    assert_eq!(decode_site_record(&bytes), Some(r));
+}
