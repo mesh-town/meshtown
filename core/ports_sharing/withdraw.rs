@@ -9,39 +9,72 @@ use std::future::Future;
 use tokio::sync::watch;
 
 use super::server::PortServer;
-use super::table::PublishedPortsTable;
+use super::table::{PublishedPortsTable, Share};
 use super::target::ShareTarget;
 use super::types::Proto;
 use crate::members::membership::Members;
 use crate::transport::net::PeerId;
 
+/// The two counters that a stream in service waits on: the list of ports and the list of members.
+pub(crate) struct Changes {
+    ports: watch::Receiver<u64>,
+    members: watch::Receiver<u64>,
+}
+
+impl Changes {
+    /// Subscribes to both counters and reads the share of a port. Call it BEFORE the first read of the
+    /// access (the share and the member check): a change after the read is then never lost.
+    pub(crate) fn subscribe(
+        members: &Members,
+        table: &PublishedPortsTable,
+        (proto, port): (Proto, u16),
+    ) -> (Changes, Option<Share>) {
+        let members = members.access().changes();
+        let (ports, share) = table.watch_share(proto, port);
+        (Changes { ports, members }, share)
+    }
+
+    /// Ends at the next change of either list; never ends if both lists are gone.
+    async fn next(&mut self) {
+        tokio::select! {
+            () = wake(&mut self.ports) => {},
+            () = wake(&mut self.members) => {},
+        }
+    }
+}
+
+async fn wake(counter: &mut watch::Receiver<u64>) {
+    if counter.changed().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
 /// Runs `work`. After each change of `changes` it calls `still_open`; when that says no, `work` is dropped
-/// and the result is `None`. `changes` must be subscribed before the first read of the access.
+/// and the result is `None`. A closed access wins over `work`, also when both are ready.
 pub(crate) async fn until_withdrawn<T>(
-    changes: &mut watch::Receiver<u64>,
+    changes: &mut Changes,
     still_open: impl Fn() -> bool,
     work: impl Future<Output = T>,
 ) -> Option<T> {
     tokio::select! {
-        done = work => Some(done),
+        biased;
         () = access_lost(changes, still_open) => None,
+        done = work => Some(done),
     }
 }
 
-/// Ends when a change leaves no access; never ends if the table is gone.
-async fn access_lost(changes: &mut watch::Receiver<u64>, still_open: impl Fn() -> bool) {
+/// Ends when a change leaves no access.
+async fn access_lost(changes: &mut Changes, still_open: impl Fn() -> bool) {
     loop {
-        if changes.changed().await.is_err() {
-            return std::future::pending().await;
-        }
+        changes.next().await;
         if !still_open() {
             return;
         }
     }
 }
 
-/// The check for a port: still a member, still in the audience, still the same target.
-/// A new name or a change of another port keeps the access.
+/// The check for a port: the list of members still allows the peer, the peer is still in the audience,
+/// the target is the same. A new name, a change of another port or a short loss of the link keeps the access.
 pub(super) fn access_check(
     server: &PortServer,
     peer: PeerId,
@@ -54,10 +87,14 @@ pub(super) fn access_check(
     move || {
         let share = table.share_of(proto, port);
         let allowed = share.as_ref().is_some_and(|s| s.audience.includes(&peer));
-        allowed && share.is_some_and(|s| s.target == target) && members.is_member(peer)
+        allowed && share.is_some_and(|s| s.target == target) && members.access().allows(peer)
     }
 }
 
 #[cfg(test)]
 #[path = "withdraw_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "withdraw_member_tests.rs"]
+mod member_tests;

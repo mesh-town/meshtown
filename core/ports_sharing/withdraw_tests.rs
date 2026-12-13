@@ -9,7 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 
-use super::until_withdrawn;
+use super::{until_withdrawn, Changes};
 use crate::members::membership::Members;
 use crate::ports_sharing::server::PortServer;
 use crate::ports_sharing::test_support::{datagram_frame, node, spawn_udp_echo, tcp_echo};
@@ -21,15 +21,21 @@ use crate::ports_sharing::{
 use crate::transport::net::facade::test_support::{pid, within, Probe};
 use crate::transport::net::{MemNet, NetStack, ServiceHandler, StreamPair, PORT};
 
-fn to_loopback(addr: SocketAddr) -> SocketAddr {
+pub(super) fn to_loopback(addr: SocketAddr) -> SocketAddr {
     SocketAddr::from(([127, 0, 0, 1], addr.port()))
 }
 
-fn private(port: u16) -> SocketAddrV4 {
+pub(super) fn private(port: u16) -> SocketAddrV4 {
     SocketAddrV4::new([10, 77, 88, 99].into(), port)
 }
 
-fn device(proto: Proto, shown: u16, name: &str, port: u16, audience: Audience) -> SharedDevice {
+pub(super) fn device(
+    proto: Proto,
+    shown: u16,
+    name: &str,
+    port: u16,
+    audience: Audience,
+) -> SharedDevice {
     SharedDevice {
         port: shown,
         proto,
@@ -40,20 +46,24 @@ fn device(proto: Proto, shown: u16, name: &str, port: u16, audience: Audience) -
 }
 
 /// Node B (seed 2) with members 1 and 3; nodes A1 and A3 each hold one open stream to it.
-struct Rig {
-    table: PublishedPortsTable,
-    udp_sessions: Arc<Semaphore>,
+pub(super) struct Rig {
+    pub(super) table: PublishedPortsTable,
+    pub(super) members: Members,
+    pub(super) udp_sessions: Arc<Semaphore>,
     _keep: (Arc<MemNet>, NetStack, NetStack, NetStack),
-    pairs: Vec<StreamPair>,
+    pub(super) pairs: Vec<StreamPair>,
 }
 
-async fn rig(table: PublishedPortsTable, remap: crate::ports_sharing::target::Remap) -> Rig {
+pub(super) async fn rig(
+    table: PublishedPortsTable,
+    remap: crate::ports_sharing::target::Remap,
+) -> Rig {
     let members = Members::default();
     members.add_verified_conn(pid(1));
     members.add_verified_conn(pid(3));
     let udp_sessions = Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED));
     let server: Arc<dyn ServiceHandler> = Arc::new(PortServer {
-        members,
+        members: members.clone(),
         table: table.clone(),
         udp_sessions: udp_sessions.clone(),
         udp_lines: Arc::default(),
@@ -77,13 +87,14 @@ async fn rig(table: PublishedPortsTable, remap: crate::ports_sharing::target::Re
     }
     Rig {
         table,
+        members,
         udp_sessions,
         _keep: (net, a1, a3, b),
         pairs,
     }
 }
 
-async fn open(pair: &mut StreamPair, proto: Proto, port: u16) {
+pub(super) async fn open(pair: &mut StreamPair, proto: Proto, port: u16) {
     let frame = encode_port_request(PortRequest { proto, port });
     pair.send.write_all(&frame).await.unwrap();
     let mut reply = [0u8; 2];
@@ -94,7 +105,7 @@ async fn open(pair: &mut StreamPair, proto: Proto, port: u16) {
 }
 
 /// Sends `bytes` and waits for the same bytes back.
-async fn echo(pair: &mut StreamPair, bytes: &[u8]) {
+pub(super) async fn echo(pair: &mut StreamPair, bytes: &[u8]) {
     pair.send.write_all(bytes).await.unwrap();
     let mut back = vec![0u8; bytes.len()];
     within("echo", pair.recv.read_exact(&mut back))
@@ -104,7 +115,7 @@ async fn echo(pair: &mut StreamPair, bytes: &[u8]) {
 }
 
 /// The guest side after the cut: reading ends (no data). Returns how it ends.
-async fn guest_sees_end(pair: &mut StreamPair) -> String {
+pub(super) async fn guest_sees_end(pair: &mut StreamPair) -> String {
     let mut buf = [0u8; 16];
     match within("the stream ends", pair.recv.read(&mut buf)).await {
         Ok(0) => "end of stream".into(),
@@ -113,7 +124,7 @@ async fn guest_sees_end(pair: &mut StreamPair) -> String {
     }
 }
 
-async fn eventually(what: &str, mut ok: impl FnMut() -> bool) {
+pub(super) async fn eventually(what: &str, mut ok: impl FnMut() -> bool) {
     let until = Instant::now() + Duration::from_secs(5);
     while !ok() {
         assert!(Instant::now() < until, "not reached: {what}");
@@ -122,7 +133,10 @@ async fn eventually(what: &str, mut ok: impl FnMut() -> bool) {
 }
 
 /// A TCP device whose address maps to `listener`.
-async fn tcp_table(name: &str, audience: Audience) -> (PublishedPortsTable, TcpListener, u16) {
+pub(super) async fn tcp_table(
+    name: &str,
+    audience: Audience,
+) -> (PublishedPortsTable, TcpListener, u16) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let row = device(Proto::Tcp, 8080, name, port, audience);
@@ -258,7 +272,8 @@ async fn withdrawal_during_connect_is_not_lost() {
         vec![],
         vec![device(Proto::Tcp, 8080, "camera", 1, Audience::All)],
     );
-    let (mut changes, share) = table.watch_share(Proto::Tcp, 8080);
+    let members = Members::default();
+    let (mut changes, share) = Changes::subscribe(&members, &table, (Proto::Tcp, 8080));
     assert!(share.is_some());
     table.set_devices(vec![]);
     // when: the work (a connect that never ends) runs now

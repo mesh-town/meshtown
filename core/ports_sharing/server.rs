@@ -27,6 +27,7 @@ pub use super::target::{connect_loopback_port, LOCAL_CONNECT_TIMEOUT};
 use super::target::{same_address, Remap, ShareTarget};
 use super::types::{Audience, Proto};
 use super::udp::{serve_udp_stream_via, UdpSession, MAX_UDP_SESSIONS_SERVED, SERVE_IDLE};
+use super::withdraw::{until_withdrawn, Changes};
 use crate::exit::{splice, Direction, ExitTraffic, KeyedLineRate};
 use crate::members::membership::Members;
 use crate::node::output::say;
@@ -187,7 +188,8 @@ async fn serve_stream(
         .await;
     };
     let port = req.port;
-    let (mut changes, share) = server.table.watch_share(req.proto, port);
+    let (mut changes, share) =
+        Changes::subscribe(&server.members, &server.table, (req.proto, port));
     let is_member = server.members.is_member(peer);
     let target = match admit_share(is_member, share, &peer) {
         Ok(target) => target,
@@ -201,7 +203,7 @@ async fn serve_stream(
         .pick::<ServeBranch>(serve_tcp_boxed, serve_udp_boxed);
     let still_open = super::withdraw::access_check(&server, peer, req.proto, port, target);
     let work = branch(server.clone(), peer, send, recv, (port, target));
-    match super::withdraw::until_withdrawn(&mut changes, still_open, work).await {
+    match until_withdrawn(&mut changes, still_open, work).await {
         Some(done) => done,
         None => {
             let who = server.members.peer_label(peer);

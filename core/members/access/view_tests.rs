@@ -278,6 +278,21 @@ fn view_of(v: Verdicts) -> AccessView {
     view
 }
 
+#[test]
+fn every_publication_grows_the_changes_counter() {
+    // given: a view and a receiver of its changes
+    let Cast { m, a, .. } = cast();
+    let view = AccessView::open();
+    let changes = view.changes();
+    assert_eq!(*changes.borrow(), 0);
+    // when: a list is published, then a list that denies a node, then the same list again
+    view.publish(verdicts(m, ledger(&[a], &[])));
+    view.publish(verdicts(m, ledger(&[], &[a])));
+    view.publish(verdicts(m, ledger(&[], &[a])));
+    // then: the counter grew at each publication
+    assert_eq!(*changes.borrow(), 3);
+}
+
 fn outcomes(view: &AccessView, peers: &[PeerId]) -> Vec<Result<(), Deny>> {
     peers.iter().map(|p| view.check(*p)).collect()
 }
