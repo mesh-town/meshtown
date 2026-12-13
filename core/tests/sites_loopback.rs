@@ -2,7 +2,7 @@
 //! entry from the shared document, and the scan that an older node does for ports does not see it.
 //!
 //! What it does: checks that the entry reaches a member and that removing the site removes the entry.
-//! What it does not do: it does not open a connection to the site.
+//! It also checks that a request for a site name reaches the table of the host. It opens no connection to a real site.
 //! Links: `meshtown_core::ports_sharing::sites`; the pair harness is `core/tests/common/socks_pair.rs`.
 
 #[path = "common/socks_pair.rs"]
@@ -12,7 +12,12 @@ use std::time::Duration;
 
 use meshtown_core::members::network_key::NetworkKey;
 use meshtown_core::node::{self, NodeConfig, RunningNode};
-use meshtown_core::ports_sharing::{Audience, Proto, Published, Site, SitesDoc};
+use meshtown_core::ports_sharing::{
+    encode_site_request, Audience, Proto, Published, Site, SiteRequest, SitesDoc,
+    PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED,
+};
+use meshtown_core::transport::net::PORT;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, Instant};
 
 use common::{introduce, wait_member};
@@ -107,6 +112,40 @@ async fn record_reaches_member_and_old_prefix_scan_ignores_it() {
     )
     .await;
     assert_eq!(seen_ports(&b, &a).await, [(Proto::Tcp, 8080)]);
+    a.shutdown().await;
+    b.shutdown().await;
+}
+
+/// Asks the node `host` for a port of the site `name` from the node `guest`; returns the reply code.
+async fn ask_site(guest: &RunningNode, host: &RunningNode, name: &str, port: u16) -> u8 {
+    let conn = guest.stack.connect(host.id, PORT).await.unwrap();
+    let mut pair = conn.open().await.unwrap();
+    let frame = encode_site_request(&SiteRequest {
+        name: name.to_string(),
+        port,
+    });
+    pair.send.write_all(&frame).await.unwrap();
+    let mut reply = [0u8; 2];
+    pair.recv.read_exact(&mut reply).await.unwrap();
+    reply[1]
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn request_for_a_listed_name_reaches_the_lookup_of_the_host() {
+    // given: A shares a name that no resolver knows
+    let (a, b) = pair_with_a_port().await;
+    let listed = Site {
+        name: "no-such-site.invalid".to_string(),
+        ports: vec![80],
+        audience: Audience::All,
+    };
+    a.set_ports_sites(vec![listed]);
+    // when: B asks for the listed name and for another one
+    let listed = ask_site(&b, &a, "no-such-site.invalid", 80).await;
+    let other = ask_site(&b, &a, "other-site.invalid", 80).await;
+    // then: the listed name is looked up and fails; the other name is not published
+    assert_eq!(listed, PORT_CODE_CONNECT_FAILED);
+    assert_eq!(other, PORT_CODE_NOT_PUBLISHED);
     a.shutdown().await;
     b.shutdown().await;
 }

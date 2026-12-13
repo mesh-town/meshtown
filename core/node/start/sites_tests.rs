@@ -29,7 +29,27 @@ async fn announcer_task_is_kept_and_ends_with_the_node() {
 }
 
 #[tokio::test]
-async fn checker_task_is_kept_and_sets_the_state_of_a_new_row() {
+async fn checker_task_is_kept_and_ends_with_the_node() {
+    let cfg = NodeConfig::for_loopback_test(NetworkKey::generate().unwrap());
+    let mut boot = boot_endpoint(&cfg).await.unwrap();
+    let (net, _inbound) = spawn_network(&cfg, &boot).await.unwrap();
+    let before = boot.background_abort_handles.len();
+    super::sites::spawn_site_check(&mut boot, &net);
+    assert_eq!(boot.background_abort_handles.len(), before + 1);
+    let last = boot.background_abort_handles.last().unwrap().clone();
+    boot.background_abort_handles.iter().for_each(|t| t.abort());
+    net.stack.close().await;
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while !last.is_finished() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("the checker task must end when the node stops");
+}
+
+#[tokio::test]
+async fn checker_task_is_started_and_sets_the_state_of_a_new_row() {
     let cfg = NodeConfig::for_loopback_test(NetworkKey::generate().unwrap());
     let mut boot = boot_endpoint(&cfg).await.unwrap();
     let (net, inbound) = spawn_network(&cfg, &boot).await.unwrap();
