@@ -5,6 +5,7 @@ import { audienceCandidates, audienceOf } from "./ports-view.ts";
 import type { AudienceMode } from "./ports-view.ts";
 import type { PortAudience } from "./use-ports-actions.ts";
 import AudiencePicker from "./AudiencePicker.vue";
+import Stack from "../common/ui/Stack.vue";
 import DeviceFields from "./DeviceFields.vue";
 import { devicePortOf } from "./ports-devices.ts";
 import type { PortSource } from "./ports-devices.ts";
@@ -54,7 +55,7 @@ async function add(): Promise<void> {
 </script>
 
 <template>
-  <div>
+  <Stack gap="s">
     <DeviceFields v-model:source="source" v-model:address="address" id-prefix="port-add-" />
     <div class="row-inline">
       <input id="port-add-port" v-model="portValue" type="number" class="input input-port" min="1" max="65535" :placeholder="portPlaceholder" :aria-label="PORTS_PORT_PLACEHOLDER">
@@ -67,5 +68,5 @@ async function add(): Promise<void> {
       <button id="port-add-btn" type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ PORTS_PUBLISH }}</button>
     </div>
     <AudiencePicker v-model:mode="mode" v-model:selected="selected" id-prefix="port-add-" :candidates="candidates" />
-  </div>
+  </Stack>
 </template>
