@@ -3,10 +3,12 @@
 use super::*;
 use crate::exit::udpgw::{UDPGW_HOST, UDPGW_PORT};
 use crate::members::access::tally::Ledger;
-use crate::members::access::view::Verdicts;
+use crate::members::access::view::{AccessView, Deny, Verdicts, ACCESS_CLOSE_CODE};
 use crate::transport::net::facade::test_support::{pid, within};
-use crate::transport::net::StreamPair;
+use crate::transport::net::{LinkInfo, NetResult, StreamPair};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicUsize;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use super::service_fixture::*;
@@ -170,4 +172,83 @@ async fn cut_closes_the_whole_connection() {
     // then: the connection closes, so a new stream cannot wait for an answer
     within("connection closes", fx.conn.closed()).await;
     assert!(fx.conn.is_closed(), "connection stays open");
+}
+
+/// A connection of member 1 whose first `accept` blocks the member and then gives a stream at once.
+/// The next `accept` never ends. `close` is recorded.
+struct BlockedWhileAccepting {
+    access: AccessView,
+    accepts: AtomicUsize,
+    closes: Mutex<Vec<(u32, Vec<u8>)>>,
+}
+
+impl BlockedWhileAccepting {
+    fn new(access: AccessView) -> Arc<Self> {
+        Arc::new(Self {
+            access,
+            accepts: AtomicUsize::new(0),
+            closes: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn closes(&self) -> Vec<(u32, Vec<u8>)> {
+        self.closes.lock().expect("closes lock").clone()
+    }
+}
+
+impl PeerConn for BlockedWhileAccepting {
+    fn peer(&self) -> PeerId {
+        pid(1)
+    }
+
+    fn stable_id(&self) -> u64 {
+        1
+    }
+
+    fn open(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+        Box::pin(std::future::pending())
+    }
+
+    fn accept(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+        Box::pin(async {
+            if self.accepts.fetch_add(1, Ordering::SeqCst) > 0 {
+                return std::future::pending().await;
+            }
+            self.access.publish(verdicts(&[pid(1)]));
+            Ok(StreamPair {
+                send: Box::new(tokio::io::sink()),
+                recv: Box::new(tokio::io::empty()),
+            })
+        })
+    }
+
+    fn link(&self) -> LinkInfo {
+        LinkInfo::default()
+    }
+
+    fn close(&self, code: u32, reason: &[u8]) {
+        let mut closes = self.closes.lock().expect("closes lock");
+        closes.push((code, reason.to_vec()));
+    }
+
+    fn closed(&self) -> BoxFuture<'_, ()> {
+        Box::pin(std::future::pending())
+    }
+
+    fn is_closed(&self) -> bool {
+        !self.closes().is_empty()
+    }
+}
+
+#[tokio::test]
+async fn denial_published_while_a_stream_is_accepted_cuts() {
+    // given: a connection on which the denial comes together with a stream, before the next wait
+    let fx = setup(echo_site()).await;
+    let conn = BlockedWhileAccepting::new(fx.cfg.members.access());
+    // when: the exit serves the connection
+    let served = exit_service(fx.cfg.clone()).handle(conn.clone());
+    // then: the denial is not lost; the connection closes once, with the reason of the denial
+    within("handler ends", served).await;
+    let reason = Deny::Blocked.wire_reason().to_vec();
+    assert_eq!(conn.closes(), vec![(ACCESS_CLOSE_CODE, reason)]);
 }

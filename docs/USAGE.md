@@ -321,7 +321,7 @@ Edit the list through `PUT /api/config` (`config.route.exits`); it applies witho
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret). If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
 
-When an admin removes or blocks a member, the exit closes the open connections of that member at once. The member can open no new stream.
+When an admin removes a member, or you block a member on the exit computer, the exit closes the open connections of that member. The member can open no new stream.
 
 To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use the Mesh Town page. To choose the network interface (the network connection) that exit traffic leaves through, set `exit.interface` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md)).
 

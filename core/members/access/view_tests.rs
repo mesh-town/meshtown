@@ -278,6 +278,23 @@ fn view_of(v: Verdicts) -> AccessView {
     view
 }
 
+#[tokio::test]
+async fn until_denied_waits_when_the_counter_is_gone() {
+    // given: a counter without a sender
+    let (sender, mut changes) = tokio::sync::watch::channel(0u64);
+    drop(sender);
+    let asked = std::cell::Cell::new(false);
+    // when: the wait starts
+    let wait = AccessView::until_denied(&mut changes, || {
+        asked.set(true);
+        false
+    });
+    let ended = tokio::time::timeout(Duration::from_millis(50), wait).await;
+    // then: it neither ends nor asks for the access
+    assert!(ended.is_err(), "the wait ended without a publication");
+    assert!(!asked.get(), "the access was asked without a publication");
+}
+
 #[test]
 fn every_publication_grows_the_changes_counter() {
     // given: a view and a receiver of its changes
