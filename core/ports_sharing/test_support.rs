@@ -85,6 +85,18 @@ pub(crate) fn free_udp_port() -> u16 {
     s.local_addr().unwrap().port()
 }
 
+/// A port number that is free for TCP and for UDP at once.
+pub(crate) fn free_port_both() -> u16 {
+    for _ in 0..50 {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        if std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok() {
+            return port;
+        }
+    }
+    panic!("no port free for both TCP and UDP");
+}
+
 /// The frame of one datagram in a stream: the length of the body (4 bytes, big-endian) and the body.
 pub(crate) fn datagram_frame(body: &[u8]) -> Vec<u8> {
     let len = u32::try_from(body.len()).expect("a short datagram");

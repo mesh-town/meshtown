@@ -28,6 +28,22 @@ pub const APP_NAME: &str = "Mesh Town";
 /// The capacity of the log ring before settings are applied (`config_file.rs`, `log.ring_lines`).
 const DEFAULT_RING_CAPACITY: usize = 2000;
 
+/// Writes one line and drops the write error. `println!` panics on a closed pipe, and the release
+/// build aborts on a panic; a node must outlive its console.
+pub fn write_line(out: &mut impl std::io::Write, line: &str) {
+    let _ = writeln!(out, "{line}");
+}
+
+/// Writes one line to stdout; a closed stdout is not an error.
+pub fn print_out(line: &str) {
+    write_line(&mut std::io::stdout().lock(), line);
+}
+
+/// Writes one line to stderr; a closed stderr is not an error.
+pub fn print_err(line: &str) {
+    write_line(&mut std::io::stderr().lock(), line);
+}
+
 /// The process log: a single line timer and a ring for the page. One value per process
 /// (`JOURNAL`); the module's free functions are wrappers over it.
 pub struct Journal {
@@ -75,8 +91,8 @@ impl Journal {
 
     fn print(&self, line: &str) {
         match self.to_stderr.load(Ordering::Relaxed) {
-            true => eprintln!("{line}"),
-            false => println!("{line}"),
+            true => print_err(line),
+            false => print_out(line),
         }
     }
 

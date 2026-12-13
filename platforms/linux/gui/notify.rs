@@ -41,7 +41,9 @@ fn show_with_portal(title: &str, body: &str) -> Result<(), &'static str> {
     let Err(error) = add_notification(title, body) else {
         return Ok(());
     };
-    eprintln!("notification portal failed, using {PROGRAM}: {error}");
+    meshtown_core::node::output::print_err(&format!(
+        "notification portal failed, using {PROGRAM}: {error}"
+    ));
     show_with_program(title, body)
 }
 
