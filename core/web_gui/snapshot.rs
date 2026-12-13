@@ -238,6 +238,16 @@ pub struct LogPage {
 pub struct PortsInfo {
     pub published: Vec<OwnPort>,
     pub network: Vec<NetPort>,
+    /// Own sites; `state` is `"unknown"`, `"ok"`, `"closed_address"` or `"no_answer"`.
+    pub own_sites: Vec<OwnSite>,
+}
+
+/// A site this node shares: the name, the TCP ports and the state of the last check.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct OwnSite {
+    pub name: String,
+    pub ports: Vec<u16>,
+    pub state: String,
 }
 
 /// Own publication; `local` is `"unknown"`, `"ok"` or `"refused"`.

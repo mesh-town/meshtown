@@ -78,5 +78,6 @@ pub(crate) fn demo_ports(st: &DemoState) -> PortsInfo {
     PortsInfo {
         published: own_rows(st),
         network: fixture_rows(st),
+        own_sites: vec![],
     }
 }

@@ -196,6 +196,7 @@ const DEFAULTS_TEXT: &str = r#"{
     "ports": {
       "published": [],
       "devices": [],
+      "sites": [],
       "opened": []
     }
   }
@@ -272,6 +273,16 @@ const ALL_CHANGED_TEXT: &str = r#"{
           "proto": "udp",
           "name": "camera",
           "address": "192.168.1.50:80",
+          "for": "all"
+        }
+      ],
+      "sites": [
+        {
+          "name": "stand.corp.example",
+          "ports": [
+            443,
+            8443
+          ],
           "for": "all"
         }
       ],

@@ -89,6 +89,10 @@ mod tests;
 #[path = "command_devices_tests.rs"]
 mod devices_tests;
 
+#[cfg(test)]
+#[path = "command_sites_tests.rs"]
+mod sites_tests;
+
 /// The node left its network: the old lists and the remembered node id are dropped, the new identity goes
 /// to the control object and the start settings copy; the node returns to waiting for a key.
 pub(super) fn forget_network(
@@ -101,6 +105,7 @@ pub(super) fn forget_network(
     settings.net.route_exits.clear();
     settings.net.ports_published.clear();
     settings.net.ports_devices.clear();
+    settings.net.ports_sites.clear();
     ctl.replace_effective_settings(settings);
     ctl.mark_no_network();
     adopt_identity(ctl, relaunch, secret)

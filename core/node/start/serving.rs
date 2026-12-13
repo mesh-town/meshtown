@@ -145,6 +145,7 @@ fn setup_ports(
         crate::node::output::spawn(run_announce(ports_doc.clone(), net.ports.clone()))
             .abort_handle(),
     );
+    super::sites::spawn_site_announce(boot, net, domain_list);
     let opener = Opener::new_counted(
         net.stack.clone(),
         net.members.clone(),

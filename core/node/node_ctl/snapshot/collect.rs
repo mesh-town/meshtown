@@ -157,7 +157,20 @@ fn ports_of(node: &RunningNode, port_views: &[PortView]) -> PortsInfo {
     for row in &mut info.published {
         row.device = node.ports.device_address(row.proto, row.port);
     }
+    info.own_sites = own_sites_of(&node.sites);
     info
+}
+
+/// Own sites with the state of their last check.
+fn own_sites_of(sites: &crate::ports_sharing::SitesTable) -> Vec<crate::web_gui::OwnSite> {
+    let row = |(site, state): (crate::ports_sharing::Site, crate::ports_sharing::SiteState)| {
+        crate::web_gui::OwnSite {
+            name: site.name,
+            ports: site.ports,
+            state: state.as_str().into(),
+        }
+    };
+    sites.sites_with_state().into_iter().map(row).collect()
 }
 
 /// The SOCKS access mode together with the LAN addresses it is reachable on.

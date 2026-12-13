@@ -12,6 +12,7 @@ use super::kinds_relay::NetRelay;
 use super::kinds_scalar::{
     Addr, BoolKind, Choice, Int, MemoryExit, NetKey, NodeName, OptAddr, Port, TUNNEL_KIND,
 };
+use super::kinds_sites::SitesList;
 use super::kinds_text::{SlotRef, TextList};
 use super::row::{row, Block, Field, Mode};
 use super::value::{Computed, SettingsSlot};
@@ -70,6 +71,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("route.exits", Live, slot!(net.route_exits, PeerList)),
     row!("ports.published", Live, slot!(net.ports_published, PublishedList)),
     row!("ports.devices", Live, slot!(net.ports_devices, DevicesList)),
+    row!("ports.sites", Live, slot!(net.ports_sites, SitesList)),
     row!("ports.opened", Live, slot!(net.ports_opened, OpenedList)),
     row!("web.enabled", ReadOnly, slot!(process.web_enabled, BoolKind)),
     row!("web.port", ReadOnly, slot!(process.web_port, Port { min: 1024, max: 65535 })),

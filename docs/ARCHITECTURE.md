@@ -87,7 +87,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/exit/` | exit protocol `meshtown/exit/1`: both sides and byte splicing |
 | `core/exit/internal_net/` | the exit list of internal sites and address ranges (`exit.internal_net`) |
 | `core/tunnel/` | virtual network mode: TUN device, tunnel service, app list, protection while stopped |
-| `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records |
+| `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records; `sites/` — names that the node shares: `site/` records |
 | `core/site_checks/` | reachability checks: `http_min.rs` (minimal HTTP/1.1 client), `doh/` (own resolver for DNS over HTTPS), `reachability/`, `checks/` (records in the replica, schedule), `geoip/` |
 | `core/autostart/` | start at login: the entry that launches the tray app, registered by the platform crate |
 | `core/http_url/` | small URL front end: relay address normalization and the host of a typed domain |
@@ -396,6 +396,8 @@ its own loopback.
 | `list/<domain>/` | empty (tombstone) | the author removed the domain |
 | `port/tcp/<port>/` | postcard `PortRecord { v, name, audience }`: `v` — 1 byte (1); `name` — varint length and UTF-8; `audience` — varint of the variant (0 = everyone, 1 = list: varint number of keys and 32 bytes each) | the author shares their port; example "web"/everyone — `01 03 77 65 62 00` |
 | `port/tcp/<port>/` | empty (tombstone) | the author stopped sharing the port |
+| `site/<name>/` | postcard `SiteRecord { v, ports, audience }`: `v` — 1 byte (1); `ports` — varint count (1 to 16) and a varint per port; `audience` as above | the author shares a site name; a node that does not know the key family never scans it |
+| `site/<name>/` | empty (tombstone) | the author stopped sharing the site |
 | `port/udp/<port>/` | the same `PortRecord` | the author shares their UDP port |
 | `port/udp/<port>/` | empty (tombstone) | the author stopped sharing the UDP port |
 

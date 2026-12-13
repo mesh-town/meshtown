@@ -17,6 +17,7 @@ pub mod frame;
 pub mod open;
 pub mod record;
 pub mod server;
+pub mod sites;
 pub mod store;
 pub mod table;
 pub mod target;
@@ -41,6 +42,7 @@ pub use record::{
     PORT_RECORD_VERSION,
 };
 pub use server::port_service_counted;
+pub use sites::{Site, SiteState, SitesDoc, SitesTable, UsedSite};
 pub use store::{PortView, PortsDoc};
 pub use table::{LocalState, PublishedPortsTable};
 pub use target::ShareTarget;
