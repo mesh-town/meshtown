@@ -91,8 +91,8 @@ impl Journal {
 
     fn print(&self, line: &str) {
         match self.to_stderr.load(Ordering::Relaxed) {
-            true => write_line(&mut std::io::stderr().lock(), line),
-            false => write_line(&mut std::io::stdout().lock(), line),
+            true => print_err(line),
+            false => print_out(line),
         }
     }
 
