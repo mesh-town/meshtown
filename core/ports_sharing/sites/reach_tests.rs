@@ -110,8 +110,8 @@ async fn the_normal_connection_opens_without_nagle() {
 
 #[tokio::test]
 async fn the_normal_lookup_finds_localhost() {
-    let Ok(ips) = (SiteIo::normal().lookup)("localhost".to_string()).await else {
-        return; // no resolver in this environment
-    };
+    let ips = (SiteIo::normal().lookup)("localhost".to_string())
+        .await
+        .expect("localhost resolves");
     assert!(ips.iter().any(|ip| ip.is_loopback()), "{ips:?}");
 }
