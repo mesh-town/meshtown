@@ -12,4 +12,5 @@ mod shared;
 pub(in crate::exit) mod scripted;
 
 pub(crate) use entry::{normalize_entry, InternalList};
+pub(crate) use shared::system_lookup;
 pub use shared::InternalNet;

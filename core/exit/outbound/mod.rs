@@ -9,8 +9,11 @@ mod dial;
 mod refusal;
 mod target;
 
+#[cfg(test)]
+pub(crate) use address_guard::site_address_unless_own;
 pub(in crate::exit) use address_guard::{in_v4, is_forbidden, is_own_address};
-pub(crate) use address_guard::{is_private_v4, is_shareable};
+pub(crate) use address_guard::{is_private_v4, is_shareable, is_site_address};
+pub(crate) use dial::connect_in_order;
 pub(in crate::exit) use dial::open_target;
 pub(in crate::exit) use refusal::Refusal;
 pub(in crate::exit) use target::udp_address;

@@ -52,13 +52,16 @@ pub use frame::{
     EXIT_CODE_PORT_NOT_ALLOWED, EXIT_CODE_REFUSED, EXIT_PROTOCOL_VERSION,
 };
 pub use gateway_memo::{GatewayMemo, GATEWAY_REFUSAL_TTL};
+pub(crate) use internal_net::system_lookup;
 pub use internal_net::InternalNet;
 pub(crate) use limits::rss_ceiling_kib;
 pub use limits::ExitLimits;
 pub(crate) use limits::KeyedLineRate;
 pub(crate) use limits::LoadView;
 pub(crate) use load::Answer;
-pub(crate) use outbound::{is_private_v4, is_shareable};
+#[cfg(test)]
+pub(crate) use outbound::site_address_unless_own;
+pub(crate) use outbound::{connect_in_order, is_private_v4, is_shareable, is_site_address};
 pub use udpgw::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};
 // Consumed by the node-side UDP bridge.
 pub use pool::{ask_exit_to_connect, PeerConnPool, StreamBusy, OPEN_STREAM_TIMEOUT};

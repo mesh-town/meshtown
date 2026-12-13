@@ -69,6 +69,11 @@ pub(super) async fn rig(
         udp_lines: Arc::default(),
         traffic: Default::default(),
         dial_at: remap,
+        ..PortServer::base(
+            Members::default(),
+            PublishedPortsTable::new(vec![]),
+            Default::default(),
+        )
     });
     let net = MemNet::new();
     let b = node(&net, 2, server);

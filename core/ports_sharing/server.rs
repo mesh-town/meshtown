@@ -2,10 +2,9 @@
 //!
 //! What it does: for each stream — the permission check (a member and a published port), the request frame,
 //! a connection to our own loopback and copying bytes.
+//! A request of a site (frame version 3) goes to `sites::serve`; this file only picks the branch by the frame.
 //! What it does not do: it does not write to the document (that is `announce`), it refuses nodes outside the `Nodes` list.
 //! Links: the permission check — `Members`, the list — `PublishedPortsTable`, bytes — `crate::exit::splice`.
-
-use std::time::Duration;
 
 use std::sync::Arc;
 
@@ -13,15 +12,15 @@ use crate::transport::net::{
     BoxFuture, BoxRecv, BoxSend, PeerConn, PeerId, ServiceHandler, StreamPair,
 };
 use anyhow::{anyhow, Result};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
-use tokio::time::timeout;
 
 use super::frame::{
-    encode_port_reply, parse_port_request, port_code_text, request_tail_len, PortRequest,
-    PORT_CODE_BAD_REQUEST, PORT_CODE_BUSY, PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED,
-    PORT_CODE_OK, PORT_CODE_REFUSED,
+    encode_port_reply, port_code_text, PORT_CODE_BAD_REQUEST, PORT_CODE_BUSY,
+    PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
 };
+use super::request_read::{read_request, Request};
+use super::sites::{serve_site, SiteIo, SitesTable};
 use super::table::{LocalState, PublishedPortsTable, Share};
 pub use super::target::{connect_loopback_port, LOCAL_CONNECT_TIMEOUT};
 use super::target::{same_address, Remap, ShareTarget};
@@ -31,9 +30,6 @@ use super::withdraw::{until_withdrawn, Changes};
 use crate::exit::{splice, Direction, ExitTraffic, KeyedLineRate};
 use crate::members::membership::Members;
 use crate::node::output::say;
-
-/// Deadline for waiting for the request frame.
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Handler of incoming connections of the `PORT` service; it does not hold the stack (a clone keeps the last one from leaving).
 #[derive(Clone)]
@@ -48,21 +44,51 @@ pub struct PortServer {
     pub(crate) traffic: ExitTraffic,
     /// Changes the address of a device just before the connection; the normal value changes nothing.
     pub(crate) dial_at: Remap,
+    /// The sites we share: the list that decides which names a guest may ask for.
+    pub(crate) sites: SitesTable,
+    /// Address check, name lookup and connection of a site request; the normal value uses the system.
+    pub(crate) site_io: SiteIo,
 }
 
-/// Ports handler for `NetStack`; incoming connections are counted in `traffic`.
+impl PortServer {
+    /// A handler with the normal address, lookup and connection functions and no sites.
+    pub(crate) fn base(
+        members: Members,
+        table: PublishedPortsTable,
+        traffic: ExitTraffic,
+    ) -> PortServer {
+        PortServer {
+            members,
+            table,
+            udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
+            udp_lines: Arc::default(),
+            traffic,
+            dial_at: same_address,
+            sites: SitesTable::new(Vec::new()),
+            site_io: SiteIo::normal(),
+        }
+    }
+}
+
+/// Ports handler for `NetStack`; incoming connections are counted in `traffic`. It shares no sites.
 pub fn port_service_counted(
     members: Members,
     table: PublishedPortsTable,
     traffic: ExitTraffic,
 ) -> Arc<dyn ServiceHandler> {
+    Arc::new(PortServer::base(members, table, traffic))
+}
+
+/// Like `port_service_counted`, and it also serves the names of `sites`.
+pub fn port_service_with_sites(
+    members: Members,
+    table: PublishedPortsTable,
+    sites: SitesTable,
+    traffic: ExitTraffic,
+) -> Arc<dyn ServiceHandler> {
     Arc::new(PortServer {
-        members,
-        table,
-        udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
-        udp_lines: Arc::default(),
-        traffic,
-        dial_at: same_address,
+        sites,
+        ..PortServer::base(members, table, traffic)
     })
 }
 
@@ -75,12 +101,8 @@ pub(crate) fn port_service_dialing(
     dial_at: Remap,
 ) -> Arc<dyn ServiceHandler> {
     Arc::new(PortServer {
-        members,
-        table,
-        udp_sessions: Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED)),
-        udp_lines: Arc::default(),
-        traffic: Default::default(),
         dial_at,
+        ..PortServer::base(members, table, Default::default())
     })
 }
 
@@ -138,20 +160,7 @@ fn admit_share(is_member: bool, share: Option<Share>, peer: &PeerId) -> Result<S
     share.map(|s| s.target).ok_or(PORT_CODE_NOT_PUBLISHED)
 }
 
-async fn read_port_request(recv: &mut BoxRecv) -> Option<PortRequest> {
-    let mut head = [0u8; 3];
-    let mut tail = [0u8; 1];
-    let read = async {
-        recv.read_exact(&mut head).await?;
-        let n = request_tail_len(&head);
-        recv.read_exact(&mut tail[..n]).await?;
-        Ok::<usize, std::io::Error>(n)
-    };
-    let n = timeout(REQUEST_TIMEOUT, read).await.ok()?.ok()?;
-    parse_port_request(&[&head[..], &tail[..n]].concat()).ok()
-}
-
-async fn send_reply_code(send: &mut BoxSend, code: u8) -> Result<()> {
+pub(super) async fn send_reply_code(send: &mut BoxSend, code: u8) -> Result<()> {
     send.write_all(&encode_port_reply(code))
         .await
         .map_err(|e| anyhow!("reply not sent: {e}"))?;
@@ -159,7 +168,7 @@ async fn send_reply_code(send: &mut BoxSend, code: u8) -> Result<()> {
 }
 
 /// Refusal: a `[port]` log line and a reply with the code.
-async fn refuse(
+pub(super) async fn refuse(
     send: &mut BoxSend,
     peer: &PeerId,
     members: &Members,
@@ -177,15 +186,19 @@ async fn serve_stream(
     mut send: BoxSend,
     mut recv: BoxRecv,
 ) -> Result<()> {
-    let Some(req) = read_port_request(&mut recv).await else {
-        return refuse(
-            &mut send,
-            &peer,
-            &server.members,
-            "request could not be parsed",
-            PORT_CODE_BAD_REQUEST,
-        )
-        .await;
+    let req = match read_request(&mut recv).await {
+        Some(Request::Port(req)) => req,
+        Some(Request::Site(req)) => return serve_site(server, peer, send, recv, req).await,
+        None => {
+            return refuse(
+                &mut send,
+                &peer,
+                &server.members,
+                "request could not be parsed",
+                PORT_CODE_BAD_REQUEST,
+            )
+            .await;
+        }
     };
     let port = req.port;
     let (mut changes, share) =

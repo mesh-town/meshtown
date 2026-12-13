@@ -22,6 +22,13 @@ fn kept_state(old: &Rows, site: &Site) -> SiteState {
     }
 }
 
+fn audience_in(rows: &Rows, name: &str, port: u16) -> Option<Audience> {
+    let (site, _) = rows
+        .iter()
+        .find(|(s, _)| s.name == name && s.ports.contains(&port))?;
+    Some(site.audience.clone())
+}
+
 /// Shared state of the table behind an `Arc`.
 #[derive(Clone)]
 pub struct SitesTable {
@@ -66,11 +73,18 @@ impl SitesTable {
 
     /// The recipient circle of a name and port; `None` if the site or the port is not in the list.
     pub fn audience_of(&self, name: &str, port: u16) -> Option<Audience> {
+        audience_in(&self.rows.lock().unwrap(), name, port)
+    }
+
+    /// The recipient circle and a receiver of replacements, taken under one lock: no replacement slips
+    /// between the two.
+    pub(crate) fn watch_audience(
+        &self,
+        name: &str,
+        port: u16,
+    ) -> (watch::Receiver<u64>, Option<Audience>) {
         let rows = self.rows.lock().unwrap();
-        let (site, _) = rows
-            .iter()
-            .find(|(s, _)| s.name == name && s.ports.contains(&port))?;
-        Some(site.audience.clone())
+        (self.version.subscribe(), audience_in(&rows, name, port))
     }
 
     /// Records the result of a check. Nothing changes if the row is gone or its first port changed, so a

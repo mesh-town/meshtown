@@ -27,3 +27,27 @@ async fn announcer_task_is_kept_and_ends_with_the_node() {
     .await
     .expect("the announcer task must end when the node stops");
 }
+
+#[tokio::test]
+async fn checker_task_is_kept_and_sets_the_state_of_a_new_row() {
+    let cfg = NodeConfig::for_loopback_test(NetworkKey::generate().unwrap());
+    let mut boot = boot_endpoint(&cfg).await.unwrap();
+    let (net, inbound) = spawn_network(&cfg, &boot).await.unwrap();
+    let access = super::access_wiring::access_start(&cfg, boot.id, &inbound.cache);
+    setup_serving(&cfg, &mut boot, &net, access).await.unwrap();
+    // the serving setup already started the checker; it checks a row that comes later
+    net.sites.set_sites(vec![crate::ports_sharing::Site {
+        name: "no-such-site.invalid".into(),
+        ports: vec![80],
+        audience: crate::ports_sharing::Audience::All,
+    }]);
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while net.sites.sites_with_state()[0].1 == crate::ports_sharing::SiteState::Unknown {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the checker must set a state");
+    boot.background_abort_handles.iter().for_each(|t| t.abort());
+    net.stack.close().await;
+}

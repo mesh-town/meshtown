@@ -146,6 +146,7 @@ fn setup_ports(
             .abort_handle(),
     );
     super::sites::spawn_site_announce(boot, net, domain_list);
+    super::sites::spawn_site_check(boot, net);
     let opener = Opener::new_counted(
         net.stack.clone(),
         net.members.clone(),
