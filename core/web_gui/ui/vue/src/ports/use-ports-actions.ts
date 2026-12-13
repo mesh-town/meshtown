@@ -7,7 +7,7 @@ import type { Store } from "../core/store.ts";
 import { notifyChanged } from "../core/bridge.ts";
 import { fieldErrorText, saveConfigFields, saveSlotFields } from "../core/save-config.ts";
 import { netConfig } from "../core/slots.ts";
-import type { SaveDeps } from "../core/save-config.ts";
+import type { ConfigChanges, SaveDeps } from "../core/save-config.ts";
 import type { ExitSaveStatus } from "../core/exit-via.ts";
 import { CORE_SAVED } from "../core/core-texts.ts";
 import type { PortsConfigKey, PortsConfigLists } from "./ports-view.ts";
@@ -73,8 +73,7 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
   }
 
   // A refusal goes to the shared status, or to `refusal` when the caller shows it elsewhere.
-  async function doSave(key: PortsConfigKey, list: PortsConfigLists[PortsConfigKey], refusal?: Ref<string>): Promise<boolean> {
-    const changes = { ["ports." + key]: list };
+  async function doSave(changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> {
     const net = slot();
     const res = net === "main" ? await saveConfigFields(store, changes, deps) : await saveSlotFields(store, net, changes, deps);
     if (!res.ok && refusal) refusal.value = fieldErrorText(res.error, changes);
@@ -87,11 +86,11 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
   }
 
   // Busy — false without a request; the flag is also cleared on an exception.
-  async function save(key: PortsConfigKey, list: PortsConfigLists[PortsConfigKey], refusal?: Ref<string>): Promise<boolean> {
+  async function save(changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> {
     if (saving.value) return false;
     saving.value = true;
     try {
-      return await doSave(key, list, refusal);
+      return await doSave(changes, refusal);
     } finally {
       saving.value = false;
     }
@@ -107,7 +106,7 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
       : publishedAfterAdd(current("published"), port, name, audience, proto);
     addError.value = res.error || "";
     if (!res.list) return false;
-    return save("published", res.list);
+    return save({ "ports.published": res.list });
   }
 
   // Editing the name and "shared with": a validation error — the text in `editError`, no request.
@@ -117,11 +116,11 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
     const res = publishedAfterEdit(current("published"), port, name, audience, proto);
     editError.value = res.error || "";
     if (!res.list) return false;
-    return save("published", res.list, editError);
+    return save({ "ports.published": res.list }, editError);
   }
 
   function unpublish(port: number, proto: PortProto = "tcp"): Promise<boolean> {
-    return save("published", publishedAfterRemove(current("published"), port, proto));
+    return save({ "ports.published": publishedAfterRemove(current("published"), port, proto) });
   }
 
   // "Open" and "Close" write the list of the row's own network; a refusal stays at the row.
