@@ -5,12 +5,15 @@ import { audienceCandidates, audienceOf } from "./ports-view.ts";
 import type { AudienceMode } from "./ports-view.ts";
 import type { PortAudience } from "./use-ports-actions.ts";
 import AudiencePicker from "./AudiencePicker.vue";
+import DeviceFields from "./DeviceFields.vue";
+import { devicePortOf } from "./ports-devices.ts";
+import type { PortSource } from "./ports-devices.ts";
 import { PORTS_NAME_PLACEHOLDER, PORTS_PORT_PLACEHOLDER, PORTS_PROTO_BOTH, PORTS_PROTO_LABEL, PORTS_PROTO_TCP, PORTS_PROTO_UDP, PORTS_PUBLISH } from "./ports-texts.ts";
 
 const props = defineProps<{
   busy: boolean;
   peers: PeerInfo[];
-  publish: (port: unknown, name: unknown, audience: PortAudience, proto: PortProto | "both") => Promise<boolean>;
+  publish: (port: unknown, name: unknown, audience: PortAudience, proto: PortProto | "both", address?: string) => Promise<boolean>;
 }>();
 
 const portValue = ref<string | number>("");
@@ -18,26 +21,43 @@ const nameValue = ref<string>("");
 const proto = ref<PortProto | "both">("tcp");
 const mode = ref<AudienceMode>("all");
 const selected = ref<string[]>([]);
+const source = ref<PortSource>("this");
+const address = ref<string>("");
 const candidates = computed(() => audienceCandidates(props.peers));
 
 function audience(): PortAudience {
   return audienceOf(mode.value, selected.value, candidates.value);
 }
 
+// The port of the device, when the address has one: it is the number that an empty field takes.
+const portPlaceholder = computed<string>(() => {
+  const port = source.value === "device" ? devicePortOf(address.value) : null;
+  return port === null ? PORTS_PORT_PLACEHOLDER : String(port);
+});
+
+// A port of this computer goes without an address.
+function publishNow(): Promise<boolean> {
+  const args = [portValue.value, nameValue.value, audience(), proto.value] as const;
+  return source.value === "device" ? props.publish(...args, address.value) : props.publish(...args);
+}
+
 async function add(): Promise<void> {
-  if (!(await props.publish(portValue.value, nameValue.value, audience(), proto.value))) return;
+  if (!(await publishNow())) return;
   portValue.value = "";
   nameValue.value = "";
   proto.value = "tcp";
   mode.value = "all";
   selected.value = [];
+  source.value = "this";
+  address.value = "";
 }
 </script>
 
 <template>
   <div>
+    <DeviceFields v-model:source="source" v-model:address="address" id-prefix="port-add-" />
     <div class="row-inline">
-      <input id="port-add-port" v-model="portValue" type="number" class="input input-port" min="1" max="65535" :placeholder="PORTS_PORT_PLACEHOLDER">
+      <input id="port-add-port" v-model="portValue" type="number" class="input input-port" min="1" max="65535" :placeholder="portPlaceholder" :aria-label="PORTS_PORT_PLACEHOLDER">
       <select id="port-add-proto" v-model="proto" class="input port-add-proto" :aria-label="PORTS_PROTO_LABEL">
         <option value="tcp">{{ PORTS_PROTO_TCP }}</option>
         <option value="udp">{{ PORTS_PROTO_UDP }}</option>

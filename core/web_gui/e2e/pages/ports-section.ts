@@ -8,6 +8,8 @@ export class PortsSection {
   readonly addProto: Locator;
   readonly audienceAll: Locator;
   readonly audienceNodes: Locator;
+  readonly addSource: Locator;
+  readonly addDevice: Locator;
   readonly ownBody: Locator;
   readonly netRows: Locator;
 
@@ -17,6 +19,8 @@ export class PortsSection {
     this.addName = page.getByRole('textbox', { name: 'name (optional)' });
     this.addProto = page.getByRole('combobox', { name: 'protocol' });
     this.addButton = page.getByRole('button', { name: 'Share port', exact: true });
+    this.addSource = page.getByRole('combobox', { name: 'Share from' });
+    this.addDevice = page.getByRole('textbox', { name: 'Device address' });
     this.audienceAll = page.getByRole('radio', { name: 'All members' });
     this.audienceNodes = page.getByRole('radio', { name: 'Selected members' });
     // Tables are told apart by their accessible name (`aria-label` on `<table>`).

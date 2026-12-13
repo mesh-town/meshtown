@@ -1,5 +1,5 @@
-//! The `ports` section of the demo node's snapshot: its own publications come from the settings (after a PUT `/api/config`
-//! `apply_config` puts the new list there), while "Network ports" is one fixture: the first demo member
+//! The `ports` section of the demo node's snapshot: its own publications and shared devices come from the settings (after a
+//! PUT `/api/config` `apply_config` puts the new lists there), while "Network ports" is one fixture: the first demo member
 //! publishes TCP port 9000 and a UDP port 5353. A port opened here (`ports.opened`) is shown as listening.
 
 use meshtown_core::ports_sharing::Proto;
@@ -13,16 +13,19 @@ const FIXTURE_UDP_PORT: u16 = 5353;
 const FIXTURE_UDP_NAME: &str = "demo-dns";
 
 fn own_rows(st: &DemoState) -> Vec<OwnPort> {
-    st.settings
-        .net
-        .ports_published
+    let net = &st.settings.net;
+    let apps = net.ports_published.iter().map(|p| (p.port, p.proto, &p.name, None));
+    let devices = net
+        .ports_devices
         .iter()
-        .map(|p| OwnPort {
-            port: p.port,
-            proto: p.proto,
-            name: p.name.clone(),
+        .map(|d| (d.port, d.proto, &d.name, Some(d.address.to_string())));
+    apps.chain(devices)
+        .map(|(port, proto, name, device)| OwnPort {
+            port,
+            proto,
+            name: name.clone(),
             local: "unknown".to_string(),
-            device: None,
+            device,
         })
         .collect()
 }

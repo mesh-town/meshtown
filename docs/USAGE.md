@@ -398,6 +398,12 @@ In "Ports I share", enter a port (1 to 65535). If you want, enter a name (up to 
 - Each row shows a status: "responding", "not responding" (nothing listens on the port) or "not checked yet".
 - "Edit" changes the name and "Shared with". "Stop sharing" removes the port from the list of shared ports.
 
+To share a device of your local network, choose "Another device" in "Share from" and write its address, for example `192.168.1.50:80`.
+The address can also be the address of a device on another VPN of this computer. If you leave the port empty, the page takes the port of the device.
+The other members see the device as a port of this computer, and the device sees their connections as coming from this computer.
+The row shows the address of the device under the port number. Its status is "the device answered" or "the device did not answer".
+In "Edit" you can change the address, or move the row between "This computer" and "Another device". The node refuses closed addresses and its own addresses.
+
 "Ports shared with you" lists the ports that other members of this town shared with you.
 
 - Click an address to open it. This works in a browser that is set up to use Mesh Town. Type addresses with `http://` at the start.

@@ -12,6 +12,17 @@ export const PORTS_STATUS_OK = "an app answered";
 export const PORTS_STATUS_REFUSED = "no app answered";
 export const PORTS_STATUS_UNKNOWN = "not checked yet";
 
+export const PORTS_STATUS_DEVICE_OK = "the device answered";
+export const PORTS_STATUS_DEVICE_REFUSED = "the device did not answer";
+
+export const PORTS_SOURCE_LABEL = "Share from";
+export const PORTS_SOURCE_THIS = "This computer";
+export const PORTS_SOURCE_DEVICE = "Another device";
+export const PORTS_DEVICE_LABEL = "Device address";
+export const PORTS_DEVICE_PLACEHOLDER = "192.168.1.50:80";
+export const PORTS_DEVICE_HINT = "Use the address of a device on your local network or on another VPN of this computer.";
+export const PORTS_DEVICE_ERROR_ADDRESS = "Write an IPv4 address and a port, for example 192.168.1.50:80.";
+
 export const PORTS_PROTO_LABEL = "protocol";
 export const PORTS_PROTO_TCP = "TCP";
 export const PORTS_PROTO_UDP = "UDP";
@@ -64,7 +75,7 @@ export const PORTS_COL_PROGRAMS = "In other apps";
 export const PORTS_COL_AUDIENCE = "Shared with";
 export const PORTS_COL_STATUS = "Last check";
 export const PORTS_COL_PEER = "Member";
-export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). All members, or only the members you choose, can see and open it. The app sees their connections as coming from this computer. Nobody else can see or open it. To change the name or \"Shared with\", click \"Edit\".";
+export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). You can also share a port of another device: choose \"Another device\" and write its address. All members, or only the members you choose, can see and open it. The app or the device sees their connections as coming from this computer. Nobody else can see or open it. To change the name, the address or \"Shared with\", click \"Edit\".";
 export const PORTS_LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here.";
 export const PORTS_NET_DETAILS = "Details";
 export const PORTS_NET_HINTS = [
