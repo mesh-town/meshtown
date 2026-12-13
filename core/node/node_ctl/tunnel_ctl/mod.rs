@@ -10,6 +10,7 @@ mod halt;
 mod hold_push;
 mod lift;
 mod links;
+mod lost_start;
 mod notes;
 mod orphan;
 mod proxy_live;
@@ -41,6 +42,9 @@ mod follow_tests;
 #[cfg(test)]
 #[path = "late_start_tests.rs"]
 mod late_start_tests;
+#[cfg(test)]
+#[path = "lost_start_tests.rs"]
+mod lost_start_tests;
 #[cfg(test)]
 #[path = "no_restore_tests.rs"]
 mod no_restore_tests;

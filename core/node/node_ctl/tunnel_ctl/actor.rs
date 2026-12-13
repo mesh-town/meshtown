@@ -207,7 +207,10 @@ where
     match cmd {
         // The newest wish counts, not the one this command carried: a queue of on/off/on opens one window.
         Cmd::Wish(_) if !ctl.wish_is_last() => {}
-        Cmd::Wish(_) if ctl.wished() => ctl.enable().await,
+        Cmd::Wish(_) if ctl.wished() => {
+            ctl.clear_restarts();
+            ctl.enable().await
+        }
         Cmd::Wish(_) => ctl.disable().await,
         Cmd::Proxy { on, port } => ctl.proxy_applied(on, port).await,
         Cmd::Hold => ctl.push_hold().await,
