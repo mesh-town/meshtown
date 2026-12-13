@@ -4,9 +4,19 @@
 
 use super::state::DnsBackup;
 
-/// The address tun2proxy writes as the DNS server of the tunnel.
+/// The gateway of the tunnel, which tun2proxy writes as the DNS server of the tunnel (`tun2proxy::TUN_GATEWAY`; a
+/// test holds the two equal). Linux uses an address no home network has; macOS keeps the upstream one.
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+pub(crate) const TUN_GATEWAY: &str = if cfg!(target_os = "linux") {
+    "192.0.2.34"
+} else {
+    "10.0.0.1"
+};
+
+/// The gateway of the tunnels of the versions before the change of address. A file that still names it after an
+/// update can be the leftover of such a tunnel; with a live hold device it is a real router.
 #[cfg(any(target_os = "linux", test))]
-const TUN_GATEWAY: &str = "10.0.0.1";
+pub(crate) const OLD_GATEWAY: &str = "10.0.0.1";
 
 /// The DNS settings now.
 pub(crate) fn backup() -> DnsBackup {
@@ -21,10 +31,10 @@ pub(crate) fn restore(saved: &DnsBackup) -> std::io::Result<()> {
     }
 }
 
-/// Whether `ip` is the address of the tunnel.
+/// Whether `ip` is `gateway`.
 #[cfg(any(target_os = "linux", test))]
-pub(crate) fn is_tunnel_gateway(ip: &std::net::IpAddr) -> bool {
-    ip.to_string() == TUN_GATEWAY
+pub(crate) fn is_gateway(ip: &std::net::IpAddr, gateway: &str) -> bool {
+    ip.to_string() == gateway
 }
 
 /// Whether `target` is a file that systemd-resolved writes itself.
@@ -54,12 +64,47 @@ pub(crate) fn put_then_restart(
     done
 }
 
+/// Whether the resolver file has a `nameserver` line for `gateway`.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn points_at(resolv_conf: &str, gateway: &str) -> bool {
+    resolv_conf
+        .lines()
+        .any(|l| l.split_whitespace().collect::<Vec<_>>() == ["nameserver", gateway])
+}
+
 /// Whether the resolver file still points at the tunnel.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn points_at_tunnel(resolv_conf: &str) -> bool {
-    resolv_conf
-        .lines()
-        .any(|l| l.split_whitespace().collect::<Vec<_>>() == ["nameserver", TUN_GATEWAY])
+    points_at(resolv_conf, TUN_GATEWAY)
+}
+
+/// Whether the file may be put back over: it points at the tunnel, or it is exactly the file an older version
+/// wrote, `nameserver 10.0.0.1` and nothing else (tproxy-config writes only that line), and its tunnel can have
+/// died and left it. Any other file with that address, one with a comment or a `search` line, is the system's own
+/// and stays. A system file of that one line cannot be told from the leftover; the put-back replaces it.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn put_back_over(resolv_conf: &str, gateway: &str) -> bool {
+    points_at(resolv_conf, gateway) || resolv_conf == format!("nameserver {OLD_GATEWAY}\n")
+}
+
+/// Puts `text` into the file `path` when the file still belongs to the tunnel (see `put_back_over`). `umount`
+/// runs once when it does, and the file is read again, because the file under a bind mount shows through.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn put_copy_at(
+    path: &std::path::Path,
+    text: &str,
+    gateway: &str,
+    umount: impl FnOnce(),
+) -> std::io::Result<()> {
+    let ours = || put_back_over(&std::fs::read_to_string(path).unwrap_or_default(), gateway);
+    if !ours() {
+        return Ok(());
+    }
+    umount();
+    if !ours() {
+        return Ok(());
+    }
+    std::fs::write(path, text)
 }
 
 /// Whether a recorded entry may be applied: the service name is passed as an argument, so it cannot look like an
@@ -161,7 +206,7 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod os {
-    use super::{points_at_tunnel, resolved_owns, restart_due};
+    use super::{resolved_owns, restart_due, TUN_GATEWAY};
     use crate::tunnel::state::DnsBackup;
     use std::sync::Mutex;
     use std::time::Instant;
@@ -186,16 +231,12 @@ mod os {
     }
 
     fn put_copy(text: &str) -> std::io::Result<()> {
-        if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
-            return Ok(());
-        }
-        let _ = std::process::Command::new("umount")
-            .arg(RESOLV_CONF)
-            .status();
-        if !points_at_tunnel(&std::fs::read_to_string(RESOLV_CONF).unwrap_or_default()) {
-            return Ok(());
-        }
-        std::fs::write(RESOLV_CONF, text)
+        let umount = || {
+            let _ = std::process::Command::new("umount")
+                .arg(RESOLV_CONF)
+                .status();
+        };
+        super::put_copy_at(std::path::Path::new(RESOLV_CONF), text, TUN_GATEWAY, umount)
     }
 
     static LAST_RESTART: Mutex<Option<Instant>> = Mutex::new(None);

@@ -33,15 +33,21 @@ fn push_new(all: &mut Vec<IpAddr>, servers: impl IntoIterator<Item = IpAddr>) {
 }
 
 /// The servers of all the texts, each once. While the tunnel is up (`tunnel_up`), a file that names only the
-/// address of the tunnel is the file of the tunnel: that address is not a server. With the tunnel down, a router
-/// may own that address, so the file counts. A file with other servers too is the system's own and stays.
+/// `gateway` of the tunnel is the file of the tunnel: that address is not a server. Any other address, the
+/// gateway of an older version too, is a router. With the tunnel down, a router may own the gateway, so the file
+/// counts. A file with other servers too is the system's own and stays.
 /// No text at all (none could be read) or no server: `None`.
-pub(super) fn merge(texts: &[Option<String>], tunnel_up: bool) -> Option<Vec<IpAddr>> {
+pub(super) fn merge(
+    texts: &[Option<String>],
+    tunnel_up: bool,
+    gateway: &str,
+) -> Option<Vec<IpAddr>> {
     let mut all: Vec<IpAddr> = Vec::new();
     for text in texts.iter().flatten() {
         let servers = parse_nameservers(text);
-        let ours =
-            tunnel_up && dns::points_at_tunnel(text) && servers.iter().all(dns::is_tunnel_gateway);
+        let ours = tunnel_up
+            && dns::points_at(text, gateway)
+            && servers.iter().all(|s| dns::is_gateway(s, gateway));
         push_new(&mut all, servers.into_iter().filter(|_| !ours));
     }
     (!all.is_empty()).then_some(all)
@@ -54,8 +60,9 @@ pub(super) fn servers_with(
     texts: &[Option<String>],
     saved: Option<DnsBackup>,
     tunnel_up: bool,
+    gateway: &str,
 ) -> Option<Vec<IpAddr>> {
-    let mut all = merge(texts, tunnel_up).unwrap_or_default();
+    let mut all = merge(texts, tunnel_up, gateway).unwrap_or_default();
     if let Some(DnsBackup::ResolvConf(text)) = saved {
         push_new(&mut all, parse_nameservers(&text));
     }
@@ -68,6 +75,7 @@ fn read_servers_in(
     files: &[&std::path::Path],
     dns_file: &std::path::Path,
     sys_net: &std::path::Path,
+    gateway: &str,
 ) -> Option<Vec<IpAddr>> {
     let tunnel_up = sys_net.join(super::HOLD_TUN).exists();
     let texts: Vec<Option<String>> = files
@@ -75,7 +83,7 @@ fn read_servers_in(
         .map(|f| std::fs::read_to_string(f).ok())
         .collect();
     let saved = crate::tunnel::service::real::unix_files::read_file::<DnsBackup>(dns_file);
-    servers_with(&texts, saved, tunnel_up)
+    servers_with(&texts, saved, tunnel_up, gateway)
 }
 
 /// The servers of the system, or `None` when no file shows any.
@@ -87,6 +95,7 @@ pub(super) fn read_servers() -> Option<Vec<IpAddr>> {
         &FILES.map(std::path::Path::new),
         &data.join(DNS_FILE),
         std::path::Path::new("/sys/class/net"),
+        dns::TUN_GATEWAY,
     )
 }
 

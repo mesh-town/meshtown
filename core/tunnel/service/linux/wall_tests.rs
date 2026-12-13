@@ -46,6 +46,20 @@ fn selected_adds_hold_tun_and_root() {
 }
 
 #[test]
+fn lookup_to_the_tunnel_gateway_leaves_through_the_hold_device() {
+    // given: the gateway of the tunnel is in no local network, so only the device rule lets its lookups out
+    let text = table_text(&hold(&["curl"]), None);
+    let v4 = text.lines().find(|l| l.contains("ip daddr")).unwrap();
+    assert!(!v4.contains("192.0.2."));
+    let rules = chain(&text);
+    // when/then: that rule stands before the final drop
+    let device = rules
+        .iter()
+        .position(|r| *r == "oifname \"mthold0\" accept");
+    assert!(device.unwrap() < rules.len() - 1);
+}
+
+#[test]
 fn text_passes_dns_dhcp_loopback_multicast() {
     let text = table_text(&hold(&[]), None);
     for rule in [

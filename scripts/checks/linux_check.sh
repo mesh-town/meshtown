@@ -18,6 +18,11 @@
 #                     that compile only on Linux (socket options, binding to an interface). Default:
 #                     limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket
 #                     session_socket_is_bound. Empty value — no tests run. A red test makes the script fail.
+#                     A second run follows with the `tunnel` feature: the modules of the tunnel service that
+#                     compile only on Linux (see LINUX_CHECK_TUNNEL_TESTS).
+#   LINUX_CHECK_TUNNEL_TESTS — filters (space separated) of that second run. Default: tunnel::service::linux
+#                     tunnel::service::real tunnel::service::unix tunnel::elevate::linux_tests tunnel::dns tunnel::run. Empty value — no run;
+#                     an empty LINUX_CHECK_TESTS skips both runs.
 # The file $DIR/source-tree keeps the source tree of the last pass (see below).
 # One pass at a time per cache directory: two containers building into one target directory remove each
 # other's artifacts. A second pass waits for the lock `$DIR/.lock`; a lock whose process is gone is taken over.
@@ -33,11 +38,17 @@ case "$(uname -m)" in
   *) ARCH=amd64 ;;
 esac
 TESTS="${LINUX_CHECK_TESTS-limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket session_socket_is_bound}"
+# Tests that need root, D-Bus or a real network device are skipped with --skip; none is known today.
+TUNNEL_TESTS="${LINUX_CHECK_TUNNEL_TESTS-tunnel::service::linux tunnel::service::real tunnel::service::unix tunnel::elevate::linux_tests tunnel::dns tunnel::run}"
 RUN_TESTS=
 if [ -n "$TESTS" ]; then
   RUN_TESTS="s=\$(date +%s)
     CARGO_TARGET_DIR=/target cargo test --locked -p meshtown-core --no-default-features --features net-hyper --lib -- $TESTS
     echo \"linux-check: tests took \$((\$(date +%s) - s)) s\" >&2"
+  if [ -n "$TUNNEL_TESTS" ]; then
+    RUN_TESTS="$RUN_TESTS
+    CARGO_TARGET_DIR=/target cargo test --locked -p meshtown-core --no-default-features --features net-hyper,tunnel --lib -- $TUNNEL_TESTS"
+  fi
 fi
 mkdir -p "$DIR/target" "$DIR/target-tray" "$DIR/cargo-registry" "$DIR/cargo-git"
 LOCK="$DIR/.lock"

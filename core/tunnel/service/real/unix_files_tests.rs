@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::{erase_mark, remember_in, restore_in, store, write_file, Memo, DNS_FILE};
+use crate::tunnel::dns::TUN_GATEWAY;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::state::{DnsBackup, ServiceDns};
 
@@ -98,7 +99,7 @@ fn restore_while_stopping_closes_the_wall_for_all_apps() {
 fn tunnel_dns() -> DnsBackup {
     DnsBackup::Services(vec![ServiceDns {
         service: "Wi-Fi".to_string(),
-        servers: vec!["10.0.0.1".to_string()],
+        servers: vec![TUN_GATEWAY.to_string()],
     }])
 }
 
@@ -228,7 +229,7 @@ fn readback_with_extra_service_removes_file() {
     };
     now.push(ServiceDns {
         service: "VPN".to_string(),
-        servers: vec!["10.0.0.1".to_string()],
+        servers: vec![TUN_GATEWAY.to_string()],
     });
     let read = || DnsBackup::Services(now);
     super::put_back(&path, &plain_dns(), |_| Ok(()), read);

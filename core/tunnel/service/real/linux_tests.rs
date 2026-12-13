@@ -16,7 +16,7 @@ fn saved() -> DnsBackup {
 }
 
 fn on_tunnel() -> DnsBackup {
-    resolv("nameserver 10.0.0.1\n")
+    resolv(&format!("nameserver {}\n", crate::tunnel::dns::TUN_GATEWAY))
 }
 
 #[test]
