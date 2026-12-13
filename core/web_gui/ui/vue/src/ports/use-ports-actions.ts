@@ -7,13 +7,13 @@ import type { Store } from "../core/store.ts";
 import { notifyChanged } from "../core/bridge.ts";
 import { fieldErrorText, saveConfigFields, saveSlotFields } from "../core/save-config.ts";
 import { netConfig } from "../core/slots.ts";
-import type { SaveDeps } from "../core/save-config.ts";
+import type { ConfigChanges, SaveDeps } from "../core/save-config.ts";
 import type { ExitSaveStatus } from "../core/exit-via.ts";
 import { CORE_SAVED } from "../core/core-texts.ts";
 import type { PortsConfigKey, PortsConfigLists } from "./ports-view.ts";
-import {
-  configPorts, netRowKey, openedAfterClose, openedAfterOpen, publishedAfterAdd, publishedAfterAddBoth, publishedAfterEdit, publishedAfterRemove, takenLocals,
-} from "./ports-view.ts";
+import { configPorts, netRowKey, openedAfterClose, openedAfterOpen, takenLocals } from "./ports-view.ts";
+import type { PortLists } from "./ports-devices.ts";
+import { listsAfterAdd, listsAfterEdit, listsAfterRemove } from "./ports-devices.ts";
 import type { PortProto } from "../core/api-types.ts";
 
 // The node snapshot is rebuilt once a second: the second poll after saving catches the fresh one.
@@ -32,8 +32,8 @@ interface PortsActions {
   saving: Ref<boolean>;
   /** Refusals of "Open" and "Close" by the row key (`netRowKey`). */
   openErrors: Ref<Record<string, string>>;
-  publish: (portValue: unknown, nameValue: unknown, audience?: PortAudience, proto?: PortProto | "both") => Promise<boolean>;
-  edit: (port: number, nameValue: unknown, audience: PortAudience, proto?: PortProto) => Promise<boolean>;
+  publish: (portValue: unknown, nameValue: unknown, audience?: PortAudience, proto?: PortProto | "both", address?: string | null) => Promise<boolean>;
+  edit: (port: number, nameValue: unknown, audience: PortAudience, proto?: PortProto, address?: string | null) => Promise<boolean>;
   unpublish: (port: number, proto?: PortProto) => Promise<boolean>;
   openNetPort: (slot: string, node: string, port: number, local?: unknown, proto?: PortProto) => Promise<boolean>;
   closeNetPort: (slot: string, node: string, port: number, proto?: PortProto) => Promise<boolean>;
@@ -73,8 +73,7 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
   }
 
   // A refusal goes to the shared status, or to `refusal` when the caller shows it elsewhere.
-  async function doSave(key: PortsConfigKey, list: PortsConfigLists[PortsConfigKey], refusal?: Ref<string>): Promise<boolean> {
-    const changes = { ["ports." + key]: list };
+  async function doSave(changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> {
     const net = slot();
     const res = net === "main" ? await saveConfigFields(store, changes, deps) : await saveSlotFields(store, net, changes, deps);
     if (!res.ok && refusal) refusal.value = fieldErrorText(res.error, changes);
@@ -87,41 +86,42 @@ export function usePortsActions(store: Store, slot: () => string, deps?: PortsDe
   }
 
   // Busy — false without a request; the flag is also cleared on an exception.
-  async function save(key: PortsConfigKey, list: PortsConfigLists[PortsConfigKey], refusal?: Ref<string>): Promise<boolean> {
+  async function save(changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> {
     if (saving.value) return false;
     saving.value = true;
     try {
-      return await doSave(key, list, refusal);
+      return await doSave(changes, refusal);
     } finally {
       saving.value = false;
     }
   }
 
+  // The two lists of the page: a port of this computer and a device.
+  const lists = (): PortLists => ({ published: current("published"), devices: current("devices") });
+
   // Success — true (the form is cleared); a validation error — the text in `addError`, no request.
-  async function publish(portValue: unknown, nameValue: unknown, audience: PortAudience = "all", proto: PortProto | "both" = "tcp"): Promise<boolean> {
+  // `address` — the device to share instead of this computer; the refusal of its address stays at the form.
+  async function publish(portValue: unknown, nameValue: unknown, audience: PortAudience = "all", proto: PortProto | "both" = "tcp", address: string | null = null): Promise<boolean> {
     if (saving.value) return false;
-    const port = Number(portValue);
     const name = String(nameValue ?? "").trim();
-    const res = proto === "both"
-      ? publishedAfterAddBoth(current("published"), port, name, audience)
-      : publishedAfterAdd(current("published"), port, name, audience, proto);
+    const res = listsAfterAdd(lists(), { port: portValue, name, audience, proto, address });
     addError.value = res.error || "";
-    if (!res.list) return false;
-    return save("published", res.list);
+    if (!res.changes) return false;
+    return save(res.changes, address === null ? undefined : addError);
   }
 
-  // Editing the name and "shared with": a validation error — the text in `editError`, no request.
-  async function edit(port: number, nameValue: unknown, audience: PortAudience, proto: PortProto = "tcp"): Promise<boolean> {
+  // Editing the name, "shared with" and the device: a validation error — the text in `editError`, no request.
+  async function edit(port: number, nameValue: unknown, audience: PortAudience, proto: PortProto = "tcp", address: string | null = null): Promise<boolean> {
     if (saving.value) return false;
     const name = String(nameValue ?? "").trim();
-    const res = publishedAfterEdit(current("published"), port, name, audience, proto);
+    const res = listsAfterEdit(lists(), { port, proto, name, audience, address });
     editError.value = res.error || "";
-    if (!res.list) return false;
-    return save("published", res.list, editError);
+    if (!res.changes) return false;
+    return save(res.changes, editError);
   }
 
   function unpublish(port: number, proto: PortProto = "tcp"): Promise<boolean> {
-    return save("published", publishedAfterRemove(current("published"), port, proto));
+    return save(listsAfterRemove(lists(), port, proto));
   }
 
   // "Open" and "Close" write the list of the row's own network; a refusal stays at the row.

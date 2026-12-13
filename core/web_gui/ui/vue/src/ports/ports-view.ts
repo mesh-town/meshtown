@@ -4,18 +4,19 @@
 import type { NetPort, OwnPort, PeerInfo, PortProto } from "../core/api-types.ts";
 import { netConfig, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
-import type { ConfigDocument, OpenedPortConfig, PublishedPortConfig } from "../core/api-types.ts";
+import type { ConfigDocument, DevicePortConfig, OpenedPortConfig, PublishedPortConfig } from "../core/api-types.ts";
 import {
   PORTS_ADD_ERROR_NO_NODES, PORTS_ADD_ERROR_RANGE, PORTS_AUDIENCE_ALL, PORTS_AUDIENCE_NOBODY, 
   PORTS_OFFLINE, PORTS_ONLINE, PORTS_STATUS_OK, PORTS_STATUS_REFUSED, PORTS_STATUS_UNKNOWN, portsAlreadyPublishedText,
-  PORTS_STATUS_UDP, portsBindFailedText, portsNodeLabelText, portsNotPublishedText, portsOpenErrorText, portsLocalOwnerText, portsLocalUsedText,
+  PORTS_STATUS_UDP, PORTS_STATUS_DEVICE_OK, PORTS_STATUS_DEVICE_REFUSED, portsBindFailedText, portsNodeLabelText, portsNotPublishedText, portsOpenErrorText, portsLocalOwnerText, portsLocalUsedText,
 } from "./ports-texts.ts";
 import { portKey, protoOf } from "./ports-proto.ts";
 export { lastErrorText, portKey, protoOf } from "./ports-proto.ts";
 
-export type PortsConfigKey = "published" | "opened";
+export type PortsConfigKey = "published" | "devices" | "opened";
 export interface PortsConfigLists {
   published: PublishedPortConfig[];
+  devices: DevicePortConfig[];
   opened: OpenedPortConfig[];
 }
 type PublishedAfterAdd = { list: PublishedPortConfig[]; error?: undefined } | { error: string; list?: undefined };
@@ -34,8 +35,9 @@ const PORT_MAX = 65535;
 const SHORT_ID_CHARS = 10;
 
 const OWN_STATUS_TEXT: Record<string, string> = { ok: PORTS_STATUS_OK, refused: PORTS_STATUS_REFUSED, unknown: PORTS_STATUS_UNKNOWN };
+const DEVICE_STATUS_TEXT: Record<string, string> = { ok: PORTS_STATUS_DEVICE_OK, refused: PORTS_STATUS_DEVICE_REFUSED, unknown: PORTS_STATUS_UNKNOWN };
 
-const sameEntry = (port: number, proto: PortProto) => (p: { port: number; proto?: PortProto }) => p.port === port && protoOf(p) === proto;
+export const sameEntry = (port: number, proto: PortProto) => (p: { port: number; proto?: PortProto }) => p.port === port && protoOf(p) === proto;
 
 function inRange(port: number): boolean {
   return Number.isInteger(port) && port >= PORT_MIN && port <= PORT_MAX;
@@ -147,11 +149,17 @@ export function openedAfterClose(list: OpenedPortConfig[], node: string, port: n
   return list.filter((o) => !sameOpened(node, port, proto)(o));
 }
 
+function ownStatusText(local: string, device: boolean): string {
+  const table = device ? DEVICE_STATUS_TEXT : OWN_STATUS_TEXT;
+  return table[local] || table.unknown;
+}
+
 // An own row (`OwnPort`) carries `local`; someone else's (`NetPort`) — `online` and `opened`.
-export function portStatusText(row: Pick<OwnPort, "local" | "proto"> | NetPort): string {
+// A row of a shared device (`device` is its address) says "the device ...", not "an app ...".
+export function portStatusText(row: (Pick<OwnPort, "local" | "proto"> & { device?: string | null }) | NetPort): string {
   if ("opened" in row && row.opened && row.opened.state === "bind_failed") return portsBindFailedText(row.opened.local);
   if ("proto" in row && row.proto === "udp") return PORTS_STATUS_UDP;
-  if ("local" in row && row.local !== undefined) return OWN_STATUS_TEXT[row.local] || OWN_STATUS_TEXT.unknown;
+  if ("local" in row && row.local !== undefined) return ownStatusText(row.local, "device" in row && !!row.device);
   return "online" in row && row.online === false ? PORTS_OFFLINE : PORTS_ONLINE;
 }
 

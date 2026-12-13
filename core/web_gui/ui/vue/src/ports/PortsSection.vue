@@ -33,7 +33,10 @@ const peers = computed<PeerInfo[]>(() => stateOf(store, props.slot)?.peers ?? []
 const editing = ref<string | null>(null);
 
 function entryOf(port: number, proto: PortProto) {
-  return configPorts(netConfig(store, props.slot), "published").find((p) => p.port === port && protoOf(p) === proto);
+  const config = netConfig(store, props.slot);
+  const same = (p: { port: number; proto?: PortProto }) => p.port === port && protoOf(p) === proto;
+  // the node serves the `ports.published` row when both lists have the number
+  return configPorts(config, "published").find(same) ?? configPorts(config, "devices").find(same);
 }
 
 // The result of the previous action ("Saved") is cleared so it does not stand next to the editor's error.

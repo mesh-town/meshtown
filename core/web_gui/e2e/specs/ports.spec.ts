@@ -239,3 +239,32 @@ test('ports-shared-wide: at 1280 the table keeps its header (demo)', async ({ ap
   const table = page.getByRole('table', { name: 'Ports shared with you' });
   await expect.soft(table.getByRole('columnheader')).toHaveText(['Member', 'Port', 'In the browser', 'In other apps']);
 });
+
+test.describe('ports-device: "Towns" → "Shared ports": sharing a device by its address (demo and real node)', () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  test('add a device, see its address in the row, remove it; the form is not wider than the screen', async ({ app, page }) => {
+    const ports = new PortsSection(page);
+    await app.tabs.open('peers');
+    await new NetSubTabs(page).open('services');
+
+    await test.step('"Another device" shows the address field; the form fits the width of the phone', async () => {
+      await ports.addSource.selectOption('device');
+      await expect.soft(ports.addDevice, 'the address field').toBeVisible();
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect.soft(fits, 'the page is not wider than the screen').toBe(true);
+    });
+
+    await test.step('"Share port" with an address and an empty port: the row shows the address', async () => {
+      await ports.addDevice.fill('192.168.77.5:8080');
+      await ports.addButton.click();
+      await expect.soft(ports.ownBody, 'the address under the port number').toContainText('192.168.77.5:8080', { timeout: 6000 });
+      await expect.soft(ports.ownBody, 'the port of the device').toContainText('8080');
+    });
+
+    await test.step('"Stop sharing": the address is gone', async () => {
+      await ports.ownBody.getByRole('row').filter({ hasText: '192.168.77.5:8080' }).getByRole('button', { name: 'Stop sharing' }).click();
+      await expect.soft(ports.ownBody, 'the row is still there').not.toContainText('192.168.77.5:8080', { timeout: 6000 });
+    });
+  });
+});

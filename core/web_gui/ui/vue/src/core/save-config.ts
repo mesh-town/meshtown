@@ -119,11 +119,11 @@ export function putConfigOnce(
   return runSave(store, deps, (d) => inOrder(store, () => putChanges(store, changes, d, rev)));
 }
 
-// 422 — the field text from the response body; anything else — "Couldn't save: <node text>".
+// 422 — the text of the first refused field that the edit wrote, from the response body; anything else — "Couldn't save: <node text>".
 export function fieldErrorText(error: ApiErrorLike, changes: ConfigChanges): string {
-  const path = Object.keys(changes)[0];
+  const paths = Object.keys(changes);
   if (error.code === "invalid" || error.code === "not_available") {
-    const field = ((error.body && error.body.fields) || []).find((f) => f.path === path);
+    const field = ((error.body && error.body.fields) || []).find((f) => paths.includes(f.path));
     if (field) return field.message;
   }
   const text = errReason(error);

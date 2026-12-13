@@ -218,6 +218,11 @@ describe("fieldErrorText", () => {
     assert.equal(fieldErrorText(err, { "node.name": "x" }), "too long");
   });
 
+  it("an edit of two paths — the text of the second one, when only it is refused", () => {
+    const err = apiErr("invalid", 422, { fields: [{ path: "ports.devices", message: "closed address" }] });
+    assert.equal(fieldErrorText(err, { "ports.published": [], "ports.devices": [] }), "closed address");
+  });
+
   it("other refusal — \"Couldn't save: <message>\"", () => {
     const err = apiErr("boom", 500, { message: "disk full" });
     assert.equal(fieldErrorText(err, { "node.name": "x" }), "Couldn't save: disk full");

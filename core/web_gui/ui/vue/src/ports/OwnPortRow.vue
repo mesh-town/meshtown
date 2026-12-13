@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { OwnPort, PeerInfo, PortProto, PublishedPortConfig } from "../core/api-types.ts";
+import type { DevicePortConfig, OwnPort, PeerInfo, PortProto, PublishedPortConfig } from "../core/api-types.ts";
 import type { PortAudience } from "./use-ports-actions.ts";
 import PortEditRow from "./PortEditRow.vue";
 import { portStatusText } from "./ports-view.ts";
@@ -9,15 +9,15 @@ import { PORTS_COL_AUDIENCE, PORTS_COL_NAME, PORTS_COL_PORT, PORTS_COL_STATUS, P
 
 // A row of "My published ports"; while `editing`, the editor is expanded under it.
 const props = withDefaults(defineProps<{
-  row: Pick<OwnPort, "port" | "name" | "local">;
+  row: Pick<OwnPort, "port" | "name" | "local"> & { device?: string | null };
   proto?: PortProto;
-  entry: PublishedPortConfig | undefined;
+  entry: PublishedPortConfig | DevicePortConfig | undefined;
   audience: string;
   peers: PeerInfo[];
   busy: boolean;
   editing: boolean;
   editError: string;
-  save: (port: number, name: unknown, audience: PortAudience, proto: PortProto) => Promise<boolean>;
+  save: (port: number, name: unknown, audience: PortAudience, proto: PortProto, address: string | null) => Promise<boolean>;
 }>(), { proto: "tcp" });
 const key = computed(() => portKey(props.proto, props.row.port));
 const emit = defineEmits<{ (e: "edit"): void; (e: "cancel"): void; (e: "saved"): void; (e: "unpublish"): void }>();
@@ -25,10 +25,11 @@ const emit = defineEmits<{ (e: "edit"): void; (e: "cancel"): void; (e: "saved"):
 
 <template>
   <tr>
-    <td :data-label="PORTS_COL_PORT"><span class="mono">{{ row.port }}</span><template v-if="proto === 'udp'"> <span class="badge badge-grey" data-port-proto="udp">{{ PORTS_PROTO_UDP }}</span></template></td>
+    <td :data-label="PORTS_COL_PORT"><span class="mono">{{ row.port }}</span><template v-if="proto === 'udp'"> <span class="badge badge-grey" data-port-proto="udp">{{ PORTS_PROTO_UDP }}</span></template>
+      <div v-if="row.device" class="hint mono" data-port-device>{{ row.device }}</div></td>
     <td :data-label="PORTS_COL_NAME">{{ row.name }}</td>
     <td :data-label="PORTS_COL_AUDIENCE">{{ audience }}</td>
-    <td :data-label="PORTS_COL_STATUS">{{ portStatusText({ local: row.local, proto }) }}</td>
+    <td :data-label="PORTS_COL_STATUS">{{ portStatusText({ local: row.local, proto, device: row.device }) }}</td>
     <td>
       <button type="button" class="btn btn-sm" :data-port-edit="key" :disabled="busy" @click="emit('edit')">{{ PORTS_EDIT }}</button>
       <button type="button" class="btn btn-sm" :data-port-unpublish="key" :disabled="busy" @click="emit('unpublish')">{{ PORTS_UNPUBLISH }}</button>
