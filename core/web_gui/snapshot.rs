@@ -247,6 +247,8 @@ pub struct OwnPort {
     pub proto: crate::ports_sharing::Proto,
     pub name: String,
     pub local: String,
+    /// Address behind a shared device; `None` for a port of this node.
+    pub device: Option<String>,
 }
 
 /// A port of another node. `published: false` — open here, but there is no valid `All` record.

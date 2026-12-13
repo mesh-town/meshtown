@@ -3,6 +3,7 @@
 use tokio::task::AbortHandle;
 
 /// Abort handles of one connection's stream tasks; dropping the set aborts every task still running.
+/// Declare it after the connection guard: a stream must not outlive its connection and hold its slot.
 #[derive(Default)]
 pub(super) struct StreamTasks(Vec<AbortHandle>);
 

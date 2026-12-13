@@ -4,7 +4,7 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use crate::ports_sharing::types::{Opened, Published};
+use crate::ports_sharing::types::{Opened, Published, SharedDevice};
 use crate::transport::net::{NetChoice, PeerId};
 
 use super::relay_mode::RelayMode;
@@ -20,6 +20,7 @@ pub struct NetSettings {
     pub exit_internal_net: Vec<String>, // exit.internal_net — sites and private ranges the exit opens; empty — off
     pub route_exits: Vec<PeerId>,       // route.exits
     pub ports_published: Vec<Published>, // ports.published
+    pub ports_devices: Vec<SharedDevice>, // ports.devices
     pub ports_opened: Vec<Opened>,      // ports.opened
     pub checks_enabled: bool,           // checks.enabled
     pub check_interval_sec: u64,        // checks.interval_sec
@@ -48,6 +49,7 @@ impl Default for NetSettings {
             exit_internal_net: vec![],
             route_exits: vec![],
             ports_published: vec![],
+            ports_devices: vec![],
             ports_opened: vec![],
             checks_enabled: true,
             check_interval_sec: 900,
@@ -73,6 +75,7 @@ impl std::fmt::Debug for NetSettings {
             .field("exit_internal_net", &self.exit_internal_net)
             .field("route_exits", &self.route_exits)
             .field("ports_published", &self.ports_published)
+            .field("ports_devices", &self.ports_devices)
             .field("ports_opened", &self.ports_opened)
             .field("checks_enabled", &self.checks_enabled)
             .field("check_interval_sec", &self.check_interval_sec)

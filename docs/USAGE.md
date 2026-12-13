@@ -219,6 +219,8 @@ Mesh Town and to see the ports shared with you.
 **Leave or remove.** A member leaves one town without touching the others ("This computer" → "Leave town…"). An
 admin removes a member from one town only; the member keeps its other towns.
 
+**Stop sharing.** When the owner stops sharing a port or device, removes a member from its audience, or changes the address of a device, the open connections to it end at once.
+
 Example — a contractor and one server: create `contractor` on the office PC, invite the contractor's laptop, and share port 8080 with "All members" of `contractor`. The laptop sees the office PC and that port, nothing from
 `home-lab`. When the job ends, remove the laptop or delete `contractor` for everyone.
 
@@ -319,6 +321,8 @@ Edit the list through `PUT /api/config` (`config.route.exits`); it applies witho
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret). If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
 
+When an admin removes a member, or you block a member on the exit computer, the exit closes the open connections of that member. The member can open no new stream.
+
 To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use the Mesh Town page. To choose the network interface (the network connection) that exit traffic leaves through, set `exit.interface` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md)).
 
 `--socks-access` sets who can reach the proxy: `localhost` (this computer only, the default) or `localnet` (the local network too). To change it on a running node, use `meshtown access proxy localhost|localnet`. This command restarts the proxy. `--set probe.full_cycle=true` is a testing option. It tests the speed with 1 MiB to all members, not only to the chosen exit.
@@ -408,9 +412,12 @@ A TCP and a UDP port of the same number are two separate shared ports. UDP port 
 The settings file holds the same data for each town:
 
 - `ports.published` is a list of `{port, proto, name, for}`, where `for` is `"all"` or a list of full node ids;
+- `ports.devices` is a list of `{port, proto, name, address, for}`: a device of the local network that this node shares
+  as a port; `address` is a private IPv4 with a port, for example `192.168.1.50:80`; the node refuses other addresses,
+  its own addresses, and `100.100.100.0/24`;
 - `ports.opened` is a list of `{node, port, proto, local}`;
 - `proto` is `"tcp"` (the default when absent) or `"udp"`;
-- both lists hold up to 64 entries; `(proto, port)` is unique in `ports.published`, `(proto, local)` is unique in
+- all lists hold up to 64 entries; `(proto, port)` is unique in `ports.published` and `ports.devices` together, `(proto, local)` is unique in
   `ports.opened` and across all the node's towns (see "Several towns on one node").
 
 If you open a `local` port that another town of the node already uses, the node refuses with 422 and the text

@@ -52,7 +52,7 @@ async fn set_published_keeps_permit() {
 #[test]
 fn status_kept_for_same_record() {
     let t = PublishedPortsTable::new(vec![p(80, "a")]);
-    t.set_local_state(Proto::Tcp, 80, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 80, ShareTarget::Local(80), LocalState::Ok);
     t.set_published(vec![p(80, "a")]);
     assert_eq!(t.published_with_state()[0].1, LocalState::Ok);
 }
@@ -60,10 +60,10 @@ fn status_kept_for_same_record() {
 #[test]
 fn status_reset_on_changed_record() {
     let t = PublishedPortsTable::new(vec![p(80, "a")]);
-    t.set_local_state(Proto::Tcp, 80, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 80, ShareTarget::Local(80), LocalState::Ok);
     t.set_published(vec![p(80, "b")]);
     assert_eq!(t.published_with_state()[0].1, LocalState::Unknown);
-    t.set_local_state(Proto::Tcp, 80, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 80, ShareTarget::Local(80), LocalState::Ok);
     let mut q = p(80, "b");
     q.audience = Audience::Nodes(vec![]);
     t.set_published(vec![q]);
@@ -75,7 +75,7 @@ fn removed_port_forgotten() {
     let t = PublishedPortsTable::new(vec![p(80, "")]);
     t.set_published(vec![]);
     assert_eq!(t.audience_of(Proto::Tcp, 80), None);
-    t.set_local_state(Proto::Tcp, 80, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 80, ShareTarget::Local(80), LocalState::Ok);
     assert!(t.published_with_state().is_empty());
 }
 
@@ -91,7 +91,7 @@ fn list_keeps_order_first_duplicate_wins() {
 #[tokio::test]
 async fn mark_local_does_not_wake() {
     let t = PublishedPortsTable::new(vec![p(80, "")]);
-    t.set_local_state(Proto::Tcp, 80, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 80, ShareTarget::Local(80), LocalState::Ok);
     let n = t.changed_signal();
     assert!(timeout(Duration::from_millis(100), n.notified())
         .await
@@ -164,7 +164,7 @@ mod two_protocols {
         // given: TCP 53 and UDP 53
         let t = PublishedPortsTable::new(vec![p(53, ""), pp(Proto::Udp, 53, "")]);
         // when: the check result of TCP 53 is recorded
-        t.set_local_state(Proto::Tcp, 53, LocalState::Refused);
+        t.set_local_state(Proto::Tcp, 53, ShareTarget::Local(53), LocalState::Refused);
         // then: UDP 53 stays unchecked
         assert_eq!(state_of(&t, Proto::Tcp, 53), Some(LocalState::Refused));
         assert_eq!(state_of(&t, Proto::Udp, 53), Some(LocalState::Unknown));
@@ -173,7 +173,7 @@ mod two_protocols {
     #[test]
     fn local_state_of_a_missing_protocol_is_ignored() {
         let t = PublishedPortsTable::new(vec![p(53, "")]);
-        t.set_local_state(Proto::Udp, 53, LocalState::Ok);
+        t.set_local_state(Proto::Udp, 53, ShareTarget::Local(53), LocalState::Ok);
         assert_eq!(state_of(&t, Proto::Tcp, 53), Some(LocalState::Unknown));
         assert_eq!(t.published_with_state().len(), 1);
     }
@@ -182,7 +182,7 @@ mod two_protocols {
     fn tcp_status_is_not_carried_to_the_same_number_udp() {
         // given: TCP 53 was checked
         let t = PublishedPortsTable::new(vec![p(53, "a")]);
-        t.set_local_state(Proto::Tcp, 53, LocalState::Ok);
+        t.set_local_state(Proto::Tcp, 53, ShareTarget::Local(53), LocalState::Ok);
         // when: the list now holds UDP 53 with the same name instead
         t.set_published(vec![pp(Proto::Udp, 53, "a")]);
         // then: the new row starts as unchecked
@@ -192,7 +192,7 @@ mod two_protocols {
     #[test]
     fn tcp_status_survives_when_the_same_number_udp_is_added() {
         let t = PublishedPortsTable::new(vec![p(53, "a")]);
-        t.set_local_state(Proto::Tcp, 53, LocalState::Ok);
+        t.set_local_state(Proto::Tcp, 53, ShareTarget::Local(53), LocalState::Ok);
         t.set_published(vec![p(53, "a"), pp(Proto::Udp, 53, "a")]);
         assert_eq!(state_of(&t, Proto::Tcp, 53), Some(LocalState::Ok));
         assert_eq!(state_of(&t, Proto::Udp, 53), Some(LocalState::Unknown));

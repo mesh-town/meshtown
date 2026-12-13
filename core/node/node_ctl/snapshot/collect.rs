@@ -146,14 +146,18 @@ fn exit_iface_of(node: &RunningNode) -> Option<(String, crate::iface_bind::Iface
 
 /// The published ports with their live state on this node.
 fn ports_of(node: &RunningNode, port_views: &[PortView]) -> PortsInfo {
-    build_ports(
+    let mut info = build_ports(
         port_views,
         node.id,
         &node.members.names(),
         &node.members.ids(),
         node.ports.published_with_state(),
         node.opener.bind_states(),
-    )
+    );
+    for row in &mut info.published {
+        row.device = node.ports.device_address(row.proto, row.port);
+    }
+    info
 }
 
 /// The SOCKS access mode together with the LAN addresses it is reachable on.

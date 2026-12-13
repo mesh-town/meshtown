@@ -18,6 +18,7 @@ use crate::proxy::domains::DomainList;
 use crate::site_checks::doh::Resolver;
 
 use super::clients::{Clients, ConnRef};
+use super::cut;
 use super::frame::{
     parse_exit_request, EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED,
     EXIT_PROTOCOL_VERSION,
@@ -36,7 +37,7 @@ use super::udpgw;
 pub struct ExitConfig {
     /// Whether the node acts as an exit; changed by the console command `exit on` / `exit off`.
     pub enabled: Arc<AtomicBool>,
-    /// Whoever passed the handshake has the right to ask.
+    /// Whoever passed the handshake may ask.
     pub members: Members,
     /// The node's own domain list. `node::start_node` fills it right after it opens the list.
     /// The exit does not check it: the exit owner serves any domain and controls only `exit.enabled`.
@@ -84,19 +85,16 @@ impl ServiceHandler for ExitService {
         let cfg = self.cfg.clone();
         Box::pin(async move {
             let peer = conn.peer();
+            let mut changes = cfg.members.access().changes();
             crate::node::output::spawn(report::log_link_stats_while_open(
                 conn.clone(),
                 peer,
                 "exit",
             ));
             cfg.traffic.watch(conn.clone(), Direction::ThroughUs);
-            // The guard lives for the whole loop: once the connection closes or `handle` is dropped, the streams are forgotten at once.
             let conn_guard = cfg.clients.register_conn(peer);
-            // Declared after the guard, so on exit the stream tasks are aborted first: a stream outliving its
-            // connection would hold its slot and its socket to the target until the half-close grace ends.
             let mut tasks = StreamTasks::default();
-            // The connection closed — that is the normal end of work, not an error.
-            while let Ok(pair) = conn.accept().await {
+            while let Some(pair) = cut::next_stream(&conn, &cfg.members, &mut changes, peer).await {
                 let cfg = cfg.clone();
                 let conn_ref = conn_guard.conn();
                 let task = crate::node::output::spawn(async move {
@@ -273,6 +271,9 @@ async fn write_exit_reply(send: &mut BoxSend, code: u8) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "server_cut_tests.rs"]
+mod cut_tests;
 #[cfg(test)]
 #[path = "server_frame_tests.rs"]
 mod frame_tests;

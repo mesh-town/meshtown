@@ -8,7 +8,7 @@
 //! — `crate::exit`.
 //!
 //! Files: `types` — types; `record` — entry key and value; `frame` — protocol frame;
-//! `table` — table of our own publications; `store` — the document; `server`, `announce`, `open`,
+//! `table` — table of our own publications; `target` — where a published port leads; `store` — the document; `server`, `announce`, `open`,
 //! `dial` — the publishing and opening sides (imported by full path).
 
 pub mod announce;
@@ -19,9 +19,13 @@ pub mod record;
 pub mod server;
 pub mod store;
 pub mod table;
+pub mod target;
 pub mod types;
 mod udp;
+mod withdraw;
 
+#[cfg(test)]
+mod device_tests;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -39,6 +43,9 @@ pub use record::{
 pub use server::port_service_counted;
 pub use store::{PortView, PortsDoc};
 pub use table::{LocalState, PublishedPortsTable};
+pub use target::ShareTarget;
 #[cfg(test)]
 pub use test_support::port_service;
-pub use types::{Audience, Opened, Proto, Published, MAX_NAME_CHARS, MAX_PORT_LIST_ENTRIES};
+pub use types::{
+    Audience, Opened, Proto, Published, SharedDevice, MAX_NAME_CHARS, MAX_PORT_LIST_ENTRIES,
+};

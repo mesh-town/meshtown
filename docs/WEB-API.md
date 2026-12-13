@@ -260,8 +260,8 @@ Example (the values are examples, but all fields are required; `null` is allowed
   },
   "ports": {
     "published": [
-      { "port": 8080, "proto": "tcp", "name": "web", "local": "ok" },
-      { "port": 53, "proto": "udp", "name": "dns", "local": "unknown" }
+      { "port": 8080, "proto": "tcp", "name": "web", "local": "ok", "device": null },
+      { "port": 53, "proto": "udp", "name": "dns", "local": "unknown", "device": "192.168.1.50:53" }
     ],
     "network": [
       {

@@ -21,7 +21,7 @@ export interface ConfigDocument {
   };
   probe: { interval_sec: number };
   route: { exits: string[] }; // full ids, the order is the priority
-  ports: { published: PublishedPortConfig[]; opened: OpenedPortConfig[] };
+  ports: { published: PublishedPortConfig[]; devices: DevicePortConfig[]; opened: OpenedPortConfig[] };
   web: { enabled: boolean; port: number; access: "localhost" | "localnet"; ifaces: string[] }; // access and ifaces are editable, port and enabled are read-only
   log: { ring_lines: number };
   autostart: UnavailableFeature;
@@ -39,6 +39,15 @@ export interface PublishedPortConfig {
   port: number;
   proto?: PortProto; // absent means "tcp"
   name: string;
+  for: "all" | string[];
+}
+
+/** A device of the local network shared as a port; `address` is a private IPv4 with a port. */
+export interface DevicePortConfig {
+  port: number;
+  proto?: PortProto; // absent means "tcp"
+  name: string;
+  address: string;
   for: "all" | string[];
 }
 

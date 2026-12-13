@@ -71,6 +71,7 @@ impl ConfigState {
         settings.net.network_key = None;
         settings.net.route_exits.clear();
         settings.net.ports_published.clear();
+        settings.net.ports_devices.clear();
         let written = match self.file.clone().filter(|_| !keep_file) {
             Some(file) => Some(write_dropped(self, file.as_ref(), &secret, &settings)?),
             None => None,
@@ -125,7 +126,7 @@ fn write_network_key(
     .map(|rev| (rev, settings))
 }
 
-/// Settings after a network change: the new key; `ports.published` is cleared unless the owner did not
+/// Settings after a network change: the new key; `ports.published` and `ports.devices` are cleared unless the owner did not
 /// keep the publications, `ports.opened` stays; `route.exits` is always cleared.
 fn switched_settings(base: &Settings, key: &str, keep_ports: bool) -> Settings {
     let mut settings = base.clone();
@@ -136,15 +137,17 @@ fn switched_settings(base: &Settings, key: &str, keep_ports: bool) -> Settings {
 }
 
 fn clear_published(settings: &mut Settings, keep_ports: bool) {
-    if keep_ports || settings.net.ports_published.is_empty() {
+    if keep_ports {
+        return;
+    }
+    let removed = settings.net.ports_published.len() + settings.net.ports_devices.len();
+    settings.net.ports_devices.clear();
+    if removed == 0 {
         return;
     }
     crate::node::output::say(
         "web",
-        format!(
-            "page: network changed without publications, ports removed: {}",
-            settings.net.ports_published.len()
-        ),
+        format!("page: network changed without publications, ports removed: {removed}"),
     );
     settings.net.ports_published.clear();
 }
@@ -178,3 +181,7 @@ pub(crate) fn save_key_of(config: Arc<Mutex<ConfigState>>, keep_ports: bool) -> 
 #[cfg(test)]
 #[path = "save_key_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "save_key_devices_tests.rs"]
+mod devices_tests;

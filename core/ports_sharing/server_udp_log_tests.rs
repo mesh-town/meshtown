@@ -16,6 +16,7 @@ fn server() -> PortServer {
         udp_sessions: Arc::new(Semaphore::new(1)),
         udp_lines: Arc::default(),
         traffic: Default::default(),
+        dial_at: crate::ports_sharing::target::same_address,
     }
 }
 

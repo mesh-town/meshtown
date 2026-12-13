@@ -70,6 +70,7 @@ const INPUT: &str = r#"{
           ]
         }
       ],
+      "devices": [],
       "opened": [
         {
           "node": "0b513ad9b4924015ca0902ed079044d3ac5dbec2306f06948c10da8eb6e39f2d",
@@ -138,6 +139,7 @@ const BODY_TEXT: &str = r#"{
       "recv_window_fixed_kib": 1024
     },
     "ports": {
+      "devices": [],
       "opened": [
         {
           "local": 8081,

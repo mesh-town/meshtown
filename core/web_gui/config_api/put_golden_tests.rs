@@ -11,6 +11,8 @@ use crate::transport::net::NodeSecret;
 const PUBLISHED: &str = "a list of publications {port, proto, name, for} without repeated (proto, port), up to 64, proto is \"tcp\" (default) or \"udp\", for is \"all\" or a list of ids";
 const OPENED: &str =
     "a list of {node, port, proto, local} without repeats of (node, proto, port) and (proto, local), up to 64, proto is \"tcp\" (default) or \"udp\"";
+const DEVICES: &str =
+    "a list of devices {port, proto, name, address, for} without repeated (proto, port), up to 64, address is a private IPv4 with a port, for is \"all\" or a list of ids";
 const IFACES: &str =
     "a list of interface names without repeats ([] — automatic, [\"*\"] — no limits)";
 const FLAG: &str = "true or false";
@@ -87,6 +89,7 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             "a list of node ids without repeats, up to 64",
         ),
         case("ports.published", json!(5), PUBLISHED),
+        case("ports.devices", json!(5), DEVICES),
         case("ports.opened", json!(5), OPENED),
         case("log.ring_lines", json!(1), "an integer 200…20000"),
         case("net.relay", json!("x"), "off or network"),
@@ -265,6 +268,7 @@ mod internal_lists {
             "proxy.net",
             "route.exits",
             "ports.published",
+            "ports.devices",
             "ports.opened",
             "log.ring_lines",
             "net.relay",

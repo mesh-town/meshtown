@@ -99,6 +99,7 @@ struct Inner {
     refusals: Mutex<Vec<(PeerId, Refusal)>>,
     recompute: Arc<tokio::sync::Mutex<()>>,
     allowed: tokio::sync::watch::Sender<u64>,
+    published: tokio::sync::watch::Sender<u64>,
 }
 
 /// Shared handle to the latest verdicts. `open` lets everyone in; `pending` waits for the first
@@ -132,6 +133,7 @@ impl AccessView {
                 refusals: Mutex::new(Vec::new()),
                 recompute: Arc::new(tokio::sync::Mutex::new(())),
                 allowed: tokio::sync::watch::channel(0).0,
+                published: tokio::sync::watch::channel(0).0,
             }),
         }
     }
@@ -153,7 +155,8 @@ impl AccessView {
     }
 
     /// Replaces the verdicts; returns the nodes denied now that were not denied by the previous view.
-    /// When the new view lets in a node the previous one denied, the `allowed_changes` counter grows.
+    /// When the new view lets in a node the previous one denied, the `allowed_changes` counter grows;
+    /// the `changes` counter grows every time.
     pub fn publish(&self, v: Verdicts) -> Vec<(PeerId, Deny)> {
         let new = Arc::new(v);
         let old = self.inner.verdicts.lock().unwrap().replace(new.clone());
@@ -162,7 +165,30 @@ impl AccessView {
         if !new.newly_allowed(old.as_deref()).is_empty() {
             self.inner.allowed.send_modify(|g| *g += 1);
         }
+        self.inner.published.send_modify(|g| *g += 1);
         new.newly_denied(old.as_deref())
+    }
+
+    /// A counter that grows at every publication, after the verdicts are replaced. A holder of a long
+    /// task asks `allows` again after each change.
+    pub fn changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.inner.published.subscribe()
+    }
+
+    /// Ends after a change of `changes` that leaves the peer without access (`allowed` says no). A change
+    /// that keeps the access does not end it. Never ends if the counter has no sender.
+    pub async fn until_denied(
+        changes: &mut tokio::sync::watch::Receiver<u64>,
+        allowed: impl Fn() -> bool,
+    ) {
+        loop {
+            if changes.changed().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+            if !allowed() {
+                return;
+            }
+        }
     }
 
     /// A counter that grows each time a publication lets in a node the previous view denied.

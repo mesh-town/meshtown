@@ -125,7 +125,7 @@ fn opened_json(o: &Opened) -> Value {
 }
 
 /// `for` is always written: `"all"` or a list of ids as strings.
-fn audience_json(a: &Audience) -> Value {
+pub(super) fn audience_json(a: &Audience) -> Value {
     match a {
         Audience::All => Value::from("all"),
         Audience::Nodes(ids) => ids.iter().map(ToString::to_string).collect(),

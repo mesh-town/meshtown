@@ -18,7 +18,7 @@ use crate::node::node_name::effective_node_name;
 use crate::node::output::say;
 use crate::node::telemetry::Telemetry;
 use crate::ports_sharing::open::Opener;
-use crate::ports_sharing::{Opened, PortsDoc, Published, PublishedPortsTable};
+use crate::ports_sharing::{Opened, PortsDoc, Published, PublishedPortsTable, SharedDevice};
 use crate::proxy::domains::DomainList;
 use crate::proxy::route::RouteCtx;
 use crate::site_checks::checks::Checks;
@@ -174,6 +174,11 @@ impl RunningNode {
     /// A live handle: replaces the list of own port publications; the announcer wakes up on its own.
     pub fn set_ports_published(&self, v: Vec<Published>) {
         self.ports.set_published(v);
+    }
+
+    /// A live handle: replaces the list of shared devices; the announcer wakes up on its own.
+    pub fn set_ports_devices(&self, v: Vec<SharedDevice>) {
+        self.ports.set_devices(v);
     }
 
     /// A live handle: replaces the list of others' ports opened here (call inside the tokio runtime).

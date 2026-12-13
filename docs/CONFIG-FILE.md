@@ -146,6 +146,7 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `probe.full_cycle` | — | `false` | 1 MiB in the probe round to all other nodes; when `false`, the probe sends it only to the chosen exit (`route.exits`) |
 | `route.exits` | no flag | `[]` | `settings.route_exits` (`core/config/config_file/net_settings.rs`) |
 | `ports.published` | no flag | `[]` (items `{port, proto, name, for}`, `proto` `"tcp"` by default, written only for UDP) | `settings.ports_published` (`core/config/config_file/net_settings.rs`) |
+| `ports.devices` | no flag | `[]` (items `{port, proto, name, address, for}`, `address` a private IPv4 with a port, `proto` as above; `(proto, port)` is unique across `ports.published` and `ports.devices`, the `ports.published` row wins) | `settings.ports_devices` (`core/config/config_file/net_settings.rs`) |
 | `ports.opened` | no flag | `[]` (items `{node, port, proto, local}`, `proto` as above) | `settings.ports_opened` (`core/config/config_file/net_settings.rs`) |
 | `web.enabled` | no flag | `true` | `core/web_gui` |
 | `web.port` | `--web-port` | 7777 | `core/web_gui` |

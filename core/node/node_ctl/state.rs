@@ -302,6 +302,15 @@ impl NodeCtl {
         st.pending.clear();
     }
 
+    /// The effective settings kept inside the control object.
+    #[cfg(test)]
+    pub(crate) fn effective_settings(&self) -> Settings {
+        let st = self.ctl_shared.ctl_state.lock();
+        st.unwrap_or_else(|e| e.into_inner())
+            .effective_settings
+            .clone()
+    }
+
     /// The same transition as `stop()`, but without the log line about a page request — called by the signal
     /// task of the process host on Ctrl-C/SIGTERM.
     pub(crate) fn stop_on_os_signal(&self) {
@@ -387,3 +396,7 @@ impl NodeCtl {
 #[cfg(test)]
 #[path = "state_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "state_devices_tests.rs"]
+mod devices_tests;

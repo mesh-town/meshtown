@@ -25,6 +25,7 @@ mod net_file;
 mod net_settings;
 mod overrides;
 mod parse;
+mod parse_devices;
 mod parse_fields;
 mod parse_ports;
 mod path;

@@ -284,6 +284,7 @@ async fn setup(opts: Opts) -> Fixture {
             udp_sessions: p.clone(),
             udp_lines: Arc::default(),
             traffic: Default::default(),
+            dial_at: crate::ports_sharing::target::same_address,
         }),
     };
     let net = MemNet::new();

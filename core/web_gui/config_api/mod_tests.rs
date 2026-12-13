@@ -267,6 +267,10 @@ mod put_tunnel_tests;
 mod ports_tests;
 
 #[cfg(test)]
+#[path = "put_device_tests.rs"]
+mod put_device_tests;
+
+#[cfg(test)]
 #[path = "put_opened_tests.rs"]
 mod put_opened_tests;
 
