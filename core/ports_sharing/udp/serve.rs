@@ -11,6 +11,7 @@ use tokio::net::UdpSocket;
 
 use super::pipe::{encode_frame, FrameDecoder};
 use crate::node::output::say;
+use crate::ports_sharing::target::ShareTarget;
 
 /// A datagram longer than this is cut to it.
 const DATAGRAM_LIMIT: usize = 2048;
@@ -24,23 +25,18 @@ enum Event {
 }
 
 /// Serves one stream until it ends or breaks, or the loopback socket fails.
-pub(crate) async fn serve_udp_stream<S>(stream: S, port: u16)
+pub(crate) async fn serve_udp_stream<S>(stream: S, target: impl Into<ShareTarget>)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send,
 {
-    let socket = match connected_socket(port).await {
+    let target = target.into();
+    let socket = match target.connect_udp().await {
         Ok(socket) => socket,
-        Err(e) => return say("port", format!("udp {port}: local socket failed: {e}")),
+        Err(e) => return say("port", format!("udp {target}: local socket failed: {e}")),
     };
     let (mut rd, mut wr) = tokio::io::split(stream);
-    pump(&mut rd, &mut wr, &socket, port).await;
+    pump(&mut rd, &mut wr, &socket, target).await;
     let _ = wr.shutdown().await;
-}
-
-async fn connected_socket(port: u16) -> io::Result<UdpSocket> {
-    let socket = UdpSocket::bind(("127.0.0.1", 0)).await?;
-    socket.connect(("127.0.0.1", port)).await?;
-    Ok(socket)
 }
 
 async fn next_event<R: AsyncRead + Unpin>(
@@ -57,7 +53,7 @@ async fn next_event<R: AsyncRead + Unpin>(
 
 /// A stream write does not wait for an ACK per datagram; `flush` runs only when idle, so a tail held
 /// by the transport does not sit until the next datagram.
-async fn pump<R, W>(rd: &mut R, wr: &mut W, socket: &UdpSocket, port: u16)
+async fn pump<R, W>(rd: &mut R, wr: &mut W, socket: &UdpSocket, target: ShareTarget)
 where
     R: AsyncRead + Unpin,
     W: AsyncWrite + Unpin,
@@ -79,12 +75,12 @@ where
         };
         let go_on = match event {
             Event::Stream(Ok(n)) if n > 0 => {
-                forward_to_port(socket, port, &mut decoder, &chunk[..n], &mut send_failed).await;
-                buffer_in_bounds(&decoder, port)
+                forward_to_port(socket, target, &mut decoder, &chunk[..n], &mut send_failed).await;
+                buffer_in_bounds(&decoder, target)
             }
             Event::Socket(got) => {
                 unflushed = true;
-                forward_to_stream(wr, port, got, &dgram).await
+                forward_to_stream(wr, target, got, &dgram).await
             }
             Event::Stream(_) => false,
         };
@@ -97,7 +93,7 @@ where
 /// Frames from the stream become datagrams; a refusing port is reported once and does not end the session.
 async fn forward_to_port(
     socket: &UdpSocket,
-    port: u16,
+    target: ShareTarget,
     decoder: &mut FrameDecoder,
     chunk: &[u8],
     send_failed: &mut bool,
@@ -106,7 +102,7 @@ async fn forward_to_port(
         match socket.send(&body).await {
             Err(e) if !*send_failed => {
                 *send_failed = true;
-                say("port", format!("udp {port}: send failed: {e}"));
+                say("port", format!("udp {target}: send failed: {e}"));
             }
             _ => {}
         }
@@ -114,12 +110,12 @@ async fn forward_to_port(
 }
 
 /// A frame header that announces more than any datagram can carry would let the buffer grow without limit.
-fn buffer_in_bounds(decoder: &FrameDecoder, port: u16) -> bool {
+fn buffer_in_bounds(decoder: &FrameDecoder, target: ShareTarget) -> bool {
     let in_bounds = decoder.buf.len() <= 4 + RECV_BUF;
     if !in_bounds {
         say(
             "port",
-            format!("udp {port}: oversized frame, session closed"),
+            format!("udp {target}: oversized frame, session closed"),
         );
     }
     in_bounds
@@ -138,7 +134,7 @@ fn is_port_closed_echo(e: &io::Error) -> bool {
 /// A datagram from the port becomes a frame; a refusal reported by an earlier send is not an end.
 async fn forward_to_stream<W: AsyncWrite + Unpin>(
     wr: &mut W,
-    port: u16,
+    target: ShareTarget,
     got: io::Result<usize>,
     dgram: &[u8],
 ) -> bool {
@@ -149,7 +145,7 @@ async fn forward_to_stream<W: AsyncWrite + Unpin>(
             .is_ok(),
         Err(e) if is_port_closed_echo(&e) => true,
         Err(e) => {
-            say("port", format!("udp {port}: local socket error: {e}"));
+            say("port", format!("udp {target}: local socket error: {e}"));
             false
         }
     }

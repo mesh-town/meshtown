@@ -5,7 +5,6 @@
 //! What it does not do: it does not write to the document (that is `announce`), it refuses nodes outside the `Nodes` list.
 //! Links: the permission check — `Members`, the list — `PublishedPortsTable`, bytes — `crate::exit::splice`.
 
-use std::net::SocketAddr;
 use std::time::Duration;
 
 use std::sync::Arc;
@@ -15,7 +14,6 @@ use crate::transport::net::{
 };
 use anyhow::{anyhow, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
 use tokio::sync::Semaphore;
 use tokio::time::timeout;
 
@@ -24,16 +22,15 @@ use super::frame::{
     PORT_CODE_BAD_REQUEST, PORT_CODE_BUSY, PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED,
     PORT_CODE_OK, PORT_CODE_REFUSED,
 };
-use super::table::{LocalState, PublishedPortsTable};
+use super::table::{LocalState, PublishedPortsTable, Share};
+use super::target::ShareTarget;
+pub use super::target::{connect_loopback_port, LOCAL_CONNECT_TIMEOUT};
 use super::types::{Audience, Proto};
 use super::udp::{serve_udp_stream, UdpSession, MAX_UDP_SESSIONS_SERVED, SERVE_IDLE};
 use crate::exit::{splice, Direction, ExitTraffic, KeyedLineRate};
 use crate::members::membership::Members;
 use crate::node::output::say;
-use crate::node::tcp_tune::disable_nagle;
 
-/// Overall deadline of the local connection (both addresses together).
-pub const LOCAL_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// Deadline for waiting for the request frame.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -113,21 +110,10 @@ pub(crate) fn admit_port_request(
     }
 }
 
-/// A connection to our own loopback: `127.0.0.1`, on refusal `[::1]`; the deadline is shared.
-pub async fn connect_loopback_port(port: u16) -> Option<TcpStream> {
-    let both = async {
-        let v4 = SocketAddr::from(([127, 0, 0, 1], port));
-        if let Ok(tcp) = TcpStream::connect(v4).await {
-            disable_nagle(&tcp);
-            return Some(tcp);
-        }
-        let tcp = TcpStream::connect(SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port)))
-            .await
-            .ok()?;
-        disable_nagle(&tcp);
-        Some(tcp)
-    };
-    timeout(LOCAL_CONNECT_TIMEOUT, both).await.ok().flatten()
+/// The permission check of `admit_port_request`, and on success the target the port leads to.
+fn admit_share(is_member: bool, share: Option<Share>, peer: &PeerId) -> Result<ShareTarget, u8> {
+    admit_port_request(is_member, share.as_ref().map(|s| &s.audience), peer)?;
+    share.map(|s| s.target).ok_or(PORT_CODE_NOT_PUBLISHED)
 }
 
 async fn read_port_request(recv: &mut BoxRecv) -> Option<PortRequest> {
@@ -180,29 +166,33 @@ async fn serve_stream(
         .await;
     };
     let port = req.port;
-    let audience = server.table.audience_of(req.proto, port);
-    if let Err(code) = admit_port_request(server.members.is_member(peer), audience.as_ref(), &peer)
-    {
-        let why = format!("port {port}: {}", port_code_text(code));
-        return refuse(&mut send, &peer, &server.members, &why, code).await;
-    }
+    let share = server.table.share_of(req.proto, port);
+    let is_member = server.members.is_member(peer);
+    let target = match admit_share(is_member, share, &peer) {
+        Ok(target) => target,
+        Err(code) => {
+            let why = format!("port {port}: {}", port_code_text(code));
+            return refuse(&mut send, &peer, &server.members, &why, code).await;
+        }
+    };
     let branch = req
         .proto
         .pick::<ServeBranch>(serve_tcp_boxed, serve_udp_boxed);
-    branch(server, peer, send, recv, port).await
+    branch(server, peer, send, recv, (port, target)).await
 }
 
 /// One protocol branch of `serve_stream`: the request is already admitted.
-type ServeBranch = fn(PortServer, PeerId, BoxSend, BoxRecv, u16) -> BoxFuture<'static, Result<()>>;
+type ServeBranch =
+    fn(PortServer, PeerId, BoxSend, BoxRecv, (u16, ShareTarget)) -> BoxFuture<'static, Result<()>>;
 
 fn serve_tcp_boxed(
     server: PortServer,
     peer: PeerId,
     send: BoxSend,
     recv: BoxRecv,
-    port: u16,
+    served: (u16, ShareTarget),
 ) -> BoxFuture<'static, Result<()>> {
-    Box::pin(async move { serve_tcp(&server, peer, send, recv, port).await })
+    Box::pin(async move { serve_tcp(&server, peer, send, recv, served).await })
 }
 
 fn serve_udp_boxed(
@@ -210,20 +200,20 @@ fn serve_udp_boxed(
     peer: PeerId,
     send: BoxSend,
     recv: BoxRecv,
-    port: u16,
+    served: (u16, ShareTarget),
 ) -> BoxFuture<'static, Result<()>> {
-    Box::pin(async move { serve_udp(&server, peer, send, recv, port).await })
+    Box::pin(async move { serve_udp(&server, peer, send, recv, served).await })
 }
 
-/// TCP branch: a connection to our own loopback and copying bytes.
+/// TCP branch: a connection to the target and copying bytes.
 async fn serve_tcp(
     server: &PortServer,
     peer: PeerId,
     mut send: BoxSend,
     recv: BoxRecv,
-    port: u16,
+    (port, target): (u16, ShareTarget),
 ) -> Result<()> {
-    let Some(tcp) = connect_loopback_port(port).await else {
+    let Some(tcp) = target.connect_tcp().await else {
         server
             .table
             .set_local_state(Proto::Tcp, port, LocalState::Refused);
@@ -256,7 +246,7 @@ async fn serve_udp(
     peer: PeerId,
     mut send: BoxSend,
     recv: BoxRecv,
-    port: u16,
+    (port, target): (u16, ShareTarget),
 ) -> Result<()> {
     let Ok(permit) = server.udp_sessions.clone().try_acquire_owned() else {
         let why = format!("port {port}/udp: {}", port_code_text(PORT_CODE_BUSY));
@@ -267,7 +257,7 @@ async fn serve_udp(
         say("port", line);
     }
     let session = UdpSession::new(send, recv, SERVE_IDLE, Some(permit));
-    serve_udp_stream(session, port).await;
+    serve_udp_stream(session, target).await;
     Ok(())
 }
 

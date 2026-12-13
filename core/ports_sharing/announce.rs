@@ -2,7 +2,7 @@
 //!
 //! What it does: at startup removes our own entries that are not in the table; on each change of the
 //! table writes only the difference from the last successfully announced state and checks the ports
-//! (`connect_loopback_port`); on a document error it retries after 30 s.
+//! (`ShareTarget::connect_tcp`); on a document error it retries after 30 s.
 //! What it does not do: it does not accept connections (that is `server`).
 //! Links: `PublishedPortsTable` (the list, the signal), `PortsDoc` (the document).
 
@@ -13,9 +13,9 @@ use anyhow::Result;
 use tokio::time::timeout;
 
 use super::record::PortRecord;
-use super::server::connect_loopback_port;
 use super::store::PortsDoc;
 use super::table::{LocalState, PublishedPortsTable};
+use super::target::ShareTarget;
 use super::types::{Proto, Published};
 use crate::node::output::say;
 
@@ -122,7 +122,7 @@ async fn unpublish_dropped(
 
 /// Checks a TCP port of this device and records the result; a UDP port cannot be checked.
 async fn check_local_port(table: &PublishedPortsTable, p: &Published) {
-    let local_state = match connect_loopback_port(p.port).await {
+    let local_state = match ShareTarget::Local(p.port).connect_tcp().await {
         Some(_) => LocalState::Ok,
         None => LocalState::Refused,
     };

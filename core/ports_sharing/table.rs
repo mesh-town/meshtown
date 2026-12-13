@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 
 use super::record::PortRecord;
+use super::target::ShareTarget;
 use super::types::{Audience, Proto, Published};
 
 /// Result of the last port check on this device.
@@ -17,6 +18,13 @@ pub enum LocalState {
     Ok,
     /// Does not respond.
     Refused,
+}
+
+/// The right to a port and the place it leads to, read together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Share {
+    pub audience: Audience,
+    pub target: ShareTarget,
 }
 
 type Rows = Vec<(Published, LocalState)>;
@@ -80,6 +88,17 @@ impl PublishedPortsTable {
         rows.iter()
             .find(|(p, _)| (p.proto, p.port) == (proto, port))
             .map(|(p, _)| p.audience.clone())
+    }
+
+    /// The recipient circle and the target of a port in one read; `None` if the port is not published.
+    pub fn share_of(&self, proto: Proto, port: u16) -> Option<Share> {
+        let rows = self.rows.lock().unwrap();
+        rows.iter()
+            .find(|(p, _)| (p.proto, p.port) == (proto, port))
+            .map(|(p, _)| Share {
+                audience: p.audience.clone(),
+                target: ShareTarget::Local(p.port),
+            })
     }
 
     /// Records the result of a port check; if there is no such port (removed in a race), nothing, `changed` is not woken.
