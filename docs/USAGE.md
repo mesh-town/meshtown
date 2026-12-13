@@ -321,6 +321,8 @@ Edit the list through `PUT /api/config` (`config.route.exits`); it applies witho
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret). If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
 
+When an admin removes or blocks a member, the exit closes the open connections of that member at once. The member can open no new stream.
+
 To turn the exit off, use `--no-exit`, type `exit off` in the terminal, or use the Mesh Town page. To choose the network interface (the network connection) that exit traffic leaves through, set `exit.interface` in the settings file (see [CONFIG-FILE.md](CONFIG-FILE.md)).
 
 `--socks-access` sets who can reach the proxy: `localhost` (this computer only, the default) or `localnet` (the local network too). To change it on a running node, use `meshtown access proxy localhost|localnet`. This command restarts the proxy. `--set probe.full_cycle=true` is a testing option. It tests the speed with 1 MiB to all members, not only to the chosen exit.

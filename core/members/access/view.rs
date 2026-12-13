@@ -175,6 +175,22 @@ impl AccessView {
         self.inner.published.subscribe()
     }
 
+    /// Ends after a change of `changes` that leaves the peer without access (`allowed` says no). A change
+    /// that keeps the access does not end it. Never ends if the counter has no sender.
+    pub async fn until_denied(
+        changes: &mut tokio::sync::watch::Receiver<u64>,
+        allowed: impl Fn() -> bool,
+    ) {
+        loop {
+            if changes.changed().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+            if !allowed() {
+                return;
+            }
+        }
+    }
+
     /// A counter that grows each time a publication lets in a node the previous view denied.
     pub fn allowed_changes(&self) -> tokio::sync::watch::Receiver<u64> {
         self.inner.allowed.subscribe()
