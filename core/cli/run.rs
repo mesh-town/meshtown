@@ -38,9 +38,13 @@ fn require_tray(tray: Option<TrayRef>) -> anyhow::Result<TrayRef> {
 fn init_tracing() {
     use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt};
     let filter = log_filter(std::env::var("RUST_LOG").ok().as_deref());
+    // The layer reports a failed write with `eprintln!`, which panics on a closed stderr: that report is off.
+    let console = fmt::layer()
+        .with_writer(std::io::stderr)
+        .log_internal_errors(false);
     tracing_subscriber::registry()
         .with(filter)
-        .with(fmt::layer().with_writer(std::io::stderr))
+        .with(console)
         .init();
 }
 

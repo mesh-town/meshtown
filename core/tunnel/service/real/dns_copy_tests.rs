@@ -14,8 +14,8 @@ fn services(list: Vec<ServiceDns>) -> DnsBackup {
 #[test]
 fn tunnel_address_is_dropped_from_the_copy() {
     let copy = services(vec![
-        svc("Wi-Fi", &["10.0.0.1", "1.1.1.1"]),
-        svc("Ethernet", &["10.0.0.1"]),
+        svc("Wi-Fi", &[TUN_GATEWAY, "1.1.1.1"]),
+        svc("Ethernet", &[TUN_GATEWAY]),
     ]);
     let want = services(vec![svc("Wi-Fi", &["1.1.1.1"]), svc("Ethernet", &[])]);
     assert_eq!(without_tunnel(copy), want);

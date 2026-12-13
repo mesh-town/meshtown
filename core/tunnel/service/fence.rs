@@ -6,8 +6,8 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use super::hold::Hold;
 use super::scan::same_spelling;
 
-/// The address of the tunnel's device (a copy of `TUN_IPV4` of `tproxy_config`, which sets it): a program whose
-/// connection leaves from it goes into the tunnel.
+/// The address of the tunnel's device on Windows (a copy of `TUN_IPV4` of the copy of tun2proxy, which sets
+/// it): a program whose connection leaves from it goes into the tunnel.
 const TUN_IPV4_ADDR: Ipv4Addr = Ipv4Addr::new(10, 0, 0, 33);
 
 /// How the record is written when the scanner finds a program.
