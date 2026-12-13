@@ -20,19 +20,11 @@ pub(crate) async fn run_site_check(sites: SitesTable, io: SiteIo) {
     }
 }
 
+/// Takes one unknown row at a time from the table, so a row removed during a check is not looked up.
 async fn check_unknown_rows(sites: &SitesTable, io: &SiteIo) {
-    for (site, state) in sites.sites_with_state() {
-        let Some(&first) = site.ports.first() else {
-            continue;
-        };
-        if state == SiteState::Unknown {
-            let found = reach_site(io, &site.name, first).await;
-            sites.set_state(
-                &site.name,
-                first,
-                found.map_or_else(|s| s, |_| SiteState::Ok),
-            );
-        }
+    while let Some((name, first)) = sites.first_unknown() {
+        let found = reach_site(io, &name, first).await;
+        sites.set_state(&name, first, found.map_or_else(|s| s, |_| SiteState::Ok));
     }
 }
 

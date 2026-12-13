@@ -71,6 +71,14 @@ impl SitesTable {
         self.rows.lock().unwrap().clone()
     }
 
+    /// The name and first port of the first row whose state is unknown.
+    pub(crate) fn first_unknown(&self) -> Option<(String, u16)> {
+        let rows = self.rows.lock().unwrap();
+        rows.iter()
+            .filter(|(_, state)| *state == SiteState::Unknown)
+            .find_map(|(site, _)| Some((site.name.clone(), *site.ports.first()?)))
+    }
+
     /// The recipient circle of a name and port; `None` if the site or the port is not in the list.
     pub fn audience_of(&self, name: &str, port: u16) -> Option<Audience> {
         audience_in(&self.rows.lock().unwrap(), name, port)

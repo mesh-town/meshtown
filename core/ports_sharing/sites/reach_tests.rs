@@ -44,17 +44,17 @@ async fn a_silent_lookup_ends_at_the_deadline() {
 
 #[tokio::test]
 async fn the_lookup_spends_the_deadline_of_the_connection() {
-    // given: a lookup that takes 300 ms, a connection that never ends, a deadline of 600 ms
-    let slow = io(Duration::from_millis(300), true);
+    // given: a lookup that takes 600 ms, a connection that never ends, a deadline of 1200 ms
+    let slow = io(Duration::from_millis(600), true);
     let start = Instant::now();
     // when: the site is reached
-    let work = reach_site_within(&slow, "stand", 80, Duration::from_millis(600));
+    let work = reach_site_within(&slow, "stand", 80, Duration::from_millis(1200));
     let found = tokio::time::timeout(Duration::from_secs(5), work).await;
-    // then: the whole path ends near 600 ms, not near 900 ms
+    // then: the whole path ends near 1200 ms, not near 1800 ms
     assert!(matches!(found, Ok(Err(SiteState::NoAnswer))));
     let took = start.elapsed();
-    assert!(took >= Duration::from_millis(550), "{took:?}");
-    assert!(took < Duration::from_millis(850), "{took:?}");
+    assert!(took >= Duration::from_millis(1150), "{took:?}");
+    assert!(took < Duration::from_millis(1600), "{took:?}");
 }
 
 #[tokio::test]
@@ -62,4 +62,56 @@ async fn a_failed_connection_is_no_answer() {
     let refused = io(Duration::ZERO, false);
     let found = reach_site_within(&refused, "stand", 80, Duration::from_secs(5)).await;
     assert!(matches!(found, Err(SiteState::NoAnswer)));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_silent_first_address_leaves_time_for_the_second() {
+    // given: two open addresses; the first never answers, the second refuses at once
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = asked.clone();
+    let two = SiteIo {
+        lookup: Arc::new(|_| {
+            Box::pin(async {
+                Ok(vec![
+                    "10.20.30.40".parse().unwrap(),
+                    "10.20.30.42".parse().unwrap(),
+                ])
+            })
+        }),
+        connect: Arc::new(move |addr| {
+            log.lock().unwrap().push(addr.ip().to_string());
+            let first = addr.ip().to_string() == "10.20.30.40";
+            Box::pin(async move {
+                if first {
+                    std::future::pending::<()>().await;
+                }
+                Err(io::Error::from(io::ErrorKind::ConnectionRefused))
+            })
+        }),
+        ..io(Duration::ZERO, false)
+    };
+    // when: the site is reached; the attempt timer is the tokio clock, which is paused and auto-advances
+    let began = tokio::time::Instant::now();
+    let found = reach_site(&two, "stand", 80).await;
+    // then: both addresses were tried in order, after one attempt of 3 s, well before the 8 s deadline
+    assert!(matches!(found, Err(SiteState::NoAnswer)));
+    assert_eq!(*asked.lock().unwrap(), ["10.20.30.40", "10.20.30.42"]);
+    let took = began.elapsed();
+    assert!(took >= SITE_ATTEMPT && took < SITE_ATTEMPT * 2, "{took:?}");
+}
+
+#[tokio::test]
+async fn the_normal_connection_opens_without_nagle() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let tcp = (SiteIo::normal().connect)(addr).await.unwrap();
+    assert!(tcp.nodelay().unwrap());
+}
+
+#[tokio::test]
+async fn the_normal_lookup_finds_localhost() {
+    let Ok(ips) = (SiteIo::normal().lookup)("localhost".to_string()).await else {
+        return; // no resolver in this environment
+    };
+    assert!(ips.iter().any(|ip| ip.is_loopback()), "{ips:?}");
 }

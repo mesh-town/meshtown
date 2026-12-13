@@ -86,3 +86,37 @@ async fn late_check_does_not_mark_a_new_row() {
     .await;
     task.abort();
 }
+
+#[tokio::test]
+async fn removed_row_is_not_looked_up() {
+    // given: two unknown rows and a first lookup that waits at a gate
+    let gate = Arc::new(Notify::new());
+    let calls = Calls::default();
+    let io = fake_io(&calls, Answer::Gate(gate.clone(), vec![ip("127.0.0.1")]), 1);
+    let table = SitesTable::new(vec![
+        site("stand.corp", &[80], Audience::All),
+        site("wiki.corp", &[443], Audience::All),
+    ]);
+    let task = crate::node::output::spawn(run_site_check(table.clone(), io));
+    eventually("the first lookup started", || calls.lookups().len() == 1).await;
+    // when: the owner stops sharing, then the first lookup answers
+    table.set_sites(vec![]);
+    gate.notify_one();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    // then: the removed second row is never looked up
+    assert_eq!(calls.lookups(), ["stand.corp"]);
+    task.abort();
+}
+
+#[tokio::test]
+async fn a_new_row_with_two_ports_is_checked_on_the_first() {
+    let (_l, port) = listener().await;
+    let calls = Calls::default();
+    let io = fake_io(&calls, Answer::Ips(vec![ip(SITE_IP)]), port);
+    let table = SitesTable::new(vec![site("stand.corp", &[80, 81], Audience::All)]);
+    let task = crate::node::output::spawn(run_site_check(table.clone(), io));
+    eventually("state ok", || first_state(&table) == SiteState::Ok).await;
+    let first = std::net::SocketAddr::new(ip(SITE_IP), 80);
+    assert_eq!(calls.connects(), [first]);
+    task.abort();
+}

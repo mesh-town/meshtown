@@ -81,9 +81,13 @@ async fn stop_sharing_cuts_open_site_stream() {
 #[tokio::test]
 async fn removed_port_cuts_only_its_stream() {
     let (rig, mut first, _second) = two_open().await;
+    let (mut other, code) = rig.ask(1, "stand.corp", 81).await;
+    assert_eq!(code, PORT_CODE_OK);
+    echo(&mut other, b"on 81").await;
     rig.sites
         .set_sites(vec![site("stand.corp", &[81], Audience::All)]);
     sees_end(&mut first).await;
+    echo(&mut other, b"still on 81").await;
 }
 
 #[tokio::test]
