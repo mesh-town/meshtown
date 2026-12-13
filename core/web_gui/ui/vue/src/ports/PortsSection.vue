@@ -35,7 +35,8 @@ const editing = ref<string | null>(null);
 function entryOf(port: number, proto: PortProto) {
   const config = netConfig(store, props.slot);
   const same = (p: { port: number; proto?: PortProto }) => p.port === port && protoOf(p) === proto;
-  return configPorts(config, "devices").find(same) ?? configPorts(config, "published").find(same);
+  // the node serves the `ports.published` row when both lists have the number
+  return configPorts(config, "published").find(same) ?? configPorts(config, "devices").find(same);
 }
 
 // The result of the previous action ("Saved") is cleared so it does not stand next to the editor's error.

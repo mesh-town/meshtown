@@ -108,7 +108,7 @@ function movedToPublished(lists: PortLists, e: PortEdit): ListsResult {
 function movedToDevices(lists: PortLists, e: PortEdit, address: string): ListsResult {
   return { changes: {
     "ports.published": withoutEntry(lists.published, e.port, e.proto),
-    "ports.devices": lists.devices.concat([deviceEntry(e.port, e.proto, e.name, address, e.audience)]),
+    "ports.devices": withoutEntry(lists.devices, e.port, e.proto).concat([deviceEntry(e.port, e.proto, e.name, address, e.audience)]),
   } };
 }
 
@@ -124,8 +124,10 @@ function editedPublished(lists: PortLists, e: PortEdit): ListsResult {
 
 /** Name, "shared with" and address of a row. A change of the source moves the row to the other list: one request holds both lists. */
 export function listsAfterEdit(lists: PortLists, e: PortEdit): ListsResult {
-  const wasDevice = lists.devices.some(sameEntry(e.port, e.proto));
-  if (!wasDevice && !lists.published.some(sameEntry(e.port, e.proto))) return { error: portsNotPublishedText(e.port, e.proto) };
+  // The node serves the `ports.published` row when both lists have the number.
+  const wasPublished = lists.published.some(sameEntry(e.port, e.proto));
+  const wasDevice = !wasPublished && lists.devices.some(sameEntry(e.port, e.proto));
+  if (!wasDevice && !wasPublished) return { error: portsNotPublishedText(e.port, e.proto) };
   if (Array.isArray(e.audience) && e.audience.length === 0) return { error: PORTS_ADD_ERROR_NO_NODES };
   const address = e.address === null ? null : e.address.trim();
   if (address !== null && devicePortOf(address) === null) return { error: PORTS_DEVICE_ERROR_ADDRESS };
@@ -133,8 +135,10 @@ export function listsAfterEdit(lists: PortLists, e: PortEdit): ListsResult {
   return wasDevice ? editedDevice(lists, e, address) : movedToDevices(lists, e, address);
 }
 
-/** The list that holds the row loses it; the other list stays out of the request. */
+/** Every list that holds the number loses it, so nothing stays shared under it; a list without the number stays out of the request. */
 export function listsAfterRemove(lists: PortLists, port: number, proto: PortProto): ConfigChanges {
-  if (lists.devices.some(sameEntry(port, proto))) return { "ports.devices": withoutEntry(lists.devices, port, proto) };
-  return { "ports.published": publishedAfterRemove(lists.published, port, proto) };
+  if (!lists.devices.some(sameEntry(port, proto))) return { "ports.published": publishedAfterRemove(lists.published, port, proto) };
+  const devices = { "ports.devices": withoutEntry(lists.devices, port, proto) };
+  if (!lists.published.some(sameEntry(port, proto))) return devices;
+  return { ...devices, "ports.published": publishedAfterRemove(lists.published, port, proto) };
 }

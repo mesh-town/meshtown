@@ -94,3 +94,23 @@ describe("listsAfterRemove", () => {
     assert.deepEqual(listsAfterRemove(lists(), 80, "tcp"), { "ports.published": [] });
   });
 });
+
+describe("a number in both lists (a hand-edited file): the node serves the ports.published row", () => {
+  const twin = { ...DEV, port: 80 };
+  const both = lists([APP], [twin]);
+  const edit = (address) => listsAfterEdit(both, { port: 80, proto: "tcp", name: "n", audience: "all", address });
+
+  it("an edit changes the served row, not the device", () => {
+    assert.deepEqual(edit(null).changes, { "ports.published": [{ ...APP, name: "n" }] });
+  });
+
+  it("a move to the device leaves one row for the number", () => {
+    assert.deepEqual(edit("10.0.0.5:80").changes, {
+      "ports.published": [], "ports.devices": [{ port: 80, name: "n", address: "10.0.0.5:80", for: "all" }],
+    });
+  });
+
+  it("stop sharing removes the number from both lists", () => {
+    assert.deepEqual(listsAfterRemove(both, 80, "tcp"), { "ports.devices": [], "ports.published": [] });
+  });
+});

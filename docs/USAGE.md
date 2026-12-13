@@ -395,7 +395,7 @@ Everything is in the "Shared ports" section of a town's tab on the "Towns" page.
 
 In "Ports I share", enter a port (1 to 65535). If you want, enter a name (up to 64 characters). In "Shared with", choose "All members" or "Selected members". Then click "Share port".
 
-- Each row shows a status: "responding", "not responding" (nothing listens on the port) or "not checked yet".
+- Each row shows a status: "an app answered", "no app answered" (nothing listens on the port), "not checked yet" or "not checked for UDP".
 - "Edit" changes the name and "Shared with". "Stop sharing" removes the port from the list of shared ports.
 
 To share a device of your local network, choose "Another device" in "Share from" and write its address, for example `192.168.1.50:80`.
