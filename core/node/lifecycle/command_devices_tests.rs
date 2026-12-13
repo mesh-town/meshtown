@@ -4,6 +4,7 @@ use std::net::SocketAddrV4;
 
 use super::*;
 use crate::ports_sharing::{Audience, Proto, SharedDevice};
+use crate::web_gui::NodeControl;
 
 #[tokio::test]
 async fn leaving_the_network_clears_devices() {
@@ -17,6 +18,8 @@ async fn leaving_the_network_clears_devices() {
         address: "192.168.1.50:80".parse::<SocketAddrV4>().unwrap(),
     }];
     let ctl = NodeCtl::new(&settings);
+    ctl.apply_config(&settings, &["ports.devices"]);
+    assert_eq!(ctl.effective_settings().net.ports_devices.len(), 1);
     let relaunch = Relaunch {
         file: None,
         cli: crate::config::config_file::CliOverrides::default(),
@@ -34,4 +37,6 @@ async fn leaving_the_network_clears_devices() {
     );
     // then: no devices are left
     assert!(settings.net.ports_devices.is_empty());
+    // and the settings kept inside `ctl` are clean too
+    assert!(ctl.effective_settings().net.ports_devices.is_empty());
 }

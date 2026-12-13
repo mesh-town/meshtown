@@ -140,16 +140,14 @@ fn clear_published(settings: &mut Settings, keep_ports: bool) {
     if keep_ports {
         return;
     }
+    let removed = settings.net.ports_published.len() + settings.net.ports_devices.len();
     settings.net.ports_devices.clear();
-    if settings.net.ports_published.is_empty() {
+    if removed == 0 {
         return;
     }
     crate::node::output::say(
         "web",
-        format!(
-            "page: network changed without publications, ports removed: {}",
-            settings.net.ports_published.len()
-        ),
+        format!("page: network changed without publications, ports removed: {removed}"),
     );
     settings.net.ports_published.clear();
 }

@@ -86,7 +86,12 @@ fn each_list_keeps_the_other() {
 fn changed_device_drops_kept_state() {
     // given: a device whose check passed
     let t = PublishedPortsTable::with_devices(vec![], vec![dev(8080, "10.0.0.5:80")]);
-    t.set_local_state(Proto::Tcp, 8080, LocalState::Ok);
+    t.set_local_state(
+        Proto::Tcp,
+        8080,
+        ShareTarget::Device(addr("10.0.0.5:80")),
+        LocalState::Ok,
+    );
     // when: the same device is set again
     t.set_devices(vec![dev(8080, "10.0.0.5:80")]);
     // then: the state is kept
@@ -106,7 +111,7 @@ fn a_device_never_inherits_the_state_of_a_port() {
         ..dev(8080, "10.0.0.5:80")
     };
     let t = PublishedPortsTable::with_devices(vec![p(8080, "own")], vec![same]);
-    t.set_local_state(Proto::Tcp, 8080, LocalState::Ok);
+    t.set_local_state(Proto::Tcp, 8080, ShareTarget::Local(8080), LocalState::Ok);
     // when: the port goes away and the same row now leads to the device
     t.set_published(vec![]);
     // then: the entry text is equal, but the state is unknown again
@@ -126,4 +131,20 @@ async fn set_devices_wakes_waiter() {
         .await
         .unwrap()
         .unwrap();
+}
+
+#[test]
+fn late_check_result_does_not_mark_the_new_target() {
+    // given: a device row whose address changes while its check is still running
+    let t = PublishedPortsTable::with_devices(vec![], vec![dev(8080, "10.0.0.5:80")]);
+    t.set_devices(vec![dev(8080, "10.0.0.6:80")]);
+    // when: the late result of the old address arrives
+    let old = ShareTarget::Device(addr("10.0.0.5:80"));
+    t.set_local_state(Proto::Tcp, 8080, old, LocalState::Refused);
+    // then: the new row stays unchecked
+    assert_eq!(t.published_with_state()[0].1, LocalState::Unknown);
+    // and a result for the new address is taken
+    let new = ShareTarget::Device(addr("10.0.0.6:80"));
+    t.set_local_state(Proto::Tcp, 8080, new, LocalState::Ok);
+    assert_eq!(t.published_with_state()[0].1, LocalState::Ok);
 }

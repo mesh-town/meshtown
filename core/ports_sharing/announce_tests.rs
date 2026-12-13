@@ -1,7 +1,7 @@
 //! Tests of the announcer's pure part: `diff_published` (what to write, what to remove).
 
 use super::*;
-use crate::ports_sharing::types::{Audience, Proto};
+use crate::ports_sharing::types::{Audience, Proto, SharedDevice};
 use crate::transport::net::mem::MemSyncNet;
 use crate::transport::net::sync_backend::{SyncCtx, REPLICA_NET};
 use crate::transport::net::NodeSecret;
@@ -212,6 +212,76 @@ mod cycle_over_a_document {
         rig.run_cycle(&table).await;
         // then: TCP 53 stays published
         assert_eq!(rig.doc.own_ports().await.unwrap(), [(Proto::Tcp, 53)]);
+    }
+
+    fn device(port: u16, address: &str) -> SharedDevice {
+        SharedDevice {
+            port,
+            proto: Proto::Tcp,
+            name: "dev".into(),
+            audience: Audience::All,
+            address: address.parse().unwrap(),
+        }
+    }
+
+    #[tokio::test]
+    async fn device_check_goes_to_the_device_not_to_the_own_port() {
+        // given: a listener on loopback port P and a device with port P at 127.0.0.1:P
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let rig = setup();
+        let table = PublishedPortsTable::with_devices(
+            vec![],
+            vec![device(port, &format!("127.0.0.1:{port}"))],
+        );
+        // when: one announcer cycle runs
+        rig.run_cycle(&table).await;
+        // then: the record is written, the closed address is refused and the listener saw nothing
+        assert_eq!(rig.doc.own_ports().await.unwrap(), [(Proto::Tcp, port)]);
+        assert_eq!(table.published_with_state()[0].1, LocalState::Refused);
+        let seen = listener.accept().unwrap_err();
+        assert_eq!(seen.kind(), std::io::ErrorKind::WouldBlock);
+    }
+
+    #[tokio::test]
+    async fn new_device_address_is_checked_again() {
+        // given: a device that was checked
+        let rig = setup();
+        let port = free_tcp_port();
+        let table = PublishedPortsTable::with_devices(vec![], vec![device(port, "127.0.0.1:9")]);
+        rig.run_cycle(&table).await;
+        assert_eq!(table.published_with_state()[0].1, LocalState::Refused);
+        // when: the address changes and the next cycle runs
+        table.set_devices(vec![device(port, "127.0.0.1:10")]);
+        assert_eq!(table.published_with_state()[0].1, LocalState::Unknown);
+        rig.run_cycle(&table).await;
+        // then: the new address was checked
+        assert_eq!(table.published_with_state()[0].1, LocalState::Refused);
+    }
+
+    #[tokio::test]
+    async fn slow_device_does_not_delay_other_records() {
+        // given: a port and two devices whose checks never end
+        let rig = setup();
+        let table = PublishedPortsTable::with_devices(
+            vec![p(80, "web")],
+            vec![device(8080, "10.0.0.5:80"), device(8081, "10.0.0.6:80")],
+        );
+        let mut announced = HashMap::new();
+        let hang = |_: ShareTarget| std::future::pending::<LocalState>();
+        // when: the cycle runs for a while and is dropped in the middle of the checks
+        let mut cleaned = true;
+        let run = cycle_with(&rig.doc, &table, &mut announced, &mut cleaned, hang);
+        let waited = timeout(Duration::from_millis(300), run).await;
+        // then: the checks did not end, but all three records are in the document
+        assert!(waited.is_err());
+        let mut own = rig.doc.own_ports().await.unwrap();
+        own.sort_unstable();
+        assert_eq!(
+            own,
+            [(Proto::Tcp, 80), (Proto::Tcp, 8080), (Proto::Tcp, 8081)]
+        );
     }
 }
 

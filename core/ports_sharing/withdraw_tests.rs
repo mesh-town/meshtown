@@ -258,8 +258,8 @@ async fn withdrawal_during_connect_is_not_lost() {
         vec![],
         vec![device(Proto::Tcp, 8080, "camera", 1, Audience::All)],
     );
-    let mut changes = table.subscribe();
-    assert!(table.share_of(Proto::Tcp, 8080).is_some());
+    let (mut changes, share) = table.watch_share(Proto::Tcp, 8080);
+    assert!(share.is_some());
     table.set_devices(vec![]);
     // when: the work (a connect that never ends) runs now
     let check = || table.share_of(Proto::Tcp, 8080).is_some();

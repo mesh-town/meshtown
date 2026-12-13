@@ -71,6 +71,18 @@ fn kept_state(old: &Rows, p: &Published, target: ShareTarget) -> LocalState {
     }
 }
 
+/// The share of a port in the rows; `None` if the port is not published.
+fn share_in(lists: &Lists, proto: Proto, port: u16) -> Option<Share> {
+    let (p, target, _) = lists
+        .rows
+        .iter()
+        .find(|(p, _, _)| (p.proto, p.port) == (proto, port))?;
+    Some(Share {
+        audience: p.audience.clone(),
+        target: *target,
+    })
+}
+
 /// Shared state of the table behind an `Arc`.
 #[derive(Clone)]
 pub struct PublishedPortsTable {
@@ -133,27 +145,31 @@ impl PublishedPortsTable {
 
     /// The recipient circle and the target of a port in one read; `None` if the port is not published.
     pub fn share_of(&self, proto: Proto, port: u16) -> Option<Share> {
+        share_in(&self.lists.lock().unwrap(), proto, port)
+    }
+
+    /// Records the result of a check of `target`. Nothing changes if the port is gone or leads elsewhere now,
+    /// so a late result never marks a new target. `changed` is not woken.
+    pub fn set_local_state(&self, proto: Proto, port: u16, target: ShareTarget, state: LocalState) {
+        let mut lists = self.lists.lock().unwrap();
+        let row = lists
+            .rows
+            .iter_mut()
+            .find(|(p, t, _)| (p.proto, p.port) == (proto, port) && *t == target);
+        if let Some(row) = row {
+            row.2 = state;
+        }
+    }
+
+    /// The TCP rows that have no check result yet: port and target.
+    pub(crate) fn unchecked_tcp(&self) -> Vec<(u16, ShareTarget)> {
         let lists = self.lists.lock().unwrap();
         lists
             .rows
             .iter()
-            .find(|(p, _, _)| (p.proto, p.port) == (proto, port))
-            .map(|(p, target, _)| Share {
-                audience: p.audience.clone(),
-                target: *target,
-            })
-    }
-
-    /// Records the result of a port check; if there is no such port (removed in a race), nothing, `changed` is not woken.
-    pub fn set_local_state(&self, proto: Proto, port: u16, state: LocalState) {
-        let mut lists = self.lists.lock().unwrap();
-        if let Some(row) = lists
-            .rows
-            .iter_mut()
-            .find(|(p, _, _)| (p.proto, p.port) == (proto, port))
-        {
-            row.2 = state;
-        }
+            .filter(|(p, _, s)| p.proto.is_tcp() && *s == LocalState::Unknown)
+            .map(|(p, t, _)| (p.port, *t))
+            .collect()
     }
 
     /// Rows of both lists, ports first, in the order of the last `new`/`set_published`/`set_devices`.
@@ -179,9 +195,15 @@ impl PublishedPortsTable {
         }
     }
 
-    /// A receiver that sees every replacement after this call. Subscribe BEFORE reading the share.
-    pub(crate) fn subscribe(&self) -> watch::Receiver<u64> {
-        self.version.subscribe()
+    /// The share of a port and a receiver of replacements, taken under one lock: no replacement slips
+    /// between the two.
+    pub(crate) fn watch_share(
+        &self,
+        proto: Proto,
+        port: u16,
+    ) -> (watch::Receiver<u64>, Option<Share>) {
+        let lists = self.lists.lock().unwrap();
+        (self.version.subscribe(), share_in(&lists, proto, port))
     }
 
     /// The list change signal; there is a single waiter — the announcer.

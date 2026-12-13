@@ -5,8 +5,9 @@ use std::net::SocketAddrV4;
 
 use super::*;
 use crate::members::network_key::NetworkKey;
+use crate::node::node_ctl::snapshot::{collect, DocCache};
 use crate::node::NodeConfig;
-use crate::ports_sharing::{Audience, Proto, SharedDevice};
+use crate::ports_sharing::{Audience, Proto, Published, SharedDevice};
 use crate::web_gui::NodeControl;
 
 fn device(port: u16, address: &str) -> SharedDevice {
@@ -73,5 +74,27 @@ async fn devices_applied_before_attach_reach_the_table_on_attach() {
     ctl.attach(&node);
     assert_eq!(shown_ports(&node), vec![9091]);
     ctl.detach(NodeStatus::Stopping);
+    node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn snapshot_shows_the_address_of_a_device_only() {
+    // given: a node with a port 80 and a device 8080
+    let node = start_node(vec![device(8080, "10.1.2.3:80")]).await;
+    node.ports.set_published(vec![Published {
+        port: 80,
+        proto: Proto::Tcp,
+        name: "web".into(),
+        audience: Audience::All,
+    }]);
+    // when: the snapshot is collected
+    let snap = collect(&node, None, &mut DocCache::default()).await.snap;
+    // then: only the device row shows an address
+    let device_of = |port: u16| {
+        let rows = &snap.ports.published;
+        rows.iter().find(|r| r.port == port).unwrap().device.clone()
+    };
+    assert_eq!(device_of(80), None);
+    assert_eq!(device_of(8080), Some("10.1.2.3:80".to_string()));
     node.shutdown().await;
 }

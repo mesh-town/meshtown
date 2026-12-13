@@ -125,3 +125,7 @@ pub async fn connect_loopback_port(port: u16) -> Option<TcpStream> {
     };
     timeout(LOCAL_CONNECT_TIMEOUT, both).await.ok().flatten()
 }
+
+#[cfg(test)]
+#[path = "target_tests.rs"]
+mod tests;

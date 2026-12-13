@@ -187,9 +187,7 @@ async fn serve_stream(
         .await;
     };
     let port = req.port;
-    // Subscribe before the read: a withdrawal after the read must not be lost.
-    let mut changes = server.table.subscribe();
-    let share = server.table.share_of(req.proto, port);
+    let (mut changes, share) = server.table.watch_share(req.proto, port);
     let is_member = server.members.is_member(peer);
     let target = match admit_share(is_member, share, &peer) {
         Ok(target) => target,
@@ -248,8 +246,8 @@ async fn serve_tcp(
     let Some(tcp) = target.connect_tcp_via(server.dial_at).await else {
         server
             .table
-            .set_local_state(Proto::Tcp, port, LocalState::Refused);
-        let why = format!("port {port} does not respond");
+            .set_local_state(Proto::Tcp, port, target, LocalState::Refused);
+        let why = format!("port {port} {}", refusal_text(target));
         return refuse(
             &mut send,
             &peer,
@@ -262,7 +260,7 @@ async fn serve_tcp(
     send_reply_code(&mut send, PORT_CODE_OK).await?;
     server
         .table
-        .set_local_state(Proto::Tcp, port, LocalState::Ok);
+        .set_local_state(Proto::Tcp, port, target, LocalState::Ok);
     say(
         "port",
         format!("{}: port {port} opened", server.members.peer_label(peer)),
@@ -281,7 +279,7 @@ async fn serve_udp(
     (port, target): (u16, ShareTarget),
 ) -> Result<()> {
     if !target.is_open() {
-        let why = format!("port {port}/udp does not respond");
+        let why = format!("port {port}/udp {}", refusal_text(target));
         return refuse(
             &mut send,
             &peer,
@@ -306,7 +304,7 @@ async fn serve_udp(
 
 #[path = "server_log.rs"]
 mod server_log;
-use server_log::udp_opened_line;
+use server_log::{refusal_text, udp_opened_line};
 
 #[cfg(test)]
 #[path = "server_tests.rs"]

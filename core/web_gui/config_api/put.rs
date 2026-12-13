@@ -8,7 +8,10 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use serde_json::Value;
 
-use crate::config::config_file::{ListenAccess, LoadedSettings, Settings, SettingsFile};
+use crate::config::config_file::{
+    ListenAccess, LoadedSettings, NetSettings, Settings, SettingsFile,
+};
+use crate::ports_sharing::Proto;
 use crate::web_gui::auth::iface_gate::judge;
 use crate::web_gui::auth::iface_os::current_view;
 use crate::web_gui::host_control::OpenedLocal;
@@ -214,15 +217,31 @@ fn reject_taken_locals(
     Ok(())
 }
 
-/// Step 8c: a device must not use a (protocol, port) pair that a published port already uses: otherwise 422
-/// with a `ports.devices` field error. In a file edited by hand the published row wins instead.
+/// A device must not use a (protocol, port) pair that a published port already uses: otherwise 422
+/// with a `ports.devices` field error. Only a pair that the file did not overlap before counts; in a file
+/// edited by hand the published row wins and the overlap does not block other fields.
 fn reject_device_overlap(state: &ConfigState, new: &Settings) -> Result<(), Response> {
-    let taken = new.net.ports_devices.iter().find(|d| {
-        new.net
+    let overlaps = |net: &NetSettings, proto, port| {
+        let pair = (proto, port);
+        let listed = |p: &[(Proto, u16)]| p.contains(&pair);
+        let published: Vec<_> = net
             .ports_published
             .iter()
-            .any(|p| (p.proto, p.port) == (d.proto, d.port))
-    });
+            .map(|p| (p.proto, p.port))
+            .collect();
+        let devices: Vec<_> = net
+            .ports_devices
+            .iter()
+            .map(|d| (d.proto, d.port))
+            .collect();
+        listed(&published) && listed(&devices)
+    };
+    let old = &state.file_settings.net;
+    let taken = new
+        .net
+        .ports_devices
+        .iter()
+        .find(|d| overlaps(&new.net, d.proto, d.port) && !overlaps(old, d.proto, d.port));
     let Some(device) = taken else {
         return Ok(());
     };
