@@ -1,0 +1,29 @@
+//! Test of the start of the announcer of own sites.
+
+use crate::members::network_key::NetworkKey;
+use crate::node::start::boot::boot_endpoint;
+use crate::node::start::network::spawn_network;
+use crate::node::start::serving::setup_serving;
+use crate::node::NodeConfig;
+
+#[tokio::test]
+async fn announcer_task_is_kept_and_ends_with_the_node() {
+    let cfg = NodeConfig::for_loopback_test(NetworkKey::generate().unwrap());
+    let mut boot = boot_endpoint(&cfg).await.unwrap();
+    let (net, inbound) = spawn_network(&cfg, &boot).await.unwrap();
+    let access = super::access_wiring::access_start(&cfg, boot.id, &inbound.cache);
+    let serving = setup_serving(&cfg, &mut boot, &net, access).await.unwrap();
+    let before = boot.background_abort_handles.len();
+    super::sites::spawn_site_announce(&mut boot, &net, &serving.domain_list);
+    assert_eq!(boot.background_abort_handles.len(), before + 1);
+    let last = boot.background_abort_handles.last().unwrap().clone();
+    boot.background_abort_handles.iter().for_each(|t| t.abort());
+    net.stack.close().await;
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while !last.is_finished() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("the announcer task must end when the node stops");
+}

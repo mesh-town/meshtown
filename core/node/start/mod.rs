@@ -130,3 +130,7 @@ async fn wire_up(
 #[cfg(test)]
 #[path = "start_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "sites_tests.rs"]
+mod sites_tests;

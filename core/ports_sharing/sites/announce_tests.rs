@@ -288,3 +288,52 @@ async fn failed_write_is_retried_after_30_seconds() {
     let _ = tokio::time::timeout(limit, run_site_announce(flaky, r.table.clone())).await;
     assert_eq!(r.own_names().await, ["a"]);
 }
+
+#[tokio::test]
+async fn failed_write_does_not_stop_a_later_new_write() {
+    let mut r = rig(vec![]);
+    r.run().await.unwrap();
+    let healthy = r.doc.clone();
+    r.doc = SitesDoc::new(Flaky::new(r.rep.clone(), site_key("bad"), usize::MAX));
+    r.table
+        .set_sites(vec![site("bad", &[80]), site("good", &[81])]);
+    assert!(r.run().await.is_err());
+    assert_eq!(healthy.own_names().await.unwrap(), ["good"]);
+}
+
+#[tokio::test]
+async fn removed_site_is_written_again_when_it_returns() {
+    let mut r = rig(vec![site("a", &[80])]);
+    r.run().await.unwrap();
+    r.table.set_sites(vec![]);
+    r.run().await.unwrap();
+    assert!(r.own_names().await.is_empty());
+    r.table.set_sites(vec![site("a", &[80])]);
+    r.run().await.unwrap();
+    assert_eq!(r.own_names().await, ["a"]);
+}
+
+#[tokio::test]
+async fn stale_cleanup_runs_only_at_the_first_cycle() {
+    let mut r = rig(vec![site("a", &[80])]);
+    r.run().await.unwrap();
+    r.doc.publish(&site("late", &[81])).await.unwrap();
+    r.run().await.unwrap();
+    assert_eq!(r.own_names().await, ["a", "late"]);
+}
+
+#[tokio::test]
+async fn own_names_ignores_other_authors() {
+    let r = rig(vec![site("mine", &[80])]);
+    r.doc.publish(&site("mine", &[80])).await.unwrap();
+    let value = crate::ports_sharing::sites::record::encode_site_record(
+        &crate::ports_sharing::sites::SiteRecord::from(&site("theirs", &[80])),
+    );
+    r.rep.put_raw(ReplicaEntry {
+        author: peer(7),
+        key: site_key("theirs"),
+        value: Bytes::from(value),
+        ts_micros: 1_000_000,
+    });
+    assert_eq!(r.own_names().await, ["mine"]);
+}
