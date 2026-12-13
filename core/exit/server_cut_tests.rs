@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::exit::udpgw::{UDPGW_HOST, UDPGW_PORT};
-use crate::members::access::tally::Ledger;
+use crate::members::access::tally::{Exclusion, Ledger};
 use crate::members::access::view::{AccessView, Deny, Verdicts, ACCESS_CLOSE_CODE};
 use crate::transport::net::facade::test_support::{pid, within};
 use crate::transport::net::{LinkInfo, NetResult, StreamPair};
@@ -28,6 +28,15 @@ fn verdicts(blocked: &[PeerId]) -> Verdicts {
         ledger: Arc::new(ledger),
         blocks: blocked.iter().copied().collect(),
     }
+}
+
+/// The same list after member 3 excluded member 1.
+fn member_1_excluded() -> Verdicts {
+    let mut all = verdicts(&[]);
+    Arc::make_mut(&mut all.ledger)
+        .excluded
+        .insert(pid(1), Exclusion::removed(pid(3), 0));
+    all
 }
 
 /// Opens a stream to the echo site on `conn` and waits for the `EXIT_CODE_OK` reply.
@@ -174,15 +183,15 @@ async fn cut_closes_the_whole_connection() {
     assert!(fx.conn.is_closed(), "connection stays open");
 }
 
-/// A connection of member 1 whose first `accept` blocks the member and then gives a stream at once.
+/// A connection of member 1 whose first `accept` excludes the member and then gives a stream at once.
 /// The next `accept` never ends. `close` is recorded.
-struct BlockedWhileAccepting {
+struct ExcludedWhileAccepting {
     access: AccessView,
     accepts: AtomicUsize,
     closes: Mutex<Vec<(u32, Vec<u8>)>>,
 }
 
-impl BlockedWhileAccepting {
+impl ExcludedWhileAccepting {
     fn new(access: AccessView) -> Arc<Self> {
         Arc::new(Self {
             access,
@@ -196,7 +205,7 @@ impl BlockedWhileAccepting {
     }
 }
 
-impl PeerConn for BlockedWhileAccepting {
+impl PeerConn for ExcludedWhileAccepting {
     fn peer(&self) -> PeerId {
         pid(1)
     }
@@ -214,7 +223,7 @@ impl PeerConn for BlockedWhileAccepting {
             if self.accepts.fetch_add(1, Ordering::SeqCst) > 0 {
                 return std::future::pending().await;
             }
-            self.access.publish(verdicts(&[pid(1)]));
+            self.access.publish(member_1_excluded());
             Ok(StreamPair {
                 send: Box::new(tokio::io::sink()),
                 recv: Box::new(tokio::io::empty()),
@@ -244,11 +253,11 @@ impl PeerConn for BlockedWhileAccepting {
 async fn denial_published_while_a_stream_is_accepted_cuts() {
     // given: a connection on which the denial comes together with a stream, before the next wait
     let fx = setup(echo_site()).await;
-    let conn = BlockedWhileAccepting::new(fx.cfg.members.access());
+    let conn = ExcludedWhileAccepting::new(fx.cfg.members.access());
     // when: the exit serves the connection
     let served = exit_service(fx.cfg.clone()).handle(conn.clone());
     // then: the denial is not lost; the connection closes once, with the reason of the denial
     within("handler ends", served).await;
-    let reason = Deny::Blocked.wire_reason().to_vec();
+    let reason = Deny::Excluded.wire_reason().to_vec();
     assert_eq!(conn.closes(), vec![(ACCESS_CLOSE_CODE, reason)]);
 }
