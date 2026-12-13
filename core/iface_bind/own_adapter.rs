@@ -3,8 +3,12 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-/// The address of the tunnel adapter: `tproxy_config::TUN_IPV4`, which the copy of tun2proxy puts on it. On Windows
-/// the network monitor gives an adapter's GUID, not its name, so the node knows its own adapter by this address.
+/// The address of the tunnel adapter: `tun2proxy::TUN_IPV4`, which the copy of tun2proxy puts on it (a test holds
+/// the two equal; the core does not see tun2proxy without the `tunnel` feature). On Windows the network monitor
+/// gives an adapter's GUID, not its name, so the node knows its own adapter by this address.
+#[cfg(target_os = "linux")]
+pub(crate) const OWN_TUNNEL_V4: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 33);
+#[cfg(not(target_os = "linux"))]
 pub(crate) const OWN_TUNNEL_V4: Ipv4Addr = Ipv4Addr::new(10, 0, 0, 33);
 
 /// Whether `name` is the node's own tunnel adapter by its friendly name: another VPN's interface (`utun*`, `wg*`, ...)

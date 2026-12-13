@@ -1,6 +1,6 @@
 use super::dns::{
-    entry_acceptable, parse_servers, parse_services, points_at_tunnel, put_then_restart,
-    resolved_owns, restart_due,
+    entry_acceptable, parse_servers, parse_services, points_at, points_at_tunnel, put_back_over,
+    put_then_restart, resolved_owns, restart_due, OLD_GATEWAY, TUN_GATEWAY,
 };
 use super::state::ServiceDns;
 use std::cell::RefCell;
@@ -52,8 +52,21 @@ fn servers_are_addresses_only() {
 
 #[test]
 fn resolver_pointing_at_the_tunnel_is_recognized() {
-    assert!(points_at_tunnel("# generated\nnameserver 10.0.0.1\n"));
+    let own = format!("# generated\nnameserver {TUN_GATEWAY}\n");
+    assert!(points_at_tunnel(&own));
     assert!(!points_at_tunnel("nameserver 192.168.1.1\n"));
+}
+
+#[test]
+fn old_gateway_is_put_back_over_but_is_not_the_tunnel() {
+    // given: the Linux gateway and a file that an older version left
+    let gateway = "192.0.2.34";
+    let left = format!("nameserver {OLD_GATEWAY}\n");
+    // when/then: the put-back replaces it; the file is not the file of the new tunnel
+    assert!(put_back_over(&left, gateway));
+    assert!(!points_at(&left, gateway));
+    assert!(put_back_over("nameserver 192.0.2.34\n", gateway));
+    assert!(!put_back_over("nameserver 192.168.1.1\n", gateway));
 }
 
 fn entry(service: &str, servers: &[&str]) -> ServiceDns {

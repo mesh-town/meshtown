@@ -37,7 +37,7 @@ async fn gives_up_after_limit() {
 #[test]
 fn tunnel_address_only() {
     let ok = |s: &str| is_tunnel(Ok(s.parse().unwrap()));
-    assert!(ok("10.0.0.33"));
+    assert!(ok(&tun2proxy::TUN_IPV4.to_string()));
     assert!(!ok("10.0.0.5"));
     assert!(!ok("192.168.1.20"));
     assert!(!ok("::1"));
@@ -49,7 +49,7 @@ fn tunnel_address_only() {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn one_half_is_not_enough() {
-    let tun = || Ok("10.0.0.33".parse().unwrap());
+    let tun = || Ok(tun2proxy::TUN_IPV4.to_string().parse().unwrap());
     let other = || Ok("192.168.1.20".parse().unwrap());
     let none = || Err(std::io::ErrorKind::NetworkUnreachable.into());
     assert!(!all_through([tun(), other()]));

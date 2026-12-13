@@ -35,6 +35,44 @@ fn own_tunnel_address_matches_the_copy() {
     assert_eq!(own, tun2proxy::TUN_IPV4);
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[test]
+fn own_gateway_matches_the_copy() {
+    let own: std::net::IpAddr = super::dns::TUN_GATEWAY.parse().unwrap();
+    assert_eq!(own, tun2proxy::TUN_GATEWAY);
+}
+
+#[test]
+fn same_network_tells_old_and_new_address_apart() {
+    let ip = |t: &str| t.parse::<std::net::IpAddr>().unwrap();
+    assert!(same_network(ip("10.0.0.33"), ip("10.0.0.0"), 8));
+    assert!(!same_network(ip("192.0.2.33"), ip("10.0.0.0"), 8));
+    assert!(!same_network(ip("192.0.2.33"), ip("192.168.0.0"), 16));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn tunnel_addresses_are_outside_the_local_networks() {
+    use crate::tunnel::service::fence::local_networks;
+    let inside = |ip: std::net::IpAddr| {
+        local_networks()
+            .into_iter()
+            .any(|(net, len)| same_network(ip, net, len))
+    };
+    assert!(!inside(tun2proxy::TUN_IPV4));
+    assert!(!inside(tun2proxy::TUN_GATEWAY));
+}
+
+fn same_network(ip: std::net::IpAddr, net: std::net::IpAddr, len: u8) -> bool {
+    match (ip, net) {
+        (std::net::IpAddr::V4(a), std::net::IpAddr::V4(b)) => {
+            let mask = u32::MAX.checked_shl(32 - u32::from(len)).unwrap_or(0);
+            u32::from(a) & mask == u32::from(b) & mask
+        }
+        _ => false,
+    }
+}
+
 #[test]
 fn packet_information_on_macos_only() {
     assert_eq!(packet_information(), cfg!(target_os = "macos"));

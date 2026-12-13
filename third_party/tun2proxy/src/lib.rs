@@ -49,11 +49,12 @@ pub use {
 pub use general_api::{general_run_async, general_run_async_with_router};
 pub use router::{Proto, SessionRouter};
 // mesh town: the address of the adapter the copy sets up, for the code that must tell that adapter from others.
-pub use tproxy_config::TUN_IPV4;
+pub use tun_addr::{TUN_GATEWAY, TUN_IPV4, TUN_NETMASK};
 
 pub const FORCE_EXIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 
 mod android;
+mod tun_addr;
 mod args;
 mod directions;
 mod dns;

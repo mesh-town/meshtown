@@ -126,7 +126,8 @@ pub async fn general_run_async_with_router(
 
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
     {
-        use tproxy_config::{TUN_GATEWAY, TUN_IPV4, TUN_NETMASK};
+        // mesh town: the addresses come from `tun_addr`, not from `tproxy_config`.
+        use crate::tun_addr::{TUN_GATEWAY, TUN_IPV4, TUN_NETMASK};
         tun_config.address(TUN_IPV4).netmask(TUN_NETMASK).mtu(tun_mtu).up();
         tun_config.destination(TUN_GATEWAY);
     }
@@ -165,6 +166,10 @@ pub async fn general_run_async_with_router(
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
     #[allow(unused_variables)]
     let mut tproxy_args = tproxy_config::TproxyArgs::new()
+        // mesh town: the same addresses as the device has; `tun_gateway` is the DNS server written for the tunnel.
+        .tun_ip(crate::tun_addr::TUN_IPV4)
+        .tun_netmask(crate::tun_addr::TUN_NETMASK)
+        .tun_gateway(crate::tun_addr::TUN_GATEWAY)
         .tun_dns(args.dns_addr)
         .proxy_addr(_proxy_addr.unwrap_or_else(|| std::net::SocketAddr::from(([0, 0, 0, 0], 0))))
         .bypass_ips(&args.bypass)

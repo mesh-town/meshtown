@@ -12,7 +12,10 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
 - `virtual_dns::shared`: the table of virtual DNS addresses is one per process and pool, not one per run, so a second
   run of the tunnel keeps the addresses the first one handed out; `VirtualDns::new` starts at a random address inside
   the pool, and the wrap-around skips the network address. Marked `// mesh town:` in the code.
-- `TUN_IPV4` (the address of the adapter the copy creates) is re-exported from `tproxy_config`. Marked `// mesh town:`.
+- `src/tun_addr.rs`: `TUN_IPV4`, `TUN_NETMASK` and `TUN_GATEWAY` of the adapter the copy creates, re-exported from the crate
+  (`TUN_IPV4` used to come from `tproxy_config`). On Linux they are `192.0.2.33`, `255.255.255.252` and `192.0.2.34`
+  (TEST-NET-1, `/30`), so the adapter never overlaps a home network; other systems keep `10.0.0.33/24` and `10.0.0.1`.
+  `general_run_async_with_router` gives the same values to the device and to `TproxyArgs`. Marked `// mesh town:`.
 - `virtual_dns_of` picks the table for a run (`lib.rs`); `MAPPING_TIMEOUT` is 300 s, not 60. Marked `// mesh town:`.
 - `ipstack` is taken from an upstream revision (`github.com/narrowlink/ipstack`, `1aa64c27e276`, version `1.0.2-dev`) instead
   of the 1.0.1 release: it carries half-close handling for TCP (data in a segment with FIN, reply after the client shuts

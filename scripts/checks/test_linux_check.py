@@ -76,6 +76,20 @@ class LinuxCheckTestsStepTests(unittest.TestCase):
         self.assertIn("-- my_filter_x", line)
         self.assertNotIn("limit_unsent", line)
 
+    def test_tunnel_run_follows_with_the_tunnel_feature(self):
+        line = self.shell_line()
+        self.assertIn("--features net-hyper,tunnel --lib -- tunnel::service::linux", line)
+        self.assertIn("tunnel::dns tunnel::run", line)
+        self.assertLess(line.index("--features net-hyper --lib"), line.index("--features net-hyper,tunnel"))
+
+    def test_empty_tunnel_filter_skips_only_the_tunnel_run(self):
+        line = self.shell_line(LINUX_CHECK_TUNNEL_TESTS="")
+        self.assertIn("--features net-hyper --lib", line)
+        self.assertNotIn("net-hyper,tunnel", line)
+
+    def test_empty_filter_skips_the_tunnel_run_too(self):
+        self.assertNotIn("net-hyper,tunnel", self.shell_line(LINUX_CHECK_TESTS=""))
+
 
 if __name__ == "__main__":
     unittest.main()
