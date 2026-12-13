@@ -127,8 +127,8 @@ fn write_network_key(
     .map(|rev| (rev, settings))
 }
 
-/// Settings after a network change: the new key; `ports.published` and `ports.devices` are cleared unless the owner did not
-/// keep the publications, `ports.opened` stays; `route.exits` is always cleared.
+/// Settings after a network change: the new key; `ports.published`, `ports.devices` and `ports.sites` are cleared unless
+/// the owner keeps the publications, `ports.opened` stays; `route.exits` is always cleared.
 fn switched_settings(base: &Settings, key: &str, keep_ports: bool) -> Settings {
     let mut settings = base.clone();
     settings.net.network_key = Some(key.to_string());

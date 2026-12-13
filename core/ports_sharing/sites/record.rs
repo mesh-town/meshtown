@@ -57,13 +57,19 @@ pub fn decode_site_record(bytes: &[u8]) -> Option<SiteRecord> {
     (r.v == SITE_RECORD_VERSION && ports_fit(&r.ports) && audience_fits(&r.audience)).then_some(r)
 }
 
-/// One to 16 ports, none is 0, none repeats.
+/// One to 16 ports, none is 0, none repeats. The length is checked first: a long list from another
+/// node must not cost a comparison of every pair.
 pub(crate) fn ports_fit(ports: &[u16]) -> bool {
-    let unique = ports
+    (1..=MAX_SITE_PORTS).contains(&ports.len())
+        && ports.iter().all(|p| *p != 0)
+        && all_differ(ports)
+}
+
+fn all_differ(ports: &[u16]) -> bool {
+    ports
         .iter()
         .enumerate()
-        .all(|(i, p)| !ports[..i].contains(p));
-    (1..=MAX_SITE_PORTS).contains(&ports.len()) && ports.iter().all(|p| *p != 0) && unique
+        .all(|(i, p)| !ports[..i].contains(p))
 }
 
 fn audience_fits(a: &Audience) -> bool {

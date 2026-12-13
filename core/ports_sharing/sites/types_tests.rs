@@ -55,6 +55,35 @@ fn long_names_and_labels_are_refused() {
 }
 
 #[test]
+fn name_length_limit_is_253() {
+    let labels = |last: usize| {
+        [
+            "a".repeat(63),
+            "b".repeat(63),
+            "c".repeat(63),
+            "d".repeat(last),
+        ]
+    };
+    let name = labels(61).join(".");
+    assert_eq!(name.len(), 253);
+    assert_eq!(site_name(&name).as_deref(), Some(name.as_str()));
+    assert_eq!(
+        site_name(&format!("{name}.")).as_deref(),
+        Some(name.as_str())
+    );
+    let long = labels(62).join(".");
+    assert_eq!(long.len(), 254);
+    assert!(site_name(&long).is_none());
+}
+
+#[test]
+fn local_host_aliases_pass_the_name_rules() {
+    // The address filter closes them: their answers are loopback.
+    assert!(site_name("localhost.localdomain").is_some());
+    assert!(site_name("ip6-localhost").is_some());
+}
+
+#[test]
 fn state_texts_are_the_snapshot_texts() {
     let all = [
         SiteState::Unknown,
