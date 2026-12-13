@@ -85,3 +85,31 @@ fn free_functions_share_one_journal() {
         "abc"
     );
 }
+
+/// A writer whose reader has gone away, like `meshtown run | head`.
+struct BrokenPipe;
+
+impl std::io::Write for BrokenPipe {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+}
+
+#[test]
+fn a_closed_console_does_not_stop_the_node() {
+    // given: a console that fails every write, and a journal
+    let j = Journal::new(10);
+
+    // when: the line goes to the broken console, and the journal says the same text
+    write_line(&mut BrokenPipe, "+0.0s [t] a");
+    j.say("t", "after the pipe broke");
+
+    // then: no panic, and the ring keeps the line
+    let page = j.page("", 0, 10, None);
+    assert_eq!(page.lines.len(), 1);
+    assert_eq!(page.lines[0].text, "after the pipe broke");
+}

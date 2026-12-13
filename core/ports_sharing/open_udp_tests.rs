@@ -9,7 +9,7 @@ use crate::members::membership::Members;
 use crate::ports_sharing::dial::PortReach;
 use crate::ports_sharing::open::{OpenState, Opener};
 use crate::ports_sharing::test_support::{
-    free_udp_port, linked, scripted, serving_on, spawn_udp_echo,
+    free_port_both, free_udp_port, linked, scripted, serving_on, spawn_udp_echo,
 };
 use crate::ports_sharing::{Opened, Proto, PORT_CODE_BAD_REQUEST, PORT_FRAME_VERSION};
 use crate::transport::net::facade::test_support::{pid, within};
@@ -85,7 +85,7 @@ mod udp_entry {
     #[tokio::test]
     async fn tcp_and_udp_on_one_local_both_listen() {
         // given: a local number
-        let (fx, local) = (setup(Peer::Silent, false).await, free_tcp_port());
+        let (fx, local) = (setup(Peer::Silent, false).await, free_port_both());
 
         // when: it is opened for TCP and for UDP
         fx.opener.reconcile_listeners(vec![

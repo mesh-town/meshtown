@@ -351,7 +351,9 @@ pub(crate) fn run(core: Core) -> ! {
 /// The only output of the `tray` module: `[tray] …`, without the `say()` timestamp — `tray/*` does not
 /// see the `meshtown` crate; the platform `run` prints it.
 pub fn log_tray(text: &str) {
-    println!("[tray] {text}");
+    use std::io::Write as _;
+    // A closed stdout must not panic: the release build aborts on a panic.
+    let _ = writeln!(std::io::stdout().lock(), "[tray] {text}");
 }
 
 #[path = "core_menu.rs"]

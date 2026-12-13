@@ -9,7 +9,9 @@ pub fn redact(url: &str) -> String {
 
 /// Writes one journal line.
 pub fn line(text: &str) {
-    eprintln!("meshtown-window: {text}");
+    use std::io::Write as _;
+    // A closed stderr must not panic: the release build aborts on a panic.
+    let _ = writeln!(std::io::stderr().lock(), "meshtown-window: {text}");
 }
 
 /// Writes one journal line about an address, without the query.
