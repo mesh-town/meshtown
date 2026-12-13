@@ -158,3 +158,16 @@ async fn exclusion_after_a_harmless_publication_cuts() {
     // then: the stream ends
     sees_end(&mut pair).await;
 }
+
+#[tokio::test]
+async fn cut_closes_the_whole_connection() {
+    // given: a member with an open stream
+    let fx = setup(echo_site()).await;
+    let mut pair = open_echo(&fx.conn).await;
+    echo(&mut pair, b"hi").await;
+    // when: the list blocks the member
+    fx.cfg.members.access().publish(verdicts(&[pid(1)]));
+    // then: the connection closes, so a new stream cannot wait for an answer
+    within("connection closes", fx.conn.closed()).await;
+    assert!(fx.conn.is_closed(), "connection stays open");
+}
