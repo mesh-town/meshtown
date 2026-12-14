@@ -191,10 +191,14 @@ pub(super) fn live_put(
 
 /// Whether this edit of the app list or mode makes the node switch the VPN on by itself: the wish was off (the
 /// setting is on, but the mode is `selected` with an empty list) and is on after the edit. `tunnel.enabled` is
-/// not checked here: `gate` does it. `current` is the `config` document of the node, which holds the file values.
+/// not checked here: `gate` does it. `current` is the `config` document of the node, which holds the file values:
+/// when `run --set` gave a VPN setting, the real wish is not in it, so the edit counts as one that starts the VPN.
 pub(super) fn starts_vpn(current: &Value, set: &FieldSet) -> bool {
     if !matches!(set.path(), "tunnel.apps" | "tunnel.apps_mode") {
         return false;
+    }
+    if vpn_set_by_flag(current) {
+        return true;
     }
     let tunnel = &current["config"]["tunnel"];
     let enabled = tunnel["enabled"].as_bool().unwrap_or(false);
@@ -208,6 +212,16 @@ pub(super) fn starts_vpn(current: &Value, set: &FieldSet) -> bool {
         _ => {}
     }
     !before && wish(&mode, empty)
+}
+
+/// Whether this run of the node holds a VPN setting given on its command line.
+fn vpn_set_by_flag(current: &Value) -> bool {
+    let given = current["cli_overrides"].as_array();
+    given.is_some_and(|l| {
+        l.iter()
+            .filter_map(Value::as_str)
+            .any(|p| p.starts_with("tunnel."))
+    })
 }
 
 /// The stderr notes after a save: what only takes effect later, and what this run overrides.

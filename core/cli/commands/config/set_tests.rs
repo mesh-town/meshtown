@@ -234,6 +234,18 @@ fn list_edit_that_starts_vpn() {
     assert!(!edit(&on_empty, "tunnel.enabled", "true"));
 }
 
+/// The document has the file values only, so a VPN setting given to `run --set` makes every list edit a checked one.
+#[test]
+fn list_edit_is_checked_when_run_set_gave_a_vpn_setting() {
+    let set = field("tunnel.apps", r#"["x"]"#);
+    let mut current = doc(false, "all", &[]);
+    current["cli_overrides"] = json!(["socks.port"]);
+    assert!(!starts_vpn(&current, &set));
+    current["cli_overrides"] = json!(["socks.port", "tunnel.enabled"]);
+    assert!(starts_vpn(&current, &set));
+    assert!(!starts_vpn(&current, &field("probe.interval_sec", "20")));
+}
+
 #[test]
 fn apps_add_that_starts_vpn_checks_session() {
     let current = doc(true, "selected", &[]);
