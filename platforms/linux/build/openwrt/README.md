@@ -104,7 +104,7 @@ to `logread`. It is built for OpenWrt 24.10 (aarch64).
 
 Requirements and conventions:
 
-- A static aarch64 binary: `make build_linux_arm64_cli` produces `dist/meshtown-linux-arm64-cli-<version>`.
+- A static aarch64 binary: `make build_linux_arm64_cli` produces `dist/meshtown-linux-arm64-cli-<version>`. It has no VPN mode, like the release archive `meshtown-router-<version>-aarch64-unknown-linux-musl.tar.gz`, which the feed uses.
 - The commands below run on a computer at the repository root, with `ROUTER=root@192.168.1.1`.
 - Files are copied with `cat | ssh`: dropbear on OpenWrt may lack `sftp-server`, and `scp` without `-O` fails.
 

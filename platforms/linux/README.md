@@ -25,7 +25,8 @@ Run from the repository root as `make linux-<target>`, or `make -C platforms/lin
 | `tray-e2e` | `platforms/linux/tray-e2e.sh`: the tray test against a fake StatusNotifierWatcher, in an arm64 container |
 
 `KIND` is `gui` (default) or `cli`. `build.sh` also takes `arm64_cli` and `armv7_cli`. The release files go to
-`dist/` (`meshtown-linux-gui-<version>`, `meshtown-linux-cli-<version>`, ...). The root targets
+`dist/` (`meshtown-linux-gui-<version>`, `meshtown-linux-cli-<version>`, ...). The `cli` kind has the VPN mode
+(`--features net-hyper,tunnel`); `arm64_cli` and `armv7_cli` (routers) do not. The root targets
 `make build_linux_cli`, `make build_linux_gui`, `make build_linux_arm64_cli`, `make build_linux_armv7_cli` call the
 same script.
 

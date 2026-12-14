@@ -3,7 +3,7 @@
 # Usage: platforms/linux/build/build.sh cli|gui|arm64_cli|armv7_cli
 # The dist/ file name carries the version from Cargo.toml (<v>); after copying the two
 # newest versions of each name stay (build_keep_two, scripts/release/lib.sh).
-#   cli       — without tray (--no-default-features --features net-hyper): dist/meshtown-linux-cli-<v>
+#   cli       — without tray, with the VPN mode (--no-default-features --features net-hyper,tunnel): dist/meshtown-linux-cli-<v>
 #   gui       — with tray (package meshtown-linux): dist/meshtown-linux-gui-<v>
 #   arm64_cli — Linux arm64 (OpenWrt router, static musl) without tray, image
 #               messense/rust-musl-cross:aarch64-musl: dist/meshtown-linux-arm64-cli-<v>
@@ -36,7 +36,7 @@ LINUX_DIR="$BUILD_ROOT/make-linux"
 
 case "$KIND" in
   cli)
-    FEATURE_FLAG="--no-default-features --features net-hyper"
+    FEATURE_FLAG="--no-default-features --features net-hyper,tunnel"
     BIN_NAME="meshtown"
     OUT_NAME="meshtown-linux-cli"
     ;;

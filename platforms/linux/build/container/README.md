@@ -8,10 +8,12 @@ Builds the `ghcr.io/mesh-town/meshtown` image from the static Linux release arch
 python3 build_image.py --fetched DIR --version X.Y.Z --out DIR [--tar-format docker|oci]
 ```
 
-`--fetched` holds `meshtown-cli-<version>-<triple>.tar.gz` for `aarch64-unknown-linux-musl` (linux/arm64) and
-`x86_64-unknown-linux-musl` (linux/amd64), both required, and `armv7-unknown-linux-musleabi` (linux/arm/v7),
-optional: a missing optional archive prints a `::warning::` and the platform is skipped. Every binary must be a
-static ELF of the architecture its triple names.
+`--fetched` holds `meshtown-router-<version>-<triple>.tar.gz` for `aarch64-unknown-linux-musl` (linux/arm64) and
+`x86_64-unknown-linux-musl` (linux/amd64), both required, and `meshtown-cli-<version>-armv7-unknown-linux-musleabi.tar.gz`
+(linux/arm/v7), optional. The router archive holds the build without the VPN mode, so the image has no VPN mode.
+The console archive `meshtown-cli-…` of arm64 and amd64 has the VPN mode and the builder does not read it. A missing
+archive is not replaced by another one. A missing optional archive prints a `::warning::` and the platform is skipped.
+Every binary must be a static ELF of the architecture its triple names.
 
 ## Output
 

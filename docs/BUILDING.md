@@ -26,4 +26,9 @@ The first command does not build the app window. To build it, add `-p meshtown-w
 
 `make build_windows_gui` also writes `meshtown-window-windows-<version>.exe` and `wintun.dll`.
 
+The Linux x86_64 `cli` build has the VPN mode (`--features net-hyper,tunnel`). The router builds (`arm64_cli`, `armv7_cli`) and the MIPS builds do not have it.
+The release workflow builds the x86_64 and aarch64 Linux musl targets twice. The build without the `tunnel` feature goes into `meshtown-router-<version>-<target>.tar.gz`
+(the OpenWrt and Keenetic feeds and the container image use it). The build with the `tunnel` feature goes into `meshtown-cli-<version>-<target>.tar.gz`.
+The other targets have only the `meshtown-cli-…` archive.
+
 A cross-build needs a container tool: Apple `container` or Docker. To use Docker, run `make build_linux CONTAINER=docker`. The command `make check` runs all tests and `clippy`. CI runs the same checks.

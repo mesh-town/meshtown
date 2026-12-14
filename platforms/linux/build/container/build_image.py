@@ -2,7 +2,8 @@
 """Builds the Mesh Town container image from the static Linux release archives.
 
 build_image.py --fetched DIR --version X.Y.Z --out DIR [--tar-format docker|oci]
-Reads DIR/meshtown-cli-<version>-<triple>.tar.gz for arm64, armv7 (optional) and amd64.
+Reads DIR/meshtown-router-<version>-<triple>.tar.gz for arm64 and amd64 (the build without VPN mode)
+and DIR/meshtown-cli-<version>-<triple>.tar.gz for armv7 (optional).
 Writes to --out: oci/ (OCI image layout with the index and one manifest per platform),
 meshtown-container-<version>-<arch>.tar for each platform and meshtown-container-<version>.sha256sums.
 Prints one line per platform: <os/arch[/variant]> <manifest digest> <tar name>.
@@ -32,8 +33,8 @@ def version_arg(text: str) -> str:
 
 
 def read_binary(fetched: Path, version: str, triple: str):
-    """Bytes of meshtown-cli from the release archive, None when the archive is absent."""
-    base = f"meshtown-cli-{version}-{triple}"
+    """Bytes of the router binary from the release archive, None when the archive is absent."""
+    base = targets.archive_base(version, triple)
     path = fetched / f"{base}.tar.gz"
     if not path.is_file():
         return None
@@ -74,7 +75,7 @@ def collect(fetched: Path, version: str) -> list:
 
 
 def missing(p: image_spec.Platform, version: str) -> None:
-    archive_name = f"meshtown-cli-{version}-{p.triple}.tar.gz"
+    archive_name = f"{targets.archive_base(version, p.triple)}.tar.gz"
     if p.required:
         raise BuildError(f"release has no {archive_name}")
     print(f"::warning::release has no {archive_name}; platform {p.arch} is skipped")

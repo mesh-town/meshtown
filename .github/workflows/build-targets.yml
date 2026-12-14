@@ -1,6 +1,7 @@
 name: build-targets
 
 # Builds the release archives for the given targets and uploads each one as an asset-<target> artifact.
+# The x86_64 and aarch64 Linux musl targets get two console archives: meshtown-cli-* with the VPN mode, meshtown-router-* without it.
 # Called by the release and build workflows. targets is a JSON array of matrix elements: target, os, zig,
 # and optionally cli_only (no tray build) and optional (a failed build does not fail the run).
 
@@ -88,7 +89,7 @@ jobs:
             cargo_home="${CARGO_HOME:-$HOME/.cargo}"
           fi
           echo "RUSTFLAGS=--remap-path-prefix=${cargo_home}=/cargo --remap-path-prefix=${GITHUB_WORKSPACE}=/src${crt}" >> "$GITHUB_ENV"
-      - name: Build (without tray, then with tray)
+      - name: Build (console, then with tray)
         shell: bash
         run: |
           set -euo pipefail
@@ -101,6 +102,13 @@ jobs:
             MIPS_TOOLCHAIN_CACHE="$PWD/.tmp/mips-toolchain-dl" platforms/linux/build/mips/build.sh "$TARGET"
           else
             cargo "$sub" --release --locked --target "$TARGET" --no-default-features --features net-hyper
+            case "$TARGET" in
+              x86_64-unknown-linux-musl|aarch64-unknown-linux-musl)
+                # The first build, without the VPN mode, goes into the router archive; the console archive gets the VPN mode.
+                cp "target/$TARGET/release/meshtown" stage/meshtown-router
+                cargo "$sub" --release --locked --target "$TARGET" --no-default-features --features net-hyper,tunnel
+                ;;
+            esac
           fi
           cp "target/$TARGET/release/meshtown$exe" "stage/meshtown-cli$exe"
           if [ "$CLI_ONLY" != true ]; then
@@ -155,6 +163,10 @@ jobs:
             fi
           }
           pack "meshtown-cli-${VERSION}-${TARGET}" "meshtown-cli$exe" "meshtown-cli$exe"
+          # Router archive: the build without the VPN mode, for the OpenWrt and Keenetic feeds and the container image.
+          if [ -f stage/meshtown-router ]; then
+            pack "meshtown-router-${VERSION}-${TARGET}" meshtown-router meshtown-cli
+          fi
           if [ "$CLI_ONLY" = true ]; then
             : # console build only, no archive with the tray build
           elif [ "$RUNNER_OS" = macOS ]; then
@@ -176,17 +188,22 @@ jobs:
           else
             pack "meshtown-${VERSION}-${TARGET}" "meshtown$exe" "meshtown$exe"
           fi
-          # The console archive holds the binary under the name meshtown-cli, the one the hints print.
-          cli="meshtown-cli-${VERSION}-${TARGET}"
-          if [ "$RUNNER_OS" = Windows ]; then
-            listing="$(unzip -Z1 "out/$cli.zip")"
-          else
-            listing="$(tar -tzf "out/$cli.tar.gz")"
+          # Each console archive holds the binary under the name meshtown-cli, the one the hints print.
+          bases="meshtown-cli-${VERSION}-${TARGET}"
+          if [ -f stage/meshtown-router ]; then
+            bases="$bases meshtown-router-${VERSION}-${TARGET}"
           fi
-          if ! printf '%s\n' "$listing" | grep -Fxq "$cli/meshtown-cli$exe"; then
-            echo "no meshtown-cli$exe in $cli" >&2
-            exit 1
-          fi
+          for cli in $bases; do
+            if [ "$RUNNER_OS" = Windows ]; then
+              listing="$(unzip -Z1 "out/$cli.zip")"
+            else
+              listing="$(tar -tzf "out/$cli.tar.gz")"
+            fi
+            if ! printf '%s\n' "$listing" | grep -Fxq "$cli/meshtown-cli$exe"; then
+              echo "no meshtown-cli$exe in $cli" >&2
+              exit 1
+            fi
+          done
           ls -l out
       - uses: actions/upload-artifact@v4
         with:

@@ -13,6 +13,6 @@ Prebuilt binaries and installers of Mesh Town @VERSION@ for macOS, Windows, Linu
 
 - macOS: `MeshTown-macos-<arch>-@VERSION@.zip`
 - Windows: `meshtown-setup-@VERSION@.exe` (installer), `meshtown-@VERSION@-x86_64-pc-windows-msvc.zip` (with the tray icon) and the `meshtown-cli-…` archive (console only)
-- Linux, OpenWrt and Keenetic: `meshtown-<version>-<target>.tar.gz` and `meshtown-cli-<version>-<target>.tar.gz`
+- Linux, OpenWrt and Keenetic: `meshtown-<version>-<target>.tar.gz` and `meshtown-cli-<version>-<target>.tar.gz`. The x86_64 and aarch64 Linux targets also have `meshtown-router-<version>-<target>.tar.gz`: the console build without the VPN mode, for routers and the container image
 
 Check a download against `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`) before running it.

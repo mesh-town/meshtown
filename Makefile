@@ -15,6 +15,8 @@ TARGET_DIR ?= $(BUILD_ROOT)/host
 DYN ?= 1
 # Feature flags of the node layer without tray (second clippy-full pass, web-check*): the core builds without them too — see core-check.
 NODE_FEATURES := net-hyper
+# Feature flags of the console build for desktop Linux (x86_64, aarch64): the node layer plus the VPN mode (third clippy-full pass).
+CONSOLE_FEATURES := net-hyper,tunnel
 DYN_ENV :=
 # A RUSTFLAGS with prefer-dynamic already set by the parent (battery -> make test) is not duplicated: otherwise the flag string
 # would differ and cargo would rebuild the directory on every "direct make / nested make" switch.
@@ -71,7 +73,7 @@ help:
 	@echo "make build_macos_app_dev      — debug .app (arm64, no --release, for look probes): dist/macos-arm64/Mesh-<version>-dev.app"
 	@echo "make build_macos_app_x86        — .app with tray, x86_64: dist/macos-x86_64/MeshTown-<version>.app"
 	@echo "make build_macos_app_universal  — .app with tray, universal (lipo arm64+x86_64): dist/macos-universal/MeshTown-<version>.app"
-	@echo "make build_linux_cli            — Linux binary without tray: dist/meshtown-linux-cli-<version>"
+	@echo "make build_linux_cli            — Linux binary without tray, with VPN mode: dist/meshtown-linux-cli-<version>"
 	@echo "make build_linux_gui            — Linux binary with tray: dist/meshtown-linux-gui-<version>"
 	@echo "make build_linux_arm64_cli      — Linux arm64 binary (OpenWrt router) without tray: dist/meshtown-linux-arm64-cli-<version>"
 	@echo "make build_linux_armv7_cli      — Linux ARMv7 binary (OpenWrt router, soft-float) without tray: dist/meshtown-linux-armv7-cli-<version>"
@@ -91,7 +93,7 @@ help:
 	@echo "make test-fork                  — tests of the forked tun2proxy (third_party/, outside the workspace)"
 	@echo "make test-changed               — tests affected by the change relative to BASE (main by default); DRY=1 — list only"
 	@echo "make clippy                     — fast loop: clippy over all targets, default feature set only, warnings = errors"
-	@echo "make clippy-full                — acceptance: clippy in two passes (default and --no-default-features --features $(NODE_FEATURES), i.e. without tray)"
+	@echo "make clippy-full                — acceptance: clippy in three passes (default; --no-default-features --features $(NODE_FEATURES), i.e. without tray; --no-default-features --features $(CONSOLE_FEATURES), i.e. console with VPN mode)"
 	@echo "make core-check                — core without the node layer: clippy and tests --lib --no-default-features (cargo test --no-default-features without --lib is unsupported — it needs the node)"
 	@echo "make features-check             — node without tray (--no-default-features --features net-hyper): clippy and net_names/gate tests; run when editing cfg"
 	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux, then the Linux-only core tests (LINUX_CHECK_TESTS); cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check-nodebug); SKIP_LINUX_CHECK=1 — skip"
@@ -256,12 +258,13 @@ android-test:
 fmt-check:
 	$(CARGO) fmt --all --check
 
-# Fast loop — one pass (default); acceptance (check, battery) — clippy-full, both feature sets.
+# Fast loop — one pass (default); acceptance (check, battery) — clippy-full, all three feature sets.
 clippy:
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
 clippy-full: clippy
 	$(CARGO) clippy --all-targets --no-default-features --features $(NODE_FEATURES) -- -D warnings
+	$(CARGO) clippy --all-targets --no-default-features --features $(CONSOLE_FEATURES) -- -D warnings
 
 # Core without the node layer and foreign network crates: --lib only (the binary and the core/tests/ directory tests require net-hyper).
 core-check:

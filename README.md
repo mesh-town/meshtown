@@ -38,7 +38,7 @@ earlier versions and armv7 or MIPS builds are in its [releases](https://github.c
 | Keenetic (Entware) | `wget -O- https://mesh-town.github.io/meshtown-keenetic/install.sh \| sh` |
 | MikroTik (RouterOS 7) | container image `ghcr.io/mesh-town/meshtown:latest` ([setup](docs/MIKROTIK.md)) |
 
-On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is the build that runs the node in a terminal. They share settings, so run only one of them at a time. The macOS zip and the Windows binary are not signed with a publisher certificate, so the system asks you to confirm the first start. [docs/INSTALL.md](docs/INSTALL.md) explains Gatekeeper (the macOS check of downloaded apps), console-only Linux builds, router details, versioned archives and checksums.
+On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is the build that runs the node in a terminal. They share settings, so run only one of them at a time. On Linux x86_64 and aarch64, `meshtown-cli` has the VPN mode too (`meshtown-cli vpn on`). The macOS zip and the Windows binary are not signed with a publisher certificate, so the system asks you to confirm the first start. [docs/INSTALL.md](docs/INSTALL.md) explains Gatekeeper (the macOS check of downloaded apps), console-only Linux builds, router details, versioned archives and checksums.
 
 ## Quick start
 

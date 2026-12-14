@@ -6,7 +6,7 @@ Run from the tree root: python3 -m unittest discover -s platforms/linux/build/co
 import unittest
 
 import image_spec
-from image_fixtures import (ALL, AARCH64, ARMV7, DIGEST, MIPS, MIPSEL, PLATFORM_NAME, VERSION, X86_64,
+from image_fixtures import (ALL, archive_base, AARCH64, ARMV7, DIGEST, MIPS, MIPSEL, PLATFORM_NAME, VERSION, X86_64,
                             blob_path, fetched, platform_lines, release_archive, run_builder, tar_entries,
                             tar_name, tmpdir)
 
@@ -40,7 +40,7 @@ class Inputs(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual([line[0] for line in platform_lines(done.stdout)], [PLATFORM_NAME[AARCH64], PLATFORM_NAME[X86_64]])
         self.assertIn("::warning::", done.stdout)
-        self.assertIn(f"meshtown-cli-{VERSION}-{ARMV7}.tar.gz", done.stdout)
+        self.assertIn(f"{archive_base(VERSION, ARMV7)}.tar.gz", done.stdout)
         self.assertNotIn("::error::", done.stdout)
         self.assertNotIn(tar_name(VERSION, ARMV7), run.listing())
 
@@ -53,6 +53,32 @@ class Inputs(unittest.TestCase):
                 done = run.when_built()
                 # then
                 self.assert_refused(done)
+
+    def test_router_archives_are_read_for_amd64_and_arm64_and_the_console_archive_for_armv7(self):
+        self.assertEqual(archive_base(VERSION, AARCH64), f"meshtown-router-{VERSION}-{AARCH64}")
+        self.assertEqual(archive_base(VERSION, X86_64), f"meshtown-router-{VERSION}-{X86_64}")
+        self.assertEqual(archive_base(VERSION, ARMV7), f"meshtown-cli-{VERSION}-{ARMV7}")
+        # given: armv7 has only a router-named archive, which the builder must not read
+        run = setup(self, [AARCH64, X86_64])
+        release_archive(run.fetched, VERSION, ARMV7, kind="router")
+        # when
+        done = run.when_built()
+        # then
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(platform_lines(done.stdout)), 2)
+        self.assertIn(f"{archive_base(VERSION, ARMV7)}.tar.gz", done.stdout)
+
+    def test_console_archive_does_not_replace_the_router_archive(self):
+        for triple in (AARCH64, X86_64):
+            with self.subTest(triple=triple):
+                # given: the target has only the console archive
+                run = setup(self, [t for t in ALL if t != triple])
+                release_archive(run.fetched, VERSION, triple, kind="cli")
+                # when
+                done = run.when_built()
+                # then
+                self.assert_refused(done)
+                self.assertIn(f"{archive_base(VERSION, triple)}.tar.gz", done.stdout)
 
     def test_no_archives_fails(self):
         # given
@@ -138,7 +164,7 @@ class Binary(unittest.TestCase):
             with self.subTest(triple=triple):
                 # given
                 run = setup(self, ALL)
-                (run.fetched / f"meshtown-cli-{VERSION}-{triple}.tar.gz").write_bytes(b"this is not a gzip stream")
+                (run.fetched / f"{archive_base(VERSION, triple)}.tar.gz").write_bytes(b"this is not a gzip stream")
                 # when
                 done = run.when_built()
                 # then
