@@ -5,11 +5,11 @@ The Mesh Town page has a "Home" tab with the essentials: the state, joining a to
 The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or create another town") for a new town (see "Several towns on one node" in [USAGE.md](USAGE.md)). A town's tab has three sections:
 
 - "Members": the member list, invites and requests;
-- "Shared ports": sharing and opening ports, see [Shared ports](USAGE.md#shared-ports);
+- "Shared ports": sharing and opening ports, and sharing and using site names, see [Shared ports](USAGE.md#shared-ports) and [Site names](USAGE.md#site-names);
 - "This computer": your name in this town, offering an exit to its members, leaving or deleting the town.
 
 The address is `#peers/<town>/<section>` (`members`, `services`, `device`; without the last part, Members opens). `<town>` is `main`, a six-character town code or `add`.
-The mobile app shows "Members", "Shared ports" and "This phone". In the app, "Shared ports" is a read-only list of the ports shared with you: the address for the browser and "Copy". It cannot open a port or share one.
+The mobile app shows "Members", "Shared ports" and "This phone". In the app, "Shared ports" is a read-only list of the ports shared with you: the address for the browser and "Copy". It cannot open a port or share one. It also shows the card "Sites shared with you", where "Use" and "Stop using" work. It does not show the card "Sites I share".
 
 The setup wizard has one address for each step: `#home/<step>`. The steps are `join`, `scope`, `os`, `mode`, `browser`, `strict`, `guide`, `exit`, `connect` and `on`.
 
