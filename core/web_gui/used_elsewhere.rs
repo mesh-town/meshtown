@@ -12,7 +12,7 @@ pub struct UsedElsewhere {
 }
 
 /// The names used by every slot except `except`, each with its network's name. A slot without a key counts too:
-/// its list stays in the file and starts to work with the next key.
+/// its names stay in the file until a key is entered. A new key clears them.
 pub(crate) fn used_elsewhere_of(slots: Vec<SlotHandle>, except: &NetSlotId) -> Vec<UsedElsewhere> {
     let mut out = Vec::new();
     for slot in slots.iter().filter(|s| s.id != *except) {

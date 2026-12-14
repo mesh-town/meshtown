@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::super::report::FileReport;
+use super::super::report::{log_field_errors, FileReport};
 use super::super::retired::log_retired;
 use crate::node::output::{say, NET_NAME};
 
@@ -38,7 +38,7 @@ pub(super) fn log_outcome(inputs: LogInputs) {
     } = inputs;
 
     say("config", format!("config: {file_summary}"));
-    log_field_errors(report);
+    log_field_errors("", &report.field_errors);
     log_unknown_fields(unknown_paths);
     log_retired("", retired_paths);
     log_write_failed(write_error);
@@ -47,13 +47,6 @@ pub(super) fn log_outcome(inputs: LogInputs) {
     log_secret_written(secret_written);
     log_identity_status(report);
     log_cli_overrides(cli_override_paths);
-}
-
-/// One line for each corrupted field of the file.
-fn log_field_errors(report: &FileReport) {
-    for fe in &report.field_errors {
-        say("config", format!("field {}: {}", fe.field_path, fe.message));
-    }
 }
 
 /// Unknown fields will disappear on the next file rewrite — we warn in advance.

@@ -65,7 +65,7 @@ pub use presence::has_field;
 pub use process_settings::ProcessSettings;
 pub use relay_mode::RelayMode;
 pub use render::render_config_file;
-pub use report::{FieldError, FileReport, FileState};
+pub use report::{log_field_errors, FieldError, FileReport, FileState};
 pub use retired::log_retired;
 pub use run::{create_fresh, new_secret, prepare, Fresh, RunConfig};
 pub(crate) use save::write_tmp_and_rename;
