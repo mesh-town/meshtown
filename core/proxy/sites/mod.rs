@@ -21,3 +21,5 @@ mod refusal_tests;
 mod rig_support;
 #[cfg(test)]
 mod socks_tests;
+#[cfg(test)]
+mod udp_tests;

@@ -80,13 +80,17 @@ impl UsedSites {
         lists.left.insert(net.clone());
     }
 
-    /// Where the target goes, or `None` when no network uses the name. An address never matches.
+    /// Where the target goes, or `None` when no network uses the name. An address never matches. An empty
+    /// directory answers before the name is parsed: the datagram path asks for every datagram.
     pub(crate) fn hit(&self, target: &Target) -> Option<UsedHit> {
         let Target::Domain(raw) = target else {
             return None;
         };
-        let name = site_name(raw)?;
         let all = &self.0.read().unwrap_or_else(|e| e.into_inner()).rows;
+        if all.is_empty() {
+            return None;
+        }
+        let name = site_name(raw)?;
         let found: Vec<(NetSlotId, PeerId)> = all
             .iter()
             .flat_map(|(net, rows)| rows.iter().map(move |row| (net, row)))

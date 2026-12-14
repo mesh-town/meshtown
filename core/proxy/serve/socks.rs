@@ -66,7 +66,9 @@ async fn dispatch_socks5_command(
         socks5::Command::Connect => {
             serve_connect(stream, cfg, nets, request, (direct, started)).await
         }
-        socks5::Command::UdpAssociate => assoc::serve_associate(stream, cfg, started, direct).await,
+        socks5::Command::UdpAssociate => {
+            assoc::serve_associate(stream, cfg, nets, started, direct).await
+        }
     }
 }
 
