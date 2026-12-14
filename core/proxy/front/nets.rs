@@ -5,9 +5,13 @@ use std::sync::{Arc, RwLock};
 
 use crate::config::config_file::NetSlotId;
 use crate::exit::PeerConnPool;
+use crate::ports_sharing::sites::UsedSite;
+use crate::ports_sharing::PortReach;
 use crate::proxy::mesh::catalog::{addresses, devices, rows_of, Device};
 use crate::proxy::mesh::host::{host_url, MESH_SUFFIX};
 use crate::proxy::mesh::probe::ProbeBoard;
+use crate::proxy::sites::registry::{UsedHit, UsedSites};
+use crate::proxy::socks5::Target;
 use crate::proxy::ProxyConfig;
 use crate::transport::net::{PeerId, PORT};
 
@@ -51,6 +55,8 @@ impl MeshAddress {
 pub(crate) struct NetDirectory {
     map: Arc<RwLock<BTreeMap<NetSlotId, NetEntry>>>,
     probes: ProbeBoard,
+    /// The names the guest uses, per network; apart from `map`, so that a stopped network keeps its names.
+    used: UsedSites,
 }
 
 impl NetDirectory {
@@ -64,6 +70,40 @@ impl NetDirectory {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), NetEntry::new(id.clone(), cfg));
+    }
+
+    /// Replaces the list of used names of a network; an empty list removes it. `put` and `remove` of the
+    /// network do not touch it.
+    pub(crate) fn set_used_sites(&self, id: &NetSlotId, list: &[UsedSite]) {
+        self.used.set(id, list);
+    }
+
+    /// Where a requested name goes, or `None` when no network uses it.
+    pub(crate) fn used_site(&self, target: &Target) -> Option<UsedHit> {
+        self.used.hit(target)
+    }
+
+    /// The used names of one network with the reason of the last refusal.
+    #[cfg(test)]
+    pub(crate) fn used_rows(&self, id: &NetSlotId) -> Vec<crate::proxy::sites::registry::UsedRow> {
+        self.used.rows(id)
+    }
+
+    /// Records the last refusal of a used name; `None` — the connection opened.
+    pub(crate) fn note_used(
+        &self,
+        id: &NetSlotId,
+        name: &str,
+        host: PeerId,
+        error: Option<PortReach>,
+    ) {
+        self.used.note(id, name, host, error);
+    }
+
+    /// The running network `id`.
+    pub(crate) fn entry(&self, id: &NetSlotId) -> Option<NetEntry> {
+        let map = self.map.read().unwrap_or_else(|e| e.into_inner());
+        map.get(id).cloned()
     }
 
     pub(crate) fn remove(&self, id: &NetSlotId) {

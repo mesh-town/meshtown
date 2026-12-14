@@ -38,6 +38,7 @@ mod state;
 mod task;
 #[cfg(feature = "tunnel")]
 mod tunnel_ctl;
+mod used_sites_link;
 #[cfg(all(feature = "tunnel", test))]
 pub(crate) use tunnel_ctl::stub::stub as tunnel_stub;
 #[cfg(feature = "tunnel")]

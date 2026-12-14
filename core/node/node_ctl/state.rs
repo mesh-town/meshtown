@@ -300,6 +300,7 @@ impl NodeCtl {
             .unwrap_or_else(|e| e.into_inner());
         st.effective_settings = settings.clone();
         st.pending.clear();
+        self.publish_used_sites(&st);
     }
 
     /// The effective settings kept inside the control object.

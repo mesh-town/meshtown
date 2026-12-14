@@ -18,7 +18,7 @@ use super::{
 const DROPPED_WHEN_EMPTY: [&str; 2] = ["net", "proxy"];
 
 /// Key order in objects inside lists (`serde_json` without `preserve_order` sorts them
-/// alphabetically): `ports.published` — port, proto, name, for; `ports.devices` — port, proto, name, address, for; `ports.sites` — name, ports, for; `ports.opened` — node, port, proto, local.
+/// alphabetically): `ports.published` — port, proto, name, for; `ports.devices` — port, proto, name, address, for; `ports.sites` — name, ports, for; `ports.used_sites` — node, name; `ports.opened` — node, port, proto, local.
 const KEY_ORDER: [&str; 8] = [
     "node", "port", "proto", "name", "ports", "address", "for", "local",
 ];

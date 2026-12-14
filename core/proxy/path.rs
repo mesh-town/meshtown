@@ -55,7 +55,7 @@ pub(crate) struct OpenRefused {
 }
 
 impl OpenRefused {
-    fn new(outcome: ProxyOutcome) -> Self {
+    pub(super) fn new(outcome: ProxyOutcome) -> Self {
         Self {
             outcome,
             timed_out: false,

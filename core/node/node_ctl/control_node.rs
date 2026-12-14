@@ -169,6 +169,9 @@ impl NodeCtl {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             let (live, deferred) = copy_live_paths(&mut st.effective_settings, settings, paths);
+            if live.contains(&"ports.used_sites") {
+                self.publish_used_sites(&st);
+            }
             if st.node.is_none() {
                 for p in live
                     .iter()

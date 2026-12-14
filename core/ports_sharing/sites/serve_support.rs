@@ -23,17 +23,17 @@ use crate::transport::net::facade::test_support::{pid, within, Probe};
 use crate::transport::net::{MemNet, NetStack, PeerConn, StreamPair, PORT};
 
 /// An address the host owns in these tests.
-pub(super) const OWN: &str = "10.20.30.41";
+pub(crate) const OWN: &str = "10.20.30.41";
 /// The address of the site in these tests.
-pub(super) const SITE_IP: &str = "10.20.30.40";
+pub(crate) const SITE_IP: &str = "10.20.30.40";
 
-pub(super) fn ip(text: &str) -> IpAddr {
+pub(crate) fn ip(text: &str) -> IpAddr {
     text.parse().expect(text)
 }
 
 /// What the fake lookup does.
 #[derive(Clone)]
-pub(super) enum Answer {
+pub(crate) enum Answer {
     Ips(Vec<IpAddr>),
     Error,
     /// The answer waits for `notify_one` on the gate.
@@ -42,23 +42,23 @@ pub(super) enum Answer {
 
 /// What the fake lookup and connection were asked.
 #[derive(Clone, Default)]
-pub(super) struct Calls {
+pub(crate) struct Calls {
     pub(super) lookups: Arc<Mutex<Vec<String>>>,
     pub(super) connects: Arc<Mutex<Vec<SocketAddr>>>,
 }
 
 impl Calls {
-    pub(super) fn lookups(&self) -> Vec<String> {
+    pub(crate) fn lookups(&self) -> Vec<String> {
         self.lookups.lock().unwrap().clone()
     }
-    pub(super) fn connects(&self) -> Vec<SocketAddr> {
+    pub(crate) fn connects(&self) -> Vec<SocketAddr> {
         self.connects.lock().unwrap().clone()
     }
 }
 
 /// The normal address check with `OWN` as the own address; the lookup answers `answer`; every connection
 /// goes to loopback `port`, the asked address is recorded.
-pub(super) fn fake_io(calls: &Calls, answer: Answer, port: u16) -> SiteIo {
+pub(crate) fn fake_io(calls: &Calls, answer: Answer, port: u16) -> SiteIo {
     let (lookups, connects) = (calls.lookups.clone(), calls.connects.clone());
     SiteIo {
         allowed: Arc::new(|a| site_address_unless_own(a, |own| own == ip(OWN))),
@@ -84,7 +84,7 @@ pub(super) fn fake_io(calls: &Calls, answer: Answer, port: u16) -> SiteIo {
     }
 }
 
-pub(super) fn site(name: &str, ports: &[u16], audience: Audience) -> Site {
+pub(crate) fn site(name: &str, ports: &[u16], audience: Audience) -> Site {
     Site {
         name: name.into(),
         ports: ports.to_vec(),

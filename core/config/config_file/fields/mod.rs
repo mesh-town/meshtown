@@ -9,6 +9,7 @@ mod kinds_relay;
 mod kinds_scalar;
 mod kinds_sites;
 mod kinds_text;
+mod kinds_used_sites;
 mod row;
 mod select;
 mod table;

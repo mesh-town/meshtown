@@ -40,6 +40,6 @@ mod serve_cut_tests;
 #[cfg(test)]
 mod serve_normal_tests;
 #[cfg(test)]
-mod serve_support;
+pub(crate) mod serve_support;
 #[cfg(test)]
 mod serve_tests;
