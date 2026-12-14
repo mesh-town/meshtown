@@ -9,6 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::Notify;
 
+use super::gate::{LookupGate, MAX_LOOKUPS};
 use super::reach::SiteIo;
 use super::table::SitesTable;
 use super::types::Site;
@@ -79,6 +80,7 @@ pub(super) fn fake_io(calls: &Calls, answer: Answer, port: u16) -> SiteIo {
             connects.lock().unwrap().push(addr);
             Box::pin(TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], port))))
         }),
+        gate: LookupGate::new(MAX_LOOKUPS),
     }
 }
 

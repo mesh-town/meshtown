@@ -7,12 +7,12 @@
 
 use anyhow::Result;
 
-use super::reach::reach_site;
+use super::reach::reach_site_if_free;
 use super::types::SiteState;
 use crate::exit::splice;
 use crate::node::output::say;
 use crate::ports_sharing::frame::{
-    port_code_text, SiteRequest, PORT_CODE_CONNECT_FAILED, PORT_CODE_OK,
+    port_code_text, SiteRequest, PORT_CODE_BUSY, PORT_CODE_CONNECT_FAILED, PORT_CODE_OK,
 };
 use crate::ports_sharing::server::{admit_port_request, refuse, send_reply_code, PortServer};
 use crate::ports_sharing::withdraw::{until_withdrawn, Changes};
@@ -69,7 +69,11 @@ async fn open_site(
 ) -> Result<()> {
     let SiteRequest { name, port } = req;
     let who = server.members.peer_label(peer);
-    match reach_site(&server.site_io, &name, port).await {
+    let Some(found) = reach_site_if_free(&server.site_io, &name, port).await else {
+        let why = format!("site {name} port {port}: too many lookups at one time");
+        return refuse(&mut send, &peer, &server.members, &why, PORT_CODE_BUSY).await;
+    };
+    match found {
         Err(state) => {
             server.sites.set_state(&name, port, state);
             let why = format!("site {name} port {port}: {}", failure_text(state));

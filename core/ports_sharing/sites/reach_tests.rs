@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use super::super::gate::MAX_LOOKUPS;
 use super::*;
 
 fn io(lookup_delay: Duration, connect_hangs: bool) -> SiteIo {
@@ -21,6 +22,7 @@ fn io(lookup_delay: Duration, connect_hangs: bool) -> SiteIo {
                 Err(io::Error::from(io::ErrorKind::ConnectionRefused))
             })
         }),
+        gate: LookupGate::new(MAX_LOOKUPS),
     }
 }
 
@@ -115,4 +117,58 @@ async fn the_normal_lookup_finds_localhost() {
         .await
         .expect("localhost resolves");
     assert!(ips.iter().any(|ip| ip.is_loopback()), "{ips:?}");
+}
+
+fn one_place(lookup: Lookup) -> SiteIo {
+    SiteIo {
+        lookup,
+        gate: LookupGate::new(1),
+        ..io(Duration::ZERO, false)
+    }
+}
+
+#[tokio::test]
+async fn a_late_lookup_holds_its_place_until_it_ends() {
+    // given: one place and a lookup that waits until it is told to end
+    let end = Arc::new(tokio::sync::Notify::new());
+    let wait = end.clone();
+    let slow = one_place(Arc::new(move |_| {
+        let wait = wait.clone();
+        Box::pin(async move {
+            wait.notified().await;
+            Ok(vec!["10.20.30.40".parse().unwrap()])
+        })
+    }));
+    // when: the deadline ends first
+    let found = reach_site_within(&slow, "stand", 80, Duration::from_millis(100)).await;
+    // then: the guest has the answer "no answer", but the place stays taken
+    assert!(matches!(found, Err(SiteState::NoAnswer)));
+    assert!(slow.gate.try_take().is_none());
+    assert!(reach_site_if_free(&slow, "stand", 80).await.is_none());
+    // and: the place is free when the lookup ends
+    end.notify_one();
+    let until = Instant::now() + Duration::from_secs(5);
+    while slow.gate.try_take().is_none() {
+        assert!(Instant::now() < until, "the place is not freed");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+#[tokio::test]
+async fn open_connections_do_not_hold_a_lookup_place() {
+    // given: one place and a lookup that answers at once with a listener that accepts
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let io = SiteIo {
+        connect: Arc::new(move |_| Box::pin(TcpStream::connect(addr))),
+        ..one_place(Arc::new(|_| {
+            Box::pin(async { Ok(vec!["10.20.30.40".parse().unwrap()]) })
+        }))
+    };
+    // when: two connections are open at one time
+    let first = reach_site_if_free(&io, "stand", 80).await.unwrap().unwrap();
+    let second = reach_site_if_free(&io, "stand", 80).await.unwrap().unwrap();
+    // then: the place is free while both are open
+    assert!(io.gate.try_take().is_some());
+    drop((first, second));
 }

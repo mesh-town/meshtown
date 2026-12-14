@@ -8,12 +8,13 @@
 //! `crate::exit::internal_net`.
 //!
 //! Files: `types` — types and `site_name`; `record` — entry key and value; `table` — our own sites;
-//! `doc` — the document; `announce` — keeps the document equal to the table; `reach` — name lookup and connection;
+//! `doc` — the document; `gate` — places for lookups; `announce` — keeps the document equal to the table; `reach` — name lookup and connection;
 //! `serve` — a guest's request; `check` — the host's own check of its rows.
 
 pub mod announce;
 pub(crate) mod check;
 pub mod doc;
+pub(crate) mod gate;
 pub mod reach;
 pub mod record;
 pub(crate) mod serve;
@@ -32,6 +33,8 @@ pub(crate) use serve::serve_site;
 pub use table::SitesTable;
 pub use types::{site_name, Site, SiteState, UsedSite, MAX_SITE_PORTS};
 
+#[cfg(test)]
+mod serve_busy_tests;
 #[cfg(test)]
 mod serve_cut_tests;
 #[cfg(test)]
