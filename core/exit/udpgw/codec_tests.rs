@@ -77,3 +77,33 @@ fn error_frame_has_the_error_flag_and_no_address() {
         vec![0, 3, FLAG_ERR, 0, 9]
     );
 }
+
+#[test]
+fn data_target_reads_the_same_destination_as_parse_body() {
+    let bodies: Vec<Vec<u8>> = vec![
+        encode(&Frame::data(7, v4(53), b"hello".to_vec())).unwrap()[2..].to_vec(),
+        vec![
+            FLAG_DATA | FLAG_CLOSE,
+            0,
+            1,
+            ATYP_DOMAIN,
+            4,
+            b'E',
+            b'c',
+            b'H',
+            b'o',
+            0x13,
+            0x88,
+        ],
+        vec![FLAG_KEEPALIVE, 0, 1],
+        vec![FLAG_CLOSE, 0, 1, 9, 9, 9],
+        vec![FLAG_DATA, 0, 1, ATYP_DOMAIN, 9, b'a'],
+        vec![FLAG_DATA, 0, 1, 9, 1, 2, 3, 4, 0, 1],
+        vec![FLAG_DATA, 0],
+    ];
+    for body in bodies {
+        let by_body = parse_body(&body).map(|frame| frame.target);
+        let by_target = data_target(&body);
+        assert_eq!(by_body.ok(), by_target.ok(), "body {body:?}");
+    }
+}

@@ -40,7 +40,7 @@ pub(super) async fn serve_http_connection(
             Some(cfg) => forward(stream, &cfg, &nets, request, buf, started).await,
             None => refuse_no_network(stream, request, started).await,
         },
-        HttpRequestKind::Pac(request) => serve_pac(stream, request).await,
+        HttpRequestKind::Pac(request) => serve_pac(stream, request, &nets).await,
     }
 }
 
@@ -98,11 +98,12 @@ async fn forward(
     Ok(())
 }
 
-/// Serves the PAC; the port in the path line is the listener's actual port.
-async fn serve_pac(mut stream: TcpStream, request: PacRequest) -> Result<()> {
+/// Serves the PAC; the port in the path line is the listener's actual port. The names the guest uses go to the
+/// proxy; the proxy needs no network for that.
+async fn serve_pac(mut stream: TcpStream, request: PacRequest, nets: &NetDirectory) -> Result<()> {
     let addr = stream.local_addr()?;
     let route = pac_route_list(addr, pac_strict());
-    let script = pac_script(&route, &pac_proxy_list(addr));
+    let script = pac_script(&route, &pac_proxy_list(addr), &nets.used_names());
     stream
         .write_all(&pac_reply(&script, request.head_only))
         .await?;

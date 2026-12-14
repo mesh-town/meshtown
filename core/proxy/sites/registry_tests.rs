@@ -47,6 +47,35 @@ fn name_is_matched_without_case_and_final_dot() {
     );
 }
 
+/// DNS skips an empty label, so a name with extra dots asks for the same host.
+#[test]
+fn name_with_empty_labels_is_matched_like_dns_reads_it() {
+    // given
+    let sites = UsedSites::default();
+    sites.set(&NetSlotId::main(), &[used("stand.example", 2)]);
+    let want = UsedHit::Host {
+        net: NetSlotId::main(),
+        name: "stand.example".to_string(),
+        host: pid(2),
+    };
+
+    for text in [
+        "stand.example..",
+        "STAND.example...",
+        ".stand.example",
+        "stand..example",
+    ] {
+        // when
+        let hit = sites.hit(&domain(text));
+
+        // then
+        assert_eq!(hit.as_ref(), Some(&want), "{text}");
+    }
+    for text in [".", "..", ""] {
+        assert_eq!(sites.hit(&domain(text)), None, "{text:?}");
+    }
+}
+
 #[test]
 fn another_name_and_an_address_do_not_match() {
     // given

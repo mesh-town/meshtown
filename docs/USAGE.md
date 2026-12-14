@@ -470,6 +470,17 @@ What cuts a connection:
 - A town that is stopped keeps its list of used names. A connection to such a name is refused, and the list works again
   when the town starts.
 
+Sites use TCP only:
+
+- A UDP datagram to a used name is dropped. This includes a datagram that a program sends through a SOCKS5 UDP
+  association, and a frame to the UDP gateway of the node. No exit, direct path or resolver sees the name. A browser that
+  tries HTTP/3 for the site then opens a TCP connection.
+- The PAC (`/proxy.pac`) sends a used name to the node's proxy, also a short name or a name under `.local`. The PAC
+  does not add a direct fallback for it, also when "Never open sites directly" is off. The name stays in the PAC while
+  its town is stopped.
+- The tunnel service leads a program that is not on its list straight out, and it looks up names with its own DNS.
+  For such a program a used name has no effect.
+
 ## Mesh Town page
 
 The Mesh Town page is the node's web interface. [NODE-PAGE.md](NODE-PAGE.md) describes the tabs, signing in, access, password reset, the API and the demo node.

@@ -1,1 +1,2 @@
 core/web_gui/ui/bundle/** linguist-generated -diff -merge
+core/proxy/pac.js text eol=lf

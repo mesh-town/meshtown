@@ -14,6 +14,7 @@ use tokio::time::{sleep, timeout};
 use crate::proxy::assoc::direct::*;
 use crate::proxy::assoc::relay::{relay, RelayLimits};
 use crate::proxy::assoc::stats::RelayStats;
+use crate::proxy::front::NetDirectory;
 
 use crate::exit::PeerConnPool;
 use crate::proxy::route::RouteCtx;
@@ -87,12 +88,12 @@ async fn rig(hosts: HashMap<String, SocketAddr>) -> Rig {
         served,
         udp,
         ip,
-        tx,
-        rx,
+        (tx, rx),
         pending(),
         RelayLimits {
             idle: Duration::from_secs(60),
         },
+        NetDirectory::default(),
     ));
     Rig {
         control,

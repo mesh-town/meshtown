@@ -12,6 +12,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use crate::node::output::say;
 use crate::proxy::socks5;
 
+use super::super::front::NetDirectory;
 use super::super::outcome::{outcome_line, ProxyOutcome};
 use super::super::path::{open_udp_route_for, ExitLink, UdpRefusal, UdpRoute};
 use super::super::serve::{client_gone, ProxyConfig};
@@ -39,6 +40,7 @@ pub(super) fn take_slot(slots: &Arc<Semaphore>) -> Option<OwnedSemaphorePermit> 
 pub(in crate::proxy) async fn serve_associate(
     mut stream: TcpStream,
     cfg: ProxyConfig,
+    nets: NetDirectory,
     started: Instant,
     direct: bool,
 ) -> Result<()> {
@@ -71,6 +73,7 @@ pub(in crate::proxy) async fn serve_associate(
         udp,
         client_ip,
         bound,
+        nets,
     };
     match route {
         UdpRoute::Exit(link) => serve_exit(assoc, link, &cfg, started).await,
@@ -107,12 +110,14 @@ async fn refuse(mut stream: TcpStream, refusal: UdpRefusal, started: Instant) ->
     finish(started, &refusal.outcome, None)
 }
 
-/// What an association holds besides its upstream: the control connection and the client-facing socket.
+/// What an association holds besides its upstream: the control connection, the client-facing socket and the
+/// names the guest uses (a datagram to such a name is dropped).
 struct Assoc {
     stream: TcpStream,
     udp: UdpSocket,
     client_ip: IpAddr,
     bound: SocketAddrV4,
+    nets: NetDirectory,
 }
 
 impl Assoc {
@@ -129,10 +134,10 @@ impl Assoc {
             self.stream,
             self.udp,
             self.client_ip,
-            tx,
-            rx,
+            (tx, rx),
             stop,
             RelayLimits { idle: ASSOC_IDLE },
+            self.nets,
         )
         .await;
         let outcome = ProxyOutcome::success(label, stats.down_bytes, stats.up_bytes);
