@@ -1,6 +1,7 @@
 /* Node API types: config `GET`/`PUT /api/config`, backup. Types only; the shared header and rules are in `api-types.ts`. */
 
 import type { ConfigFileState, PortProto } from "./api-types-state.ts";
+import type { SiteConfig, UsedSiteConfig } from "./api-types-sites.ts";
 
 // ---------------------------------------------------------------- config
 
@@ -21,7 +22,7 @@ export interface ConfigDocument {
   };
   probe: { interval_sec: number };
   route: { exits: string[] }; // full ids, the order is the priority
-  ports: { published: PublishedPortConfig[]; devices: DevicePortConfig[]; opened: OpenedPortConfig[] };
+  ports: { published: PublishedPortConfig[]; devices: DevicePortConfig[]; sites: SiteConfig[]; used_sites: UsedSiteConfig[]; opened: OpenedPortConfig[] };
   web: { enabled: boolean; port: number; access: "localhost" | "localnet"; ifaces: string[] }; // access and ifaces are editable, port and enabled are read-only
   log: { ring_lines: number };
   autostart: UnavailableFeature;

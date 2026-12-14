@@ -391,7 +391,7 @@ The check does not use the system resolver. The DoH server address (DNS over HTT
 
 A member can share a port of a program that runs on this computer and listens on `127.0.0.1`: a web page, an SSH server, a file share. All town members, or only the members you choose, can see the port and open it. No one else can see it or open it.
 
-Everything is in the "Shared ports" section of a town's tab on the "Towns" page. The section has two cards. It shows only that town.
+Everything is in the "Shared ports" section of a town's tab on the "Towns" page. The section has two cards for ports and two cards for sites (see "Site names"). It shows only that town.
 
 In "Ports I share", enter a port (1 to 65535). If you want, enter a name (up to 64 characters). In "Shared with", choose "All members" or "Selected members". Then click "Share port".
 
@@ -447,11 +447,24 @@ On the other member, `dig @127.0.0.1 -p 2053 example.com` then goes through the 
 ## Site names
 
 A member can share a site name: a host name that the member's computer looks up, with 1 to 16 TCP ports (`ports.sites`).
-The other members see the name and the ports. The host looks up the name itself, so the name can be a device or a
-service that only the host can reach.
+All members of the town see the name and the ports. Only the members that you choose can open the name. The host looks
+up the name itself, so the name can be a device or a service that only the host can reach.
 
-To use a name of another member, add `{node, name}` to `ports.used_sites`. `node` is the member that hosts the name. The
-list in a town holds one host for each name, and a name that another town of this node already uses gives 422.
+To share and to use a name, open the Mesh Town page, then "Towns", the town and "Shared ports". The section has two cards for sites:
+
+- "Sites I share": write the site name and 1 to 16 ports (each from 1 to 65535, separated by commas or spaces), choose who
+  can open the site, and click "Share site". "Edit" changes the ports and the members. "Stop sharing" removes the name and
+  closes the open connections at once. Each row shows the last check: "the site answered", "the site did not answer" or
+  "not checked yet". If the name leads to an address that cannot be shared and this computer uses the VPN mode, turn it off.
+- "Sites shared with you": one row for each name of another member. Click "Use" and read the question. After you
+  agree, all programs that use Mesh Town on this device open the name through that member. "Use" replaces the record
+  of the same name at another member. "Stop using" removes only the name of that member. If the member is offline, the
+  site does not open. The row shows the reason of the last refusal. The mobile app shows this card, but not the card
+  "Sites I share".
+
+You can also edit the lists in the settings file. To use a name of another member, add `{node, name}` to
+`ports.used_sites`. `node` is the member that hosts the name. The list in a town holds one host for each name, and a name
+that another town of this node already uses gives 422.
 After that, a connection that this node makes to the name goes to the host, over the town of the name:
 
 - The node does not use an exit, a direct path or the system resolver for this name.
@@ -478,8 +491,17 @@ Sites use TCP only:
 - The PAC (`/proxy.pac`) sends a used name to the node's proxy, also a short name or a name under `.local`. The PAC
   does not add a direct fallback for it, also when "Never open sites directly" is off. The name stays in the PAC while
   its town is stopped.
-- The tunnel service leads a program that is not on its list straight out, and it looks up names with its own DNS.
-  For such a program a used name has no effect.
+
+Limits:
+
+- A program that does not use the proxy or the VPN mode looks up the name itself. A program with its own DNS, and a
+  program that the VPN mode leaves out (you excluded it, or it is not on the list), do the same.
+- When the node is not running, the system and the tunnel service look up the name.
+- All nodes check a name from the common list of site checks themselves.
+- Connections that were open before you clicked "Use" stay open until a side closes them.
+- If the settings file of a town cannot be read, the node does not know the names of that town.
+- A computer in your local network, to which you opened your proxy, can also open the site. A `.meshtown` name works in
+  the same way.
 
 ## Mesh Town page
 

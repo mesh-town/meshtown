@@ -8,12 +8,15 @@ import { inAppPage } from "../home/browser-setup.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import NetPortRow from "./NetPortRow.vue";
+import NetSitesTable from "./NetSitesTable.vue";
 import OwnPortRow from "./OwnPortRow.vue";
 import PublishForm from "./PublishForm.vue";
+import SitesShareCard from "./SitesShareCard.vue";
 import type { NetPortItem } from "./ports-view.ts";
 import { audienceText, configPorts, localUsedText, netPortItems, netRowKey, nodeLabel, ownRows, sameNameNodes, takenLocals } from "./ports-view.ts";
 import { portKey, protoOf } from "./ports-proto.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
+import { usePortsSave } from "./use-ports-save.ts";
 import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
 
 // The ports of one network: the members' ports shared with us and the ones we publish there.
@@ -23,7 +26,9 @@ const props = defineProps<{ slot: string }>();
 const injected = inject(STORE_KEY);
 if (!injected) throw new Error(PORTS_NO_STORE);
 const store: Store = injected;
-const { saveStatus, addError, editError, saving, openErrors, publish, edit, unpublish, openNetPort, closeNetPort } = usePortsActions(store, () => props.slot);
+// The ports and the sites of the page save through one saver: one busy flag.
+const saver = usePortsSave(store, () => props.slot);
+const { saveStatus, addError, editError, saving, openErrors, publish, edit, unpublish, openNetPort, closeNetPort } = usePortsActions(store, () => props.slot, undefined, saver);
 
 const own = computed(() => ownRows(store, props.slot));
 const net = computed<NetPortItem[]>(() => netPortItems(store, props.slot));
@@ -120,4 +125,6 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     <p class="hint">{{ PORTS_MINE_HINT }}</p>
    </Stack>
   </Card>
+  <NetSitesTable :store="store" :slot="slot" :saver="saver" />
+  <SitesShareCard v-if="!readonly" :store="store" :slot="slot" :saver="saver" />
 </template>

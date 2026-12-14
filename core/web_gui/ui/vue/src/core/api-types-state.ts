@@ -1,6 +1,7 @@
 /* Node API types: enums, the `GET /api/state` snapshot, the `GET /api/log` log. Types only; the shared header and rules are in `api-types.ts`. */
 
 import type { ExitIfaceInfo } from "./api-types-exit.ts";
+import type { NetSite, OwnSite } from "./api-types-sites.ts";
 
 // ---------------------------------------------------------------- shared enums
 
@@ -299,6 +300,8 @@ export interface ChosenExit {
 interface PortsInfo {
   published: OwnPort[];
   network: NetPort[];
+  own_sites: OwnSite[]; // the site names this node shares
+  network_sites: NetSite[]; // the site names of other nodes that this node may use, and the names it uses already
 }
 
 /** Transport of a published port. */
