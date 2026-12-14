@@ -212,7 +212,7 @@ describe("members with the same name", () => {
   });
 });
 
-const LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here.";
+const LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here. Members can also share the name of a site: when you use it, all programs on this device open the site through the member.";
 
 describe("the lead line", () => {
   it("lead line: is the first text of the tab, above the first card", () => {

@@ -7,6 +7,7 @@ export const SITES_COL_PORTS = "Ports";
 export const SITES_COL_MEMBER = "Member";
 export const SITES_EMPTY_OWN = "— no site shared";
 export const SITES_EMPTY_NET = "— no member has shared a site with you";
+export const SITES_NO_PORTS = "—";
 
 export const SITES_NAME_LABEL = "Site name";
 export const SITES_NAME_PLACEHOLDER = "wiki.corp.example";

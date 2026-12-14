@@ -124,6 +124,7 @@ describe("the phone app", () => {
     expect(w.find("#site-add-btn").exists()).toBe(false);
     expect(w.find("[data-site-edit]").exists()).toBe(false);
     expect(w.text()).not.toContain("Sites I share");
+    expect(w.get("table[aria-label='Sites shared with you']").exists()).toBe(true);
   });
 });
 

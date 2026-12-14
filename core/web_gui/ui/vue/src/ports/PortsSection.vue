@@ -8,6 +8,7 @@ import { inAppPage } from "../home/browser-setup.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import NetPortRow from "./NetPortRow.vue";
+import NetSitesTable from "./NetSitesTable.vue";
 import OwnPortRow from "./OwnPortRow.vue";
 import PublishForm from "./PublishForm.vue";
 import SitesShareCard from "./SitesShareCard.vue";
@@ -124,5 +125,6 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
     <p class="hint">{{ PORTS_MINE_HINT }}</p>
    </Stack>
   </Card>
+  <NetSitesTable :store="store" :slot="slot" :saver="saver" />
   <SitesShareCard v-if="!readonly" :store="store" :slot="slot" :saver="saver" />
 </template>
