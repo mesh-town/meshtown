@@ -9,17 +9,19 @@ use tokio::net::TcpStream;
 use super::rig_support::{Host, Rig, PLAIN};
 use super::socks_tests::greet;
 use crate::config::config_file::NetSlotId;
-use crate::exit::udpgw_codec::{self as codec, Frame, Target, FLAG_CLOSE, FLAG_DATA};
+use crate::exit::udpgw_codec::{self as codec, Frame, Target, FLAG_DATA};
 use crate::proxy::socks5::REP_OK;
 use crate::transport::net::facade::test_support::within;
 
 /// A SOCKS5 `CONNECT` to `240.0.0.1:7300`, the address of the gateway.
 const GATEWAY: [u8; 10] = [5, 1, 0, 1, 240, 0, 0, 1, 0x1c, 0x84];
 
-fn to_name(name: &str, flags: u8) -> Vec<u8> {
+/// A data frame for `name`. Every `conn_id` is its own lookup: a later frame of the same `conn_id` may end an earlier
+/// lookup before it reaches the resolver.
+fn to_name(conn_id: u16, name: &str) -> Vec<u8> {
     let frame = Frame {
-        flags,
-        conn_id: 9,
+        flags: FLAG_DATA,
+        conn_id,
         target: Some(Target::Domain(name.to_string(), 443)),
         data: b"quic".to_vec(),
     };
@@ -63,16 +65,9 @@ async fn gateway_drops_used_name_on_direct() {
     let mut client = direct_gateway(&rig).await;
 
     // when: frames to the used name go in, written in several forms, and a keepalive after them
-    for written in [PLAIN, "PLAIN.Example."] {
-        client
-            .write_all(&to_name(written, FLAG_DATA))
-            .await
-            .unwrap();
+    for (conn_id, written) in [(9, PLAIN), (10, "PLAIN.Example."), (11, "plain.example.")] {
+        client.write_all(&to_name(conn_id, written)).await.unwrap();
     }
-    client
-        .write_all(&to_name(PLAIN, FLAG_DATA | FLAG_CLOSE))
-        .await
-        .unwrap();
     answered(&mut client, 1).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 
@@ -81,7 +76,7 @@ async fn gateway_drops_used_name_on_direct() {
 
     // and: a name that is not used does go out, so the silence above is the drop and not a dead path
     client
-        .write_all(&to_name("other.example", FLAG_DATA))
+        .write_all(&to_name(12, "other.example"))
         .await
         .unwrap();
     for _ in 0..50 {
@@ -98,7 +93,7 @@ async fn use_applies_to_open_direct_gateway_stream() {
     // given: an open stream that carried a frame to the name before the guest used it
     let rig = Rig::start(Host::Real).await;
     let mut client = direct_gateway(&rig).await;
-    client.write_all(&to_name(PLAIN, FLAG_DATA)).await.unwrap();
+    client.write_all(&to_name(9, PLAIN)).await.unwrap();
     for _ in 0..50 {
         if rig.others.resolver.hits() > 0 {
             break;
@@ -110,7 +105,7 @@ async fn use_applies_to_open_direct_gateway_stream() {
 
     // when: the guest starts to use the name and the same stream goes on
     rig.use_names(&NetSlotId::main(), &[PLAIN]);
-    client.write_all(&to_name(PLAIN, FLAG_DATA)).await.unwrap();
+    client.write_all(&to_name(9, PLAIN)).await.unwrap();
     answered(&mut client, 2).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 
