@@ -83,7 +83,7 @@ loginctl enable-linger "$USER"
 The command `loginctl enable-linger` keeps the service running after you sign out and starts it at boot. Do not use
 this unit together with the [install script](#linux-install-script): both run the same node and share the settings.
 
-To turn on the VPN mode, run `meshtown-cli vpn on`. The first time, it installs the system service and asks for your
+To turn on the VPN mode, run `meshtown-cli vpn on` as your usual user, not through `sudo`. The first time, it installs the system service and asks for your
 password through `sudo`. To turn it off, run `meshtown-cli vpn off`. See [TUNNEL-MODE.md](TUNNEL-MODE.md). To remove the system service,
 run `sudo ~/.local/bin/meshtown-cli tunnel-service uninstall`. To remove the node service, run
 `systemctl --user disable --now meshtown-cli.service` and delete the unit file.
