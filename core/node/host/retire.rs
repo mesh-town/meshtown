@@ -43,6 +43,7 @@ impl HostSlots {
         let task = match self.remove_slot(id) {
             Some(slot) => self.leave_and_remove(id, slot, &claim, announced),
             None if self.take_broken(id) => {
+                self.leave_used_sites(id);
                 leave_task(id, set_aside_folder(id.clone(), self.main_file()))
             }
             None => return Err(HostError::UnknownNet),
@@ -59,6 +60,7 @@ impl HostSlots {
         claim: &MutexGuard<'_, ()>,
         announced: bool,
     ) -> tokio::task::JoinHandle<()> {
+        self.leave_used_sites(id);
         self.leave_proxy_seat(id, claim);
         let main_file = self.main_file();
         let work = retire_added(id.clone(), slot.ctl, slot.ended, main_file, announced);

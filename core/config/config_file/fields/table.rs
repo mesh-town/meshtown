@@ -14,6 +14,7 @@ use super::kinds_scalar::{
 };
 use super::kinds_sites::SitesList;
 use super::kinds_text::{SlotRef, TextList};
+use super::kinds_used_sites::UsedSitesList;
 use super::row::{row, Block, Field, Mode};
 use super::value::{Computed, SettingsSlot};
 
@@ -72,6 +73,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("ports.published", Live, slot!(net.ports_published, PublishedList)),
     row!("ports.devices", Live, slot!(net.ports_devices, DevicesList)),
     row!("ports.sites", Live, slot!(net.ports_sites, SitesList)),
+    row!("ports.used_sites", Live, slot!(net.ports_used_sites, UsedSitesList)),
     row!("ports.opened", Live, slot!(net.ports_opened, OpenedList)),
     row!("web.enabled", ReadOnly, slot!(process.web_enabled, BoolKind)),
     row!("web.port", ReadOnly, slot!(process.web_port, Port { min: 1024, max: 65535 })),

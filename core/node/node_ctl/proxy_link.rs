@@ -15,6 +15,8 @@ impl NodeCtl {
     /// the first call wins.
     pub fn set_proxy_seat(&self, id: NetSlotId, seat: Arc<ProxySeat>) {
         let _ = self.proxy.set((id, seat));
+        let st = self.ctl_shared.ctl_state.lock();
+        self.publish_used_sites(&st.unwrap_or_else(|e| e.into_inner()));
     }
 
     /// The face of the process listener; `None` when there is no seat.

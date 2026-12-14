@@ -111,6 +111,21 @@ fn changed_sites() -> Vec<crate::ports_sharing::sites::Site> {
     }]
 }
 
+fn changed_used_sites() -> Vec<crate::ports_sharing::sites::UsedSite> {
+    vec![crate::ports_sharing::sites::UsedSite {
+        name: "wiki.corp.example".to_string(),
+        node: peer_of(13),
+    }]
+}
+
+fn changed_choice() -> crate::transport::net::NetChoice {
+    crate::transport::net::NetChoice {
+        transports: vec!["hyper".to_string()],
+        discovery: vec!["cache".to_string(), "invite".to_string()],
+        sync: "mesh".to_string(),
+    }
+}
+
 fn changed_published() -> Vec<crate::ports_sharing::types::Published> {
     let peer = peer_of;
     vec![
@@ -184,12 +199,9 @@ pub(crate) fn all_changed() -> Settings {
             ports_published: changed_published(),
             ports_devices: changed_devices(),
             ports_sites: changed_sites(),
+            ports_used_sites: changed_used_sites(),
             ports_opened: changed_opened(),
-            net_choice: crate::transport::net::NetChoice {
-                transports: vec!["hyper".to_string()],
-                discovery: vec!["cache".to_string(), "invite".to_string()],
-                sync: "mesh".to_string(),
-            },
+            net_choice: changed_choice(),
             relay: super::RelayMode::Off,
         },
     }

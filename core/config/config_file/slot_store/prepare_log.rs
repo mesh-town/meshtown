@@ -3,17 +3,12 @@
 use std::path::{Path, PathBuf};
 
 use super::slot_id::NetSlotId;
-use crate::config::config_file::{log_retired, ParsedNetFile};
+use crate::config::config_file::{log_field_errors, log_retired, ParsedNetFile};
 use crate::node::output::say;
 
 /// Says what was found in the file: damaged fields, process keys, unknown and retired keys.
 pub(super) fn log_file_findings(id: &NetSlotId, main: Option<&Path>, p: &ParsedNetFile) {
-    for fe in &p.field_errors {
-        say(
-            "config",
-            format!("net slot {id}: field {}: {}", fe.field_path, fe.message),
-        );
-    }
+    log_field_errors(&format!("net slot {id}: "), &p.field_errors);
     if !p.process_paths.is_empty() {
         let home = main.map_or("the main settings file".to_string(), |m| {
             m.display().to_string()

@@ -275,6 +275,10 @@ mod put_device_tests;
 mod put_opened_tests;
 
 #[cfg(test)]
+#[path = "put_used_tests.rs"]
+mod put_used_tests;
+
+#[cfg(test)]
 #[path = "put_golden_tests.rs"]
 mod put_golden_tests;
 

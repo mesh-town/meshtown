@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use crate::node::output::say;
+
 /// On-disk state of the file (`config.file.state`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileState {
@@ -28,6 +30,17 @@ impl FileState {
 pub struct FieldError {
     pub field_path: String,
     pub message: String,
+}
+
+/// Says in category `config`, one line for each field that did not survive reading and took its default.
+/// `scope` is put before the text: empty, or the name of the file such as `net slot ab12: `.
+pub fn log_field_errors(scope: &str, errors: &[FieldError]) {
+    for fe in errors {
+        say(
+            "config",
+            format!("{scope}field {}: {}", fe.field_path, fe.message),
+        );
+    }
 }
 
 /// What the web layer returns in `file`, plus the revision.

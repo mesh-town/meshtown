@@ -12,6 +12,7 @@
 //! the old keys were not touched.
 //! The `members.closed` key was added by hand in the same way.
 //! The `transport.record.members` key (present only after the first read) was added by hand in the same way.
+//! The `ports.network_sites` keys were added by hand in the same way.
 //! The `exit.interface` key (and its `name`, `state`) was added by hand in the same way.
 //! The overload keys (`exit.load…`, `peers[].overloaded`, `route.exits[].{overloaded,turned_away,busy}`) were added by hand too.
 
@@ -60,6 +61,7 @@ const DEFAULT_KEYS: &[&str] = &[
     "peers",
     "ports",
     "ports.network",
+    "ports.network_sites",
     "ports.own_sites",
     "ports.published",
     "route",
@@ -188,6 +190,15 @@ const FILLED_KEYS: &[&str] = &[
     "ports.network[].proto",
     "ports.network[].published",
     "ports.network[].web_url",
+    "ports.network_sites",
+    "ports.network_sites[].last_error",
+    "ports.network_sites[].name",
+    "ports.network_sites[].node",
+    "ports.network_sites[].node_name",
+    "ports.network_sites[].online",
+    "ports.network_sites[].ports",
+    "ports.network_sites[].shared",
+    "ports.network_sites[].used",
     "ports.own_sites",
     "ports.published",
     "ports.own_sites[].name",
@@ -497,6 +508,16 @@ fn filled_ports() -> PortsInfo {
             name: text("stand"),
             ports: vec![443],
             state: text("unknown"),
+        }],
+        network_sites: vec![NetSite {
+            node: text("peer"),
+            node_name: Some(text("home")),
+            online: true,
+            name: text("stand"),
+            ports: vec![443],
+            shared: true,
+            used: true,
+            last_error: Some(PortReach::NotOpened),
         }],
     }
 }

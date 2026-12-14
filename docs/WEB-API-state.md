@@ -200,6 +200,19 @@ The lists below give exact enum values and field notes, by group.
   - `web_url` — always `null` for UDP. For other ports it is the link to the port at the member's mesh address
     (`http://<name>.meshtown`, with `:port` unless the port is 80, and `https://` for 443). It is `null` if the member
     does not share the port with this node (`published: false`) or no proxy handles mesh addresses.
+- `ports.own_sites[]` — the site names that this node shares: `{name, ports, state}`. `state` is `"unknown"` (not
+  checked yet), `"ok"`, `"closed_address"` (the name leads only to closed addresses) or `"no_answer"`.
+- `ports.network_sites[]` — the site names of other members. A row is one name of one host. The list has the names
+  that the host shares with this node (`shared: true`) and every name that this node uses (`used: true`). A name that
+  is used but not shared with this node any more stays in the list with `shared: false` and `ports: []`. The names
+  that this node shares are not in the list. Fields:
+  - `node` — the full identifier of the host, `node_name` and `online` as in `ports.network[]`.
+  - `name` — the site name, in lower case ASCII.
+  - `ports` — the TCP ports of the name, 1 to 16.
+  - `shared` — the host shares the name with this node now.
+  - `used` — the name is in `ports.used_sites` of this node, and the host is the node that the entry names.
+  - `last_error` — the outcome of the last failed attempt to open the name, with the values of
+    `ports.network[].opened.last_error`. It is `null` when the last attempt succeeded, and for a name that is not used.
 
 **Log**
 

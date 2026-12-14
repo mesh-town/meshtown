@@ -430,3 +430,6 @@ fn file_slot_on(
     state.current_network_key = key.map(str::to_string);
     slot_handle(id, node, state)
 }
+
+#[path = "config_used_tests.rs"]
+mod used;

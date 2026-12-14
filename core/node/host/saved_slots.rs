@@ -2,10 +2,9 @@
 //! read is brought up next to the main slot, the rest is reported in the log and left untouched.
 
 use super::launch::SlotLaunch;
+use super::saved_lists::ReadSlot;
 use super::slots::HostSlots;
-use crate::config::config_file::{
-    list_net_slots, load_invited_peers, prepare_net_slot, NetSlotId, RunConfig,
-};
+use crate::config::config_file::{list_net_slots, load_invited_peers, NetSlotId, RunConfig};
 use crate::members::network_key::{parse_user_input, NetworkKeyInput};
 use crate::node::guard_sources::GuardSources;
 use crate::node::node_ctl::Relaunch;
@@ -17,10 +16,10 @@ use crate::transport::net::PeerAddr;
 pub const MAX_NETS: usize = 8;
 
 /// The networks already running, to refuse a copied slot folder.
-struct Running(Vec<(String, NetSlotId)>);
+pub(super) struct Running(pub(super) Vec<(String, NetSlotId)>);
 
 impl Running {
-    fn of_main(main: &RunConfig) -> Running {
+    pub(super) fn of_main(main: &RunConfig) -> Running {
         let key = main.effective_settings.net.network_key.as_deref();
         let id = key
             .and_then(|k| parse_user_input(k).ok())
@@ -28,7 +27,7 @@ impl Running {
         Running(id.map(|i| (i, NetSlotId::main())).into_iter().collect())
     }
 
-    fn slot_of(&self, network: &str) -> Option<&NetSlotId> {
+    pub(super) fn slot_of(&self, network: &str) -> Option<&NetSlotId> {
         self.0.iter().find(|(n, _)| n == network).map(|(_, id)| id)
     }
 }
@@ -66,7 +65,7 @@ fn not_started(id: &NetSlotId, why: impl std::fmt::Display) {
 }
 
 /// The parsed key of a prepared slot; the text is for the log and holds no key value.
-fn slot_key(run: &RunConfig) -> Result<NetworkKeyInput, String> {
+pub(super) fn slot_key(run: &RunConfig) -> Result<NetworkKeyInput, String> {
     let text = run.effective_settings.net.network_key.as_deref();
     let text = text.ok_or_else(|| "the file has no town key".to_string())?;
     parse_user_input(text).map_err(|_| "the town key could not be parsed".to_string())
@@ -84,27 +83,23 @@ pub(crate) fn multi_net_for(running: usize) -> bool {
 }
 
 impl HostSlots {
-    /// Loads and starts the saved slots after the main slot's task is running. It reports problems in the log
-    /// and never returns an error. Without a main settings file (`--no-config`) `nets/` is not read.
+    /// Starts the saved slots, read before the main slot's task, after that task is running. It reports
+    /// problems in the log and never returns an error.
     pub(crate) fn start_saved_slots(
         &self,
         main: &RunConfig,
         relaunch: &Relaunch,
         sources: &GuardSources,
-        now_unix: u64,
+        read: Vec<ReadSlot>,
     ) {
-        let Some(file) = main.file.as_ref() else {
-            return;
-        };
         let mut running = Running::of_main(main);
-        for slot in list_net_slots(file.path()) {
-            let id = slot.id.clone();
-            match prepare_net_slot(main, slot, now_unix) {
+        for slot in read {
+            match slot.run {
                 Err(why) => {
-                    not_started(&id, why);
-                    self.mark_broken(id);
+                    not_started(&slot.id, why);
+                    self.mark_broken(slot.id);
                 }
-                Ok(run) => self.start_prepared(id, run, relaunch, sources, &mut running),
+                Ok(run) => self.start_prepared(slot.id, run, relaunch, sources, &mut running),
             }
         }
     }

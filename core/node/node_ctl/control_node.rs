@@ -114,6 +114,7 @@ impl NodeCtl {
         }
         snap.node.status = fixed.unwrap_or_else(|| snapshot::link_status(&snap));
         self.overlay_web_urls(&mut snap);
+        self.overlay_network_sites(&mut snap, node.as_deref());
         snap.boot_id = boot_id;
         snap.node.uptime_sec = uptime;
         snap.node.start_error = start_error;
@@ -169,6 +170,9 @@ impl NodeCtl {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             let (live, deferred) = copy_live_paths(&mut st.effective_settings, settings, paths);
+            if live.contains(&"ports.used_sites") {
+                self.publish_used_sites(&st);
+            }
             if st.node.is_none() {
                 for p in live
                     .iter()

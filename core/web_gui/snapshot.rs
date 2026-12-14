@@ -240,6 +240,23 @@ pub struct PortsInfo {
     pub network: Vec<NetPort>,
     /// Own sites; `state` is `"unknown"`, `"ok"`, `"closed_address"` or `"no_answer"`.
     pub own_sites: Vec<OwnSite>,
+    /// Site names of other nodes that this node may use, and the names it uses already.
+    pub network_sites: Vec<NetSite>,
+}
+
+/// A site name of another node. `shared: false` — the name is enabled here, but the node has no record of it
+/// that is open to this node (`ports` is empty then).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct NetSite {
+    pub node: String,
+    pub node_name: Option<String>,
+    pub online: bool,
+    pub name: String,
+    pub ports: Vec<u16>,
+    pub shared: bool,
+    pub used: bool,
+    /// Why the last connection through the name was refused; `None` after a success or before any attempt.
+    pub last_error: Option<crate::ports_sharing::PortReach>,
 }
 
 /// A site this node shares: the name, the TCP ports and the state of the last check.

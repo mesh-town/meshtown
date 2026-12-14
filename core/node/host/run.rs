@@ -165,6 +165,8 @@ impl Host {
         };
         let main_run = saved.relaunch.as_ref().map(|_| run_config.clone());
         output::set_multi_net(has_saved_slots(main_run.as_ref()));
+        // The names of the saved networks are known before the main network runs.
+        let read = host.read_and_list_saved(main_run.as_ref(), now_unix());
         host.spawn_task(&NetSlotId::main(), body(run_config, ctl));
         if let (Some(relaunch), Some(main_run)) = (&saved.relaunch, &main_run) {
             host.set_context(SlotContext {
@@ -172,7 +174,7 @@ impl Host {
                 relaunch: relaunch.clone(),
                 sources: saved.sources.clone(),
             });
-            host.start_saved_slots(main_run, relaunch, &saved.sources, now_unix());
+            host.start_saved_slots(main_run, relaunch, &saved.sources, read);
             host.report_proxy_start();
             output::set_multi_net(multi_net_for(host.len()));
         }

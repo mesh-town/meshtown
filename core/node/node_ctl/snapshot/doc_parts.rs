@@ -8,6 +8,7 @@ use crate::members::stale_peers;
 use crate::node::node_state;
 use crate::node::program_version;
 use crate::node::RunningNode;
+use crate::ports_sharing::SitesDoc;
 use crate::site_checks::geoip;
 use crate::transport::net::PeerId;
 
@@ -46,9 +47,9 @@ pub(super) async fn doc_seen_of(node: &RunningNode, now_unix: u64) -> (HashMap<P
     .await
 }
 
-/// Eight document reads under a timeout (`domains.list()`, `checks.check_views()`,
+/// Nine document reads under a timeout (`domains.list()`, `checks.check_views()`,
 /// `node_state::read_exit_flags`, `geoip::read_countries`, program versions, `ports_doc.read_all()`,
-/// `read_doc_seen`, the exit overload records) and the "all succeeded" flag. Called only by `DocCache::read_doc_parts_cached`.
+/// the site entries, `read_doc_seen`, the exit overload records) and the "all succeeded" flag. Called only by `DocCache::read_doc_parts_cached`.
 pub(super) async fn read_doc_parts(node: &RunningNode, now_unix: u64) -> (DocParts, bool) {
     let (list, list_ok) = read_or(node.domains.list(), Vec::new()).await;
     let (views, views_ok) = read_or(node.checks.check_views(), Vec::new()).await;
@@ -58,6 +59,7 @@ pub(super) async fn read_doc_parts(node: &RunningNode, now_unix: u64) -> (DocPar
         read_or(geoip::read_countries(r.as_ref()), HashMap::new()).await;
     let (program_versions, versions_ok) = program_versions_of(node).await;
     let (port_views, ports_ok) = read_or(node.ports_doc.read_all(), Vec::new()).await;
+    let (site_views, sites_ok) = read_or(SitesDoc::new(r.clone()).read_all(), Vec::new()).await;
     let (doc_seen, doc_seen_ok) = doc_seen_of(node, now_unix).await;
     let (exit_loads, loads_ok) = read_or(read_exit_loads(r.as_ref()), HashMap::new()).await;
     let read_complete = [
@@ -66,6 +68,7 @@ pub(super) async fn read_doc_parts(node: &RunningNode, now_unix: u64) -> (DocPar
         exits_ok,
         countries_ok,
         ports_ok,
+        sites_ok,
         versions_ok,
         doc_seen_ok,
         loads_ok,
@@ -79,6 +82,7 @@ pub(super) async fn read_doc_parts(node: &RunningNode, now_unix: u64) -> (DocPar
         countries,
         program_versions,
         port_views,
+        site_views,
         doc_seen,
         exit_loads,
     };

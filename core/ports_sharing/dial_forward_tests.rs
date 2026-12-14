@@ -1,4 +1,4 @@
-//! Tests of `forward_to_peer_port` and `request_port_stream` on `NetStack` over `MemNet`: bytes through the ports service, a peer refusal
+//! Tests of `forward_to_peer_port` and `request_frame_stream` on `NetStack` over `MemNet`: bytes through the ports service, a peer refusal
 //! closes TCP with a `[port]` line, a truncated reply gives the text `reply not received: early eof`.
 
 use std::sync::Arc;
@@ -110,15 +110,11 @@ mod peer_cuts_answer {
 
         // when: A asks for a port
         let pool = PeerConnPool::new(PORT);
-        let asked = request_port_stream(
-            &a,
-            &pool,
-            pid(2),
-            PortRequest {
-                proto: Proto::Tcp,
-                port: 80,
-            },
-        );
+        let frame = encode_port_request(PortRequest {
+            proto: Proto::Tcp,
+            port: 80,
+        });
+        let asked = request_frame_stream(&a, &pool, pid(2), &frame);
         let asked = within("ask_port", asked).await;
 
         // then: an error with the early-end text

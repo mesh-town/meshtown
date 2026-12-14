@@ -67,7 +67,7 @@ mod busy_node {
 
     #[tokio::test]
     async fn busy_reply_is_failed_with_text() {
-        // given: the node answers code 7 ("too many UDP sessions")
+        // given: the node answers code 7 ("too many requests at one time")
         let fx = setup(replying(PORT_CODE_BUSY)).await;
 
         // when: A dials a UDP port
@@ -75,7 +75,7 @@ mod busy_node {
 
         // then: a failure that says why
         assert_eq!(err.reach, PortReach::Failed);
-        assert_eq!(err.text, "too many UDP sessions");
+        assert_eq!(err.text, "too many requests at one time");
     }
 }
 

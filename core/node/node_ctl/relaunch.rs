@@ -111,6 +111,10 @@ impl Relaunch {
 }
 
 #[cfg(test)]
+#[path = "relaunch_dropped_tests.rs"]
+mod dropped_tests;
+
+#[cfg(test)]
 #[path = "relaunch_kind_tests.rs"]
 mod kind_tests;
 

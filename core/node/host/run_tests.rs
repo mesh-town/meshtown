@@ -616,8 +616,11 @@ impl HostFx {
 
     fn when_saved_networks_started(&self) {
         let sources = GuardSources::default();
+        let read = self
+            .slots
+            .read_and_list_saved(Some(&self.main), 1_790_000_000);
         self.slots
-            .start_saved_slots(&self.main, &self.relaunch, &sources, 1_790_000_000);
+            .start_saved_slots(&self.main, &self.relaunch, &sources, read);
     }
 
     /// The slot's own controller shows the process listener. The slot leaves the map and is stopped,
@@ -700,6 +703,9 @@ fn busy_port() -> (std::net::TcpListener, u16) {
 
 #[path = "run_outcome_tests.rs"]
 mod outcome;
+
+#[path = "run_used_tests.rs"]
+mod used;
 
 #[test]
 fn entry_error_names_the_running_node() {

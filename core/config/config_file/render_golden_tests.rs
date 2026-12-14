@@ -78,6 +78,7 @@ const DEFAULTS_TEXT: &str = r#"{
       "published": [],
       "devices": [],
       "sites": [],
+      "used_sites": [],
       "opened": []
     },
     "web": {
@@ -199,6 +200,12 @@ const ALL_CHANGED_TEXT: &str = r#"{
             8443
           ],
           "for": "all"
+        }
+      ],
+      "used_sites": [
+        {
+          "node": "91a28a0b74381593a4d9469579208926afc8ad82c8839b7644359b9eba9a4b3a",
+          "name": "wiki.corp.example"
         }
       ],
       "opened": [

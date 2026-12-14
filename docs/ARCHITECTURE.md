@@ -359,28 +359,49 @@ The node closes open connections that use an exit not in the `route.exits` list.
 
 ### `meshtown/port/1`
 
-A request to open a connection to a port that a node shares. The node replies with a code. Then the connection bytes
-follow, and `exit::splice` splices them. The TCP target is always the node's own loopback address (`127.0.0.1`,
-then `[::1]`).
+A request to open a connection to a port or to a site name that a node shares. The node replies with a code. Then the
+connection bytes follow, and `exit::splice` splices them. The first byte of the request is its version. The version
+sets the kind of the request:
 
-Request frame, 3 bytes:
+| Version | Frame | Request |
+|---|---|---|
+| 1 (`PORT_FRAME_VERSION`) | 3 bytes: version, port | a TCP port |
+| 2 (`PORT_FRAME_VERSION_PROTO`) | 4 bytes: version, protocol, port | a port with its protocol |
+| 3 (`PORT_FRAME_VERSION_SITE`) | 4 bytes and the name: version, port, name length, name | a TCP port of a site name |
 
-| Offset | Length | Field | Value |
-|---|---|---|---|
-| 0 | 1 | version | 1 (`PORT_FRAME_VERSION`) |
-| 1 | 2 | port | most significant byte first, 1…65535 |
+The port is 2 bytes, most significant byte first, 1…65535. The protocol byte is 0 for TCP and 1 for UDP. The name
+length is 1 byte, 1…253. The name follows in lower case ASCII and the length must equal its byte count. The node
+refuses a frame with port 0, a wrong length, or a name that the site rules do not allow (an IP address, `localhost`,
+`meshtown`, a name below them). A node of an old version does not know versions 2 and 3 and refuses them.
+
+The target of a request is the target of the shared row. For versions 1 and 2, it is the node's own loopback address
+(`127.0.0.1`, then `[::1]`), or the private IPv4 address of a device for a `ports.devices` row. For version 3, the
+node looks up the name itself and tries the addresses of the answer in order. It connects to a private IPv4 address
+or to any address that the exit does not close (`core/exit/outbound/address_guard.rs`), and never to an address of
+the node itself. An address in the closed ranges (loopback, link-local and the like) is skipped. The lookup and the
+connections have one deadline of 8 seconds (3 seconds for one address, except the last). The node makes up to 32
+lookups at one time, and a request over this limit gets code 7.
 
 Reply, 2 bytes: version (1) and code. Codes:
 
 - 0 — connection opened.
-- 1 — the port is not shared.
-- 3 — the port does not respond.
-- 5 — access to this port is not allowed for the requester.
+- 1 — the port or the name is not shared.
+- 3 — the port does not respond, or the name has no address that answers.
+- 5 — access is not allowed for the requester: it is not a member, or it is not in the list of the row.
 - 6 — the request could not be parsed.
+- 7 — the node serves too many requests at one time already.
 - Any other code (including 2 and 4) is an "unknown code". The requester treats it as a refusal.
 
-The node that shares the port checks in this order: permission (whether the requester is a member) → frame parsing →
-its own loopback.
+The node that shares checks in this order: frame parsing (the whole frame has one deadline of 5 seconds) →
+permission (whether the requester is a member) → the row and its list → for a site, the lookup of the name → the
+connection. A name that is not in the table is never looked up. While the connection is open, the node watches the
+member list and the row. If the requester loses access or the row is removed, the node closes the connection.
+
+The requester of a site name has the list `ports.used_sites`: pairs of a name and the node that hosts it. When a
+connection asks for a name on the list, the requester sends one version 3 request to that node, over the members and
+the link pool of the network where the name is used. If any step fails (the host is offline, a refusal, a timeout), the
+requester refuses the connection. It does not use an exit, a direct path or DNS for such a name. A name that is used in
+two networks is refused too.
 
 ## Other protocols
 

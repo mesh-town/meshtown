@@ -31,7 +31,7 @@ mod device_tests;
 #[cfg(test)]
 pub(crate) mod test_support;
 
-pub use dial::{dial_peer_port, PortDialError, PortReach, PortStream};
+pub use dial::{dial_peer_port, dial_site, PortDialError, PortReach, PortStream};
 pub use frame::{
     encode_port_reply, encode_port_request, encode_site_request, parse_port_reply,
     parse_port_request, parse_site_request, port_code_text, request_tail_len, PortRequest,

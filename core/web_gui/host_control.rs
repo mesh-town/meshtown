@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use super::config_api::ConfigState;
 use super::control::NodeControl;
+use super::used_elsewhere::{used_elsewhere_of, UsedElsewhere};
 use crate::config::config_file::NetSlotId;
 pub use crate::node::host::Notice;
 use crate::ports_sharing::types::Proto;
@@ -54,6 +55,10 @@ pub trait HostControl: Send + Sync {
     /// The `local` ports opened by every slot except `except`, each with its network's name.
     fn opened_locals(&self, except: &NetSlotId) -> Vec<OpenedLocal> {
         opened_locals_of(self.slots(), except)
+    }
+    /// The site names used by every slot except `except`, each with its network's name.
+    fn used_elsewhere(&self, except: &NetSlotId) -> Vec<UsedElsewhere> {
+        used_elsewhere_of(self.slots(), except)
     }
     /// Stops every slot's node (as `NodeControl::stop` does for one).
     fn stop_all(&self);
@@ -114,7 +119,7 @@ pub(crate) fn opened_locals_of(slots: Vec<SlotHandle>, except: &NetSlotId) -> Ve
 
 /// The name a network goes by in messages: its label, else `Network` and the first four characters of its id;
 /// the slot id when the key does not parse.
-fn net_name(block: &serde_json::Value, slot: &NetSlotId) -> String {
+pub(super) fn net_name(block: &serde_json::Value, slot: &NetSlotId) -> String {
     super::net_name::net_display_name(block["label"].as_str(), block["id_hex"].as_str())
         .unwrap_or_else(|| slot.to_string())
 }

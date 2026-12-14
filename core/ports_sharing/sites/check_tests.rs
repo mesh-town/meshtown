@@ -109,6 +109,27 @@ async fn removed_row_is_not_looked_up() {
 }
 
 #[tokio::test]
+async fn a_row_removed_while_waiting_for_a_place_is_not_looked_up() {
+    // given: all places are taken and one unknown row waits for a place
+    let calls = Calls::default();
+    let io = fake_io(&calls, Answer::Ips(vec![ip(SITE_IP)]), 1);
+    let mut held = Vec::new();
+    for _ in 0..crate::ports_sharing::sites::gate::MAX_LOOKUPS {
+        held.push(io.gate.take().await);
+    }
+    let table = SitesTable::new(vec![site("stand.corp", &[80], Audience::All)]);
+    let task = crate::node::output::spawn(run_site_check(table.clone(), io));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    // when: the owner removes the row, then a place is free
+    table.set_sites(vec![]);
+    drop(held);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    // then: nothing is looked up
+    assert!(calls.lookups().is_empty());
+    task.abort();
+}
+
+#[tokio::test]
 async fn a_new_row_with_two_ports_is_checked_on_the_first() {
     let (_l, port) = listener().await;
     let calls = Calls::default();

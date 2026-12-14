@@ -8,6 +8,7 @@ use crate::transport::net::PeerId;
 
 use crate::exit::load::ExitLoad;
 use crate::node::RunningNode;
+use crate::ports_sharing::sites::SiteView;
 use crate::ports_sharing::PortView;
 use crate::site_checks::checks::CheckView;
 use crate::site_checks::geoip::Country;
@@ -29,6 +30,7 @@ pub(super) struct DocParts {
     /// Member versions from the document, without the own one (`collect` adds it on every tick).
     pub program_versions: HashMap<PeerId, String>,
     pub port_views: Vec<PortView>,
+    pub site_views: Vec<SiteView>,
     pub doc_seen: HashMap<PeerId, u64>,
     /// Overload records of the exits (the value and the time it was written); the age is judged at assembly.
     pub exit_loads: HashMap<PeerId, ExitLoad>,

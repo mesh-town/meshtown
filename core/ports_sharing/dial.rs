@@ -13,8 +13,9 @@ use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 use super::frame::{
-    encode_port_request, parse_port_reply, port_code_text, PortRequest, PORT_CODE_CONNECT_FAILED,
-    PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
+    encode_port_request, encode_site_request, parse_port_reply, port_code_text, PortRequest,
+    SiteRequest, PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK,
+    PORT_CODE_REFUSED,
 };
 use super::types::{Opened, Proto};
 use crate::exit::{splice, PeerConnPool};
@@ -142,10 +143,48 @@ pub async fn dial_peer(
     req: PortRequest,
     deadline: Duration,
 ) -> Result<PortStream, PortDialError> {
+    dial_peer_frame(
+        stack,
+        pool,
+        members,
+        node,
+        &encode_port_request(req),
+        deadline,
+    )
+    .await
+}
+
+/// Opens a stream for the site `name` and `port` to `node` and reads the reply, within `deadline`. One
+/// attempt, no retry, no log.
+pub async fn dial_site(
+    stack: &NetStack,
+    pool: &PeerConnPool,
+    members: &Members,
+    node: PeerId,
+    (name, port): (&str, u16),
+    deadline: Duration,
+) -> Result<PortStream, PortDialError> {
+    let req = SiteRequest {
+        name: name.to_string(),
+        port,
+    };
+    let frame = encode_site_request(&req);
+    dial_peer_frame(stack, pool, members, node, &frame, deadline).await
+}
+
+/// Like `dial_peer` for a request frame that is already encoded.
+pub(crate) async fn dial_peer_frame(
+    stack: &NetStack,
+    pool: &PeerConnPool,
+    members: &Members,
+    node: PeerId,
+    frame: &[u8],
+    deadline: Duration,
+) -> Result<PortStream, PortDialError> {
     if !members.is_member(node) {
         return Err(PortDialError::new(PortReach::Offline, "member is offline"));
     }
-    let reply = timeout(deadline, request_port_stream(stack, pool, node, req)).await;
+    let reply = timeout(deadline, request_frame_stream(stack, pool, node, frame)).await;
     match reply {
         Err(_) => Err(timed_out(deadline)),
         Ok(Err(e)) => Err(PortDialError::new(PortReach::Failed, e.to_string())),
@@ -168,16 +207,16 @@ fn refusal(code: u8) -> PortDialError {
     PortDialError::new(reach, port_code_text(code))
 }
 
-/// Opens a stream, sends the request, reads the reply: the stream and the code.
-async fn request_port_stream(
+/// Opens a stream, sends the encoded request frame, reads the reply: the stream and the code.
+async fn request_frame_stream(
     stack: &NetStack,
     pool: &PeerConnPool,
     node: PeerId,
-    req: PortRequest,
+    frame: &[u8],
 ) -> Result<(BoxSend, BoxRecv, u8)> {
     let crate::transport::net::StreamPair { mut send, mut recv } =
         pool.open_peer_stream(stack, node).await?;
-    send.write_all(&encode_port_request(req))
+    send.write_all(frame)
         .await
         .map_err(|e| anyhow!("request not sent: {e}"))?;
     let mut answer = [0u8; 2];

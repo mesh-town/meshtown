@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::config::config_file::{
-    self, net_slot_path, new_slot_id, save_invited_peers, save_net_file, CliOverrides,
-    ConfigSource, NetSettings, PathRule,
+    self, net_slot_path, new_slot_id, prepare_net_slot, save_invited_peers, save_net_file,
+    CliOverrides, ConfigSource, NetSettings, PathRule,
 };
 use crate::transport::net::NodeSecret;
 

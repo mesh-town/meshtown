@@ -29,6 +29,7 @@ mod parse_devices;
 mod parse_fields;
 mod parse_ports;
 mod parse_sites;
+mod parse_used_sites;
 mod path;
 mod presence;
 mod process_settings;
@@ -64,7 +65,7 @@ pub use presence::has_field;
 pub use process_settings::ProcessSettings;
 pub use relay_mode::RelayMode;
 pub use render::render_config_file;
-pub use report::{FieldError, FileReport, FileState};
+pub use report::{log_field_errors, FieldError, FileReport, FileState};
 pub use retired::log_retired;
 pub use run::{create_fresh, new_secret, prepare, Fresh, RunConfig};
 pub(crate) use save::write_tmp_and_rename;
@@ -73,8 +74,8 @@ pub use settings::{ListenAccess, Settings};
 pub use slot_store::{
     copy_shared_net, forget_invited_peers, keep, kept, kept_hashes, kept_invites_path_beside,
     list_net_slots, load_invited_peers, net_slot_path, new_net_slot, new_slot_id, prepare_net_slot,
-    prune, save_invited_peers, set_aside_main, set_aside_slot, KeptInvite, LoadedSettings,
-    MainFile, NetFile, NetSlotId, NetSlotOnDisk, SettingsFile,
+    prune, save_invited_peers, set_aside_main, set_aside_slot, used_sites_of_slot, KeptInvite,
+    LoadedSettings, MainFile, NetFile, NetSlotId, NetSlotOnDisk, SettingsFile,
 };
 pub use time::{iso_utc, stamp_utc, utc_parts};
 

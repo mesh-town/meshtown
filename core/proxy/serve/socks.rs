@@ -8,10 +8,11 @@ use tokio::net::TcpStream;
 use super::{client_gone, ProxyConfig, NO_PROXY_NETWORK};
 use crate::node::output::say;
 use crate::proxy::front::NetDirectory;
+use crate::proxy::open::open_request;
 use crate::proxy::outcome::{outcome_line, ProxyOutcome};
-use crate::proxy::path::{OpenRefused, OpenedUpstream};
+use crate::proxy::path::OpenedUpstream;
 use crate::proxy::socks5;
-use crate::proxy::{assoc, mesh, path};
+use crate::proxy::{assoc, path};
 
 /// Serves one SOCKS5 connection from the greeting to the end of the transfer. There is one route decision for
 /// the whole connection and it does not depend on the target (a domain or an address);
@@ -102,7 +103,7 @@ async fn serve_connect(
 ) -> Result<()> {
     let target_text = request.target.to_string();
     let opening = tokio::select! {
-        opened = open_for(&cfg, &nets, &request, direct) => Some(opened),
+        opened = open_request(&cfg, &nets, &request.target, request.port, direct, "socks") => Some(opened),
         () = client_gone(&stream) => None,
     };
     let outcome = match opening {
@@ -118,19 +119,6 @@ async fn serve_connect(
         outcome_line(&target_text, &outcome, started.elapsed().as_millis()),
     );
     Ok(())
-}
-
-/// Opens the target: a connection marked `direct` goes out from this node without route choice, any other by route.
-async fn open_for(
-    cfg: &ProxyConfig,
-    nets: &NetDirectory,
-    request: &socks5::Request,
-    direct: bool,
-) -> Result<OpenedUpstream, OpenRefused> {
-    if direct {
-        return path::open_marked_direct(cfg, &request.target, request.port, "socks").await;
-    }
-    mesh::open::open_target(cfg, nets, &request.target, request.port, "socks").await
 }
 
 /// Tells the client the target is open and carries the bytes both ways to the end of the transfer.

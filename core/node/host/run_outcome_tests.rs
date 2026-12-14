@@ -83,14 +83,14 @@ mod main_slot_log_lines {
 }
 
 /// A process run with a settings file and room for saved networks beside it.
-struct RunFx {
-    dir: PathBuf,
+pub(super) struct RunFx {
+    pub(super) dir: PathBuf,
     main: RunConfig,
     relaunch: Relaunch,
-    log_mark: u64,
+    pub(super) log_mark: u64,
 }
 
-fn setup_run(tag: &str) -> RunFx {
+pub(super) fn setup_run(tag: &str) -> RunFx {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
@@ -151,7 +151,7 @@ impl RunFx {
     }
 
     /// Runs the host around `body` with the saved networks started beside the main slot.
-    async fn when_run_with<B, F>(&self, body: B) -> anyhow::Result<()>
+    pub(super) async fn when_run_with<B, F>(&self, body: B) -> anyhow::Result<()>
     where
         B: FnOnce(RunConfig, Arc<NodeCtl>) -> F + Send + 'static,
         F: std::future::Future<Output = anyhow::Result<()>> + Send + 'static,
@@ -196,7 +196,7 @@ impl Drop for RunFx {
 }
 
 /// The lines after `seq` that say the slot `id` stopped with an error.
-fn slot_error_lines(seq: u64, id: &NetSlotId) -> Vec<crate::web_gui::LogLine> {
+pub(super) fn slot_error_lines(seq: u64, id: &NetSlotId) -> Vec<crate::web_gui::LogLine> {
     lines_with(seq, &format!("net slot {id} stopped with an error"))
 }
 

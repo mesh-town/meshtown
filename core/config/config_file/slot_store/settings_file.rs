@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::config::config_file::{
-    load_config_file, load_net_file, save_config_file, save_net_file, save_with_floor,
-    LoadedConfigFile, LoadedNetFile, SaveError, Settings,
+    load_config_file, load_net_file, log_field_errors, save_config_file, save_net_file,
+    save_with_floor, LoadedConfigFile, LoadedNetFile, SaveError, Settings,
 };
 use crate::transport::net::NodeSecret;
 
@@ -61,7 +61,10 @@ impl SettingsFile for MainFile {
 
     fn reload(&self, _prev: &Settings) -> Result<Settings, String> {
         match load_config_file(&self.0) {
-            LoadedConfigFile::Parsed(p) => Ok(p.settings),
+            LoadedConfigFile::Parsed(p) => {
+                log_field_errors("", &p.field_errors);
+                Ok(p.settings)
+            }
             LoadedConfigFile::Absent => Err("no file".to_string()),
             LoadedConfigFile::Unreadable(r) | LoadedConfigFile::Invalid(r) => Err(r),
         }
@@ -115,10 +118,13 @@ impl SettingsFile for NetFile {
 
     fn reload(&self, prev: &Settings) -> Result<Settings, String> {
         match load_net_file(&self.path) {
-            LoadedNetFile::Parsed(p) => Ok(Settings {
-                process: prev.process.clone(),
-                net: p.net,
-            }),
+            LoadedNetFile::Parsed(p) => {
+                log_field_errors(&format!("{}: ", self.path.display()), &p.field_errors);
+                Ok(Settings {
+                    process: prev.process.clone(),
+                    net: p.net,
+                })
+            }
             LoadedNetFile::Absent => Err("no file".to_string()),
             LoadedNetFile::Unreadable(r) | LoadedNetFile::Invalid(r) => Err(r),
         }
