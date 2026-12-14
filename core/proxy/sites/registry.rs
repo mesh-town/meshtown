@@ -90,7 +90,7 @@ impl UsedSites {
         if all.is_empty() {
             return None;
         }
-        let name = site_name(raw)?;
+        let name = site_name(&without_empty_labels(raw))?;
         let found: Vec<(NetSlotId, PeerId)> = all
             .iter()
             .flat_map(|(net, rows)| rows.iter().map(move |row| (net, row)))
@@ -133,6 +133,12 @@ impl UsedSites {
             row.last_error = error;
         }
     }
+}
+
+/// The name as DNS reads it: an empty label is skipped, so `stand..` and `.stand` ask for `stand`.
+fn without_empty_labels(raw: &str) -> String {
+    let labels: Vec<&str> = raw.split('.').filter(|label| !label.is_empty()).collect();
+    labels.join(".")
 }
 
 #[cfg(test)]

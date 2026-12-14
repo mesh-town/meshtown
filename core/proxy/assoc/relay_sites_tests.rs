@@ -84,10 +84,10 @@ mod used_site_target {
         assert_eq!(payloads(&pumped), vec![SENTINEL]);
     }
 
-    /// given a used name written with capitals and a final dot, then the datagram is dropped as well.
+    /// given a used name written with capitals or extra dots, then the datagram is dropped as well.
     #[tokio::test]
-    async fn name_case_and_final_dot_are_dropped() {
-        for written in ["STAND", "Stand.", "stand."] {
+    async fn name_case_and_extra_dots_are_dropped() {
+        for written in ["STAND", "Stand.", "stand.", "stand..", ".stand"] {
             let target = Target::Domain(written.to_string());
 
             let pumped = when_pumped(&target, &using(&["stand"])).await;
@@ -95,6 +95,23 @@ mod used_site_target {
             assert_eq!(pumped.stats.unroutable, 1, "{written} is dropped");
             assert_eq!(payloads(&pumped), vec![SENTINEL], "{written} is not sent");
         }
+    }
+
+    /// given a name used in two networks, so that no host is known for it, then its datagram is dropped too.
+    #[tokio::test]
+    async fn name_used_in_two_networks_is_dropped() {
+        let nets = using(&["stand"]);
+        let other = UsedSite {
+            name: "stand".to_string(),
+            node: pid(5),
+        };
+        nets.set_used_sites(&NetSlotId::parse("abcdef").unwrap(), &[other]);
+        let target = Target::Domain("stand".to_string());
+
+        let pumped = when_pumped(&target, &nets).await;
+
+        assert_eq!(pumped.stats.unroutable, 1, "dropped as unroutable");
+        assert_eq!(payloads(&pumped), vec![SENTINEL]);
     }
 }
 

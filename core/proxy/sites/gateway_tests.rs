@@ -236,21 +236,39 @@ fn the_list_is_read_for_each_frame() {
     );
 }
 
+/// Uses `stand` of the given host in the given network.
+fn use_stand(nets: &NetDirectory, net: &NetSlotId, host: u8) {
+    let site = UsedSite {
+        name: "stand".into(),
+        node: pid(host),
+    };
+    nets.set_used_sites(net, &[site]);
+}
+
 #[test]
 fn an_address_never_matches() {
     let nets = NetDirectory::default();
-    nets.set_used_sites(
-        &NetSlotId::main(),
-        &[UsedSite {
-            name: "stand".into(),
-            node: pid(2),
-        }],
-    );
+    use_stand(&nets, &NetSlotId::main(), 2);
     let ip = Target::Ip("192.0.2.7:53".parse().unwrap());
     assert_eq!(used_name(&nets, &ip), None);
+    for text in ["STAND.", "stand..", ".stand"] {
+        assert_eq!(
+            used_name(&nets, &Target::Domain(text.into(), 1)),
+            Some("stand".into()),
+            "{text}"
+        );
+    }
+    assert_eq!(used_name(&nets, &Target::Domain("stand2".into(), 1)), None);
+}
+
+/// Two hosts claim the name, so there is no host to dial. The frame must not go to the exit either.
+#[test]
+fn a_name_used_in_two_networks_is_dropped() {
+    let nets = NetDirectory::default();
+    use_stand(&nets, &NetSlotId::main(), 2);
+    use_stand(&nets, &NetSlotId::parse("abcdef").unwrap(), 5);
     assert_eq!(
-        used_name(&nets, &Target::Domain("STAND.".into(), 1)),
+        used_name(&nets, &Target::Domain("STAND.".into(), 443)),
         Some("stand".into())
     );
-    assert_eq!(used_name(&nets, &Target::Domain("stand2".into(), 1)), None);
 }
