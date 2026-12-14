@@ -13,6 +13,9 @@ use crate::web_gui::{ActionError, LogPage, NodeControl, NodeSnapshot};
 
 use super::super::state::ConfigState;
 
+#[path = "rewrite_used_tests.rs"]
+mod used_names;
+
 mod edit_that_changes_the_file {
     use super::*;
 

@@ -21,7 +21,7 @@ use crate::web_gui::{NodeControl, UsedElsewhere};
 use super::autostart::apply_autostart;
 use super::put_merge::{merge_with_config, parse_merged_settings, reject_unavailable_fields};
 use super::put_used::reject_used_elsewhere;
-use super::put_write::{write_new_settings, ProxyPick};
+use super::put_write::{answer_conflict, write_new_settings, ProxyPick};
 use super::state::ConfigState;
 use super::support::{field_entry, get_path};
 
@@ -61,7 +61,7 @@ impl ConfigState {
         self.drop_process_fields(&mut config_in);
         let file = writable_file(self)?;
         let loaded = load_settings_file(self, file.as_ref());
-        reject_stale_rev(self, rev_in, &loaded)?;
+        reject_stale_rev(self, rev_in, &loaded, node)?;
         let merged = merge_with_config(self, &config_in);
         reject_unavailable_fields(self, &merged)?;
         let new = parse_merged_settings(self, &merged)?;
@@ -147,6 +147,7 @@ fn reject_stale_rev(
     state: &mut ConfigState,
     rev_in: u64,
     loaded: &LoadedSettings,
+    node: &dyn NodeControl,
 ) -> Result<(), Response> {
     let LoadedSettings::Parsed { rev, settings } = loaded else {
         return Ok(());
@@ -154,10 +155,7 @@ fn reject_stale_rev(
     if *rev == rev_in {
         return Ok(());
     }
-    let new_rev = *rev;
-    state.file_settings = settings.clone();
-    state.file_report.rev = new_rev;
-    Err(state.stale_rev_response(new_rev))
+    Err(answer_conflict(state, *rev, settings.clone(), node))
 }
 
 /// Step 8a: the new `web.ifaces` must not close the page for the current connection (loopback, own
