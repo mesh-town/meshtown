@@ -1,9 +1,20 @@
-//! Tests of `reach_site`: one deadline for the lookup and the connections.
+//! Tests of the path to a site: one deadline for the lookup and the connections.
 
 use std::time::{Duration, Instant};
 
 use super::super::gate::MAX_LOOKUPS;
 use super::*;
+
+/// The path with a place taken from the gate and the length of the deadline given.
+async fn reach_within(
+    io: &SiteIo,
+    name: &str,
+    port: u16,
+    total: Duration,
+) -> Result<TcpStream, SiteState> {
+    let place = io.gate.take().await;
+    reach_in_place(io, name, port, total, place).await
+}
 
 fn io(lookup_delay: Duration, connect_hangs: bool) -> SiteIo {
     SiteIo {
@@ -38,7 +49,7 @@ async fn a_silent_lookup_ends_at_the_deadline() {
         ..io(Duration::ZERO, false)
     };
     let start = Instant::now();
-    let work = reach_site_within(&silent, "stand", 80, Duration::from_millis(300));
+    let work = reach_within(&silent, "stand", 80, Duration::from_millis(300));
     let found = tokio::time::timeout(Duration::from_secs(5), work).await;
     assert!(matches!(found, Ok(Err(SiteState::NoAnswer))));
     assert!(start.elapsed() < Duration::from_secs(2));
@@ -50,7 +61,7 @@ async fn the_lookup_spends_the_deadline_of_the_connection() {
     let slow = io(Duration::from_millis(600), true);
     let start = Instant::now();
     // when: the site is reached
-    let work = reach_site_within(&slow, "stand", 80, Duration::from_millis(1200));
+    let work = reach_within(&slow, "stand", 80, Duration::from_millis(1200));
     let found = tokio::time::timeout(Duration::from_secs(5), work).await;
     // then: the whole path ends near 1200 ms, not near 1800 ms
     assert!(matches!(found, Ok(Err(SiteState::NoAnswer))));
@@ -62,7 +73,7 @@ async fn the_lookup_spends_the_deadline_of_the_connection() {
 #[tokio::test]
 async fn a_failed_connection_is_no_answer() {
     let refused = io(Duration::ZERO, false);
-    let found = reach_site_within(&refused, "stand", 80, Duration::from_secs(5)).await;
+    let found = reach_within(&refused, "stand", 80, Duration::from_secs(5)).await;
     assert!(matches!(found, Err(SiteState::NoAnswer)));
 }
 
@@ -94,7 +105,8 @@ async fn a_silent_first_address_leaves_time_for_the_second() {
     };
     // when: the site is reached; the attempt timer is the tokio clock, which is paused and auto-advances
     let began = tokio::time::Instant::now();
-    let found = reach_site(&two, "stand", 80).await;
+    let row = || Some(("stand".to_string(), 80));
+    let (_, _, found) = reach_next_row(&two, row).await.unwrap();
     // then: both addresses were tried in order, after one attempt of 3 s, well before the 8 s deadline
     assert!(matches!(found, Err(SiteState::NoAnswer)));
     assert_eq!(*asked.lock().unwrap(), ["10.20.30.40", "10.20.30.42"]);
@@ -140,7 +152,7 @@ async fn a_late_lookup_holds_its_place_until_it_ends() {
         })
     }));
     // when: the deadline ends first
-    let found = reach_site_within(&slow, "stand", 80, Duration::from_millis(100)).await;
+    let found = reach_within(&slow, "stand", 80, Duration::from_millis(100)).await;
     // then: the guest has the answer "no answer", but the place stays taken
     assert!(matches!(found, Err(SiteState::NoAnswer)));
     assert!(slow.gate.try_take().is_none());

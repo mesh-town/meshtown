@@ -57,14 +57,9 @@ async fn connect_tcp(addr: SocketAddr) -> io::Result<TcpStream> {
     Ok(tcp)
 }
 
-/// A connection to `port` of the site `name`, or the state the failure leaves in the table. The caller has
-/// found `name` in the table: nothing else may be looked up. Waits for a place for the lookup: for the
-/// own check of the host.
-pub(crate) async fn reach_site(io: &SiteIo, name: &str, port: u16) -> Result<TcpStream, SiteState> {
-    reach_site_within(io, name, port, SITE_DEADLINE).await
-}
-
-/// Like `reach_site`, but `None` at once when all places for lookups are in use: for a guest's request.
+/// A connection to `port` of the site `name`, or the state the failure leaves in the table, or `None` at
+/// once when all places for lookups are in use: for a guest's request. The caller has found `name` in the
+/// table: nothing else may be looked up.
 pub(crate) async fn reach_site_if_free(
     io: &SiteIo,
     name: &str,
@@ -84,17 +79,6 @@ pub(crate) async fn reach_next_row(
     let (name, port) = row()?;
     let found = reach_in_place(io, &name, port, SITE_DEADLINE, place).await;
     Some((name, port, found))
-}
-
-/// `reach_site` with the length of the shared deadline given.
-async fn reach_site_within(
-    io: &SiteIo,
-    name: &str,
-    port: u16,
-    total: Duration,
-) -> Result<TcpStream, SiteState> {
-    let place = io.gate.take().await;
-    reach_in_place(io, name, port, total, place).await
 }
 
 /// The path with a place held. The lookup runs as its own task and owns the place: the place is free when
