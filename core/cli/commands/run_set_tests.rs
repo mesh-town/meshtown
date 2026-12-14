@@ -1,5 +1,6 @@
 use super::*;
 use crate::cli::exit::exit_code;
+use crate::config::config_file::{new_secret, save_config_file, AppsMode};
 
 fn refused(text: &str) -> String {
     let e = set_fields(&[text.to_string()]).unwrap_err();
@@ -84,15 +85,16 @@ fn run_set_tunnel_on_checks_session() {
 
 #[test]
 fn run_set_other_field_skips_the_check() {
-    let source = source_of(dir_of("other").join("config.json"));
+    let dir = dir_of("other");
+    let source = source_of(dir.join("config.json"));
     let skip = || -> anyhow::Result<()> { panic!("checked") };
     assert!(check_wish(&source, &cli(&["probe.interval_sec=20"]), skip).is_ok());
     assert!(check_wish(&source, &cli(&["tunnel.enabled=false"]), skip).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn run_with_vpn_on_in_the_file_skips_the_check() {
-    use crate::config::config_file::{new_secret, save_config_file};
     let dir = dir_of("file-on");
     let file = dir.join("config.json");
     let mut stored = Settings::default();
@@ -102,5 +104,23 @@ fn run_with_vpn_on_in_the_file_skips_the_check() {
     let skip = || -> anyhow::Result<()> { panic!("checked") };
     assert!(check_wish(&source, &cli(&["probe.interval_sec=20"]), skip).is_ok());
     assert!(check_wish(&source, &CliOverrides::default(), skip).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_set_app_list_over_the_file_checks_session() {
+    let dir = dir_of("file-empty-list");
+    let file = dir.join("config.json");
+    let mut stored = Settings::default();
+    stored.process.tunnel_enabled = true;
+    stored.process.tunnel_apps_mode = AppsMode::Selected;
+    save_config_file(&file, None, 1, &new_secret().unwrap(), &stored).unwrap();
+    let source = source_of(file);
+    for set in [r#"tunnel.apps=["x"]"#, "tunnel.apps_mode=all"] {
+        let refused = check_wish(&source, &cli(&[set]), || anyhow::bail!("ssh"));
+        assert_eq!(refused.unwrap_err().to_string(), "ssh", "{set}");
+    }
+    let skip = || -> anyhow::Result<()> { panic!("checked") };
+    assert!(check_wish(&source, &cli(&["tunnel.apps=[]"]), skip).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }
