@@ -74,6 +74,18 @@ pub(crate) async fn reach_site_if_free(
     Some(reach_in_place(io, name, port, SITE_DEADLINE, place).await)
 }
 
+/// The path of the host's own check: waits for a place first, then asks `row` for the row to check. No row
+/// left — the place is given back and nothing is looked up.
+pub(crate) async fn reach_next_row(
+    io: &SiteIo,
+    row: impl FnOnce() -> Option<(String, u16)>,
+) -> Option<(String, u16, Result<TcpStream, SiteState>)> {
+    let place = io.gate.take().await;
+    let (name, port) = row()?;
+    let found = reach_in_place(io, &name, port, SITE_DEADLINE, place).await;
+    Some((name, port, found))
+}
+
 /// `reach_site` with the length of the shared deadline given.
 async fn reach_site_within(
     io: &SiteIo,

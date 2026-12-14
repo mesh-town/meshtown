@@ -20,7 +20,7 @@ pub const PORT_CODE_CONNECT_FAILED: u8 = 3;
 pub const PORT_CODE_REFUSED: u8 = 5;
 /// The request could not be parsed.
 pub const PORT_CODE_BAD_REQUEST: u8 = 6;
-/// The publishing node serves too many UDP sessions already.
+/// The publishing node serves too many requests at one time already.
 pub const PORT_CODE_BUSY: u8 = 7;
 /// Version of a request frame that carries the protocol byte.
 pub const PORT_FRAME_VERSION_PROTO: u8 = 2;
@@ -143,7 +143,7 @@ pub fn port_code_text(code: u8) -> &'static str {
         PORT_CODE_CONNECT_FAILED => "the port does not respond",
         PORT_CODE_REFUSED => "access to this port is not allowed",
         PORT_CODE_BAD_REQUEST => "request could not be parsed",
-        PORT_CODE_BUSY => "too many UDP sessions",
+        PORT_CODE_BUSY => "too many requests at one time",
         _ => "unknown reply code",
     }
 }

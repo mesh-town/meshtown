@@ -239,7 +239,10 @@ mod busy_code {
     #[test]
     fn code_is_7_and_names_the_session_limit() {
         assert_eq!(PORT_CODE_BUSY, 7);
-        assert_eq!(port_code_text(PORT_CODE_BUSY), "too many UDP sessions");
+        assert_eq!(
+            port_code_text(PORT_CODE_BUSY),
+            "too many requests at one time"
+        );
     }
 
     #[test]

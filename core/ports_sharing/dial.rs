@@ -13,8 +13,9 @@ use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 use super::frame::{
-    encode_port_request, parse_port_reply, port_code_text, PortRequest, PORT_CODE_CONNECT_FAILED,
-    PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
+    encode_port_request, encode_site_request, parse_port_reply, port_code_text, PortRequest,
+    SiteRequest, PORT_CODE_CONNECT_FAILED, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK,
+    PORT_CODE_REFUSED,
 };
 use super::types::{Opened, Proto};
 use crate::exit::{splice, PeerConnPool};
@@ -153,6 +154,24 @@ pub async fn dial_peer(
     .await
 }
 
+/// Opens a stream for the site `name` and `port` to `node` and reads the reply, within `deadline`. One
+/// attempt, no retry, no log.
+pub async fn dial_site(
+    stack: &NetStack,
+    pool: &PeerConnPool,
+    members: &Members,
+    node: PeerId,
+    (name, port): (&str, u16),
+    deadline: Duration,
+) -> Result<PortStream, PortDialError> {
+    let req = SiteRequest {
+        name: name.to_string(),
+        port,
+    };
+    let frame = encode_site_request(&req);
+    dial_peer_frame(stack, pool, members, node, &frame, deadline).await
+}
+
 /// Like `dial_peer` for a request frame that is already encoded.
 pub(crate) async fn dial_peer_frame(
     stack: &NetStack,
@@ -188,17 +207,7 @@ fn refusal(code: u8) -> PortDialError {
     PortDialError::new(reach, port_code_text(code))
 }
 
-/// Opens a stream, sends the request, reads the reply: the stream and the code.
-async fn request_port_stream(
-    stack: &NetStack,
-    pool: &PeerConnPool,
-    node: PeerId,
-    req: PortRequest,
-) -> Result<(BoxSend, BoxRecv, u8)> {
-    request_frame_stream(stack, pool, node, &encode_port_request(req)).await
-}
-
-/// The same for a request frame that is already encoded.
+/// Opens a stream, sends the encoded request frame, reads the reply: the stream and the code.
 async fn request_frame_stream(
     stack: &NetStack,
     pool: &PeerConnPool,
