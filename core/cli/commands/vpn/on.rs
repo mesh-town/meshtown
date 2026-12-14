@@ -49,7 +49,7 @@ impl Steps for Live<'_> {
 }
 
 /// What the replies of the node say.
-fn facts_of(state: &Value, config: &Value) -> Facts {
+pub(super) fn facts_of(state: &Value, config: &Value) -> Facts {
     let tunnel = &config["config"]["tunnel"];
     Facts {
         version: state["node"]["version"].as_str().unwrap_or("").to_string(),
@@ -59,6 +59,8 @@ fn facts_of(state: &Value, config: &Value) -> Facts {
             .as_str()
             .unwrap_or("off")
             .to_string(),
+        no_apps: tunnel["apps_mode"] == "selected"
+            && tunnel["apps"].as_array().is_none_or(|l| l.is_empty()),
     }
 }
 
@@ -78,3 +80,7 @@ fn ensure_service() -> anyhow::Result<()> {
 fn ensure_service() -> anyhow::Result<()> {
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "on_tests.rs"]
+mod tests;

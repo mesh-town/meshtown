@@ -12,7 +12,7 @@ fn far_client_names_the_address() {
     let far = "203.0.113.7".parse().ok();
     let text = refusal(Session::Ssh(far), |_| false).unwrap();
     assert!(text.contains("SSH session from 203.0.113.7"), "{text}");
-    assert!(text.contains("same local network"), "{text}");
+    assert!(text.contains("connected through a network card"), "{text}");
 }
 
 #[test]

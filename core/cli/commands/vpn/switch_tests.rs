@@ -14,6 +14,7 @@ fn script(status: &str) -> Script {
         available: true,
         reason: String::new(),
         status: status.into(),
+        no_apps: false,
     };
     Script {
         facts,
@@ -31,6 +32,7 @@ impl Steps for Script {
             available: self.facts.available,
             reason: self.facts.reason.clone(),
             status: self.facts.status.clone(),
+            no_apps: self.facts.no_apps,
         })
     }
 
@@ -105,4 +107,13 @@ fn order_is_session_service_put() {
         }
     );
     assert_eq!(s.journal, ["facts", "session", "service", "put"]);
+}
+
+#[test]
+fn empty_app_list_refused_before_put() {
+    let mut s = script("off");
+    s.facts.no_apps = true;
+    let text = switch_on(&mut s, "1.0.0").unwrap_err().to_string();
+    assert!(text.contains("vpn apps add <APP>"), "{text}");
+    assert_eq!(s.journal, ["facts"]);
 }

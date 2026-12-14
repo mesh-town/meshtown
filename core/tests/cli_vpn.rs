@@ -37,3 +37,34 @@ fn vpn_off_on_live_node_ends_with_off() {
     let again = node.cli(&["vpn", "status"]);
     assert!(out(&again).starts_with("VPN: off"), "{}", out(&again));
 }
+
+/// The refusal comes from the real check of the session, before any node or service is asked. Linux only: the other
+/// systems have no rule yet.
+#[cfg(target_os = "linux")]
+#[test]
+fn config_set_tunnel_on_refused_in_tmux() {
+    use std::time::Duration;
+
+    let dir = scratch_dir("config-set-tmux");
+    let file = dir.join("config.json");
+    let args = [
+        "config",
+        "set",
+        "tunnel.enabled",
+        "true",
+        "--config",
+        file.to_str().unwrap(),
+        "--web-port",
+        &free_port().to_string(),
+    ];
+    let mut run = CliNode::spawn_with(dir, &args, |c| {
+        c.env("TMUX", "x");
+    });
+    let status = run
+        .wait_exit(Duration::from_secs(20))
+        .expect("the command ends");
+    run.drain();
+    assert_eq!(status.code(), Some(1));
+    assert!(run.has_line("cannot tell"));
+    assert!(!file.exists());
+}

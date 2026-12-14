@@ -12,6 +12,8 @@ pub(super) struct Facts {
     pub(super) reason: String,
     /// The status of the VPN now.
     pub(super) status: String,
+    /// `tunnel.apps_mode` is `selected` and `tunnel.apps` is empty: the VPN would carry no application.
+    pub(super) no_apps: bool,
 }
 
 /// The calls that `vpn on` makes.
@@ -43,6 +45,7 @@ pub(super) fn switch_on(steps: &mut impl Steps, own: &str) -> anyhow::Result<Out
     if facts.status == "on" {
         return Ok(Outcome::AlreadyOn);
     }
+    no_apps(&facts)?;
     steps.session()?;
     steps.service()?;
     steps.enable()?;
@@ -55,6 +58,15 @@ fn same_version(node: &str, own: &str) -> anyhow::Result<()> {
     anyhow::ensure!(
         node == own,
         "The running Mesh Town is version {node}, and this program is version {own}. Restart Mesh Town, then run `{} vpn on` again.",
+        program_name()
+    );
+    Ok(())
+}
+
+fn no_apps(facts: &Facts) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        !facts.no_apps,
+        "The VPN is set to carry the selected apps, and the list of apps is empty. To add an app, run `{} vpn apps add <APP>`.",
         program_name()
     );
     Ok(())

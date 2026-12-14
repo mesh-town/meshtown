@@ -187,3 +187,18 @@ fn tunnel_off_and_other_paths_skip_check() {
     assert!(gate(&field("tunnel.enabled", "false"), skip).is_ok());
     assert!(gate(&field("probe.interval_sec", "20"), skip).is_ok());
 }
+
+#[test]
+fn refused_check_writes_nothing() {
+    let dir = scratch("refused-check");
+    let file = dir.join("config.json");
+    let route = || Ok(Route::File(file.clone()));
+    let set = field("tunnel.enabled", "true");
+    let refused = write_checked(&set, || anyhow::bail!("ssh"), route, false);
+    assert_eq!(refused.unwrap_err().to_string(), "ssh");
+    assert!(!file.exists());
+    let allowed = write_checked(&set, || Ok(()), route, false);
+    assert!(allowed.is_ok());
+    assert!(file.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

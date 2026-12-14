@@ -9,7 +9,7 @@ use std::net::IpAddr;
 use super::session::Session;
 
 const ADVICE: &str =
-    "Run this command at the computer itself, or over SSH from the same local network.";
+    "Run this command at the computer itself, or over SSH from a local network that is connected through a network card.";
 
 /// The text of the refusal for a session, or `None` when the VPN may start. `outside` tells whether the route to
 /// the client is more exact than a route for all traffic.
@@ -33,9 +33,12 @@ pub(crate) fn refusal(session: Session, outside: impl FnOnce(IpAddr) -> bool) ->
 #[cfg(target_os = "linux")]
 pub(crate) fn check_session() -> anyhow::Result<()> {
     use super::route::{route_is_outside, run_ip};
+    use std::path::Path;
     let env = |name: &str| std::env::var(name).ok();
     let found = super::session::classify(std::path::Path::new("/proc"), &env, std::process::id());
-    match refusal(found, |client| route_is_outside(client, run_ip)) {
+    match refusal(found, |client| {
+        route_is_outside(client, Path::new("/sys"), run_ip)
+    }) {
         Some(text) => anyhow::bail!(text),
         None => Ok(()),
     }

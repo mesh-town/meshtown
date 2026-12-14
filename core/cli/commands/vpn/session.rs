@@ -56,6 +56,10 @@ pub(crate) fn classify(root: &Path, env: &dyn Fn(&str) -> Option<String>, pid: u
     if chain.iter().any(|p| is_multiplexer(&p.name)) {
         return Session::Unknown;
     }
+    if chain.iter().any(|p| p.name == "mosh-server") {
+        // A mosh session keeps its old `SSH_CONNECTION` after the client moves to another network.
+        return Session::Ssh(None);
+    }
     if let Some(value) = env("SSH_CONNECTION") {
         return Session::Ssh(client_of(&value));
     }

@@ -15,8 +15,23 @@ use crate::node::output::NET_NAME;
 pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
     g.allow("config set", &[Global::Net, Global::Json])?;
     let set = FieldSet::check(path, value_of(value)).map_err(refusal)?;
-    gate(&set, crate::cli::commands::vpn::check_session)?;
-    write_field(place(g)?, &set, g.json)
+    write_checked(
+        &set,
+        crate::cli::commands::vpn::check_session,
+        || place(g),
+        g.json,
+    )
+}
+
+/// The body of `run`: the check of the session comes first, so a refusal writes nothing and reaches no node.
+pub(super) fn write_checked(
+    set: &FieldSet,
+    check: impl FnOnce() -> anyhow::Result<()>,
+    route: impl FnOnce() -> anyhow::Result<Route>,
+    json: bool,
+) -> anyhow::Result<()> {
+    gate(set, check)?;
+    write_field(route()?, set, json)
 }
 
 /// Switching the VPN on is checked against the session first (on Linux, an SSH session can be cut off); any other

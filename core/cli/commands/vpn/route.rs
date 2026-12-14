@@ -5,6 +5,7 @@
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 use std::net::IpAddr;
+use std::path::Path;
 
 /// The routes that carry all traffic: a VPN takes them over.
 const WIDE_ROUTES: [&str; 7] = [
@@ -27,25 +28,40 @@ pub(crate) fn clean_address(text: &str) -> Option<IpAddr> {
     }
 }
 
-/// Whether the output of `ip route get fibmatch` shows a route that is more exact than a route for all traffic.
-/// A failure of `ip`, no output and an output of an unknown form give `false`.
-pub(crate) fn stays_outside(output: Result<String, String>) -> bool {
+/// Whether the output of `ip route get fibmatch` shows a route that is more exact than a route for all traffic, and
+/// that leaves through a network card. `sys` is the root of the `/sys` folder. A failure of `ip`, no output, an
+/// output of an unknown form, an address of this computer (`local`) and a device that is not a network card give
+/// `false`.
+pub(crate) fn stays_outside(output: Result<String, String>, sys: &Path) -> bool {
     let Ok(text) = output else {
         return false;
     };
-    let first = text
-        .lines()
-        .next()
-        .and_then(|l| l.split_whitespace().next());
+    let line = text.lines().next().unwrap_or("");
+    let first = line.split_whitespace().next();
     first.is_some_and(is_exact_route)
+        && device_of(line).is_some_and(|dev| is_network_card(sys, dev))
 }
 
 fn is_exact_route(word: &str) -> bool {
-    match (WIDE_ROUTES.contains(&word), word) {
-        (true, _) => false,
-        (_, "local") => true,
-        _ => is_address_or_prefix(word),
+    !WIDE_ROUTES.contains(&word) && is_address_or_prefix(word)
+}
+
+/// The name after `dev` in a line of the output of `ip`.
+fn device_of(line: &str) -> Option<&str> {
+    let mut words = line.split_whitespace();
+    words.find(|w| *w == "dev")?;
+    words.next()
+}
+
+/// A network card has the type 1 (Ethernet) and no `tun_flags` file. A tunnel device has another type, or a flags
+/// file (a TAP device has the type 1 and the file). A name that is a path, or a file that cannot be read, gives `false`.
+fn is_network_card(sys: &Path, dev: &str) -> bool {
+    if dev.contains('/') || dev.contains("..") {
+        return false;
     }
+    let folder = sys.join("class/net").join(dev);
+    let kind = std::fs::read_to_string(folder.join("type"));
+    kind.is_ok_and(|k| k.trim() == "1") && !folder.join("tun_flags").exists()
 }
 
 fn is_address_or_prefix(word: &str) -> bool {
@@ -56,13 +72,15 @@ fn is_address_or_prefix(word: &str) -> bool {
 /// The places of the `ip` program; `PATH` is not searched, as the user can change it.
 pub(crate) const IP_PATHS: [&str; 4] = ["/usr/sbin/ip", "/sbin/ip", "/usr/bin/ip", "/bin/ip"];
 
-/// Whether the route to `client` is more exact than a route for all traffic. `run` gets the arguments for `ip`.
+/// Whether the route to `client` is more exact than a route for all traffic and leaves through a network card.
+/// `run` gets the arguments for `ip`.
 pub(crate) fn route_is_outside(
     client: IpAddr,
+    sys: &Path,
     run: impl FnOnce(&[String]) -> Result<String, String>,
 ) -> bool {
     let args = ["route", "get", "fibmatch", &client.to_string()].map(String::from);
-    stays_outside(run(&args))
+    stays_outside(run(&args), sys)
 }
 
 /// Runs the first `ip` that exists with `args` and gives what it printed.

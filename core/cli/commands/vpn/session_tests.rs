@@ -141,3 +141,22 @@ fn loop_of_parents_ends() {
     proc(&root, 80, "bash", 70, None);
     assert_eq!(classify(&root, &no_env, 70), Session::Unknown);
 }
+
+#[test]
+fn mosh_is_refused_even_with_ssh_env() {
+    let root = scratch("mosh");
+    proc(&root, 1, "systemd", 0, None);
+    proc(&root, 40, "mosh-server", 1, None);
+    proc(
+        &root,
+        60,
+        "bash",
+        40,
+        Some("SSH_CONNECTION=192.168.1.9 5000 192.168.1.2 22|"),
+    );
+    proc(&root, 70, "meshtown", 60, None);
+    let env =
+        |k: &str| (k == "SSH_CONNECTION").then(|| "192.168.1.9 5000 192.168.1.2 22".to_string());
+    assert_eq!(classify(&root, &env, 70), Session::Ssh(None));
+    assert_eq!(classify(&root, &no_env, 70), Session::Ssh(None));
+}

@@ -11,8 +11,10 @@ use crate::cli::program_name::program_name;
 /// How long the VPN gets to come up or go down.
 pub(super) const START_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// After the change, an error without a change of the status can be the old one: the wait goes on this long.
-const GRACE: Duration = Duration::from_secs(3);
+/// After the change, an error without a change of the status can be the old one: the wait goes on this long. To
+/// stop, the service needs more time than to start.
+const GRACE_ON: Duration = Duration::from_secs(3);
+const GRACE_OFF: Duration = Duration::from_secs(12);
 
 const POLL: Duration = Duration::from_millis(500);
 
@@ -40,19 +42,26 @@ pub(super) fn status_of(block: &Value) -> &str {
 /// The meaning of the block `elapsed` after the change. `changed`: the status was other than the first one at some look.
 pub(super) fn look(goal: Goal, block: &Value, elapsed: Duration, changed: bool) -> Look {
     let status = status_of(block);
+    let grace = match goal {
+        Goal::On => GRACE_ON,
+        Goal::Off => GRACE_OFF,
+    };
     match (goal, status) {
         (Goal::On, "on") | (Goal::Off, "off") => Look::Done,
-        (_, "error" | "needs_repair") if changed || elapsed >= GRACE => Look::Fail(failure(block)),
+        (_, "error" | "needs_repair") if changed || elapsed >= grace => {
+            Look::Fail(failure(goal, block))
+        }
         _ if elapsed >= START_TIMEOUT => Look::TimedOut,
         _ => Look::Keep,
     }
 }
 
 /// The text of the node for a failure.
-fn failure(block: &Value) -> String {
-    match (block["error"].as_str(), status_of(block)) {
-        (Some(why), _) => format!("The VPN failed: {why}"),
-        (None, "needs_repair") => "The VPN stopped and left changes that need repair. Use the repair button on the Mesh Town page.".to_string(),
+fn failure(goal: Goal, block: &Value) -> String {
+    match (block["error"].as_str(), status_of(block), goal) {
+        (Some(why), _, _) => format!("The VPN failed: {why}"),
+        (None, "needs_repair", Goal::Off) => "The switch-off is written, but the VPN stopped and left changes that need repair. Use the repair button on the Mesh Town page.".to_string(),
+        (None, "needs_repair", Goal::On) => "The VPN stopped and left changes that need repair. Use the repair button on the Mesh Town page.".to_string(),
         _ => "The VPN failed.".to_string(),
     }
 }
@@ -76,14 +85,62 @@ pub(super) fn block_of(node: &Node) -> anyhow::Result<Value> {
     Ok(state.get("tunnel").cloned().unwrap_or(Value::Null))
 }
 
+/// The state of one wait: the looks so far.
+pub(super) struct Waiter<'a> {
+    goal: Goal,
+    first: &'a str,
+    changed: bool,
+    /// The failed requests in a row.
+    failed: u32,
+    /// The VPN was off at a look, and the wait looks once more.
+    settled: bool,
+}
+
+impl<'a> Waiter<'a> {
+    pub(super) fn new(goal: Goal, first: &'a str) -> Self {
+        Waiter {
+            goal,
+            first,
+            changed: false,
+            failed: 0,
+            settled: false,
+        }
+    }
+
+    /// The meaning of one look: the block, or the failure of the request. One failed request does not end the
+    /// wait; two in a row do. The goal `Off` is reached at the second look in a row that shows it, so an error that
+    /// follows the stop is seen.
+    pub(super) fn step(&mut self, seen: Result<Value, String>, elapsed: Duration) -> Look {
+        let block = match seen {
+            Ok(block) => block,
+            Err(why) => {
+                self.failed += 1;
+                return if self.failed >= 2 {
+                    Look::Fail(why)
+                } else {
+                    Look::Keep
+                };
+            }
+        };
+        self.failed = 0;
+        self.changed |= status_of(&block) != self.first;
+        match look(self.goal, &block, elapsed, self.changed) {
+            Look::Done if self.goal == Goal::Off && !self.settled => {
+                self.settled = true;
+                Look::Keep
+            }
+            other => other,
+        }
+    }
+}
+
 /// Looks until the VPN reaches `goal`. `first` is the status before the change.
 pub(super) async fn until(node: &Node, goal: Goal, first: &str) -> anyhow::Result<()> {
     let began = std::time::Instant::now();
-    let mut changed = false;
+    let mut waiter = Waiter::new(goal, first);
     loop {
-        let block = block_of(node)?;
-        changed |= status_of(&block) != first;
-        match look(goal, &block, began.elapsed(), changed) {
+        let seen = block_of(node).map_err(|e| e.to_string());
+        match waiter.step(seen, began.elapsed()) {
             Look::Done => return Ok(()),
             Look::Fail(why) => anyhow::bail!(why),
             Look::TimedOut => anyhow::bail!(timeout_text(goal)),
