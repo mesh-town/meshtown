@@ -134,3 +134,25 @@ fn left_node_prints_no_excluded_line() {
     ));
     assert_eq!(lines.len(), 2, "{lines:?}");
 }
+
+#[test]
+fn vpn_line_follows_the_nets_when_on() {
+    let overview = json!({"tunnel": {"enabled": true, "status": "on"}});
+    let lines = all_lines(&overview, &two_nets());
+    assert_eq!(lines.len(), 3);
+    assert_eq!(lines[2], "VPN\ton");
+}
+
+#[test]
+fn no_vpn_line_without_block_or_when_off() {
+    assert_eq!(all_lines(&json!({}), &two_nets()).len(), 2);
+    let off = json!({"tunnel": {"enabled": false, "status": "off"}});
+    assert_eq!(all_lines(&off, &two_nets()).len(), 2);
+}
+
+#[test]
+fn vpn_line_shows_the_error() {
+    let bad = json!({"tunnel": {"enabled": true, "status": "error", "error": "no tun"}});
+    let lines = all_lines(&bad, &[]);
+    assert_eq!(lines, ["VPN\terror\tno tun"]);
+}

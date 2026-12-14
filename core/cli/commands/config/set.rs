@@ -15,7 +15,20 @@ use crate::node::output::NET_NAME;
 pub(super) fn run(path: &str, value: &str, g: &Globals) -> anyhow::Result<()> {
     g.allow("config set", &[Global::Net, Global::Json])?;
     let set = FieldSet::check(path, value_of(value)).map_err(refusal)?;
+    gate(&set, crate::cli::commands::vpn::check_session)?;
     write_field(place(g)?, &set, g.json)
+}
+
+/// Switching the VPN on is checked against the session first (on Linux, an SSH session can be cut off); any other
+/// change passes.
+pub(super) fn gate(
+    set: &FieldSet,
+    check: impl FnOnce() -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    match (set.path(), set.value()) {
+        ("tunnel.enabled", Value::Bool(true)) => check(),
+        _ => Ok(()),
+    }
 }
 
 /// Writes one checked field: through the running node, or into the settings file with the note for the service.

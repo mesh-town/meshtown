@@ -56,7 +56,7 @@ fn chosen_slot(node: &Node) -> Option<&str> {
 
 fn print_lines(overview: &Value, slot: Option<&str>) {
     let nets = shown_nets(overview, slot);
-    for line in status_lines(&nets) {
+    for line in all_lines(overview, &nets) {
         println!("{line}");
     }
     if nets.iter().any(|n| n["id_hex"].is_null()) {
@@ -65,6 +65,12 @@ fn print_lines(overview: &Value, slot: Option<&str>) {
             program_name()
         );
     }
+}
+
+/// The lines of the networks, then the VPN line when the VPN is on or failed.
+pub(super) fn all_lines(overview: &Value, nets: &[Value]) -> Vec<String> {
+    let vpn = super::vpn::summary_line(overview);
+    status_lines(nets).into_iter().chain(vpn).collect()
 }
 
 fn shown_nets(overview: &Value, slot: Option<&str>) -> Vec<Value> {

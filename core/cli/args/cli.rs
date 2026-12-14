@@ -112,7 +112,7 @@ pub(crate) enum CliCommand {
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown config <COMMAND>")]
     Config(crate::cli::commands::config::ConfigArgs),
     // group: vpn
-    /// Show and change the apps that the VPN sends through Mesh Town
+    /// Switch the VPN on and off, show its state, and change the apps that it sends through Mesh Town
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown vpn <COMMAND>", name = "vpn", alias = "tunnel")]
     Vpn(crate::cli::commands::vpn::VpnArgs),
     // group: member

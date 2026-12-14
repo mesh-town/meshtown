@@ -174,3 +174,16 @@ fn config_set_offline_notes_absent_service() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn tunnel_on_checks_session() {
+    let refused = gate(&field("tunnel.enabled", "true"), || anyhow::bail!("ssh"));
+    assert_eq!(refused.unwrap_err().to_string(), "ssh");
+}
+
+#[test]
+fn tunnel_off_and_other_paths_skip_check() {
+    let skip = || -> anyhow::Result<()> { panic!("checked") };
+    assert!(gate(&field("tunnel.enabled", "false"), skip).is_ok());
+    assert!(gate(&field("probe.interval_sec", "20"), skip).is_ok());
+}

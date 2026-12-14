@@ -363,6 +363,8 @@ Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 - It does not start while another VPN uses the default route (the path for all internet traffic).
 - There is one virtual network per computer. All users share it, also after "Switch user".
 - A changed list of apps takes effect at the next switch-on.
+- To switch the mode on or off in the console, run `meshtown vpn on` or `meshtown vpn off`. To see its state, run `meshtown vpn status` (add `--json` for a machine-readable answer). On Linux, `vpn on` installs the service with `sudo` when it is not installed. Run it in a terminal.
+- On Linux, `vpn on` and `config set tunnel.enabled true` refuse to run in an SSH session, because the mode can cut the way back to your computer. They refuse when the route to the SSH client goes through the default route, when the client address is not known, and in tmux, screen and zellij (the session cannot be told there). Run the command at the computer itself, or over SSH from the same local network. `vpn off` and `vpn status` work over SSH.
 - To see or change the list of apps in the console, run `meshtown vpn apps list`, `meshtown vpn apps add <APP>...` or `meshtown vpn apps remove <APP>...`.
 - The node matches apps by exe name. On macOS and Linux, the page also lists the installed apps to pick from.
 
