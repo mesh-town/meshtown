@@ -68,3 +68,58 @@ fn config_set_tunnel_on_refused_in_tmux() {
     assert!(run.has_line("cannot tell"));
     assert!(!file.exists());
 }
+
+/// `run --set` that switches the VPN on is refused by the real check of the session, before the node starts.
+#[cfg(target_os = "linux")]
+#[test]
+fn run_set_tunnel_on_refused_in_tmux() {
+    use std::time::Duration;
+
+    let dir = scratch_dir("run-set-tmux");
+    let file = dir.join("config.json");
+    let args = [
+        "run",
+        "--set",
+        "tunnel.enabled=true",
+        "--config",
+        file.to_str().unwrap(),
+        "--web-port",
+        &free_port().to_string(),
+    ];
+    let mut run = CliNode::spawn_with(dir, &args, |c| {
+        c.env("TMUX", "x");
+    });
+    let status = run
+        .wait_exit(Duration::from_secs(20))
+        .expect("the command ends");
+    run.drain();
+    assert_eq!(status.code(), Some(1));
+    assert!(run.has_line("cannot tell"));
+    assert!(!run.has_line("?token="));
+    assert!(!file.exists());
+}
+
+/// A list edit that would switch the VPN on is refused; the list of the node stays empty.
+#[cfg(target_os = "linux")]
+#[test]
+fn apps_add_that_starts_vpn_refused_in_tmux() {
+    let settings =
+        r#"{"config":{"version":1,"tunnel":{"enabled":true,"apps_mode":"selected","apps":[]}}}"#;
+    let node = CliNode::start_with_config(settings, &[]);
+    let file = node.dir.join("config.json");
+    let o = std::process::Command::new(env!("CARGO_BIN_EXE_meshtown"))
+        .args(["vpn", "apps", "add", "x", "--config"])
+        .arg(&file)
+        .args(["--web-port", &node.port.to_string()])
+        .env("TMUX", "x")
+        .env("HOME", &node.dir)
+        .env("XDG_CONFIG_HOME", &node.dir)
+        .output()
+        .expect("start meshtown");
+    assert_eq!(o.status.code(), Some(1), "stderr: {}", err(&o));
+    assert!(err(&o).contains("cannot tell"), "stderr: {}", err(&o));
+    let list = node.cli(&["vpn", "apps", "list", "--json"]);
+    let reply: serde_json::Value = serde_json::from_str(out(&list).trim()).expect("one JSON line");
+    let unchanged = serde_json::json!({"mode": "selected", "apps": []});
+    assert_eq!(reply, unchanged);
+}

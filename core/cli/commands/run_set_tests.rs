@@ -1,5 +1,6 @@
 use super::*;
 use crate::cli::exit::exit_code;
+use crate::config::config_file::{new_secret, save_config_file, AppsMode};
 
 fn refused(text: &str) -> String {
     let e = set_fields(&[text.to_string()]).unwrap_err();
@@ -37,4 +38,89 @@ fn order_is_kept() {
     let got = set_fields(&["socks.port=2000".into(), "checks.enabled=false".into()]).unwrap();
     let paths: Vec<_> = got.iter().map(FieldSet::path).collect();
     assert_eq!(paths, ["socks.port", "checks.enabled"]);
+}
+
+fn cli(sets: &[&str]) -> CliOverrides {
+    let texts: Vec<String> = sets.iter().map(|s| s.to_string()).collect();
+    CliOverrides {
+        set_fields: set_fields(&texts).unwrap(),
+        ..CliOverrides::default()
+    }
+}
+
+fn source_of(file: std::path::PathBuf) -> ConfigSource {
+    ConfigSource::File {
+        path: file,
+        may_create: true,
+        rule: crate::config::config_file::PathRule::Explicit,
+    }
+}
+
+fn dir_of(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("run_set_tests-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn run_set_tunnel_on_checks_session() {
+    let dir = dir_of("on");
+    let source = source_of(dir.join("config.json"));
+    let refused = check_wish(&source, &cli(&["tunnel.enabled=true"]), || {
+        anyhow::bail!("ssh")
+    });
+    assert_eq!(refused.unwrap_err().to_string(), "ssh");
+    let selected = ["tunnel.enabled=true", "tunnel.apps_mode=selected"];
+    assert!(check_wish(&source, &cli(&selected), || anyhow::bail!("ssh")).is_ok());
+    let listed = [
+        "tunnel.enabled=true",
+        "tunnel.apps_mode=selected",
+        "tunnel.apps=[\"x\"]",
+    ];
+    assert!(check_wish(&source, &cli(&listed), || anyhow::bail!("ssh")).is_err());
+    assert!(!dir.join("config.json").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_set_other_field_skips_the_check() {
+    let dir = dir_of("other");
+    let source = source_of(dir.join("config.json"));
+    let skip = || -> anyhow::Result<()> { panic!("checked") };
+    assert!(check_wish(&source, &cli(&["probe.interval_sec=20"]), skip).is_ok());
+    assert!(check_wish(&source, &cli(&["tunnel.enabled=false"]), skip).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_with_vpn_on_in_the_file_skips_the_check() {
+    let dir = dir_of("file-on");
+    let file = dir.join("config.json");
+    let mut stored = Settings::default();
+    stored.process.tunnel_enabled = true;
+    save_config_file(&file, None, 1, &new_secret().unwrap(), &stored).unwrap();
+    let source = source_of(file);
+    let skip = || -> anyhow::Result<()> { panic!("checked") };
+    assert!(check_wish(&source, &cli(&["probe.interval_sec=20"]), skip).is_ok());
+    assert!(check_wish(&source, &CliOverrides::default(), skip).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_set_app_list_over_the_file_checks_session() {
+    let dir = dir_of("file-empty-list");
+    let file = dir.join("config.json");
+    let mut stored = Settings::default();
+    stored.process.tunnel_enabled = true;
+    stored.process.tunnel_apps_mode = AppsMode::Selected;
+    save_config_file(&file, None, 1, &new_secret().unwrap(), &stored).unwrap();
+    let source = source_of(file);
+    for set in [r#"tunnel.apps=["x"]"#, "tunnel.apps_mode=all"] {
+        let refused = check_wish(&source, &cli(&[set]), || anyhow::bail!("ssh"));
+        assert_eq!(refused.unwrap_err().to_string(), "ssh", "{set}");
+    }
+    let skip = || -> anyhow::Result<()> { panic!("checked") };
+    assert!(check_wish(&source, &cli(&["tunnel.apps=[]"]), skip).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
 }

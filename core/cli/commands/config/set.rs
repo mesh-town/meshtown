@@ -163,16 +163,65 @@ pub(super) fn live_refusal(set: &FieldSet, current: &Value) -> Option<String> {
 
 fn live(node: &Node, set: &FieldSet, json: bool) -> anyhow::Result<()> {
     let current = node.call("GET", &node.net_path("config"), None)?;
-    if let Some(why) = live_refusal(set, &current) {
-        anyhow::bail!(why)
-    }
-    let reply = node.put_config(&patch(set))?;
+    let check = crate::cli::commands::vpn::check_session;
+    let reply = live_put(set, &current, check, |patch| node.put_config(patch))?;
     eprintln!("Mesh Town saved {}.", set.path());
     report(&reply, set.path());
     if json {
         print_json(&reply);
     }
     Ok(())
+}
+
+/// The body of `live` up to the write: a refusal of the node or of the session check stops before `put` runs.
+pub(super) fn live_put(
+    set: &FieldSet,
+    current: &Value,
+    check: impl FnOnce() -> anyhow::Result<()>,
+    put: impl FnOnce(&Value) -> anyhow::Result<Value>,
+) -> anyhow::Result<Value> {
+    if let Some(why) = live_refusal(set, current) {
+        anyhow::bail!(why)
+    }
+    if starts_vpn(current, set) {
+        check()?;
+    }
+    put(&patch(set))
+}
+
+/// Whether this edit of the app list or mode makes the node switch the VPN on by itself: the wish was off (the
+/// setting is on, but the mode is `selected` with an empty list) and is on after the edit. `tunnel.enabled` is
+/// not checked here: `gate` does it. `current` is the `config` document of the node, which holds the file values:
+/// when `run --set` gave a VPN setting, the real wish is not in it, so the edit counts as one that starts the VPN.
+pub(super) fn starts_vpn(current: &Value, set: &FieldSet) -> bool {
+    if !matches!(set.path(), "tunnel.apps" | "tunnel.apps_mode") {
+        return false;
+    }
+    if vpn_set_by_flag(current) {
+        return true;
+    }
+    let tunnel = &current["config"]["tunnel"];
+    let enabled = tunnel["enabled"].as_bool().unwrap_or(false);
+    let mut mode = tunnel["apps_mode"].as_str().unwrap_or("all").to_string();
+    let mut empty = tunnel["apps"].as_array().is_none_or(|l| l.is_empty());
+    let wish = |mode: &str, empty: bool| enabled && !(mode == "selected" && empty);
+    let before = wish(&mode, empty);
+    match (set.path(), set.value()) {
+        ("tunnel.apps", Value::Array(list)) => empty = list.is_empty(),
+        (_, Value::String(m)) => mode = m.clone(),
+        _ => {}
+    }
+    !before && wish(&mode, empty)
+}
+
+/// Whether this run of the node holds a VPN setting given on its command line.
+fn vpn_set_by_flag(current: &Value) -> bool {
+    let given = current["cli_overrides"].as_array();
+    given.is_some_and(|l| {
+        l.iter()
+            .filter_map(Value::as_str)
+            .any(|p| p.starts_with("tunnel."))
+    })
 }
 
 /// The stderr notes after a save: what only takes effect later, and what this run overrides.
