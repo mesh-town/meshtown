@@ -103,7 +103,8 @@ fn run_set_tunnel_on_refused_in_tmux() {
 #[cfg(target_os = "linux")]
 #[test]
 fn apps_add_that_starts_vpn_refused_in_tmux() {
-    let settings = r#"{"tunnel": {"enabled": true, "apps_mode": "selected", "apps": []}}"#;
+    let settings =
+        r#"{"config":{"version":1,"tunnel":{"enabled":true,"apps_mode":"selected","apps":[]}}}"#;
     let node = CliNode::start_with_config(settings, &[]);
     let file = node.dir.join("config.json");
     let o = std::process::Command::new(env!("CARGO_BIN_EXE_meshtown"))
@@ -119,5 +120,6 @@ fn apps_add_that_starts_vpn_refused_in_tmux() {
     assert!(err(&o).contains("cannot tell"), "stderr: {}", err(&o));
     let list = node.cli(&["vpn", "apps", "list", "--json"]);
     let reply: serde_json::Value = serde_json::from_str(out(&list).trim()).expect("one JSON line");
-    assert_eq!(reply["apps"], serde_json::json!([]), "{reply}");
+    let unchanged = serde_json::json!({"mode": "selected", "apps": []});
+    assert_eq!(reply, unchanged);
 }
