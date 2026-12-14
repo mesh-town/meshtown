@@ -64,7 +64,8 @@ impl InternalNet {
     }
 }
 
-async fn system_lookup(name: String) -> io::Result<Vec<IpAddr>> {
+/// The addresses of a name from the system resolver, IPv4 first; no deadline of its own.
+pub(crate) async fn system_lookup(name: String) -> io::Result<Vec<IpAddr>> {
     let mut ips: Vec<IpAddr> = tokio::net::lookup_host((name.as_str(), 0))
         .await?
         .map(|a| a.ip())

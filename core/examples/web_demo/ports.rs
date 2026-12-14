@@ -14,7 +14,10 @@ const FIXTURE_UDP_NAME: &str = "demo-dns";
 
 fn own_rows(st: &DemoState) -> Vec<OwnPort> {
     let net = &st.settings.net;
-    let apps = net.ports_published.iter().map(|p| (p.port, p.proto, &p.name, None));
+    let apps = net
+        .ports_published
+        .iter()
+        .map(|p| (p.port, p.proto, &p.name, None));
     let devices = net
         .ports_devices
         .iter()
@@ -78,5 +81,6 @@ pub(crate) fn demo_ports(st: &DemoState) -> PortsInfo {
     PortsInfo {
         published: own_rows(st),
         network: fixture_rows(st),
+        own_sites: vec![],
     }
 }

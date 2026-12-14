@@ -29,6 +29,7 @@ pub(in crate::node) mod relay_candidates;
 #[cfg(all(test, feature = "net-hyper"))]
 mod relay_path_tests;
 mod serving;
+mod sites;
 mod stack;
 mod transports;
 mod transports_hyper;
@@ -103,6 +104,7 @@ fn assemble_running(
         probe_interval_secs: net.probe_interval_secs,
         exit_announce_wakeup: net.exit_announce_wakeup,
         ports: net.ports,
+        sites: net.sites,
         ports_doc: serving.ports_doc,
         doc_changes: serving.doc_changes,
         opener: serving.opener,
@@ -128,3 +130,7 @@ async fn wire_up(
 #[cfg(test)]
 #[path = "start_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "sites_tests.rs"]
+mod sites_tests;

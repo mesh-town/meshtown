@@ -400,3 +400,7 @@ mod tests;
 #[cfg(test)]
 #[path = "state_devices_tests.rs"]
 mod devices_tests;
+
+#[cfg(test)]
+#[path = "state_sites_tests.rs"]
+mod sites_tests;

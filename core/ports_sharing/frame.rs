@@ -25,6 +25,11 @@ pub const PORT_CODE_BUSY: u8 = 7;
 /// Version of a request frame that carries the protocol byte.
 pub const PORT_FRAME_VERSION_PROTO: u8 = 2;
 
+/// Version of a request frame that carries a site name: `[3, port_hi, port_lo, len, name...]`.
+pub const PORT_FRAME_VERSION_SITE: u8 = 3;
+/// A site name in a frame is 1 to this many bytes.
+pub const MAX_SITE_NAME_BYTES: usize = 253;
+
 /// A request: the protocol and the port of the publishing node.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PortRequest {
@@ -40,6 +45,44 @@ pub fn encode_port_request(req: PortRequest) -> Vec<u8> {
         return vec![PORT_FRAME_VERSION, p[0], p[1]];
     }
     vec![PORT_FRAME_VERSION_PROTO, req.proto.wire(), p[0], p[1]]
+}
+
+/// A request for a TCP port of a site: the name in its stored form (see `site_name`) and the port.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SiteRequest {
+    pub name: String,
+    pub port: u16,
+}
+
+/// Request frame of a site. The name is sent as it is; the caller gives a name that `site_name` allows.
+pub fn encode_site_request(req: &SiteRequest) -> Vec<u8> {
+    let p = req.port.to_be_bytes();
+    let name = req.name.as_bytes();
+    let len = u8::try_from(name.len()).unwrap_or(u8::MAX);
+    [&[PORT_FRAME_VERSION_SITE, p[0], p[1], len][..], name].concat()
+}
+
+/// Parsing a whole site frame. A length of 0 or more than 253, a length that does not match the bytes, port 0
+/// and a name that `site_name` refuses are errors. The name is returned in its stored form.
+pub fn parse_site_request(buf: &[u8]) -> Result<SiteRequest> {
+    let (Some(&PORT_FRAME_VERSION_SITE), Some(&len)) = (buf.first(), buf.get(3)) else {
+        bail!("not a site request frame");
+    };
+    let name = &buf[4..];
+    if !(1..=MAX_SITE_NAME_BYTES).contains(&usize::from(len)) || name.len() != usize::from(len) {
+        bail!("site name length is wrong: {len}");
+    }
+    let port = u16::from_be_bytes([buf[1], buf[2]]);
+    if port == 0 {
+        bail!("port 0 in the request frame");
+    }
+    let name = std::str::from_utf8(name)
+        .ok()
+        .and_then(super::sites::site_name);
+    let Some(name) = name else {
+        bail!("site name is not allowed");
+    };
+    Ok(SiteRequest { name, port })
 }
 
 /// How many bytes follow the first three of a request: 1 for version 2, otherwise 0.
@@ -108,3 +151,7 @@ pub fn port_code_text(code: u8) -> &'static str {
 #[cfg(test)]
 #[path = "frame_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "frame_site_tests.rs"]
+mod site_tests;

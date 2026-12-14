@@ -142,7 +142,11 @@ pub(super) fn build_ports(
             ));
         }
     }
-    PortsInfo { published, network }
+    PortsInfo {
+        published,
+        network,
+        own_sites: vec![],
+    }
 }
 
 #[cfg(test)]

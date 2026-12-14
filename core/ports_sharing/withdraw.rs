@@ -9,9 +9,10 @@ use std::future::Future;
 use tokio::sync::watch;
 
 use super::server::PortServer;
+use super::sites::SitesTable;
 use super::table::{PublishedPortsTable, Share};
 use super::target::ShareTarget;
-use super::types::Proto;
+use super::types::{Audience, Proto};
 use crate::members::membership::Members;
 use crate::transport::net::PeerId;
 
@@ -32,6 +33,18 @@ impl Changes {
         let members = members.access().changes();
         let (ports, share) = table.watch_share(proto, port);
         (Changes { ports, members }, share)
+    }
+
+    /// The same for a site: subscribes to the member list and to the sites table, then reads the audience
+    /// of a name and port under the lock of the table. Call it BEFORE the first permission check.
+    pub(crate) fn subscribe_site(
+        members: &Members,
+        sites: &SitesTable,
+        (name, port): (&str, u16),
+    ) -> (Changes, Option<Audience>) {
+        let members = members.access().changes();
+        let (ports, audience) = sites.watch_audience(name, port);
+        (Changes { ports, members }, audience)
     }
 
     /// Ends at the next change of either list; never ends if both lists are gone.

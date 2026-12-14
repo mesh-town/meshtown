@@ -18,7 +18,9 @@ use crate::node::node_name::effective_node_name;
 use crate::node::output::say;
 use crate::node::telemetry::Telemetry;
 use crate::ports_sharing::open::Opener;
-use crate::ports_sharing::{Opened, PortsDoc, Published, PublishedPortsTable, SharedDevice};
+use crate::ports_sharing::{
+    Opened, PortsDoc, Published, PublishedPortsTable, SharedDevice, Site, SitesTable,
+};
 use crate::proxy::domains::DomainList;
 use crate::proxy::route::RouteCtx;
 use crate::site_checks::checks::Checks;
@@ -89,6 +91,8 @@ pub struct RunningNode {
     pub(super) exit_announce_wakeup: Arc<Notify>,
     /// The table of own port publications: read by the `PortServer`, the announcer and the page.
     pub ports: PublishedPortsTable,
+    /// The table of own sites: read by the announcer and the page.
+    pub sites: SitesTable,
     /// The port publication document (the `port/tcp/…` records of the shared network document).
     pub ports_doc: PortsDoc,
     /// Change counters of the shared document: the snapshot cache uses them to decide whether to re-read the document.
@@ -179,6 +183,11 @@ impl RunningNode {
     /// A live handle: replaces the list of shared devices; the announcer wakes up on its own.
     pub fn set_ports_devices(&self, v: Vec<SharedDevice>) {
         self.ports.set_devices(v);
+    }
+
+    /// A live handle: replaces the list of own sites; the announcer wakes up on its own.
+    pub fn set_ports_sites(&self, v: Vec<Site>) {
+        self.sites.set_sites(v);
     }
 
     /// A live handle: replaces the list of others' ports opened here (call inside the tokio runtime).

@@ -421,9 +421,11 @@ The settings file holds the same data for each town:
 - `ports.devices` is a list of `{port, proto, name, address, for}`: a device of the local network that this node shares
   as a port; `address` is a private IPv4 with a port, for example `192.168.1.50:80`; the node refuses other addresses,
   its own addresses, and `100.100.100.0/24`;
+- `ports.sites` is a list of `{name, ports, for}`: a host name that this node looks up for the members of the town, and
+  1 to 16 TCP ports. Members see the name and the ports in the shared data. Names are unique in the list;
 - `ports.opened` is a list of `{node, port, proto, local}`;
 - `proto` is `"tcp"` (the default when absent) or `"udp"`;
-- all lists hold up to 64 entries; `(proto, port)` is unique in `ports.published` and `ports.devices` together, `(proto, local)` is unique in
+- all lists hold up to 64 entries; a site name is not an IP address, `localhost`, `meshtown` or a name below them; `(proto, port)` is unique in `ports.published` and `ports.devices` together, `(proto, local)` is unique in
   `ports.opened` and across all the node's towns (see "Several towns on one node").
 
 If you open a `local` port that another town of the node already uses, the node refuses with 422 and the text

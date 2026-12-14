@@ -71,6 +71,7 @@ const INPUT: &str = r#"{
         }
       ],
       "devices": [],
+      "sites": [],
       "opened": [
         {
           "node": "0b513ad9b4924015ca0902ed079044d3ac5dbec2306f06948c10da8eb6e39f2d",
@@ -160,7 +161,8 @@ const BODY_TEXT: &str = r#"{
           "name": "second",
           "port": 9090
         }
-      ]
+      ],
+      "sites": []
     },
     "probe": {
       "full_cycle": true,

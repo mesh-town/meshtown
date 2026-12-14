@@ -9,7 +9,7 @@ fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
     // then: 47 rows, no repeats
-    assert_eq!(FIELDS.len(), 47);
+    assert_eq!(FIELDS.len(), 48);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -243,8 +243,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 41 stored paths, 6 computed, 47 rows in all
-        assert_eq!(stored, 41, "stored rows");
+        // then: 42 stored paths, 6 computed, 48 rows in all
+        assert_eq!(stored, 42, "stored rows");
         assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }

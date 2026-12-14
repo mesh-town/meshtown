@@ -17,6 +17,11 @@ fn server() -> PortServer {
         udp_lines: Arc::default(),
         traffic: Default::default(),
         dial_at: crate::ports_sharing::target::same_address,
+        ..PortServer::base(
+            Members::default(),
+            PublishedPortsTable::new(vec![]),
+            Default::default(),
+        )
     }
 }
 

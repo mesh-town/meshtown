@@ -81,10 +81,10 @@ pub(super) fn sample_settings() -> Settings {
                 name: "網".to_string(),
                 audience: crate::ports_sharing::types::Audience::All,
             }],
-            ports_devices: vec![],
-            ports_opened: vec![],
             net_choice: crate::transport::net::NetChoice::default(),
             relay: super::RelayMode::Network,
+            // The lists of devices, sites and opened ports keep their empty default.
+            ..NetSettings::default()
         },
     }
 }
@@ -100,6 +100,14 @@ fn changed_devices() -> Vec<crate::ports_sharing::types::SharedDevice> {
         name: "camera".to_string(),
         audience: crate::ports_sharing::types::Audience::All,
         address: "192.168.1.50:80".parse().expect("address"),
+    }]
+}
+
+fn changed_sites() -> Vec<crate::ports_sharing::sites::Site> {
+    vec![crate::ports_sharing::sites::Site {
+        name: "stand.corp.example".to_string(),
+        ports: vec![443, 8443],
+        audience: crate::ports_sharing::types::Audience::All,
     }]
 }
 
@@ -175,6 +183,7 @@ pub(crate) fn all_changed() -> Settings {
             route_exits: vec![peer_of(9), peer_of(10)],
             ports_published: changed_published(),
             ports_devices: changed_devices(),
+            ports_sites: changed_sites(),
             ports_opened: changed_opened(),
             net_choice: crate::transport::net::NetChoice {
                 transports: vec!["hyper".to_string()],

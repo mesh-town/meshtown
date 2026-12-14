@@ -99,6 +99,20 @@ pub(crate) fn shareable_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) 
     }
 }
 
+/// Whether the host may connect to a shared site at this address: a private IPv4 or any address that is not
+/// closed for the exit (public ones too), and in both cases not an address of this computer.
+/// Called at every connection.
+pub(crate) fn is_site_address(ip: IpAddr) -> bool {
+    site_address_unless_own(ip, is_own_address)
+}
+
+/// `is_site_address` with the own-address probe passed in, so a test can fake it.
+pub(crate) fn site_address_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) -> bool {
+    let ip = unwrapped(ip);
+    let private = matches!(ip, IpAddr::V4(v4) if is_private_v4(v4));
+    (private || !is_forbidden(ip)) && !is_own(ip)
+}
+
 /// A deliberately unowned address (TEST-NET-1): if binding to it succeeded, the kernel allows binding to addresses
 /// that the computer does not own (Linux `ip_nonlocal_bind`), and the bind probe can't be trusted.
 const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
@@ -168,6 +182,9 @@ mod link_tests;
 #[cfg(test)]
 #[path = "address_guard_shareable_tests.rs"]
 mod shareable_tests;
+#[cfg(test)]
+#[path = "address_guard_site_tests.rs"]
+mod site_tests;
 #[cfg(test)]
 #[path = "address_guard_tests.rs"]
 mod tests;

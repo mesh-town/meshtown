@@ -114,9 +114,10 @@ fn served_builder(
         .serve(svc::EXIT, crate::exit::exit_service(exit_cfg))
         .serve(
             svc::PORT,
-            crate::ports_sharing::port_service_counted(
+            crate::ports_sharing::port_service_with_sites(
                 wired.members.clone(),
                 serve.ports.clone(),
+                serve.sites.clone(),
                 serve.exit_traffic.clone(),
             ),
         )

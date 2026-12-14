@@ -19,7 +19,7 @@ use crate::members::access::view::AccessView;
 use crate::members::membership::{MemberContext, MemberEvent, Members};
 use crate::members::peer_names::PeerNames;
 use crate::node::output::say;
-use crate::ports_sharing::PublishedPortsTable;
+use crate::ports_sharing::{PublishedPortsTable, SitesTable};
 use crate::proxy::domains::DomainList;
 use crate::site_checks::reachability::CheckConfig;
 use crate::transport::peers_cache::PeersCache;
@@ -67,6 +67,7 @@ pub(super) struct Net {
     /// The `found` tap: a clone sits in `RunningNode.introduce`; the receiver is in `Inbound`.
     pub(super) found_tx: mpsc::Sender<PeerAddr>,
     pub(super) ports: PublishedPortsTable,
+    pub(super) sites: SitesTable,
     pub(super) peer_names: PeerNames,
 }
 
@@ -87,6 +88,7 @@ pub(super) struct ServeParts {
     pub(super) resolver: Arc<crate::site_checks::doh::Resolver>,
     pub(super) exit_hosts: Arc<HashMap<String, SocketAddr>>,
     pub(super) ports: PublishedPortsTable,
+    pub(super) sites: SitesTable,
     pub(super) exit_clients: Clients,
     pub(super) exit_traffic: ExitTraffic,
 }
@@ -173,6 +175,7 @@ fn serve_parts(cfg: &NodeConfig) -> Result<ServeParts> {
         cfg.settings.ports_published.clone(),
         cfg.settings.ports_devices.clone(),
     );
+    let sites = SitesTable::new(cfg.settings.ports_sites.clone());
     let exit_clients = Clients::default();
     let exit_traffic = ExitTraffic::with_path(cfg.exit_traffic_path.clone());
     Ok(ServeParts {
@@ -181,6 +184,7 @@ fn serve_parts(cfg: &NodeConfig) -> Result<ServeParts> {
         resolver,
         exit_hosts,
         ports,
+        sites,
         exit_clients,
         exit_traffic,
     })
@@ -217,6 +221,7 @@ fn assemble_net(
         stack: built.stack,
         found_tx,
         ports: serve.ports,
+        sites: serve.sites,
         peer_names: wired.peer_names,
     }
 }

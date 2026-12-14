@@ -40,7 +40,7 @@ pub(in crate::exit) const BUDGET: Budget = Budget {
 
 /// How many attempts were made and the last address tried.
 #[derive(Default)]
-struct Attempts {
+pub(crate) struct Attempts {
     count: usize,
     last: Option<SocketAddr>,
 }
@@ -209,7 +209,7 @@ where
 }
 
 /// Addresses one after another: an attempt takes `attempt` at most, the last one — all that is left until `deadline`.
-async fn connect_in_order<S, C, F>(
+pub(crate) async fn connect_in_order<S, C, F>(
     addrs: &[SocketAddr],
     deadline: Instant,
     attempt: Duration,

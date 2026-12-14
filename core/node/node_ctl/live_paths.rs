@@ -67,7 +67,7 @@ pub(super) fn apply_tunnel_apps(s: &Settings) {
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 19] = [
+const HANDLES: [(&str, Handle); 20] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
@@ -97,6 +97,9 @@ const HANDLES: [(&str, Handle); 19] = [
     }),
     ("ports.devices", |n, e| {
         n.set_ports_devices(e.net.ports_devices.clone())
+    }),
+    ("ports.sites", |n, e| {
+        n.set_ports_sites(e.net.ports_sites.clone())
     }),
     ("ports.opened", |n, e| {
         n.set_ports_opened(e.net.ports_opened.clone())

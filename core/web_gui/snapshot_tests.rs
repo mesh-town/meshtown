@@ -60,6 +60,7 @@ const DEFAULT_KEYS: &[&str] = &[
     "peers",
     "ports",
     "ports.network",
+    "ports.own_sites",
     "ports.published",
     "route",
     "route.exits",
@@ -187,7 +188,11 @@ const FILLED_KEYS: &[&str] = &[
     "ports.network[].proto",
     "ports.network[].published",
     "ports.network[].web_url",
+    "ports.own_sites",
     "ports.published",
+    "ports.own_sites[].name",
+    "ports.own_sites[].ports",
+    "ports.own_sites[].state",
     "ports.published[].device",
     "ports.published[].local",
     "ports.published[].name",
@@ -488,6 +493,11 @@ fn filled_ports() -> PortsInfo {
             device: None,
         }],
         network: vec![network],
+        own_sites: vec![OwnSite {
+            name: text("stand"),
+            ports: vec![443],
+            state: text("unknown"),
+        }],
     }
 }
 

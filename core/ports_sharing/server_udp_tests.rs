@@ -285,6 +285,11 @@ async fn setup(opts: Opts) -> Fixture {
             udp_lines: Arc::default(),
             traffic: Default::default(),
             dial_at: crate::ports_sharing::target::same_address,
+            ..PortServer::base(
+                Members::default(),
+                PublishedPortsTable::new(vec![]),
+                Default::default(),
+            )
         }),
     };
     let net = MemNet::new();
