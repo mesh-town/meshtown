@@ -423,6 +423,8 @@ The settings file holds the same data for each town:
   its own addresses, and `100.100.100.0/24`;
 - `ports.sites` is a list of `{name, ports, for}`: a host name that this node looks up for the members of the town, and
   1 to 16 TCP ports. Members see the name and the ports in the shared data. Names are unique in the list;
+- `ports.used_sites` is a list of `{node, name}`: a site name of another member that this node uses, and the member that
+  hosts it. A name is in one town only, and it has one host in the list;
 - `ports.opened` is a list of `{node, port, proto, local}`;
 - `proto` is `"tcp"` (the default when absent) or `"udp"`;
 - all lists hold up to 64 entries; a site name is not an IP address, `localhost`, `meshtown` or a name below them; `(proto, port)` is unique in `ports.published` and `ports.devices` together, `(proto, local)` is unique in
@@ -441,6 +443,32 @@ listening on `127.0.0.1:53`, and open it on another member as `127.0.0.1:2053`:
 
 On the other member, `dig @127.0.0.1 -p 2053 example.com` then goes through the network. See [CONFIG-FILE.md](CONFIG-FILE.md) and
 [WEB-API-config.md](WEB-API-config.md). There are no command-line flags for ports: use the page or the settings file.
+
+## Site names
+
+A member can share a site name: a host name that the member's computer looks up, with 1 to 16 TCP ports (`ports.sites`).
+The other members see the name and the ports. The host looks up the name itself, so the name can be a device or a
+service that only the host can reach.
+
+To use a name of another member, add `{node, name}` to `ports.used_sites`. `node` is the member that hosts the name. The
+list in a town holds one host for each name, and a name that another town of this node already uses gives 422.
+After that, a connection that this node makes to the name goes to the host, over the town of the name:
+
+- The node does not use an exit, a direct path or the system resolver for this name.
+- If any step fails (the host is offline, the host does not share the name with you, the name leads to a closed
+  address, a timeout), the connection is refused. The snapshot shows the reason of the last refusal in
+  `ports.network_sites[].last_error`.
+- The host connects only to addresses that the exit allows for a site, and never to its own addresses. At most 32
+  lookups run at one time on one host. A request over this limit is refused as "too many requests at one time".
+
+What cuts a connection:
+
+- If the host closes your access (it removes you from the list of the name, removes the name, or removes you from the
+  town), the host cuts the open connection at once.
+- If you remove a name from `ports.used_sites`, change its host, or leave the town, open connections stay open until
+  one side closes them. New connections follow the new list.
+- A town that is stopped keeps its list of used names. A connection to such a name is refused, and the list works again
+  when the town starts.
 
 ## Mesh Town page
 

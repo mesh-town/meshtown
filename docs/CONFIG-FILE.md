@@ -148,6 +148,7 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `ports.published` | no flag | `[]` (items `{port, proto, name, for}`, `proto` `"tcp"` by default, written only for UDP) | `settings.ports_published` (`core/config/config_file/net_settings.rs`) |
 | `ports.devices` | no flag | `[]` (items `{port, proto, name, address, for}`, `address` a private IPv4 with a port, `proto` as above; `(proto, port)` is unique across `ports.published` and `ports.devices`, the `ports.published` row wins) | `settings.ports_devices` (`core/config/config_file/net_settings.rs`) |
 | `ports.sites` | no flag | `[]` (items `{name, ports, for}`: `name` is a host name in lower case ASCII, `ports` are 1 to 16 TCP ports, `for` as above; names are unique; a name is not an IP address, `localhost`, `meshtown` or a name below them) | `settings.ports_sites` (`core/config/config_file/net_settings.rs`) |
+| `ports.used_sites` | no flag | `[]` (items `{node, name}`: `name` is a site name as in `ports.sites`, `node` is the full id of the host; names are unique; up to 64 entries; a bad entry drops the whole list) | `settings.ports_used_sites` (`core/config/config_file/net_settings.rs`) |
 | `ports.opened` | no flag | `[]` (items `{node, port, proto, local}`, `proto` as above) | `settings.ports_opened` (`core/config/config_file/net_settings.rs`) |
 | `web.enabled` | no flag | `true` | `core/web_gui` |
 | `web.port` | `--web-port` | 7777 | `core/web_gui` |
