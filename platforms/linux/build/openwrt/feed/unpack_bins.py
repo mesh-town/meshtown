@@ -17,7 +17,7 @@ def unpack(fetched: Path, out: Path, tag: str, strict: bool):
     version = tag[1:] if tag.startswith("v") else tag
     args = []
     for triple in feed_triples():
-        base = f"meshtown-cli-{version}-{triple}"
+        base = targets.archive_base(version, triple)
         archive = fetched / f"{base}.tar.gz"
         if not archive.is_file():
             if strict:

@@ -44,8 +44,34 @@ class Strict(unittest.TestCase):
                 done = run.when_unpacked("true")
                 # then
                 self.assertEqual(done.code, 1, done.out)
-                self.assertIn(f"::error::release {TAG} has no meshtown-cli-{VERSION}-{missing}.tar.gz", done.out)
+                self.assertIn(f"::error::release {TAG} has no {base_name(missing)}.tar.gz", done.out)
                 self.assertFalse(run.args_file.exists(), "a failed release must leave no argument file")
+
+
+class ArchiveNames(unittest.TestCase):
+    def test_x86_64_and_aarch64_take_the_router_archive_and_the_others_the_console_archive(self):
+        for triple, name in [
+            (X86_64, f"meshtown-router-{VERSION}-{X86_64}"),
+            (AARCH64, f"meshtown-router-{VERSION}-{AARCH64}"),
+            (ARMV7, f"meshtown-cli-{VERSION}-{ARMV7}"),
+            (MIPS, f"meshtown-cli-{VERSION}-{MIPS}"),
+            (MIPSEL, f"meshtown-cli-{VERSION}-{MIPSEL}"),
+        ]:
+            with self.subTest(triple=triple):
+                self.assertEqual(targets.archive_base(VERSION, triple), name)
+
+    def test_console_archive_alone_does_not_replace_the_router_archive(self):
+        cli_name = lambda triple: f"meshtown-cli-{VERSION}-{triple}"
+        for strict, code in (("true", 1), ("false", 0)):
+            with self.subTest(strict=strict):
+                # given
+                run = setup(self, IN_ORDER, names=cli_name)
+                # when
+                done = run.when_unpacked(strict)
+                # then
+                self.assertEqual(done.code, code, done.out)
+                level = "error" if strict == "true" else "warning"
+                self.assertIn(f"::{level}::release {TAG} has no meshtown-router-{VERSION}-{AARCH64}.tar.gz", done.out)
 
 
 class DryRun(unittest.TestCase):
@@ -56,7 +82,7 @@ class DryRun(unittest.TestCase):
         done = run.when_unpacked("false")
         # then
         self.assertEqual(done.code, 0, done.out)
-        self.assertIn(f"::warning::release {TAG} has no meshtown-cli-{VERSION}-{MIPS}.tar.gz; its labels are skipped", done.out)
+        self.assertIn(f"::warning::release {TAG} has no {base_name(MIPS)}.tar.gz; its labels are skipped", done.out)
         self.assertNotIn("::error::", done.out)
         self.assertEqual(run.args(), expected_args(run, [t for t in IN_ORDER if t != MIPS]))
         self.assertEqual(run.args().count("--bin"), 4)
@@ -131,14 +157,20 @@ class Run:
         return self.args_file.read_text().splitlines()
 
     def binary(self, triple):
-        return self.out / triple / f"meshtown-cli-{VERSION}-{triple}" / "meshtown-cli"
+        return self.out / triple / base_name(triple) / "meshtown-cli"
 
 
-def setup(test, triples, extra=()):
+def base_name(triple):
+    """Archive name the feed must take for a target: router archive for x86_64 and aarch64, console archive for the rest."""
+    kind = "router" if triple in (X86_64, AARCH64) else "cli"
+    return f"meshtown-{kind}-{VERSION}-{triple}"
+
+
+def setup(test, triples, extra=(), names=None):
     """A `fetched` directory with a release archive for each triple: <name>.tar.gz holding <name>/meshtown-cli."""
     run = Run(test, tmpdir(test))
     for triple in [*triples, *extra]:
-        base = f"meshtown-cli-{VERSION}-{triple}"
+        base = (names or base_name)(triple)
         content = f"binary of {triple}".encode()
         with tarfile.open(run.fetched / f"{base}.tar.gz", "w:gz") as tar:
             info = tarfile.TarInfo(f"{base}/meshtown-cli")

@@ -51,6 +51,43 @@ The Windows binary has no publisher signature. On the first start, Windows Smart
 
 Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` runs the node in a terminal until you press Ctrl+C. They share settings, so do not run both at the same time.
 
+## Linux node in the background, console only
+
+On a Linux computer without a graphical session, run `meshtown-cli` as a systemd user service. Use the console
+archive `meshtown-cli-linux-x86_64.tar.gz` or `meshtown-cli-linux-aarch64.tar.gz`; it has the VPN mode. Unpack it and put `meshtown-cli` in `~/.local/bin`.
+Create `~/.config/systemd/user/meshtown-cli.service`:
+
+```ini
+[Unit]
+Description=Mesh Town node
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/meshtown-cli run
+Environment=NO_COLOR=1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+Then run:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now meshtown-cli.service
+loginctl enable-linger "$USER"
+```
+
+The command `loginctl enable-linger` keeps the service running after you sign out and starts it at boot. Do not use
+this unit together with the [install script](#linux-install-script): both run the same node and share the settings.
+
+To turn on the VPN mode, run `meshtown-cli vpn on`. The first time, it installs the system service and asks for your
+password through `sudo`. To turn it off, run `meshtown-cli vpn off`. See [TUNNEL-MODE.md](TUNNEL-MODE.md). To remove the system service,
+run `sudo ~/.local/bin/meshtown-cli tunnel-service uninstall`. To remove the node service, run
+`systemctl --user disable --now meshtown-cli.service` and delete the unit file.
+
 ## Linux install script
 
 The script installs Mesh Town for one user. It needs no root. It sets up a systemd user service. Run it:
@@ -179,6 +216,8 @@ not open port 1080 on the WAN side (the router's internet side).
 in `MeshTown-macos-arm64-<version>.zip` and `MeshTown-macos-x86_64-<version>.zip`), Linux (x86_64 and aarch64, static
 builds, `.tar.gz`), Windows (x86_64, `.zip`), console-only builds for 32-bit ARM and MIPS Linux. It also holds
 `SHA256SUMS`. Every platform has a `meshtown-cli-…` archive without the tray; the other archives are the tray builds.
+The Linux x86_64 and aarch64 targets also have `meshtown-router-…` archives. They hold the console build without the VPN mode,
+for routers and the container image. Only the `meshtown-cli-…` archives of these two targets have the VPN mode among the console builds.
 Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`).
 
 The Mesh Town page tells you when a newer version is out.

@@ -1,6 +1,6 @@
 """Helpers shared by the container image builder tests (Python standard library only).
 
-release_archive   a release archive meshtown-cli-<ver>-<triple>.tar.gz holding a tiny ELF file
+release_archive   a release archive meshtown-router-<ver>-<triple>.tar.gz (arm64, amd64) or meshtown-cli-<ver>-<triple>.tar.gz holding a tiny ELF file
 fetched           a directory with such archives for several targets
 run_builder       runs build_image.py as a subprocess
 build             a fetched directory plus one builder run: Built(done, fetched, out)
@@ -66,9 +66,15 @@ def elf_bytes(machine, static=True):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def release_archive(directory, version, triple, machine=None, static=True, member="meshtown-cli", raw=None):
-    """directory/meshtown-cli-<ver>-<triple>.tar.gz with <name>/<member>; `raw` replaces the ELF file content."""
-    base = f"meshtown-cli-{version}-{triple}"
+def archive_base(version, triple, kind=None):
+    """Archive name the builder must read: the router archive for amd64 and arm64, the console archive for armv7."""
+    kind = kind or ("router" if triple in (X86_64, AARCH64) else "cli")
+    return f"meshtown-{kind}-{version}-{triple}"
+
+
+def release_archive(directory, version, triple, machine=None, static=True, member="meshtown-cli", raw=None, kind=None):
+    """directory/<archive_base>.tar.gz with <name>/<member>; `raw` replaces the ELF file content."""
+    base = archive_base(version, triple, kind)
     content = raw if raw is not None else elf_bytes(machine or targets.TRIPLE_MACHINE[triple], static)
     archive = Path(directory) / f"{base}.tar.gz"
     scratch = Path(tempfile.mkdtemp(prefix="imagetest-src-"))

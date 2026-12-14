@@ -1,7 +1,7 @@
 # Mesh Town for Linux
 
 Static (musl) builds of [Mesh Town](https://github.com/mesh-town/meshtown) for x86_64 and aarch64:
-`meshtown-linux-<arch>.tar.gz` (with the tray icon) and `meshtown-cli-linux-<arch>.tar.gz` (console only). The files
+`meshtown-linux-<arch>.tar.gz` (with the tray icon) and `meshtown-cli-linux-<arch>.tar.gz` (console only, with the VPN mode). The files
 without a version are the latest version (@VERSION@ at the last publication).
 
 Earlier versions are attached to the [releases](https://github.com/mesh-town/meshtown-dist/releases) of this repository.

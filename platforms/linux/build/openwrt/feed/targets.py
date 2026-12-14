@@ -29,6 +29,16 @@ LABELS = {
     "mipsel_24kc_24kf": MIPSEL,
 }
 
+# These targets ship a router build (no VPN mode) as its own release archive; the other targets have one console archive.
+ROUTER_ARCHIVE_TRIPLES = (X86_64, AARCH64)
+
+
+def archive_base(version: str, triple: str) -> str:
+    """Name (without .tar.gz) of the release archive that holds the router binary of a target."""
+    kind = "router" if triple in ROUTER_ARCHIVE_TRIPLES else "cli"
+    return f"meshtown-{kind}-{version}-{triple}"
+
+
 TRIPLE_MACHINE = {AARCH64: "aarch64", X86_64: "x86_64", ARMV7: "arm", MIPS: "mips", MIPSEL: "mipsel"}
 
 _E_MACHINE = {183: "aarch64", 40: "arm", 62: "x86_64"}
