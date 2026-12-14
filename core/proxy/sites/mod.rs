@@ -19,3 +19,5 @@ mod http_tests;
 mod refusal_tests;
 #[cfg(test)]
 mod rig_support;
+#[cfg(test)]
+mod socks_tests;

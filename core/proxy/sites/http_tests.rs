@@ -4,11 +4,10 @@
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpStream;
 
 use super::rig_support::{Host, Rig, STAND};
 use crate::config::config_file::NetSlotId;
-use crate::proxy::serve::dispatch;
 use crate::transport::net::facade::test_support::Probe;
 
 const GET: &[u8] = b"GET http://stand.example/ HTTP/1.1\r\nHost: stand.example\r\n\r\n";
@@ -17,14 +16,7 @@ const LONG: Duration = Duration::from_secs(3600);
 
 /// Sends `GET` through the HTTP face of the guest; returns the client end.
 async fn send_request(rig: &Rig) -> TcpStream {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    let (client, accepted) = tokio::join!(TcpStream::connect(addr), listener.accept());
-    let (mut client, accepted) = (client.unwrap(), accepted.unwrap().0);
-    let client_addr = client.local_addr().unwrap();
-    let deadline = tokio::time::Instant::now() + LONG;
-    let (cfg, nets) = (rig.main.cfg.clone(), rig.nets.clone());
-    crate::node::output::spawn(dispatch(accepted, Some(cfg), nets, client_addr, deadline));
+    let mut client = rig.client().await;
     client.write_all(GET).await.unwrap();
     client
 }

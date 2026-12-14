@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 
 use crate::config::config_file::NetSlotId;
 use crate::exit::PeerConnPool;
@@ -24,6 +24,7 @@ use crate::proxy::front::NetDirectory;
 use crate::proxy::open::open_request;
 use crate::proxy::path::{OpenRefused, OpenedUpstream};
 use crate::proxy::route::RouteCtx;
+use crate::proxy::serve::dispatch;
 use crate::proxy::socks5::Target;
 use crate::proxy::ProxyConfig;
 use crate::site_checks::doh::Resolver;
@@ -45,6 +46,9 @@ const EXIT_SEED: u8 = 3;
 const BYSTANDER: u8 = 4;
 /// A refusal or a connection takes this long at most; the clock may be paused, so it is longer than a dial.
 const LIMIT: Duration = Duration::from_secs(30);
+
+/// A connection of a client lives this long; the test clock may be paused, so a hang still ends the test.
+const SERVE_FOR: Duration = Duration::from_secs(3600);
 
 /// What the host of the names does.
 pub(super) enum Host {
@@ -189,6 +193,20 @@ impl Rig {
             })
             .collect();
         self.nets.set_used_sites(id, &list);
+    }
+
+    /// A client connection that `dispatch` serves with the main network of the guest, as the proxy listener does;
+    /// returns the client end.
+    pub(super) async fn client(&self) -> TcpStream {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (client, accepted) = tokio::join!(TcpStream::connect(addr), listener.accept());
+        let (client, accepted) = (client.unwrap(), accepted.unwrap().0);
+        let (cfg, nets) = (self.main.cfg.clone(), self.nets.clone());
+        let deadline = tokio::time::Instant::now() + SERVE_FOR;
+        let from = client.local_addr().unwrap();
+        crate::node::output::spawn(dispatch(accepted, Some(cfg), nets, from, deadline));
+        client
     }
 
     /// `open_request` of the main network for `name:port`.
