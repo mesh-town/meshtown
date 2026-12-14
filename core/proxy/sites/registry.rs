@@ -80,13 +80,17 @@ impl UsedSites {
         lists.left.insert(net.clone());
     }
 
-    /// Where the target goes, or `None` when no network uses the name. An address never matches.
+    /// Where the target goes, or `None` when no network uses the name. An address never matches. An empty
+    /// directory answers before the name is parsed: the datagram path asks for every datagram.
     pub(crate) fn hit(&self, target: &Target) -> Option<UsedHit> {
         let Target::Domain(raw) = target else {
             return None;
         };
-        let name = site_name(raw)?;
         let all = &self.0.read().unwrap_or_else(|e| e.into_inner()).rows;
+        if all.is_empty() {
+            return None;
+        }
+        let name = site_name(&without_empty_labels(raw))?;
         let found: Vec<(NetSlotId, PeerId)> = all
             .iter()
             .flat_map(|(net, rows)| rows.iter().map(move |row| (net, row)))
@@ -105,7 +109,6 @@ impl UsedSites {
     }
 
     /// Every used name of every network, ascending, without repeats.
-    #[cfg(test)]
     pub(crate) fn names(&self) -> Vec<String> {
         let all = &self.0.read().unwrap_or_else(|e| e.into_inner()).rows;
         let names: std::collections::BTreeSet<String> = all
@@ -130,6 +133,12 @@ impl UsedSites {
             row.last_error = error;
         }
     }
+}
+
+/// The name as DNS reads it: an empty label is skipped, so `stand..` and `.stand` ask for `stand`.
+fn without_empty_labels(raw: &str) -> String {
+    let labels: Vec<&str> = raw.split('.').filter(|label| !label.is_empty()).collect();
+    labels.join(".")
 }
 
 #[cfg(test)]

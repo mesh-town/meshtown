@@ -5,13 +5,14 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::config::config_file::NetSlotId;
-use crate::exit::PeerConnPool;
+use crate::exit::{PeerConnPool, EXIT_CODE_OK, EXIT_PROTOCOL_VERSION};
 use crate::members::membership::Members;
 use crate::node::node_state::announce_exit;
 use crate::ports_sharing::server::PortServer;
@@ -32,8 +33,8 @@ use crate::site_checks::http_min::HttpLimits;
 use crate::transport::net::facade::test_support::{pid, secret, Probe};
 use crate::transport::net::mem::MemSyncNet;
 use crate::transport::net::{
-    BoxFuture, MemNet, NetStack, NetStackBuilder, PeerConn, ServiceHandler, SyncBackend, SyncCtx,
-    EXIT, REPLICA_DOMAINS, REPLICA_NET,
+    BoxFuture, MemNet, NetStack, NetStackBuilder, PeerConn, ServiceHandler, StreamPair,
+    SyncBackend, SyncCtx, EXIT, REPLICA_DOMAINS, REPLICA_NET,
 };
 
 /// A name the guest overrides to an address of its own: the direct path counts a connection to it.
@@ -78,6 +79,40 @@ impl ServiceHandler for Counting {
     }
 }
 
+/// An exit that counts the streams, answers the request with OK and keeps what the client writes after it.
+pub(super) struct Recording {
+    hits: Arc<AtomicUsize>,
+    bytes: Arc<Mutex<Vec<u8>>>,
+}
+
+impl ServiceHandler for Recording {
+    fn handle(&self, conn: Arc<dyn PeerConn>) -> BoxFuture<'static, ()> {
+        let (hits, bytes) = (self.hits.clone(), self.bytes.clone());
+        Box::pin(async move {
+            while let Ok(pair) = conn.accept().await {
+                hits.fetch_add(1, Ordering::SeqCst);
+                let bytes = bytes.clone();
+                crate::node::output::spawn(record(pair, bytes));
+            }
+        })
+    }
+}
+
+/// Answers the request of one stream with OK, then keeps its bytes until the end of the stream.
+async fn record(mut pair: StreamPair, bytes: Arc<Mutex<Vec<u8>>>) -> Option<()> {
+    let mut head = [0u8; 2];
+    pair.recv.read_exact(&mut head).await.ok()?;
+    let mut tail = vec![0u8; usize::from(head[1]) + 2];
+    pair.recv.read_exact(&mut tail).await.ok()?;
+    let ok = [EXIT_PROTOCOL_VERSION, EXIT_CODE_OK];
+    pair.send.write_all(&ok).await.ok()?;
+    let mut chunk = [0u8; 4096];
+    loop {
+        let n = pair.recv.read(&mut chunk).await.ok().filter(|n| *n > 0)?;
+        bytes.lock().unwrap().extend_from_slice(&chunk[..n]);
+    }
+}
+
 /// A loopback listener that counts the connections it accepts.
 pub(super) struct Listener {
     pub(super) addr: SocketAddr,
@@ -109,16 +144,36 @@ pub(super) struct Others {
     pub(super) direct: Listener,
     pub(super) exit: Arc<AtomicUsize>,
     pub(super) bystander: Arc<AtomicUsize>,
+    /// What the client wrote to the exit after the request; set when the exit records (`Rig::start_recording`).
+    pub(super) exit_bytes: Option<Arc<Mutex<Vec<u8>>>>,
 }
 
 impl Others {
-    async fn new() -> Others {
+    async fn new(recording: bool) -> Others {
         Others {
             resolver: Listener::bind().await,
             direct: Listener::bind().await,
             exit: Arc::default(),
             bystander: Arc::default(),
+            exit_bytes: recording.then(Arc::default),
         }
+    }
+
+    /// The service of the exit: it counts, and it records when the rig asks.
+    fn exit_service(&self) -> Arc<dyn ServiceHandler> {
+        match &self.exit_bytes {
+            Some(bytes) => Arc::new(Recording {
+                hits: self.exit.clone(),
+                bytes: bytes.clone(),
+            }),
+            None => Arc::new(Counting(self.exit.clone())),
+        }
+    }
+
+    /// What the client wrote to the exit so far.
+    pub(super) fn exit_written(&self) -> Vec<u8> {
+        let bytes = self.exit_bytes.as_ref().expect("a recording exit");
+        bytes.lock().unwrap().clone()
     }
 
     /// The four counts: resolver, direct path, exit, other member. It lets the tasks of the listeners run first.
@@ -159,7 +214,16 @@ pub(super) struct Rig {
 
 impl Rig {
     pub(super) async fn start(host: Host) -> Rig {
-        let others = Others::new().await;
+        Rig::start_with(host, false).await
+    }
+
+    /// Like `start`, with an exit that answers OK and keeps what the client writes to it.
+    pub(super) async fn start_recording(host: Host) -> Rig {
+        Rig::start_with(host, true).await
+    }
+
+    async fn start_with(host: Host, recording: bool) -> Rig {
+        let others = Others::new(recording).await;
         let echo = tcp_echo().await;
         let main = build(host, &others, echo).await;
         let nets = NetDirectory::default();
@@ -233,7 +297,7 @@ async fn build(host: Host, others: &Others, echo: u16) -> Built {
     let guest = node(&net, 1, Probe::new());
     let members = Members::default();
     let mut stacks = vec![node(&net, HOST, handler)];
-    stacks.push(exit_stack(&net, others.exit.clone()));
+    stacks.push(exit_stack(&net, others.exit_service()));
     stacks.push(node(
         &net,
         BYSTANDER,
@@ -283,11 +347,11 @@ fn real_host(names: &[&str], io: crate::ports_sharing::sites::SiteIo) -> Arc<dyn
     })
 }
 
-/// An exit that counts the streams opened to it.
-fn exit_stack(net: &MemNet, hits: Arc<AtomicUsize>) -> NetStack {
+/// An exit that runs `service`.
+fn exit_stack(net: &MemNet, service: Arc<dyn ServiceHandler>) -> NetStack {
     NetStackBuilder::new(secret(EXIT_SEED))
         .transport(net.transport(&secret(EXIT_SEED)))
-        .serve(EXIT, Arc::new(Counting(hits)))
+        .serve(EXIT, service)
         .build()
         .expect("the exit was built")
 }

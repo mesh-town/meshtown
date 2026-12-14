@@ -8,8 +8,9 @@ use std::time::Duration;
 use tokio::io::AsyncReadExt;
 use tokio::net::{TcpStream, UdpSocket};
 
+use crate::proxy::front::NetDirectory;
 use crate::proxy::mesh::host::MeshHost;
-use crate::proxy::socks5::{encode_udp_reply, parse_udp_datagram, UdpHeaderError};
+use crate::proxy::socks5::{encode_udp_reply, parse_udp_datagram, Target, UdpHeaderError};
 
 use super::stats::{RelayStats, Shared};
 use super::upstream::{Closed, Delivery, UpstreamRx, UpstreamTx};
@@ -23,18 +24,19 @@ pub(crate) struct RelayLimits {
 }
 
 /// Runs the association to its end and returns what it did. The control connection is closed on return.
+/// A datagram to a name the guest uses never goes up: `nets` knows the names, and `pump_up` asks it for each datagram.
 pub(crate) async fn relay(
     control: TcpStream,
     udp: UdpSocket,
     client_ip: IpAddr,
-    tx: impl UpstreamTx,
-    rx: impl UpstreamRx,
+    (tx, rx): (impl UpstreamTx, impl UpstreamRx),
     stop: impl Future<Output = ()> + Send,
     limits: RelayLimits,
+    nets: NetDirectory,
 ) -> RelayStats {
     let shared = Shared::new();
     tokio::select! {
-        () = pump_up(&udp, client_ip, &shared, tx) => {}
+        () = pump_up(&udp, client_ip, &shared, &nets, tx) => {}
         () = pump_down(&udp, &shared, rx) => {}
         () = control_closed(control) => {}
         () = stop => {}
@@ -44,7 +46,13 @@ pub(crate) async fn relay(
 }
 
 /// Client socket to upstream.
-async fn pump_up(udp: &UdpSocket, client_ip: IpAddr, shared: &Shared, mut tx: impl UpstreamTx) {
+async fn pump_up(
+    udp: &UdpSocket,
+    client_ip: IpAddr,
+    shared: &Shared,
+    nets: &NetDirectory,
+    mut tx: impl UpstreamTx,
+) {
     let mut buf = vec![0u8; RECV_BUFFER];
     loop {
         let Ok((n, source)) = udp.recv_from(&mut buf).await else {
@@ -65,8 +73,7 @@ async fn pump_up(udp: &UdpSocket, client_ip: IpAddr, shared: &Shared, mut tx: im
                 continue;
             }
         };
-        if MeshHost::parse(&packet.target).is_some() {
-            // Mesh hosts are answered by the node over TCP only; a datagram never reaches an exit or DNS.
+        if is_tcp_only(&packet.target, nets) {
             shared.count(|s| s.unroutable += 1);
             continue;
         }
@@ -78,6 +85,13 @@ async fn pump_up(udp: &UdpSocket, client_ip: IpAddr, shared: &Shared, mut tx: im
             Err(Closed) => return,
         }
     }
+}
+
+/// Whether the name is answered over TCP only: a mesh host, or a name the guest uses. The check runs for every
+/// datagram, so a name that the guest starts to use changes an open association. A datagram of such a name
+/// never reaches an exit or DNS.
+fn is_tcp_only(target: &Target, nets: &NetDirectory) -> bool {
+    MeshHost::parse(target).is_some() || nets.used_site(target).is_some()
 }
 
 /// Whether the datagram comes from the client: its IP, and once a port is pinned, that port.

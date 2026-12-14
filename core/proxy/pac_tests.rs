@@ -106,7 +106,7 @@ mod route_line {
     fn script_keeps_direct_for_ordinary_sites_only() {
         // given: both lists in the script
         let proxy = addr("127.0.0.1:41234");
-        let script = pac_script(&pac_route_list(proxy, false), &pac_proxy_list(proxy));
+        let script = pac_script(&pac_route_list(proxy, false), &pac_proxy_list(proxy), &[]);
         // then: the route return has the tail, the mesh branch does not
         assert!(
             script.contains("return \"SOCKS5 127.0.0.1:41234; PROXY 127.0.0.1:41234; DIRECT\";")
@@ -140,7 +140,7 @@ mod pac_script {
         // given
         let route = "SOCKS5 127.0.0.1:1080; PROXY 127.0.0.1:1080";
         // when
-        let script = pac_script(route, route);
+        let script = pac_script(route, route, &[]);
         // then
         assert!(
             script.contains(&format!("return \"{route}\";")),
@@ -154,7 +154,7 @@ mod pac_script {
 
     #[test]
     fn defines_find_proxy_for_url() {
-        let script = pac_script("DIRECT", "DIRECT");
+        let script = pac_script("DIRECT", "DIRECT", &[]);
         assert!(
             script.contains("function FindProxyForURL(url, host)"),
             "script:\n{script}"
@@ -164,7 +164,7 @@ mod pac_script {
     #[test]
     fn never_resolves_names() {
         // given: the comment in the script header names these functions, so we look only at the code.
-        let code = code_without_comments(&pac_script("DIRECT", "DIRECT"));
+        let code = code_without_comments(&pac_script("DIRECT", "DIRECT", &[]));
         // then
         for call in ["dnsResolve", "isInNet", "myIpAddress", "isResolvable"] {
             assert!(!code.contains(call), "the script calls {call}:\n{code}");
@@ -173,7 +173,7 @@ mod pac_script {
 
     #[test]
     fn is_plain_es5() {
-        let code = code_without_comments(&pac_script("DIRECT", "DIRECT"));
+        let code = code_without_comments(&pac_script("DIRECT", "DIRECT", &[]));
         for syntax in ["const ", "let ", "=>", "`"] {
             assert!(
                 !code.contains(syntax),
@@ -184,7 +184,7 @@ mod pac_script {
 
     #[test]
     fn is_ascii_only() {
-        let script = pac_script("DIRECT", "DIRECT");
+        let script = pac_script("DIRECT", "DIRECT", &[]);
         assert!(
             script.is_ascii(),
             "without a charset the body is read as Latin-1:\n{script}"
@@ -193,7 +193,7 @@ mod pac_script {
 
     #[test]
     fn leaves_no_marker_for_route_or_mesh() {
-        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a");
+        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a", &[]);
         for marker in ["__MESH__", "__ROUTE__"] {
             assert!(
                 !script.contains(marker),
@@ -205,7 +205,7 @@ mod pac_script {
     #[test]
     fn puts_mesh_route_into_return_before_local_check_and_direct() {
         // given
-        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a");
+        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a", &[]);
         // then
         let mesh = position(&script, "return \"SOCKS5 a; PROXY a\"");
         assert!(
@@ -220,7 +220,7 @@ mod pac_script {
 
     #[test]
     fn bare_mesh_name_goes_to_mesh_route() {
-        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a");
+        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a", &[]);
         let branch = mesh_branch(&script);
         assert!(
             branch.contains("h == \"meshtown\""),
@@ -231,7 +231,7 @@ mod pac_script {
     #[test]
     fn name_under_mesh_suffix_with_trailing_dot_goes_to_mesh_route() {
         // `box.meshtown.` is normalised (lower case, trailing dots dropped) before the suffix check.
-        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a");
+        let script = pac_script("DIRECT", "SOCKS5 a; PROXY a", &[]);
         let branch = mesh_branch(&script);
         assert!(
             branch.contains("dnsDomainIs(h, \".meshtown\")"),
@@ -260,7 +260,7 @@ mod pac_reply {
         let (head, body) = split_reply(&pac_reply(script, false));
         // then
         let expected = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close",
+            "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close",
             script.len()
         );
         assert_eq!(head, expected);
@@ -282,7 +282,7 @@ mod pac_reply {
     #[test]
     fn head_keeps_length_and_drops_body() {
         // given
-        let script = pac_script(&pac_proxy_list(addr("127.0.0.1:1080")), "DIRECT");
+        let script = pac_script(&pac_proxy_list(addr("127.0.0.1:1080")), "DIRECT", &[]);
         let (get_head, _) = split_reply(&pac_reply(&script, false));
         // when
         let (head, body) = split_reply(&pac_reply(&script, true));
@@ -350,3 +350,6 @@ fn mesh_branch(script: &str) -> String {
     );
     branch.to_string()
 }
+
+#[path = "pac_sites_tests.rs"]
+mod sites;

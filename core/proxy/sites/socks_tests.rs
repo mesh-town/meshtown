@@ -13,7 +13,7 @@ use crate::transport::net::facade::test_support::within;
 const LOGINS: [bool; 2] = [false, true];
 
 /// The greeting of a client, with the login `direct` or without any login.
-async fn greet(client: &mut TcpStream, direct: bool) {
+pub(super) async fn greet(client: &mut TcpStream, direct: bool) {
     let (hello, answer): (Vec<u8>, &[u8]) = match direct {
         false => (vec![5, 1, 0], &[5, 0]),
         true => (

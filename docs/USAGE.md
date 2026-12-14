@@ -483,10 +483,19 @@ What cuts a connection:
 - A town that is stopped keeps its list of used names. A connection to such a name is refused, and the list works again
   when the town starts.
 
+Sites use TCP only:
+
+- A UDP datagram to a used name is dropped. This includes a datagram that a program sends through a SOCKS5 UDP
+  association, and a frame to the UDP gateway of the node. No exit, direct path or resolver sees the name. A browser that
+  tries HTTP/3 for the site then opens a TCP connection.
+- The PAC (`/proxy.pac`) sends a used name to the node's proxy, also a short name or a name under `.local`. The PAC
+  does not add a direct fallback for it, also when "Never open sites directly" is off. The name stays in the PAC while
+  its town is stopped.
+
 Limits:
 
-- A program that does not use the proxy or the VPN mode, a program that you excluded from the VPN mode, and a program
-  with its own DNS look up the name themselves.
+- A program that does not use the proxy or the VPN mode looks up the name itself. A program with its own DNS, and a
+  program that the VPN mode leaves out (you excluded it, or it is not on the list), do the same.
 - When the node is not running, the system and the tunnel service look up the name.
 - All nodes check a name from the common list of site checks themselves.
 - Connections that were open before you clicked "Use" stay open until a side closes them.

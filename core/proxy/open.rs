@@ -3,6 +3,7 @@
 //! What it does: takes the decision in a fixed order. A name the guest uses goes to its host and never
 //! leaves through the exit, directly or by DNS. Then a connection marked `direct` goes out from this node
 //! without route choice; a `.meshtown` host is answered by the node itself; any other target goes by the route.
+//! A connection to the UDP gateway of an exit gets the filter of the used names in front of its write half.
 //! What it does not do: it does not read the request and does not answer the client.
 
 use super::front::NetDirectory;
@@ -24,8 +25,12 @@ pub(crate) async fn open_request(
     if let Some(hit) = nets.used_site(target) {
         return open_used_site(nets, hit, port, tag).await;
     }
-    if direct {
-        return open_marked_direct(cfg, target, port, tag).await;
+    let opened = match direct {
+        true => open_marked_direct(cfg, target, port, tag).await,
+        false => super::mesh::open::open_target(cfg, nets, target, port, tag).await,
+    }?;
+    match crate::exit::is_gateway_target(&target.to_string(), port) {
+        true => Ok(opened.gated(nets, tag)),
+        false => Ok(opened),
     }
-    super::mesh::open::open_target(cfg, nets, target, port, tag).await
 }

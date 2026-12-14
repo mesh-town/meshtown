@@ -4,10 +4,15 @@
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::ports_sharing::sites::site_name;
+
 /// The PAC path on the proxy port.
 pub(super) const PAC_PATH: &str = "/proxy.pac";
-/// The script with the `__ROUTE__` and `__MESH__` markers in place of the route strings.
+/// The script with the `__ROUTE__` and `__MESH__` markers in place of the route strings, and the check for
+/// the names the guest uses between two marker lines.
 const PAC_TEMPLATE: &str = include_str!("pac.js");
+const USED_BEGIN: &str = "  //__USED_BEGIN__\n";
+const USED_END: &str = "  //__USED_END__\n";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct PacRequest {
@@ -56,17 +61,45 @@ pub fn pac_strict() -> bool {
     PAC_STRICT.load(Ordering::Relaxed)
 }
 
-/// The PAC script: `route` for ordinary hosts, `mesh` for mesh names (`meshtown`, `*.meshtown`).
-pub(super) fn pac_script(route: &str, mesh: &str) -> String {
-    PAC_TEMPLATE
+/// The PAC script: `route` for ordinary hosts, `mesh` for mesh names (`meshtown`, `*.meshtown`) and for the
+/// names the guest uses (`used`). With no name to list, the script has no check for them.
+pub(super) fn pac_script(route: &str, mesh: &str, used: &[String]) -> String {
+    place_used(PAC_TEMPLATE, &used_list(used))
         .replace("__MESH__", mesh)
         .replace("__ROUTE__", route)
+}
+
+/// The names in the form the script searches: one space between names. A name that `site_name` would change
+/// or refuse, or that has a character a script string cannot hold as it is, stays out.
+fn used_list(used: &[String]) -> String {
+    let fit = |name: &&String| {
+        let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "._-".contains(c);
+        site_name(name).as_deref() == Some(name.as_str()) && name.chars().all(plain)
+    };
+    let names: Vec<&str> = used.iter().filter(fit).map(String::as_str).collect();
+    names.join(" ")
+}
+
+/// The template with the check for used names filled in with `list`, or without the check when `list` is empty.
+/// The marker lines never stay.
+fn place_used(template: &str, list: &str) -> String {
+    let Some((head, rest)) = template.split_once(USED_BEGIN) else {
+        return template.to_string();
+    };
+    let Some((block, tail)) = rest.split_once(USED_END) else {
+        return template.to_string();
+    };
+    if list.is_empty() {
+        return format!("{head}{tail}");
+    }
+    let block = block.replace("__USED__", &format!(" {list} "));
+    format!("{head}{block}{tail}")
 }
 
 /// The whole reply; `HEAD` has no body, `Content-Length` is the same.
 pub(super) fn pac_reply(script: &str, head_only: bool) -> Vec<u8> {
     let mut out = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
         script.len()
     )
     .into_bytes();

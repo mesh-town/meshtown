@@ -8,6 +8,16 @@ function FindProxyForURL(url, host) {
   if (h == "meshtown" || dnsDomainIs(h, ".meshtown")) {
     return "__MESH__";
   }
+  //__USED_BEGIN__
+  // A site name the guest uses (a short name or a name under .local too) goes to the node's proxy only, with no
+  // DIRECT tail, also when strict mode is off: the browser must not try the name directly after a refusal.
+  // The list is one string: old engines have no Array.indexOf, and an object would match "constructor".
+  // DNS skips an empty label, so "x..local" and ".x.local" are read as "x.local" here.
+  var used = h.replace(/\.+/g, ".").replace(/^\./, "");
+  if ("__USED__".indexOf(" " + used + " ") >= 0) {
+    return "__MESH__";
+  }
+  //__USED_END__
   if (isLocalHost(h)) {
     return "DIRECT";
   }
