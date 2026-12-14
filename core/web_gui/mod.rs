@@ -39,6 +39,7 @@ mod snapshot_load;
 #[cfg(test)]
 pub(crate) mod test_host;
 mod token;
+mod used_elsewhere;
 
 #[doc(hidden)]
 pub use auth::iface_os::set_demo_ifaces;
@@ -62,6 +63,7 @@ pub use ring::LogRing;
 #[cfg(feature = "ui-from-disk")]
 pub use routes::set_ui_dir;
 pub use snapshot::*;
+pub use used_elsewhere::UsedElsewhere;
 
 use std::path::PathBuf;
 use std::sync::Arc;

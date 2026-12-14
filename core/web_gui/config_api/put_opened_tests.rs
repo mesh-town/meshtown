@@ -202,7 +202,9 @@ impl Fixture {
     /// A `PUT` of `config` at the current revision, with the locals the other networks of the node hold.
     fn when_put(&mut self, config: Value, taken: &[OpenedLocal]) -> (StatusCode, Value) {
         let body = put_body(self.state.file_report.rev, config);
-        let (resp, _) = self.state.put_keeping(&body, &self.node, None, taken);
+        let (resp, _) = self
+            .state
+            .put_keeping(&body, &self.node, None, (taken, &[]));
         body_json(resp)
     }
 

@@ -89,7 +89,6 @@ impl NetDirectory {
     }
 
     /// The used names of one network with the reason of the last refusal.
-    #[cfg(test)]
     pub(crate) fn used_rows(&self, id: &NetSlotId) -> Vec<crate::proxy::sites::registry::UsedRow> {
         self.used.rows(id)
     }

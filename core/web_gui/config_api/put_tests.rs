@@ -153,7 +153,7 @@ impl Fixture {
         let body = json!({"rev": rev, "config": config})
             .to_string()
             .into_bytes();
-        let (resp, pick) = self.state.put_keeping(&body, &self.node, None, &[]);
+        let (resp, pick) = self.state.put_keeping(&body, &self.node, None, (&[], &[]));
         (resp.status(), seen(pick))
     }
 

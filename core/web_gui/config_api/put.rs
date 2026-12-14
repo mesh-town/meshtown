@@ -16,10 +16,11 @@ use crate::web_gui::auth::iface_gate::judge;
 use crate::web_gui::auth::iface_os::current_view;
 use crate::web_gui::host_control::OpenedLocal;
 use crate::web_gui::http::{json_err, ConnInfo};
-use crate::web_gui::NodeControl;
+use crate::web_gui::{NodeControl, UsedElsewhere};
 
 use super::autostart::apply_autostart;
 use super::put_merge::{merge_with_config, parse_merged_settings, reject_unavailable_fields};
+use super::put_used::reject_used_elsewhere;
 use super::put_write::{write_new_settings, ProxyPick};
 use super::state::ConfigState;
 use super::support::{field_entry, get_path};
@@ -28,7 +29,7 @@ impl ConfigState {
     /// A write without a connection (self-lockout is not checked): needed by tests.
     #[cfg(test)]
     pub(crate) fn put(&mut self, body: &[u8], node: &dyn NodeControl) -> Response {
-        self.put_keeping(body, node, None, &[]).0
+        self.put_keeping(body, node, None, (&[], &[])).0
     }
 
     /// `put` with self-lockout protection: `conn` is the connection the request came through.
@@ -37,9 +38,9 @@ impl ConfigState {
         body: &[u8],
         node: &dyn NodeControl,
         conn: Option<ConnInfo>,
-        taken: &[OpenedLocal],
+        elsewhere: (&[OpenedLocal], &[UsedElsewhere]),
     ) -> (Response, Option<ProxyPick>) {
-        match self.put_checked(body, node, conn, taken) {
+        match self.put_checked(body, node, conn, elsewhere) {
             Ok(done) => done,
             Err(resp) => (resp, None),
         }
@@ -51,7 +52,7 @@ impl ConfigState {
         body: &[u8],
         node: &dyn NodeControl,
         conn: Option<ConnInfo>,
-        taken: &[OpenedLocal],
+        (taken, used): (&[OpenedLocal], &[UsedElsewhere]),
     ) -> Result<(Response, Option<ProxyPick>), Response> {
         if let Some(resp) = self.refuse_slot_without_network() {
             return Err(resp);
@@ -66,6 +67,7 @@ impl ConfigState {
         let new = parse_merged_settings(self, &merged)?;
         reject_web_lockout(self, &new, conn)?;
         reject_taken_locals(self, &new, taken)?;
+        reject_used_elsewhere(self, &new, used)?;
         reject_device_overlap(self, &new)?;
         apply_autostart(self, &merged)?;
         let reapply = reapplied_paths(&config_in);

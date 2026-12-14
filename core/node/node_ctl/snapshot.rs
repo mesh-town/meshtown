@@ -14,6 +14,7 @@ mod peers;
 mod ports;
 mod process;
 mod route_state;
+mod sites;
 
 pub(crate) use collect::{collect, Collected};
 pub(in crate::node::node_ctl) use collect::{
@@ -23,3 +24,4 @@ pub(crate) use doc_cache::DocCache;
 pub(in crate::node::node_ctl) use ports::overlay_web_urls;
 pub(crate) use process::link_status;
 pub(in crate::node::node_ctl) use process::{overlay_process, phase_status, ProcessFacts};
+pub(in crate::node::node_ctl) use sites::overlay_network_sites;

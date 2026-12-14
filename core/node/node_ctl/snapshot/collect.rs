@@ -12,6 +12,7 @@ use crate::config::config_file::{IfaceFilter, ListenAccess};
 use crate::members::access::report::{members_reply, vote_summary, VoteSummary};
 use crate::node::program_version;
 use crate::node::RunningNode;
+use crate::ports_sharing::sites::SiteView;
 use crate::ports_sharing::PortView;
 use crate::proxy::ProxyFace;
 use crate::site_checks::geoip;
@@ -25,6 +26,7 @@ use super::build::{build, socks_lan, Inputs};
 use super::doc_cache::DocCache;
 use super::exit_load::LoadInputs;
 use super::ports::build_ports;
+use super::sites::build_network_sites;
 use crate::clock::unix_secs;
 
 /// Addresses of this machine on the networks open to the proxy (empty with `localhost`).
@@ -118,7 +120,7 @@ pub(crate) async fn collect(
     };
 
     let mut collected = build(inputs);
-    collected.snap.ports = ports_of(node, &parts.port_views);
+    collected.snap.ports = ports_of(node, &parts.port_views, &parts.site_views);
     collected.partial = partial;
     collected
 }
@@ -145,7 +147,7 @@ fn exit_iface_of(node: &RunningNode) -> Option<(String, crate::iface_bind::Iface
 }
 
 /// The published ports with their live state on this node.
-fn ports_of(node: &RunningNode, port_views: &[PortView]) -> PortsInfo {
+fn ports_of(node: &RunningNode, port_views: &[PortView], site_views: &[SiteView]) -> PortsInfo {
     let mut info = build_ports(
         port_views,
         node.id,
@@ -158,6 +160,8 @@ fn ports_of(node: &RunningNode, port_views: &[PortView]) -> PortsInfo {
         row.device = node.ports.device_address(row.proto, row.port);
     }
     info.own_sites = own_sites_of(&node.sites);
+    let (names, online) = (node.members.names(), node.members.ids());
+    info.network_sites = build_network_sites(site_views, node.id, &names, &online);
     info
 }
 
@@ -268,3 +272,7 @@ mod admission_tests;
 #[cfg(test)]
 #[path = "collect_iface_tests.rs"]
 mod iface_tests;
+
+#[cfg(test)]
+#[path = "collect_sites_tests.rs"]
+mod sites_tests;

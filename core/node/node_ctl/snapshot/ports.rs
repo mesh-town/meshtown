@@ -146,6 +146,7 @@ pub(super) fn build_ports(
         published,
         network,
         own_sites: vec![],
+        network_sites: vec![],
     }
 }
 

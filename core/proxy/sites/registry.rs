@@ -116,7 +116,6 @@ impl UsedSites {
     }
 
     /// The rows of one network with their last refusal.
-    #[cfg(test)]
     pub(crate) fn rows(&self, net: &NetSlotId) -> Vec<UsedRow> {
         let all = &self.0.read().unwrap_or_else(|e| e.into_inner()).rows;
         all.get(net).cloned().unwrap_or_default()

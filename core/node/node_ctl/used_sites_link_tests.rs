@@ -8,6 +8,7 @@ use crate::config::config_file::{NetSlotId, ProcessSettings, Settings};
 use crate::members::network_key::NetworkKey;
 use crate::node::{start_node, NodeConfig, RunningNode};
 use crate::ports_sharing::sites::UsedSite;
+use crate::ports_sharing::PortReach;
 use crate::proxy::{ProxyFront, ProxySeat};
 use crate::transport::net::NodeSecret;
 use crate::web_gui::NodeControl;
@@ -115,4 +116,51 @@ async fn stopped_then_restarted_network_keeps_names() {
     // then: the name stayed the whole time
     assert_eq!(while_stopped, vec!["wiki.corp.example"]);
     assert_eq!(fx.names(), vec!["wiki.corp.example"]);
+}
+
+#[tokio::test]
+async fn snapshot_lists_a_used_name_that_has_no_record() {
+    // given: the settings use a name, and no node shares it
+    let fx = setup().await;
+    fx.ctl
+        .replace_effective_settings(&fx.settings_with(vec![used("wiki.corp.example", 1)]));
+    // when
+    let rows = fx.ctl.snapshot().ports.network_sites;
+    // then
+    assert_eq!(rows.len(), 1, "rows: {rows:?}");
+    let row = &rows[0];
+    assert_eq!(row.name, "wiki.corp.example");
+    assert_eq!(row.node, used("wiki.corp.example", 1).node.to_string());
+    assert_eq!((row.shared, row.used, row.last_error), (false, true, None));
+}
+
+#[tokio::test]
+async fn snapshot_carries_the_last_refusal_of_a_used_name() {
+    // given: a used name whose last connection was refused
+    let fx = setup().await;
+    let site = used("wiki.corp.example", 1);
+    fx.ctl
+        .replace_effective_settings(&fx.settings_with(vec![site.clone()]));
+    let net = NetSlotId::main();
+    fx.front
+        .nets()
+        .note_used(&net, &site.name, site.node, Some(PortReach::NotOpened));
+    // when
+    let rows = fx.ctl.snapshot().ports.network_sites;
+    // then
+    assert_eq!(rows[0].last_error, Some(PortReach::NotOpened));
+}
+
+#[tokio::test]
+async fn snapshot_of_a_running_node_lists_the_used_name_too() {
+    // given
+    let fx = setup().await;
+    fx.ctl.attach(&fx.node);
+    fx.ctl
+        .replace_effective_settings(&fx.settings_with(vec![used("wiki.corp.example", 1)]));
+    // when
+    let rows = fx.ctl.snapshot().ports.network_sites;
+    // then: the other node is not a member of this one
+    assert_eq!(rows.len(), 1, "rows: {rows:?}");
+    assert!(!rows[0].online);
 }

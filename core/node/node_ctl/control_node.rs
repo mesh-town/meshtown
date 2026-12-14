@@ -114,6 +114,7 @@ impl NodeCtl {
         }
         snap.node.status = fixed.unwrap_or_else(|| snapshot::link_status(&snap));
         self.overlay_web_urls(&mut snap);
+        self.overlay_network_sites(&mut snap, node.as_deref());
         snap.boot_id = boot_id;
         snap.node.uptime_sec = uptime;
         snap.node.start_error = start_error;
