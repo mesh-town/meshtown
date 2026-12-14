@@ -119,6 +119,17 @@ pub(crate) fn parse_body(body: &[u8]) -> Result<Frame> {
     })
 }
 
+/// The destination of a frame body, read without a copy of the data: `None` when the frame has no `DATA` flag.
+/// The destination is read as `parse_body` reads it, so a filter sees the name the exit sees.
+pub(crate) fn data_target(body: &[u8]) -> Result<Option<Target>> {
+    let mut rest = body;
+    let head = take(&mut rest, HEADER_LEN)?;
+    if head[0] & FLAG_DATA != FLAG_DATA {
+        return Ok(None);
+    }
+    parse_target(&mut rest).map(Some)
+}
+
 /// Reads one whole frame; an end of stream before the first byte is `UnexpectedEof`.
 pub(crate) async fn read_frame<R: AsyncRead + Unpin>(recv: &mut R) -> Result<Frame> {
     let mut len = [0u8; 2];

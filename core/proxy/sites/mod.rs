@@ -7,6 +7,7 @@
 //! Links: the host side — `crate::ports_sharing::sites`; the frame — `crate::ports_sharing::frame`.
 
 pub(crate) mod dial;
+pub(crate) mod gateway;
 pub(crate) mod registry;
 
 pub(crate) use dial::open_used_site;
