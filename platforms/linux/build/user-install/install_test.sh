@@ -110,10 +110,12 @@ test_arch_unknown() {
 
 test_bad_checksum() {
   cp "$dist/SHA256SUMS" "$tmp/sums.good"
-  sed 's/^./0/' "$tmp/sums.good" > "$dist/SHA256SUMS"
+  # The first digit always changes: a checksum can start with 0 already.
+  awk '{ print (substr($1, 1, 1) == "0" ? "1" : "0") substr($1, 2) "  " $2 }' "$tmp/sums.good" > "$dist/SHA256SUMS"
   run_install yes
   cp "$tmp/sums.good" "$dist/SHA256SUMS"
   [ "$code" = 1 ] || fail "bad checksum: code $code"
+  case "$out" in *"checksum mismatch"*) ;; *) fail "bad checksum: another reason: $out" ;; esac
   [ -z "$(ls -A "$home")" ] || fail "bad checksum: home is not empty"
 }
 
