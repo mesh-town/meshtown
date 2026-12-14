@@ -142,10 +142,30 @@ pub async fn dial_peer(
     req: PortRequest,
     deadline: Duration,
 ) -> Result<PortStream, PortDialError> {
+    dial_peer_frame(
+        stack,
+        pool,
+        members,
+        node,
+        &encode_port_request(req),
+        deadline,
+    )
+    .await
+}
+
+/// Like `dial_peer` for a request frame that is already encoded.
+pub(crate) async fn dial_peer_frame(
+    stack: &NetStack,
+    pool: &PeerConnPool,
+    members: &Members,
+    node: PeerId,
+    frame: &[u8],
+    deadline: Duration,
+) -> Result<PortStream, PortDialError> {
     if !members.is_member(node) {
         return Err(PortDialError::new(PortReach::Offline, "member is offline"));
     }
-    let reply = timeout(deadline, request_port_stream(stack, pool, node, req)).await;
+    let reply = timeout(deadline, request_frame_stream(stack, pool, node, frame)).await;
     match reply {
         Err(_) => Err(timed_out(deadline)),
         Ok(Err(e)) => Err(PortDialError::new(PortReach::Failed, e.to_string())),
@@ -175,9 +195,19 @@ async fn request_port_stream(
     node: PeerId,
     req: PortRequest,
 ) -> Result<(BoxSend, BoxRecv, u8)> {
+    request_frame_stream(stack, pool, node, &encode_port_request(req)).await
+}
+
+/// The same for a request frame that is already encoded.
+async fn request_frame_stream(
+    stack: &NetStack,
+    pool: &PeerConnPool,
+    node: PeerId,
+    frame: &[u8],
+) -> Result<(BoxSend, BoxRecv, u8)> {
     let crate::transport::net::StreamPair { mut send, mut recv } =
         pool.open_peer_stream(stack, node).await?;
-    send.write_all(&encode_port_request(req))
+    send.write_all(frame)
         .await
         .map_err(|e| anyhow!("request not sent: {e}"))?;
     let mut answer = [0u8; 2];

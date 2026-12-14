@@ -12,7 +12,7 @@ use super::front::NetDirectory;
 use super::http_head::{
     parse_head, status_reply, HttpProxyRequest, HttpRequestKind, MAX_HEAD_BYTES,
 };
-use super::mesh;
+use super::open::open_request;
 use super::outcome::{outcome_line, ProxyOutcome};
 use super::pac::{
     pac_proxy_list, pac_reply, pac_route_list, pac_script, pac_strict, PacRequest, PAC_PATH,
@@ -75,22 +75,22 @@ async fn forward(
     started: Instant,
 ) -> Result<()> {
     let target_text = request.target.to_string();
-    let outcome =
-        match mesh::open::open_target(cfg, nets, &request.target, request.port, "http").await {
-            Ok(opened) => {
-                stream.write_all(request.reply).await?;
-                let mut prefix = request.upstream_head;
-                prefix.extend_from_slice(&buf[request.head_len..]);
-                path::relay_bytes(opened, &cfg.route, stream, &prefix).await
-            }
-            Err(refused) => {
-                let code = if refused.timed_out { 504 } else { 502 };
-                stream
-                    .write_all(&status_reply(code, &refused.outcome.result))
-                    .await?;
-                refused.outcome
-            }
-        };
+    let opened = open_request(cfg, nets, &request.target, request.port, false, "http").await;
+    let outcome = match opened {
+        Ok(opened) => {
+            stream.write_all(request.reply).await?;
+            let mut prefix = request.upstream_head;
+            prefix.extend_from_slice(&buf[request.head_len..]);
+            path::relay_bytes(opened, &cfg.route, stream, &prefix).await
+        }
+        Err(refused) => {
+            let code = if refused.timed_out { 504 } else { 502 };
+            stream
+                .write_all(&status_reply(code, &refused.outcome.result))
+                .await?;
+            refused.outcome
+        }
+    };
     say(
         "http",
         outcome_line(&target_text, &outcome, started.elapsed().as_millis()),

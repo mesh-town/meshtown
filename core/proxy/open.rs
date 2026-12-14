@@ -1,0 +1,26 @@
+//! The one place where a proxy connection opens its target: SOCKS5 `CONNECT` and HTTP proxying both call it.
+//!
+//! What it does: takes the decision in a fixed order. A connection marked `direct` goes out from this node
+//! without route choice; a `.meshtown` host is answered by the node itself; any other target goes by the route.
+//! What it does not do: it does not read the request and does not answer the client.
+
+use super::front::NetDirectory;
+use super::path::{open_marked_direct, OpenRefused, OpenedUpstream};
+use super::serve::ProxyConfig;
+use super::socks5::Target;
+
+/// Opens `target:port` for a client. `direct` is the mark of the SOCKS5 login; HTTP always passes `false`.
+/// `tag` names the face in the journal.
+pub(crate) async fn open_request(
+    cfg: &ProxyConfig,
+    nets: &NetDirectory,
+    target: &Target,
+    port: u16,
+    direct: bool,
+    tag: &'static str,
+) -> Result<OpenedUpstream, OpenRefused> {
+    if direct {
+        return open_marked_direct(cfg, target, port, tag).await;
+    }
+    super::mesh::open::open_target(cfg, nets, target, port, tag).await
+}

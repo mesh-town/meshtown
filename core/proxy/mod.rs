@@ -8,7 +8,7 @@
 //! Links: frames — `crate::proxy::socks5`, path choice — `crate::proxy::route`, exit — `crate::exit`,
 //! addresses — `crate::site_checks::doh`; started by the node on start.
 //!
-//! Files: `front` — the one process-wide listener (`ProxyFront`), its published state (`ProxyFace`) and the choice of the serving network (`ProxySeat`); `admit` — client admission by address; `serve` — the listening socket and SOCKS5 serving; `assoc` — UDP ASSOCIATE; `path` — the shared path (direct or through
+//! Files: `front` — the one process-wide listener (`ProxyFront`), its published state (`ProxyFace`) and the choice of the serving network (`ProxySeat`); `admit` — client admission by address; `serve` — the listening socket and SOCKS5 serving; `assoc` — UDP ASSOCIATE; `open` — the one opening of a target; `path` — the shared path (direct or through
 //! a member); `http` and `http_head` — the HTTP face and head parsing; `pac` and `pac.js` — the proxy autoconfiguration file; `outcome` — the serving outcome for the log line; `get` — the `get` command
 //! (an HTTP client over our own SOCKS5); `console` — console commands.
 
@@ -34,6 +34,8 @@ pub(crate) mod http;
 pub(crate) mod http_head;
 #[cfg(feature = "net-hyper")]
 pub(crate) mod mesh;
+#[cfg(feature = "net-hyper")]
+pub(crate) mod open;
 #[cfg(feature = "net-hyper")]
 pub(crate) mod outcome;
 #[cfg(feature = "net-hyper")]
