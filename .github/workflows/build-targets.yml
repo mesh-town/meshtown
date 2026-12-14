@@ -163,7 +163,7 @@ jobs:
             fi
           }
           pack "meshtown-cli-${VERSION}-${TARGET}" "meshtown-cli$exe" "meshtown-cli$exe"
-          # Router archive: the build without the VPN mode, for the OpenWrt feed and the container image.
+          # Router archive: the build without the VPN mode, for the OpenWrt and Keenetic feeds and the container image.
           if [ -f stage/meshtown-router ]; then
             pack "meshtown-router-${VERSION}-${TARGET}" meshtown-router meshtown-cli
           fi
