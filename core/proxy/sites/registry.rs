@@ -109,7 +109,6 @@ impl UsedSites {
     }
 
     /// Every used name of every network, ascending, without repeats.
-    #[cfg(test)]
     pub(crate) fn names(&self) -> Vec<String> {
         let all = &self.0.read().unwrap_or_else(|e| e.into_inner()).rows;
         let names: std::collections::BTreeSet<String> = all

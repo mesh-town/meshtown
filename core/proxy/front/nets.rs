@@ -88,6 +88,11 @@ impl NetDirectory {
         self.used.hit(target)
     }
 
+    /// Every used name of every saved network, also of a stopped one: ascending, without repeats.
+    pub(crate) fn used_names(&self) -> Vec<String> {
+        self.used.names()
+    }
+
     /// The used names of one network with the reason of the last refusal.
     pub(crate) fn used_rows(&self, id: &NetSlotId) -> Vec<crate::proxy::sites::registry::UsedRow> {
         self.used.rows(id)
