@@ -500,6 +500,14 @@ Limits:
 - All nodes check a name from the common list of site checks themselves.
 - Connections that were open before you clicked "Use" stay open until a side closes them.
 - If the settings file of a town cannot be read, the node does not know the names of that town.
+- One bad entry in `ports.used_sites` drops the whole list of the town, and the names then open the usual way. The log and
+  the page name the bad entry. Correct it before you save other settings: the next save writes the list without the names.
+- A browser that was open when you clicked "Use" can keep the old PAC. If the site does not open, restart the browser.
+- In the VPN mode on Linux, a name under `.local` can stay with the local name search (mDNS) of the system and not reach
+  the node. Then use another name of the device, or open the site through the proxy of the node.
+- On Android, the "Private DNS" setting with a provider host name sends each name to that provider, and the node does not
+  see the name. The site then does not open, or opens at the address that the provider gives. Set "Private DNS" to
+  "Automatic" or "Off".
 - A computer in your local network, to which you opened your proxy, can also open the site. A `.meshtown` name works in
   the same way.
 
