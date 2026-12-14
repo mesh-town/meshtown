@@ -32,12 +32,13 @@ fn used_branch(script: &str) -> String {
 }
 
 /// What the script does with `host`: `true` when the check for used names answers with the proxy. The host
-/// is made lower case and loses its final dots first, as the script does.
+/// is made lower case and loses its empty labels first, as the script does.
 fn proxied(script: &str, host: &str) -> bool {
     let branch = used_branch(script);
     let list = branch.split('"').nth(1).expect("the list is a string");
     let h = host.to_lowercase();
-    list.contains(&format!(" {} ", h.trim_end_matches('.')))
+    let labels: Vec<&str> = h.split('.').filter(|label| !label.is_empty()).collect();
+    list.contains(&format!(" {} ", labels.join(".")))
 }
 
 #[test]
@@ -57,7 +58,7 @@ fn pac_sends_used_plain_and_local_names_to_proxy() {
     // and: the check stands before the local rules, the direct answer and the route of ordinary hosts
     let check = position(
         &script,
-        "if (\" stand x.local \".indexOf(\" \" + h + \" \") >= 0)",
+        "if (\" stand x.local \".indexOf(\" \" + used + \" \") >= 0)",
     );
     assert!(check < position(&script, "isLocalHost("), "{script}");
     assert!(check < position(&script, "return \"DIRECT\""), "{script}");
@@ -65,6 +66,21 @@ fn pac_sends_used_plain_and_local_names_to_proxy() {
         check < position(&script, &format!("return \"{ROUTE}\"")),
         "{script}"
     );
+}
+
+/// The script has no engine here, so the test holds the line that drops the empty labels.
+#[test]
+fn pac_drops_empty_labels_before_the_check() {
+    let script = script_for(&["stand", "x.local"]);
+
+    let line = r#"var used = h.replace(/\.+/g, ".").replace(/^\./, "");"#;
+    assert!(
+        position(&script, line) < position(&script, "if (\" "),
+        "{script}"
+    );
+    for host in ["x..local", ".x.local", ".stand", "stand.."] {
+        assert!(proxied(&script, host), "{host}");
+    }
 }
 
 #[test]
