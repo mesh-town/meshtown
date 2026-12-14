@@ -91,7 +91,7 @@ describe("the rows", () => {
     expect(siteStateText("ok")).toBe("the site answered");
     expect(siteStateText("no_answer")).toBe("the site did not answer");
     expect(siteStateText("unknown")).toBe("not checked yet");
-    expect(siteStateText("closed_address")).toBe("The name leads to an address that cannot be shared. Turn off VPN mode on this computer to share this site.");
+    expect(siteStateText("closed_address")).toBe("The name leads to an address that cannot be shared. If this computer uses VPN mode, turn it off.");
     expect(siteStateText("something_new")).toBe("not checked yet");
   });
 

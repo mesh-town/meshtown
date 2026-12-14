@@ -455,7 +455,7 @@ To share and to use a name, open the Mesh Town page, then "Towns", the town and 
 - "Sites I share": write the site name and 1 to 16 ports (each from 1 to 65535, separated by commas or spaces), choose who
   can open the site, and click "Share site". "Edit" changes the ports and the members. "Stop sharing" removes the name and
   closes the open connections at once. Each row shows the last check: "the site answered", "the site did not answer" or
-  "not checked yet". If the name leads to an address that cannot be shared, turn off the VPN mode on this computer.
+  "not checked yet". If the name leads to an address that cannot be shared and this computer uses the VPN mode, turn it off.
 - "Sites shared with you": one row for each name of another member. Click "Use" and read the question. After you
   agree, all programs that use Mesh Town on this device open the name through that member. "Use" replaces the record
   of the same name at another member. "Stop using" removes only the name of that member. If the member is offline, the

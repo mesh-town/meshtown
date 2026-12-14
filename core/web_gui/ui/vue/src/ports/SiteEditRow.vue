@@ -33,7 +33,7 @@ async function submit(): Promise<void> {
       <div class="port-edit">
         <h3>{{ sitesEditTitleText(name) }}</h3>
         <Field :label="SITES_PORTS_LABEL" :for-id="prefix + 'ports'">
-          <input :id="prefix + 'ports'" v-model="portsValue" type="text" class="input" autocomplete="off" inputmode="numeric" :data-site-edit-ports="name">
+          <input :id="prefix + 'ports'" v-model="portsValue" type="text" class="input" autocomplete="off" :data-site-edit-ports="name">
         </Field>
         <AudiencePicker v-model:mode="mode" v-model:selected="selected" :id-prefix="prefix" :candidates="candidates" />
         <p class="field-error-text" role="alert" :hidden="!error">{{ error }}</p>

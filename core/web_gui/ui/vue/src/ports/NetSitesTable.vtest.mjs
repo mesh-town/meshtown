@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { api, ApiError } from "../core/api.ts";
+import { applySnapshot } from "../testing/snapshot.mjs";
 import { baseConfig, baseState, mountSection, PEER2_FULL, PEER_FULL } from "../testing/section.mjs";
 import PortsSection from "./PortsSection.vue";
 
@@ -20,11 +21,19 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "userAgent");
 });
 
+const stateWith = (rows) => baseState({ ports: { published: [], network: [], own_sites: [], network_sites: rows } });
+
+// The next reply of the node: the same page with other rows.
+async function nextRows(rows) {
+  applySnapshot(mounted.store, { state: stateWith(rows) });
+  await flushPromises();
+}
+
 function mountNet(rows, used = []) {
   api.mockImplementation(async (_m, _p, body) => ({ config: body.config, rev: 2 }));
   mounted = mountSection(PortsSection, {
     props: { slot: "main" },
-    state: baseState({ ports: { published: [], network: [], own_sites: [], network_sites: rows } }),
+    state: stateWith(rows),
     config: baseConfig({ ports: { published: [], devices: [], sites: [], used_sites: used, opened: [] } }),
   });
   return mounted.wrapper;
@@ -114,6 +123,7 @@ describe("Use", () => {
     const put = api.mock.calls[0][2].config.ports;
     expect(put.used_sites).toEqual([{ node: PEER_FULL, name: DOCS }, { node: PEER_FULL, name: WIKI }]);
     expect(put.sites).toEqual([]);
+    await nextRows([site({ used: true })]);
     expect(rowOf(w).get("[data-site-note]").text()).toBe("If the browser does not open this site, restart the browser.");
   });
 
@@ -127,12 +137,23 @@ describe("Use", () => {
     expect(usedPut()).toEqual([{ node: PEER2_FULL, name: DOCS }, { node: PEER_FULL, name: WIKI }]);
   });
 
+  it("the note about the browser goes when another member replaces the row", async () => {
+    const w = mountNet([site()]);
+    await clickUse(w);
+    await answer("#member-confirm-yes");
+    await nextRows([site({ used: true })]);
+    expect(rowOf(w).find("[data-site-note]").exists()).toBe(true);
+    await nextRows([site(), site({ node: PEER2_FULL, node_name: "peer-two", used: true })]);
+    expect(rowOf(w).find("[data-site-note]").exists()).toBe(false);
+  });
+
   it("a refusal of the node stays at the row and the note does not appear", async () => {
     const w = mountNet([site()]);
     api.mockRejectedValue(new ApiError(422, "invalid", "invalid", { fields: [{ path: "ports.used_sites", message: "site \"wiki.corp.example\" is already used in network \"friends\"" }] }));
     await clickUse(w);
     await answer("#member-confirm-yes");
     expect(rowOf(w).get("[data-site-error]").text()).toBe("site \"wiki.corp.example\" is already used in network \"friends\"");
+    await nextRows([site({ used: true })]);
     expect(rowOf(w).find("[data-site-note]").exists()).toBe(false);
   });
 });

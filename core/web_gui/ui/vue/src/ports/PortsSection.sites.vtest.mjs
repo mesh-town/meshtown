@@ -65,7 +65,7 @@ describe("the card", () => {
     const cells = rowsOf(w).map((r) => r.get("td[data-label='Last check']").text());
     expect(cells).toEqual([
       "the site answered", "the site did not answer", "not checked yet",
-      "The name leads to an address that cannot be shared. Turn off VPN mode on this computer to share this site.", "not checked yet",
+      "The name leads to an address that cannot be shared. If this computer uses VPN mode, turn it off.", "not checked yet",
     ]);
   });
 

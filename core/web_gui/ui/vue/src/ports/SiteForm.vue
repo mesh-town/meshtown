@@ -36,7 +36,7 @@ async function add(): Promise<void> {
       <input id="site-add-name" v-model="nameValue" type="text" class="input" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false" :placeholder="SITES_NAME_PLACEHOLDER">
     </Field>
     <Field :label="SITES_PORTS_LABEL" for-id="site-add-ports">
-      <input id="site-add-ports" v-model="portsValue" type="text" class="input" autocomplete="off" inputmode="numeric">
+      <input id="site-add-ports" v-model="portsValue" type="text" class="input" autocomplete="off">
     </Field>
     <AudiencePicker v-model:mode="mode" v-model:selected="selected" id-prefix="site-add-" :candidates="candidates" />
     <div class="row-inline">

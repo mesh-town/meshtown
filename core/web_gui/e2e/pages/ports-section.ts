@@ -21,8 +21,9 @@ export class PortsSection {
     this.addButton = page.getByRole('button', { name: 'Share port', exact: true });
     this.addSource = page.getByRole('combobox', { name: 'Share from' });
     this.addDevice = page.getByRole('textbox', { name: 'Device address' });
-    this.audienceAll = page.getByRole('radio', { name: 'All members' });
-    this.audienceNodes = page.getByRole('radio', { name: 'Selected members' });
+    // The form "Share site" of the same page has an audience choice too, so the choice is taken by the id of the port form.
+    this.audienceAll = page.locator('#port-add-audience-all');
+    this.audienceNodes = page.locator('#port-add-audience-nodes');
     // Tables are told apart by their accessible name (`aria-label` on `<table>`).
     this.ownBody = page.getByRole('table', { name: 'Ports I share' });
     this.netRows = page
@@ -40,7 +41,7 @@ export class PortsSection {
 
   /** The node's checkbox in the "Selected members" list by node name (the label starts with the name). */
   audienceNode(name: string): Locator {
-    return this.page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+    return this.page.locator('#port-add-audience-list').getByRole('checkbox', { name: new RegExp(`^${name}`) });
   }
 
   localInput(row: Locator): Locator {

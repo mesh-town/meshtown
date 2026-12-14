@@ -30,7 +30,7 @@ export const SITES_STATE_TEXT: Record<string, string> = {
   ok: "the site answered",
   no_answer: "the site did not answer",
   unknown: SITES_STATE_UNKNOWN,
-  closed_address: "The name leads to an address that cannot be shared. Turn off VPN mode on this computer to share this site.",
+  closed_address: "The name leads to an address that cannot be shared. If this computer uses VPN mode, turn it off.",
 };
 
 export const SITES_USE = "Use";

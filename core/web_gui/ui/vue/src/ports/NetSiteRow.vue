@@ -8,7 +8,7 @@ import { PORTS_OFFLINE } from "./ports-texts.ts";
 import { SITES_COL_MEMBER, SITES_COL_PORTS, SITES_COL_SITE, SITES_GONE, SITES_NO_PORTS, SITES_STOP_USING, SITES_USE, SITES_USED_NOTE } from "./sites-texts.ts";
 
 // A row of "Sites shared with you". `town` is the warning of a name used in two towns ("" — none), `error` the refusal of the node,
-// `note` the text after "Use". A record that is gone (`shared` false) stays while the name is used, so the user can stop using it.
+// `note` the text after "Use", shown while the name is used. A record that is gone (`shared` false) stays while the name is used, so the user can stop using it.
 const props = defineProps<{ row: NetSite; busy: boolean; error: string; note: string; town: string }>();
 const emit = defineEmits<{ (e: "use"): void; (e: "stop"): void }>();
 const key = computed(() => netSiteKey(props.row));
@@ -23,7 +23,7 @@ const reason = computed(() => refusalText(props.row.last_error));
       <div v-if="gone" class="hint" data-site-gone>{{ SITES_GONE }}</div>
       <div v-if="row.used && !gone" class="hint" data-site-used-note>{{ SITES_USED_NOTE }}</div>
       <div v-if="town" class="field-error-text" data-site-two-towns>{{ town }}</div>
-      <div v-if="note" class="hint" data-site-note>{{ note }}</div>
+      <div v-if="note && row.used" class="hint" data-site-note>{{ note }}</div>
       <div v-if="reason" class="hint" data-site-reason>{{ reason }}</div>
       <div v-if="error" class="field-error-text" role="alert" data-site-error>{{ error }}</div>
     </td>
