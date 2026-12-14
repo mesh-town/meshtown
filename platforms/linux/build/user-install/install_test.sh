@@ -18,7 +18,7 @@ sha256_of() {
 # Tools the script needs, linked into a private PATH so that the real systemctl and uname stay out of it.
 tools="$tmp/tools"
 mkdir -p "$tools"
-for t in sh curl wget tar mktemp sha256sum shasum cp mv mkdir rm find head cut awk grep chmod dirname cat printf; do
+for t in sh curl wget tar gzip mktemp sha256sum shasum cp mv mkdir rm find head cut awk grep chmod dirname cat printf; do
   p="$(command -v "$t" 2> /dev/null || true)"
   case "$p" in /*) ln -s "$p" "$tools/$t" ;; esac
 done

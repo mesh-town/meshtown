@@ -1,6 +1,7 @@
 //! Network fingerprint and transitions: pure functions, no OS.
 
 use super::*;
+use crate::iface_bind::OWN_TUNNEL_V4;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 fn v4(a: u8, b: u8, c: u8, d: u8) -> IpAddr {
@@ -129,7 +130,7 @@ fn on_windows(physical: IpAddr, other: Seen) -> Option<NetEvent> {
 
 #[test]
 fn own_tunnel_on_windows_is_not_a_change() {
-    let own = (GUID.into(), vec![v4(10, 0, 0, 33)]);
+    let own = (GUID.into(), vec![OWN_TUNNEL_V4.into()]);
     assert_eq!(on_windows(v4(192, 168, 1, 5), own), None);
 }
 
@@ -145,13 +146,13 @@ fn other_vpn_on_windows_is_a_change() {
 
 #[test]
 fn tunnel_address_on_the_only_lan_is_a_network() {
-    let seen = [("Wi-Fi".to_string(), vec![v4(10, 0, 0, 33)])];
+    let seen = [("Wi-Fi".to_string(), vec![OWN_TUNNEL_V4.into()])];
     assert!(fingerprint_without_own(&seen, Some("Wi-Fi"), None, None).is_some());
 }
 
 #[test]
 fn moving_to_a_lan_with_tunnel_address_is_not_lost() {
-    let seen = [eth(v4(10, 0, 0, 33))];
+    let seen = [eth(OWN_TUNNEL_V4.into())];
     let got = event_after(&before(), &seen, "Ethernet");
     assert!(matches!(got, Some(NetEvent::Changed(_))), "{got:?}");
 }
@@ -159,7 +160,7 @@ fn moving_to_a_lan_with_tunnel_address_is_not_lost() {
 #[test]
 fn moving_to_a_lan_with_tunnel_address_on_windows_is_not_lost() {
     let prev = fp(vec![v4(192, 168, 1, 5)], Some("0.0.0.0"), None);
-    let seen = [(GUID.to_string(), vec![v4(10, 0, 0, 33)])];
+    let seen = [(GUID.to_string(), vec![OWN_TUNNEL_V4.into()])];
     let got = event_after(&prev, &seen, "0.0.0.0");
     assert!(matches!(got, Some(NetEvent::Changed(_))), "{got:?}");
 }
