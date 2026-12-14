@@ -9,6 +9,15 @@ pub(crate) struct VpnArgs {
 
 #[derive(clap::Subcommand)]
 pub(crate) enum VpnCmd {
+    /// Switch the VPN on. On Linux this installs the VPN service with sudo when it is not installed.
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn on")]
+    On,
+    /// Switch the VPN off
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn off")]
+    Off,
+    /// Show the state of the VPN
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn status [--json]")]
+    Status,
     /// Show and change the apps that the VPN sends through Mesh Town
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown vpn apps <COMMAND>")]
     Apps(AppsArgs),
