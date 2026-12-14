@@ -33,8 +33,8 @@ pub(super) fn fall_back_to_waiting(ctl: &NodeCtl, e: &anyhow::Error) {
     ctl.fall_back_to_no_network(reason);
 }
 
-/// Handles `Switch`: `relaunch.reload`, on success — the new settings into `settings`, a new cfg with the passed
-/// `identity` and `initial_peers = peers`, `ctl.replace_effective_settings`, the ring capacity. On error changes nothing.
+/// Handles `Switch`: `reload_and_replace`, on success — the new settings into `settings`, a new cfg with the passed
+/// `identity` and `initial_peers = peers`, the ring capacity. On error changes nothing.
 pub(super) fn apply_switch(
     key: &str,
     peers: Vec<PeerAddr>,
@@ -43,15 +43,31 @@ pub(super) fn apply_switch(
     ctl: &NodeCtl,
     relaunch: &Relaunch,
 ) -> Result<NodeConfig> {
-    let (s, mut cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
-    let key_changed = settings.net.network_key.as_deref() != Some(key);
+    let (s, mut cfg) = reload_and_replace(key, settings, ctl, relaunch)?;
     *settings = s;
-    forget_used_sites(settings, key_changed);
     cfg.identity = identity;
     cfg.initial_peers = peers;
-    ctl.replace_effective_settings(settings);
     crate::node::node_ctl::apply_log_capacity(settings);
     Ok(cfg)
+}
+
+/// Reads the file and gives its settings to the controller. The page can save the file and apply a change after the
+/// read: the text is then old, and it would take a used name away. In that case the file is read again.
+fn reload_and_replace(
+    key: &str,
+    settings: &Settings,
+    ctl: &NodeCtl,
+    relaunch: &Relaunch,
+) -> Result<(Settings, NodeConfig)> {
+    let key_changed = settings.net.network_key.as_deref() != Some(key);
+    loop {
+        let edits = ctl.live_edits();
+        let (mut s, cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
+        forget_used_sites(&mut s, key_changed);
+        if ctl.replace_unless_edited(&s, edits) {
+            return Ok((s, cfg));
+        }
+    }
 }
 
 /// The settings that `reload` keeps when the file cannot be read: the copy from the start of the cycle, with the

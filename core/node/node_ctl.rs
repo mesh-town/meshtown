@@ -11,7 +11,7 @@
 //! `control.rs` — the page actions (`impl web_gui::NodeControl`); `control_invites.rs` — the open-invite list and note edit; `invite_wait.rs` — waiting for
 //! a sign-in by invite; `task.rs` — the background snapshot collection;
 //! `live_paths.rs` — which settings paths take effect without a restart; `relaunch.rs` — rebuilding
-//! `NodeConfig` when the network changes; `restart.rs` — restart and the fall back to waiting after a failed start; `peer_addr.rs` — member address strings and their parsing;
+//! `NodeConfig` when the network changes; `restart.rs` — restart and the fall back to waiting after a failed start; `settings_swap.rs` — replacing the effective settings as a whole; `peer_addr.rs` — member address strings and their parsing;
 //! `snapshot.rs` — collecting `NodeSnapshot` from a running node.
 
 mod boot_stamp;
@@ -34,6 +34,7 @@ mod peer_addr;
 mod proxy_link;
 mod relaunch;
 mod restart;
+mod settings_swap;
 mod state;
 mod task;
 #[cfg(feature = "tunnel")]
