@@ -13,6 +13,7 @@ mod prepare;
 mod prepare_log;
 mod settings_file;
 mod slot_id;
+mod used;
 
 pub use aside::{set_aside_main, set_aside_slot};
 pub use fresh::{copy_shared_net, new_net_slot};
@@ -24,6 +25,7 @@ pub use list::{list_net_slots, NetSlotOnDisk};
 pub use prepare::prepare_net_slot;
 pub use settings_file::{LoadedSettings, MainFile, NetFile, SettingsFile};
 pub use slot_id::NetSlotId;
+pub use used::used_sites_of_slot;
 
 #[cfg(test)]
 #[path = "list_tests.rs"]

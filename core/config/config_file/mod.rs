@@ -74,8 +74,8 @@ pub use settings::{ListenAccess, Settings};
 pub use slot_store::{
     copy_shared_net, forget_invited_peers, keep, kept, kept_hashes, kept_invites_path_beside,
     list_net_slots, load_invited_peers, net_slot_path, new_net_slot, new_slot_id, prepare_net_slot,
-    prune, save_invited_peers, set_aside_main, set_aside_slot, KeptInvite, LoadedSettings,
-    MainFile, NetFile, NetSlotId, NetSlotOnDisk, SettingsFile,
+    prune, save_invited_peers, set_aside_main, set_aside_slot, used_sites_of_slot, KeptInvite,
+    LoadedSettings, MainFile, NetFile, NetSlotId, NetSlotOnDisk, SettingsFile,
 };
 pub use time::{iso_utc, stamp_utc, utc_parts};
 

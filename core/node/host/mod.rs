@@ -9,6 +9,7 @@
 //! - `notices` — what the page is told and must acknowledge (a deleted network);
 //! - `proxy_claim` — choosing the network whose exit the proxy uses;
 //! - `retire` — leaving a network: setting its folder or files aside;
+//! - `saved_lists` — reading the saved folders and listing their used site names before the main network starts;
 //! - `saved_slots` — starting the networks saved under `nets/`;
 //! - `slots` — the map of network slots the page and the signal reach the nodes through;
 //! - `signal` — the Ctrl-C/SIGTERM stop signal;
@@ -24,6 +25,7 @@ mod process;
 mod proxy_claim;
 mod retire;
 mod run;
+mod saved_lists;
 mod saved_slots;
 pub(crate) mod signal;
 mod slots;

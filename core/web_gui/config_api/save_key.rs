@@ -73,6 +73,7 @@ impl ConfigState {
         settings.net.ports_published.clear();
         settings.net.ports_devices.clear();
         settings.net.ports_sites.clear();
+        settings.net.ports_used_sites.clear();
         let written = match self.file.clone().filter(|_| !keep_file) {
             Some(file) => Some(write_dropped(self, file.as_ref(), &secret, &settings)?),
             None => None,
@@ -128,10 +129,12 @@ fn write_network_key(
 }
 
 /// Settings after a network change: the new key; `ports.published`, `ports.devices` and `ports.sites` are cleared unless
-/// the owner keeps the publications, `ports.opened` stays; `route.exits` is always cleared.
+/// the owner keeps the publications, `ports.opened` stays; `route.exits` and `ports.used_sites` are always cleared:
+/// the names of the old network mean nothing in the new one.
 fn switched_settings(base: &Settings, key: &str, keep_ports: bool) -> Settings {
     let mut settings = base.clone();
     settings.net.network_key = Some(key.to_string());
+    settings.net.ports_used_sites.clear();
     clear_published(&mut settings, keep_ports);
     clear_route_exits(&mut settings);
     settings
@@ -193,3 +196,7 @@ mod devices_tests;
 #[cfg(test)]
 #[path = "save_key_sites_tests.rs"]
 mod sites_tests;
+
+#[cfg(test)]
+#[path = "save_key_used_tests.rs"]
+mod used_tests;

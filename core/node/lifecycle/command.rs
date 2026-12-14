@@ -44,12 +44,22 @@ pub(super) fn apply_switch(
     relaunch: &Relaunch,
 ) -> Result<NodeConfig> {
     let (s, mut cfg) = relaunch.reload(key, settings)?;
+    let key_changed = settings.net.network_key.as_deref() != Some(key);
     *settings = s;
+    forget_used_sites(settings, key_changed);
     cfg.identity = identity;
     cfg.initial_peers = peers;
     ctl.replace_effective_settings(settings);
     crate::node::node_ctl::apply_log_capacity(settings);
     Ok(cfg)
+}
+
+/// A changed key means another network: its names do not carry over, also when the settings come from `prev`
+/// (no file, or a file that cannot be read) and nobody cleared them. The same key leaves them alone.
+fn forget_used_sites(settings: &mut Settings, key_changed: bool) {
+    if key_changed {
+        settings.net.ports_used_sites.clear();
+    }
 }
 
 /// After the stop: Stop → `Break(Stopped)`; LeaveNet → `Break(LeftNet)`; Switch → `apply_switch` with the old `cfg.identity`, on success `*cfg = new`,
@@ -93,6 +103,10 @@ mod devices_tests;
 #[path = "command_sites_tests.rs"]
 mod sites_tests;
 
+#[cfg(test)]
+#[path = "command_used_tests.rs"]
+mod used_tests;
+
 /// The node left its network: the old lists and the remembered node id are dropped, the new identity goes
 /// to the control object and the start settings copy; the node returns to waiting for a key.
 pub(super) fn forget_network(
@@ -106,6 +120,7 @@ pub(super) fn forget_network(
     settings.net.ports_published.clear();
     settings.net.ports_devices.clear();
     settings.net.ports_sites.clear();
+    settings.net.ports_used_sites.clear();
     ctl.replace_effective_settings(settings);
     ctl.mark_no_network();
     adopt_identity(ctl, relaunch, secret)

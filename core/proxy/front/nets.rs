@@ -78,6 +78,11 @@ impl NetDirectory {
         self.used.set(id, list);
     }
 
+    /// The network left the process: its list goes away and no later write of the old controller brings it back.
+    pub(crate) fn leave_used_sites(&self, id: &NetSlotId) {
+        self.used.leave(id);
+    }
+
     /// Where a requested name goes, or `None` when no network uses it.
     pub(crate) fn used_site(&self, target: &Target) -> Option<UsedHit> {
         self.used.hit(target)

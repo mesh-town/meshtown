@@ -225,8 +225,9 @@ impl Fixture {
     }
 
     fn when_started(&self) {
+        let read = self.slots.read_and_list_saved(Some(&self.main), NOW);
         self.slots
-            .start_saved_slots(&self.main, &self.relaunch, &self.sources, NOW);
+            .start_saved_slots(&self.main, &self.relaunch, &self.sources, read);
     }
 
     /// The log line that says the slot was not started; `None` — no such line.
@@ -355,7 +356,8 @@ mod without_a_settings_file {
             ConfigState::from_run(&main),
         );
         // when: the saved slots are started
-        slots.start_saved_slots(&main, &fx.relaunch, &fx.sources, NOW);
+        let read = slots.read_and_list_saved(Some(&main), NOW);
+        slots.start_saved_slots(&main, &fx.relaunch, &fx.sources, read);
         // then: no file, no extra slot, no `nets` folder anywhere near the test directory
         assert!(main.file.is_none());
         assert!(!has_saved_slots(Some(&main)));

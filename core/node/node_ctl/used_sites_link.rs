@@ -21,3 +21,7 @@ impl NodeCtl {
             .set_used_sites(id, &st.effective_settings.net.ports_used_sites);
     }
 }
+
+#[cfg(test)]
+#[path = "used_sites_link_tests.rs"]
+mod tests;

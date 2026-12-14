@@ -178,3 +178,22 @@ async fn site_in_a_network_other_than_the_proxy_one_is_dialed_there() {
     assert!(rig.main.calls.lookups().is_empty());
     rig.others.assert_untouched().await;
 }
+
+#[tokio::test]
+async fn stop_using_restores_usual_route() {
+    // given: a used name goes to its host
+    let rig = Rig::start(Host::Real).await;
+    let main = NetSlotId::main();
+    rig.use_names(&main, &[STAND]);
+    assert!(rig.open(STAND, 80, false).await.is_ok());
+    assert_eq!(rig.main.calls.lookups(), vec![STAND.to_string()]);
+
+    // when: the guest stops using the name, and the name is requested again
+    rig.use_names(&main, &[]);
+    let _ = rig.open(STAND, 80, false).await;
+
+    // then: the second request went to the exit and the host heard only the first
+    let [_, _, exit, _] = rig.others.counts().await;
+    assert!(exit > 0, "the usual route is the exit");
+    assert_eq!(rig.main.calls.lookups().len(), 1);
+}

@@ -74,7 +74,6 @@ impl UsedSites {
     }
 
     /// The network left the process: its list goes away at once and no later `set` brings it back.
-    #[cfg(test)]
     pub(crate) fn leave(&self, net: &NetSlotId) {
         let mut lists = self.0.write().unwrap_or_else(|e| e.into_inner());
         lists.rows.remove(net);
