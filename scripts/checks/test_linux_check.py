@@ -80,7 +80,8 @@ class LinuxCheckTestsStepTests(unittest.TestCase):
         line = self.shell_line()
         self.assertIn("--features net-hyper,tunnel --lib -- tunnel::service::linux", line)
         self.assertIn("tunnel::service::real", line)
-        self.assertIn("tunnel::dns tunnel::run", line)
+        self.assertIn("tunnel::dns tunnel::run commands::vpn", line)
+        self.assertIn("--features net-hyper,tunnel --test cli_vpn", line)
         self.assertLess(line.index("--features net-hyper --lib"), line.index("--features net-hyper,tunnel"))
 
     def test_empty_tunnel_filter_skips_only_the_tunnel_run(self):
