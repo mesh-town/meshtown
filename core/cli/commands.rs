@@ -60,6 +60,7 @@ pub(crate) async fn run_node_command(args: RunArgs, m: &ArgMatches) -> anyhow::R
         .map(crate::invite::parse)
         .transpose()?;
     let source = resolve_source(args.no_config, args.config.as_deref());
+    run_set::check_wish(&source, &overrides, vpn::check_session)?;
     let now = now_unix();
     let start = StartInput {
         domains: &args.initial_domains,

@@ -202,3 +202,57 @@ fn refused_check_writes_nothing() {
     assert!(file.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+fn doc(enabled: bool, mode: &str, apps: &[&str]) -> Value {
+    json!({"config": {"tunnel": {"enabled": enabled, "apps_mode": mode, "apps": apps}}})
+}
+
+#[test]
+fn list_edit_that_starts_vpn() {
+    let on_empty = doc(true, "selected", &[]);
+    let edit = |current: &Value, path: &str, value: &str| starts_vpn(current, &field(path, value));
+    assert!(edit(&on_empty, "tunnel.apps", r#"["x"]"#));
+    assert!(edit(&on_empty, "tunnel.apps_mode", "all"));
+    assert!(!edit(
+        &doc(false, "selected", &[]),
+        "tunnel.apps",
+        r#"["x"]"#
+    ));
+    assert!(!edit(
+        &doc(false, "selected", &[]),
+        "tunnel.apps_mode",
+        "all"
+    ));
+    assert!(!edit(
+        &doc(true, "selected", &["a"]),
+        "tunnel.apps",
+        r#"["a","b"]"#
+    ));
+    assert!(!edit(&doc(true, "all", &[]), "tunnel.apps", r#"["x"]"#));
+    assert!(!edit(&on_empty, "tunnel.apps", "[]"));
+    assert!(!edit(&on_empty, "probe.interval_sec", "20"));
+    assert!(!edit(&on_empty, "tunnel.enabled", "true"));
+}
+
+#[test]
+fn apps_add_that_starts_vpn_checks_session() {
+    let current = doc(true, "selected", &[]);
+    let set = field("tunnel.apps", r#"["x"]"#);
+    let put = |_: &Value| -> anyhow::Result<Value> { panic!("the write reached the node") };
+    let refused = live_put(&set, &current, || anyhow::bail!("ssh"), put);
+    assert_eq!(refused.unwrap_err().to_string(), "ssh");
+}
+
+#[test]
+fn list_edit_that_starts_nothing_skips_the_check() {
+    let current = doc(true, "selected", &["a"]);
+    let set = field("tunnel.apps", r#"["a","b"]"#);
+    let check = || -> anyhow::Result<()> { panic!("checked") };
+    let mut sent = None;
+    let reply = live_put(&set, &current, check, |patch| {
+        sent = Some(patch.clone());
+        Ok(json!({"saved": true}))
+    });
+    assert_eq!(reply.unwrap(), json!({"saved": true}));
+    assert_eq!(sent, Some(json!({"tunnel": {"apps": ["a", "b"]}})));
+}
