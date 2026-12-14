@@ -4,7 +4,7 @@
 import type { NetPort, OwnPort, PeerInfo, PortProto } from "../core/api-types.ts";
 import { netConfig, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
-import type { ConfigDocument, DevicePortConfig, OpenedPortConfig, PublishedPortConfig } from "../core/api-types.ts";
+import type { ConfigDocument, DevicePortConfig, OpenedPortConfig, PublishedPortConfig, SiteConfig, UsedSiteConfig } from "../core/api-types.ts";
 import {
   PORTS_ADD_ERROR_NO_NODES, PORTS_ADD_ERROR_RANGE, PORTS_AUDIENCE_ALL, PORTS_AUDIENCE_NOBODY, 
   PORTS_OFFLINE, PORTS_ONLINE, PORTS_STATUS_OK, PORTS_STATUS_REFUSED, PORTS_STATUS_UNKNOWN, portsAlreadyPublishedText,
@@ -13,15 +13,18 @@ import {
 import { portKey, protoOf } from "./ports-proto.ts";
 export { lastErrorText, portKey, protoOf } from "./ports-proto.ts";
 
-export type PortsConfigKey = "published" | "devices" | "opened";
+export type PortsConfigKey = "published" | "devices" | "opened" | "sites" | "used_sites";
 export interface PortsConfigLists {
   published: PublishedPortConfig[];
   devices: DevicePortConfig[];
   opened: OpenedPortConfig[];
+  sites: SiteConfig[];
+  used_sites: UsedSiteConfig[];
 }
 type PublishedAfterAdd = { list: PublishedPortConfig[]; error?: undefined } | { error: string; list?: undefined };
 
-export type AudienceMode = "all" | "nodes";
+// "none" — nothing chosen yet: the form of the sites starts so, a port starts with "all".
+export type AudienceMode = "all" | "nodes" | "none";
 export interface AudienceCandidate {
   idFull: string;
   label: string;
@@ -39,7 +42,7 @@ const DEVICE_STATUS_TEXT: Record<string, string> = { ok: PORTS_STATUS_DEVICE_OK,
 
 export const sameEntry = (port: number, proto: PortProto) => (p: { port: number; proto?: PortProto }) => p.port === port && protoOf(p) === proto;
 
-function inRange(port: number): boolean {
+export function inRange(port: number): boolean {
   return Number.isInteger(port) && port >= PORT_MIN && port <= PORT_MAX;
 }
 

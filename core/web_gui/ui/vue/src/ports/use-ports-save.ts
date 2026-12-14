@@ -20,8 +20,9 @@ export interface PortsSaver {
   saveStatus: Ref<ExitSaveStatus>;
   /** A save is in progress: the buttons are `disabled`. */
   saving: Ref<boolean>;
-  /** Writes `changes` to the network of the page; a refusal goes to `refusal` when the caller shows it elsewhere. */
-  save: (changes: ConfigChanges, refusal?: Ref<string>) => Promise<boolean>;
+  /** Writes `changes` to the network of the page; a refusal goes to `refusal` when the caller shows it elsewhere.
+   * The result goes to `status` (the shared `saveStatus` by default); `null` — the caller shows no status. */
+  save: (changes: ConfigChanges, refusal?: Ref<string>, status?: Ref<ExitSaveStatus> | null) => Promise<boolean>;
   /** Runs `job` when nothing else saves; busy — false, `job` does not run. The flag is also cleared on an exception. */
   exclusive: (job: () => Promise<boolean>) => Promise<boolean>;
   /** Polls the node state at once and once more when the snapshot has had time to update. */
@@ -49,14 +50,13 @@ export function usePortsSave(store: Store, slot: () => string, deps?: PortsDeps)
     setTimer(notifyState, SNAPSHOT_SETTLE_MS);
   }
 
-  // A refusal goes to the shared status, or to `refusal` when the caller shows it elsewhere.
-  async function doSave(changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> {
+  // A refusal goes to `refusal` when the caller shows it elsewhere; the rest goes to `status`.
+  async function doSave(changes: ConfigChanges, refusal?: Ref<string>, status: Ref<ExitSaveStatus> | null = saveStatus): Promise<boolean> {
     const net = slot();
     const res = net === "main" ? await saveConfigFields(store, changes, deps) : await saveSlotFields(store, net, changes, deps);
-    if (!res.ok && refusal) refusal.value = fieldErrorText(res.error, changes);
-    else saveStatus.value = res.ok
-      ? { text: CORE_SAVED, cls: "saved" }
-      : { text: fieldErrorText(res.error, changes), cls: "field-error-text" };
+    const text = res.ok ? CORE_SAVED : fieldErrorText(res.error, changes);
+    if (!res.ok && refusal) refusal.value = text;
+    else if (status) status.value = { text, cls: res.ok ? "saved" : "field-error-text" };
     // The rows of "My published ports" and "Town ports" come from the state: we ask the bridge to poll at once and once more a bit later.
     if (res.ok) refreshState();
     return res.ok;
@@ -72,7 +72,7 @@ export function usePortsSave(store: Store, slot: () => string, deps?: PortsDeps)
     }
   }
 
-  const save = (changes: ConfigChanges, refusal?: Ref<string>): Promise<boolean> => exclusive(() => doSave(changes, refusal));
+  const save = (changes: ConfigChanges, refusal?: Ref<string>, status?: Ref<ExitSaveStatus> | null): Promise<boolean> => exclusive(() => doSave(changes, refusal, status));
 
   return { saveStatus, saving, save, exclusive, refreshState };
 }
