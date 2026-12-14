@@ -43,7 +43,7 @@ pub(super) fn apply_switch(
     ctl: &NodeCtl,
     relaunch: &Relaunch,
 ) -> Result<NodeConfig> {
-    let (s, mut cfg) = relaunch.reload(key, settings)?;
+    let (s, mut cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
     let key_changed = settings.net.network_key.as_deref() != Some(key);
     *settings = s;
     forget_used_sites(settings, key_changed);
@@ -52,6 +52,14 @@ pub(super) fn apply_switch(
     ctl.replace_effective_settings(settings);
     crate::node::node_ctl::apply_log_capacity(settings);
     Ok(cfg)
+}
+
+/// The settings that `reload` keeps when the file cannot be read: the copy from the start of the cycle, with the
+/// used names of the controller. The page may have enabled a name since, and the copy does not know it.
+fn previous_with_live_names(settings: &Settings, ctl: &NodeCtl) -> Settings {
+    let mut previous = settings.clone();
+    previous.net.ports_used_sites = ctl.used_sites_now();
+    previous
 }
 
 /// A changed key means another network: its names do not carry over, also when the settings come from `prev`

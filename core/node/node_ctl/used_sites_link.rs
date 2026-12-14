@@ -8,6 +8,7 @@ use super::snapshot;
 use super::state::NodeCtl;
 use super::state::NodeCtlState;
 use crate::node::RunningNode;
+use crate::ports_sharing::sites::UsedSite;
 use crate::web_gui::NodeSnapshot;
 
 impl NodeCtl {
@@ -23,6 +24,14 @@ impl NodeCtl {
         front
             .nets()
             .set_used_sites(id, &st.effective_settings.net.ports_used_sites);
+    }
+
+    /// The names the controller holds now, with the ones enabled since the node started. A restart that cannot
+    /// read the settings file keeps them.
+    pub(crate) fn used_sites_now(&self) -> Vec<UsedSite> {
+        let st = self.ctl_shared.ctl_state.lock();
+        let st = st.unwrap_or_else(|e| e.into_inner());
+        st.effective_settings.net.ports_used_sites.clone()
     }
 
     /// Marks the used names in `ports.network_sites` and adds the used names that have no record. Without a seat
