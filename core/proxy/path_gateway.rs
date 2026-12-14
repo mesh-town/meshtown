@@ -14,12 +14,15 @@ use crate::exit::{Clients, ExitConfig, ExitLimits, ExitTraffic};
 use crate::iface_bind::OutIface;
 use crate::members::membership::Members;
 use crate::node::output::say;
+use crate::proxy::front::NetDirectory;
 use crate::proxy::serve::ProxyConfig;
+use crate::proxy::sites::gateway_send::gate_send;
 use crate::proxy::socks5;
 use crate::site_checks::doh::Resolver;
 use crate::transport::net::{BoxRecv, BoxSend, PeerId};
 
 use super::super::outcome::{outcome_line, ProxyOutcome};
+use super::{OpenedUpstream, Upstream};
 
 #[path = "path_gateway_tally.rs"]
 mod tally;
@@ -27,6 +30,37 @@ mod tally;
 #[cfg(test)]
 #[path = "path_gateway_tests.rs"]
 mod tests;
+
+impl OpenedUpstream {
+    /// The same connection with the filter of the guest's used names in front of its write half: a gateway frame
+    /// to a used name is dropped there. A plain TCP connection becomes a stream, so that the filter has a place.
+    pub(crate) fn gated(self, nets: &NetDirectory, tag: &'static str) -> OpenedUpstream {
+        let gate = |send: BoxSend| gate_send(send, nets.clone(), tag);
+        let upstream = match self.upstream {
+            Upstream::Tcp(tcp) => {
+                let (recv, send) = split(tcp);
+                let (send, recv): (BoxSend, BoxRecv) = (Box::new(send), Box::new(recv));
+                Upstream::Stream {
+                    send: gate(send),
+                    recv,
+                }
+            }
+            Upstream::Exit { peer, send, recv } => Upstream::Exit {
+                peer,
+                send: gate(send),
+                recv,
+            },
+            Upstream::Stream { send, recv } => Upstream::Stream {
+                send: gate(send),
+                recv,
+            },
+        };
+        OpenedUpstream {
+            route_label: self.route_label,
+            upstream,
+        }
+    }
+}
 
 /// The gateway settings of this node's own direct traffic: the resolver, the interface of the direct route and the
 /// internal network list of the node (the same list as the exit of the node),
