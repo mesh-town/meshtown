@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::config::config_file::{MainFile, NetFile, NetSlotId, ProcessSettings, SettingsFile};
+use crate::config::config_file::{
+    LoadedSettings, MainFile, NetFile, NetSlotId, ProcessSettings, SaveError, SettingsFile,
+};
 use crate::members::network_key::NetworkKey;
 use crate::ports_sharing::sites::UsedSite;
 use crate::proxy::socks5::Target;
@@ -216,5 +218,75 @@ async fn key_change_with_an_unreadable_file_drops_the_names_used_since_the_start
     run.restart(2, Arc::new(MainFile(unreadable_file("other"))));
     // then: no name is left anywhere
     assert_eq!(run.holders(), (false, 0, 0));
+    run.front.close().await;
+}
+
+/// A settings file in memory. Right after its first read, and before the caller gets the text, the page saves
+/// the used name: the file changes and the controller applies it.
+struct SavedDuringTheRead {
+    ctl: Arc<NodeCtl>,
+    disk: std::sync::Mutex<Settings>,
+    reads: std::sync::atomic::AtomicUsize,
+}
+
+impl SettingsFile for SavedDuringTheRead {
+    fn path(&self) -> &std::path::Path {
+        std::path::Path::new("config.json")
+    }
+
+    fn reload(&self, _prev: &Settings) -> Result<Settings, String> {
+        let read = self.disk.lock().unwrap().clone();
+        if self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+            let saved = settings_using_a_name();
+            *self.disk.lock().unwrap() = saved.clone();
+            self.ctl.apply_config(&saved, &["ports.used_sites"]);
+        }
+        Ok(read)
+    }
+
+    fn load(&self, _base: &Settings) -> LoadedSettings {
+        unreachable!("a restart only reads the file again")
+    }
+
+    fn save(
+        &self,
+        _expected_rev: Option<u64>,
+        _now_unix: u64,
+        _secret: &NodeSecret,
+        _s: &Settings,
+    ) -> Result<u64, SaveError> {
+        unreachable!("a restart does not write the file")
+    }
+
+    fn save_with_floor(
+        &self,
+        _expected_rev: Option<u64>,
+        _rev_floor: u64,
+        _now_unix: u64,
+        _secret: &NodeSecret,
+        _s: &Settings,
+    ) -> Result<u64, SaveError> {
+        unreachable!("a restart does not write the file")
+    }
+}
+
+#[tokio::test]
+async fn name_saved_while_a_restart_reads_the_file_stays() {
+    // given: no name is used; the page enables one in the middle of the restart
+    let mut run = started_without_names().await;
+    let mut none = settings_using_a_name();
+    none.net.ports_used_sites.clear();
+    run.ctl.apply_config(&none, &["ports.used_sites"]);
+    assert_eq!(run.holders(), (false, 0, 0));
+    let file = Arc::new(SavedDuringTheRead {
+        ctl: run.ctl.clone(),
+        disk: std::sync::Mutex::new(none),
+        reads: Default::default(),
+    });
+    // when: the node restarts with the same key
+    run.restart(1, file.clone());
+    // then: the old text does not replace the saved name; the file was read once more
+    assert_eq!(run.holders(), (true, 1, 1));
+    assert_eq!(file.reads.load(std::sync::atomic::Ordering::SeqCst), 2);
     run.front.close().await;
 }

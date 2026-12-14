@@ -56,7 +56,7 @@ pub(super) fn write_new_settings(
 
     match perform_write(state, file, &loaded, rev_in, &new) {
         Ok(new_rev) => finish_successful_write(state, node, new, new_rev, (changed, reapply)),
-        Err(SaveError::StaleRev(_)) => (respond_to_stale_write(state, file), None),
+        Err(SaveError::StaleRev(_)) => (respond_to_stale_write(state, file, node), None),
         Err(SaveError::Io(t)) => (state.config_write_failed(&t), None),
     }
 }
@@ -119,16 +119,40 @@ fn finish_successful_write(
     (resp, pick)
 }
 
-fn respond_to_stale_write(state: &mut ConfigState, file: &dyn SettingsFile) -> Response {
+fn respond_to_stale_write(
+    state: &mut ConfigState,
+    file: &dyn SettingsFile,
+    node: &dyn NodeControl,
+) -> Response {
     match stale_outcome(file.load(&state.file_settings)) {
-        StaleOutcome::Conflict { rev, settings } => {
-            state.file_settings = settings;
-            state.file_report.rev = rev;
-            state.stale_rev_response(rev)
-        }
+        StaleOutcome::Conflict { rev, settings } => answer_conflict(state, rev, settings, node),
         StaleOutcome::Failed => state
             .config_write_failed("the settings file changed during the write and can't be read"),
     }
+}
+
+/// The file holds other used names than the state. The page shows them from now on, so they go to the node at
+/// once: a later save sees no difference and would not apply them. An empty list does not count: one bad record
+/// in the file also reads as an empty list, and the names would go to the exit.
+pub(super) fn brings_used_names(known: &Settings, on_disk: &Settings) -> bool {
+    let found = &on_disk.net.ports_used_sites;
+    !found.is_empty() && *found != known.net.ports_used_sites
+}
+
+/// Takes the settings found on disk into the state and answers 409.
+pub(super) fn answer_conflict(
+    state: &mut ConfigState,
+    rev: u64,
+    settings: Settings,
+    node: &dyn NodeControl,
+) -> Response {
+    let publish = brings_used_names(&state.file_settings, &settings);
+    state.file_settings = settings;
+    state.file_report.rev = rev;
+    if publish {
+        node.apply_config(&state.file_settings, &["ports.used_sites"]);
+    }
+    state.stale_rev_response(rev)
 }
 
 /// The outcome of `stale_outcome(file.load(..))` after `SaveError::StaleRev` — a separate pure

@@ -11,6 +11,7 @@ use crate::config::config_file::{
     self, CliOverrides, ConfigSource, LoadedSettings, MainFile, PathRule, SaveError, Settings,
     SettingsFile,
 };
+use crate::ports_sharing::sites::UsedSite;
 use crate::transport::net::NodeSecret;
 use crate::web_gui::{ActionError, LogPage, NodeControl, NodeSnapshot};
 
@@ -159,8 +160,13 @@ impl Fixture {
 
     /// The next save through the state's file is preceded by a write of someone else.
     fn race_with_a_foreign_write(&mut self) {
+        self.race_with_a_write_of(Vec::new());
+    }
+
+    /// The same, and the foreign write leaves `used_sites` in the file.
+    fn race_with_a_write_of(&mut self, used_sites: Vec<UsedSite>) {
         let path = self.dir.join("config.json");
-        self.state.file = Some(Arc::new(RacingFile::new(path)));
+        self.state.file = Some(Arc::new(RacingFile::new(path, used_sites)));
     }
 }
 
@@ -196,20 +202,23 @@ fn temp_dir() -> PathBuf {
 struct RacingFile {
     inner: MainFile,
     armed: Mutex<bool>,
+    used_sites: Vec<UsedSite>,
 }
 
 impl RacingFile {
-    fn new(path: PathBuf) -> Self {
+    fn new(path: PathBuf, used_sites: Vec<UsedSite>) -> Self {
         RacingFile {
             inner: MainFile(path),
             armed: Mutex::new(true),
+            used_sites,
         }
     }
 
     fn foreign_write(&self, now_unix: u64, secret: &NodeSecret, base: &Settings) {
-        let LoadedSettings::Parsed { rev, settings } = self.inner.load(base) else {
+        let LoadedSettings::Parsed { rev, mut settings } = self.inner.load(base) else {
             panic!("the file must be readable for the foreign write");
         };
+        settings.net.ports_used_sites = self.used_sites.clone();
         self.inner
             .save(Some(rev), now_unix, secret, &settings)
             .expect("the foreign write");

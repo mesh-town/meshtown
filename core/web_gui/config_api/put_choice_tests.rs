@@ -136,6 +136,24 @@ mod refused_write {
                 "the choice must not be computed before the write"
             );
         }
+
+        /// The page shows the names of the other writer after the conflict, so the node must use them too.
+        #[test]
+        fn publishes_the_used_names_of_the_other_writer() {
+            // given
+            let mut fx = setup(Opts::default());
+            let node = NodeSecret::from_bytes(&[7; 32]).peer_id();
+            let name = "stand".to_string();
+            fx.race_with_a_write_of(vec![UsedSite { name, node }]);
+            fx.node.applied.lock().unwrap().clear();
+            // when
+            let (status, _) = fx.when_put(json!({"node": {"name": "box"}}));
+            // then
+            assert_eq!(status, StatusCode::CONFLICT);
+            assert_eq!(fx.state.file_settings.net.ports_used_sites.len(), 1);
+            let applied = fx.node.applied.lock().unwrap();
+            assert_eq!(*applied, [["ports.used_sites"]]);
+        }
     }
 
     mod invalid_field {

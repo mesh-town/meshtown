@@ -123,6 +123,54 @@ mod a_name_the_list_already_holds {
     }
 }
 
+mod a_list_changed_in_the_file_by_hand {
+    use super::*;
+
+    /// Changes the file as a person does: another list and a higher revision.
+    fn edit_file(f: &Fixture, sites: Value) {
+        let mut doc: Value = serde_json::from_slice(&f.file()).expect("the file is JSON");
+        doc["rev"] = serde_json::json!(f.state.file_report.rev + 5);
+        doc["config"]["ports"]["used_sites"] = sites;
+        std::fs::write(f.dir.join("config.json"), doc.to_string()).expect("the file is written");
+    }
+
+    /// What the node was told to apply since the fixture was ready.
+    fn applied(f: &Fixture) -> Vec<Vec<String>> {
+        std::mem::take(&mut f.node.applied.lock().unwrap())
+    }
+
+    /// The page shows the names of the file after the conflict, so the node must use them too.
+    #[test]
+    fn conflict_publishes_the_names_found_on_disk() {
+        // given: the file uses no name, then a person adds one
+        let mut f = setup();
+        f.when_put(uses(&[]), &[]);
+        applied(&f);
+        edit_file(&f, uses(&["stand"])["ports"]["used_sites"].clone());
+        // when: the page saves another field at the old revision
+        let (status, _) = f.when_put(serde_json::json!({"node": {"name": "box"}}), &[]);
+        // then
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(f.state.file_settings.net.ports_used_sites.len(), 1);
+        assert_eq!(applied(&f), [["ports.used_sites"]]);
+    }
+
+    /// A bad record empties the whole list. The node keeps the names: without them they go to the exit.
+    #[test]
+    fn conflict_does_not_take_away_names_when_the_list_on_disk_is_bad() {
+        // given
+        let mut f = setup();
+        f.when_put(uses(&["stand"]), &[]);
+        applied(&f);
+        edit_file(&f, serde_json::json!([{"name": "st and", "node": "x"}]));
+        // when
+        let (status, _) = f.when_put(serde_json::json!({"node": {"name": "box"}}), &[]);
+        // then
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert!(applied(&f).is_empty(), "nothing is applied");
+    }
+}
+
 /// One slot's settings over a file in a fresh directory.
 struct Fixture {
     dir: PathBuf,

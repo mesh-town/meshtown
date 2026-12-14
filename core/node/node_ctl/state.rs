@@ -56,6 +56,8 @@ pub(super) struct NodeCtlState {
     pub(super) node: Option<Arc<RunningNode>>,
     /// Effective settings: the file + flags + whatever was applied through `apply_config`/`reload`.
     pub(super) effective_settings: Settings,
+    /// `+1` for every `apply_config`: a restart sees that the file it has read may be old (`settings_swap.rs`).
+    pub(super) live_edits: u64,
     /// Live paths that arrived through `apply_config` without a node — applied in `attach`.
     pub(super) pending: Vec<&'static str>,
     /// `None` — no collection has happened since the last `attach`.
@@ -136,6 +138,7 @@ impl NodeCtl {
                     boot: super::boot_stamp::BootStamp::new(),
                     node: None,
                     effective_settings: settings.clone(),
+                    live_edits: 0,
                     pending: Vec::new(),
                     cache: None,
                     snapshot_gen: 0,
@@ -288,19 +291,6 @@ impl NodeCtl {
             };
         }
         cmd
-    }
-
-    /// After a successful `reload`: the effective settings are replaced with the new ones, deferred live
-    /// paths are dropped (the new node is not up yet — there is nothing to apply them to).
-    pub(crate) fn replace_effective_settings(&self, settings: &Settings) {
-        let mut st = self
-            .ctl_shared
-            .ctl_state
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        st.effective_settings = settings.clone();
-        st.pending.clear();
-        self.publish_used_sites(&st);
     }
 
     /// The effective settings kept inside the control object.
