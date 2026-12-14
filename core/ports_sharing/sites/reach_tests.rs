@@ -97,7 +97,8 @@ async fn a_silent_first_address_leaves_time_for_the_second() {
     assert!(matches!(found, Err(SiteState::NoAnswer)));
     assert_eq!(*asked.lock().unwrap(), ["10.20.30.40", "10.20.30.42"]);
     let took = began.elapsed();
-    assert!(took >= SITE_ATTEMPT && took < SITE_ATTEMPT * 2, "{took:?}");
+    let (from, to) = (Duration::from_secs(3), Duration::from_secs(4));
+    assert!(took >= from && took < to, "{took:?}");
 }
 
 #[tokio::test]
