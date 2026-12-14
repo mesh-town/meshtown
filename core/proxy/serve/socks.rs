@@ -61,7 +61,7 @@ async fn dispatch_socks5_command(
     let direct = login == socks5::Login::Direct;
     match request.command {
         socks5::Command::Connect if direct && is_gateway(&request) => {
-            path::gateway::serve_direct_gateway(stream, &cfg, started).await
+            path::gateway::serve_direct_gateway(stream, &cfg, &nets, started).await
         }
         socks5::Command::Connect => {
             serve_connect(stream, cfg, nets, request, (direct, started)).await
