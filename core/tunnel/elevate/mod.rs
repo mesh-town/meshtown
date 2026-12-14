@@ -24,6 +24,7 @@ mod service_unix_mac;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod service_unix_sys;
 mod system;
+mod terminal;
 mod windows;
 
 pub(crate) use command::ElevateError;
@@ -46,6 +47,8 @@ pub(crate) use service_unix_sys::service_installed;
 pub(crate) use system::Elevate;
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 pub(crate) use system::SystemElevate;
+#[cfg(target_os = "linux")]
+pub(crate) use terminal::ensure_service;
 
 #[cfg(test)]
 #[path = "auth_plan_tests.rs"]

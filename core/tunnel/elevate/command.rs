@@ -24,7 +24,10 @@ impl fmt::Display for ElevateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Refused => f.write_str("the administrator prompt was refused"),
-            Self::NoAgent => f.write_str("no way to ask for administrator rights"),
+            Self::NoAgent => f.write_str(&no_agent_text(
+                crate::cli::program_name::program_name(),
+                cfg!(target_os = "linux"),
+            )),
             Self::NotAccepted => f.write_str("the administrator password was not accepted"),
             Self::Os(e) => write!(f, "cannot start the helper: {e}"),
         }
@@ -32,6 +35,15 @@ impl fmt::Display for ElevateError {
 }
 
 impl std::error::Error for ElevateError {}
+
+/// The text for `NoAgent`. On Linux it names the command that asks for the password in the terminal.
+pub(crate) fn no_agent_text(program: &str, linux: bool) -> String {
+    let base = "no way to ask for administrator rights";
+    match linux {
+        true => format!("{base}. Run \"{program} vpn on\" in a terminal"),
+        false => base.to_string(),
+    }
+}
 
 /// A program with its arguments.
 #[derive(Debug, PartialEq, Eq)]

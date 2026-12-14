@@ -329,3 +329,14 @@ fn pkexec_126_is_refused() {
         Err(ElevateError::Os(_))
     ));
 }
+
+#[test]
+fn no_agent_names_vpn_on_on_linux() {
+    let text = no_agent_text("meshtown", true);
+    assert!(
+        text.contains("Run \"meshtown vpn on\" in a terminal"),
+        "{text}"
+    );
+    let other = no_agent_text("meshtown", false);
+    assert_eq!(other, "no way to ask for administrator rights");
+}
