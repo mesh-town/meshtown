@@ -11,7 +11,7 @@
 use portable_atomic::AtomicU64;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::TryRecvError;
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
@@ -24,6 +24,9 @@ use crate::transport::net::PeerConn;
 
 /// Measurement period.
 const TICK: Duration = Duration::from_secs(1);
+/// Sleep step inside one tick. A std wait with a timeout uses a futex operation that some
+/// emulators do not have (iSH), and the thread then spins; a plain sleep works everywhere.
+const SLICE: Duration = Duration::from_millis(100);
 /// How often to repeat the summary while memory is above threshold 1.
 const REPEAT: Duration = Duration::from_secs(10);
 /// How long to wait for the summary before exiting.
@@ -215,7 +218,13 @@ impl Stopper {
     /// Waits for a tick; `true` — keep measuring, `false` — a command came or all handles are dropped
     /// (the node was taken apart without `shutdown`, nobody left to guard).
     fn sleep_tick_unless_stopped(&self) -> bool {
-        matches!(self.0.recv_timeout(TICK), Err(RecvTimeoutError::Timeout))
+        (0..TICK.as_millis() / SLICE.as_millis()).all(|_| self.sleep_slice_unless_stopped())
+    }
+
+    /// Sleeps one `SLICE`; `true` — no command came and a handle is still alive.
+    fn sleep_slice_unless_stopped(&self) -> bool {
+        std::thread::sleep(SLICE);
+        matches!(self.0.try_recv(), Err(TryRecvError::Empty))
     }
 }
 
