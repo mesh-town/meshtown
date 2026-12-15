@@ -121,6 +121,10 @@ rustix = { version = "1", default-features = false, features = ["event", "net", 
 tikv-jemallocator = { version = "0.7", features = ["profiling"], optional = true }
 tikv-jemalloc-ctl = { version = "0.7", optional = true }
 
+# Some x86-32 emulators (iSH) compute the blake3 SIMD path wrong; the portable code gives the same hash.
+[target.'cfg(target_arch = "x86")'.dependencies]
+blake3 = { version = "1.8", features = ["no_sse2", "no_sse41", "no_avx2", "no_avx512"] }
+
 # Router builds (musl) use jemalloc with a background purge thread (node/alloc.rs).
 [target.'cfg(all(target_env = "musl", any(target_arch = "aarch64", target_arch = "x86_64")))'.dependencies]
 tikv-jemallocator = "0.7"
