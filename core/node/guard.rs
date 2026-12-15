@@ -24,8 +24,9 @@ use crate::transport::net::PeerConn;
 
 /// Measurement period.
 const TICK: Duration = Duration::from_secs(1);
-/// Sleep step inside one tick. A std wait with a timeout uses a futex operation that some
-/// emulators do not have (iSH), and the thread then spins; a plain sleep works everywhere.
+/// Sleep step inside one tick. Some x86-32 emulators (iSH) lack the calls behind std sleep and
+/// the std wait with a timeout: the sleep kills the process, the wait spins. `nap` uses a plain
+/// futex wait with a timeout, which these emulators have.
 const SLICE: Duration = Duration::from_millis(100);
 /// How often to repeat the summary while memory is above threshold 1.
 const REPEAT: Duration = Duration::from_secs(10);
@@ -223,9 +224,16 @@ impl Stopper {
 
     /// Sleeps one `SLICE`; `true` — no command came and a handle is still alive.
     fn sleep_slice_unless_stopped(&self) -> bool {
-        std::thread::sleep(SLICE);
+        nap(SLICE);
         matches!(self.0.try_recv(), Err(TryRecvError::Empty))
     }
+}
+
+/// Sleeps for `d` on a `parking_lot` condition variable that nobody signals.
+fn nap(d: Duration) {
+    let lock = parking_lot::Mutex::new(());
+    let mut held = lock.lock();
+    parking_lot::Condvar::new().wait_for(&mut held, d);
 }
 
 /// Starts the `mem-guard` thread with a stop channel; `None` — the thread didn't start.

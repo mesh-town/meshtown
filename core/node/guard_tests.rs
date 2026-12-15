@@ -225,6 +225,18 @@ mod handle {
     }
 
     #[test]
+    fn nap_waits_at_least_its_duration() {
+        let t = Instant::now();
+        nap(Duration::from_millis(50));
+        let took = t.elapsed();
+        assert!(
+            took >= Duration::from_millis(50),
+            "nap ended early: {took:?}"
+        );
+        assert!(took < Duration::from_secs(1), "nap took too long: {took:?}");
+    }
+
+    #[test]
     fn stop_twice_and_from_clone_is_harmless() {
         let h = start_thread(|s| while s.sleep_tick_unless_stopped() {}).unwrap();
         let copy = h.clone();

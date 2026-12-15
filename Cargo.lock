@@ -2534,6 +2534,7 @@ dependencies = [
  "mio",
  "n0-watcher",
  "netwatch",
+ "parking_lot",
  "peeroxide-dht",
  "portable-atomic",
  "postcard",
