@@ -35,3 +35,7 @@ pub(super) fn start_shadowsocks(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "shadowsocks_start_tests.rs"]
+mod tests;

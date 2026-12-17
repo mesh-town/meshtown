@@ -8,6 +8,7 @@ use crate::shadowsocks::test_util::*;
 use crate::shadowsocks::*;
 
 const PSK: [u8; KEY_LEN] = [7u8; KEY_LEN];
+const PSK_B: [u8; KEY_LEN] = [9u8; KEY_LEN];
 
 async fn seen(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Seen>) -> Seen {
     let wait = tokio::time::timeout(Duration::from_secs(5), rx.recv());
@@ -147,4 +148,71 @@ async fn fixture_request_reaches_hop() {
         port: 18099,
     };
     assert_eq!(seen(&mut rx).await, want);
+}
+
+#[tokio::test]
+async fn stale_request_refused() {
+    for clock in [NOW + MAX_TIME_DIFF + 1, NOW - MAX_TIME_DIFF - 1] {
+        let dir = temp_dir("stale");
+        write_keys(&dir, &[("phone", PSK)]);
+        let (socks, mut rx) = fake_socks(true).await;
+        let server = start_server(&dir, Some(socks), clock).await;
+        let mut client = TcpStream::connect(server.addr).await.unwrap();
+        client
+            .write_all(&request_for(&PSK, 8, b"ping"))
+            .await
+            .unwrap();
+        expect_no_bytes(&mut client).await;
+        assert!(
+            rx.try_recv().is_err(),
+            "the proxy must not see a stale request"
+        );
+    }
+}
+
+#[tokio::test]
+async fn refusal_is_reset_not_fin() {
+    let (server, _rx, _dir) = setup("reset", true).await;
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    let bytes = request_for(&[8u8; KEY_LEN], 9, b"ping");
+    client.write_all(&bytes[..43]).await.unwrap();
+    let mut buf = [0u8; 64];
+    let read = tokio::time::timeout(Duration::from_secs(5), client.read(&mut buf));
+    let err = read
+        .await
+        .unwrap()
+        .expect_err("the server must send RST, not FIN");
+    assert_eq!(err.kind(), std::io::ErrorKind::ConnectionReset);
+}
+
+#[tokio::test(start_paused = true)]
+async fn silent_client_is_cut_after_limit() {
+    let (server, _rx, _dir) = setup("silent", true).await;
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    let mut buf = [0u8; 64];
+    let wait = Duration::from_secs(15);
+    let read = tokio::time::timeout(wait, client.read(&mut buf)).await;
+    assert!(matches!(read, Ok(Ok(0)) | Ok(Err(_))), "got {read:?}");
+}
+
+#[tokio::test]
+async fn sweep_keeps_other_keys() {
+    let dir = temp_dir("keeps");
+    write_keys(&dir, &[("a", PSK), ("b", PSK_B)]);
+    let (socks, _rx) = fake_socks(true).await;
+    let server = start_server(&dir, Some(socks), NOW).await;
+    let mut a = TcpStream::connect(server.addr).await.unwrap();
+    a.write_all(&request_for(&PSK, 10, b"ping")).await.unwrap();
+    read_echo(&mut a, &PSK, &[10u8; SALT_LEN], 4).await;
+    let mut b = TcpStream::connect(server.addr).await.unwrap();
+    b.write_all(&request_for(&PSK_B, 11, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut b, &PSK_B, &[11u8; SALT_LEN], 4).await;
+    write_keys(&dir, &[("b", PSK_B)]);
+    server.shared.sweep();
+    expect_no_bytes(&mut a).await;
+    let mut buf = [0u8; 64];
+    let alive = tokio::time::timeout(Duration::from_millis(300), b.read(&mut buf)).await;
+    assert!(alive.is_err(), "the other phone must stay connected");
 }

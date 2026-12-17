@@ -119,6 +119,7 @@ impl Host {
         signal_task.abort();
         if let Some(phones) = phones {
             phones.abort();
+            let _ = phones.await;
         }
         if let Some(front) = front {
             front.close().await;
