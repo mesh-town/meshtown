@@ -1,5 +1,34 @@
 # Mesh Town architecture
 
+## Repository map
+
+Paths start at the repository root. A path that ends in `/` is a directory. The folders of the core are in
+"Module map" below.
+
+| Path | What it contains |
+|---|---|
+| `core/` | the crate `meshtown-core`, without a `src/` folder: the library `core/lib.rs` and the `meshtown` binary (`core/cli/main.rs`). It is the node itself |
+| `core/web_gui/` | the Mesh Town page: HTTP server and API in Rust, the page in `ui/` (see `core/web_gui/ui/README.md`), browser tests in `e2e/` |
+| `core/gui/` | tray code that the platform crates use (feature `gui`). It is not the page |
+| `core/tests/`, `core/examples/` | integration tests; examples (`web_demo` is a demo node with fake data for the page) |
+| `window/` | the crate `meshtown-window`: the native window with the node page (see `window/README.md`) |
+| `platforms/linux/`, `platforms/macos/`, `platforms/windows/` | the crates `meshtown-<os>`: tray (`gui/`), desktop binary (`cli/`), packaging (`build/`), the `Makefile` of the platform |
+| `platforms/android/` | the Android app (Gradle, `gui/`) and the build of the node as a library (`build/`). It is not a workspace member |
+| `third_party/` | patched copies of two crates.io crates, outside the workspace (see `third_party/README.md`) |
+| `scripts/` | repository tools: release, test battery, checks (see `scripts/README.md`) |
+| `docs/` | documents for users (`USAGE`, `INSTALL`, `LIMITATIONS`, `MIKROTIK`, `NODE-PAGE`), for the API (`WEB-API*`, `CONFIG-FILE`), for contributors (this file, `BUILDING`, `TUNNEL-*`); release notes in `releases/` |
+| `.github/workflows/` | CI (`ci.yml`), release (`release.yml`) and builds for each system |
+| `Makefile`, `Cargo.toml`, `clippy.toml` | project commands (`make` prints the list), the workspace, `clippy` limits and banned calls |
+| `dist/` | build output. It is not in the repository |
+
+## Where to start
+
+- To use Mesh Town: `README.md` ("Install", "Quick start"), then `docs/USAGE.md`.
+- To change the code: `CONTRIBUTING.md`, then `docs/BUILDING.md`, then this file ("Module map", "Crates"). Run
+  `make` to see the commands and `make check` before a pull request.
+- To find code fast: the header comment of `core/lib.rs`, then "Module map", then the header of the `mod.rs` in the
+  folder you need. `clippy.toml` lists the calls that the project bans and gives the reason for each.
+
 ## What this is
 
 A town is a private group of computers. Only its members can reach each other. In the API and the settings
