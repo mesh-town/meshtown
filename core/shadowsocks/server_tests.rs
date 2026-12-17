@@ -232,15 +232,25 @@ async fn readded_name_drops_old_connection() {
     expect_no_bytes(&mut client).await;
 }
 
+/// Give the file a fixed time of change, so that only its inode can tell the two files apart.
+fn pin_time(path: &std::path::Path) {
+    let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+    let time = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    file.set_modified(time).unwrap();
+}
+
 #[test]
 fn stamp_changes_on_same_size_rewrite() {
     let dir = temp_dir("stamp");
+    let path = dir.join(KEYS_FILE_NAME);
     write_keys(&dir, &[("phone", PSK)]);
+    pin_time(&path);
     let ring = crate::shadowsocks::keyring::KeyRing::new(dir.clone());
     let before = ring.stamp();
     let other = dir.join("other.json");
     write_keys(&dir, &[("phone", PSK_B)]);
-    std::fs::copy(dir.join(KEYS_FILE_NAME), &other).unwrap();
-    std::fs::rename(&other, dir.join(KEYS_FILE_NAME)).unwrap();
+    std::fs::copy(&path, &other).unwrap();
+    pin_time(&other);
+    std::fs::rename(&other, &path).unwrap();
     assert_ne!(ring.stamp(), before);
 }
