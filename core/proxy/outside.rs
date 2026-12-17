@@ -1,0 +1,55 @@
+//! The policy of a client from outside the mesh (the SOCKS5 login `outside`).
+//!
+//! What it does: closes what belongs to the members. The `.meshtown` names, the used sites and the UDP gateway
+//! get a plain refusal, with no answer page and no route choice. On the direct route it closes the addresses that
+//! the exit also closes, and the addresses of this computer.
+//! What it does not do: it does not look at the addresses behind an exit; the exit sees the stream as a stream
+//! of the entry node.
+
+use super::front::NetDirectory;
+use super::mesh::host::MeshHost;
+use super::open::ClientKind;
+use super::outcome::ProxyOutcome;
+use super::path::{open_route_for, OpenRefused, OpenedUpstream};
+use super::serve::ProxyConfig;
+use super::socks5::Target;
+use std::net::IpAddr;
+
+/// The reason in the journal line and in the outcome.
+pub(crate) const CLOSED_REASON: &str = "closed for outside clients";
+
+/// The refusal of an outside client.
+pub(crate) fn refusal() -> OpenRefused {
+    OpenRefused::new(ProxyOutcome::refused("outside", CLOSED_REASON))
+}
+
+/// Whether an outside client may not connect to this address on the direct route.
+pub(crate) fn address_closed(ip: IpAddr) -> bool {
+    crate::exit::is_forbidden(ip) || crate::exit::is_own_address(ip)
+}
+
+/// Whether the target belongs to the members: a `.meshtown` host, a used site or the UDP gateway.
+pub(super) fn is_inside(nets: &NetDirectory, target: &Target, port: u16) -> bool {
+    MeshHost::parse(target).is_some()
+        || nets.used_site(target).is_some()
+        || crate::exit::is_gateway_target(&target.to_string(), port)
+}
+
+/// Opens `target:port` for an outside client.
+pub(crate) async fn open_for_outside(
+    cfg: &ProxyConfig,
+    nets: &NetDirectory,
+    target: &Target,
+    port: u16,
+    tag: &'static str,
+) -> Result<OpenedUpstream, OpenRefused> {
+    if is_inside(nets, target, port) {
+        crate::node::output::say(tag, format!("{target}:{port}: {CLOSED_REASON}"));
+        return Err(refusal());
+    }
+    open_route_for(cfg, target, port, (ClientKind::Outside, tag)).await
+}
+
+#[cfg(test)]
+#[path = "outside_tests.rs"]
+mod tests;

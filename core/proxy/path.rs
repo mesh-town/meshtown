@@ -11,6 +11,7 @@ use crate::node::output::{say, short_peer_id};
 use crate::proxy::route::{self, RouteCtx};
 use crate::proxy::socks5::Target;
 
+use super::open::ClientKind;
 use super::outcome::ProxyOutcome;
 use super::serve::ProxyConfig;
 
@@ -79,6 +80,17 @@ pub(super) async fn open_chosen_route(
     port: u16,
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
+    open_route_for(cfg, target, port, (ClientKind::Usual, tag)).await
+}
+
+/// Like `open_chosen_route`, for a client of the given kind: an `Outside` client may not reach a closed address on
+/// the direct route.
+pub(crate) async fn open_route_for(
+    cfg: &ProxyConfig,
+    target: &Target,
+    port: u16,
+    (kind, tag): (ClientKind, &'static str),
+) -> Result<OpenedUpstream, OpenRefused> {
     let (route, offline_fallback) = match cfg.route.choose_noted().await {
         Ok(chosen) => chosen,
         Err(e) => {
@@ -104,7 +116,7 @@ pub(super) async fn open_chosen_route(
             ""
         };
         say("route", format!("{target_text}:{port} → direct{note}"));
-        return open_direct_tcp(cfg, target, port, tag).await;
+        return open_direct_for(cfg, target, port, (kind, tag)).await;
     };
     let first = route::first_exit(&candidates);
     say(
@@ -235,7 +247,7 @@ pub(crate) mod gateway;
 #[path = "path_udp.rs"]
 pub(crate) mod udp;
 pub(crate) use direct::address_of;
-use direct::open_direct_tcp;
+use direct::open_direct_for;
 pub(crate) use direct::open_marked_direct;
 #[cfg(test)]
 pub(crate) use exits::no_answer_reason;

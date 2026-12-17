@@ -61,7 +61,9 @@ pub(crate) use limits::LoadView;
 pub(crate) use load::Answer;
 #[cfg(test)]
 pub(crate) use outbound::site_address_unless_own;
-pub(crate) use outbound::{connect_in_order, is_private_v4, is_shareable, is_site_address};
+pub(crate) use outbound::{
+    connect_in_order, is_forbidden, is_own_address, is_private_v4, is_shareable, is_site_address,
+};
 pub use udpgw::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};
 // Consumed by the node-side UDP bridge.
 pub use pool::{ask_exit_to_connect, PeerConnPool, StreamBusy, OPEN_STREAM_TIMEOUT};

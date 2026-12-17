@@ -60,7 +60,8 @@ async fn dispatch_socks5_command(
 ) -> Result<()> {
     let kind = match login {
         socks5::Login::Direct => ClientKind::Direct,
-        _ => ClientKind::Usual,
+        socks5::Login::Outside => ClientKind::Outside,
+        socks5::Login::Usual => ClientKind::Usual,
     };
     match request.command {
         socks5::Command::Connect if kind == ClientKind::Direct && is_gateway(&request) => {
@@ -68,6 +69,9 @@ async fn dispatch_socks5_command(
         }
         socks5::Command::Connect => {
             serve_connect(stream, cfg, nets, request, (kind, started)).await
+        }
+        socks5::Command::UdpAssociate if kind == ClientKind::Outside => {
+            refuse_outside_udp(stream, started).await
         }
         socks5::Command::UdpAssociate => {
             assoc::serve_associate(stream, cfg, nets, started, kind).await
@@ -85,6 +89,17 @@ async fn read_request_head(stream: &mut TcpStream) -> Result<(socks5::Login, Vec
     let peer = stream.peer_addr()?.ip();
     let login = socks5::negotiate_auth_method(stream, peer).await?;
     Ok((login, socks5::read_request_bytes(stream).await?))
+}
+
+/// The reply and the journal line for a UDP association that an outside client asked for: there is none.
+async fn refuse_outside_udp(mut stream: TcpStream, started: Instant) -> Result<()> {
+    socks5::write_reply(&mut stream, socks5::REP_CMD_NOT_SUPPORTED).await?;
+    let outcome = ProxyOutcome::refused("outside", crate::proxy::outside::CLOSED_REASON);
+    say(
+        "socks",
+        outcome_line("udp associate", &outcome, started.elapsed().as_millis()),
+    );
+    Ok(())
 }
 
 /// The reply and the journal line for a request that arrived while the proxy has no network.
