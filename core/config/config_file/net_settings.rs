@@ -47,7 +47,7 @@ impl Default for NetSettings {
         NetSettings {
             network_key: None,
             node_name: None,
-            exit_enabled: default_exit_enabled(cfg!(target_os = "android")),
+            exit_enabled: default_exit_enabled(cfg!(any(target_os = "android", target_os = "ios"))),
             exit_interface: None,
             exit_internal_net: vec![],
             route_exits: vec![],
