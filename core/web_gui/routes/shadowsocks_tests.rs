@@ -254,3 +254,29 @@ async fn keys_need_credential() {
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn store_refusals_keep_their_codes() {
+    let fx = setup("", true);
+    for i in 0..crate::shadowsocks::MAX_KEYS {
+        crate::shadowsocks::add_key(&fx.dir, &format!("p{i}")).unwrap();
+    }
+    let (status, body) = add(&fx, "extra").await;
+    assert_eq!(
+        (status, &body["error"]),
+        (StatusCode::CONFLICT, &json!("key_limit"))
+    );
+    let (status, body) = add(&fx, &"x".repeat(33)).await;
+    assert_eq!(
+        (status, &body["error"]),
+        (StatusCode::BAD_REQUEST, &json!("bad_request"))
+    );
+    let broken = r#"{"version":1,"keys":"secret-XYZ"}"#;
+    std::fs::write(fx.dir.join(KEYS_FILE_NAME), broken).unwrap();
+    let (status, text) = call(&fx, "GET", "/api/shadowsocks", json!({}), true).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(
+        text.contains("key_file") && !text.contains("secret-XYZ"),
+        "{text}"
+    );
+}

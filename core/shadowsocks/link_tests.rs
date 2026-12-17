@@ -39,4 +39,6 @@ fn name_is_percent_encoded() {
 fn empty_endpoint_gives_no_link() {
     assert_eq!(phone_link(&key("p"), ""), None);
     assert_eq!(phone_link(&key("p"), "no-port"), None);
+    assert_eq!(phone_link(&key("p"), ":8388"), None);
+    assert_eq!(phone_link(&key("p"), "h:0"), None);
 }
