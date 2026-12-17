@@ -1,10 +1,11 @@
 //! Open connections by key name. A key that leaves the file closes its connections.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use portable_atomic::AtomicU64;
 use tokio::task::AbortHandle;
 
 use super::server::Shared;

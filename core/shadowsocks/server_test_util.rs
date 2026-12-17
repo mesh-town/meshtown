@@ -62,10 +62,10 @@ pub async fn fake_socks(accept_request: bool) -> (SocketAddr, mpsc::UnboundedRec
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let (tx, rx) = mpsc::unbounded_channel();
-    tokio::spawn(async move {
+    crate::node::output::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
-            tokio::spawn(fake_session(stream, tx.clone(), accept_request));
+            crate::node::output::spawn(fake_session(stream, tx.clone(), accept_request));
         }
     });
     (addr, rx)
@@ -96,8 +96,14 @@ async fn fake_session(mut s: TcpStream, tx: mpsc::UnboundedSender<Seen>, accept_
         0,
     ];
     s.write_all(&reply).await.unwrap();
+    if accept_request {
+        echo(&mut s).await;
+    }
+}
+
+async fn echo(s: &mut TcpStream) {
     let mut buf = [0u8; 4096];
-    while accept_request {
+    loop {
         match s.read(&mut buf).await {
             Ok(n) if n > 0 => s.write_all(&buf[..n]).await.unwrap(),
             _ => return,
