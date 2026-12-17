@@ -97,8 +97,13 @@ fn version_is_cargo_version() {
 fn no_tasks_left_after_stop() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let (dir, _) = node_dir("tasks");
-    assert_eq!(meshtown_start(path_of(&dir).as_ptr()), 0);
-    stop_in_time();
+    // The first run of a process may start tasks that live as long as the process (with the `tunnel` feature,
+    // the tunnel controller loop: it starts once and its handle is a process global). They are not the node's,
+    // so the first run is a warm-up and the second one is measured.
+    for _ in 0..2 {
+        assert_eq!(meshtown_start(path_of(&dir).as_ptr()), 0);
+        stop_in_time();
+    }
     let before = crate::runner::TASKS[0].load(Ordering::SeqCst);
     let after = crate::runner::TASKS[1].load(Ordering::SeqCst);
     assert!(
