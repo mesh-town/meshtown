@@ -122,3 +122,40 @@ async fn second_run_after_stop_starts_again() {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn failed_start_leaves_no_stop_for_next_run() {
+    let _g = ONE_AT_A_TIME.lock().await;
+    let (dir, port) = node_dir("fail");
+    // 1. The page port is taken: the start fails, and the old `stop` stays pending.
+    let holder = std::net::TcpListener::bind(("127.0.0.1", port)).expect("hold the port");
+    let (tx1, rx1) = oneshot::channel::<()>();
+    let config = dir.join("config.json");
+    let failed = tokio::time::timeout(Duration::from_secs(3), async {
+        run(&config, async move {
+            let _ = rx1.await;
+        })
+        .await
+    })
+    .await
+    .expect("the failed start returns within 3 s");
+    assert!(failed.is_err(), "a taken page port must fail the start");
+    // 2. The port is free again: a new run in the same folder comes up.
+    drop(holder);
+    let (tx2, task2) = start(&dir);
+    wait_state_ok(&dir, port).await;
+    // 3. The old `stop` fires now and must not stop the new run.
+    let _ = tx1.send(());
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(
+        state_code(&dir, port).await,
+        Some(200),
+        "the old stop ended the new run"
+    );
+    // 4. Stop, then start and stop once more in the same folder on the same port.
+    stop_within_3s(tx2, task2).await;
+    let (tx3, task3) = start(&dir);
+    wait_state_ok(&dir, port).await;
+    stop_within_3s(tx3, task3).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}

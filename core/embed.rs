@@ -36,6 +36,8 @@ pub async fn run(
     let result =
         crate::cli::commands::run_node_command(run_args.with_globals(&cli.globals), sub).await;
     waiter.abort();
+    // Wait until the waiter is gone: it must not call `request_stop` after the next `run` cleared the request.
+    let _ = waiter.await;
     result
 }
 
