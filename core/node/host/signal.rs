@@ -23,7 +23,6 @@ pub(crate) fn clear_stop_request() {
     STOP_REQUEST.send_replace(false);
 }
 
-
 /// Set when the host has registered its own signal streams; the early task then leaves the signal to it.
 static HOST_TOOK_OVER: AtomicBool = AtomicBool::new(false);
 

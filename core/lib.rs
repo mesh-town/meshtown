@@ -27,6 +27,8 @@ pub mod cli;
 pub mod clock;
 pub mod config;
 #[cfg(feature = "net-hyper")]
+pub mod embed;
+#[cfg(feature = "net-hyper")]
 pub mod exit;
 pub mod gzip;
 pub mod http_url;
