@@ -42,6 +42,10 @@ pub(crate) async fn open_udp_route_for(
             Ok(UdpRoute::Direct)
         }
         ClientKind::Usual => open_udp_route(cfg).await,
+        ClientKind::Outside => Err(failure(ProxyOutcome::refused(
+            "outside",
+            crate::proxy::outside::CLOSED_REASON,
+        ))),
     }
 }
 

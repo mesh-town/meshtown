@@ -11,7 +11,9 @@ use crate::node::output::say;
 use crate::node::tcp_tune::disable_nagle;
 use crate::site_checks::doh;
 
+use super::super::open::ClientKind;
 use super::super::outcome::ProxyOutcome;
+use super::super::outside;
 use super::super::serve::{ProxyConfig, DIRECT_TCP_CONNECT_TIMEOUT};
 use super::super::socks5::Target;
 use super::{OpenRefused, OpenedUpstream, Upstream};
@@ -57,6 +59,17 @@ pub(crate) async fn open_direct_tcp(
     port: u16,
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
+    open_direct_for(cfg, target, port, (ClientKind::Usual, tag)).await
+}
+
+/// The direct route for a client of the given kind. An `Outside` client gets a refusal for a closed address; the
+/// check runs on the address that the name resolved to, not on the name.
+pub(crate) async fn open_direct_for(
+    cfg: &ProxyConfig,
+    target: &Target,
+    port: u16,
+    (kind, tag): (ClientKind, &'static str),
+) -> Result<OpenedUpstream, OpenRefused> {
     let addr = match address_of(cfg, target, port).await {
         Ok(addr) => addr,
         Err(e) => {
@@ -67,6 +80,10 @@ pub(crate) async fn open_direct_tcp(
             )));
         }
     };
+    if kind == ClientKind::Outside && outside::address_closed(addr.ip()) {
+        say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
+        return Err(outside::refusal());
+    }
     connect_direct(cfg, target, addr, tag).await
 }
 
