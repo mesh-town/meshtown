@@ -15,6 +15,7 @@ import SettingField from "./SettingField.vue";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
 import PasswordRow from "../login/PasswordRow.vue";
 import TokenRow from "./TokenRow.vue";
+import PhonesCard from "./PhonesCard.vue";
 import ExitIfaceBlock from "./ExitIfaceBlock.vue";
 import type { SaveOutcome } from "./settings-actions.ts";
 import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, fieldErrorLine, socksAccessDesc } from "./settings-fields.ts";
@@ -138,6 +139,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
           </Stack>
         </details>
       </div>
+      <PhonesCard />
       <SettingsSaveBar :bar="bar" :message-cls="s.form.message.cls" @save="save" @reset="s.reset" @restart="s.restart" />
     </template>
     </Stack>

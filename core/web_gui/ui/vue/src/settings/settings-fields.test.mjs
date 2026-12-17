@@ -70,6 +70,17 @@ describe("fields", () => {
     });
   });
 
+  it("has_phone_fields_in_expert", () => {
+    const by = (p) => EXPERT_FIELDS.find((f) => f.path === p);
+    assert.equal(by("shadowsocks.enabled").kind, "toggle");
+    assert.equal(by("shadowsocks.enabled").title, "Phone access");
+    assert.equal(by("shadowsocks.port").dataType, "int");
+    assert.equal(by("shadowsocks.port").title, "Port for phones");
+    assert.equal(by("shadowsocks.port").placeholder, "8388");
+    assert.equal(by("shadowsocks.endpoint").title, "Address for phones");
+    assert.equal(by("shadowsocks.endpoint").placeholder, "example.com:8388");
+  });
+
   it("tunnel_toggle_is_titled_vpn_mode", () => {
     const f = [...MAIN_FIELDS, ...EXPERT_FIELDS].find((x) => x.path === "tunnel.enabled");
     assert.equal(f.title, "Virtual network");
