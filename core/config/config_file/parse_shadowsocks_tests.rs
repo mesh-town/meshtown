@@ -46,4 +46,15 @@ fn shadowsocks_endpoint_checks_host_and_port() {
         assert_eq!(p.field_errors.len(), 1, "{bad}");
         assert_eq!(p.settings.process.shadowsocks_endpoint, "", "{bad}");
     }
+    for (given, want) in [("", ""), (" host:80 ", "host:80")] {
+        let p = parse(&format!(r#","shadowsocks":{{"endpoint":"{given}"}}"#));
+        assert_eq!(p.field_errors, vec![], "{given:?}");
+        assert_eq!(p.settings.process.shadowsocks_endpoint, want, "{given:?}");
+    }
+    let too_long = format!("{}:80", "a".repeat(254));
+    for bad in ["[zz]:80", "[1.2.3.4]:80", too_long.as_str()] {
+        let p = parse(&format!(r#","shadowsocks":{{"endpoint":"{bad}"}}"#));
+        assert_eq!(p.field_errors.len(), 1, "{bad}");
+        assert_eq!(p.settings.process.shadowsocks_endpoint, "", "{bad}");
+    }
 }

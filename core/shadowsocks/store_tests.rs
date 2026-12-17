@@ -132,3 +132,44 @@ fn debug_hides_psk() {
     assert!(text.contains("<hidden>"));
     assert!(!text.contains("65") && !text.contains(&data_encoding::BASE64.encode(&key.psk)));
 }
+
+#[test]
+fn add_key_gives_random_distinct_psk() {
+    let dir = temp_dir("random");
+    let a = add_key(&dir, "a").unwrap();
+    let b = add_key(&dir, "b").unwrap();
+    assert_ne!(a.psk, [0u8; PSK_LEN]);
+    assert_ne!(a.psk, b.psk);
+}
+
+#[test]
+fn too_many_keys_in_file_is_error() {
+    let dir = temp_dir("toomany");
+    let psk = data_encoding::BASE64.encode(&[7u8; 16]);
+    let entries: Vec<String> = (0..=MAX_KEYS)
+        .map(|i| format!(r#"{{"name":"k{i}","psk":"{psk}","created_at":1}}"#))
+        .collect();
+    write_raw(
+        &dir,
+        &format!(r#"{{"version":1,"keys":[{}]}}"#, entries.join(",")),
+    );
+    assert!(read_keys(&dir).unwrap_err().contains("more than 64"));
+}
+
+#[test]
+fn add_key_keeps_broken_file() {
+    let dir = temp_dir("keepadd");
+    write_raw(&dir, "not json");
+    assert!(add_key(&dir, "a").is_err());
+    let text = std::fs::read_to_string(dir.join(KEYS_FILE_NAME)).unwrap();
+    assert_eq!(text, "not json");
+}
+
+#[test]
+fn remove_key_keeps_broken_file() {
+    let dir = temp_dir("keeprem");
+    write_raw(&dir, "not json");
+    assert!(remove_key(&dir, "a").is_err());
+    let text = std::fs::read_to_string(dir.join(KEYS_FILE_NAME)).unwrap();
+    assert_eq!(text, "not json");
+}
