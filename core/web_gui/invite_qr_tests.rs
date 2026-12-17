@@ -251,3 +251,10 @@ fn dark_in_code(code: &QrCode) -> BTreeSet<(usize, usize)> {
         .filter(|(_, c)| **c == Color::Dark);
     dark.map(|(i, _)| at(i)).collect()
 }
+
+#[test]
+fn text_qr_keeps_case() {
+    let mixed = text_qr_svg("ss://aB").unwrap();
+    let upper = text_qr_svg("SS://AB").unwrap();
+    assert_ne!(mixed, upper);
+}

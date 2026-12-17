@@ -2,8 +2,9 @@
 //! The PSK is 16 bytes, for the method `2022-blake3-aes-128-gcm`. The key never goes to the log.
 
 use std::fmt;
-use std::io;
+use std::io::{self, Read};
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::Deserialize;
@@ -18,6 +19,9 @@ pub const MAX_KEYS: usize = 64;
 const MAX_FILE_BYTES: u64 = 64 * 1024;
 const MAX_NAME_CHARS: usize = 32;
 const FORMAT_VERSION: u64 = 1;
+
+/// One change of the file at a time: a change reads the list, edits it and writes it back.
+static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 /// One phone key.
 #[derive(Clone, PartialEq, Eq)]
@@ -66,8 +70,11 @@ fn into_key(d: OnDiskKey) -> Result<SsKey, String> {
 }
 
 fn parse(text: &str) -> Result<Vec<SsKey>, String> {
-    let d: OnDisk =
-        serde_json::from_str(text).map_err(|e| format!("not JSON of the expected format: {e}"))?;
+    // The text of a `serde` error can quote the file, so only its position goes on.
+    let d: OnDisk = serde_json::from_str(text).map_err(|e| {
+        let (line, column) = (e.line(), e.column());
+        format!("not JSON of the expected format (line {line}, column {column})")
+    })?;
     if d.version != FORMAT_VERSION {
         return Err(format!("format version {} is not supported", d.version));
     }
@@ -90,16 +97,19 @@ fn parse(text: &str) -> Result<Vec<SsKey>, String> {
 /// Reads all keys. No file gives an empty list.
 pub fn read_keys(dir: &Path) -> Result<Vec<SsKey>, String> {
     let path = dir.join(KEYS_FILE_NAME);
-    let meta = match std::fs::metadata(&path) {
-        Ok(m) => m,
+    let file = match std::fs::File::open(&path) {
+        Ok(f) => f,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(format!("{KEYS_FILE_NAME}: read error: {e}")),
     };
-    if meta.len() > MAX_FILE_BYTES {
+    let mut text = String::new();
+    let mut reader = file.take(MAX_FILE_BYTES + 1);
+    reader
+        .read_to_string(&mut text)
+        .map_err(|e| format!("{KEYS_FILE_NAME}: read error: {e}"))?;
+    if text.len() as u64 > MAX_FILE_BYTES {
         return Err(format!("{KEYS_FILE_NAME} is larger than 64 KiB"));
     }
-    let text =
-        std::fs::read_to_string(&path).map_err(|e| format!("{KEYS_FILE_NAME}: read error: {e}"))?;
     parse(&text).map_err(|why| format!("{KEYS_FILE_NAME}: {why}"))
 }
 
@@ -142,6 +152,7 @@ fn unix_now() -> u64 {
 /// Adds a key with a random PSK and saves the file. Returns the new key.
 pub fn add_key(dir: &Path, name: &str) -> Result<SsKey, String> {
     check_name(name)?;
+    let _lock = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let mut keys = read_keys(dir)?;
     if keys.iter().any(|k| k.name == name) {
         return Err(format!("the name \"{name}\" is already used"));
@@ -165,6 +176,7 @@ pub fn add_key(dir: &Path, name: &str) -> Result<SsKey, String> {
 
 /// Removes the key with this name. Returns `false` when there is no such key.
 pub fn remove_key(dir: &Path, name: &str) -> Result<bool, String> {
+    let _lock = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let mut keys = read_keys(dir)?;
     let before = keys.len();
     keys.retain(|k| k.name != name);

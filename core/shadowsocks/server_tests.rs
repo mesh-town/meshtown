@@ -216,3 +216,41 @@ async fn sweep_keeps_other_keys() {
     let alive = tokio::time::timeout(Duration::from_millis(300), b.read(&mut buf)).await;
     assert!(alive.is_err(), "the other phone must stay connected");
 }
+
+#[tokio::test]
+async fn readded_name_drops_old_connection() {
+    let (server, _rx, dir) = setup("readd", true).await;
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 12, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[12u8; SALT_LEN], 4).await;
+    remove_key(&dir, "phone").unwrap();
+    add_key(&dir, "phone").unwrap();
+    server.shared.sweep();
+    expect_no_bytes(&mut client).await;
+}
+
+/// Give the file a fixed time of change, so that only its inode can tell the two files apart.
+fn pin_time(path: &std::path::Path) {
+    let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+    let time = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    file.set_modified(time).unwrap();
+}
+
+#[test]
+fn stamp_changes_on_same_size_rewrite() {
+    let dir = temp_dir("stamp");
+    let path = dir.join(KEYS_FILE_NAME);
+    write_keys(&dir, &[("phone", PSK)]);
+    pin_time(&path);
+    let ring = crate::shadowsocks::keyring::KeyRing::new(dir.clone());
+    let before = ring.stamp();
+    let other = dir.join("other.json");
+    write_keys(&dir, &[("phone", PSK_B)]);
+    std::fs::copy(&path, &other).unwrap();
+    pin_time(&other);
+    std::fs::rename(&other, &path).unwrap();
+    assert_ne!(ring.stamp(), before);
+}

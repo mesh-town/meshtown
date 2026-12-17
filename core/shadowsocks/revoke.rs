@@ -8,6 +8,8 @@ use std::time::Duration;
 use portable_atomic::AtomicU64;
 use tokio::task::AbortHandle;
 
+use super::cipher::KEY_LEN;
+use super::keyring::Keys;
 use super::server::Shared;
 
 /// How often the key file is checked.
@@ -16,8 +18,11 @@ pub(super) const SWEEP_EVERY: Duration = Duration::from_secs(5);
 #[derive(Default)]
 pub(super) struct Registry {
     next: AtomicU64,
-    open: Mutex<HashMap<u64, (String, AbortHandle)>>,
+    open: Mutex<HashMap<u64, Open>>,
 }
+
+/// The name and the key of a connection. A key made again under the same name is another key.
+type Open = (String, [u8; KEY_LEN], AbortHandle);
 
 /// Keeps a connection in the registry. Dropping it removes the entry and ends the task.
 pub(super) struct Entry {
@@ -27,9 +32,9 @@ pub(super) struct Entry {
 }
 
 impl Registry {
-    pub fn add(self: &Arc<Self>, name: &str, task: AbortHandle) -> Entry {
+    pub fn add(self: &Arc<Self>, name: &str, psk: [u8; KEY_LEN], task: AbortHandle) -> Entry {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
-        self.map().insert(id, (name.to_string(), task.clone()));
+        self.map().insert(id, (name.to_string(), psk, task.clone()));
         Entry {
             registry: self.clone(),
             id,
@@ -37,15 +42,19 @@ impl Registry {
         }
     }
 
-    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<u64, (String, AbortHandle)>> {
+    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Open>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// End the connections of every name that is not in `names`. Returns their count.
-    pub fn drop_revoked(&self, names: &[String]) -> usize {
+    /// End the connections whose name and key pair is not in `keys`. Returns their count.
+    pub fn drop_revoked(&self, keys: &Keys) -> usize {
         let map = self.map();
-        let gone = map.values().filter(|(name, _)| !names.contains(name));
-        gone.map(|(_, task)| task.abort()).count()
+        let listed = |name: &String, psk: &[u8; KEY_LEN]| {
+            let at = keys.names.iter().position(|n| n == name);
+            at.is_some_and(|i| keys.psks[i] == *psk)
+        };
+        let gone = map.values().filter(|(name, psk, _)| !listed(name, psk));
+        gone.map(|(_, _, task)| task.abort()).count()
     }
 }
 

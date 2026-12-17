@@ -15,15 +15,27 @@ pub(crate) const QR_EC_LEVEL: EcLevel = EcLevel::L;
 /// alphanumeric mode (5.5 bits per character instead of 8), so the same invite fits a smaller version.
 /// Invite parsing ignores case, so a scanner that returns the upper-case text still gives a valid invite.
 pub(crate) fn invite_qr_code(text: &str) -> Option<QrCode> {
-    let upper = text.to_ascii_uppercase();
-    let code = QrCode::with_error_correction_level(upper.as_bytes(), QR_EC_LEVEL).ok()?;
+    text_qr_code(&text.to_ascii_uppercase())
+}
+
+/// Smallest code that holds `text` as it is, with the same limit on the version.
+fn text_qr_code(text: &str) -> Option<QrCode> {
+    let code = QrCode::with_error_correction_level(text.as_bytes(), QR_EC_LEVEL).ok()?;
     let fits = code.version().width() <= Version::Normal(QR_MAX_VERSION).width();
     fits.then_some(code)
 }
 
 /// SVG of the code: one unit per module, black on white, with the standard quiet zone.
 pub(crate) fn invite_qr_svg(text: &str) -> Option<String> {
-    let code = invite_qr_code(text)?;
+    draw(&invite_qr_code(text)?)
+}
+
+/// SVG of a code of `text` without a change of case (a link is case sensitive).
+pub(crate) fn text_qr_svg(text: &str) -> Option<String> {
+    draw(&text_qr_code(text)?)
+}
+
+fn draw(code: &QrCode) -> Option<String> {
     Some(code.render::<Color>().module_dimensions(1, 1).build())
 }
 

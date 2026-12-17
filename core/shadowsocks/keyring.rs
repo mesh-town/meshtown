@@ -25,11 +25,22 @@ impl Keys {
     }
 }
 
-type Stamp = Option<(SystemTime, u64)>;
+/// Time of change, size and inode. A rewrite with the same size in the same second still changes the inode.
+type Stamp = Option<(SystemTime, u64, u64)>;
 
 struct State {
     stamp: Option<Stamp>,
     keys: Arc<Keys>,
+}
+
+#[cfg(unix)]
+fn inode(meta: &fs::Metadata) -> u64 {
+    std::os::unix::fs::MetadataExt::ino(meta)
+}
+
+#[cfg(not(unix))]
+fn inode(_meta: &fs::Metadata) -> u64 {
+    0
 }
 
 pub(super) struct KeyRing {
@@ -49,9 +60,9 @@ impl KeyRing {
         }
     }
 
-    fn stamp(&self) -> Stamp {
+    pub(super) fn stamp(&self) -> Stamp {
         let meta = fs::metadata(self.dir.join(KEYS_FILE_NAME)).ok()?;
-        Some((meta.modified().ok()?, meta.len()))
+        Some((meta.modified().ok()?, meta.len(), inode(&meta)))
     }
 
     /// The current keys. A broken file keeps the old keys.
