@@ -345,7 +345,7 @@ describe("router and network choice: the auto-config address and paragraph", () 
 });
 
 describe("isAppUserAgent", () => {
-  it("recognizes the Android app suffix only", () => {
+  it("recognizes the phone app suffix only", () => {
     assert.equal(isAppUserAgent("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile MeshTownApp/Android"), true);
     assert.equal(isAppUserAgent("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile"), false);
     assert.equal(isAppUserAgent(""), false);
@@ -353,6 +353,16 @@ describe("isAppUserAgent", () => {
 
   it("android agent is the phone app", () => {
     assert.equal(isAppUserAgent("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile MeshTownApp/Android"), true);
+  });
+
+  it("ios agent is the phone app", () => {
+    const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MeshTownApp/iOS";
+    assert.equal(isAppUserAgent(ua), true);
+  });
+
+  it("ios safari without the app suffix is not the phone app", () => {
+    const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+    assert.equal(isAppUserAgent(ua), false);
   });
 
   it("desktop window agent is not the phone app", () => {
