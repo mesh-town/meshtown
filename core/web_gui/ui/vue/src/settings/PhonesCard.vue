@@ -32,6 +32,8 @@ const hint = ref(false);
 const removed = ref(false);
 const name = ref("");
 const busy = ref(false);
+// Changes after each switch change, so that the rows draw again and the switch shows the saved state.
+const rows = ref(0);
 // The secret part: set only while the dialog is open.
 const shown = ref<{ name: string; link: string; src: string } | null>(null);
 const copy = ref<"" | "done" | "failed">("");
@@ -101,8 +103,15 @@ const remove = (n: string): Promise<void> => run(async () => {
   removed.value = true;
 });
 const setMember = (n: string, on: boolean): Promise<void> => run(async () => {
-  await setPhoneMember(api, n, on);
-  await refresh();
+  try {
+    await setPhoneMember(api, n, on);
+  } catch (err) {
+    // The list stays on the page: the switch must show the saved state, so the error goes to the message line.
+    message.value = phoneErrorText(err);
+  } finally {
+    await refresh();
+    rows.value += 1;
+  }
 });
 async function copyLink(): Promise<void> {
   if (!shown.value) return;
@@ -126,7 +135,7 @@ watch(enabled, (on) => (on ? refresh() : (phones.value = null)));
           <p v-if="phones === null && !message" class="hint">{{ PHONES_LOADING }}</p>
           <p v-else-if="phones && !phones.length" class="hint">{{ PHONES_EMPTY }}</p>
           <ul v-if="phones && phones.length" id="phones-list" class="phones-list">
-            <li v-for="p in phones" :key="p.name" class="phones-item">
+            <li v-for="p in phones" :key="p.name + ':' + rows" class="phones-item">
               <span class="phone-name">{{ p.name }}</span>
               <label class="toggle-inline phone-member" :title="PHONES_TOWN_HINT">
                 <span class="toggle-inline-text">{{ PHONES_TOWN_ACCESS }}</span>
