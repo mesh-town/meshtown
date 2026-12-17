@@ -61,7 +61,7 @@ for round in 1 2; do
     [ "$code" = 200 ] || [ "$rc" = 97 ] || fail "SOCKS: curl exit $rc, HTTP $code; expected 200 or a SOCKS refusal (97)"
     echo "round 1: SOCKS answers (curl exit $rc, HTTP $code)"
     SHOT="${SHOT:-$BUILD/ios/sim-smoke.png}"
-    sleep 5  # the web view loads the page after the first 200
+    sleep 20  # the web view loads the page after the first 200; a busy Mac slows it down
     xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1 && echo "screenshot: $SHOT"
   fi
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
