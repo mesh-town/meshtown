@@ -7,6 +7,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 mod entry_errors;
+mod shadowsocks_start;
 
 use super::admit_watch::{watch_admission, ADMIT_TICK};
 use super::process::{heap_dump_dir, ProcessServices};
@@ -22,6 +23,7 @@ use crate::web_gui::{
     now_unix, ConfigState, HostControl, WebHandle, WebOptions, WebStartError, DEFAULT_DRAIN,
 };
 use entry_errors::{entry_error, refuse_second_node, same_settings_node_error};
+use shadowsocks_start::start_shadowsocks;
 
 /// The role of the node page in a launch: what to do if it didn't start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,6 +99,7 @@ impl Host {
                 return Err(e);
             }
         };
+        let phones = start_shadowsocks(&run_config, front.as_ref());
         let config = ConfigState::from_run(&run_config);
         let host = HostSlots::with_main(ctl.clone(), config);
         host.set_proxy_seat(seat);
@@ -114,6 +117,10 @@ impl Host {
         };
         let result = Host::with_page(run_config, ctl, role, body, host, saved).await;
         signal_task.abort();
+        if let Some(phones) = phones {
+            phones.abort();
+            let _ = phones.await;
+        }
         if let Some(front) = front {
             front.close().await;
         }
