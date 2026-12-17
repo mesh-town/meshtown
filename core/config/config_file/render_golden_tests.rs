@@ -97,6 +97,11 @@ const DEFAULTS_TEXT: &str = r#"{
       "enabled": false,
       "apps": [],
       "apps_mode": "all"
+    },
+    "shadowsocks": {
+      "enabled": false,
+      "port": 8388,
+      "endpoint": ""
     }
   }
 }
@@ -236,6 +241,11 @@ const ALL_CHANGED_TEXT: &str = r#"{
         "chrome.exe"
       ],
       "apps_mode": "selected"
+    },
+    "shadowsocks": {
+      "enabled": true,
+      "port": 9443,
+      "endpoint": "ss.example.net:9443"
     }
   }
 }

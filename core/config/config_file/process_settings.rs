@@ -32,6 +32,9 @@ pub struct ProcessSettings {
     pub exit_stream_window_kib: u64, // exit.stream_window_kib — unacked bytes per exit stream to the client, KiB; 0 = by machine memory
     pub node_recv_window_fixed_kib: u64, // node.recv_window_fixed_kib — fixed receive window of one stream, KiB; 0 = the node chooses it
     pub node_recv_budget_mib: u64, // node.recv_budget_mib — unread bytes of all streams together, MiB; 0 = by machine memory
+    pub shadowsocks_enabled: bool, // shadowsocks.enabled
+    pub shadowsocks_port: u16,     // shadowsocks.port
+    pub shadowsocks_endpoint: String, // shadowsocks.endpoint — `host:port` for the phone link; empty = not set
 }
 
 impl Default for ProcessSettings {
@@ -59,6 +62,9 @@ impl Default for ProcessSettings {
             exit_stream_window_kib: 0,
             node_recv_window_fixed_kib: 0,
             node_recv_budget_mib: 0,
+            shadowsocks_enabled: false,
+            shadowsocks_port: 8388,
+            shadowsocks_endpoint: String::new(),
         }
     }
 }

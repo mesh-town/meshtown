@@ -53,6 +53,13 @@ fn invalid_front_cases() -> Vec<InvalidCase> {
         case("socks.access", json!("public"), "localhost or localnet"),
         case("socks.ifaces", json!("br-lan"), IFACES),
         case("socks.strict", json!("yes"), FLAG),
+        case("shadowsocks.enabled", json!("x"), FLAG),
+        case("shadowsocks.port", json!(80), "a port 1024…65535"),
+        case(
+            "shadowsocks.endpoint",
+            json!("host"),
+            "an empty string or a string like host:port",
+        ),
     ]
 }
 
@@ -187,6 +194,9 @@ mod get_body_lists {
             "socks.ifaces",
             "checks.doh_server",
             "checks.provider_dns",
+            "shadowsocks.enabled",
+            "shadowsocks.port",
+            "shadowsocks.endpoint",
         ];
         assert_eq!(strings_at(&body, "read_only"), set_of(&read_only));
         assert_eq!(strings_at(&body, "restart_fields"), set_of(&restart_fields));
@@ -290,6 +300,9 @@ mod internal_lists {
             "tunnel.enabled",
             "tunnel.apps",
             "tunnel.apps_mode",
+            "shadowsocks.enabled",
+            "shadowsocks.port",
+            "shadowsocks.endpoint",
         ];
         let restart_paths = [
             "net.relay",
@@ -301,6 +314,9 @@ mod internal_lists {
             "socks.ifaces",
             "checks.doh_server",
             "checks.provider_dns",
+            "shadowsocks.enabled",
+            "shadowsocks.port",
+            "shadowsocks.endpoint",
         ];
         // then: the sets equal the literals
         assert_eq!(set_of(&fields::editable_paths()), set_of(&editable));
