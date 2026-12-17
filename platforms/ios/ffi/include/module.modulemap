@@ -1,0 +1,4 @@
+module MeshtownCore {
+    header "meshtown.h"
+    export *
+}
