@@ -10,11 +10,20 @@ fn salt_replay_refused() {
 }
 
 #[test]
-fn salt_accepted_after_60s() {
+fn salt_kept_for_whole_time_window() {
     let mut cache = SaltCache::new();
     assert!(cache.insert(SALT, 100));
-    assert!(!cache.insert(SALT, 159));
-    assert!(cache.insert(SALT, 160));
+    assert!(!cache.insert(SALT, 160));
+    assert!(cache.insert(SALT, 161));
+}
+
+#[test]
+fn replay_at_time_window_edge_refused() {
+    let mut cache = SaltCache::new();
+    assert!(time_ok(130, 100));
+    assert!(cache.insert(SALT, 100));
+    assert!(time_ok(130, 160));
+    assert!(!cache.insert(SALT, 160));
 }
 
 #[test]

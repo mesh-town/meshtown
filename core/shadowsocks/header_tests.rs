@@ -109,3 +109,35 @@ fn padding_past_header_chunk_refused() {
         Err(SsError::PaddingPastChunk)
     );
 }
+
+#[test]
+fn response_type_zero_refused() {
+    let salt = [3u8; SALT_LEN];
+    let mut plain = encode_fixed_response(5, &salt, 9);
+    plain[0] = 0;
+    assert_eq!(parse_fixed_response(&plain, &salt), Err(SsError::WrongType));
+}
+
+#[test]
+fn unknown_address_type_refused() {
+    assert_eq!(
+        parse_request_header(&[2, 0, 80, 0, 0, b'x']),
+        Err(SsError::BadAddress)
+    );
+}
+
+#[test]
+fn fixed_header_wrong_size_is_error() {
+    assert_eq!(parse_fixed_request(&[0u8; 10]), Err(SsError::Truncated));
+    let err = parse_fixed_response(&[1u8; 26], &[0u8; SALT_LEN]);
+    assert_eq!(err, Err(SsError::Truncated));
+}
+
+#[test]
+fn long_name_refused() {
+    let target = domain(&"a".repeat(256));
+    assert_eq!(
+        encode_request_header(&target, 80, 0, b"x"),
+        Err(SsError::BadAddress)
+    );
+}
