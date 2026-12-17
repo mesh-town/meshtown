@@ -3,6 +3,9 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+Releases after 0.3.178 have their notes on the GitHub releases page of this repository. The release workflow writes
+them from the merge titles (`scripts/release/notes.sh`); a longer note for one version is in `docs/releases/`.
+
 ## Unreleased
 
 ### Added

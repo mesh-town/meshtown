@@ -13,6 +13,8 @@ Repository tooling, grouped by purpose. File names inside a folder are unchanged
 | `checks/check_dist_urls.py` | fails when a download or latest-version address points at the source repository | `make dist-urls` | `make test-py` |
 | `checks/linux_check.sh` | builds the node without tray and the Linux platform crate in a Linux container | `make linux-check` (`SKIP_LINUX_CHECK=1` skips) | none |
 | `release/winget/` | winget manifests for a release and their pull request | the `winget` release job | `make test-dist` (`winget_test.sh`) |
+| `release/notes.sh` | release notes: the titles of the merges between two tags, or `docs/releases/<version>.md` when it exists | the release workflow | `make test-dist` (`notes_test.sh`) |
+| `release/on-version.sh` | sets the version and the date in the Flatpak metainfo file | the tool that raises the version, after each change of it | `make test-dist` (`on-version_test.sh`) |
 | `release/wintun.sh` | the Wintun driver library for Windows builds, sourced after `lib.sh` | the Windows build scripts | none |
 
 One folder's Python tests: `python3 -m unittest discover -s scripts/<folder> -t scripts/<folder> -p 'test_*.py'`.
