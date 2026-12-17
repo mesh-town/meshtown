@@ -25,7 +25,14 @@ pub(crate) fn refusal() -> OpenRefused {
 
 /// Whether an outside client may not connect to this address on the direct route.
 pub(crate) fn address_closed(ip: IpAddr) -> bool {
-    crate::exit::is_forbidden(ip) || crate::exit::is_own_address(ip)
+    closed_unless_own(ip, crate::exit::is_own_address)
+}
+
+/// The check behind `address_closed`, with the probe of the own addresses as a parameter. It unwraps an IPv4 address
+/// written as IPv6 (`::ffff:a.b.c.d`) first, so both forms get the same answer.
+pub(super) fn closed_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) -> bool {
+    let ip = ip.to_canonical();
+    crate::exit::is_forbidden(ip) || is_own(ip)
 }
 
 /// Whether the target belongs to the members: a `.meshtown` host, a used site or the UDP gateway.

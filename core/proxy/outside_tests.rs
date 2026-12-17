@@ -9,7 +9,7 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
-use super::{address_closed, is_inside, CLOSED_REASON};
+use super::{address_closed, closed_unless_own, is_inside, CLOSED_REASON};
 use crate::config::config_file::NetSlotId;
 use crate::exit::{PeerConnPool, UDPGW_HOST, UDPGW_PORT};
 use crate::ports_sharing::sites::UsedSite;
@@ -190,4 +190,13 @@ async fn outside_udp_associate_refused() {
         .await
         .unwrap();
     assert_eq!(reply[1], crate::proxy::socks5::REP_CMD_NOT_SUPPORTED);
+}
+
+#[test]
+fn outside_closes_own_address_in_any_form() {
+    let own = Ipv4Addr::new(93, 184, 216, 34);
+    let probe = |ip: IpAddr| ip == IpAddr::V4(own);
+    assert!(closed_unless_own(IpAddr::V4(own), probe));
+    assert!(closed_unless_own(IpAddr::V6(own.to_ipv6_mapped()), probe));
+    assert!(!closed_unless_own(IpAddr::V4(own), |_| false));
 }
