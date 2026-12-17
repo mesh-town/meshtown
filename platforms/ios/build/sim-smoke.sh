@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the app in the iOS simulator and checks the node: the page answers 200 and the SOCKS port reaches the
-# internet. Starts the app twice to check that the node starts again after a stop.
+# Runs the app in the iOS simulator and checks the node: the page answers 200 and the SOCKS port answers (a node
+# outside a town refuses the route; a node in a town reaches the internet). Starts the app twice to check that the
+# node starts again after a stop.
 # Usage: sim-smoke.sh [simulator name, default "iPhone 17"]   Exit: 0 pass, 1 fail.
 set -uo pipefail
 
@@ -54,9 +55,11 @@ for round in 1 2; do
   wait_page || fail "page did not answer 200 within 60 s (round $round)"
   echo "round $round: page 200"
   if [ "$round" = 1 ]; then
+    # Outside a town the node refuses the route (curl exit 97); in a town the site answers 200.
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --socks5-hostname "127.0.0.1:$SOCKS" https://example.com)"
-    [ "$code" = 200 ] || fail "SOCKS answered $code, expected 200"
-    echo "round 1: SOCKS 200"
+    rc=$?
+    [ "$code" = 200 ] || [ "$rc" = 97 ] || fail "SOCKS: curl exit $rc, HTTP $code; expected 200 or a SOCKS refusal (97)"
+    echo "round 1: SOCKS answers (curl exit $rc, HTTP $code)"
     SHOT="${SHOT:-$BUILD/ios/sim-smoke.png}"
     xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1 && echo "screenshot: $SHOT"
   fi
