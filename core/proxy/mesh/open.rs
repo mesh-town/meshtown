@@ -4,7 +4,8 @@ use crate::node::output::short_peer_id;
 use crate::ports_sharing::dial::DIAL_TIMEOUT;
 use crate::ports_sharing::{dial_peer_port, PortReach};
 use crate::proxy::front::{NetDirectory, NetEntry};
-use crate::proxy::path::{open_chosen_route, OpenRefused, OpenedUpstream};
+use crate::proxy::open::ClientKind;
+use crate::proxy::path::{open_route_for, OpenRefused, OpenedUpstream};
 use crate::proxy::serve::ProxyConfig;
 use crate::proxy::socks5::Target;
 
@@ -15,18 +16,18 @@ use super::open_page::{ambiguous, not_found, Ask};
 use super::probe::ProbeBoard;
 
 /// Opens a connection to the target: a `.meshtown` host is answered by the node itself and never reaches
-/// route choice, an exit or DNS; any other target goes through `open_chosen_route`.
+/// route choice, an exit or DNS; any other target goes through `open_route_for`.
 pub(crate) async fn open_target(
     cfg: &ProxyConfig,
     nets: &NetDirectory,
     target: &Target,
     port: u16,
-    tag: &'static str,
+    (kind, tag): (ClientKind, &'static str),
 ) -> Result<OpenedUpstream, OpenRefused> {
     if let Some(host) = MeshHost::parse(target) {
         return Ok(open_mesh(nets.entries_or(cfg), host, port, nets.probes()).await);
     }
-    open_chosen_route(cfg, target, port, tag).await
+    open_route_for(cfg, target, port, (kind, tag)).await
 }
 
 /// Opens `host`:`port` inside the mesh. Never fails: whatever cannot be reached is answered with a page.

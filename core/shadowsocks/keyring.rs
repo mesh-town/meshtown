@@ -14,6 +14,8 @@ use super::throttle::Throttle;
 pub(super) struct Keys {
     pub names: Vec<String>,
     pub psks: Vec<[u8; KEY_LEN]>,
+    /// Whether the key has the rights of a member node.
+    pub members: Vec<bool>,
 }
 
 impl Keys {
@@ -21,6 +23,7 @@ impl Keys {
         Keys {
             names: list.iter().map(|k| k.name.clone()).collect(),
             psks: list.iter().map(|k| k.psk).collect(),
+            members: list.iter().map(|k| k.member).collect(),
         }
     }
 }

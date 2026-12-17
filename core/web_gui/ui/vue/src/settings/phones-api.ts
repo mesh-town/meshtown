@@ -1,4 +1,4 @@
-/* Client of the phone keys API: `GET /api/shadowsocks` and `/api/shadowsocks/keys…`. The link and the QR code are secrets:
+/* Client of the phone keys API: `GET /api/shadowsocks` and `/api/shadowsocks/keys…`, with the town access of a phone. The link and the QR code are secrets:
  * the caller shows them at once and does not store them. */
 
 import type { ApiFn } from "../core/api.ts";
@@ -9,6 +9,7 @@ import { PHONES_KEY_FILE } from "./phones-texts.ts";
 export interface Phone {
   name: string;
   created_at: number;
+  member: boolean;
 }
 
 export interface PhoneLink {
@@ -23,7 +24,7 @@ export async function getPhones(api: ApiFn): Promise<Phone[]> {
   const raw = await api("GET", "/api/shadowsocks");
   const keys = isObj(raw) && Array.isArray(raw.keys) ? raw.keys : [];
   return keys.filter((k): k is Record<string, unknown> => isObj(k) && typeof k.name === "string")
-    .map((k) => ({ name: String(k.name), created_at: num(k.created_at) }));
+    .map((k) => ({ name: String(k.name), created_at: num(k.created_at), member: k.member === true }));
 }
 
 function parseLink(raw: unknown, name: string): PhoneLink {
@@ -41,6 +42,10 @@ export async function addPhone(api: ApiFn, name: string): Promise<PhoneLink> {
 
 export async function phoneLink(api: ApiFn, name: string): Promise<PhoneLink> {
   return parseLink(await api("POST", KEYS + "/link", { name }), name);
+}
+
+export async function setPhoneMember(api: ApiFn, name: string, member: boolean): Promise<void> {
+  await api("POST", KEYS + "/member", { name, member });
 }
 
 export async function removePhone(api: ApiFn, name: string): Promise<void> {

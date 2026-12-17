@@ -7,7 +7,7 @@
 //! What it does not do: it does not read the request and does not answer the client.
 
 use super::front::NetDirectory;
-use super::outside::open_for_outside;
+use super::outside::{open_for_outside, refuse_gateway};
 use super::path::{open_marked_direct, OpenRefused, OpenedUpstream};
 use super::serve::ProxyConfig;
 use super::sites::open_used_site;
@@ -23,6 +23,16 @@ pub(crate) enum ClientKind {
     /// A client from outside the mesh: the members' names, sites and UDP gateway are closed, and so are the
     /// closed addresses on the direct route.
     Outside,
+    /// An outside client with the rights of a member node: it opens what a usual client opens, but the closed
+    /// addresses of this computer, the UDP gateway and the UDP stay closed.
+    OutsideMember,
+}
+
+impl ClientKind {
+    /// Whether the client may not reach the addresses of this computer on the direct route, and has no UDP.
+    pub(crate) fn closes_local(self) -> bool {
+        matches!(self, ClientKind::Outside | ClientKind::OutsideMember)
+    }
 }
 
 /// Opens `target:port` for a client. `kind` comes from the SOCKS5 login; HTTP always passes `ClientKind::Usual`.
@@ -38,14 +48,19 @@ pub(crate) async fn open_request(
     if kind == ClientKind::Outside {
         return open_for_outside(cfg, nets, target, port, tag).await;
     }
+    if kind == ClientKind::OutsideMember
+        && crate::exit::is_gateway_target(&target.to_string(), port)
+    {
+        return refuse_gateway(tag, target, port);
+    }
     if let Some(hit) = nets.used_site(target) {
         return open_used_site(nets, hit, port, tag).await;
     }
     let opened = match kind {
         ClientKind::Direct => open_marked_direct(cfg, target, port, tag).await,
         // `Outside` never gets here: `open_for_outside` took it above.
-        ClientKind::Usual | ClientKind::Outside => {
-            super::mesh::open::open_target(cfg, nets, target, port, tag).await
+        ClientKind::Usual | ClientKind::Outside | ClientKind::OutsideMember => {
+            super::mesh::open::open_target(cfg, nets, target, port, (kind, tag)).await
         }
     }?;
     match crate::exit::is_gateway_target(&target.to_string(), port) {

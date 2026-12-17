@@ -20,6 +20,9 @@ pub enum Login {
     Direct,
     /// The login `outside`: a client that is not a member. Everything inside the mesh is closed to it.
     Outside,
+    /// The login `outside-member`: an outside client that has the rights of a member node, except the closed
+    /// addresses of this computer and the UDP.
+    OutsideMember,
 }
 
 /// The login that marks a connection as direct.
@@ -27,6 +30,9 @@ pub const DIRECT_LOGIN: &str = "direct";
 
 /// The login that marks a client from outside the mesh.
 pub const OUTSIDE_LOGIN: &str = "outside";
+
+/// The login that marks an outside client with the rights of a member node.
+pub const OUTSIDE_MEMBER_LOGIN: &str = "outside-member";
 
 /// Reads the client's greeting and answers it. A client that offers the login/password method gets it: the login
 /// `direct` marks the direct route when the client is on this machine (`peer` is loopback), `outside` marks an
@@ -68,10 +74,13 @@ where
     Ok(login_kind(&login, peer))
 }
 
-/// The kind of client a login names. `outside` only narrows the rights, so any address may use it.
+/// The kind of client a login names. `outside` and `outside-member` only narrow the rights, so any address may use it.
 fn login_kind(login: &[u8], peer: IpAddr) -> Login {
     if login == OUTSIDE_LOGIN.as_bytes() {
         return Login::Outside;
+    }
+    if login == OUTSIDE_MEMBER_LOGIN.as_bytes() {
+        return Login::OutsideMember;
     }
     match login == DIRECT_LOGIN.as_bytes() && peer.to_canonical().is_loopback() {
         true => Login::Direct,

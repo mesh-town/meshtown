@@ -30,5 +30,5 @@ pub use udp::{
 };
 pub use wire::{
     negotiate_auth_method, read_request_bytes, write_reply, write_reply_bound, Login, DIRECT_LOGIN,
-    OUTSIDE_LOGIN,
+    OUTSIDE_LOGIN, OUTSIDE_MEMBER_LOGIN,
 };

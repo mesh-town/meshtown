@@ -17,6 +17,8 @@ export const PHONES_NAME_PLACEHOLDER = "My phone";
 export const PHONES_ADD = "Add phone";
 export const PHONES_SHOW_QR = "Show QR code";
 export const PHONES_REMOVE = "Remove";
+export const PHONES_TOWN_ACCESS = "Town access";
+export const PHONES_TOWN_HINT = "With town access, this phone opens members' sites and shared ports, like this computer. This page and this computer's local network stay closed.";
 export const PHONES_DIALOG_TITLE = "Connect the phone";
 export const PHONES_STEPS = [
   "Install Hiddify from the App Store or Google Play.",

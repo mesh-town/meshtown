@@ -42,6 +42,16 @@ pub(super) fn is_inside(nets: &NetDirectory, target: &Target, port: u16) -> bool
         || crate::exit::is_gateway_target(&target.to_string(), port)
 }
 
+/// The plain refusal of the UDP gateway for an outside client with town access.
+pub(crate) fn refuse_gateway(
+    tag: &'static str,
+    target: &Target,
+    port: u16,
+) -> Result<OpenedUpstream, OpenRefused> {
+    crate::node::output::say(tag, format!("{target}:{port}: {CLOSED_REASON}"));
+    Err(refusal())
+}
+
 /// Opens `target:port` for an outside client.
 pub(crate) async fn open_for_outside(
     cfg: &ProxyConfig,

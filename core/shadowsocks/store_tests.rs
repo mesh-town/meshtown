@@ -127,6 +127,7 @@ fn debug_hides_psk() {
         name: "a".to_string(),
         psk: [0x41; 16],
         created_at: 5,
+        member: false,
     };
     let text = format!("{key:?}");
     assert!(text.contains("<hidden>"));
@@ -196,4 +197,42 @@ fn format_error_has_no_file_text() {
     let err = read_keys(&dir).unwrap_err();
     assert!(err.contains("line 1"), "{err}");
     assert!(!err.contains("secret-XYZ"), "{err}");
+}
+
+#[test]
+fn old_file_reads_member_off() {
+    let dir = temp_dir("old-file");
+    let psk = data_encoding::BASE64.encode(&[3u8; PSK_LEN]);
+    let key = format!(r#"{{"name":"old","psk":"{psk}","created_at":7}}"#);
+    write_raw(&dir, &format!(r#"{{"version":1,"keys":[{key}]}}"#));
+    let keys = read_keys(&dir).unwrap();
+    assert_eq!(keys.len(), 1);
+    assert!(!keys[0].member);
+}
+
+#[test]
+fn set_member_keeps_psk_and_survives_add() {
+    let dir = temp_dir("member");
+    let a = add_key(&dir, "a").unwrap();
+    let b = add_key(&dir, "b").unwrap();
+    assert!(set_member(&dir, "a", true).unwrap());
+    let keys = read_keys(&dir).unwrap();
+    assert_eq!((keys[0].psk, keys[0].member), (a.psk, true));
+    assert_eq!((keys[1].psk, keys[1].member), (b.psk, false));
+    add_key(&dir, "c").unwrap();
+    let keys = read_keys(&dir).unwrap();
+    assert_eq!(
+        keys.iter().map(|k| k.member).collect::<Vec<_>>(),
+        [true, false, false]
+    );
+    assert!(set_member(&dir, "a", false).unwrap());
+    assert!(!read_keys(&dir).unwrap()[0].member);
+}
+
+#[test]
+fn set_member_missing_name_is_false() {
+    let dir = temp_dir("member-missing");
+    add_key(&dir, "a").unwrap();
+    assert!(!set_member(&dir, "nobody", true).unwrap());
+    assert!(!read_keys(&dir).unwrap()[0].member);
 }

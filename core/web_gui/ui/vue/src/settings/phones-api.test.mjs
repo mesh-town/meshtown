@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { addPhone, getPhones, phoneErrorText, phoneLink, removePhone } from "./phones-api.ts";
+import { addPhone, getPhones, phoneErrorText, phoneLink, removePhone, setPhoneMember } from "./phones-api.ts";
 import { PHONES_KEY_FILE } from "./phones-texts.ts";
 
 describe("phones api", () => {
   it("calls_use_process_paths", async () => {
     const api = vi.fn(async () => ({ keys: [{ name: "a", created_at: 5 }], name: "a", link: "ss://x", qr: "<svg/>" }));
-    expect(await getPhones(api)).toEqual([{ name: "a", created_at: 5 }]);
+    expect(await getPhones(api)).toEqual([{ name: "a", created_at: 5, member: false }]);
     expect(api).toHaveBeenLastCalledWith("GET", "/api/shadowsocks");
     expect(await addPhone(api, "a")).toEqual({ name: "a", link: "ss://x", qr: "<svg/>" });
     expect(api).toHaveBeenLastCalledWith("POST", "/api/shadowsocks/keys", { name: "a" });
@@ -13,6 +13,15 @@ describe("phones api", () => {
     expect(api).toHaveBeenLastCalledWith("POST", "/api/shadowsocks/keys/link", { name: "a" });
     await removePhone(api, "a");
     expect(api).toHaveBeenLastCalledWith("DELETE", "/api/shadowsocks/keys", { name: "a" });
+  });
+
+  it("set_member_posts_name_and_flag", async () => {
+    const api = vi.fn(async () => ({ keys: [{ name: "a", created_at: 5, member: true }, { name: "b", created_at: 6 }] }));
+    await setPhoneMember(api, "a", true);
+    expect(api).toHaveBeenLastCalledWith("POST", "/api/shadowsocks/keys/member", { name: "a", member: true });
+    await setPhoneMember(api, "a", false);
+    expect(api).toHaveBeenLastCalledWith("POST", "/api/shadowsocks/keys/member", { name: "a", member: false });
+    expect(await getPhones(api)).toEqual([{ name: "a", created_at: 5, member: true }, { name: "b", created_at: 6, member: false }]);
   });
 
   it("null link stays null", async () => {

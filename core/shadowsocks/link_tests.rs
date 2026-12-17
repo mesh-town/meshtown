@@ -5,6 +5,7 @@ fn key(name: &str) -> SsKey {
         name: name.to_string(),
         psk: [0xFB; 16],
         created_at: 1,
+        member: false,
     }
 }
 

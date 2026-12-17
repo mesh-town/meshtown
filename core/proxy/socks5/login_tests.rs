@@ -97,3 +97,13 @@ async fn outside_login_gives_outside_from_any_peer() {
         assert_eq!(answer, [VERSION, METHOD_USER_PASS, 1, 0]);
     }
 }
+
+#[tokio::test]
+async fn outside_member_login_from_any_peer() {
+    let remote = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7));
+    for peer in [remote, IpAddr::V4(Ipv4Addr::LOCALHOST)] {
+        let (verdict, answer) = handshake_from(peer, &with_login("outside-member")).await;
+        assert_eq!(verdict.unwrap(), Login::OutsideMember, "{peer}");
+        assert_eq!(answer, [VERSION, METHOD_USER_PASS, 1, 0]);
+    }
+}

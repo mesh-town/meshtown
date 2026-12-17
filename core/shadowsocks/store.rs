@@ -30,6 +30,8 @@ pub struct SsKey {
     pub psk: [u8; PSK_LEN],
     /// Unix time in seconds.
     pub created_at: u64,
+    /// Whether the phone has the rights of a member node in the town.
+    pub member: bool,
 }
 
 impl fmt::Debug for SsKey {
@@ -38,6 +40,7 @@ impl fmt::Debug for SsKey {
             .field("name", &self.name)
             .field("psk", &"<hidden>")
             .field("created_at", &self.created_at)
+            .field("member", &self.member)
             .finish()
     }
 }
@@ -53,6 +56,8 @@ struct OnDiskKey {
     name: String,
     psk: String,
     created_at: u64,
+    #[serde(default)]
+    member: bool,
 }
 
 fn into_key(d: OnDiskKey) -> Result<SsKey, String> {
@@ -66,6 +71,7 @@ fn into_key(d: OnDiskKey) -> Result<SsKey, String> {
         name: d.name,
         psk,
         created_at: d.created_at,
+        member: d.member,
     })
 }
 
@@ -118,7 +124,12 @@ fn write_keys(dir: &Path, keys: &[SsKey]) -> Result<(), String> {
     let list: Vec<_> = keys
         .iter()
         .map(|k| {
-            serde_json::json!({ "name": k.name, "psk": b64(&k.psk), "created_at": k.created_at })
+            serde_json::json!({
+                "name": k.name,
+                "psk": b64(&k.psk),
+                "created_at": k.created_at,
+                "member": k.member,
+            })
         })
         .collect();
     let json = serde_json::json!({ "version": FORMAT_VERSION, "keys": list });
@@ -168,6 +179,7 @@ pub fn add_key(dir: &Path, name: &str) -> Result<SsKey, String> {
         name: name.to_string(),
         psk,
         created_at: unix_now(),
+        member: false,
     };
     keys.push(key.clone());
     write_keys(dir, &keys)?;
@@ -183,6 +195,18 @@ pub fn remove_key(dir: &Path, name: &str) -> Result<bool, String> {
     if keys.len() == before {
         return Ok(false);
     }
+    write_keys(dir, &keys)?;
+    Ok(true)
+}
+
+/// Sets the town access of the key with this name. Returns `false` when there is no such key.
+pub fn set_member(dir: &Path, name: &str, on: bool) -> Result<bool, String> {
+    let _lock = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut keys = read_keys(dir)?;
+    let Some(key) = keys.iter_mut().find(|k| k.name == name) else {
+        return Ok(false);
+    };
+    key.member = on;
     write_keys(dir, &keys)?;
     Ok(true)
 }
