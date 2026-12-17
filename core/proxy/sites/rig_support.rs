@@ -22,7 +22,7 @@ use crate::ports_sharing::test_support::{node, tcp_echo};
 use crate::ports_sharing::{Audience, PublishedPortsTable};
 use crate::proxy::domains::DomainList;
 use crate::proxy::front::NetDirectory;
-use crate::proxy::open::open_request;
+use crate::proxy::open::{open_request, ClientKind};
 use crate::proxy::path::{OpenRefused, OpenedUpstream};
 use crate::proxy::route::RouteCtx;
 use crate::proxy::serve::dispatch;
@@ -281,7 +281,14 @@ impl Rig {
         direct: bool,
     ) -> Result<OpenedUpstream, OpenRefused> {
         let target = Target::Domain(name.to_string());
-        let opening = open_request(&self.main.cfg, &self.nets, &target, port, direct, "test");
+        let opening = open_request(
+            &self.main.cfg,
+            &self.nets,
+            &target,
+            port,
+            kind_of(direct),
+            "test",
+        );
         match tokio::time::timeout(LIMIT, opening).await {
             Ok(result) => result,
             Err(_) => panic!("open_request of {name} did not finish within {LIMIT:?}"),
@@ -388,5 +395,13 @@ fn proxy_config(stack: NetStack, route: RouteCtx, others: &Others) -> ProxyConfi
         udp_slots: crate::proxy::udp_slots(),
         direct_iface: Default::default(),
         internal: Default::default(),
+    }
+}
+
+/// The client kind of the test login: `direct` marks the direct login.
+fn kind_of(direct: bool) -> ClientKind {
+    match direct {
+        true => ClientKind::Direct,
+        false => ClientKind::Usual,
     }
 }

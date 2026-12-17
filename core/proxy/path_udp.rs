@@ -3,6 +3,7 @@
 
 use crate::exit;
 use crate::node::output::{say, short_peer_id};
+use crate::proxy::open::ClientKind;
 use crate::proxy::route;
 use crate::transport::net::{BoxRecv, BoxSend, PeerId};
 
@@ -33,13 +34,15 @@ pub(crate) enum UdpRoute {
 /// The route of an association whose client may have marked it `direct`: then there is no choice.
 pub(crate) async fn open_udp_route_for(
     cfg: &ProxyConfig,
-    direct: bool,
+    kind: ClientKind,
 ) -> Result<UdpRoute, UdpRefusal> {
-    if direct {
-        say("route", "udp → direct (marked)");
-        return Ok(UdpRoute::Direct);
+    match kind {
+        ClientKind::Direct => {
+            say("route", "udp → direct (marked)");
+            Ok(UdpRoute::Direct)
+        }
+        ClientKind::Usual => open_udp_route(cfg).await,
     }
-    open_udp_route(cfg).await
 }
 
 /// Chooses the route of a UDP association. It writes the `route` line.
