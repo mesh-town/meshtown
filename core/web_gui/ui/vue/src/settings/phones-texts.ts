@@ -4,10 +4,10 @@ import { NET_NAME } from "../common/words.ts";
 
 export const PHONES_TITLE = "Phones";
 export const PHONES_INTRO = "A phone can open sites through " + NET_NAME + ", also on mobile data. The phone needs the free Hiddify app.";
-export const PHONES_OFF = "Phone access is off. Turn on “Phone access” in the expert settings, save, and restart " + NET_NAME + ".";
+export const PHONES_OFF = "Phone access is off. Turn on “Phone access” in “Advanced”, save, and restart " + NET_NAME + ".";
 export const PHONES_PUBLIC = "Phones can reach " + NET_NAME + " only if it has a public address.";
-export const PHONES_SOCKS_OFF = "Turn on the SOCKS5 proxy in the expert settings. Without it, phones cannot open sites.";
-export const PHONES_NO_ADDRESS = "Type the address for phones in the expert settings. Without it, the page cannot make a QR code. The phone is added.";
+export const PHONES_SOCKS_OFF = "Turn on “Browser proxy” in “Advanced” and save. Without it, phones cannot open sites.";
+export const PHONES_NO_ADDRESS = "Type “Address for phones” in “Advanced” and save. Without it, the page cannot make a QR code.";
 export const PHONES_REMOVED = "The phone loses access within half a minute.";
 export const PHONES_KEY_FILE = "The phone list file is broken. " + NET_NAME + " uses the list from before the change.";
 export const PHONES_EMPTY = "No phones yet.";
