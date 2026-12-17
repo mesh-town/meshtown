@@ -39,7 +39,7 @@ const CLOSED_V6: [(Ipv6Addr, u8); 4] = [
 ];
 
 /// Whether the address is closed for the exit.
-pub(in crate::exit) fn is_forbidden(ip: IpAddr) -> bool {
+pub(crate) fn is_forbidden(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_forbidden_v4(v4),
         IpAddr::V6(v6) => is_forbidden_v6(v6),
@@ -120,7 +120,7 @@ const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
 /// The node's own address (the router's public WAN, a VPS address): a socket binds to its own address, and
 /// the route to it picks it as the outgoing one; or an IPv6 neighbour in the exit's /64. Sends no packets; a probe
 /// error means "not own".
-pub(in crate::exit) fn is_own_address(ip: IpAddr) -> bool {
+pub(crate) fn is_own_address(ip: IpAddr) -> bool {
     if let IpAddr::V6(v6) = ip {
         return own_or_local(ip) || on_exit_link_v6(v6);
     }

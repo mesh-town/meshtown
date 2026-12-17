@@ -7,27 +7,46 @@
 //! What it does not do: it does not read the request and does not answer the client.
 
 use super::front::NetDirectory;
+use super::outside::open_for_outside;
 use super::path::{open_marked_direct, OpenRefused, OpenedUpstream};
 use super::serve::ProxyConfig;
 use super::sites::open_used_site;
 use super::socks5::Target;
 
-/// Opens `target:port` for a client. `direct` is the mark of the SOCKS5 login; HTTP always passes `false`.
+/// The kind of a proxy client: it decides the route policy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ClientKind {
+    /// The usual client: the route is chosen by the route rules.
+    Usual,
+    /// The client marked its connection `direct`: it goes out from this node without route choice.
+    Direct,
+    /// A client from outside the mesh: the members' names, sites and UDP gateway are closed, and so are the
+    /// closed addresses on the direct route.
+    Outside,
+}
+
+/// Opens `target:port` for a client. `kind` comes from the SOCKS5 login; HTTP always passes `ClientKind::Usual`.
 /// `tag` names the face in the journal.
 pub(crate) async fn open_request(
     cfg: &ProxyConfig,
     nets: &NetDirectory,
     target: &Target,
     port: u16,
-    direct: bool,
+    kind: ClientKind,
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
+    if kind == ClientKind::Outside {
+        return open_for_outside(cfg, nets, target, port, tag).await;
+    }
     if let Some(hit) = nets.used_site(target) {
         return open_used_site(nets, hit, port, tag).await;
     }
-    let opened = match direct {
-        true => open_marked_direct(cfg, target, port, tag).await,
-        false => super::mesh::open::open_target(cfg, nets, target, port, tag).await,
+    let opened = match kind {
+        ClientKind::Direct => open_marked_direct(cfg, target, port, tag).await,
+        // `Outside` never gets here: `open_for_outside` took it above.
+        ClientKind::Usual | ClientKind::Outside => {
+            super::mesh::open::open_target(cfg, nets, target, port, tag).await
+        }
     }?;
     match crate::exit::is_gateway_target(&target.to_string(), port) {
         true => Ok(opened.gated(nets, tag)),

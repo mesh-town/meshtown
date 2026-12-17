@@ -10,6 +10,7 @@ use tokio::net::{TcpStream, UdpSocket};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::node::output::say;
+use crate::proxy::open::ClientKind;
 use crate::proxy::socks5;
 
 use super::super::front::NetDirectory;
@@ -42,7 +43,7 @@ pub(in crate::proxy) async fn serve_associate(
     cfg: ProxyConfig,
     nets: NetDirectory,
     started: Instant,
-    direct: bool,
+    kind: ClientKind,
 ) -> Result<()> {
     let Some(_slot) = take_slot(&cfg.udp_slots) else {
         say(
@@ -60,7 +61,7 @@ pub(in crate::proxy) async fn serve_associate(
     };
     let bound = SocketAddrV4::new(local_v4, udp.local_addr()?.port());
     let opening = tokio::select! {
-        opened = open_udp_route_for(&cfg, direct) => Some(opened),
+        opened = open_udp_route_for(&cfg, kind) => Some(opened),
         () = client_gone(&stream) => None,
     };
     let route = match opening {

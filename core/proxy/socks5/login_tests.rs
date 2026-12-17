@@ -87,3 +87,13 @@ async fn no_auth_keeps_the_usual_route() {
     assert_eq!(verdict.unwrap(), Login::Usual);
     assert_eq!(answer, [VERSION, METHOD_NO_AUTH]);
 }
+
+#[tokio::test]
+async fn outside_login_gives_outside_from_any_peer() {
+    let remote = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7));
+    for peer in [remote, IpAddr::V4(Ipv4Addr::LOCALHOST)] {
+        let (verdict, answer) = handshake_from(peer, &with_login("outside")).await;
+        assert_eq!(verdict.unwrap(), Login::Outside, "{peer}");
+        assert_eq!(answer, [VERSION, METHOD_USER_PASS, 1, 0]);
+    }
+}

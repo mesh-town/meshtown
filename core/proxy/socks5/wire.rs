@@ -18,14 +18,19 @@ pub enum Login {
     Usual,
     /// The login `direct`: this connection (and the UDP gateway on it) goes out from this node, bypassing the exits.
     Direct,
+    /// The login `outside`: a client that is not a member. Everything inside the mesh is closed to it.
+    Outside,
 }
 
 /// The login that marks a connection as direct.
 pub const DIRECT_LOGIN: &str = "direct";
 
+/// The login that marks a client from outside the mesh.
+pub const OUTSIDE_LOGIN: &str = "outside";
+
 /// Reads the client's greeting and answers it. A client that offers the login/password method gets it: the login
-/// `direct` marks the direct route when the client is on this machine (`peer` is loopback), any other login (or
-/// `direct` from elsewhere) takes the usual route, any password. Otherwise "no authentication" if offered.
+/// `direct` marks the direct route when the client is on this machine (`peer` is loopback), `outside` marks an
+/// outside client from any address, any other login (or `direct` from elsewhere) takes the usual route, any password. Otherwise "no authentication" if offered.
 pub async fn negotiate_auth_method<S>(stream: &mut S, peer: IpAddr) -> Result<Login>
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -43,7 +48,7 @@ where
 }
 
 /// The login/password sub-negotiation: version 1, login, password. Any login is accepted; only `direct` from
-/// loopback changes the route.
+/// loopback and `outside` from any address change the route.
 async fn read_login<S>(stream: &mut S, peer: IpAddr) -> Result<Login>
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -60,8 +65,18 @@ where
         .write_all(&[1, 0])
         .await
         .context("reply to the login")?;
-    let direct = login == DIRECT_LOGIN.as_bytes() && peer.to_canonical().is_loopback();
-    Ok(if direct { Login::Direct } else { Login::Usual })
+    Ok(login_kind(&login, peer))
+}
+
+/// The kind of client a login names. `outside` only narrows the rights, so any address may use it.
+fn login_kind(login: &[u8], peer: IpAddr) -> Login {
+    if login == OUTSIDE_LOGIN.as_bytes() {
+        return Login::Outside;
+    }
+    match login == DIRECT_LOGIN.as_bytes() && peer.to_canonical().is_loopback() {
+        true => Login::Direct,
+        false => Login::Usual,
+    }
 }
 
 /// A length byte and that many bytes.

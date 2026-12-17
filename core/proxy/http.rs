@@ -12,7 +12,7 @@ use super::front::NetDirectory;
 use super::http_head::{
     parse_head, status_reply, HttpProxyRequest, HttpRequestKind, MAX_HEAD_BYTES,
 };
-use super::open::open_request;
+use super::open::{open_request, ClientKind};
 use super::outcome::{outcome_line, ProxyOutcome};
 use super::pac::{
     pac_proxy_list, pac_reply, pac_route_list, pac_script, pac_strict, PacRequest, PAC_PATH,
@@ -75,7 +75,15 @@ async fn forward(
     started: Instant,
 ) -> Result<()> {
     let target_text = request.target.to_string();
-    let opened = open_request(cfg, nets, &request.target, request.port, false, "http").await;
+    let opened = open_request(
+        cfg,
+        nets,
+        &request.target,
+        request.port,
+        ClientKind::Usual,
+        "http",
+    )
+    .await;
     let outcome = match opened {
         Ok(opened) => {
             stream.write_all(request.reply).await?;

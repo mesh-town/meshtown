@@ -8,7 +8,7 @@ use tokio::net::TcpStream;
 use super::{client_gone, ProxyConfig, NO_PROXY_NETWORK};
 use crate::node::output::say;
 use crate::proxy::front::NetDirectory;
-use crate::proxy::open::open_request;
+use crate::proxy::open::{open_request, ClientKind};
 use crate::proxy::outcome::{outcome_line, ProxyOutcome};
 use crate::proxy::path::OpenedUpstream;
 use crate::proxy::socks5;
@@ -58,16 +58,23 @@ async fn dispatch_socks5_command(
     (login, request): (socks5::Login, socks5::Request),
     started: Instant,
 ) -> Result<()> {
-    let direct = login == socks5::Login::Direct;
+    let kind = match login {
+        socks5::Login::Direct => ClientKind::Direct,
+        socks5::Login::Outside => ClientKind::Outside,
+        socks5::Login::Usual => ClientKind::Usual,
+    };
     match request.command {
-        socks5::Command::Connect if direct && is_gateway(&request) => {
+        socks5::Command::Connect if kind == ClientKind::Direct && is_gateway(&request) => {
             path::gateway::serve_direct_gateway(stream, &cfg, &nets, started).await
         }
         socks5::Command::Connect => {
-            serve_connect(stream, cfg, nets, request, (direct, started)).await
+            serve_connect(stream, cfg, nets, request, (kind, started)).await
+        }
+        socks5::Command::UdpAssociate if kind == ClientKind::Outside => {
+            refuse_outside_udp(stream, started).await
         }
         socks5::Command::UdpAssociate => {
-            assoc::serve_associate(stream, cfg, nets, started, direct).await
+            assoc::serve_associate(stream, cfg, nets, started, kind).await
         }
     }
 }
@@ -82,6 +89,17 @@ async fn read_request_head(stream: &mut TcpStream) -> Result<(socks5::Login, Vec
     let peer = stream.peer_addr()?.ip();
     let login = socks5::negotiate_auth_method(stream, peer).await?;
     Ok((login, socks5::read_request_bytes(stream).await?))
+}
+
+/// The reply and the journal line for a UDP association that an outside client asked for: there is none.
+async fn refuse_outside_udp(mut stream: TcpStream, started: Instant) -> Result<()> {
+    socks5::write_reply(&mut stream, socks5::REP_CMD_NOT_SUPPORTED).await?;
+    let outcome = ProxyOutcome::refused("outside", crate::proxy::outside::CLOSED_REASON);
+    say(
+        "socks",
+        outcome_line("udp associate", &outcome, started.elapsed().as_millis()),
+    );
+    Ok(())
 }
 
 /// The reply and the journal line for a request that arrived while the proxy has no network.
@@ -101,11 +119,11 @@ async fn serve_connect(
     cfg: ProxyConfig,
     nets: NetDirectory,
     request: socks5::Request,
-    (direct, started): (bool, Instant),
+    (kind, started): (ClientKind, Instant),
 ) -> Result<()> {
     let target_text = request.target.to_string();
     let opening = tokio::select! {
-        opened = open_request(&cfg, &nets, &request.target, request.port, direct, "socks") => Some(opened),
+        opened = open_request(&cfg, &nets, &request.target, request.port, kind, "socks") => Some(opened),
         () = client_gone(&stream) => None,
     };
     let outcome = match opening {
