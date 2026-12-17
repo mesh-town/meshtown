@@ -263,10 +263,16 @@ mod put_all_editable_at_once {
 mod internal_lists {
     use super::*;
 
+    const SHADOWSOCKS: [&str; 3] = [
+        "shadowsocks.enabled",
+        "shadowsocks.port",
+        "shadowsocks.endpoint",
+    ];
+
     #[test]
     fn internal_lists_golden() {
         // given: the former constants `EDITABLE` (17) and `NEEDS_RESTART` (5)
-        let editable = [
+        let mut editable = vec![
             "node.name",
             "web.access",
             "web.ifaces",
@@ -300,11 +306,9 @@ mod internal_lists {
             "tunnel.enabled",
             "tunnel.apps",
             "tunnel.apps_mode",
-            "shadowsocks.enabled",
-            "shadowsocks.port",
-            "shadowsocks.endpoint",
         ];
-        let restart_paths = [
+        editable.extend(SHADOWSOCKS);
+        let mut restart_paths = vec![
             "net.relay",
             "node.recv_window_fixed_kib",
             "node.recv_budget_mib",
@@ -314,10 +318,8 @@ mod internal_lists {
             "socks.ifaces",
             "checks.doh_server",
             "checks.provider_dns",
-            "shadowsocks.enabled",
-            "shadowsocks.port",
-            "shadowsocks.endpoint",
         ];
+        restart_paths.extend(SHADOWSOCKS);
         // then: the sets equal the literals
         assert_eq!(set_of(&fields::editable_paths()), set_of(&editable));
         assert_eq!(set_of(&fields::restart_paths()), set_of(&restart_paths));
