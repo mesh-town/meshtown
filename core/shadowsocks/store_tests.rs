@@ -173,3 +173,27 @@ fn remove_key_keeps_broken_file() {
     let text = std::fs::read_to_string(dir.join(KEYS_FILE_NAME)).unwrap();
     assert_eq!(text, "not json");
 }
+
+#[test]
+fn parallel_adds_lose_nothing() {
+    let dir = temp_dir("parallel");
+    let threads: Vec<_> = (0..16)
+        .map(|i| {
+            let dir = dir.clone();
+            std::thread::spawn(move || add_key(&dir, &format!("p{i}")).unwrap())
+        })
+        .collect();
+    for t in threads {
+        t.join().unwrap();
+    }
+    assert_eq!(read_keys(&dir).unwrap().len(), 16);
+}
+
+#[test]
+fn format_error_has_no_file_text() {
+    let dir = temp_dir("format-text");
+    write_raw(&dir, r#"{"version":1,"keys":"secret-XYZ"}"#);
+    let err = read_keys(&dir).unwrap_err();
+    assert!(err.contains("line 1"), "{err}");
+    assert!(!err.contains("secret-XYZ"), "{err}");
+}

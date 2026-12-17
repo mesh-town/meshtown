@@ -7,6 +7,7 @@ mod handshake;
 mod header;
 mod hop;
 mod keyring;
+mod link;
 mod relay;
 mod replay;
 mod revoke;
@@ -28,6 +29,7 @@ pub use header::{
     parse_fixed_response, parse_request_header, Fixed, Request, FIXED_REQUEST_LEN,
     FIXED_RESPONSE_LEN, MAX_PADDING, TYPE_REQUEST, TYPE_RESPONSE,
 };
+pub use link::phone_link;
 pub use replay::{time_ok, SaltCache, MAX_TIME_DIFF, SALT_KEEP};
 pub use server::spawn_server;
 pub use store::{add_key, read_keys, remove_key, SsKey, KEYS_FILE_NAME, MAX_KEYS, PSK_LEN};

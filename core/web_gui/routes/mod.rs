@@ -43,6 +43,7 @@ pub use pages::set_ui_dir;
 mod peers;
 mod pending_invites;
 mod process_overlay;
+mod shadowsocks;
 pub(crate) mod slot_param;
 mod state;
 mod state_fresh;
@@ -69,6 +70,7 @@ pub(crate) fn router(app: Arc<App>) -> Router {
     let router = register_process(router);
     let router = register_auth(router);
     let router = register_token(router);
+    let router = shadowsocks::register_shadowsocks(router);
     let router = register_host(router);
     router
         .fallback(fallback_404)

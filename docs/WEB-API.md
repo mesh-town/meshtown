@@ -360,6 +360,10 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 | POST `/api/auth/login` | not needed | `{"password":"…"}` | 200 `{"via":"password"}` and `Set-Cookie` | 400 `bad_request`, 401 `bad_password`, 409 `no_password`, 429 `too_many_attempts` |
 | POST `/api/auth/logout` | any | `{}` | 200 `{}` and `Set-Cookie` with `Max-Age=0` | — |
 | PUT `/api/auth/password` | session or token | `{"password":"…"}`, 8–256 characters | 200 `{"password_set":true}` | 400 `bad_request`, 400 `bad_password_format`, 409 `no_storage`, 500 `internal` |
+| GET `/api/shadowsocks` | session or token | none | 200 `{"enabled","port","endpoint","socks_enabled","keys":[{"name","created_at"}]}`; no pre-shared key | 500 `key_file` |
+| POST `/api/shadowsocks/keys` | session or token | `{"name":"…"}`, 1–32 characters | 200 `{"name","link","qr"}`; `link` (`ss://`) and `qr` (SVG) are `null` while `shadowsocks.endpoint` is empty | 400 `bad_request`, 409 `name_used`, 409 `key_limit`, 409 `no_storage`, 500 `key_file` |
+| POST `/api/shadowsocks/keys/link` | session or token | `{"name":"…"}` | 200 `{"name","link","qr"}` of an existing key | 400 `bad_request`, 404 `no_key`, 409 `no_storage`, 500 `key_file` |
+| DELETE `/api/shadowsocks/keys` | session or token | `{"name":"…"}` | 200 `{"removed":true}`; the server closes the connections of the key within 5 seconds | 400 `bad_request`, 404 `no_key`, 409 `no_storage`, 500 `key_file` |
 | POST `/api/auth/reset` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600}` | 403 `token_only`, 500 `internal` |
 | POST `/api/auth/link` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600,"password_set":bool}` | 403 `token_only` |
 

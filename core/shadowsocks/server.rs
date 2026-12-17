@@ -11,6 +11,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 use tokio::task::{JoinHandle, JoinSet};
 
+use super::cipher::KEY_LEN;
 use super::handshake::{accept, Accepted};
 use super::keyring::KeyRing;
 use super::replay::SaltCache;
@@ -37,7 +38,7 @@ impl Shared {
     /// Read the key file and close the connections of removed keys.
     pub fn sweep(&self) {
         let keys = self.keys.current(&self.throttle);
-        self.registry.drop_revoked(&keys.names);
+        self.registry.drop_revoked(&keys);
     }
 }
 
@@ -113,7 +114,8 @@ async fn serve(shared: Arc<Shared>, mut stream: TcpStream) {
     match accept(&mut stream, &keys, &shared.salts, now).await {
         Ok(accepted) => {
             let name = keys.names[accepted.index].clone();
-            if let Err(why) = bridge(&shared, stream, accepted, &name, now).await {
+            let psk = keys.psks[accepted.index];
+            if let Err(why) = bridge(&shared, stream, accepted, (&name, psk), now).await {
                 shared.throttle.say(why, format!("connection ended: {why}"));
             }
         }
@@ -133,7 +135,7 @@ async fn bridge(
     shared: &Shared,
     stream: TcpStream,
     accepted: Accepted,
-    name: &str,
+    who: (&str, [u8; KEY_LEN]),
     now: u64,
 ) -> Result<(), &'static str> {
     let target = &accepted.request.target;
@@ -145,7 +147,7 @@ async fn bridge(
         }
     };
     let task = spawn(relay::run(stream, hop, accepted, now));
-    let _entry = shared.registry.add(name, task.abort_handle());
+    let _entry = shared.registry.add(who.0, who.1, task.abort_handle());
     match task.await {
         Ok(Err(_)) => Err("relay failed"),
         _ => Ok(()),

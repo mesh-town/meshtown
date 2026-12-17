@@ -216,3 +216,31 @@ async fn sweep_keeps_other_keys() {
     let alive = tokio::time::timeout(Duration::from_millis(300), b.read(&mut buf)).await;
     assert!(alive.is_err(), "the other phone must stay connected");
 }
+
+#[tokio::test]
+async fn readded_name_drops_old_connection() {
+    let (server, _rx, dir) = setup("readd", true).await;
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 12, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[12u8; SALT_LEN], 4).await;
+    remove_key(&dir, "phone").unwrap();
+    add_key(&dir, "phone").unwrap();
+    server.shared.sweep();
+    expect_no_bytes(&mut client).await;
+}
+
+#[test]
+fn stamp_changes_on_same_size_rewrite() {
+    let dir = temp_dir("stamp");
+    write_keys(&dir, &[("phone", PSK)]);
+    let ring = crate::shadowsocks::keyring::KeyRing::new(dir.clone());
+    let before = ring.stamp();
+    let other = dir.join("other.json");
+    write_keys(&dir, &[("phone", PSK_B)]);
+    std::fs::copy(dir.join(KEYS_FILE_NAME), &other).unwrap();
+    std::fs::rename(&other, dir.join(KEYS_FILE_NAME)).unwrap();
+    assert_ne!(ring.stamp(), before);
+}
