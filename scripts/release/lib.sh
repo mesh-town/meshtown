@@ -84,13 +84,27 @@ build_manifest_no_dylib() {
   echo "$1/Cargo.toml"
 }
 
+# farm_platform_crate <farm> <crate directory> — a real directory at the same path under platforms/ of the farm:
+# a copy of the manifest and links to the other entries. The relative `path` of a dependency then
+# resolves inside the farm, to the core manifest without dylib.
+farm_platform_crate() {
+  farm_pdest="$1/${2#"$PROTO"/}"
+  mkdir -p "$farm_pdest"
+  cp "$2/Cargo.toml" "$farm_pdest/Cargo.toml"
+  for farm_item in "$2"/*; do
+    farm_name="$(basename "$farm_item")"
+    [ "$farm_name" = Cargo.toml ] && continue
+    ln -s "$farm_item" "$farm_pdest/$farm_name"
+  done
+}
+
 # build_farm_no_dylib <directory> — for a build on the host without a container: a directory with the root
 # manifest (copied), Cargo.lock (a link), third_party (a link, when the tree has it: the [patch] paths of the root
 # manifest point there) and core/ whose manifest has no dylib and whose other entries are
 # links to $PROTO/core/* (nothing else is needed for `cargo build --release`). The directory is rebuilt
 # on each call: stale entries of core/ are removed (`rm -rf` runs inside the farm, which holds only links
-# and the manifest copy). Each platform crate $PROTO/platforms/<os> with a Cargo.toml gets a real
-# directory there too: a copy of its manifest and links to its other entries (the workspace needs every member manifest).
+# and the manifest copy). Each platform crate $PROTO/platforms/<os> or $PROTO/platforms/<os>/<crate> with a
+# Cargo.toml gets a real directory there too: a copy of its manifest and links to its other entries (the workspace needs every member manifest).
 # Prints the path to Cargo.toml; call with `--manifest-path` from the $PROTO directory.
 build_farm_no_dylib() {
   if [ ! -d "$PROTO/core" ]; then
@@ -114,17 +128,9 @@ build_farm_no_dylib() {
   rm -f "${1:?}/window"
   [ ! -d "$PROTO/window" ] || ln -s "$PROTO/window" "$1/window"
   rm -rf "${1:?}/platforms"
-  for farm_manifest in "$PROTO"/platforms/*/Cargo.toml; do
+  for farm_manifest in "$PROTO"/platforms/*/Cargo.toml "$PROTO"/platforms/*/*/Cargo.toml; do
     [ -f "$farm_manifest" ] || continue
-    farm_pdir="$(dirname "$farm_manifest")"
-    farm_pname="$(basename "$farm_pdir")"
-    mkdir -p "$1/platforms/$farm_pname"
-    cp "$farm_manifest" "$1/platforms/$farm_pname/Cargo.toml"
-    for farm_item in "$farm_pdir"/*; do
-      farm_name="$(basename "$farm_item")"
-      [ "$farm_name" = Cargo.toml ] && continue
-      ln -s "$farm_item" "$1/platforms/$farm_pname/$farm_name"
-    done
+    farm_platform_crate "$1" "$(dirname "$farm_manifest")"
   done
   echo "$1/Cargo.toml"
 }
