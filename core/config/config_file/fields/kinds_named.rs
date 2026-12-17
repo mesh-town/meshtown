@@ -1,4 +1,5 @@
-//! Name-like value kinds: a choice from a closed list (with and without `null`), a node name, a network key.
+//! Name-like value kinds: a choice from a closed list (with and without `null`), a node name, a network key,
+//! a `host:port` endpoint.
 
 use serde_json::Value;
 
@@ -67,5 +68,43 @@ impl Kind<Option<String>> for NetKey {
     }
     fn default_text(&self, _: &Option<String>) -> String {
         "no key".to_string()
+    }
+}
+
+/// An endpoint for a phone link: empty (not set) or `host:port`. The host is a name, an IPv4 address or
+/// an IPv6 address in brackets; the port is 1…65535.
+pub(crate) struct HostPort;
+
+const HOST_MAX_CHARS: usize = 253;
+
+fn is_host_port(s: &str) -> bool {
+    let Some((host, port)) = s.rsplit_once(':') else {
+        return false;
+    };
+    port.parse::<u16>().is_ok_and(|p| p != 0) && is_host(host)
+}
+
+fn is_host(host: &str) -> bool {
+    if let Some(inner) = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        return inner.parse::<std::net::Ipv6Addr>().is_ok();
+    }
+    let name_char = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
+    !host.is_empty() && host.len() <= HOST_MAX_CHARS && host.chars().all(name_char)
+}
+
+impl Kind<String> for HostPort {
+    fn to_json(&self, v: &String) -> Option<Value> {
+        Some(Value::from(v.clone()))
+    }
+
+    fn parse(&self, v: &Value) -> Option<String> {
+        let s = v.as_str()?.trim();
+        (s.is_empty() || is_host_port(s)).then(|| s.to_string())
+    }
+    fn expected(&self) -> String {
+        "an empty string or a string like host:port".to_string()
+    }
+    fn default_text(&self, d: &String) -> String {
+        format!("{d:?}")
     }
 }

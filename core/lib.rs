@@ -38,6 +38,7 @@ pub mod node;
 #[cfg(feature = "net-hyper")]
 pub mod ports_sharing;
 pub mod proxy;
+pub mod shadowsocks;
 pub mod site_checks;
 pub mod transport;
 #[cfg(feature = "tunnel")]

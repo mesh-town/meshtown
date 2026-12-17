@@ -1,4 +1,4 @@
-//! The `FIELDS` table: 41 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
+//! The `FIELDS` table: 46 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
 //! Row order is the file output order (`render.rs`); computed rows sit in their own section.
 
 use crate::node::net_names;
@@ -8,6 +8,7 @@ use super::super::settings::ListenAccess;
 use super::kinds_devices::DevicesList;
 use super::kinds_ifaces::{ExitIface, IfaceNames, InternalNetList};
 use super::kinds_list::{NetNames, NetSync, OpenedList, PeerList, PublishedList};
+use super::kinds_named::HostPort;
 use super::kinds_relay::NetRelay;
 use super::kinds_scalar::{
     Addr, BoolKind, Choice, Int, MemoryExit, NetKey, NodeName, OptAddr, Port, TUNNEL_KIND,
@@ -88,6 +89,9 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("tunnel.apps_mode", Live, slot!(process.tunnel_apps_mode, Choice { parse: AppsMode::parse, name: AppsMode::as_str, expected: "all or selected" })),
     row!("tunnel.available", ReadOnly, &Computed(Block::Process)),
     row!("tunnel.reason", ReadOnly, &Computed(Block::Process)),
+    row!("shadowsocks.enabled", RestartShown, slot!(process.shadowsocks_enabled, BoolKind)),
+    row!("shadowsocks.port", RestartShown, slot!(process.shadowsocks_port, Port { min: 1024, max: 65535 })),
+    row!("shadowsocks.endpoint", RestartShown, slot!(process.shadowsocks_endpoint, HostPort)),
 ];
 
 #[cfg(test)]

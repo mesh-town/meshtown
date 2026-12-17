@@ -269,6 +269,10 @@ pub fn load_config_file(path: &Path) -> LoadedConfigFile {
 mod tests;
 
 #[cfg(test)]
+#[path = "parse_shadowsocks_tests.rs"]
+mod shadowsocks_tests;
+
+#[cfg(test)]
 #[path = "parse_json_error_tests.rs"]
 mod json_error_tests;
 

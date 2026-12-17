@@ -60,6 +60,7 @@ pub(super) fn sample_settings() -> Settings {
             tunnel_enabled: false,
             tunnel_apps: vec![],
             tunnel_apps_mode: AppsMode::All,
+            ..ProcessSettings::default()
         },
         net: NetSettings {
             node_name: Some("ginger-pool".to_string()),
@@ -166,6 +167,9 @@ pub(crate) fn all_changed() -> Settings {
             exit_stream_window_kib: 256,
             node_recv_window_fixed_kib: 1024,
             node_recv_budget_mib: 32,
+            shadowsocks_enabled: true,
+            shadowsocks_port: 9443,
+            shadowsocks_endpoint: "ss.example.net:9443".to_string(),
             socks_enabled: false,
             socks_port: 1090,
             socks_access: super::ListenAccess::Localnet,

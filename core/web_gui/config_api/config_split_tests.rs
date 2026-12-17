@@ -176,6 +176,11 @@ const BODY_TEXT: &str = r#"{
         "43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c"
       ]
     },
+    "shadowsocks": {
+      "enabled": false,
+      "endpoint": "",
+      "port": 8388
+    },
     "socks": {
       "access": "localnet",
       "enabled": false,
@@ -217,7 +222,10 @@ const BODY_TEXT: &str = r#"{
     "socks.access",
     "socks.ifaces",
     "checks.doh_server",
-    "checks.provider_dns"
+    "checks.provider_dns",
+    "shadowsocks.enabled",
+    "shadowsocks.port",
+    "shadowsocks.endpoint"
   ]
 }"#;
 

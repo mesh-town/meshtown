@@ -155,6 +155,9 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `web.access` | no flag (command `meshtown access page localhost\|localnet`) | `"localnet"` | `core/web_gui/auth/access.rs` (section 8.1) |
 | `web.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.web_ifaces`; the network interfaces over which the page accepts clients, same values as `socks.ifaces`. A list that would shut out the current connection gives 422 |
 | `log.ring_lines` | no flag | 2000 | `core/web_gui` |
+| `shadowsocks.enabled` | no flag | `false` | `process.shadowsocks_enabled`; the switch for the Shadowsocks entrance for phones. Takes effect after a restart |
+| `shadowsocks.port` | no flag | 8388 | `process.shadowsocks_port`; the port of the Shadowsocks entrance, 1024…65535. Takes effect after a restart |
+| `shadowsocks.endpoint` | no flag | `""` (not set) | `process.shadowsocks_endpoint`; the `host:port` that a phone link names: a host name, an IPv4 address or an IPv6 address in brackets, and a port 1…65535. Takes effect after a restart |
 | `node.name` | no flag | a name from a pair of pool words (`words.rs`) | node identity |
 | `net.transports`, `net.discovery`, `net.sync`, `net.relay` | no flag | `["hyper"]`, `["invite","cache","hyperdht"]`, `"mesh"`, `"network"` | section 8.3 |
 
@@ -222,7 +225,8 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
     "route":     { "exits": [] },
     "ports":     { "published": [], "opened": [] },
     "web":       { "enabled": true, "port": 7777, "access": "localnet" },
-    "log":       { "ring_lines": 2000 }
+    "log":       { "ring_lines": 2000 },
+    "shadowsocks": { "enabled": false, "port": 8388, "endpoint": "" }
   }
 }
 ```
@@ -559,3 +563,14 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   and cache files). The node never starts a folder named `left-*` and never reuses its name as an id.
 - **Return to an older version.** An older build does not read `nets/`. It runs the main town as before and does
   not change the extra towns' files. After the next upgrade, the extra towns start again.
+
+## Shadowsocks keys file
+
+The file `shadowsocks.json` lies next to `web-token`, with mode `0600`. It holds one key for each phone:
+
+```json
+{ "version": 1, "keys": [ { "name": "phone-1", "psk": "<16 bytes in base64>", "created_at": 1700000000 } ] }
+```
+
+The method is `2022-blake3-aes-128-gcm`. A name has 1 to 32 characters, no control characters, and no repeat.
+The file holds up to 64 keys and up to 64 KiB. A missing file is an empty list. The node never writes a key to the log.
