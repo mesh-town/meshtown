@@ -18,6 +18,19 @@ pub(crate) fn request_stop() {
     STOP_REQUEST.send_replace(true);
 }
 
+/// Set while `embed::run` runs: the host program owns the process, so no core thread may end it.
+static EMBEDDED: AtomicBool = AtomicBool::new(false);
+
+/// Marks the process as owned by a host program (or clears the mark).
+pub(crate) fn set_embedded(on: bool) {
+    EMBEDDED.store(on, Ordering::SeqCst);
+}
+
+/// True while `embed::run` runs.
+pub(crate) fn is_embedded() -> bool {
+    EMBEDDED.load(Ordering::SeqCst)
+}
+
 /// Forgets an earlier stop request, so the next host run is not stopped at once.
 pub(crate) fn clear_stop_request() {
     STOP_REQUEST.send_replace(false);

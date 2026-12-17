@@ -8,7 +8,7 @@ use std::path::Path;
 use clap::FromArgMatches;
 
 use crate::cli::args::{Cli, CliCommand};
-use crate::node::host::signal::{clear_stop_request, request_stop};
+use crate::node::host::signal::{clear_stop_request, request_stop, set_embedded};
 
 /// Runs the node with the settings file `config` until `stop` completes, then stops it and returns.
 /// One node per process: call it again only after the earlier call returned.
@@ -17,6 +17,16 @@ pub async fn run(
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> anyhow::Result<()> {
     clear_stop_request();
+    set_embedded(true);
+    let result = run_inner(config, stop).await;
+    set_embedded(false);
+    result
+}
+
+async fn run_inner(
+    config: &Path,
+    stop: impl Future<Output = ()> + Send + 'static,
+) -> anyhow::Result<()> {
     let args = [
         std::ffi::OsStr::new("meshtown"),
         std::ffi::OsStr::new("run"),

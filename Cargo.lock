@@ -2573,6 +2573,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "meshtown-ffi-ios"
+version = "0.3.655"
+dependencies = [
+ "libc",
+ "meshtown-core",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "meshtown-linux"
 version = "0.3.658"
 dependencies = [

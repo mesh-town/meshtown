@@ -92,6 +92,11 @@ fn exit_on_limit(
         let _ = rx.recv_timeout(EXIT_WAIT);
     }
     say("guard", exit_text(rss_kib, limits));
+    if crate::node::host::signal::is_embedded() {
+        // The host program owns the process: ask the node to stop instead of ending the process.
+        crate::node::host::signal::request_stop();
+        return;
+    }
     std::process::exit(EXIT_CODE);
 }
 
