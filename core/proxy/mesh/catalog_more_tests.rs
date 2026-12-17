@@ -228,3 +228,14 @@ mod suggestions {
         assert_eq!(found, vec!["home-nas"]);
     }
 }
+
+#[test]
+fn own_node_is_not_in_the_catalog() {
+    let me = id(&[0xab], 1);
+    let other = id(&[0x12], 2);
+    let names = HashMap::from([(me, "Me".to_string()), (other, "Other".to_string())]);
+
+    let left: Vec<PeerId> = others_than(me, names).map(|(peer, _)| peer).collect();
+
+    assert_eq!(left, vec![other]);
+}

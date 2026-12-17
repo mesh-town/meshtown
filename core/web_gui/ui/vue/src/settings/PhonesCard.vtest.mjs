@@ -98,4 +98,27 @@ describe("PhonesCard", () => {
     const { wrapper } = await mountCard(on({ socks: { enabled: false } }));
     expect(wrapper.text()).toContain(PHONES_SOCKS_OFF);
   });
+  it("phones_member_toggle_shows_saved_state_after_failure", async () => {
+    list = [{ name: "a", created_at: 1, member: true }];
+    let refuse = true;
+    api.mockImplementation(async (method, path) => {
+      if (method === "GET") return { keys: list };
+      if (path !== "/api/shadowsocks/keys/member") return reply;
+      if (refuse) throw new ApiError(500, "key_file", "bad");
+      return { name: "a", member: false };
+    });
+    const { wrapper } = await mountCard();
+    expect(wrapper.get(".phone-member-toggle").element.checked).toBe(true);
+    await wrapper.get(".phone-member-toggle").setValue(false);
+    await flushPromises();
+    expect(api).toHaveBeenCalledWith("POST", "/api/shadowsocks/keys/member", { name: "a", member: false });
+    expect(wrapper.get(".phone-member-toggle").element.checked).toBe(true);
+    expect(wrapper.find("#phones-error").exists()).toBe(true);
+    refuse = false;
+    list = [{ name: "a", created_at: 1, member: false }];
+    await wrapper.get(".phone-member-toggle").setValue(false);
+    await flushPromises();
+    expect(wrapper.get(".phone-member-toggle").element.checked).toBe(false);
+    expect(wrapper.find("#phones-error").exists()).toBe(false);
+  });
 });

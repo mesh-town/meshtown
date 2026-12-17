@@ -35,8 +35,7 @@ fn rows_of_net(entry: &NetEntry) -> Vec<NameRow> {
     let members = entry.cfg.route.members();
     let access = members.access();
     let me = entry.cfg.route.me();
-    let named = members.names().into_iter().filter(|(peer, _)| *peer != me);
-    named
+    others_than(me, members.names())
         .map(|(peer, name)| NameRow {
             net: entry.id.clone(),
             peer,
@@ -45,6 +44,15 @@ fn rows_of_net(entry: &NetEntry) -> Vec<NameRow> {
             allowed: access.allows(peer),
         })
         .collect()
+}
+
+/// The member names without the node itself. A client of this node never reaches the node by its own name, so a
+/// phone with town access cannot open the page or the ports of this node through a `.meshtown` name.
+pub(super) fn others_than(
+    me: PeerId,
+    names: HashMap<PeerId, String>,
+) -> impl Iterator<Item = (PeerId, String)> {
+    names.into_iter().filter(move |(peer, _)| *peer != me)
 }
 
 /// One device, merged over all networks that list it.

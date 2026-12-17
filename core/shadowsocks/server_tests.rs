@@ -254,3 +254,60 @@ fn stamp_changes_on_same_size_rewrite() {
     std::fs::rename(&other, &path).unwrap();
     assert_ne!(ring.stamp(), before);
 }
+
+#[tokio::test]
+async fn member_key_uses_member_login() {
+    let (server, mut rx, dir) = setup("member", true).await;
+    assert!(set_member(&dir, "phone", true).unwrap());
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 20, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[20u8; SALT_LEN], 4).await;
+    assert_eq!(seen(&mut rx).await.login, "outside-member");
+}
+
+#[tokio::test]
+async fn plain_key_uses_outside_login() {
+    let (server, mut rx, dir) = setup("plain", true).await;
+    assert!(set_member(&dir, "phone", true).unwrap());
+    assert!(set_member(&dir, "phone", false).unwrap());
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 21, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[21u8; SALT_LEN], 4).await;
+    assert_eq!(seen(&mut rx).await.login, "outside");
+}
+
+#[tokio::test]
+async fn member_change_drops_open_connection() {
+    let (server, _rx, dir) = setup("member-drop", true).await;
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 22, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[22u8; SALT_LEN], 4).await;
+    assert!(set_member(&dir, "phone", true).unwrap());
+    server.shared.sweep();
+    expect_no_bytes(&mut client).await;
+}
+
+#[tokio::test]
+async fn member_off_drops_open_connection() {
+    let (server, mut rx, dir) = setup("member-off", true).await;
+    assert!(set_member(&dir, "phone", true).unwrap());
+    let mut client = TcpStream::connect(server.addr).await.unwrap();
+    client
+        .write_all(&request_for(&PSK, 23, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut client, &PSK, &[23u8; SALT_LEN], 4).await;
+    assert_eq!(seen(&mut rx).await.login, "outside-member");
+    assert!(set_member(&dir, "phone", false).unwrap());
+    server.shared.sweep();
+    expect_no_bytes(&mut client).await;
+}

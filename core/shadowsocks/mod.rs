@@ -32,5 +32,7 @@ pub use header::{
 pub use link::phone_link;
 pub use replay::{time_ok, SaltCache, MAX_TIME_DIFF, SALT_KEEP};
 pub use server::spawn_server;
-pub use store::{add_key, read_keys, remove_key, SsKey, KEYS_FILE_NAME, MAX_KEYS, PSK_LEN};
+pub use store::{
+    add_key, read_keys, remove_key, set_member, SsKey, KEYS_FILE_NAME, MAX_KEYS, PSK_LEN,
+};
 pub use trial::find_key;

@@ -61,6 +61,7 @@ async fn dispatch_socks5_command(
     let kind = match login {
         socks5::Login::Direct => ClientKind::Direct,
         socks5::Login::Outside => ClientKind::Outside,
+        socks5::Login::OutsideMember => ClientKind::OutsideMember,
         socks5::Login::Usual => ClientKind::Usual,
     };
     match request.command {
@@ -70,7 +71,7 @@ async fn dispatch_socks5_command(
         socks5::Command::Connect => {
             serve_connect(stream, cfg, nets, request, (kind, started)).await
         }
-        socks5::Command::UdpAssociate if kind == ClientKind::Outside => {
+        socks5::Command::UdpAssociate if kind.closes_local() => {
             refuse_outside_udp(stream, started).await
         }
         socks5::Command::UdpAssociate => {

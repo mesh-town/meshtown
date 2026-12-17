@@ -280,3 +280,87 @@ async fn store_refusals_keep_their_codes() {
         "{text}"
     );
 }
+
+const MEMBER_PATH: &str = "/api/shadowsocks/keys/member";
+
+#[tokio::test]
+async fn get_lists_member_flag() {
+    let fx = setup("", true);
+    add(&fx, "a").await;
+    add(&fx, "b").await;
+    send(
+        &fx,
+        "POST",
+        MEMBER_PATH,
+        json!({"name": "b", "member": true}),
+    )
+    .await;
+    let (_, body) = send(&fx, "GET", "/api/shadowsocks", json!({})).await;
+    assert_eq!(body["keys"][0]["member"], json!(false));
+    assert_eq!(body["keys"][1]["member"], json!(true));
+}
+
+#[tokio::test]
+async fn member_post_sets_flag() {
+    let fx = setup("", true);
+    add(&fx, "phone").await;
+    let (status, body) = send(
+        &fx,
+        "POST",
+        MEMBER_PATH,
+        json!({"name": "phone", "member": true}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"name": "phone", "member": true}));
+    assert!(read_keys(&fx.dir).unwrap()[0].member);
+    let (_, body) = send(
+        &fx,
+        "POST",
+        MEMBER_PATH,
+        json!({"name": "phone", "member": false}),
+    )
+    .await;
+    assert_eq!(body, json!({"name": "phone", "member": false}));
+    assert!(!read_keys(&fx.dir).unwrap()[0].member);
+}
+
+#[tokio::test]
+async fn member_missing_is_404() {
+    let fx = setup("", true);
+    let (status, body) = send(
+        &fx,
+        "POST",
+        MEMBER_PATH,
+        json!({"name": "x", "member": true}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "no_key");
+}
+
+#[tokio::test]
+async fn member_without_bool_is_400() {
+    let fx = setup("", true);
+    add(&fx, "phone").await;
+    for body in [
+        json!({"name": "phone"}),
+        json!({"name": "phone", "member": "yes"}),
+        json!({"name": "phone", "member": 1}),
+    ] {
+        let (status, reply) = send(&fx, "POST", MEMBER_PATH, body.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(reply["error"], "bad_request");
+    }
+    assert!(!read_keys(&fx.dir).unwrap()[0].member);
+}
+
+#[tokio::test]
+async fn member_needs_credential() {
+    let fx = setup("", true);
+    add(&fx, "phone").await;
+    let body = json!({"name": "phone", "member": true});
+    let (status, _) = call(&fx, "POST", MEMBER_PATH, body, false).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(!read_keys(&fx.dir).unwrap()[0].member);
+}

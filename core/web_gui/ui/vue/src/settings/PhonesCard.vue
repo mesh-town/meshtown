@@ -9,13 +9,13 @@ import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import { defaultHomeDeps } from "../home/home-actions.ts";
 import { qrImageSrc } from "../home/invite-actions.ts";
-import { addPhone, getPhones, phoneErrorCode, phoneErrorText, phoneLink, removePhone } from "./phones-api.ts";
+import { addPhone, getPhones, phoneErrorCode, phoneErrorText, phoneLink, removePhone, setPhoneMember } from "./phones-api.ts";
 import type { Phone, PhoneLink } from "./phones-api.ts";
 import { getPath } from "./settings-fields.ts";
 import {
   PHONES_ADD, PHONES_CLOSE, PHONES_COPIED, PHONES_COPY, PHONES_COPY_FAILED, PHONES_DIALOG_TITLE, PHONES_EMPTY, PHONES_INTRO, PHONES_KEY_FILE,
   PHONES_LOADING, PHONES_NAME_LABEL, PHONES_NAME_MAX, PHONES_NAME_PLACEHOLDER, PHONES_NO_ADDRESS, PHONES_OFF, PHONES_PUBLIC, PHONES_QR_ALT,
-  PHONES_REMOVE, PHONES_REMOVED, PHONES_SHOW_QR, PHONES_SOCKS_OFF, PHONES_STEPS, PHONES_TITLE,
+  PHONES_REMOVE, PHONES_REMOVED, PHONES_SHOW_QR, PHONES_SOCKS_OFF, PHONES_STEPS, PHONES_TITLE, PHONES_TOWN_ACCESS, PHONES_TOWN_HINT,
 } from "./phones-texts.ts";
 
 const store = inject(STORE_KEY);
@@ -32,6 +32,8 @@ const hint = ref(false);
 const removed = ref(false);
 const name = ref("");
 const busy = ref(false);
+// Changes after each switch change, so that the rows draw again and the switch shows the saved state.
+const rows = ref(0);
 // The secret part: set only while the dialog is open.
 const shown = ref<{ name: string; link: string; src: string } | null>(null);
 const copy = ref<"" | "done" | "failed">("");
@@ -100,6 +102,17 @@ const remove = (n: string): Promise<void> => run(async () => {
   await refresh();
   removed.value = true;
 });
+const setMember = (n: string, on: boolean): Promise<void> => run(async () => {
+  try {
+    await setPhoneMember(api, n, on);
+  } catch (err) {
+    // The list stays on the page: the switch must show the saved state, so the error goes to the message line.
+    message.value = phoneErrorText(err);
+  } finally {
+    await refresh();
+    rows.value += 1;
+  }
+});
 async function copyLink(): Promise<void> {
   if (!shown.value) return;
   copy.value = (await writeClipboard(defaultHomeDeps, shown.value.link)) ? "done" : "failed";
@@ -122,13 +135,18 @@ watch(enabled, (on) => (on ? refresh() : (phones.value = null)));
           <p v-if="phones === null && !message" class="hint">{{ PHONES_LOADING }}</p>
           <p v-else-if="phones && !phones.length" class="hint">{{ PHONES_EMPTY }}</p>
           <ul v-if="phones && phones.length" id="phones-list" class="phones-list">
-            <li v-for="p in phones" :key="p.name" class="phones-item">
+            <li v-for="p in phones" :key="p.name + ':' + rows" class="phones-item">
               <span class="phone-name">{{ p.name }}</span>
+              <label class="toggle-inline phone-member" :title="PHONES_TOWN_HINT">
+                <span class="toggle-inline-text">{{ PHONES_TOWN_ACCESS }}</span>
+                <span class="toggle"><input type="checkbox" class="phone-member-toggle" :checked="p.member" :disabled="busy" @change="setMember(p.name, ($event.target as HTMLInputElement).checked)"><span class="toggle-track"></span></span>
+              </label>
               <button type="button" class="btn phone-show" :disabled="busy" @click="showAgain(p.name)">{{ PHONES_SHOW_QR }}</button>
               <button type="button" class="btn btn-danger phone-remove" :disabled="busy" @click="remove(p.name)">{{ PHONES_REMOVE }}</button>
             </li>
           </ul>
         </template>
+        <p v-if="phones && phones.length" id="phones-town-hint" class="hint">{{ PHONES_TOWN_HINT }}</p>
         <form class="phones-add" @submit.prevent="add">
           <input id="phones-name" v-model="name" type="text" :maxlength="PHONES_NAME_MAX" :aria-label="PHONES_NAME_LABEL" :placeholder="PHONES_NAME_PLACEHOLDER">
           <button type="submit" id="phones-add-btn" class="btn btn-primary" :disabled="busy || !name.trim()">{{ PHONES_ADD }}</button>

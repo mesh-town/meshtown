@@ -114,8 +114,8 @@ async fn serve(shared: Arc<Shared>, mut stream: TcpStream) {
     match accept(&mut stream, &keys, &shared.salts, now).await {
         Ok(accepted) => {
             let name = keys.names[accepted.index].clone();
-            let psk = keys.psks[accepted.index];
-            if let Err(why) = bridge(&shared, stream, accepted, (&name, psk), now).await {
+            let key = (keys.psks[accepted.index], keys.members[accepted.index]);
+            if let Err(why) = bridge(&shared, stream, accepted, (&name, key), now).await {
                 shared.throttle.say(why, format!("connection ended: {why}"));
             }
         }
@@ -135,11 +135,11 @@ async fn bridge(
     shared: &Shared,
     stream: TcpStream,
     accepted: Accepted,
-    who: (&str, [u8; KEY_LEN]),
+    who: (&str, ([u8; KEY_LEN], bool)),
     now: u64,
 ) -> Result<(), &'static str> {
     let target = &accepted.request.target;
-    let hop = match hop::connect(&shared.face, target, accepted.request.port).await {
+    let hop = match hop::connect(&shared.face, target, accepted.request.port, who.1 .1).await {
         Ok(hop) => hop,
         Err(why) => {
             refuse(shared, stream, why);

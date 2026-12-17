@@ -62,7 +62,7 @@ pub(crate) async fn open_direct_tcp(
     open_direct_for(cfg, target, port, (ClientKind::Usual, tag)).await
 }
 
-/// The direct route for a client of the given kind. An `Outside` client gets a refusal for a closed address; the
+/// The direct route for a client of the given kind. An `Outside` or `OutsideMember` client gets a refusal for a closed address; the
 /// check runs on the address that the name resolved to, not on the name.
 pub(crate) async fn open_direct_for(
     cfg: &ProxyConfig,
@@ -80,7 +80,7 @@ pub(crate) async fn open_direct_for(
             )));
         }
     };
-    if kind == ClientKind::Outside && outside::address_closed(addr.ip()) {
+    if kind.closes_local() && outside::address_closed(addr.ip()) {
         say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
         return Err(outside::refusal());
     }

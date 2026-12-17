@@ -1,6 +1,7 @@
 //! Phone keys of the Shadowsocks server: the state, a new key with its link and QR code, the link of a
-//! key that exists, and the removal of a key. The pre-shared key leaves the node only inside a link.
-//! Routes: `GET /api/shadowsocks`, `POST|DELETE /api/shadowsocks/keys`, `POST /api/shadowsocks/keys/link`.
+//! key that exists, the town access of a key, and the removal of a key. The pre-shared key leaves the node only inside a link.
+//! Routes: `GET /api/shadowsocks`, `POST|DELETE /api/shadowsocks/keys`, `POST /api/shadowsocks/keys/link`,
+//! `POST /api/shadowsocks/keys/member`.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -14,7 +15,7 @@ use axum::Router;
 use serde_json::{json, Value};
 
 use super::helpers::{bad_method, body_obj};
-use crate::shadowsocks::{add_key, phone_link, read_keys, remove_key, SsKey};
+use crate::shadowsocks::{add_key, phone_link, read_keys, remove_key, set_member, SsKey};
 use crate::web_gui::http::json_err;
 use crate::web_gui::invite_qr::text_qr_svg;
 use crate::web_gui::App;
@@ -31,6 +32,10 @@ pub(super) fn register_shadowsocks(router: Router<Arc<App>>) -> Router<Arc<App>>
         .route(
             "/api/shadowsocks/keys/link",
             post(link_handler).fallback(bad_method),
+        )
+        .route(
+            "/api/shadowsocks/keys/member",
+            post(member_handler).fallback(bad_method),
         )
 }
 
@@ -122,7 +127,8 @@ async fn state_handler(State(app): State<Arc<App>>) -> Response {
         None => Ok(Vec::new()),
     };
     let rows = |list: Vec<SsKey>| {
-        let row = |k: SsKey| json!({"name": k.name, "created_at": k.created_at});
+        let row =
+            |k: SsKey| json!({"name": k.name, "created_at": k.created_at, "member": k.member});
         list.into_iter().map(row).collect::<Vec<_>>()
     };
     match keys {
@@ -163,6 +169,27 @@ async fn link_handler(State(app): State<Arc<App>>, bytes: Bytes) -> Response {
             Some(key) => ok(key_body(key, &settings(&app).endpoint)),
             None => no_key(),
         },
+        Err(why) => store_error(&why),
+    }
+}
+
+async fn member_handler(State(app): State<Arc<App>>, bytes: Bytes) -> Response {
+    let name = match name_of(&bytes) {
+        Ok(n) => n,
+        Err(resp) => return resp,
+    };
+    let on = match body_obj(&bytes).map(|map| map.get("member").cloned()) {
+        Ok(Some(Value::Bool(on))) => on,
+        Ok(_) => return bad_request("field member must be true or false"),
+        Err(resp) => return resp,
+    };
+    let dir = match key_dir(&app) {
+        Ok(d) => d,
+        Err(resp) => return resp,
+    };
+    match set_member(dir, &name, on) {
+        Ok(true) => ok(json!({"name": name, "member": on})),
+        Ok(false) => no_key(),
         Err(why) => store_error(&why),
     }
 }

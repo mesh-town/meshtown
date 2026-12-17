@@ -55,11 +55,23 @@ fn nets_of(cfg: &ProxyConfig) -> NetDirectory {
     nets
 }
 
+const MEMBER: ClientKind = ClientKind::OutsideMember;
+
 /// The result text of a refusal, or a panic when the connection opened.
 async fn refusal_of(cfg: &ProxyConfig, nets: &NetDirectory, target: Target, port: u16) -> String {
-    let opening = open_request(cfg, nets, &target, port, ClientKind::Outside, "test");
+    refusal_for(ClientKind::Outside, (cfg, nets), target, port).await
+}
+
+/// `refusal_of` for a client of the given kind.
+async fn refusal_for(
+    kind: ClientKind,
+    (cfg, nets): (&ProxyConfig, &NetDirectory),
+    target: Target,
+    port: u16,
+) -> String {
+    let opening = open_request(cfg, nets, &target, port, kind, "test");
     match within("the opening", opening).await {
-        Ok(_) => panic!("{target}:{port} opened for an outside client"),
+        Ok(_) => panic!("{target}:{port} opened for an outside client ({kind:?})"),
         Err(refused) => {
             assert_eq!(refused.outcome.route_label, "outside", "{target}");
             refused.outcome.result
@@ -163,6 +175,11 @@ async fn outside_udp_route_refused() {
 
 #[tokio::test]
 async fn outside_udp_associate_refused() {
+    associate_refused(b"\x05\x02\x00\x02\x01\x07outside\x01x").await;
+}
+
+/// An association request after the greeting `hello` gets "command not supported".
+async fn associate_refused(hello: &[u8]) {
     let cfg = config(HashMap::new()).await;
     let nets = nets_of(&cfg);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -172,10 +189,7 @@ async fn outside_udp_associate_refused() {
     let from = client.local_addr().unwrap();
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     crate::node::output::spawn(dispatch(accepted, Some(cfg), nets, from, deadline));
-    client
-        .write_all(b"\x05\x02\x00\x02\x01\x07outside\x01x")
-        .await
-        .unwrap();
+    client.write_all(hello).await.unwrap();
     let mut greeting = [0u8; 4];
     within("the greeting", client.read_exact(&mut greeting))
         .await
@@ -199,4 +213,85 @@ fn outside_closes_own_address_in_any_form() {
     assert!(closed_unless_own(IpAddr::V4(own), probe));
     assert!(closed_unless_own(IpAddr::V6(own.to_ipv6_mapped()), probe));
     assert!(!closed_unless_own(IpAddr::V4(own), |_| false));
+}
+
+#[tokio::test]
+async fn member_outside_reaches_mesh_names() {
+    let cfg = config(HashMap::new()).await;
+    let nets = nets_of(&cfg);
+    for name in ["node.meshtown", "meshtown", "a.b.meshtown"] {
+        let target = domain(name);
+        let opening = open_request(&cfg, &nets, &target, 80, MEMBER, "test");
+        assert!(within("the opening", opening).await.is_ok(), "{name}");
+    }
+}
+
+#[tokio::test]
+async fn member_outside_reaches_used_site() {
+    let cfg = config(HashMap::new()).await;
+    let nets = nets_of(&cfg);
+    let site = UsedSite {
+        name: "site.example".to_string(),
+        node: pid(2),
+    };
+    nets.set_used_sites(&NetSlotId::main(), &[site]);
+    let target = domain("site.example");
+    let opening = open_request(&cfg, &nets, &target, 80, MEMBER, "test");
+    // The host is not in the town, so the opening may fail; it must not fail with the outside refusal.
+    if let Err(refused) = within("the opening", opening).await {
+        assert_ne!(refused.outcome.result, WANT);
+        assert_ne!(refused.outcome.route_label, "outside");
+    }
+}
+
+#[tokio::test]
+async fn member_outside_refuses_loopback_ip_on_direct() {
+    let echo = tcp_echo().await;
+    let cfg = config(HashMap::new()).await;
+    let nets = nets_of(&cfg);
+    let ip = Target::Ip(IpAddr::V4(Ipv4Addr::LOCALHOST));
+    assert_eq!(refusal_for(MEMBER, (&cfg, &nets), ip, echo).await, WANT);
+}
+
+#[tokio::test]
+async fn member_outside_refuses_private_name_after_lookup() {
+    let echo = tcp_echo().await;
+    let hosts = HashMap::from([
+        (
+            "local.example".to_string(),
+            SocketAddr::from(([127, 0, 0, 1], echo)),
+        ),
+        (
+            "lan.example".to_string(),
+            SocketAddr::from(([10, 0, 0, 1], 80)),
+        ),
+    ]);
+    let cfg = config(hosts).await;
+    let nets = nets_of(&cfg);
+    for name in ["local.example", "lan.example"] {
+        let refusal = refusal_for(MEMBER, (&cfg, &nets), domain(name), echo).await;
+        assert_eq!(refusal, WANT, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn member_outside_refuses_gateway_target() {
+    // The name maps to an open address, so only the gateway rule can refuse it before the connection.
+    let open = SocketAddr::from(([93, 184, 216, 34], UDPGW_PORT));
+    let cfg = config(HashMap::from([(UDPGW_HOST.to_string(), open)])).await;
+    let nets = nets_of(&cfg);
+    let refusal = refusal_for(MEMBER, (&cfg, &nets), domain(UDPGW_HOST), UDPGW_PORT).await;
+    assert_eq!(refusal, WANT);
+}
+
+#[tokio::test]
+async fn member_outside_udp_route_refused() {
+    let cfg = config(HashMap::new()).await;
+    let refused = crate::proxy::path::open_udp_route_for(&cfg, MEMBER).await;
+    assert_eq!(refused.err().expect("a refusal").outcome.result, WANT);
+}
+
+#[tokio::test]
+async fn member_outside_udp_associate_refused() {
+    associate_refused(b"\x05\x02\x00\x02\x01\x0eoutside-member\x01x").await;
 }

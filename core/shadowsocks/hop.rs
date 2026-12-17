@@ -9,22 +9,23 @@ use tokio::sync::watch;
 
 use crate::proxy::socks5::{
     encode_socks5_request, Target, ATYP_DOMAIN, ATYP_IPV4, ATYP_IPV6, METHOD_USER_PASS,
-    OUTSIDE_LOGIN, REP_OK, VERSION,
+    OUTSIDE_LOGIN, OUTSIDE_MEMBER_LOGIN, REP_OK, VERSION,
 };
 use crate::proxy::ProxyFace;
 
 const HOP_LIMIT: Duration = Duration::from_secs(10);
 
-/// Connect to the target through SOCKS5 with the `outside` login.
+/// Connect to the target through SOCKS5 with the `outside` login, or `outside-member` for a key with town access.
 pub(super) async fn connect(
     face: &watch::Receiver<ProxyFace>,
     target: &Target,
     port: u16,
+    member: bool,
 ) -> Result<TcpStream, &'static str> {
     let addr = face.borrow().addr.ok_or("SOCKS5 proxy is off")?;
     let hop = async {
         let mut stream = TcpStream::connect(addr).await?;
-        login(&mut stream).await?;
+        login(&mut stream, member).await?;
         request(&mut stream, target, port).await?;
         Ok::<_, io::Error>(stream)
     };
@@ -34,15 +35,19 @@ pub(super) async fn connect(
     }
 }
 
-async fn login(stream: &mut TcpStream) -> io::Result<()> {
+async fn login(stream: &mut TcpStream, member: bool) -> io::Result<()> {
+    let name = match member {
+        true => OUTSIDE_MEMBER_LOGIN,
+        false => OUTSIDE_LOGIN,
+    };
     stream.write_all(&[VERSION, 1, METHOD_USER_PASS]).await?;
     let mut method = [0u8; 2];
     stream.read_exact(&mut method).await?;
     if method != [VERSION, METHOD_USER_PASS] {
         return Err(io::Error::other("method refused"));
     }
-    let mut frame = vec![1, OUTSIDE_LOGIN.len() as u8];
-    frame.extend_from_slice(OUTSIDE_LOGIN.as_bytes());
+    let mut frame = vec![1, name.len() as u8];
+    frame.extend_from_slice(name.as_bytes());
     frame.extend_from_slice(&[1, b'x']);
     stream.write_all(&frame).await?;
     let mut reply = [0u8; 2];

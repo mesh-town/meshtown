@@ -13,6 +13,7 @@ use crate::exit::PeerConnPool;
 use crate::proxy::front::NetDirectory;
 use crate::proxy::mesh::host::MESH_SUFFIX;
 use crate::proxy::mesh::open::open_target;
+use crate::proxy::open::ClientKind;
 use crate::proxy::path::relay_bytes;
 use crate::proxy::route::{Route, RouteCtx};
 use crate::proxy::socks5::Target;
@@ -240,7 +241,13 @@ impl Fixture {
         let target = Target::Domain(host.to_string());
         let opened = within(
             "open_target",
-            open_target(&self.cfg, &self.nets, &target, port, "test"),
+            open_target(
+                &self.cfg,
+                &self.nets,
+                &target,
+                port,
+                (ClientKind::Usual, "test"),
+            ),
         )
         .await
         .ok()
