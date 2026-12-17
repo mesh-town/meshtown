@@ -3,8 +3,25 @@
 //! (`spawn_stop_signal`), which stops the nodes gracefully. The host's task takes over once it has registered.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::LazyLock;
+
+use tokio::sync::watch;
 
 use crate::node::output::say;
+
+/// The internal stop request: one per process, like the OS signal. The value is kept, so a request that comes
+/// before the host registers is not lost. The early task does not listen to it.
+static STOP_REQUEST: LazyLock<watch::Sender<bool>> = LazyLock::new(|| watch::channel(false).0);
+
+/// Asks the host of this process to stop, as the OS stop signal does.
+pub(crate) fn request_stop() {
+    STOP_REQUEST.send_replace(true);
+}
+
+/// Forgets an earlier stop request, so the next host run is not stopped at once.
+pub(crate) fn clear_stop_request() {
+    STOP_REQUEST.send_replace(false);
+}
 
 /// Set when the host has registered its own signal streams; the early task then leaves the signal to it.
 static HOST_TOOK_OVER: AtomicBool = AtomicBool::new(false);
@@ -75,9 +92,18 @@ pub(crate) fn spawn_stop_signal(
 ) -> tokio::task::JoinHandle<()> {
     let signals = StopSignals::register();
     HOST_TOOK_OVER.store(true, Ordering::SeqCst);
+    // Subscribed here, in the calling thread, as the signal streams are.
+    let mut request = STOP_REQUEST.subscribe();
     crate::node::output::spawn(async move {
-        signals.wait().await;
+        tokio::select! {
+            _ = signals.wait() => {},
+            _ = request.wait_for(|set| *set) => {},
+        }
         say("node", "received stop signal");
         stop();
     })
 }
+
+#[cfg(test)]
+#[path = "signal_tests.rs"]
+mod tests;
