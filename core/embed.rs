@@ -29,7 +29,7 @@ pub async fn run(
         anyhow::bail!("the run command was not parsed");
     };
     let sub = matches.subcommand_matches("run").expect("run subcommand");
-    let waiter = tokio::spawn(async move {
+    let waiter = crate::node::output::spawn(async move {
         stop.await;
         request_stop();
     });

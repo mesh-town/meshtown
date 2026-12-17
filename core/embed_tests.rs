@@ -60,7 +60,7 @@ fn start(
 ) {
     let (tx, rx) = oneshot::channel::<()>();
     let config = dir.join("config.json");
-    let task = tokio::spawn(async move {
+    let task = crate::node::output::spawn(async move {
         run(&config, async move {
             let _ = rx.await;
         })
@@ -101,7 +101,7 @@ async fn stop_before_page_is_up_ends_run() {
     let (dir, _port) = node_dir("early");
     let config = dir.join("config.json");
     let started = Instant::now();
-    let task = tokio::spawn(async move { run(&config, async {}).await });
+    let task = crate::node::output::spawn(async move { run(&config, async {}).await });
     let res = tokio::time::timeout(Duration::from_secs(3), task)
         .await
         .expect("run returns within 3 s")
