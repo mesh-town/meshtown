@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The fields for sharing a device port (a serial or other local device).
 import type { PortSource } from "./ports-devices.ts";
 import Stack from "../common/ui/Stack.vue";
 import {

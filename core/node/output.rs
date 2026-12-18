@@ -3,7 +3,7 @@
 //! What it does: prints lines like `+<seconds>s [tag] text` with a single timer from the start;
 //! keeps the log ring (`LogRing`) for the node page; `boot_id` belongs to the slot (`node_ctl::BootStamp`).
 //! What it doesn't do: it doesn't write to stderr and doesn't format errors — tracing does that.
-//! Links: used by all node modules for output; `web::NodeControl` reads the log through
+//! Links: used by all node modules for output; `web_gui::NodeControl` reads the log through
 //! `log_page_for`/`log_summary`.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,7 +25,7 @@ pub const NET_NAME: &str = "Mesh Town";
 /// `crate::node::output::APP_NAME` (like `NET_NAME` in `app/view.rs`).
 pub const APP_NAME: &str = "Mesh Town";
 
-/// The capacity of the log ring before settings are applied (`config_file.rs`, `log.ring_lines`).
+/// The capacity of the log ring before settings are applied (`config/config_file/mod.rs`, `log.ring_lines`).
 const DEFAULT_RING_CAPACITY: usize = 2000;
 
 /// Writes one line and drops the write error. `println!` panics on a closed pipe, and the release

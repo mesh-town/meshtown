@@ -1,4 +1,4 @@
-/* `snapshot.js`: applying a snapshot to the store for tests. */
+/* `snapshot.mjs`: applying a snapshot to the store for tests. */
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";

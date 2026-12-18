@@ -1,5 +1,5 @@
 //! Tests of writing and withdrawing own list records (`ensure`, `put`, `withdraw`) over an
-//! in-memory replica. The format itself is covered by `record_tests.rs`.
+//! in-memory replica. The format itself is covered by `record_format_tests.rs`.
 
 use super::*;
 use crate::transport::net::contract::{pid, secret};

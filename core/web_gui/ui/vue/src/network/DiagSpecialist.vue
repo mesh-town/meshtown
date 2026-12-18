@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The collapsible "specialist" block of the diagnostics: connection table and manual peer entry.
 import { computed, inject } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import NetKeyCard from "./NetKeyCard.vue";

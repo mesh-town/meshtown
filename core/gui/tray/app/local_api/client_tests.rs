@@ -130,7 +130,7 @@ async fn web_put_config_round_trips_route_exits() {
     };
     // `route.exits` is parsed by the server as a list of `PeerId` (`take_endpoint_id_list`,
     // `config_file/parse_fields.rs`), not arbitrary strings — otherwise the whole list is silently
-    // rolled back to `[]`. A real id is made the same way as in `poller_exit_tests.rs::id`.
+    // rolled back to `[]`. A real id is made the same way as in the poller tests (`id`).
     let exit_id = NodeSecret::from_bytes(&[7u8; 32]).peer_id().to_string();
     let body = serde_json::json!({"rev": rev, "config": {"route": {"exits": [exit_id.clone()]}}})
         .to_string()

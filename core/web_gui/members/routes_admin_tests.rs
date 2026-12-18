@@ -7,7 +7,7 @@
 // `Revoke(id) => "revoke:<id>"` and `Close => "close"` in `FakeNode::member_action`, the new fields of
 // `MembersReply` (`admins: vec![]`, `me_admin: false`) in `sample_reply`, and `admin: false`
 // in `row`. The fake node answers canned replies, so the administrator rules themselves are tested at
-// `Access` (`actions_managed_tests.rs`); here the route, the body checks and the error mapping are.
+// `Access` (`members/access/actions_managed_tests.rs`); here the route, the body checks and the error mapping are.
 
 use axum::http::StatusCode;
 use serde_json::{json, Value};

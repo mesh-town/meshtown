@@ -1,5 +1,5 @@
 /* "Diagnostics" and the join card with a network on a fake node (moved from e2e: network 42 and 59): the whole page,
- * the real `api.js` and the poller. Visibility is checked by `hidden`/`style`/`open`: happy-dom does not compute styles. */
+ * the real `core/api.ts` and the poller. Visibility is checked by `hidden`/`style`/`open`: happy-dom does not compute styles. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { demoConfig, demoState } from "../testing/demo-node.mjs";

@@ -2,6 +2,10 @@
 //! switch, `run_node_with_ctl`/`run_node_awaiting_key` do it with one, and `run_network` picks between
 //! them by whether the first key is already known. The stop signal belongs to the process host
 //! (`host::signal`); `run` starts its own, since it has no host.
+//!
+//! - `command` — handles the command that ended a cycle: stop or switch network
+//! - `first_start` — retries a first start whose DHT announce did not finish
+//! - `start_race` — a node start that a stop request can interrupt
 
 use std::sync::Arc;
 

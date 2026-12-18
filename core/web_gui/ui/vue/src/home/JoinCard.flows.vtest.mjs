@@ -1,5 +1,5 @@
 /* The join card on a stub node (moved from e2e: home-proxy-join 30, network 16 and 42 "no town"):
- * the whole page, the real `api.js` and poller. Visibility is checked by the `hidden` attribute: happy-dom doesn't compute styles. */
+ * the whole page, the real `core/api.ts` and poller. Visibility is checked by the `hidden` attribute: happy-dom doesn't compute styles. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { demoConfig, demoState } from "../testing/demo-node.mjs";

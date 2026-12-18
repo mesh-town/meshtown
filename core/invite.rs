@@ -7,7 +7,22 @@
 //! the secret is checked; storage and network are in `invite::store`, `invite::server`, `invite::redeem`.
 //! Links: takes its own address from the stack (`own_addr`), knows the other members through `membership::Members` (keys only:
 //! dialing goes by key); a member record is `net_mainline::record::RosterEntry`; called by `console` (the `invite` command) and
-//! `main.rs` (the `--invite` flag).
+//! `cli` (the `--invite` flag).
+//!
+//! - `head` — the one-time secret, network mark, label and issue time
+//! - `issued` — the built invite and the step that writes its issue record
+//! - `issuer` — who may issue an invite: an admin that is still a member
+//! - `dealt` — an issued invite and the members that saved its entry
+//! - `hold_wire` — the HOLD frames: save the invite entry, and the answer
+//! - `spread` — collects the online members that saved the invite entry
+//! - `known` — fills bare member entries with a proven address
+//! - `open` — the list of open invites and the edit of a label
+//! - `parse` — parses an invite string into `ParsedInvite`
+//! - `proof` — the proof that the newcomer owns its key, and the admission record
+//! - `redeem_round` — the client decisions: which frame to send, what answers mean
+//! - `rekey` — joins with a fresh key when the issuer refuses the old one
+//! - `server_owner` — the owner path of the invite server
+//! - `store_admins` — the managed-network rule: only records of admins count
 
 use std::collections::{BTreeSet, HashSet};
 

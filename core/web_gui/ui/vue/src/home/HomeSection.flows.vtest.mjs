@@ -1,5 +1,5 @@
 /* "Home" on a stub node (moved from e2e: home-fields 23, 24; home 20, 26): the whole page, the real
- * `api.js`, poller and store; the config PUT is checked by the request body in `node.calls`. Visibility is judged by the
+ * `core/api.ts`, poller and store; the config PUT is checked by the request body in `node.calls`. Visibility is judged by the
  * `hidden`/`style` attribute: happy-dom doesn't compute styles. The `#status-line` tail is not asserted (it stays in e2e). */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

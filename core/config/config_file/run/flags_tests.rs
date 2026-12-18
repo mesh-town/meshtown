@@ -1,6 +1,5 @@
 //! Scenarios for CLI flags on top of the file: a write with `--save-config` without a file, the effect
 //! of a flag without writing to the file, no secret or network key in error texts.
-//! Moved out of `run_tests.rs` (code layout) — test bodies and names are unchanged.
 
 use std::path::Path;
 

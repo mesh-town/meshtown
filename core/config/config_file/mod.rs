@@ -2,9 +2,9 @@
 //!
 //! What it does: finds `config.json`, reads it field by field (a damaged field gets the default), merges it with
 //! command-line flags, writes the file atomically, keeps the node secret in the file envelope.
-//! What it doesn't do: doesn't bring up the network or parse arguments — that is `node.rs` and `main.rs`;
+//! What it doesn't do: doesn't bring up the network or parse arguments — that is `crate::node` and `crate::cli`;
 //! doesn't invent the node name — that is the node identity's job; doesn't hand the config to the page — that is a separate web module.
-//! Related: `main.rs` calls `resolve_config_source` and `prepare`; the result goes to `node::NodeConfig`.
+//! Related: `cli` calls `resolve_config_source` and `prepare`; the result goes to `node::NodeConfig`.
 //!
 //! Parsing by file (this entry point only declares them and re-exports the public path
 //! `crate::config::config_file::*`, so callers don't notice the move into a folder):
@@ -15,6 +15,23 @@
 //! JSON into `Settings`; `render_config_file` — the inverse, `Settings` to JSON; `save_config_file` — writing the file to disk and its
 //! relocation; `overrides` — command-line flags over the file; `run` — `prepare()`, assembling
 //! everything together for node start.
+//!
+//! - `apps_mode` — `AppsMode` — which applications the VPN mode carries
+//! - `field_set` — `path = value` for one field: the core of `--set`
+//! - `fields` — the field table: one row per path
+//! - `file_lock` — an exclusive lock on a file, for the writers of the settings file
+//! - `iface_filter` — the receiving-interface filter and the parsing of a name list
+//! - `net_file` — the file of one added network under `nets/<id>/`
+//! - `parse_devices` — the parser of the `ports.devices` array
+//! - `parse_ports` — the parsers of the `published` and `opened` port arrays
+//! - `parse_sites` — the parser of the `ports.sites` array
+//! - `parse_used_sites` — the parser of the `ports.used_sites` array
+//! - `presence` — whether the file text has a key of the form `section.key`
+//! - `relay_mode` — `RelayMode` — whether the node uses and serves as a relay
+//! - `render` — renders the text of the settings file in field order
+//! - `retired` — the log line about retired fields in older files
+//! - `save` — writes the settings file to disk, atomically
+//! - `slot_store` — the storage of network slots under `nets/`
 
 mod apps_mode;
 mod field_set;

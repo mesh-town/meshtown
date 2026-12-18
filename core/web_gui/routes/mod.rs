@@ -3,6 +3,26 @@
 //! layer of headers and guards. Handlers are in neighboring files by group (`pages`, `state`, `config`,
 //! `peers`, `domains`, `actions`, `network`, `nets`, `overview`, `auth`, `auth_password`, `token_rotate`), shared helpers are in
 //! `helpers.rs`, the slot a request addresses is read by `slot_param`.
+//!
+//! - `apps` — `GET /api/apps/installed`: the applications on this computer
+//! - `browser_probe` — `GET /api/browser-probe`: whether the proxy saw the probe
+//! - `exit_internal_check` — `POST /api/exit-internal/check`: private-address sites
+//! - `inspect` — `POST /api/network/inspect`: what a key or invite is
+//! - `invites` — the open invites of a network and the label edit
+//! - `join_target` — chooses the slot for `POST /api/network/join`
+//! - `latest_release` — `GET /api/latest-release`: the latest release tag
+//! - `log` — `/api/log` and its download
+//! - `network_invite` — the sign-in by an invite string
+//! - `page_encoding` — the content coding of the static pages
+//! - `pending_invites` — which slot already waits for the invite to a network
+//! - `process_overlay` — the process block of an added slot
+//! - `shadowsocks` — the phone keys of the Shadowsocks server
+//! - `state_fresh` — `/api/state` after an idle page
+//! - `state_host` — the keys of `/api/state` that name the slot and networks
+//! - `state_net` — the network keys of `/api/state`
+//! - `support_redact` — masks secrets in the text of the support report
+//! - `support_report` — `/api/support-report`: one text file for support
+//! - `tunnel` — the tunnel block of `/api/state` and `POST /api/tunnel/repair`
 
 use std::sync::Arc;
 

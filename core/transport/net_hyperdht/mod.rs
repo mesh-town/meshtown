@@ -2,6 +2,10 @@
 //!
 //! `store` is a narrow record store trait, `keys` — record and encryption keys,
 //! `pace` — round pacing, `tally` — the log; `mem` — an in-memory store for tests.
+//!
+//! Other modules:
+//! - `roster` — one key roster round: read the record, merge own key, seal, write
+//! - `source` — `HyperDhtDiscovery`: peer discovery by key roster in a DHT record
 
 mod keys;
 mod pace;

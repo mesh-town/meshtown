@@ -1,6 +1,6 @@
 //! Writing the settings file to disk: atomic write, revision check, setting aside a
 //! corrupted file. Not here: reading and parsing (`parse.rs`), the text to write
-//! (`render.rs`); the copy made before overwriting loses data lives in `run.rs` (its only
+//! (`render.rs`); the copy made before overwriting loses data lives in `run/helpers.rs` (its only
 //! caller is `prepare`).
 
 use crate::transport::net::NodeSecret;

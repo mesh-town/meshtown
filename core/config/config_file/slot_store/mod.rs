@@ -1,6 +1,19 @@
 //! Per-network slot storage: the identifier of a slot, the slot folders under `nets/` beside the main
 //! settings file, setting a slot aside, the file access seam (`SettingsFile`) and building the start
 //! settings of an added slot.
+//!
+//! - `aside` — sets a slot folder aside as `left-<id>-<stamp>`
+//! - `fresh` — builds the start settings of a slot that has no file yet
+//! - `ids` — a new slot id that no folder uses
+//! - `invited` — the peers named by the invite a slot was added with
+//! - `kept_invites` — the invites this node made, kept for the page
+//! - `layout` — where the slot folders live
+//! - `list` — reads the slot folders of `nets/`
+//! - `prepare` — builds the start settings of a slot from the main run settings
+//! - `prepare_log` — what the log says about a slot file at the start
+//! - `settings_file` — the file seam: where a slot reads and writes its settings
+//! - `slot_id` — `NetSlotId` — `main` or six base32 characters
+//! - `used` — the used site names that a saved slot folder lists
 
 mod aside;
 mod fresh;

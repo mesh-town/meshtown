@@ -1,4 +1,4 @@
-/* The whole page on a fake node with a member list, for the flows of the "Members" tab (`PeersSection.members*.vtest.mjs`).
+/* The whole page on a fake node with a member list, for the flows of the "Members" tab (`peers/PeersSection.members*.vtest.mjs`).
  * `openMembersPage({ members, state, tab })` mounts the page, serves `members` on `GET /api/members` (`members: null` — leave the
  * built-in 404 of an older node) and returns a page object: `when*` methods act as a user does, `expect*` methods check what is on
  * the screen. The server side is `page.node`: `answerWith(action, reply)` / `failWith(action, status, error, message)` set the

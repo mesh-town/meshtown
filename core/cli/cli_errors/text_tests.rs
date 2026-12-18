@@ -1,4 +1,4 @@
-//! Tests of the texts for a wrong option and a wrong value (`cli_errors.rs`:
+//! Tests of the texts for a wrong option and a wrong value (`cli_errors/mod.rs`:
 //! `bad_flag_text` with the hint about a similar option, `bad_value_text`). Included from
 //! `cli_errors` as `text_tests`.
 

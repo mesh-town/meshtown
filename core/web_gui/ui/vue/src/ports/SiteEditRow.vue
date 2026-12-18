@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The editor row for an own shared site: ports and audience.
 import { computed, ref } from "vue";
 import type { PeerInfo, SiteConfig } from "../core/api-types.ts";
 import Field from "../common/ui/Field.vue";

@@ -6,6 +6,9 @@
 //! tables (`owner`).
 //! What it does not do: it does not touch the network; elsewhere the owner is never known and the list is not
 //! consulted (everything goes into the mesh, as without a list).
+//!
+//! Other modules:
+//! - `installed` — installed applications for the app picker
 
 mod installed;
 mod matching;

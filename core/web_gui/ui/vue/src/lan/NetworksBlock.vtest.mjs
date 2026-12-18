@@ -1,6 +1,6 @@
 /* The "Which local networks can connect" block (`NetworksBlock.vue`): network rows per the naming table, badges, warnings
  * and, "Save" / "Return to automatic choice", the caption after saving. The node is `createFakeNode`
- * with snapshots from `testing/nets-states.mjs`; the save goes through the real `save-config.ts` and `api.ts`. */
+ * with snapshots from `testing/nets-states.mjs`; the save goes through the real `core/save-config.ts` and `core/api.ts`. */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { flat, lastPut, mountWithNode, settled } from "../testing/nets-mount.mjs";

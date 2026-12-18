@@ -17,6 +17,14 @@
 //! - `transport` - the network layer: interfaces, HyperDHT, the roster record, the peer cache.
 //! - `web_gui` - the node page: built-in HTTP server, its API and the UI files.
 //! - `gui` - the tray icon (only in builds with the `gui` feature).
+//! - `autostart` - start at login: the entry that launches the tray app.
+//! - `clock` - the wall clock in seconds and microseconds.
+//! - `embed` - runs the node inside a host program that owns the process.
+//! - `gzip` - unpacks the embedded gzip bodies.
+//! - `http_url` - a small URL front end for relay addresses and typed domains.
+//! - `iface_bind` - binds outgoing sockets to a named network interface.
+//! - `shadowsocks` - the key store and the 2022 protocol for phones.
+//! - `tunnel` - the TUN helper, its service and the routes of the virtual network.
 //!
 //! The core is the modules without external network crates (built with `--no-default-features`);
 //! the rest is behind the `net-hyper` feature. A new module goes into the core part only if

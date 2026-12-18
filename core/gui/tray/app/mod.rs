@@ -12,13 +12,22 @@
 //! as plain data, its rows and words), `proxy_state` (the proxy menu item: the address or the reason it is "off" — the settings or a run flag), `start_note` (the reason the node didn't start and its menu lines), `tray_texts` (the dictionary: all the user-facing strings of the tray screen — menu, hints, the macOS dialog; log and error lines stay with the code), `tray_actions` (the texts of the "Invite a member" tray items),
 //! `tray_role` — the `tray` subcommand: finds or starts the node over HTTP (through `local_api`) and
 //! drives the icon.
-//! What it doesn't do: it doesn't parse command line flags — that is `main.rs`, which calls
+//! What it doesn't do: it doesn't parse command line flags — that is `crate::cli`, which calls
 //! `tray_role::run_tray` from the `CliCommand::Tray` branch; the node itself (the `CliCommand::Run` branch) this module
-//! doesn't touch at all (the node page is the code of `main.rs`/`web`/`node`, not the `page` stub).
+//! doesn't touch at all (the node page is the code of `cli`, `web_gui` and `node`, not the `page` stub).
 //! Links: `view`, `view_picture`, `view_disk`, `view_ring`, `view_ring_paint` and `quit` are `pub(crate)`, `tray` reads them (a neighbor
 //! at the binary root, not a descendant of `app`); `mode` is private, only `tray_role` calls it;
 //! `mode`, `quit`, `view`, `view_picture`, `view_ring`, `view_ring_paint`, `tray_role` are under the build feature
 //! `gui` (on by default).
+//!
+//! - `exit_marks` — marks of an overloaded exit in the "Exit via…" list
+//! - `exit_menu_click` — the check marks of the "Exit via…" menu after a click
+//! - `members_note` — the tray texts for an excluded computer and a join request
+//! - `menu_order` — the order of the menu items that come and go
+//! - `view_alert` — the "request waiting" mark in the center of the icon
+//! - `view_badge` — the "overloaded exit" dot in the center of the icon
+//! - `view_mark` — the shared painter of the two-color marks
+//! - `view_ring_types` — the ring value types: roles, colors and counts
 
 #[cfg(feature = "gui")]
 pub(crate) mod exit_marks;

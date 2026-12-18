@@ -1,5 +1,5 @@
 //! Node state under the `attach`/`detach` cycle: the phase (`Phase`), queue commands (`Cmd`), `NodeCtl`
-//! and everything under the `NodeCtlState`/`NodeCtlShared` lock. Page actions (`web::NodeControl`) are in `control.rs`;
+//! and everything under the `NodeCtlState`/`NodeCtlShared` lock. Page actions (`web_gui::NodeControl`) are in `control.rs`;
 //! the background snapshot collection is in `task.rs`; live settings paths are in `live_paths.rs`.
 
 use std::sync::Arc;

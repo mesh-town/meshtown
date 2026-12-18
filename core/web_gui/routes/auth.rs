@@ -2,6 +2,8 @@
 //! change is in `auth_password.rs`. Order of checks: limiter → `hash_gate` permit →
 //! limiter again → check → `record_fail`/`clear_fails`; the `AuthState` lock across `await`
 //! is not held.
+//!
+//! - `token` — the sign-in by token: status probe and token exchange
 
 use std::net::IpAddr;
 use std::sync::Arc;

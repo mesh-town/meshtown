@@ -1,5 +1,5 @@
 /* The Home core wrapper for the section: form, computed views, observers and actions.
- * The logic is in `home-*.js`, `exit-list.ts`, `browser-setup.ts`; here only `reactive`/`computed`/`watch`.
+ * The logic is in `home-*.ts`, `exit-list.ts`, `browser-setup.ts`; here only `reactive`/`computed`/`watch`.
  * The notice after creating a network (`notice`) lives here, not in the join card: when a network appears the card
  * moves to "Settings", while the text stays in "Invite a member". */
 

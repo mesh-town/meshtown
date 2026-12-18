@@ -1,4 +1,7 @@
 //! The network member record (roster format) and its clock re-export. The directory holds no mainline DHT code.
+//!
+//! Other modules:
+//! - `record` — format and encryption of the DHT record, the member list
 
 pub mod record;
 

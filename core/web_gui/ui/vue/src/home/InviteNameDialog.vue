@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The dialog that asks for the name of a new member before it makes an invite.
 import { inject, ref, useId, watch } from "vue";
 import { api } from "../core/api.ts";
 import { slotPath, stateOf } from "../core/slots.ts";

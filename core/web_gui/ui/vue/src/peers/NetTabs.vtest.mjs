@@ -1,3 +1,4 @@
+// Component tests of the network tabs.
 import { afterEach, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import NetTabs from "./NetTabs.vue";

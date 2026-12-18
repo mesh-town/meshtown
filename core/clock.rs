@@ -1,6 +1,6 @@
 //! Wall clock: the current time since the Unix epoch, in seconds and in microseconds.
 //!
-//! What it does: one place for the "now" that the rest of the library used to spell out by hand.
+//! What it does: one place for the "now" for the whole library.
 //! What it doesn't do: no monotonic time (use `Instant` for intervals); a clock set before the
 //! epoch reads as `0`.
 

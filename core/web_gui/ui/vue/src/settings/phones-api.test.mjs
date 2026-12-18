@@ -1,3 +1,4 @@
+// Tests of the requests of the phone keys API.
 import { describe, expect, it, vi } from "vitest";
 import { addPhone, getPhones, phoneErrorText, phoneLink, removePhone, setPhoneMember } from "./phones-api.ts";
 import { PHONES_KEY_FILE } from "./phones-texts.ts";

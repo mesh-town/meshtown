@@ -209,7 +209,7 @@ function onPartial(form: SettingsForm, sent: Record<string, RawValue>, failures:
   return "partial";
 }
 
-// The fresh config is brought by the shell (`shell/use-shell.js`) on `meshtown:changed{config}`.
+// The fresh config is brought by the shell (`shell/use-shell.ts`) on `meshtown:changed{config}`.
 export function reloadFresh(form: SettingsForm, deps: Partial<SettingsDeps>): void {
   resetDraft(form);
   notify(resolveSettingsDeps(deps), "config");
@@ -244,7 +244,7 @@ export function onPendingEmpty(form: SettingsForm): void {
 }
 
 // A declined confirmation is silent; an error is a line in `form.message`; the `stopped` word sets the strip in
-// the shell (`shell/use-shell.js`). `stopping` goes before the request so polling pauses, `state` after a
+// the shell (`shell/use-shell.ts`). `stopping` goes before the request so polling pauses, `state` after a
 // failed request so polling resumes.
 export async function stopNode(form: SettingsForm, deps: Partial<SettingsDeps>, facts: StopFacts = { strict: false, vpn: false }): Promise<boolean> {
   const d = resolveSettingsDeps(deps);

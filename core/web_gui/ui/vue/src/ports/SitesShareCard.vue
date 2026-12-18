@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The card with the form and the table of own shared sites.
 import { computed, ref } from "vue";
 import type { Store } from "../core/store.ts";
 import { netConfig, stateOf } from "../core/slots.ts";

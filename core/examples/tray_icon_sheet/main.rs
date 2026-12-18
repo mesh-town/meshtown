@@ -1,4 +1,4 @@
-//! Example: draws the tray icon with this branch's real drawing code and writes a PNG to look at
+//! Example: draws the tray icon with the real drawing code and writes a PNG to look at
 //! by eye, without a menu bar.
 //!
 //! What it does: for 18 ring compositions (the last two: a grey ring of 8 with sector 0 and 3 lit) calls `ring_rgba_lit` (the same raster the tray sets) at 36 px
@@ -20,6 +20,8 @@
 //! 10 — six offline; 11 — one member; 12 — zero (the ring is empty, the raster is transparent;
 //! in production the icon for zero is solid: `ring_to_draw` returns `None`). Cases "exit-busy", "exit-busy-relay",
 //! "own-overload-dot" and "exit-busy-and-dot" follow the relay ones.
+//!
+//! - `app` — includes the tray drawing files as they are, without a copy
 
 // The included tray files carry test modules that need the full crate layout; skip them in test builds.
 #![cfg(not(test))]

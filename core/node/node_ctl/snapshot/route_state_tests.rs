@@ -1,5 +1,5 @@
 //! Tests of `route_state`: the `route::choose_route` decision into the snapshot's `route` object. They do not check
-//! `route::choose_route` itself (that is `route_tests.rs`) — only the transfer of the decision and the candidate list
+//! `route::choose_route` itself (that is `stack_tests/route_tests.rs`) — only the transfer of the decision and the candidate list
 //! into `RouteState`/`ChosenExit`.
 //!
 //! `Inputs` here is built by the `inputs()` helper below (without the `blocked` field, with the
@@ -17,7 +17,7 @@ use crate::node::output;
 use crate::node::telemetry::TelemetryView;
 use crate::web_gui::{ChosenExit, PeerInfo, RouteMode};
 
-/// A member made from one secret key — as in `route_tests.rs`.
+/// A member made from one secret key — as in `stack_tests/route_tests.rs`.
 fn pair(seed: u8) -> PeerId {
     NodeSecret::from_bytes(&[seed; 32]).peer_id()
 }

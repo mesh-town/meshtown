@@ -103,5 +103,5 @@ export interface ConfigResponse {
   file: ConfigFileInfo;
 }
 
-/** Config meta lists in the page store (`store.configMeta`, `core/save-config.js`). */
+/** Config meta lists in the page store (`store.configMeta`, `core/save-config.ts`). */
 export type ConfigMeta = Pick<ConfigResponse, "read_only" | "restart_fields" | "restart_pending" | "cli_overrides">;

@@ -1,7 +1,26 @@
 //! Execution of the console subcommands: the `run` start here, the other commands in their own folders
 //! (`access`, `network`, `config`) and files. Flag parsing is in `args`.
 //! Here: building `CliOverrides` from flags, preparing the start of the config file and choosing the branch;
-//! the branches themselves are `run_key` (with a key) and `run_nokey` (without a key), the page and the node are in `crate::node::host`.
+//! the branches themselves are `run_key` (with a key) and `run_nokey` (without a key);
+//! the page and the node are in `crate::node::host`.
+//!
+//! - `browser` — starts the system browser on a URL
+//! - `client` — the client side of a running node: where it is and one request to it
+//! - `invite` — prints a single-use invite to the network
+//! - `join` — joins a network on the running node or in the settings file
+//! - `join_offline` — `join` when no node answers: writes the key into the settings file
+//! - `leave` — leaves a network and removes its data
+//! - `member` — the `member` group: the members of a network and what an admin does
+//! - `open` — asks the node for a sign-in link and opens it
+//! - `password` — resets the password of the node page
+//! - `run_args` — the arguments of the `run` subcommand
+//! - `run_invite` — joining by invite inside `run`
+//! - `run_invite_addnet` — adds another network to the node from `run`
+//! - `run_invite_seed` — the peers and sites a network added from the command line starts with
+//! - `run_set` — checks every assignment of `run --set` before the start
+//! - `status` — the networks of the running node and their state
+//! - `stop` — stops the running node and waits until it is gone
+//! - `vpn` — the `vpn` group: the VPN settings from the console
 
 use crate::config::config_file::{self, CliOverrides, ConfigSource};
 use crate::node::output::say;

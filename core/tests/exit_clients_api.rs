@@ -1,6 +1,6 @@
 //! End-to-end test of the `exit.clients` field in `GET /api/state`: a live exit node B,
 //! started by the real
-//! `main.rs` wiring (`common::boot_with_exit_hosts`), returns over HTTP `exit.clients == []` while
+//! `cli/main.rs` wiring (`common::boot_with_exit_hosts`), returns over HTTP `exit.clients == []` while
 //! there are no clients and `exit.clients == [<id_full A>]` when A holds a successful exit stream.
 //!
 //! What it does: B is `boot_with_exit_hosts` (its exit is on by default in the settings); A is a bare

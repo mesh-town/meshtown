@@ -1,5 +1,5 @@
 /* End-to-end shell cases without the binary and the browser (moved from e2e: basic, runtime, shell-conn-strip,
- * shell-bad-token, shell-survives-poll): the whole page on a mock node (`fetch`), the real `api.js`,
+ * shell-bad-token, shell-survives-poll): the whole page on a mock node (`fetch`), the real `core/api.ts`,
  * token, `ApiError` and poller. Visibility is by the `hidden`/`style` attribute: happy-dom does not compute styles. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";

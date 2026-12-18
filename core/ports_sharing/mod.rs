@@ -10,6 +10,12 @@
 //! Files: `types` — types; `record` — entry key and value; `frame` — protocol frame;
 //! `table` — table of our own publications; `target` — where a published port leads; `store` — the document; `server`, `announce`, `open`,
 //! `dial` — the publishing and opening sides (imported by full path).
+//!
+//! Other modules:
+//! - `request_read` — reads one request frame from a stream within one deadline
+//! - `sites` — sites of this node shared with network members by name
+//! - `udp` — UDP port publishing: length-prefixed datagram frames over one stream per sender
+//! - `withdraw` — cuts an open stream when the owner closes the access
 
 pub mod announce;
 pub mod dial;

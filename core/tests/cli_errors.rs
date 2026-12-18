@@ -141,7 +141,7 @@ mod help_word {
         assert_same_help(&["help", "config"], &["config", "--help"]);
     }
 
-    // On macOS `tray --help` with a non-terminal stderr goes to `meshtown-tray.log` (`app/console/macos.rs`,
+    // On macOS `tray --help` with a non-terminal stderr goes to `meshtown-tray.log` (`cli/os_console/macos.rs`,
     // accepted behavior): stdout is empty, there is nothing to compare — that check is manual.
     #[cfg(all(feature = "gui", not(target_os = "macos")))]
     #[test]

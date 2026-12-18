@@ -1,4 +1,4 @@
-//! Tests of the proxy console (`console.rs`): line parsing, and the route and address commands over the process listener.
+//! Tests of the proxy console (`proxy/console.rs`): line parsing, and the route and address commands over the process listener.
 
 use crate::proxy::console::*;
 use crate::proxy::route::RouteCtx;

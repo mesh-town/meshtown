@@ -8,6 +8,9 @@
 //! - `sync` - own synchronization: topic membership by flooding and the replica of records.
 //! - `peer_names` - last known names of other members on disk.
 //! - `stale_peers`, `stale_prune` - detection and removal of members that went silent.
+//! - `handshake_name` — the node name that rides as a tail of the handshake
+//! - `handshake_refusal` — the refusal that a responder gives at the handshake
+//! - `host_label` — turns a member name into a DNS-safe address label
 
 #[cfg(feature = "net-hyper")]
 pub mod access;

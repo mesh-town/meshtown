@@ -1,6 +1,5 @@
 //! Settings file lifecycle scenarios: first run, repeat run, flags with
 //! `--save-config`, a corrupted/newer-version file, `--no-config`, a read-only directory.
-//! Moved out of `run_tests.rs` (code layout) — test bodies and names are unchanged.
 
 use std::path::Path;
 

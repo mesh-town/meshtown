@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The form that shares a local port or device with other members.
 import { computed, ref } from "vue";
 import type { PeerInfo, PortProto } from "../core/api-types.ts";
 import { audienceCandidates, audienceOf } from "./ports-view.ts";

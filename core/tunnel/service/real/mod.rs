@@ -1,4 +1,21 @@
 //! The service's own `Runner`; what differs by platform is in one module per platform.
+//!
+//! Other modules:
+//! - `linux` — linux runner parts: `nftables` wall, hold, saved DNS
+//! - `linux_hold` — linux runner parts that call the `nftables` wall
+//! - `macos` — macOS runner parts: `pf` anchor, hold, saved DNS
+//! - `macos_hold` — macOS `pf` wall that the hold record keeps shut
+//! - `other` — systems without the service: no filters, no record
+//! - `pid` — A process known by pid only
+//! - `unix_files` — hold and saved DNS as files in the service data directory
+//! - `dns_copy` — pure rules for the saved DNS copy and its put-back
+//! - `route` — restores the default route after a service that died
+//! - `routes_up` — waits for traffic through the tunnel device before "running"
+//! - `runner` — the service's own `Runner`: interface, route memo, tunnel, routes
+//! - `stale_dns` — macOS: background put-back of a DNS file left by a dead service
+//! - `state_dns` — the DNS in the macOS dynamic store, left by tun2proxy
+//! - `stubs` — platform hooks that do nothing outside macOS
+//! - `windows` — windows runner parts: filters, registry record, route memo, process handle
 
 #[cfg(any(target_os = "linux", all(test, target_os = "macos")))]
 mod linux;

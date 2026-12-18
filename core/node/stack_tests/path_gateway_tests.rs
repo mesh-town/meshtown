@@ -1,4 +1,4 @@
-//! Tests for the UDP gateway memory in `open_through_exits` (`path.rs`) against an exit that scripts its reply.
+//! Tests for the UDP gateway memory in `open_through_exits` (`proxy/path_exits.rs`) against an exit that scripts its reply.
 
 use std::sync::atomic::Ordering;
 use std::sync::Arc;

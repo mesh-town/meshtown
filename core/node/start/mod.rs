@@ -3,6 +3,18 @@
 //!
 //! Files: `boot` (transports, name, identity) → `network` (sync, network stack, discovery) →
 //! `serving` (domain list, checks, proxy configuration) → `entry` (swarm topic, main loop). The intermediate bundles (`Boot`, `Net`, `Serving`) are visible only inside `start`.
+//!
+//! - `access_wiring` — the membership list at start: boot run and watcher
+//! - `preload` — reads the state files before the stack is built
+//! - `proxy_wiring` — the proxy configuration and the published face
+//! - `relay_advert` — publishes the own relay to the network
+//! - `relay_candidates` — the relay candidates for a dial, from member adverts
+//! - `sites` — the announcer and the checker of the own sites
+//! - `stack` — builds the `NetStack`: transports, services, discovery
+//! - `transports` — chooses the transports by `net.transports`
+//! - `transports_hyper` — wires in the `hyper` transport
+//! - `transports_mem` — the `mem` transport dialed by one key, for tests
+//! - `transports_relay` — wires in the relay through network members
 
 use std::future::Future;
 use std::sync::Arc;

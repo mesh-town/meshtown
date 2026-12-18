@@ -3,6 +3,12 @@
 //! The facade hides the per-OS mechanism: `SO_BINDTODEVICE` on Linux and Android,
 //! `IP_BOUND_IF` on macOS, `IP_UNICAST_IF` on Windows. Other systems report
 //! `Unsupported`, which callers treat as a refusal rather than a fallback to the default route.
+//!
+//! - `os` — the per-OS binding code, from `os_linux.rs`, `os_macos.rs`, `os_windows.rs` or `os_other.rs`.
+//! - `unix_flags` — the interface state from the `getifaddrs` flags
+//! - `own_adapter` — the adapter that the own tunnel creates on Windows
+//! - `socket` — the sockets bound to a named interface
+//! - `types` — the shared types of the binding facade
 
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
 mod unix_flags;

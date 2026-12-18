@@ -1,4 +1,13 @@
 //! The owner of a connection: the program behind a local address and port. Windows, macOS and Linux; elsewhere nobody is found.
+//!
+//! Other modules:
+//! - `linux_table` — linux socket tables and process list: the program behind a local end
+//! - `mac_image` — executable path of a process on macOS
+//! - `mac_sys` — the `libproc` calls; the only `unsafe` of the macOS owner lookup
+//! - `mac_table` — sockets of all processes on macOS: the process behind a local end
+//! - `pick` — chooses the row of a connection table, apart from system calls
+//! - `win_image` — executable path of a process, with a short cache by process id
+//! - `win_table` — windows connection tables: the process behind a local end
 
 use std::net::SocketAddr;
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The "Site checks" section: the table of sites with check results and exit buttons.
 import { computed, inject, ref } from "vue";
 import { saveExitIn } from "../core/exit-via.ts";
 import type { ExitSaveStatus } from "../core/exit-via.ts";

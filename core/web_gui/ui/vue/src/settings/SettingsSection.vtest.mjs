@@ -1,3 +1,4 @@
+// Component tests of the "Settings" section.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { confirmStopText, stoppedNote } from "../common/pac-texts.ts";

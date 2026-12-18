@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The form that shares a site with other members.
 import { computed, ref } from "vue";
 import type { PeerInfo } from "../core/api-types.ts";
 import Field from "../common/ui/Field.vue";

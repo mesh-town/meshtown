@@ -1,6 +1,6 @@
 //! The process entry of the Mesh Town console app (called by the `meshtown` binary).
 //!
-//! What it does: parses the command line arguments (`cli.rs`) and passes them to the subcommand
+//! What it does: parses the command line arguments (`args/cli.rs`) and passes them to the subcommand
 //! executor (`commands.rs`): `run`, `join`, `status`, `stop` and the other commands.
 //! What it doesn't do: it holds no node business logic — that is in the `meshtown` library;
 //! it prints the town key nowhere except `town create` and `town key`.

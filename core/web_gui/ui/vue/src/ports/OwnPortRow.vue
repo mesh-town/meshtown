@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// One row of the table of own shared ports, with edit and stop buttons.
 import { computed } from "vue";
 import type { DevicePortConfig, OwnPort, PeerInfo, PortProto, PublishedPortConfig } from "../core/api-types.ts";
 import type { PortAudience } from "./use-ports-actions.ts";

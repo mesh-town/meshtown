@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// One row of the table of sites that other members share.
 import { computed } from "vue";
 import type { NetSite } from "../core/api-types.ts";
 import { nodeLabel } from "./ports-view.ts";

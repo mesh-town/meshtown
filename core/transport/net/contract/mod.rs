@@ -1,5 +1,16 @@
 //! Contract suites for any connection, transport and discovery; compiled only in test builds.
-//! An adapter plugs a suite in with one macro line in its own `contract_tests.rs`; this file holds the shared helpers.
+//! An adapter plugs a suite in with one macro line in its own `contract_tests` file; this file holds the shared helpers.
+//!
+//! Other modules:
+//! - `connector` — connector contract suite and its `connector_contract!` macro
+//! - `discovery` — discovery contract suite and its `discovery_contract!` macro
+//! - `membership` — membership contract suite for a broadcast topic
+//! - `replica` — replica contract suite and its `replica_contract!` macro
+//! - `replica_cases` — replica contract cases that use one node
+//! - `replica_sync_cases` — replica contract cases that use two nodes: reconciliation and related cases
+//! - `transport` — transport contract suite and its `transport_contract!` macro
+//! - `transport_cases` — helpers and cases for transport suites: connect, stream echo, bulk exchange
+//! - `transport_diag` — contract suite for connection diagnostics and path-change events
 
 pub(crate) mod connector;
 pub(crate) mod discovery;

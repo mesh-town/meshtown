@@ -1,7 +1,7 @@
 /* A fake node for page tests: `node.fetch` answers `/api/state`, `/api/config`, `/api/log`,
  * `POST /api/actions/restart` per the contract in `docs/WEB-API.md` / `docs/WEB-API-config.md`; `GET /api/members` answers 404 (an older node)
  * until a test sets `node.routes["GET /api/members"]`. It is plugged in with
- * `vi.stubGlobal("fetch", node.fetch)`: the real `api.js`, token, `ApiError` and poller work as in the browser.
+ * `vi.stubGlobal("fetch", node.fetch)`: the real `core/api.ts`, token, `ApiError` and poller work as in the browser.
  * `/api/overview`, `/api/nets` and `/api/net/<slot>/…` — in `fake-node-slots.mjs` (option `slots`).
  * Writing a config that needs a restart (`socks.ifaces`, `socks.access`) and `web.ifaces` — in `fake-node-config.mjs`. */
 

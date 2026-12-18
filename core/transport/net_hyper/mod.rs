@@ -1,4 +1,21 @@
 //! The `hyper` transport: an adapter to townjump. Only the module list (the content is per file).
+//!
+//! Other modules:
+//! - `accept` — parses incoming DHT connections, each in its own task
+//! - `book_cap` — size cap shared by the per-peer books
+//! - `conn` — A session: one control stream plus data streams; implements `PeerConn`
+//! - `dht_table/` — saved table of DHT nodes: file format and periodic writer
+//! - `gate` — peer admission on the server: open, or by a "peer, service" predicate
+//! - `iface_hook` — binds the node's own sockets to the tunnel interface while it is up
+//! - `keys` — node keys for townjump: one seed, one identity
+//! - `link` — session counters and path information for display
+//! - `netchange/` — OS network change: event source and reaction
+//! - `path_watch` — reports the move of a relayed session to the direct path
+//! - `records` — DHT record store over the townjump node
+//! - `relay/` — relay through a network member: candidates, pick book, relay node
+//! - `table` — session table: which session an incoming data stream belongs to
+//! - `transport` — the `hyper` transport: DHT node, server announcement, dial by key
+//! - `wire` — wire format: connection header, reply, control stream frames
 
 pub mod accept;
 mod book_cap;

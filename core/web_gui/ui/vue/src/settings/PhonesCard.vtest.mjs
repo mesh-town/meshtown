@@ -1,3 +1,4 @@
+// Component tests of the card for phone keys.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { ApiError, api } from "../core/api.ts";

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// One row of the table of ports that other members share.
 import { computed, ref } from "vue";
 import type { NetPort } from "../core/api-types.ts";
 import { writeClipboard } from "../common/clipboard.ts";

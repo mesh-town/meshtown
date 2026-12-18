@@ -6,6 +6,7 @@
 //! - `on`, `off`, `status` - `vpn on|off|status`.
 //! - `switch` - the order of the steps of `vpn on`; `wait` - the wait for the new state.
 //! - `guard`, `session`, `route` - the refusal of `vpn on` in an SSH session (Linux).
+//! - `show` — the text of `vpn status` and of the VPN line in `status`
 
 mod apps;
 mod cmd;

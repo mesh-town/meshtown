@@ -19,6 +19,18 @@
 //! `gateway_memo` — exits that refused the UDP gateway target (asked again after a while);
 //! `udpgw` — UDP datagrams over one exit stream (the conventional target 240.0.0.1:7300);
 //! `traffic` — exit traffic speed per peer (a registry of samples for `/api/state`).
+//!
+//! Other modules:
+//! - `ask_reply` — reads the exit's reply to a request: version byte, then code byte
+//! - `cut` — cuts an exit connection when the member list stops admitting the peer
+//! - `internal_net` — list of internal sites and private ranges an exit user may reach
+//! - `limits` — cap on live exit streams and a memory-based guard
+//! - `load` — counts admission decisions and derives the "overloaded" state
+//! - `pool_busy` — pace of "busy" log lines and per-exit refusal counts in the pool
+//! - `splice_progress` — byte progress of one splice direction, used to tell idle from busy
+//! - `stream_tasks` — tasks of one connection's exit streams; they end with the connection
+//! - `traffic_store` — per-day exit traffic on disk; 7-day totals survive a restart
+//! - `windowed_copy` — copy with a cap on bytes written but not yet flushed
 
 mod ask_reply;
 mod clients;

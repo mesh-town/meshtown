@@ -1,6 +1,8 @@
 //! The second start phase: sync, the network stack with service handlers, and the member/resolver contexts — everything
 //! that ties the transports to the rest of the network. Discovery is built here too: the `invite`, `cache`
 //! and `hyperdht` sources go into the stack, the `found` tap leads to the main loop.
+//!
+//! - `context` — the member and resolver contexts of a new node
 
 use portable_atomic::AtomicU64;
 use std::collections::{HashMap, HashSet};

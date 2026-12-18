@@ -7,6 +7,9 @@
 //! Files: `gate` — the counter, the slot guard and the busy reasons; `rss` — the cached process
 //! memory check and the ceiling formula; `share` — held places per member and the share each may take;
 //! `window` — the cap on unacknowledged bytes per stream.
+//!
+//! Other modules:
+//! - `line_rate` — rate limit for repeated log lines, with a count of held-back lines
 
 mod gate;
 mod line_rate;

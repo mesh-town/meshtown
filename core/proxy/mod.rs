@@ -11,6 +11,10 @@
 //! Files: `front` — the one process-wide listener (`ProxyFront`), its published state (`ProxyFace`) and the choice of the serving network (`ProxySeat`); `admit` — client admission by address; `serve` — the listening socket and SOCKS5 serving; `assoc` — UDP ASSOCIATE; `sites` — the names a guest uses; `open` — the one opening of a target; `path` — the shared path (direct or through
 //! a member); `http` and `http_head` — the HTTP face and head parsing; `pac` and `pac.js` — the proxy autoconfiguration file; `outcome` — the serving outcome for the log line; `outside` — the policy of a client from outside the mesh; `get` — the `get` command
 //! (an HTTP client over our own SOCKS5); `console` — console commands.
+//!
+//! Other modules:
+//! - `domains` — the node's own domain list and the shared network replica
+//! - `mesh/` — mesh host addresses for the proxy
 
 #[cfg(feature = "net-hyper")]
 pub mod domains;

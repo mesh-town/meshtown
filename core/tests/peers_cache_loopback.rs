@@ -4,7 +4,7 @@
 //! `MemberEvent::Up` (`dispatch_member_event`/`remember_peer_and_save`) and the cache read in `spawn_network`
 //! and its serving by the `cache` source (`PeersCacheSource`) through the stack's `DiscoveryMux`.
 //! What it doesn't do: it doesn't check the file format and the `PeersCache` bounds (ceilings, TTL,
-//! `entry_for`/`touch`) — that is `peers_cache_tests.rs`; it doesn't touch DHT or a real network.
+//! `entry_for`/`touch`) — that is `transport/peers_cache_tests.rs`; it doesn't touch DHT or a real network.
 //! Links: `meshtown_core::transport::peers_cache::PeersCache`, `node::start_node`, `NodeConfig::peers_cache_path`.
 
 use std::net::SocketAddr;

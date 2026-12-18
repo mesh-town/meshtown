@@ -1,8 +1,30 @@
-//! The TUN helper: the hidden `tunnel-helper` subcommand, started with administrator rights.
+//! The TUN mode: the helper `tunnel-helper` and the service `tunnel-service` (see "Two processes" below).
 //!
-//! It brings up a TUN device through tun2proxy that forwards to the node's local SOCKS port, installs the routes
+//! The helper is a hidden subcommand, started with administrator rights. It brings up a TUN device through tun2proxy that forwards to the node's local SOCKS port, installs the routes
 //! and the DNS, reports its state on a local control channel and removes everything on `stop`, when the parent
 //! process dies or on an error. `--restore` puts the DNS back from the state file after a crash.
+//!
+//! Two processes use this folder:
+//! - `tunnel-helper` — one helper per tunnel, started with administrator rights by the node.
+//!   Entry: `cli/run.rs` calls `run_helper` in `run.rs`.
+//! - `tunnel-service` — one service per machine, with system rights, asked through a pipe or socket.
+//!   Entry: `cli/run.rs` calls `run_command` in `service/command.rs`.
+//!
+//! Other modules:
+//! - `apps/` — which applications go into the mesh, and the routing decision
+//! - `args` — arguments of `tunnel-helper`; the control token comes from a file
+//! - `client` — the node's side of the control channel: signed requests and answers
+//! - `control` — the control channel on 127.0.0.1, signed with the token
+//! - `dns` — puts the DNS back after the tunnel or a crash
+//! - `elevate/` — starts the helper with administrator rights
+//! - `guard` — checks before the tunnel comes up: other VPN, physical interface
+//! - `launch` — prepares token file, control port and arguments before the helper starts
+//! - `parent` — parent watch: the helper stops when the node is gone
+//! - `proc_start` — start time of a process by id; detects a reused pid
+//! - `run` — the helper's life: check, record, bring up, keep, take down
+//! - `service/` — the tunnel service: one tunnel for the machine, held with system rights
+//! - `state` — state file: what the helper changed, for the node and `--restore`
+//! - `win_route` — windows default route: adapter, metric and its correction
 
 pub(crate) mod apps;
 mod args;

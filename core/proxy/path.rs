@@ -214,7 +214,7 @@ fn exit_refusal(peer: PeerId, code: u8, route_label: String) -> ProxyOutcome {
 
 /// Relays bytes while `peer` remains the chosen exit (the reset task's decision):
 /// a race between `exit::splice` and `route.wait_until_exit_dropped(peer)`. `None` — the exit was removed from
-/// `route.exits`, the `exit::splice` future is dropped (the guard in `splice.rs` aborts both subtasks),
+/// `route.exits`, the `exit::splice` future is dropped (the guard in `exit/splice.rs` aborts both subtasks),
 /// and the client's TCP socket is closed along with it.
 async fn splice_while_chosen(
     route: &RouteCtx,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The "Diagnostics" section: the checks, the summary and the specialist block.
 import { computed, inject } from "vue";
 import { diagnosticRows } from "./diag-checks.ts";
 import { STORE_KEY } from "../core/store.ts";

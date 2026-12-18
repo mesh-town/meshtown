@@ -1,3 +1,4 @@
+// Shared words and labels: the product name, peer names and error texts.
 import type { Absence } from "../core/store.ts";
 import { plural } from "./locale.ts";
 

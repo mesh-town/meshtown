@@ -1,7 +1,7 @@
 //! A fake node and shared helpers for the `local_api` tests. The file is called `fixtures.rs`, but
 //! `mod.rs` declares it as the module `tests` (`#[path = "fixtures.rs"] pub(crate) mod tests;`), so that
-//! the path `crate::gui::tray::app::local_api::tests::…` does not change — the `tray_role` module reads it too (
-//! `poller_own_tests.rs`, `poller_misc_tests.rs`, `poller_foreign_tests.rs`, `run_tests.rs`).
+//! the path `crate::gui::tray::app::local_api::tests::…` does not change — the `tray_role` module reads it too (see the
+//! poller tests).
 
 use portable_atomic::AtomicU64;
 use std::sync::atomic::{AtomicBool, Ordering};

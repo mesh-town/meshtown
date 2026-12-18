@@ -1,4 +1,4 @@
-//! Tests for choosing an exit for a domain (`route.rs`): the pure function `choose_route` and the live list
+//! Tests for choosing an exit for a domain (`proxy/route.rs`): the pure function `choose_route` and the live list
 //! `RouteCtx.chosen_exits`.
 
 use crate::proxy::route::*;

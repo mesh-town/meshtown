@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The "Settings" section: node fields, the advanced block and the save bar.
 import { computed, inject, nextTick, ref } from "vue";
 import { NET_NAME } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";

@@ -1,3 +1,4 @@
+// Component tests: editing a shared port.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { api } from "../core/api.ts";

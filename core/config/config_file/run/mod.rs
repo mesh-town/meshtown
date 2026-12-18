@@ -6,6 +6,8 @@
 //! `helpers` — small shared functions; `sources` — the three file sources other than a parsed one
 //! (`Disabled`/`Nowhere`/`Absent`/broken); `parsed` — the file parsed, a rewrite when data is
 //! lost; `journal` — what to say in the log after the outcome.
+//!
+//! - `fresh` — creates a settings file from scratch on the first start
 
 use crate::transport::net::NodeSecret;
 use std::path::PathBuf;

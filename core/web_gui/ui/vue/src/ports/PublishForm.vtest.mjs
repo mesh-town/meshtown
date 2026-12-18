@@ -1,3 +1,4 @@
+// Component tests of the share-port form.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import PublishForm from "./PublishForm.vue";

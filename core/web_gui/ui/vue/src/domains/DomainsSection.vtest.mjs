@@ -1,3 +1,4 @@
+// Component tests of the "Site checks" section.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { ApiError, api } from "../core/api.ts";
