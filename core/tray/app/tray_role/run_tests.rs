@@ -22,6 +22,7 @@ fn child_args_empty_is_run() {
     let args = TrayArgs {
         run_args: Vec::new(),
         open: false,
+        reopen: false,
     };
     assert_eq!(
         child_args(&args, &Globals::default()),
@@ -254,4 +255,14 @@ fn child_command_runs_this_binary_with_the_given_args() {
         std::env::current_exe().unwrap().as_os_str()
     );
     assert_eq!(cmd.get_args().collect::<Vec<_>>(), argv);
+}
+
+#[test]
+fn reopen_flag_parses_and_help_hides_it() {
+    use clap::CommandFactory as _;
+    let args = parse(&["--reopen"]).expect("parse");
+    assert!(args.reopen && !args.open);
+    let help = Cli::command().render_help().to_string();
+    assert!(help.contains("--open"), "{help}");
+    assert!(!help.contains("--reopen"), "{help}");
 }

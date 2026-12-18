@@ -189,8 +189,9 @@ pub(super) fn sub_help_flag() -> Arg {
         .display_order(HELP_ORDER)
 }
 
-/// If `args` is exactly the program name (one element, no flags or subcommand), appends `tray` when
-/// `has_tray`, otherwise `--help`; otherwise returns it as is (an empty list too). The substitution happens
+/// If `args` is exactly the program name (one element, no flags or subcommand), appends `tray --reopen` when
+/// `has_tray`, otherwise `--help`; otherwise returns it as is (an empty list too). So a start from the app
+/// icon starts the tray without the window, or shows the window of a tray that runs already. The substitution happens
 /// before `clap` parses, so the value sources (`ValueSource`) don't change: `tray` with no arguments looks to
 /// `is_flag_typed`/`toggle_from_flag_pair` the same as a `tray` subcommand typed by a person.
 pub(crate) fn with_default_subcommand(
@@ -200,7 +201,7 @@ pub(crate) fn with_default_subcommand(
     let mut args: Vec<OsString> = args.into_iter().collect();
     if args.len() == 1 {
         if has_tray {
-            args.extend(["tray", "--open"].map(OsString::from));
+            args.extend(["tray", "--reopen"].map(OsString::from));
         } else {
             args.push(OsString::from("--help"));
         }

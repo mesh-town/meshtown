@@ -45,12 +45,12 @@ fn no_args_is_tray_with_tray() {
 
 #[cfg(feature = "gui")]
 #[test]
-fn no_args_means_tray_open() {
+fn no_args_means_tray_reopen() {
     let m = Cli::command()
         .try_get_matches_from(with_default_subcommand(to_os(&["meshtown"]), true))
-        .expect("no subcommand and with tray — tray --open");
+        .expect("no subcommand and with tray — tray --reopen");
     match Cli::from_arg_matches(&m).expect("parse").command {
-        CliCommand::Tray(args) => assert!(args.open),
+        CliCommand::Tray(args) => assert!(args.reopen && !args.open),
         _ => panic!("expected tray"),
     }
 }

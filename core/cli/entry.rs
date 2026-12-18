@@ -5,7 +5,7 @@
 //! What it doesn't do: it holds no node business logic — that is in the `meshtown` library;
 //! it prints the town key nowhere except `town create` and `town key`.
 //! Starting with no arguments substitutes one itself (`crate::cli::args::with_default_subcommand`):
-//! the help when the process has no tray backend, `tray` when the platform binary handed one in.
+//! the help when the process has no tray backend, `tray --reopen` when the platform binary handed one in.
 //! Links: `commands` calls `crate::members::network_key`, `crate::members::words`,
 //! `crate::invite` and `crate::node`; the node console commands are in `crate::proxy::domains`.
 
