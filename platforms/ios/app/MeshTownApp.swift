@@ -2,31 +2,12 @@ import SwiftUI
 
 @main
 struct MeshTownApp: App {
-    @StateObject private var host = NodeHost()
-
     var body: some Scene {
-        WindowGroup {
-            VStack(spacing: 0) {
-                content
-                StatusBar(phase: host.phase)
-            }
-            .onAppear { host.start() }
-        }
-    }
-
-    @ViewBuilder private var content: some View {
-        switch host.phase {
-        case .running:
-            if let url = host.pageURL { WebPage(url: url) }
-        case .starting:
-            Splash(title: "Starting…", detail: nil)
-        case .failed(let reason):
-            Splash(title: "Mesh Town did not start", detail: reason)
-        }
+        WindowGroup { RootView() }
     }
 }
 
-private struct Splash: View {
+struct Splash: View {
     let title: String
     let detail: String?
 

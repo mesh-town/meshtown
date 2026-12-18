@@ -19,6 +19,8 @@ targets:
     sources:
       - path: app
     dependencies:
+      - target: MeshTownTunnel
+        embed: true
       - framework: "${MESHTOWN_BUILD}/ios/MeshtownCore.xcframework"
         embed: false
         link: true
@@ -26,6 +28,7 @@ targets:
       - sdk: Security.framework
       - sdk: Network.framework
       - sdk: CoreFoundation.framework
+      - sdk: NetworkExtension.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.meshtown.ios
@@ -33,3 +36,29 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: app/Info.plist
         OTHER_LDFLAGS: "-lresolv"
+        CODE_SIGN_ENTITLEMENTS: app/MeshTown.entitlements
+  MeshTownTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: tunnel
+      - path: app/Storage.swift
+      - path: app/NodeApi.swift
+      - path: app/StartCode.swift
+    dependencies:
+      - framework: "${MESHTOWN_BUILD}/ios/MeshtownCore.xcframework"
+        embed: false
+        link: true
+      - sdk: SystemConfiguration.framework
+      - sdk: Security.framework
+      - sdk: Network.framework
+      - sdk: CoreFoundation.framework
+      - sdk: NetworkExtension.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.meshtown.ios.tunnel
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: tunnel/Info.plist
+        OTHER_LDFLAGS: "-lresolv"
+        CODE_SIGN_ENTITLEMENTS: tunnel/Tunnel.entitlements

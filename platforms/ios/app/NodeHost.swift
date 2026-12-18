@@ -1,3 +1,4 @@
+#if targetEnvironment(simulator)
 import Foundation
 import MeshtownCore
 
@@ -13,16 +14,7 @@ final class NodeHost: ObservableObject {
     @Published private(set) var pageURL: URL?
     private let queue = DispatchQueue(label: "node-host")
 
-    static func describe(startCode code: Int32) -> String {
-        switch code {
-        case 0: return "started"
-        case -1: return "the node is already running (-1)"
-        case -2: return "bad settings path (-2)"
-        case -3: return "the node did not start; see node.log (-3)"
-        case -4: return "internal error (-4)"
-        default: return "unknown error (\(code))"
-        }
-    }
+    static func describe(startCode code: Int32) -> String { StartCode.describe(code) }
 
     func start() {
         queue.async { [weak self] in
@@ -73,3 +65,4 @@ final class NodeHost: ObservableObject {
         }
     }
 }
+#endif
