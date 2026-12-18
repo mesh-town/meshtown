@@ -69,7 +69,7 @@ final class Tunnel: ObservableObject {
         guard let status = manager?.connection.status else { return }
         switch status {
         case .connected: waitForPage()
-        case .connecting, .reconnecting, .disconnecting: phase = .connecting
+        case .connecting, .reasserting, .disconnecting: phase = .connecting
         case .disconnected, .invalid: tunnelEnded()
         @unknown default: phase = .off
         }
