@@ -1,22 +1,20 @@
 import SwiftUI
 
 /// The bar under the page: what the node does and what the app cannot do.
+/// An optional button sits next to the text.
 struct StatusBar: View {
-    let phase: NodeHost.Phase
+    let text: String
+    var button: (title: String, action: () -> Void)?
 
     var body: some View {
-        Text(text)
-            .font(.footnote)
-            .frame(maxWidth: .infinity)
-            .padding(8)
-            .background(Color(.secondarySystemBackground))
-    }
-
-    private var text: String {
-        switch phase {
-        case .starting: return "Starting the node…"
-        case .running: return "Node is running in the app. VPN is not available here"
-        case .failed(let reason): return "Node error: \(reason)"
+        HStack {
+            Text(text).font(.footnote)
+            if let button = button {
+                Button(button.title, action: button.action).buttonStyle(.bordered)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .padding(8)
+        .background(Color(.secondarySystemBackground))
     }
 }

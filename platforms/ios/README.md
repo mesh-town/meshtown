@@ -43,3 +43,37 @@ Check: `platforms/ios/build/sim-smoke.sh [simulator name]` (default `iPhone 17`)
 starts the app, waits up to 60 seconds for `/api/state` to answer 200, asks `https://example.com` through the proxy,
 saves a screenshot, stops the app and starts it again to check a second start. It shuts the simulator down at the end
 if it booted it. The exit code is 0 on success.
+
+## iPhone
+
+On the iPhone the node does not run in the app. It runs in a VPN extension, and the app switches the extension on and
+off.
+
+Targets (see `project.yml`):
+
+- `MeshTown` — the app, bundle id `app.meshtown.ios`. On the device it has no node: `app/Tunnel.swift` loads or
+  creates the VPN configuration and starts or stops the extension. The status bar shows `VPN is off`, `Connecting…`,
+  `VPN is on` or `VPN error: …`, with a Connect or Disconnect button. After the extension connects, the app waits up
+  to 30 seconds for `/api/state`, then shows the node page.
+- `MeshTownTunnel` — the extension (`NEPacketTunnelProvider`), bundle id `app.meshtown.ios.tunnel`, files in
+  `tunnel/`. It starts the node with `meshtown_start`, then sets a tunnel with the address `10.255.255.1/32`, no
+  routes, and a proxy auto-configuration URL `http://127.0.0.1:11080/proxy.pac`. Safari uses the proxy of the node.
+  There is no TUN yet. Once a minute the extension writes a line `memory: phys_footprint=<MB> peak=<MB>` to
+  `node.log`.
+
+The app and the extension share `app/Storage.swift`, `app/NodeApi.swift` and `app/StartCode.swift`. Both use the App
+Group `group.app.meshtown.ios` for the `meshtown/` folder, and both have the Network Extension entitlement
+`packet-tunnel-provider` (`app/MeshTown.entitlements`, `tunnel/Tunnel.entitlements`).
+
+The first release sets only the system proxy: DNS, UDP and apps that do not read the system proxy go around the node.
+
+The simulator keeps the old layout: the node runs in the app and the extension is only embedded.
+
+Build for the device without a signature:
+
+    export MESHTOWN_BUILD=<build folder>
+    cd platforms/ios && xcodegen generate --quiet
+    xcodebuild -project MeshTown.xcodeproj -scheme MeshTown -configuration Release \
+      -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
+
+The app binary must not contain the symbol `meshtown_start`; the extension binary must. Check with `nm`.

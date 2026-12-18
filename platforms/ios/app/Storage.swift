@@ -7,15 +7,42 @@ enum Storage {
 
     static func folder() throws -> URL {
         let fm = FileManager.default
-        let base: URL
-        if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.app.meshtown.ios") {
-            base = group
-        } else {
-            base = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        }
+        let base = try baseFolder(fm)
         let dir = base.appendingPathComponent("meshtown", isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
+    }
+
+    private static let groupId = "group.app.meshtown.ios"
+
+    #if targetEnvironment(simulator)
+    /// The simulator may lack the App Group container: the app then uses Application Support.
+    private static func baseFolder(_ fm: FileManager) throws -> URL {
+        if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: groupId) { return group }
+        return try fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    }
+    #else
+    /// On the device the app and the extension must share one folder. Without the group they would not.
+    private static func baseFolder(_ fm: FileManager) throws -> URL {
+        guard let group = fm.containerURL(forSecurityApplicationGroupIdentifier: groupId) else {
+            throw NSError(domain: "MeshTown", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: "App Group \(groupId) is not available"])
+        }
+        return group
+    }
+    #endif
+
+    /// Adds one line to the end of node.log.
+    static func appendLog(_ line: String) {
+        guard let dir = try? folder() else { return }
+        let url = dir.appendingPathComponent("node.log")
+        if !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: nil)
+        }
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        defer { try? handle.close() }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: Data((line + "\n").utf8))
     }
 
     static func configURL() throws -> URL { try folder().appendingPathComponent("config.json") }
