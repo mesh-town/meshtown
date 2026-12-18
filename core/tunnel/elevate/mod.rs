@@ -1,5 +1,25 @@
 //! Starting the tunnel helper with administrator rights: the OS asks the user (UAC on Windows, polkit on Linux; the
 //! password window on macOS only installs the service) and the helper then runs detached from the node.
+//!
+//! Other modules:
+//! - `auth_plan` — pure parts of the macOS Authorization Services path
+//! - `command` — pure parts of elevation: command lines, quoting, OS failure mapping
+//! - `fake` — stand-in for `SystemElevate` in tests of the helper start
+//! - `late` — A refusal that comes after `spawn_helper` returned
+//! - `linux` — linux elevation: as is for root, else `pkexec`
+//! - `macos` — macOS elevation: the Authorization Services password window
+//! - `macos_auth` — macOS Authorization Services call, shown by the app itself
+//! - `macos_prompt` — macOS password window in a child process of the node
+//! - `prompt_child` — child process that waits for a password window
+//! - `service` — windows: asks the tunnel service through its named pipe
+//! - `service_sys` — system calls of `service`: service manager, pipe, process token
+//! - `service_unix` — unix: asks the tunnel service through its local socket
+//! - `service_unix_linux` — linux part of `service_unix_sys`: systemd and polkit window
+//! - `service_unix_mac` — macOS part of `service_unix_sys`: daemon manager and window
+//! - `service_unix_sys` — system calls of `service_unix`: socket, peer credentials, daemon manager
+//! - `system` — the elevation trait and its implementation for the running system
+//! - `terminal` — service start from a terminal (`vpn on` on Linux), with `sudo` install
+//! - `windows` — windows elevation: `ShellExecuteExW` with the `runas` verb
 
 mod auth_plan;
 mod command;

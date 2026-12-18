@@ -6,6 +6,10 @@
 //! What it does not do: it does not decide who is a member (`Members`) and does not store the list in the config.
 //! A TCP socket lies in a shared cell, not in a task: the port is released before the close returns. A UDP socket
 //! is owned by its task and is released shortly after the close, within `UDP_REBIND_WAIT`.
+//!
+//! Other modules:
+//! - `listen` — binds the loopback port and runs the accepting task of one listener
+//! - `udp` — UDP listener of one opened port: owns the socket, opens a stream per sender
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};

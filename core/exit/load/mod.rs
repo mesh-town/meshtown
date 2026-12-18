@@ -7,6 +7,9 @@
 //! Files: `board` — the record's key, format and reading; `announce` — keeps the record in line with the meter;
 //! `buckets` — the ring and the time arithmetic; `counts` — what a bucket holds;
 //! `verdict` — the pure state function and its constants; `meter` — the counter the gate writes to.
+//!
+//! Other modules:
+//! - `client` — the client's own count of how often one exit refused it
 
 mod announce;
 mod board;

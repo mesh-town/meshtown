@@ -2,6 +2,12 @@
 //! `establish_dialed_session` and `establish_accepted_session` run the header and `Ack` exchange, `HyperConn` implements `PeerConn`.
 //! The table entry is made before `Open` on the dialing side and before `Ack` on the accepting side: a stream that arrives right
 //! after the reply must find the session.
+//!
+//! Other modules:
+//! - `close_log` — one close log line per session, from the side that closed first
+//! - `ctrl` — control stream loops: read frames with a silence check, write with pings
+//! - `establish` — session setup: table entry, header and `Ack` exchange, control loops
+//! - `hs` — header and reply exchange on the control and data streams
 
 mod close_log;
 mod ctrl;

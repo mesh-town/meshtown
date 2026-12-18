@@ -2,6 +2,23 @@
 //! Map: `id` — PeerId/NodeSecret; `addr` — addresses and hints; `service` — ServiceId;
 //! `link` — path and network information; `error` — NetError; `replica` — record and replica trait;
 //! `sync_backend` — sync (membership and replicas) and its slot; `task_label` — per-task network label.
+//!
+//! Path of a frame: `net/transport.rs` (traits) → `net_hyper/transport.rs` (dial and listen) →
+//! `net_hyper/conn.rs` (session, control and data streams).
+//!
+//! Other modules:
+//! - `carrier` — builds a `PeerConn` data stream over a ready `PacketPath`
+//! - `closed` — waits for a connection's `closed` flag
+//! - `connect` — finds and punches a path to a node (`Connector`); the datagram path (`PacketPath`)
+//! - `discovery` — discovery plugin trait: a source of node addresses
+//! - `discovery_mux` — merges hints from several discovery sources, ranked per node
+//! - `facade/` — `NetStack` and `NetStackBuilder`; declarations only
+//! - `mem/` — the substitute adapter: a network in process memory
+//! - `registry` — registry of sync backends by the names in the `[net]` settings
+//! - `split` — `SplitTransport`: a transport made of a connector and a carrier
+//! - `stream` — common async types: `BoxFuture` and the stream half pair `StreamPair`
+//! - `sync` — membership of a broadcast topic: peers and events
+//! - `transport` — traits `PeerConn` and `Transport`: connection to a node and a whole transport
 
 pub mod addr;
 pub mod carrier;

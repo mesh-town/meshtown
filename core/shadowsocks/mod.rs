@@ -1,4 +1,21 @@
 //! Shadowsocks support: the per-phone key store and the 2022 protocol (TCP, AES-128-GCM).
+//!
+//! Other modules:
+//! - `chunk` — data chunks: `AEAD(length u16) || AEAD(data)`
+//! - `cipher` — session key derivation and the AEAD with a counting nonce
+//! - `error` — errors of the Shadowsocks-2022 protocol layer
+//! - `handshake` — start of one connection: find the key, check time and salt, read the header
+//! - `header` — request and response headers
+//! - `hop` — SOCKS5 client side: reaches the target through the node's local proxy
+//! - `keyring` — the server's key list, read again when its time or size changes
+//! - `link` — the `ss://` link (SIP002) that a phone reads from a QR code
+//! - `relay` — two copy loops between the phone and the SOCKS5 hop
+//! - `replay` — replay protection: time window and salt memory
+//! - `revoke` — closes open connections of a key that leaves the file
+//! - `server` — the server: accepts phones on one TCP port, leads streams into the local SOCKS5 proxy
+//! - `store` — the `shadowsocks.json` key file: one pre-shared key per phone
+//! - `throttle` — server log lines, one per reason in 10 seconds
+//! - `trial` — picks the key of a request by trial decryption of the fixed header
 
 mod chunk;
 mod cipher;

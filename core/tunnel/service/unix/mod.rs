@@ -1,6 +1,16 @@
 //! The part of the tunnel service that macOS and Linux share: the socket loop, the installer's decisions, the hold
 //! tunnel and its SOCKS server. What differs by system (the socket calls, the service files, the network) is in
 //! the module of that system and is called `sys` here.
+//!
+//! Other modules:
+//! - `direct` — SOCKS5 server for the hold tunnel: direct out through the physical interface
+//! - `held` — the hold tunnel: programs off the list leave through the physical interface
+//! - `install` — installs and removes the service on macOS and Linux, as decisions
+//! - `launchctl` — `launchctl` with a time limit
+//! - `serve` — the service loop: socket, admission, connections, signals
+//! - `sys_files` — file and socket calls shared by installers and the service loop
+//! - `systemctl` — `systemctl` with a time limit
+//! - `timed` — runs a system command with a time limit
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod direct;

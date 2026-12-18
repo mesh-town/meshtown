@@ -1,5 +1,18 @@
 //! The `hyper` transport: a townjump DHT node, a server with an announcement, and dialing by key.
 //! One node both listens and dials. The session is built by `conn`, incoming ones are parsed by `accept`.
+//!
+//! Other modules:
+//! - `bind` — starts the transport: DHT node, server, gate, background tasks
+//! - `dialer` — dials DHT connections and checks the other side's key
+//! - `factory` — DHT factory of the node: bootstrap list and saved table
+//! - `gate_restart` — restarts an in-flight dial attempt when the dial gate changes
+//! - `held` — A stream that holds a dial queue slot until the first reply arrives
+//! - `hints` — direct-dial addresses of peers: invite hints, cache, last working address
+//! - `listen` — server announcement, retried while the network changes
+//! - `own_addr` — the address this node gives out for direct dials
+//! - `phases` — two-phase dial: direct first, then through a relay
+//! - `race` — race of dial attempts: first success wins
+//! - `relay` — relay side: candidate source, dial memory, own relay node
 
 use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::error::{NetError, NetResult};

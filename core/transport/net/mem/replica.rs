@@ -1,5 +1,8 @@
 //! The `mem` replica: in-memory entries of a node, merging by time, live broadcast to peers and a one-off reconciliation.
 //! Peers are weak references: replicas do not keep each other alive.
+//!
+//! Other modules:
+//! - `exchange` — reconciliation of two in-memory replicas
 
 mod exchange;
 

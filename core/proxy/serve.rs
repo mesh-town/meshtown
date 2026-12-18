@@ -1,5 +1,8 @@
 //! The proxy's listening socket (SOCKS5 and HTTP on one port) and the SOCKS5 "face": parsing the request and
 //! replying to the client; the route to the target is in `path`, HTTP is in `http`.
+//!
+//! Other modules:
+//! - `socks` — one SOCKS5 connection: greeting, request head, `CONNECT` transfer
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
