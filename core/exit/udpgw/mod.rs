@@ -8,7 +8,7 @@
 //!
 //! Files: `codec` — frame parsing and building (pure, no networking); `session` — the per-stream
 //! loop with one UDP socket per `conn_id`; `mux` — the client side that shares a few streams between
-//! many local gateway connections.
+//! many local gateway connections; `target` — the conventional target `UDPGW_HOST:UDPGW_PORT`.
 //! The frame layout follows the tun2proxy udpgw protocol (MIT), see `THIRD_PARTY_NOTICES.md`.
 
 pub(crate) mod codec;
@@ -17,20 +17,11 @@ pub(crate) mod codec;
 mod golden_tests;
 mod mux;
 mod session;
+mod target;
 #[cfg(test)]
 mod test_support;
 
 pub(crate) use mux::attach;
 pub(super) use mux::UdpgwMux;
 pub(crate) use session::serve;
-
-/// The conventional target host that selects the UDP gateway. A class E address: it never
-/// belongs to the virtual DNS pool (198.18.0.0/15) and the exit never connects to it as a TCP target.
-pub const UDPGW_HOST: &str = "240.0.0.1";
-/// The conventional target port that selects the UDP gateway.
-pub const UDPGW_PORT: u16 = 7300;
-
-/// Whether an exit request names the UDP gateway.
-pub fn is_gateway_target(host: &str, port: u16) -> bool {
-    host == UDPGW_HOST && port == UDPGW_PORT
-}
+pub use target::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};

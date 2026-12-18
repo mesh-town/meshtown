@@ -2,7 +2,7 @@
 
 use axum::http::{Method, StatusCode};
 
-use super::pages::PAGES;
+use crate::web_gui::routes::pages::PAGES;
 use crate::web_gui::test_host::send;
 use crate::web_gui::test_host::{config_with_key, slot_handle, test_app, FakeHost, SnapNode};
 

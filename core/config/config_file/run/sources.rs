@@ -12,7 +12,7 @@ use super::super::save::{save_config_file, set_aside_bad};
 use super::super::settings::Settings;
 use super::fresh::create_fresh;
 use super::helpers::{is_probably_writable, new_secret, save_error_text};
-use super::{base_report, PrepareOutcome};
+use super::prepare::{base_report, PrepareOutcome};
 
 /// Dispatches on the chosen source and returns what that source yields.
 pub(super) fn load_source(
