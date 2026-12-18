@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::watch;
+use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 use tokio::task::{JoinHandle, JoinSet};
 
 use super::cipher::KEY_LEN;
@@ -24,6 +24,9 @@ use crate::proxy::ProxyFace;
 /// Seconds since the UNIX epoch. One clock for the time window and for the salt memory.
 pub(super) type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
 
+/// Most handshakes that run at the same time. A probe flood cannot take more descriptors.
+const MAX_HANDSHAKES: usize = 64;
+
 /// State shared by all connections of one server.
 pub(super) struct Shared {
     pub keys: KeyRing,
@@ -32,6 +35,7 @@ pub(super) struct Shared {
     pub registry: Arc<Registry>,
     pub face: watch::Receiver<ProxyFace>,
     pub clock: Clock,
+    pub slots: Arc<Semaphore>,
 }
 
 impl Shared {
@@ -57,7 +61,7 @@ pub fn spawn_server(
 ) -> Result<JoinHandle<()>> {
     let listener = StdListener::bind(("0.0.0.0", port))
         .with_context(|| format!("cannot take TCP port {port} for Shadowsocks"))?;
-    Ok(start(listener, keys_dir, face, unix_clock())?.0)
+    Ok(start(listener, keys_dir, face, unix_clock(), MAX_HANDSHAKES)?.0)
 }
 
 pub(super) fn start(
@@ -65,6 +69,7 @@ pub(super) fn start(
     keys_dir: PathBuf,
     face: watch::Receiver<ProxyFace>,
     clock: Clock,
+    max_handshakes: usize,
 ) -> Result<(JoinHandle<()>, Arc<Shared>)> {
     listener.set_nonblocking(true)?;
     let listener = TcpListener::from_std(listener)?;
@@ -75,6 +80,7 @@ pub(super) fn start(
         registry: Arc::new(Registry::default()),
         face,
         clock,
+        slots: Arc::new(Semaphore::new(max_handshakes)),
     });
     let addr = listener.local_addr()?;
     say(
@@ -96,9 +102,13 @@ async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
     let mut set = JoinSet::new();
     loop {
         match listener.accept().await {
-            Ok((tcp, _)) => {
-                spawn_in(&mut set, serve(shared.clone(), tcp));
-            }
+            Ok((tcp, _)) => match shared.slots.clone().try_acquire_owned() {
+                Ok(slot) => {
+                    tune_phone_socket(&shared, &tcp);
+                    spawn_in(&mut set, serve(shared.clone(), tcp, slot));
+                }
+                Err(_) => refuse(&shared, tcp, "too many handshakes"),
+            },
             Err(e) => {
                 say("shadowsocks", format!("accepting a connection failed: {e}"));
                 tokio::time::sleep(Duration::from_secs(1)).await;
@@ -108,10 +118,26 @@ async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
     }
 }
 
-async fn serve(shared: Arc<Shared>, mut stream: TcpStream) {
+/// Let the system find a phone that left the network without a FIN.
+pub(super) fn tune_phone_socket(shared: &Shared, stream: &TcpStream) {
+    let alive = socket2::TcpKeepalive::new()
+        .with_time(Duration::from_secs(60))
+        .with_interval(Duration::from_secs(15));
+    #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
+    let alive = alive.with_retries(4);
+    if let Err(e) = socket2::SockRef::from(stream).set_tcp_keepalive(&alive) {
+        shared
+            .throttle
+            .say("keepalive", format!("cannot set TCP keepalive: {e}"));
+    }
+}
+
+async fn serve(shared: Arc<Shared>, mut stream: TcpStream, slot: OwnedSemaphorePermit) {
     let keys = shared.keys.current(&shared.throttle);
     let now = (shared.clock)();
-    match accept(&mut stream, &keys, &shared.salts, now).await {
+    let result = accept(&mut stream, &keys, &shared.salts, now).await;
+    drop(slot);
+    match result {
         Ok(accepted) => {
             let name = keys.names[accepted.index].clone();
             let key = (keys.psks[accepted.index], keys.members[accepted.index]);

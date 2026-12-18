@@ -139,10 +139,20 @@ pub struct Running {
 
 /// Start a server on `127.0.0.1:0`; the clock is fixed.
 pub async fn start_server(dir: &Path, socks: Option<SocketAddr>, now: u64) -> Running {
+    start_limited(dir, socks, now, 64).await
+}
+
+/// Like `start_server` with a given limit of parallel handshakes.
+pub async fn start_limited(
+    dir: &Path,
+    socks: Option<SocketAddr>,
+    now: u64,
+    limit: usize,
+) -> Running {
     let listener = StdListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let clock: Clock = Arc::new(move || now);
-    let (_task, shared) = start(listener, dir.to_path_buf(), face_of(socks), clock).unwrap();
+    let (_task, shared) = start(listener, dir.to_path_buf(), face_of(socks), clock, limit).unwrap();
     Running { addr, shared }
 }
 

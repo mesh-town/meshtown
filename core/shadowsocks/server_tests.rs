@@ -311,3 +311,79 @@ async fn member_off_drops_open_connection() {
     server.shared.sweep();
     expect_no_bytes(&mut client).await;
 }
+
+#[tokio::test]
+async fn handshake_over_limit_gets_rst_at_once() {
+    let dir = temp_dir("limit");
+    write_keys(&dir, &[("phone", PSK)]);
+    let server = start_limited(&dir, None, NOW, 2).await;
+    let _a = TcpStream::connect(server.addr).await.unwrap();
+    let _b = TcpStream::connect(server.addr).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let mut third = TcpStream::connect(server.addr).await.unwrap();
+    let mut buf = [0u8; 8];
+    let read = tokio::time::timeout(Duration::from_secs(1), third.read(&mut buf)).await;
+    let err = read.expect("no answer in 1 s").unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::ConnectionReset);
+}
+
+#[tokio::test]
+async fn handshake_slot_frees_after_refusal() {
+    let dir = temp_dir("free");
+    write_keys(&dir, &[("phone", PSK)]);
+    let (socks, _rx) = fake_socks(true).await;
+    let server = start_limited(&dir, Some(socks), NOW, 1).await;
+    let mut bad = TcpStream::connect(server.addr).await.unwrap();
+    bad.write_all(&request_for(&[8u8; KEY_LEN], 20, b"ping"))
+        .await
+        .unwrap();
+    expect_no_bytes(&mut bad).await;
+    let mut good = TcpStream::connect(server.addr).await.unwrap();
+    good.write_all(&request_for(&PSK, 21, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut good, &PSK, &[21u8; SALT_LEN], 4).await;
+}
+
+#[tokio::test]
+async fn open_relay_does_not_hold_a_handshake_slot() {
+    let dir = temp_dir("relay");
+    write_keys(&dir, &[("phone", PSK)]);
+    let (socks, _rx) = fake_socks(true).await;
+    let server = start_limited(&dir, Some(socks), NOW, 1).await;
+    let mut first = TcpStream::connect(server.addr).await.unwrap();
+    first
+        .write_all(&request_for(&PSK, 22, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut first, &PSK, &[22u8; SALT_LEN], 4).await;
+    let mut second = TcpStream::connect(server.addr).await.unwrap();
+    second
+        .write_all(&request_for(&PSK, 23, b"ping"))
+        .await
+        .unwrap();
+    read_echo(&mut second, &PSK, &[23u8; SALT_LEN], 4).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn accepted_phone_socket_has_keepalive() {
+    use std::os::fd::BorrowedFd;
+    let (server, _rx, _dir) = setup("alive", true).await;
+    let client = TcpStream::connect(server.addr).await.unwrap();
+    let me = client.local_addr().unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let found = (0..4096).find_map(|raw| {
+        // The server runs in this process, so its socket is one of our descriptors.
+        let fd = unsafe { BorrowedFd::borrow_raw(raw) };
+        let sock = socket2::SockRef::from(&fd);
+        let peer = sock.peer_addr().ok()?.as_socket()?;
+        (peer == me).then(|| {
+            (
+                sock.keepalive().unwrap(),
+                sock.tcp_keepalive_time().unwrap(),
+            )
+        })
+    });
+    assert_eq!(found, Some((true, Duration::from_secs(60))));
+}
