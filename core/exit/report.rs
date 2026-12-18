@@ -1,7 +1,8 @@
-//! `[exit]` (on the exit) and `[exit-client]` (on the client) lines: every 5 s on an exit service connection, only if STREAM frames were sent during the period
-//! — UDP bytes grow even when idle (keep-alive, ACK), STREAM frames don't.
+//! `[exit]` (on the exit) and `[exit-client]` (on the client) lines: every 5 s on an exit service connection, only if
+//! STREAM frames were sent or bytes were received during the period — UDP bytes grow even when idle (keep-alive, ACK),
+//! STREAM frames and received stream bytes don't.
 //!
-//! What it does: watches the exit connection, prints the bytes sent during the period and
+//! What it does: watches the exit connection, prints the bytes sent and received during the period and
 //! the congestion statistics of the selected path.
 //! What it doesn't do: it doesn't parse what is inside the tunnel and doesn't sum across rotations.
 //! Links: `ExitService::handle` spawns `log_link_stats_while_open` with the tag `exit` before the `accept` loop,
@@ -19,15 +20,17 @@ use crate::node::output::{say, short_peer_id};
 
 const PERIOD: Duration = Duration::from_secs(5);
 
-/// A line for the period: without STREAM frames (idle) there is no line.
-fn exit_line(
-    peer: &str,
-    bytes: u64,
-    stream_frames: u64,
-    path: &str,
-    congestion: &str,
-) -> Option<String> {
-    if stream_frames == 0 {
+/// Counters of the connection at one moment, or their growth during a period.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Counts {
+    sent: u64,
+    received: u64,
+    frames: u64,
+}
+
+/// A line for the period: without sent STREAM frames and received bytes (idle) there is no line.
+fn exit_line(peer: &str, delta: Counts, path: &str, congestion: &str) -> Option<String> {
+    if delta.frames == 0 && delta.received == 0 {
         return None;
     }
     let tail = if congestion.is_empty() {
@@ -36,13 +39,18 @@ fn exit_line(
         format!("; {congestion}")
     };
     Some(format!(
-        "{peer}: sent {bytes} bytes in 5 s; path: {path}{tail}"
+        "{peer}: sent {} bytes, received {} bytes in 5 s; path: {path}{tail}",
+        delta.sent, delta.received
     ))
 }
 
-fn sent_bytes_and_stream_frames(conn: &dyn PeerConn) -> (u64, u64) {
+fn counts(conn: &dyn PeerConn) -> Counts {
     let l = conn.link();
-    (l.sent_bytes, l.stream_frames)
+    Counts {
+        sent: l.sent_bytes,
+        received: l.recv_bytes,
+        frames: l.stream_frames,
+    }
 }
 
 /// Prints a line with the tag `tag` once per `PERIOD` while the connection is alive.
@@ -52,7 +60,7 @@ pub(super) async fn log_link_stats_while_open(
     tag: &'static str,
 ) {
     let peer_text = short_peer_id(&peer);
-    let mut prev = sent_bytes_and_stream_frames(&*conn);
+    let mut prev = counts(&*conn);
     loop {
         sleep(PERIOD).await;
         if conn.is_closed() {
@@ -64,18 +72,22 @@ pub(super) async fn log_link_stats_while_open(
     }
 }
 
-/// Counter growth since the previous snapshot, per component; a counter that went back counts as zero.
-fn sent_since(prev: (u64, u64), now: (u64, u64)) -> (u64, u64) {
-    (now.0.saturating_sub(prev.0), now.1.saturating_sub(prev.1))
+/// Counter growth since the previous snapshot, per counter; a counter that went back counts as zero.
+fn grown_since(prev: Counts, now: Counts) -> Counts {
+    Counts {
+        sent: now.sent.saturating_sub(prev.sent),
+        received: now.received.saturating_sub(prev.received),
+        frames: now.frames.saturating_sub(prev.frames),
+    }
 }
 
 /// Takes a snapshot, moves `prev` to it and returns the period line, if there was traffic.
-fn link_stats_line(conn: &dyn PeerConn, peer_text: &str, prev: &mut (u64, u64)) -> Option<String> {
-    let now = sent_bytes_and_stream_frames(conn);
-    let (bytes, stream_frames) = sent_since(*prev, now);
+fn link_stats_line(conn: &dyn PeerConn, peer_text: &str, prev: &mut Counts) -> Option<String> {
+    let now = counts(conn);
+    let delta = grown_since(*prev, now);
     *prev = now;
     let (path, congestion) = (conn.path_text(), conn.congestion_text());
-    exit_line(peer_text, bytes, stream_frames, &path, &congestion)
+    exit_line(peer_text, delta, &path, &congestion)
 }
 
 #[cfg(test)]
