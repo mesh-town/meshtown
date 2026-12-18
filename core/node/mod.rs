@@ -14,9 +14,9 @@
 //! - `config` — node settings for assembly (`NodeConfig`).
 //! - `running` — the running node and its live handles (`RunningNode`).
 //! - `start` — assembling and starting the node (`start_node`, `bind_ephemeral`), split into start phases.
-//! - `event_loop` — the node's main loop: discovered addresses, member events, dial failures,
+//! - `event_loop` (tasks in `event_loop_tasks.rs`) — the node's main loop: discovered addresses, member events, dial failures,
 //!   retry deadlines and periodic tasks.
-//! - `guard` — the process memory guard: a separate OS thread measures RSS once a second, prints `[guard]` and exits before swap.
+//! - `guard` (summary in `guard_summary.rs`) — the process memory guard: a separate OS thread measures RSS once a second, prints `[guard]` and exits before swap.
 //! - `alloc` — the jemalloc allocator with a heap profile (`heap-prof` feature, Linux only) for the memory guard.
 //! - `dial` — dialing a discovered member and the handshake as the initiator (`PeerDialer`).
 //! - `redial` — the redial state of a not-yet-connected member, with no network (`Redial`).

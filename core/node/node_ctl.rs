@@ -7,7 +7,7 @@
 //! Links: `node::run_node_with_ctl`/`node::run` hold an `Arc<NodeCtl>` and `Relaunch`, call
 //! `attach`/`detach`/`next_command`/`stop_on_os_signal`/`replace_effective_settings`; `web_gui::NodeControl` —
 //! the only entry from outside the module.
-//! Files: `boot_stamp.rs` — the cycle stamp (`boot_id`, `uptime_sec`); `guard_link.rs` — the link to the process memory guard; `proxy_link.rs` — the link to the process proxy; `closed_feed.rs` — the slot's "network closed" channel; `state.rs` — the phase, commands, `NodeCtl` and the lifecycle (`attach`/`detach`); `gates.rs` — the phase gates for page requests;
+//! Files: `boot_stamp.rs` — the cycle stamp (`boot_id`, `uptime_sec`); `guard_link.rs` — the link to the process memory guard; `proxy_link.rs` — the link to the process proxy; `closed_feed.rs` — the slot's "network closed" channel; `state.rs` — the phase, commands and `NodeCtl`; `state_cycle.rs` — `attach`, `detach`, `next_command`; `state_marks.rs` — phase marks; `gates.rs` — the phase gates for page requests;
 //! `control.rs` — the page actions (`impl web_gui::NodeControl`); `control_invites.rs` — the open-invite list and note edit; `invite_wait.rs` — waiting for
 //! a sign-in by invite; `task.rs` — the background snapshot collection;
 //! `live_paths.rs` — which settings paths take effect without a restart; `relaunch.rs` — rebuilding

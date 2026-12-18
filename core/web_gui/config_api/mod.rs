@@ -1,7 +1,7 @@
 //! `GET`/`PUT /api/config`: the page's config state on top of `crate::config::config_file`.
 //!
 //! Files: `support.rs` — shared constants and small helpers (`get_path`, `field_entry`,
-//! `json_response`); `network_block.rs` — the `network` block of the state; `state.rs` — `ConfigState` itself: reading (`page_config_document`, `config_get_body`, directory write
+//! `json_response`); `network_block.rs` — the `network` block of the state; `state_pinned.rs` — paths changed since start; `state_probe.rs` — write probes; `state.rs` — `ConfigState` itself: reading (`page_config_document`, `config_get_body`, directory write
 //! probe) and responses to write errors; `put.rs` — the `ConfigState::put` dispatcher by steps;
 //! `put_merge.rs` — steps 6–8 (patch merge, check of unavailable fields, parsing of settings);
 //! `put_write.rs` — steps 9–10 (writing to disk and the response), also `stale_outcome`; `put_name.rs` —

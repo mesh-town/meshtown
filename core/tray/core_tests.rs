@@ -52,10 +52,7 @@ fn cmd_tx_wakes_after_send() {
     static COUNTING: CountingTray = CountingTray;
 
     let (sender, rx) = std::sync::mpsc::channel();
-    let tx = CmdTx {
-        tx: Arc::new(Mutex::new(sender)),
-        tray: &COUNTING,
-    };
+    let tx = CmdTx::new(sender, &COUNTING);
 
     tx.send(TrayCmd::QuitWithCode(0));
 

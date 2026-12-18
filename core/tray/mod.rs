@@ -20,6 +20,7 @@
 //! `frame_cache.rs` — built spinner frames kept by picture;
 //! `icon_retry.rs` — retrying the icon raise with growing pauses (`raise_with_retry`, `IconHost`); `core_wait.rs` — `Core::recv_for`, the pause that handles commands;
 //! `core_menu.rs` — `Core::handle_menu`, a click on a menu item (a child module of `core`);
+//! `core_cmd.rs` — `TrayCmd` and `CmdTx`; `core_menu_ids.rs` — the `MENU_*` item ids; `core_apply.rs` — `Core::apply_update`, `Core::apply_exits` (child modules of `core`);
 //! the tray loop of each OS lives in its platform crate and reaches this module through `Core`.
 //! Links: called from `app::tray_role`; `core` knows nothing about the node, the page or `meshtown`
 //! — only `TrayCmd`, `QuitSignal`, `LinkFn`, `NodeCmdTx`; it looks at `app::view`/`app::quit`.
