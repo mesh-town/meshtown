@@ -2,6 +2,23 @@
 //! crashed helper left behind. It works through three small traits (the helper's channel, the rebinding of the
 //! node's own sockets, the route lookup) so that everything is tested with stand-ins; the node wires the real ones
 //! in.
+//!
+//! - `actor` — the actor loop: one queue for wishes and periodic looks
+//! - `ctl` — the controller: the status and its state
+//! - `enable` — turns the tunnel on and off
+//! - `halt` — stops the helper and waits until it is gone
+//! - `hold_push` — tells the tunnel service about a new app list or strictness
+//! - `lift` — lifts the protection of the apps once the VPN is off
+//! - `links` — what the controller needs from the outside
+//! - `lost_start` — a start that the service lost by a restart
+//! - `notes` — the words that say why the VPN is down
+//! - `orphan` — a start that was taken back while the helper was starting
+//! - `proxy_live` — the proxy that changes under a running tunnel
+//! - `start` — the start of the tunnel control in the node process
+//! - `start_timing` — the time of each start phase, as one journal line
+//! - `status` — what the node says about the tunnel
+//! - `upkeep` — the periodic look at the helper, the start check and repair
+//! - `wishes` — what the process told the tunnel, readable at once
 
 mod actor;
 mod ctl;

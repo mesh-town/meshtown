@@ -2,6 +2,10 @@
 //!
 //! What it does: declares the modules of the managed tally.
 //! What it doesn't do: holds no logic.
+//!
+//! - `closure` — repeats the pass until the pinned exclusions stop growing
+//! - `events` — the records of an administered network as one ordered timeline
+//! - `roles` — one pass over the timeline: members, admins, exclusions, closing
 
 mod closure;
 mod events;

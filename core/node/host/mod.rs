@@ -14,6 +14,7 @@
 //! - `slots` — the map of network slots the page and the signal reach the nodes through;
 //! - `signal` — the Ctrl-C/SIGTERM stop signal;
 //! - `test_keys` — key texts for the tests.
+//! - `tunnel_restart` — the tunnel control view of the slot map: restarts every live slot
 
 mod add_slot;
 mod admit_watch;

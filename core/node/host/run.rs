@@ -2,6 +2,9 @@
 //! What isn't here: flag parsing, `Relaunch` and `NodeConfig` are in `commands`; the node itself is in `node`.
 //! The memory guard and the stop signal exist once per process, so they live here and not in the node.
 //! Related: `web` (the node page), `node_ctl` (the shared `NodeCtl`), `output` (the log).
+//!
+//! - `entry_errors` — the launch errors: a second copy on the page port, no key
+//! - `shadowsocks_start` — starts the Shadowsocks server of the process on request
 
 use std::future::Future;
 use std::sync::Arc;

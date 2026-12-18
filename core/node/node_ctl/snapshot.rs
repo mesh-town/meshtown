@@ -2,6 +2,17 @@
 //! `RunningNode` and telemetry in one pass and puts them into `Inputs`; `build` (in `build.rs`) is a
 //! pure function with no network that decides everything else (member statuses, order, route by
 //! domain).
+//!
+//! - `admission` — the rule "this computer is kept out of the network"
+//! - `doc_cache` — the cache of the document parts of the snapshot
+//! - `doc_parts` — reads the document parts for one snapshot, with timeouts
+//! - `exit_info` — builds the `exit` part: the interface and the clients
+//! - `exit_load` — the overload fields of the snapshot
+//! - `peers` — builds the member list `peers[]`
+//! - `ports` — the `ports` section: own publications and network ports
+//! - `process` — the snapshot parts that do not read the node
+//! - `route_state` — the route decision for `GET /api/state`
+//! - `sites` — the `ports.network_sites` section
 
 mod admission;
 mod build;
