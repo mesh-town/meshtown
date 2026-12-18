@@ -7,7 +7,7 @@ use super::super::report::{log_field_errors, FileReport};
 use super::super::retired::log_retired;
 use crate::node::output::{say, NET_NAME};
 
-/// Inputs of one summary line: assembled in `mod.rs` from `PrepareOutcome` and the applied
+/// Inputs of one summary line: assembled in `prepare.rs` from `PrepareOutcome` and the applied
 /// flags, only printing happens here.
 pub(super) struct LogInputs<'a> {
     pub(super) file_summary: &'a str,

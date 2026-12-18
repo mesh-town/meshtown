@@ -1,5 +1,6 @@
 //! Wording of the identity lines in the log and of the stale-revision error text.
 
+use super::super::helpers;
 use super::journal::{log_outcome, LogInputs};
 use super::*;
 use crate::config::config_file::save::SaveError;

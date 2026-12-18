@@ -11,7 +11,7 @@ use super::super::report::{FieldError, FileReport, FileState};
 use super::super::save::{is_readonly_file, readonly_refusal_text, save_config_file};
 use super::super::settings::Settings;
 use super::helpers::{keep_copy_before_lossy_write, new_secret, save_error_text};
-use super::PrepareOutcome;
+use super::prepare::PrepareOutcome;
 use crate::node::output::NET_NAME;
 
 /// The file parsed: the file's network key is checked before flags are applied (the parse error text is not
