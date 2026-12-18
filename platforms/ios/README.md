@@ -65,6 +65,8 @@ The app and the extension share `app/Storage.swift`, `app/NodeApi.swift` and `ap
 Group `group.app.meshtown.ios` for the `meshtown/` folder, and both have the Network Extension entitlement
 `packet-tunnel-provider` (`app/MeshTown.entitlements`, `tunnel/Tunnel.entitlements`).
 
+The first release sets only the system proxy: DNS, UDP and apps that do not read the system proxy go around the node.
+
 The simulator keeps the old layout: the node runs in the app and the extension is only embedded.
 
 Build for the device without a signature:

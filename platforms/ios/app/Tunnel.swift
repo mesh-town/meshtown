@@ -15,6 +15,8 @@ final class Tunnel: ObservableObject {
     @Published private(set) var pageURL: URL?
     private var manager: NETunnelProviderManager?
     private var waiting = false
+    /// Grows with every connect and every status change. Late answers of older attempts are dropped.
+    private var attempt = 0
 
     init() {
         NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) { [weak self] _ in
@@ -24,6 +26,7 @@ final class Tunnel: ObservableObject {
     }
 
     func connect() {
+        attempt += 1
         phase = .connecting
         loadManager { [weak self] in
             guard let self = self else { return }
@@ -67,6 +70,7 @@ final class Tunnel: ObservableObject {
 
     private func statusChanged() {
         guard let status = manager?.connection.status else { return }
+        attempt += 1
         switch status {
         case .connected: waitForPage()
         case .connecting, .reasserting, .disconnecting: phase = .connecting
@@ -78,32 +82,39 @@ final class Tunnel: ObservableObject {
     private func tunnelEnded() {
         pageURL = nil
         phase = .off
+        let mine = attempt
         manager?.connection.fetchLastDisconnectError { [weak self] error in
             guard let error = error else { return }
-            DispatchQueue.main.async { self?.phase = .failed(error.localizedDescription) }
+            DispatchQueue.main.async {
+                guard let self = self, self.attempt == mine else { return }
+                self.phase = .failed(error.localizedDescription)
+            }
         }
     }
 
     /// Waits up to 30 seconds for the first 200 of /api/state, then shows the page.
+    /// Stops at once when the tunnel is no longer connected or a newer attempt began.
     private func waitForPage() {
         guard !waiting else { return }
         waiting = true
         phase = .connecting
-        Task {
-            defer { waiting = false }
+        let mine = attempt
+        Task { @MainActor in
+            defer { self.waiting = false }
             let deadline = Date().addingTimeInterval(30)
             while Date() < deadline {
+                guard self.attempt == mine, self.manager?.connection.status == .connected else { return }
                 if let token = Storage.token(), await NodeApi.state(token: token) != nil {
-                    await MainActor.run {
-                        self.pageURL = URL(string: "http://127.0.0.1:\(Storage.webPort)/?token=\(token)")
-                        self.phase = .on
-                    }
+                    guard self.attempt == mine else { return }
+                    self.pageURL = URL(string: "http://127.0.0.1:\(Storage.webPort)/?token=\(token)")
+                    self.phase = .on
                     await NodeApi.nameNodeIfEmpty(token: token)
                     return
                 }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
-            await MainActor.run { self.phase = .failed("the node page did not answer in 30 seconds") }
+            guard self.attempt == mine else { return }
+            self.phase = .failed("the node page did not answer in 30 seconds")
         }
     }
 }

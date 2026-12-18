@@ -16,15 +16,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 return
             }
             self.memory.start()
-            self.setTunnelNetworkSettings(PacketTunnelProvider.settings()) { completionHandler($0) }
+            self.setTunnelNetworkSettings(PacketTunnelProvider.settings()) { error in
+                if error != nil {
+                    self.memory.stop()
+                    PacketTunnelProvider.stopNode()
+                }
+                completionHandler(error)
+            }
         }
     }
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         memory.stop()
         queue.async {
-            var code = meshtown_stop()
-            if code == -5 { code = meshtown_stop() }
+            PacketTunnelProvider.stopNode()
             completionHandler()
         }
     }
@@ -39,6 +44,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         guard code == 0 || code == -1 else { return PacketTunnelProvider.failure(StartCode.describe(code)) }
         return nil
+    }
+
+    /// Stops the node. On -5 the node thread still stops: call again, and note it if the second call also says -5.
+    private static func stopNode() {
+        var code = meshtown_stop()
+        if code == -5 { code = meshtown_stop() }
+        if code == -5 { Storage.appendLog("tunnel: the node did not stop in time (-5)") }
     }
 
     private static func failure(_ text: String) -> NSError {

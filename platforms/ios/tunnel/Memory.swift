@@ -2,15 +2,21 @@ import Foundation
 
 /// Writes the memory use of the extension to node.log once per minute.
 final class MemoryLog {
-    private let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "memory-log"))
+    private var timer: DispatchSourceTimer?
 
     func start() {
+        stop()
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "memory-log"))
         timer.schedule(deadline: .now(), repeating: 60)
         timer.setEventHandler { MemoryLog.writeLine() }
         timer.resume()
+        self.timer = timer
     }
 
-    func stop() { timer.cancel() }
+    func stop() {
+        timer?.cancel()
+        timer = nil
+    }
 
     private static func megabytes(_ bytes: UInt64) -> String {
         String(format: "%.1f", Double(bytes) / 1_048_576)
@@ -30,15 +36,7 @@ final class MemoryLog {
     }
 
     private static func writeLine() {
-        guard let sample = sample(), let dir = try? Storage.folder() else { return }
-        let line = "memory: phys_footprint=\(megabytes(sample.footprint)) peak=\(megabytes(sample.peak))\n"
-        let url = dir.appendingPathComponent("node.log")
-        if !FileManager.default.fileExists(atPath: url.path) {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-        }
-        guard let handle = try? FileHandle(forWritingTo: url) else { return }
-        defer { try? handle.close() }
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: Data(line.utf8))
+        guard let sample = sample() else { return }
+        Storage.appendLog("memory: phys_footprint=\(megabytes(sample.footprint)) peak=\(megabytes(sample.peak))")
     }
 }
