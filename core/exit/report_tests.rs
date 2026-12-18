@@ -7,24 +7,47 @@ use crate::transport::net::{
     BoxFuture, LinkInfo, NetResult, NetStack, NetStackBuilder, StreamPair,
 };
 
+fn c(sent: u64, received: u64, frames: u64) -> Counts {
+    Counts {
+        sent,
+        received,
+        frames,
+    }
+}
+
 #[test]
 fn exit_line_silent_without_traffic() {
-    assert_eq!(exit_line("node", 300, 0, "p", "window 1 byte"), None);
+    assert_eq!(exit_line("node", c(300, 0, 0), "p", "window 1 byte"), None);
 }
 
 #[test]
 fn exit_line_lists_bytes_and_congestion() {
-    let line = exit_line("node", 1500000, 1100, "mem: path", "window 12000 bytes").unwrap();
+    let line = exit_line(
+        "node",
+        c(1500000, 7000, 1100),
+        "mem: path",
+        "window 12000 bytes",
+    )
+    .unwrap();
     assert!(
-        line.starts_with("node: sent 1500000 bytes in 5 s; path: mem: path; "),
+        line.starts_with("node: sent 1500000 bytes, received 7000 bytes in 5 s; path: mem: path; "),
         "got: {line}"
     );
     assert!(line.ends_with("window 12000 bytes"), "got: {line}");
 }
 
 #[test]
+fn exit_line_reports_upload_without_sent_frames() {
+    let line = exit_line("node", c(0, 2_000_000, 0), "p", "").expect("line for received bytes");
+    assert!(
+        line.contains("sent 0 bytes, received 2000000 bytes"),
+        "got: {line}"
+    );
+}
+
+#[test]
 fn exit_line_hyper_path_without_congestion_has_no_tail() {
-    let line = exit_line("node", 10, 1, "hyper: direct UDX, rtt unknown", "").unwrap();
+    let line = exit_line("node", c(10, 0, 1), "hyper: direct UDX, rtt unknown", "").unwrap();
     assert!(
         line.ends_with("path: hyper: direct UDX, rtt unknown"),
         "got: {line}"
@@ -32,7 +55,7 @@ fn exit_line_hyper_path_without_congestion_has_no_tail() {
 }
 
 /// A connection with fixed counters; nothing else is used by the statistics line.
-struct Counters(u64, u64);
+struct Counters(u64, u64, u64);
 
 impl PeerConn for Counters {
     fn peer(&self) -> PeerId {
@@ -50,7 +73,8 @@ impl PeerConn for Counters {
     fn link(&self) -> LinkInfo {
         LinkInfo {
             sent_bytes: self.0,
-            stream_frames: self.1,
+            recv_bytes: self.1,
+            stream_frames: self.2,
             ..LinkInfo::default()
         }
     }
@@ -61,28 +85,41 @@ impl PeerConn for Counters {
 }
 
 #[test]
-fn sent_since_subtracts_previous_snapshot() {
-    assert_eq!(sent_since((400, 1), (1000, 4)), (600, 3));
+fn grown_since_subtracts_previous_snapshot() {
+    assert_eq!(grown_since(c(400, 50, 1), c(1000, 80, 4)), c(600, 30, 3));
 }
 
 #[test]
-fn sent_since_saturates_when_counters_drop() {
-    assert_eq!(sent_since((500, 5), (100, 2)), (0, 0));
+fn grown_since_saturates_when_counters_drop() {
+    assert_eq!(grown_since(c(500, 90, 5), c(100, 10, 2)), c(0, 0, 0));
 }
 
 #[test]
 fn link_stats_line_reports_delta_and_moves_prev() {
-    let mut prev = (400, 1);
-    let line = link_stats_line(&Counters(1000, 4), "peer", &mut prev).expect("line");
-    assert!(line.contains("peer: sent 600 bytes"), "got: {line}");
-    assert_eq!(prev, (1000, 4));
+    let mut prev = c(400, 100, 1);
+    let line = link_stats_line(&Counters(1000, 350, 4), "peer", &mut prev).expect("line");
+    assert!(
+        line.contains("peer: sent 600 bytes, received 250 bytes"),
+        "got: {line}"
+    );
+    assert_eq!(prev, c(1000, 350, 4));
 }
 
 #[test]
-fn link_stats_line_silent_when_no_new_frames() {
-    let mut prev = (900, 4);
-    assert_eq!(link_stats_line(&Counters(1000, 4), "peer", &mut prev), None);
-    assert_eq!(prev, (1000, 4));
+fn link_stats_line_silent_when_no_new_frames_and_no_received_bytes() {
+    let mut prev = c(900, 350, 4);
+    assert_eq!(
+        link_stats_line(&Counters(1000, 350, 4), "peer", &mut prev),
+        None
+    );
+    assert_eq!(prev, c(1000, 350, 4));
+}
+
+#[test]
+fn link_stats_line_reports_received_bytes_without_new_frames() {
+    let mut prev = c(1000, 350, 4);
+    let line = link_stats_line(&Counters(1000, 900_350, 4), "peer", &mut prev).expect("line");
+    assert!(line.contains("received 900000 bytes"), "got: {line}");
 }
 
 mod watch {
