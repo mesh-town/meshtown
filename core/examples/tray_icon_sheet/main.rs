@@ -1,4 +1,4 @@
-//! Example: draws the tray icon with this branch's real drawing code and writes a PNG to look at
+//! Example: draws the tray icon with the real drawing code and writes a PNG to look at
 //! by eye, without a menu bar.
 //!
 //! What it does: for 18 ring compositions (the last two: a grey ring of 8 with sector 0 and 3 lit) calls `ring_rgba_lit` (the same raster the tray sets) at 36 px
