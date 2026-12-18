@@ -30,6 +30,10 @@ pub struct TrayArgs {
     /// Show the window when the page is ready; when a tray runs already, ask it to show its window.
     #[arg(long)]
     pub(crate) open: bool,
+    /// A start from the app icon: when a tray runs already, ask it to show its window. A new tray starts
+    /// without the window, as at login. The default command line sets it; help does not show it.
+    #[arg(long, hide = true)]
+    pub(crate) reopen: bool,
 }
 
 #[path = "run_env.rs"]
@@ -42,7 +46,7 @@ static PAGE_PORT_AND_TOKEN_PATH: OnceLock<(u16, PathBuf)> = OnceLock::new();
 pub fn run_tray(args: TrayArgs, g: &Globals, tray: &'static dyn crate::tray::TrayBackend) -> ! {
     preflight();
     let (settings, token_path) = read_config_or_exit(g.config.as_deref());
-    let _tray_lock = claim_tray(&token_path, args.open);
+    let _tray_lock = claim_tray(&token_path, args.open || args.reopen);
     refresh_autostart();
     let port = g.web_port.unwrap_or(settings.process.web_port);
     let _ = PAGE_PORT_AND_TOKEN_PATH.set((port, token_path.clone()));

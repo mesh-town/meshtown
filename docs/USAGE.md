@@ -58,7 +58,7 @@ Mesh Town splits the key at the first `--`. The left part is the label. The righ
 
 ## Tray
 
-The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node. Its menu item **Open Mesh Town…** opens the Mesh Town window. If the window cannot start, the tray opens the browser. If you start Mesh Town a second time, the open window comes to the front. On macOS and Windows the node's
+The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray: `meshtown-cli run …` keeps the node in the terminal. The tray runs the node. Its menu item **Open Mesh Town…** opens the Mesh Town window. If the window cannot start, the tray opens the browser. The tray starts without the window. Only when the node has no town yet, the window opens by itself to show the setup. If you start Mesh Town again while the tray runs, the window opens or comes to the front. On macOS and Windows the node's
 log goes to `meshtown.log` and the tray's to `meshtown-tray.log` in the settings directory; Linux does not write
 these files. For the macOS package itself see [platforms/macos/build/README.md](../platforms/macos/build/README.md).
 
