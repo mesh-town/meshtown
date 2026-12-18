@@ -1,4 +1,4 @@
-.PHONY: help test-ui-from-disk web-check-ui dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed test-fork android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
+.PHONY: help test-ui-from-disk web-check-ui dist-urls build build_macos build_macos_app_dev build_linux build_windows build_all deps-guard test test-cargo test-one test-py test-dist test-js test-page test-vue test-changed test-fork android-test fmt-check clippy clippy-full core-check features-check linux-check net-boundary boundary headers check web-build web-bundle-check web-demo web-check web-check-node web-check-nobuild web-check-node-nobuild web-check-lint web-typecheck web-deps battery
 
 # One cargo build per host at a time — make -j does not break that.
 .NOTPARALLEL:
@@ -98,6 +98,7 @@ help:
 	@echo "make features-check             — node without tray (--no-default-features --features net-hyper): clippy and net_names/gate tests; run when editing cfg"
 	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux, then the Linux-only core tests (LINUX_CHECK_TESTS); cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check-nodebug); SKIP_LINUX_CHECK=1 — skip"
 	@echo "make boundary                   — core/platform boundary (and the standalone window crate): manifests, include paths and platform scripts stay on their side"
+	@echo "make headers                    — file headers: each child module is named, each path in a comment exists, each page file starts with a comment"
 	@echo "make check                      — test + test-fork + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + fmt-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary"
 	@echo "make dist-urls                   — no download or latest-version address points at the source repository"
 	@echo "make web-demo                   — demo node for the page (fake data, no real node build): http://127.0.0.1:$(WEB_PORT)/?token=$(WEB_TOKEN)"
@@ -286,7 +287,7 @@ linux-check:
 
 # -k: a red target does not abort the rest — the battery shows all red ones in one go.
 check: deps-guard
-	$(MAKE) -k test test-fork test-py test-dist dist-urls test-js web-typecheck web-bundle-check fmt-check clippy-full core-check features-check linux-check net-boundary boundary
+	$(MAKE) -k test test-fork test-py test-dist dist-urls test-js web-typecheck web-bundle-check fmt-check clippy-full core-check features-check linux-check net-boundary boundary headers
 
 # Network core boundary: core/transport/net has no foreign network crates and no paths outside the core;
 # no path within the core boundary names foreign network crates; townjump crates live only in net_hyper/.
@@ -304,6 +305,10 @@ net-boundary:
 # Core/platform boundary: manifests, include paths and platform scripts stay on their side (net-boundary looks at network crates inside the core).
 boundary:
 	python3 scripts/checks/check_boundary.py
+
+# File headers: child modules named in `//!` headers, no false paths in comments, page files start with a comment.
+headers:
+	python3 scripts/checks/check_headers.py
 
 web-typecheck: $(VUE_DEPS)
 	cd $(VUE) && npx vue-tsc --noEmit
