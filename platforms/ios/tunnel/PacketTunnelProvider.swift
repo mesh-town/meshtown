@@ -63,6 +63,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let proxy = NEProxySettings()
         proxy.autoProxyConfigurationEnabled = true
         proxy.proxyAutoConfigurationURL = URL(string: "http://127.0.0.1:\(Storage.socksPort)/proxy.pac")
+        // The tunnel claims no routes, so the system uses its proxy only for the listed domains.
+        // The empty domain matches every host.
+        proxy.matchDomains = [""]
         settings.proxySettings = proxy
         return settings
     }
