@@ -1,6 +1,9 @@
 //! A small URL front end for the three places that need one: a relay address (`normalize`)
 //! and the host of a typed domain (`host`). It covers practical inputs of the `url` crate
 //! (http/https, IDN hosts, IPv4/IPv6 literals) and refuses exotic ones.
+//!
+//! - `ip` — the canonical text of IP literals in a host
+//! - `punycode` — the Punycode encoder for one domain label
 
 mod host;
 mod ip;

@@ -3,6 +3,12 @@
 //! The platform crate provides an [`AutostartBackend`] and registers it with [`install`];
 //! the node page reads and changes the entry through it. The texts of the entries for all
 //! systems are pure functions here, so they are checked on any host.
+//!
+//! - `backend` — the backend trait, the state of the login entry and the rule for changing it
+//! - `desktop_file` — the text of the Linux autostart `.desktop` entry
+//! - `file_entry` — an entry that is one file, shared by macOS and Linux
+//! - `launch_agent` — the text of the macOS LaunchAgent property list
+//! - `run_key` — the Windows `Run` registry value
 
 mod backend;
 mod desktop_file;

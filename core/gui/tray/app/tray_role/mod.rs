@@ -13,8 +13,14 @@
 //! `poller_cmd.rs` — the poller's reaction to a menu command.
 //! `first_run.rs` — opens the node page once per tray process when the node has no network yet (the setup wizard).
 //! `start_fail.rs` — the reason the node refused, for the menu (proxy port, node log).
-//! Links: `run_tray()` is the only call from outside (`app::mod`/`main.rs`), it passes the poller
+//! Links: `run_tray()` is the only call from outside (`app::mod`, `crate::cli`), it passes the poller
 //! `poller::poll_node` and gets the exit code back from it; the poller itself knows nothing of `crate::gui::tray`.
+//!
+//! - `autostart_refresh` — repoints a login entry that leads to another copy
+//! - `config_doc` — the `/api/config` response as the poller reads it
+//! - `poll_pace` — the poll timers
+//! - `poller_events` — detects important events between two polls for notices
+//! - `poller_tunnel` — the "Virtual network" checkbox: a `GET`, then a `PUT`
 
 mod api;
 mod autostart_refresh;

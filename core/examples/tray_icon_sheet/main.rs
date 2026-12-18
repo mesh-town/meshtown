@@ -20,6 +20,8 @@
 //! 10 — six offline; 11 — one member; 12 — zero (the ring is empty, the raster is transparent;
 //! in production the icon for zero is solid: `ring_to_draw` returns `None`). Cases "exit-busy", "exit-busy-relay",
 //! "own-overload-dot" and "exit-busy-and-dot" follow the relay ones.
+//!
+//! - `app` — includes the tray drawing files as they are, without a copy
 
 // The included tray files carry test modules that need the full crate layout; skip them in test builds.
 #![cfg(not(test))]

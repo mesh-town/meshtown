@@ -13,6 +13,11 @@
 //! preparation of the settings file; `rng.rs` — deterministic generator; `node.rs` — the state of
 //! `DemoNode`; `background.rs` — background model-time task; `ports.rs` — the `ports` section of the
 //! snapshot; `members.rs`, `members_act.rs` and `members_reply.rs` — the member list and its actions; `snapshot.rs` — assembling `NodeSnapshot`; `control.rs` — `impl NodeControl`; `host.rs` — the network slots (`--nets`); `shutdown.rs` — shutdown and cleanup.
+//!
+//! - `ifaces` — the made-up network interfaces of the demo
+//! - `invites` — the invites of the demo and the entry into a known network
+//! - `invites_open` — the open invites of the demo node and the label edit
+//! - `managed` — the roles of the managed demo network and its refusals
 
 mod args;
 mod background;

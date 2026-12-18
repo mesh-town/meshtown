@@ -9,6 +9,8 @@
 //! - `program_name` - the name the program was started under.
 //! - `runtime` - the tokio runtime of the process entry, with a bounded exit.
 //! - `run` - the process entry called by the `meshtown` binary (`main.rs`).
+//! - `stop_signals` — unblocks the stop signals that a parent process left blocked
+//! - `test_args` — helpers for the command line tests
 
 #[cfg(feature = "net-hyper")]
 pub(crate) mod args;

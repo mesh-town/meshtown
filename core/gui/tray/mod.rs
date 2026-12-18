@@ -23,6 +23,13 @@
 //! the tray loop of each OS lives in its platform crate and reaches this module through `Core`.
 //! Links: called from `app::tray_role`; `core` knows nothing about the node, the page or `meshtown`
 //! — only `TrayCmd`, `QuitSignal`, `LinkFn`, `NodeCmdTx`; it looks at `app::view`/`app::quit`.
+//!
+//! - `admit_item` — the "a node is waiting to join" menu item
+//! - `extras_ui` — the menu items that come and go with the node state
+//! - `overload_item` — the "turning members away" menu item
+//! - `relaying_item` — the "relaying for other members" menu line
+//! - `tunnel_hold` — holds a "Virtual network" click until the node confirms
+//! - `tunnel_item` — the "Virtual network" menu checkbox
 
 mod actions_ui;
 mod admit_item;

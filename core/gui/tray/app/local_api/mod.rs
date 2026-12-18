@@ -11,6 +11,8 @@
 //! Links: the page contract is `docs/WEB-API.md`; the node-side checks are `web_gui/guard.rs`,
 //! `web_gui/routes/`; `fixtures::start_fake` starts a real `crate::web_gui::start_web_page` with
 //! the fake node `FakeNode`.
+//!
+//! - `paths` — the node API paths: main network and added networks
 
 mod classify;
 mod client;
