@@ -25,7 +25,7 @@ use objc2_app_kit::{
 use objc2_core_foundation::{kCFRunLoopCommonModes, CFRunLoop, CFType};
 use objc2_foundation::NSNotification;
 
-use meshtown_core::gui::tray::{exit_now, log_tray, Core, QuitSignal};
+use meshtown_core::tray::{exit_now, log_tray, Core, QuitSignal};
 
 thread_local! {
     /// The main thread's `Core`: after `attach_ui` it holds a `TrayIcon` (`!Send`), so the storage is

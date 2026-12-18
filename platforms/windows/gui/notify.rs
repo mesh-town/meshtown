@@ -2,7 +2,7 @@
 //!
 //! The texts reach the script through environment variables, never through its command line.
 
-use meshtown_core::gui::tray::run_notifier;
+use meshtown_core::tray::run_notifier;
 
 const PROGRAM: &str = "powershell.exe";
 

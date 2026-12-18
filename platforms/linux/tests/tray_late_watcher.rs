@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use meshtown_core::gui::tray::{raise_with_retry, IconHost, Raise, RetryPlan};
+use meshtown_core::tray::{raise_with_retry, IconHost, Raise, RetryPlan};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use zbus::blocking::Connection;
 

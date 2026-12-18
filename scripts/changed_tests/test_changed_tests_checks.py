@@ -95,15 +95,15 @@ class TrayEditSelectsPlatformCrate(unittest.TestCase):
 
     def test_core_tray_edit_selects_host_platform_crate(self):
         with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": "macos"}):
-            sel = changed_tests.select(["core/gui/tray/app/tray_texts.rs"], _sources())
+            sel = changed_tests.select(["core/tray/app/tray_texts.rs"], _sources())
 
         self.assertEqual(sel.platform_crate, "meshtown-macos")
-        self.assertIn("gui::tray", sel.lib_modules)
+        self.assertIn("tray::app", sel.lib_modules)
         self.assertFalse(sel.full)
 
     def test_core_tray_edit_on_a_host_without_a_crate_selects_no_platform_crate(self):
         with mock.patch.dict(os.environ, {"CHANGED_TESTS_HOST_OS": ""}):
-            sel = changed_tests.select(["core/gui/tray/app/tray_texts.rs"], _sources())
+            sel = changed_tests.select(["core/tray/app/tray_texts.rs"], _sources())
 
         self.assertEqual(sel.platform_crate, "")
 

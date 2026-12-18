@@ -89,7 +89,7 @@ class SelectLibModules(unittest.TestCase):
         for path, module in (
             ("core/cli/run.rs", "cli::run"),
             ("core/cli/run_tests.rs", "cli::run"),
-            ("core/gui/tray/app/view.rs", "gui::tray"),
+            ("core/tray/app/view.rs", "tray::app"),
         ):
             with self.subTest(path=path):
                 sel = changed_tests.select([path], _sources())

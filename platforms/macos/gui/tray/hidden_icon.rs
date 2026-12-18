@@ -11,7 +11,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::NSString;
 
-use meshtown_core::gui::tray::{
+use meshtown_core::tray::{
     hidden_icon_hint_text, hidden_icon_title_text, log_tray, HIDDEN_ICON_LATER_TEXT,
     HIDDEN_ICON_OPEN_SETTINGS_TEXT,
 };

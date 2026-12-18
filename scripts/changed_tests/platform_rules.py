@@ -6,7 +6,7 @@ import os
 import platform
 
 PLATFORM_OSES = ("macos", "windows", "linux")
-TRAY_PREFIX = "core/gui/tray/"
+TRAY_PREFIX = "core/tray/"
 
 def _host_os() -> str:
     override = os.environ.get("CHANGED_TESTS_HOST_OS")

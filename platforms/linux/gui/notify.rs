@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use meshtown_core::gui::tray::{run_notifier, APP_NAME};
+use meshtown_core::tray::{run_notifier, APP_NAME};
 use zbus::zvariant::Value;
 
 const PROGRAM: &str = "notify-send";

@@ -84,7 +84,7 @@ pub(crate) enum CliCommand {
     /// Start Mesh Town with its icon next to the clock
     #[cfg(feature = "gui")]
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tray [OPTIONS] [-- RUN_OPTIONS…]")]
-    Tray(crate::gui::tray::app::tray_role::TrayArgs),
+    Tray(crate::tray::app::tray_role::TrayArgs),
     /// Run Mesh Town in this window, without an icon
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown run [OPTIONS]")]
     Run(crate::cli::commands::RunArgs),
