@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: same network cases.
+//! Tests of `head.rs`: `same_network` cases. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

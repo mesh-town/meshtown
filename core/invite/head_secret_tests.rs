@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: invite secret.
+//! Tests of `head.rs`: the invite secret. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

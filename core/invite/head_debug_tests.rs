@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: secret debug hides bytes.
+//! Tests of `head.rs`: the debug output of the secret hides its bytes. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: key text cases.
+//! Tests of `head.rs`: `key_text` cases. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

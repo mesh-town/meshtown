@@ -51,9 +51,9 @@ class SelectLibModules(unittest.TestCase):
         self.assertEqual(sel.lib_modules, {"transport"})
 
     def test_top_level_module_file_selects_that_module(self):
-        sel = changed_tests.select(["core/invite.rs"], _sources())
+        sel = changed_tests.select(["core/clock.rs"], _sources())
 
-        self.assertEqual(sel.lib_modules, {"invite"})
+        self.assertEqual(sel.lib_modules, {"clock"})
 
     def test_web_gui_mod_rs_selects_web_gui_module_and_web_check(self):
         sel = changed_tests.select(["core/web_gui/mod.rs"], _sources())

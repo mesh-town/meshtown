@@ -1,12 +1,13 @@
 //! Golden test of the `mesh-invite2-` invite string (format 4): the string is a literal recomputed outside the code
 //! (`network_id` is `b3sum --derive-key 'meshtown network id v1' --length 4` over 32 bytes 0x09);
-//! the RFC 8032 vector id is stored in it as record bytes. A separate neighbor file: `invite_tests.rs` is far over the ceiling.
+//! the RFC 8032 vector id is stored in it as record bytes. A separate neighbor file: `build_tests.rs` is far over the ceiling.
 
 use std::net::SocketAddr;
 
 use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId};
 
 use super::*;
+use crate::invite::*;
 use crate::transport::addr_order::PrimaryIps;
 
 const NOW: u64 = 1_790_000_000;

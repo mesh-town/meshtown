@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: direct addrs order.
+//! Tests of `build.rs`: the order of direct addresses in a member record.
 
 use super::*;
 
