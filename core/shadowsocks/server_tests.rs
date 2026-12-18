@@ -323,7 +323,8 @@ async fn handshake_over_limit_gets_rst_at_once() {
     let mut third = TcpStream::connect(server.addr).await.unwrap();
     let mut buf = [0u8; 8];
     let read = tokio::time::timeout(Duration::from_secs(1), third.read(&mut buf)).await;
-    assert!(matches!(read, Ok(Ok(0)) | Ok(Err(_))), "got {read:?}");
+    let err = read.expect("no answer in 1 s").unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::ConnectionReset);
 }
 
 #[tokio::test]
@@ -364,12 +365,25 @@ async fn open_relay_does_not_hold_a_handshake_slot() {
     read_echo(&mut second, &PSK, &[23u8; SALT_LEN], 4).await;
 }
 
+#[cfg(unix)]
 #[tokio::test]
-async fn phone_socket_has_keepalive() {
+async fn accepted_phone_socket_has_keepalive() {
+    use std::os::fd::BorrowedFd;
     let (server, _rx, _dir) = setup("alive", true).await;
-    let stream = TcpStream::connect(server.addr).await.unwrap();
-    crate::shadowsocks::server::tune_phone_socket(&server.shared, &stream);
-    let sock = socket2::SockRef::from(&stream);
-    assert!(sock.keepalive().unwrap());
-    assert_eq!(sock.tcp_keepalive_time().unwrap(), Duration::from_secs(60));
+    let client = TcpStream::connect(server.addr).await.unwrap();
+    let me = client.local_addr().unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let found = (0..4096).find_map(|raw| {
+        // The server runs in this process, so its socket is one of our descriptors.
+        let fd = unsafe { BorrowedFd::borrow_raw(raw) };
+        let sock = socket2::SockRef::from(&fd);
+        let peer = sock.peer_addr().ok()?.as_socket()?;
+        (peer == me).then(|| {
+            (
+                sock.keepalive().unwrap(),
+                sock.tcp_keepalive_time().unwrap(),
+            )
+        })
+    });
+    assert_eq!(found, Some((true, Duration::from_secs(60))));
 }
