@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The "Log" section: the live log lines, the network filter and the download links.
 import { computed, inject, ref, watch } from "vue";
 import { navigateTo } from "../common/navigate.ts";
 import { STORE_KEY } from "../core/store.ts";

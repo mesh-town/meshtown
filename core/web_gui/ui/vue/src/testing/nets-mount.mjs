@@ -1,5 +1,5 @@
 /* Mounting the network selection component on a fake node: the store from a snapshot, `fetch` is `createFakeNode`, so the write
- * (`PUT /api/config`), `restart_pending` and `POST /api/actions/restart` go through the real `api.ts` and `save-config.ts`. */
+ * (`PUT /api/config`), `restart_pending` and `POST /api/actions/restart` go through the real `core/api.ts` and `core/save-config.ts`. */
 
 import { flushPromises, mount } from "@vue/test-utils";
 import { vi } from "vitest";

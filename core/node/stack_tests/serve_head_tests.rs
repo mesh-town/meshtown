@@ -1,4 +1,4 @@
-//! Tests for the deadline on the request head (`serve.rs`, `http.rs`): a connection that has not delivered
+//! Tests for the deadline on the request head (`proxy/serve.rs`, `proxy/http.rs`): a connection that has not delivered
 //! its head by the deadline is closed silently; once the head is parsed the deadline no longer applies.
 
 use std::sync::Arc;

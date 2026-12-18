@@ -1,5 +1,5 @@
 /* The whole "Home" tab on a stub node (moved from e2e: home-island 61, 63, 64; home-netname 32;
- * home-proxy-join 31): the page with the real `api.js`, poller and store. Visibility is checked by the
+ * home-proxy-join 31): the page with the real `core/api.ts`, poller and store. Visibility is checked by the
  * `hidden`/`style`/`open` attributes: happy-dom doesn't compute styles. */
 
 import { openInviteDialog, submitInviteDialog } from "../testing/invite-dialog.mjs";

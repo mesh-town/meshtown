@@ -45,7 +45,7 @@ impl Default for Schedule {
 }
 
 impl Schedule {
-    /// A schedule with the given base interval (replaces a struct literal from outside `checks.rs`).
+    /// A schedule with the given base interval (replaces a struct literal from outside `checks/mod.rs`).
     pub fn with_base_interval(base: Duration) -> Schedule {
         Schedule {
             base_interval_secs: Arc::new(AtomicU64::new(base.as_secs().max(1))),

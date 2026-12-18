@@ -6,7 +6,7 @@
 //! comes from the document, and the handshake carries the current name, not the startup name.
 //! What it doesn't do: it doesn't parse the name (`node_name_tests`), doesn't go through the web page and the snapshot
 //! (`node_ctl::state_tests`, a manual run). The helpers are copies from `exit_flag.rs`,
-//! `node_program_version.rs` and `handshake_compat.rs`: we don't pull in the shared `core/tests/common/`.
+//! `node_program_version.rs` and the handshake tests: we don't pull in the shared `core/tests/common/`.
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;

@@ -178,7 +178,7 @@ async fn collect_shows_own_published_port() {
 }
 
 // assumption (08i): the node address is `invite::own_addr(&node.stack, node.id)`; `crate::node::node_ctl::peer_lines` is a `pub use` in `node_ctl.rs`;
-// `NodeSnapshot.transport.self_addresses: Vec<String>` (`web/snapshot.rs`).
+// `NodeSnapshot.transport.self_addresses: Vec<String>` (`node_ctl/snapshot.rs`).
 
 /// The node address in the snapshot: `collect` takes it from the transport, not from the `Endpoint`.
 mod own_address {

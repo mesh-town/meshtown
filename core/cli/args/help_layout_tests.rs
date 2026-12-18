@@ -2,7 +2,7 @@
 //! the length of `run --help` lines and the verbatim texts of `--invite`, `--key`, `--config`.
 //! Included from `cli.rs`: `#[cfg(test)] #[path = "args_help_layout_tests.rs"] mod help_layout_tests;`.
 //! It takes nothing from the neighboring test files: `help_of` and `sub_names` are short copies from
-//! `cli_help_tests.rs` (they are private there), `Cli` comes from `crate::cli::args`.
+//! `help_tests.rs` (they are private there), `Cli` comes from `crate::cli::args`.
 
 use clap::error::ErrorKind;
 

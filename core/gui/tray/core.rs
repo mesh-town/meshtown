@@ -59,7 +59,7 @@ pub(crate) enum TrayCmd {
 
 /// A cloneable command sender. The `Sender` is under a `Mutex`, not bare: the closure of
 /// `MenuEvent::set_event_handler` requires `Send + Sync`, while `mpsc::Sender` is only `Send`
-/// (`muda-0.20.0/src/menu_event.rs:46`); the `Mutex` gives `Sync`, the `Arc` gives cheap shared ownership of
+/// (the `menu_event` module of the `muda` crate); the `Mutex` gives `Sync`, the `Arc` gives cheap shared ownership of
 /// one channel when cloning.
 #[derive(Clone)]
 pub struct CmdTx {

@@ -1,3 +1,4 @@
+// Component tests of the "Log" section.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { api } from "../core/api.ts";

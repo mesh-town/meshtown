@@ -1,4 +1,4 @@
-//! Tests for `open_through_exits` (`path.rs`): a busy exit (its `open()` does not finish within the pool timeout)
+//! Tests for `open_through_exits` (`proxy/path_exits.rs`): a busy exit (its `open()` does not finish within the pool timeout)
 //! is skipped and the next candidate answers; a single busy one gives the refusal "exit is busy".
 //! The client stack is built on `MemNet`; the client transport replaces the connection to the "busy" peer with a
 //! wrapper whose `open()` never returns. The live exit answers `EXIT_CODE_OK`.

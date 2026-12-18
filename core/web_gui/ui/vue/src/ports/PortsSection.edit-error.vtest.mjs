@@ -1,3 +1,4 @@
+// Component tests: the node refuses an edit of a shared port.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { api, ApiError } from "../core/api.ts";

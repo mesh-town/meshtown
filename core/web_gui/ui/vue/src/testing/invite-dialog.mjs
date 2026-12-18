@@ -1,3 +1,4 @@
+// Test helpers that open and submit the invite name dialog.
 import { flushPromises } from "@vue/test-utils";
 
 export const SUGGESTED_NAME = "finch-unwary";

@@ -1,5 +1,5 @@
 /* Wrapper of the "Diagnostics" section core for the section: a reactive form, the network key, computed
- * views and a watcher on the network. The logic is in `diag-*.js`; here only `reactive`/`watch`.
+ * views and a watcher on the network. The logic is in `diag-*.ts`; here only `reactive`/`watch`.
  * The network key lives in `networkKeyState` (a component ref) — not in the store and not in the form. */
 
 import { computed, onUnmounted, reactive, ref, watch } from "vue";

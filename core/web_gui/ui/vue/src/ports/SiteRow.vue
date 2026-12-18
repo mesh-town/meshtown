@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// One row of the table of own shared sites, with edit and stop buttons.
 import type { PeerInfo } from "../core/api-types.ts";
 import SiteEditRow from "./SiteEditRow.vue";
 import { PORTS_COL_AUDIENCE, PORTS_COL_STATUS, PORTS_EDIT, PORTS_UNPUBLISH } from "./ports-texts.ts";

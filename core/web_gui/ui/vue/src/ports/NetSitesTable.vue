@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The table of sites that other members share, with "Use" and "Stop" buttons.
 import { computed, ref } from "vue";
 import type { Store } from "../core/store.ts";
 import Card from "../common/ui/Card.vue";

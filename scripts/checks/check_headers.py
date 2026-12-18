@@ -9,7 +9,8 @@ Three rules:
     a comment of a `.rs` file or of a page file (`core/web_gui/ui/vue/src/`) must exist. A bare name is searched in
     the folder of the file, in the folder of its module (`foo.rs` -> `foo/`) and in every parent folder up to the root.
     A path with `/` is searched the same way, and also as a path tail anywhere in `core/` (in `vue/src/` for the page);
-  * C, page header: the first non-empty line of each `.ts`, `.vue` and `.mjs` file in `vue/src/` is a comment.
+  * C, page header: the first non-empty line of each `.ts`, `.vue` and `.mjs` file in `vue/src/` is a comment
+    (in a `.vue` file, the first line after the opening `<script>`, `<template>` or `<style>` tag).
 Run: `python3 scripts/checks/check_headers.py [ROOT]`. Exit code: 0 clean (no output), 1 violations (stdout, one per
 line: `<file>:<line>: <rule>: <text>`), 2 could not check (stderr).
 """
@@ -29,6 +30,7 @@ MOD_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+([a-z_][a-z0-9_]*)\s*;"
 TICK_RE = re.compile(r"`([^`\n]+)`")
 WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\*?")
 PATH_RE = re.compile(r"^[\w./*{},-]+\.(?:rs|ts|js|mjs|vue)$")
+BLOCK_OPEN_RE = re.compile(r"^<(?:script|template|style)\b[^>]*>$")
 COMMENT_STARTS = ("//", "/*", "*", "<!--")
 PAGE_EXTS = (".ts", ".vue", ".mjs")
 
@@ -163,7 +165,10 @@ def check_addresses(root: Path, rel: Path, lines: list, files: list) -> list:
 
 
 def check_page_header(rel: Path, lines: list) -> list:
-    first = next((s.strip() for s in lines if s.strip()), "")
+    stripped = [s.strip() for s in lines if s.strip()]
+    if rel.suffix == ".vue" and stripped and BLOCK_OPEN_RE.match(stripped[0]):
+        stripped = stripped[1:]
+    first = stripped[0] if stripped else ""
     if first.startswith(("//", "/*", "<!--")):
         return []
     return [Violation(str(rel), 1, "C", "first line is not a comment (page file has no header)")]

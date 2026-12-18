@@ -1,4 +1,4 @@
-/* The whole page for tests: `AppShell` with a store, as in `main.js`, with the node's fake `fetch` and vitest timers. */
+/* The whole page for tests: `AppShell` with a store, as in `main.ts`, with the node's fake `fetch` and vitest timers. */
 
 import { flushPromises, mount } from "@vue/test-utils";
 import { expect, vi } from "vitest";

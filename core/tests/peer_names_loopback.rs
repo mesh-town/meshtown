@@ -5,7 +5,7 @@
 //! `apply_to` before the router starts (`spawn_network`), the write on `MemberEvent::Up`
 //! (`remember_member_and_save`).
 //! What it doesn't do: it doesn't check the file format and the `PeerNames` bounds (ceilings, record selection) —
-//! that is `peer_names_tests.rs`; it doesn't touch DHT or a real network.
+//! that is `members/peer_names_tests.rs`; it doesn't touch DHT or a real network.
 //! Links: `meshtown_core::members::peer_names::PeerNames`, `node::start_node`, `NodeConfig::peer_names_path`.
 
 use std::path::PathBuf;

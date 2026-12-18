@@ -1,3 +1,4 @@
+// Component test: the order of the exit rows stays the same after a click.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { api } from "../core/api.ts";

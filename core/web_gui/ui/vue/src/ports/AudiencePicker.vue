@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The choice of who may open a shared port: all members or selected nodes.
 import type { AudienceCandidate, AudienceMode } from "./ports-view.ts";
 import { PORTS_AUDIENCE_LABEL, PORTS_AUDIENCE_PICK_ALL, PORTS_AUDIENCE_PICK_NODES, PORTS_NO_PEERS, PORTS_OFFLINE } from "./ports-texts.ts";
 

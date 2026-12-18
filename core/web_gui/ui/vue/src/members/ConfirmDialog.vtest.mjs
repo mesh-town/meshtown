@@ -11,7 +11,7 @@
  *   `#member-confirm-cancel` ("Cancel", class `btn-primary`, attribute `autofocus`, focused when the dialog opens).
  * Keyboard: Esc is the browser's own (`cancel`, then `close` with an empty returnValue) = false; Tab / Shift+Tab wrap around
  *   inside the dialog (the component handles the keydown itself); after closing the focus goes back to the element that was focused
- *   when `ask` was called. `.vtest.mjs`: happy-dom implements `showModal` (sets `open`) and `close` (fires `close`).
+ *   when `ask` was called. In a `vtest` file happy-dom implements `showModal` (sets `open`) and `close` (fires `close`).
  * The optional reason field (`spec.field`, `reason()`): `ConfirmDialog.reason.vtest.mjs`. */
 
 import { afterEach, describe, expect, it } from "vitest";

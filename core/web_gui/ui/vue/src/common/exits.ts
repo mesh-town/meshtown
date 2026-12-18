@@ -1,3 +1,4 @@
+// Pure helpers for the remembered and auto-picked exits kept in `localStorage`.
 import type { NodeState, ConfigDocument } from "../core/api-types.ts";
 import type { Store } from "../core/store.ts";
 import { isSlotId } from "../core/slots.ts";

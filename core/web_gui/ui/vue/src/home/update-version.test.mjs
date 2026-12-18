@@ -1,3 +1,4 @@
+// Tests of the version comparison for the update banner.
 import { describe, expect, it } from "vitest";
 import { compareVersions, newestVersion, parseVersion } from "./update-version.ts";
 

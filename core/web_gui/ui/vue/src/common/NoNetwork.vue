@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The card that says the node has no network yet and links to the "Home" tab.
 import { COMMON_NO_NETWORK_AFTER, COMMON_NO_NETWORK_TEXT, COMMON_TAB_HOME_QUOTED } from "./common-texts.ts";
 </script>
 

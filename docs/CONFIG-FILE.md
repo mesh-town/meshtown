@@ -77,7 +77,7 @@ The node takes each field by the rule **default → file → command line**, per
 `--socks-port 1081` overrides only `socks.port`; the other file fields stay in force.
 
 - **"Set on the command line" means a person typed the flag**, not that the flag has a value. Half of the flags have
-  `default_value_t` (`core/cli/args.rs`), so the code cannot tell a typed value from the default. All such flags
+  `default_value_t` (`core/cli/args/`), so the code cannot tell a typed value from the default. All such flags
   become `Option<T>` without `default_value_t`, and the defaults move to one place: the table in section 3. The
   check is `ArgMatches::value_source(..) == Some(ValueSource::CommandLine)`.
 - **A flag does not change the file.** It acts on the current run only. After a restart without the flag, the file

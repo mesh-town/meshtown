@@ -1,3 +1,4 @@
+// A composable that tells whether the window is narrow (a media query).
 import { onUnmounted, ref, type Ref } from "vue";
 
 export const NARROW_QUERY = "(max-width: 720px)";

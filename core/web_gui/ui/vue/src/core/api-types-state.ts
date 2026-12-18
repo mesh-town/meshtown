@@ -21,7 +21,7 @@ type RouteMode = "direct" | "exit" | "unavailable";
 type Identity = "persistent" | "temporary";
 type IdentityReason = "declined" | "file_preserved" | "file_problem";
 
-/** State of the config file (`FileState::as_str`, `config_file/report.rs`). */
+/** State of the config file (`FileState::as_str`, `core/config/config_file/report.rs`). */
 export type ConfigFileState = "ok" | "created" | "unreadable" | "invalid";
 
 // ---------------------------------------------------------------- GET /api/state

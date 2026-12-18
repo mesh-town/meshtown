@@ -1,4 +1,4 @@
-/* The access token in sessionStorage. The token from the address is put into storage by `shell/token-url.js::adoptUrlToken`,
+/* The access token in sessionStorage. The token from the address is put into storage by `shell/token-url.ts::adoptUrlToken`,
  * the new one after "Revoke" by `setToken`; the key is shared. */
 
 export const TOKEN_KEY = "meshtown.token";

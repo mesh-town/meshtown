@@ -1,3 +1,4 @@
+// Tests of the site summary and the exit path of a site.
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { exitPath, siteSummary, viaHead } from "./domains-summary.ts";

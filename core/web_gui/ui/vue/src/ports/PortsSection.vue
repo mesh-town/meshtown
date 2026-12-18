@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The "Ports" section: ports and sites that other members share, and the forms to share your own.
 import { computed, inject, ref } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";

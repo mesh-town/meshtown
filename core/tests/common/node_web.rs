@@ -1,4 +1,4 @@
-//! Shared scaffolding of the `tests/node_web_*.rs` scenarios: bringing up a real node with the `main.rs` wiring
+//! Shared scaffolding of the `tests/node_web_*.rs` scenarios: bringing up a real node with the `cli/main.rs` wiring
 //! (`boot`/`boot_without_key`), a raw HTTP client (`http`/`api`) and the scenario tail (`teardown`).
 //! Each scenario includes it as `#[path = "common/node_web.rs"] mod common;`. Each
 //! scenario uses only part of this module — the rest is not dead code of the project but functions for
@@ -183,7 +183,7 @@ pub(crate) struct Booted {
     pub(crate) front: Option<ProxyFront>,
 }
 
-/// A node with the `main.rs` wiring and an empty `exit_hosts` table — as on the working path, where it can't be set.
+/// A node with the `cli/main.rs` wiring and an empty `exit_hosts` table — as on the working path, where it can't be set.
 pub(crate) async fn boot(tag: &str, key: &NetworkKey) -> Booted {
     boot_with_exit_hosts(tag, key, HashMap::new()).await
 }
@@ -246,7 +246,7 @@ fn hermetic_overrides(key: &NetworkKey) -> CliOverrides {
 /// `--socks-port 0`, `--web-port 0`); the same `overrides` go both to `prepare` and to `Relaunch.cli`.
 /// `hosts` is a test table
 /// of exit hosts (`NodeConfig.exit_hosts`): a name → an address bypassing DNS and the address filter; it
-/// can't be set from working paths (`main.rs`, config), so only here.
+/// can't be set from working paths (`cli/main.rs`, config), so only here.
 pub(crate) async fn boot_with_exit_hosts(
     tag: &str,
     key: &NetworkKey,
@@ -382,7 +382,7 @@ pub(crate) async fn boot_without_key(tag: &str) -> Booted {
 }
 
 /// Waits until the status leaves `starting` (the snapshot must be built at least once — a 1 s tick),
-/// plus a small reserve so that `running_node_for_action()` (`node_ctl.rs:194-205`) doesn't return `Busy` on the first
+/// plus a small reserve so that `running_node_for_action()` (`node/node_ctl.rs`) doesn't return `Busy` on the first
 /// action right after that.
 pub(crate) async fn wait_ready(booted: &Booted) {
     let ok = wait_until(Duration::from_secs(10), || {

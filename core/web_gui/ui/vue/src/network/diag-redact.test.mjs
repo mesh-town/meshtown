@@ -1,3 +1,4 @@
+// Tests of the redaction of tokens and ids in diagnostic log lines.
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { redactLine } from "./diag-redact.ts";

@@ -2,8 +2,8 @@
 //!
 //! What it does: assembles the country code (`country`), the three answer sources (`sources`), the network
 //! query of the sources (`fetch`) and the write/read in the network's shared document (`board`).
-//! The check schedule and the `net_report` query are in `geoip::task`.
-//! Links: `node_ctl::snapshot::collect` calls `read_countries`; `node::start_node` calls `task`.
+//! The check schedule and the `net_report` query are in `task`.
+//! Links: `node/node_ctl/snapshot/collect.rs` calls `read_countries`; the node start code calls `task`.
 
 mod board;
 mod country;

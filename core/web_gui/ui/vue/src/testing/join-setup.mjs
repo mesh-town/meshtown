@@ -1,11 +1,11 @@
-/* Shared setup for the join-network tests (`join-actions.test.mjs`, `join-promise.test.mjs`): fake
+/* Shared setup for the join-network tests (`home/join-actions.test.mjs`, `home/join-promise.test.mjs`): fake
  * `api`, storage and timers for `joinNetwork`/`createNetwork` without Vue. */
 
 import { afterMainJoin, createJoinForm, markFor } from "../home/join-actions.ts";
 import { sendInvite } from "../home/invite-join-actions.ts";
 import { createStore } from "../core/store.ts";
 
-// Joining from Home as the page does it (`submit` in `use-invite-join.ts`): the mark is decided before the request,
+// Joining from Home as the page does it (`submit` in `home/use-invite-join.ts`): the mark is decided before the request,
 // the promise of a restart is set after the reply.
 export async function joinNetwork(form, store, deps) {
   const mark = markFor(store);

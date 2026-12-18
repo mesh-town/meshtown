@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The editor row for an own shared port: name and audience.
 import { computed, ref } from "vue";
 import type { DevicePortConfig, PeerInfo, PortProto, PublishedPortConfig } from "../core/api-types.ts";
 import AudiencePicker from "./AudiencePicker.vue";

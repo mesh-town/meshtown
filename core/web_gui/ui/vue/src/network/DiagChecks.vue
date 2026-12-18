@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The list of diagnostic checks with a level icon and an optional link.
 import type { CheckRow } from "./diag-checks.ts";
 import { LEVEL_ICON } from "./diag-checks.ts";
 import { DIAG_CHECKS_LABEL } from "./diag-texts.ts";

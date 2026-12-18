@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// One row of the site check table: the result, the exit path and the member details.
 import { computed, ref } from "vue";
 import { exitViaText } from "../common/words.ts";
 import type { ChosenExit } from "../core/api-types.ts";

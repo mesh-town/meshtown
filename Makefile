@@ -99,7 +99,7 @@ help:
 	@echo "make linux-check               — Linux in a container: cargo build (debug) of the node without tray and for meshtown-linux, then the Linux-only core tests (LINUX_CHECK_TESTS); cache LINUX_CHECK_DIR (BUILD_ROOT/linux-check-nodebug); SKIP_LINUX_CHECK=1 — skip"
 	@echo "make boundary                   — core/platform boundary (and the standalone window crate): manifests, include paths and platform scripts stay on their side"
 	@echo "make headers                    — file headers: each child module is named, each path in a comment exists, each page file starts with a comment"
-	@echo "make check                      — test + test-fork + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + fmt-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary"
+	@echo "make check                      — test + test-fork + test-py + test-dist + dist-urls + test-js + web-typecheck + web-bundle-check + fmt-check + clippy-full + core-check + features-check + linux-check + net-boundary + boundary + headers"
 	@echo "make dist-urls                   — no download or latest-version address points at the source repository"
 	@echo "make web-demo                   — demo node for the page (fake data, no real node build): http://127.0.0.1:$(WEB_PORT)/?token=$(WEB_TOKEN)"
 	@echo "make web-check                  — Playwright battery (e2e) on web_demo, builds without tray itself (ONLY=\"14 18\" — case numbers or names separated by spaces; JOBS=<N> — workers, 4 by default for demo, 1 for node; HEADED=1 — browser window)"

@@ -1,5 +1,5 @@
 /* Element visibility in happy-dom, which does not compute styles: we look at the `hidden` attribute and
- * `style.display`. Shared by the `*.flows.vtest.mjs` cases moved over from e2e. */
+ * `style.display`. Shared by the `flows.vtest` cases moved over from e2e. */
 
 // Visible: neither the element nor its ancestors are hidden (`hidden`, `display:none`).
 export function shown(el) {

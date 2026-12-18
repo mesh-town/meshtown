@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// The card that shows, hides and copies the network key.
 import { DIAG_KEY_HIDE, DIAG_KEY_HINT_HEAD, DIAG_KEY_HINT_TAIL, DIAG_KEY_SHOW, DIAG_KEY_TITLE } from "./diag-texts.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";

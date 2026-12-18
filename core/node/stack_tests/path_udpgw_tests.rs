@@ -1,4 +1,4 @@
-//! Tests of `open_through_exits` (`path.rs`) for the UDP gateway target: connections share one exit stream,
+//! Tests of `open_through_exits` (`proxy/path_exits.rs`) for the UDP gateway target: connections share one exit stream,
 //! other targets still get a stream per request.
 
 use std::sync::atomic::{AtomicUsize, Ordering};

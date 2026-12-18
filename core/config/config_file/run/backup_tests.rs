@@ -1,6 +1,5 @@
 //! Scenarios for the `config.json.bad-*` copy before an overwriting start, and write refusals
-//! (readonly, a taken copy name). Moved out of `run_tests.rs` (code layout) —
-//! test bodies and names are unchanged.
+//! (readonly, a taken copy name).
 
 use std::path::Path;
 
