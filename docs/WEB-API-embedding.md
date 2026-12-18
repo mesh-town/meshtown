@@ -38,7 +38,7 @@ the limit, so the page-source check `static-limits.test.mjs` gives a warning.
 
 The process entry is `cli::run::start` (`core/cli/run.rs`), an async function under `#[tokio::main]`. The
 `meshtown` binary (`core/cli/main.rs`) only calls it. A platform binary (`platforms/<os>/cli/`) passes its tray
-backend (`core/gui/tray/`, `platforms/<os>/gui/lib.rs`) to the same entry. So, with a tray, the page listener also runs
+backend (`core/tray/`, `platforms/<os>/gui/lib.rs`) to the same entry. So, with a tray, the page listener also runs
 on that runtime. The listener is a runtime task and does not occupy the main thread.
 
 **What it runs on.** The listener uses axum 0.8 on hyper, with tower and tower-http, and not a self-made listener without

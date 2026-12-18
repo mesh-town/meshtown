@@ -22,7 +22,7 @@ use objc2_user_notifications::{
     UNUserNotificationCenter, UNUserNotificationCenterDelegate,
 };
 
-use meshtown_core::gui::tray::REASON_NOTIFY_FAILED;
+use meshtown_core::tray::REASON_NOTIFY_FAILED;
 
 /// How long to wait for the delivery of a request.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(3);

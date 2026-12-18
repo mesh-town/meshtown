@@ -3,7 +3,7 @@
 //!
 //! The `osascript` texts travel as script arguments after `--`, never inside the script itself.
 
-use meshtown_core::gui::tray::run_notifier;
+use meshtown_core::tray::run_notifier;
 use objc2_foundation::NSBundle;
 
 const PROGRAM: &str = "osascript";

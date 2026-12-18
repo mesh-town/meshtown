@@ -1,6 +1,6 @@
 //! The `TrayBackend` of this OS: the event loop, the wake-up, opening a link, the clipboard and system notifications.
 
-use meshtown_core::gui::tray::{copy_via, Core, TrayBackend};
+use meshtown_core::tray::{copy_via, Core, TrayBackend};
 
 use crate::{clipboard, notify, open_url, tray};
 

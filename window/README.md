@@ -5,7 +5,7 @@ view).
 
 - **Who starts it.** The tray starts `meshtown-window` as a child process. The binary must be next to the tray
   binary. The tray sends commands to its standard input, one line per command (`open <url>`). The tray side is in
-  `core/gui/tray/window_child.rs`.
+  `core/tray/window_child.rs`.
 - **If it is missing.** If the window does not start, the tray opens the page in the browser.
 - **Build.** `cargo build --release -p meshtown-window`. The first build command in `docs/BUILDING.md` does not
   include it.

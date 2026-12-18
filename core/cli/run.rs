@@ -14,7 +14,7 @@ use clap::FromArgMatches;
 
 /// The tray backend handle a platform binary hands to the entry point.
 #[cfg(feature = "gui")]
-type TrayRef = &'static dyn crate::gui::tray::TrayBackend;
+type TrayRef = &'static dyn crate::tray::TrayBackend;
 
 /// Without the `gui` feature there is no backend type: no value of this enum exists.
 #[cfg(not(feature = "gui"))]
@@ -63,7 +63,7 @@ pub fn run() -> std::process::ExitCode {
 
 /// The process entry of a platform binary that owns a tray backend: no command means `tray`.
 #[cfg(feature = "gui")]
-pub fn run_with_tray(tray: &'static dyn crate::gui::tray::TrayBackend) -> std::process::ExitCode {
+pub fn run_with_tray(tray: &'static dyn crate::tray::TrayBackend) -> std::process::ExitCode {
     start(Some(tray))
 }
 
@@ -154,7 +154,7 @@ async fn execute(
         CliCommand::Tray(args) => {
             g.allow("tray", &[])?;
             crate::node::fd_limit::report(fd_note);
-            crate::gui::tray::app::tray_role::run_tray(args, g, require_tray(tray)?)
+            crate::tray::app::tray_role::run_tray(args, g, require_tray(tray)?)
         }
     }
 }

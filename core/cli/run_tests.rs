@@ -154,7 +154,7 @@ mod require_tray {
     ))]
     #[test]
     fn tray_with_backend_is_returned() {
-        let tray: TrayRef = &crate::gui::tray::test_tray::TEST_TRAY;
+        let tray: TrayRef = &crate::tray::test_tray::TEST_TRAY;
 
         let got = require_tray(Some(tray)).expect("a present backend is returned");
 

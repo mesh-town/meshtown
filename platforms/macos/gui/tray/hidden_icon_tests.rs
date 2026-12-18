@@ -1,5 +1,5 @@
 use super::*;
-use meshtown_core::gui::tray::hidden_icon_hint_text as hint_text;
+use meshtown_core::tray::hidden_icon_hint_text as hint_text;
 
 fn window(visible: bool, max_y: f64) -> Option<IconWindow> {
     Some(IconWindow { visible, max_y })

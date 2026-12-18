@@ -98,10 +98,7 @@ fn make_private(path: &Path) {
 /// `tray` process opens for its `run` child.
 #[cfg(all(feature = "gui", any(windows, target_os = "macos")))]
 pub fn open_node_log() -> std::io::Result<std::fs::File> {
-    open_log(
-        &log_dir()?,
-        crate::gui::tray::app::start_note::NODE_LOG_NAME,
-    )
+    open_log(&log_dir()?, crate::tray::app::start_note::NODE_LOG_NAME)
 }
 
 #[cfg(all(feature = "gui", any(windows, target_os = "macos")))]
@@ -127,7 +124,7 @@ pub fn node_log_tail() -> Option<String> {
     child_needs_node_log().then_some(())?;
     let path = log_dir()
         .ok()?
-        .join(crate::gui::tray::app::start_note::NODE_LOG_NAME);
+        .join(crate::tray::app::start_note::NODE_LOG_NAME);
     read_tail(&path, NODE_LOG_TAIL_BYTES)
 }
 

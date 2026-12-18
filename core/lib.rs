@@ -16,7 +16,7 @@
 //! - `site_checks` - checking whether a domain opens, and how.
 //! - `transport` - the network layer: interfaces, HyperDHT, the roster record, the peer cache.
 //! - `web_gui` - the node page: built-in HTTP server, its API and the UI files.
-//! - `gui` - the tray icon (only in builds with the `gui` feature).
+//! - `tray` - the tray icon (only in builds with the `gui` feature).
 //! - `autostart` - start at login: the entry that launches the tray app.
 //! - `clock` - the wall clock in seconds and microseconds.
 //! - `embed` - runs the node inside a host program that owns the process.
@@ -61,4 +61,4 @@ pub mod web_gui;
     feature = "net-hyper",
     any(target_os = "macos", target_os = "windows", target_os = "linux")
 ))]
-pub mod gui;
+pub mod tray;

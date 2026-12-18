@@ -7,7 +7,7 @@
 //! `process::exit` does not run destructors, so there is no need to remove the icon explicitly.
 //! Links: `Core`, `raise_with_retry`, `exit_now`.
 
-use meshtown_core::gui::tray::{exit_now, raise_with_retry, Core, Raise, RetryPlan};
+use meshtown_core::tray::{exit_now, raise_with_retry, Core, Raise, RetryPlan};
 
 pub(crate) fn run(mut core: Core) -> ! {
     if let Raise::Quit(code) = raise_with_retry(&mut core, RetryPlan::LINUX) {

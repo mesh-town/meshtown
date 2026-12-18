@@ -23,7 +23,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     MSG, PM_NOREMOVE, WM_APP, WM_TIMER,
 };
 
-use meshtown_core::gui::tray::{exit_now, log_tray, Core};
+use meshtown_core::tray::{exit_now, log_tray, Core};
 
 /// 0 — the loop is not published yet (the queue may not exist).
 static LOOP_THREAD_ID: AtomicU32 = AtomicU32::new(0);

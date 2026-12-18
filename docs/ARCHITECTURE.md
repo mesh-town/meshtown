@@ -9,7 +9,7 @@ Paths start at the repository root. A path that ends in `/` is a directory. The 
 |---|---|
 | `core/` | the crate `meshtown-core`, without a `src/` folder: the library `core/lib.rs` and the `meshtown` binary (`core/cli/main.rs`). It is the node itself |
 | `core/web_gui/` | the Mesh Town page: HTTP server and API in Rust, the page in `ui/` (see `core/web_gui/ui/README.md`), browser tests in `e2e/` |
-| `core/gui/` | tray code that the platform crates use (feature `gui`). It is not the page |
+| `core/tray/` | tray code that the platform crates use (feature `gui`). It is not the page |
 | `core/tests/`, `core/examples/` | integration tests; examples (`web_demo` is a demo node with fake data for the page) |
 | `window/` | the crate `meshtown-window`: the native window with the node page (see `window/README.md`) |
 | `platforms/linux/`, `platforms/macos/`, `platforms/windows/` | the crates `meshtown-<os>`: tray (`gui/`), desktop binary (`cli/`), packaging (`build/`), the `Makefile` of the platform |
@@ -125,7 +125,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/invite/` | invite string: building, parsing, issuing and using |
 | `core/cli/` | command-line parsing and subcommands (`run`, `join`, `town`, `member`, …), node console |
 | `core/web_gui/` | the node's Mesh Town page (`ui/`, Vue) and its HTTP API |
-| `core/gui/` | tray support code that the platform crates use (feature `gui`) |
+| `core/tray/` | tray support code that the platform crates use (feature `gui`) |
 | `platforms/<os>/` | the desktop app of one operating system: tray, packaging (see "Crates") |
 
 ## Crates
