@@ -44,6 +44,7 @@ fn main_run(name: &str, seed: u8) -> (std::path::PathBuf, config_file::RunConfig
 
 mod adding_a_key_network {
     use super::*;
+    use crate::cli::commands::run::invite_addnet::saved_slot_keys;
 
     #[test]
     fn saves_a_new_network_as_a_slot() {
@@ -51,7 +52,7 @@ mod adding_a_key_network {
         let other = key_of(8);
         let added = add_key_net(&KeyNet::Add, Some(&other), &run, &[], 5).expect("add");
         assert!(added);
-        let saved = run_invite_addnet::saved_slot_keys(&dir.join("config.json"));
+        let saved = saved_slot_keys(&dir.join("config.json"));
         assert_eq!(saved, vec![Some(other)]);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -61,7 +62,7 @@ mod adding_a_key_network {
         let (dir, run) = main_run("unreadable", 9);
         let added = add_key_net(&KeyNet::Unreadable, Some("garbage"), &run, &[], 5).expect("ok");
         assert!(added);
-        assert!(run_invite_addnet::saved_slot_keys(&dir.join("config.json")).is_empty());
+        assert!(saved_slot_keys(&dir.join("config.json")).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -70,7 +71,7 @@ mod adding_a_key_network {
         let (dir, run) = main_run("main", 9);
         let added = add_key_net(&KeyNet::Main, Some(&key_of(9)), &run, &[], 5).expect("ok");
         assert!(!added);
-        assert!(run_invite_addnet::saved_slot_keys(&dir.join("config.json")).is_empty());
+        assert!(saved_slot_keys(&dir.join("config.json")).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

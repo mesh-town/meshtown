@@ -1,12 +1,12 @@
 //! Starting the node without a town key: the node page is the only way into the network.
-//! What is not here: choosing the launch branch and parsing flags — that is in `commands.rs`; the branch with a key is in
-//! `run_key.rs`. The page and its shutdown are handled by `crate::node::host`.
+//! What is not here: choosing the launch branch and parsing flags — that is in `start.rs`; the branch with a key is in
+//! `key.rs`. The page and its shutdown are handled by `crate::node::host`.
 
 use crate::config::config_file::{CliOverrides, RunConfig};
 use crate::node::host::{Host, PageRole};
 use crate::node::output::{say, NET_NAME};
 
-use super::run_key::build_relaunch;
+use super::key::build_relaunch;
 
 /// Two hint lines after the page starts successfully: how to join the network.
 fn hint_lines() {

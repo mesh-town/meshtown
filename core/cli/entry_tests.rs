@@ -1,4 +1,4 @@
-//! Tests of parsing the `run` subcommand flags (see `main.rs`, `args/cli.rs`, `commands.rs`).
+//! Tests of parsing the `run` subcommand flags (see `main.rs`, `args/cli.rs`, `commands/run/start.rs`).
 
 use clap::error::ErrorKind;
 use clap::{ArgMatches, FromArgMatches};

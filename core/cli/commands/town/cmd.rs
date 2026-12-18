@@ -1,4 +1,4 @@
-//! The command line of the `network` group: the parsed types.
+//! The command line of the `town` group: the parsed types.
 
 /// `network` and its action.
 #[derive(clap::Args)]

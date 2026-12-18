@@ -3,7 +3,7 @@
 #[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
     meshtown_core::autostart::install(&meshtown_macos::AUTOSTART);
-    meshtown_core::cli::run::run_with_tray(&meshtown_macos::TRAY)
+    meshtown_core::cli::entry::run_with_tray(&meshtown_macos::TRAY)
 }
 
 #[cfg(not(target_os = "macos"))]

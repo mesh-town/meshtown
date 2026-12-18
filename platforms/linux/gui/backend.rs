@@ -7,7 +7,7 @@ use crate::{clipboard, notify, open_url, tray};
 /// The linux tray backend.
 pub struct LinuxTray;
 
-/// The handle to pass to `cli::run::run_with_tray`.
+/// The handle to pass to `cli::entry::run_with_tray`.
 pub static TRAY: LinuxTray = LinuxTray;
 
 impl TrayBackend for LinuxTray {

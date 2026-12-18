@@ -1,4 +1,4 @@
-//! Arguments of the `run` subcommand (see `commands.rs`, `args/cli.rs`).
+//! Arguments of the `run` subcommand (see `start.rs`, `args/cli.rs`).
 
 use crate::cli::args::Globals;
 

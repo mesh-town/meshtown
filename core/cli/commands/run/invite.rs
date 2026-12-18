@@ -18,7 +18,7 @@ use crate::node::host::MAX_NETS;
 use crate::node::output::say;
 use crate::transport::net::{MemNet, NodeSecret};
 
-use super::run_invite_addnet::{
+use super::invite_addnet::{
     net_limit_reached, prepare_new_slot, save_prepared_slot, saved_slot_keys,
 };
 
@@ -265,7 +265,7 @@ It needs a new invite the next time it starts.";
 
 /// Writes the received key into the settings file itself (only `network.key` changes, the run flags
 /// do not get into the file) and updates `run.file_settings` and the revision. A failure is a warning, the run goes on.
-pub(super) fn persist_key(run: &mut RunConfig, key_text: &str, now: u64) -> anyhow::Result<()> {
+pub(crate) fn persist_key(run: &mut RunConfig, key_text: &str, now: u64) -> anyhow::Result<()> {
     let Some(path) = run.file_report.path.clone() else {
         say("invite", TEXT_NO_FILE);
         return Ok(());
@@ -328,5 +328,5 @@ pub(super) fn save_text(e: SaveError) -> String {
 }
 
 #[cfg(test)]
-#[path = "run_invite_tests.rs"]
+#[path = "invite_tests.rs"]
 mod tests;

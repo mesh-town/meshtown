@@ -1,6 +1,6 @@
 //! `run --set <path>=<value>`: every assignment is checked before anything starts; a refusal is a usage error.
 
-use super::config::assign::parse_assignment;
+use crate::cli::commands::config::assign::parse_assignment;
 use crate::cli::exit::UsageError;
 use crate::cli::program_name::program_name;
 use crate::config::config_file::{
@@ -75,5 +75,5 @@ fn reason(refusal: &SetRefusal, text: &str) -> String {
 }
 
 #[cfg(test)]
-#[path = "run_set_tests.rs"]
+#[path = "set_tests.rs"]
 mod tests;

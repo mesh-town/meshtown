@@ -7,7 +7,7 @@ use crate::{clipboard, notify, open_url, tray};
 /// The windows tray backend.
 pub struct WindowsTray;
 
-/// The handle to pass to `cli::run::run_with_tray`.
+/// The handle to pass to `cli::entry::run_with_tray`.
 pub static TRAY: WindowsTray = WindowsTray;
 
 impl TrayBackend for WindowsTray {

@@ -122,7 +122,7 @@ pub(crate) enum CliCommand {
     // group: town
     /// Manage the towns of this computer: list, create, show a key, inspect a key, delete.
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown town <COMMAND>", name = "town", alias = "network")]
-    Network(crate::cli::commands::network::NetworkArgs),
+    Network(crate::cli::commands::town::NetworkArgs),
     /// Remove the Mesh Town page password, sign everyone out and print a one-time sign-in link
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown password reset [--config <PATH>] [--web-port <PORT>]")]
     Password {

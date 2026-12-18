@@ -1,4 +1,4 @@
-//! The `network` command group: the networks of this computer and their keys.
+//! The `town` command group: the towns of this computer and their keys.
 //!
 //! - `cmd` - the command line types.
 //! - `list`, `create`, `key`, `inspect`, `delete` - the actions on a running node.

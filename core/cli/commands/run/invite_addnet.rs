@@ -16,8 +16,8 @@ use crate::node::output::say;
 use crate::proxy::domains::{domain_from_key, LIST_PREFIX};
 use crate::transport::net::{NodeSecret, PeerAddr};
 
-use super::run_invite::save_text;
-use super::run_invite_seed::{seed_domains, seed_peers_cache};
+use super::invite::save_text;
+use super::invite_seed::{seed_domains, seed_peers_cache};
 
 /// What `--key` means next to the settings file and the network slots on disk.
 #[derive(Debug, PartialEq, Eq)]
@@ -259,5 +259,5 @@ fn live_domains(entries: &[WireEntry]) -> Vec<String> {
 }
 
 #[cfg(test)]
-#[path = "run_invite_addnet_tests.rs"]
+#[path = "invite_addnet_tests.rs"]
 mod tests;

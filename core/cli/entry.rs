@@ -1,7 +1,7 @@
 //! The process entry of the Mesh Town console app (called by the `meshtown` binary).
 //!
 //! What it does: parses the command line arguments (`args/cli.rs`) and passes them to the subcommand
-//! executor (`commands.rs`): `run`, `join`, `status`, `stop` and the other commands.
+//! executor (`commands.rs`, `commands/run/`): `run`, `join`, `status`, `stop` and the other commands.
 //! What it doesn't do: it holds no node business logic — that is in the `meshtown` library;
 //! it prints the town key nowhere except `town create` and `town key`.
 //! Starting with no arguments substitutes one itself (`crate::cli::args::with_default_subcommand`):
@@ -133,7 +133,7 @@ async fn execute(
         // group: member
         CliCommand::Member(args) => crate::cli::commands::member::run(args, g).await,
         // group: network
-        CliCommand::Network(args) => crate::cli::commands::network::run(args, g).await,
+        CliCommand::Network(args) => crate::cli::commands::town::run(args, g).await,
         CliCommand::Password {
             action: crate::cli::args::PasswordAction::Reset,
         } => crate::cli::commands::password::run_password_command(g).await,
@@ -194,5 +194,5 @@ fn report_run_start(fd_note: Option<String>) {
 }
 
 #[cfg(test)]
-#[path = "run_tests.rs"]
+#[path = "entry_tests.rs"]
 mod tests;
