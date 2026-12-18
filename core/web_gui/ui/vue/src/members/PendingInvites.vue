@@ -4,9 +4,9 @@
 import Card from "../common/ui/Card.vue";
 import { nextTick, ref, watch } from "vue";
 import { api } from "../core/api.ts";
-import { INVITE_SHARE_COPIED } from "../home/invite-share-texts.ts";
-import InviteShareDialog from "../home/InviteShareDialog.vue";
-import InviteShareIcon from "../home/InviteShareIcon.vue";
+import { INVITE_SHARE_COPIED } from "../home/invite/invite-share-texts.ts";
+import InviteShareDialog from "../home/invite/InviteShareDialog.vue";
+import InviteShareIcon from "../home/invite/InviteShareIcon.vue";
 import { getInvites, inviteErrorText, relabelInvite } from "./invites-api.ts";
 import type { OpenInvite } from "./invites-api.ts";
 import { INVITES_COPY, INVITES_EMPTY, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TITLE, invitedBy, inviteOf, issuedAt, labelAria } from "./invites-texts.ts";

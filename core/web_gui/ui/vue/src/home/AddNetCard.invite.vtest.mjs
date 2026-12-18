@@ -11,7 +11,7 @@ import { createFakeNode } from "../testing/fake-node.mjs";
 import { membersReply } from "../testing/members-fixtures.mjs";
 import { NET_B, twoNets } from "../testing/overview-fixtures.mjs";
 import { settle } from "../testing/page.mjs";
-import { INSPECT_DELAY_MS } from "./inspect-preview.ts";
+import { INSPECT_DELAY_MS } from "./join/inspect-preview.ts";
 import AddNetCard from "./AddNetCard.vue";
 
 const FRESH = "neta22";

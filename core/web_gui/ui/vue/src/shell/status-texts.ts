@@ -2,7 +2,7 @@
 
 import { NET_NAME } from "../common/words.ts";
 import { plural } from "../common/locale.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 export const STATUS_STARTING = NET_NAME + " is starting…";
 export const STATUS_STOPPING = NET_NAME + " is stopping…";

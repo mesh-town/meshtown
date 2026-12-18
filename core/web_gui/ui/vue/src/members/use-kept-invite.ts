@@ -4,7 +4,7 @@ import { ref } from "vue";
 import { api } from "../core/api.ts";
 import { writeClipboard } from "../common/clipboard.ts";
 import { defaultHomeDeps } from "../home/home-actions.ts";
-import { qrImageSrc } from "../home/invite-actions.ts";
+import { qrImageSrc } from "../home/invite/invite-actions.ts";
 import { getInviteText, inviteErrorText } from "./invites-api.ts";
 import type { OpenInvite } from "./invites-api.ts";
 

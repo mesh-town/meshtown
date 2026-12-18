@@ -2,8 +2,8 @@
 
 import { watch } from "vue";
 import type { Store } from "../core/store.ts";
-import { faviconHref, faviconSvg } from "../home/ring-favicon.ts";
-import { ringMembers } from "../home/ring-members.ts";
+import { faviconHref, faviconSvg } from "../home/ring/ring-favicon.ts";
+import { ringMembers } from "../home/ring/ring-members.ts";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 

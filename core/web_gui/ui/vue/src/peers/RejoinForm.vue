@@ -3,13 +3,13 @@
 // the node picked. The title and the hint say which network the invite has to be for and who to ask.
 import { computed, inject } from "vue";
 import { STORE_KEY } from "../core/store.ts";
-import InviteForm from "../home/InviteForm.vue";
+import InviteForm from "../home/join/InviteForm.vue";
 import { HOME_ASK_ADMIN_HINT } from "../home/home-card-texts.ts";
 import { quotedNet } from "../common/words.ts";
-import { REFUSED_LEAD, REJOIN_TITLE } from "../home/invite-join-texts.ts";
-import { useArrival, useInviteJoin } from "../home/use-invite-join.ts";
-import type { InviteFormIds } from "../home/use-invite-join.ts";
-import type { InviteOutcome } from "../home/invite-join-actions.ts";
+import { REFUSED_LEAD, REJOIN_TITLE } from "../home/join/invite-join-texts.ts";
+import { useArrival, useInviteJoin } from "../home/join/use-invite-join.ts";
+import type { InviteFormIds } from "../home/join/use-invite-join.ts";
+import type { InviteOutcome } from "../home/join/invite-join-actions.ts";
 
 const props = defineProps<{ slot: string; net: string; variant: "banned" | "left"; refused?: string | null }>();
 const emit = defineEmits<{ attempt: [] }>();

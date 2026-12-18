@@ -1,7 +1,7 @@
 /* The form of a left network's tab: no waiting line before a refusal the page foresees, and a new attempt clears the old refusal. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { INSPECT_DELAY_MS } from "../home/inspect-preview.ts";
+import { INSPECT_DELAY_MS } from "../home/join/inspect-preview.ts";
 import { resetNetBanner } from "../testing/net-banner.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { membersReply, peerOneRow, selfRow } from "../testing/members-fixtures.mjs";

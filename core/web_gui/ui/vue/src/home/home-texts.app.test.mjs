@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { HOME_JOIN_KEY_HINT } from "./home-card-texts.ts";
 import { waitingStatusText } from "./home-flow-texts.ts";
 import { exitServerHint } from "./home-words.ts";
-import { NOTE_REMOVED } from "./invite-join-texts.ts";
-import * as j from "./invite-join-texts.ts";
+import { NOTE_REMOVED } from "./join/invite-join-texts.ts";
+import * as j from "./join/invite-join-texts.ts";
 
 const APP_UA = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";

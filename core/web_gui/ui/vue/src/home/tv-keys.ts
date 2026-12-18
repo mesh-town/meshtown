@@ -1,7 +1,7 @@
 /* Remote-control keys on the exit tiles (TV page only). The tile takes the focus (its radio is invisible), an arrow
  * moves the focus to the nearest focusable element in its direction, and only OK/Enter/Space picks. */
 
-import { inTvPage } from "./browser-setup.ts";
+import { inTvPage } from "./browser/browser-setup.ts";
 
 export type TvDirection = "left" | "right" | "up" | "down";
 export interface TvRect {

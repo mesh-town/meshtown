@@ -3,9 +3,9 @@
 // string is a network secret and stays in `useInvite`; the page store never sees it. It is shown in `InviteShareDialog`.
 import { inject, ref } from "vue";
 import { STORE_KEY } from "../core/store.ts";
-import InviteNameDialog from "../home/InviteNameDialog.vue";
-import InviteShareDialog from "../home/InviteShareDialog.vue";
-import { useInvite } from "../home/use-invite.ts";
+import InviteNameDialog from "../home/invite/InviteNameDialog.vue";
+import InviteShareDialog from "../home/invite/InviteShareDialog.vue";
+import { useInvite } from "../home/invite/use-invite.ts";
 import { PEERS_INVITE_ONE, peersNetLine } from "./peers-texts.ts";
 
 const props = defineProps<{ slot: string; name: string; who: string; admins: string; note?: string | null }>();

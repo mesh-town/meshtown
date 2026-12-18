@@ -11,7 +11,7 @@ import { peerLabel } from "../common/words.ts";
 import { PEERS_NEW_NET } from "../peers/peers-texts.ts";
 import type { HomeDeps } from "./home-actions.ts";
 import { HOME_INVITE_EMPTY, HOME_LABEL_EMPTY } from "./home-flow-texts.ts";
-import type { JoinForm } from "./join-actions.ts";
+import type { JoinForm } from "./join/join-actions.ts";
 import { errBody, setCreateError, setInviteError } from "./net-errors.ts";
 import { adminNamesOf } from "../peers/admins-line.ts";
 import { ADD_NET_ACTION, MAX_NETS, createdBanner, joinedBanner } from "./add-net-texts.ts";

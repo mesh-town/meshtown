@@ -3,9 +3,9 @@
 import { HOME_PANEL_ARIA, HOME_PANEL_DIRECT, HOME_PANEL_JOIN, HOME_PANEL_PICK_OTHER, HOME_PANEL_VPN_ON, HOME_PANEL_VPN_RETRY } from "./home-card-texts.ts";
 import { HOME_RING_RELAYING } from "./home-flow-texts.ts";
 import type { StatePanelView } from "./home-view.ts";
-import RingMark from "./RingMark.vue";
-import { useRingSize } from "./ring-view.ts";
-import type { RingView } from "./ring-view.ts";
+import RingMark from "./ring/RingMark.vue";
+import { useRingSize } from "./ring/ring-view.ts";
+import type { RingView } from "./ring/ring-view.ts";
 
 defineProps<{ panel: StatePanelView | null; ring?: RingView | null }>();
 const dims = useRingSize();

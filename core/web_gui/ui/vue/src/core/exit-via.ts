@@ -7,7 +7,7 @@ import { refetchConfig, saveConfigFields, saveSlotFields, fieldErrorText } from 
 import type { ConfigChanges } from "./save-config.ts";
 import { isMulti, visibleSlots } from "./slots.ts";
 import { addRememberedFor, chosenExitIds } from "../common/exits.ts";
-import { exitValue } from "../home/exit-list.ts";
+import { exitValue } from "../home/exit/exit-list.ts";
 import { api as coreApi } from "./api.ts";
 import { CORE_SAVED } from "./core-texts.ts";
 

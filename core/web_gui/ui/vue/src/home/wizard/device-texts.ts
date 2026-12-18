@@ -1,6 +1,6 @@
 // Texts for connecting a phone or a computer through a router, and for an iPhone that has no router.
 
-import type { OsId } from "../browser-setup.ts";
+import type { OsId } from "../browser/browser-setup.ts";
 import { NET_NAME } from "../../common/words.ts";
 import { SETTINGS_SOCKS_LOCALNET, SETTINGS_TITLE_SOCKS_ACCESS } from "../../settings/settings-texts.ts";
 

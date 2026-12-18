@@ -9,7 +9,7 @@ import { HOME_COMPUTER_CHANGE, HOME_COMPUTER_TITLE, homeComputerAllow, homeCompu
 import { exitServerHint } from "./home-words.ts";
 import { netName } from "../core/slots.ts";
 import { peersHash } from "../shell/nav.ts";
-import { inAppPage } from "./browser-setup.ts";
+import { inAppPage } from "./browser/browser-setup.ts";
 import { useHomeContext } from "./use-home.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";

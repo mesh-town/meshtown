@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The sub-tabs of a network tab: Members, Shared services, This computer. The ←/→/Home/End keys move focus to
 // a tab and open it; a click writes the address, the shell reads the choice back from it.
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { peersHash } from "../shell/nav.ts";
 import { netSubViews } from "../shell/net-subs.ts";
 import type { NetSub } from "../shell/net-subs.ts";

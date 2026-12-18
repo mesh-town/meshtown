@@ -2,7 +2,7 @@
 
 import type { ApiErrorLike } from "../core/api.ts";
 import { failText, upperFirst } from "../common/words.ts";
-import type { JoinForm } from "./join-actions.ts";
+import type { JoinForm } from "./join/join-actions.ts";
 import { HOME_CREATE_FAILED, HOME_INVITE_INVALID, homeLabelTooLong } from "./home-flow-texts.ts";
 
 /** The fields a refusal of the join and create routes may carry. */

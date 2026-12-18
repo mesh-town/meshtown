@@ -7,7 +7,7 @@ import { EV_CHANGED } from "../core/bridge.ts";
 import { createStore } from "../core/store.ts";
 import { addNetwork, addedBannerText } from "./add-net-actions.ts";
 import { createdBanner } from "./add-net-texts.ts";
-import { createJoinForm } from "./join-actions.ts";
+import { createJoinForm } from "./join/join-actions.ts";
 
 const NEW_SLOT = "k7q2xa";
 const KEY = "mesh-invite2-alpha-beta-gamma";

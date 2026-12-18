@@ -1,7 +1,7 @@
 // Texts of the page core: node request errors, the save caption, bus service messages.
 
 import { NET_NAME } from "../common/words.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 export const CORE_API_TIMEOUT = NET_NAME + " didn't respond in time";
 export const CORE_API_BAD_TOKEN = "You opened this page from an old or incomplete link. Open it again: click the " + NET_NAME + " icon near the clock and choose \"Open " + NET_NAME + "…\". Or paste the new link:";

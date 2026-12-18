@@ -10,7 +10,7 @@ import {
   ANDROID_APP_SMALL, ANDROID_WIFI_STEPS, DEVICE_LABELS, IOS_ROUTER_LINK, IOS_VIA_COMPUTER, IOS_WIFI_STEPS, ROUTER_GUIDE_TITLE, SITE_DEVICES_URL, WIFI_ONLY_SMALL,
 } from "./device-texts.ts";
 import { UPDATE_ANDROID_DOWNLOAD_URL } from "../update-texts.ts";
-import { pacBlock } from "../pac-setup.ts";
+import { pacBlock } from "../browser/pac-setup.ts";
 import { browserTiles, defaultBrowser, guideFor, manualBrowser } from "./guide-content.ts";
 import { ALL_APPS_BROWSER_STEPS, ALL_APPS_BROWSERS_TITLE, ALL_APPS_LINUX_SMALL, WIZ_APP_ITEM, WIZ_ONE_BROWSER, WIZ_ONE_BROWSER_OTHER } from "./wizard-texts.ts";
 

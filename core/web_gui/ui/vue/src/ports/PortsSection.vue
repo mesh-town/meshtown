@@ -5,7 +5,7 @@ import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import { isMulti, netConfig, netName, stateOf } from "../core/slots.ts";
 import type { NetPort, PeerInfo, PortProto } from "../core/api-types.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import NetPortRow from "./NetPortRow.vue";

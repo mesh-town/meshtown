@@ -3,10 +3,10 @@
 import { PAC_INTRO_ROUTER } from "../../lan/nets-texts.ts";
 import type { LanMode } from "../../lan/nets-view.ts";
 import { ANDROID_INTRO, androidSteps, FIREFOX_STEPS, IOS_NO_APP } from "../../common/pac-texts.ts";
-import { inTvPage } from "../browser-setup.ts";
-import type { BrowserId, OsId } from "../browser-setup.ts";
-import { pacBlock, PAC_OS_LIST } from "../pac-setup.ts";
-import type { ProxyScope } from "../proxy-scope.ts";
+import { inTvPage } from "../browser/browser-setup.ts";
+import type { BrowserId, OsId } from "../browser/browser-setup.ts";
+import { pacBlock, PAC_OS_LIST } from "../browser/pac-setup.ts";
+import type { ProxyScope } from "../browser/proxy-scope.ts";
 import { UPDATE_ANDROID_DOWNLOAD_URL } from "../update-texts.ts";
 import {
   ANDROID_APP_SMALL, ANDROID_WIFI_STEPS, DEVICE_LABELS, IOS_ROUTER_ITEM, IOS_ROUTER_LINK, IOS_SHARE_ITEM, IOS_VIA_COMPUTER, IOS_WIFI_STEPS, ROUTER_GUIDE_TITLE,

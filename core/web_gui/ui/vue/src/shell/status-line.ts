@@ -8,12 +8,12 @@ import { IDENTITY_DECLINED_NOTE, IDENTITY_PRESERVED_NOTE, IDENTITY_PROBLEM_NOTE,
 import type { MembersReply } from "../members/members-types.ts";
 import { bannedStatusText } from "../members/members-texts.ts";
 import { forDevice } from "../common/device.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { statePanel } from "../home/home-view.ts";
 import { wontOpenLine } from "../home/route-line.ts";
 import type { RouteHead } from "../home/route-line.ts";
 import { netPhase } from "../home/home-words.ts";
-import { joinProgress } from "../home/join-progress.ts";
+import { joinProgress } from "../home/join/join-progress.ts";
 import type { NetPhase } from "../home/home-words.ts";
 import { STATUS_HIM, STATUS_NETWORK_SEP, STATUS_NOT_JOINED, STATUS_STARTING, STATUS_STOPPING, STATUS_THIS_COMPUTER, statusOnlineOthersText, statusStartFailedText } from "./status-texts.ts";
 

@@ -8,7 +8,7 @@ import { ApiError } from "../core/api.ts";
 import { EV_CHANGED } from "../core/bridge.ts";
 import { createStore } from "../core/store.ts";
 import { addNetwork, addedBannerText } from "./add-net-actions.ts";
-import { createJoinForm } from "./join-actions.ts";
+import { createJoinForm } from "./join/join-actions.ts";
 import { HOME_INVITE_EMPTY, HOME_LABEL_EMPTY } from "./home-flow-texts.ts";
 
 const NEW_SLOT = "k7q2xa";

@@ -1,5 +1,5 @@
 /* The Home core wrapper for the section: form, computed views, observers and actions.
- * The logic is in `home-*.ts`, `exit-list.ts`, `browser-setup.ts`; here only `reactive`/`computed`/`watch`.
+ * The logic is in `home-*.ts`, `exit/exit-list.ts`, `browser/browser-setup.ts`; here only `reactive`/`computed`/`watch`.
  * The notice after creating a network (`notice`) lives here, not in the join card: when a network appears the card
  * moves to "Settings", while the text stays in "Invite a member". */
 
@@ -10,24 +10,24 @@ import { isMulti, netConfig, netName, netIdOf, stateOf, visibleSlots } from "../
 import type { Store } from "../core/store.ts";
 import { chosenExitIds, getRememberedFor, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
 import { exitChoiceValue, proxySlotOf } from "../core/exit-via.ts";
-import { netRing } from "./net-ring.ts";
-import type { NetRing } from "./net-ring.ts";
-import { exitGroups, rememberedIn } from "./exit-groups.ts";
-import type { ExitGroup } from "./exit-groups.ts";
+import { netRing } from "./ring/net-ring.ts";
+import type { NetRing } from "./ring/net-ring.ts";
+import { exitGroups, rememberedIn } from "./exit/exit-groups.ts";
+import type { ExitGroup } from "./exit/exit-groups.ts";
 import { routeLine } from "./route-line.ts";
 import { getPath } from "../settings/settings-fields.ts";
-import { isAppUserAgent, proxyState } from "./browser-setup.ts";
-import { loadAnswers, saveBrowser, saveMode, saveOs, writeProxyScope } from "./proxy-scope.ts";
-import type { ProxyScope } from "./proxy-scope.ts";
+import { isAppUserAgent, proxyState } from "./browser/browser-setup.ts";
+import { loadAnswers, saveBrowser, saveMode, saveOs, writeProxyScope } from "./browser/proxy-scope.ts";
+import type { ProxyScope } from "./browser/proxy-scope.ts";
 import { manualBrowser } from "./wizard/guide-content.ts";
 import { freshCursor } from "./wizard/wizard-machine.ts";
 import type { WizBrowser } from "./wizard/wizard-steps.ts";
-import type { BrowserId, OsId, ProxyState, StepValue } from "./browser-setup.ts";
+import type { BrowserId, OsId, ProxyState, StepValue } from "./browser/browser-setup.ts";
 import { exitWarning, memberExits, warnPanel } from "../members/exit-members.ts";
 import type { ExitWarning } from "../members/exit-members.ts";
 import { isMeExcluded } from "../members/members-ids.ts";
-import { autoExitPick, exitCandidates, exitValue, findExitView, noPeersYet, offeredRemembered, otherExitSelector, pickOtherExit } from "./exit-list.ts";
-import type { ExitCandidate, FindExitView } from "./exit-list.ts";
+import { autoExitPick, exitCandidates, exitValue, findExitView, noPeersYet, offeredRemembered, otherExitSelector, pickOtherExit } from "./exit/exit-list.ts";
+import type { ExitCandidate, FindExitView } from "./exit/exit-list.ts";
 import {
   chooseDirect, chooseExit, clearHomeTimers, copyValue, createHomeForm, defaultHomeDeps, findExit, storageOf,
   readSetupMark, saveExitServer, saveName, writeSetupMark,
@@ -37,9 +37,9 @@ import { activeTabOf, cardOrder, configFieldAccess, HOME_ORDER, homeMode, netRow
 import type { CardKey, HomeMode, HomeTab, NetRowView, PanelCtx, StatusChip, StatePanelView } from "./home-view.ts";
 import { useVpnAsk } from "./use-vpn-ask.ts";
 import { singlePanelCtx } from "./vpn-route.ts";
-import { ringView, type RingView } from "./ring-view.ts";
-import { joinProgress } from "./join-progress.ts";
-import type { JoinProgress, JoinSent } from "./join-progress.ts";
+import { ringView, type RingView } from "./ring/ring-view.ts";
+import { joinProgress } from "./join/join-progress.ts";
+import type { JoinProgress, JoinSent } from "./join/join-progress.ts";
 import { exitServerHint, membersCountText, netStatusText } from "./home-words.ts";
 
 interface ExitServerView {

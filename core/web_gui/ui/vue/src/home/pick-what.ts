@@ -1,6 +1,6 @@
 /* The tiles of the Overview card: which one is shown as chosen and what a click writes into the card's answers. */
 
-import type { ProxyScope } from "./proxy-scope.ts";
+import type { ProxyScope } from "./browser/proxy-scope.ts";
 import type { WhatId } from "./wizard/wizard-steps.ts";
 
 interface Answers {
