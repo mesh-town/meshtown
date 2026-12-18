@@ -3,7 +3,7 @@
 
 import { flushPromises } from "@vue/test-utils";
 import { vi } from "vitest";
-import SetupWizard from "../home/SetupWizard.vue";
+import SetupWizard from "../home/wizard/SetupWizard.vue";
 import { baseConfig, baseState, mountSection } from "./section.mjs";
 
 export const MARK_KEY = "meshtown.homeSetup";

@@ -10,7 +10,7 @@ import { peerLabel } from "../words.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { appsMode } from "../../home/apps-mode.ts";
 import { repairTunnel, setTunnel } from "../../home/tunnel-actions.ts";
-import { proxyView } from "../../home/browser-setup.ts";
+import { proxyView } from "../../home/browser/browser-setup.ts";
 import { canTurnOff as ruleTurnOff, tunnelView } from "../../home/tunnel-toggle.ts";
 
 const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string; quiet?: boolean }>();

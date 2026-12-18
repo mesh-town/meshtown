@@ -4,10 +4,10 @@ import { computed, inject, nextTick } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import ButtonRow from "../../common/ui/ButtonRow.vue";
 import Stack from "../../common/ui/Stack.vue";
-import JoinCard from "../JoinCard.vue";
-import { joinProgress } from "../join-progress.ts";
-import { refusedLead } from "../join-wait.ts";
-import { useJoin } from "../use-join.ts";
+import JoinCard from "../join/JoinCard.vue";
+import { joinProgress } from "../join/join-progress.ts";
+import { refusedLead } from "../join/join-wait.ts";
+import { useJoin } from "../join/use-join.ts";
 import { useRefusalGate } from "../use-refusal-gate.ts";
 import {
   HOME_WIZARD_CREATE_BTN, HOME_WIZARD_INVITE_HINT, HOME_WIZARD_JOIN_BTN, HOME_WIZARD_NOT_JOINED, HOME_WIZARD_TOWN_EXPLAIN,

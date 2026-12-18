@@ -1,9 +1,9 @@
 // The step graph of the setup wizard: the path is computed from the answers, Back/Next are neighbours in it.
 // Pure functions, no framework imports.
 
-import type { BrowserId, OsId } from "../browser-setup.ts";
+import type { BrowserId, OsId } from "../browser/browser-setup.ts";
 import type { SetupMark } from "../home-actions.ts";
-import type { ProxyScope } from "../proxy-scope.ts";
+import type { ProxyScope } from "../browser/proxy-scope.ts";
 
 export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect" | "on";
 export const STEP_IDS: StepId[] = ["join", "scope", "os", "mode", "browser", "strict", "guide", "exit", "connect", "on"];

@@ -1,9 +1,9 @@
 // The setup wizard as one state and one transition function: the answers the user gave, the cursor, and pure
 // functions that derive everything shown (the path, the pressed tiles, the instruction). No framework imports.
 
-import type { OsId } from "../browser-setup.ts";
+import type { OsId } from "../browser/browser-setup.ts";
 import type { LanMode } from "../../lan/nets-view.ts";
-import type { ProxyScope } from "../proxy-scope.ts";
+import type { ProxyScope } from "../browser/proxy-scope.ts";
 import { browserTiles, defaultBrowser, guideFor } from "./guide-content.ts";
 import type { Guide } from "./guide-content.ts";
 import { nextStep, prevStep, reanchor, screenOf, settleStep, stripSteps, validStep, visibleRows, wizardPath } from "./wizard-steps.ts";

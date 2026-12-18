@@ -9,7 +9,7 @@ import { STORE_KEY } from "../core/store.ts";
 import type { ConfigDocument } from "../core/api-types.ts";
 import type { FieldStatus } from "../home/home-actions.ts";
 import { HOME_SAVED } from "../home/home-flow-texts.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { exitServerHint } from "../home/home-words.ts";
 import { configFieldAccess, nodeNameFieldValue } from "../home/home-view.ts";
 import { getPath } from "../settings/settings-fields.ts";

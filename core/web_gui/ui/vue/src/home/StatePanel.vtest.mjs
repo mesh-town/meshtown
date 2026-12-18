@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import StatePanel from "./StatePanel.vue";
-import { ringLegend } from "./ring-text.ts";
+import { ringLegend } from "./ring/ring-text.ts";
 
 describe("StatePanel", () => {
   it("draws nothing without a panel", () => {

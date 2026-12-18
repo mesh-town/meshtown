@@ -10,10 +10,10 @@ import type { ChosenExit, ConfigDocument, ConfigMeta, NetBrief, NodeState, PeerI
 import { netName } from "../core/slots.ts";
 import { getPath } from "../settings/settings-fields.ts";
 import { metaHas } from "../settings/settings-view.ts";
-import { inAppPage, proxyView } from "./browser-setup.ts";
-import { busyLines, exitIsBusy } from "./exit-busy.ts";
-import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from "./exit-busy-texts.ts";
-import { exitCandidates } from "./exit-list.ts";
+import { inAppPage, proxyView } from "./browser/browser-setup.ts";
+import { busyLines, exitIsBusy } from "./exit/exit-busy.ts";
+import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from "./exit/exit-busy-texts.ts";
+import { exitCandidates } from "./exit/exit-list.ts";
 import type { SetupMark } from "./home-actions.ts";
 import {
   HOME_DIRECT_NONE, HOME_DIRECT_PICK, HOME_EXITS_NOT_OFFERED, HOME_EXITS_OFFLINE, HOME_PROXY_OFF_PANEL, HOME_EXIT_CHOSEN_FALLBACK, HOME_LINK_ONLINE, HOME_LINK_SLOWER,
@@ -22,7 +22,7 @@ import {
 import {
   HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
 } from "./home-card-texts.ts";
-import type { JoinProgress } from "./join-progress.ts";
+import type { JoinProgress } from "./join/join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
 import { peersWhoText } from "../peers/peers-texts.ts";
 import {

@@ -16,7 +16,7 @@ import { baseState } from "../testing/section.mjs";
 import AddNetCard from "./AddNetCard.vue";
 import { useNetBanner } from "./add-net-banner.ts";
 import { resetNetBanner } from "../testing/net-banner.mjs";
-import { INSPECT_DELAY_MS } from "./inspect-preview.ts";
+import { INSPECT_DELAY_MS } from "./join/inspect-preview.ts";
 
 const FRESH = "neta22";
 const INVITE = "mesh2-ABCDEFGH";

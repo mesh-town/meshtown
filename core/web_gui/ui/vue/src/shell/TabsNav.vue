@@ -6,7 +6,7 @@ import { useNarrow } from "../common/use-narrow.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { NET_NAME } from "../common/words.ts";
 import { CHIP_TITLE, chipLabel } from "../members/members-texts.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { sectionViews, splitTabs, viewTab } from "./nav.ts";
 import { SHELL_TAB_MORE, SHELL_TAB_UNSAVED } from "./shell-texts.ts";
 

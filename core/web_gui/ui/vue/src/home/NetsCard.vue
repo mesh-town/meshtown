@@ -4,8 +4,8 @@ import { inject } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import { peersHash } from "../shell/nav.ts";
 import { NETS_CARD_TITLE } from "./nets-texts.ts";
-import RingMark from "./RingMark.vue";
-import { useRingSize } from "./ring-view.ts";
+import RingMark from "./ring/RingMark.vue";
+import { useRingSize } from "./ring/ring-view.ts";
 import { useHomeContext } from "./use-home.ts";
 import Card from "../common/ui/Card.vue";
 

@@ -2,11 +2,11 @@
 // The manual block (SOCKS5) under a disclosure; `wizard` — the browser comes from the wizard, so no browser switcher.
 import { computed, inject } from "vue";
 import ChoiceGroup from "../common/ui/ChoiceGroup.vue";
-import type { StepValue } from "./browser-setup.ts";
+import type { StepValue } from "./browser/browser-setup.ts";
 import { MANUAL_TOGGLE, MANUAL_TOGGLE_OPEN } from "../common/pac-texts.ts";
 import { STORE_KEY } from "../core/store.ts";
 import { HOME_BROWSER_GROUP_LABEL, HOME_COPIED, HOME_COPY_ADDR, HOME_COPY_PORT, HOME_COPY_SHORT } from "./home-card-texts.ts";
-import { browserList, copyAriaLabel, manualAvailable, manualBrowserHint, manualIntro } from "./pac-setup.ts";
+import { browserList, copyAriaLabel, manualAvailable, manualBrowserHint, manualIntro } from "./browser/pac-setup.ts";
 import { useHomeContext } from "./use-home.ts";
 import TermText from "./wizard/TermText.vue";
 import { MANUAL_TOGGLE_HAND, MANUAL_TOGGLE_HAND_OPEN } from "./wizard/wizard-texts.ts";

@@ -4,7 +4,7 @@
 import { forDevice } from "../common/device.ts";
 import { EXIT_DOWN_TAIL, EXIT_DOWN_TAIL_STRICT } from "../common/words.ts";
 import type { NodeState } from "../core/api-types.ts";
-import type { ExitCandidate } from "../home/exit-list.ts";
+import type { ExitCandidate } from "../home/exit/exit-list.ts";
 import type { StatePanelView } from "../home/home-view.ts";
 import type { StatusLine } from "../shell/status-line.ts";
 import type { MemberRow, MembersReply } from "./members-types.ts";

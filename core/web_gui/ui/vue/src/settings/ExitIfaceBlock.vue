@@ -2,7 +2,7 @@
 // "Connection for exit traffic" and "Internal network for exit users" in Settings → Advanced: two fields for each
 // shown town that lets members open sites through this computer. With two or more towns, the town name stands above its field. Not in the phone app.
 import { computed, inject } from "vue";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { netConfig, netName, peersSlots } from "../core/slots.ts";
 import { STORE_KEY } from "../core/store.ts";
 import type { ConfigDocument } from "../core/api-types.ts";

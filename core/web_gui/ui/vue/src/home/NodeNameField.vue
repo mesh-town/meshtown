@@ -5,7 +5,7 @@ import { inject } from "vue";
 import { STORE_KEY } from "../core/store.ts";
 import type { FieldStatus } from "./home-actions.ts";
 import { HOME_NAME_HINT, HOME_NAME_LABEL, HOME_NAME_LABEL_PHONE, HOME_NAME_PLACEHOLDER, HOME_NAME_SAVE } from "./home-card-texts.ts";
-import { inAppPage } from "./browser-setup.ts";
+import { inAppPage } from "./browser/browser-setup.ts";
 import { useHomeContext } from "./use-home.ts";
 import Field from "../common/ui/Field.vue";
 import Stack from "../common/ui/Stack.vue";

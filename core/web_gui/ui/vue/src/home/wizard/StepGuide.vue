@@ -6,7 +6,7 @@ import { STORE_KEY } from "../../core/store.ts";
 import { isRouter, routerPacUrl, sharedPacUrl } from "../../lan/nets-view.ts";
 import NetworksSummary from "../../lan/NetworksSummary.vue";
 import { HOME_COPIED, HOME_COPY_ADDR } from "../home-card-texts.ts";
-import { copyAriaLabel } from "../pac-setup.ts";
+import { copyAriaLabel } from "../browser/pac-setup.ts";
 import { useHomeContext } from "../use-home.ts";
 import type { Guide } from "./guide-content.ts";
 import MoreOptions from "./MoreOptions.vue";

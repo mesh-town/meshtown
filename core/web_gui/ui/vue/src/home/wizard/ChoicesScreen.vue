@@ -3,7 +3,7 @@
 import { computed, inject, ref } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { HOME_PROXY_OFF, HOME_PROXY_OFF_LINK } from "../home-card-texts.ts";
-import { PAC_OS_LIST } from "../pac-setup.ts";
+import { PAC_OS_LIST } from "../browser/pac-setup.ts";
 import Stack from "../../common/ui/Stack.vue";
 import ChoiceGroup from "../../common/ui/ChoiceGroup.vue";
 import StrictChoice from "../StrictChoice.vue";

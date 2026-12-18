@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { nextTick } from "vue";
 import { withSetup } from "../testing/with-setup.mjs";
 import { createStore } from "../core/store.ts";
-import { pacBlock } from "./pac-setup.ts";
+import { pacBlock } from "./browser/pac-setup.ts";
 import { useHome } from "./use-home.ts";
 
 describe("useHome > node name", () => {

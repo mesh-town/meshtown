@@ -4,7 +4,7 @@ import { NET_NAME, SETTINGS_TITLE_SOCKS_STRICT } from "../common/words.ts";
 import { forDevice } from "../common/device.ts";
 import { stoppedNote } from "../common/pac-texts.ts";
 import type { StopFacts } from "../common/pac-texts.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 // --- Page ---
 export const SETTINGS_STORE_MISSING = "STORE_KEY not provided";

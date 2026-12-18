@@ -4,8 +4,8 @@
 import { computed, inject } from "vue";
 import { STORE_KEY } from "../../core/store.ts";
 import { netName } from "../../core/slots.ts";
-import ExitCard from "../ExitCard.vue";
-import InviteCard from "../InviteCard.vue";
+import ExitCard from "../exit/ExitCard.vue";
+import InviteCard from "../invite/InviteCard.vue";
 import ThisComputerCard from "../ThisComputerCard.vue";
 import { useHomeContext } from "../use-home.ts";
 import { isAlone } from "./alone.ts";

@@ -8,7 +8,7 @@ import { writeClipboard } from "../common/clipboard.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
 import { defaultHomeDeps } from "../home/home-actions.ts";
-import { qrImageSrc } from "../home/invite-actions.ts";
+import { qrImageSrc } from "../home/invite/invite-actions.ts";
 import { addPhone, getPhones, phoneErrorCode, phoneErrorText, phoneLink, removePhone, setPhoneMember } from "./phones-api.ts";
 import type { Phone, PhoneLink } from "./phones-api.ts";
 import { getPath } from "./settings-fields.ts";

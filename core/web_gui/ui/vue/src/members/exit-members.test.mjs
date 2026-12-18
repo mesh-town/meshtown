@@ -17,7 +17,7 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { exitMetaText } from "../home/exit-list.ts";
+import { exitMetaText } from "../home/exit/exit-list.ts";
 import { exitWarning, memberExits, warnPanel, withExitWarning } from "./exit-members.ts";
 import { PEER2_FULL, PEER_FULL } from "../testing/section.mjs";
 import { excludedInfo, membersReply, peerOneRow, peerTwoRow, selfRow } from "../testing/members-fixtures.mjs";

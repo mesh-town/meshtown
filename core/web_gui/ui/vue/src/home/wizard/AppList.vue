@@ -6,7 +6,7 @@ import {
   APPS_ADD, APPS_ADD_BY_NAME, APPS_ALL, APPS_BROWSE, APPS_INPUT_LABEL, APPS_INPUT_PLACEHOLDER, APPS_INPUT_PLACEHOLDER_LINUX, APPS_INPUT_PLACEHOLDER_MAC, APPS_NEED_ONE, APPS_ONLY, APPS_QUESTION, APPS_REMOVE,
 } from "../../common/pac-texts.ts";
 import { STORE_KEY } from "../../core/store.ts";
-import { detectOs } from "../browser-setup.ts";
+import { detectOs } from "../browser/browser-setup.ts";
 import { appsMode } from "../apps-mode.ts";
 import { fetchInstalledApps, saveApps, withApp, withoutApp } from "../app-list.ts";
 import type { InstalledApp } from "../app-list.ts";

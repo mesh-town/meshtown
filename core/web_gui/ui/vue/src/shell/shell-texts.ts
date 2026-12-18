@@ -1,7 +1,7 @@
 // Shell texts: tabs and section titles, connection strips, tab captions.
 
 import { NET_NAME } from "../common/words.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 export const SHELL_NO_STORE = "AppShell: store not provided (STORE_KEY)";
 

@@ -3,7 +3,7 @@
 import { computed, inject, toRef } from "vue";
 import { NET_NAME } from "../common/words.ts";
 import { STORE_KEY } from "../core/store.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { UPDATE_ANDROID_DOWNLOAD_URL, UPDATE_DOWNLOAD, UPDATE_DOWNLOAD_URL, updateAvailableText } from "../home/update-texts.ts";
 import { useUpdateCheck } from "../home/use-update-check.ts";
 import {

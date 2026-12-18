@@ -8,9 +8,9 @@ import { api } from "../core/api.ts";
 import { createStore, STORE_KEY } from "../core/store.ts";
 import { baseState, mountSection, PEER_FULL } from "../testing/section.mjs";
 import { APP_UA, click, mountWizard, unmountWizard } from "../testing/wizard.mjs";
-import ExitCard from "./ExitCard.vue";
-import InviteForm from "./InviteForm.vue";
-import { useInviteJoin } from "./use-invite-join.ts";
+import ExitCard from "./exit/ExitCard.vue";
+import InviteForm from "./join/InviteForm.vue";
+import { useInviteJoin } from "./join/use-invite-join.ts";
 
 vi.mock("../core/api.ts", async (orig) => ({ ...(await orig()), api: vi.fn() }));
 

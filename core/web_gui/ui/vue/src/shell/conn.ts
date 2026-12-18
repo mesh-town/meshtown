@@ -12,7 +12,7 @@ import { shellBadOriginText, SHELL_CHANGED, SHELL_RESTARTED, SHELL_STOPPED, SHEL
 import { API_ERROR_TEXT } from "../core/api.ts";
 import type { ApiErrorBodyLoose } from "../core/api-types.ts";
 import type { Absence } from "../core/store.ts";
-import { inAppPage } from "../home/browser-setup.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 const TEXT_DISCONNECTED = API_ERROR_TEXT.network;
 

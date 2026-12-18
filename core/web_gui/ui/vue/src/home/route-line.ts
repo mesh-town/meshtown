@@ -7,9 +7,9 @@ import type { Store } from "../core/store.ts";
 import { chosenExitIds } from "../common/exits.ts";
 import { peerLabel } from "../common/words.ts";
 import type { NodeState, PeerInfo } from "../core/api-types.ts";
-import { chosenOf } from "./exit-groups.ts";
-import { busyLines, exitIsBusy } from "./exit-busy.ts";
-import { busyHeaderNetText, busyNetMainText } from "./exit-busy-texts.ts";
+import { chosenOf } from "./exit/exit-groups.ts";
+import { busyLines, exitIsBusy } from "./exit/exit-busy.ts";
+import { busyHeaderNetText, busyNetMainText } from "./exit/exit-busy-texts.ts";
 import { netsViaText } from "./nets-texts.ts";
 
 export interface RouteHead {
