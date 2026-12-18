@@ -15,7 +15,7 @@
 //! - `proto` — wire protocol: one request line, one answer line per connection
 //! - `real/` — the service's own `Runner`, one module per platform
 //! - `scan` — finds running programs the protection has not met yet
-//! - `session` — the one tunnel of the machine and its owner
+//! - `session` — the one tunnel of the machine and its owner (`session_runner.rs`: the `Runner` trait and its types)
 //! - `unix/` — part shared by macOS and Linux: socket loop, installer, hold tunnel
 //! - `windows/` — the tunnel service on Windows: service manager, named pipe, filters, registry
 
