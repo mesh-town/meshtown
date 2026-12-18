@@ -10,6 +10,16 @@
 //! request checks; `http.rs` — connection-serving server wrapper; `latest_release.rs` — the latest GitHub release for the tray; `ring.rs` — log ring;
 //! `token.rs` — page token; `cookie.rs` — session cookie; `auth/` — sign-in: password hash and file,
 //! temporary tokens and sessions, attempt limiter, address admission, sign-in state (no `App`).
+//!
+//! - `host_name` — parses the `Host` value `<label>.meshtown[:<port>]`
+//! - `invite_qr` — the QR code of an invite string, as SVG
+//! - `members` — the member-list API: DTOs and handlers
+//! - `net_brief` — `NetBrief`: the short form of one network slot
+//! - `net_name` — the display name of a network
+//! - `probe` — a small HTTP/1.0 client for the node page on loopback
+//! - `snapshot_exit` — the snapshot structs of the exit state and the routing decision
+//! - `snapshot_load` — the snapshot structs of the exit-overload fields
+//! - `used_elsewhere` — the site names that other networks of this node use
 
 // A ready-made axum response (`Response`, >=128 bytes) as `Err` is the usual handler idiom: the error
 // goes straight to the client, and a `Box` would add a memory allocation on every refusal for no gain.

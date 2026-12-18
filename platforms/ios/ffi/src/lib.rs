@@ -1,5 +1,8 @@
 //! C interface of the node for the iOS app: start, stop and the version string.
 //! Return codes are listed in `include/meshtown.h`. Every function catches panics.
+//!
+//! - `log` — the node journal file `node.log`
+//! - `runner` — the node thread: a tokio runtime that runs `embed::run`
 
 use std::ffi::{c_char, CStr};
 use std::panic::catch_unwind;

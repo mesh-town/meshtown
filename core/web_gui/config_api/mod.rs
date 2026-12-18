@@ -8,6 +8,8 @@
 //! normalization of `node.name` inside the merge (step 6); `put_used.rs` — step 8c, a site name is used in one network only; `save_key.rs` — `ConfigState::save_network_key`;
 //! `proxy_baseline.rs` — the `socks.*` baseline taken from the listener; `rewrite.rs` — writing the settings of a slot on the page's own initiative; `slot_overlay.rs` — the process block of an added slot;
 //! `settings_access.rs` — the write through the slot's `SettingsFile`.
+//!
+//! - `autostart` — start at login on the page: the view and the `PUT` change
 
 mod autostart;
 mod network_block;

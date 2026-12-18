@@ -1,4 +1,9 @@
 //! Member-list API: DTOs of the reply and the handlers of `/api/members*`.
+//!
+//! - `dto` — the JSON shapes of `GET /api/members` and of member actions
+//! - `invites_dto` — the JSON shape of the open-invite list
+//! - `leave` — the "Leave network" route
+//! - `routes` — the handlers of `/api/members*`
 
 pub(crate) mod dto;
 pub(crate) mod invites_dto;

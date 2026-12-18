@@ -5,6 +5,11 @@
 //!
 //! Exit codes: 0 — the user closed the window or the input ended; 2 — the first line is not `open`
 //! with a loopback address; 3 — the web view cannot start.
+//!
+//! - `browser` — opens a link in the system browser
+//! - `log` — journal lines on standard error, without the query of an address
+//! - `menu` — the application menu on macOS, for the edit keys
+//! - `nav` — the navigation rule: only the first loopback origin stays
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod browser;
