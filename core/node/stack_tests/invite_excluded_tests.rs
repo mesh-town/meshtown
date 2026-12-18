@@ -1,6 +1,6 @@
 //! Tests of `invite::make` for a node that is no longer in the network: one that was excluded and one that
 //! left on its own makes no invite, while a listed node still does. Child module of
-//! `invite_tests.rs`.
+//! `stack_tests/mod.rs`.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

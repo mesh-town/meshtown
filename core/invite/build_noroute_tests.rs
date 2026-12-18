@@ -5,6 +5,7 @@ use std::net::SocketAddr;
 use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId, RelayRef};
 
 use super::*;
+use crate::invite::*;
 use crate::transport::addr_order::PrimaryIps;
 
 const T: u64 = 1_760_000_000;

@@ -30,23 +30,23 @@ class SelectChecks(unittest.TestCase):
         self.assertIn("core/transport/net/x.rs → linux-check", sel.reasons)
 
     def test_plain_rs_and_other_os_do_not_select_linux_check(self):
-        self.assertFalse(self._sel("core/invite.rs", "fn f() {}\n").linux_check)
-        self.assertFalse(self._sel("core/invite.rs", '#[cfg(target_os = "macos")]\nfn f() {}\n').linux_check)
+        self.assertFalse(self._sel("core/clock.rs", "fn f() {}\n").linux_check)
+        self.assertFalse(self._sel("core/clock.rs", '#[cfg(target_os = "macos")]\nfn f() {}\n').linux_check)
         self.assertFalse(self._sel("README.md", 'target_os = "linux"').linux_check)
 
     def test_cfg_feature_and_core_manifest_select_features_check(self):
-        self.assertTrue(self._sel("core/invite.rs", '#[cfg(feature = "gui")]\nfn f() {}\n').features_check)
-        self.assertTrue(self._sel("core/invite.rs", '#[cfg(not(feature = "gui"))]\nfn f() {}\n').features_check)
+        self.assertTrue(self._sel("core/clock.rs", '#[cfg(feature = "gui")]\nfn f() {}\n').features_check)
+        self.assertTrue(self._sel("core/clock.rs", '#[cfg(not(feature = "gui"))]\nfn f() {}\n').features_check)
         self.assertTrue(self._sel("core/Cargo.toml").features_check)
 
     def test_third_party_selects_fork_tests(self):
         self.assertTrue(self._sel("third_party/tun2proxy/src/router.rs").fork_tests)
-        self.assertFalse(self._sel("core/invite.rs").fork_tests)
+        self.assertFalse(self._sel("core/clock.rs").fork_tests)
         sel = changed_tests.Selection(fork_tests=True)
         self.assertIn(["make", "test-fork"], changed_tests.commands(sel))
 
     def test_plain_rs_does_not_select_features_check(self):
-        self.assertFalse(self._sel("core/invite.rs", "fn f() { let feature = 1; }\n").features_check)
+        self.assertFalse(self._sel("core/clock.rs", "fn f() { let feature = 1; }\n").features_check)
         self.assertFalse(self._sel("platforms/linux/gui/x.rs", "fn f() {}\n").features_check)
 
     def test_checks_go_last_in_commands(self):

@@ -1,4 +1,4 @@
-//! Parsing an invite string back into `ParsedInvite`. Assembling the string is in `invite.rs`.
+//! Parsing an invite string back into `ParsedInvite`. Assembling the string is in `build.rs`.
 
 use anyhow::{anyhow, bail, Result};
 

@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: hash is stable and domain separated.
+//! Tests of `head.rs`: the secret hash is stable and domain separated. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

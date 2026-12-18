@@ -1,4 +1,5 @@
-//! Tests of building and parsing the invite string (`invite.rs`).
+//! Tests of building and parsing the invite string (`build.rs`, `parse.rs`).
+//! The `head_*_tests.rs` children test `head.rs` and use the helpers at the end of this file.
 
 use std::net::{Ipv6Addr, SocketAddr};
 
@@ -7,6 +8,7 @@ use crate::transport::net::{AddrHint, NodeSecret, PeerAddr, PeerId, RelayRef};
 use data_encoding::{BASE32_NOPAD, BASE32_NOPAD_NOCASE};
 
 use super::*;
+use crate::invite::*;
 use crate::transport::addr_order::PrimaryIps;
 
 const NOW: u64 = 1_790_000_000;
@@ -254,33 +256,33 @@ fn looks_like_invite_ignores_case_and_spaces() {
     );
 }
 
-#[path = "invite_old_format_tests.rs"]
+#[path = "build_old_format_tests.rs"]
 mod old_format_invite;
 
-#[path = "invite_no_key_tests.rs"]
+#[path = "build_no_key_tests.rs"]
 mod invite_carries_no_network_key;
 
-#[path = "invite_order_tests.rs"]
+#[path = "build_order_tests.rs"]
 mod direct_addrs_order;
 
 // One-time invite: secret, hash, freshness, network of the key.
 
-#[path = "invite_secret_tests.rs"]
+#[path = "head_secret_tests.rs"]
 mod invite_secret;
 
-#[path = "invite_debug_tests.rs"]
+#[path = "head_debug_tests.rs"]
 mod secret_debug_hides_bytes;
 
-#[path = "invite_hash_tests.rs"]
+#[path = "head_hash_tests.rs"]
 mod hash_is_stable_and_domain_separated;
 
-#[path = "invite_fresh_tests.rs"]
+#[path = "head_fresh_tests.rs"]
 mod check_fresh_cases;
 
-#[path = "invite_same_network_tests.rs"]
+#[path = "head_same_network_tests.rs"]
 mod same_network_cases;
 
-#[path = "invite_key_text_tests.rs"]
+#[path = "head_key_text_tests.rs"]
 mod key_text_cases;
 
 const HOUR: u64 = 3_600;

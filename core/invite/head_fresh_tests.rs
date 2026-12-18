@@ -1,4 +1,4 @@
-//! Tests of `invite.rs`: check fresh cases.
+//! Tests of `head.rs`: `check_fresh` cases. A child of `build_tests.rs`: it uses its helpers.
 
 use super::*;
 

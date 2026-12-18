@@ -1,5 +1,5 @@
 //! Tests of `invite::make` on a stack that was closed: no invite is built and the refusal names the network.
-//! Child module of `invite_tests.rs`.
+//! Child module of `stack_tests/mod.rs`.
 
 use crate::invite::make;
 use crate::members::network_key::NetworkKey;

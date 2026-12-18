@@ -3,6 +3,7 @@
 use std::net::SocketAddr;
 
 use super::*;
+use crate::invite::*;
 use crate::transport::addr_order::PrimaryIps;
 use crate::transport::net::{AddrHint, NodeSecret};
 
