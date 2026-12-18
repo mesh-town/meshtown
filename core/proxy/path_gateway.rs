@@ -111,8 +111,8 @@ pub(crate) async fn serve_direct_gateway(
 }
 
 /// The same for a caller that holds only the gateway settings and its own id: every frame reaches the gateway.
-/// Only the tunnel service calls it.
-#[cfg(feature = "tunnel")]
+/// Only the tunnel service on macOS and Linux calls it.
+#[cfg(all(feature = "tunnel", any(target_os = "macos", target_os = "linux")))]
 pub(crate) async fn serve_local_gateway(
     stream: TcpStream,
     config: ExitConfig,

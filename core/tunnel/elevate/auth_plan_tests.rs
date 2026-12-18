@@ -2,7 +2,9 @@ use std::cell::Cell;
 use std::io;
 
 use super::auth_plan::*;
-use super::command::{prompt, ElevateError, Plan};
+#[cfg(unix)]
+use super::command::Plan;
+use super::command::{prompt, ElevateError};
 
 const EXE: &str = r#"/tmp/it's "x" $(id)/meshtown"#;
 
