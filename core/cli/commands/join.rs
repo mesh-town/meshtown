@@ -1,5 +1,5 @@
 //! The `join` subcommand: joins a network with an invite or a town key, on the running node or in the settings file.
-//! What is not here: joining without a node (`join_offline.rs`) and the exchange itself (`run_invite.rs`).
+//! What is not here: joining without a node (`join_offline.rs`) and the exchange itself (`run/invite.rs`).
 
 use std::time::Duration;
 

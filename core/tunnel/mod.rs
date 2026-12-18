@@ -6,9 +6,9 @@
 //!
 //! Two processes use this folder:
 //! - `tunnel-helper` — one helper per tunnel, started with administrator rights by the node.
-//!   Entry: `cli/run.rs` calls `run_helper` in `run.rs`.
+//!   Entry: `cli/entry.rs` calls `run_helper` in `run.rs`.
 //! - `tunnel-service` — one service per machine, with system rights, asked through a pipe or socket.
-//!   Entry: `cli/run.rs` calls `run_command` in `service/command.rs`.
+//!   Entry: `cli/entry.rs` calls `run_command` in `service/command.rs`.
 //!
 //! Other modules:
 //! - `apps/` — which applications go into the mesh, and the routing decision

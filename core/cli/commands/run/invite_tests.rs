@@ -124,7 +124,7 @@ mod key_from_flag {
     }
 }
 
-#[path = "run_invite_file_key_tests.rs"]
+#[path = "invite_file_key_tests.rs"]
 mod key_in_settings_file;
 
 mod network_slots {
@@ -351,11 +351,11 @@ fn invite_of_net_a() -> ParsedInvite {
 // Writing the received key to the settings file (`persist_key`, `write_key`)
 // ============================================================================================
 
-#[path = "run_invite_persist_tests.rs"]
+#[path = "invite_persist_tests.rs"]
 mod persisting_the_key;
 
-#[path = "run_invite_rekey_tests.rs"]
+#[path = "invite_rekey_tests.rs"]
 mod rekeying;
 
-#[path = "run_invite_use_tests.rs"]
+#[path = "invite_use_tests.rs"]
 mod invite_use;

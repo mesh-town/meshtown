@@ -6,7 +6,7 @@
 //! What it doesn't do: doesn't parse command-line arguments — that is `cli`.
 //! Links: uses all the other library modules; `cli` calls `run_network` through `host`.
 //!
-//! Start here: `cli/main.rs` → `cli/commands/run_key.rs` → `host` (`host/launch.rs`) → `lifecycle::run_network`
+//! Start here: `cli/main.rs` → `cli/commands/run/key.rs` → `host` (`host/launch.rs`) → `lifecycle::run_network`
 //! → `start::start_node` → `event_loop`.
 //!
 //! Files:

@@ -1,7 +1,7 @@
 //! `join` when no node answers on the page port: the key or the invite goes straight into the settings file.
 //! The page port is held for the whole exchange, so a node that starts meanwhile finds it busy instead of
 //! working beside this command with the same identity.
-//! What is not here: the live node (`join.rs`) and the exchange itself (`run_invite.rs`).
+//! What is not here: the live node (`join.rs`) and the exchange itself (`run/invite.rs`).
 
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -17,11 +17,12 @@ use crate::members::network_key::parse_user_input;
 use crate::web_gui::auth::access::bind_ip;
 
 use super::client::Target;
-use super::run_invite::{persist_key, plan_invite, InviteStep};
-use super::run_invite_addnet::{
+use super::now_unix;
+use super::run::invite::{persist_key, plan_invite, InviteStep};
+use super::run::invite_addnet::{
     in_slots, peek_file_key, plan_cli_key, same_key_network, saved_slot_keys, KeyNet,
 };
-use super::{now_unix, prepare_run, StartInput};
+use super::run::{prepare_run, StartInput};
 
 /// What the person typed after `join`, already parsed.
 pub(super) enum JoinText {
@@ -57,7 +58,7 @@ fn label_or_id(label: Option<String>, network_id: &[u8; 4]) -> String {
 pub(super) async fn run_offline(g: &Globals, text: JoinText, timeout: u64) -> anyhow::Result<()> {
     crate::node::output::log_to_stderr();
     let target = Target::resolve(g.config.clone(), g.web_port).map_err(anyhow::Error::msg)?;
-    let source = super::resolve_source(false, g.config.as_deref());
+    let source = super::run::resolve_source(false, g.config.as_deref());
     let now = now_unix();
     if let JoinText::Invite(inv) = &text {
         check_fresh(&inv.head, now)?;

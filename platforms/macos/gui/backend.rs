@@ -7,7 +7,7 @@ use crate::{clipboard, notify, open_url, tray};
 /// The macos tray backend.
 pub struct MacosTray;
 
-/// The handle to pass to `cli::run::run_with_tray`.
+/// The handle to pass to `cli::entry::run_with_tray`.
 pub static TRAY: MacosTray = MacosTray;
 
 impl TrayBackend for MacosTray {

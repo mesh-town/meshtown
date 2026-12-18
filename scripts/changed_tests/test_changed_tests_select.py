@@ -87,8 +87,8 @@ class SelectLibModules(unittest.TestCase):
 
     def test_former_binary_modules_go_through_lib(self):
         for path, module in (
-            ("core/cli/run.rs", "cli::run"),
-            ("core/cli/run_tests.rs", "cli::run"),
+            ("core/cli/entry.rs", "cli::entry"),
+            ("core/cli/entry_tests.rs", "cli::entry"),
             ("core/tray/app/view.rs", "tray::app"),
         ):
             with self.subTest(path=path):

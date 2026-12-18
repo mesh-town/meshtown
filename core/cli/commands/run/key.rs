@@ -1,5 +1,5 @@
 //! Starting the node with a town key: parsing the key, building `Relaunch` and `NodeConfig`, the page and the node.
-//! What is not here: choosing the launch branch and parsing flags — that is in `commands.rs`.
+//! What is not here: choosing the launch branch and parsing flags — that is in `start.rs`.
 
 use crate::config::config_file::{CliOverrides, RunConfig};
 use crate::members::network_key::{parse_user_input, NetworkKeyInput};
@@ -7,8 +7,8 @@ use crate::node::host::{Host, PageRole};
 use crate::node::output::say;
 use crate::node::IdentityState;
 
-use super::run_invite::InviteUse;
-use super::run_nokey::run_without_key;
+use super::invite::InviteUse;
+use super::nokey::run_without_key;
 
 /// Parses the main town key. `Ok(None)` — the key does not parse but there is a settings file, so the node
 /// starts without a network and the page shows the field; without a file there is nothing to show, so it is an error.
@@ -123,5 +123,5 @@ pub(super) async fn run_with_key(
 }
 
 #[cfg(test)]
-#[path = "run_key_tests.rs"]
+#[path = "key_tests.rs"]
 mod tests;

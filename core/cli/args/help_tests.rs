@@ -1,4 +1,4 @@
-//! Tests of the English `meshtown --help` text and the subcommand help texts (see `cli.rs`, `commands/run_args.rs`).
+//! Tests of the English `meshtown --help` text and the subcommand help texts (see `cli.rs`, `commands/run/args.rs`).
 
 use clap::error::ErrorKind;
 

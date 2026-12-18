@@ -2,7 +2,7 @@
 //!
 //! What it does: groups the code by capability, one folder per group.
 //! What it doesn't do: it holds no logic of its own - this file only declares the groups.
-//! Links: the `meshtown` binary (`cli/main.rs`) calls `cli::run::run`.
+//! Links: the `meshtown` binary (`cli/main.rs`) calls `cli::entry::run`.
 //!
 //! Groups:
 //! - `cli` - command line, subcommands, the node console and the process entry.
