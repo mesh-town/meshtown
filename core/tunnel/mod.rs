@@ -1,6 +1,6 @@
-//! The TUN helper: the hidden `tunnel-helper` subcommand, started with administrator rights.
+//! The TUN mode: the helper `tunnel-helper` and the service `tunnel-service` (see "Two processes" below).
 //!
-//! It brings up a TUN device through tun2proxy that forwards to the node's local SOCKS port, installs the routes
+//! The helper is a hidden subcommand, started with administrator rights. It brings up a TUN device through tun2proxy that forwards to the node's local SOCKS port, installs the routes
 //! and the DNS, reports its state on a local control channel and removes everything on `stop`, when the parent
 //! process dies or on an error. `--restore` puts the DNS back from the state file after a crash.
 //!
