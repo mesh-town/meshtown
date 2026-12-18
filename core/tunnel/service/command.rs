@@ -29,7 +29,7 @@ const RELEASED: &str = "The VPN apps can go online again.";
 #[cfg(windows)]
 pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
     match command {
-        ServiceCommand::Run => super::scm::run().await,
+        ServiceCommand::Run => super::windows::scm::run().await,
         ServiceCommand::Install { user } => install(user).await,
         ServiceCommand::Release => release().await,
     }
@@ -47,7 +47,7 @@ async fn release() -> anyhow::Result<()> {
 #[cfg(windows)]
 async fn install(user: String) -> anyhow::Result<()> {
     let done = crate::node::output::spawn_blocking(move || {
-        let mut sys = super::install_sys::Sys::new()?;
+        let mut sys = super::windows::install_sys::Sys::new()?;
         super::install::install(&mut sys, &user)
     });
     done.await?

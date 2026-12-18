@@ -19,11 +19,11 @@ use windows_service::service_control_handler::{
 use windows_service::service_dispatcher;
 
 use super::pipe_sys::{accept_loop, Pipe, Reload};
-use super::policy::pipe_sddl;
-use super::proto::SERVICE;
-use super::real::SystemRunner;
 use super::registry::read_users;
-use super::session::Sessions;
+use crate::tunnel::service::policy::pipe_sddl;
+use crate::tunnel::service::proto::SERVICE;
+use crate::tunnel::service::real::SystemRunner;
+use crate::tunnel::service::session::Sessions;
 
 /// The runtime of the process, for the thread the service manager calls the service on.
 static RUNTIME: OnceLock<tokio::runtime::Handle> = OnceLock::new();

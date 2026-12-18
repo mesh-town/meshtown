@@ -7,12 +7,12 @@ pub(super) use super::stubs::{
 use crate::tunnel::service::session::Owner;
 
 /// The filters of the protection.
-pub(super) use crate::tunnel::service::fence_watch as wall;
+pub(super) use crate::tunnel::service::windows::fence_watch as wall;
 
 /// The record of the protection: the value `Hold` of the service's key in the registry.
 pub(super) mod store {
     use crate::tunnel::service::hold::Hold;
-    use crate::tunnel::service::registry::{delete_value, read_multi, write_multi};
+    use crate::tunnel::service::windows::registry::{delete_value, read_multi, write_multi};
 
     const VALUE: &str = "Hold";
 

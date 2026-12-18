@@ -22,9 +22,9 @@ use windows_sys::Win32::System::Services::{
 };
 use windows_sys::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath};
 
-use super::install::{Env, Svc};
-use super::proto::SERVICE;
 use super::registry::{read_users, write_users};
+use crate::tunnel::service::install::{Env, Svc};
+use crate::tunnel::service::proto::SERVICE;
 
 const DISPLAY_NAME: &str = "Mesh Town VPN";
 const DESCRIPTION: &str =

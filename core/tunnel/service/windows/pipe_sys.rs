@@ -19,12 +19,12 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 
-use super::pipe::serve_connection;
-use super::policy::pipe_sddl;
-use super::proto::PIPE;
-use super::real::{Process, SystemRunner};
 use super::registry::read_users;
-use super::session::Sessions;
+use crate::tunnel::service::pipe::serve_connection;
+use crate::tunnel::service::policy::pipe_sddl;
+use crate::tunnel::service::proto::PIPE;
+use crate::tunnel::service::real::{Process, SystemRunner};
+use crate::tunnel::service::session::Sessions;
 
 /// The revision of the security descriptor string format.
 const SDDL_REVISION_1: u32 = 1;

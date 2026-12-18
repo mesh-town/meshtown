@@ -1,6 +1,6 @@
 //! `tunnel-service install`, as decisions over an environment: where the program may be installed from, what to
 //! do with the service that is already there, and in which order. The calls of the service manager and of the
-//! registry are in `install_sys.rs`; here is only what a test can run on any system.
+//! registry are in `windows/install_sys.rs`; here is only what a test can run on any system.
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
