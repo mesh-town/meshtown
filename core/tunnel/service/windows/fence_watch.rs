@@ -9,11 +9,11 @@ use std::time::Duration;
 
 use windows_sys::Win32::System::ProcessStatus::EnumProcesses;
 
-use super::fence::{block_paths, rules, tun_address, Record};
 use super::fence_sys::Engine;
-use super::hold::Hold;
 use crate::tunnel::apps::owner::win_image::query;
 use crate::tunnel::apps::AppList;
+use crate::tunnel::service::fence::{block_paths, rules, tun_address, Record};
+use crate::tunnel::service::hold::Hold;
 
 const SCAN_EVERY: Duration = Duration::from_secs(1);
 
@@ -31,7 +31,7 @@ struct State {
 }
 
 /// The protection that stands, and the scanner that looks for programs of the list while it does.
-pub(super) struct Armed {
+pub(in crate::tunnel::service) struct Armed {
     state: Arc<Mutex<State>>,
     /// Dropped with the protection: the scanner sees the channel close and ends.
     _stop: mpsc::Sender<()>,
@@ -42,7 +42,7 @@ fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
 }
 
 impl Armed {
-    pub(super) fn start(hold: &Hold, record: Record) -> anyhow::Result<Self> {
+    pub(in crate::tunnel::service) fn start(hold: &Hold, record: Record) -> anyhow::Result<Self> {
         let own_exe = std::env::current_exe().map(|p| p.to_string_lossy().into_owned())?;
         let engine = Engine::open()?;
         let ids = engine.replace(&[], &rules(hold, &own_exe, tun_address()))?;
@@ -59,7 +59,7 @@ impl Armed {
     }
 
     /// The protection for `hold` in place of the one that stands, in one transaction.
-    pub(super) fn set(&self, hold: &Hold) -> anyhow::Result<()> {
+    pub(in crate::tunnel::service) fn set(&self, hold: &Hold) -> anyhow::Result<()> {
         let mut state = lock(&self.state);
         let new = rules(hold, &state.own_exe, tun_address());
         let fence = state
@@ -96,7 +96,7 @@ fn scan_once(state: &Mutex<State>, record: &Record) {
     }
     let list = AppList::parse(&hold.apps.join("\n"));
     let known: Vec<String> = hold.apps.iter().chain(&hold.paths).cloned().collect();
-    let found = super::scan::fresh(&list, &own_exe, &running_images(), &known);
+    let found = crate::tunnel::service::scan::fresh(&list, &own_exe, &running_images(), &known);
     if found.is_empty() {
         return;
     }
@@ -153,7 +153,7 @@ fn running_images() -> Vec<String> {
 static ARMED: Mutex<Option<Armed>> = Mutex::new(None);
 
 /// Arms the protection for `hold`, or changes the one that stands.
-pub(super) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
+pub(in crate::tunnel::service) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
     let mut slot = ARMED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(armed) = slot.as_ref() {
         return armed.set(hold);
@@ -165,7 +165,9 @@ pub(super) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
 /// Lifts the protection: `erase` wipes the record under the lock the scanner writes it under, so the scanner
 /// cannot write it back; then the engine is closed and the system removes the filters. When `erase` fails the
 /// protection stays and the error goes up.
-pub(super) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
+pub(in crate::tunnel::service) fn lift(
+    erase: impl FnOnce() -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
     let mut slot = ARMED.lock().unwrap_or_else(|e| e.into_inner());
     let Some(armed) = slot.as_ref() else {
         return erase();

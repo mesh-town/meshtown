@@ -8,8 +8,8 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::core::GUID;
 
-use super::fence::Rule;
 use super::fence_cond::{conditions, Arena};
+use crate::tunnel::service::fence::Rule;
 use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HANDLE};
 use windows_sys::Win32::NetworkManagement::WindowsFilteringPlatform as wfp;
 use windows_sys::Win32::System::Rpc::RPC_C_AUTHN_WINNT;

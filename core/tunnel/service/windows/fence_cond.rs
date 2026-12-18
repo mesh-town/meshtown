@@ -8,8 +8,8 @@ use std::ptr::null_mut;
 use windows_sys::core::GUID;
 use windows_sys::Win32::NetworkManagement::WindowsFilteringPlatform as wfp;
 
-use super::fence::{Cond, Rule};
 use super::fence_sys::{check, wide};
+use crate::tunnel::service::fence::{Cond, Rule};
 
 /// The conditions of a rule and what they point to; `None` when a block cannot name its program (logged). A
 /// permit that cannot is an error: the protection would then be a fence with a hole in it.
