@@ -14,7 +14,6 @@ final class Tunnel: ObservableObject {
     @Published private(set) var phase: Phase = .off
     @Published private(set) var pageURL: URL?
     private var manager: NETunnelProviderManager?
-    private var waiting = false
     /// Grows with every connect and every status change. Late answers of older attempts are dropped.
     private var attempt = 0
 
@@ -93,14 +92,12 @@ final class Tunnel: ObservableObject {
     }
 
     /// Waits up to 30 seconds for the first 200 of /api/state, then shows the page.
-    /// Stops at once when the tunnel is no longer connected or a newer attempt began.
+    /// Stops at once when the tunnel is no longer connected or a newer attempt began. A newer status change
+    /// starts a new wait, so each wait checks only its own attempt.
     private func waitForPage() {
-        guard !waiting else { return }
-        waiting = true
         phase = .connecting
         let mine = attempt
         Task { @MainActor in
-            defer { self.waiting = false }
             let deadline = Date().addingTimeInterval(30)
             while Date() < deadline {
                 guard self.attempt == mine, self.manager?.connection.status == .connected else { return }
