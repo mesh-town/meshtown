@@ -15,7 +15,6 @@ use crate::transport::net::{AddrHint, Membership, PeerId};
 use crate::transport::net_mainline;
 use crate::transport::peers_cache::{self, PeersCache};
 
-
 /// Invites a peer into the gossip topic and starts a domain list sync with it.
 ///
 /// join — on every Up, from both sides: with counter-calls Up may arrive on both from
@@ -48,7 +47,11 @@ pub(super) async fn invite_and_sync(peer: PeerId, swarm: &dyn Membership, domain
 
 /// Collects and, if changed, writes to disk the address cache of a confirmed member
 /// (`MemberEvent::Up`).
-pub(super) fn remember_peer_and_save(cache: &mut PeersCache, peer: PeerId, selected: Option<AddrHint>) {
+pub(super) fn remember_peer_and_save(
+    cache: &mut PeersCache,
+    peer: PeerId,
+    selected: Option<AddrHint>,
+) {
     // An entry without addresses (an incoming session, a relayed one) is rejected by the cache.
     let entry = peers_cache::entry_for(None, peer, selected.as_ref(), net_mainline::unix_now());
     if cache.remember(entry, net_mainline::unix_now()) {

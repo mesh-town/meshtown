@@ -225,8 +225,8 @@ pub(super) async fn run_node_loop(loop_ctx: LoopCtx, inputs: LoopInputs) {
 #[path = "event_loop_tasks.rs"]
 mod tasks;
 use tasks::{
-    broadcast_hello, down_line, invite_and_sync, log_periodic_status, remember_peer_and_save, save_cache,
-    up_line,
+    broadcast_hello, down_line, invite_and_sync, log_periodic_status, remember_peer_and_save,
+    save_cache, up_line,
 };
 
 #[path = "event_loop_wake.rs"]

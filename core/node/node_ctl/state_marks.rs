@@ -3,7 +3,6 @@
 use super::{NodeCtl, Phase};
 
 impl NodeCtl {
-
     /// `NoNetwork → Starting`, leaves other phases alone. Called by `run_node_awaiting_key` before parsing
     /// the next `Switch` — "two joins in a row, the first did not parse" must not roll the phase
     /// back to `NoNetwork` in the middle of parsing the second.

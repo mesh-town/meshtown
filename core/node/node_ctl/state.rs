@@ -13,8 +13,7 @@ use crate::members::access::tally::Closed;
 use crate::node::RunningNode;
 use crate::transport::net::PeerAddr;
 #[cfg(test)]
-use crate::web_gui::ActionError;
-use crate::web_gui::NodeStatus;
+use crate::web_gui::{ActionError, NodeStatus};
 
 use super::invite_wait::InviteWait;
 use super::snapshot::Collected;

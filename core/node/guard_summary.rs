@@ -81,10 +81,14 @@ impl SummaryJob {
     }
 }
 
-
 /// Summary: the header and a line for every path of every member connection. Without a node
 /// the header counts no checks and no connections.
-pub(super) fn print_summary(rss_kib: u64, prev_rss_kib: u64, sources: &GuardSources, handle: &Handle) {
+pub(super) fn print_summary(
+    rss_kib: u64,
+    prev_rss_kib: u64,
+    sources: &GuardSources,
+    handle: &Handle,
+) {
     let nodes = sources.snapshot();
     let metrics = handle.metrics();
     let checks: usize = nodes
