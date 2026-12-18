@@ -7,6 +7,7 @@
 //! - `config` — the `config` group: the settings file and the settings of a running node
 //! - `invite` — prints a single-use invite to the network
 //! - `join` — joins a network on the running node or in the settings file
+//! - `join_answer` — how `join` reads a refusal or a broken link (a child module of `join`)
 //! - `join_offline` — `join` when no node answers: writes the key into the settings file
 //! - `leave` — leaves a network and removes its data
 //! - `member` — the `member` group: the members of a network and what an admin does

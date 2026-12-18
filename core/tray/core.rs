@@ -1,7 +1,5 @@
-//! Command channel and dispatcher: `TrayCmd`/`CmdTx`/`Core`, `channel()`/`run()`, `dispatch_tray_cmd()` — the only
-//! place of logic on top of a command. It knows nothing about the node, the page or `meshtown`.
-
-use std::sync::{Arc, Mutex};
+//! Command channel and dispatcher: `Core`, `channel()`/`run()`, `dispatch_tray_cmd()` — the only
+//! place of logic on top of a command; `TrayCmd`/`CmdTx` are in `core_cmd.rs`. It knows nothing about the node, the page or `meshtown`.
 
 use super::actions_ui::ActionsUi;
 use super::backend::TrayBackend;
@@ -16,68 +14,17 @@ use crate::tray::app::start_note::StartNote;
 use crate::tray::app::tray_actions::{InviteNote, ServeNote};
 use crate::tray::app::view::{start_enabled, stop_enabled};
 
-/// Identifier of the "Open" menu item.
-pub(crate) const MENU_OPEN: &str = "open";
-/// Identifier of the "About Mesh Town" menu item.
-pub(crate) const MENU_ABOUT: &str = "about";
-/// Identifier of the "Quit" menu item.
-pub(crate) const MENU_QUIT: &str = "quit";
-/// Identifier of the inactive status line item.
-pub(crate) const MENU_STATUS: &str = "status";
-/// Identifier of the node item that starts or stops the node.
-pub(crate) const MENU_NODE: &str = "node";
-/// Identifier of the inactive item with the browser proxy address.
-pub(crate) const MENU_PROXY: &str = "proxy";
-/// Identifier of the "Invite a member" item.
-pub(crate) const MENU_INVITE: &str = "invite";
-/// Identifier of the "Allow sites to open via this computer" checkbox.
-pub(crate) const MENU_SERVE: &str = "serve";
-/// Common id prefix of the "Exit via…" submenu leaves: the bare prefix without
-/// a tail is the "As usual" item (clear the choice), the prefix + the node's `id_full` toggles that node.
-pub(crate) const MENU_EXIT_PREFIX: &str = "exit:";
+#[path = "core_apply.rs"]
+mod apply;
+#[path = "core_cmd.rs"]
+mod cmd;
+#[path = "core_menu_ids.rs"]
+mod menu_ids;
+
+pub(crate) use cmd::{CmdTx, TrayCmd};
+pub(crate) use menu_ids::*;
 
 pub(crate) use super::node_cmd::{NodeCmd, NodeCmdTx};
-
-/// A command to the tray: update the icon/menu from the node snapshot, update the "Exit via…" submenu, a click on a
-/// menu item, a spinner tick, end the process with a code.
-pub(crate) enum TrayCmd {
-    Update(crate::tray::app::view::View),
-    ExitMenu(crate::tray::app::exit_menu::ExitMenu),
-    Menu(String),
-    /// The icon was pressed and the menu is about to open.
-    MenuOpened,
-    /// What the invite item shows (the "copied" label, a refusal reason, or idle).
-    Invite(InviteNote),
-    /// Note on the "Allow sites to open via this computer" checkbox (edit failure or idle).
-    Serve(ServeNote),
-    /// Why the node did not start (or `Idle`).
-    StartFail(crate::tray::app::start_note::StartNote),
-    /// A spinner tick of the ticker of the given generation; stale ones are ignored.
-    SpinTick(u64),
-    QuitWithCode(i32),
-}
-
-/// A cloneable command sender. The `Sender` is under a `Mutex`, not bare: the closure of
-/// `MenuEvent::set_event_handler` requires `Send + Sync`, while `mpsc::Sender` is only `Send`
-/// (the `menu_event` module of the `muda` crate); the `Mutex` gives `Sync`, the `Arc` gives cheap shared ownership of
-/// one channel when cloning.
-#[derive(Clone)]
-pub struct CmdTx {
-    tx: Arc<Mutex<std::sync::mpsc::Sender<TrayCmd>>>,
-    tray: &'static dyn TrayBackend,
-}
-
-impl CmdTx {
-    /// Puts a command into the channel and wakes the platform loop: lock, send, release the lock,
-    /// wake. A broken channel (the loop has already exited) is not the caller's error: the command is lost.
-    pub fn send(&self, cmd: TrayCmd) {
-        {
-            let sender = self.tx.lock().expect("CmdTx: sender mutex poisoned");
-            let _ = sender.send(cmd);
-        }
-        self.tray.wake();
-    }
-}
 
 /// Gets the node page link at the moment of the "Open" click (`None` — there is no page right now).
 pub type LinkFn = fn() -> Option<String>;
@@ -248,50 +195,6 @@ impl Core {
         }
     }
 
-    /// `TrayCmd::Update`: remembers the view and updates the icon/menu from it.
-    fn apply_update(&mut self, view: crate::tray::app::view::View) {
-        self.view = view;
-        if let Some(ticker) = self.spin.follow(view) {
-            ticker.spawn(self.tx.clone());
-        }
-        self.refresh_ui();
-    }
-
-    /// `TrayCmd::ExitMenu`: remembers the chosen exit and proxy, rebuilds the
-    /// "Exit via…" submenu and updates the status line/proxy item.
-    fn apply_exits(&mut self, menu: crate::tray::app::exit_menu::ExitMenu) {
-        self.last_exit = Some(menu.clone());
-        self.route = menu.route.clone();
-        self.proxy = menu.proxy.clone();
-        self.serves_exit = menu.serves_exit;
-        self.members = menu.members;
-        self.relaying = menu.relaying;
-        self.own_overloaded = menu.own_overloaded;
-        self.note_tunnel(menu.tunnel.as_deref().cloned());
-        self.flat_slot = menu.slot.clone();
-        self.facts = menu_facts(&menu);
-        self.offline_nets = menu
-            .nets
-            .iter()
-            .filter(|n| !n.online && !n.joining)
-            .map(|n| (n.label.clone(), n.others))
-            .collect();
-        let note = self.net_invite_note();
-        let shown_tunnel = self.shown_tunnel(menu.tunnel.as_deref());
-        if let Some(ui) = &mut self.ui {
-            ui.actions.apply_exit_menu(&menu);
-            let shown = note
-                .as_ref()
-                .map(|(slot, text)| (slot.as_str(), text.as_str()));
-            ui.nets.apply(&menu, shown, &mut ui.actions);
-            ui.extras.apply_notices(&menu.notices);
-            ui.extras.apply_add(&menu);
-            ui.tunnel.apply(shown_tunnel.as_ref());
-            ui.exit_submenu.apply_exit_menu(menu);
-        }
-        self.refresh_ui();
-    }
-
     /// The raised tray icon, for platform code that needs the native handle; `None` until `attach_ui`.
     pub fn tray_icon(&self) -> Option<&tray_icon::TrayIcon> {
         self.ui.as_ref().map(|ui| &ui.tray_icon_handle)
@@ -307,10 +210,7 @@ pub(crate) fn channel(
 ) -> (CmdTx, Core) {
     let (sender, rx) = std::sync::mpsc::channel();
 
-    let tx = CmdTx {
-        tx: Arc::new(Mutex::new(sender)),
-        tray,
-    };
+    let tx = CmdTx::new(sender, tray);
     let core = Core {
         rx,
         tx: tx.clone(),
