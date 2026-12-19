@@ -9,12 +9,14 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::invite::store::{issue_record, IssueVerdict, Ledger};
-use crate::members::access::record::{admit_key, parse_entry, AclKind, AclValue, Parsed, Via};
+use crate::members::access::record::{
+    admit_key, encode, parse_entry, AclKind, AclValue, Parsed, Via,
+};
 use crate::members::access::tally::{Exclusion, Ledger as Votes};
 use crate::members::access::view::Verdicts;
-use crate::transport::net::mem::{MemSync, MemSyncNet};
+use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
 use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
-use crate::transport::net::{live, Replica};
+use crate::transport::net::{live, Replica, ReplicaEntry};
 
 mod old_frame_refusal {
     use super::*;
@@ -162,14 +164,53 @@ mod owner_frame {
     }
 
     #[tokio::test]
-    async fn repeat_after_ok_is_used() {
+    async fn repeat_after_ok_gives_the_key_again() {
         // given: the invite is redeemed once
         let node = setup_node(admin_view()).await;
         assert_key(node.when_owner_asks(&secret(7)).await);
         // when: the same owner presents it again
         let again = node.when_owner_asks(&secret(7)).await;
-        // then
-        assert_refused(again, RedeemCode::Used);
+        // then: the owner gets the key again
+        assert_key(again);
+    }
+
+    #[tokio::test]
+    async fn repeat_by_another_owner_is_used() {
+        // given: the owner A redeemed the invite
+        let node = setup_node(admin_view()).await;
+        assert_key(node.when_owner_asks(&secret(7)).await);
+        // when / then: the owner B brings the same secret
+        assert_refused(node.when_owner_asks(&secret(8)).await, RedeemCode::Used);
+    }
+
+    #[tokio::test]
+    async fn repeat_by_an_excluded_owner_is_used() {
+        // given: the owner redeemed the invite, then the network excluded it
+        let access = admin_view();
+        let node = setup_node(access.clone()).await;
+        assert_key(node.when_owner_asks(&secret(7)).await);
+        access.publish(verdicts_of(&[server_id()], &[pid(7)]));
+        // when / then
+        assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Used);
+    }
+
+    #[tokio::test]
+    async fn repeat_without_an_admit_record_is_used() {
+        // given: the invite has the used mark, but no admit record exists
+        let node = setup_node(admin_view()).await;
+        node.when_marked_used().await;
+        // when / then
+        assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Used);
+    }
+
+    #[tokio::test]
+    async fn repeat_with_an_admit_by_a_non_admin_is_used() {
+        // given: the used mark, and an admit record of the owner written by a peer that is no admin
+        let node = setup_node(admin_view()).await;
+        node.when_marked_used().await;
+        node.when_admit_written_by(pid(30), pid(7));
+        // when / then
+        assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Used);
     }
 }
 
@@ -199,13 +240,21 @@ fn ledger_of(admitted: &[PeerId], excluded: &[PeerId]) -> Votes {
 /// A view that has published the server's verdicts (the server is the admin) over the given facts.
 fn view(admitted: &[PeerId], excluded: &[PeerId], blocks: &[PeerId]) -> AccessView {
     let verdicts = Verdicts {
-        me: server_id(),
-        ledger: Arc::new(ledger_of(admitted, excluded)),
         blocks: blocks.iter().copied().collect::<BTreeSet<_>>(),
+        ..verdicts_of(admitted, excluded)
     };
     let access = AccessView::open();
     access.publish(verdicts);
     access
+}
+
+/// The server's verdicts over the given facts, with no local blocks.
+fn verdicts_of(admitted: &[PeerId], excluded: &[PeerId]) -> Verdicts {
+    Verdicts {
+        me: server_id(),
+        ledger: Arc::new(ledger_of(admitted, excluded)),
+        blocks: BTreeSet::new(),
+    }
 }
 
 /// The view of a network where the server is the only admin and member.
@@ -226,6 +275,7 @@ fn assert_key(reply: Option<RedeemReply>) {
 struct Node {
     fx: Fixture,
     shared: Arc<dyn Replica>,
+    mem: Arc<MemReplica>,
     list: DomainList,
     _keep: (Arc<MemSyncNet>, Arc<MemSync>),
 }
@@ -238,7 +288,8 @@ async fn setup_node(access: AccessView) -> Node {
         store_dir: None,
     };
     let backend = net.backend(ctx);
-    let shared: Arc<dyn Replica> = backend.replica_mem(REPLICA_NET).unwrap();
+    let mem = backend.replica_mem(REPLICA_NET).unwrap();
+    let shared: Arc<dyn Replica> = mem.clone();
     let own: Arc<dyn Replica> = backend.replica_mem(REPLICA_DOMAINS).unwrap();
     let list = DomainList::open(shared.clone(), own).await.unwrap();
     let record = issue_record(crate::transport::net_mainline::unix_now(), Some("Masha"));
@@ -254,6 +305,7 @@ async fn setup_node(access: AccessView) -> Node {
     Node {
         fx,
         shared,
+        mem,
         list,
         _keep: (net, backend),
     }
@@ -266,6 +318,30 @@ impl Node {
         session
             .when_asks(&owner_frame(owner, &issued(), pid(1)))
             .await
+    }
+
+    /// The used mark of the invite, written without any admit record.
+    async fn when_marked_used(&self) {
+        let now = crate::transport::net_mainline::unix_now();
+        let hash = issued().hash_hex();
+        Ledger::of(&self.list).mark_used(&hash, now).await.unwrap();
+    }
+
+    /// An admit record of `subject` as arrived from `author`.
+    fn when_admit_written_by(&self, author: PeerId, subject: PeerId) {
+        let value = AclValue {
+            kind: AclKind::Admit,
+            subject,
+            via: Via::Invite,
+            made_unix: 1,
+            note: String::new(),
+        };
+        self.mem.put_raw(ReplicaEntry {
+            author,
+            key: admit_key(&subject),
+            value: bytes::Bytes::from(encode(&value)),
+            ts_micros: 1_000_000,
+        });
     }
 
     /// Live entries under the prefix in the shared replica.

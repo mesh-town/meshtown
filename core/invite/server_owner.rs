@@ -3,6 +3,7 @@
 //! What it does: checks the proof, asks the membership view whether this node may let the key in, places the
 //! claim, waits out `CLAIM_SETTLE`, compares the rivals' claims, writes the newcomer's `admit` record and only
 //! then burns the invite with a mark and hands out the network key. The first checks spend nothing.
+//! A repeat by the member that this invite let in gets the key again (`server_owner_repeat`).
 //! What it doesn't do: no frame reading and no HOLD (`invite::server`); the record format is `access::record`.
 //! Links: `InviteServer::answer` calls `owner_reply`; the proof is in `invite::proof`.
 
@@ -80,10 +81,11 @@ impl InviteServer {
         let ledger = Ledger::of(list);
         let hash = req.secret.hash_hex();
         if let Err(code) = self.place_claim(&ledger, &hash).await {
-            return (code, None);
+            return self.repeat_of(list, req.owner, (code, None)).await;
         }
         sleep(CLAIM_SETTLE).await;
-        self.settle_and_grant(list, &ledger, &hash, req.owner).await
+        let done = self.settle_and_grant(list, &ledger, &hash, req.owner).await;
+        self.repeat_of(list, req.owner, done).await
     }
 
     /// The view's verdict on the owner; an excluded key may come back by a new invite.
@@ -188,6 +190,9 @@ fn log_owner(who: &str, owner: PeerId, code: RedeemCode) {
     }
     log_refused(who, code);
 }
+
+#[path = "server_owner_repeat.rs"]
+mod repeat;
 
 #[cfg(test)]
 #[path = "server_owner_support.rs"]
