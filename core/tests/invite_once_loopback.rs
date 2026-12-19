@@ -20,9 +20,9 @@ use meshtown_core::transport::net_mainline::unix_now;
 #[path = "common/invite_nodes.rs"]
 mod common;
 use common::{
-    addr_of, fresh_head, loopback_addr, member_config, quick_opts, record_issue, redeem_via, setup,
-    setup_serving, short_opts, start, start_second_admin, stranger_id, wait_until, wait_verdict,
-    ENTRY_LIMIT_SECS, HOUR, OWNER_SEED,
+    addr_of, fresh_head, loopback_addr, member_config, quick_opts, record_issue, redeem_as,
+    redeem_via, setup, setup_serving, short_opts, start, start_second_admin, stranger_id,
+    wait_until, wait_verdict, ENTRY_LIMIT_SECS, HOUR, OTHER_OWNER_SEED, OWNER_SEED,
 };
 
 /// Rounds in the simultaneous-repeat test: a race without the server lock doesn't show up in every round.
@@ -82,20 +82,38 @@ mod repeat_of_spent_secret {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-        async fn is_refused_as_used() {
+        async fn another_owner_is_refused_as_used() {
             // given
             let rig = setup().await;
             let head = rig.issue(unix_now()).await;
             rig.redeem(&head)
                 .await
                 .expect("the first join must succeed");
-            // when
-            let second = rig.redeem(&head).await;
+            // when: another computer brings the same string
+            let second = rig.redeem_as(&head, OTHER_OWNER_SEED).await;
             // then
             assert!(
                 matches!(second, Err(RedeemError::Used)),
                 "the repeat gave {second:?}"
             );
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn same_owner_gets_the_same_key_again() {
+            // given: the owner joined, and the reply with the key may have been lost
+            let rig = setup().await;
+            let head = rig.issue(unix_now()).await;
+            let first = rig
+                .redeem(&head)
+                .await
+                .expect("the first join must succeed");
+            // when: the same owner brings the string again
+            let again = rig
+                .redeem(&head)
+                .await
+                .expect("the repeat must give the key");
+            // then
+            assert_eq!(again.to_bytes(), first.to_bytes());
         }
 
         #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -121,8 +139,12 @@ mod repeat_of_spent_secret {
             let rig = setup().await;
             for round in 0..ROUNDS {
                 let head = rig.issue(unix_now()).await;
-                // when
-                let (first, second) = tokio::join!(rig.redeem(&head), rig.redeem(&head));
+                // when: two new computers, a pair of permanent keys that no earlier round used
+                let first_seed = 100 + 2 * round as u8;
+                let (first, second) = tokio::join!(
+                    rig.redeem_as(&head, first_seed),
+                    rig.redeem_as(&head, first_seed + 1)
+                );
                 // then
                 let keys = [&first, &second].iter().filter(|r| r.is_ok()).count();
                 let used = [&first, &second]
@@ -157,8 +179,8 @@ mod repeat_of_spent_secret {
                 "the redemption label from A did not reach B within 15 s"
             );
             // when: N2 comes to the second admitter, the only address in the head is B
-            let second =
-                redeem_via(&head, &[addr_of(&b)], quick_opts(&head, ENTRY_LIMIT_SECS)).await;
+            let opts = quick_opts(&head, ENTRY_LIMIT_SECS);
+            let second = redeem_as(&head, &[addr_of(&b)], opts, OTHER_OWNER_SEED).await;
             // then
             assert!(
                 matches!(second, Err(RedeemError::Used)),

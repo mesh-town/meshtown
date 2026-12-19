@@ -29,6 +29,8 @@ pub(crate) const ENTRY_LIMIT_SECS: u64 = 20;
 pub(crate) const HOUR: u64 = 3600;
 /// The seed of the joining node's permanent key in `redeem_via`.
 pub(crate) const OWNER_SEED: u8 = 5;
+/// The seed of another joining node: a second newcomer that is not the first one.
+pub(crate) const OTHER_OWNER_SEED: u8 = 6;
 /// The seed of the creator's permanent key: the loopback root.
 const ROOT_SEED: u8 = 31;
 
@@ -66,12 +68,17 @@ impl Rig {
     }
 
     pub(crate) async fn redeem(&self, head: &InviteHead) -> Result<NetworkKey, RedeemError> {
-        redeem_via(
-            head,
-            std::slice::from_ref(&self.addr),
-            quick_opts(head, ENTRY_LIMIT_SECS),
-        )
-        .await
+        self.redeem_as(head, OWNER_SEED).await
+    }
+
+    /// The join of the node whose permanent key has the given seed.
+    pub(crate) async fn redeem_as(
+        &self,
+        head: &InviteHead,
+        seed: u8,
+    ) -> Result<NetworkKey, RedeemError> {
+        let opts = quick_opts(head, ENTRY_LIMIT_SECS);
+        redeem_as(head, std::slice::from_ref(&self.addr), opts, seed).await
     }
 
     pub(crate) fn ledger(&self) -> Ledger {
@@ -228,8 +235,18 @@ pub(crate) async fn redeem_via(
     peers: &[PeerAddr],
     opts: RedeemOpts,
 ) -> Result<NetworkKey, RedeemError> {
+    redeem_as(head, peers, opts, OWNER_SEED).await
+}
+
+/// `redeem_via` for the node whose permanent key has the given seed.
+pub(crate) async fn redeem_as(
+    head: &InviteHead,
+    peers: &[PeerAddr],
+    opts: RedeemOpts,
+    seed: u8,
+) -> Result<NetworkKey, RedeemError> {
     let transport = node::bind_ephemeral(Some(&process_net())).await.unwrap();
-    let owner = NodeSecret::from_bytes(&[OWNER_SEED; 32]);
+    let owner = NodeSecret::from_bytes(&[seed; 32]);
     let call = redeem(head, peers, &opts, &ignore, transport, &owner);
     timeout(Duration::from_secs(60), call)
         .await

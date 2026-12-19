@@ -29,7 +29,7 @@ mod managed;
 #[path = "common/invite_mesh.rs"]
 mod mesh;
 use common::{
-    addr_of, fresh_head, quick_opts, record_issue, redeem_via, short_opts, wait_verdict,
+    addr_of, fresh_head, quick_opts, record_issue, redeem_as, redeem_via, short_opts, wait_verdict,
     ENTRY_LIMIT_SECS,
 };
 use group::mesh;
@@ -122,17 +122,20 @@ mod two_newcomers {
             let (_, parsed) = deal(&nodes[0]).await;
             let head = &parsed.head;
             let (a, b) = (&parsed.peers[0], &parsed.peers[1]);
-            // when: two at once, each to its own holder
+            // when: two new computers at once (permanent keys no earlier round used), each to its own holder
+            let seed = 100 + 2 * round as u8;
             let (first, second) = tokio::join!(
-                redeem_via(
+                redeem_as(
                     head,
                     std::slice::from_ref(a),
-                    quick_opts(head, ENTRY_LIMIT_SECS)
+                    quick_opts(head, ENTRY_LIMIT_SECS),
+                    seed
                 ),
-                redeem_via(
+                redeem_as(
                     head,
                     std::slice::from_ref(b),
-                    quick_opts(head, ENTRY_LIMIT_SECS)
+                    quick_opts(head, ENTRY_LIMIT_SECS),
+                    seed + 1
                 ),
             );
             // then

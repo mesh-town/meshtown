@@ -27,7 +27,10 @@ mod common;
 mod managed;
 #[path = "common/invite_mesh.rs"]
 mod mesh;
-use common::{loopback_addr, quick_opts, redeem_via, wait_until, ENTRY_LIMIT_SECS, OWNER_SEED};
+use common::{
+    loopback_addr, quick_opts, redeem_as, redeem_via, wait_until, ENTRY_LIMIT_SECS,
+    OTHER_OWNER_SEED, OWNER_SEED,
+};
 use managed::{start_joined, wait_can_invite, ManagedNet};
 
 const LABEL: &str = "island";
@@ -148,7 +151,7 @@ mod newcomer_with_the_string {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn same_string_second_time_is_refused_as_used() {
+    async fn same_string_from_another_computer_is_refused_as_used() {
         // given
         let issuer = setup().await;
         let parsed = issuer.when_invite_is_issued().await;
@@ -157,7 +160,7 @@ mod newcomer_with_the_string {
             .await
             .expect("the first join must succeed");
         // when
-        let second = issuer.when_newcomer_redeems(&parsed).await;
+        let second = issuer.when_another_computer_redeems(&parsed).await;
         // then
         assert!(
             matches!(second, Err(RedeemError::Used)),
@@ -237,6 +240,16 @@ impl Issuer {
     ) -> Result<NetworkKey, RedeemError> {
         let opts = quick_opts(&parsed.head, ENTRY_LIMIT_SECS);
         redeem_via(&parsed.head, &[self.entry_addr(parsed)], opts).await
+    }
+
+    /// Another computer brings the string: the permanent key is not the first newcomer's.
+    async fn when_another_computer_redeems(
+        &self,
+        parsed: &ParsedInvite,
+    ) -> Result<NetworkKey, RedeemError> {
+        let opts = quick_opts(&parsed.head, ENTRY_LIMIT_SECS);
+        let peers = [self.entry_addr(parsed)];
+        redeem_as(&parsed.head, &peers, opts, OTHER_OWNER_SEED).await
     }
 
     /// The newcomer gets a key by the string and starts with it; its peer's address comes only from the string.
