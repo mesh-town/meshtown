@@ -4,7 +4,7 @@
 //! (`host::signal`); `run` starts its own, since it has no host.
 //!
 //! - `command` — handles the command that ended a cycle: stop or switch network
-//! - `first_start` — retries a first start whose DHT announce did not finish
+//! - `first_start` — retries a start whose DHT announce did not finish, with no limit
 //! - `start_race` — a node start that a stop request can interrupt
 
 use std::sync::Arc;
@@ -156,7 +156,8 @@ fn spawn_console_on_first_cycle(node: &super::running::RunningNode, ctl: &NodeCt
 
 /// Cycles "start → run → stop → command handling". Split into three steps: `boot_cycle` (start),
 /// `serve_until_command` (work until a command, and stop), `after_command` (Stop or network switch).
-/// A stop that arrived before a cycle begins ends the loop without booting the node.
+/// A stop that arrived before a cycle begins ends the loop without booting the node. A failed DHT announce
+/// never ends a start (`start_with_retry` waits for the network); any other error of the first cycle ends the run.
 async fn run_cycles(
     cfg: &mut NodeConfig,
     settings: &mut Settings,
@@ -171,7 +172,6 @@ async fn run_cycles(
         cfg.proxy_face = ctl.proxy_face();
         let started = start_with_retry(
             || ctl.stop_requested(),
-            first_cycle,
             || ctl.detach(crate::web_gui::NodeStatus::Starting),
             || {
                 let mut snapshot = cfg.clone();
