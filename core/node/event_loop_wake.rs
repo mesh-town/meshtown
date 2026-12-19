@@ -1,4 +1,4 @@
-//! Wake-ups of the node's main loop: which of the seven `select!` branches fired. The branches only
+//! Wake-ups of the node's main loop: which of the nine `select!` branches fired. The branches only
 //! hand out `Wake`; handling is in `LoopState::dispatch_wake` (`event_loop.rs`).
 
 use crate::members::membership::MemberEvent;
@@ -16,6 +16,8 @@ pub(super) enum Wake {
     RedialDue,
     /// The access view lets in a node it denied before.
     Allowed,
+    /// A member advertised a relay key this node had not seen.
+    RelayAdded,
     HelloTick,
     StatusTick,
     PruneTick,
@@ -25,12 +27,13 @@ pub(super) enum Wake {
     Closed,
 }
 
-/// Wake-up sources of the loop: three channels and three timers.
+/// Wake-up sources of the loop: four channels and three timers.
 pub(super) struct Wakers {
     pub(super) found_rx: mpsc::Receiver<PeerAddr>,
     pub(super) events_rx: mpsc::UnboundedReceiver<MemberEvent>,
     pub(super) failed_rx: mpsc::UnboundedReceiver<DialFailed>,
     pub(super) allowed_rx: tokio::sync::watch::Receiver<u64>,
+    pub(super) relays_rx: tokio::sync::watch::Receiver<u64>,
     pub(super) hello_interval: Interval,
     pub(super) status_interval: Interval,
     pub(super) prune_interval: Interval,
@@ -45,6 +48,7 @@ impl Wakers {
             failed = self.failed_rx.recv() => failed_wake(failed),
             _ = dial::sleep_until_due(due) => Wake::RedialDue,
             Ok(()) = self.allowed_rx.changed() => Wake::Allowed,
+            Ok(()) = self.relays_rx.changed() => Wake::RelayAdded,
             _ = self.hello_interval.tick() => Wake::HelloTick,
             _ = self.status_interval.tick() => Wake::StatusTick,
             _ = self.prune_interval.tick() => Wake::PruneTick,
@@ -64,3 +68,7 @@ pub(super) fn member_wake(event: Option<MemberEvent>) -> Wake {
 pub(super) fn failed_wake(failed: Option<DialFailed>) -> Wake {
     failed.map_or(Wake::Idle, Wake::Failed)
 }
+
+#[cfg(test)]
+#[path = "event_loop_wake_tests.rs"]
+mod tests;

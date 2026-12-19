@@ -190,6 +190,82 @@ mod refused_after_wake {
     }
 }
 
+mod wake_waiting {
+    use super::*;
+
+    #[test]
+    fn waiting_peer_in_the_long_pause_is_due_now() {
+        // given: an id that failed five times in a row and waits the long pause
+        let now = Instant::now();
+        let (mut redial, failed_at) = in_the_long_pause(now);
+        assert!(redial.take_due(failed_at).is_empty());
+
+        // when: a new relay wakes the waiting ids
+        let woken = redial.wake_waiting(failed_at);
+
+        // then: the id is due now, as attempt 6 at the same address
+        assert_eq!(woken, vec![id(1)]);
+        assert_eq!(redial.take_due(failed_at), vec![(addr(1, 4001), 6)]);
+    }
+
+    #[test]
+    fn wake_waiting_keeps_the_failure_count() {
+        // given: an id in the long pause
+        let now = Instant::now();
+        let (mut redial, failed_at) = in_the_long_pause(now);
+
+        // when: it is woken and the next dial fails
+        redial.wake_waiting(failed_at);
+        redial.take_due(failed_at);
+        let (attempt, pause) = redial.failed(id(1), failed_at, 0, false);
+
+        // then: the count goes on and the long pause comes back
+        assert_eq!(attempt, REDIAL_LONG_AFTER + 2);
+        assert_eq!(pause, REDIAL_LONG);
+    }
+
+    #[test]
+    fn idle_and_dialing_peers_are_untouched_by_wake_waiting() {
+        // given: one idle id and one id with a dial in progress
+        let now = Instant::now();
+        let (mut redial, _a) = idle_with_address();
+        redial.found(addr(2, 4002));
+        redial.started(id(2));
+
+        // when: the waiting ids are woken
+        let woken = redial.wake_waiting(now);
+
+        // then: nothing changes
+        assert!(woken.is_empty(), "woken: {woken:?}");
+        assert_eq!(redial.next_due(), None);
+    }
+
+    #[test]
+    fn a_peer_already_due_is_not_reported() {
+        // given: an id whose deadline has already passed
+        let now = Instant::now();
+        let mut redial = Redial::default();
+        redial.down(id(1), now, 0);
+        let later = now + REDIAL_FIRST + Duration::from_secs(5);
+
+        // when: the waiting ids are woken
+        let woken = redial.wake_waiting(later);
+
+        // then: nothing to wake, the deadline stays
+        assert!(woken.is_empty(), "woken: {woken:?}");
+        assert_eq!(redial.next_due(), Some(now + REDIAL_FIRST));
+    }
+
+    #[test]
+    fn wake_waiting_with_nothing_waiting_returns_empty() {
+        // given: no ids at all
+        let mut redial = Redial::default();
+
+        // when / then
+        assert!(redial.wake_waiting(Instant::now()).is_empty());
+    }
+}
+
 // --- setup and helpers ---
 
 /// Test member id, the same trick as in `redial_tests.rs`.

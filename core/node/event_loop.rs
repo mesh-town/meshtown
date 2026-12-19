@@ -61,6 +61,8 @@ pub(super) struct LoopInputs {
     pub(super) events: mpsc::UnboundedReceiver<MemberEvent>,
     pub(super) cache: PeersCache,
     pub(super) names: PeerNames,
+    /// Counts the relay keys of members that the node had not seen.
+    pub(super) relays: tokio::sync::watch::Receiver<u64>,
 }
 
 /// Mutable state of the loop.
@@ -82,6 +84,7 @@ impl LoopState {
             Wake::Failed(failed) => self.dialer.on_dial_failed(failed),
             Wake::RedialDue => self.dialer.dial_due_peers(),
             Wake::Allowed => self.dialer.on_access_allowed(),
+            Wake::RelayAdded => self.dialer.on_relay_added(),
             Wake::HelloTick => self.hello(loop_ctx).await,
             Wake::StatusTick => {
                 log_periodic_status(
@@ -210,6 +213,7 @@ pub(super) async fn run_node_loop(loop_ctx: LoopCtx, inputs: LoopInputs) {
         events_rx: inputs.events,
         failed_rx: failed,
         allowed_rx,
+        relays_rx: inputs.relays,
         hello_interval: broadcast,
         status_interval: status,
         prune_interval: prune,
