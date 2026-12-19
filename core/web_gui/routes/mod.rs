@@ -18,7 +18,7 @@
 //! - `process_overlay` — the process block of an added slot
 //! - `router` — the route table, the shared `fallback` (404), headers and guards
 //! - `shadowsocks` — the phone keys of the Shadowsocks server
-//! - `state_fresh` — `/api/state` after an idle page
+//! - `state_fresh` — `/api/state`, `/api/overview` and `/api/nets` wait for fresh snapshots after an idle page
 //! - `state_host` — the keys of `/api/state` that name the slot and networks
 //! - `state_net` — the network keys of `/api/state`
 //! - `support_redact` — masks secrets in the text of the support report

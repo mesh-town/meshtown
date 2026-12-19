@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::{json, Value};
 
 use super::state::slot_state_value;
+use super::state_fresh::wait_for_fresh_snapshots;
 use super::state_host::{apply_notices, API};
 use crate::config::config_file::NetSlotId;
 use crate::web_gui::members::members_value;
@@ -15,10 +16,12 @@ use crate::web_gui::net_brief::briefs;
 use crate::web_gui::{App, SlotHandle};
 
 pub(super) async fn overview_handler(State(app): State<Arc<App>>) -> Response {
+    let live = app.host.slots();
+    wait_for_fresh_snapshots(&live).await;
     let nets = briefs(app.host.as_ref());
     let mut slots = Vec::new();
-    for slot in app.host.slots() {
-        slots.push(slot_entry(&app, &slot).await);
+    for slot in &live {
+        slots.push(slot_entry(&app, slot).await);
     }
     for id in app.host.broken() {
         slots.push(broken_entry(&id));
