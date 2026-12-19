@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use super::key_form::raw_form;
 use super::key_only::key_only;
 use crate::cli::args::{Global, Globals};
-use crate::cli::commands::client::{print_json, ApiError, Node};
+use crate::cli::commands::client::{ApiError, Node};
 use crate::cli::exit::UsageError;
 use crate::cli::program_name::program_name;
 use crate::members::network_key::normalize_label;
@@ -136,47 +136,57 @@ fn is_present(e: &anyhow::Error) -> bool {
     refused.is_some_and(|a| a.code == "network_present")
 }
 
-/// What the command prints: the stdout text, if any, and the stderr lines.
-type Lines = (Option<String>, Vec<String>);
+/// One printed line and the stream it goes to.
+#[derive(Debug, PartialEq)]
+enum Line {
+    Out(String),
+    Err(String),
+}
 
 const KEY_WARNING: &str = "This is the town key. Keep it secret. Any computer with this key can join the town. To add a person, use an invite.";
 
+/// Prints the lines in order, so the warning comes before the key.
 fn print_created(c: &Created, label: &str, flags: Flags, g: &Globals) -> anyhow::Result<()> {
-    let flags = match g.json {
-        true => Flags::default(),
-        false => flags,
-    };
-    if g.json {
-        print_json(&c.body);
+    for line in created_lines(c, label, flags, g.json)? {
+        match line {
+            Line::Out(text) => println!("{text}"),
+            Line::Err(text) => eprintln!("{text}"),
+        }
     }
-    let (out, err) = created_lines(c, label, flags)?;
-    if let Some(text) = out {
-        println!("{text}");
-    }
-    err.iter().for_each(|line| eprintln!("{line}"));
     Ok(())
 }
 
-/// The key goes to stdout only with `--show-key` or `--raw`, after a warning on stderr.
-fn created_lines(c: &Created, label: &str, flags: Flags) -> anyhow::Result<Lines> {
-    let key = match (flags.show_key, flags.raw) {
-        (_, true) => Some(raw_form(&c.key)?),
-        (true, false) => Some(c.key.clone()),
-        (false, false) => None,
+/// The key goes to stdout only with `--show-key` or `--raw`, after a warning on stderr. With `--json` the reply
+/// goes to stdout and no key or warning is added.
+fn created_lines(c: &Created, label: &str, flags: Flags, json: bool) -> anyhow::Result<Vec<Line>> {
+    let head = match (json, flags.show_key, flags.raw) {
+        (true, _, _) => vec![Line::Out(c.body.to_string())],
+        (false, _, true) => keyed(raw_form(&c.key)?),
+        (false, true, false) => keyed(c.key.clone()),
+        (false, false, false) => vec![],
     };
-    let mut err = Vec::new();
-    if key.is_some() {
-        err.push(KEY_WARNING.to_string());
-    }
+    Ok(head.into_iter().chain(report_lines(c, label)).collect())
+}
+
+fn keyed(key: String) -> Vec<Line> {
+    vec![Line::Err(KEY_WARNING.to_string()), Line::Out(key)]
+}
+
+fn report_lines(c: &Created, label: &str) -> Vec<Line> {
     let shown = c.body["label"].as_str().unwrap_or(label);
-    err.push(format!(
-        "Mesh Town created the town \"{shown}\". This computer is its admin."
-    ));
-    err.push(invite_hint(c.new_slot.as_deref()));
-    if let Some(slot) = &c.new_slot {
-        err.push(format!("The new town has the number {slot}."));
-    }
-    Ok((key, err))
+    let slot = c
+        .new_slot
+        .iter()
+        .map(|slot| Line::Err(format!("The new town has the number {slot}.")));
+    [
+        Line::Err(format!(
+            "Mesh Town created the town \"{shown}\". This computer is its admin."
+        )),
+        Line::Err(invite_hint(c.new_slot.as_deref())),
+    ]
+    .into_iter()
+    .chain(slot)
+    .collect()
 }
 
 fn invite_hint(new_slot: Option<&str>) -> String {

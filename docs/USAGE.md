@@ -176,7 +176,7 @@ A key or an invite in the older format is refused with a message that it comes f
 
 **Create.** If this computer is in no town, click "Create a new town" on the "Home" tab. Otherwise, click "Join or create another town". The form asks for a name and creates the town. The tray menu has the item `Add a town…`, which opens the same form.
 
-**Command line.** `meshtown town create <label>` creates a town on the running node and prints its key. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a town, use `--town <TOWN>`. TOWN is the name, the number or the first 4 characters of the ID. `town create
+**Command line.** `meshtown town create <label>` creates a town on the running node. To also print the town key, add `--show-key`. If the node already has a town, the new town goes to a second slot (a place for one town on the node). To choose a town, use `--town <TOWN>`. TOWN is the name, the number or the first 4 characters of the ID. `town create
 --key-only` needs no node: it creates the settings file when there is none and prints a key whose first admin is
 this computer; `--raw` prints the machine form. `town list` shows the slots, `town key` prints the saved key
 (`--raw` for the machine form of the same town), `town inspect` explains a key or an invite, and `town delete

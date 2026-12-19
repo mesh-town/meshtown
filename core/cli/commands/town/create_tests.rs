@@ -107,53 +107,79 @@ fn words_key() -> String {
     format_managed_key(Some("ourgame"), &generate_tail().unwrap(), &root)
 }
 
-fn lines_for(show_key: bool, raw: bool, new_slot: Option<&str>) -> Lines {
+fn lines_for(flags: Flags, json: bool, new_slot: Option<&str>) -> Vec<Line> {
     let c = Created {
         body: json!({"key": "k1", "label": "ourgame"}),
         key: KEY.with(String::clone),
         new_slot: new_slot.map(str::to_string),
     };
-    created_lines(&c, "ourgame", Flags { show_key, raw }).unwrap()
+    created_lines(&c, "ourgame", flags, json).unwrap()
+}
+
+fn flags(show_key: bool, raw: bool) -> Flags {
+    Flags { show_key, raw }
+}
+
+fn key() -> String {
+    KEY.with(String::clone)
+}
+
+fn warning() -> Line {
+    Line::Err(KEY_WARNING.to_string())
 }
 
 #[test]
 fn plain_create_prints_no_key() {
-    let (out, err) = lines_for(false, false, None);
-    assert_eq!(out, None);
-    assert!(!err.iter().any(|l| l.contains("mesh2-")), "{err:?}");
-    let hint = err.iter().find(|l| l.contains("invite")).expect("a hint");
+    let lines = lines_for(flags(false, false), false, None);
+    let texts: Vec<&str> = lines
+        .iter()
+        .map(|l| match l {
+            Line::Out(t) | Line::Err(t) => t.as_str(),
+        })
+        .collect();
+    assert!(
+        !lines.iter().any(|l| matches!(l, Line::Out(_))),
+        "{lines:?}"
+    );
+    assert!(!texts.iter().any(|t| t.contains(&key())), "{texts:?}");
+    assert!(!lines.contains(&warning()), "{lines:?}");
+    let hint = texts.iter().find(|t| t.contains("invite")).expect("a hint");
     assert!(!hint.contains("--town"), "{hint}");
 }
 
 #[test]
 fn show_key_prints_the_key_after_a_warning() {
-    let (out, err) = lines_for(true, false, None);
-    assert_eq!(out.as_deref(), Some(KEY.with(String::clone).as_str()));
-    assert!(
-        err[0].starts_with("This is the town key. Keep it secret."),
-        "{err:?}"
-    );
+    let lines = lines_for(flags(true, false), false, None);
+    assert_eq!(lines[..2], [warning(), Line::Out(key())]);
 }
 
 #[test]
 fn raw_prints_the_machine_form_after_a_warning() {
-    let (out, err) = lines_for(false, true, None);
-    assert_eq!(out, Some(raw_form(&KEY.with(String::clone)).unwrap()));
-    assert!(
-        err[0].starts_with("This is the town key. Keep it secret."),
-        "{err:?}"
+    let lines = lines_for(flags(false, true), false, None);
+    assert_eq!(
+        lines[..2],
+        [warning(), Line::Out(raw_form(&key()).unwrap())]
     );
 }
 
 #[test]
+fn json_prints_the_reply_and_no_key() {
+    let lines = lines_for(flags(true, false), true, None);
+    let body = json!({"key": "k1", "label": "ourgame"}).to_string();
+    let outs: Vec<&Line> = lines.iter().filter(|l| matches!(l, Line::Out(_))).collect();
+    assert_eq!(outs, [&Line::Out(body)]);
+    assert!(!lines.contains(&warning()), "{lines:?}");
+    assert!(!lines.contains(&Line::Out(key())), "{lines:?}");
+}
+
+#[test]
 fn new_slot_hint_names_the_town() {
-    let (_, err) = lines_for(false, false, Some("2"));
-    assert!(
-        err.iter().any(|l| l.ends_with("invite --town 2")),
-        "{err:?}"
-    );
-    assert!(
-        err.contains(&"The new town has the number 2.".to_string()),
-        "{err:?}"
-    );
+    let lines = lines_for(flags(false, false), false, Some("2"));
+    let hint = Line::Err(format!(
+        "To invite a person, run: {} invite --town 2",
+        program_name()
+    ));
+    assert!(lines.contains(&hint), "{lines:?}");
+    let number = Line::Err("The new town has the number 2.".to_string());
+    assert!(lines.contains(&number), "{lines:?}");
 }
