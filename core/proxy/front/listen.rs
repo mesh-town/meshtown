@@ -59,7 +59,7 @@ struct Live {
     task: Option<JoinHandle<()>>,
 }
 
-struct Inner {
+struct ProxyFrontShared {
     target: watch::Sender<Option<ProxyConfig>>,
     face: watch::Sender<ProxyFace>,
     nets: NetDirectory,
@@ -71,13 +71,13 @@ struct Inner {
 
 /// The one proxy listener of the process; clones share it.
 #[derive(Clone)]
-pub struct ProxyFront(Arc<Inner>);
+pub struct ProxyFront(Arc<ProxyFrontShared>);
 
 impl ProxyFront {
     /// Takes the port from the settings (nothing is taken if the proxy is off). A busy port is a `BindError`.
     pub async fn bind(settings: &ProcessSettings) -> Result<ProxyFront> {
         crate::proxy::set_pac_strict(settings.socks_strict);
-        let front = ProxyFront(Arc::new(Inner {
+        let front = ProxyFront(Arc::new(ProxyFrontShared {
             target: watch::channel(None).0,
             face: watch::channel(ProxyFace::OFF).0,
             nets: NetDirectory::default(),

@@ -11,7 +11,7 @@ use super::proto::{self, Request, BUSY, CLOSING, NOT_OWNER};
 use crate::tunnel::apps::{self, LiveList};
 use crate::tunnel::parent;
 
-enum State {
+enum SessionPhase {
     Idle,
     Starting,
     Running,
@@ -27,8 +27,8 @@ struct Active<O> {
     apps: LiveList,
 }
 
-struct Inner<O> {
-    state: State,
+struct SessionsState<O> {
+    state: SessionPhase,
     iface: String,
     active: Option<Active<O>>,
     /// The service is stopping: no tunnel starts any more.
@@ -37,15 +37,15 @@ struct Inner<O> {
     decided: u64,
 }
 
-struct Shared<R: Runner> {
+struct SessionsShared<R: Runner> {
     runner: R,
     period: Duration,
-    inner: Mutex<Inner<R::Owner>>,
+    inner: Mutex<SessionsState<R::Owner>>,
 }
 
 /// The sessions of the service: at most one tunnel.
 pub(crate) struct Sessions<R: Runner> {
-    shared: Arc<Shared<R>>,
+    shared: Arc<SessionsShared<R>>,
 }
 
 /// What a try to start came to.
@@ -60,14 +60,14 @@ impl<R: Runner> Sessions<R> {
     }
 
     pub(crate) fn with_period(runner: R, period: Duration) -> Self {
-        let inner = Inner {
-            state: State::Idle,
+        let inner = SessionsState {
+            state: SessionPhase::Idle,
             iface: String::new(),
             active: None,
             closed: false,
             decided: 0,
         };
-        let shared = Shared {
+        let shared = SessionsShared {
             runner,
             period,
             inner: Mutex::new(inner),
@@ -157,8 +157,8 @@ impl<R: Runner> Sessions<R> {
     }
 }
 
-impl<R: Runner> Shared<R> {
-    fn lock(&self) -> std::sync::MutexGuard<'_, Inner<R::Owner>> {
+impl<R: Runner> SessionsShared<R> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, SessionsState<R::Owner>> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -167,10 +167,10 @@ impl<R: Runner> Shared<R> {
         let stopping = inner.active.as_ref().is_some_and(|a| a.stop.is_cancelled());
         let (state, reason) = match &inner.state {
             _ if stopping => ("stopping", ""),
-            State::Idle => ("off", ""),
-            State::Starting => ("starting", ""),
-            State::Running => ("running", ""),
-            State::Failed(why) => ("failed", why.as_str()),
+            SessionPhase::Idle => ("off", ""),
+            SessionPhase::Starting => ("starting", ""),
+            SessionPhase::Running => ("running", ""),
+            SessionPhase::Failed(why) => ("failed", why.as_str()),
         };
         proto::state_line(state, &inner.iface, reason)
     }
@@ -178,8 +178,8 @@ impl<R: Runner> Shared<R> {
     /// `stop` without a tunnel: it is off for anyone, and a failure is acknowledged.
     fn idle_off(&self) -> String {
         let mut inner = self.lock();
-        if matches!(inner.state, State::Failed(_)) {
-            inner.state = State::Idle;
+        if matches!(inner.state, SessionPhase::Failed(_)) {
+            inner.state = SessionPhase::Idle;
         }
         proto::state_line("off", "", "")
     }
@@ -218,7 +218,7 @@ impl<R: Runner> Shared<R> {
         }
         let (stop, (done, finished)) = (CancellationToken::new(), watch::channel(false));
         let owner = Arc::new(owner);
-        inner.state = State::Starting;
+        inner.state = SessionPhase::Starting;
         inner.iface.clear();
         inner.active = Some(Active {
             pid,
@@ -266,8 +266,8 @@ impl<R: Runner> Shared<R> {
         Up {
             ready: Arc::new(move |iface| {
                 let mut inner = this.lock();
-                if matches!(inner.state, State::Starting) {
-                    inner.state = State::Running;
+                if matches!(inner.state, SessionPhase::Starting) {
+                    inner.state = SessionPhase::Running;
                     inner.iface = iface;
                 }
             }),
@@ -280,8 +280,8 @@ impl<R: Runner> Shared<R> {
         inner.active = None;
         inner.iface.clear();
         inner.state = match result {
-            Ok(()) => State::Idle,
-            Err(why) => State::Failed(format!("{why:#}").chars().take(300).collect()),
+            Ok(()) => SessionPhase::Idle,
+            Err(why) => SessionPhase::Failed(format!("{why:#}").chars().take(300).collect()),
         };
     }
 }

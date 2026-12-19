@@ -11,7 +11,7 @@ use super::links::{HelperLink, Rebind, Route, Session};
 use super::notes::{joined_note, OFFLINE_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
-use super::wishes::Shared;
+use super::wishes::TunnelCtlShared;
 use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
 use crate::tunnel::HelperArgs;
 
@@ -27,13 +27,13 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     socks: AtomicU16,
     /// Whether the node's SOCKS proxy is on: the helper forwards to it, so without it there is no tunnel.
     proxy_on: AtomicBool,
-    pub(super) inner: Mutex<Inner>,
-    pub(super) shared: Arc<Shared>,
+    pub(super) inner: Mutex<TunnelCtlState>,
+    pub(super) shared: Arc<TunnelCtlShared>,
     /// The status for the readers (the page); every change of it is sent here.
     feed: watch::Sender<TunnelStatus>,
 }
 
-pub(super) struct Inner {
+pub(super) struct TunnelCtlState {
     pub(super) status: TunnelStatus,
     pub(super) session: Option<Session>,
     /// Ticks in a row in which the running helper did not answer.
@@ -61,7 +61,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         dir: PathBuf,
         socks: u16,
     ) -> Self {
-        let inner = Inner {
+        let inner = TunnelCtlState {
             status: TunnelStatus::Off,
             session: None,
             misses: 0,
@@ -87,11 +87,11 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         }
     }
 
-    pub(super) fn shared(&self) -> Arc<Shared> {
+    pub(super) fn shared(&self) -> Arc<TunnelCtlShared> {
         self.shared.clone()
     }
 
-    /// The newest wish for the tunnel (see `Shared`).
+    /// The newest wish for the tunnel (see `TunnelCtlShared`).
     pub(super) fn wish_is_last(&self) -> bool {
         self.shared.take_is_last()
     }
@@ -144,7 +144,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.feed.subscribe()
     }
 
-    pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
+    pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, TunnelCtlState> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -154,7 +154,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     }
 
     /// Changes the status under the lock the caller holds and tells the readers.
-    pub(super) fn put(&self, inner: &mut Inner, status: TunnelStatus) {
+    pub(super) fn put(&self, inner: &mut TunnelCtlState, status: TunnelStatus) {
         inner.status = status.clone();
         self.feed.send_replace(status);
     }

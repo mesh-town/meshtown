@@ -21,7 +21,7 @@ pub(crate) enum AckMode {
 }
 
 #[derive(Default)]
-struct State {
+struct AckState {
     written: Vec<u8>,
     unacked: usize,
     max_unacked: usize,
@@ -35,18 +35,18 @@ struct State {
 /// The writing half given to the code under test; also fits a `BoxSend`.
 pub(crate) struct AckWriter {
     mode: AckMode,
-    state: Arc<Mutex<State>>,
+    state: Arc<Mutex<AckState>>,
 }
 
 /// The test's view of an `AckWriter`: what it received and the controls over acknowledgements and failures.
 #[derive(Clone)]
 pub(crate) struct AckHandle {
-    state: Arc<Mutex<State>>,
+    state: Arc<Mutex<AckState>>,
 }
 
 /// A writer and the handle to it.
 pub(crate) fn ack_writer(mode: AckMode) -> (AckWriter, AckHandle) {
-    let state = Arc::new(Mutex::new(State::default()));
+    let state = Arc::new(Mutex::new(AckState::default()));
     let writer = AckWriter {
         mode,
         state: state.clone(),
@@ -54,7 +54,7 @@ pub(crate) fn ack_writer(mode: AckMode) -> (AckWriter, AckHandle) {
     (writer, AckHandle { state })
 }
 
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+fn lock(state: &Mutex<AckState>) -> MutexGuard<'_, AckState> {
     state.lock().unwrap_or_else(|e| e.into_inner())
 }
 

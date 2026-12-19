@@ -1,4 +1,4 @@
-//! Tests for the reconciliation session: two `State`s of one replica on `tokio::io::duplex`, the handshake skipped.
+//! Tests for the reconciliation session: two `ReplicaState`s of one replica on `tokio::io::duplex`, the handshake skipped.
 
 use super::*;
 use crate::members::sync::replica::entry::seal;
@@ -18,22 +18,22 @@ fn put(n: u8, key: &[u8], value: &[u8], ts: u64) -> WireEntry {
     seal(&secret(n), &rid(), key, value, ts)
 }
 
-fn state_with(me: u8, items: Vec<WireEntry>) -> Mutex<State> {
-    let mut s = State::new(rid(), secret(me).peer_id());
+fn state_with(me: u8, items: Vec<WireEntry>) -> Mutex<ReplicaState> {
+    let mut s = ReplicaState::new(rid(), secret(me).peer_id());
     for w in items {
         s.merge(w);
     }
     Mutex::new(s)
 }
 
-fn entries_of(s: &Mutex<State>) -> Vec<WireEntry> {
+fn entries_of(s: &Mutex<ReplicaState>) -> Vec<WireEntry> {
     s.lock().unwrap().entries()
 }
 
 /// A session run: `a` dials, `b` accepts.
 async fn exchange(
-    a: &Mutex<State>,
-    b: &Mutex<State>,
+    a: &Mutex<ReplicaState>,
+    b: &Mutex<ReplicaState>,
 ) -> (NetResult<SessionTally>, NetResult<SessionTally>) {
     let (x, y) = duplex(1 << 20);
     let (xr, mut xw) = split(x);

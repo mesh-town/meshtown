@@ -35,7 +35,7 @@ pub enum OpenState {
 }
 
 type Slot = Arc<Mutex<Option<TcpListener>>>;
-type State = Arc<Mutex<OpenState>>;
+type SharedOpenState = Arc<Mutex<OpenState>>;
 type Reach = Arc<Mutex<Option<PortReach>>>;
 
 /// A running listener: a cell with the socket and the accepting task. A UDP listener has no cell: its
@@ -62,7 +62,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 struct Entry {
     opened: Opened,
-    state: State,
+    state: SharedOpenState,
     /// The result of the last dial: the refusal, or `None` after a success.
     reach: Reach,
     listener: Option<Listener>,
@@ -81,25 +81,26 @@ impl Entry {
 }
 
 /// Starts the listener of one entry; `None` when the bind failed at once (the state says why).
-type BindFn = fn(&Arc<Shared>, Opened, PeerConnPool, State, Reach) -> Option<Listener>;
+type BindFn =
+    fn(&Arc<OpenerShared>, Opened, PeerConnPool, SharedOpenState, Reach) -> Option<Listener>;
 
 #[derive(Default)]
-struct Inner {
+struct OpenerState {
     entries: Vec<Entry>,
     pools: HashMap<PeerId, PeerConnPool>,
     closed: bool,
 }
 
-struct Shared {
+struct OpenerShared {
     stack: NetStack,
     members: Members,
     handle: Handle,
     /// Where the bytes of our dials are counted (the node's registry, or a private one).
     traffic: ExitTraffic,
-    inner: Mutex<Inner>,
+    inner: Mutex<OpenerState>,
 }
 
-impl Drop for Shared {
+impl Drop for OpenerShared {
     fn drop(&mut self) {
         let _rt = self.handle.enter();
         close_inner(&mut lock(&self.inner));
@@ -108,7 +109,7 @@ impl Drop for Shared {
 
 /// Listeners of opened ports. Clones share state; when the last clone is gone, everything is closed.
 #[derive(Clone)]
-pub struct Opener(Arc<Shared>);
+pub struct Opener(Arc<OpenerShared>);
 
 impl Opener {
     /// An empty `Opener`; takes `Handle::current()`, panics outside a runtime.
@@ -118,12 +119,12 @@ impl Opener {
 
     /// Like `new`, but the bytes of the dials go into `traffic` as "through the peer".
     pub fn new_counted(stack: NetStack, members: Members, traffic: ExitTraffic) -> Opener {
-        Opener(Arc::new(Shared {
+        Opener(Arc::new(OpenerShared {
             stack,
             members,
             handle: Handle::current(),
             traffic,
-            inner: Mutex::new(Inner::default()),
+            inner: Mutex::new(OpenerState::default()),
         }))
     }
 
@@ -149,7 +150,7 @@ impl Opener {
     /// The new entry list in the order of `opened`: a still-listening entry is kept, every other one is bound.
     fn open_added(
         &self,
-        inner: &mut Inner,
+        inner: &mut OpenerState,
         opened: &[Opened],
         mut old: Vec<Entry>,
         to_bind: &[Opened],
@@ -165,13 +166,13 @@ impl Opener {
         entries
     }
 
-    fn bind_entry(&self, inner: &mut Inner, o: Opened) -> Entry {
+    fn bind_entry(&self, inner: &mut OpenerState, o: Opened) -> Entry {
         let pool = inner
             .pools
             .entry(o.node)
             .or_insert_with(|| PeerConnPool::new(PORT).with_traffic(self.0.traffic.clone()))
             .clone();
-        let state: State = Arc::new(Mutex::new(OpenState::Listening));
+        let state: SharedOpenState = Arc::new(Mutex::new(OpenState::Listening));
         let reach: Reach = Arc::new(Mutex::new(None));
         let bind: BindFn = o.proto.pick(bind_tcp_entry, udp::bind_udp_entry);
         let listener = bind(&self.0, o.clone(), pool, state.clone(), reach.clone());
@@ -228,7 +229,7 @@ fn close_entry(e: &mut Entry) {
     }
 }
 
-fn close_inner(inner: &mut Inner) {
+fn close_inner(inner: &mut OpenerState) {
     inner.closed = true;
     inner.entries.iter_mut().for_each(close_entry);
     inner.entries.clear();

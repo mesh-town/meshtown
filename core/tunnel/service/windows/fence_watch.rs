@@ -23,7 +23,7 @@ struct Fence {
     ids: Vec<u64>,
 }
 
-struct State {
+struct FenceWatchState {
     /// None once the protection is lifted.
     fence: Option<Fence>,
     hold: Hold,
@@ -32,12 +32,12 @@ struct State {
 
 /// The protection that stands, and the scanner that looks for programs of the list while it does.
 pub(in crate::tunnel::service) struct Armed {
-    state: Arc<Mutex<State>>,
+    state: Arc<Mutex<FenceWatchState>>,
     /// Dropped with the protection: the scanner sees the channel close and ends.
     _stop: mpsc::Sender<()>,
 }
 
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+fn lock(state: &Mutex<FenceWatchState>) -> MutexGuard<'_, FenceWatchState> {
     state.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -47,7 +47,7 @@ impl Armed {
         let engine = Engine::open()?;
         let ids = engine.replace(&[], &rules(hold, &own_exe, tun_address()))?;
         let fence = Some(Fence { engine, ids });
-        let state = Arc::new(Mutex::new(State {
+        let state = Arc::new(Mutex::new(FenceWatchState {
             fence,
             hold: hold.clone(),
             own_exe,
@@ -79,14 +79,14 @@ impl Drop for Armed {
     }
 }
 
-fn scan_loop(state: &Mutex<State>, ticks: &mpsc::Receiver<()>, record: &Record) {
+fn scan_loop(state: &Mutex<FenceWatchState>, ticks: &mpsc::Receiver<()>, record: &Record) {
     while let Err(RecvTimeoutError::Timeout) = ticks.recv_timeout(SCAN_EVERY) {
         scan_once(state, record);
     }
 }
 
 /// One look at the running programs: the ones the list picks and the protection has not met get a filter.
-fn scan_once(state: &Mutex<State>, record: &Record) {
+fn scan_once(state: &Mutex<FenceWatchState>, record: &Record) {
     let (hold, own_exe) = {
         let state = lock(state);
         (state.hold.clone(), state.own_exe.clone())

@@ -94,14 +94,14 @@ pub(crate) type FetchFuture = Pin<Box<dyn Future<Output = Option<String>> + Send
 type Fetcher = Arc<dyn Fn() -> FetchFuture + Send + Sync>;
 
 #[derive(Default)]
-struct State {
+struct ReleaseCacheState {
     tag: Option<String>,
     /// Start of the last attempt and whether it worked.
     last: Option<(Instant, bool)>,
     in_flight: bool,
 }
 
-impl State {
+impl ReleaseCacheState {
     fn due(&self, now: Instant) -> bool {
         match self.last {
             _ if self.in_flight => false,
@@ -117,7 +117,7 @@ impl State {
 /// The cached tag of the latest release.
 pub(crate) struct ReleaseCache {
     fetcher: Fetcher,
-    state: Arc<Mutex<State>>,
+    state: Arc<Mutex<ReleaseCacheState>>,
 }
 
 impl Default for ReleaseCache {

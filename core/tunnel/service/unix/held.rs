@@ -94,9 +94,9 @@ impl Running {
     }
 }
 
-pub(super) type State = Mutex<Option<Running>>;
+pub(super) type HeldState = Mutex<Option<Running>>;
 
-static HELD: State = Mutex::new(None);
+static HELD: HeldState = Mutex::new(None);
 
 /// Runs `f`, which may wait for a thread, without holding up the other tasks of a multi-thread runtime.
 pub(in crate::tunnel::service) fn blocking<T>(f: impl FnOnce() -> T) -> T {
@@ -118,7 +118,7 @@ pub(crate) fn stop() -> Result<()> {
     stop_with(&HELD, STOP_WAIT)
 }
 
-pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold, tun: &str) {
+pub(super) fn start_with(state: &HeldState, seams: Arc<Seams>, hold: &Hold, tun: &str) {
     let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
     if slot
         .as_ref()
@@ -133,7 +133,7 @@ pub(super) fn start_with(state: &State, seams: Arc<Seams>, hold: &Hold, tun: &st
     *slot = Some(spawn_thread(seams, hold.apps.clone(), tun.to_string()));
 }
 
-pub(super) fn stop_with(state: &State, wait: Duration) -> Result<()> {
+pub(super) fn stop_with(state: &HeldState, wait: Duration) -> Result<()> {
     let mut slot = state.lock().unwrap_or_else(|e| e.into_inner());
     stop_locked(&mut slot, wait)
 }

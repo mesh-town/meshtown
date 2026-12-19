@@ -31,7 +31,7 @@ impl Keys {
 /// Time of change, size and inode. A rewrite with the same size in the same second still changes the inode.
 type Stamp = Option<(SystemTime, u64, u64)>;
 
-struct State {
+struct KeyRingState {
     stamp: Option<Stamp>,
     keys: Arc<Keys>,
 }
@@ -48,12 +48,12 @@ fn inode(_meta: &fs::Metadata) -> u64 {
 
 pub(super) struct KeyRing {
     dir: PathBuf,
-    state: Mutex<State>,
+    state: Mutex<KeyRingState>,
 }
 
 impl KeyRing {
     pub fn new(dir: PathBuf) -> KeyRing {
-        let state = State {
+        let state = KeyRingState {
             stamp: None,
             keys: Arc::new(Keys::default()),
         };

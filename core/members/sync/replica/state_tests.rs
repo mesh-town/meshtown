@@ -15,8 +15,8 @@ fn rid() -> ReplicaId {
     ReplicaId([1; 32])
 }
 
-fn state_of(n: u8) -> State {
-    State::new(rid(), secret(n).peer_id())
+fn state_of(n: u8) -> ReplicaState {
+    ReplicaState::new(rid(), secret(n).peer_id())
 }
 
 fn put(n: u8, key: &[u8], value: &[u8], ts: u64) -> WireEntry {
@@ -181,7 +181,7 @@ mod load {
         let mut bad = put(2, b"bad", b"v", 1);
         bad.value = b"x".to_vec();
         let good = put(2, b"good", b"v", 1);
-        let (s, rejected) = State::from_entries(rid(), secret(1).peer_id(), vec![bad, good]);
+        let (s, rejected) = ReplicaState::from_entries(rid(), secret(1).peer_id(), vec![bad, good]);
         assert_eq!(rejected, 1);
         assert_eq!(s.entries().len(), 1);
         assert_eq!(s.scan(b"good").len(), 1);

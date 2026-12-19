@@ -68,19 +68,19 @@ pub(super) fn is_loud(attempt: u32) -> bool {
 /// State of one not-yet-connected id: idle (left by `found`, or by `wake_idle` after a denial is lifted), dial in
 /// progress, or waiting until a deadline.
 #[derive(Debug, Clone, Copy, Default)]
-enum State {
+enum DialState {
     #[default]
     Idle,
     Dialing,
     Waiting(Instant),
 }
 
-impl State {
+impl DialState {
     /// Wait deadline of the `Waiting` state; the other states have no deadline.
     fn due(self) -> Option<Instant> {
         match self {
-            State::Waiting(at) => Some(at),
-            State::Idle | State::Dialing => None,
+            DialState::Waiting(at) => Some(at),
+            DialState::Idle | DialState::Dialing => None,
         }
     }
 }
@@ -90,7 +90,7 @@ impl State {
 struct Peer {
     addr: Option<PeerAddr>,
     attempts: u32,
-    state: State,
+    state: DialState,
     /// When the last counter-dial (`incoming_failed`) was allowed.
     last_counter: Option<Instant>,
     /// Counter-dials allowed in the current series without a success; a series is capped by `COUNTER_BURST`
@@ -105,9 +105,9 @@ struct Peer {
 /// will be taken by the next retry; waiting with the same address — the schedule isn't disturbed.
 fn should_dial(peer: &Peer, addr: &PeerAddr) -> bool {
     match peer.state {
-        State::Idle => true,
-        State::Dialing => false,
-        State::Waiting(_) => peer.addr.as_ref() != Some(addr),
+        DialState::Idle => true,
+        DialState::Dialing => false,
+        DialState::Waiting(_) => peer.addr.as_ref() != Some(addr),
     }
 }
 
@@ -140,7 +140,7 @@ impl Redial {
 
     /// Marks that the dial has started (after a successful `Members::try_begin_dial`).
     pub(super) fn started(&mut self, id: PeerId) {
-        self.peers.entry(id).or_default().state = State::Dialing;
+        self.peers.entry(id).or_default().state = DialState::Dialing;
     }
 
     /// The member is confirmed: idle, failures to zero, the address stays (useful after a disconnect).
@@ -150,7 +150,7 @@ impl Redial {
         peer.counters = 0;
         peer.last_counter = None;
         peer.counter_dial = false;
-        peer.state = State::Idle;
+        peer.state = DialState::Idle;
     }
 
     /// A dial attempt failed: failures plus one, wait until the next deadline. Returns the number
@@ -173,7 +173,7 @@ impl Redial {
             (false, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
             (false, false) => redial_pause(attempt, rnd),
         };
-        peer.state = State::Waiting(now + pause);
+        peer.state = DialState::Waiting(now + pause);
         (attempt, pause)
     }
 
@@ -185,7 +185,7 @@ impl Redial {
         peer.attempts = 0;
         peer.counter_dial = false;
         let pause = redial_pause(1, rnd);
-        peer.state = State::Waiting(now + pause);
+        peer.state = DialState::Waiting(now + pause);
         pause
     }
 
@@ -195,7 +195,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
-        peer.state = State::Waiting(now);
+        peer.state = DialState::Waiting(now);
         Duration::ZERO
     }
 
@@ -208,7 +208,7 @@ impl Redial {
         let Some(peer) = self.peers.get_mut(&id) else {
             return false;
         };
-        let State::Waiting(at) = peer.state else {
+        let DialState::Waiting(at) = peer.state else {
             return false;
         };
         if peer.last_counter.is_some_and(|t| now >= t + REDIAL_LONG) {
@@ -219,7 +219,7 @@ impl Redial {
             return false;
         }
         peer.counters += 1;
-        peer.state = State::Waiting(now);
+        peer.state = DialState::Waiting(now);
         peer.last_counter = Some(now);
         peer.counter_dial = true;
         true
@@ -240,8 +240,8 @@ impl Redial {
     pub(super) fn wake_idle(&mut self, now: Instant, wake: impl Fn(PeerId) -> bool) -> Vec<PeerId> {
         let mut woken = Vec::new();
         for (&id, peer) in self.peers.iter_mut() {
-            if matches!(peer.state, State::Idle) && wake(id) {
-                peer.state = State::Waiting(now);
+            if matches!(peer.state, DialState::Idle) && wake(id) {
+                peer.state = DialState::Waiting(now);
                 woken.push(id);
             }
         }
@@ -272,7 +272,7 @@ impl Redial {
             }
             let attempt = peer.attempts + 1;
             let addr = peer.addr.clone().unwrap_or_else(|| PeerAddr::new(id));
-            peer.state = State::Dialing;
+            peer.state = DialState::Dialing;
             due.push((addr, attempt));
         }
         due

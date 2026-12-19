@@ -10,7 +10,7 @@ use tokio::task::AbortHandle;
 
 use super::cipher::KEY_LEN;
 use super::keyring::Keys;
-use super::server::Shared;
+use super::server::ServerShared;
 
 /// How often the key file is checked.
 pub(super) const SWEEP_EVERY: Duration = Duration::from_secs(5);
@@ -72,7 +72,7 @@ impl Drop for Entry {
 }
 
 /// Check the key file every 5 seconds. Runs until the server ends.
-pub(super) async fn watch(shared: Arc<Shared>) {
+pub(super) async fn watch(shared: Arc<ServerShared>) {
     let mut tick = tokio::time::interval(SWEEP_EVERY);
     loop {
         tick.tick().await;

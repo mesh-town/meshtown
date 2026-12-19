@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 
 use super::listen::{probe_wildcard_udp, udp_bind_text};
-use super::{lock, Listener, OpenState, Reach, Shared, State};
+use super::{lock, Listener, OpenState, OpenerShared, Reach, SharedOpenState};
 use crate::exit::PeerConnPool;
 use crate::members::membership::Members;
 use crate::node::output::say;
@@ -37,10 +37,10 @@ type SessionFuture = Pin<Box<dyn Future<Output = io::Result<UdpSession>> + Send>
 
 /// Starts the UDP listener task. The entry is `Binding` until the task reports the socket taken (`Listening`) or a bind failure.
 pub(super) fn bind_udp_entry(
-    shared: &Arc<Shared>,
+    shared: &Arc<OpenerShared>,
     o: Opened,
     pool: PeerConnPool,
-    state: State,
+    state: SharedOpenState,
     reach: Reach,
 ) -> Option<Listener> {
     let label = format!("{} {}/udp", shared.members.peer_label(o.node), o.port);
@@ -68,7 +68,7 @@ pub(super) fn bind_udp_entry(
 }
 
 /// Opens the socket and holds it until the task is aborted; a final failure goes to the state.
-async fn hold_listener<F>(local: u16, label: String, state: State, connect: F)
+async fn hold_listener<F>(local: u16, label: String, state: SharedOpenState, connect: F)
 where
     F: Fn() -> SessionFuture + Clone + Send + Sync + 'static,
 {

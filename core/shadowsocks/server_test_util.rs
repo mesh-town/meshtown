@@ -9,7 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, watch};
 
-use super::server::{start, Clock, Shared};
+use super::server::{start, Clock, ServerShared};
 use super::test_util::{build_request, domain};
 use super::*;
 use crate::config::config_file::{IfaceFilter, ListenAccess};
@@ -134,7 +134,7 @@ async fn read_target(s: &mut TcpStream) -> (String, u16) {
 
 pub struct Running {
     pub addr: SocketAddr,
-    pub shared: Arc<Shared>,
+    pub shared: Arc<ServerShared>,
 }
 
 /// Start a server on `127.0.0.1:0`; the clock is fixed.

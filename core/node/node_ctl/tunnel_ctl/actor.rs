@@ -10,13 +10,13 @@ use super::ctl::TunnelCtl;
 use super::links::{HelperLink, Rebind, Route};
 use super::status::TunnelStatus;
 use super::upkeep::WATCH_PERIOD;
-use super::wishes::Shared;
+use super::wishes::TunnelCtlShared;
 use crate::tunnel::elevate::Elevate;
 
 /// What the actor is asked to do.
 pub(crate) enum Cmd {
     /// The setting `tunnel.enabled`: `true` turns the tunnel on, `false` turns it off.
-    /// The payload is what the stub records; the actor acts on the newest wish (`Shared`), not this one.
+    /// The payload is what the stub records; the actor acts on the newest wish (`TunnelCtlShared`), not this one.
     Wish(#[cfg_attr(not(test), allow(dead_code))] bool),
     /// Undo what a dead helper left behind; the answer is the outcome.
     /// The proxy was applied: on or off, and the port it listens on.
@@ -35,7 +35,7 @@ pub(crate) struct TunnelHandle {
     cmds: mpsc::UnboundedSender<Cmd>,
     status: watch::Receiver<TunnelStatus>,
     /// Written before a command is queued, so a waiting transition sees it at once.
-    shared: Arc<Shared>,
+    shared: Arc<TunnelCtlShared>,
     /// The `tunnel.apps` list at the moment of each `wish`, taken on the caller's thread before the command is sent.
     #[cfg(test)]
     wish_snapshots: Arc<std::sync::Mutex<Vec<Vec<String>>>>,
@@ -55,7 +55,7 @@ impl TunnelHandle {
         }
     }
 
-    fn sharing(mut self, shared: Arc<Shared>) -> Self {
+    fn sharing(mut self, shared: Arc<TunnelCtlShared>) -> Self {
         self.shared = shared;
         self
     }

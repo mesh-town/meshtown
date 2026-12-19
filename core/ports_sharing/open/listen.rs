@@ -10,7 +10,7 @@ use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinSet;
 
-use super::{lock, Listener, OpenState, Reach, Shared, Slot, State};
+use super::{lock, Listener, OpenState, OpenerShared, Reach, SharedOpenState, Slot};
 use crate::exit::PeerConnPool;
 use crate::node::output::say;
 use crate::ports_sharing::dial::forward_to_peer_port;
@@ -18,10 +18,10 @@ use crate::ports_sharing::types::Opened;
 
 /// Binds the TCP listener of one entry; on a failure the state says why and there is no listener.
 pub(super) fn bind_tcp_entry(
-    shared: &Arc<Shared>,
+    shared: &Arc<OpenerShared>,
     o: Opened,
     pool: PeerConnPool,
-    state: State,
+    state: SharedOpenState,
     reach: Reach,
 ) -> Option<Listener> {
     match bind_loopback(o.local) {
@@ -39,7 +39,7 @@ pub(super) fn bind_tcp_entry(
 
 /// The handler of an accepted connection: forwards it and keeps the dial result in `reach`.
 fn forward_handler(
-    shared: &Shared,
+    shared: &OpenerShared,
     pool: PeerConnPool,
     target: Opened,
     reach: Reach,

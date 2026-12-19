@@ -117,7 +117,7 @@ fn runs_until_stop() {
     let seen = Arc::new(Seen::default());
     let seams = seams("runs", &seen, 0, false, false);
     let file = seams.dns_file.clone();
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     let (addr, list) = seen.runs.lock().unwrap()[0].clone();
@@ -134,7 +134,7 @@ fn runs_until_stop() {
 #[test]
 fn waits_for_route() {
     let seen = Arc::new(Seen::default());
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         seams("route", &seen, 2, false, false),
@@ -164,7 +164,7 @@ fn dead_thread_restarts_on_same_apps() {
             Ok(())
         })
     });
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, stubs.clone(), &hold(&["a.exe"]), "utun10");
     wait_for("the thread died", || {
         state.lock().unwrap().as_ref().is_some_and(|r| !r.alive())
@@ -177,7 +177,7 @@ fn dead_thread_restarts_on_same_apps() {
 #[test]
 fn restarts_after_tunnel_error() {
     let seen = Arc::new(Seen::default());
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         seams("error", &seen, 0, true, false),
@@ -194,7 +194,7 @@ fn restarts_after_tunnel_error() {
 fn same_apps_once_new_apps_restart() {
     let seen = Arc::new(Seen::default());
     let seams = seams("apps", &seen, 0, false, false);
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams.clone(), &hold(&["a.exe"]), "utun10");
     wait_for("the first run", || run_count(&seen) == 1);
     start_with(&state, seams.clone(), &hold(&["a.exe"]), "utun10");
@@ -209,7 +209,7 @@ fn same_apps_once_new_apps_restart() {
 
 #[test]
 fn stop_when_idle_is_ok() {
-    assert!(stop_with(&State::default(), SHORT).is_ok());
+    assert!(stop_with(&HeldState::default(), SHORT).is_ok());
 }
 
 /// The stubs with their own pause and wait of `stop`.
@@ -233,7 +233,7 @@ fn stop_times_out() {
     let seen = Arc::new(Seen::default());
     let wait = Duration::from_millis(100);
     let seams = seams_timed("deaf", &seen, (0, false, true), SHORT, wait);
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams.clone(), &hold(&["a"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     // when/then: stop gives up
@@ -270,7 +270,7 @@ fn start_after_a_slow_stop_replaces_the_cancelled_tunnel() {
             Ok(())
         })
     });
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams.clone(), &hold(&["a"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     // when: stop gives up, then the tunnel is let go from another thread
@@ -291,7 +291,7 @@ fn pauses_between_attempts() {
     // given: no network at all, a pause of 200 ms
     let seen = Arc::new(Seen::default());
     let ms = Duration::from_millis;
-    let state = State::default();
+    let state = HeldState::default();
     let seams = seams_timed(
         "nonet",
         &seen,
@@ -306,7 +306,7 @@ fn pauses_between_attempts() {
     stop_with(&state, ms(5000)).unwrap();
     // given: a first run that fails, a pause of 500 ms
     let seen = Arc::new(Seen::default());
-    let state = State::default();
+    let state = HeldState::default();
     let seams = seams_timed("again", &seen, (0, true, false), ms(500), ms(5000));
     start_with(&state, seams, &hold(&[]), "utun10");
     wait_for("the first run", || run_count(&seen) == 1);
@@ -335,7 +335,7 @@ fn scripted(name: &str, seen: &Arc<Seen>, script: Vec<Look>) -> Arc<Seams> {
 fn restarts_on_network_change() {
     let seen = Arc::new(Seen::default());
     let (a, b) = (Look::Net(net_of("en0")), Look::Net(net_of("en1")));
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("change", &seen, vec![a.clone(), a, b]),
@@ -351,7 +351,7 @@ fn restarts_on_network_change() {
 #[test]
 fn same_network_keeps_tunnel() {
     let seen = Arc::new(Seen::default());
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("same", &seen, vec![Look::Net(net_of("en0"))]),
@@ -369,7 +369,7 @@ fn network_lost_then_back() {
     let seen = Arc::new(Seen::default());
     let a = Look::Net(net_of("en0"));
     let script = vec![a.clone(), a.clone(), Look::Down, Look::Down, a];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("lost", &seen, script),
@@ -386,7 +386,7 @@ fn a_silent_net_keeps_the_running_tunnel() {
     let seen = Arc::new(Seen::default());
     let a = Look::Net(net_of("en0"));
     let script = vec![a.clone(), Look::Silent, Look::Silent, a];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("silent-keeps", &seen, script),
@@ -405,7 +405,7 @@ fn a_silent_net_then_a_changed_net_rebuilds() {
     let seen = Arc::new(Seen::default());
     let (a, b) = (Look::Net(net_of("en0")), Look::Net(net_of("en1")));
     let script = vec![a.clone(), a, Look::Silent, b];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("silent-change", &seen, script),
@@ -421,7 +421,7 @@ fn a_silent_net_then_a_changed_net_rebuilds() {
 fn a_silent_net_before_start_waits_like_no_net() {
     let seen = Arc::new(Seen::default());
     let script = vec![Look::Silent, Look::Silent, Look::Net(net_of("en0"))];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("silent-first", &seen, script),
@@ -438,7 +438,7 @@ fn a_silent_net_before_start_waits_like_no_net() {
 fn utun_primary_is_not_a_change() {
     let seen = Arc::new(Seen::default());
     let script = vec![Look::Net(net_of("en0")), Look::Net(net_of(SYSTEM_TUN))];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("utun", &seen, script),
@@ -463,7 +463,7 @@ fn utun_primary_before_start_waits() {
         Look::Net(utun),
         Look::Net(net_of("en0")),
     ];
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         scripted("utun-first", &seen, script),
@@ -501,7 +501,7 @@ fn network_change_waits_for_the_old_tunnel() {
             Ok(())
         })
     });
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, stubs, &hold(&["a"]), "utun10");
     wait_for("the second run", || run_count(&seen) == 2);
     assert_eq!(*log.lock().unwrap(), ["up en0", "down en0", "up en0"]);
@@ -529,7 +529,7 @@ fn held_adopts_stale_dns_file() {
         Ok(())
     });
     let (file, started) = (seams.dns_file.clone(), seams.started);
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     assert!(started.load(Ordering::SeqCst));
@@ -542,7 +542,7 @@ fn held_adopts_stale_dns_file() {
 #[test]
 fn held_tunnel_gets_the_name() {
     let seen = Arc::new(Seen::default());
-    let state = State::default();
+    let state = HeldState::default();
     start_with(
         &state,
         seams("name", &seen, 0, false, false),
@@ -565,7 +565,7 @@ fn held_end_puts_dns_back() {
     let seen = Arc::new(Seen::default());
     let seams = seams("end-put", &seen, 0, false, false);
     let file = seams.dns_file.clone();
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -578,7 +578,7 @@ fn held_marks_its_device_while_it_runs() {
     let seen = Arc::new(Seen::default());
     let seams = seams("mark", &seen, 0, false, false);
     let file = seams.tun_file.clone();
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun12");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "utun12");
@@ -595,7 +595,7 @@ fn failed_tunnel_clears_the_mark() {
     own.pause = Duration::from_secs(3600);
     let file = seams.tun_file.clone();
     std::fs::write(&file, "utun9").unwrap();
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun12");
     wait_for("the mark is cleared", || !file.exists());
     stop_with(&state, Duration::from_secs(5)).unwrap();
@@ -646,7 +646,7 @@ fn dns_file_goes_when_now_is_settled() {
     own.backup = Box::new(|| DnsBackup::ResolvConf("nameserver 192.0.2.9\n".to_string()));
     own.now = Box::new(|saved| saved.clone());
     let file = seams.dns_file.clone();
-    let state = State::default();
+    let state = HeldState::default();
     start_with(&state, seams, &hold(&["a.exe"]), "utun10");
     wait_for("the tunnel runs", || run_count(&seen) == 1);
     // when: the loop stops and `now` calls the system settled

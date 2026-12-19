@@ -5,7 +5,7 @@ use super::entry::{seal, MAX_KEY_BYTES};
 use super::host::Wiring;
 use super::replica_sync::NetState;
 use super::saver::Saver;
-use super::state::State;
+use super::state::ReplicaState;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net::replica::{
@@ -24,7 +24,7 @@ pub struct MeshReplica {
     pub(super) name: &'static str,
     pub(super) id: ReplicaId,
     secret: NodeSecret,
-    pub(super) state: Arc<Mutex<State>>,
+    pub(super) state: Arc<Mutex<ReplicaState>>,
     pub(super) saver: Saver,
     pub(super) events: broadcast::Sender<ReplicaEvent>,
     pub(super) wiring: Arc<Wiring>,
@@ -37,7 +37,7 @@ impl MeshReplica {
     pub(super) fn new(
         name: &'static str,
         secret: NodeSecret,
-        state: State,
+        state: ReplicaState,
         saver: Saver,
         wiring: Arc<Wiring>,
     ) -> Arc<MeshReplica> {
@@ -54,7 +54,7 @@ impl MeshReplica {
         })
     }
 
-    pub(super) fn lock(&self) -> MutexGuard<'_, State> {
+    pub(super) fn lock(&self) -> MutexGuard<'_, ReplicaState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 

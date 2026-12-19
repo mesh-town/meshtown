@@ -6,7 +6,7 @@ use std::time::Duration;
 use super::*;
 
 #[derive(Default)]
-struct Shared {
+struct FakeProcState {
     spawns: usize,
     lines: Vec<String>,
     stdin_closed: bool,
@@ -15,7 +15,7 @@ struct Shared {
     exit_at_start: Option<i32>,
 }
 
-struct FakeProc(Arc<Mutex<Shared>>);
+struct FakeProc(Arc<Mutex<FakeProcState>>);
 
 impl WindowProc for FakeProc {
     fn try_wait(&mut self) -> io::Result<Option<i32>> {
@@ -31,7 +31,7 @@ impl WindowProc for FakeProc {
 }
 
 struct FakeLauncher {
-    shared: Arc<Mutex<Shared>>,
+    shared: Arc<Mutex<FakeProcState>>,
     has_program: bool,
     fails: bool,
 }
@@ -53,8 +53,8 @@ impl WindowLauncher for FakeLauncher {
     }
 }
 
-fn host(has_program: bool, fails: bool) -> (WindowHost, Arc<Mutex<Shared>>) {
-    let shared: Arc<Mutex<Shared>> = Arc::default();
+fn host(has_program: bool, fails: bool) -> (WindowHost, Arc<Mutex<FakeProcState>>) {
+    let shared: Arc<Mutex<FakeProcState>> = Arc::default();
     let launcher = FakeLauncher {
         shared: shared.clone(),
         has_program,
@@ -127,7 +127,7 @@ fn early_exit_opens_browser_now() {
     let (host, shared) = host(true, false);
     shared.lock().unwrap().exit_at_start = Some(127);
     assert!(!host.open("http://127.0.0.1:1/"));
-    assert!(matches!(*host.state.lock().unwrap(), State::Off));
+    assert!(matches!(*host.state.lock().unwrap(), WindowHostState::Off));
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn reap_marks_ended_window_off() {
     assert!(host.open("http://127.0.0.1:1/"));
     shared.lock().unwrap().exit = Some(0);
     host.reap();
-    assert!(matches!(*host.state.lock().unwrap(), State::Idle));
+    assert!(matches!(*host.state.lock().unwrap(), WindowHostState::Idle));
     assert!(host.open("http://127.0.0.1:1/"));
     assert_eq!(shared.lock().unwrap().spawns, 2);
 }
@@ -166,7 +166,7 @@ fn reap_switches_broken_window_off() {
     assert!(host.open("http://127.0.0.1:1/"));
     shared.lock().unwrap().exit = Some(3);
     host.reap();
-    assert!(matches!(*host.state.lock().unwrap(), State::Off));
+    assert!(matches!(*host.state.lock().unwrap(), WindowHostState::Off));
 }
 
 #[test]
@@ -174,7 +174,10 @@ fn reap_keeps_live_window() {
     let (host, shared) = host(true, false);
     assert!(host.open("http://127.0.0.1:1/a"));
     host.reap();
-    assert!(matches!(*host.state.lock().unwrap(), State::Running(_)));
+    assert!(matches!(
+        *host.state.lock().unwrap(),
+        WindowHostState::Running(_)
+    ));
     assert!(host.open("http://127.0.0.1:1/b"));
     assert_eq!(shared.lock().unwrap().spawns, 1);
 }

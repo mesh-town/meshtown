@@ -39,7 +39,7 @@ pub(super) trait WindowLauncher: Send + Sync {
     fn spawn(&self, first_line: &str) -> io::Result<Option<Box<dyn WindowProc>>>;
 }
 
-enum State {
+enum WindowHostState {
     /// No window yet, or the last one has exited.
     Idle,
     Running(Box<dyn WindowProc>),
@@ -49,7 +49,7 @@ enum State {
 
 pub(super) struct WindowHost {
     launcher: Box<dyn WindowLauncher>,
-    state: Mutex<State>,
+    state: Mutex<WindowHostState>,
     grace: Duration,
 }
 
@@ -61,7 +61,7 @@ impl WindowHost {
     pub(super) fn with_grace(launcher: Box<dyn WindowLauncher>, grace: Duration) -> Self {
         WindowHost {
             launcher,
-            state: Mutex::new(State::Idle),
+            state: Mutex::new(WindowHostState::Idle),
             grace,
         }
     }
@@ -73,36 +73,36 @@ impl WindowHost {
         }
         let line = format!("open {url}");
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if matches!(*state, State::Off) {
+        if matches!(*state, WindowHostState::Off) {
             return false;
         }
-        if let State::Running(proc) = &mut *state {
+        if let WindowHostState::Running(proc) = &mut *state {
             match ask_live(proc.as_mut(), &line) {
                 Live::Served => return true,
-                Live::Broken => *state = State::Off,
-                Live::Gone => *state = State::Idle,
+                Live::Broken => *state = WindowHostState::Off,
+                Live::Gone => *state = WindowHostState::Idle,
             }
         }
-        if matches!(*state, State::Off) {
+        if matches!(*state, WindowHostState::Off) {
             return false;
         }
         *state = self.start(&line);
-        matches!(*state, State::Running(_))
+        matches!(*state, WindowHostState::Running(_))
     }
 
-    fn start(&self, line: &str) -> State {
+    fn start(&self, line: &str) -> WindowHostState {
         match self.launcher.spawn(line) {
             Ok(Some(mut proc)) => match wait_early_exit(proc.as_mut(), self.grace) {
                 Some(code) => {
                     super::log_tray(&format!("window exited at start with code {code}"));
-                    State::Off
+                    WindowHostState::Off
                 }
-                None => State::Running(proc),
+                None => WindowHostState::Running(proc),
             },
-            Ok(None) => State::Off,
+            Ok(None) => WindowHostState::Off,
             Err(e) => {
                 super::log_tray(&format!("window did not start: {e}"));
-                State::Off
+                WindowHostState::Off
             }
         }
     }
@@ -111,23 +111,23 @@ impl WindowHost {
     /// A window that cannot work here switches the host off; any other ended window leaves it idle.
     pub(super) fn reap(&self) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let State::Running(proc) = &mut *state else {
+        let WindowHostState::Running(proc) = &mut *state else {
             return;
         };
         match proc.try_wait() {
             Ok(None) => {}
-            Ok(Some(EXIT_NO_WEBVIEW | EXIT_NO_LOADER)) | Err(_) => *state = State::Off,
-            Ok(Some(_)) => *state = State::Idle,
+            Ok(Some(EXIT_NO_WEBVIEW | EXIT_NO_LOADER)) | Err(_) => *state = WindowHostState::Off,
+            Ok(Some(_)) => *state = WindowHostState::Idle,
         }
     }
 
     /// The tray quits: closes the stdin of the window, which then closes itself.
     pub(super) fn close(&self) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if let State::Running(proc) = &mut *state {
+        if let WindowHostState::Running(proc) = &mut *state {
             proc.close_stdin();
         }
-        *state = State::Off;
+        *state = WindowHostState::Off;
     }
 }
 

@@ -42,13 +42,13 @@ impl RelayStats {
 }
 
 /// State both pumps touch. Locks are held for one assignment, never across an await.
-pub(super) struct Shared {
+pub(super) struct RelayShared {
     stats: Mutex<RelayStats>,
     last_activity: Mutex<Instant>,
     client: Mutex<Option<SocketAddr>>,
 }
 
-impl Shared {
+impl RelayShared {
     pub fn new() -> Self {
         Self {
             stats: Mutex::default(),

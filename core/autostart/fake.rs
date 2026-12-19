@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use super::backend::{AutostartBackend, EntryState};
 
-struct Inner {
+struct FakeAutostartState {
     state: Result<EntryState, String>,
     enable: Result<(), String>,
     disable: Result<(), String>,
@@ -14,7 +14,7 @@ struct Inner {
 /// Backend that answers from preset results and records which methods were called.
 /// A successful `enable` moves the state to `Current`, a successful `disable` to `Absent`.
 pub(crate) struct FakeAutostart {
-    inner: Mutex<Inner>,
+    inner: Mutex<FakeAutostartState>,
 }
 
 /// A fake in `state`, where `enable` and `disable` succeed.
@@ -28,7 +28,7 @@ pub(crate) fn leaked_with(
     enable: Result<(), String>,
     disable: Result<(), String>,
 ) -> &'static FakeAutostart {
-    let inner = Inner {
+    let inner = FakeAutostartState {
         state,
         enable,
         disable,

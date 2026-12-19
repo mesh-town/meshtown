@@ -32,13 +32,13 @@ fn unix_micros() -> u64 {
 }
 
 #[derive(Default)]
-struct ReplicaState {
+struct MemReplicaState {
     entries: BTreeMap<Key, ReplicaEntry>,
     syncing: bool,
     neighbors: Vec<(PeerId, Weak<MemReplica>)>,
 }
 
-impl ReplicaState {
+impl MemReplicaState {
     /// Merge: the entry with the larger time stays, on a tie the previous one.
     fn merge(&mut self, e: ReplicaEntry) -> bool {
         let key = (e.author, e.key.clone());
@@ -71,7 +71,7 @@ pub struct MemReplica {
     me: PeerId,
     hub: Weak<MemSyncNet>,
     this: Weak<MemReplica>,
-    state: Mutex<ReplicaState>,
+    state: Mutex<MemReplicaState>,
     tx: broadcast::Sender<ReplicaEvent>,
 }
 
@@ -93,7 +93,7 @@ impl MemReplica {
         })
     }
 
-    fn lock(&self) -> MutexGuard<'_, ReplicaState> {
+    fn lock(&self) -> MutexGuard<'_, MemReplicaState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 

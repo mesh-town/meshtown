@@ -60,7 +60,7 @@ pub struct PeerTotals {
 type Samples = HashMap<(PeerId, Direction), VecDeque<(Instant, u64)>>;
 
 #[derive(Default)]
-struct State {
+struct ExitTrafficState {
     samples: Samples,
     days: Days,
     path: Option<PathBuf>,
@@ -81,7 +81,7 @@ pub(super) fn slot<'a>(
 
 /// Registry of exit traffic samples; clones share one state.
 #[derive(Clone, Default)]
-pub struct ExitTraffic(Arc<Mutex<State>>);
+pub struct ExitTraffic(Arc<Mutex<ExitTrafficState>>);
 
 fn total_bytes(conn: &dyn PeerConn) -> u64 {
     let link = conn.link();
@@ -95,10 +95,10 @@ impl ExitTraffic {
             .as_deref()
             .map(|p| traffic_store::load(p, day_of(unix_now())))
             .unwrap_or_default();
-        let state = State {
+        let state = ExitTrafficState {
             days,
             path,
-            ..State::default()
+            ..ExitTrafficState::default()
         };
         ExitTraffic(Arc::new(Mutex::new(state)))
     }

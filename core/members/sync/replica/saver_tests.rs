@@ -5,11 +5,11 @@ fn rid() -> ReplicaId {
     ReplicaId([1; 32])
 }
 
-fn saver_in(root: &std::path::Path) -> (Saver, Arc<Mutex<State>>) {
+fn saver_in(root: &std::path::Path) -> (Saver, Arc<Mutex<ReplicaState>>) {
     let path = root.join("slot").join("replica").join("net-x.bin");
     let policy = BakPolicy::FirstSave { main_ok: false };
     let me = NodeSecret::from_bytes(&[2; 32]).peer_id();
-    let state = Arc::new(Mutex::new(State::new(rid(), me)));
+    let state = Arc::new(Mutex::new(ReplicaState::new(rid(), me)));
     (Saver::new(Some(path), rid(), None, policy), state)
 }
 
