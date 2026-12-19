@@ -113,7 +113,7 @@ mod invite_already_used_by_another_node {
     async fn is_refused_with_the_used_text() {
         // given
         let (rig, head) = used_invite().await;
-        let second = newcomer();
+        let second = newcomer_with(6, Ok(()));
 
         // when
         second.join(&head, &rig);
@@ -127,7 +127,7 @@ mod invite_already_used_by_another_node {
     async fn key_is_not_saved_and_the_node_stays_without_network() {
         // given
         let (rig, head) = used_invite().await;
-        let second = newcomer();
+        let second = newcomer_with(6, Ok(()));
 
         // when
         second.join(&head, &rig);
@@ -145,7 +145,7 @@ mod invite_already_used_by_another_node {
     async fn refusal_stays_in_view_until_the_next_action() {
         // given
         let (rig, head) = used_invite().await;
-        let second = newcomer();
+        let second = newcomer_with(6, Ok(()));
         second.join(&head, &rig);
         let refused = second.wait_refused().await;
 
@@ -297,11 +297,16 @@ fn newcomer_with_broken_save() -> Newcomer {
 }
 
 fn newcomer_saving(save_result: Result<(), String>) -> Newcomer {
+    newcomer_with(5, save_result)
+}
+
+/// A node that joins with a permanent key of the given seed.
+fn newcomer_with(seed: u8, save_result: Result<(), String>) -> Newcomer {
     let settings = Settings::default();
     let ctl = NodeCtl::new_without_network(&settings);
     ctl.set_test_net(Some(meshtown_core::transport::net::mem::process_net()));
     ctl.set_owner_secret(meshtown_core::transport::net::NodeSecret::from_bytes(
-        &[5; 32],
+        &[seed; 32],
     ));
     Newcomer {
         ctl,
