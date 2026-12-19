@@ -100,7 +100,7 @@ async fn live_bootstrap_alone_reaches_the_roster_quickly() {
 }
 
 #[tokio::test]
-async fn a_dead_first_bootstrap_address_delays_the_roster_by_at_most_60_s() {
-    let took = join_time(0x58, Some(DEAD), Duration::from_secs(60)).await;
+async fn a_dead_first_bootstrap_address_delays_the_roster_by_at_most_20_s() {
+    let took = join_time(0x58, Some(DEAD), Duration::from_secs(20)).await;
     eprintln!("dead first: {took:?}");
 }

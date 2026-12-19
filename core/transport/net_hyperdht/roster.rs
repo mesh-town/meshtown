@@ -30,7 +30,8 @@ pub(super) async fn read(
     }
 }
 
-/// One publish round: read, merge our own key, seal, write. Returns the written roster.
+/// One publish round with a fixed clock: read, merge our own key, seal, write. Returns the written roster.
+#[cfg(test)]
 pub(super) async fn publish_round(
     store: &dyn RecordStore,
     keys: &RosterKeys,
@@ -38,7 +39,19 @@ pub(super) async fn publish_round(
     now_unix: u64,
     now_ms: u64,
 ) -> NetResult<Roster> {
+    publish_round_at(store, keys, me, || (now_unix, now_ms)).await
+}
+
+/// One publish round: read, merge our own key, seal, write. The clock (unix seconds, milliseconds) is read after the read of the record: a slow
+/// read must not give the write a `seq` that other members have passed in the meantime.
+pub(super) async fn publish_round_at(
+    store: &dyn RecordStore,
+    keys: &RosterKeys,
+    me: PeerId,
+    clock: impl FnOnce() -> (u64, u64),
+) -> NetResult<Roster> {
     let prev = read(store, keys).await?;
+    let (now_unix, now_ms) = clock();
     let seq = next_seq(prev.as_ref().map(|p| p.1), now_ms);
     let merged = merge_keys(prev.map(|p| p.0), *me.as_bytes(), now_unix);
     let mut nonce = [0u8; 12];

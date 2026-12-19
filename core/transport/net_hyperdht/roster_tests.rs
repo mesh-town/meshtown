@@ -3,7 +3,9 @@
 use super::*;
 use crate::members::network_key::NetworkKey;
 use crate::transport::net::contract::pid;
+use crate::transport::net::BoxFuture;
 use crate::transport::net_hyperdht::mem::MemRecords;
+use crate::transport::net_hyperdht::store::{Record, RecordKey};
 use crate::transport::net_mainline::record::{merge_keys, seal, Roster, RosterEntry};
 
 const NOW: u64 = 1_760_000_000;
@@ -119,4 +121,36 @@ async fn store_error_is_returned() {
     store.fail_next(1);
     let got = publish_round(&store, &keys(), pid(1), NOW, MS).await;
     assert!(got.is_err());
+}
+
+/// A store whose read takes "time": after it, the shared clock is far ahead.
+struct SlowRead {
+    inner: MemRecords,
+    clock: std::sync::Arc<std::sync::Mutex<u64>>,
+}
+
+impl RecordStore for SlowRead {
+    fn get(&self, key: &RecordKey) -> BoxFuture<'_, NetResult<Option<Record>>> {
+        *self.clock.lock().expect("clock") = MS + 10_000;
+        self.inner.get(key)
+    }
+
+    fn put(&self, key: &RecordKey, value: Vec<u8>, seq: u64) -> BoxFuture<'_, NetResult<()>> {
+        self.inner.put(key, value, seq)
+    }
+}
+
+#[tokio::test]
+async fn publish_round_takes_the_clock_after_the_read() {
+    let clock = std::sync::Arc::new(std::sync::Mutex::new(MS));
+    let store = SlowRead {
+        inner: MemRecords::new(),
+        clock: clock.clone(),
+    };
+    let now = || (NOW, *clock.lock().expect("clock"));
+    publish_round_at(&store, &keys(), pid(1), now)
+        .await
+        .expect("round");
+    let (_, seq) = read(&store, &keys()).await.expect("read").expect("record");
+    assert_eq!(seq, MS + 10_000);
 }
