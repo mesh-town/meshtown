@@ -12,7 +12,7 @@ use crate::proxy::front::NetDirectory;
 use crate::proxy::mesh::host::MeshHost;
 use crate::proxy::socks5::{encode_udp_reply, parse_udp_datagram, Target, UdpHeaderError};
 
-use super::stats::{RelayStats, Shared};
+use super::stats::{RelayShared, RelayStats};
 use super::upstream::{Closed, Delivery, UpstreamRx, UpstreamTx};
 
 /// The UDP datagram buffer: the largest datagram there can be.
@@ -34,7 +34,7 @@ pub(crate) async fn relay(
     limits: RelayLimits,
     nets: NetDirectory,
 ) -> RelayStats {
-    let shared = Shared::new();
+    let shared = RelayShared::new();
     tokio::select! {
         () = pump_up(&udp, client_ip, &shared, &nets, tx) => {}
         () = pump_down(&udp, &shared, rx) => {}
@@ -49,7 +49,7 @@ pub(crate) async fn relay(
 async fn pump_up(
     udp: &UdpSocket,
     client_ip: IpAddr,
-    shared: &Shared,
+    shared: &RelayShared,
     nets: &NetDirectory,
     mut tx: impl UpstreamTx,
 ) {
@@ -95,14 +95,14 @@ fn is_tcp_only(target: &Target, nets: &NetDirectory) -> bool {
 }
 
 /// Whether the datagram comes from the client: its IP, and once a port is pinned, that port.
-fn from_client(source: SocketAddr, client_ip: IpAddr, shared: &Shared) -> bool {
+fn from_client(source: SocketAddr, client_ip: IpAddr, shared: &RelayShared) -> bool {
     let pinned = shared
         .client()
         .is_none_or(|pinned| pinned.port() == source.port());
     pinned && source.ip().to_canonical() == client_ip.to_canonical()
 }
 
-fn record(shared: &Shared, delivery: Delivery, len: u64) {
+fn record(shared: &RelayShared, delivery: Delivery, len: u64) {
     match delivery {
         Delivery::Sent => shared.count(|s| s.up_bytes += len),
         Delivery::Oversize => shared.count(|s| s.oversize += 1),
@@ -112,7 +112,7 @@ fn record(shared: &Shared, delivery: Delivery, len: u64) {
 
 /// Upstream to client socket. A reply before the first client datagram has nowhere to go and is dropped;
 /// a failed send is a skipped datagram, not the end.
-async fn pump_down(udp: &UdpSocket, shared: &Shared, mut rx: impl UpstreamRx) {
+async fn pump_down(udp: &UdpSocket, shared: &RelayShared, mut rx: impl UpstreamRx) {
     while let Some((from, data)) = rx.recv().await {
         let Some(client) = shared.client() else {
             continue;
@@ -135,7 +135,7 @@ async fn control_closed(mut control: TcpStream) {
 }
 
 /// Completes after `limit` without a datagram in either direction.
-async fn idle(shared: &Shared, limit: Duration) {
+async fn idle(shared: &RelayShared, limit: Duration) {
     loop {
         let deadline = shared.last_activity() + limit;
         tokio::time::sleep_until(deadline.into()).await;

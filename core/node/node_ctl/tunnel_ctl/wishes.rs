@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use tokio::sync::watch;
 
-pub(crate) struct Shared {
+pub(crate) struct TunnelCtlShared {
     /// The last `tunnel.enabled` wish; `true` until someone says otherwise.
     wish: watch::Sender<bool>,
     /// The last proxy state told (on or off, and the port), and how many were told.
@@ -27,7 +27,7 @@ pub(crate) struct Shared {
     hold_error: Mutex<Option<String>>,
 }
 
-impl Default for Shared {
+impl Default for TunnelCtlShared {
     fn default() -> Self {
         Self {
             wish: watch::channel(true).0,
@@ -43,7 +43,7 @@ impl Default for Shared {
     }
 }
 
-impl Shared {
+impl TunnelCtlShared {
     pub(super) fn set_wish(&self, on: bool) {
         self.sent.fetch_add(1, Ordering::SeqCst);
         self.wish.send_replace(on);

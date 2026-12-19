@@ -35,7 +35,7 @@ pub(crate) enum HostCall {
     ClaimProxy(NetSlotId),
 }
 
-struct State {
+struct FakeHostState {
     calls: Vec<HostCall>,
     add: Result<AddedSlot, HostError>,
     retire: Result<(), HostError>,
@@ -51,14 +51,14 @@ struct State {
 /// A host over fixed slots with settable answers.
 pub(crate) struct FakeHost {
     slots: Vec<SlotHandle>,
-    state: Mutex<State>,
+    state: Mutex<FakeHostState>,
 }
 
 impl FakeHost {
     pub(crate) fn new(slots: Vec<SlotHandle>) -> Arc<FakeHost> {
         Arc::new(FakeHost {
             slots,
-            state: Mutex::new(State {
+            state: Mutex::new(FakeHostState {
                 calls: Vec::new(),
                 add: Err(HostError::TooManyNets),
                 retire: Ok(()),
@@ -73,7 +73,7 @@ impl FakeHost {
         })
     }
 
-    fn state(&self) -> std::sync::MutexGuard<'_, State> {
+    fn state(&self) -> std::sync::MutexGuard<'_, FakeHostState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 

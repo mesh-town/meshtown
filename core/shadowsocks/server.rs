@@ -28,7 +28,7 @@ pub(super) type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
 const MAX_HANDSHAKES: usize = 64;
 
 /// State shared by all connections of one server.
-pub(super) struct Shared {
+pub(super) struct ServerShared {
     pub keys: KeyRing,
     pub salts: Mutex<SaltCache>,
     pub throttle: Throttle,
@@ -38,7 +38,7 @@ pub(super) struct Shared {
     pub slots: Arc<Semaphore>,
 }
 
-impl Shared {
+impl ServerShared {
     /// Read the key file and close the connections of removed keys.
     pub fn sweep(&self) {
         let keys = self.keys.current(&self.throttle);
@@ -70,10 +70,10 @@ pub(super) fn start(
     face: watch::Receiver<ProxyFace>,
     clock: Clock,
     max_handshakes: usize,
-) -> Result<(JoinHandle<()>, Arc<Shared>)> {
+) -> Result<(JoinHandle<()>, Arc<ServerShared>)> {
     listener.set_nonblocking(true)?;
     let listener = TcpListener::from_std(listener)?;
-    let shared = Arc::new(Shared {
+    let shared = Arc::new(ServerShared {
         keys: KeyRing::new(keys_dir),
         salts: Mutex::new(SaltCache::new()),
         throttle: Throttle::default(),
@@ -91,14 +91,14 @@ pub(super) fn start(
     Ok((task, shared))
 }
 
-async fn run(listener: TcpListener, shared: Arc<Shared>) {
+async fn run(listener: TcpListener, shared: Arc<ServerShared>) {
     tokio::select! {
         _ = accept_loop(listener, shared.clone()) => {}
         _ = watch_keys(shared) => {}
     }
 }
 
-async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
+async fn accept_loop(listener: TcpListener, shared: Arc<ServerShared>) {
     let mut set = JoinSet::new();
     loop {
         match listener.accept().await {
@@ -119,7 +119,7 @@ async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
 }
 
 /// Let the system find a phone that left the network without a FIN.
-pub(super) fn tune_phone_socket(shared: &Shared, stream: &TcpStream) {
+pub(super) fn tune_phone_socket(shared: &ServerShared, stream: &TcpStream) {
     let alive = socket2::TcpKeepalive::new()
         .with_time(Duration::from_secs(60))
         .with_interval(Duration::from_secs(15));
@@ -132,7 +132,7 @@ pub(super) fn tune_phone_socket(shared: &Shared, stream: &TcpStream) {
     }
 }
 
-async fn serve(shared: Arc<Shared>, mut stream: TcpStream, slot: OwnedSemaphorePermit) {
+async fn serve(shared: Arc<ServerShared>, mut stream: TcpStream, slot: OwnedSemaphorePermit) {
     let keys = shared.keys.current(&shared.throttle);
     let now = (shared.clock)();
     let result = accept(&mut stream, &keys, &shared.salts, now).await;
@@ -150,7 +150,7 @@ async fn serve(shared: Arc<Shared>, mut stream: TcpStream, slot: OwnedSemaphoreP
 }
 
 /// Close with RST and no answer, so a probe learns nothing.
-fn refuse(shared: &Shared, stream: TcpStream, why: &'static str) {
+fn refuse(shared: &ServerShared, stream: TcpStream, why: &'static str) {
     shared
         .throttle
         .say(why, format!("connection refused: {why}"));
@@ -158,7 +158,7 @@ fn refuse(shared: &Shared, stream: TcpStream, why: &'static str) {
 }
 
 async fn bridge(
-    shared: &Shared,
+    shared: &ServerShared,
     stream: TcpStream,
     accepted: Accepted,
     who: (&str, ([u8; KEY_LEN], bool)),

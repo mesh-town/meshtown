@@ -5,7 +5,7 @@ use super::file::{self, FileError, ImportMark, Loaded};
 use super::ids::{domains_id, net_id};
 use super::replica::MeshReplica;
 use super::saver::{BakPolicy, Saver};
-use super::state::State;
+use super::state::ReplicaState;
 use crate::members::sync::flood::admit::admission_key;
 use crate::members::sync::flood::FloodSync;
 use crate::transport::net::error::{NetError, NetResult};
@@ -34,7 +34,7 @@ pub(crate) struct ReplicaHost {
 
 /// A replica brought up from a file.
 struct Opened {
-    state: State,
+    state: ReplicaState,
     policy: BakPolicy,
 }
 
@@ -114,7 +114,7 @@ fn read_file(path: &Path, id: ReplicaId, secret: &NodeSecret, name: &str) -> Net
     let mirror = name == REPLICA_DOMAINS;
     let loaded = load_replica_file(path, &id, name, mirror)?;
     let (_old_mark, entries, main_ok) = unpack_loaded(loaded, name, path);
-    let (state, rejected) = State::from_entries(id, secret.peer_id(), entries);
+    let (state, rejected) = ReplicaState::from_entries(id, secret.peer_id(), entries);
     warn_rejected(name, rejected);
     Ok(Opened {
         state,
@@ -133,7 +133,7 @@ fn open_one(
     let opened = match &path {
         Some(p) => read_file(p, id, &ctx.secret, name)?,
         None => Opened {
-            state: State::new(id, ctx.secret.peer_id()),
+            state: ReplicaState::new(id, ctx.secret.peer_id()),
             policy: BakPolicy::Mirror,
         },
     };

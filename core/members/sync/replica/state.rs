@@ -15,7 +15,7 @@ pub(crate) struct WriterSum {
     pub digest: [u8; 32],
 }
 
-pub(crate) struct State {
+pub(crate) struct ReplicaState {
     id: ReplicaId,
     me: PeerId,
     entry_by_author_key: BTreeMap<([u8; 32], Vec<u8>), WireEntry>,
@@ -25,9 +25,9 @@ pub(crate) struct State {
     generation: u64,
 }
 
-impl State {
-    pub(crate) fn new(id: ReplicaId, me: PeerId) -> State {
-        State {
+impl ReplicaState {
+    pub(crate) fn new(id: ReplicaId, me: PeerId) -> ReplicaState {
+        ReplicaState {
             id,
             me,
             entry_by_author_key: BTreeMap::new(),
@@ -45,8 +45,12 @@ impl State {
     }
 
     /// Builds the state from the file's entries; the second number is how many were dropped by the check.
-    pub(crate) fn from_entries(id: ReplicaId, me: PeerId, all: Vec<WireEntry>) -> (State, u32) {
-        let mut state = State::new(id, me);
+    pub(crate) fn from_entries(
+        id: ReplicaId,
+        me: PeerId,
+        all: Vec<WireEntry>,
+    ) -> (ReplicaState, u32) {
+        let mut state = ReplicaState::new(id, me);
         let mut rejected = 0u32;
         for w in all {
             let ok = check(&state.id, &w).is_ok();

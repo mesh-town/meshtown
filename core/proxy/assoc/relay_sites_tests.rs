@@ -225,7 +225,7 @@ async fn when_pumped(target: &Target, nets: &NetDirectory) -> Pumped {
         let bytes = encode_udp_request(target, 53, data).unwrap();
         socket.send_to(&bytes, relay_addr).await.unwrap();
     }
-    let shared = Shared::new();
+    let shared = RelayShared::new();
     let (sender, mut received) =
         tokio::sync::mpsc::unbounded_channel::<crate::proxy::socks5::UdpPacket>();
     let ip = "127.0.0.1".parse().unwrap();

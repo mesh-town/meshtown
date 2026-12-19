@@ -3,7 +3,7 @@
 //! dialer `Entries…`, `Done`. The state lock is not held across an `await`.
 
 use super::entry::{check, WireEntry};
-use super::state::{State, WriterSum};
+use super::state::{ReplicaState, WriterSum};
 use super::wire::{batches, Frame, MAX_SESSION_ENTRIES, PROTO_VERSION, SESSION_TIMEOUT};
 use crate::members::sync::flood::wire::MAX_FRAME_BYTES;
 use crate::members::sync::framing::{read_framed, write_framed};
@@ -25,14 +25,14 @@ pub(crate) struct SessionTally {
 
 pub(crate) async fn run_dialer(
     pair: &mut StreamPair,
-    state: &Mutex<State>,
+    state: &Mutex<ReplicaState>,
 ) -> NetResult<SessionTally> {
     dial(&mut pair.recv, &mut pair.send, state).await
 }
 
 pub(crate) async fn run_acceptor(
     pair: &mut StreamPair,
-    state: &Mutex<State>,
+    state: &Mutex<ReplicaState>,
 ) -> NetResult<SessionTally> {
     accept(&mut pair.recv, &mut pair.send, state).await
 }
@@ -40,7 +40,7 @@ pub(crate) async fn run_acceptor(
 pub(crate) async fn dial<R, W>(
     recv: &mut R,
     send: &mut W,
-    state: &Mutex<State>,
+    state: &Mutex<ReplicaState>,
 ) -> NetResult<SessionTally>
 where
     R: AsyncRead + Unpin,
@@ -60,7 +60,7 @@ where
 pub(crate) async fn accept<R, W>(
     recv: &mut R,
     send: &mut W,
-    state: &Mutex<State>,
+    state: &Mutex<ReplicaState>,
 ) -> NetResult<SessionTally>
 where
     R: AsyncRead + Unpin,
@@ -92,14 +92,14 @@ fn unexpected() -> NetError {
 struct Side<'a, R, W> {
     recv: &'a mut R,
     send: &'a mut W,
-    state: &'a Mutex<State>,
+    state: &'a Mutex<ReplicaState>,
     tally: SessionTally,
     /// How many entries arrived in the session (with dropped ones): the limit `MAX_SESSION_ENTRIES`.
     arrived: usize,
 }
 
 impl<'a, R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Side<'a, R, W> {
-    fn new(recv: &'a mut R, send: &'a mut W, state: &'a Mutex<State>) -> Self {
+    fn new(recv: &'a mut R, send: &'a mut W, state: &'a Mutex<ReplicaState>) -> Self {
         Side {
             recv,
             send,
@@ -109,7 +109,7 @@ impl<'a, R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Side<'a, R, W> {
         }
     }
 
-    fn lock(&self) -> MutexGuard<'a, State> {
+    fn lock(&self) -> MutexGuard<'a, ReplicaState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 

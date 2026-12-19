@@ -26,7 +26,7 @@ struct Route {
 }
 
 #[derive(Default)]
-struct Inner {
+struct StubNodeState {
     routes: HashMap<(String, String), Route>,
     hits: Vec<Hit>,
 }
@@ -34,7 +34,7 @@ struct Inner {
 /// The fake node. A path nobody set up answers `404 not_found`, like a node that does not know the path.
 pub(crate) struct StubNode {
     port: u16,
-    inner: Arc<Mutex<Inner>>,
+    inner: Arc<Mutex<StubNodeState>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -44,7 +44,7 @@ impl StubNode {
             .await
             .expect("bind the stub");
         let port = listener.local_addr().unwrap().port();
-        let inner = Arc::new(Mutex::new(Inner::default()));
+        let inner = Arc::new(Mutex::new(StubNodeState::default()));
         let shared = inner.clone();
         let task = crate::node::output::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
@@ -106,7 +106,7 @@ fn key(method: &str, path: &str) -> (String, String) {
     (method.to_string(), path.to_string())
 }
 
-async fn serve(mut stream: TcpStream, inner: Arc<Mutex<Inner>>) {
+async fn serve(mut stream: TcpStream, inner: Arc<Mutex<StubNodeState>>) {
     let Some(hit) = read_request(&mut stream).await else {
         return;
     };
@@ -121,7 +121,7 @@ async fn serve(mut stream: TcpStream, inner: Arc<Mutex<Inner>>) {
     let _ = stream.shutdown().await;
 }
 
-fn answer_for(inner: &Mutex<Inner>, hit: Hit) -> Answer {
+fn answer_for(inner: &Mutex<StubNodeState>, hit: Hit) -> Answer {
     let mut inner = inner.lock().unwrap();
     let wanted = key(&hit.method, &hit.path);
     inner.hits.push(hit);

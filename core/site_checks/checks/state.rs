@@ -23,7 +23,7 @@ use super::schedule::{DomainStates, InProgress, Schedule};
 mod doh_resolver {
     use std::sync::Arc;
 
-    pub type Shared = Arc<crate::site_checks::doh::Resolver>;
+    pub type SharedResolver = Arc<crate::site_checks::doh::Resolver>;
 }
 
 /// A node's checks: the replica, the resolver and the schedule.
@@ -33,7 +33,7 @@ pub struct Checks {
     pub(super) shared_replica: Arc<dyn Replica>,
     pub(super) check_config: Arc<CheckConfig>,
     pub(super) schedule: Schedule,
-    pub(super) resolver: doh_resolver::Shared,
+    pub(super) resolver: doh_resolver::SharedResolver,
     pub(super) domain_states: Arc<Mutex<DomainStates>>,
     pub(super) printed_check_keys: Arc<Mutex<HashSet<(PeerId, String, u64)>>>,
     pub(super) members: Members,

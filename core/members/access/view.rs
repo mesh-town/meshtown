@@ -93,7 +93,7 @@ impl Verdicts {
     }
 }
 
-struct Inner {
+struct AccessViewShared {
     verdicts: Mutex<Option<Arc<Verdicts>>>,
     ready: tokio::sync::watch::Sender<bool>,
     refusals: Mutex<Vec<(PeerId, Refusal)>>,
@@ -106,7 +106,7 @@ struct Inner {
 /// publication (until then it lets everyone in too, but `ready` does not return).
 #[derive(Clone)]
 pub struct AccessView {
-    inner: Arc<Inner>,
+    inner: Arc<AccessViewShared>,
 }
 
 impl std::fmt::Debug for AccessView {
@@ -127,7 +127,7 @@ impl AccessView {
     fn with_ready(ready: bool) -> Self {
         let (tx, _) = tokio::sync::watch::channel(ready);
         AccessView {
-            inner: Arc::new(Inner {
+            inner: Arc::new(AccessViewShared {
                 verdicts: Mutex::new(None),
                 ready: tx,
                 refusals: Mutex::new(Vec::new()),

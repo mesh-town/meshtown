@@ -63,7 +63,7 @@ pub(crate) struct LoadView {
     pub(crate) counts: LoadSnapshot,
 }
 
-struct Inner {
+struct ExitLimitsShared {
     live: AtomicU64,
     limit: AtomicU64,
     auto: AtomicU64,
@@ -76,7 +76,7 @@ struct Inner {
 
 /// Live exit streams of the process and the rules for admitting a new one.
 #[derive(Clone)]
-pub struct ExitLimits(Arc<Inner>);
+pub struct ExitLimits(Arc<ExitLimitsShared>);
 
 /// A held place among the live streams; dropping it frees the place.
 #[derive(Debug)]
@@ -100,7 +100,7 @@ impl Drop for StreamSlot {
 
 impl ExitLimits {
     fn build(limit: u64, rss: RssGate) -> Self {
-        Self(Arc::new(Inner {
+        Self(Arc::new(ExitLimitsShared {
             live: AtomicU64::new(0),
             limit: AtomicU64::new(limit),
             auto: AtomicU64::new(limit),

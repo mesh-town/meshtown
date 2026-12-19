@@ -2,7 +2,7 @@
 
 use super::entry::WireEntry;
 use super::file::{self, Bak, ImportMark};
-use super::state::State;
+use super::state::ReplicaState;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::replica::ReplicaId;
 use portable_atomic::AtomicU64;
@@ -57,13 +57,13 @@ impl Saver {
 
     /// Writes a state snapshot and returns when the file is already on disk. Without a path (memory) — nothing.
     /// A deferred save still waiting is cancelled: the snapshot written here is the latest one.
-    pub(crate) async fn save_now(&self, state: &Mutex<State>) -> NetResult<()> {
+    pub(crate) async fn save_now(&self, state: &Mutex<ReplicaState>) -> NetResult<()> {
         self.0.pending.fetch_add(1, Ordering::SeqCst);
         self.0.save(state).await
     }
 
     /// Writes a snapshot after a second without new calls; an error is a log line.
-    pub(crate) fn save_debounced(&self, state: Arc<Mutex<State>>) {
+    pub(crate) fn save_debounced(&self, state: Arc<Mutex<ReplicaState>>) {
         if self.0.path.is_none() {
             return;
         }
@@ -90,7 +90,7 @@ impl SaverState {
         }
     }
 
-    async fn save(&self, state: &Mutex<State>) -> NetResult<()> {
+    async fn save(&self, state: &Mutex<ReplicaState>) -> NetResult<()> {
         let Some(path) = self.path.clone() else {
             return Ok(());
         };

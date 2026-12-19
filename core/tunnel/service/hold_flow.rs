@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{Inner, Run, Runner, Sessions, Shared};
+use super::{Run, Runner, Sessions, SessionsShared, SessionsState};
 use crate::tunnel::apps::{self, AppList};
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{self, NOT_OWNER};
@@ -28,7 +28,7 @@ impl<R: Runner> Sessions<R> {
     }
 }
 
-impl<R: Runner> Shared<R> {
+impl<R: Runner> SessionsShared<R> {
     /// The retries of `resume`: the first failure is logged, then at most one in `WARN_EVERY`.
     pub(super) async fn rearm(&self, hold: Hold, decided: u64) {
         let mut warned: Option<Instant> = None;
@@ -73,7 +73,11 @@ impl<R: Runner> Shared<R> {
 
     /// The protection for a start with `run`, decided before the tunnel comes up: armed with the record of the
     /// run, or lifted. The error answer when the system refuses; the decision counts only when it went through.
-    pub(super) fn decide(&self, inner: &mut Inner<R::Owner>, run: &Run) -> Result<(), String> {
+    pub(super) fn decide(
+        &self,
+        inner: &mut SessionsState<R::Owner>,
+        run: &Run,
+    ) -> Result<(), String> {
         let done = if run.hold {
             self.arm_for(run)
         } else {

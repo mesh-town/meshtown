@@ -50,7 +50,7 @@ pub(crate) fn should_write(last: Option<&Written>, nodes: &[SocketAddrV4], now: 
 }
 
 /// State shared by the periodic task and the last write.
-struct Shared {
+struct TableSaverShared {
     node: Arc<PeeroxideDht>,
     path: PathBuf,
     last: Mutex<Option<Written>>,
@@ -60,7 +60,7 @@ struct Shared {
 }
 
 pub(crate) struct TableSaver {
-    shared: Arc<Shared>,
+    shared: Arc<TableSaverShared>,
     task: tokio::sync::Mutex<Option<JoinHandle<()>>>,
     abort: tokio::task::AbortHandle,
 }
@@ -76,7 +76,7 @@ impl TableSaver {
         first: Duration,
         every: Duration,
     ) -> TableSaver {
-        let shared = Arc::new(Shared {
+        let shared = Arc::new(TableSaverShared {
             node,
             path,
             last: Mutex::new(None),
@@ -109,7 +109,7 @@ impl Drop for TableSaver {
     }
 }
 
-async fn periodic(shared: Arc<Shared>, first: Duration, every: Duration) {
+async fn periodic(shared: Arc<TableSaverShared>, first: Duration, every: Duration) {
     let mut ticks = interval_at(Instant::now() + first, every);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
@@ -119,7 +119,7 @@ async fn periodic(shared: Arc<Shared>, first: Duration, every: Duration) {
 }
 
 /// An error or an unchanged table: nothing is written.
-async fn write_table(shared: &Arc<Shared>) {
+async fn write_table(shared: &Arc<TableSaverShared>) {
     let Ok(nodes) = shared.node.to_array(Some(MAX_NODES)).await else {
         return;
     };
@@ -129,13 +129,13 @@ async fn write_table(shared: &Arc<Shared>) {
     }
 }
 
-fn wanted(shared: &Shared, nodes: &[SocketAddrV4], now: u64) -> bool {
+fn wanted(shared: &TableSaverShared, nodes: &[SocketAddrV4], now: u64) -> bool {
     let last = shared.last.lock();
     let last = last.as_ref().ok().and_then(|guard| guard.as_ref());
     should_write(last, nodes, now)
 }
 
-async fn write_nodes(shared: &Arc<Shared>, nodes: Vec<SocketAddrV4>, now: u64) {
+async fn write_nodes(shared: &Arc<TableSaverShared>, nodes: Vec<SocketAddrV4>, now: u64) {
     let (path, writing) = (shared.path.clone(), shared.writing.clone());
     let copy = nodes.clone();
     let done = crate::transport::net::task_label::spawn_blocking(move || {
@@ -150,13 +150,13 @@ async fn write_nodes(shared: &Arc<Shared>, nodes: Vec<SocketAddrV4>, now: u64) {
     }
 }
 
-fn remember(shared: &Shared, nodes: &[SocketAddrV4], now: u64) {
+fn remember(shared: &TableSaverShared, nodes: &[SocketAddrV4], now: u64) {
     if let Ok(mut last) = shared.last.lock() {
         *last = Some(Written::new(nodes, now));
     }
 }
 
-fn tell_once(shared: &Shared, e: &std::io::Error) {
+fn tell_once(shared: &TableSaverShared, e: &std::io::Error) {
     if shared.told.swap(true, Ordering::Relaxed) {
         return;
     }
