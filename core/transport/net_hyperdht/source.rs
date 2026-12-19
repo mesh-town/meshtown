@@ -87,8 +87,7 @@ impl HyperDhtDiscovery {
     }
 
     async fn publish_round(&self, me: PeerId) -> NetResult<Roster> {
-        let (unix, ms) = now_unix_secs_and_ms();
-        roster::publish_round(&*self.store, &self.keys, me, unix, ms).await
+        roster::publish_round_at(&*self.store, &self.keys, me, now_unix_secs_and_ms).await
     }
 
     /// Hands out new keys; `false` — the receiver is closed.
