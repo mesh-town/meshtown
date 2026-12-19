@@ -41,6 +41,8 @@ mod admit_tests;
 #[cfg(test)]
 mod contract_tests;
 #[cfg(test)]
+mod dead_bootstrap_tests;
+#[cfg(test)]
 mod probe_tests;
 #[cfg(test)]
 mod recv_window_tests;
