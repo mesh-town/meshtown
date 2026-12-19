@@ -1,4 +1,11 @@
 use super::*;
+use crate::members::network_key::format_managed_key;
+use crate::members::words::generate_tail;
+use crate::transport::net::NodeSecret;
+
+thread_local! {
+    static KEY: String = words_key();
+}
 
 type Seen = Vec<(String, String)>;
 
@@ -93,4 +100,60 @@ fn nets_answer_without_slot_is_an_error() {
 fn answer_without_key_is_an_error() {
     let (result, _) = run_with(vec![Ok(json!({"label": "ourgame"}))], false);
     assert!(result.is_err());
+}
+
+fn words_key() -> String {
+    let root = NodeSecret::from_bytes(&[4; 32]).peer_id();
+    format_managed_key(Some("ourgame"), &generate_tail().unwrap(), &root)
+}
+
+fn lines_for(show_key: bool, raw: bool, new_slot: Option<&str>) -> Lines {
+    let c = Created {
+        body: json!({"key": "k1", "label": "ourgame"}),
+        key: KEY.with(String::clone),
+        new_slot: new_slot.map(str::to_string),
+    };
+    created_lines(&c, "ourgame", Flags { show_key, raw }).unwrap()
+}
+
+#[test]
+fn plain_create_prints_no_key() {
+    let (out, err) = lines_for(false, false, None);
+    assert_eq!(out, None);
+    assert!(!err.iter().any(|l| l.contains("mesh2-")), "{err:?}");
+    let hint = err.iter().find(|l| l.contains("invite")).expect("a hint");
+    assert!(!hint.contains("--town"), "{hint}");
+}
+
+#[test]
+fn show_key_prints_the_key_after_a_warning() {
+    let (out, err) = lines_for(true, false, None);
+    assert_eq!(out.as_deref(), Some(KEY.with(String::clone).as_str()));
+    assert!(
+        err[0].starts_with("This is the town key. Keep it secret."),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn raw_prints_the_machine_form_after_a_warning() {
+    let (out, err) = lines_for(false, true, None);
+    assert_eq!(out, Some(raw_form(&KEY.with(String::clone)).unwrap()));
+    assert!(
+        err[0].starts_with("This is the town key. Keep it secret."),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn new_slot_hint_names_the_town() {
+    let (_, err) = lines_for(false, false, Some("2"));
+    assert!(
+        err.iter().any(|l| l.ends_with("invite --town 2")),
+        "{err:?}"
+    );
+    assert!(
+        err.contains(&"The new town has the number 2.".to_string()),
+        "{err:?}"
+    );
 }

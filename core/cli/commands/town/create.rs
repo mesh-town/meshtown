@@ -23,12 +23,20 @@ struct Created {
     new_slot: Option<String>,
 }
 
+/// Which forms of the key the person asked to see.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Flags {
+    pub(super) show_key: bool,
+    pub(super) raw: bool,
+}
+
 pub(super) fn run(
     label: &[String],
-    raw: bool,
+    flags: Flags,
     key_only_mode: bool,
     g: &Globals,
 ) -> anyhow::Result<()> {
+    let raw = flags.raw;
     match key_only_mode {
         true => {
             g.allow("town create", &[])?;
@@ -36,18 +44,18 @@ pub(super) fn run(
         }
         false => {
             g.allow("town create", &[Global::Net, Global::Json])?;
-            on_node(label, raw, g)
+            on_node(label, flags, g)
         }
     }
 }
 
-fn on_node(label: &[String], raw: bool, g: &Globals) -> anyhow::Result<()> {
+fn on_node(label: &[String], flags: Flags, g: &Globals) -> anyhow::Result<()> {
     let label = checked_label(label)?;
-    refuse_raw_json(raw, g)?;
+    refuse_raw_json(flags.raw, g)?;
     let node = Node::connect(g)?;
     let mut call = |method: &str, path: &str, body: Option<&Value>| node.call(method, path, body);
     let created = create_in(&mut call, &node.base, node.explicit_net, &label)?;
-    print_created(&created, &label, raw, g)
+    print_created(&created, &label, flags, g)
 }
 
 /// The label as the node will take it; none, or one the node would refuse, is a usage error.
@@ -128,22 +136,55 @@ fn is_present(e: &anyhow::Error) -> bool {
     refused.is_some_and(|a| a.code == "network_present")
 }
 
-fn print_created(c: &Created, label: &str, raw: bool, g: &Globals) -> anyhow::Result<()> {
-    match (g.json, raw) {
-        (true, _) => print_json(&c.body),
-        (_, true) => println!("{}", raw_form(&c.key)?),
-        _ => println!("{}", c.key),
+/// What the command prints: the stdout text, if any, and the stderr lines.
+type Lines = (Option<String>, Vec<String>);
+
+const KEY_WARNING: &str = "This is the town key. Keep it secret. Any computer with this key can join the town. To add a person, use an invite.";
+
+fn print_created(c: &Created, label: &str, flags: Flags, g: &Globals) -> anyhow::Result<()> {
+    let flags = match g.json {
+        true => Flags::default(),
+        false => flags,
+    };
+    if g.json {
+        print_json(&c.body);
+    }
+    let (out, err) = created_lines(c, label, flags)?;
+    if let Some(text) = out {
+        println!("{text}");
+    }
+    err.iter().for_each(|line| eprintln!("{line}"));
+    Ok(())
+}
+
+/// The key goes to stdout only with `--show-key` or `--raw`, after a warning on stderr.
+fn created_lines(c: &Created, label: &str, flags: Flags) -> anyhow::Result<Lines> {
+    let key = match (flags.show_key, flags.raw) {
+        (_, true) => Some(raw_form(&c.key)?),
+        (true, false) => Some(c.key.clone()),
+        (false, false) => None,
+    };
+    let mut err = Vec::new();
+    if key.is_some() {
+        err.push(KEY_WARNING.to_string());
     }
     let shown = c.body["label"].as_str().unwrap_or(label);
-    eprintln!("Mesh Town created the town \"{shown}\". This computer is its admin.");
-    eprintln!(
-        "To invite others, run: {} invite [--town <town>]",
-        program_name()
-    );
+    err.push(format!(
+        "Mesh Town created the town \"{shown}\". This computer is its admin."
+    ));
+    err.push(invite_hint(c.new_slot.as_deref()));
     if let Some(slot) = &c.new_slot {
-        eprintln!("The new town has the number {slot}.");
+        err.push(format!("The new town has the number {slot}."));
     }
-    Ok(())
+    Ok((key, err))
+}
+
+fn invite_hint(new_slot: Option<&str>) -> String {
+    let prog = program_name();
+    match new_slot {
+        Some(slot) => format!("To invite a person, run: {prog} invite --town {slot}"),
+        None => format!("To invite a person, run: {prog} invite"),
+    }
 }
 
 #[cfg(test)]

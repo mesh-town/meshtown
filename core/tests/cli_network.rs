@@ -137,7 +137,7 @@ mod with_a_node {
         // given: a node with no network
         let node = CliNode::start(&[]);
         // when: a network is created
-        let made = node.cli(&["town", "create", "ourgame"]);
+        let made = node.cli(&["town", "create", "--show-key", "ourgame"]);
         assert_eq!(code(&made), Some(0), "stderr: {}", err(&made));
         let key = out(&made).trim().to_string();
         // then: stdout is a key that parses, and `key` prints the same one
@@ -166,11 +166,8 @@ mod with_a_node {
         // when: a second network is created, it goes to a new slot
         let other = settled(&node, &["town", "create", "other"]);
         assert_eq!(code(&other), Some(0), "stderr: {}", err(&other));
-        assert!(
-            err(&other).contains("The new town has the number"),
-            "{}",
-            err(&other)
-        );
+        assert_eq!(out(&other), "", "a create without a flag prints no key");
+        assert!(err(&other).contains("The new town has the number"));
         assert_eq!(lines(&settled(&node, &["town", "list"])).len(), 3);
         let json = settled(&node, &["town", "list", "--json"]);
         assert!(
