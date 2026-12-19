@@ -119,6 +119,34 @@ async fn bind_with_passes_table_file_to_hyper() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The bootstrap address is a local UDP socket that never answers. The announce ends without a relay
+/// accepting it, and the bind still succeeds: only a suspended DHT makes the announce fail.
+#[cfg(feature = "net-hyper")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn bind_without_an_answering_bootstrap_still_comes_up() {
+    // given: a silent UDP socket as the only bootstrap node
+    let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent socket");
+    let cfg = cfg_with(&["hyper"], true);
+    let opts = BindOpts {
+        hyper: crate::transport::net_hyper::HyperOpts {
+            bootstrap: Some(vec![silent.local_addr().unwrap().to_string()]),
+            ..Default::default()
+        },
+    };
+    // when: the transports are bound
+    let began = std::time::Instant::now();
+    let out = tokio::time::timeout(
+        std::time::Duration::from_secs(45),
+        bind_with(&cfg, &secret(), &opts),
+    )
+    .await
+    .expect("bind did not finish in 45 s");
+    // then: the bind succeeds
+    eprintln!("probe: bind took {:?}", began.elapsed());
+    let bound = out.expect("bind must come up without an answering bootstrap");
+    bound.hyper.expect("typed hyper handle").close().await;
+}
+
 /// A fresh temporary directory for one test.
 #[cfg(feature = "net-hyper")]
 fn scratch(name: &str) -> std::path::PathBuf {

@@ -7,76 +7,90 @@ fn announce() -> anyhow::Error {
 }
 
 #[test]
-fn announce_failure_is_retried_on_first_start() {
+fn announce_failure_is_retried_at_once_three_times() {
     for tries in 0..=2 {
-        assert!(first_start_retry(&announce(), tries));
+        assert_eq!(retry_pause(&announce(), tries), Some(Duration::ZERO));
     }
 }
 
 #[test]
-fn announce_failure_stops_after_three_tries() {
-    assert!(!first_start_retry(&announce(), 3));
+fn announce_failure_after_three_tries_waits_for_the_pause() {
+    for tries in [3, 50] {
+        assert_eq!(retry_pause(&announce(), tries), Some(OFFLINE_RETRY_PAUSE));
+    }
 }
 
 #[test]
-fn other_first_start_error_is_final() {
-    assert!(!first_start_retry(
-        &anyhow!("transport hyper did not come up: x"),
-        0
-    ));
+fn other_start_error_is_final() {
+    assert_eq!(
+        retry_pause(&anyhow!("transport hyper did not come up: x"), 0),
+        None
+    );
 }
 
 #[test]
 fn wrapped_announce_failure_is_found() {
     let e = Err::<(), _>(announce()).context("boot").unwrap_err();
-    assert!(first_start_retry(&e, 0));
+    assert_eq!(retry_pause(&e, 0), Some(Duration::ZERO));
 }
 
 use std::cell::Cell;
 use std::time::Duration;
+use tokio::time::Instant;
 
-/// Runs the loop with `fails` announce failures and then `then`; returns the result, attempts and `on_retry` calls.
+/// Runs the loop with `fails` failures and then `Ok(Some(7))`; returns the result, attempts, `on_retry`
+/// calls and the (virtual) time spent. `stop_at`: the stop request comes after that much time.
+/// `other`: the failures are not announce failures.
 async fn run_loop(
-    first: bool,
     fails: u32,
-    stop_after: Option<u32>,
-) -> (Result<Option<u32>>, u32, u32) {
+    stop_at: Option<Duration>,
+    other: bool,
+) -> (Result<Option<u32>>, u32, u32, Duration) {
     let attempts = Cell::new(0u32);
     let retries = Cell::new(0u32);
-    let run = start_with_retry(
-        || stop_after.is_some_and(|n| attempts.get() >= n),
-        first,
+    let began = Instant::now();
+    let out = start_with_retry(
+        || stop_at.is_some_and(|d| began.elapsed() >= d),
         || retries.set(retries.get() + 1),
         || {
             attempts.set(attempts.get() + 1);
             let n = attempts.get();
             async move {
-                match n <= fails {
-                    true => Err(announce()),
-                    false => Ok(Some(7)),
+                match (n <= fails, other) {
+                    (true, false) => Err(announce()),
+                    (true, true) => Err(anyhow!("port in use")),
+                    _ => Ok(Some(7)),
                 }
             }
         },
-    );
-    let out = tokio::time::timeout(Duration::from_secs(1), run)
-        .await
-        .expect("the retry loop must finish");
-    (out, attempts.get(), retries.get())
+    )
+    .await;
+    (out, attempts.get(), retries.get(), began.elapsed())
 }
 
-#[tokio::test]
-async fn first_start_retry_loop_retries_then_gives_up() {
-    let (out, attempts, retries) = run_loop(true, 2, None).await;
+#[tokio::test(start_paused = true)]
+async fn retry_loop_keeps_trying_until_the_start_succeeds() {
+    let (out, attempts, retries, took) = run_loop(6, None, false).await;
+    assert_eq!((out.unwrap(), attempts, retries), (Some(7), 7, 6));
+    assert_eq!(took, OFFLINE_RETRY_PAUSE * 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn retry_loop_retries_on_a_later_cycle_too() {
+    let (out, attempts, retries, _) = run_loop(2, None, false).await;
     assert_eq!((out.unwrap(), attempts, retries), (Some(7), 3, 2));
+}
 
-    let (out, attempts, retries) = run_loop(true, 99, None).await;
-    assert!(out.unwrap_err().chain().any(|c| c.is::<AnnounceFailed>()));
-    assert_eq!((attempts, retries), (4, 3));
+#[tokio::test(start_paused = true)]
+async fn a_stop_during_the_pause_ends_the_loop() {
+    let (out, attempts, _, took) = run_loop(99, Some(Duration::from_secs(5)), false).await;
+    assert_eq!((out.unwrap(), attempts), (None, 4));
+    assert!(took < OFFLINE_RETRY_PAUSE, "stop took {took:?}");
+}
 
-    let (out, attempts, retries) = run_loop(false, 99, None).await;
+#[tokio::test(start_paused = true)]
+async fn other_error_ends_the_loop_at_once() {
+    let (out, attempts, retries, _) = run_loop(99, None, true).await;
     assert!(out.is_err());
     assert_eq!((attempts, retries), (1, 0));
-
-    let (out, attempts, retries) = run_loop(true, 99, Some(1)).await;
-    assert_eq!((out.unwrap(), attempts, retries), (None, 1, 1));
 }
