@@ -1,5 +1,5 @@
 //! The replica file: the format, reading with `.bak`, atomic byte writing, quarantining a corrupt file.
-//! Entry signatures are not checked here: `load` returns raw `WireEntry`, the check is done by `State::from_entries`.
+//! Entry signatures are not checked here: `load` returns raw `WireEntry`, the check is done by `ReplicaState::from_entries`.
 
 use super::entry::WireEntry;
 use crate::transport::net::replica::ReplicaId;

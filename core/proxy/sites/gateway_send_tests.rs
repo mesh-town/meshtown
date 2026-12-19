@@ -24,11 +24,11 @@ struct Wire {
     waker: Option<Waker>,
 }
 
-type Shared = Arc<Mutex<Wire>>;
+type SharedWire = Arc<Mutex<Wire>>;
 
 /// The exit end: takes at most `chunk` bytes per write, and takes nothing while the wire is blocked.
 struct Exit {
-    wire: Shared,
+    wire: SharedWire,
     chunk: usize,
 }
 
@@ -54,7 +54,7 @@ impl AsyncWrite for Exit {
     }
 }
 
-fn block(wire: &Shared, blocked: bool) {
+fn block(wire: &SharedWire, blocked: bool) {
     let mut wire = wire.lock().unwrap();
     wire.blocked = blocked;
     if let Some(waker) = wire.waker.take().filter(|_| !blocked) {
@@ -62,7 +62,7 @@ fn block(wire: &Shared, blocked: bool) {
     }
 }
 
-fn got(wire: &Shared) -> Vec<u8> {
+fn got(wire: &SharedWire) -> Vec<u8> {
     wire.lock().unwrap().bytes.clone()
 }
 
@@ -84,8 +84,8 @@ fn set_used(nets: &NetDirectory, names: &[&str]) {
 }
 
 /// A gated write half of an exit that takes `chunk` bytes per write.
-fn gated(nets: &NetDirectory, chunk: usize) -> (BoxSend, Shared) {
-    let wire = Shared::default();
+fn gated(nets: &NetDirectory, chunk: usize) -> (BoxSend, SharedWire) {
+    let wire = SharedWire::default();
     let exit = Exit {
         wire: wire.clone(),
         chunk,
