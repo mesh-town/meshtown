@@ -2,7 +2,7 @@
 ; Build: makensis -DVERSION=<x.y.z> -DEXE=<path to the gui exe> -DWINDOW=<path to meshtown-window.exe> -DWINTUN=<path to wintun.dll> -DOUTFILE=<path to the installer> installer.nsi
 ; (platforms/windows/build/installer.sh passes all five).
 ; The installer puts the exe, meshtown-window.exe (the native window), wintun.dll (the TUN mode loads it from the exe directory), the icon and the uninstaller under Program Files, adds shortcuts, an
-; Uninstall entry and a firewall rule. It does not install the tunnel service (MeshTownTunnel) and does not enable
+; Uninstall entry and a firewall rule; it also removes the Block rules that Windows added for the exe. It does not install the tunnel service (MeshTownTunnel) and does not enable
 ; autostart: the program does both itself, the service with one administrator prompt when the VPN is first
 ; turned on. The installer only stops the service around the replacement of the files, starts it again if it was
 ; there, and removes it on uninstall. User data (%APPDATA%\meshtown) is never touched.
@@ -131,6 +131,10 @@ Section "${APP}" SecMain
 
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\meshtown.exe" "" "$INSTDIR\meshtown.ico"
 
+  ; Windows adds two Block rules for an exe when it shows its firewall window, before the user answers.
+  ; A Block rule wins over an Allow rule, so the installer removes the Block rules for its own exe.
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$p = '$INSTDIR\meshtown.exe'; Get-NetFirewallApplicationFilter | Where-Object { [Environment]::ExpandEnvironmentVariables($$_.Program) -ieq $$p } | Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule"`
+  Pop $0
   ; Re-added on every install so an update never leaves duplicates.
   nsExec::Exec `netsh advfirewall firewall delete rule name="${APP}"`
   Pop $0
