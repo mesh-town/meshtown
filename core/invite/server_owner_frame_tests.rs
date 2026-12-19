@@ -74,7 +74,6 @@ mod owner_frame {
         let mut frame = owner_frame(&secret(7), &issued(), pid(1));
         frame[100] ^= 1;
         let session = node.fx.when_client_connects().await;
-        // when
         let reply = session.when_asks(&frame).await;
         // then
         assert_refused(reply, RedeemCode::BadRequest);
@@ -134,7 +133,6 @@ mod owner_frame {
         // given: the access view has not published yet
         let node = setup_node(AccessView::pending()).await;
         let started = Instant::now();
-        // when
         let reply = node.when_owner_asks(&secret(7)).await;
         // then: NotReady after a short wait, not after the answer timeout
         assert_refused(reply, RedeemCode::NotReady);
@@ -152,7 +150,6 @@ mod owner_frame {
         let node = setup_node(admin_view()).await;
         let mut session = node.fx.when_client_connects().await;
         let frame = owner_frame(&secret(7), &issued(), pid(1));
-        // when
         let reply = session.when_asks(&frame[..100]).await;
         // then: no reply, the handler finished, the invite is untouched
         assert!(
@@ -398,3 +395,6 @@ impl Node {
         assert_eq!(verdict, IssueVerdict::Grant, "the invite is spent");
     }
 }
+
+#[path = "server_owner_repeat_tests.rs"]
+mod repeat_tests;
