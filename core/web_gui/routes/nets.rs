@@ -9,6 +9,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
 use super::helpers::body_obj;
+use super::state_fresh::wait_for_fresh_snapshots;
 use super::state_host::API;
 use crate::node::host::MAX_NETS;
 use crate::web_gui::http::json_err;
@@ -16,6 +17,7 @@ use crate::web_gui::net_brief::briefs;
 use crate::web_gui::{App, HostError};
 
 pub(super) async fn nets_get_handler(State(app): State<Arc<App>>) -> Response {
+    wait_for_fresh_snapshots(&app.host.slots()).await;
     let nets = briefs(app.host.as_ref());
     (
         StatusCode::OK,

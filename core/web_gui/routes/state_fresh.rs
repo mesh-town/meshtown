@@ -1,5 +1,6 @@
-//! `/api/state` after an idle page: the node collects its snapshot only while the page reads it, so the first
-//! read after a pause sees an old one. The route waits a little for the collection that read woke.
+//! Fresh snapshots after an idle page: the node collects its snapshot only while the page reads it, so the first
+//! read after a pause sees an old one. `/api/state`, `/api/overview` and `/api/nets` wait a little for the collection
+//! that read woke.
 
 use std::time::Duration;
 
@@ -12,16 +13,24 @@ const WAIT_LIMIT: Duration = Duration::from_secs(2);
 /// How often the age is asked again while waiting.
 const POLL_EVERY: Duration = Duration::from_millis(100);
 
-/// Reads the snapshot (which also wakes the collection); while it is old, asks again every 100 ms for at most 2 s.
+/// Waits for a fresh snapshot of one slot (see [`wait_for_fresh_snapshots`]).
 pub(super) async fn wait_for_fresh_snapshot(slot: &SlotHandle) {
-    if slot.node.snapshot().snapshot_age_ms <= STALE_AFTER_MS {
-        return;
-    }
+    wait_for_fresh_snapshots(std::slice::from_ref(slot)).await;
+}
+
+/// Reads the snapshot of every slot (which also wakes its collection); while one is old, asks again every 100 ms
+/// for at most 2 s.
+pub(super) async fn wait_for_fresh_snapshots(slots: &[SlotHandle]) {
     let deadline = tokio::time::Instant::now() + WAIT_LIMIT;
-    while tokio::time::Instant::now() < deadline {
+    while old_count(slots) > 0 && tokio::time::Instant::now() < deadline {
         tokio::time::sleep(POLL_EVERY).await;
-        if slot.node.snapshot().snapshot_age_ms <= STALE_AFTER_MS {
-            return;
-        }
     }
+}
+
+/// The number of slots with an old snapshot. It reads every slot, so every old collection wakes.
+fn old_count(slots: &[SlotHandle]) -> usize {
+    slots
+        .iter()
+        .filter(|slot| slot.node.snapshot().snapshot_age_ms > STALE_AFTER_MS)
+        .count()
 }

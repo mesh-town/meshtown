@@ -8,9 +8,10 @@ pub(crate) async fn run(args: NetworkArgs, g: &Globals) -> anyhow::Result<()> {
         NetworkCmd::List => list::run(g),
         NetworkCmd::Create {
             label,
+            show_key,
             raw,
             key_only,
-        } => create::run(&label, raw, key_only, g),
+        } => create::run(&label, create::Flags { show_key, raw }, key_only, g),
         NetworkCmd::Key { raw } => key::run(raw, g),
         NetworkCmd::Inspect { text } => inspect::run(&text, g),
         NetworkCmd::Delete => delete::run(g),
