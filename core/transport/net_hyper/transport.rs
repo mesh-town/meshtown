@@ -68,6 +68,8 @@ mod path_tests;
 mod relay_api_tests;
 #[cfg(test)]
 mod relayed_dial_tests;
+#[cfg(test)]
+mod restart_tests;
 
 use dialer::NodeDialer;
 use gate_restart::restart_on_gate_change;
@@ -235,6 +237,13 @@ impl HyperTransport {
     #[cfg(test)]
     pub(crate) fn net_react(&self) -> DhtReact {
         DhtReact::new(self.node.clone(), self.ctx.clone())
+    }
+
+    /// Models `kill -9`: the DHT node stops, with no close frames and no withdrawn announcement.
+    /// Peers see only silence.
+    #[cfg(test)]
+    pub(crate) async fn crash(&self) {
+        let _ = self.node.destroy().await;
     }
 
     async fn accept_inner(&self) -> Option<Accepted> {
