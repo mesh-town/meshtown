@@ -96,6 +96,34 @@ async fn watch_signals_only_a_new_relay() {
     task.abort();
 }
 
+#[tokio::test]
+async fn startup_read_does_not_signal_a_relay_already_in_the_replica() {
+    // given: a relay is in the replica before the watch starts
+    let replica = replica_of(ME);
+    replica.put_raw(entry(MEMBER, &key(7), 1_000));
+    let (tx, rx) = watch::channel(0u64);
+    let task = crate::node::output::spawn(watch_relay_adverts(
+        replica.clone(),
+        members_of(&[MEMBER, 6]),
+        peer(ME),
+        tx,
+    ));
+    settle().await;
+    // when: the same relay key comes again with another address
+    let mut value = key(7).to_vec();
+    value.extend_from_slice(&[203, 0, 113, 9, 0x0f, 0xa1]);
+    replica.put_raw(entry(MEMBER, &value, 2_000));
+    settle().await;
+    // then: no signal at all
+    assert_eq!(*rx.borrow(), 0);
+    // when: another member advertises a new relay key
+    replica.put_raw(entry(6, &key(8), 3_000));
+    settle().await;
+    // then: one signal
+    assert_eq!(*rx.borrow(), 1);
+    task.abort();
+}
+
 // --- helpers ---
 
 async fn settle() {

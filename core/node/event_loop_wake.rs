@@ -68,3 +68,7 @@ pub(super) fn member_wake(event: Option<MemberEvent>) -> Wake {
 pub(super) fn failed_wake(failed: Option<DialFailed>) -> Wake {
     failed.map_or(Wake::Idle, Wake::Failed)
 }
+
+#[cfg(test)]
+#[path = "event_loop_wake_tests.rs"]
+mod tests;
