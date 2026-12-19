@@ -42,6 +42,7 @@
 //! - `net_names` — which network stack names this binary has built in
 //! - `peer_path` — records the path of a peer and watches path changes
 //! - `rejoin` — calls the members into the gossip topic again when it is empty
+//! - `relay_wake` — a new relay key in the shared document wakes the waiting dials
 
 #[cfg(feature = "net-hyper")]
 pub(crate) mod fd_limit;
@@ -98,6 +99,8 @@ mod peer_path;
 mod redial;
 #[cfg(feature = "net-hyper")]
 mod rejoin;
+#[cfg(feature = "net-hyper")]
+mod relay_wake;
 #[cfg(feature = "net-hyper")]
 mod running;
 #[cfg(all(test, feature = "net-hyper"))]

@@ -7,8 +7,10 @@ use std::sync::Arc;
 
 use crate::members::network_key::SubKeys;
 use crate::node::event_loop::{run_node_loop, LoopCtx, LoopInputs};
+use crate::node::relay_wake::watch_relay_adverts;
 use crate::transport::net::{Membership, NetError, PeerId};
 use anyhow::Result;
+use tokio::sync::watch;
 
 use super::boot::Boot;
 use super::network::{Inbound, Net};
@@ -39,9 +41,10 @@ pub(super) async fn wire_entry_points(
 
     let cached_peers = Arc::new(inbound.cache.seen());
 
+    let relays = spawn_relay_watch(boot, net, serving);
     let run = crate::node::output::spawn(run_node_loop(
         loop_ctx(boot, net, serving, swarm, gossip_neighbor_count.clone()),
-        loop_inputs(net, inbound),
+        loop_inputs(net, inbound, relays),
     ));
     boot.background_abort_handles.push(run.abort_handle());
 
@@ -73,14 +76,26 @@ fn loop_ctx(
 }
 
 /// What the main loop takes from the `network` phase.
-fn loop_inputs(net: &Net, inbound: Inbound) -> LoopInputs {
+fn loop_inputs(net: &Net, inbound: Inbound, relays: watch::Receiver<u64>) -> LoopInputs {
     LoopInputs {
         ctx: net.ctx.clone(),
         found: inbound.found,
         events: inbound.events,
         cache: inbound.cache,
         names: net.peer_names.clone(),
+        relays,
     }
+}
+
+/// Starts the watch of relay adverts; the receiver counts the keys the node had not seen.
+fn spawn_relay_watch(boot: &mut Boot, net: &Net, serving: &Serving) -> watch::Receiver<u64> {
+    let (tx, rx) = watch::channel(0u64);
+    let replica = serving.domain_list.shared_replica();
+    let me = replica.me();
+    let task = watch_relay_adverts(replica, net.members.clone(), me, tx);
+    boot.background_abort_handles
+        .push(crate::node::output::spawn(task).abort_handle());
+    rx
 }
 
 /// Subscribes to the network's swarm topic and starts peer tracking.

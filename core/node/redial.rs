@@ -248,6 +248,19 @@ impl Redial {
         woken
     }
 
+    /// Moves every waiting id whose deadline is still ahead to "due now"; failures and address stay. Idle and
+    /// dialing ids are skipped. Returns the woken ids.
+    pub(super) fn wake_waiting(&mut self, now: Instant) -> Vec<PeerId> {
+        let mut woken = Vec::new();
+        for (&id, peer) in self.peers.iter_mut() {
+            if matches!(peer.state, DialState::Waiting(at) if at > now) {
+                peer.state = DialState::Waiting(now);
+                woken.push(id);
+            }
+        }
+        woken
+    }
+
     /// Forgets members cut by the prune: entries go away, dialing them stops.
     pub(super) fn forget(&mut self, ids: &HashSet<PeerId>) {
         self.peers.retain(|id, _| !ids.contains(id));

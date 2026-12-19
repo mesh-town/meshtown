@@ -158,6 +158,21 @@ impl PeerDialer {
         }
     }
 
+    /// A member advertised a relay key not seen before: every waiting id is due at once, the failure counts stay.
+    /// Starts nothing itself — the dial begins on the next loop turn through `RedialDue`.
+    pub(super) fn on_relay_added(&mut self) {
+        if self.stack.is_closed() {
+            return;
+        }
+        for id in self.redial.wake_waiting(Instant::now()) {
+            let line = format!(
+                "{}: relay of a member appeared, redialing",
+                short_peer_id(&id)
+            );
+            say("auth", line);
+        }
+    }
+
     /// An incoming handshake from `peer` failed: if its retry is waiting and it may be dialed, dial it now
     /// (the other side is evidently trying to reach us, so a counter-call has a good chance).
     pub(super) fn on_incoming_failed(&mut self, peer: PeerId) {
