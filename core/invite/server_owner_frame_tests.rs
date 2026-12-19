@@ -208,8 +208,25 @@ mod owner_frame {
         // given: the used mark, and an admit record of the owner written by a peer that is no admin
         let node = setup_node(admin_view()).await;
         node.when_marked_used().await;
-        node.when_admit_written_by(pid(30), pid(7));
+        node.when_admit_key_holds(pid(30), pid(7), AclKind::Admit, pid(7));
         // when / then
+        assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Used);
+    }
+    #[tokio::test]
+    async fn repeat_with_an_admit_of_another_subject_is_used() {
+        assert_used_with_admin_record(AclKind::Admit, pid(8)).await;
+    }
+
+    #[tokio::test]
+    async fn repeat_with_a_record_of_another_kind_is_used() {
+        assert_used_with_admin_record(AclKind::Block, pid(7)).await;
+    }
+
+    /// The used mark, and an admin record under the owner's admit key that is no admit of the owner: `Used`.
+    async fn assert_used_with_admin_record(kind: AclKind, about: PeerId) {
+        let node = setup_node(admin_view()).await;
+        node.when_marked_used().await;
+        node.when_admit_key_holds(server_id(), pid(7), kind, about);
         assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Used);
     }
 }
@@ -327,18 +344,18 @@ impl Node {
         Ledger::of(&self.list).mark_used(&hash, now).await.unwrap();
     }
 
-    /// An admit record of `subject` as arrived from `author`.
-    fn when_admit_written_by(&self, author: PeerId, subject: PeerId) {
+    /// The admit key of `key_of` holds a record of `kind` about `about`, as arrived from `author`.
+    fn when_admit_key_holds(&self, author: PeerId, key_of: PeerId, kind: AclKind, about: PeerId) {
         let value = AclValue {
-            kind: AclKind::Admit,
-            subject,
+            kind,
+            subject: about,
             via: Via::Invite,
             made_unix: 1,
             note: String::new(),
         };
         self.mem.put_raw(ReplicaEntry {
             author,
-            key: admit_key(&subject),
+            key: admit_key(&key_of),
             value: bytes::Bytes::from(encode(&value)),
             ts_micros: 1_000_000,
         });
