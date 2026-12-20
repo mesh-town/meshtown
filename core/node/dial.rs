@@ -158,7 +158,7 @@ impl PeerDialer {
         }
     }
 
-    /// A member advertised a relay key not seen before: every waiting id is due at once, the failure counts stay.
+    /// A relay of a member serves (new key, record back after a tombstone, or record written again): every waiting id is due at once, the failure counts stay.
     /// Starts nothing itself — the dial begins on the next loop turn through `RedialDue`.
     pub(super) fn on_relay_added(&mut self) {
         if self.stack.is_closed() {
@@ -166,7 +166,7 @@ impl PeerDialer {
         }
         for id in self.redial.wake_waiting(Instant::now()) {
             let line = format!(
-                "{}: relay of a member appeared, redialing",
+                "{}: relay of a member is serving, redialing",
                 short_peer_id(&id)
             );
             say("auth", line);
