@@ -31,7 +31,7 @@
     color:var(--fg-muted);
     text-decoration:none;
   }
-  .tab:hover{background:var(--bg-sunken);color:var(--fg);}
+  @media (hover:hover){.tab:hover{background:var(--bg-sunken);color:var(--fg);}}
   .tab.active{background:var(--accent-soft);color:var(--accent);font-weight:600;}
   /* A dot after the "Settings" tab label while there are unsaved fields. */
   .tab.has-dirty::after{content:" · not saved";color:var(--orange);}
