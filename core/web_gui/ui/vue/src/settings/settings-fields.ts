@@ -82,7 +82,7 @@ export function socksAccessDesc(blockVisible: boolean): string {
 }
 
 export const MAIN_FIELDS: readonly Field[] = [
-  { path: "autostart.enabled", kind: "toggle", title: SETTINGS_TITLE_AUTOSTART, disabledBy: availability("autostart") },
+  { path: "autostart.enabled", kind: "toggle", title: SETTINGS_TITLE_AUTOSTART, appHidden: true, disabledBy: availability("autostart") },
   { path: "socks.strict", kind: "toggle", title: SETTINGS_TITLE_SOCKS_STRICT, desc: SETTINGS_DESC_SOCKS_STRICT },
   {
     path: "socks.access",
@@ -91,9 +91,10 @@ export const MAIN_FIELDS: readonly Field[] = [
     title: SETTINGS_TITLE_SOCKS_ACCESS,
     options: SOCKS_ACCESS_OPTIONS,
     desc: SETTINGS_DESC_SOCKS_ACCESS,
+    appHidden: true,
   },
-  { path: "checks.enabled", kind: "toggle", title: SETTINGS_TITLE_CHECKS_ENABLED, desc: SETTINGS_DESC_CHECKS_ENABLED },
-  { path: "checks.interval_sec", kind: "select", dataType: "int", title: SETTINGS_TITLE_CHECKS_INTERVAL, desc: SETTINGS_DESC_CHECKS_INTERVAL, options: CHECKS_INTERVAL_OPTIONS },
+  { path: "checks.enabled", kind: "toggle", title: SETTINGS_TITLE_CHECKS_ENABLED, appHidden: true, desc: SETTINGS_DESC_CHECKS_ENABLED },
+  { path: "checks.interval_sec", kind: "select", dataType: "int", title: SETTINGS_TITLE_CHECKS_INTERVAL, appHidden: true, desc: SETTINGS_DESC_CHECKS_INTERVAL, options: CHECKS_INTERVAL_OPTIONS },
 ];
 
 export const EXPERT_FIELDS: readonly Field[] = [

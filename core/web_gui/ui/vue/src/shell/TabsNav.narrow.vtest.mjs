@@ -108,13 +108,11 @@ describe("TabsNav on a narrow screen", () => {
   });
 
   describe("in the phone app", () => {
-    it("the \"More\" menu holds only About, the three tabs remain", async () => {
+    it("there is no \"More\" menu: About is the fourth tab", () => {
       setUa("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile MeshTownApp/Android");
       const { nav } = setup({ active: "home" });
-      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("More ▾");
-      await moreButton(nav).trigger("click");
-      expect(nav.findAll("[role=menuitem]").map((i) => i.text())).toEqual(["About"]);
-      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Settings"]);
+      expect(moreButton(nav)).toBeUndefined();
+      expect(tabLabels(nav)).toEqual(["Home", "Towns", "Settings", "About"]);
     });
   });
 

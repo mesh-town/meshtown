@@ -80,8 +80,9 @@ export function openableSection(hash: string | null | undefined, inApp: boolean,
 // Sections that live under the "More" menu on a narrow screen.
 export const NARROW_MORE: SectionId[] = ["network", "about"];
 
-// Splits the tab list into the ordinary tabs and the ones under "More".
-export function splitTabs(views: SectionView[]): { main: SectionView[]; more: SectionView[] } {
+// Splits the tab list into the ordinary tabs and the ones under "More". In the phone app the menu stays empty: About is a tab.
+export function splitTabs(views: SectionView[], inApp = false): { main: SectionView[]; more: SectionView[] } {
+  if (inApp) return { main: views, more: [] };
   return {
     main: views.filter((v) => !NARROW_MORE.includes(v.id)),
     more: views.filter((v) => NARROW_MORE.includes(v.id)),

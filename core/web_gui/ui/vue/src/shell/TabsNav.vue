@@ -19,7 +19,7 @@ const moreBox = ref<HTMLElement | null>(null);
 const narrow = useNarrow();
 const menuOpen = ref(false);
 
-const split = computed(() => (narrow.value ? splitTabs(views.value) : { main: views.value, more: [] }));
+const split = computed(() => (narrow.value ? splitTabs(views.value, inApp) : { main: views.value, more: [] }));
 const activeMore = computed(() => split.value.more.find((v) => v.id === props.active));
 const moreLabel = computed(() => (activeMore.value ? activeMore.value.tab : SHELL_TAB_MORE));
 

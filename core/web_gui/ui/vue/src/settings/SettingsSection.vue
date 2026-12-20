@@ -12,6 +12,7 @@ import { targetSlots } from "../core/save-config.ts";
 import { useExcluded } from "../members/use-excluded.ts";
 import { ADD_NET_LINK } from "../home/add-net-texts.ts";
 import { peersHash } from "../shell/nav.ts";
+import { inAppPage, inIosApp } from "../home/browser/browser-setup.ts";
 import SettingField from "./SettingField.vue";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
 import PasswordRow from "../login/PasswordRow.vue";
@@ -57,7 +58,9 @@ async function afterSave(status: SaveOutcome): Promise<void> {
 }
 const where = computed(() => (store.config ? blockWhere(store.config, store.state ?? {}) : null));
 const sameNets = computed(() => (store.config ? sameNetsLine(store.config, store.state ?? {}) : null));
-const mainFields = computed(() => MAIN_FIELDS.map((f) => (f.path === "socks.access" ? { ...f, desc: socksAccessDesc(where.value === "main") } : f)));
+const inApp = inAppPage();
+const iosApp = inIosApp();
+const mainFields = computed(() => MAIN_FIELDS.filter((f) => !(inApp && f.appHidden)).map((f) => (f.path === "socks.access" ? { ...f, desc: socksAccessDesc(where.value === "main") } : f)));
 const showSameNets = (): void => document.getElementById("nets-block")?.scrollIntoView();
 const reloadPage = (): void => location.reload();
 const save = async () => afterSave(await s.save());
@@ -115,8 +118,10 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
     <Card id="settings-net-card" :title="SETTINGS_NET_TITLE">
       <Stack>
         <p v-if="hasKeyNet && !excluded" class="addlink" id="net-join-slot"><a class="quiet" id="settings-add-net-link" :href="peersHash('add')">{{ ADD_NET_LINK }}</a></p>
-        <button type="button" class="btn btn-danger ui-self-start" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
-        <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
+        <template v-if="!iosApp">
+          <button type="button" class="btn btn-danger ui-self-start" id="stop-node-btn" @click="s.stop">{{ SETTINGS_STOP_PREFIX }}{{ NET_NAME }}</button>
+          <p class="hint">{{ multi ? SETTINGS_STOP_ALL : "" }}{{ stoppedNoteText(stopFacts(store.state)) }}</p>
+        </template>
         <DeletedBanner />
         <p v-if="store.state && store.state.network && !excluded" id="settings-town-link" class="addlink"><a class="quiet" :href="peersHash(store.lead, 'device')">{{ SETTINGS_TOWN_LINK }}</a></p>
       </Stack>
@@ -140,7 +145,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
           </Stack>
         </details>
       </div>
-      <PhonesCard />
+      <PhonesCard v-if="!inApp" />
       <SettingsSaveBar :bar="bar" :message-cls="s.form.message.cls" @save="save" @reset="s.reset" @restart="s.restart" />
     </template>
     </Stack>
