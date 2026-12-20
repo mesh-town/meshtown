@@ -6,7 +6,7 @@ import type { ComputedRef } from "vue";
 import type { Store } from "../../core/store.ts";
 import { homeHash, homeStep } from "../../shell/nav.ts";
 import { lanMode } from "../../lan/nets-view.ts";
-import { detectOs, inAppPage, pageUserAgent, proxyView } from "../browser/browser-setup.ts";
+import { detectOs, inAppPage, inIosApp, pageUserAgent, proxyView } from "../browser/browser-setup.ts";
 import type { OsId } from "../browser/browser-setup.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
 import { useHomeContext } from "../use-home.ts";
@@ -42,6 +42,10 @@ export interface WizardView {
   skip: () => void;
   toSystem: () => void;
   finish: () => void;
+  /** The name step: the typed name is empty. */
+  nameEmpty: ComputedRef<boolean>;
+  /** The name step: saves the typed name; the wizard closes only when the result is not "failed". */
+  saveName: () => Promise<"same" | "saved" | "failed">;
 }
 
 /** Moves the focus to an element once the DOM has the new screen, and brings it into view. */
@@ -64,7 +68,7 @@ export function useWizard(store: Store): WizardView {
   const { form, hasNet, setupMark, ...h } = useHomeContext(store);
   const inApp = inAppPage();
   const env = computed<WizardEnv>(() => ({
-    hasNet: hasNet.value, inApp, proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
+    hasNet: hasNet.value, inApp, inIosApp: inIosApp(), proxyOn: proxyView(store.state).on, mark: setupMark.value, lan: lanMode(store.state ?? {}),
     tunnel: tunnelOffered(store), vpnOn: tunnelView(store.state)?.running === true, uaOs: detectOs(pageUserAgent()),
   }));
   const state = computed<WizardState>(() => ({ scope: form.browser.scope, os: form.browser.os, pick: form.browser.pick, mode: form.browser.mode, ...form.wizard }));
@@ -149,5 +153,7 @@ export function useWizard(store: Store): WizardView {
     skip: () => { dispatch({ kind: "skip" }); h.setMark("done"); },
     toSystem: () => dispatch({ kind: "toSystem" }),
     finish: () => h.setMark("done"),
+    nameEmpty: computed(() => step.value === "name" && form.name.draft.trim() === ""),
+    saveName: () => h.saveName(),
   };
 }

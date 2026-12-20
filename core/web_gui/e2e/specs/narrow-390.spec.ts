@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures/index';
 import { DomainsSection } from '../pages/domains-section';
+import { MembersSection } from '../pages/members-section';
 
 const WIDTH = 390;
 
@@ -59,4 +60,72 @@ test('96-narrow-sites-cards: 390×844: on "Sites" the page is not wider than the
     const right = await domains.rightEdge(remove);
     expect.soft(right, `a "Remove" button goes beyond the window: right edge ${right}`).toBeLessThanOrEqual(WIDTH);
   }
+});
+
+test.describe('touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('97-touch-targets: 390×844 touch: fields use 16px text, touch targets are at least 44×44, no horizontal scroll', async ({
+    app,
+    page,
+  }) => {
+    const MIN = 44;
+    const sizes = (selector: string) =>
+      page.evaluate((sel) => {
+        const rect = (e: Element) => {
+          const r = e.getBoundingClientRect();
+          return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, shown: r.width > 0 && r.height > 0 };
+        };
+        return Array.from(document.querySelectorAll(sel))
+          .map(rect)
+          .filter((r) => r.shown);
+      }, selector);
+    const expectBig = async (what: string, selector: string) => {
+      const found = await sizes(selector);
+      expect.soft(found.length, `${what}: no visible element`).toBeGreaterThan(0);
+      for (const r of found) {
+        expect.soft(r.w, `${what} is narrower than ${MIN}: ${r.w}×${r.h}`).toBeGreaterThanOrEqual(MIN);
+        expect.soft(r.h, `${what} is lower than ${MIN}: ${r.w}×${r.h}`).toBeGreaterThanOrEqual(MIN);
+      }
+    };
+    const noScroll = async (where: string) => {
+      const scroll = await page.evaluate(() => document.scrollingElement?.scrollWidth ?? 0);
+      expect.soft(scroll, `${where}: the page is wider than the window`).toBeLessThanOrEqual(WIDTH);
+    };
+
+    await app.resize({ width: WIDTH, height: 844 });
+    expect(await page.evaluate(() => matchMedia('(pointer:coarse)').matches), 'touch emulation is off').toBe(true);
+
+    await test.step('Towns: member menu button and link-buttons', async () => {
+      await app.tabs.open('peers');
+      await expectBig('member menu button', '.member-menu-btn');
+      await expectBig('link-button', 'a.quiet, .peer-note:is(a), .link-more, .linkbtn');
+      await noScroll('Towns');
+    });
+
+    await test.step('Settings: fields, summary, toggle touch area, link-buttons', async () => {
+      await app.tabs.open('settings');
+      const fonts = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.input, textarea, select'))
+          .filter((e) => e.getBoundingClientRect().width > 0)
+          .map((e) => getComputedStyle(e).fontSize),
+      );
+      expect.soft(fonts.length, 'no visible field').toBeGreaterThan(0);
+      for (const f of fonts) expect.soft(f, 'field font size').toBe('16px');
+      await expectBig('summary', 'summary');
+      await expectBig('toggle touch area', '.toggle input');
+      await expectBig('link-button', 'a.quiet, .link-more, .linkbtn');
+      await noScroll('Settings');
+    });
+  });
+});
+
+test('98-towns-head: 390×844: on "Towns" with one town the first member row starts within 280 px of the page top', async ({ app, page, targetKind }) => {
+  test.skip(targetKind === 'node', 'a real node may have several towns');
+  await app.resize({ width: WIDTH, height: 844 });
+  await app.tabs.open('peers');
+  const first = new MembersSection(page).list.getByRole('listitem').first();
+  await expect(first, 'no member row').toBeVisible({ timeout: 10000 });
+  const top = await first.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  expect.soft(top, `the first member row starts too low: ${top} px`).toBeLessThanOrEqual(280);
 });

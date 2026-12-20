@@ -29,6 +29,9 @@ export const EXCLUDED_JOIN = "Join with another invite";
 export const SECOND_ADMIN_HINT =
   "You are the only admin of this town. Make another member an admin (⋯ → Make admin). Then an admin can still manage the town if you lose this computer.";
 
+// The same hint, one line, under the member list on a narrow screen.
+export const SECOND_ADMIN_HINT_SHORT = "You are the only admin. To add one, tap ⋯ → Make admin.";
+
 export const unblockAria = (name: string): string => "Unblock " + name;
 export const moreActionsLabel = (name: string): string => "More actions for " + name;
 export const isYourExitText = (name: string, strict: boolean): string =>

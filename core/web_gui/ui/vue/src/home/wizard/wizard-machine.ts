@@ -29,6 +29,7 @@ export type WizardState = WizardAnswers & WizardCursor;
 export interface WizardEnv {
   hasNet: boolean;
   inApp: boolean;
+  inIosApp?: boolean;
   proxyOn: boolean;
   mark: string | null;
   lan: LanMode;
@@ -73,7 +74,7 @@ export function shownBrowser(s: WizardState, env: WizardEnv): WizBrowser {
 }
 
 export function ctxOf(s: WizardState, env: WizardEnv): WizardCtx {
-  return { hasNet: env.hasNet, inApp: env.inApp, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true, mode: s.mode ?? null, vpnOn: env.vpnOn === true };
+  return { hasNet: env.hasNet, inApp: env.inApp, inIosApp: env.inIosApp === true, proxyOn: env.proxyOn, scope: shownScope(s), os: shownOs(s, env), skipped: s.skipped, router: env.lan === "router", tunnel: env.tunnel === true, mode: s.mode ?? null, vpnOn: env.vpnOn === true };
 }
 
 export function stepOf(s: WizardState, env: WizardEnv): StepId {
