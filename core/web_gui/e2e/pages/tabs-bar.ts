@@ -72,8 +72,8 @@ export class TabsBar {
   /** Hard wait (like `click_nav`): the tab is selected and its panel is visible. */
   async expectShown(section: Section): Promise<void> {
     if (this.underMore(section)) {
-      // The menu item is not a tab: the section shows in the label of the "More" button.
-      await expect(this.moreButton).toContainText(TAB_NAMES[section], { timeout: EXPECT_SHOWN_TIMEOUT_MS });
+      // The menu item is not a tab: the "More" button is active; its label stays "More".
+      await expect(this.moreButton).toHaveClass(/\bactive\b/, { timeout: EXPECT_SHOWN_TIMEOUT_MS });
     } else {
       await expect(this.tab(section)).toHaveAttribute('aria-selected', 'true', {
         timeout: EXPECT_SHOWN_TIMEOUT_MS,

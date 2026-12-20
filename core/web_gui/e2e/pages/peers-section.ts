@@ -78,7 +78,7 @@ export class PeersSection {
   private async expectOlderRow(row: Locator, ownVersion: string): Promise<void> {
     const title = `This member has Mesh Town 0.0.9, you have ${ownVersion}. Ask them to update Mesh Town.`;
     await expect.soft(row.locator('.peer-version:not(.peer-invited-as)'), 'peer-one: version').toHaveText('0.0.9');
-    await expect.soft(row.locator('.peer-older'), 'peer-one: mark').toHaveText('older version');
+    await expect.soft(row.locator('.peer-older'), 'peer-one: mark').toHaveText('older version — ask them to update');
     await expect.soft(row.locator('.peer-older'), 'peer-one: mark hint').toHaveAttribute('title', title);
   }
 

@@ -32,10 +32,10 @@ test('95-narrow-tabs-bar: 390×844: the strip has no horizontal overflow and no 
     expect.soft(await app.right(app.tabs.menu), 'the menu goes beyond the window').toBeLessThanOrEqual(WIDTH);
   });
 
-  await test.step('choosing "Diagnostics" closes the menu, opens the section and renames the button', async () => {
+  await test.step('choosing "Diagnostics" closes the menu, opens the section and keeps the button label', async () => {
     await app.tabs.menuItems.filter({ hasText: 'Diagnostics' }).click();
     await app.tabs.expectShown('network');
-    await expect.soft(app.tabs.moreButton, 'the button is named after the section').toHaveText('Diagnostics ▾');
+    await expect.soft(app.tabs.moreButton, 'the button stays "More" and is active').toHaveText('More ▾');
     await expect.soft(app.tabs.menu, 'the menu stays open after a choice').toBeHidden();
   });
 });

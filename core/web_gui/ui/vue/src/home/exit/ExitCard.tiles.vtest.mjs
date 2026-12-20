@@ -36,13 +36,12 @@ describe("ExitCard tiles", () => {
     expect(slotIds(wrapper.get('.exit-tiles[data-slot="k7q2xa"]').element)).toEqual([Y]);
   });
 
-  it("shows the full country name on hover", () => {
+  it("shows the full country name as visible text", () => {
     const store = netsStore([net("main", [X])]);
     store.slots.main.state.peers.find((p) => p.id_full === X).country = "FR";
     wrapper = mount(ExitCard, { attachTo: document.body, global: { provide: { [STORE_KEY]: store } } });
     const label = wrapper.get(`.exit-label-text[data-id="${X}"]`);
-    expect(label.attributes("title")).toBe("France");
-    expect(label.text()).toContain(" · FR");
+    expect(label.text()).toContain(" · France");
   });
 
   it("draws one town tile group without a title for one town", () => {
