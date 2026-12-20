@@ -1,9 +1,9 @@
 /* The message of the "Copy" button and the invite inside it (`invite-share-texts.ts`). */
 
-import { describe, it } from "vitest";
+import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { inviteFromMessage } from "../join/invite-param.ts";
-import { inviteShareMessage } from "./invite-share-texts.ts";
+import { INVITE_SHARE_SCAN, inviteShareMessage, inviteShareScan } from "./invite-share-texts.ts";
 
 const INSTALL = "https://example.org/install";
 const INVITE = "mesh-invite2-abcdef";
@@ -19,5 +19,16 @@ describe("inviteShareMessage", () => {
   it("copy invite only gives the bare invite", () => {
     assert.equal(inviteFromMessage(inviteShareMessage(INSTALL, INVITE)), INVITE);
     assert.equal(inviteFromMessage(INVITE), INVITE);
+  });
+});
+
+describe("inviteShareScan", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("the phone app says \"In the phone app\"; a desktop keeps the Android line", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone) MeshTownApp/iOS" });
+    assert.equal(inviteShareScan(), "In the phone app, tap “Scan QR”. Point the camera here.");
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Macintosh) Chrome/126.0 Safari/537.36" });
+    assert.equal(inviteShareScan(), INVITE_SHARE_SCAN);
+    assert.ok(INVITE_SHARE_SCAN.startsWith("On Android"));
   });
 });

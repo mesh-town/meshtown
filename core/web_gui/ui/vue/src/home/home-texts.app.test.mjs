@@ -2,7 +2,7 @@
 
 import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
-import { HOME_JOIN_KEY_HINT } from "./home-card-texts.ts";
+import { HOME_FIND_LEAD, HOME_JOIN_KEY_HINT, homeFindLead } from "./home-card-texts.ts";
 import { waitingStatusText } from "./home-flow-texts.ts";
 import { exitServerHint } from "./home-words.ts";
 import { NOTE_REMOVED } from "./join/invite-join-texts.ts";
@@ -32,5 +32,15 @@ describe("Home texts", () => {
   it("the other invite notes", () => {
     given(APP_UA);
     for (const key of Object.keys(j).filter((k) => /^NOTE_/.test(k) && typeof j[k] === "function")) noComputer(j[key]("family"));
+  });
+});
+
+describe("Exit search label", () => {
+  it("the app label does not name the hidden Sites list; a desktop keeps the old text", () => {
+    given(APP_UA);
+    assert.equal(homeFindLead(), "Not sure which member to use? Check a site:");
+    given(DESKTOP_UA);
+    assert.equal(homeFindLead(), HOME_FIND_LEAD);
+    assert.ok(HOME_FIND_LEAD.includes("Sites list"));
   });
 });
