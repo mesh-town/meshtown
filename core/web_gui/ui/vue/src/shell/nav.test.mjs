@@ -113,6 +113,12 @@ describe("splitTabs", () => {
     assert.deepEqual(more.map((v) => v.id), ["about"]);
   });
 
+  it("in the phone app with inApp — the menu is empty and About is a tab", () => {
+    const { main, more } = splitTabs(sectionViews(true), true);
+    assert.deepEqual(main.map((v) => v.id), ["home", "peers", "settings", "about"]);
+    assert.deepEqual(more, []);
+  });
+
   it("the views are the same objects, not copies", () => {
     const { more } = splitTabs(SECTION_VIEWS);
     assert.equal(more[0], SECTION_VIEWS.find((v) => v.id === "network"));

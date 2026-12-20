@@ -69,6 +69,7 @@ export const HOME_INVITE_FAILED_PLAIN = "Couldn't create the invite. Try again i
 export const homeInviteFailed = (message: string): string => "Couldn't create the invite: " + message.replace(/[.\s]+$/, "") + ".";
 export const HOME_INVITE_STALE = "The town changed — click \"Invite a member\" again.";
 export const HOME_REACH_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
+export const HOME_REACH_ISSUER_ONLY_APP = "Only this phone can accept the new member. Keep Mesh Town connected until the new member joins.";
 export const HOME_REACH_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
 
 // join-actions.ts

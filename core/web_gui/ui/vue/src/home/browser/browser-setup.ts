@@ -25,6 +25,8 @@ export const pageUserAgent = (): string => (typeof navigator === "undefined" ? "
 /** The page is open on a TV: the Android TV app appends `MeshTownTV` to the user agent after `MeshTownApp/Android`. */
 export const isTvUserAgent = (userAgent: string): boolean => isAppUserAgent(userAgent) && userAgent.includes("MeshTownTV");
 export const inTvPage = (): boolean => isTvUserAgent(pageUserAgent());
+/** The page is open in the iOS app: its user agent carries `MeshTownApp/iOS`. */
+export const inIosApp = (): boolean => typeof navigator !== "undefined" && (navigator.userAgent || "").includes("MeshTownApp/iOS");
 export const inAppPage = (): boolean => typeof navigator !== "undefined" && isAppUserAgent(navigator.userAgent || "");
 
 interface BrowserStep {

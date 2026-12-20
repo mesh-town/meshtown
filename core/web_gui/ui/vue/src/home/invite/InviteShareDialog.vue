@@ -9,7 +9,7 @@ import { HOME_INVITE_VALUE_ARIA } from "../home-card-texts.ts";
 import { HOME_INVITE_QR_ALT, HOME_INVITE_QR_TOO_LONG } from "./invite-qr-texts.ts";
 import {
   INVITE_SHARE_AS_QR, INVITE_SHARE_AS_TEXT, INVITE_SHARE_CLOSE, INVITE_SHARE_COPIED, INVITE_SHARE_COPY, INVITE_SHARE_COPY_BARE, INVITE_SHARE_GROUP, INVITE_SHARE_INSTALL,
-  INVITE_SHARE_INSTALL_URL, INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, INVITE_SHARE_SCAN, inviteShareMessage, inviteShareTitle,
+  INVITE_SHARE_INSTALL_URL, INVITE_SHARE_LEAD, INVITE_SHARE_MANUAL, INVITE_SHARE_NOTE, INVITE_SHARE_OPEN, INVITE_SHARE_PASTE, inviteShareMessage, inviteShareScan, inviteShareTitle,
 } from "./invite-share-texts.ts";
 
 const props = withDefaults(defineProps<{ text: string; qr: string; name: string; warning: string; idPrefix?: string }>(), { idPrefix: "" });
@@ -51,7 +51,7 @@ defineExpose({ open, close });
     <ol class="invite-share-steps">
       <li><a :href="INVITE_SHARE_INSTALL_URL" target="_blank" rel="noopener noreferrer">{{ INVITE_SHARE_INSTALL }}</a></li>
       <li>{{ INVITE_SHARE_OPEN }}</li>
-      <li>{{ mode === "qr" ? INVITE_SHARE_SCAN : INVITE_SHARE_PASTE }}</li>
+      <li>{{ mode === "qr" ? inviteShareScan() : INVITE_SHARE_PASTE }}</li>
     </ol>
     <div class="invite-share-modes" role="group" :aria-label="INVITE_SHARE_GROUP">
       <button type="button" class="btn" :class="{ 'btn-primary': mode === 'text' }" :id="idPrefix + 'invite-share-text-btn'" :aria-pressed="mode === 'text'" @click="mode = 'text'">

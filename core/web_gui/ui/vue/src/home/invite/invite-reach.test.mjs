@@ -3,7 +3,7 @@
  * warning is shown next to the string. An old node without the field and an unknown value get no warning.
  * Texts are literals: the test catches a typo in the page text. No Vue, fake `api` and clipboard. */
 
-import { describe, it } from "vitest";
+import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../../core/api.ts";
 import { createStore } from "../../core/store.ts";
@@ -12,6 +12,16 @@ import { createInviteState, requestInvite, reachWarning } from "./invite-actions
 const SECRET = "mesh-invite2-SECRETSECRET";
 const WARN_ISSUER_ONLY = "Only this computer can accept the new member. Don't turn it off until the new member joins.";
 const WARN_ISSUER_AND_ONE = "If possible, keep this computer on until the new member joins.";
+
+describe("reachWarning in the phone app", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("issuer_only names the phone and Mesh Town; a desktop keeps the old text", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android" });
+    assert.equal(reachWarning("issuer_only"), "Only this phone can accept the new member. Keep Mesh Town connected until the new member joins.");
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Macintosh) Chrome/126.0 Safari/537.36" });
+    assert.equal(reachWarning("issuer_only"), WARN_ISSUER_ONLY);
+  });
+});
 
 describe("reachWarning", () => {
   it("issuer_only — \"Only this computer can let them in…\"", () => {

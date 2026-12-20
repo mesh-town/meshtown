@@ -3,6 +3,7 @@
 
 import { forDevice } from "../common/device.ts";
 import { NET_NAME } from "../common/words.ts";
+import { inAppPage } from "./browser/browser-setup.ts";
 
 // HomeSection
 export const HOME_LOADING = "Loading…";
@@ -31,6 +32,9 @@ export const HOME_EXIT_LIST_HINT_STRICT = "Sites open through the member you cho
 export const HOME_EXIT_LIST_HINT = "Sites open through the member you choose. If that member goes offline, sites open directly.";
 export const HOME_EXIT_LIST_CHANGE = "Change this in Settings";
 export const HOME_FIND_LEAD = "Not sure which member to use? Check a site. " + NET_NAME + " adds it to your Sites list, and other members get the result:";
+/** In the phone app there is no Sites tab, so the label does not name it. */
+export const HOME_FIND_LEAD_APP = "Not sure which member to use? Check a site:";
+export const homeFindLead = (): string => (inAppPage() ? HOME_FIND_LEAD_APP : HOME_FIND_LEAD);
 export const HOME_FIND_PLACEHOLDER = "for example, example.com";
 export const HOME_FIND_ARIA = "Site to check";
 export const HOME_FIND_BTN = "Check";

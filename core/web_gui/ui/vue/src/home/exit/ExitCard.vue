@@ -8,7 +8,7 @@ import { exitViaText } from "../../common/words.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { countryName, countryTag, exitMetaText, exitBusyMark, exitValue, notOffered } from "./exit-list.ts";
 import {
-  HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, HOME_FIND_LEAD,
+  HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, homeFindLead,
   HOME_FIND_NO_NET, HOME_FIND_PLACEHOLDER, findCheckingText, findEmptyText, findOkText,
 } from "../home-card-texts.ts";
 import { NETS_EXIT_ALL, NETS_EXIT_NONE_IN, netsExitNoNetText, netsExitNotOfferedText } from "../nets-texts.ts";
@@ -54,7 +54,7 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
     <p class="field-status" :class="form.exitStatus.cls" id="exit-list-status" role="status" :hidden="!form.exitStatus.text">{{ form.exitStatus.text }}</p>
     <template v-if="!bare">
       <div v-if="hasNet" class="hero-row">
-        <span class="field-label-inline">{{ HOME_FIND_LEAD }}</span>
+        <span class="field-label-inline">{{ homeFindLead() }}</span>
         <input type="text" class="input" id="find-exit-input" v-model="form.findDraft" :placeholder="HOME_FIND_PLACEHOLDER" :aria-label="HOME_FIND_ARIA">
         <button type="button" class="btn" id="find-exit-btn" @click="h.findExit">{{ HOME_FIND_BTN }}</button>
       </div>
