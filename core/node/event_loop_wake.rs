@@ -16,7 +16,7 @@ pub(super) enum Wake {
     RedialDue,
     /// The access view lets in a node it denied before.
     Allowed,
-    /// A member advertised a relay key this node had not seen.
+    /// A relay of a member serves: a new key, a record back after a tombstone, or a record written again.
     RelayAdded,
     HelloTick,
     StatusTick,
