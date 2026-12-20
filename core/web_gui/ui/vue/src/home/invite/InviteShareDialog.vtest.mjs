@@ -96,7 +96,7 @@ describe("InviteShareDialog", () => {
 
   it("both choices have a hidden SVG icon and a text label", async () => {
     const w = await opened();
-    for (const [id, label] of [["#invite-share-text-btn", "Send as text"], ["#invite-share-qr-btn", "Send as QR code"]]) {
+    for (const [id, label] of [["#invite-share-text-btn", "Text"], ["#invite-share-qr-btn", "QR code"]]) {
       const button = w.get(id);
       expect(button.get("svg").attributes("aria-hidden")).toBe("true");
       expect(button.text()).toBe(label);

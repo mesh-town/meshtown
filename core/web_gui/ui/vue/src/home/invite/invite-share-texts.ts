@@ -16,10 +16,11 @@ export const INVITE_SHARE_SCAN_APP = "In the phone app, tap “" + HOME_JOIN_SCA
 export const inviteShareScan = (): string => (inAppPage() ? INVITE_SHARE_SCAN_APP : INVITE_SHARE_SCAN);
 export const INVITE_SHARE_NOTE = "The invite works once and is valid for 24 hours. Send it only to this person.";
 export const INVITE_SHARE_GROUP = "How to send the invite";
-export const INVITE_SHARE_AS_TEXT = "Send as text";
-export const INVITE_SHARE_AS_QR = "Send as QR code";
-export const INVITE_SHARE_COPY = "Copy";
-export const INVITE_SHARE_COPY_BARE = "Copy invite only";
+export const INVITE_SHARE_AS_TEXT = "Text";
+export const INVITE_SHARE_AS_QR = "QR code";
+export const INVITE_SHARE_SEND = "Share invite…";
+export const INVITE_SHARE_COPY = "Copy with instructions";
+export const INVITE_SHARE_COPY_BARE = "Copy invite";
 
 /** The message "Copy" puts in the clipboard: what the new member needs, in one piece. */
 export const inviteShareMessage = (install: string, invite: string): string => [
