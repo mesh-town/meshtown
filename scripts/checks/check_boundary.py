@@ -170,7 +170,7 @@ def ascent_target(filedir: Path, match) -> Path:
 def script_violations(root: Path, rel: str, text: str) -> list:
     own = zone_of(root, rel)
     filedir = (root / rel).parent
-    manifest = rel.endswith("/Cargo.toml")  # also a nested crate manifest (platforms/ios/ffi)
+    manifest = rel.endswith("/Cargo.toml")  # also a nested crate manifest (platforms/<name>/<crate>)
     names = root_variables(root, rel, text)
     var_re = None
     if names:

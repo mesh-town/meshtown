@@ -105,15 +105,15 @@ farm_layout_with_platforms() {
 farm_layout_with_nested_platform_crate() {
   local tree="$tmp/ntree" farm="$tmp/farm6"
   make_tree "$tree"
-  printf '[workspace]\nmembers = ["core", "platforms/ios/ffi"]\n\n[workspace.package]\nversion = "1.2.3"\n' > "$tree/Cargo.toml"
-  mkdir -p "$tree/platforms/ios/ffi/src" "$tree/platforms/ios/app"
-  printf '[package]\nname = "meshtown-ffi-ios"\nversion.workspace = true\n' > "$tree/platforms/ios/ffi/Cargo.toml"
-  printf 'pub fn f() {}\n' > "$tree/platforms/ios/ffi/src/lib.rs"
+  printf '[workspace]\nmembers = ["core", "platforms/demo/ffi"]\n\n[workspace.package]\nversion = "1.2.3"\n' > "$tree/Cargo.toml"
+  mkdir -p "$tree/platforms/demo/ffi/src" "$tree/platforms/demo/app"
+  printf '[package]\nname = "demo-ffi"\nversion.workspace = true\n' > "$tree/platforms/demo/ffi/Cargo.toml"
+  printf 'pub fn f() {}\n' > "$tree/platforms/demo/ffi/src/lib.rs"
   in_lib "$tree" "build_farm_no_dylib '$farm' >/dev/null"
-  [ -d "$farm/platforms/ios/ffi" ] && [ ! -L "$farm/platforms/ios/ffi" ] || fail "farm_nested: crate dir is not a real directory"
-  cmp "$tree/platforms/ios/ffi/Cargo.toml" "$farm/platforms/ios/ffi/Cargo.toml" || fail "farm_nested: manifest differs"
-  [ -L "$farm/platforms/ios/ffi/src" ] || fail "farm_nested: src is not a link"
-  [ ! -e "$farm/platforms/ios/app" ] || fail "farm_nested: entry outside the crate was copied"
+  [ -d "$farm/platforms/demo/ffi" ] && [ ! -L "$farm/platforms/demo/ffi" ] || fail "farm_nested: crate dir is not a real directory"
+  cmp "$tree/platforms/demo/ffi/Cargo.toml" "$farm/platforms/demo/ffi/Cargo.toml" || fail "farm_nested: manifest differs"
+  [ -L "$farm/platforms/demo/ffi/src" ] || fail "farm_nested: src is not a link"
+  [ ! -e "$farm/platforms/demo/app" ] || fail "farm_nested: entry outside the crate was copied"
 }
 
 farm_links_third_party() {
