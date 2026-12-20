@@ -1,4 +1,4 @@
-/* The QR picture in the share window of the "Invite to this town" card (the "Send as QR code" choice): drawn by the node, shown as an <img>
+/* The QR picture in the share window of the "Invite to this town" card (the "QR code" choice): drawn by the node, shown as an <img>
  * with a data URI; an invite too long for a code gets a note instead of a picture. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -207,7 +207,7 @@ async function click(wrapper) {
   await submitInviteDialog(await openDialog(wrapper));
 }
 
-// The window opens on "Send as text"; the picture is behind "Send as QR code", the string behind "Send as text".
+// The window opens on "Text"; the picture is behind "QR code", the string behind "Text".
 async function showQr(wrapper) {
   await wrapper.get("#invite-share-qr-btn").trigger("click");
 }

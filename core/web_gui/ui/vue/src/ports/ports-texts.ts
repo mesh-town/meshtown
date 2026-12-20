@@ -77,6 +77,7 @@ export const PORTS_COL_STATUS = "Last check";
 export const PORTS_COL_PEER = "Member";
 export const PORTS_MINE_HINT = "Share a port of an app that runs on this computer (address 127.0.0.1). You can also share a port of another device: choose \"Another device\" and write its address. All members, or only the members you choose, can see and open it. The app or the device sees their connections as coming from this computer. Nobody else can see or open it. To change the name, the address or \"Shared with\", click \"Edit\".";
 export const PORTS_LEAD = "Members can share a program on their computer, for example a web page or a file server. Open it here. Members can also share the name of a site: when you use it, all programs on this device open the site through the member.";
+export const PORTS_LEAD_SUMMARY = "What are shared ports?";
 export const PORTS_NET_DETAILS = "Details";
 export const PORTS_NET_HINTS = [
   "Click an address to open it in this browser. It works in a browser set up to use Mesh Town (see the Home tab). Type addresses with http:// at the start, or the browser may search the web instead.",

@@ -7,7 +7,7 @@ import StepStrip from "../../common/ui/StepStrip.vue";
 import { quotedNet } from "../../common/words.ts";
 import { peersHash } from "../../shell/nav.ts";
 import { STORE_KEY } from "../../core/store.ts";
-import { inAppPage, inTvPage } from "../browser/browser-setup.ts";
+import { inAppPage, inIosApp, inTvPage } from "../browser/browser-setup.ts";
 import InviteCard from "../invite/InviteCard.vue";
 import NodeNameField from "../NodeNameField.vue";
 import {
@@ -19,6 +19,7 @@ import ChoicesScreen from "./ChoicesScreen.vue";
 import StepExit from "./StepExit.vue";
 import { isAlone } from "./alone.ts";
 import StepJoin from "./StepJoin.vue";
+import StepName from "./StepName.vue";
 import { tunnelBranch } from "./wizard-steps.ts";
 import { tunnelView } from "../tunnel-toggle.ts";
 import { useWizard } from "./use-wizard.ts";
@@ -29,12 +30,18 @@ const store = inject(STORE_KEY)!;
 const { hasNet, networkLabel } = useHomeContext(store);
 const w = useWizard(store);
 const inApp = inAppPage();
+const iosApp = inIosApp();
 // A failed start: the network is saved but the node is not running, so the setup would point at nothing.
 // The line after "Finish" points at the tab that shares ports; the app hides that tab.
 const devicesHref = computed(() => peersHash(store.lead, "services"));
 const startFailed = computed(() => hasNet.value && !!store.state?.node?.start_error);
-const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect"]));
-const nextText = computed(() => ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]);
+const question = computed(() => (w.step.value === "join" ? "" : WIZ_QUESTIONS[w.step.value as "exit" | "connect" | "name"]));
+const nextText = computed(() => (w.step.value === "name" ? WIZ_FINISH : ({ next: WIZ_NEXT, finish: WIZ_FINISH, done: HOME_WIZARD_DONE, skip: "" })[w.nav.value ?? "next"]));
+// The name step: "Finish" saves the name first and closes the wizard only when the save worked.
+async function onNext(): Promise<void> {
+  if (w.step.value === "name") { if ((await w.saveName()) !== "failed") w.finish(); return; }
+  if (w.nav.value === "next") w.goNext(); else w.finish();
+}
 // A lone creator on the exit step: the screen asks for the first member.
 const aloneExit = computed(() => w.step.value === "exit" && isAlone(store.state));
 // In the VPN branch, "Finish" without the VPN on is a quiet link: the main button there is "Turn on VPN".
@@ -60,6 +67,7 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
               <h3 v-if="w.step.value !== 'join' && !aloneExit" id="wizard-q" class="wizard-q" tabindex="-1">{{ question }}</h3>
               <StepJoin v-if="w.step.value === 'join'" />
               <StepExit v-else-if="w.step.value === 'exit'" :in-app="inApp" @skip="w.goNext" />
+              <StepName v-else-if="w.step.value === 'name'" @enter="w.nameEmpty.value || onNext()" />
               <p v-else-if="w.step.value === 'connect'" id="wizard-connect-step" class="wizard-connect-step">{{ inTvPage() ? HOME_WIZARD_STEP_CONNECT_TV : HOME_WIZARD_STEP_CONNECT }}</p>
             </template>
           </Stack>
@@ -68,14 +76,14 @@ const finishNoVpn = computed(() => w.nav.value === "finish" && tunnelBranch(w.ct
             <a v-if="w.nav.value === 'finish' && w.step.value === 'guide'" id="wizard-check-browser" class="btn" :href="CHECK_URL" target="_blank" rel="noopener">{{ WIZ_CHECK_BTN }}</a>
             <button v-if="w.nav.value === 'skip'" type="button" id="wizard-skip" class="link-more ui-push-end" @click="w.skip">{{ WIZ_SKIP }}</button>
             <button v-else-if="finishNoVpn" type="button" class="link-more" id="wizard-finish-novpn" @click="w.finish()">{{ WIZ_FINISH_NO_VPN }}</button>
-            <button v-else-if="w.nav.value && !aloneExit" type="button" class="btn btn-primary ui-push-end" id="wizard-next" @click="w.nav.value === 'next' ? w.goNext() : w.finish()">{{ nextText }}</button>
+            <button v-else-if="w.nav.value && !aloneExit" type="button" class="btn btn-primary ui-push-end" id="wizard-next" :disabled="w.nameEmpty.value" @click="onNext">{{ nextText }}</button>
           </ButtonRow>
           <p v-if="w.nav.value === 'finish' && !inApp" id="wizard-devices" class="hint">{{ WIZ_DEVICES_LEAD }}<a id="wizard-devices-link" :href="devicesHref">{{ WIZ_DEVICES_LINK }}</a>.</p>
         </Stack>
       </div></div>
     </template>
   </div>
-  <Card v-if="inApp && hasNet" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
+  <Card v-if="inApp && hasNet && !(iosApp && w.step.value === 'name')" id="home-phone-card" title-id="home-phone-title" :title="HOME_PHONE_TITLE">
     <NodeNameField with-save />
   </Card>
   <InviteCard v-if="hasNet && !aloneExit" quiet />
