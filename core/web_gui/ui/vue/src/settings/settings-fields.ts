@@ -37,6 +37,8 @@ export interface Field {
   desc?: string;
   placeholder?: string;
   options?: readonly SelectOption[];
+  /** The phone app does not show the field. */
+  appHidden?: boolean;
   disabledBy?: (config: ConfigDocument | null | undefined) => FieldLock;
 }
 
