@@ -84,6 +84,6 @@
     summary{min-height:44px;display:flex;align-items:center;}
     .member-menu-btn{min-width:44px;min-height:44px;}
     .toggle input{inset:-13px -6px;width:auto;height:auto;}
-    a.quiet,.peer-note,.link-more,.linkbtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:-12px -4px;}
+    a.quiet,a.peer-note,.link-more,.linkbtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:-12px -4px;}
     .peer-code,.peer-version,.peer-details,.peer-older{font-size:12px;}
   }
