@@ -75,7 +75,7 @@ describe("PeersSection: member version in the row", () => {
     it("the \"older\" mark stays in the row, before Details", () => {
       const { wrapper } = mountPeers();
       const row = rowOf(wrapper, "peer-one");
-      expect(row.get(".peer-who .peer-older").text()).toBe("older version");
+      expect(row.get(".peer-who .peer-older").text()).toBe("older version — ask them to update");
       expect(isBefore(row.get(".peer-older"), row.get(".peer-details"))).toBe(true);
     });
 

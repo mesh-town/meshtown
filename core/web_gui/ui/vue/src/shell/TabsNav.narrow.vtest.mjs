@@ -83,9 +83,9 @@ describe("TabsNav on a narrow screen", () => {
   });
 
   describe("the active section is under \"More\"", () => {
-    it("the button is active and named after the section, ordinary tabs are not active", () => {
+    it("the button is active and keeps the label More, ordinary tabs are not active", () => {
       const { nav } = setup({ active: "network" });
-      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("Diagnostics ▾");
+      expect(moreButton(nav).text().replace(/\u00a0/g, " ")).toBe("More ▾");
       expect(moreButton(nav).classes()).toContain("active");
       for (const t of nav.findAll("[role=tab]").filter((t) => !t.text().includes("▾"))) {
         expect(t.classes(), t.text()).not.toContain("active");
@@ -93,8 +93,12 @@ describe("TabsNav on a narrow screen", () => {
       }
     });
 
-    it("another menu section gives its own name", () => {
-      expect(moreButton(setup({ active: "network" }).nav).text().replace(/\u00a0/g, " ")).toBe("Diagnostics ▾");
+    it("the menu marks the active item with aria-current and the active class", async () => {
+      const { nav } = setup({ active: "network" });
+      await moreButton(nav).trigger("click");
+      const items = nav.get("[role=menu]").findAll("[role=menuitem]");
+      expect(items.map((i) => i.attributes("aria-current"))).toEqual(["page", undefined]);
+      expect(items.map((i) => i.classes().includes("active"))).toEqual([true, false]);
     });
   });
 
@@ -129,6 +133,12 @@ describe("TabsNav on a narrow screen", () => {
 });
 
 describe("TabsNav on a wide screen", () => {
+  it("names the tab after the active section: no More button, the tab is active", () => {
+    const { nav } = setup({ active: "network" }, false);
+    expect(nav.get("#tab-network").text()).toBe("Diagnostics");
+    expect(nav.get("#tab-network").classes()).toContain("active");
+  });
+
   it("has no \"More\" button", () => {
     const { nav } = setup({ active: "home" }, false);
     expect(moreButton(nav)).toBeUndefined();

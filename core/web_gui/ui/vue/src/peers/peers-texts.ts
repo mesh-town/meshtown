@@ -27,7 +27,7 @@ export const PEERS_SELF_EXIT_OFF = "Members can't open sites through this comput
 export const PEERS_NO_STORE = "PeersSection: store not provided (STORE_KEY)";
 export const PEERS_LOADING = "Loading…";
 export const PEERS_YOU_PREFIX = "You: ";
-export const PEERS_OLDER = "older version";
+export const PEERS_OLDER = "older version — ask them to update";
 export const PEERS_EDIT = "Rename";
 export const PEERS_CHOSEN_OK = "✓ Your exit";
 export function peersChosenDownText(strict: boolean): string {

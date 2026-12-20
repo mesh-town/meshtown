@@ -21,7 +21,8 @@ const menuOpen = ref(false);
 
 const split = computed(() => (narrow.value ? splitTabs(views.value, inApp) : { main: views.value, more: [] }));
 const activeMore = computed(() => split.value.more.find((v) => v.id === props.active));
-const moreLabel = computed(() => (activeMore.value ? activeMore.value.tab : SHELL_TAB_MORE));
+// A long section name does not fit the narrow button: the label stays "More", the menu marks the active item.
+const moreLabel = computed(() => (narrow.value ? SHELL_TAB_MORE : activeMore.value ? activeMore.value.tab : SHELL_TAB_MORE));
 
 function reveal() {
   const tab = nav.value && nav.value.querySelector<HTMLElement>(".tab.active");
@@ -57,7 +58,7 @@ const marked = (id: string): boolean => id === "settings" && props.dirty;
     <div v-if="split.more.length > 0" ref="moreBox" class="tab-more">
       <button type="button" class="tab tab-more-btn" :class="{ active: !!activeMore }" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" @click="menuOpen = !menuOpen"><span class="tab-more-text">{{ moreLabel }}</span><span aria-hidden="true">&nbsp;▾</span></button>
       <div v-if="menuOpen" class="tab-menu" role="menu">
-        <a v-for="v in split.more" :id="'tab-' + v.id" :key="v.id" class="tab-menu-item" :class="{ active: active === v.id }" :href="'#' + v.id" role="menuitem" @click="menuOpen = false">{{ v.tab }}</a>
+        <a v-for="v in split.more" :id="'tab-' + v.id" :key="v.id" class="tab-menu-item" :class="{ active: active === v.id }" :href="'#' + v.id" role="menuitem" :aria-current="active === v.id ? 'page' : undefined" @click="menuOpen = false">{{ v.tab }}</a>
       </div>
     </div>
   </nav>
