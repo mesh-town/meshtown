@@ -24,6 +24,7 @@ import TabsNav from "./TabsNav.vue";
 import TopBar from "./TopBar.vue";
 import OverloadStrip from "./OverloadStrip.vue";
 import { inAppPage } from "../home/browser/browser-setup.ts";
+import { useCompactHead } from "../peers/compact-head.ts";
 import { sectionViews, viewTitle } from "./nav.ts";
 import type { SectionId } from "./nav.ts";
 import { useFavicon } from "./use-favicon.ts";
@@ -46,6 +47,8 @@ const VIEWS: Record<SectionId, Component> = {
 const injected = inject(STORE_KEY);
 if (!injected) throw new Error(SHELL_NO_STORE);
 const store: Store = injected;
+// The Towns tab drops its title on a narrow screen with a single town.
+const compactTowns = useCompactHead(store);
 const { conn, status, strip, identity, ready, applyToken, reloadConfig, resume } = useShell(store);
 useFavicon(store);
 const gallery = useGallery();
@@ -82,7 +85,7 @@ function onLoggedIn(): void {
             :aria-labelledby="'tab-' + v.id"
             :hidden="gallery || store.activeSection !== v.id"
           >
-            <h2 v-if="v.title" class="tab-title">{{ viewTitle(v) }}</h2>
+            <h2 v-if="v.title && !(v.id === 'peers' && compactTowns)" class="tab-title">{{ viewTitle(v) }}</h2>
             <component :is="VIEWS[v.id]" />
           </section>
           <UiGallery v-if="gallery" />

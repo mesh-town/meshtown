@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures/index';
 import { DomainsSection } from '../pages/domains-section';
+import { MembersSection } from '../pages/members-section';
 
 const WIDTH = 390;
 
@@ -59,4 +60,14 @@ test('96-narrow-sites-cards: 390×844: on "Sites" the page is not wider than the
     const right = await domains.rightEdge(remove);
     expect.soft(right, `a "Remove" button goes beyond the window: right edge ${right}`).toBeLessThanOrEqual(WIDTH);
   }
+});
+
+test('98-towns-head: 390×844: on "Towns" with one town the first member row starts within 280 px of the page top', async ({ app, page, targetKind }) => {
+  test.skip(targetKind === 'node', 'a real node may have several towns');
+  await app.resize({ width: WIDTH, height: 844 });
+  await app.tabs.open('peers');
+  const first = new MembersSection(page).list.getByRole('listitem').first();
+  await expect(first, 'no member row').toBeVisible({ timeout: 10000 });
+  const top = await first.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  expect.soft(top, `the first member row starts too low: ${top} px`).toBeLessThanOrEqual(280);
 });
