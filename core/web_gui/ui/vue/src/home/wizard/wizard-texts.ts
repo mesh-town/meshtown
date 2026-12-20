@@ -11,7 +11,7 @@ export const WIZ_PROGRESS = (n: number, m: number): string => `Step ${n} of ${m}
 export const WIZ_BACK = "Back";
 export const WIZ_STRIP_LABEL = "Setup steps";
 export const WIZ_STEP_NAMES: Record<StepId, string> = {
-  join: "Join", scope: "How to use", os: "System", mode: "Apps", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect", on: "Turn on",
+  join: "Join", scope: "How to use", os: "System", mode: "Apps", browser: "Browser", strict: "When stopped", guide: "Set up", exit: "Exit", connect: "Connect", name: "Name", on: "Turn on",
 };
 export const WIZ_CHOICES_NAME = "Browser";
 /** The name on the strip: the questions page is one item. */
@@ -22,6 +22,7 @@ export const CHECK_URL = "http://meshtown/";
 export const WIZ_CHECK_STEP = `Open ${CHECK_URL} in this browser. If the page says "This browser is connected to ${NET_NAME}", the setup is complete.`;
 export const WIZ_CHECK_BTN = "Check the browser";
 export const WIZ_FINISH = "Finish";
+export const WIZ_NAME_HINT = "Members see this name. Use a name they know, for example \u201cAnna, iPhone\u201d.";
 export const WIZ_DEVICES_LEAD = "To reach your devices from other members, see ";
 export const WIZ_DEVICES_LINK = NET_SUB_SERVICES;
 export const WIZ_FINISH_NO_VPN = "Finish without the virtual network";
@@ -40,6 +41,7 @@ export const WIZ_QUESTIONS: Record<Exclude<StepId, "join" | "guide">, string> = 
   strict: HOME_WIZARD_STRICT_Q,
   exit: HOME_WIZARD_STEP_EXIT,
   connect: WIZ_TURN_ON_LAST,
+  name: "Name this phone",
 };
 
 export const WIZ_GUIDE_TITLE = (name: string): string => `Set up ${name}`;

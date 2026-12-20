@@ -47,6 +47,18 @@ describe("wizardPath", () => {
   });
 
   describe("in the app", () => {
+    it("given the iOS app page, then the path is join, exit, name", () => {
+      assert.deepEqual(wizardPath(ctx({ inApp: true, inIosApp: true })), ["join", "exit", "name"]);
+    });
+
+    it("given the Android app page, then the path is join, exit, connect", () => {
+      assert.deepEqual(wizardPath(ctx({ inApp: true, inIosApp: false })), ["join", "exit", "connect"]);
+    });
+
+    it("given the desktop page, then the path has no name step", () => {
+      assert.ok(!wizardPath(ctx()).includes("name"));
+    });
+
     it("given the app page, then the path is join, exit, connect", () => {
       assert.deepEqual(wizardPath(ctx({ inApp: true })), ["join", "exit", "connect"]);
     });

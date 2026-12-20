@@ -5,8 +5,8 @@ import type { BrowserId, OsId } from "../browser/browser-setup.ts";
 import type { SetupMark } from "../home-actions.ts";
 import type { ProxyScope } from "../browser/proxy-scope.ts";
 
-export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect" | "on";
-export const STEP_IDS: StepId[] = ["join", "scope", "os", "mode", "browser", "strict", "guide", "exit", "connect", "on"];
+export type StepId = "join" | "scope" | "os" | "mode" | "browser" | "strict" | "guide" | "exit" | "connect" | "name" | "on";
+export const STEP_IDS: StepId[] = ["join", "scope", "os", "mode", "browser", "strict", "guide", "exit", "connect", "name", "on"];
 export type ModeId = "proxy" | "tunnel";
 export type WizBrowser = BrowserId | "other";
 export type NavKind = "next" | "skip" | "finish" | "done";
@@ -14,6 +14,8 @@ export type NavKind = "next" | "skip" | "finish" | "done";
 export interface WizardCtx {
   hasNet: boolean;
   inApp: boolean;
+  /** The page is open in the iOS app: its node already runs, so the last step names the phone instead of `Connect`. */
+  inIosApp?: boolean;
   proxyOn: boolean;
   scope: ProxyScope | null;
   os: OsId;
@@ -52,6 +54,7 @@ function scopePath(ctx: WizardCtx): StepId[] {
 }
 
 export function wizardPath(ctx: WizardCtx): StepId[] {
+  if (ctx.inIosApp) return ["join", "exit", "name"];
   if (ctx.inApp) return ["join", "exit", "connect"];
   if (!ctx.proxyOn || ctx.skipped) return ["join", "exit", "scope"];
   if (ctx.router) return ["join", "exit", "os", "guide"];
@@ -107,7 +110,7 @@ export function stepProgress(ctx: WizardCtx, cur: StepId): { n: number; m: numbe
 
 export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
   if (cur === "join") return null;
-  if (cur === "connect") return "done";
+  if (cur === "connect" || cur === "name") return "done";
   const path = wizardPath(ctx);
   if (cur === path[path.length - 1]) return "finish";
   if (cur === "exit") return "next";
@@ -118,10 +121,10 @@ export function navKind(ctx: WizardCtx, cur: StepId): NavKind | null {
 /** The mark written on entering a step: where a repeated visit returns (the exit step, or the steps after it). */
 export function markOnEnter(step: StepId): SetupMark | null {
   if (step === "exit") return "exit";
-  return step === "join" || step === "connect" ? null : "browser";
+  return step === "join" || step === "connect" || step === "name" ? null : "browser";
 }
 
-export type ScreenId = "choices" | "join" | "exit" | "connect";
+export type ScreenId = "choices" | "join" | "exit" | "connect" | "name";
 
 /** The screen a step lives on: the questions and the instruction share one page, the other steps have their own. */
 export function screenOf(step: StepId): ScreenId {
