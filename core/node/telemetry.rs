@@ -208,10 +208,22 @@ pub fn rss_kib() -> (u64, u64) {
     }
 }
 
+/// Current and peak memory footprint of the process in KiB. iOS stops an app extension by this
+/// number, not by the resident size.
+#[cfg(target_os = "ios")]
+pub fn rss_kib() -> (u64, u64) {
+    footprint::kib()
+}
+
+#[cfg(any(target_os = "ios", all(test, target_os = "macos")))]
+#[path = "telemetry_footprint.rs"]
+mod footprint;
+
 #[cfg(not(any(
     target_os = "linux",
     target_os = "android",
     target_os = "macos",
+    target_os = "ios",
     windows
 )))]
 pub fn rss_kib() -> (u64, u64) {
