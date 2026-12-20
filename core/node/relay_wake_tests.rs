@@ -224,6 +224,52 @@ fn the_own_advert_never_signals_a_rewrite() {
     ));
 }
 
+#[test]
+fn a_member_record_that_does_not_decode_is_not_reported() {
+    // given: 31 bytes are not an advert
+    let members = members_of(&[MEMBER]);
+    let seen = HashSet::new();
+    let now = adverts_at(&[(MEMBER, vec![7; 31], 1_000)]);
+    // then: no signal for a new record
+    assert!(!relay_serves_again(
+        &seen,
+        &HashMap::new(),
+        &now,
+        &members,
+        peer(ME)
+    ));
+    // when: the same bad value comes again with a newer time
+    let last = now;
+    let newer = adverts_at(&[(MEMBER, vec![7; 31], 2_000)]);
+    // then: still no signal
+    assert!(!relay_serves_again(
+        &seen,
+        &last,
+        &newer,
+        &members,
+        peer(ME)
+    ));
+}
+
+#[tokio::test]
+async fn learn_remembers_a_non_member_advert_without_a_signal() {
+    // given: a record of an author that is not a member
+    let replica = replica_of(ME);
+    replica.put_raw(entry(6, &key(7), 1_000));
+    let (mut seen, mut last) = (HashSet::new(), HashMap::new());
+    let alone = members_of(&[MEMBER]);
+    // then: no signal, but the key and the author are remembered
+    assert!(!learn(&*replica, &alone, peer(ME), &mut seen, &mut last).await);
+    assert!(seen.contains(&key(7)));
+    assert!(last.contains_key(&peer(6)));
+    // when: the author becomes a member, the record is the same
+    let both = members_of(&[MEMBER, 6]);
+    assert!(!learn(&*replica, &both, peer(ME), &mut seen, &mut last).await);
+    // when: the author writes the record again
+    replica.put_raw(entry(6, &key(7), 2_000));
+    assert!(learn(&*replica, &both, peer(ME), &mut seen, &mut last).await);
+}
+
 #[tokio::test]
 async fn watch_signals_a_relay_that_serves_again() {
     let replica = replica_of(ME);
