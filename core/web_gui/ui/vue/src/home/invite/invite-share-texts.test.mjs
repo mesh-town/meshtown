@@ -3,7 +3,7 @@
 import { afterEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { inviteFromMessage } from "../join/invite-param.ts";
-import { INVITE_SHARE_SCAN, inviteShareMessage, inviteShareScan } from "./invite-share-texts.ts";
+import { INVITE_SHARE_AS_QR, INVITE_SHARE_AS_TEXT, INVITE_SHARE_COPY, INVITE_SHARE_COPY_BARE, INVITE_SHARE_SEND, INVITE_SHARE_SCAN, inviteShareMessage, inviteShareScan } from "./invite-share-texts.ts";
 
 const INSTALL = "https://example.org/install";
 const INVITE = "mesh-invite2-abcdef";
@@ -30,5 +30,15 @@ describe("inviteShareScan", () => {
     vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Macintosh) Chrome/126.0 Safari/537.36" });
     assert.equal(inviteShareScan(), INVITE_SHARE_SCAN);
     assert.ok(INVITE_SHARE_SCAN.startsWith("On Android"));
+  });
+});
+
+describe("button texts", () => {
+  it("the view switch and the copy buttons say what they do", () => {
+    assert.equal(INVITE_SHARE_AS_TEXT, "Text");
+    assert.equal(INVITE_SHARE_AS_QR, "QR code");
+    assert.equal(INVITE_SHARE_COPY, "Copy with instructions");
+    assert.equal(INVITE_SHARE_COPY_BARE, "Copy invite");
+    assert.equal(INVITE_SHARE_SEND, "Share invite…");
   });
 });
