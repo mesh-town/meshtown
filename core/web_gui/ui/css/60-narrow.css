@@ -77,3 +77,13 @@
     .domain-card-others .site-more,.site-more{padding:3px 2px;line-height:20px;}
     .ui-steps__item > *{min-width:32px;min-height:32px;}
   }
+
+  /* Touch screens: 16px fields (no zoom on focus), 44px touch targets, text from 12px. */
+  @media (pointer:coarse){
+    .input,textarea,select{font-size:16px;}
+    summary{min-height:44px;display:flex;align-items:center;}
+    .member-menu-btn{min-width:44px;min-height:44px;}
+    .toggle input{inset:-13px -6px;width:auto;height:auto;}
+    a.quiet,.peer-note,.link-more,.linkbtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:-12px -4px;}
+    .peer-code,.peer-version,.peer-details,.peer-older{font-size:12px;}
+  }
