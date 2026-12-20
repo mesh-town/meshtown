@@ -29,9 +29,9 @@ afterEach(() => {
 });
 
 describe("AppShell on a narrow screen", () => {
-  it("the section heading says \"Sites\", the others keep their names", async () => {
+  it("the section heading says \"Sites\"; Towns has none with a single town", async () => {
     const { wrapper } = await mountShell(true);
-    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Towns", "Sites", "Diagnostics", "Settings", "About"]);
+    expect(wrapper.findAll(".tab-title").map((t) => t.text())).toEqual(["Sites", "Diagnostics", "Settings", "About"]);
   });
 
   it("the tab says \"Sites\" and labels its panel", async () => {

@@ -5,6 +5,7 @@ import { STORE_KEY } from "../core/store.ts";
 import type { Store } from "../core/store.ts";
 import { isMulti, netConfig, netName, stateOf } from "../core/slots.ts";
 import type { NetPort, PeerInfo, PortProto } from "../core/api-types.ts";
+import { useCompactHead } from "../peers/compact-head.ts";
 import { inAppPage } from "../home/browser/browser-setup.ts";
 import Card from "../common/ui/Card.vue";
 import Stack from "../common/ui/Stack.vue";
@@ -18,7 +19,7 @@ import { audienceText, configPorts, localUsedText, netPortItems, netRowKey, node
 import { portKey, protoOf } from "./ports-proto.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
 import { usePortsSave } from "./use-ports-save.ts";
-import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
+import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_LEAD_SUMMARY, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
 
 // The ports of one network: the members' ports shared with us and the ones we publish there.
 // The parent mounts it with `:key="slot"`, so statuses, errors and the open editor do not move between networks.
@@ -55,6 +56,7 @@ function startEdit(key: string): void {
 // The phone app only lists the shared ports: no "Ports you share" card and no column for opening them.
 const readonly = inAppPage();
 
+const compact = useCompactHead(store);
 const multi = computed<boolean>(() => isMulti(store));
 const sameName = computed<Set<string>>(() => sameNameNodes(net.value.map((it) => it.row)));
 const rowKeyOf = (it: NetPortItem): string => netRowKey(it.row);
@@ -83,7 +85,11 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
 </script>
 
 <template>
-  <p id="ports-lead" class="hint">{{ PORTS_LEAD }}</p>
+  <details v-if="compact" id="ports-lead-details">
+    <summary>{{ PORTS_LEAD_SUMMARY }}</summary>
+    <p id="ports-lead" class="hint">{{ PORTS_LEAD }}</p>
+  </details>
+  <p v-else id="ports-lead" class="hint">{{ PORTS_LEAD }}</p>
   <Card :title="PORTS_NET_TITLE">
    <Stack gap="m">
     <div class="table-scroll">

@@ -49,12 +49,16 @@ import { peersHash } from "../shell/nav.ts";
 import { netSubViews } from "../shell/net-subs.ts";
 import { inAppPage } from "../home/browser/browser-setup.ts";
 import { orderedPeers } from "./peers-view.ts";
+import { useCompactHead } from "./compact-head.ts";
+import { SECOND_ADMIN_HINT_SHORT } from "../members/members-texts.ts";
+import { SECOND_ADMIN_HINT_ID, secondAdminHintShown } from "./second-admin-hint.ts";
 
 const injected = inject(STORE_KEY);
 if (!injected) throw new Error(PEERS_NO_STORE);
 const store: Store = injected;
 // The network on show: with several networks the chosen tab, otherwise the leading one.
 const visible = computed(() => peersSlots(store.nets, store.slots));
+const compact = useCompactHead(store);
 const multi = computed(() => visible.value.length >= 2);
 const joining = computed(() => joiningTabs(store));
 const showRow = computed(() => visible.value.length > 0 || joining.value.length > 0);
@@ -159,7 +163,7 @@ async function exitVia(idFull: string): Promise<void> {
 <template>
   <p v-if="!state && !addOnly && !brokenHere" class="hint">{{ PEERS_LOADING }}</p>
   <template v-else>
-    <NetTabs v-if="showRow" :tabs="tabs" :active="addOnly ? 'add' : slot" :joining="joining" :full="visible.length >= MAX_NETS" :sub="store.netSub" />
+    <NetTabs v-if="showRow && !compact" :tabs="tabs" :active="addOnly ? 'add' : slot" :joining="joining" :full="visible.length >= MAX_NETS" :sub="store.netSub" />
     <AddNetCard v-if="addOnly" />
     <p v-else-if="brokenHere" class="hint" id="peers-broken-net">{{ peersBrokenNet() }}</p>
     <template v-else-if="excluded">
@@ -174,7 +178,7 @@ async function exitVia(idFull: string): Promise<void> {
     </template>
     <template v-else>
       <NetTabHead :key="slot" :slot="slot" :name="netName(store.nets, slot)" :who="netWho(store, slot)" :admins="adminsText" :note="inviteNote" />
-      <SecondAdminHint :only-admin="!!menuCtx.onlyAdmin" :closed="state?.members?.closed" />
+      <SecondAdminHint v-if="!compact" :only-admin="!!menuCtx.onlyAdmin" :closed="state?.members?.closed" />
       <DeletedBanner />
       <AdmissionRefused :active="store.activeSection === 'peers'" :refused="refusedFlag(store, slot)" :members="members" :net="netName(store.nets, slot)" />
       <p v-if="banner && banner.slot === slot" class="hint net-banner" id="peers-net-banner" role="status">{{ banner.text }} <button type="button" class="btn btn-sm" id="peers-net-banner-ok" @click="clearBanner">{{ BANNER_OK }}</button></p>
@@ -187,6 +191,7 @@ async function exitVia(idFull: string): Promise<void> {
                 <PeerRow v-for="p in rows" :key="p.id_full || p.id" :peer="p" :state="state!" :chosen="chosen" :member="memberOf(p)" :list="members" :me="me" @exit-via="exitVia" @member-pick="onPick" />
               </ul>
               <p class="field-status" :class="status.cls" id="peers-exit-status" role="status" :hidden="!status.text">{{ status.text }}</p>
+              <p v-if="compact && secondAdminHintShown(!!menuCtx.onlyAdmin, state?.members?.closed)" :id="SECOND_ADMIN_HINT_ID" class="hint second-admin-hint" role="status">{{ SECOND_ADMIN_HINT_SHORT }}</p>
             </Stack>
           </div>
           <PendingList :rows="parts.pending" :me="me" @pick="pick" />
