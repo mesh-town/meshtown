@@ -308,6 +308,11 @@ mod no_target {
         // given: a front without a target, strict mode off
         let _turn = STRICT_TURN.lock().await;
         let w = setup(Opts::default()).await;
+        // the resolver already has an answer that is not usable, so no network is needed
+        crate::proxy::path::bare::seed_resolver_for_tests(
+            "no-such-name.invalid",
+            vec!["127.0.0.1".parse().unwrap()],
+        );
         let request =
             encode_socks5_request(&Target::Domain("no-such-name.invalid".into()), 80).unwrap();
 
