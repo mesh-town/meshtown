@@ -222,6 +222,36 @@ mod no_target {
     }
 
     #[tokio::test]
+    async fn udp_associate_is_not_sent_on_the_bare_route_without_a_network() {
+        // given: a front without a target, strict mode off, an echo site on loopback
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
+        crate::proxy::set_pac_strict(false);
+        let before = crate::node::output::log_summary(0).last_seq;
+        let [hi, lo] = echo.port().to_be_bytes();
+        let request = vec![5, 3, 0, 1, 127, 0, 0, 1, hi, lo];
+
+        // when: a client asks for UDP ASSOCIATE with the echo address
+        let (_stream, reply) = socks_exchange(w.addr(), request).await;
+
+        // then: the reply code is 4 and the journal names no route, not the bare one
+        assert_eq!(reply, REP_HOST_UNREACHABLE);
+        let page = crate::node::output::log_page(before, 10_000);
+        let text = page
+            .lines
+            .iter()
+            .map(|l| l.text.clone())
+            .find(|t| t.starts_with("udp associate "))
+            .unwrap_or_default();
+        assert!(
+            text.contains("no route: refused: no network"),
+            "line: {text}"
+        );
+        assert!(!text.contains("direct (no network)"), "line: {text}");
+    }
+
+    #[tokio::test]
     async fn http_connect_gets_502_with_the_reason() {
         // given: a front without a target, strict mode on
         let _turn = STRICT_TURN.lock().await;
@@ -273,14 +303,9 @@ mod no_target {
             "GET http://127.0.0.1:{}/x HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
             echo.port()
         );
-        let mut stream = settled_stream(w.addr(), &request).await;
+        let back = settled_echo(w.addr(), &request).await;
 
-        // then: the site (an echo) gets the request head back to the client
-        let mut back = [0u8; 8];
-        timeout(LIMIT, stream.read_exact(&mut back))
-            .await
-            .expect("no echo")
-            .unwrap();
+        // then: the site (an echo) sends the request head back to the client
         assert!(
             back.starts_with(b"GET /x"),
             "echo: {:?}",
@@ -1220,12 +1245,20 @@ async fn settled_http_stream(proxy: SocketAddr, request: &str) -> (TcpStream, St
     (TcpStream::connect(proxy).await.unwrap(), head)
 }
 
-/// An open stream to the proxy after the request was sent (the request goes again until the front takes it).
-async fn settled_stream(proxy: SocketAddr, request: &str) -> TcpStream {
-    crate::proxy::set_pac_strict(false);
-    let mut stream = TcpStream::connect(proxy).await.unwrap();
-    stream.write_all(request.as_bytes()).await.unwrap();
-    stream
+/// The first bytes the site sends back for a request through the front; the request goes again (with the strict flag
+/// set) until the answer arrives.
+async fn settled_echo(proxy: SocketAddr, request: &str) -> [u8; 8] {
+    let mut back = [0u8; 8];
+    for _ in 0..ATTEMPTS {
+        crate::proxy::set_pac_strict(false);
+        let mut stream = TcpStream::connect(proxy).await.unwrap();
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let read = timeout(LIMIT, stream.read_exact(&mut back)).await;
+        if matches!(read, Ok(Ok(_))) {
+            break;
+        }
+    }
+    back
 }
 
 /// Reads up to the end of an HTTP head.
