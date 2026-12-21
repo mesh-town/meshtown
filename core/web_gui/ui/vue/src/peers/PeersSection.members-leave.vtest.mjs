@@ -52,7 +52,7 @@ describe("leaving the town", () => {
       await leave(page);
       expect(page.tabShown("peers")).toBe(true);
       expect(page.status()).toBe('You left the town "demo-network".');
-      expect(page.text("#sec-peers")).toContain('You haven\'t joined a town yet. On the "Home" tab, paste an invite from a member.');
+      expect(page.text("#sec-peers")).toContain('You haven\'t joined a town yet. On the "Home" tab, join a town with an invite or create a new town.');
       expect(page.has("[data-member-menu]")).toBe(false);
     });
 

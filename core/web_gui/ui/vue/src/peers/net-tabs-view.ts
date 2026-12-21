@@ -4,7 +4,7 @@ import { NEW_NET_NAME, isRefused, netName, peersSlots, visibleSlots } from "../c
 import type { Store } from "../core/store.ts";
 import type { NetBrief } from "../core/api-types.ts";
 import { slotVotes } from "./net-votes.ts";
-import { PEERS_TAB_BROKEN_SUB, PEERS_TAB_DELETED_SUB, PEERS_TAB_JOINING_SUB, PEERS_TAB_REFUSED_SUB, peersTabBrokenTitle, peersTabSub, peersTabTitle, peersWhoText } from "./peers-texts.ts";
+import { PEERS_TAB_BROKEN_SUB, PEERS_TAB_NO_TOWN, PEERS_TAB_DELETED_SUB, PEERS_TAB_JOINING_SUB, PEERS_TAB_REFUSED_SUB, peersTabBrokenTitle, peersTabSub, peersTabTitle, peersWhoText } from "./peers-texts.ts";
 
 export interface NetTab {
   slot: string;
@@ -30,14 +30,15 @@ function subOf(store: Store, slot: string, b: NetBrief | undefined, online: numb
 function tabOf(store: Store, slot: string): NetTab {
   const b = briefOf(store, slot);
   const refused = isRefused(store.nets, store.slots, slot);
-  const name = refused && !b?.label ? NEW_NET_NAME : netName(store.nets, slot);
+  const noTown = slot === "main" && !refused && b?.id_hex == null && !b?.joining;
+  const name = noTown ? PEERS_TAB_NO_TOWN : refused && !b?.label ? NEW_NET_NAME : netName(store.nets, slot);
   const down = b ? isDown(b) : false;
   const online = b ? b.peers_online : 0;
   const total = b ? b.peers_total : 0;
   const waiting = b ? b.joining && b.id_hex == null : false;
   const broken = !refused && !waiting && b?.status === "broken" && slot !== "main" && b.id_hex == null;
-  const sub = refused ? PEERS_TAB_REFUSED_SUB : waiting ? PEERS_TAB_JOINING_SUB : broken ? PEERS_TAB_BROKEN_SUB : subOf(store, slot, b, online, down);
-  const title = broken ? peersTabBrokenTitle(name) : peersTabTitle(name, online, total, down);
+  const sub = noTown ? "" : refused ? PEERS_TAB_REFUSED_SUB : waiting ? PEERS_TAB_JOINING_SUB : broken ? PEERS_TAB_BROKEN_SUB : subOf(store, slot, b, online, down);
+  const title = noTown ? PEERS_TAB_NO_TOWN : broken ? peersTabBrokenTitle(name) : peersTabTitle(name, online, total, down);
   return { slot, name, sub, online: !down && online > 0, title, votes: slotVotes(store, slot) };
 }
 

@@ -58,6 +58,8 @@ export const peersTabBrokenTitle = (net: string): string => `${net} — can't st
 export const peersBrokenNet = (): string =>
   "This town can't start: its saved settings can't be read, for example a town key from an older version. Ask an admin for a new invite to join it again.";
 export const PEERS_NEW_NET = "New town";
+/** The tab of a node that holds no town: no name, no count. */
+export const PEERS_TAB_NO_TOWN = "No town yet";
 const PEERS_TAB_NO_CONN = "no connection";
 
 // "only you" · "you and 1 other, online" · "you and 2 others, both online" · "you and 5 others, all online" · "you and 5 others, 3 online".

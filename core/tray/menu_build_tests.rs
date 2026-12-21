@@ -28,26 +28,20 @@ fn proxy_item_text_ipv4() {
     let addr = on("127.0.0.1:1080");
     assert_eq!(
         proxy_item_text(&addr),
-        "Browser proxy: 127.0.0.1, port 1080 (SOCKS5 or HTTP, no password)"
+        "Browser proxy: 127.0.0.1, port 1080"
     );
 }
 
 #[test]
 fn proxy_item_text_ipv6() {
     let addr = on("[::1]:1080");
-    assert_eq!(
-        proxy_item_text(&addr),
-        "Browser proxy: ::1, port 1080 (SOCKS5 or HTTP, no password)"
-    );
+    assert_eq!(proxy_item_text(&addr), "Browser proxy: ::1, port 1080");
 }
 
 #[test]
 fn proxy_item_text_no_port_falls_back() {
     let addr = on("localhost");
-    assert_eq!(
-        proxy_item_text(&addr),
-        "Browser proxy: localhost (SOCKS5 or HTTP)"
-    );
+    assert_eq!(proxy_item_text(&addr), "Browser proxy: localhost");
 }
 
 #[test]

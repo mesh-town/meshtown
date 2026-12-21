@@ -70,7 +70,7 @@ test('15-invite: invite: GET /api/network/invite, the share window shows it and 
   const seen = await page.evaluate(() => (window as unknown as { __inv: string[] }).__inv);
 
   await test.step('the "Copy" button puts the whole message with the invite on the clipboard', async () => {
-    expect.soft(message.startsWith('Join my private group')).toBe(true);
+    expect.soft(message.startsWith('Join my town')).toBe(true);
     expect.soft(clip?.startsWith(INVITE_PREFIX)).toBe(true);
     expect.soft(clip !== null && seen.includes(clip), 'the clipboard matches the reply the page received').toBe(true);
   });

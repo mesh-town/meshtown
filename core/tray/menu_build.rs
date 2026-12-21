@@ -53,7 +53,7 @@ pub(super) fn picture_for(view: View, members: TrayMembers, idle: IdleRing) -> I
 }
 
 /// The text of the proxy menu item: address and port separately — in the browser
-/// settings they are different fields. If the address cannot be parsed (no `:`) — the form "{addr} (SOCKS5 or HTTP)"; IPv6 in
+/// settings they are different fields. If the address cannot be parsed (no `:`) — the form "{addr}"; IPv6 in
 /// brackets (`[::1]:1080`) — the address without brackets. The item is always inactive — a hint, not a switch.
 pub(super) fn proxy_item_text(proxy: &ProxyState) -> String {
     match proxy {
