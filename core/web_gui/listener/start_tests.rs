@@ -1,4 +1,4 @@
-//! Tests for `listener.rs`: the startup announce text.
+//! Tests for `start.rs`: the startup announce text.
 
 use super::*;
 
