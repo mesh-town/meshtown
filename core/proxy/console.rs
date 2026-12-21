@@ -62,6 +62,10 @@ impl ProxyConsole {
 /// Runs the route choice for a domain and prints the outcome.
 async fn say_route(console: &ProxyConsole, domain: &str) {
     let Some(route_ctx) = console.route_now() else {
+        if !crate::proxy::pac_strict() {
+            say("route", format!("{domain} → direct (no network)"));
+            return;
+        }
         say(
             "route",
             format!("{domain} → refused: no network for the proxy"),

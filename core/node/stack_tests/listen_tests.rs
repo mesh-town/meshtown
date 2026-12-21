@@ -194,11 +194,14 @@ mod no_target {
 
     #[tokio::test]
     async fn socks_connect_gets_host_unreachable() {
-        // given: a front without a target
+        // given: a front without a target, strict mode on
+        let _turn = STRICT_TURN.lock().await;
         let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
 
         // when: a client asks for CONNECT
-        let (_stream, reply) = socks_exchange(w.addr(), connect_request()).await;
+        let reply =
+            settled_reply(&w, strict_on, ip_request(echo.port()), REP_HOST_UNREACHABLE).await;
 
         // then: the reply code is 4
         assert_eq!(reply, REP_HOST_UNREACHABLE);
@@ -206,8 +209,10 @@ mod no_target {
 
     #[tokio::test]
     async fn udp_associate_gets_host_unreachable() {
-        // given: a front without a target
+        // given: a front without a target, strict mode off
+        let _turn = STRICT_TURN.lock().await;
         let w = setup(Opts::default()).await;
+        crate::proxy::set_pac_strict(false);
 
         // when: a client asks for UDP ASSOCIATE
         let (_stream, reply) = socks_exchange(w.addr(), encode_udp_associate_request()).await;
@@ -218,17 +223,166 @@ mod no_target {
 
     #[tokio::test]
     async fn http_connect_gets_502_with_the_reason() {
-        // given: a front without a target
+        // given: a front without a target, strict mode on
+        let _turn = STRICT_TURN.lock().await;
         let w = setup(Opts::default()).await;
 
         // when: a client sends HTTP CONNECT
-        let answer = http_connect(w.addr()).await;
+        let answer = settled_http(
+            w.addr(),
+            true,
+            &http_connect_line(ECHO_NAME, 80),
+            "HTTP/1.1 502",
+        )
+        .await;
+        crate::proxy::set_pac_strict(false);
 
         // then: 502 and the reason in the body
         assert!(answer.starts_with("HTTP/1.1 502"), "answer: {answer}");
         assert!(
             answer.contains("no network for the proxy"),
             "answer: {answer}"
+        );
+    }
+
+    #[tokio::test]
+    async fn http_connect_goes_direct_without_a_network() {
+        // given: a front without a target, strict mode off, an echo site on loopback
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
+
+        // when: a client sends HTTP CONNECT to the site
+        let line = http_connect_line("127.0.0.1", echo.port());
+        let (mut stream, head) = settled_http_stream(w.addr(), &line).await;
+
+        // then: 200 and the bytes go there and back
+        assert!(head.starts_with("HTTP/1.1 200"), "answer: {head}");
+        assert_echoes(&mut stream).await;
+    }
+
+    #[tokio::test]
+    async fn http_absolute_uri_goes_direct_without_a_network() {
+        // given: a front without a target, strict mode off, a site that answers one line
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
+
+        // when: a client sends a request with an absolute URI
+        let request = format!(
+            "GET http://127.0.0.1:{}/x HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+            echo.port()
+        );
+        let mut stream = settled_stream(w.addr(), &request).await;
+
+        // then: the site (an echo) gets the request head back to the client
+        let mut back = [0u8; 8];
+        timeout(LIMIT, stream.read_exact(&mut back))
+            .await
+            .expect("no echo")
+            .unwrap();
+        assert!(
+            back.starts_with(b"GET /x"),
+            "echo: {:?}",
+            String::from_utf8_lossy(&back)
+        );
+    }
+
+    #[tokio::test]
+    async fn socks_connect_goes_direct_without_a_network() {
+        // given: a front without a target, strict mode off, an echo site on loopback
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
+
+        // when: a client asks for CONNECT to the site
+        let request = ip_request(echo.port());
+        let mut stream = settled_socks(&w, strict_off, request).await;
+
+        // then: the reply is "succeeded" and the bytes go there and back
+        assert_echoes(&mut stream).await;
+    }
+
+    #[tokio::test]
+    async fn socks_connect_to_an_unknown_name_gets_host_unreachable_without_a_network() {
+        // given: a front without a target, strict mode off
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let request =
+            encode_socks5_request(&Target::Domain("no-such-name.invalid".into()), 80).unwrap();
+
+        // when: a client asks for a name that does not resolve
+        let before = crate::node::output::log_summary(0).last_seq;
+        let reply = settled_reply(&w, strict_off, request, REP_HOST_UNREACHABLE).await;
+
+        // then: the reply code is 4
+        assert_eq!(reply, REP_HOST_UNREACHABLE);
+        // and the journal says the address was not found
+        let page = crate::node::output::log_page(before, 10_000);
+        let said = page
+            .lines
+            .iter()
+            .any(|l| l.text.contains("no-such-name.invalid: address not found"));
+        assert!(said, "no line about the address");
+    }
+
+    #[tokio::test]
+    async fn socks_connect_to_a_closed_port_gets_host_unreachable_without_a_network() {
+        // given: a front without a target, strict mode off, a port nobody listens on
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+
+        // when: a client asks for CONNECT to that port
+        let reply = settled_reply(
+            &w,
+            strict_off,
+            ip_request(free_port()),
+            REP_HOST_UNREACHABLE,
+        )
+        .await;
+
+        // then: the reply code is 4
+        assert_eq!(reply, REP_HOST_UNREACHABLE);
+    }
+
+    #[tokio::test]
+    async fn outside_client_gets_a_refusal_for_a_closed_address_without_a_network() {
+        // given: a front without a target, strict mode off, an echo site on loopback (a closed address)
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        let echo = echo_site().await;
+        crate::proxy::set_pac_strict(false);
+
+        // when: an outside client asks for CONNECT to it
+        let (_stream, reply) =
+            socks_exchange_as(w.addr(), "outside", ip_request(echo.port())).await;
+
+        // then: the reply code is 4
+        assert_eq!(reply, REP_HOST_UNREACHABLE);
+    }
+
+    #[tokio::test]
+    async fn direct_client_gets_a_refusal_for_the_gateway_without_a_network() {
+        // given: a front without a target, strict mode off
+        let _turn = STRICT_TURN.lock().await;
+        let w = setup(Opts::default()).await;
+        crate::proxy::set_pac_strict(false);
+        let before = crate::node::output::log_summary(0).last_seq;
+        let request =
+            encode_socks5_request(&Target::Ip("240.0.0.1".parse().unwrap()), 7300).unwrap();
+
+        // when: a direct client asks for the UDP gateway of the exits
+        let (_stream, reply) = socks_exchange_as(w.addr(), "direct", request).await;
+
+        // then: the reply code is 4, at once (no connection attempt)
+        assert_eq!(reply, REP_HOST_UNREACHABLE);
+        // and the journal names no route, not the bare one
+        let page = crate::node::output::log_page(before, 10_000);
+        let line = page.lines.iter().find(|l| l.text.starts_with("240.0.0.1 "));
+        let text = line.map(|l| l.text.clone()).unwrap_or_default();
+        assert!(
+            text.contains("no route: refused: no network"),
+            "line: {text}"
         );
     }
 
@@ -985,6 +1139,122 @@ async fn echo_site() -> SocketAddr {
         }
     });
     addr
+}
+
+/// Other tests that bind a front or apply settings also write the process-wide strict flag, so a test that depends
+/// on it takes this turn and sets the flag again on every attempt.
+static STRICT_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+const ATTEMPTS: usize = 30;
+
+fn strict_on() {
+    crate::proxy::set_pac_strict(true);
+}
+
+fn strict_off() {
+    crate::proxy::set_pac_strict(false);
+}
+
+fn ip_request(port: u16) -> Vec<u8> {
+    encode_socks5_request(&Target::Ip("127.0.0.1".parse().unwrap()), port).unwrap()
+}
+
+fn http_connect_line(host: &str, port: u16) -> String {
+    format!("CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n")
+}
+
+/// SOCKS exchange that sets the strict flag before each attempt until the reply is the wanted one.
+async fn settled_reply(w: &World, set: fn(), request: Vec<u8>, want: u8) -> u8 {
+    let mut reply = 0;
+    for _ in 0..ATTEMPTS {
+        set();
+        reply = socks_exchange(w.addr(), request.clone()).await.1;
+        if reply == want {
+            break;
+        }
+    }
+    reply
+}
+
+/// The stream of a SOCKS `CONNECT` that the front accepted.
+async fn settled_socks(w: &World, set: fn(), request: Vec<u8>) -> TcpStream {
+    for _ in 0..ATTEMPTS {
+        set();
+        let (stream, reply) = socks_exchange(w.addr(), request.clone()).await;
+        if reply == REP_OK {
+            return stream;
+        }
+    }
+    panic!("the front did not take the connection");
+}
+
+/// HTTP exchange with the strict flag set before each attempt, until the answer starts with `prefix`.
+async fn settled_http(proxy: SocketAddr, strict: bool, request: &str, prefix: &str) -> String {
+    let mut answer = String::new();
+    for _ in 0..ATTEMPTS {
+        crate::proxy::set_pac_strict(strict);
+        answer = http_exchange(proxy, request).await;
+        if answer.starts_with(prefix) {
+            break;
+        }
+    }
+    answer
+}
+
+/// An HTTP request the front took with strict mode off: the open stream, when the answer is a `200` head.
+async fn settled_http_stream(proxy: SocketAddr, request: &str) -> (TcpStream, String) {
+    let mut head = String::new();
+    for _ in 0..ATTEMPTS {
+        crate::proxy::set_pac_strict(false);
+        let mut stream = TcpStream::connect(proxy).await.unwrap();
+        stream.write_all(request.as_bytes()).await.unwrap();
+        head = read_head(&mut stream).await;
+        if head.starts_with("HTTP/1.1 200") {
+            return (stream, head);
+        }
+    }
+    (TcpStream::connect(proxy).await.unwrap(), head)
+}
+
+/// An open stream to the proxy after the request was sent (the request goes again until the front takes it).
+async fn settled_stream(proxy: SocketAddr, request: &str) -> TcpStream {
+    crate::proxy::set_pac_strict(false);
+    let mut stream = TcpStream::connect(proxy).await.unwrap();
+    stream.write_all(request.as_bytes()).await.unwrap();
+    stream
+}
+
+/// Reads up to the end of an HTTP head.
+async fn read_head(stream: &mut TcpStream) -> String {
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        match timeout(LIMIT, stream.read(&mut byte)).await {
+            Ok(Ok(1)) => head.push(byte[0]),
+            _ => break,
+        }
+    }
+    String::from_utf8_lossy(&head).into_owned()
+}
+
+/// A SOCKS exchange with a login (the user/password method), then the request.
+async fn socks_exchange_as(proxy: SocketAddr, login: &str, request: Vec<u8>) -> (TcpStream, u8) {
+    let mut stream = TcpStream::connect(proxy).await.unwrap();
+    stream.write_all(&[5, 1, 2]).await.unwrap();
+    let mut method = [0u8; 2];
+    stream.read_exact(&mut method).await.unwrap();
+    let mut auth = vec![1, login.len() as u8];
+    auth.extend_from_slice(login.as_bytes());
+    auth.extend_from_slice(&[1, b'x']);
+    stream.write_all(&auth).await.unwrap();
+    let mut ok = [0u8; 2];
+    stream.read_exact(&mut ok).await.unwrap();
+    stream.write_all(&request).await.unwrap();
+    let mut reply = [0u8; 10];
+    timeout(LIMIT, stream.read_exact(&mut reply))
+        .await
+        .expect("no reply within the limit")
+        .unwrap();
+    (stream, reply[1])
 }
 
 fn connect_request() -> Vec<u8> {

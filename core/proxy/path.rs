@@ -135,21 +135,7 @@ pub(crate) async fn relay_bytes(
 ) -> ProxyOutcome {
     let route_label = opened.route_label;
     match opened.upstream {
-        Upstream::Tcp(mut target_tcp) => {
-            if !prefix.is_empty() && target_tcp.write_all(prefix).await.is_err() {
-                return ProxyOutcome::refused(route_label, "request not forwarded");
-            }
-            let mut client = client;
-            let (bytes_from_client, bytes_to_client) =
-                tokio::io::copy_bidirectional(&mut client, &mut target_tcp)
-                    .await
-                    .unwrap_or((0, 0));
-            ProxyOutcome::success(
-                route_label,
-                bytes_to_client,
-                bytes_from_client + prefix.len() as u64,
-            )
-        }
+        Upstream::Tcp(target_tcp) => relay_tcp(route_label, target_tcp, client, prefix).await,
         Upstream::Stream { mut send, recv } => {
             if !prefix.is_empty() && send.write_all(prefix).await.is_err() {
                 return ProxyOutcome::refused(route_label, "request not forwarded");
@@ -165,6 +151,27 @@ pub(crate) async fn relay_bytes(
             relay_exit(route_label, route, peer, (send, recv), client, prefix).await
         }
     }
+}
+
+/// The TCP arm of `relay_bytes`: writes `prefix` to the target and copies both ways to the end.
+pub(super) async fn relay_tcp(
+    route_label: String,
+    mut target_tcp: TcpStream,
+    mut client: TcpStream,
+    prefix: &[u8],
+) -> ProxyOutcome {
+    if !prefix.is_empty() && target_tcp.write_all(prefix).await.is_err() {
+        return ProxyOutcome::refused(route_label, "request not forwarded");
+    }
+    let (bytes_from_client, bytes_to_client) =
+        tokio::io::copy_bidirectional(&mut client, &mut target_tcp)
+            .await
+            .unwrap_or((0, 0));
+    ProxyOutcome::success(
+        route_label,
+        bytes_to_client,
+        bytes_from_client + prefix.len() as u64,
+    )
 }
 
 /// The exit arm of `relay_bytes`: splices while the exit stays chosen.
@@ -229,6 +236,8 @@ async fn splice_while_chosen(
     }
 }
 
+#[path = "path_bare.rs"]
+pub(crate) mod bare;
 #[path = "path_direct.rs"]
 pub(crate) mod direct;
 #[path = "path_exits.rs"]
