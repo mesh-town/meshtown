@@ -23,6 +23,14 @@ describe("a tab", () => {
   });
 });
 
+describe("the tab of a node without a town", () => {
+  it("says No town yet, with no count", () => {
+    const tab = tabOf({ label: null, id_hex: null, peers_online: 0, peers_total: 0 });
+    expect(tab.name).toBe("No town yet");
+    expect(tab.sub).toBe("");
+  });
+});
+
 describe("a tab with a deletion notice of the same network", () => {
   it("says deleted instead of the online count", () => {
     const tab = tabOf({ peers_online: 3, peers_total: 4 }, [NOTICE]);

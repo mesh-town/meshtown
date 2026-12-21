@@ -24,7 +24,7 @@ export const INVITE_SHARE_COPY_BARE = "Copy invite";
 
 /** The message "Copy" puts in the clipboard: what the new member needs, in one piece. */
 export const inviteShareMessage = (install: string, invite: string): string => [
-  "Join my private group in Mesh Town.",
+  "Join my town in Mesh Town.",
   "1. Install Mesh Town: " + install,
   "2. Open Mesh Town. Choose \u201cJoin with an invite\u201d.",
   "The invite works once and is valid for 24 hours.",

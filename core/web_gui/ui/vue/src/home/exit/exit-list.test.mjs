@@ -118,12 +118,12 @@ describe("exitMetaText", () => {
     assert.equal(exitMetaText({ online: true, rttMs: 30, path: null }), "online · 30 ms");
   });
 
-  it("direct — \"online · direct · 30 ms\"", () => {
-    assert.equal(exitMetaText({ online: true, rttMs: 30, path: "direct" }), "online · direct · 30 ms");
+  it("direct — \"online · 1 ms\", no path word", () => {
+    assert.equal(exitMetaText({ online: true, rttMs: 1, path: "direct" }), "online · 1 ms");
   });
 
-  it("through another member — \"online · through another member · 30 ms\"", () => {
-    assert.equal(exitMetaText({ online: true, rttMs: 30, path: "relay" }), "online · through another member · 30 ms");
+  it("through another member — \"online · through another member · 40 ms\"", () => {
+    assert.equal(exitMetaText({ online: true, rttMs: 40, path: "relay" }), "online · through another member · 40 ms");
   });
 
   it("no latency — \"online\"; the words \"relay\" and \"offline\" are absent", () => {

@@ -281,11 +281,11 @@ pub(crate) const PROXY_OFF_SETTINGS_TEXT: &str = "Proxy is off in the settings f
 pub(crate) const PROXY_OFF_FLAG_TEXT: &str = "Proxy is off until Mesh Town restarts";
 /// The proxy is on and the address did not split into host and port.
 pub(crate) fn proxy_on_addr_text(addr: &str) -> String {
-    format!("Browser proxy: {addr} (SOCKS5 or HTTP)")
+    format!("Browser proxy: {addr}")
 }
 /// The proxy is on and the host and port are known.
 pub(crate) fn proxy_on_host_port_text(host: &str, port: &str) -> String {
-    format!("Browser proxy: {host}, port {port} (SOCKS5 or HTTP, no password)")
+    format!("Browser proxy: {host}, port {port}")
 }
 
 #[path = "tray_texts_notice.rs"]

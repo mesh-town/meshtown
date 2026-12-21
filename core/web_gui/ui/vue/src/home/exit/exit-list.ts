@@ -5,7 +5,7 @@ import type { ChosenExit, CheckInfo, DomainInfo, NodeState, PathKind, PeerInfo }
 import { forDevice } from "../../common/device.ts";
 import { peerLabel } from "../../common/words.ts";
 import { BADGE_BLOCKED } from "../../members/members-texts.ts";
-import { HOME_EXIT_NOT_OFFERED, HOME_EXIT_OVERLOADED, HOME_LINK_DIRECT, HOME_LINK_OFFLINE, HOME_LINK_ONLINE, HOME_LINK_RELAY, rttMsText } from "../home-flow-texts.ts";
+import { HOME_EXIT_NOT_OFFERED, HOME_EXIT_OVERLOADED, HOME_LINK_OFFLINE, HOME_LINK_ONLINE, HOME_LINK_RELAY, rttMsText } from "../home-flow-texts.ts";
 
 /** A row of the "Exit via…" list. */
 export interface ExitCandidate {
@@ -80,11 +80,9 @@ export function notOffered(item: Pick<ExitCandidate, "online" | "blocked" | "not
   return !!item.notExit && item.online && !item.blocked;
 }
 
-const PATH_WORDS: Record<PathKind, string> = { direct: HOME_LINK_DIRECT, relay: HOME_LINK_RELAY };
-
 function onlineMeta(item: Pick<ExitCandidate, "path" | "rttMs">): string {
-  const path = item.path ? PATH_WORDS[item.path] : undefined;
-  const pathPart = path ? [path] : [];
+  // A direct link needs no word: only a route through another member is told.
+  const pathPart = item.path === "relay" ? [HOME_LINK_RELAY] : [];
   const rtt = item.rttMs != null ? [rttMsText(item.rttMs)] : [];
   return [HOME_LINK_ONLINE, ...pathPart, ...rtt].join(" · ");
 }
