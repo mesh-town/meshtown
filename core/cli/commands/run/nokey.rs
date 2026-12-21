@@ -8,7 +8,7 @@ use crate::node::output::{say, NET_NAME};
 
 use super::key::build_relaunch;
 
-/// Two hint lines after the page starts successfully: how to join the network.
+/// Three hint lines after the page starts successfully: how to join or create a town.
 fn hint_lines() {
     say(
         "node",
@@ -20,6 +20,13 @@ fn hint_lines() {
         "node",
         format!(
             "If you have an invite, run this in another terminal: {} join \"<invite>\"",
+            crate::cli::program_name::program_name()
+        ),
+    );
+    say(
+        "node",
+        format!(
+            "To create your own town, run: {} town create <name>",
             crate::cli::program_name::program_name()
         ),
     );

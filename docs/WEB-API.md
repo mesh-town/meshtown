@@ -125,6 +125,7 @@ The full code list:
 | 409 | `no_storage` | nowhere to save the password: the node has no directory for the file (1.10) |
 | 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |
 | 409 | `busy` | the previous identical action is still running: a repeated `find-exit`/`check-domain` for the same domain while it has `checking: true`, and a repeated `check-all` while the previous queue has not drained |
+| 409 | `no_town` | the node has no town yet: it waits for an invite or for the person to create a town (for example, `GET /api/network/invite` and a restart with no pending proxy settings) |
 | 413 | `too_large` | the body is larger than 256 KiB |
 | 422 | `invalid` | the document failed validation; the body has `fields` |
 | 422 | `invalid_key` | the town key did not parse. If the error is in one word, the body has `word`: the word that caused the error |

@@ -2,7 +2,7 @@
 
 use clap::error::ErrorKind;
 
-use super::root_help;
+use super::{after_help_text, root_help};
 use crate::cli::args::Cli;
 
 const ABOUT: &str = "Reach the services on your devices from anywhere, through a private group of computers. Mesh Town needs no port forwarding, no central server and no accounts.";
@@ -53,6 +53,15 @@ fn top_help_speaks_english() {
     }
     #[cfg(feature = "gui")]
     assert!(top().contains("Start Mesh Town with its icon next to the clock"));
+}
+
+#[test]
+fn after_help_text_tells_how_to_create_a_town() {
+    for has_tray in [true, false] {
+        let text = after_help_text(has_tray);
+        assert!(text.contains("meshtown town create <name>"), "{text}");
+        assert!(text.contains("meshtown join"), "{text}");
+    }
 }
 
 #[test]

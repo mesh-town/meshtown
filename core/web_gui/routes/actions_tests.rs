@@ -76,7 +76,7 @@ mod primary_slot_without_a_key {
             let (status, body) = f.when_restart("/api/actions/restart").await;
             // then
             assert_eq!(status, StatusCode::CONFLICT);
-            assert_eq!(body["error"], "busy");
+            assert_eq!(body["error"], "no_town");
             assert_eq!(body["message"], NO_KEY);
         }
 
@@ -107,7 +107,7 @@ mod primary_slot_without_a_key {
             let (status, body) = f.when_restart("/api/actions/restart").await;
             // then: nothing waits for a restart any more, so the proxy stays on its port
             assert_eq!(status, StatusCode::CONFLICT, "body: {body}");
-            assert_eq!(body["error"], "busy");
+            assert_eq!(body["error"], "no_town");
             assert_eq!(f.front_port(), Some(f.old_port), "port of the front");
         }
     }
@@ -128,7 +128,7 @@ mod primary_slot_without_a_key {
             let (status, body) = f.when_restart("/api/actions/restart").await;
             // then
             assert_eq!(status, StatusCode::CONFLICT, "body: {body}");
-            assert_eq!(body["error"], "busy");
+            assert_eq!(body["error"], "no_town");
             assert_eq!(f.front_port(), Some(f.old_port), "port of the front");
         }
     }
@@ -192,7 +192,7 @@ mod added_slot_without_a_key {
         let (status, body) = f.when_restart("/api/net/ab2c3d/actions/restart").await;
         // then
         assert_eq!(status, StatusCode::CONFLICT, "body: {body}");
-        assert_eq!(body["error"], "busy");
+        assert_eq!(body["error"], "no_town");
         assert_eq!(f.front_port(), Some(f.old_port), "the proxy is not touched");
     }
 }

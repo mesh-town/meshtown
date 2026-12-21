@@ -98,13 +98,13 @@ async fn no_network_is_offline_and_busy() {
     assert_eq!(ctl.snapshot().node.status, NodeStatus::Offline);
     assert_eq!(
         ctl.invite_pending(None).err(),
-        Some(ActionError::Busy(
+        Some(ActionError::NoNetwork(
             "you haven't joined a town yet".to_string(),
         ))
     );
     assert_eq!(
         ctl.find_exit("example.com"),
-        Err(ActionError::Busy(
+        Err(ActionError::NoNetwork(
             "you haven't joined a town yet. Paste an invite from a member or create a town."
                 .to_string(),
         ))

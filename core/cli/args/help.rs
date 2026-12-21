@@ -23,8 +23,8 @@ pub(super) fn has_tray() -> bool {
 /// The footer of the top-level help: what a start with no command does, and how to join a town.
 pub(crate) fn after_help_text(has_tray: bool) -> &'static str {
     match has_tray {
-        true => "With no command, Mesh Town starts and shows its icon next to the clock.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"",
-        false => "Run `meshtown run` to start Mesh Town.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"",
+        true => "With no command, Mesh Town starts and shows its icon next to the clock.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"\nTo create your own town:\n  meshtown town create <name>",
+        false => "Run `meshtown run` to start Mesh Town.\nTo join a town, use an invite from a member:\n  meshtown join \"<invite>\"\nTo create your own town:\n  meshtown town create <name>",
     }
 }
 

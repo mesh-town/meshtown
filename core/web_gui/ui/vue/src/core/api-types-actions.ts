@@ -15,7 +15,7 @@ export interface NetworkKeyResponse {
   key: string | null;
 }
 
-/** `GET /api/network/invite`, 200; 409 `busy` while the node is not in a network. */
+/** `GET /api/network/invite`, 200; 409 `no_town` while the node is not in a network. */
 export interface InviteResponse {
   invite: string; // "mesh-invite2-…" (single-use, without the network key)
   holders?: number; // how many nodes besides the issuer can let a newcomer in (0..2)
@@ -82,6 +82,7 @@ type ApiErrorCode =
   | "bad_method"
   | "stale_rev"
   | "busy"
+  | "no_town"
   | "too_large"
   | "invalid"
   | "invalid_key"

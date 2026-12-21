@@ -210,11 +210,11 @@ async fn invite_join_shows_peer_and_saves_mesh1_key() {
     teardown(a, Duration::from_secs(5)).await;
 }
 
-/// (5) A node without a key: `GET /api/network/invite` → 409 `{"error": "busy"}` (`ActionError::Busy`
+/// (5) A node without a key: `GET /api/network/invite` → 409 `{"error": "no_town"}` (`ActionError::NoNetwork`
 /// from `invite_pending()`, the `Phase::NoNetwork` branch).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn invite_busy_without_network() {
-    let booted = boot_without_key("invite-busy").await;
+async fn invite_no_town_without_network() {
+    let booted = boot_without_key("invite-no-town").await;
 
     let (status, body) = api(
         booted.port,
@@ -224,7 +224,7 @@ async fn invite_busy_without_network() {
         None,
     );
     assert_eq!(status, 409);
-    assert_eq!(body["error"], json!("busy"));
+    assert_eq!(body["error"], json!("no_town"));
 
     teardown(booted, Duration::from_secs(3)).await;
 }
