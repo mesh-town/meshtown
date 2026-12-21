@@ -18,6 +18,7 @@ import StatePanel from "./StatePanel.vue";
 import UpdateBanner from "./UpdateBanner.vue";
 import AdmissionRefused from "../peers/AdmissionRefused.vue";
 import ThisComputerCard from "./ThisComputerCard.vue";
+import SharedPortsCard from "./SharedPortsCard.vue";
 import { HOME_LOADING } from "./home-card-texts.ts";
 import { peersHash } from "../shell/nav.ts";
 import { HOME_KEY, useHome } from "./use-home.ts";
@@ -61,6 +62,7 @@ const { excluded, variant, net, reason } = useExcluded(store);
                 <BrowserCard v-if="!inApp" />
                 <InviteCard v-if="!multi && !order.includes('invite')" />
                 <ThisComputerCard v-if="!multi" />
+                <SharedPortsCard v-if="!multi && !inApp" />
               </div>
             </template>
           </div>
