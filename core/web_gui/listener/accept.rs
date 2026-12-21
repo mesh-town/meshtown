@@ -6,7 +6,7 @@ use super::super::auth::access::is_client_allowed;
 use super::super::auth::iface_os::current_view;
 use super::super::http::{serve_connection, ConnInfo};
 use super::super::{WebHandle, WebShared};
-use super::binds::ListenerSet;
+use super::binds::{event_line, BindEvent, ListenerSet};
 
 /// Connection addresses; `None` — the peer is not admitted by the current mode or there is no local address:
 /// the socket is closed without reading and without a log line.
@@ -22,7 +22,33 @@ fn conn_info(
     iface_ok.then_some(conn)
 }
 
-/// The connection accept loop: three `select!` branches (stop signal, new connection, collecting
+/// The addresses the page should listen on now: loopback and the addresses of open networks.
+pub(super) fn wanted_addrs(shared: &WebShared) -> Vec<std::net::Ipv4Addr> {
+    let mut want = vec![std::net::Ipv4Addr::LOCALHOST];
+    want.extend(shared.auth.page_addrs().into_iter().map(|(_, ip)| ip));
+    want
+}
+
+/// Writes the events to the log; `failed_only` skips the others (the start line already lists them).
+pub(super) fn print_events(events: &[BindEvent], port: u16, failed_only: bool) {
+    let shown = events
+        .iter()
+        .filter(|e| !failed_only || matches!(e, BindEvent::Failed(..)));
+    for event in shown {
+        crate::node::output::say("web", event_line(event, port));
+    }
+}
+
+/// Compares the open addresses with the wanted ones and logs the changes.
+async fn rebind(listeners: &mut ListenerSet, shared: &WebShared) {
+    let events = listeners.apply(&wanted_addrs(shared)).await;
+    print_events(&events, shared.port(), false);
+}
+
+/// Period of the address check.
+const REBIND_PERIOD: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The connection accept loop: five `select!` branches (stop signal, new connection, address check by timer and by signal, collecting
 /// finished tasks), then draining started connections with the `drain` deadline and `abort_all()` when
 /// it is exceeded. The hand-written accept loop + `JoinSet`/`abort_all` is intentional, not the ready-made
 /// graceful shutdown mechanism from `hyper_util::server::graceful` (its combination with a hand-written accept loop
@@ -35,6 +61,8 @@ pub(super) async fn accept_loop(
     drain: std::time::Duration,
 ) {
     let mut conns: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
+    let mut tick =
+        tokio::time::interval_at(tokio::time::Instant::now() + REBIND_PERIOD, REBIND_PERIOD);
 
     loop {
         tokio::select! {
@@ -61,6 +89,10 @@ pub(super) async fn accept_loop(
                     None => break,
                 }
             }
+
+            _ = tick.tick() => rebind(&mut listeners, &shared).await,
+
+            () = shared.rebind.notified() => rebind(&mut listeners, &shared).await,
 
             Some(_) = conns.join_next(), if !conns.is_empty() => {}
         }
@@ -103,3 +135,7 @@ impl WebHandle {
             .is_ok()
     }
 }
+
+#[cfg(test)]
+#[path = "accept_tests.rs"]
+mod tests;

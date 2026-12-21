@@ -47,6 +47,8 @@ pub struct WebShared {
     port: u16,
     token: std::sync::RwLock<String>,
     pub(crate) auth: super::auth::state::AuthState,
+    /// Wakes the accept loop to compare the open addresses with the wanted ones.
+    pub(crate) rebind: tokio::sync::Notify,
     /// The latest GitHub release, asked only by `GET /api/latest-release`.
     pub(crate) release: super::latest_release::ReleaseCache,
 }
@@ -57,6 +59,7 @@ impl WebShared {
             port,
             token: std::sync::RwLock::new(token),
             auth,
+            rebind: tokio::sync::Notify::new(),
             release: new_release_cache(),
         }
     }
@@ -69,11 +72,13 @@ impl WebShared {
     /// Stores the new `web.access`; narrowing takes effect immediately, widening after a restart.
     pub(crate) fn set_access(&self, mode: crate::config::config_file::ListenAccess) {
         self.auth.set_access(mode);
+        self.rebind.notify_one();
     }
 
     /// Stores the new `web.ifaces`; takes effect immediately.
     pub(crate) fn set_ifaces(&self, filter: crate::config::config_file::IfaceFilter) {
         self.auth.set_ifaces(filter);
+        self.rebind.notify_one();
     }
 
     pub(crate) fn set_token(&self, token: String) {

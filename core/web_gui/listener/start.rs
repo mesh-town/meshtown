@@ -2,13 +2,15 @@
 
 use std::sync::Arc;
 
-use super::super::auth::access::bind_ip;
+use super::super::auth::access::IfaceAddr;
+use super::super::auth::iface_nets::public_addrs;
+use super::super::auth::iface_os::current_view;
 use super::super::auth::state::AuthState;
 use super::super::auth::tickets::temp_ttl_text;
 use super::super::{
     cookie, token, App, HostControl, WebHandle, WebOptions, WebShared, WebStartError,
 };
-use super::accept::accept_loop;
+use super::accept::{accept_loop, print_events, wanted_addrs};
 use super::binds::bind_first;
 use crate::node::output::NET_NAME;
 
@@ -26,8 +28,7 @@ pub async fn start_web_page(
 
     let stored = stored_token_before_bind(&opts)?;
 
-    let ip = bind_ip(run_config.effective_settings.process.web_access);
-    let (listeners, port) = bind_first(ip, opts.port).await?;
+    let (mut listeners, port) = bind_first(std::net::Ipv4Addr::LOCALHOST, opts.port).await?;
 
     let token = token_after_bind(&opts, stored);
 
@@ -36,7 +37,11 @@ pub async fn start_web_page(
     let shared = app.shared.clone();
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
 
+    let failed = listeners.apply(&wanted_addrs(&shared)).await;
+    print_events(&failed, port, true);
+
     announce_start(&shared);
+    say_public_addrs(port, !listeners.open_addrs().is_empty());
 
     let task = crate::node::output::spawn(accept_loop(
         listeners,
@@ -110,6 +115,30 @@ fn announce_start(shared: &WebShared) {
     let urls = shared.issue_entry_urls();
     let text = announce_text(&urls, shared.auth.password_set());
     crate::node::output::say("web", text);
+}
+
+/// The log line about public addresses, if the machine has any.
+fn say_public_addrs(port: u16, lan_open: bool) {
+    let public = public_addrs(&current_view());
+    if let Some(line) = public_line(&public, lan_open, port) {
+        crate::node::output::say("web", line);
+    }
+}
+
+/// The page never opens on public addresses. Without a network address it also tells how to reach the page.
+fn public_line(public: &[IfaceAddr], lan_open: bool, port: u16) -> Option<String> {
+    if public.is_empty() {
+        return None;
+    }
+    let list: Vec<String> = public.iter().map(|(n, ip)| format!("{n} {ip}")).collect();
+    let mut line = format!(
+        "The Mesh Town page does not open on public addresses: {}.",
+        list.join(", ")
+    );
+    if !lan_open {
+        line.push_str(&format!(" To open the page from another computer, run there: ssh -L {port}:127.0.0.1:{port} <this server>."));
+    }
+    Some(line)
 }
 
 /// The announce text: no password — a link with a one-time token, with a password — sign-in by password.

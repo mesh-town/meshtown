@@ -1,6 +1,6 @@
 //! The set of page listeners: one socket per `Ipv4Addr`, one accept task per socket, one shared channel.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, SocketAddr};
 
 use tokio::net::{TcpListener, TcpStream};
@@ -18,7 +18,28 @@ pub(super) type Accepted = (TcpStream, SocketAddr);
 /// The listening sockets of the page. Dropping the set stops the accept tasks.
 pub(super) struct ListenerSet {
     tasks: BTreeMap<Ipv4Addr, JoinHandle<()>>,
+    tx: mpsc::Sender<Accepted>,
     rx: mpsc::Receiver<Accepted>,
+    port: u16,
+    /// Addresses whose bind failed and was reported; they stay silent while wanted.
+    failed: BTreeSet<Ipv4Addr>,
+}
+
+/// What `apply` did to one address.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum BindEvent {
+    Opened(Ipv4Addr),
+    Closed(Ipv4Addr),
+    Failed(Ipv4Addr, String),
+}
+
+/// The log line of an event.
+pub(super) fn event_line(event: &BindEvent, port: u16) -> String {
+    match event {
+        BindEvent::Opened(ip) => format!("page: also open at http://{ip}:{port}"),
+        BindEvent::Closed(ip) => format!("page: closed at {ip} (the address is gone)"),
+        BindEvent::Failed(ip, why) => format!("page: can't open at {ip} ({why})"),
+    }
 }
 
 /// Listens on `ip:port` and re-reads the actual port (random when `port == 0`).
@@ -34,15 +55,75 @@ pub(super) async fn bind_first(
     let listener = TcpListener::bind((ip, port)).await.map_err(bind_err)?;
     let bound_port = listener.local_addr().map_err(bind_err)?.port();
     let (tx, rx) = mpsc::channel(CHANNEL_CAPACITY);
-    let task = crate::node::output::spawn(accept_task(listener, tx));
-    let tasks = BTreeMap::from([(ip, task)]);
-    Ok((ListenerSet { tasks, rx }, bound_port))
+    let task = crate::node::output::spawn(accept_task(listener, tx.clone()));
+    let set = ListenerSet {
+        tasks: BTreeMap::from([(ip, task)]),
+        tx,
+        rx,
+        port: bound_port,
+        failed: BTreeSet::new(),
+    };
+    Ok((set, bound_port))
 }
 
 impl ListenerSet {
     /// The next accepted connection; `None` when all accept tasks have ended.
     pub(super) async fn recv(&mut self) -> Option<Accepted> {
         self.rx.recv().await
+    }
+
+    /// Opens the wanted addresses and closes the others. Each address is bound on the port of the set.
+    pub(super) async fn apply(&mut self, want: &[Ipv4Addr]) -> Vec<BindEvent> {
+        let mut events = self.close_unwanted(want).await;
+        self.failed.retain(|ip| want.contains(ip));
+        let new: Vec<Ipv4Addr> = want
+            .iter()
+            .filter(|ip| !self.tasks.contains_key(ip))
+            .copied()
+            .collect();
+        for ip in new {
+            events.extend(self.open_one(ip).await);
+        }
+        events
+    }
+
+    /// The open addresses without `127.0.0.1`.
+    pub(super) fn open_addrs(&self) -> Vec<Ipv4Addr> {
+        let others = self.tasks.keys().filter(|ip| !ip.is_loopback());
+        others.copied().collect()
+    }
+
+    async fn close_unwanted(&mut self, want: &[Ipv4Addr]) -> Vec<BindEvent> {
+        let gone: Vec<Ipv4Addr> = self
+            .tasks
+            .keys()
+            .filter(|ip| !want.contains(ip))
+            .copied()
+            .collect();
+        let mut events = Vec::new();
+        for ip in gone {
+            if let Some(task) = self.tasks.remove(&ip) {
+                task.abort();
+                let _ = task.await;
+                events.push(BindEvent::Closed(ip));
+            }
+        }
+        events
+    }
+
+    async fn open_one(&mut self, ip: Ipv4Addr) -> Option<BindEvent> {
+        match TcpListener::bind((ip, self.port)).await {
+            Ok(listener) => {
+                self.failed.remove(&ip);
+                let task = crate::node::output::spawn(accept_task(listener, self.tx.clone()));
+                self.tasks.insert(ip, task);
+                Some(BindEvent::Opened(ip))
+            }
+            Err(e) => self
+                .failed
+                .insert(ip)
+                .then(|| BindEvent::Failed(ip, e.to_string())),
+        }
     }
 
     /// Stops the accept tasks and waits for them. After it returns, no port of the set is open.

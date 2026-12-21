@@ -3,6 +3,7 @@ use crate::config::config_file::PathRule;
 use crate::invite::{InviteHead, InviteSecret};
 use crate::members::network_key::managed_key_with_label;
 use crate::transport::net::NodeSecret;
+use std::net::Ipv4Addr;
 
 /// A directory for the settings file; removed on drop.
 struct Dir(PathBuf);
@@ -165,8 +166,8 @@ async fn unreadable_file_is_refused_untouched() {
 
 #[test]
 fn busy_page_port_stops_before_exchange() {
-    // given: something listens on the address the page would take (the default is every interface)
-    let held = TcpListener::bind("0.0.0.0:0").unwrap();
+    // given: something listens on the address the page takes first
+    let held = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = held.local_addr().unwrap().port();
     let dir = Dir::new("busy");
     // when
@@ -206,4 +207,12 @@ async fn key_saved_is_false_without_the_key_in_file() {
     // then
     assert!(key_saved(&dir.file(), &key));
     assert!(!key_saved(&dir.file(), &key_of(8)));
+}
+
+#[test]
+fn hold_page_port_on_loopback() {
+    let dir = Dir::new("loopback");
+    std::fs::write(dir.file(), r#"{"web":{"access":"localnet"}}"#).unwrap();
+    let held = hold_page_port(&dir.file(), 0).unwrap();
+    assert_eq!(held.local_addr().unwrap().ip(), Ipv4Addr::LOCALHOST);
 }
