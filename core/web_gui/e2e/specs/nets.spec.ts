@@ -260,7 +260,8 @@ async function pretendConfig(page: Page, patch: (body: ConfigDoc) => ConfigDoc):
       await route.fallback();
       return;
     }
-    const res = await route.fetch();
+    const res = await route.fetch().catch(() => null);
+    if (!res) return route.abort().catch(() => undefined);
     const body = (await res.json()) as ConfigDoc;
     await route.fulfill({ response: res, json: patch(body) });
   });
