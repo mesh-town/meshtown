@@ -35,7 +35,8 @@ interface Overview {
 // The second network carries the proxy and offers the exit the proxy uses.
 async function pretendProxyInSecondNet(page: Page): Promise<void> {
   await page.route('**/api/overview', async (route) => {
-    const res = await route.fetch();
+    const res = await route.fetch().catch(() => null);
+    if (!res) return route.abort().catch(() => undefined);
     const body = (await res.json()) as Overview;
     const [lead, other] = body.nets ?? [];
     const slot = (body.slots ?? []).find((s) => s.slot === other?.id);

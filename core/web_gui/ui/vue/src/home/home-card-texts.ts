@@ -130,3 +130,10 @@ export const HOME_VPN_OFF_SUB = (exit: string): string => `Turn it on to send ap
 export const HOME_VPN_OFF_SUB_NO_EXIT = "Turn it on. Then choose an exit below.";
 export const HOME_VPN_STARTING = "Turning on the virtual network…";
 export const HOME_VPN_FAILED = "Couldn't turn on the virtual network";
+
+// SharedPortsCard
+export const HOME_PORTS_TITLE = "Shared ports";
+export const HOME_PORTS_OPEN = "Open Shared ports";
+export const HOME_PORTS_EMPTY = "Nobody has shared a port yet. To open a program of this computer to members, click Share port.";
+const portsCount = (n: number): string => (n === 1 ? "1 port" : `${n} ports`);
+export const homePortsLine = (shared: number, mine: number): string => `${portsCount(shared)} shared with you · ${portsCount(mine)} you share`;

@@ -55,7 +55,8 @@ interface OverviewSlot {
 async function everySiteOpensEverywhere(page: Page): Promise<void> {
   const ok = { verdict: 'ok', reason: '', dns_ms: 10, tcp_ms: 10, tls_ms: 10, http_ms: 10, status: 200, bytes: 100, stalled: false, age_sec: 5 };
   await page.route('**/api/overview', async (route) => {
-    const res = await route.fetch();
+    const res = await route.fetch().catch(() => null);
+    if (!res) return route.abort().catch(() => undefined);
     const body = (await res.json()) as { slots?: OverviewSlot[] };
     for (const slot of body.slots ?? []) {
       const peers = slot.state?.peers ?? [];

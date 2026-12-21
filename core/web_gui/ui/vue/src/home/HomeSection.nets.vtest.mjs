@@ -61,6 +61,7 @@ describe("Home with two networks", () => {
       expect(wrapper.findAll(".ring-mark").filter((r) => !r.element.closest("#home-nets")), "ring outside the tiles").toHaveLength(0);
       expect(wrapper.find("#home-invite").exists(), "invite").toBe(false);
       expect(wrapper.find("#home-computer").exists(), "this computer").toBe(false);
+      expect(wrapper.find("#home-ports").exists(), "shared ports").toBe(false);
       expect(wrapper.find("#field-node-name").exists(), "name field").toBe(false);
     });
 
@@ -207,6 +208,7 @@ describe("Home with one network", () => {
       expect(wrapper.find(".ring-mark").exists(), "ring").toBe(true);
       expect(wrapper.find("#home-invite").exists(), "invite").toBe(true);
       expect(wrapper.find("#home-computer").exists(), "this computer").toBe(true);
+      expect(wrapper.find("#home-ports").exists(), "shared ports").toBe(true);
       expect(netLinks(wrapper)).toHaveLength(0);
     });
 
