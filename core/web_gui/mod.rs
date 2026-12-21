@@ -5,7 +5,7 @@
 //!
 //! Module files: `options.rs` — settings and handles (`WebOptions`, `WebHandle`, `WebShared`);
 //! `host_control.rs` — `HostControl` (the slots the page addresses) and `single_slot_host`; `control.rs` — the `NodeControl` trait and errors (`ActionError`, `WebStartError`); `snapshot.rs` —
-//! `NodeSnapshot` and nested structs; `listener.rs` — `start_web_page`/`accept_loop`/`shutdown`;
+//! `NodeSnapshot` and nested structs; `listener/` — `start_web_page`, `accept_loop`, `shutdown`, the set of listening sockets;
 //! `routes/` — routes and handlers; `config_api/` — config state and API; `guard.rs` —
 //! request checks; `http.rs` — connection-serving server wrapper; `latest_release.rs` — the latest GitHub release for the tray; `ring.rs` — log ring;
 //! `token.rs` — page token; `cookie.rs` — session cookie; `auth/` — sign-in: password hash and file,
