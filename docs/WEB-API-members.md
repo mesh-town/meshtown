@@ -107,7 +107,7 @@ Errors:
 
 - 400 `bad_request`: the body is not an object, `hash` is missing or not 64 hex digits, or `for` is not a string.
 - 422 `invalid`: the note is too long or has control characters.
-- 409 `not_admin`; 409 `not_issuer` (another admin made the invite); 409 `busy` (no running
-  town).
+- 409 `not_admin`; 409 `not_issuer` (another admin made the invite); 409 `no_town` (no town
+  yet); 409 `busy` (the town is starting or stopping).
 - 404 `not_found`: someone used the invite, or the invite has expired.
 - 405 for other methods.
