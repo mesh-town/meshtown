@@ -126,3 +126,39 @@ fn admitted_lan_cases() {
         3
     );
 }
+
+fn view_of(rows: &[(&str, &str)]) -> IfaceView {
+    let rows = rows.iter().map(|(n, a)| row(n, a)).collect();
+    view_from(rows, None, false)
+}
+
+#[test]
+fn public_addrs_keeps_only_global() {
+    let view = view_of(&[
+        ("eth0", "203.0.113.5"),
+        ("wlan0", "192.168.1.5"),
+        ("tailscale0", "100.101.1.2"),
+        ("utun3", "198.51.100.7"),
+        ("wwan0", "100.70.0.9"),
+    ]);
+    assert_eq!(
+        public_addrs(&view),
+        vec![("eth0".to_string(), ip("203.0.113.5"))]
+    );
+}
+
+#[test]
+fn entry_public_iface_not_open() {
+    let view = view_of(&[("eth0", "203.0.113.5"), ("wlan0", "192.168.1.5")]);
+    let list = networks(NET, &IfaceFilter::Any, &view);
+    let open = |name: &str| list.iter().find(|e| e.name == name).unwrap().open;
+    assert!(!open("eth0"));
+    assert!(open("wlan0"));
+}
+
+#[test]
+fn socks_side_keeps_tunnel_open() {
+    let view = view_of(&[("tun0", "10.8.0.2")]);
+    let list = networks_of(Side::Proxy, NET, &IfaceFilter::Auto, &view);
+    assert!(list[0].open);
+}

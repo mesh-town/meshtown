@@ -3,18 +3,15 @@
 //! working beside this command with the same identity.
 //! What is not here: the live node (`join.rs`) and the exchange itself (`run/invite.rs`).
 
-use std::net::TcpListener;
+use std::net::{Ipv4Addr, TcpListener};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::cli::args::Globals;
 use crate::cli::program_name::program_name;
-use crate::config::config_file::{
-    load_config_file, CliOverrides, ConfigSource, LoadedConfigFile, Settings,
-};
+use crate::config::config_file::{load_config_file, CliOverrides, ConfigSource, LoadedConfigFile};
 use crate::invite::{check_fresh, ParsedInvite};
 use crate::members::network_key::parse_user_input;
-use crate::web_gui::auth::access::bind_ip;
 
 use super::client::Target;
 use super::now_unix;
@@ -93,13 +90,9 @@ pub(super) fn busy_text(port: u16) -> String {
     format!("Port {port} for the Mesh Town page is in use. Mesh Town may be starting. Try to join again in one minute. If another program uses this port, add --web-port <PORT>.")
 }
 
-/// Takes the page port for the exchange. A busy port means a node is starting or running there.
-pub(super) fn hold_page_port(path: &Path, port: u16) -> anyhow::Result<TcpListener> {
-    let access = match load_config_file(path) {
-        LoadedConfigFile::Parsed(p) => p.settings.process.web_access,
-        _ => Settings::default().process.web_access,
-    };
-    TcpListener::bind((bind_ip(access), port)).map_err(|e| match e.kind() {
+/// Takes the page port on `127.0.0.1` for the exchange. A busy port means a node is starting or running there.
+pub(super) fn hold_page_port(_settings_file: &Path, port: u16) -> anyhow::Result<TcpListener> {
+    TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|e| match e.kind() {
         std::io::ErrorKind::AddrInUse => anyhow::anyhow!(busy_text(port)),
         _ => anyhow::anyhow!("Mesh Town cannot use port {port} while it joins: {e}"),
     })

@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use super::access::{is_client_allowed, lan_addrs};
+use super::access::{is_client_allowed, lan_addrs, IfaceAddr};
 use super::iface_gate::{judge, IfaceView, Verdict};
 use super::iface_nets::admitted_lan;
 use super::iface_os::current_view;
@@ -94,7 +94,7 @@ impl AuthState {
             .clone()
     }
 
-    /// Takes effect immediately, both narrowing and widening (the listener is on all addresses anyway).
+    /// Takes effect immediately, both narrowing and widening (the listener set follows the filter).
     pub(crate) fn set_ifaces(&self, filter: IfaceFilter) {
         *self.ifaces.lock().unwrap_or_else(|e| e.into_inner()) = filter;
     }
@@ -119,11 +119,16 @@ impl AuthState {
         )
     }
 
+    /// The network addresses the page listens on. Uses `mode()`: a node that started in `localhost`
+    /// has none until it restarts.
+    pub(crate) fn page_addrs(&self) -> Vec<IfaceAddr> {
+        let view = current_view();
+        admitted_lan(self.mode(), &self.ifaces(), &view, lan_addrs())
+    }
+
     /// The first address in a network open to the page.
     fn lan_ip(&self) -> Option<Ipv4Addr> {
-        let view = current_view();
-        let open = admitted_lan(self.mode(), &self.ifaces(), &view, lan_addrs());
-        open.first().map(|(_, ip)| *ip)
+        self.page_addrs().first().map(|(_, ip)| *ip)
     }
 
     /// The file is read every time; an unreadable one means "no password", one line in the log.

@@ -35,3 +35,35 @@ mod announce_text {
         );
     }
 }
+
+mod public_line {
+    use super::*;
+
+    fn addrs() -> Vec<IfaceAddr> {
+        vec![
+            ("eth0".to_string(), "203.0.113.5".parse().unwrap()),
+            ("eth1".to_string(), "198.51.100.7".parse().unwrap()),
+        ]
+    }
+
+    const HEAD: &str =
+        "The Mesh Town page does not open on public addresses: eth0 203.0.113.5, eth1 198.51.100.7.";
+
+    #[test]
+    fn public_line_lists_addresses() {
+        assert_eq!(public_line(&addrs(), true, 7777).as_deref(), Some(HEAD));
+    }
+
+    #[test]
+    fn public_line_adds_ssh_without_lan() {
+        let want = format!(
+            "{HEAD} To open the page from another computer, run there: ssh -L 7777:127.0.0.1:7777 <this server>."
+        );
+        assert_eq!(public_line(&addrs(), false, 7777), Some(want));
+    }
+
+    #[test]
+    fn public_line_none_without_public() {
+        assert_eq!(public_line(&[], false, 7777), None);
+    }
+}

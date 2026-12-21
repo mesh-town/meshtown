@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use crate::config::config_file::{IfaceFilter, ListenAccess};
 use crate::web_gui::auth::iface_gate::{judge, IfaceView};
 use crate::web_gui::auth::iface_kind::is_router;
-use crate::web_gui::auth::iface_nets::{networks, NetEntry};
+use crate::web_gui::auth::iface_nets::{networks_of, NetEntry, Side};
 use crate::web_gui::auth::state::AuthState;
 use crate::web_gui::http::ConnInfo;
 use crate::web_gui::{NodeSnapshot, SocksLan};
@@ -45,6 +45,13 @@ fn side_of(snap: &NodeSnapshot, auth: &AuthState) -> (&'static str, ListenAccess
     ("none", ListenAccess::Localhost, IfaceFilter::Auto)
 }
 
+fn side_kind(side: &str) -> Side {
+    match side {
+        "socks" => Side::Proxy,
+        _ => Side::Page,
+    }
+}
+
 /// The network of this request; `None` — loopback, the machine's own address, no connection.
 fn via_of(view: &IfaceView, conn: Option<&ConnInfo>) -> Option<String> {
     let c = conn?;
@@ -76,7 +83,7 @@ pub(super) fn net_state(
     NetState {
         router: is_router(view),
         via_iface,
-        networks: networks(mode, &filter, view),
+        networks: networks_of(side_kind(side), mode, &filter, view),
         side,
         web: WebState {
             access: auth.access().as_str(),

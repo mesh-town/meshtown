@@ -171,3 +171,19 @@ fn apply_net_does_not_invent_socks() {
     apply_net(&mut v, net);
     assert!(v.get("socks").is_none());
 }
+
+#[test]
+fn socks_side_shows_tunnel_open() {
+    let row = |n: &str, a: &str| (n.to_string(), ip(a), ip("255.255.255.0"), true);
+    let rows = vec![row("br-lan", "192.168.88.1"), row("tun0", "10.8.0.2")];
+    let view = view_from(rows, None, false);
+    let n = net_state(
+        &snap(true, "localnet", None),
+        &auth(ListenAccess::Localhost),
+        &view,
+        None,
+        vec![],
+    );
+    assert_eq!(n.side, "socks");
+    assert!(n.networks.iter().find(|e| e.name == "tun0").unwrap().open);
+}

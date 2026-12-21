@@ -247,3 +247,25 @@ mod ifaces {
         assert!(st.iface_verdict(&v, &from_loop).allows());
     }
 }
+
+mod page_addrs {
+    use super::*;
+
+    fn state(bound: ListenAccess) -> AuthState {
+        AuthState::new("c".to_string(), None, bound)
+    }
+
+    #[test]
+    fn page_addrs_empty_when_bound_localhost() {
+        let auth = state(ListenAccess::Localhost);
+        auth.set_access(ListenAccess::Localnet);
+        assert!(auth.page_addrs().is_empty());
+    }
+
+    #[test]
+    fn page_addrs_empty_after_narrowing() {
+        let auth = state(ListenAccess::Localnet);
+        auth.set_access(ListenAccess::Localhost);
+        assert!(auth.page_addrs().is_empty());
+    }
+}
