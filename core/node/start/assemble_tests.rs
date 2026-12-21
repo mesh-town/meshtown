@@ -386,7 +386,16 @@ mod shutdown_with_a_front {
 
         // then: the front still listens on the port and refuses with "no network"
         assert_eq!(front.addr(), Some(loopback(port)));
-        let answer = http_connect(loopback(port)).await;
+        let mut answer = String::new();
+        for _ in 0..30 {
+            // other tests write the process-wide strict flag: set it again before each attempt
+            crate::proxy::set_pac_strict(true);
+            answer = http_connect(loopback(port)).await;
+            if answer.starts_with("HTTP/1.1 502") {
+                break;
+            }
+        }
+        crate::proxy::set_pac_strict(false);
         assert!(answer.starts_with("HTTP/1.1 502"), "answer: {answer}");
         assert!(
             answer.contains("no network for the proxy"),

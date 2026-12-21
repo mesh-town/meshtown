@@ -40,14 +40,70 @@ pub(super) async fn serve_socks5_connection(
             return Ok(());
         }
     };
+    let kind = client_kind(login);
     let Some(cfg) = cfg else {
-        let target = match request.command {
-            socks5::Command::Connect => request.target.to_string(),
-            socks5::Command::UdpAssociate => "udp associate".to_string(),
-        };
-        return refuse_no_network(stream, &target, started).await;
+        return serve_without_network(stream, request, (kind, started)).await;
     };
-    dispatch_socks5_command(stream, cfg, nets, (login, request), started).await
+    dispatch_socks5_command(stream, cfg, nets, (kind, request), started).await
+}
+
+/// The client kind of the login.
+fn client_kind(login: socks5::Login) -> ClientKind {
+    match login {
+        socks5::Login::Direct => ClientKind::Direct,
+        socks5::Login::Outside => ClientKind::Outside,
+        socks5::Login::OutsideMember => ClientKind::OutsideMember,
+        socks5::Login::Usual => ClientKind::Usual,
+    }
+}
+
+/// A request that arrived while the proxy has no network. A `CONNECT` goes straight to the target if the strict
+/// mode is off (the gateway of the exits excepted); everything else is refused.
+async fn serve_without_network(
+    stream: TcpStream,
+    request: socks5::Request,
+    (kind, started): (ClientKind, Instant),
+) -> Result<()> {
+    let bare = request.command == socks5::Command::Connect
+        && !crate::proxy::pac_strict()
+        && !(kind == ClientKind::Direct && is_gateway(&request));
+    if bare {
+        return serve_bare_connect(stream, request, (kind, started)).await;
+    }
+    let target = match request.command {
+        socks5::Command::Connect => request.target.to_string(),
+        socks5::Command::UdpAssociate => "udp associate".to_string(),
+    };
+    refuse_no_network(stream, &target, started).await
+}
+
+/// A `CONNECT` without a network: the same reply and transfer as `serve_connect`, on the bare route.
+async fn serve_bare_connect(
+    mut stream: TcpStream,
+    request: socks5::Request,
+    (kind, started): (ClientKind, Instant),
+) -> Result<()> {
+    let target_text = request.target.to_string();
+    let opening = tokio::select! {
+        opened = path::bare::open_bare(&request.target, request.port, (kind, "socks")) => Some(opened),
+        () = client_gone(&stream) => None,
+    };
+    let outcome = match opening {
+        None => ProxyOutcome::abandoned(),
+        Some(Ok(opened)) => {
+            socks5::write_reply(&mut stream, socks5::REP_OK).await?;
+            path::bare::relay_bare(opened, stream, &[]).await
+        }
+        Some(Err(refused)) => {
+            socks5::write_reply(&mut stream, socks5::REP_HOST_UNREACHABLE).await?;
+            refused.outcome
+        }
+    };
+    say(
+        "socks",
+        outcome_line(&target_text, &outcome, started.elapsed().as_millis()),
+    );
+    Ok(())
 }
 
 /// Hands a parsed request to the handler of its command.
@@ -55,15 +111,9 @@ async fn dispatch_socks5_command(
     stream: TcpStream,
     cfg: ProxyConfig,
     nets: NetDirectory,
-    (login, request): (socks5::Login, socks5::Request),
+    (kind, request): (ClientKind, socks5::Request),
     started: Instant,
 ) -> Result<()> {
-    let kind = match login {
-        socks5::Login::Direct => ClientKind::Direct,
-        socks5::Login::Outside => ClientKind::Outside,
-        socks5::Login::OutsideMember => ClientKind::OutsideMember,
-        socks5::Login::Usual => ClientKind::Usual,
-    };
     match request.command {
         socks5::Command::Connect if kind == ClientKind::Direct && is_gateway(&request) => {
             path::gateway::serve_direct_gateway(stream, &cfg, &nets, started).await

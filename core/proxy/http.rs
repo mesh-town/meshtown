@@ -38,6 +38,7 @@ pub(super) async fn serve_http_connection(
     match request_kind {
         HttpRequestKind::Proxy(request) => match cfg {
             Some(cfg) => forward(stream, &cfg, &nets, request, buf, started).await,
+            None if !pac_strict() => forward_bare(stream, request, buf, started).await,
             None => refuse_no_network(stream, request, started).await,
         },
         HttpRequestKind::Pac(request) => serve_pac(stream, request, &nets).await,
@@ -61,6 +62,37 @@ async fn refuse_no_network(
             &outcome,
             started.elapsed().as_millis(),
         ),
+    );
+    Ok(())
+}
+
+/// Proxying without a network (the strict mode is off): the request goes straight to the target.
+async fn forward_bare(
+    mut stream: TcpStream,
+    request: HttpProxyRequest,
+    buf: Vec<u8>,
+    started: Instant,
+) -> Result<()> {
+    let target_text = request.target.to_string();
+    let kind = (ClientKind::Usual, "http");
+    let outcome = match path::bare::open_bare(&request.target, request.port, kind).await {
+        Ok(opened) => {
+            stream.write_all(request.reply).await?;
+            let mut prefix = request.upstream_head;
+            prefix.extend_from_slice(&buf[request.head_len..]);
+            path::bare::relay_bare(opened, stream, &prefix).await
+        }
+        Err(refused) => {
+            let code = if refused.timed_out { 504 } else { 502 };
+            stream
+                .write_all(&status_reply(code, &refused.outcome.result))
+                .await?;
+            refused.outcome
+        }
+    };
+    say(
+        "http",
+        outcome_line(&target_text, &outcome, started.elapsed().as_millis()),
     );
     Ok(())
 }

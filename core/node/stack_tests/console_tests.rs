@@ -116,9 +116,12 @@ mod route {
 
         #[tokio::test]
         async fn says_there_is_no_network_for_the_proxy() {
+            let _turn = STRICT_TURN.lock().await;
             let fx = setup(Front::Idle).await;
 
-            let said = fx.when_route("no-target.console-test.example").await;
+            let said = fx
+                .when_route_strict("no-target.console-test.example", true)
+                .await;
 
             assert_eq!(
                 said,
@@ -127,11 +130,29 @@ mod route {
         }
 
         #[tokio::test]
+        async fn says_direct_without_a_network_when_not_strict() {
+            let _turn = STRICT_TURN.lock().await;
+            let fx = setup(Front::Idle).await;
+
+            let said = fx
+                .when_route_strict("lenient-idle.console-test.example", false)
+                .await;
+
+            assert_eq!(
+                said,
+                ["lenient-idle.console-test.example → direct (no network)"]
+            );
+        }
+
+        #[tokio::test]
         async fn says_it_again_after_the_target_is_taken_away() {
+            let _turn = STRICT_TURN.lock().await;
             let fx = setup(Front::Targeting(Path::Direct)).await;
             fx.front.set_target(None);
 
-            let said = fx.when_route("taken-away.console-test.example").await;
+            let said = fx
+                .when_route_strict("taken-away.console-test.example", true)
+                .await;
 
             assert_eq!(
                 said,
@@ -169,6 +190,9 @@ mod socks {
         assert_eq!(said, ["listening: off; exit for others: on"]);
     }
 }
+
+/// Tests that read the process-wide strict flag take this turn.
+static STRICT_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Clone, Copy)]
 enum Path {
@@ -246,6 +270,22 @@ impl Fixture {
         let before = log_summary(0).last_seq;
         execute_proxy_command(&self.console, ProxyCommand::Route(domain.to_string())).await;
         said_since(before, "route", domain)
+    }
+
+    /// Runs `route <domain>` with the process-wide strict flag set before each attempt (other tests write it too):
+    /// the last attempt's lines, or the first that mention the awaited word.
+    async fn when_route_strict(&self, domain: &str, strict: bool) -> Vec<String> {
+        let word = if strict { "refused" } else { "direct" };
+        let mut said = Vec::new();
+        for _ in 0..30 {
+            crate::proxy::set_pac_strict(strict);
+            said = self.when_route(domain).await;
+            if said.iter().any(|line| line.contains(word)) {
+                break;
+            }
+        }
+        crate::proxy::set_pac_strict(false);
+        said
     }
 
     /// Runs `socks` and returns the `listening:` lines said since; the tests make the address or the exit flag unique.
