@@ -59,12 +59,35 @@ fn print_lines(overview: &Value, slot: Option<&str>) {
     for line in all_lines(overview, &nets) {
         println!("{line}");
     }
-    if nets.iter().any(|n| n["id_hex"].is_null()) {
-        eprintln!(
-            "You haven't joined a town yet. To join one, run: {} join \"<invite>\"",
-            program_name()
-        );
+    for line in hint_lines(&nets) {
+        eprintln!("{line}");
     }
+}
+
+/// The advice lines for stderr: how to join or create a town, and how to invite when the creator is alone.
+pub(super) fn hint_lines(nets: &[Value]) -> Vec<String> {
+    let prog = program_name();
+    let no_town = nets.iter().any(|n| n["id_hex"].is_null()).then(|| {
+        [
+            format!("You haven't joined a town yet. To join one, run: {prog} join \"<invite>\""),
+            format!("To create your own town, run: {prog} town create <name>"),
+        ]
+    });
+    let lonely = nets.iter().any(is_lonely).then(lonely_hint);
+    no_town.into_iter().flatten().chain(lonely).collect()
+}
+
+/// A town that is offline with nobody else in it: its creator is alone.
+fn is_lonely(net: &Value) -> bool {
+    net["status"].as_str() == Some("offline") && net["peers_total"].as_u64().unwrap_or(0) == 0
+}
+
+/// What to do in a town with nobody else in it.
+pub(super) fn lonely_hint() -> String {
+    format!(
+        "Nobody else is in the town yet. To invite a person, run: {} invite",
+        program_name()
+    )
 }
 
 /// The lines of the networks, then the VPN line when the VPN is on or failed.
@@ -99,7 +122,10 @@ fn excluded_line(net: &Value) -> Option<String> {
 
 fn status_line(net: &Value) -> String {
     let label = net["label"].as_str().unwrap_or("(no town)");
-    let status = net["status"].as_str().unwrap_or("unknown");
+    let status = match is_lonely(net) {
+        true => "only you",
+        false => net["status"].as_str().unwrap_or("unknown"),
+    };
     let online = net["peers_online"].as_u64().unwrap_or(0);
     let total = net["peers_total"].as_u64().unwrap_or(0);
     let flags = [("exit_enabled", "exit"), ("proxy", "proxy")]
@@ -155,13 +181,17 @@ async fn wait_online(g: &Globals, seconds: u64) -> anyhow::Result<Node> {
 #[derive(Default)]
 struct Seen {
     status: Option<String>,
+    lonely: bool,
     refused: Option<anyhow::Error>,
 }
 
 impl Seen {
     fn note(&mut self, looked: anyhow::Result<Node>) {
         match looked {
-            Ok(node) => self.status = Some(status_text(&node)),
+            Ok(node) => {
+                self.lonely = is_lonely_in(&node);
+                self.status = Some(status_text(&node));
+            }
             Err(e) => self.refused = Some(e),
         }
     }
@@ -169,12 +199,27 @@ impl Seen {
     fn timed_out(self, seconds: u64) -> anyhow::Error {
         match (self.status, self.refused) {
             (None, Some(e)) => e,
-            (status, _) => anyhow::anyhow!(
-                "The town is not online after {seconds} seconds. Its status is {}.",
-                status.unwrap_or_else(|| "unknown".into())
-            ),
+            (status, _) => {
+                let base = format!(
+                    "The town is not online after {seconds} seconds. Its status is {}.",
+                    status.unwrap_or_else(|| "unknown".into())
+                );
+                match self.lonely {
+                    true => anyhow::anyhow!("{base} {}", lonely_hint()),
+                    false => anyhow::anyhow!(base),
+                }
+            }
         }
     }
+}
+
+fn is_lonely_in(node: &Node) -> bool {
+    let slot = chosen_slot(node);
+    let nets = node.nets["nets"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut found = nets
+        .iter()
+        .filter(|n| slot.is_none_or(|s| n["id"].as_str() == Some(s)));
+    found.next().is_some_and(is_lonely)
 }
 
 fn status_text(node: &Node) -> String {

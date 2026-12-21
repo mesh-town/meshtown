@@ -31,13 +31,13 @@ struct ErrorBody {
     message: Option<String>,
 }
 
-/// A 409 with `error == "not_admin"` means the network lets only admins do this; `busy` with a message gives `Busy`; any other 409 stays `OtherStatus(409)`.
+/// A 409 with `error == "not_admin"` means the network lets only admins do this; `busy` or `no_town` with a message gives `Busy`; any other 409 stays `OtherStatus(409)`.
 fn conflict_or_other(body: &[u8]) -> Reply {
     let value = serde_json::from_slice::<Value>(body).unwrap_or(Value::Null);
     let error: ErrorBody = lenient::from_object(&value);
     match error.error.as_deref() {
         Some("not_admin") => Reply::NotAdmin,
-        Some("busy") => match error.message.filter(|m| !m.is_empty()) {
+        Some("busy" | "no_town") => match error.message.filter(|m| !m.is_empty()) {
             Some(message) => Reply::Busy(message),
             None => Reply::OtherStatus(409),
         },

@@ -48,7 +48,7 @@ pub(super) fn make_invite(
         match (&st.phase, &st.node) {
             (Phase::Up, Some(n)) => n.clone(),
             (Phase::NoNetwork, _) => {
-                return Err(ActionError::Busy(
+                return Err(ActionError::NoNetwork(
                     "you haven't joined a town yet".to_string(),
                 ))
             }

@@ -49,7 +49,7 @@ impl NodeCtl {
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         match st.phase {
-            Phase::NoNetwork => Err(ActionError::Busy(no_network_text())),
+            Phase::NoNetwork => Err(ActionError::NoNetwork(no_network_text())),
             Phase::Starting => Err(busy_starting()),
             Phase::Stopping => Err(busy_stopping()),
             Phase::Up if need_snapshot && st.cache.is_none() => Err(busy_starting()),

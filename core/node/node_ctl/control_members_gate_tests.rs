@@ -185,14 +185,14 @@ impl Fixture {
 
 fn busy_text(e: &MemberError) -> String {
     match e {
-        MemberError::Action(ActionError::Busy(m)) => m.clone(),
+        MemberError::Action(ActionError::Busy(m) | ActionError::NoNetwork(m)) => m.clone(),
         other => panic!("not a busy answer: {other:?}"),
     }
 }
 
 fn busy_text_of(e: &ActionError) -> String {
     match e {
-        ActionError::Busy(m) => m.clone(),
+        ActionError::Busy(m) | ActionError::NoNetwork(m) => m.clone(),
         other => panic!("not a busy answer: {other:?}"),
     }
 }

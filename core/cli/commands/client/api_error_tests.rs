@@ -68,3 +68,14 @@ fn advice_401_with_config_given() {
     );
     assert!(!text.contains("or pass --config"), "{text}");
 }
+
+#[test]
+fn no_town_advises_create_and_join() {
+    let advice = refusal_advice("no_town").unwrap_or_default();
+    assert!(advice.contains("town create"), "{advice}");
+    assert!(advice.contains(" join "), "{advice}");
+    assert_eq!(
+        refusal_advice("busy").as_deref(),
+        Some("Try again in a moment.")
+    );
+}

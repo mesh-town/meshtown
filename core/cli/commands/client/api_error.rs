@@ -92,6 +92,9 @@ pub(crate) fn refusal_advice(code: &str) -> Option<String> {
             format!("This town is already on this computer: `{prog} town list`.")
         }
         "too_many_nets" => format!("First, leave a town: `{prog} leave --town <town> --yes`."),
+        "no_town" => format!(
+            "To create a town, run: `{prog} town create <name>`. To join a town, run: `{prog} join \"<invite>\"`."
+        ),
         "busy" => "Try again in a moment.".to_string(),
         "stopping" => {
             format!("{NET_NAME} is stopping. Wait until it has stopped, then start it again.")

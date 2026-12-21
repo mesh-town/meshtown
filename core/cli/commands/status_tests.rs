@@ -156,3 +156,61 @@ fn vpn_line_shows_the_error() {
     let lines = all_lines(&bad, &[]);
     assert_eq!(lines, ["VPN\terror\tno tun"]);
 }
+
+fn town(status: &str, total: u64) -> Value {
+    json!({"id": "main", "label": "home", "id_hex": "aa", "status": status,
+           "peers_online": 0, "peers_total": total})
+}
+
+#[test]
+fn lonely_town_says_only_you() {
+    let lonely = status_lines(&[town("offline", 0)]);
+    assert_eq!(lonely[0], "home\tonly you\t0/0 others online");
+    let crowded = status_lines(&[town("offline", 2)]);
+    assert_eq!(crowded[0], "home\toffline\t0/2 others online");
+}
+
+#[test]
+fn lonely_hint_only_for_lonely_town() {
+    let lonely = hint_lines(&[town("offline", 0)]);
+    assert_eq!(lonely.len(), 1, "{lonely:?}");
+    assert!(
+        lonely[0].starts_with("Nobody else is in the town yet."),
+        "{lonely:?}"
+    );
+    assert!(lonely[0].ends_with(" invite"), "{lonely:?}");
+    assert!(hint_lines(&[town("offline", 2)]).is_empty());
+    assert!(hint_lines(&[town("online", 0)]).is_empty());
+}
+
+#[test]
+fn no_town_hint_names_join_and_create() {
+    let net = json!({"id": "main", "label": null, "id_hex": null, "status": "no_key",
+                     "peers_online": 0, "peers_total": 0});
+    let lines = hint_lines(&[net]);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[0].contains(" join "), "{lines:?}");
+    assert!(lines[1].contains(" town create <name>"), "{lines:?}");
+}
+
+#[test]
+fn timeout_of_lonely_town_has_the_invite_hint() {
+    let lonely = Seen {
+        status: Some("offline".into()),
+        lonely: true,
+        refused: None,
+    };
+    let text = lonely.timed_out(5).to_string();
+    assert!(
+        text.starts_with("The town is not online after 5 seconds."),
+        "{text}"
+    );
+    assert!(text.contains("Nobody else is in the town yet."), "{text}");
+    let crowded = Seen {
+        status: Some("offline".into()),
+        lonely: false,
+        refused: None,
+    };
+    let text = crowded.timed_out(5).to_string();
+    assert!(!text.contains("Nobody else"), "{text}");
+}
