@@ -122,13 +122,13 @@ test('15-invite-qr: the invite comes with its QR picture', async ({ app, api, pa
 test.describe('no network', () => {
   test.use({ targetFlags: { extraArgs: ['--no-network'] } });
 
-  test('15-invite (no network): GET /api/network/invite -> 409 busy', async ({ api, targetKind }) => {
+  test('15-invite (no network): GET /api/network/invite -> 409 no_town', async ({ api, targetKind }) => {
     test.skip(targetKind === 'demo', 'DemoNode does not distinguish the network state');
 
-    await test.step('no network: GET /api/network/invite -> 409 busy', async () => {
+    await test.step('no network: GET /api/network/invite -> 409 no_town', async () => {
       const res = await api.getJson<{ error?: string }>('/api/network/invite');
       expect.soft(res.status).toBe(409);
-      expect.soft(res.body?.error).toBe('busy');
+      expect.soft(res.body?.error).toBe('no_town');
     });
   });
 });
