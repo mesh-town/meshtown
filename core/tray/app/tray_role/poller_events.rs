@@ -20,6 +20,10 @@ use super::api::{fetch_reply, NodeRequest};
 use super::poller::Poller;
 use super::poller_phase::Phase;
 
+#[path = "poller_events_members.rs"]
+pub(super) mod members;
+use members::{MemberWatch, Town};
+
 impl Poller {
     /// Feeds the detector with the snapshot of a good reply and sends the notices it returns.
     pub(super) fn watch_events(&mut self, state_json: &Value) {
@@ -27,7 +31,12 @@ impl Poller {
             return;
         };
         let now = tokio::time::Instant::now().into_std();
-        for notice in self.events.observe(&snap, now) {
+        let mut notices = self.events.observe(&snap, now);
+        notices.extend(
+            self.events
+                .observe_members(&snap, &Town::of_reply(state_json)),
+        );
+        for notice in notices {
             (self.notify_fn)(notice);
         }
     }
@@ -137,14 +146,18 @@ pub(super) struct EventDetector {
     release: Option<String>,
     /// When the poller last asked the node for the release.
     release_asked: Option<Instant>,
+    members: MemberWatch,
 }
 
 impl EventDetector {
     /// Forgets the transitions in progress (no live snapshot); the versions already told stay told for this run.
     pub(super) fn reset(&mut self) {
         let told_versions = std::mem::take(&mut self.told_versions);
+        let mut members = std::mem::take(&mut self.members);
+        members.reset();
         *self = Self {
             told_versions,
+            members,
             release: self.release.take(),
             release_asked: self.release_asked,
             ..Self::default()
@@ -158,6 +171,16 @@ impl EventDetector {
         out.extend(self.observe_offline(snap, now));
         out.extend(self.observe_version(snap));
         out
+    }
+
+    /// The notice for a member that joined the main town since the previous snapshot.
+    pub(super) fn observe_members(&mut self, snap: &TraySnapshot, town: &Town) -> Option<Notice> {
+        self.members.observe(snap, town)
+    }
+
+    /// This run copied an invite: the next join notice adds that the computer may be turned off.
+    pub(super) fn note_invite_copied(&mut self) {
+        self.members.invite_copied = true;
     }
 
     fn observe_exits(&mut self, snap: &TraySnapshot) -> Option<Notice> {

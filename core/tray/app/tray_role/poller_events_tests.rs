@@ -287,3 +287,110 @@ fn exit_back_names_only_the_exits_that_are_online() {
     assert_eq!(titles(&out), ["Exit is back"]);
     assert_eq!(out[0].body, "Oslo can be reached again.");
 }
+
+fn town(slot: &str, label: Option<&str>) -> members::Town {
+    members::Town {
+        slot: Some(slot.to_string()),
+        label: label.map(str::to_string),
+    }
+}
+
+fn roster(ids: &[&str]) -> TraySnapshot {
+    let mut peers = vec![json!({"self": true, "id_full": "me"})];
+    peers.extend(
+        ids.iter()
+            .map(|i| json!({"id_full": i, "id": i, "name": format!("N-{i}")})),
+    );
+    snap(json!({"node": {"status": "online"}, "peers": peers}))
+}
+
+fn members_of(d: &mut EventDetector, ids: &[&str], t: &members::Town) -> Vec<Notice> {
+    d.observe_members(&roster(ids), t).into_iter().collect()
+}
+
+#[test]
+fn first_snapshot_does_not_announce_members() {
+    let mut d = EventDetector::default();
+    let t = town("a", Some("Home"));
+    assert!(members_of(&mut d, &["x", "y"], &t).is_empty());
+    d.reset();
+    assert!(members_of(&mut d, &["x", "y", "z"], &t).is_empty());
+    let none = snap(json!({"node": {"status": "online"}}));
+    assert!(d.observe_members(&none, &t).is_none());
+    assert!(members_of(&mut d, &["x", "y", "z", "w"], &t).is_empty());
+}
+
+#[test]
+fn new_member_is_announced_once() {
+    let mut d = EventDetector::default();
+    let t = town("a", Some("Home"));
+    assert!(members_of(&mut d, &["x"], &t).is_empty());
+
+    let out = members_of(&mut d, &["x", "y"], &t);
+
+    assert_eq!(titles(&out), ["Member joined"]);
+    assert_eq!(out[0].body, "N-y joined \"Home\".");
+    assert!(members_of(&mut d, &["x", "y"], &t).is_empty());
+}
+
+#[test]
+fn many_new_members_at_once_are_not_announced() {
+    let mut d = EventDetector::default();
+    let t = town("a", None);
+    members_of(&mut d, &["x"], &t);
+    assert!(members_of(&mut d, &["x", "a", "b", "c", "d"], &t).is_empty());
+    assert_eq!(
+        members_of(&mut d, &["x", "a", "b", "c", "d", "e"], &t).len(),
+        1
+    );
+}
+
+#[test]
+fn slot_change_does_not_announce() {
+    let mut d = EventDetector::default();
+    members_of(&mut d, &["x"], &town("a", Some("Home")));
+    assert!(members_of(&mut d, &["x", "y"], &town("b", Some("Work"))).is_empty());
+    let out = members_of(&mut d, &["x", "y", "z"], &town("b", Some("Work")));
+    assert_eq!(out[0].body, "N-z joined \"Work\".");
+}
+
+#[test]
+fn joined_body_names_town_and_member() {
+    use crate::tray::app::tray_texts::member_joined_body;
+    assert_eq!(
+        member_joined_body("Ann", Some("Home"), false),
+        "Ann joined \"Home\"."
+    );
+    assert_eq!(
+        member_joined_body("Ann", None, false),
+        "Ann joined your town."
+    );
+    let mut d = EventDetector::default();
+    let t = town("a", None);
+    members_of(&mut d, &["x"], &t);
+    let nameless = snap(json!({"peers": [{"self": true, "id_full": "me"},
+        {"id_full": "x"}, {"id_full": "q", "id": "q1"}]}));
+    let out = d.observe_members(&nameless, &t).unwrap();
+    assert_eq!(out.body, "q1 joined your town.");
+}
+
+#[test]
+fn joined_body_after_own_invite_says_turn_off() {
+    let t = town("a", Some("Home"));
+    let mut d = EventDetector::default();
+    members_of(&mut d, &["x"], &t);
+    d.note_invite_copied();
+    let out = members_of(&mut d, &["x", "y"], &t);
+    assert_eq!(
+        out[0].body,
+        "N-y joined \"Home\". You can turn off this computer now."
+    );
+    let again = members_of(&mut d, &["x", "y", "z"], &t);
+    assert_eq!(again[0].body, "N-z joined \"Home\".");
+    let mut plain = EventDetector::default();
+    members_of(&mut plain, &["x"], &t);
+    assert_eq!(
+        members_of(&mut plain, &["x", "y"], &t)[0].body,
+        "N-y joined \"Home\"."
+    );
+}

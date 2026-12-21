@@ -52,3 +52,16 @@ pub(crate) const UPDATE_TITLE: &str = "Update available";
 pub(crate) fn update_body(version: &str) -> String {
     format!("{APP_NAME} {version} is available.")
 }
+/// Title: a new member joined the main town.
+pub(crate) const MEMBER_JOINED_TITLE: &str = "Member joined";
+/// Body: who joined which town; `turn_off` adds that the admin may switch this computer off
+/// (this run copied an invite).
+pub(crate) fn member_joined_body(name: &str, town: Option<&str>, turn_off: bool) -> String {
+    let place = town.map_or("your town".to_string(), |t| format!("\"{t}\""));
+    let tail = if turn_off {
+        " You can turn off this computer now."
+    } else {
+        ""
+    };
+    format!("{name} joined {place}.{tail}")
+}
