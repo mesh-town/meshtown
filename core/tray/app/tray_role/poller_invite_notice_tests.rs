@@ -148,3 +148,41 @@ fn issuer_only_notice() -> Notice {
 fn issuer_and_one_notice() -> Notice {
     Notice::fixed(INVITE_NOTICE_TITLE, INVITE_NOTICE_ISSUER_AND_ONE_BODY)
 }
+
+fn roster(ids: &[&str]) -> crate::tray::app::snapshot::TraySnapshot {
+    let peers: Vec<_> = ids
+        .iter()
+        .map(|i| json!({"id_full": i, "name": i}))
+        .collect();
+    crate::tray::app::snapshot::TraySnapshot::from_value(&json!({"peers": peers}))
+}
+
+async fn join_after_click(clipboard: Clipboard) -> String {
+    let port = node_answering(node_says("issuer_only").to_string()).await;
+    let mut p = poller_on(port, &Taps::default(), clipboard);
+    let town = crate::tray::app::tray_role::poller_events::members::Town::default();
+    p.events.observe_members(&roster(&["a"]), &town);
+
+    p.copy_invite(None).await;
+
+    p.events
+        .observe_members(&roster(&["a", "b"]), &town)
+        .unwrap()
+        .body
+        .to_string()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copied_invite_arms_turn_off_tail_of_join_notice() {
+    let body = join_after_click(Clipboard::Takes).await;
+    assert_eq!(
+        body,
+        "b joined your town. You can turn off this computer now."
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn failed_copy_does_not_arm_turn_off_tail() {
+    let body = join_after_click(Clipboard::Refuses).await;
+    assert_eq!(body, "b joined your town.");
+}

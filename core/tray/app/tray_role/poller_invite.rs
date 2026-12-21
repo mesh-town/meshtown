@@ -106,6 +106,9 @@ impl Poller {
             Err(reason) => InviteNote::Failed(reason),
         };
         self.say(log_line(outcome));
+        if outcome.is_ok() {
+            self.events.note_invite_copied();
+        }
         (self.send_invite_note)(note);
         self.notes_visible_until = Some(Instant::now() + self.timing.note_visible_for);
         self.notify_if_copied(outcome, reach);
