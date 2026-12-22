@@ -70,7 +70,9 @@ The server must provide:
 `WEB-API-config.md`). The command-line flag has priority over the file.
 
 - The listener binds depending on the access mode `web.access` (section 1.1 in `WEB-API.md`). `localhost` binds
-  `127.0.0.1`. `localnet` (default) binds `0.0.0.0` with a filter by the client IP address. The listener does not support IPv6.
+  `127.0.0.1`. `localnet` (default) binds `127.0.0.1` and the private addresses of the networks that `web.ifaces` lets in,
+  never public addresses, with a filter by the client IP address. Every 5 seconds, it binds new addresses and closes
+  the addresses that are gone. The listener does not support IPv6.
 - If the port is busy, the node **does not crash**. It writes a line to the log and keeps running without the page.
 - The node keeps the port that the listener started on in the shared process state. The tray and the startup output
   read it from there, not from the config.
