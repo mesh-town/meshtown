@@ -17,6 +17,7 @@ import SetupScreen from "../login/SetupScreen.vue";
 import { totalVotes, votesTarget } from "../peers/net-votes.ts";
 import { useAuth } from "../login/use-auth.ts";
 import SettingsSection from "../settings/SettingsSection.vue";
+import AccessBanner from "./AccessBanner.vue";
 import NoticeBanner from "./NoticeBanner.vue";
 import ConnStrip from "./ConnStrip.vue";
 import IdentityStrip from "./IdentityStrip.vue";
@@ -75,6 +76,7 @@ function onLoggedIn(): void {
         <TopBar :status="status" :votes="votes" :href="votesHref" />
         <OverloadStrip />
         <main class="page">
+          <AccessBanner />
           <NoticeBanner v-if="store.activeSection === 'home' || store.activeSection === 'peers'" />
           <section
             v-for="v in views"

@@ -72,6 +72,7 @@ export interface WebState {
   access: "localhost" | "localnet";
   listening: "localhost" | "localnet"; // ≠ access — the listener is on the loopback until a restart
   ifaces: string[] | null; // effective filter: null — auto, ["*"] — all
+  access_chosen: boolean; // false — the owner has not chosen the access yet
 }
 
 export interface NodeRuntime {
