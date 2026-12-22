@@ -44,7 +44,11 @@ pub(super) fn patch(field: &Field, mode: ListenAccess) -> Value {
 pub(super) fn page(mode: ListenAccess, g: &Globals) -> anyhow::Result<()> {
     g.allow("access page", &[])?;
     match route(g)? {
-        Route::File(path) => offline(&path, &PAGE, mode),
+        Route::File(path) => {
+            offline(&path, &PAGE, mode)?;
+            mark_chosen_beside(&path);
+            Ok(())
+        }
         Route::Live(node) => page_live(&node, mode),
     }
 }
@@ -67,12 +71,30 @@ fn offline(path: &std::path::Path, field: &Field, mode: ListenAccess) -> anyhow:
     Ok(())
 }
 
+/// Saves the access choice mark in the folder of the settings file. A failure does not fail the command.
+fn mark_chosen_beside(path: &std::path::Path) {
+    let dir = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => std::path::Path::new("."),
+    };
+    if let Err(e) = crate::web_gui::access_mark::mark_access_chosen(dir) {
+        eprintln!(
+            "page access: the choice is not saved ({e}); {NET_NAME} keeps the warning at start."
+        );
+    }
+}
+
+/// A narrower mode takes effect at once. A wider one waits for a restart: the node runs with the mode it started in.
+fn takes_effect_now(mode: ListenAccess, status: &Value) -> bool {
+    mode == ListenAccess::Localhost || status["listening"] == mode.as_str()
+}
+
 /// The page listens on the new address at once only when the status already says so.
 fn page_live(node: &Node, mode: ListenAccess) -> anyhow::Result<()> {
     node.put_config(&patch(&PAGE, mode))?;
     let status = node.call("GET", "/api/auth/status", None)?;
     let name = mode.as_str();
-    match status["listening"] == name {
+    match takes_effect_now(mode, &status) {
         true => eprintln!("page access: {name} (takes effect immediately)."),
         false => eprintln!("page access: {name} (saved; takes effect after {NET_NAME} restarts)."),
     }

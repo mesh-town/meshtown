@@ -25,6 +25,7 @@
 // goes straight to the client, and a `Box` would add a memory allocation on every refusal for no gain.
 #![allow(clippy::result_large_err, clippy::large_enum_variant)]
 
+pub(crate) mod access_mark;
 pub(crate) mod auth;
 mod config_api;
 mod control;

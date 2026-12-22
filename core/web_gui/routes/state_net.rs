@@ -6,6 +6,7 @@ use std::net::SocketAddr;
 use serde_json::{json, Value};
 
 use crate::config::config_file::{IfaceFilter, ListenAccess};
+use crate::web_gui::access_mark::is_access_chosen;
 use crate::web_gui::auth::iface_gate::{judge, IfaceView};
 use crate::web_gui::auth::iface_kind::is_router;
 use crate::web_gui::auth::iface_nets::{networks_of, NetEntry, Side};
@@ -18,6 +19,7 @@ pub(super) struct WebState {
     access: &'static str,
     listening: &'static str,
     ifaces: Option<Vec<String>>,
+    access_chosen: bool,
 }
 
 pub(super) struct NetState {
@@ -89,6 +91,7 @@ pub(super) fn net_state(
             access: auth.access().as_str(),
             listening: auth.bound_access().as_str(),
             ifaces: auth.ifaces().to_state(),
+            access_chosen: is_access_chosen(auth.password_dir.as_deref()),
         },
         restart_pending,
         pac_url,
