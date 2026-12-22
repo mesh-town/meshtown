@@ -31,7 +31,9 @@ The document has these parts:
 
 - **Listening address.** The node listens on a literal IPv4 address that the access mode `web.access` chooses
   (section 2 in `WEB-API-config.md`):
-  `localhost` — `127.0.0.1`, `localnet` (default) — `0.0.0.0`. The default port is 7777.
+  `localhost` — `127.0.0.1`, `localnet` (default) — `127.0.0.1` and the private addresses of the networks that
+  `web.ifaces` lets in, never public addresses. Every 5 seconds, the node opens new addresses and closes the
+  addresses that are gone. The default port is 7777.
   The node does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
   The mode affects only access to the node settings page, not the town or traffic.
 - **Several towns.** A node can work with several towns at once. One town's routes exist under two
@@ -100,7 +102,8 @@ The document has these parts:
     address `127.0.0.1` (the node itself connects to the local port), and the connection bypasses the access mode. A
     town member can then guess the password, and the guesses share the attempt counter with the owner on
     `127.0.0.1`. Do not share the page port.
-  - On a router, the `localnet` mode listens on all interfaces, and the client IP filter accepts private IP addresses.
+  - On a router, the `localnet` mode listens on the private addresses of the networks that `web.ifaces` lets in.
+    The automatic `web.ifaces` closes the WAN interface, and the client IP filter accepts private IP addresses.
     If the WAN address from the ISP is private (`10/8`, `172.16/12`), only the WAN firewall blocks strangers (OpenWrt
     drops incoming WAN connections by default).
 - **Error body.** Always `{"error":"<code>","message":"<in English>"}`, plus the fields specified for

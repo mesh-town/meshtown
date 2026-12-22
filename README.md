@@ -43,7 +43,7 @@ On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is t
 ## Quick start
 
 1. [Install](#install) Mesh Town. Run `meshtown` without arguments to open the tray app. In a terminal or on a server, run `meshtown-cli`.
-2. Click **Open Mesh Town…** in the tray menu. The Mesh Town window opens. If the window cannot start, Mesh Town opens the page in the browser. You can also use the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=…`). If the page asks, set a password.
+2. Click **Open Mesh Town…** in the tray menu. The Mesh Town window opens. If the window cannot start, Mesh Town opens the page in the browser. You can also use the sign-in link that Mesh Town prints at start (`Mesh Town page: http://127.0.0.1:7777/?token=… or http://192.168.1.5:7777/?token=…`). By default, devices in your local network can open the page too. To allow only this computer, run `meshtown access page localhost`. If the page asks, set a password.
 3. If a member gave you an invite, click **Join with an invite**. Otherwise, click **Create a new town**. To join in a terminal, run `meshtown join mesh-invite2-…`. To add more towns, click **Join or create another town** on the page.
 4. Open the tab of the town that the person will join. Click **Invite a member**. You get an invite: a single-use string for the next device or person. Only an admin can invite.
 5. Open the **Shared ports** tab of the town. To share a port of this computer, click **Share port**. To use a port that a member shared, click **Open on this computer**. When the browser uses the proxy (step 6), a shared web interface is at `http://<device-name>.meshtown`. The tab shows the link.

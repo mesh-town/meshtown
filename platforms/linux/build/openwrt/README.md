@@ -139,7 +139,7 @@ Expected output:
   without it, the first new line would stick to the last line of the file, and that line would stop being preserved on a
   firmware upgrade.
 
-On a running node, `netstat` shows `127.0.0.1:1080` and `:7777`.
+On a running node, `netstat` shows `127.0.0.1:1080`, `127.0.0.1:7777` and `<br-lan address>:7777`.
 
 Steps 1–3, copy and start:
 
@@ -256,8 +256,9 @@ the node page (port 7777). They hold interface names (`br-lan`, `br-guest`, `eth
 | `["*"]` | no restrictions |
 | `["br-lan"]` | only the listed interfaces |
 
-An explicit list beats the automatic mode. This is the second line after the firewall. The port on WAN stays visible
-(the connection is accepted and closed at once with no reply), but the node does not serve a request from WAN.
+An explicit list beats the automatic mode. This is the second line after the firewall. The page does not listen on
+WAN. In `localnet` mode, the proxy port on WAN stays visible (the connection is accepted and closed at once with no
+reply), but the node does not serve a request from WAN.
 
 Before starting, the init script calls `meshtown access ifaces --if-unset <lan device>`:
 
@@ -301,7 +302,8 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
   seconds, without `restart`. No time-change hook is needed. The same goes for a missing default route at start: the
   node waits and joins the town once the route appears.
 - **Node page.** It listens on port 7777 according to the access mode `web.access`:
-  - `localnet` (default): all IPv4 addresses; lets in only `127.0.0.0/8` and the private addresses `10/8`, `172.16/12`,
+  - `localnet` (default): `127.0.0.1` and the private addresses of the LAN interfaces that `web.ifaces` lets in, not
+    WAN and never public addresses; lets in only `127.0.0.0/8` and the private addresses `10/8`, `172.16/12`,
     `192.168/16`, `169.254/16`;
   - `localhost`: only `127.0.0.1`.
 
@@ -328,7 +330,7 @@ The manual install touches only these places:
 | 1 | copy the binary | new file `/usr/bin/meshtown` (about 10 MB on the overlay) | `rm -f /usr/bin/meshtown` |
 | 2 | copy the script | new file `/etc/init.d/meshtown` | `rm -f /etc/init.d/meshtown` |
 | 3 | `enable` | two links `/etc/rc.d/S99meshtown`, `/etc/rc.d/K01meshtown` | `/etc/init.d/meshtown disable` |
-| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 off by flag, node page by access mode (default: all IPv4 addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the town key) |
+| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 off by flag, node page by access mode (default: `127.0.0.1` and the LAN addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the town key) |
 | 5 | lines in `/etc/sysupgrade.conf` | five lines appended to the end of the existing file (not an overwrite) | `sed -i "/meshtown/d" /etc/sysupgrade.conf` |
 
 Beyond the table:

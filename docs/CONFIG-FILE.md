@@ -55,6 +55,7 @@ Notes:
   config.json                    settings, network key and node secret, mode 0600 — this document
   web-token                      permanent web page token, mode 0600 (`core/web_gui`); read by the tray and scripts
   web-password                   the page's password hash, mode 0600; no file — no password (section 8.2)
+  web-access-chosen              empty file: the owner has chosen `web.access`; no file — the node warns at start (section 8.1)
   peers-cache-<network id>.json  last working network members' addresses (one file per network), mode 0600; auxiliary, can be deleted
   dht-nodes.txt                  DHT nodes this node knew, read at start next to the bootstrap nodes, written every few minutes and on stop, mode 0600; auxiliary, can be deleted; one file per network slot
   peer-names.json                last known network members' names, mode 0600; auxiliary, can be deleted
@@ -451,7 +452,8 @@ settings page:
 
 - `localhost`: only this computer.
 - `localnet`: also devices on the local network (private addresses `10/8`, `172.16/12`, `192.168/16`,
-  `169.254/16`).
+  `169.254/16`). The page listens on `127.0.0.1` and on the private addresses of the networks that `web.ifaces`
+  lets in, never on public addresses.
 
 This field does not affect the town or its traffic.
 
@@ -461,6 +463,8 @@ This field does not affect the town or its traffic.
   `field_errors`.
 - Change it from the page (`PUT /api/config`) or with `meshtown access page localhost|localnet`. On a stopped
   node, the command writes the file itself.
+- Both ways also write the empty file `web-access-chosen` next to `web-token`. Until this file exists, the node
+  writes two warning lines at start, and the page on this computer shows a banner.
 
 ### 8.2 The `web-password` file
 
