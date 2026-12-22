@@ -159,6 +159,7 @@ The node sends the full state on every request; there are no partial responses. 
 - `api` — the multi-town reply version (`2`);
 - `slot` — the id of the town that the state describes;
 - `nets` — a short summary of every town of the node (see 1.11).
+- `web` — the page settings: `access`, `listening`, `ifaces` and `access_chosen`. `access_chosen` is a bool: the owner has chosen `web.access`. `PUT /api/config` with `web.access` and `meshtown access page` set it.
 
 Example (the values are examples, but all fields are required; `null` is allowed where marked):
 

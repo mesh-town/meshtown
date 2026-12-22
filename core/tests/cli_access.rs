@@ -95,6 +95,7 @@ fn page_offline_writes_field_and_bumps_rev() {
         after["rev"].as_u64() > before["rev"].as_u64(),
         "{before} -> {after}"
     );
+    assert!(dir.join("web-access-chosen").exists(), "no mark file");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

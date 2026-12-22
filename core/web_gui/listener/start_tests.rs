@@ -67,3 +67,33 @@ mod public_line {
         assert_eq!(public_line(&[], false, 7777), None);
     }
 }
+
+mod warn_lines {
+    use super::*;
+
+    fn nets() -> Vec<IfaceAddr> {
+        vec![
+            ("br-lan".to_string(), "192.168.1.1".parse().unwrap()),
+            ("eth1".to_string(), "10.0.0.2".parse().unwrap()),
+        ]
+    }
+
+    #[test]
+    fn warn_lines_name_networks_and_commands() {
+        let want = vec![
+            "The Mesh Town page is open to devices in these networks: br-lan 192.168.1.1, eth1 10.0.0.2.".to_string(),
+            "To allow only this computer, run: meshtown access page localhost. To keep these networks and stop this message, run: meshtown access page localnet.".to_string(),
+        ];
+        assert_eq!(warn_lines(&nets(), false), want);
+    }
+
+    #[test]
+    fn warn_lines_empty_when_chosen() {
+        assert!(warn_lines(&nets(), true).is_empty());
+    }
+
+    #[test]
+    fn warn_lines_empty_without_networks() {
+        assert!(warn_lines(&[], false).is_empty());
+    }
+}

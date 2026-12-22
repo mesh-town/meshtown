@@ -270,3 +270,45 @@ async fn stale_rev_after_outside_save() {
     handle.shutdown(DEFAULT_DRAIN).await;
     cleanup(&dir);
 }
+
+const MARK: &str = "web-access-chosen";
+
+/// Sends `config` with a `rev` shifted by `shift`; returns the answer status and whether the mark file exists.
+async fn put_and_check_mark(tag: &str, config: Value, shift: u64) -> (u16, bool) {
+    let dir = scratch(tag);
+    let run = run_config(&dir);
+    let (handle, _node) = start_web(&dir, &run).await;
+    let port = handle.shared.port();
+    let token = handle.shared.token();
+    let (_, cfg0) = api(port, &token, "GET", "/api/config", None);
+    let r = cfg0.get("rev").and_then(Value::as_u64).expect("rev");
+    let body = json!({"rev": r + shift, "config": config});
+    let (status, _) = api(port, &token, "PUT", "/api/config", Some(body));
+    let marked = dir.join(MARK).exists();
+    handle.shutdown(DEFAULT_DRAIN).await;
+    cleanup(&dir);
+    (status, marked)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn put_web_access_sets_mark() {
+    let config = json!({"web": {"access": "localhost"}});
+    assert_eq!(put_and_check_mark("mark-set", config, 0).await, (200, true));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn put_other_field_keeps_no_mark() {
+    let config = json!({"web": {"ifaces": ["*"]}});
+    assert_eq!(
+        put_and_check_mark("mark-other", config, 0).await,
+        (200, false)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn put_web_access_refused_keeps_no_mark() {
+    let config = json!({"web": {"access": "localhost"}});
+    let (status, marked) = put_and_check_mark("mark-stale", config, 1000).await;
+    assert_ne!(status, 200);
+    assert!(!marked);
+}

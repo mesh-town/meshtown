@@ -187,3 +187,21 @@ fn socks_side_shows_tunnel_open() {
     assert_eq!(n.side, "socks");
     assert!(n.networks.iter().find(|e| e.name == "tun0").unwrap().open);
 }
+
+#[test]
+fn web_access_chosen_follows_mark() {
+    let dir = std::env::temp_dir().join(format!("state-net-mark-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let _ = std::fs::remove_file(dir.join(crate::web_gui::access_mark::ACCESS_CHOSEN_FILE_NAME));
+    let a = AuthState::new(
+        "mesh_test".to_string(),
+        Some(dir.clone()),
+        ListenAccess::Localhost,
+    );
+    let chosen = |a: &AuthState| {
+        json!(run(&snap(false, "localhost", None), a, None).web)["access_chosen"].clone()
+    };
+    assert_eq!(chosen(&a), json!(false));
+    crate::web_gui::access_mark::mark_access_chosen(&dir).unwrap();
+    assert_eq!(chosen(&a), json!(true));
+}

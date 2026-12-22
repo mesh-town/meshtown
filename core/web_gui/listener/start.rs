@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use super::super::access_mark::is_access_chosen;
 use super::super::auth::access::IfaceAddr;
 use super::super::auth::iface_nets::public_addrs;
 use super::super::auth::iface_os::current_view;
@@ -41,6 +42,7 @@ pub async fn start_web_page(
     print_events(&failed, port, true);
 
     announce_start(&shared);
+    say_open_warning(&shared, &listeners.open_addrs());
     say_public_addrs(port, !listeners.open_addrs().is_empty());
 
     let task = crate::node::output::spawn(accept_loop(
@@ -115,6 +117,35 @@ fn announce_start(shared: &WebShared) {
     let urls = shared.issue_entry_urls();
     let text = announce_text(&urls, shared.auth.password_set());
     crate::node::output::say("web", text);
+}
+
+/// The two warning lines at start: the page is open to networks and the owner has not chosen yet.
+fn say_open_warning(shared: &WebShared, open_ips: &[std::net::Ipv4Addr]) {
+    let open: Vec<IfaceAddr> = shared
+        .auth
+        .page_addrs()
+        .into_iter()
+        .filter(|(_, ip)| open_ips.contains(ip))
+        .collect();
+    let chosen = is_access_chosen(shared.auth.password_dir.as_deref());
+    for line in warn_lines(&open, chosen) {
+        crate::node::output::say("web", line);
+    }
+}
+
+/// The warning lines. None when the owner has chosen or no network address is open.
+fn warn_lines(open: &[IfaceAddr], chosen: bool) -> Vec<String> {
+    if chosen || open.is_empty() {
+        return Vec::new();
+    }
+    let list: Vec<String> = open.iter().map(|(n, ip)| format!("{n} {ip}")).collect();
+    vec![
+        format!(
+            "The Mesh Town page is open to devices in these networks: {}.",
+            list.join(", ")
+        ),
+        "To allow only this computer, run: meshtown access page localhost. To keep these networks and stop this message, run: meshtown access page localnet.".to_string(),
+    ]
 }
 
 /// The log line about public addresses, if the machine has any.

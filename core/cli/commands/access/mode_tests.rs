@@ -118,3 +118,20 @@ fn restart_pending_port_only_is_unchanged() {
 fn empty_pending_is_unchanged() {
     assert!(!proxy_restart_needed(&json!({"restart_pending": []})));
 }
+
+#[test]
+fn narrowing_takes_effect_now() {
+    let status = |l: &str| json!({ "listening": l });
+    assert!(takes_effect_now(
+        ListenAccess::Localhost,
+        &status("localnet")
+    ));
+    assert!(!takes_effect_now(
+        ListenAccess::Localnet,
+        &status("localhost")
+    ));
+    assert!(takes_effect_now(
+        ListenAccess::Localnet,
+        &status("localnet")
+    ));
+}

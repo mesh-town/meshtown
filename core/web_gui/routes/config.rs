@@ -34,6 +34,28 @@ fn named_proxy_net(bytes: &[u8]) -> Option<NetSlotId> {
     NetSlotId::parse(text)
 }
 
+/// True when the request body sets `config.web.access`.
+fn patch_has_web_access(bytes: &[u8]) -> bool {
+    let Ok(body) = serde_json::from_slice::<serde_json::Value>(bytes) else {
+        return false;
+    };
+    body.get("config")
+        .and_then(|c| c.get("web"))
+        .and_then(|w| w.get("access"))
+        .is_some()
+}
+
+/// Saves the access choice mark. A failure goes to the log; the answer stays 200.
+fn save_access_mark(app: &App) {
+    let Some(dir) = &app.token_dir else {
+        return;
+    };
+    if let Err(e) = crate::web_gui::access_mark::mark_access_chosen(dir) {
+        let text = format!("page: can't save the access choice ({e})");
+        crate::node::output::say("web", text);
+    }
+}
+
 /// Refuses a `proxy.net` that names a network this node does not have: the server answers 404 and writes nothing.
 fn refuse_unknown_proxy_net(app: &App, slot: &SlotHandle, bytes: &[u8]) -> Option<Response> {
     if !slot.id.carries_process() {
@@ -68,6 +90,7 @@ pub(super) async fn config_put_handler(
     if let Some(resp) = refuse_unknown_proxy_net(&app, &slot, &bytes) {
         return resp;
     }
+    let sets_access = patch_has_web_access(&bytes);
     let taken = app.host.opened_locals(&slot.id);
     let used = app.host.used_elsewhere(&slot.id);
     overlay_from_main(&app, &slot);
@@ -82,6 +105,9 @@ pub(super) async fn config_put_handler(
         );
         if resp.status() == StatusCode::OK && slot.id.carries_process() {
             app.shared.set_access(cfg.file_settings.process.web_access);
+            if sets_access {
+                save_access_mark(&app);
+            }
             if !cfg.cli_override_paths.contains(&"web.ifaces") {
                 app.shared
                     .set_ifaces(cfg.file_settings.process.web_ifaces.clone());
