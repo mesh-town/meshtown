@@ -1,3 +1,5 @@
+/* The "no town yet" note: the text and the link to Home. */
+
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import NoNetwork from "./NoNetwork.vue";
