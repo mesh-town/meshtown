@@ -8,7 +8,7 @@
 //! `NodeSnapshot` and nested structs; `listener/` — `start_web_page`, `accept_loop`, `shutdown`, the set of listening sockets;
 //! `routes/` — routes and handlers; `config_api/` — config state and API; `guard.rs` —
 //! request checks; `http.rs` — connection-serving server wrapper; `latest_release.rs` — the latest GitHub release for the tray; `ring.rs` — log ring;
-//! `token.rs` — page token; `cookie.rs` — session cookie; `auth/` — sign-in: password hash and file,
+//! `token.rs` — page token; `cookie.rs` — session cookie; `access_mark.rs` — the mark of the owner's page-access choice; `auth/` — sign-in: password hash and file,
 //! temporary tokens and sessions, attempt limiter, address admission, sign-in state (no `App`).
 //!
 //! - `host_name` — parses the `Host` value `<label>.meshtown[:<port>]`

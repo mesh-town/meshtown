@@ -8,7 +8,7 @@ import type { HomeForm } from "./home-actions.ts";
 import { setTunnel } from "./tunnel-actions.ts";
 import { whatShown } from "./pick-what.ts";
 import { tunnelOffered } from "./wizard/what-options.ts";
-import { promptRefused } from "./vpn-refused.ts";
+import { vpnRefusal } from "./vpn-refused.ts";
 
 export interface VpnAsk {
   ask: ComputedRef<{ wanted: boolean; busy: boolean; failed: boolean; refused: boolean }>;
@@ -25,7 +25,7 @@ export function useVpnAsk(store: Store, form: HomeForm): VpnAsk {
   const busy = ref(false);
   const failed = ref(false);
   const settling = ref(false);
-  const refused = ref(false);
+  const refused = vpnRefusal(store);
   // "Cancel" counts a new attempt: the answer of a turn-on write sent before it is out of date.
   let attempt = 0;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,20 +37,6 @@ export function useVpnAsk(store: Store, form: HomeForm): VpnAsk {
   watch(
     () => store.state?.tunnel?.enabled === true || store.state?.tunnel?.status !== "off",
     (took) => took && settle(),
-  );
-  // A refusal: remember it and write "off" once per error, so a restart does not open the window again.
-  watch(
-    () => promptRefused(store),
-    (now) => {
-      if (!now) return;
-      refused.value = true;
-      void setTunnel(store, false);
-    },
-    { immediate: true },
-  );
-  watch(
-    () => store.state?.tunnel?.status,
-    (status) => (status === "starting" || status === "on") && (refused.value = false),
   );
   const wanted = computed(() => whatShown(form.browser, tunnelOffered(store), store.state?.tunnel?.status === "on") === "tunnel");
   const ask = computed(() => ({ wanted: wanted.value, busy: busy.value || settling.value, failed: failed.value, refused: refused.value }));
