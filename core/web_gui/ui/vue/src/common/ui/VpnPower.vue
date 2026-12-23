@@ -12,6 +12,8 @@ import { appsMode } from "../../home/apps-mode.ts";
 import { repairTunnel, setTunnel } from "../../home/tunnel-actions.ts";
 import { proxyView } from "../../home/browser/browser-setup.ts";
 import { canTurnOff as ruleTurnOff, tunnelView } from "../../home/tunnel-toggle.ts";
+import { vpnRefusal } from "../../home/vpn-refused.ts";
+import { HOME_VPN_REFUSED_SUB } from "../../home/home-card-texts.ts";
 
 const props = defineProps<{ context: "wizard" | "home" | "apps"; blocked?: string; quiet?: boolean }>();
 const emit = defineEmits<{ exit: []; proxy: [] }>();
@@ -19,6 +21,8 @@ const store = inject(STORE_KEY)!;
 const view = computed(() => tunnelView(store.state));
 const busy = ref(false);
 const actionError = ref("");
+// The person refused the administrator prompt: the block says "off" and why, not an error.
+const refused = vpnRefusal(store);
 const peers = computed(() => store.state?.peers || []);
 const exitName = computed(() => {
   const active = (store.state?.route?.exits || []).find((e) => e.active);
@@ -27,7 +31,7 @@ const exitName = computed(() => {
 type Kind = "off" | "starting" | "on" | "no-exit" | "error" | "repair";
 const kind = computed<Kind>(() => {
   const v = view.value;
-  if (v?.failed || actionError.value) return "error";
+  if ((v?.failed && !refused.value) || actionError.value) return "error";
   if (v?.repair) return "repair";
   if (v?.disabled) return "starting";
   if (!v?.running) return "off";
@@ -43,7 +47,7 @@ const noExitTitle = computed(() => (!exitDown.value ? VPN_POWER_NO_EXIT_TITLE : 
 const TITLES: Record<Kind, () => string> = {
   off: () => VPN_POWER_OFF_TITLE, starting: () => VPN_POWER_STARTING_TITLE, on: () => VPN_POWER_ON_TITLE, "no-exit": () => noExitTitle.value, error: () => VPN_POWER_ERROR_TITLE, repair: () => VPN_POWER_REPAIR_TITLE,
 };
-const offNote = computed(() => (proxyView(store.state).on ? VPN_POWER_OFF_NOTE_PROXY : VPN_POWER_OFF_NOTE));
+const offNote = computed(() => (refused.value ? HOME_VPN_REFUSED_SUB : proxyView(store.state).on ? VPN_POWER_OFF_NOTE_PROXY : VPN_POWER_OFF_NOTE));
 const NOTES: Record<Kind, () => string> = {
   off: () => offNote.value, starting: () => VPN_POWER_STARTING_NOTE, "no-exit": () => (exitDown.value ? VPN_POWER_NO_EXIT_NOTE_DOWN : VPN_POWER_NO_EXIT_NOTE), error: () => reason.value, repair: () => VPN_POWER_REPAIR_NOTE,
   on: () => (chosen.value ? VPN_POWER_ON_CHOSEN(exitName.value) : VPN_POWER_ON_ALL(exitName.value)),
@@ -65,6 +69,7 @@ async function repair(): Promise<void> {
 async function run(enabled: boolean): Promise<void> {
   busy.value = true;
   actionError.value = "";
+  if (enabled) refused.value = false;
   actionError.value = await setTunnel(store, enabled);
   busy.value = false;
 }

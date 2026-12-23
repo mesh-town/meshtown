@@ -29,6 +29,7 @@ import { useCompactHead } from "../peers/compact-head.ts";
 import { sectionViews, viewTitle } from "./nav.ts";
 import type { SectionId } from "./nav.ts";
 import { useFavicon } from "./use-favicon.ts";
+import { vpnRefusal } from "../home/vpn-refused.ts";
 import { SHELL_NO_STORE } from "./shell-texts.ts";
 import { useShell } from "./use-shell.ts";
 import { useGallery } from "./use-gallery.ts";
@@ -52,6 +53,8 @@ const store: Store = injected;
 const compactTowns = useCompactHead(store);
 const { conn, status, strip, identity, ready, applyToken, reloadConfig, resume } = useShell(store);
 useFavicon(store);
+// A refused administrator prompt turns the wish off on every tab, not only where the power block is.
+vpnRefusal(store);
 const gallery = useGallery();
 // Join requests waiting for this admin to let them in, summed over the networks.
 const votes = computed(() => totalVotes(store));
