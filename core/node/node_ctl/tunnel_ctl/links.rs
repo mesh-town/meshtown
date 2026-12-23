@@ -5,7 +5,7 @@ use std::time::Duration;
 use crate::node::start::iface_hook::{set_out_iface, tunnel_iface};
 use crate::tunnel::client::{ask, Cmd, Reply};
 use crate::tunnel::elevate::service_ask;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::tunnel::elevate::service_installed;
 use crate::tunnel::guard::{physical_iface, GuardError};
 use crate::web_gui::ActionError;
@@ -148,7 +148,7 @@ impl HelperLink for ServiceLink {
         service_ask(Cmd::Status).await.is_ok()
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     async fn installed(&self) -> bool {
         crate::node::output::spawn_blocking(service_installed)
             .await
