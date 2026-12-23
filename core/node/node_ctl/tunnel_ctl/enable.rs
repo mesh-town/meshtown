@@ -27,6 +27,11 @@ const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
 
+/// Whether the start failed because the person refused the password window.
+fn is_refusal(why: &str) -> bool {
+    why.starts_with(&ElevateError::Refused.to_string())
+}
+
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// Turns the tunnel on: the physical interface is found, the node's own sockets are bound to it, then the
     /// helper is started and waited for. Any failure leaves the sockets plain and the status `Error`.
@@ -55,14 +60,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             }
             Err(why) if why == WITHDRAWN => self.withdraw(true).await,
             Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
-            Err(why) => {
-                let refused = why.starts_with(&ElevateError::Refused.to_string());
-                self.fail(why).await;
-                if refused {
-                    self.forget_wish();
-                }
-            }
+            Err(why) if is_refusal(&why) => self.refuse(why).await,
+            Err(why) => self.fail(why).await,
         }
+    }
+
+    /// The password window was refused: the start fails as usual, then the wish is dropped.
+    async fn refuse(&self, why: String) {
+        self.fail(why).await;
+        self.forget_wish();
     }
 
     /// The password window was refused: the wish "on" is dropped from the settings file, so that the window does
