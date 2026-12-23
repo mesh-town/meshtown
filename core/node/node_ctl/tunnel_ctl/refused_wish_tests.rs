@@ -58,6 +58,10 @@ async fn refusal_saves_the_wish_off() {
     rig.ctl.enable().await;
     assert_eq!(calls(&saves), 1);
     assert!(!rig.ctl.shared().desired());
+    assert!(
+        rig.ctl.shared().wished(),
+        "the observer's wish is not touched"
+    );
     assert!(refusal_text(rig.ctl.status()).contains("refused"));
 }
 

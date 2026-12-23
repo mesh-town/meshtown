@@ -8,7 +8,7 @@ use crate::config::config_file::{
     self, load_config_file, CliOverrides, ConfigSource, LoadedConfigFile, PathRule, Settings,
 };
 use crate::node::node_ctl::{tunnel_stub, NodeCtl};
-use crate::web_gui::{ConfigState, HostControl};
+use crate::web_gui::{ConfigState, HostControl, NodeControl};
 
 struct Fixture {
     dir: PathBuf,
@@ -77,13 +77,29 @@ async fn save_off_writes_the_main_file() {
     );
 }
 
+async fn settled_wishes() -> usize {
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    tunnel_stub().wishes.lock().unwrap().len()
+}
+
 #[tokio::test]
 async fn save_off_does_not_send_the_wish() {
     let stub = tunnel_stub();
     let _turn = stub.turn.lock().await;
+    // control: the way of the page sends the wish to the controller
+    let page = setup(true);
+    let before = settled_wishes().await;
+    let mut off = Settings::default();
+    off.process.tunnel_enabled = false;
+    page.ctl.apply_config(&off, &["tunnel.enabled"]);
+    assert_eq!(
+        settled_wishes().await,
+        before + 1,
+        "the stub sees a sent wish"
+    );
+    // the write of the node itself sends none
     let fx = setup(true);
-    let before = stub.wishes.lock().unwrap().len();
+    let before = settled_wishes().await;
     assert_eq!(fx.slots.save_off(), Ok(()));
-    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    assert_eq!(stub.wishes.lock().unwrap().len(), before);
+    assert_eq!(settled_wishes().await, before);
 }
