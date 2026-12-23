@@ -106,7 +106,12 @@ pub(crate) fn service_installed() -> bool {
 fn installed_by_name(name: &str) -> bool {
     let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT);
     let service = manager.and_then(|m| m.open_service(name, ServiceAccess::QUERY_STATUS));
-    !matches!(service, Err(e) if no_such_service(&e))
+    present(&service)
+}
+
+/// Whether the result of opening a service says the service is there. Only "no such service" says it is not.
+fn present<T>(opened: &Result<T, windows_service::Error>) -> bool {
+    !matches!(opened, Err(e) if no_such_service(e))
 }
 
 /// Whether the error says "no service has this name". Any other error keeps the service counted as there.
