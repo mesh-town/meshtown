@@ -124,6 +124,8 @@ export const HOME_WIZARD_STRICT_VPN_LATER = "The change takes effect the next ti
 export const HOME_PANEL_JOIN = "Join a town";
 export const HOME_PANEL_VPN_ON = "Turn on the virtual network";
 export const HOME_PANEL_VPN_RETRY = "Try again";
+export const HOME_PANEL_VPN_CANCEL = "Cancel";
+export const HOME_VPN_REFUSED_SUB = "You did not allow administrator rights. The virtual network stays off.";
 export const HOME_VPN_OFF_MAIN_PROXY = `The virtual network is off — only apps with the proxy in their settings go through ${NET_NAME}`;
 export const HOME_VPN_OFF_MAIN = "The virtual network is off — apps connect directly";
 export const HOME_VPN_OFF_SUB = (exit: string): string => `Turn it on to send apps through ${exit}.`;

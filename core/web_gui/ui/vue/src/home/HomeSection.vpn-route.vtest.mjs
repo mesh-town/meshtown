@@ -78,6 +78,7 @@ describe("Overview panel with the VPN tile chosen and the VPN not running", () =
     expect(w.get("#route-state").text()).toBe("Turning on the virtual network…");
     expect(w.find(".state-spinner").exists()).toBe(true);
     expect(w.find("#state-vpn-on").exists()).toBe(false);
+    expect(w.find("#state-vpn-cancel").exists()).toBe(true);
   });
 
   it("error: red, \"Try again\"", () => {

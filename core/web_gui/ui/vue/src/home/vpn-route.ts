@@ -10,6 +10,6 @@ export function vpnRoute(store: Store): "all" | "selected" | null {
 }
 
 /** The one-network context of the panel. */
-export function singlePanelCtx(store: Store, ask: { wanted: boolean; busy: boolean; failed: boolean } = { wanted: false, busy: false, failed: false }): PanelCtx {
-  return { multi: false, netOf: () => null, vpn: vpnRoute(store), vpnWanted: ask.wanted, vpnBusy: ask.busy, vpnFailed: ask.failed };
+export function singlePanelCtx(store: Store, ask: { wanted: boolean; busy: boolean; failed: boolean; refused?: boolean } = { wanted: false, busy: false, failed: false }): PanelCtx {
+  return { multi: false, netOf: () => null, vpn: vpnRoute(store), vpnWanted: ask.wanted, vpnBusy: ask.busy, vpnFailed: ask.failed, vpnRefused: ask.refused === true };
 }
