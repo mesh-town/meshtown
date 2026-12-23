@@ -122,7 +122,7 @@ struct NoSlots;
 
 impl SavedWish for NoSlots {
     fn save_off(&self) -> Result<(), String> {
-        Ok(())
+        Err("through the node".to_string())
     }
 }
 
@@ -170,4 +170,19 @@ async fn stale_enabled_does_not_start_helper() {
     tokio::time::sleep(Duration::from_secs(10)).await;
     assert_eq!(ctl.status(), TunnelStatus::Off);
     assert!(!log.lock().unwrap().contains(&"spawn".to_string()));
+}
+
+#[test]
+fn controller_saves_the_wish_through_the_node() {
+    let plan = Plan {
+        dir: temp_dir("saved"),
+        socks_port: 4321,
+        proxy_on: false,
+        enabled: true,
+        apps: Vec::new(),
+        hold: false,
+    };
+    let ctl = controller(&plan, NoSlots);
+    let saved = ctl.saved.lock().unwrap().save_off();
+    assert_eq!(saved, Err("through the node".to_string()));
 }

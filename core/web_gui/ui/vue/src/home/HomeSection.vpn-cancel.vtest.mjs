@@ -78,11 +78,11 @@ describe("cancel and refusal of the VPN turn-on", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("refused text with the wish already off: no second write", async () => {
+  it("refused text with the wish already off: the rights line and no second write", async () => {
     const { w } = showWanted("error", { enabled: false, error: REFUSED });
     await flushPromises();
     expect(spy).not.toHaveBeenCalled();
-    expect(w.text()).not.toContain(HOME_VPN_REFUSED_SUB);
+    expect(w.text()).toContain(HOME_VPN_REFUSED_SUB);
   });
 
   it("turn on after a refusal clears the rights line", async () => {
