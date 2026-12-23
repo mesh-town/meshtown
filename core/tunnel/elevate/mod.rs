@@ -62,6 +62,8 @@ pub(crate) use macos_prompt::run_prompt;
 pub(crate) use service::ask as service_ask;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) use service::ServiceStart;
+#[cfg(windows)]
+pub(crate) use service_sys::service_installed;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) use service_unix_sys::service_installed;
 pub(crate) use system::Elevate;

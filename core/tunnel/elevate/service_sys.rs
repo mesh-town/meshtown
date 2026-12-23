@@ -94,6 +94,21 @@ fn service_state() -> ServiceState {
     }
 }
 
+/// Error code of `OpenServiceW` when no service has this name.
+const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
+
+/// Whether the tunnel service is on this machine. Only "no such service" counts as absent: when the service manager
+/// cannot be asked, the answer stays "there", and the node still sends the release.
+pub(crate) fn service_installed() -> bool {
+    installed_by_name(SERVICE)
+}
+
+fn installed_by_name(name: &str) -> bool {
+    let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT);
+    let service = manager.and_then(|m| m.open_service(name, ServiceAccess::QUERY_STATUS));
+    !matches!(service, Err(windows_service::Error::Winapi(e)) if e.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST))
+}
+
 /// The SID of this process's user, in its string form.
 fn own_sid() -> io::Result<String> {
     let mut token: HANDLE = std::ptr::null_mut();
@@ -223,3 +238,7 @@ fn install() -> Result<(), ElevateError> {
     let argv = ["tunnel-service", "install", "--user", sid.as_str()].map(str::to_string);
     super::windows::spawn(&exe, &argv)
 }
+
+#[cfg(test)]
+#[path = "service_sys_tests.rs"]
+mod tests;
