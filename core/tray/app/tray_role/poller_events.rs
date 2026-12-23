@@ -86,9 +86,9 @@ const RELEASE_ASK_TIMEOUT: Duration = Duration::from_secs(5);
 /// Without a tag, the poller asks again after this long.
 const RELEASE_RETRY: Duration = Duration::from_secs(60);
 /// With a tag, the poller asks again after this long.
-const RELEASE_RECHECK: Duration = Duration::from_secs(60 * 60);
+const RELEASE_RECHECK: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Whether it is time to ask the node for the latest release: no ask yet — yes; no tag — after 60 s; a tag — after 1 h.
+/// Whether it is time to ask the node for the latest release: no ask yet — yes; no tag — after 60 s; a tag — after 24 h.
 pub(super) fn release_ask_due(asked: Option<Instant>, have_tag: bool, now: Instant) -> bool {
     let Some(at) = asked else {
         return true;

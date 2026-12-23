@@ -114,19 +114,19 @@ async fn first_answer_is_empty_and_starts_one_fetch() {
 }
 
 #[tokio::test]
-async fn fresh_tag_is_kept_for_six_hours() {
+async fn fresh_tag_is_kept_for_24_hours() {
     let (cache, runs) = counted(vec![Some("v9.9.9"), Some("v9.9.10")]);
     let t0 = Instant::now();
     cache.answer(t0);
     settle().await;
-    let before = t0 + Duration::from_secs(5 * 3600 + 59 * 60);
+    let before = t0 + Duration::from_secs(23 * 3600 + 59 * 60);
     assert_eq!(cache.answer(before), Some("v9.9.9".to_string()));
     assert_eq!(runs.load(Ordering::SeqCst), 1);
-    let six_hours = t0 + Duration::from_secs(6 * 3600);
-    assert_eq!(cache.answer(six_hours), Some("v9.9.9".to_string()));
+    let day = t0 + Duration::from_secs(24 * 3600);
+    assert_eq!(cache.answer(day), Some("v9.9.9".to_string()));
     assert_eq!(runs.load(Ordering::SeqCst), 2);
     settle().await;
-    assert_eq!(cache.answer(six_hours), Some("v9.9.10".to_string()));
+    assert_eq!(cache.answer(day), Some("v9.9.10".to_string()));
 }
 
 #[tokio::test]
@@ -135,7 +135,7 @@ async fn failure_is_retried_after_ten_minutes() {
     let t0 = Instant::now();
     cache.answer(t0);
     settle().await;
-    let t1 = t0 + Duration::from_secs(6 * 3600);
+    let t1 = t0 + Duration::from_secs(24 * 3600);
     cache.answer(t1);
     settle().await;
     assert_eq!(runs.load(Ordering::SeqCst), 2);
