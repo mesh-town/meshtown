@@ -8,7 +8,7 @@ use super::actor::{actor, install};
 use super::links::ClientLink as Link;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use super::links::ServiceLink as Link;
-use super::links::{NodeRebind, Restart, SystemRoute};
+use super::links::{NodeRebind, Restart, SavedWish, SystemRoute};
 use super::TunnelCtl;
 use crate::config::config_file::fields::tunnel_available;
 use crate::config::config_file::RunConfig;
@@ -53,18 +53,19 @@ pub(super) fn start_wish(plan: &Plan, available: bool) -> bool {
 }
 
 /// The controller of a run on the real links, with the proxy as the plan has it.
-pub(super) fn controller<T: Restart>(
+pub(super) fn controller<T: Restart + SavedWish + Clone + 'static>(
     plan: &Plan,
-    restart: T,
+    node: T,
 ) -> TunnelCtl<Elevation, Link, NodeRebind<T>, SystemRoute> {
     let ctl = TunnelCtl::new(
         Arc::new(Elevation),
         Link,
-        NodeRebind(restart),
+        NodeRebind(node.clone()),
         SystemRoute,
         plan.dir.clone(),
         plan.socks_port,
     );
+    ctl.set_saved_wish(Arc::new(node));
     ctl.set_proxy(plan.proxy_on);
     ctl.set_apps(plan.apps.clone());
     ctl.set_hold(plan.hold);
@@ -73,7 +74,10 @@ pub(super) fn controller<T: Restart>(
 
 /// Starts the actor once per process, if the run has a settings file. The state file of a helper that died is
 /// looked at first, then the wish `tunnel.enabled`. Needs a running tokio runtime.
-pub(crate) fn start(run_config: &RunConfig, node: impl Restart + Send + Sync + 'static) {
+pub(crate) fn start<T: Restart + SavedWish + Clone + Send + Sync + 'static>(
+    run_config: &RunConfig,
+    node: T,
+) {
     let Some(plan) = start_plan(run_config) else {
         return;
     };

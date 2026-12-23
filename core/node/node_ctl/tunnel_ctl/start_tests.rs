@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::super::actor::actor;
 use super::super::fakes::{temp_dir, Rig};
-use super::super::links::{Restart, Restarter};
+use super::super::links::{Restart, Restarter, SavedWish};
 use super::super::TunnelStatus;
 use super::{controller, start_plan, start_wish, Plan};
 use crate::config::config_file::{self, AppsMode, CliOverrides, ConfigSource, RunConfig};
@@ -117,7 +117,14 @@ async fn actor_start_with_dead_helper_needs_repair_and_ignores_wish() {
     assert!(!probe.lock().unwrap().contains(&"spawn".to_string()));
 }
 
+#[derive(Clone)]
 struct NoSlots;
+
+impl SavedWish for NoSlots {
+    fn save_off(&self) -> Result<(), String> {
+        Err("through the node".to_string())
+    }
+}
 
 impl Restart for NoSlots {
     fn restarters(&self) -> Vec<Restarter> {
@@ -163,4 +170,19 @@ async fn stale_enabled_does_not_start_helper() {
     tokio::time::sleep(Duration::from_secs(10)).await;
     assert_eq!(ctl.status(), TunnelStatus::Off);
     assert!(!log.lock().unwrap().contains(&"spawn".to_string()));
+}
+
+#[test]
+fn controller_saves_the_wish_through_the_node() {
+    let plan = Plan {
+        dir: temp_dir("saved"),
+        socks_port: 4321,
+        proxy_on: false,
+        enabled: true,
+        apps: Vec::new(),
+        hold: false,
+    };
+    let ctl = controller(&plan, NoSlots);
+    let saved = ctl.saved.lock().unwrap().save_off();
+    assert_eq!(saved, Err("through the node".to_string()));
 }

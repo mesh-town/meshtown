@@ -14,6 +14,7 @@
 //! - `slots` — the map of network slots the page and the signal reach the nodes through;
 //! - `signal` — the Ctrl-C/SIGTERM stop signal;
 //! - `test_keys` — key texts for the tests.
+//! - `tunnel_wish` — the tunnel control view of the main file: writes the wish `tunnel.enabled` as "off"
 //! - `tunnel_restart` — the tunnel control view of the slot map: restarts every live slot
 
 mod add_slot;
@@ -34,6 +35,8 @@ mod slots;
 pub(crate) mod test_keys;
 #[cfg(feature = "tunnel")]
 mod tunnel_restart;
+#[cfg(feature = "tunnel")]
+mod tunnel_wish;
 
 pub use crate::config::config_file::NetSlotId;
 pub(crate) use admit_watch::standing_of;

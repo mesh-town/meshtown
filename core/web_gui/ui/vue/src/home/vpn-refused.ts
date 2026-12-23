@@ -8,10 +8,10 @@ import { setTunnel } from "./tunnel-actions.ts";
 
 export const PROMPT_REFUSED = "the administrator prompt was refused";
 
-/** The tunnel failed because the person refused the prompt, and the wish to turn it on is still saved. */
+/** The tunnel failed because the person refused the prompt. The node writes "off" itself, so the wish may be off already. */
 export function promptRefused(store: Store): boolean {
   const tunnel = store.state?.tunnel;
-  return tunnel?.status === "error" && tunnel.enabled === true && (tunnel.error ?? "").startsWith(PROMPT_REFUSED);
+  return tunnel?.status === "error" && (tunnel.error ?? "").startsWith(PROMPT_REFUSED);
 }
 
 const marks = new WeakMap<Store, Ref<boolean>>();
@@ -34,7 +34,8 @@ function watchRefusal(store: Store, refused: Ref<boolean>): void {
     (now) => {
       if (!now) return;
       refused.value = true;
-      void setTunnel(store, false);
+      // A node that still holds the wish "on" (an older one) is told "off"; a current node has written it.
+      if (store.state?.tunnel?.enabled === true) void setTunnel(store, false);
     },
     { immediate: true },
   );

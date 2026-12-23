@@ -92,6 +92,13 @@ describe("VpnPower after a refused prompt", () => {
     expect(wrapper.text()).not.toContain(HOME_VPN_REFUSED_SUB);
   });
 
+  it("the node wrote off itself: the rights line and no write", async () => {
+    const { wrapper } = show(VpnPower, tunnel({ enabled: false, status: "error", error: REFUSED }));
+    await flushPromises();
+    expectRefusedBlock(wrapper);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it("another error stays an error with Try again", async () => {
     const { wrapper } = show(VpnPower, tunnel({ enabled: true, status: "error", error: "denied" }));
     await flushPromises();

@@ -9,7 +9,8 @@ use super::notes::{joined_note, OTHER_TUNNEL_NOTE, WAITING_NOTE};
 use super::orphan::Orphan;
 use super::start_timing::Phases;
 use super::status::TunnelStatus;
-use crate::tunnel::elevate::{Elevate, LateRefusal};
+use crate::node::output::say;
+use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
 use crate::tunnel::guard::GuardError;
 use crate::tunnel::{launch, HelperArgs};
 
@@ -25,6 +26,11 @@ const REBIND_FAILED: &str = "Mesh Town did not restart on your network adapter";
 const PROXY_AFTER_UP: Duration = Duration::from_secs(1);
 /// The pause between two questions while it starts.
 const START_POLL: Duration = Duration::from_secs(1);
+
+/// Whether the start failed because the person refused the password window.
+fn is_refusal(why: &str) -> bool {
+    why.starts_with(&ElevateError::Refused.to_string())
+}
 
 impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R, N> {
     /// Turns the tunnel on: the physical interface is found, the node's own sockets are bound to it, then the
@@ -54,7 +60,28 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             }
             Err(why) if why == WITHDRAWN => self.withdraw(true).await,
             Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
+            Err(why) if is_refusal(&why) => self.refuse(why).await,
             Err(why) => self.fail(why).await,
+        }
+    }
+
+    /// The password window was refused: the start fails as usual, then the wish is dropped.
+    async fn refuse(&self, why: String) {
+        self.fail(why).await;
+        self.forget_wish();
+    }
+
+    /// The password window was refused: the wish "on" is dropped from the settings file, so that the window does
+    /// not open again at the next start of the node. A new wish "on" that waits in the queue is kept. The
+    /// status stays the error of the refusal.
+    fn forget_wish(&self) {
+        if self.shared.start_waits() {
+            return;
+        }
+        let saved = self.saved.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        match saved.save_off() {
+            Ok(()) => self.shared.set_desired(false),
+            Err(e) => say("tunnel", format!("could not save the refusal: {e}")),
         }
     }
 
