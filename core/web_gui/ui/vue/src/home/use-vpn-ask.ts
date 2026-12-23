@@ -26,6 +26,8 @@ export function useVpnAsk(store: Store, form: HomeForm): VpnAsk {
   const failed = ref(false);
   const settling = ref(false);
   const refused = ref(false);
+  // "Cancel" counts a new attempt: the answer of a turn-on write sent before it is out of date.
+  let attempt = 0;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const settle = (): void => {
     clearTimeout(settleTimer);
@@ -56,13 +58,17 @@ export function useVpnAsk(store: Store, form: HomeForm): VpnAsk {
     busy.value = true;
     failed.value = false;
     refused.value = false;
-    failed.value = (await setTunnel(store, true)) !== "";
+    const mine = attempt;
+    const answer = await setTunnel(store, true);
+    if (mine !== attempt) return;
+    failed.value = answer !== "";
     busy.value = false;
     if (failed.value || store.state?.tunnel?.enabled === true) return;
     settling.value = true;
     settleTimer = setTimeout(settle, VPN_SETTLE_MS);
   }
   async function cancelVpn(): Promise<void> {
+    attempt += 1;
     busy.value = false;
     failed.value = false;
     settle();

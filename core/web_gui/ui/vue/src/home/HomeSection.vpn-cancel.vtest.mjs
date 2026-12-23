@@ -93,4 +93,41 @@ describe("cancel and refusal of the VPN turn-on", () => {
     expect(spy).toHaveBeenLastCalledWith(expect.anything(), true);
     expect(w.text()).not.toContain(HOME_VPN_REFUSED_SUB);
   });
+
+  it("Cancel while settling: the off panel comes back at once", async () => {
+    const { w } = showWanted("off", { enabled: false });
+    await w.get("#state-vpn-on").trigger("click");
+    await flushPromises();
+    expect(w.find(".state-spinner").exists()).toBe(true);
+    await w.get("#state-vpn-cancel").trigger("click");
+    await flushPromises();
+    expect(w.find(".state-spinner").exists()).toBe(false);
+    expect(w.get("#state-vpn-on").text()).toBe("Turn on the virtual network");
+    expect(spy).toHaveBeenLastCalledWith(expect.anything(), false);
+  });
+
+  it.each([["", "ok"], ["denied", "denied"]])("Cancel while the turn-on write is in flight: no spinner comes back (%s)", async (answer) => {
+    const { w } = showWanted("off", { enabled: false });
+    let resolveOn;
+    spy.mockImplementationOnce(() => new Promise((r) => { resolveOn = r; }));
+    await w.get("#state-vpn-on").trigger("click");
+    await w.get("#state-vpn-cancel").trigger("click");
+    resolveOn(answer);
+    await flushPromises();
+    expect(w.find(".state-spinner").exists()).toBe(false);
+    expect(w.get(".state-panel").classes()).not.toContain("ring-level-red");
+    expect(w.get("#state-vpn-on").text()).toBe("Turn on the virtual network");
+  });
+
+  it("the rights line goes once the node starts again", async () => {
+    const { w, store, state } = showWanted("error", { enabled: true, error: REFUSED });
+    await flushPromises();
+    const config = baseConfig({ tunnel: { available: true, apps_mode: "all", apps: [] } });
+    applySnapshot(store, { state: { ...state, tunnel: { enabled: true, status: "on", iface: "utun4", error: null } }, config, configRev: 2 });
+    await flushPromises();
+    applySnapshot(store, { state: { ...state, tunnel: { enabled: false, status: "off", iface: null, error: null } }, config, configRev: 3 });
+    await flushPromises();
+    expect(w.text()).not.toContain(HOME_VPN_REFUSED_SUB);
+    expect(spy.mock.calls.filter((c) => c[1] === false)).toHaveLength(1);
+  });
 });
