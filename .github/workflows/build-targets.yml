@@ -143,6 +143,10 @@ jobs:
           mkdir out
           exe=""
           if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+          # The Windows runner image has no unzip: use the small Python copy for the two forms below.
+          if ! command -v unzip >/dev/null; then
+            unzip() { python scripts/release/unzip.py "$@"; }
+          fi
           # The Windows build with the tray runs the TUN mode, which loads wintun.dll from the exe directory.
           if [ "$RUNNER_OS" = Windows ] && [ "$CLI_ONLY" != true ]; then
             . scripts/release/wintun.sh
