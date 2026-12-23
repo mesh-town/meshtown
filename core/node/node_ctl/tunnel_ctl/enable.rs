@@ -9,7 +9,8 @@ use super::notes::{joined_note, OTHER_TUNNEL_NOTE, WAITING_NOTE};
 use super::orphan::Orphan;
 use super::start_timing::Phases;
 use super::status::TunnelStatus;
-use crate::tunnel::elevate::{Elevate, LateRefusal};
+use crate::node::output::say;
+use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
 use crate::tunnel::guard::GuardError;
 use crate::tunnel::{launch, HelperArgs};
 
@@ -54,7 +55,27 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             }
             Err(why) if why == WITHDRAWN => self.withdraw(true).await,
             Err(why) if why == TAKEN_BACK => self.withdraw(false).await,
-            Err(why) => self.fail(why).await,
+            Err(why) => {
+                let refused = why.starts_with(&ElevateError::Refused.to_string());
+                self.fail(why).await;
+                if refused {
+                    self.forget_wish();
+                }
+            }
+        }
+    }
+
+    /// The password window was refused: the wish "on" is dropped from the settings file, so that the window does
+    /// not open again at the next start of the node. A new wish "on" that waits in the queue is kept. The
+    /// status stays the error of the refusal.
+    fn forget_wish(&self) {
+        if self.shared.start_waits() {
+            return;
+        }
+        let saved = self.saved.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        match saved.save_off() {
+            Ok(()) => self.shared.set_desired(false),
+            Err(e) => say("tunnel", format!("could not save the refusal: {e}")),
         }
     }
 

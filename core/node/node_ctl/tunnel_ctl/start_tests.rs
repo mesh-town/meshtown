@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::super::actor::actor;
 use super::super::fakes::{temp_dir, Rig};
-use super::super::links::{Restart, Restarter};
+use super::super::links::{Restart, Restarter, SavedWish};
 use super::super::TunnelStatus;
 use super::{controller, start_plan, start_wish, Plan};
 use crate::config::config_file::{self, AppsMode, CliOverrides, ConfigSource, RunConfig};
@@ -117,7 +117,14 @@ async fn actor_start_with_dead_helper_needs_repair_and_ignores_wish() {
     assert!(!probe.lock().unwrap().contains(&"spawn".to_string()));
 }
 
+#[derive(Clone)]
 struct NoSlots;
+
+impl SavedWish for NoSlots {
+    fn save_off(&self) -> Result<(), String> {
+        Ok(())
+    }
+}
 
 impl Restart for NoSlots {
     fn restarters(&self) -> Vec<Restarter> {

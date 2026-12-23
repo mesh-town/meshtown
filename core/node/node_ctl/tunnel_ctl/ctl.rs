@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 
 use super::halt::Halt;
-use super::links::{HelperLink, Rebind, Route, Session};
+use super::links::{HelperLink, NoFile, Rebind, Route, SavedWish, Session};
 use super::notes::{joined_note, OFFLINE_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
@@ -29,6 +29,8 @@ pub(crate) struct TunnelCtl<E, L, R, N> {
     proxy_on: AtomicBool,
     pub(super) inner: Mutex<TunnelCtlState>,
     pub(super) shared: Arc<TunnelCtlShared>,
+    /// The main settings file, where the wish `tunnel.enabled` is kept.
+    pub(super) saved: Mutex<Arc<dyn SavedWish>>,
     /// The status for the readers (the page); every change of it is sent here.
     feed: watch::Sender<TunnelStatus>,
 }
@@ -83,8 +85,14 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
             proxy_on: AtomicBool::new(true),
             inner: Mutex::new(inner),
             shared: Arc::default(),
+            saved: Mutex::new(Arc::new(NoFile)),
             feed,
         }
+    }
+
+    /// Where a refusal of the password writes the wish "off".
+    pub(crate) fn set_saved_wish(&self, saved: Arc<dyn SavedWish>) {
+        *self.saved.lock().unwrap_or_else(|e| e.into_inner()) = saved;
     }
 
     pub(super) fn shared(&self) -> Arc<TunnelCtlShared> {

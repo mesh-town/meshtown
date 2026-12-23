@@ -94,6 +94,21 @@ pub(crate) trait Restart {
     }
 }
 
+/// Where the wish `tunnel.enabled` is kept: the main settings file.
+pub(crate) trait SavedWish: Send + Sync {
+    /// Writes `tunnel.enabled = false` to the file; a file that already says so is a success.
+    fn save_off(&self) -> Result<(), String>;
+}
+
+/// The saved wish of a controller that has no settings file behind it.
+pub(super) struct NoFile;
+
+impl SavedWish for NoFile {
+    fn save_off(&self) -> Result<(), String> {
+        Err("there is no settings file".to_string())
+    }
+}
+
 /// The physical interface of the default route.
 pub(crate) trait Route {
     async fn physical_iface(&self) -> Result<String, GuardError>;

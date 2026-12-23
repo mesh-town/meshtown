@@ -46,7 +46,7 @@ pub(crate) use actor::tunnel_handle;
 #[cfg(test)]
 pub(crate) use actor::{install, Cmd, TunnelHandle};
 pub(crate) use ctl::TunnelCtl;
-pub(crate) use links::{Restart, Restarter, SlotProbe, SlotState};
+pub(crate) use links::{Restart, Restarter, SavedWish, SlotProbe, SlotState};
 pub(crate) use start::start;
 pub(crate) use status::TunnelStatus;
 
@@ -86,6 +86,9 @@ mod proxy_live_tests;
 #[cfg(test)]
 #[path = "reconnect_tests.rs"]
 mod reconnect_tests;
+#[cfg(test)]
+#[path = "refused_wish_tests.rs"]
+mod refused_wish_tests;
 #[cfg(test)]
 #[path = "release_absent_tests.rs"]
 mod release_absent_tests;
