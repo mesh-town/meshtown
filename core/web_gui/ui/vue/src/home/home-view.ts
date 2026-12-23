@@ -20,7 +20,7 @@ import {
   HOME_WAIT_STARTING, HOME_WAIT_STOPPING, notOfferedPeerText, offlinePeerText, rttMsText,
 } from "./home-flow-texts.ts";
 import {
-  HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_STARTING,
+  HOME_VPN_FAILED, HOME_VPN_OFF_MAIN, HOME_VPN_OFF_MAIN_PROXY, HOME_VPN_OFF_SUB, HOME_VPN_OFF_SUB_NO_EXIT, HOME_VPN_REFUSED_SUB, HOME_VPN_STARTING,
 } from "./home-card-texts.ts";
 import type { JoinProgress } from "./join/join-progress.ts";
 import type { RouteHead } from "./route-line.ts";
@@ -33,7 +33,7 @@ import {
 type Snapshot = Partial<NodeState> | null;
 export type HomeMode = "wizard" | "normal";
 export type PanelLevel = "green" | "orange" | "red" | "grey";
-export type PanelAction = "pick-other" | "direct" | "vpn-on" | "join";
+export type PanelAction = "pick-other" | "direct" | "vpn-on" | "vpn-cancel" | "join";
 export interface StatePanelView {
   level: PanelLevel;
   main: string;
@@ -128,13 +128,16 @@ export interface PanelCtx {
   /** A turn-on request is in flight or was refused (the node's own `starting` and `error` count too). */
   vpnBusy?: boolean;
   vpnFailed?: boolean;
+  /** The person refused the administrator prompt: the panel says "off" and why, not an error. */
+  vpnRefused?: boolean;
 }
 
-// The VPN is wanted, one network, not running: busy while starting, red after a failure, otherwise orange with the button.
+// The VPN is wanted, one network, not running: busy while starting, refused prompt as "off" with the reason, red after a failure, otherwise orange with the button.
 function vpnOffPanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanelView | null {
   const status = state.tunnel?.status;
   if (!ctx?.vpnWanted || ctx.multi || !state.tunnel || status === "on") return null;
-  if (ctx.vpnBusy || status === "starting") return { level: "orange", main: HOME_VPN_STARTING, line: HOME_VPN_STARTING, sub: "", actions: [], busy: true };
+  if (ctx.vpnBusy || status === "starting") return { level: "orange", main: HOME_VPN_STARTING, line: HOME_VPN_STARTING, sub: "", actions: ["vpn-cancel"], busy: true };
+  if (ctx.vpnRefused) return { level: "orange", main: HOME_VPN_OFF_MAIN, line: HOME_VPN_OFF_MAIN, sub: HOME_VPN_REFUSED_SUB, actions: ["vpn-on"] };
   if (ctx.vpnFailed || status === "error") return { level: "red", main: HOME_VPN_FAILED, line: HOME_VPN_FAILED, sub: state.tunnel.error ?? "", actions: ["vpn-on"] };
   const exit = (state.route?.exits || []).find((e) => e.active);
   const sub = exit ? HOME_VPN_OFF_SUB(peerLabel(exit, false, state.peers || [])) : HOME_VPN_OFF_SUB_NO_EXIT;

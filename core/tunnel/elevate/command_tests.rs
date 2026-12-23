@@ -340,3 +340,12 @@ fn no_agent_names_vpn_on_on_linux() {
     let other = no_agent_text("meshtown", false);
     assert_eq!(other, "no way to ask for administrator rights");
 }
+
+// The web page (`home/vpn-refused.ts`) compares the start of this text to tell a refused prompt from other errors.
+#[test]
+fn refused_text_is_what_the_page_matches() {
+    assert_eq!(
+        ElevateError::Refused.to_string(),
+        "the administrator prompt was refused"
+    );
+}

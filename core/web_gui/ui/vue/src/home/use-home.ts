@@ -107,6 +107,7 @@ export interface HomeContext {
   pickOther: () => void;
   /** The panel buttons: turn the virtual network on; open the Setup tab (to join a town). */
   turnVpnOn: () => Promise<void>;
+  cancelVpn: () => Promise<void>;
   openSetup: () => void;
   setMark: (mark: SetupMark, keepCursor?: boolean) => void;
 }
@@ -291,6 +292,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
     },
     toggleBrowser: () => { form.browser.open = !form.browser.open; },
     turnVpnOn: vpn.turnVpnOn,
+    cancelVpn: vpn.cancelVpn,
     openSetup: () => { homeTab.value = "wizard"; },
     pickOther: () => deps.focus(otherSelector(groups.value, multi.value)),
     setMark,
