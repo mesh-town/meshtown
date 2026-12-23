@@ -106,7 +106,12 @@ pub(crate) fn service_installed() -> bool {
 fn installed_by_name(name: &str) -> bool {
     let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT);
     let service = manager.and_then(|m| m.open_service(name, ServiceAccess::QUERY_STATUS));
-    !matches!(service, Err(windows_service::Error::Winapi(e)) if e.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST))
+    !matches!(service, Err(e) if no_such_service(&e))
+}
+
+/// Whether the error says "no service has this name". Any other error keeps the service counted as there.
+fn no_such_service(error: &windows_service::Error) -> bool {
+    matches!(error, windows_service::Error::Winapi(e) if e.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST))
 }
 
 /// The SID of this process's user, in its string form.
