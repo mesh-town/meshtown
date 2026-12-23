@@ -1,4 +1,4 @@
-//! The latest GitHub release, asked by the node for the tray: one HTTPS request, kept for six hours.
+//! The latest GitHub release, asked by the node for the tray: one HTTPS request, kept for 24 hours.
 //!
 //! What it does: `fetch` asks GitHub for the latest release and returns its tag; `ReleaseCache` keeps the
 //! tag and starts one background request when the tag is old. What it does not do: it never asks on its
@@ -22,7 +22,7 @@ use crate::site_checks::http_min::{self, HttpGetRequest, HttpLimits};
 pub(crate) const HOST: &str = "api.github.com";
 pub(crate) const PATH: &str = "/repos/mesh-town/meshtown-dist/releases/latest";
 /// A tag that came from GitHub stays valid for this long.
-pub(crate) const FRESH: Duration = Duration::from_secs(6 * 60 * 60);
+pub(crate) const FRESH: Duration = Duration::from_secs(24 * 60 * 60);
 /// After a failed request, the cache waits this long before it asks again.
 pub(crate) const RETRY: Duration = Duration::from_secs(10 * 60);
 const TOTAL: Duration = Duration::from_secs(15);

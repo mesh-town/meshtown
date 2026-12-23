@@ -1,11 +1,11 @@
-// The newest known release: the latest GitHub release (asked on mount and every 6 hours). Member versions do not count.
+// The newest known release: the latest GitHub release (asked on mount and every 24 hours). Member versions do not count.
 // A failed request leaves it empty and nothing else changes.
 import { computed, onMounted, onUnmounted, ref, type Ref } from "vue";
 import type { NodeState } from "../core/api-types-state.ts";
 import { UPDATE_LATEST_API_URL } from "./update-texts.ts";
 import { compareVersions, newestVersion, parseVersion } from "./update-version.ts";
 
-const RECHECK_MS = 6 * 60 * 60 * 1000;
+const RECHECK_MS = 24 * 60 * 60 * 1000;
 const DISMISS_PREFIX = "update-dismissed-";
 
 async function fetchLatestTag(): Promise<string | null> {

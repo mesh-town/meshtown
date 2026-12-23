@@ -204,15 +204,15 @@ fn release_not_newer_or_not_a_version_is_silent() {
 
 #[test]
 fn release_ask_due_follows_the_table() {
-    let now = at(10_000);
+    let now = at(100_000);
     let ago = |secs: u64| Some(now - Duration::from_secs(secs));
     assert!(release_ask_due(None, false, now));
     assert!(release_ask_due(None, true, now));
     assert!(!release_ask_due(ago(59), false, now));
     assert!(release_ask_due(ago(60), false, now));
-    assert!(!release_ask_due(ago(3599), true, now));
-    assert!(release_ask_due(ago(3600), true, now));
-    assert!(!release_ask_due(ago(600), true, now));
+    assert!(!release_ask_due(ago(86_399), true, now));
+    assert!(release_ask_due(ago(86_400), true, now));
+    assert!(!release_ask_due(ago(3_600), true, now));
 }
 
 #[test]
