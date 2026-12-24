@@ -290,4 +290,10 @@ pub(crate) fn proxy_on_host_port_text(host: &str, port: &str) -> String {
 
 #[path = "tray_texts_notice.rs"]
 mod notice;
-pub use notice::*;
+pub(crate) use notice::*;
+// The macOS dialog texts leave the crate: the macOS platform crate shows the dialog.
+#[cfg(target_os = "macos")]
+pub use notice::{
+    hidden_icon_hint_text, hidden_icon_title_text, HIDDEN_ICON_LATER_TEXT,
+    HIDDEN_ICON_OPEN_SETTINGS_TEXT,
+};
