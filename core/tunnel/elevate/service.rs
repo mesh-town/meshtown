@@ -13,6 +13,7 @@ use super::command::ElevateError;
 use super::late::LateRefusal;
 use super::system::Elevate;
 use crate::tunnel::client::parse_reply;
+use crate::tunnel::service::policy::under;
 use crate::tunnel::HelperArgs;
 
 /// How long the service gets to come up, from the start and again after the install; how often to look.
@@ -20,6 +21,9 @@ pub(crate) const WAIT: Duration = Duration::from_secs(20);
 pub(crate) const WAIT_STEP: Duration = Duration::from_millis(500);
 pub(crate) const NOT_SERVICE: &str = "the pipe is not served by the tunnel service";
 pub(crate) const NOT_STARTED: &str = "the virtual network service did not start";
+pub(crate) const OUTSIDE_PROGRAM_FILES: &str =
+    "Mesh Town must be in Program Files to turn on the virtual \
+     network. Install it with the installer, or move its folder into Program Files";
 
 const ERROR_ACCESS_DENIED: i32 = 5;
 const ERROR_PIPE_BUSY: i32 = 231;
@@ -103,6 +107,15 @@ pub(crate) fn refusal(code: Option<i32>) -> PipeOpen {
         Some(ERROR_PIPE_BUSY) => PipeOpen::Busy,
         Some(ERROR_ACCESS_DENIED) => PipeOpen::Denied,
         _ => PipeOpen::Missing,
+    }
+}
+
+/// The service installs only a program inside Program Files (`tunnel-service install`, exit code 2). The node
+/// checks this before the UAC window: for a program outside, the window would install nothing.
+pub(crate) fn install_check(exe: &str, program_files: &str) -> Result<(), ElevateError> {
+    match under(exe, program_files) {
+        true => Ok(()),
+        false => Err(os(OUTSIDE_PROGRAM_FILES)),
     }
 }
 

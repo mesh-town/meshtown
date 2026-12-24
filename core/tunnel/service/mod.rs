@@ -43,3 +43,5 @@ pub(in crate::tunnel) mod unix;
 mod windows;
 
 pub(crate) use command::run_command;
+#[cfg(windows)]
+pub(crate) use windows::install_sys::program_files;
