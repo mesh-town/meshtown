@@ -23,8 +23,8 @@ enum Look {
     Running(String),
     /// The service answered `off`: it was restarted and has no session.
     Restarted,
-    /// No answer, or a state that is not `running` or `off`.
-    Silent,
+    /// No answer, or a state that is not `running` or `off`: the reason goes to the log.
+    Silent(String),
 }
 
 /// How often the helper is asked while the tunnel is on.
@@ -94,38 +94,40 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         match self.look(session).await {
             Look::Running(seen) => self.follow(iface, seen, session).await,
             Look::Restarted => self.restarted().await,
-            Look::Silent => self.miss().await,
+            Look::Silent(why) => self.miss(&why).await,
         }
     }
 
     /// Asks `status`, then sends `reload` (every time). A service that answers `off` was restarted and has
     /// no session; any other miss (no answer, other state) is `Silent`.
     async fn look(&self, session: &Session) -> Look {
-        let Ok(reply) = self.link.status(session).await else {
-            return Look::Silent;
+        let reply = match self.link.status(session).await {
+            Ok(reply) => reply,
+            Err(e) => return Look::Silent(format!("status: {e:#}")),
         };
         match reply.state.as_str() {
             "running" => self.reloaded(session).await,
             "off" => Look::Restarted,
-            _ => Look::Silent,
+            _ => Look::Silent(silent_state(&reply.state, &reply.reason)),
         }
     }
 
     async fn reloaded(&self, session: &Session) -> Look {
         match self.link.reload(session).await {
             Ok(reply) => Look::Running(reply.iface),
-            Err(_) => Look::Silent,
+            Err(e) => Look::Silent(format!("reload: {e:#}")),
         }
     }
 
-    async fn miss(&self) {
-        let missed = {
+    async fn miss(&self, why: &str) {
+        let (misses, missed) = {
             let mut inner = self.lock();
             inner.misses += 1;
             let missed = inner.misses >= MISS_LIMIT;
             inner.lost = inner.lost || missed;
-            missed
+            (inner.misses, missed)
         };
+        tracing::warn!("the tunnel service missed a check ({misses} of {MISS_LIMIT}): {why}");
         if missed {
             self.fail(STOPPED.into()).await;
         }
@@ -234,3 +236,15 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
 fn helper_is_alive(found: &state::TunnelState) -> bool {
     parent::pid_alive(found.pid) && proc_start::is_ours(found.pid, found.started)
 }
+
+/// The reason for a state that is not `running` or `off`, with the reason of the service when it gives one.
+fn silent_state(state: &str, reason: &str) -> String {
+    match reason.is_empty() {
+        true => format!("state {state}"),
+        false => format!("state {state}: {reason}"),
+    }
+}
+
+#[cfg(test)]
+#[path = "upkeep_tests.rs"]
+mod tests;
