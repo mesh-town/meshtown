@@ -6,7 +6,7 @@
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 
-use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_KEY_DELETED, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW,
     RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WRITE, REG_MULTI_SZ,
@@ -165,7 +165,8 @@ pub(crate) fn delete_value(value: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Deletes the whole `Parameters` key with its values; a key that is not there is as good as deleted.
+/// Deletes the whole `Parameters` key with its values. A key that is not there, or that the system already
+/// deletes with the service, is as good as deleted.
 pub(crate) fn delete_parameters() -> anyhow::Result<()> {
     let mut service: HKEY = std::ptr::null_mut();
     // SAFETY: a valid root key and a NUL-terminated name; `service` is a valid out pointer.
@@ -178,7 +179,7 @@ pub(crate) fn delete_parameters() -> anyhow::Result<()> {
             &mut service,
         )
     };
-    if opened == ERROR_FILE_NOT_FOUND {
+    if opened == ERROR_FILE_NOT_FOUND || opened == ERROR_KEY_DELETED {
         return Ok(());
     }
     anyhow::ensure!(
@@ -189,7 +190,10 @@ pub(crate) fn delete_parameters() -> anyhow::Result<()> {
     // SAFETY: `service` is open with the right to delete; the sub key name is NUL-terminated.
     let code = unsafe { RegDeleteTreeW(service.0, wide("Parameters").as_ptr()) };
     anyhow::ensure!(
-        code == ERROR_SUCCESS || code == ERROR_FILE_NOT_FOUND,
+        matches!(
+            code,
+            ERROR_SUCCESS | ERROR_FILE_NOT_FOUND | ERROR_KEY_DELETED
+        ),
         "cannot delete the settings of the service (code {code})"
     );
     Ok(())
