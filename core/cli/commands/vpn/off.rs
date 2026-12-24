@@ -33,15 +33,68 @@ fn in_file(route: Route) -> anyhow::Result<()> {
     release_after(installed(), ask_release)
 }
 
-/// Asks `release` when the service is installed; its refusal is the failure of the command.
+/// What the service did with `release`.
+#[cfg_attr(
+    not(all(
+        feature = "tunnel",
+        any(windows, target_os = "macos", target_os = "linux")
+    )),
+    allow(dead_code)
+)]
+pub(super) enum Release {
+    /// The protection is lifted.
+    Done,
+    /// A program that runs started the VPN, and only that program may stop it.
+    Stranger,
+    /// The service is not reachable, or it could not lift the protection.
+    Failed(anyhow::Error),
+}
+
+/// The same line as `tunnel-service release` prints.
+const RELEASED: &str = "The VPN apps can go online again.";
+
+const STRANGER: &str =
+    "Another program started the VPN, so the VPN stays on. Only that program can turn it off.";
+
+/// Asks `release` when the service is installed and says what it did; a service that did not lift the
+/// protection is the failure of the command.
 pub(super) fn release_after(
     installed: bool,
-    release: impl FnOnce() -> anyhow::Result<()>,
+    release: impl FnOnce() -> Release,
 ) -> anyhow::Result<()> {
     if !installed {
         return Ok(());
     }
-    release().map_err(|e| anyhow::anyhow!("The VPN service did not let go of the network: {e}"))
+    eprintln!("{}", said(release())?);
+    Ok(())
+}
+
+/// The line to print for the answer of the service, or the error with the way to lift the protection.
+pub(super) fn said(release: Release) -> anyhow::Result<&'static str> {
+    match release {
+        Release::Done => Ok(RELEASED),
+        Release::Stranger => Ok(STRANGER),
+        Release::Failed(e) => anyhow::bail!(
+            "The VPN service did not let go of the network: {e}. Make sure that the VPN service runs. Then run \"meshtown tunnel-service release\"."
+        ),
+    }
+}
+
+/// `Stranger` for the refusal of a tunnel that another program owns, else `Failed`.
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
+pub(super) fn release_of(answer: anyhow::Result<()>) -> Release {
+    let Err(e) = answer else {
+        return Release::Done;
+    };
+    if e.to_string()
+        .contains(crate::tunnel::service::proto::NOT_OWNER)
+    {
+        return Release::Stranger;
+    }
+    Release::Failed(e)
 }
 
 #[cfg(all(
@@ -65,9 +118,9 @@ fn installed() -> bool {
     feature = "tunnel",
     any(windows, target_os = "macos", target_os = "linux")
 ))]
-fn ask_release() -> anyhow::Result<()> {
+fn ask_release() -> Release {
     use crate::tunnel::{client::Cmd, elevate::service_ask};
-    std::thread::scope(|scope| {
+    release_of(std::thread::scope(|scope| {
         let work = scope.spawn(|| {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -76,15 +129,15 @@ fn ask_release() -> anyhow::Result<()> {
         });
         work.join()
             .unwrap_or_else(|_| Err(anyhow::anyhow!("the request to the service stopped")))
-    })
+    }))
 }
 
 #[cfg(not(all(
     feature = "tunnel",
     any(windows, target_os = "macos", target_os = "linux")
 )))]
-fn ask_release() -> anyhow::Result<()> {
-    Ok(())
+fn ask_release() -> Release {
+    Release::Done
 }
 
 #[cfg(test)]
