@@ -8,6 +8,7 @@
 //! - `install_sys` — system side of `install` and of the user list on Windows
 //! - `pipe_sys` — the Windows pipe: instances, client pid, accept loop
 //! - `registry` — service values in the Windows registry: user list and others
+//! - `uninstall_sys` — system side of `uninstall` on Windows
 //! - `scm` — `tunnel-service run` on Windows: service manager dispatcher and signals
 
 mod fence_cond;
@@ -17,3 +18,4 @@ pub(super) mod install_sys;
 mod pipe_sys;
 pub(super) mod registry;
 pub(super) mod scm;
+pub(super) mod uninstall_sys;

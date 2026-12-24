@@ -1,5 +1,5 @@
 //! Arguments of `tunnel-service`: `run` is the line the service manager starts, `install` sets the service up
-//! for one user, `release` lifts the hold on the VPN apps, `uninstall` (macOS and Linux) takes the service away.
+//! for one user, `release` lifts the hold on the VPN apps, `uninstall` takes the service away.
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 use super::policy::is_sid;
@@ -24,7 +24,6 @@ pub(crate) enum ServiceCommand {
     /// Lift the hold that keeps the VPN apps offline while Mesh Town is stopped.
     Release,
     /// Stop the service and remove it with its data.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
     Uninstall,
 }
 

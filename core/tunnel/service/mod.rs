@@ -16,6 +16,7 @@
 //! - `real/` — the service's own `Runner`, one module per platform
 //! - `scan` — finds running programs the protection has not met yet
 //! - `session` — the one tunnel of the machine and its owner (`session_runner.rs`: the `Runner` trait and its types)
+//! - `uninstall` — `tunnel-service uninstall` as decisions over an environment
 //! - `unix/` — part shared by macOS and Linux: socket loop, installer, hold tunnel
 //! - `windows/` — the tunnel service on Windows: service manager, named pipe, filters, registry
 
@@ -37,6 +38,7 @@ pub(crate) mod proto;
 pub(crate) mod real;
 pub(crate) mod scan;
 pub(crate) mod session;
+pub(crate) mod uninstall;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(in crate::tunnel) mod unix;
 #[cfg(windows)]

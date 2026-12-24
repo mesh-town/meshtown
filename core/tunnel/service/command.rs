@@ -1,5 +1,6 @@
 //! The entry of the `tunnel-service` subcommand: `run` for the service manager, `install` for the window that
-//! asks for administrator rights, `release` for the user who wants the VPN apps back online. Windows, macOS and Linux.
+//! asks for administrator rights, `release` for the user who wants the VPN apps back online, `uninstall` on Windows
+//! for the administrator who removes the service. Windows, macOS and Linux.
 
 use super::args::ServiceCommand;
 
@@ -32,6 +33,7 @@ pub(crate) async fn run_command(command: ServiceCommand) -> anyhow::Result<()> {
         ServiceCommand::Run => super::windows::scm::run().await,
         ServiceCommand::Install { user } => install(user).await,
         ServiceCommand::Release => release().await,
+        ServiceCommand::Uninstall => uninstall().await,
     }
 }
 
@@ -49,6 +51,17 @@ async fn install(user: String) -> anyhow::Result<()> {
     let done = crate::node::output::spawn_blocking(move || {
         let mut sys = super::windows::install_sys::Sys::new()?;
         super::install::install(&mut sys, &user)
+    });
+    done.await?
+}
+
+/// Removes the service; the calls of the service manager block, so they run off the runtime threads.
+#[cfg(windows)]
+async fn uninstall() -> anyhow::Result<()> {
+    let done = crate::node::output::spawn_blocking(move || {
+        let mut sys = super::windows::uninstall_sys::Sys::new()?;
+        println!("{}", super::uninstall::uninstall(&mut sys)?);
+        Ok(())
     });
     done.await?
 }

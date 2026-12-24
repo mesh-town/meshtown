@@ -6,14 +6,17 @@
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 
-use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_KEY_DELETED, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
-    HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WRITE, REG_MULTI_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW,
+    RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WRITE, REG_MULTI_SZ,
     REG_OPTION_NON_VOLATILE,
 };
 
+const SERVICE_KEY: &str = r"SYSTEM\CurrentControlSet\Services\MeshTownTunnel";
 const PARAMETERS: &str = r"SYSTEM\CurrentControlSet\Services\MeshTownTunnel\Parameters";
+/// The standard right to delete a key (`DELETE`).
+const DELETE_RIGHT: u32 = 0x0001_0000;
 const USERS: &str = "Users";
 
 fn wide(text: &str) -> Vec<u16> {
@@ -158,6 +161,40 @@ pub(crate) fn delete_value(value: &str) -> anyhow::Result<()> {
     anyhow::ensure!(
         code == ERROR_SUCCESS || code == ERROR_FILE_NOT_FOUND,
         "cannot delete the value {value} of the service (code {code})"
+    );
+    Ok(())
+}
+
+/// Deletes the whole `Parameters` key with its values. A key that is not there, or that the system already
+/// deletes with the service, is as good as deleted.
+pub(crate) fn delete_parameters() -> anyhow::Result<()> {
+    let mut service: HKEY = std::ptr::null_mut();
+    // SAFETY: a valid root key and a NUL-terminated name; `service` is a valid out pointer.
+    let opened = unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            wide(SERVICE_KEY).as_ptr(),
+            0,
+            KEY_READ | KEY_WRITE | DELETE_RIGHT,
+            &mut service,
+        )
+    };
+    if opened == ERROR_FILE_NOT_FOUND || opened == ERROR_KEY_DELETED {
+        return Ok(());
+    }
+    anyhow::ensure!(
+        opened == ERROR_SUCCESS,
+        "cannot open the key of the service (code {opened})"
+    );
+    let service = Key(service);
+    // SAFETY: `service` is open with the right to delete; the sub key name is NUL-terminated.
+    let code = unsafe { RegDeleteTreeW(service.0, wide("Parameters").as_ptr()) };
+    anyhow::ensure!(
+        matches!(
+            code,
+            ERROR_SUCCESS | ERROR_FILE_NOT_FOUND | ERROR_KEY_DELETED
+        ),
+        "cannot delete the settings of the service (code {code})"
     );
     Ok(())
 }
