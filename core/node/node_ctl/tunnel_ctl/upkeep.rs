@@ -16,6 +16,9 @@ const MISS_LIMIT: u32 = 3;
 const UNREADABLE_LIMIT: u32 = 3;
 
 pub(super) const STOPPED: &str = "the system service stopped answering";
+/// The reason when the checks stopped because the service was removed (or never was there): no protection is left.
+pub(super) const NOT_INSTALLED: &str =
+    "the system service is not installed. To install it, turn the virtual network off, then on.";
 
 /// What one look at the helper found.
 enum Look {
@@ -129,7 +132,16 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         };
         tracing::warn!("the tunnel service missed a check ({misses} of {MISS_LIMIT}): {why}");
         if missed {
-            self.fail(STOPPED.into()).await;
+            let why = self.lost_reason().await;
+            self.fail(why.into()).await;
+        }
+    }
+
+    /// Why the checks stopped: a service that is gone from the machine keeps no protection, so it says so.
+    async fn lost_reason(&self) -> &'static str {
+        match self.link.installed().await {
+            true => STOPPED,
+            false => NOT_INSTALLED,
         }
     }
 
