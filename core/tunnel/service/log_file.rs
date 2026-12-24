@@ -1,8 +1,6 @@
 //! The log of the service: its stderr goes to a file in the data directory that is kept under a size cap.
 
 use std::fs::{self, File, OpenOptions};
-use std::os::unix::fs::OpenOptionsExt;
-use std::os::unix::io::AsRawFd;
 use std::path::Path;
 use std::time::Duration;
 
@@ -49,11 +47,31 @@ pub(super) fn open_log(dir: &Path, cap: u64) -> std::io::Result<File> {
     OpenOptions::new()
         .append(true)
         .create(true)
-        .mode(0o600)
+        .private()
         .open(path)
 }
 
+/// Makes a new file readable by its owner only, where the system has such a mode.
+trait Private {
+    fn private(&mut self) -> &mut Self;
+}
+
+impl Private for OpenOptions {
+    #[cfg(unix)]
+    fn private(&mut self) -> &mut Self {
+        std::os::unix::fs::OpenOptionsExt::mode(self, 0o600)
+    }
+
+    /// The folder of the log is in the profile of the system account: only it and the administrators get in.
+    #[cfg(windows)]
+    fn private(&mut self) -> &mut Self {
+        self
+    }
+}
+
+#[cfg(unix)]
 fn redirect(file: &File) -> std::io::Result<()> {
+    use std::os::unix::io::AsRawFd;
     for target in [1, 2] {
         // SAFETY: both descriptors are valid for the whole call; `dup2` only makes `target` another name for the file.
         if unsafe { libc::dup2(file.as_raw_fd(), target) } < 0 {
@@ -63,6 +81,22 @@ fn redirect(file: &File) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Windows does not copy the handle, so the file stays open for good. When the log is moved aside, the old
+/// file stays open too, until the process ends.
+#[cfg(windows)]
+fn redirect(file: &File) -> std::io::Result<()> {
+    use std::os::windows::io::IntoRawHandle;
+    use windows_sys::Win32::System::Console::{SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
+    let handle = file.try_clone()?.into_raw_handle();
+    for target in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: the handle is valid and is never closed, so the standard handles stay valid.
+        if unsafe { SetStdHandle(target, handle.cast()) } == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
-#[path = "serve_log_tests.rs"]
+#[path = "log_file_tests.rs"]
 mod tests;

@@ -8,6 +8,7 @@
 //! - `fence` — rules of the protection as plain data; a permit outweighs a block
 //! - `hold` — the protection record: the program list and the running paths found
 //! - `install` — `tunnel-service install` as decisions over an environment
+//! - `log_file` — the log file of the service: its stderr, kept under a size cap
 //! - `linux/` — the tunnel service on Linux: a systemd unit
 //! - `mac/` — the tunnel service on macOS: a LaunchDaemon
 //! - `pipe` — one pipe connection: one request line in, one answer line out
@@ -30,6 +31,8 @@ pub(crate) mod hold;
 pub(crate) mod install;
 #[cfg(any(target_os = "linux", test))]
 pub(in crate::tunnel) mod linux;
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+pub(super) mod log_file;
 #[cfg(target_os = "macos")]
 pub(in crate::tunnel) mod mac;
 pub(crate) mod pipe;

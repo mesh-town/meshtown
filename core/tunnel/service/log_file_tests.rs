@@ -1,4 +1,5 @@
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
@@ -36,6 +37,7 @@ fn log_over_cap_moves_to_dot_one() {
 }
 
 #[test]
+#[cfg(unix)]
 fn new_log_is_private() {
     let dir = dir("mode");
     open_log(&dir, 100).unwrap();
