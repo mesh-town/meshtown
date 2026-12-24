@@ -14,13 +14,16 @@ use windows_service::service::{
     ServiceType,
 };
 use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
+use windows_sys::core::GUID;
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSidToSidW;
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::Services::{
     ControlService, SERVICE_CONTROL_PARAMCHANGE, SERVICE_STATUS,
 };
-use windows_sys::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath};
+use windows_sys::Win32::UI::Shell::{
+    FOLDERID_LocalAppData, FOLDERID_ProgramFiles, SHGetKnownFolderPath,
+};
 
 use super::registry::{read_users, write_users};
 use crate::tunnel::service::install::{Env, Svc};
@@ -51,10 +54,18 @@ pub(crate) fn sid_is_valid(sid: &str) -> bool {
 
 /// The Program Files folder of the machine, from the system and not from the environment of the user.
 pub(crate) fn program_files() -> anyhow::Result<String> {
+    known_folder(&FOLDERID_ProgramFiles)
+}
+
+/// The local data folder of the account the process runs as (for the service, the system account).
+pub(crate) fn local_app_data() -> anyhow::Result<String> {
+    known_folder(&FOLDERID_LocalAppData)
+}
+
+fn known_folder(id: &GUID) -> anyhow::Result<String> {
     let mut path: *mut u16 = std::ptr::null_mut();
     // SAFETY: a known folder id, no flags, no token (the folder of the machine); `path` is a valid out pointer.
-    let hr =
-        unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramFiles, 0, std::ptr::null_mut(), &mut path) };
+    let hr = unsafe { SHGetKnownFolderPath(id, 0, std::ptr::null_mut(), &mut path) };
     anyhow::ensure!(
         hr >= 0 && !path.is_null(),
         "SHGetKnownFolderPath failed ({hr:#x})"

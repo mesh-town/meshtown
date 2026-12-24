@@ -194,7 +194,12 @@ impl<R: Runner> SessionsShared<R> {
         let Some(active) = &inner.active else {
             return Ok(None);
         };
-        if active.pid != pid || !active.owner.alive() {
+        let alive = active.owner.alive();
+        if active.pid != pid || !alive {
+            tracing::warn!(
+                "refused: process {pid} is not the owner {} of the tunnel (owner alive: {alive})",
+                active.pid
+            );
             return Err(proto::error_line(NOT_OWNER));
         }
         Ok(Some((active.stop.clone(), active.done.clone())))
@@ -276,6 +281,10 @@ impl<R: Runner> SessionsShared<R> {
     }
 
     fn finish(&self, result: anyhow::Result<()>) {
+        match &result {
+            Ok(()) => tracing::info!("the tunnel run ended"),
+            Err(why) => tracing::warn!("the tunnel run ended with an error: {why:#}"),
+        }
         let mut inner = self.lock();
         inner.active = None;
         inner.iface.clear();
