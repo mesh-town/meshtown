@@ -10,12 +10,9 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 
 use super::registry::delete_parameters;
 use crate::tunnel::service::proto::SERVICE;
-use crate::tunnel::service::uninstall::{Found, UninstallEnv};
+use crate::tunnel::service::uninstall::{found_for_code, Found, UninstallEnv};
 
 const WAIT: Duration = Duration::from_secs(15);
-const ERROR_ACCESS_DENIED: i32 = 5;
-const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
-const ERROR_SERVICE_MARKED_FOR_DELETE: i32 = 1072;
 
 /// The real environment of `uninstall`.
 pub(crate) struct Sys {
@@ -27,12 +24,7 @@ fn found_for(e: &windows_service::Error) -> Option<Found> {
     let windows_service::Error::Winapi(io) = e else {
         return None;
     };
-    match io.raw_os_error() {
-        Some(ERROR_SERVICE_DOES_NOT_EXIST) => Some(Found::Absent),
-        Some(ERROR_ACCESS_DENIED) => Some(Found::NoRights),
-        Some(ERROR_SERVICE_MARKED_FOR_DELETE) => Some(Found::Marked),
-        _ => None,
-    }
+    io.raw_os_error().and_then(found_for_code)
 }
 
 impl Sys {

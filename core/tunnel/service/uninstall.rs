@@ -26,6 +26,20 @@ pub(crate) enum Found {
     Running,
 }
 
+const ERROR_ACCESS_DENIED: i32 = 5;
+const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
+const ERROR_SERVICE_MARKED_FOR_DELETE: i32 = 1072;
+
+/// What a failed call of the service manager, by its Windows error code, says about the service.
+pub(crate) fn found_for_code(code: i32) -> Option<Found> {
+    match code {
+        ERROR_SERVICE_DOES_NOT_EXIST => Some(Found::Absent),
+        ERROR_ACCESS_DENIED => Some(Found::NoRights),
+        ERROR_SERVICE_MARKED_FOR_DELETE => Some(Found::Marked),
+        _ => None,
+    }
+}
+
 /// The world `uninstall` works in.
 pub(crate) trait UninstallEnv {
     fn state(&mut self) -> anyhow::Result<Found>;

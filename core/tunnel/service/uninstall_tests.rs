@@ -1,12 +1,14 @@
-use super::{uninstall, Found, UninstallEnv, NOT_INSTALLED, REMOVED};
+use super::{found_for_code, uninstall, Found, UninstallEnv, NOT_INSTALLED, REMOVED};
 use crate::cli::exit::exit_code;
 
 /// An environment that records what was called.
 struct Fake {
     found: Found,
     calls: Vec<&'static str>,
+    stop_ok: bool,
     wait_ok: bool,
     delete_ok: bool,
+    params_ok: bool,
 }
 
 impl Fake {
@@ -14,8 +16,10 @@ impl Fake {
         Self {
             found,
             calls: Vec::new(),
+            stop_ok: true,
             wait_ok: true,
             delete_ok: true,
+            params_ok: true,
         }
     }
 }
@@ -27,6 +31,7 @@ impl UninstallEnv for Fake {
     }
     fn stop(&mut self) -> anyhow::Result<()> {
         self.calls.push("stop");
+        anyhow::ensure!(self.stop_ok, "no answer");
         Ok(())
     }
     fn wait_stopped(&mut self) -> anyhow::Result<()> {
@@ -41,6 +46,7 @@ impl UninstallEnv for Fake {
     }
     fn delete_parameters(&mut self) -> anyhow::Result<()> {
         self.calls.push("delete_parameters");
+        anyhow::ensure!(self.params_ok, "key refused");
         Ok(())
     }
 }
@@ -104,4 +110,39 @@ fn uninstall_delete_failure_keeps_parameters() {
     env.delete_ok = false;
     assert!(uninstall(&mut env).is_err());
     assert_eq!(env.calls, ["state", "delete"]);
+}
+
+#[test]
+fn uninstall_stop_failure_keeps_service() {
+    let mut env = Fake::new(Found::Running);
+    env.stop_ok = false;
+    let err = uninstall(&mut env).unwrap_err();
+    assert_eq!(env.calls, ["state", "stop"]);
+    assert!(format!("{err:#}").contains("cannot stop the service"));
+}
+
+#[test]
+fn uninstall_running_delete_failure_keeps_parameters() {
+    let mut env = Fake::new(Found::Running);
+    env.delete_ok = false;
+    assert!(uninstall(&mut env).is_err());
+    assert_eq!(env.calls, ["state", "stop", "wait_stopped", "delete"]);
+}
+
+#[test]
+fn uninstall_parameters_failure_is_an_error() {
+    let mut env = Fake::new(Found::Marked);
+    env.params_ok = false;
+    let err = uninstall(&mut env).unwrap_err();
+    assert_eq!(env.calls, ["state", "delete_parameters"]);
+    assert!(format!("{err:#}").contains("key refused"));
+}
+
+#[test]
+fn found_for_codes() {
+    assert_eq!(found_for_code(5), Some(Found::NoRights));
+    assert_eq!(found_for_code(1060), Some(Found::Absent));
+    assert_eq!(found_for_code(1072), Some(Found::Marked));
+    assert_eq!(found_for_code(1062), None);
+    assert_eq!(found_for_code(0), None);
 }
