@@ -44,18 +44,27 @@ pub(super) fn release_after(
     release().map_err(|e| anyhow::anyhow!("The VPN service did not let go of the network: {e}"))
 }
 
-#[cfg(all(feature = "tunnel", any(target_os = "macos", target_os = "linux")))]
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
 fn installed() -> bool {
     crate::tunnel::elevate::service_installed()
 }
 
-#[cfg(not(all(feature = "tunnel", any(target_os = "macos", target_os = "linux"))))]
+#[cfg(not(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+)))]
 fn installed() -> bool {
     false
 }
 
 /// Asks the service for `release` on a thread and runtime of its own: the command runs inside a runtime.
-#[cfg(all(feature = "tunnel", any(target_os = "macos", target_os = "linux")))]
+#[cfg(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+))]
 fn ask_release() -> anyhow::Result<()> {
     use crate::tunnel::{client::Cmd, elevate::service_ask};
     std::thread::scope(|scope| {
@@ -70,7 +79,10 @@ fn ask_release() -> anyhow::Result<()> {
     })
 }
 
-#[cfg(not(all(feature = "tunnel", any(target_os = "macos", target_os = "linux"))))]
+#[cfg(not(all(
+    feature = "tunnel",
+    any(windows, target_os = "macos", target_os = "linux")
+)))]
 fn ask_release() -> anyhow::Result<()> {
     Ok(())
 }
