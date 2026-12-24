@@ -11,6 +11,7 @@ use super::links::{HelperLink, NoFile, Rebind, Route, SavedWish, Session};
 use super::notes::{joined_note, OFFLINE_NOTE};
 use super::orphan::Orphan;
 use super::status::TunnelStatus;
+use super::upkeep::NOT_INSTALLED;
 use super::wishes::TunnelCtlShared;
 use crate::tunnel::elevate::{Elevate, ElevateError, LateRefusal};
 use crate::tunnel::HelperArgs;
@@ -191,11 +192,13 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
     }
 
     /// A strict tunnel that failed after the service took its start leaves the apps offline: the status says so.
+    /// A service that is not installed keeps no protection, so its reason gets no note.
     fn with_offline_note(&self, why: &str) -> String {
         match self.strict()
             && self.wished()
             && self.session().is_some()
             && !why.ends_with(OFFLINE_NOTE)
+            && !why.starts_with(NOT_INSTALLED)
         {
             true => joined_note(why, OFFLINE_NOTE),
             false => why.to_string(),
