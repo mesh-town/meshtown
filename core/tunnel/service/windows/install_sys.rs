@@ -49,7 +49,8 @@ pub(crate) fn sid_is_valid(sid: &str) -> bool {
     ok != 0
 }
 
-fn program_files() -> anyhow::Result<String> {
+/// The Program Files folder of the machine, from the system and not from the environment of the user.
+pub(crate) fn program_files() -> anyhow::Result<String> {
     let mut path: *mut u16 = std::ptr::null_mut();
     // SAFETY: a known folder id, no flags, no token (the folder of the machine); `path` is a valid out pointer.
     let hr =

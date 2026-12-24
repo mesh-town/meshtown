@@ -4,8 +4,9 @@ use super::command::ElevateError;
 use std::time::Duration;
 
 use super::service::{
-    answer_result, next_step, open_patiently, refusal, request_for, start_with, Machine, PipeOpen,
-    ServiceStart, ServiceState, Step, BUSY_PAUSE, BUSY_TRIES, WAIT_STEP,
+    answer_result, install_check, next_step, open_patiently, refusal, request_for, start_with,
+    Machine, PipeOpen, ServiceStart, ServiceState, Step, BUSY_PAUSE, BUSY_TRIES,
+    OUTSIDE_PROGRAM_FILES, WAIT_STEP,
 };
 use super::system::Elevate;
 use crate::tunnel::args::{HelperArgs, RunSpec};
@@ -198,6 +199,32 @@ fn refused_install_ends_the_start() {
         Err(ElevateError::Refused)
     ));
     assert_eq!((m.installs, m.looks), (1, 1));
+}
+
+const PROGRAM_FILES: &str = r"C:\Program Files";
+const DOWNLOADS_EXE: &str = r"D:\Downloads\meshtown-0.3.706\meshtown.exe";
+
+#[test]
+fn install_check_lets_in_a_program_in_program_files() {
+    let exe = r"C:\Program Files\Mesh Town\meshtown.exe";
+    assert!(install_check(exe, PROGRAM_FILES).is_ok());
+}
+
+#[test]
+fn install_check_refuses_a_program_outside_program_files() {
+    for exe in [DOWNLOADS_EXE, r"C:\Program Files Evil\meshtown.exe"] {
+        let text = os_text(install_check(exe, PROGRAM_FILES));
+        assert_eq!(text, OUTSIDE_PROGRAM_FILES, "{exe}");
+    }
+}
+
+#[test]
+fn program_outside_program_files_ends_the_start_at_once() {
+    let mut m = Fake::new(|_, _| (PipeOpen::Missing, ServiceState::Absent));
+    m.install = || install_check(DOWNLOADS_EXE, PROGRAM_FILES);
+    let result = start_with(&mut m, "start {}");
+    assert_eq!(os_text(result), OUTSIDE_PROGRAM_FILES);
+    assert_eq!((m.installs, m.looks, m.clock), (1, 1, Duration::ZERO));
 }
 
 #[test]

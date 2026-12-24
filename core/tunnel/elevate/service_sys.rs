@@ -23,11 +23,12 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken}
 
 use super::command::ElevateError;
 use super::service::{
-    answer_result, next_step, open_patiently, os, refusal, Machine, PipeOpen, ServiceState, Step,
-    NOT_SERVICE, WAIT_STEP,
+    answer_result, install_check, next_step, open_patiently, os, refusal, Machine, PipeOpen,
+    ServiceState, Step, NOT_SERVICE, WAIT_STEP,
 };
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::policy::USER_PIPE_ACCESS;
+use crate::tunnel::service::program_files;
 use crate::tunnel::service::proto::{MAX_REQUEST, PIPE, SERVICE};
 
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
@@ -241,12 +242,22 @@ impl Machine for Sys {
     }
 }
 
-/// The UAC window that installs the service for the user of this process.
+/// The UAC window that installs the service for the user of this process. A program outside Program Files gets
+/// no window: the service would refuse it.
 fn install() -> Result<(), ElevateError> {
     let sid = own_sid().map_err(ElevateError::Os)?;
     let exe = std::env::current_exe().map_err(ElevateError::Os)?;
+    from_program_files(&exe)?;
     let argv = ["tunnel-service", "install", "--user", sid.as_str()].map(str::to_string);
     super::windows::spawn(&exe, &argv)
+}
+
+/// When the system does not tell where Program Files is, the elevated install has the last word.
+fn from_program_files(exe: &std::path::Path) -> Result<(), ElevateError> {
+    let Ok(folder) = program_files() else {
+        return Ok(());
+    };
+    install_check(&exe.to_string_lossy(), &folder)
 }
 
 #[cfg(test)]
