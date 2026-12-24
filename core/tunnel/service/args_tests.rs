@@ -51,5 +51,10 @@ fn install_user_is_uid_on_unix() {
     assert_eq!(parse(&["install", "--user", "501"]).unwrap(), want);
     assert!(parse(&["install", "--user", "abc"]).is_err());
     assert!(parse(&["install", "--user", "S-1-5-21-1-2-3"]).is_err());
+}
+
+#[test]
+fn uninstall_parses() {
     assert_eq!(parse(&["uninstall"]).unwrap(), ServiceCommand::Uninstall);
+    assert!(parse(&["uninstall", "now"]).is_err());
 }

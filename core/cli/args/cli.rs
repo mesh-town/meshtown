@@ -156,8 +156,8 @@ pub(crate) enum CliCommand {
     },
     /// The system-wide tunnel's service: `run` is what the service manager starts, `install` sets it up
     #[cfg(feature = "tunnel")]
-    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <SID>)"))]
-    #[cfg_attr(any(target_os = "macos", target_os = "linux"), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <UID> | uninstall)"))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <SID> | release | uninstall)"))]
+    #[cfg_attr(any(target_os = "macos", target_os = "linux"), command(hide = true, help_template = HELP, next_help_heading = "Options", override_usage = "meshtown tunnel-service (run | install --user <UID> | release | uninstall)"))]
     TunnelService(crate::tunnel::service::args::ServiceArgs),
 }
 
