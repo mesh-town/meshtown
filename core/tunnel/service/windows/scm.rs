@@ -18,8 +18,10 @@ use windows_service::service_control_handler::{
 };
 use windows_service::service_dispatcher;
 
+use super::install_sys::local_app_data;
 use super::pipe_sys::{accept_loop, Pipe, Reload};
 use super::registry::read_users;
+use crate::tunnel::service::log_file;
 use crate::tunnel::service::policy::pipe_sddl;
 use crate::tunnel::service::proto::SERVICE;
 use crate::tunnel::service::real::SystemRunner;
@@ -39,10 +41,22 @@ windows_service::define_windows_service!(ffi_service_main, service_main);
 /// Gives the process to the service manager until the service is stopped.
 pub(crate) async fn run() -> anyhow::Result<()> {
     let _ = RUNTIME.set(tokio::runtime::Handle::current());
+    keep_log();
     crate::node::output::spawn_blocking(|| service_dispatcher::start(SERVICE, ffi_service_main))
         .await
         .context("the service thread failed")?
         .context("this command is started by the service manager, not by hand")
+}
+
+/// Sends the output of the service to a file in its own profile; without the folder the service runs without a file.
+fn keep_log() {
+    let dir = local_app_data()
+        .map(|base| std::path::Path::new(&base).join("MeshTown"))
+        .and_then(|dir| Ok(std::fs::create_dir_all(&dir).map(|()| dir)?));
+    match dir {
+        Ok(dir) => log_file::keep(&dir),
+        Err(e) => tracing::warn!("no folder for the log of the service: {e:#}"),
+    }
 }
 
 fn service_main(_arguments: Vec<OsString>) {

@@ -1,8 +1,5 @@
 //! The service loop on macOS and Linux: the socket, who is let in, the connections, the signals.
 
-#[path = "serve_log.rs"]
-mod log;
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,7 +32,7 @@ type Peer = fn(&UnixStream) -> Option<(u32, u32)>;
 /// put the wall up fails, it is tried again in the background (`rearm`). When `bind` fails after the wall is up,
 /// the service exits and launchd starts it again: the wall stays closed for all programs. This is by design.
 pub(crate) async fn run() -> anyhow::Result<()> {
-    log::keep(Path::new(DATA));
+    crate::tunnel::service::log_file::keep(Path::new(DATA));
     let sessions = Arc::new(Sessions::new(SystemRunner));
     let listener = start_up(Arc::new(Real {
         sessions: sessions.clone(),

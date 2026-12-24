@@ -222,6 +222,58 @@ async fn owner_death_and_stop_tear_down() {
     until_state(&s, "off").await;
 }
 
+/// Collects what `tracing` writes on this thread until the guard is dropped.
+#[derive(Clone, Default)]
+struct Written(Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for Written {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Written {
+    fn text(&self) -> String {
+        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+    }
+}
+
+fn capture() -> (Written, tracing::subscriber::DefaultGuard) {
+    let out = Written::default();
+    let to = out.clone();
+    let log = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(move || to.clone())
+        .finish();
+    (out, tracing::subscriber::set_default(log))
+}
+
+#[tokio::test]
+async fn failed_run_is_logged_with_its_reason() {
+    let (log, _guard) = capture();
+    let (s, fake) = sessions(&[10]);
+    *fake.fail.lock().unwrap() = Some("boom");
+    s.handle(10, START).await;
+    until_state(&s, "failed").await;
+    assert!(log
+        .text()
+        .contains("the tunnel run ended with an error: boom"));
+}
+
+#[tokio::test]
+async fn refused_reload_logs_the_owner() {
+    let (log, _guard) = capture();
+    let (s, _fake) = sessions(&[1111, 2222]);
+    s.handle(1111, START).await;
+    assert_eq!(field(&s.handle(2222, "reload").await, "error"), NOT_OWNER);
+    let text = log.text();
+    assert!(text.contains("1111") && text.contains("2222"), "{text}");
+}
+
 #[tokio::test]
 async fn failed_run_reports_reason() {
     let (s, fake) = sessions(&[10]);
