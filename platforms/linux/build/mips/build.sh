@@ -72,11 +72,15 @@ export CARGO_TARGET_DIR="$TARGET_DIR"
 SHIM="$TC_DIR/$CROSS-shim"
 mkdir -p "$SHIM"
 cp "$("$BIN/$CROSS-gcc" -print-file-name=libgcc_eh.a)" "$SHIM/libunwind.a"
-export RUSTFLAGS="-C target-feature=+crt-static -C link-self-contained=no -L native=$SHIM ${RUSTFLAGS:-}"
+# Size flags that keep every feature and the panic message: no unwind tables (release aborts on panic and is
+# stripped, so they give no backtrace), absolute jumps instead of PIC calls through the GOT.
+SIZE_FLAGS="-C force-unwind-tables=no -C relocation-model=static"
+export RUSTFLAGS="-C target-feature=+crt-static -C link-self-contained=no -L native=$SHIM $SIZE_FLAGS ${RUSTFLAGS:-}"
 # sccache would look for the compiler by name in PATH; the toolchain is addressed by full path.
 unset RUSTC_WRAPPER CARGO_BUILD_RUSTC_WRAPPER
 
-cargo "+$NIGHTLY" build -Zbuild-std=std,panic_abort --release ${CARGO_LOCKED_FLAG} --target "$TARGET" \
+# optimize_for_size: std picks the smaller form of its own code (for example, formatting and sorting).
+cargo "+$NIGHTLY" build -Zbuild-std=std,panic_abort -Zbuild-std-features=optimize_for_size --release ${CARGO_LOCKED_FLAG} --target "$TARGET" \
   --no-default-features --features net-hyper
 
 OUT="$TARGET_DIR/$TARGET/release/meshtown"
