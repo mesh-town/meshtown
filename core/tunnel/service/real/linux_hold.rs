@@ -30,6 +30,11 @@ pub(in crate::tunnel::service::real) mod wall {
         Ok(())
     }
 
+    /// The service stops: the wall is shut from the record before the tunnel goes down, without a hold tunnel.
+    pub(crate) fn shut(hold: &Hold) -> anyhow::Result<()> {
+        super::nft::close(hold)
+    }
+
     pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
         super::open()?;
         erase()

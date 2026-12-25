@@ -1,6 +1,7 @@
 use super::dns::{
     entry_acceptable, parse_servers, parse_services, points_at, points_at_tunnel, put_back_over,
-    put_copy_at, put_then_restart, resolved_owns, restart_due, OLD_GATEWAY, TUN_GATEWAY,
+    put_copy_at, put_then_restart, resolved_owns, restart_due, umount_args, OLD_GATEWAY,
+    TUN_GATEWAY,
 };
 use super::state::ServiceDns;
 use std::cell::RefCell;
@@ -161,4 +162,9 @@ fn static_file_is_not_owned() {
     assert!(!resolved_owns(Path::new("/etc/resolv.conf")));
     assert!(!resolved_owns(Path::new("/usr/lib/systemd/resolv.conf")));
     assert!(!resolved_owns(Path::new("/run/systemd/resolved.conf")));
+}
+
+#[test]
+fn umount_is_lazy() {
+    assert_eq!(umount_args("/etc/resolv.conf"), ["-l", "/etc/resolv.conf"]);
 }

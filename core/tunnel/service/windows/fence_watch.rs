@@ -170,6 +170,11 @@ pub(in crate::tunnel::service) fn follow(hold: &Hold, record: Record) -> anyhow:
     arm(hold, record)
 }
 
+/// Nothing to do: the filters stand for the whole run of the tunnel.
+pub(in crate::tunnel::service) fn shut(_hold: &Hold) -> anyhow::Result<()> {
+    Ok(())
+}
+
 /// A chosen program met the tunnel: the scanner fences its path now, if the protection stands.
 /// `true` when the scanner got the path. The state lock is not taken here: `lift` holds `ARMED` and then the state.
 pub(in crate::tunnel::service) fn meet(path: &str) -> bool {

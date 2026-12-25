@@ -94,6 +94,7 @@ async fn serve(routes_up: bool) -> Vec<&'static str> {
             note(&a, "routes");
             routes_up
         },
+        &CancellationToken::new(),
         move || note(&b, "wall"),
         move || note(&c, "ready"),
     )
@@ -120,10 +121,136 @@ async fn tunnel_end_before_routes_keeps_wall() {
     let result = serve_with(
         async { Err(anyhow::anyhow!("tunnel ended")) },
         std::future::pending::<bool>(),
+        &CancellationToken::new(),
         move || note(&a, "wall"),
         move || note(&b, "ready"),
     )
     .await;
     assert!(result.unwrap_err().to_string().contains("tunnel ended"));
     assert!(log.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stopped_start_keeps_wall() {
+    let log = Log::default();
+    let (a, b) = (log.clone(), log.clone());
+    let stop = CancellationToken::new();
+    stop.cancel();
+    serve_with(
+        tunnel_after_ready(log.clone()),
+        async { true },
+        &stop,
+        move || note(&a, "wall"),
+        move || note(&b, "ready"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(*log.lock().unwrap(), ["ready"]);
+}
+
+/// A tunnel that waits for its own token, then notes that it is down.
+async fn tunnel_down_on_token(own: CancellationToken, log: Log) -> anyhow::Result<()> {
+    own.cancelled().await;
+    note(&log, "tunnel down");
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stop_shuts_wall_before_tunnel_ends() {
+    let log = Log::default();
+    let (a, b) = (log.clone(), log.clone());
+    let stop = CancellationToken::new();
+    stop.cancel();
+    let seen = Arc::new(Mutex::new(None::<CancellationToken>));
+    let slot = seen.clone();
+    wall_first(
+        move |own| {
+            *slot.lock().unwrap() = Some(own.clone());
+            tunnel_down_on_token(own, a)
+        },
+        &stop,
+        || {
+            let own = seen.lock().unwrap().clone().unwrap();
+            assert!(!own.is_cancelled());
+            note(&b, "shut");
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(*log.lock().unwrap(), ["shut", "tunnel down"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tunnel_end_by_itself_does_not_shut() {
+    let log = Log::default();
+    let a = log.clone();
+    let result = wall_first(
+        |_| async { Err(anyhow::anyhow!("died")) },
+        &CancellationToken::new(),
+        move || note(&a, "shut"),
+    )
+    .await;
+    assert!(result.unwrap_err().to_string().contains("died"));
+    assert!(log.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tunnel_outcome_after_stop_is_returned() {
+    let stop = CancellationToken::new();
+    stop.cancel();
+    let result = wall_first(
+        |own| async move {
+            own.cancelled().await;
+            Err(anyhow::anyhow!("x"))
+        },
+        &stop,
+        || {},
+    )
+    .await;
+    assert_eq!(result.unwrap_err().to_string(), "x");
+}
+
+fn record() -> Hold {
+    Hold {
+        apps: vec!["/bin/app".to_string()],
+        paths: vec![],
+    }
+}
+
+/// Runs `shut_on_stop` and returns the apps that `shut` got, if it ran.
+fn shut_with(closing: bool, saved: Option<Hold>, ok: bool) -> Option<Vec<String>> {
+    let got = Mutex::new(None);
+    shut_on_stop(
+        closing,
+        || saved,
+        |hold| {
+            *got.lock().unwrap() = Some(hold.apps.clone());
+            anyhow::ensure!(ok, "nft failed");
+            Ok(())
+        },
+    );
+    got.into_inner().unwrap()
+}
+
+#[test]
+fn shut_on_stop_uses_the_record() {
+    assert_eq!(
+        shut_with(false, Some(record()), true),
+        Some(vec!["/bin/app".to_string()])
+    );
+}
+
+#[test]
+fn shut_on_stop_skips_when_closing() {
+    assert_eq!(shut_with(true, Some(record()), true), None);
+}
+
+#[test]
+fn shut_on_stop_skips_without_record() {
+    assert_eq!(shut_with(false, None, true), None);
+}
+
+#[test]
+fn shut_on_stop_keeps_failure_inside() {
+    assert!(shut_with(false, Some(record()), false).is_some());
 }
