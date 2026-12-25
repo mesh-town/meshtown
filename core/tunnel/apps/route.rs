@@ -36,12 +36,13 @@ pub(crate) fn replace(live: &LiveList, list: AppList) {
     *live.write().unwrap_or_else(PoisonError::into_inner) = list;
 }
 
-/// Called with the full path of a chosen program the first time one of its connections reaches the router.
-pub(crate) type Met = Arc<dyn Fn(&str) + Send + Sync>;
+/// Called with the full path of a chosen program when one of its connections reaches the router.
+/// It answers `true` when it took the path; a refused path is offered again on the next connection.
+pub(crate) type Met = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
-/// A `Met` that does nothing.
+/// A `Met` that takes nothing.
 pub(crate) fn unmet() -> Met {
-    Arc::new(|_| {})
+    Arc::new(|_| false)
 }
 
 /// Sends the chosen applications to the mesh (no login) and everything else out directly (the `direct` login).
@@ -71,16 +72,24 @@ impl<L: OwnerLookup> AppRouter<L> {
         self.list.read().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Calls `met` for `path` unless it was called for that path before.
-    fn meet(&self, path: &str) {
-        let first = self
+    fn is_met(&self, path: &str) -> bool {
+        let seen = self
             .met_paths
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(path.to_string());
-        if first {
-            (self.met)(path);
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.contains(path)
+    }
+
+    /// Calls `met` for `path` unless it took that path before. The path counts as taken only on `true`.
+    fn meet(&self, path: &str) {
+        if self.is_met(path) || !(self.met)(path) {
+            return;
         }
+        let mut seen = self
+            .met_paths
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.insert(path.to_string());
     }
 }
 

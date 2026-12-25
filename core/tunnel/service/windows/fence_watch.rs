@@ -166,12 +166,11 @@ pub(in crate::tunnel::service) fn arm(hold: &Hold, record: Record) -> anyhow::Re
 }
 
 /// A chosen program met the tunnel: the scanner fences its path now, if the protection stands.
-/// The state lock is not taken here: `lift` holds `ARMED` and then the state.
-pub(in crate::tunnel::service) fn meet(path: &str) {
+/// `true` when the scanner got the path. The state lock is not taken here: `lift` holds `ARMED` and then the state.
+pub(in crate::tunnel::service) fn meet(path: &str) -> bool {
     let slot = ARMED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(armed) = slot.as_ref() {
-        let _ = armed.meet.send(path.to_string());
-    }
+    slot.as_ref()
+        .is_some_and(|armed| armed.meet.send(path.to_string()).is_ok())
 }
 
 /// Lifts the protection: `erase` wipes the record under the lock the scanner writes it under, so the scanner

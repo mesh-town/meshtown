@@ -98,7 +98,10 @@ type Seen = Arc<std::sync::Mutex<Vec<String>>>;
 fn recorder() -> (Met, Seen) {
     let seen = Seen::default();
     let sink = seen.clone();
-    let met: Met = Arc::new(move |path| sink.lock().unwrap().push(path.to_string()));
+    let met: Met = Arc::new(move |path| {
+        sink.lock().unwrap().push(path.to_string());
+        true
+    });
     (met, seen)
 }
 
@@ -165,4 +168,38 @@ fn two_chosen_programs_are_met_each() {
         *seen.lock().unwrap(),
         [r"C:\a\chosen.exe", r"C:\b\second.exe"]
     );
+}
+
+#[test]
+fn met_runs_without_the_list_lock() {
+    let list = live(AppList::parse("chosen.exe\n"));
+    let results = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let (probe, sink) = (list.clone(), results.clone());
+    let met: Met = Arc::new(move |_| {
+        sink.lock().unwrap().push(probe.try_write().is_ok());
+        true
+    });
+    let owners = Owners(vec![(1000, r"C:\a\chosen.exe")]);
+    let router = AppRouter::new(list, owners).meeting(met);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert_eq!(*results.lock().unwrap(), [true]);
+}
+
+#[test]
+fn refused_path_is_offered_again() {
+    let answers = Arc::new(std::sync::Mutex::new(vec![true, false]));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let (replies, count) = (answers.clone(), calls.clone());
+    let met: Met = Arc::new(move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+        replies.lock().unwrap().pop().unwrap_or(true)
+    });
+    let owners = Owners(vec![(1000, r"C:\a\chosen.exe")]);
+    let router = AppRouter::new(live(AppList::parse("chosen.exe\n")), owners).meeting(met);
+    for _ in 0..2 {
+        assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
 }

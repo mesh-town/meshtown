@@ -10,8 +10,10 @@ pub(super) mod wall {
     use crate::tunnel::service::fence::Record;
     use crate::tunnel::service::hold::Hold;
 
-    /// A chosen program met the tunnel: nothing to do here.
-    pub(crate) fn meet(_path: &str) {}
+    /// A chosen program met the tunnel: nothing takes the path here.
+    pub(crate) fn meet(_path: &str) -> bool {
+        false
+    }
 
     pub(crate) fn arm(_hold: &Hold, _record: Record) -> anyhow::Result<()> {
         Ok(())
