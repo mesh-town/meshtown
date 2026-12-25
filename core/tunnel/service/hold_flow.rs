@@ -98,8 +98,9 @@ impl<R: Runner> SessionsShared<R> {
     }
 
     /// `hold`: the list or the strictness changed. A tunnel that is on takes the new list for its next sessions
-    /// and the record follows (see `update_live`). Without a tunnel the record follows: lifted for `hold == false`, otherwise renewed with the new list,
-    /// and only when a record is there (the command updates the protection, it does not turn it on).
+    /// and the record follows (see `update_live`). Without a tunnel the record follows: lifted for `hold == false`,
+    /// otherwise renewed with the new list, and only when a record is there (the command updates the protection, it
+    /// does not turn it on).
     pub(super) fn update_hold(&self, apps: &AppList, hold: bool) -> String {
         let mut inner = self.lock();
         if let Some(active) = &inner.active {
