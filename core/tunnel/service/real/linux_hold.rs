@@ -14,6 +14,9 @@ pub(in crate::tunnel::service::real) mod wall {
     use crate::tunnel::service::fence::Record;
     use crate::tunnel::service::hold::Hold;
 
+    /// A chosen program met the tunnel: nothing to do here.
+    pub(crate) fn meet(_path: &str) {}
+
     /// The record is written first: if the table cannot be loaded, the next start of the service tries again.
     pub(crate) fn arm(hold: &Hold, record: Record) -> anyhow::Result<()> {
         record(hold)?;

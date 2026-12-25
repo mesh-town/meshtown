@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use tun2proxy::{Proto, SessionRouter};
 
-use super::{live, AppList, AppRouter, OwnerLookup};
+use super::{live, AppList, AppRouter, LiveList, Met, OwnerLookup};
 
 /// A fixed table of owners by local port.
 struct Owners(Vec<(u16, &'static str)>);
@@ -90,4 +90,79 @@ fn poisoned_list_still_routes() {
     let other = router.credentials(src(2000), Proto::Tcp).expect("a login");
     assert_eq!(other.username, "direct");
     assert_eq!(super::snapshot(&list), AppList::parse("chosen.exe\n"));
+}
+
+type Seen = Arc<std::sync::Mutex<Vec<String>>>;
+
+/// A `Met` that records the paths it gets.
+fn recorder() -> (Met, Seen) {
+    let seen = Seen::default();
+    let sink = seen.clone();
+    let met: Met = Arc::new(move |path| sink.lock().unwrap().push(path.to_string()));
+    (met, seen)
+}
+
+fn meeting(list: &str, owners: Vec<(u16, &'static str)>) -> (AppRouter<Owners>, Seen) {
+    let (met, seen) = recorder();
+    let router = AppRouter::new(live(AppList::parse(list)), Owners(owners)).meeting(met);
+    (router, seen)
+}
+
+#[test]
+fn chosen_owner_is_met_once() {
+    let owners = vec![(1000, r"C:\a\chosen.exe"), (2000, r"C:\a\other.exe")];
+    let (router, seen) = meeting("chosen.exe\n", owners);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert!(router.credentials(src(2000), Proto::Tcp).is_some());
+    assert_eq!(*seen.lock().unwrap(), [r"C:\a\chosen.exe"]);
+}
+
+#[test]
+fn other_and_unknown_owners_are_not_met() {
+    let (router, seen) = meeting("chosen.exe\n", vec![(2000, r"C:\a\other.exe")]);
+    for port in [2000, 3000] {
+        let key = router.credentials(src(port), Proto::Tcp).expect("a login");
+        assert_eq!(key.username, "direct");
+    }
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn all_apps_list_meets_nobody() {
+    let (router, seen) = meeting("", vec![(1000, r"C:\a\chosen.exe")]);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+/// An owner table that empties the list during the search.
+struct Emptying(LiveList);
+
+impl OwnerLookup for Emptying {
+    fn image_of(&self, _src: SocketAddr, _proto: Proto) -> Option<String> {
+        *self.0.write().unwrap() = AppList::default();
+        Some(r"C:\a\chosen.exe".to_string())
+    }
+}
+
+#[test]
+fn list_emptied_during_search_meets_nobody() {
+    let list = live(AppList::parse("chosen.exe\n"));
+    let (met, seen) = recorder();
+    let router = AppRouter::new(list.clone(), Emptying(list)).meeting(met);
+    assert!(router.credentials(src(1000), Proto::Tcp).is_none());
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn two_chosen_programs_are_met_each() {
+    let owners = vec![(1000, r"C:\a\chosen.exe"), (2000, r"C:\b\second.exe")];
+    let (router, seen) = meeting("chosen.exe\nsecond.exe\n", owners);
+    for port in [1000, 2000, 1000, 2000] {
+        assert!(router.credentials(src(port), Proto::Tcp).is_none());
+    }
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [r"C:\a\chosen.exe", r"C:\b\second.exe"]
+    );
 }

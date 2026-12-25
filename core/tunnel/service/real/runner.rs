@@ -1,5 +1,7 @@
 //! The service's own `Runner`: the physical interface, the route memo, the tunnel, the routes back.
 
+use std::sync::Arc;
+
 use tokio_util::sync::CancellationToken;
 
 use super::platform::{
@@ -93,7 +95,7 @@ impl Runner for SystemRunner {
         .await?;
         let memo = remember();
         let outcome = serve_with(
-            tunnel_until(run.socks, run.apps, stop),
+            tunnel_until(run.socks, run.apps, Arc::new(wall::meet), stop),
             wait_routes(through_tunnel, POLL, LIMIT),
             open_wall,
             || up.ready(iface),
