@@ -24,7 +24,7 @@ pub(crate) struct FloodNode {
 pub(crate) fn fast() -> Tuning {
     Tuning {
         keepalive: Duration::from_millis(200),
-        idle: Duration::from_secs(3),
+        dead_after: Duration::from_secs(3),
         handshake: Duration::from_secs(1),
         ..Tuning::default()
     }

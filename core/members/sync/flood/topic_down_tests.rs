@@ -14,7 +14,7 @@ use tokio::sync::broadcast::error::RecvError;
 /// Silence and `Ping` do not have time to fire: `NeighborDown` within `STEP` is possible only from the link closing.
 fn patient() -> Tuning {
     Tuning {
-        idle: Duration::from_secs(30),
+        dead_after: Duration::from_secs(30),
         keepalive: Duration::from_secs(10),
         ..super::test_support::fast()
     }
@@ -69,8 +69,8 @@ mod down {
         .await
         .expect("handshake");
         next(&mut sa.events, is_up(pid(SEED_C))).await;
-        // when: C is silent for longer than idle
-        // then: NeighborDown(C) within idle + STEP
+        // when: C is silent for longer than dead_after
+        // then: NeighborDown(C) within dead_after + STEP
         next(&mut sa.events, is_down(pid(SEED_C))).await;
         drop(pair);
     }
