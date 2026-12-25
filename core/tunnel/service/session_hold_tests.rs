@@ -217,6 +217,25 @@ async fn hold_false_while_running_keeps_record() {
 }
 
 #[tokio::test]
+async fn hold_false_while_running_follows_old_record() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    let before = fake.holds().len();
+    *fake.saved.lock().unwrap() = Some(old_record());
+    let said = s
+        .handle(99, r#"hold {"apps":["new.exe"],"hold":false}"#)
+        .await;
+    assert_eq!(field(&said, "state"), "running");
+    let want = Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: Vec::new(),
+    };
+    assert_eq!(fake.saves(), vec![want]);
+    assert_eq!(fake.holds().len(), before);
+}
+
+#[tokio::test]
 async fn hold_while_running_save_failure_is_error() {
     let (s, fake) = sessions(&[10]);
     s.handle(10, HELD).await;
