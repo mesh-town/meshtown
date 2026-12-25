@@ -11,7 +11,6 @@ use windows_sys::Win32::System::ProcessStatus::EnumProcesses;
 
 use super::fence_sys::Engine;
 use crate::tunnel::apps::owner::win_image::query;
-use crate::tunnel::apps::AppList;
 use crate::tunnel::service::fence::{block_paths, rules, tun_address, Record};
 use crate::tunnel::service::hold::Hold;
 
@@ -91,12 +90,7 @@ fn scan_once(state: &Mutex<FenceWatchState>, record: &Record) {
         let state = lock(state);
         (state.hold.clone(), state.own_exe.clone())
     };
-    if hold.apps.is_empty() {
-        return;
-    }
-    let list = AppList::parse(&hold.apps.join("\n"));
-    let known: Vec<String> = hold.apps.iter().chain(&hold.paths).cloned().collect();
-    let found = crate::tunnel::service::scan::fresh(&list, &own_exe, &running_images(), &known);
+    let found = crate::tunnel::service::scan::for_hold(&hold, &own_exe, &running_images());
     if found.is_empty() {
         return;
     }

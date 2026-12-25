@@ -1,6 +1,7 @@
 //! Which running programs the protection has not met yet. Pure: the list of running images comes from outside.
 
 use crate::tunnel::apps::AppList;
+use crate::tunnel::service::hold::Hold;
 
 /// The text of a path in one spelling: lower case, `\` for separators.
 pub(crate) fn same_spelling(path: &str) -> String {
@@ -26,6 +27,16 @@ pub(crate) fn fresh(
         }
     }
     found
+}
+
+/// The images of `images` that the programs of `hold` pick and its filters do not cover yet.
+pub(crate) fn for_hold(hold: &Hold, own_exe: &str, images: &[String]) -> Vec<String> {
+    if hold.apps.is_empty() {
+        return Vec::new();
+    }
+    let list = AppList::parse(&hold.apps.join("\n"));
+    let known: Vec<String> = hold.apps.iter().chain(&hold.paths).cloned().collect();
+    fresh(&list, own_exe, images, &known)
 }
 
 #[cfg(test)]
