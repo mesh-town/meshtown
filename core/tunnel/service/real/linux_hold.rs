@@ -25,6 +25,11 @@ pub(in crate::tunnel::service::real) mod wall {
         super::close(hold)
     }
 
+    /// The tunnel runs: the end of the tunnel shuts the wall from the record, so nothing is done here.
+    pub(crate) fn follow(_hold: &Hold, _record: Record) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
         super::open()?;
         erase()

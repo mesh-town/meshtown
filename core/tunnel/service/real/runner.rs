@@ -119,6 +119,7 @@ impl Runner for SystemRunner {
     }
 
     fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
+        wall::follow(hold, Box::new(|record| store::write(Some(record))))?;
         store::write(Some(hold))
     }
 
