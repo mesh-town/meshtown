@@ -29,3 +29,36 @@ fn fresh_skips_own_exe_and_all_mode() {
     assert!(fresh(&list("meshtown.exe"), OWN, &images, &[]).is_empty());
     assert!(fresh(&AppList::default(), OWN, &images, &[]).is_empty());
 }
+
+fn hold(apps: &[&str], paths: &[&str]) -> Hold {
+    Hold {
+        apps: strings(apps),
+        paths: strings(paths),
+    }
+}
+
+#[test]
+fn for_hold_takes_a_chosen_path_not_known() {
+    let images = strings(&[r"C:\Windows\System32\curl.exe"]);
+    let found = for_hold(&hold(&["curl.exe"], &[]), OWN, &images);
+    assert_eq!(found, images);
+}
+
+#[test]
+fn for_hold_skips_known_and_unchosen_paths() {
+    let images = strings(&[r"C:\Windows\System32\curl.exe", r"C:\x\other.exe"]);
+    let known = hold(&["curl.exe"], &[r"c:\WINDOWS\system32\CURL.exe"]);
+    assert!(for_hold(&known, OWN, &images).is_empty());
+}
+
+#[test]
+fn for_hold_skips_all_programs() {
+    let images = strings(&[r"C:\Windows\System32\curl.exe", OWN]);
+    assert!(for_hold(&hold(&[], &[]), OWN, &images).is_empty());
+}
+
+#[test]
+fn for_hold_skips_own_exe() {
+    let images = strings(&[OWN]);
+    assert!(for_hold(&hold(&["meshtown.exe"], &[]), OWN, &images).is_empty());
+}

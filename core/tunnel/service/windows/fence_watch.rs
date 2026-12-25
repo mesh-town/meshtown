@@ -5,13 +5,12 @@
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows_sys::Win32::System::ProcessStatus::EnumProcesses;
 
 use super::fence_sys::Engine;
 use crate::tunnel::apps::owner::win_image::query;
-use crate::tunnel::apps::AppList;
 use crate::tunnel::service::fence::{block_paths, rules, tun_address, Record};
 use crate::tunnel::service::hold::Hold;
 
@@ -33,8 +32,8 @@ struct FenceWatchState {
 /// The protection that stands, and the scanner that looks for programs of the list while it does.
 pub(in crate::tunnel::service) struct Armed {
     state: Arc<Mutex<FenceWatchState>>,
-    /// Dropped with the protection: the scanner sees the channel close and ends.
-    _stop: mpsc::Sender<()>,
+    /// Full paths of programs the tunnel met. Dropped with the protection: the scanner sees the channel close and ends.
+    meet: mpsc::Sender<String>,
 }
 
 fn lock(state: &Mutex<FenceWatchState>) -> MutexGuard<'_, FenceWatchState> {
@@ -52,10 +51,10 @@ impl Armed {
             hold: hold.clone(),
             own_exe,
         }));
-        let (stop, ticks) = mpsc::channel();
+        let (meet, paths) = mpsc::channel();
         let shared = state.clone();
-        std::thread::spawn(move || scan_loop(&shared, &ticks, &record));
-        Ok(Self { state, _stop: stop })
+        std::thread::spawn(move || scan_loop(&shared, &paths, &record));
+        Ok(Self { state, meet })
     }
 
     /// The protection for `hold` in place of the one that stands, in one transaction.
@@ -79,24 +78,28 @@ impl Drop for Armed {
     }
 }
 
-fn scan_loop(state: &Mutex<FenceWatchState>, ticks: &mpsc::Receiver<()>, record: &Record) {
-    while let Err(RecvTimeoutError::Timeout) = ticks.recv_timeout(SCAN_EVERY) {
-        scan_once(state, record);
+/// Scans every `SCAN_EVERY`; a path the tunnel met is fenced at once and does not move the next scan.
+fn scan_loop(state: &Mutex<FenceWatchState>, paths: &mpsc::Receiver<String>, record: &Record) {
+    let mut due = Instant::now() + SCAN_EVERY;
+    loop {
+        match paths.recv_timeout(due.saturating_duration_since(Instant::now())) {
+            Ok(path) => scan_once(state, record, &[path]),
+            Err(RecvTimeoutError::Timeout) => {
+                scan_once(state, record, &running_images());
+                due = Instant::now() + SCAN_EVERY;
+            }
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
     }
 }
 
 /// One look at the running programs: the ones the list picks and the protection has not met get a filter.
-fn scan_once(state: &Mutex<FenceWatchState>, record: &Record) {
+fn scan_once(state: &Mutex<FenceWatchState>, record: &Record, images: &[String]) {
     let (hold, own_exe) = {
         let state = lock(state);
         (state.hold.clone(), state.own_exe.clone())
     };
-    if hold.apps.is_empty() {
-        return;
-    }
-    let list = AppList::parse(&hold.apps.join("\n"));
-    let known: Vec<String> = hold.apps.iter().chain(&hold.paths).cloned().collect();
-    let found = crate::tunnel::service::scan::fresh(&list, &own_exe, &running_images(), &known);
+    let found = crate::tunnel::service::scan::for_hold(&hold, &own_exe, images);
     if found.is_empty() {
         return;
     }
@@ -160,6 +163,14 @@ pub(in crate::tunnel::service) fn arm(hold: &Hold, record: Record) -> anyhow::Re
     }
     *slot = Some(Armed::start(hold, record)?);
     Ok(())
+}
+
+/// A chosen program met the tunnel: the scanner fences its path now, if the protection stands.
+/// `true` when the scanner got the path. The state lock is not taken here: `lift` holds `ARMED` and then the state.
+pub(in crate::tunnel::service) fn meet(path: &str) -> bool {
+    let slot = ARMED.lock().unwrap_or_else(|e| e.into_inner());
+    slot.as_ref()
+        .is_some_and(|armed| armed.meet.send(path.to_string()).is_ok())
 }
 
 /// Lifts the protection: `erase` wipes the record under the lock the scanner writes it under, so the scanner

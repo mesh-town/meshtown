@@ -1,8 +1,9 @@
 //! The routing decision per session and the file the list comes from.
 
+use std::collections::HashSet;
 use std::net::SocketAddr;
 use std::path::Path;
-use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard};
+use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard};
 
 use tun2proxy::{Proto, SessionRouter, UserKey};
 
@@ -35,19 +36,60 @@ pub(crate) fn replace(live: &LiveList, list: AppList) {
     *live.write().unwrap_or_else(PoisonError::into_inner) = list;
 }
 
+/// Called with the full path of a chosen program when one of its connections reaches the router.
+/// It answers `true` when it took the path; a refused path is offered again on the next connection.
+pub(crate) type Met = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
+/// A `Met` that takes nothing.
+pub(crate) fn unmet() -> Met {
+    Arc::new(|_| false)
+}
+
 /// Sends the chosen applications to the mesh (no login) and everything else out directly (the `direct` login).
 pub(crate) struct AppRouter<L> {
     list: LiveList,
     owners: L,
+    met: Met,
+    met_paths: Mutex<HashSet<String>>,
 }
 
 impl<L: OwnerLookup> AppRouter<L> {
     pub(crate) fn new(list: LiveList, owners: L) -> Self {
-        Self { list, owners }
+        Self {
+            list,
+            owners,
+            met: unmet(),
+            met_paths: Mutex::new(HashSet::new()),
+        }
+    }
+
+    /// The router that calls `met` for each chosen program once.
+    pub(crate) fn meeting(self, met: Met) -> Self {
+        Self { met, ..self }
     }
 
     fn list(&self) -> RwLockReadGuard<'_, AppList> {
         self.list.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn is_met(&self, path: &str) -> bool {
+        let seen = self
+            .met_paths
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.contains(path)
+    }
+
+    /// Calls `met` for `path` unless it took that path before. The path counts as taken only on `true`.
+    fn meet(&self, path: &str) {
+        if self.is_met(path) || !(self.met)(path) {
+            return;
+        }
+        let mut seen = self
+            .met_paths
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.insert(path.to_string());
     }
 }
 
@@ -59,8 +101,16 @@ impl<L: OwnerLookup> SessionRouter for AppRouter<L> {
         let image = self.owners.image_of(src, proto);
         // The list may become empty while the owner is searched: read it again after the search.
         let list = self.list();
-        let chosen = list.is_empty() || image.is_some_and(|image| list.sends(&image));
-        (!chosen).then(|| UserKey::new(DIRECT_LOGIN, ""))
+        if list.is_empty() {
+            return None;
+        }
+        let chosen = image.filter(|image| list.sends(image));
+        drop(list);
+        let Some(path) = chosen else {
+            return Some(UserKey::new(DIRECT_LOGIN, ""));
+        };
+        self.meet(&path);
+        None
     }
 }
 

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use tokio_util::sync::CancellationToken;
 
-use super::apps::{self, AppList, AppRouter, LiveList};
+use super::apps::{self, AppList, AppRouter, LiveList, Met};
 use super::args::{read_token, HelperArgs, Mode, RunSpec};
 use super::control::{serve, Control};
 use super::state::{self, TunnelState};
@@ -76,7 +76,7 @@ async fn keep_tunnel(spec: &RunSpec, token: &str, iface: &str) -> anyhow::Result
     crate::node::output::spawn(parent_watch);
     crate::node::output::spawn(stop_on_signal(stop.clone()));
     let list = apps::live(apps_of(spec)?);
-    tunnel_until(spec.socks, list, stop).await
+    tunnel_until(spec.socks, list, apps::unmet(), stop).await
 }
 
 /// Whether the frames of the TUN device carry the 4-byte packet information (the address family) before the
@@ -96,19 +96,39 @@ const RETRY_PAUSE: Duration = Duration::from_secs(2);
 pub(crate) async fn tunnel_until(
     socks: u16,
     apps: LiveList,
+    met: Met,
     stop: CancellationToken,
 ) -> anyhow::Result<()> {
-    tunnel_named(socks, apps, stop, None).await
+    run_named(socks, apps, met, stop, None).await
 }
 
 /// `tunnel_until` on the device called `tun` (`utunN`); none: the system picks the name.
+#[cfg(unix)]
 pub(crate) async fn tunnel_named(
     socks: u16,
     apps: LiveList,
     stop: CancellationToken,
     tun: Option<String>,
 ) -> anyhow::Result<()> {
-    let attempt = || once(socks, apps.clone(), stop.clone(), tun.as_deref());
+    run_named(socks, apps, apps::unmet(), stop, tun).await
+}
+
+async fn run_named(
+    socks: u16,
+    apps: LiveList,
+    met: Met,
+    stop: CancellationToken,
+    tun: Option<String>,
+) -> anyhow::Result<()> {
+    let attempt = || {
+        once(
+            socks,
+            apps.clone(),
+            met.clone(),
+            stop.clone(),
+            tun.as_deref(),
+        )
+    };
     let result = retry_early(RETRIES, EARLY, RETRY_PAUSE, &stop, attempt).await;
     stop.cancel();
     result.context("the tunnel failed")
@@ -117,10 +137,11 @@ pub(crate) async fn tunnel_named(
 async fn once(
     socks: u16,
     apps: LiveList,
+    met: Met,
     stop: CancellationToken,
     tun: Option<&str>,
 ) -> anyhow::Result<()> {
-    let router = router_for(apps);
+    let router = router_for(apps, met);
     let args = tun2proxy_args(socks, tun)?;
     tun2proxy::general_run_async_with_router(args, MTU, packet_information(), router, stop)
         .await
@@ -169,8 +190,9 @@ fn apps_of(spec: &RunSpec) -> anyhow::Result<AppList> {
 }
 
 /// Who decides, per connection, between the mesh and the direct way. An empty list: nobody, all go into the mesh.
-fn router_for(list: LiveList) -> Arc<dyn tun2proxy::SessionRouter> {
-    Arc::new(AppRouter::new(list, apps::owner::SystemOwners::default()))
+fn router_for(list: LiveList, met: Met) -> Arc<dyn tun2proxy::SessionRouter> {
+    let router = AppRouter::new(list, apps::owner::SystemOwners::default());
+    Arc::new(router.meeting(met))
 }
 
 /// The tun2proxy options (the device name only when `tun` is given): the node's SOCKS port, virtual DNS, UDP through the node's UDP gateway, routes and DNS.
