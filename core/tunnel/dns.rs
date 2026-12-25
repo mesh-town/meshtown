@@ -87,8 +87,15 @@ pub(crate) fn put_back_over(resolv_conf: &str, gateway: &str) -> bool {
     points_at(resolv_conf, gateway) || resolv_conf == format!("nameserver {OLD_GATEWAY}\n")
 }
 
+/// The arguments of `umount` for `path`: the lazy mode detaches the mount even when a program holds the file open.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn umount_args(path: &str) -> [&str; 2] {
+    ["-l", path]
+}
+
 /// Puts `text` into the file `path` when the file still belongs to the tunnel (see `put_back_over`). `umount`
-/// runs once when it does, and the file is read again, because the file under a bind mount shows through.
+/// runs once when it does, and the file is read again, because the file under a bind mount shows through. The
+/// lazy `umount` detaches the mount even when a program has the file open.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn put_copy_at(
     path: &std::path::Path,
@@ -233,7 +240,7 @@ mod os {
     fn put_copy(text: &str) -> std::io::Result<()> {
         let umount = || {
             let _ = std::process::Command::new("umount")
-                .arg(RESOLV_CONF)
+                .args(super::umount_args(RESOLV_CONF))
                 .status();
         };
         super::put_copy_at(std::path::Path::new(RESOLV_CONF), text, TUN_GATEWAY, umount)

@@ -24,6 +24,11 @@ pub(super) mod wall {
         Ok(())
     }
 
+    /// Nothing to do: there are no filters here.
+    pub(crate) fn shut(_hold: &Hold) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {
         erase()
     }
