@@ -26,7 +26,7 @@ pub fn spawn_link(
 ) -> mpsc::Sender<Frame> {
     let (out, queue) = mpsc::channel(t.peer_write_queue_len);
     let StreamPair { send, recv } = pair;
-    let read = read_loop(peer, link_no, conn, recv, cmd.clone(), t.idle);
+    let read = read_loop(peer, link_no, conn, recv, cmd.clone(), t.dead_after);
     crate::transport::net::task_label::spawn_in(set, read);
     let write = write_loop(peer, link_no, send, queue, cmd, t.keepalive);
     crate::transport::net::task_label::spawn_in(set, write);
@@ -39,9 +39,9 @@ async fn read_loop(
     conn: Arc<dyn PeerConn>,
     mut recv: BoxRecv,
     cmd: mpsc::Sender<TopicCmd>,
-    idle: Duration,
+    dead_after: Duration,
 ) {
-    let reading = read_frames(peer, link_no, &mut recv, &cmd, idle);
+    let reading = read_frames(peer, link_no, &mut recv, &cmd, dead_after);
     tokio::select! {
         code = reading => conn.close(code, b"read ended"),
         _ = conn.closed() => {}
@@ -55,10 +55,10 @@ async fn read_frames(
     link_no: u64,
     recv: &mut BoxRecv,
     cmd: &mpsc::Sender<TopicCmd>,
-    idle: Duration,
+    dead_after: Duration,
 ) -> u32 {
     loop {
-        match timeout(idle, read_frame(recv)).await {
+        match timeout(dead_after, read_frame(recv)).await {
             Err(_) => return CLOSE_IDLE,
             Ok(Err(NetError::Closed)) => return CLOSE_SHUTDOWN,
             Ok(Err(_)) => return CLOSE_BAD_FRAME,

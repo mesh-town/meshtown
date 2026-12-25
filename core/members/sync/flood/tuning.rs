@@ -10,7 +10,7 @@ pub struct Tuning {
     /// How long without a write before a `Ping` is sent.
     pub keepalive: Duration,
     /// Silence after which a peer counts as gone.
-    pub idle: Duration,
+    pub dead_after: Duration,
     /// The handshake timeout.
     pub handshake: Duration,
     /// How many ids the duplicate cache holds.
@@ -26,7 +26,7 @@ impl Default for Tuning {
         Tuning {
             ttl_hops: 6,
             keepalive: Duration::from_secs(10),
-            idle: Duration::from_secs(30),
+            dead_after: Duration::from_secs(30),
             handshake: Duration::from_secs(5),
             seen_cap: 4096,
             seen_life: Duration::from_secs(300),

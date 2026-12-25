@@ -167,7 +167,7 @@ mod edges {
         let rig = Rig::new();
         let t = Tuning {
             peer_write_queue_len: 1,
-            idle: Duration::from_secs(30),
+            dead_after: Duration::from_secs(30),
             keepalive: Duration::from_secs(10),
             ..super::super::test_support::fast()
         };
@@ -186,7 +186,7 @@ mod edges {
                 .await
                 .expect("broadcast");
         }
-        // then: C is disconnected as slow (idle is far away)
+        // then: C is disconnected as slow (dead_after is far away)
         next(&mut sa.events, is_down(pid(SEED_C))).await;
         drop(pair);
     }
