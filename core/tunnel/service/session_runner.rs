@@ -55,7 +55,8 @@ pub(crate) trait Runner: Send + Sync + 'static {
     fn refresh(&self, previous: String) -> impl Future<Output = String> + Send;
     /// `Some`: arm the protection of the programs (again) and record it; `None`: lift it and erase the record.
     fn hold(&self, hold: Option<&Hold>) -> anyhow::Result<()>;
-    /// Writes the record while the tunnel runs; it does not arm the protection.
+    /// Writes the record while the tunnel runs. Where the protection stands beside the tunnel (Windows), it takes
+    /// the record too; no wall is shut.
     fn save_hold(&self, hold: &Hold) -> anyhow::Result<()>;
     /// The record of the protection; none if there is none or it cannot be read.
     fn saved_hold(&self) -> Option<Hold>;

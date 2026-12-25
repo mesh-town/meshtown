@@ -142,7 +142,7 @@ async fn hold_while_running_saves_record_without_wall() {
 }
 
 #[tokio::test]
-async fn hold_while_running_without_record_saves_nothing() {
+async fn hold_while_running_without_record_saves_fresh_record() {
     let (s, fake) = sessions(&[10]);
     s.handle(10, START).await;
     until_state(&s, "running").await;
@@ -150,8 +150,57 @@ async fn hold_while_running_without_record_saves_nothing() {
     assert!(fake.saved_hold().is_none());
     s.handle(99, r#"hold {"apps":["new.exe"],"hold":true}"#)
         .await;
-    assert!(fake.saves().is_empty());
+    let want = Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: Vec::new(),
+    };
+    assert_eq!(fake.saves(), vec![want]);
     assert_eq!(fake.holds().len(), before);
+    let list = fake.lists.lock().unwrap()[0].clone();
+    assert_eq!(apps::snapshot(&list), AppList::parse("new.exe"));
+}
+
+#[tokio::test]
+async fn hold_false_while_running_without_record_saves_nothing() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, START).await;
+    until_state(&s, "running").await;
+    s.handle(99, r#"hold {"apps":["new.exe"],"hold":false}"#)
+        .await;
+    assert!(fake.saves().is_empty());
+}
+
+#[tokio::test]
+async fn hold_while_running_saves_before_list() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    *fake.saved.lock().unwrap() = Some(old_record());
+    s.handle(99, r#"hold {"apps":["new.exe"],"hold":true}"#)
+        .await;
+    let seen = fake.list_at_save.lock().unwrap().clone();
+    assert_eq!(seen.len(), 1);
+    assert_ne!(seen[0], AppList::parse("new.exe"));
+    let list = fake.lists.lock().unwrap()[0].clone();
+    assert_eq!(apps::snapshot(&list), AppList::parse("new.exe"));
+}
+
+#[tokio::test]
+async fn hold_while_running_keeps_old_paths() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    *fake.saved.lock().unwrap() = Some(Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: vec!["/a/new.exe".to_string(), "/b/gone.exe".to_string()],
+    });
+    s.handle(99, r#"hold {"apps":["new.exe"],"hold":true}"#)
+        .await;
+    let want = Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: vec!["/a/new.exe".to_string()],
+    };
+    assert_eq!(fake.saves(), vec![want]);
 }
 
 #[tokio::test]
@@ -165,6 +214,25 @@ async fn hold_false_while_running_keeps_record() {
     assert_eq!(field(&said, "state"), "running");
     assert_eq!(fake.holds().len(), before);
     assert!(fake.saved_hold().is_some());
+}
+
+#[tokio::test]
+async fn hold_false_while_running_follows_old_record() {
+    let (s, fake) = sessions(&[10]);
+    s.handle(10, HELD).await;
+    until_state(&s, "running").await;
+    let before = fake.holds().len();
+    *fake.saved.lock().unwrap() = Some(old_record());
+    let said = s
+        .handle(99, r#"hold {"apps":["new.exe"],"hold":false}"#)
+        .await;
+    assert_eq!(field(&said, "state"), "running");
+    let want = Hold {
+        apps: vec!["new.exe".to_string()],
+        paths: Vec::new(),
+    };
+    assert_eq!(fake.saves(), vec![want]);
+    assert_eq!(fake.holds().len(), before);
 }
 
 #[tokio::test]

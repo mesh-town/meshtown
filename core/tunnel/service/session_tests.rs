@@ -52,6 +52,8 @@ struct Fake {
     refuse_save: Arc<AtomicBool>,
     /// The list of each run, as the service gave it.
     lists: Arc<Mutex<Vec<LiveList>>>,
+    /// The list of the last run in the moment of each `save_hold`.
+    list_at_save: Arc<Mutex<Vec<AppList>>>,
 }
 
 impl Runner for Fake {
@@ -107,6 +109,9 @@ impl Runner for Fake {
 
     fn save_hold(&self, hold: &Hold) -> anyhow::Result<()> {
         self.calls.lock().unwrap().push(Call::Save(hold.clone()));
+        if let Some(list) = self.lists.lock().unwrap().last() {
+            self.list_at_save.lock().unwrap().push(apps::snapshot(list));
+        }
         anyhow::ensure!(
             !self.refuse_save.load(Ordering::SeqCst),
             "the record is locked"
