@@ -21,6 +21,7 @@
 //! - `state_fresh` — `/api/state`, `/api/overview` and `/api/nets` wait for fresh snapshots after an idle page
 //! - `state_host` — the keys of `/api/state` that name the slot and networks
 //! - `state_net` — the network keys of `/api/state`
+//! - `support_log` — the log files of the node in the support report
 //! - `support_redact` — masks secrets in the text of the support report
 //! - `support_report` — `/api/support-report`: one text file for support
 //! - `tunnel` — the tunnel block of `/api/state` and `POST /api/tunnel/repair`
@@ -59,6 +60,7 @@ mod state;
 mod state_fresh;
 mod state_host;
 mod state_net;
+mod support_log;
 mod support_redact;
 mod support_report;
 mod token_rotate;

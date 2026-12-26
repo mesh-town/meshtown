@@ -1,6 +1,7 @@
 //! Test doubles for the multi-slot page: a host that records the calls it gets, a node with a set
 //! snapshot, and a router fixture over them.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -350,12 +351,21 @@ pub(crate) fn config_with_key(key: Option<&str>) -> ConfigState {
 
 /// The real router and `App` over `host`; loopback access mode, no files, no sockets.
 pub(crate) fn test_app(host: Arc<dyn HostControl>) -> (Router, Arc<App>) {
+    app_over(host, None)
+}
+
+/// `test_app` with `dir` as the folder of the settings file.
+pub(crate) fn test_app_in(host: Arc<dyn HostControl>, dir: PathBuf) -> (Router, Arc<App>) {
+    app_over(host, Some(dir))
+}
+
+fn app_over(host: Arc<dyn HostControl>, token_dir: Option<PathBuf>) -> (Router, Arc<App>) {
     use crate::config::config_file::ListenAccess;
     let auth = AuthState::new("mesh_test".to_string(), None, ListenAccess::Localhost);
     let app = Arc::new(App {
         shared: Arc::new(WebShared::new(PORT, TOKEN.to_string(), auth)),
         host,
-        token_dir: None,
+        token_dir,
         stopping: std::sync::atomic::AtomicBool::new(false),
         pending_invites: Default::default(),
     });

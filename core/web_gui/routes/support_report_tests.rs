@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use crate::web_gui::http::ConnInfo;
 use crate::web_gui::test_host::{
-    config_with_key, send, slot_handle, test_app, FakeHost, SnapNode, PORT, TOKEN,
+    config_with_key, send, slot_handle, test_app, test_app_in, FakeHost, SnapNode, PORT, TOKEN,
 };
 
 const INVITE: &str = "mesh-invite2-MFRGGZDFMZTWQ2LK";
@@ -144,4 +144,77 @@ async fn report_masks_sign_in_link() {
     let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
     assert!(!body.contains(TEMP), "{body}");
     assert!(body.contains("sign-in link"), "{body}");
+}
+
+const FROM_FILE: &str = "a line from the file";
+const FROM_MEMORY: &str = "a line from memory";
+
+/// A page over a settings folder with `log` as its `node.log`; the folder is removed on drop.
+struct WithDir {
+    router: Router,
+    node: Arc<SnapNode>,
+    dir: std::path::PathBuf,
+}
+
+impl Drop for WithDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn setup_in(name: &str, log: Option<&str>) -> WithDir {
+    let dir = std::env::temp_dir().join(format!("support-report-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    if let Some(text) = log {
+        std::fs::write(dir.join("node.log"), text).unwrap();
+    }
+    let node = SnapNode::new(Default::default());
+    node.say("net", FROM_MEMORY);
+    let slot = slot_handle("main", node.clone(), config_with_key(None));
+    let router = test_app_in(FakeHost::new(vec![slot]), dir.clone()).0;
+    WithDir { router, node, dir }
+}
+
+#[tokio::test]
+async fn report_takes_the_log_from_the_file() {
+    let f = setup_in("file", Some(&format!("{FROM_FILE}\ninvite {INVITE}\n")));
+    f.node.snapshot.lock().unwrap().node.start_error = Some(format!("bad {INVITE}"));
+    let (status, disposition, kind, body) = get(&f.router, "/api/support-report", true).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        disposition,
+        "attachment; filename=\"meshtown-report-boot1.txt\""
+    );
+    assert_eq!(kind, "text/plain; charset=utf-8");
+    for head in ["== Mesh Town support report ==", "== State ==", "== Log =="] {
+        assert!(body.contains(head), "missing {head}");
+    }
+    let tail = format!("== Log ==\n-- node.log --\n{FROM_FILE}\ninvite <redacted>\n");
+    assert!(body.ends_with(&tail), "{body}");
+    assert!(body.contains("bad <redacted>"), "{body}");
+    assert!(!body.contains(INVITE), "{body}");
+    assert!(!body.contains(FROM_MEMORY), "{body}");
+}
+
+#[tokio::test]
+async fn report_from_the_file_masks_the_live_token() {
+    let f = setup_in("live", Some(&format!("key is {TOKEN}\n")));
+    let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
+    assert!(body.contains("key is <redacted>"), "{body}");
+    assert!(!body.contains(TOKEN), "{body}");
+}
+
+#[tokio::test]
+async fn report_without_the_file_takes_the_ring() {
+    let f = setup_in("ring", None);
+    let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
+    assert!(body.contains(FROM_MEMORY), "{body}");
+}
+
+#[tokio::test]
+async fn file_report_requires_auth() {
+    let f = setup_in("auth", Some(FROM_FILE));
+    let (status, _, _, body) = get(&f.router, "/api/support-report", false).await;
+    assert_ne!(status, StatusCode::OK);
+    assert!(!body.contains(FROM_FILE), "{body}");
 }
