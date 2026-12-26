@@ -9,6 +9,7 @@ use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
 
+use crate::member_log::frame::END_LINE;
 use crate::web_gui::http::ConnInfo;
 use crate::web_gui::test_host::{
     config_with_key, send, slot_handle, test_app, test_app_in, FakeHost, SnapNode, PORT, TOKEN,
@@ -189,7 +190,7 @@ async fn report_takes_the_log_from_the_file() {
     for head in ["== Mesh Town support report ==", "== State ==", "== Log =="] {
         assert!(body.contains(head), "missing {head}");
     }
-    let tail = format!("== Log ==\n-- node.log --\n{FROM_FILE}\ninvite <redacted>\n");
+    let tail = format!("== Log ==\n-- node.log --\n{FROM_FILE}\ninvite <redacted>\n{END_LINE}\n");
     assert!(body.ends_with(&tail), "{body}");
     assert!(body.contains("bad <redacted>"), "{body}");
     assert!(!body.contains(INVITE), "{body}");
@@ -222,4 +223,15 @@ async fn file_report_requires_auth() {
     let (status, _, _, body) = get(&f.router, "/api/support-report", false).await;
     assert_ne!(status, StatusCode::OK);
     assert!(!body.contains(FROM_FILE), "{body}");
+}
+
+#[tokio::test]
+async fn report_ends_with_the_end_line() {
+    let end = format!("\n{END_LINE}\n");
+    for (name, log) in [("end-file", Some(FROM_FILE)), ("end-memory", None)] {
+        let f = setup_in(name, log);
+        let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
+        assert!(body.ends_with(&end), "{name}: {body}");
+        assert_eq!(body.matches(END_LINE).count(), 1, "{name}: {body}");
+    }
 }

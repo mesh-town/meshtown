@@ -26,6 +26,10 @@ impl ConfigState {
                 "web",
                 format!("page: there is no settings file, the new network key {NET_NAME} lives until the end of this run"),
             );
+            // the page shows these settings, so the log of the old town must not stay open in them
+            if self.current_network_key.as_deref() != Some(key) {
+                self.file_settings.net.log_readers = None;
+            }
             self.current_network_key = Some(key.to_string());
             return Ok(());
         };

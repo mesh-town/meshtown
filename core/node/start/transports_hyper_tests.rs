@@ -1,12 +1,12 @@
 use super::*;
-use crate::transport::net::service::{AUTH, EXIT, INVITE, PORT, REPLICA, SYNC};
+use crate::transport::net::service::{AUTH, EXIT, INVITE, LOG, PORT, REPLICA, SYNC};
 use crate::transport::net::PeerId;
 
 fn pid(n: u8) -> PeerId {
     PeerId::from_bytes(&[n; 32]).unwrap()
 }
 
-const OTHERS: [crate::transport::net::service::ServiceId; 4] = [EXIT, PORT, SYNC, REPLICA];
+const OTHERS: [crate::transport::net::service::ServiceId; 5] = [EXIT, PORT, LOG, SYNC, REPLICA];
 
 /// A foreign key: AUTH and INVITE pass.
 #[test]

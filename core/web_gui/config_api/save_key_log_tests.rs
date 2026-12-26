@@ -81,3 +81,16 @@ fn dropping_the_town_closes_the_log() {
     assert!(state.drop_network(secret, 2, false).is_ok());
     assert_closed(&dir, &state);
 }
+
+#[test]
+fn a_new_town_without_a_file_closes_the_log() {
+    let dir = temp_dir();
+    let key_a = fresh_key("a");
+    let mut state = state_with_open_log(&dir, &key_a);
+    state.file = None;
+    assert!(state.save_network_key(&key_a, false).is_ok());
+    assert_eq!(state.file_settings.net.log_readers, everyone());
+    assert!(state.save_network_key(&fresh_key("b"), false).is_ok());
+    assert_eq!(state.file_settings.net.log_readers, None);
+    let _ = std::fs::remove_dir_all(dir);
+}

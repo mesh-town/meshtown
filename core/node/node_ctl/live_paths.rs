@@ -107,7 +107,9 @@ const HANDLES: [(&str, Handle); 22] = [
         n.set_ports_opened(e.net.ports_opened.clone())
     }),
     ("log.ring_lines", |_, e| apply_log_capacity(e)),
-    ("log.readers", |_, _| {}),
+    ("log.readers", |n, e| {
+        n.set_log_readers(e.net.log_readers.clone())
+    }),
     // A process-wide handle, not the node's: the stream limit is shared by every network.
     ("exit.max_streams", |_, e| {
         apply_exit_max_streams(&ExitLimits::process(), e)

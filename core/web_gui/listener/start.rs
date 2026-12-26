@@ -8,11 +8,13 @@ use super::super::auth::iface_nets::public_addrs;
 use super::super::auth::iface_os::current_view;
 use super::super::auth::state::AuthState;
 use super::super::auth::tickets::temp_ttl_text;
+use super::super::routes::report_parts;
 use super::super::{
     cookie, token, App, HostControl, WebHandle, WebOptions, WebShared, WebStartError,
 };
 use super::accept::{accept_loop, print_events, wanted_addrs};
 use super::binds::bind_first;
+use crate::member_log::source::ReportSource;
 use crate::node::output::NET_NAME;
 
 /// Starts the node page: binds the listener, prints the announce line and spawns the accept loop.
@@ -108,8 +110,18 @@ fn build_web_app(
         stopping: std::sync::atomic::AtomicBool::new(false),
         pending_invites: Default::default(),
     });
+    offer_report(&app);
     let router = super::super::routes::router(app.clone());
     (app, router)
+}
+
+/// Gives the report of this page to the members that may read the log. A stopped page gives none.
+fn offer_report(app: &Arc<App>) {
+    let app = Arc::downgrade(app);
+    ReportSource::process().set(Arc::new(move || {
+        let app = app.upgrade();
+        Box::pin(async move { Some(report_parts(&*app?, None).await?.parts) })
+    }));
 }
 
 /// The log line about the page being up: sign-in addresses. The permanent token doesn't get into it.

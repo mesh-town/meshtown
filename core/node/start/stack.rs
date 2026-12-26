@@ -93,7 +93,7 @@ pub(super) fn build_stack(
     })
 }
 
-/// Transports and handlers of the AUTH, EXIT, PORT, INVITE services.
+/// Transports and handlers of the AUTH, EXIT, PORT, LOG, INVITE services.
 fn served_builder(
     cfg: &NodeConfig,
     boot: &Boot,
@@ -119,6 +119,14 @@ fn served_builder(
                 serve.ports.clone(),
                 serve.sites.clone(),
                 serve.exit_traffic.clone(),
+            ),
+        )
+        .serve(
+            svc::LOG,
+            crate::member_log::server::log_service(
+                wired.members.clone(),
+                serve.log_readers.clone(),
+                crate::member_log::source::ReportSource::process(),
             ),
         )
         .serve(

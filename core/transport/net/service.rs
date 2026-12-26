@@ -7,6 +7,7 @@ pub struct ServiceId(&'static [u8]);
 pub const AUTH: ServiceId = ServiceId::new(b"meshtown/auth/1");
 pub const EXIT: ServiceId = ServiceId::new(b"meshtown/exit/1");
 pub const PORT: ServiceId = ServiceId::new(b"meshtown/port/1");
+pub const LOG: ServiceId = ServiceId::new(b"meshtown/log/1");
 pub const INVITE: ServiceId = ServiceId::new(b"meshtown/invite/1");
 pub const SYNC: ServiceId = ServiceId::new(b"meshtown/sync/1");
 pub const REPLICA: ServiceId = ServiceId::new(b"meshtown/replica/1");

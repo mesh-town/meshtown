@@ -61,7 +61,7 @@ pub use registry::{NetChoice, Registry};
 pub use replica::{
     live, Replica, ReplicaEntry, ReplicaEvent, ReplicaId, SyncCount, MAX_VALUE_BYTES,
 };
-pub use service::{ServiceId, AUTH, EXIT, INVITE, PORT, REPLICA, SYNC};
+pub use service::{ServiceId, AUTH, EXIT, INVITE, LOG, PORT, REPLICA, SYNC};
 pub use split::SplitTransport;
 pub use stream::{read_to_end_limited, BoxFuture, BoxRecv, BoxSend, StreamPair};
 pub use sync::{Membership, SwarmEvent};

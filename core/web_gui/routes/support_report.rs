@@ -13,6 +13,7 @@ use super::log::line_text;
 use super::state::full_state;
 use super::support_log::{log_files, log_parts, parts_body};
 use super::support_redact::redact;
+use crate::member_log::frame::END_LINE;
 use crate::node::output::NET_NAME;
 use crate::web_gui::http::{json_err, ConnInfo};
 use crate::web_gui::{App, LogPage};
@@ -53,15 +54,17 @@ fn head_text(state: &Value, boot_id: &str, now_unix: u64) -> String {
     format!("{head}\n== State ==\n{state_text}\n\n== Log ==\n")
 }
 
-/// The log comes from the files of the node. Without them it comes from the lines in memory.
+/// The log comes from the files of the node. Without them it comes from the lines in memory. The last line says
+/// that the report is whole.
 fn body_parts(app: &App, head: String, page: &LogPage) -> mpsc::Receiver<String> {
     let token = app.shared.token();
     let files = app.token_dir.as_deref().map(log_files).unwrap_or_default();
+    let end = format!("{END_LINE}\n");
     if files.is_empty() {
         let log: String = page.lines.iter().map(line_text).collect();
-        return one_part(redact(&(head + &log), &token));
+        return one_part(redact(&(head + &log), &token) + &end);
     }
-    log_parts(redact(&head, &token), files, token)
+    log_parts(redact(&head, &token), files, token, end)
 }
 
 fn one_part(text: String) -> mpsc::Receiver<String> {

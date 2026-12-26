@@ -17,6 +17,7 @@ use anyhow::Result;
 use tokio::sync::{mpsc, watch, Notify};
 
 use crate::exit::{Clients, ExitTraffic};
+use crate::member_log::access::LogReaders;
 use crate::members::access::view::AccessView;
 use crate::members::membership::{MemberContext, MemberEvent, Members};
 use crate::members::peer_names::PeerNames;
@@ -70,6 +71,7 @@ pub(super) struct Net {
     pub(super) found_tx: mpsc::Sender<PeerAddr>,
     pub(super) ports: PublishedPortsTable,
     pub(super) sites: SitesTable,
+    pub(super) log_readers: LogReaders,
     pub(super) peer_names: PeerNames,
 }
 
@@ -91,6 +93,7 @@ pub(super) struct ServeParts {
     pub(super) exit_hosts: Arc<HashMap<String, SocketAddr>>,
     pub(super) ports: PublishedPortsTable,
     pub(super) sites: SitesTable,
+    pub(super) log_readers: LogReaders,
     pub(super) exit_clients: Clients,
     pub(super) exit_traffic: ExitTraffic,
 }
@@ -187,6 +190,7 @@ fn serve_parts(cfg: &NodeConfig) -> Result<ServeParts> {
         exit_hosts,
         ports,
         sites,
+        log_readers: LogReaders::new(cfg.settings.log_readers.clone()),
         exit_clients,
         exit_traffic,
     })
@@ -224,6 +228,7 @@ fn assemble_net(
         found_tx,
         ports: serve.ports,
         sites: serve.sites,
+        log_readers: serve.log_readers,
         peer_names: wired.peer_names,
     }
 }
