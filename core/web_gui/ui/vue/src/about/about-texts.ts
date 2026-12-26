@@ -17,3 +17,7 @@ export const ABOUT_COMMANDS: [string, string][] = [
   ["OpenWrt 25.12", "apk update && apk upgrade meshtown"],
 ];
 export const ABOUT_COMMANDS_MANUAL = "Windows, macOS without Homebrew, Linux archive: download the new file with the button above and install it again.";
+export const ABOUT_DEBUG_TITLE = "Debug";
+export const ABOUT_SHARE_LOG = "Share log…";
+export const ABOUT_DEBUG_HINT =
+  "The file has the version, the state and the log of this phone. It shows network addresses, member names and the sites you opened. It hides keys, invite codes and page links. Send it only to the person who helps you.";

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use axum::body::Body;
 use axum::extract::{Extension, State};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -10,6 +11,7 @@ use serde_json::Value;
 
 use super::log::line_text;
 use super::state::full_state;
+use super::support_log::{log_body, log_files};
 use super::support_redact::redact;
 use crate::node::output::NET_NAME;
 use crate::web_gui::http::{json_err, ConnInfo};
@@ -44,12 +46,22 @@ fn header_section(state: &Value, boot_id: &str, now_unix: u64) -> String {
     )
 }
 
-/// The report text before masking.
-fn report_text(state: &Value, page: &LogPage, now_unix: u64) -> String {
+/// The report up to the lines of the log, before masking.
+fn head_text(state: &Value, boot_id: &str, now_unix: u64) -> String {
     let state_text = serde_json::to_string_pretty(state).unwrap_or_default();
-    let log: String = page.lines.iter().map(line_text).collect();
-    let head = header_section(state, &page.boot_id, now_unix);
-    format!("{head}\n== State ==\n{state_text}\n\n== Log ==\n{log}")
+    let head = header_section(state, boot_id, now_unix);
+    format!("{head}\n== State ==\n{state_text}\n\n== Log ==\n")
+}
+
+/// The log comes from the files of the node. Without them it comes from the lines in memory.
+fn report_body(app: &App, head: String, page: &LogPage) -> Body {
+    let token = app.shared.token();
+    let files = app.token_dir.as_deref().map(log_files).unwrap_or_default();
+    if files.is_empty() {
+        let log: String = page.lines.iter().map(line_text).collect();
+        return Body::from(redact(&(head + &log), &token));
+    }
+    log_body(redact(&head, &token), files, token)
 }
 
 pub(super) async fn support_report_handler(
@@ -69,7 +81,7 @@ pub(super) async fn support_report_handler(
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let body = redact(&report_text(&state, &page, now), &app.shared.token());
+    let body = report_body(&app, head_text(&state, &page.boot_id, now), &page);
     let filename = format!("meshtown-report-{}.txt", page.boot_id);
     let disposition = HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
         .unwrap_or_else(|_| HeaderValue::from_static("attachment"));
