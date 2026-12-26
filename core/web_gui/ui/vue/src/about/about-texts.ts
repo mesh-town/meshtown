@@ -21,3 +21,7 @@ export const ABOUT_DEBUG_TITLE = "Debug";
 export const ABOUT_SHARE_LOG = "Share log…";
 export const ABOUT_DEBUG_HINT =
   "The file has the version, the state and the log of this phone. It shows network addresses, member names and the sites you opened. It hides keys, invite codes and page links. Send it only to the person who helps you.";
+export const ABOUT_LOG_READERS = "Let members read this log";
+export const ABOUT_LOG_READERS_HINT = "They get the log file while this device is online. It shows the sites you opened.";
+export const ABOUT_LOG_READERS_TOWNS_HINT = "The file has the log of all your towns and the state of your main town.";
+export const ABOUT_LOG_READERS_NOBODY = "Nobody can read the log yet. Choose a member.";

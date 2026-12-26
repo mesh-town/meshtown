@@ -24,7 +24,7 @@ export interface ConfigDocument {
   route: { exits: string[] }; // full ids, the order is the priority
   ports: { published: PublishedPortConfig[]; devices: DevicePortConfig[]; sites: SiteConfig[]; used_sites: UsedSiteConfig[]; opened: OpenedPortConfig[] };
   web: { enabled: boolean; port: number; access: "localhost" | "localnet"; ifaces: string[] }; // access and ifaces are editable, port and enabled are read-only
-  log: { ring_lines: number };
+  log: { ring_lines: number; readers?: "all" | string[] | null }; // readers: members that may read the log; no key or null — off
   autostart: UnavailableFeature;
   tunnel: TunnelConfig;
 }

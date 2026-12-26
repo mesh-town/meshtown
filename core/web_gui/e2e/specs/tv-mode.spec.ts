@@ -89,4 +89,34 @@ test.describe('TV mode', () => {
     await page.keyboard.press('Enter');
     await expect(pick).toBeChecked();
   });
+
+  test('the remote turns the log access on and off, and an arrow does not change who reads', async ({ page, app, target }) => {
+    await app.open(target.origin, target.token);
+    await page.locator('#tab-about').click();
+    const toggle = page.locator('#about-log-readers-main');
+    const all = page.locator('#about-log-main-audience-all');
+    const chosen = page.locator('#about-log-main-audience-nodes');
+    // The switch is off until the settings are loaded, and during a save. After the save the focus is back.
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toBeEnabled();
+    await toggle.focus();
+    await expect(toggle).toBeFocused();
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT');
+    await page.keyboard.press('Space');
+    await saved;
+    await expect(chosen).toBeChecked();
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(all).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(chosen).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(toggle).toBeFocused();
+    await expect(chosen).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await expect(chosen).toHaveCount(0);
+  });
 });
