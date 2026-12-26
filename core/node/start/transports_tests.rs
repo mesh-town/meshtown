@@ -293,10 +293,10 @@ fn ephemeral_opts_carry_the_window_in_force() {
     set_recv_window_in_force(None);
 }
 
-/// Binds `hyper` against a silent bootstrap node with the given limit; tells whether the announce had
-/// been made when the bind returned.
+/// Binds `hyper` against a silent bootstrap node (its announce takes about 4 s) with the given limit; tells
+/// whether the announce had been made when the bind returned.
 #[cfg(feature = "net-hyper")]
-async fn announced_after_bind(cached: bool) -> Option<bool> {
+async fn announced_after_bind(cached: bool, limit: Duration) -> Option<bool> {
     let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent socket");
     let cfg = cfg_with(&["hyper"], true);
     let opts = BindOpts {
@@ -305,7 +305,7 @@ async fn announced_after_bind(cached: bool) -> Option<bool> {
             ..Default::default()
         },
         cached,
-        announce_limit: Some(Duration::from_millis(100)),
+        announce_limit: Some(limit),
     };
     let bound = tokio::time::timeout(Duration::from_secs(45), bind_with(&cfg, &secret(), &opts))
         .await
@@ -320,13 +320,15 @@ async fn announced_after_bind(cached: bool) -> Option<bool> {
 #[cfg(feature = "net-hyper")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn slow_announce_with_cache_starts_in_time() {
-    assert_eq!(announced_after_bind(true).await, None);
+    let short = Duration::from_millis(100);
+    assert_eq!(announced_after_bind(true, short).await, None);
 }
 
 #[cfg(feature = "net-hyper")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn slow_announce_without_cache_waits_as_before() {
-    assert_eq!(announced_after_bind(false).await, Some(true));
+    let short = Duration::from_millis(100);
+    assert_eq!(announced_after_bind(false, short).await, Some(true));
 }
 
 #[cfg(feature = "net-hyper")]
@@ -365,4 +367,12 @@ fn cached_start_waits_three_seconds() {
     assert_eq!(announce_limit(&opts), Duration::from_secs(3));
     opts.announce_limit = Some(Duration::from_millis(100));
     assert_eq!(announce_limit(&opts), Duration::from_millis(100));
+}
+
+/// The start waits for the limit of its options, not for the default one.
+#[cfg(feature = "net-hyper")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_limit_longer_than_the_announce_lets_it_finish() {
+    let long = Duration::from_secs(40);
+    assert_eq!(announced_after_bind(true, long).await, Some(true));
 }
