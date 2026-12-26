@@ -41,10 +41,10 @@ fn link_local_wifi_is_not_a_network() {
 
 #[test]
 fn own_tunnel_is_never_the_route() {
-    let own = ("en0".to_string(), vec![IpAddr::V4(OWN_TUNNEL_V4)]);
     let utun = ifc("utun4", [10, 0, 0, 2]);
-    assert_eq!(physical_route(&[own.clone(), utun.clone()]), None);
-    assert_eq!(physical_route(&[own, utun, cellular()]), Some("pdp_ip0"));
+    let other = ("utun5".to_string(), vec![IpAddr::V4(OWN_TUNNEL_V4)]);
+    assert_eq!(physical_route(&[utun.clone(), other.clone()]), None);
+    assert_eq!(physical_route(&[utun, other, cellular()]), Some("pdp_ip0"));
 }
 
 #[test]
@@ -66,4 +66,11 @@ fn other_en_by_lowest_number() {
         ifc("en2", [192, 168, 2, 5]),
     ];
     assert_eq!(physical_route(&seen), Some("en2"));
+}
+
+#[test]
+fn wifi_with_the_desktop_tunnel_address_is_the_route() {
+    let wifi = ("en0".to_string(), vec![IpAddr::V4(OWN_TUNNEL_V4)]);
+    let utun = ifc("utun4", [10, 0, 0, 2]);
+    assert_eq!(physical_route(&[wifi, utun, cellular()]), Some("en0"));
 }

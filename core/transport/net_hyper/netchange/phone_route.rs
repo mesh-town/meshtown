@@ -2,7 +2,6 @@
 //! with a gateway: the tunnel route has no gateway and the route of the physical interface is bound to it.
 
 use super::source::{usable, Seen};
-use crate::iface_bind::is_own_interface;
 
 /// The route of the network: the route of the system, else (on a phone only) the physical interface.
 pub(super) fn route_of<'a>(
@@ -14,10 +13,10 @@ pub(super) fn route_of<'a>(
 }
 
 /// The interface that takes the phone to the network: `en0` (Wi-Fi), else the `en<N>` with the lowest number, else
-/// `pdp_ip0` (cellular). Only an interface with a usable IPv4 address counts; the own tunnel never does.
+/// `pdp_ip0` (cellular). Only an interface with a usable IPv4 address counts. The name leaves the own tunnel out: it
+/// is a `utun<N>`. Its address does not identify it, and a router can give the same address to Wi-Fi.
 pub(super) fn physical_route(seen: &[Seen]) -> Option<&str> {
     seen.iter()
-        .filter(|(name, addrs)| !is_own_interface(name, addrs))
         .filter(|(_, addrs)| addrs.iter().any(|a| usable(a).is_some()))
         .filter_map(|(name, _)| Some((rank(name)?, name.as_str())))
         .min()

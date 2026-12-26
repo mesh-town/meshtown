@@ -111,3 +111,15 @@ fn phone_back_from_airplane_mode_is_online() {
 fn desktop_without_route_is_still_lost() {
     assert_eq!(events_of(vec![lan(), on_wifi()]), vec![NetEvent::Lost]);
 }
+
+#[test]
+fn phone_wifi_with_the_desktop_tunnel_address_is_not_lost() {
+    let wifi = || vec![ifc("en0", &[OWN_TUNNEL_V4])];
+    let got = phone_events(vec![(wifi(), Some("en0"), None), under_tunnel(wifi())]);
+    let want = Change::Addrs {
+        route: "en0".into(),
+        from: vec![OWN_TUNNEL_V4],
+        to: vec![Ipv4Addr::new(10, 0, 0, 2)],
+    };
+    assert_eq!(got, vec![NetEvent::Changed(want)]);
+}
