@@ -89,3 +89,13 @@ fn shut_fails_without_the_anchor() {
     assert!(Wall::new(fake.clone()).shut(&selected()).is_err());
     assert_eq!(count(&fake, "enable"), 0);
 }
+
+#[test]
+fn shut_names_the_dns_servers() {
+    let fake = Fake::default();
+    *fake.resolvers.borrow_mut() = Some(vec!["203.0.113.53".parse().unwrap()]);
+    Wall::new(fake.clone()).shut(&selected()).unwrap();
+    let text = last_load(&fake);
+    assert!(text.contains("pass out quick proto udp to 203.0.113.53 port 53"));
+    assert!(!text.contains("to any port 53"));
+}
