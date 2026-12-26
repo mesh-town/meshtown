@@ -1,4 +1,4 @@
-//! The `FIELDS` table: 46 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
+//! The `FIELDS` table: 47 stored paths and 6 computed ones (mode `ReadOnly`, no field in `Settings`).
 //! Row order is the file output order (`render.rs`); computed rows sit in their own section.
 
 use crate::node::net_names;
@@ -8,6 +8,7 @@ use super::super::settings::ListenAccess;
 use super::kinds_devices::DevicesList;
 use super::kinds_ifaces::{ExitIface, IfaceNames, InternalNetList};
 use super::kinds_list::{NetNames, NetSync, OpenedList, PeerList, PublishedList};
+use super::kinds_log::LogReaders;
 use super::kinds_named::HostPort;
 use super::kinds_relay::NetRelay;
 use super::kinds_scalar::{
@@ -81,6 +82,7 @@ pub(crate) static FIELDS: &[Field] = &[
     row!("web.access", EditOnly, slot!(process.web_access, Choice { parse: ListenAccess::parse, name: ListenAccess::as_str, expected: "localhost or localnet" })),
     row!("web.ifaces", EditOnly, slot!(process.web_ifaces, IfaceNames)),
     row!("log.ring_lines", Live, slot!(process.log_ring_lines, Int { min: 200, max: 20_000 })),
+    row!("log.readers", Live, slot!(net.log_readers, LogReaders)),
     row!("autostart.enabled", EditOnly, slot!(process.autostart_enabled, BoolKind)),
     row!("autostart.available", ReadOnly, &Computed(Block::Process)),
     row!("autostart.reason", ReadOnly, &Computed(Block::Process)),

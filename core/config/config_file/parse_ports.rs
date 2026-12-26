@@ -20,7 +20,12 @@ fn peer_id_of(v: &Value) -> Option<PeerId> {
 }
 
 pub(super) fn audience_of(v: &Value) -> Option<Audience> {
-    match v.get("for")? {
+    audience_value(v.get("for")?)
+}
+
+/// The recipient circle written as a value of its own: `"all"` or a list of ids.
+pub(super) fn audience_value(v: &Value) -> Option<Audience> {
+    match v {
         Value::String(s) if s == "all" => Some(Audience::All),
         Value::Array(a) if a.len() <= MAX_PORT_LIST_ENTRIES => {
             let ids = a.iter().map(peer_id_of).collect::<Option<Vec<_>>>()?;

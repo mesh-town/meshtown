@@ -32,7 +32,7 @@ impl Changes {
     ) -> (Changes, Option<Share>) {
         let members = members.access().changes();
         let (ports, share) = table.watch_share(proto, port);
-        (Changes { ports, members }, share)
+        (Changes::of(ports, members), share)
     }
 
     /// The same for a site: subscribes to the member list and to the sites table, then reads the audience
@@ -44,7 +44,15 @@ impl Changes {
     ) -> (Changes, Option<Audience>) {
         let members = members.access().changes();
         let (ports, audience) = sites.watch_audience(name, port);
-        (Changes { ports, members }, audience)
+        (Changes::of(ports, members), audience)
+    }
+
+    /// From two counters of replacements: the access value of the service (`own`) and the member list.
+    pub(crate) fn of(own: watch::Receiver<u64>, members: watch::Receiver<u64>) -> Changes {
+        Changes {
+            ports: own,
+            members,
+        }
     }
 
     /// Ends at the next change of either list; never ends if both lists are gone.

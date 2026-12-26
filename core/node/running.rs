@@ -12,12 +12,14 @@ use tokio::sync::{mpsc, watch, Notify};
 
 use crate::exit::{Clients, ExitTraffic};
 use crate::iface_bind::OutIface;
+use crate::member_log::access::LogReaders;
 use crate::members::membership::Members;
 use crate::members::network_key::NetworkKey;
 use crate::node::node_name::effective_node_name;
 use crate::node::output::say;
 use crate::node::telemetry::Telemetry;
 use crate::ports_sharing::open::Opener;
+use crate::ports_sharing::types::Audience;
 use crate::ports_sharing::{
     Opened, PortsDoc, Published, PublishedPortsTable, SharedDevice, Site, SitesTable,
 };
@@ -93,6 +95,8 @@ pub struct RunningNode {
     pub ports: PublishedPortsTable,
     /// The table of own sites: read by the announcer and the page.
     pub sites: SitesTable,
+    /// Who may read the log of this device: read by the log service.
+    pub(crate) log_readers: LogReaders,
     /// The port publication document (the `port/tcp/…` records of the shared network document).
     pub ports_doc: PortsDoc,
     /// Change counters of the shared document: the snapshot cache uses them to decide whether to re-read the document.
@@ -158,6 +162,11 @@ impl RunningNode {
     /// A live handle: the exit's internal network list; the next exit request uses it. Open connections keep going.
     pub fn set_exit_internal_net(&self, entries: &[String]) {
         self.exit_internal.set(entries);
+    }
+
+    /// A live handle: a change of the list also cuts a transfer that lost its right.
+    pub(crate) fn set_log_readers(&self, readers: Option<Audience>) {
+        self.log_readers.set(readers);
     }
 
     /// A live handle: turns scheduled checks on or off without restarting the node.

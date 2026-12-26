@@ -139,6 +139,25 @@ pub(super) fn brings_used_names(known: &Settings, on_disk: &Settings) -> bool {
     !found.is_empty() && *found != known.net.ports_used_sites
 }
 
+/// The file holds another log list than the state, or a list of another town, and no flag pins it. The node gets
+/// it at once, also when it closes the log: a later save sees no difference and would not apply it.
+pub(super) fn brings_log_readers(state: &ConfigState, on_disk: &Settings) -> bool {
+    let known = &state.file_settings.net.log_readers;
+    let for_node = on_disk
+        .net
+        .log_readers_for(state.current_network_key.as_deref());
+    !state.cli_override_paths.contains(&"log.readers")
+        && (on_disk.net.log_readers != *known || for_node != *known)
+}
+
+/// The settings of the state as the node takes them: without the log list of another town.
+pub(super) fn for_node(state: &ConfigState) -> Settings {
+    let mut settings = state.file_settings.clone();
+    let key = state.current_network_key.as_deref();
+    settings.net.log_readers = settings.net.log_readers_for(key);
+    settings
+}
+
 /// Takes the settings found on disk into the state and answers 409.
 pub(super) fn answer_conflict(
     state: &mut ConfigState,
@@ -146,11 +165,17 @@ pub(super) fn answer_conflict(
     settings: Settings,
     node: &dyn NodeControl,
 ) -> Response {
-    let publish = brings_used_names(&state.file_settings, &settings);
+    let mut paths = Vec::new();
+    if brings_used_names(&state.file_settings, &settings) {
+        paths.push("ports.used_sites");
+    }
+    if brings_log_readers(state, &settings) {
+        paths.push("log.readers");
+    }
     state.file_settings = settings;
     state.file_report.rev = rev;
-    if publish {
-        node.apply_config(&state.file_settings, &["ports.used_sites"]);
+    if !paths.is_empty() {
+        node.apply_config(&for_node(state), &paths);
     }
     state.stale_rev_response(rev)
 }

@@ -82,15 +82,21 @@ impl ConfigState {
     }
 }
 
-/// Paths named in the body that act again even if unchanged: an opened list (failed binds are retried)
-/// and a `true` for `tunnel.enabled` (a failed start is tried again).
+/// Paths named in the body that act again even if unchanged: an opened list (failed binds are retried), a
+/// `true` for `tunnel.enabled` (a failed start is tried again) and `log.readers` (the node may hold another
+/// list than the page, and this list closes the log).
 fn reapplied_paths(config_in: &Value) -> Vec<&'static str> {
     let opened = get_path(config_in, "ports.opened").is_some();
     let tunnel = get_path(config_in, "tunnel.enabled") == Some(&Value::Bool(true));
-    [("ports.opened", opened), ("tunnel.enabled", tunnel)]
-        .into_iter()
-        .filter_map(|(path, named)| named.then_some(path))
-        .collect()
+    let readers = get_path(config_in, "log.readers").is_some();
+    [
+        ("ports.opened", opened),
+        ("tunnel.enabled", tunnel),
+        ("log.readers", readers),
+    ]
+    .into_iter()
+    .filter_map(|(path, named)| named.then_some(path))
+    .collect()
 }
 
 /// Steps 1–2: the body is JSON, an object with fields `rev` (an integer) and `config` (an object).

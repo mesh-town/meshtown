@@ -197,7 +197,7 @@ async fn redeem_for_run_on(
     if let Some(new) = new_owner {
         run.secret = new;
     }
-    run.effective_settings.net.network_key = Some(text.clone());
+    run.effective_settings = with_key(std::mem::take(&mut run.effective_settings), &text);
     say(
         "invite",
         "Mesh Town received the town key and is joining the town.",
@@ -316,6 +316,9 @@ fn write_key(
 }
 
 fn with_key(mut settings: Settings, key_text: &str) -> Settings {
+    if settings.net.network_key.as_deref() != Some(key_text) {
+        settings.net.log_readers = None;
+    }
     settings.net.network_key = Some(key_text.to_string());
     settings
 }
@@ -330,3 +333,7 @@ pub(super) fn save_text(e: SaveError) -> String {
 #[cfg(test)]
 #[path = "invite_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "invite_log_tests.rs"]
+mod log_tests;

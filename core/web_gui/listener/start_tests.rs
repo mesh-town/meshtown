@@ -97,3 +97,50 @@ mod warn_lines {
         assert!(warn_lines(&[], false).is_empty());
     }
 }
+
+mod report_for_members {
+    use std::time::Duration;
+
+    use crate::config::config_file::{self, CliOverrides, ConfigSource, PathRule};
+    use crate::member_log::source::ReportSource;
+    use crate::web_gui::test_host::{config_with_key, slot_handle, FakeHost, SnapNode};
+    use crate::web_gui::{start_web_page, WebHandle, WebOptions};
+
+    async fn page(dir: &std::path::Path) -> WebHandle {
+        let source = ConfigSource::File {
+            path: dir.join("config.json"),
+            may_create: true,
+            rule: PathRule::Explicit,
+        };
+        let run = config_file::prepare(&source, &CliOverrides::default(), true, 0).expect("a run");
+        let opts = WebOptions {
+            enabled: true,
+            port: 0,
+            token_dir: Some(dir.to_path_buf()),
+            fixed_token: None,
+            drain: Duration::from_millis(100),
+        };
+        let node = SnapNode::new(Default::default());
+        let slot = slot_handle("main", node, config_with_key(None));
+        let host = FakeHost::new(vec![slot]);
+        start_web_page(opts, &run, host).await.expect("a page")
+    }
+
+    #[tokio::test]
+    async fn a_stopped_page_gives_no_report() {
+        let dir = std::env::temp_dir().join(format!("page-report-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let page = self::page(&dir).await;
+        let source = ReportSource::process();
+        assert!(source.report().await.is_some(), "a running page gives it");
+        assert!(page.shutdown(Duration::from_secs(5)).await);
+        assert!(
+            source.report().await.is_none(),
+            "a stopped page still gives"
+        );
+        let second = self::page(&dir).await;
+        assert!(source.report().await.is_some(), "a new page gives it again");
+        assert!(second.shutdown(Duration::from_secs(5)).await);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

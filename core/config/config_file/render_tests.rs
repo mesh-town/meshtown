@@ -83,6 +83,7 @@ fn ports_roundtrip_and_for_always_written() {
                 port: 8080,
                 local: 9090,
             }],
+            log_readers: None,
             ..NetSettings::default()
         },
         ..Settings::default()
@@ -295,4 +296,18 @@ fn file_with_default_net() -> String {
         }
     })
     .to_string()
+}
+
+#[test]
+fn a_town_file_without_readers_has_no_log_section() {
+    use crate::config::config_file::net_file::render_net_file;
+    let town = |net: &NetSettings| -> serde_json::Value {
+        let text = render_net_file(1, 0, 0, &test_secret(), net);
+        serde_json::from_str(&text).expect("render produces valid JSON")
+    };
+    let mut net = NetSettings::default();
+    assert!(town(&net)["config"].get("log").is_none());
+    net.log_readers = Some(crate::ports_sharing::types::Audience::All);
+    let log = serde_json::json!({"readers": "all"});
+    assert_eq!(town(&net)["config"]["log"], log);
 }

@@ -95,6 +95,7 @@ fn ports_paths_are_live() {
                 port: 80,
                 local: 8081,
             }],
+            log_readers: None,
             ..NetSettings::default()
         },
         ..Settings::default()
@@ -118,7 +119,7 @@ mod live_set {
 
     #[test]
     fn live_set_golden() {
-        // given: the set of live paths; then: exactly these 21
+        // given: the set of live paths; then: exactly these 22
         let expected: BTreeSet<&str> = [
             "exit.enabled",
             "checks.enabled",
@@ -131,6 +132,7 @@ mod live_set {
             "ports.used_sites",
             "ports.opened",
             "log.ring_lines",
+            "log.readers",
             "exit.max_streams",
             "exit.stream_window_kib",
             "exit.interface",
@@ -150,7 +152,7 @@ mod live_set {
         assert_eq!(actual, expected, "the set of live paths changed");
         assert_eq!(
             crate::config::config_file::fields::live_paths().len(),
-            21,
+            22,
             "the list has no duplicates"
         );
     }
@@ -167,7 +169,7 @@ mod handles_and_copy {
         let live: BTreeSet<&str> = fields::live_paths().into_iter().collect();
         assert_eq!(handles, live);
         assert_eq!(HANDLES.len(), live.len());
-        assert_eq!(HANDLES.len(), 21, "one handle per live path");
+        assert_eq!(HANDLES.len(), 22, "one handle per live path");
     }
 
     #[test]

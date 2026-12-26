@@ -174,8 +174,7 @@ async fn run_cycles(
             || ctl.stop_requested(),
             || ctl.detach(crate::web_gui::NodeStatus::Starting),
             || {
-                let mut snapshot = cfg.clone();
-                snapshot.proxy_face = ctl.proxy_face();
+                let snapshot = attempt_config(cfg, ctl);
                 let settings = &*settings;
                 Box::pin(async move { start_cycle(&snapshot, settings, ctl, first_cycle).await })
             },
@@ -193,6 +192,15 @@ async fn run_cycles(
         }
         first_cycle = false;
     }
+}
+
+/// The node settings of one start attempt: the settings of the cycle, with what may have changed since.
+fn attempt_config(cfg: &NodeConfig, ctl: &NodeCtl) -> NodeConfig {
+    let mut snapshot = cfg.clone();
+    snapshot.proxy_face = ctl.proxy_face();
+    // A change during a failed attempt is lost with it: each attempt reads the list again.
+    snapshot.settings.log_readers = ctl.log_readers_now();
+    snapshot
 }
 
 /// The proxy to the settings, then the boot: an error of either ends the cycle as a failed start. A cycle that

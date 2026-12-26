@@ -9,6 +9,7 @@
 //! - `config` - the settings file and local storage next to it.
 //! - `exit` - the exit protocol `meshtown/exit/1` and byte forwarding.
 //! - `invite` - the network invite string: building it and parsing the `--invite` flag.
+//! - `member_log` - gives the log of this device to chosen members.
 //! - `members` - the network key, handshake, membership, access and synchronization.
 //! - `node` - node assembly from all modules, its control, state and telemetry.
 //! - `ports_sharing` - publishing own TCP ports to members and opening others'.
@@ -43,6 +44,8 @@ pub mod http_url;
 pub mod iface_bind;
 #[cfg(feature = "net-hyper")]
 pub mod invite;
+#[cfg(feature = "net-hyper")]
+mod member_log;
 pub mod members;
 pub mod node;
 #[cfg(feature = "net-hyper")]

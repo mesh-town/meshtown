@@ -383,3 +383,16 @@ fn tunnel_apps_round_trip() {
     let again = parse_text(&rendered).expect("parse the rendered file");
     assert_eq!(again.settings.process.tunnel_apps, apps);
 }
+
+#[test]
+fn damaged_log_readers_leave_the_log_closed() {
+    let text = r#"{"config": {"version": 1,
+        "log": {"readers": "ALL", "ring_lines": 500},
+        "probe": {"interval_sec": 120}}}"#;
+    let p = parse_text(text).expect("parse");
+    assert_eq!(p.settings.net.log_readers, None);
+    assert_eq!(p.settings.process.log_ring_lines, 500);
+    assert_eq!(p.settings.net.probe_interval_sec, 120);
+    let paths: Vec<_> = p.field_errors.iter().map(|e| &e.field_path[..]).collect();
+    assert_eq!(paths, ["log.readers"]);
+}

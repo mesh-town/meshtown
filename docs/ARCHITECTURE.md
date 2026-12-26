@@ -81,6 +81,7 @@ Each service is a stream label (`core/transport/net/service.rs`):
 | `meshtown/replica/1` | reconciling the record replica: comparing entries and copying the missing ones (members only) |
 | `meshtown/exit/1` | exit protocol: opening a connection to a domain. An exit is a node that opens sites on behalf of other members (members only) |
 | `meshtown/port/1` | opening a connection to a shared TCP port (members only) |
+| `meshtown/log/1` | reading the log of a node; the node gives it only to the members that it chose (members only) |
 
 "Members only" means that the other node has a live connection that passed `meshtown/auth/1`
 (`core/node/start/transports_hyper.rs`).
@@ -115,6 +116,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/proxy/` | SOCKS5 server (a local proxy that programs use to open connections), connection over the chosen path, console commands, route choice (`route.rs`) |
 | `core/proxy/domains.rs`, `core/proxy/domains/` | the domain list in the replica |
 | `core/exit/` | exit protocol `meshtown/exit/1`: both sides and byte splicing |
+| `core/member_log/` | the log of a node for chosen members: `meshtown/log/1`, the serving side |
 | `core/exit/internal_net/` | the exit list of internal sites and address ranges (`exit.internal_net`) |
 | `core/tunnel/` | virtual network mode: TUN device, tunnel service, app list, protection while stopped |
 | `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records; `sites/` — names that the node shares: `site/` records |
@@ -432,6 +434,24 @@ connection asks for a name on the list, the requester sends one version 3 reques
 the link pool of the network where the name is used. If any step fails (the host is offline, a refusal, a timeout), the
 requester refuses the connection. It does not use an exit, a direct path or DNS for such a name. A name that is used in
 two networks is refused too.
+
+### `meshtown/log/1`
+
+A request for the report of a node: the same text that `GET /api/support-report` gives, with the keys, invites and the
+page token masked. The setting `log.readers` of the node names the members who may read it. It is not set by default.
+
+The request is 1 byte: version (1). The node waits 5 seconds for it. The reply is 2 bytes: version (1) and code. After
+code 0, the text follows and the stream ends. The last line of a complete text is `== End of report ==`. A text
+without this line is cut. Codes:
+
+- 0 — the log follows.
+- 1 — not open: the requester is not a member or `log.readers` does not name it.
+- 3 — the node has no log to give.
+- 6 — the request could not be parsed.
+- 7 — the node already sends its log to another requester. One transfer runs at a time.
+
+The node checks in this order: request → permission → free place. It stops a transfer when the requester is excluded
+or `log.readers` no longer names it, and when a write does not complete in 30 seconds.
 
 ## Other protocols
 

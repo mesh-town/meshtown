@@ -213,3 +213,20 @@ fn debug_hides_set_values() {
     assert!(text.contains("node.name"), "{text}");
     assert!(!text.contains("secret-name"), "{text}");
 }
+
+#[test]
+fn a_key_flag_of_another_town_closes_the_log_of_the_file() {
+    let readers_after = |flag: &str| {
+        let mut s = Settings::default();
+        s.net.network_key = Some("key-a".to_string());
+        s.net.log_readers = Some(crate::ports_sharing::types::Audience::All);
+        let cli = CliOverrides {
+            network_key: Some(flag.to_string()),
+            ..CliOverrides::default()
+        };
+        cli.apply(&mut s);
+        s.net.log_readers
+    };
+    assert_eq!(readers_after("key-b"), None);
+    assert!(readers_after("key-a").is_some(), "the same town keeps it");
+}

@@ -4,12 +4,12 @@
 use crate::config::config_file::{LoadedSettings, ProcessSettings, SaveError, Settings};
 use crate::web_gui::{now_unix, NodeControl};
 
-use super::put_write::brings_used_names;
+use super::put_write::{brings_log_readers, brings_used_names, for_node};
 use super::state::ConfigState;
 
 impl ConfigState {
     /// Applies `edit` to the settings in the file and saves the result at the current revision, then hands
-    /// the new route exits, and used names found in the file, to the node like a `PUT` would. `Ok(false)`: the
+    /// the new route exits, and used names and log readers found in the file, to the node like a `PUT` would. `Ok(false)`: the
     /// edit changed nothing and the file was not touched. A missing or unreadable file, or a revision that moved,
     /// is an `Err`.
     pub(crate) fn rewrite_settings(
@@ -37,9 +37,12 @@ impl ConfigState {
         if brings_used_names(&self.file_settings, &new) {
             paths.push("ports.used_sites");
         }
+        if brings_log_readers(self, &new) {
+            paths.push("log.readers");
+        }
         self.file_settings = new;
         self.file_report.rev = new_rev;
-        node.apply_config(&self.file_settings, &paths);
+        node.apply_config(&for_node(self), &paths);
         Ok(true)
     }
 

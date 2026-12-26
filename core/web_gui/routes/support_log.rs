@@ -35,16 +35,31 @@ pub(super) fn log_files(dir: &Path) -> Vec<PathBuf> {
     [old, current].into_iter().filter(|p| p.is_file()).collect()
 }
 
-/// The body of the report: `head` as it is, then the log files. The files are read on a blocking thread.
-pub(super) fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body {
+/// The report in parts: `head` as it is, the log files, then `tail`. The files are read on a blocking thread.
+pub(super) fn log_parts(
+    head: String,
+    files: Vec<PathBuf>,
+    token: String,
+    tail: String,
+) -> mpsc::Receiver<String> {
     let (tx, rx) = mpsc::channel(QUEUE);
     drop(crate::node::output::spawn_blocking(move || {
         let mut send = |part| tx.blocking_send(part).is_ok();
-        if send(head) {
-            write_logs(&files, &token, LIMIT, &mut send);
+        if send(head) && write_logs(&files, &token, LIMIT, &mut send) {
+            send(tail);
         }
     }));
-    Body::new(PartsBody(rx))
+    rx
+}
+
+/// A response body over the parts of a report.
+pub(super) fn parts_body(parts: mpsc::Receiver<String>) -> Body {
+    Body::new(PartsBody(parts))
+}
+
+#[cfg(test)]
+fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body {
+    parts_body(log_parts(head, files, token, String::new()))
 }
 
 /// A response body over the parts that the reading thread sends.
@@ -81,18 +96,24 @@ impl Parts<'_> {
     }
 }
 
-/// Sends the masked text of `files`, at most the last `limit` bytes of each. Stops when `send` returns `false`.
-fn write_logs(files: &[PathBuf], token: &str, limit: u64, send: &mut dyn FnMut(String) -> bool) {
+/// Sends the masked text of `files`, at most the last `limit` bytes of each. Stops when `send` returns `false`,
+/// and then returns `false` too. A file that cannot be read is named in the text and does not stop the rest.
+fn write_logs(
+    files: &[PathBuf],
+    token: &str,
+    limit: u64,
+    send: &mut dyn FnMut(String) -> bool,
+) -> bool {
     let mut parts = Parts {
         buf: String::new(),
         send,
     };
     for file in files {
         if !write_file(file, token, limit, &mut parts) {
-            return;
+            return false;
         }
     }
-    parts.flush();
+    parts.flush()
 }
 
 fn write_file(path: &Path, token: &str, limit: u64, parts: &mut Parts<'_>) -> bool {

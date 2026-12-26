@@ -181,6 +181,8 @@ pub(crate) struct Booted {
     pub(crate) port: u16,
     pub(crate) token: String,
     pub(crate) front: Option<ProxyFront>,
+    /// The node's controller, to apply a setting as the page does.
+    pub(crate) ctl: std::sync::Arc<NodeCtl>,
 }
 
 /// A node with the `cli/main.rs` wiring and an empty `exit_hosts` table — as on the working path, where it can't be set.
@@ -314,10 +316,11 @@ async fn boot_inner(
     let task = meshtown_core::node::output::spawn(node::run_node_with_ctl(
         cfg,
         run.effective_settings,
-        ctl,
+        ctl.clone(),
         relaunch,
     ));
     Booted {
+        ctl,
         dir,
         handle,
         task,
@@ -368,10 +371,11 @@ pub(crate) async fn boot_without_key(tag: &str) -> Booted {
     let task = meshtown_core::node::output::spawn(node::run_node_awaiting_key(
         run.effective_settings,
         identity,
-        ctl,
+        ctl.clone(),
         relaunch,
     ));
     Booted {
+        ctl,
         dir,
         handle,
         task,

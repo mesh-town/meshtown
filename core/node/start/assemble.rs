@@ -78,6 +78,7 @@ fn assemble_running(
         exit_announce_wakeup: net.exit_announce_wakeup,
         ports: net.ports,
         sites: net.sites,
+        log_readers: net.log_readers,
         ports_doc: serving.ports_doc,
         doc_changes: serving.doc_changes,
         opener: serving.opener,
