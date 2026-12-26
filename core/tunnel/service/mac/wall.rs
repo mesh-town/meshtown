@@ -206,6 +206,15 @@ impl<P: Pf + Held> Wall<P> {
         Ok(())
     }
 
+    /// Loads the anchor from the record before the tunnel goes down; the hold tunnel is not touched. The device
+    /// name is kept, so the `close` that follows starts the hold tunnel on the device the rules name.
+    pub(super) fn shut(&self, hold: &Hold) -> anyhow::Result<()> {
+        let dns = self.pf.resolvers().ok();
+        let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
+        self.load_anchor(hold, dns.as_deref(), &mut token)?;
+        Ok(())
+    }
+
     /// Loads the anchor text; `known` says whether it names the DNS servers (else it lets port 53 out anywhere).
     fn load_text(&self, text: &str, known: bool) -> anyhow::Result<()> {
         if !known {
@@ -247,6 +256,12 @@ static WALL: Wall<sys::SysPf> = Wall::new(sys::SysPf);
 
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
     WALL.close(hold)?;
+    watch::start_ticker();
+    Ok(())
+}
+
+pub(crate) fn shut(hold: &Hold) -> anyhow::Result<()> {
+    WALL.shut(hold)?;
     watch::start_ticker();
     Ok(())
 }
