@@ -1,5 +1,5 @@
 //! The node's main loop (`run_node_loop`): handles discovered addresses, member events,
-//! dial failures, retry deadlines and periodic tasks.
+//! dial failures, retry deadlines, `hello` authors and periodic tasks.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -63,6 +63,8 @@ pub(super) struct LoopInputs {
     pub(super) names: PeerNames,
     /// Counts the relay keys of members that the node had not seen.
     pub(super) relays: tokio::sync::watch::Receiver<u64>,
+    /// Short ids of the authors of `hello` messages.
+    pub(super) heard: mpsc::Receiver<String>,
 }
 
 /// Mutable state of the loop.
@@ -85,6 +87,7 @@ impl LoopState {
             Wake::RedialDue => self.dialer.dial_due_peers(),
             Wake::Allowed => self.dialer.on_access_allowed(),
             Wake::RelayAdded => self.dialer.on_relay_added(),
+            Wake::Heard(short) => self.dialer.on_heard(&short),
             Wake::HelloTick => self.hello(loop_ctx).await,
             Wake::StatusTick => {
                 log_periodic_status(
@@ -214,6 +217,7 @@ pub(super) async fn run_node_loop(loop_ctx: LoopCtx, inputs: LoopInputs) {
         failed_rx: failed,
         allowed_rx,
         relays_rx: inputs.relays,
+        heard_rx: inputs.heard,
         hello_interval: broadcast,
         status_interval: status,
         prune_interval: prune,

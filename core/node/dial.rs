@@ -2,7 +2,7 @@
 //! and retries through `Redial` until the member is confirmed.
 //!
 //! What it does: handles discovered addresses (`on_addr_found`), dial failures (`on_dial_failed`), connection
-//! up and down (`on_peer_up`/`on_peer_down`), wakes the node loop at the time of the next retry
+//! up and down (`on_peer_up`/`on_peer_down`), a `hello` heard through another member (`on_heard`), wakes the node loop at the time of the next retry
 //! (`sleep_until_due`/`dial_due_peers`).
 //! What it doesn't do: doesn't decide whether it's already a member — asks `Members`; doesn't run the handshake
 //! itself, only starts `handshake::initiate` from `dial_peer`.
@@ -192,6 +192,24 @@ impl PeerDialer {
         }
     }
 
+    /// A `hello` of the node with the short id `short` arrived, perhaps through another member: if we are not
+    /// connected to it and may dial it, its waiting retry becomes due now (`Redial::heard`).
+    pub(super) fn on_heard(&mut self, short: &str) {
+        if self.stack.is_closed() {
+            return;
+        }
+        let members = &self.ctx.members;
+        for peer in self.redial.with_short_id(short) {
+            if members.is_member(peer) || !members.access().allows(peer) {
+                continue;
+            }
+            if self.redial.heard(peer, Instant::now()) {
+                let line = format!("{short}: heard through another member, redialing");
+                say("auth", line);
+            }
+        }
+    }
+
     /// The prune cut these members from the cache — a repeated dial forgets them.
     pub(super) fn forget_pruned_peers(&mut self, ids: &HashSet<PeerId>) {
         self.redial.forget(ids);
@@ -248,3 +266,7 @@ fn random_u32() -> u32 {
 #[cfg(test)]
 #[path = "dial_peer_tests.rs"]
 mod peer_tests;
+
+#[cfg(test)]
+#[path = "dial_heard_tests.rs"]
+mod heard_tests;

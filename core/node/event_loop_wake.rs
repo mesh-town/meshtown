@@ -1,4 +1,4 @@
-//! Wake-ups of the node's main loop: which of the nine `select!` branches fired. The branches only
+//! Wake-ups of the node's main loop: which of the ten `select!` branches fired. The branches only
 //! hand out `Wake`; handling is in `LoopState::dispatch_wake` (`event_loop.rs`).
 
 use crate::members::membership::MemberEvent;
@@ -18,6 +18,8 @@ pub(super) enum Wake {
     Allowed,
     /// A relay of a member serves: a new key, a record back after a tombstone, or a record written again.
     RelayAdded,
+    /// The short id of the author of a `hello`.
+    Heard(String),
     HelloTick,
     StatusTick,
     PruneTick,
@@ -27,13 +29,14 @@ pub(super) enum Wake {
     Closed,
 }
 
-/// Wake-up sources of the loop: four channels and three timers.
+/// Wake-up sources of the loop: six channels and three timers.
 pub(super) struct Wakers {
     pub(super) found_rx: mpsc::Receiver<PeerAddr>,
     pub(super) events_rx: mpsc::UnboundedReceiver<MemberEvent>,
     pub(super) failed_rx: mpsc::UnboundedReceiver<DialFailed>,
     pub(super) allowed_rx: tokio::sync::watch::Receiver<u64>,
     pub(super) relays_rx: tokio::sync::watch::Receiver<u64>,
+    pub(super) heard_rx: mpsc::Receiver<String>,
     pub(super) hello_interval: Interval,
     pub(super) status_interval: Interval,
     pub(super) prune_interval: Interval,
@@ -49,6 +52,7 @@ impl Wakers {
             _ = dial::sleep_until_due(due) => Wake::RedialDue,
             Ok(()) = self.allowed_rx.changed() => Wake::Allowed,
             Ok(()) = self.relays_rx.changed() => Wake::RelayAdded,
+            Some(short) = self.heard_rx.recv() => Wake::Heard(short),
             _ = self.hello_interval.tick() => Wake::HelloTick,
             _ = self.status_interval.tick() => Wake::StatusTick,
             _ = self.prune_interval.tick() => Wake::PruneTick,

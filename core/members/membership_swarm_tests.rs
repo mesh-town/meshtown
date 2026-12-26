@@ -1,13 +1,16 @@
-//! Tests of `run_swarm_events`: counting peers by topic events, subscriber lag and the end of
-//! the event stream. No network — a `broadcast` channel and the task itself; waits are up to `STEP`, no blind pauses.
+//! Tests of `run_swarm_events`: counting peers by topic events, the report of `hello` authors,
+//! subscriber lag and the end of the event stream. No network — a `broadcast` channel and the task itself; waits are up to `STEP`, no blind pauses.
 
 use super::run_swarm_events;
+use crate::members::hello::hello_text;
+use crate::node::output::short_peer_id;
 use crate::transport::net::contract::{pid, STEP};
 use crate::transport::net::SwarmEvent;
+use bytes::Bytes;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
 
 /// Polling period of the counter in waits.
@@ -53,6 +56,50 @@ mod neighbor_counter {
     }
 }
 
+mod hello_authors {
+    use super::*;
+
+    #[tokio::test]
+    async fn hello_is_reported_with_its_author_not_the_carrier() {
+        // given: the task is started
+        let mut swarm = setup(Opts::default());
+        // when: node 2 carries the hello of node 1
+        swarm.when_events([received(2, hello_text(pid(1), 4))]);
+        // then: the author is reported
+        let heard = tokio::time::timeout(STEP, swarm.heard.recv()).await;
+        assert_eq!(heard.expect("in time"), Some(short_peer_id(&pid(1))));
+    }
+
+    #[tokio::test]
+    async fn other_message_is_not_reported() {
+        // given: the task is started
+        let mut swarm = setup(Opts::default());
+        // when: a message that is no hello comes, then the stream ends
+        swarm.when_events([received(2, "something else".to_string())]);
+        swarm.when_sender_dropped();
+        swarm.then_task_ends().await;
+        // then: nothing was reported
+        assert_eq!(swarm.heard.recv().await, None);
+    }
+
+    #[tokio::test]
+    async fn full_channel_does_not_stop_the_task() {
+        // given: a channel for one id that nobody reads
+        let swarm = setup(Opts {
+            heard_capacity: 1,
+            ..Opts::default()
+        });
+        // when: two hellos and then a new neighbor arrive
+        swarm.when_events([
+            received(2, hello_text(pid(1), 1)),
+            received(2, hello_text(pid(3), 1)),
+            up(4),
+        ]);
+        // then: the task passed both hellos and handled the neighbor
+        assert_eq!(swarm.then_final_neighbors().await, 1);
+    }
+}
+
 mod lagged_receiver {
     use super::*;
 
@@ -62,6 +109,7 @@ mod lagged_receiver {
         let swarm = setup(Opts {
             capacity: 1,
             queued: vec![up(1), up(2), up(3)],
+            ..Opts::default()
         });
         // when: the task survived the lag and reached the surviving event (count at least 1)
         let before = swarm.when_neighbors_at_least(1).await;
@@ -112,6 +160,7 @@ mod end_of_stream {
 struct Opts {
     capacity: usize,
     queued: Vec<SwarmEvent>,
+    heard_capacity: usize,
 }
 
 impl Default for Opts {
@@ -119,6 +168,7 @@ impl Default for Opts {
         Opts {
             capacity: 16,
             queued: Vec::new(),
+            heard_capacity: 16,
         }
     }
 }
@@ -128,6 +178,7 @@ struct Swarm {
     tx: Option<broadcast::Sender<SwarmEvent>>,
     neighbors: Arc<AtomicUsize>,
     task: JoinHandle<()>,
+    heard: mpsc::Receiver<String>,
 }
 
 /// A channel of the needed capacity, events from `opts.queued` are sent before the task starts, then the task is started.
@@ -138,11 +189,13 @@ fn setup(opts: Opts) -> Swarm {
             .expect("receiver is alive until handed to the task");
     }
     let neighbors = Arc::new(AtomicUsize::new(0));
-    let task = crate::node::output::spawn(run_swarm_events(rx, neighbors.clone()));
+    let (heard_tx, heard) = mpsc::channel(opts.heard_capacity);
+    let task = crate::node::output::spawn(run_swarm_events(rx, neighbors.clone(), heard_tx));
     Swarm {
         tx: Some(tx),
         neighbors,
         task,
+        heard,
     }
 }
 
@@ -202,4 +255,11 @@ fn up(seed: u8) -> SwarmEvent {
 
 fn down(seed: u8) -> SwarmEvent {
     SwarmEvent::NeighborDown(pid(seed))
+}
+
+fn received(carrier: u8, text: String) -> SwarmEvent {
+    SwarmEvent::Received {
+        from: pid(carrier),
+        msg: Bytes::from(text),
+    }
 }

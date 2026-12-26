@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::sync::atomic::AtomicUsize;
 use std::sync::Arc;
 
+use crate::members::membership::HEARD_CAPACITY;
 use crate::members::network_key::SubKeys;
 use crate::node::event_loop::{run_node_loop, LoopCtx, LoopInputs};
 use crate::node::relay_wake::watch_relay_adverts;
 use crate::transport::net::{Membership, NetError, PeerId};
 use anyhow::Result;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 
 use super::boot::Boot;
 use super::network::{Inbound, Net};
@@ -31,10 +32,12 @@ pub(super) async fn wire_entry_points(
     inbound: Inbound,
 ) -> Result<EntryPoints> {
     let gossip_neighbor_count = boot.gossip_neighbor_count.clone();
+    let (heard_tx, heard) = mpsc::channel(HEARD_CAPACITY);
     let swarm = subscribe_gossip_topic(
         net,
         &boot.subkeys,
         &gossip_neighbor_count,
+        heard_tx,
         &mut boot.background_abort_handles,
     )
     .await?;
@@ -44,7 +47,7 @@ pub(super) async fn wire_entry_points(
     let relays = spawn_relay_watch(boot, net, serving);
     let run = crate::node::output::spawn(run_node_loop(
         loop_ctx(boot, net, serving, swarm, gossip_neighbor_count.clone()),
-        loop_inputs(net, inbound, relays),
+        loop_inputs(net, inbound, relays, heard),
     ));
     boot.background_abort_handles.push(run.abort_handle());
 
@@ -76,7 +79,12 @@ fn loop_ctx(
 }
 
 /// What the main loop takes from the `network` phase.
-fn loop_inputs(net: &Net, inbound: Inbound, relays: watch::Receiver<u64>) -> LoopInputs {
+fn loop_inputs(
+    net: &Net,
+    inbound: Inbound,
+    relays: watch::Receiver<u64>,
+    heard: mpsc::Receiver<String>,
+) -> LoopInputs {
     LoopInputs {
         ctx: net.ctx.clone(),
         found: inbound.found,
@@ -84,6 +92,7 @@ fn loop_inputs(net: &Net, inbound: Inbound, relays: watch::Receiver<u64>) -> Loo
         cache: inbound.cache,
         names: net.peer_names.clone(),
         relays,
+        heard,
     }
 }
 
@@ -103,6 +112,7 @@ async fn subscribe_gossip_topic(
     net: &Net,
     subkeys: &SubKeys,
     gossip_neighbor_count: &Arc<AtomicUsize>,
+    heard: mpsc::Sender<String>,
     background_abort_handles: &mut Vec<tokio::task::AbortHandle>,
 ) -> Result<Arc<dyn Membership>> {
     let swarm = net
@@ -115,6 +125,7 @@ async fn subscribe_gossip_topic(
         crate::node::output::spawn(crate::members::membership::run_swarm_events(
             swarm.events,
             gossip_neighbor_count.clone(),
+            heard,
         ))
         .abort_handle(),
     );
