@@ -1,6 +1,7 @@
 //! Source of network change events: the network fingerprint and a wrapper over `netwatch`.
 
 use super::change::Change;
+use super::phone_route::route_of;
 use crate::iface_bind::{is_own_adapter, is_own_interface};
 use crate::transport::net::stream::BoxFuture;
 use n0_watcher::{Direct, Watcher};
@@ -33,7 +34,7 @@ pub(crate) struct Fingerprint {
     woke: Option<Instant>,
 }
 
-fn usable(addr: &IpAddr) -> Option<Ipv4Addr> {
+pub(super) fn usable(addr: &IpAddr) -> Option<Ipv4Addr> {
     match addr {
         IpAddr::V4(a) if !a.is_loopback() && !a.is_link_local() => Some(*a),
         _ => None,
@@ -151,13 +152,21 @@ fn seen_of_state(state: &State) -> Vec<Seen> {
 
 /// The last known network; each reading gives the event relative to it, if any.
 pub(crate) struct Tracker {
+    phone: bool,
     prev: Option<Fingerprint>,
 }
 
 impl Tracker {
-    /// Starts from a reading; no event.
-    pub(crate) fn new(seen: &[Seen], route: Option<&str>, woke: Option<Instant>) -> Self {
+    /// Starts from a reading; no event. On a `phone`, a reading without a route takes the physical interface.
+    pub(crate) fn new(
+        seen: &[Seen],
+        route: Option<&str>,
+        woke: Option<Instant>,
+        phone: bool,
+    ) -> Self {
+        let route = route_of(route, seen, phone);
         Self {
+            phone,
             prev: fingerprint_without_own(seen, route, woke, None),
         }
     }
@@ -169,6 +178,7 @@ impl Tracker {
         route: Option<&str>,
         woke: Option<Instant>,
     ) -> Option<NetEvent> {
+        let route = route_of(route, seen, self.phone);
         let now = fingerprint_without_own(seen, route, woke, self.prev.as_ref());
         let event = net_event_between(&self.prev, &now);
         self.prev = now;
@@ -180,6 +190,9 @@ impl Tracker {
         self.step(&seen_of_state(state), route, state.last_unsuspend)
     }
 }
+
+/// Whether the node runs on a phone.
+const PHONE: bool = cfg!(target_os = "ios");
 
 /// The real source: the `netwatch` interface monitor.
 pub(crate) struct NetwatchSource {
@@ -194,7 +207,8 @@ impl NetwatchSource {
         let mut watcher = monitor.interface_state();
         let state = watcher.get();
         let route = state.default_route_interface.as_deref();
-        let tracker = Tracker::new(&seen_of_state(&state), route, state.last_unsuspend);
+        let seen = seen_of_state(&state);
+        let tracker = Tracker::new(&seen, route, state.last_unsuspend, PHONE);
         Ok(Self {
             _monitor: monitor,
             watcher,
