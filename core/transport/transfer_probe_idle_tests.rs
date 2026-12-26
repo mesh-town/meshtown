@@ -86,7 +86,8 @@ async fn probe_skipped_while_idle() {
 #[tokio::test(start_paused = true)]
 async fn probe_resumes_after_idle_off() {
     let mut run = start_idle();
-    sleep(Duration::from_secs(3 * INTERVAL_SECS + 1)).await;
+    // Three idle turns: a turn number that moves in idle mode would change the first size.
+    sleep(Duration::from_secs(2 * INTERVAL_SECS + 1)).await;
     run.conn.mode.send_replace(LinkMode::Normal);
     let wait = Duration::from_secs(INTERVAL_SECS);
     let mut far = timeout(wait, run.streams.recv())
@@ -96,4 +97,26 @@ async fn probe_resumes_after_idle_off() {
     let mut size = [0u8; 4];
     far.read_exact(&mut size).await.unwrap();
     assert_eq!(u32::from_le_bytes(size) as usize, PROBE_SIZES_BYTES[0]);
+}
+
+/// The size at the head of the next probe; the stream is then dropped, which ends the probe.
+async fn next_probe_size(run: &mut Running, limit: Duration) -> usize {
+    let mut far = timeout(limit, run.streams.recv())
+        .await
+        .expect("no probe in time")
+        .expect("the probe loop is alive");
+    let mut size = [0u8; 4];
+    far.read_exact(&mut size).await.unwrap();
+    u32::from_le_bytes(size) as usize
+}
+
+#[tokio::test(start_paused = true)]
+async fn next_turn_after_idle_takes_the_next_size() {
+    let mut run = start_idle();
+    // Three idle turns: a turn number that moves in idle mode would change the first size.
+    sleep(Duration::from_secs(2 * INTERVAL_SECS + 1)).await;
+    run.conn.mode.send_replace(LinkMode::Normal);
+    let limit = Duration::from_secs(2 * INTERVAL_SECS);
+    assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[0]);
+    assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[1]);
 }

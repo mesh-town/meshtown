@@ -145,3 +145,25 @@ async fn idle_link_sends_queued_frames_at_once() {
     assert!(read_frame(&mut link.wire).await.is_ok());
     assert_eq!(start.elapsed(), Duration::ZERO);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_waiting_link_follows_the_mode() {
+    let mode = watch::Sender::new(LinkMode::Normal);
+    let beat = watch::Sender::new(0);
+    let conn = Arc::new(Switched(IdleWatch {
+        mode: mode.subscribe(),
+        beat: beat.subscribe(),
+    }));
+    let mut link = start(conn);
+    let start = Instant::now();
+    assert_eq!(pings(&frames_until(&mut link, start + secs(3)).await), 0);
+    beat.send_replace(1);
+    mode.send_replace(LinkMode::IdleHere);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(4)).await), 1);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(22)).await), 0);
+    beat.send_replace(2);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(23)).await), 1);
+    mode.send_replace(LinkMode::Normal);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(32)).await), 0);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(34)).await), 1);
+}

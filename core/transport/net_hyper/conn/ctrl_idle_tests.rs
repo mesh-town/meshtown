@@ -120,6 +120,33 @@ async fn switch_between_register_and_loops_is_seen() {
     assert_eq!(mode_of(&core), LinkMode::IdleHere);
 }
 
+#[tokio::test(start_paused = true)]
+async fn quick_on_off_keeps_the_ping_phase() {
+    let switch = IdleSwitch::new();
+    let start = Instant::now();
+    let (core, mut far) = start_writer(fixture(&switch));
+    assert_eq!(pings_until(&mut far, start + secs(3)).await, 0);
+    switch.set(true);
+    switch.set(false);
+    assert_eq!(pings_until(&mut far, start + secs(4)).await, 0);
+    assert_eq!(pings_until(&mut far, start + secs(6)).await, 1);
+    assert_eq!(mode_of(&core), LinkMode::Normal);
+}
+
+#[tokio::test(start_paused = true)]
+async fn another_frame_does_not_move_the_ping() {
+    let switch = IdleSwitch::new();
+    let start = Instant::now();
+    let (core, mut far) = start_writer(fixture(&switch));
+    assert_eq!(pings_until(&mut far, start + secs(3)).await, 0);
+    assert!(core.send(Ctrl::Pong));
+    let frame = read_ctrl(&mut far).await.unwrap();
+    assert!(matches!(frame, Ctrl::Pong), "{frame:?}");
+    assert_eq!(pings_until(&mut far, start + secs(4)).await, 0);
+    assert_eq!(pings_until(&mut far, start + secs(6)).await, 1);
+    assert_eq!(pings_until(&mut far, start + secs(11)).await, 1);
+}
+
 #[tokio::test]
 async fn register_uses_the_process_switch() {
     let peer = NodeSecret::from_bytes(&[2; 32]).peer_id();
