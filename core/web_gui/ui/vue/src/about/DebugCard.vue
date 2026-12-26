@@ -2,6 +2,7 @@
 // The Debug block of About, in the phone and TV apps: share the report with the log, and choose which members may read it.
 // A TV has nothing to share a file with.
 import { computed, inject } from "vue";
+import Stack from "../common/ui/Stack.vue";
 import { navigateTo } from "../common/navigate.ts";
 import { targetSlots } from "../core/save-config.ts";
 import { STORE_KEY } from "../core/store.ts";
@@ -26,12 +27,14 @@ function share(): void {
 <template>
   <div v-if="shown" class="card" id="about-debug">
     <h2>{{ ABOUT_DEBUG_TITLE }}</h2>
-    <template v-if="canShare">
-      <div class="btn-row">
-        <button type="button" class="btn" id="about-share-log" @click="share">{{ ABOUT_SHARE_LOG }}</button>
+    <Stack gap="l">
+      <div v-if="canShare">
+        <div class="btn-row">
+          <button type="button" class="btn" id="about-share-log" @click="share">{{ ABOUT_SHARE_LOG }}</button>
+        </div>
+        <p class="hint">{{ ABOUT_DEBUG_HINT }}</p>
       </div>
-      <p class="hint">{{ ABOUT_DEBUG_HINT }}</p>
-    </template>
-    <LogReaders v-for="slot in towns" :key="slot" :slot-id="slot" :many="towns.length > 1" />
+      <LogReaders v-for="slot in towns" :key="slot" :slot-id="slot" :many="towns.length > 1" />
+    </Stack>
   </div>
 </template>

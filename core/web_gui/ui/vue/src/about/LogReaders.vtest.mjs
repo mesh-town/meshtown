@@ -9,8 +9,10 @@ import DebugCard from "./DebugCard.vue";
 
 const SLOT = "abcdef";
 const GONE = "D".repeat(64);
+const HINT = "They get the log file while this device is online. It shows the sites you opened.";
 const PHRASE = "The file has the log of all your towns and the state of your main town.";
 const NOBODY = "Nobody can read the log yet. Choose a member.";
+const ANDROID = "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android";
 let wrapper;
 let puts;
 let reply;
@@ -24,8 +26,8 @@ function accept(body) {
   return answer(200, { rev: body.rev + 1, config: body.config });
 }
 
-async function mountCard({ readers, towns = [spec("main", "Home")], prepare } = {}) {
-  Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Linux; Android 14) MeshTownApp/Android", configurable: true });
+async function mountCard({ readers, towns = [spec("main", "Home")], prepare, ua = ANDROID } = {}) {
+  Object.defineProperty(navigator, "userAgent", { value: ua, configurable: true });
   puts = [];
   reply = accept;
   vi.stubGlobal("fetch", vi.fn((url, init) => {
@@ -152,6 +154,51 @@ describe("LogReaders", () => {
     expect(member(PEER_FULL).element.checked).toBe(true);
   });
 
+  // The browser drops the focus of a field that goes off; the test page does not, so the test drops it.
+  async function saveWithLostFocus(field, checked) {
+    let finish;
+    reply = (body) => new Promise((done) => (finish = () => done(accept(body))));
+    field.element.focus();
+    await field.setValue(checked);
+    await flushPromises();
+    document.activeElement.blur();
+    return async () => {
+      finish();
+      await flushPromises();
+    };
+  }
+
+  it("after a save the focus is back on the field", async () => {
+    await mountCard({ readers: [] });
+    const finish = await saveWithLostFocus(member(PEER_FULL), true);
+    expect(document.activeElement).toBe(document.body);
+    await finish();
+    expect(document.activeElement).toBe(member(PEER_FULL).element);
+  });
+
+  it("the row of a member that left goes away: the focus goes to the switch", async () => {
+    await mountCard({ readers: [GONE] });
+    const finish = await saveWithLostFocus(member(GONE), false);
+    await finish();
+    expect(document.activeElement).toBe(toggle().element);
+  });
+
+  it("the user went to another field during the save: the focus stays there", async () => {
+    await mountCard({ readers: [] });
+    const finish = await saveWithLostFocus(member(PEER_FULL), true);
+    wrapper.get("#about-share-log").element.focus();
+    await finish();
+    expect(document.activeElement).toBe(wrapper.get("#about-share-log").element);
+  });
+
+  it.each([["a TV", ANDROID + " MeshTownTV", true], ["a phone", ANDROID, false]])("%s: an arrow on the choice moves only the focus on a TV", async (_, ua, taken) => {
+    await mountCard({ readers: [], ua });
+    const press = new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true });
+    radio("nodes").element.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(taken);
+    expect(puts).toEqual([]);
+  });
+
   it("a member that left is shown and can be removed", async () => {
     await mountCard({ readers: [GONE] });
     expect(member(GONE).element.checked).toBe(true);
@@ -176,7 +223,7 @@ describe("LogReaders", () => {
   it("two towns: two named switches, the write goes to its town, the hint speaks of all towns", async () => {
     await mountCard({ towns: [spec("main", "Home"), spec(SLOT, "Work")] });
     expect(wrapper.findAll("h3").map((h) => h.text())).toEqual(["Home", "Work"]);
-    expect(block(SLOT).get(".hint").text()).toContain(PHRASE);
+    expect(block(SLOT).get(".hint").text()).toBe(`${HINT} ${PHRASE}`);
     await change(toggle(SLOT), true);
     await change(member(PEER_FULL, SLOT), true);
     expect(puts.map((p) => [p.url, p.readers])).toEqual([[`/api/net/${SLOT}/config`, []], [`/api/net/${SLOT}/config`, [PEER_FULL]]]);
@@ -186,6 +233,6 @@ describe("LogReaders", () => {
   it("one town: no town name, no phrase about all towns", async () => {
     await mountCard();
     expect(wrapper.find("h3").exists()).toBe(false);
-    expect(block().get(".hint").text()).toBe("They get the log file while this device is online. It shows the sites you opened.");
+    expect(block().get(".hint").text()).toBe(HINT);
   });
 });
