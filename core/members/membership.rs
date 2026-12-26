@@ -2,7 +2,7 @@
 //!
 //! What it does: counts live verified connections and outgoing dial attempts in progress,
 //! holds a connection until it closes (volume probe in the background), parses events of the topic
-//! gossip.
+//! gossip and reports the author of each `hello` (the carrier of a message need not be its author).
 //! What it doesn't do: it neither opens connections nor checks the secret — `handshake` does that.
 //! Links: `handshake::initiate`/`respond` call `Members::add_verified_conn`; `node::start_node` starts
 //! `run_swarm_events` and handles `MemberEvent` from the `MemberContext::events` channel.
@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::members::access::view::{AccessView, Deny, ACCESS_CLOSE_CODE};
+use crate::members::hello::hello_author;
 use crate::transport::net::{PeerConn, PeerId, SwarmEvent};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{broadcast, mpsc};
@@ -264,15 +265,20 @@ pub async fn hold_conn_until_closed(conn: Arc<dyn PeerConn>, peer: PeerId, ctx: 
     }
 }
 
-/// Parses gossip topic events and keeps the count of current peers.
+/// Capacity of the channel of `hello` authors.
+pub const HEARD_CAPACITY: usize = 64;
+
+/// Parses gossip topic events, keeps the count of current peers and sends the short id of each `hello` author
+/// to `heard`; a full channel drops the id.
 pub async fn run_swarm_events(
     mut events: broadcast::Receiver<SwarmEvent>,
     gossip_neighbor_count: Arc<AtomicUsize>,
+    heard: mpsc::Sender<String>,
 ) {
     let mut peers: HashSet<PeerId> = HashSet::new();
     loop {
         let keep_going = match events.recv().await {
-            Ok(event) => on_swarm_event(event, &mut peers, &gossip_neighbor_count),
+            Ok(event) => on_swarm_event(event, &mut peers, &gossip_neighbor_count, &heard),
             Err(RecvError::Lagged(_)) => {
                 say("gossip", "events skipped");
                 true
@@ -290,6 +296,7 @@ fn on_swarm_event(
     event: SwarmEvent,
     peers: &mut HashSet<PeerId>,
     gossip_neighbor_count: &AtomicUsize,
+    heard: &mpsc::Sender<String>,
 ) -> bool {
     match event {
         SwarmEvent::NeighborUp(id) => {
@@ -311,6 +318,7 @@ fn on_swarm_event(
                     String::from_utf8_lossy(&msg)
                 ),
             );
+            report_hello(&msg, heard);
         }
         SwarmEvent::Lagged => say("gossip", "events skipped"),
         SwarmEvent::Closed(reason) => {
@@ -319,6 +327,13 @@ fn on_swarm_event(
         }
     }
     true
+}
+
+/// Reports the author of a `hello`; any other message is skipped.
+fn report_hello(msg: &[u8], heard: &mpsc::Sender<String>) {
+    if let Some(author) = hello_author(msg) {
+        let _ = heard.try_send(author);
+    }
 }
 
 #[cfg(test)]

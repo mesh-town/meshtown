@@ -5,7 +5,8 @@
 //! a disconnect computes the pause before the next attempt (doubles up to a cap, then a long pause, with a
 //! random addition).
 //! What it doesn't do: doesn't dial a connection and knows nothing about the transport/`Members` — that is `dial.rs`;
-//! takes time as an argument, doesn't read the clock itself.
+//! takes time as an argument, doesn't read the clock itself. The wake-up by a `hello` of an absent member is in
+//! `redial_heard`.
 //! Links: `dial::PeerDialer` holds one `Redial` for all known ids that aren't connected yet.
 
 use std::collections::{HashMap, HashSet};
@@ -98,6 +99,8 @@ struct Peer {
     counters: u32,
     /// The current dial was started by a counter-dial; cleared by any outcome.
     counter_dial: bool,
+    /// Wake-ups by `hello` and the gap between them.
+    heard: heard::HeardGap,
 }
 
 /// Decides whether to dial `addr` right now: the id is new and idle, or it is waiting and the address changed (compared
@@ -150,6 +153,7 @@ impl Redial {
         peer.counters = 0;
         peer.last_counter = None;
         peer.counter_dial = false;
+        peer.heard.reset();
         peer.state = DialState::Idle;
     }
 
@@ -184,6 +188,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.heard.reset();
         let pause = redial_pause(1, rnd);
         peer.state = DialState::Waiting(now + pause);
         pause
@@ -195,6 +200,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.heard.reset();
         peer.state = DialState::Waiting(now);
         Duration::ZERO
     }
@@ -291,6 +297,9 @@ impl Redial {
         due
     }
 }
+
+#[path = "redial_heard.rs"]
+mod heard;
 
 #[cfg(test)]
 #[path = "redial_tests.rs"]
