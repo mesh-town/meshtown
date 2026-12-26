@@ -10,6 +10,7 @@ import {
   ABOUT_CHECKING, ABOUT_CHECK_AGAIN, ABOUT_CHECK_FAILED, ABOUT_COMMANDS, ABOUT_COMMANDS_MANUAL, ABOUT_COMMANDS_TITLE, ABOUT_LATEST,
   ABOUT_NO_VERSION, ABOUT_SITE_URL, ABOUT_UPDATE, ABOUT_VERSION_LABEL,
 } from "./about-texts.ts";
+import DebugCard from "./DebugCard.vue";
 
 const store = inject(STORE_KEY)!;
 const { own, latest, newer, checked, refresh } = useUpdateCheck(toRef(store, "state"));
@@ -42,4 +43,5 @@ const status = computed(() => {
       <p class="hint">{{ ABOUT_COMMANDS_MANUAL }}</p>
     </div>
   </div>
+  <DebugCard />
 </template>
