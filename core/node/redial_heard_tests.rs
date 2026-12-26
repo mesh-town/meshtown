@@ -106,6 +106,20 @@ fn gap_grows_60_120_240_300() {
     }
 }
 
+#[test]
+fn gap_stays_at_the_cap_after_many_wakes() {
+    // given: 33 wake-ups; without the limit the next gap would shift a u32 by 32
+    let start = Instant::now();
+    let mut redial = Redial::default();
+    let offsets: Vec<u64> = (0..33).map(|n| n * 300).collect();
+    wake_at(&mut redial, start, &offsets);
+
+    // then: the gap is still 300 s
+    let last = 32 * 300;
+    assert!(!wakes_at(&mut redial, start, last + 299));
+    assert!(wakes_at(&mut redial, start, last + 300));
+}
+
 /// Three wake-ups leave a gap of 240 s, the last one at 180 s.
 fn widened(start: Instant) -> Redial {
     let mut redial = Redial::default();
