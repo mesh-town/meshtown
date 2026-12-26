@@ -2,6 +2,7 @@
 //! token); the HTTP/1.0 client itself is `web_gui::probe`. A refused connection is named separately
 //! (`NotRunning`) — then the command writes to disk itself.
 
+use std::io::Read;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -11,6 +12,8 @@ pub(crate) use crate::web_gui::probe::LinkError;
 use crate::web_gui::TOKEN_FILE_NAME;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
+/// One read of a streamed reply. It is longer than the time that the node gives a member to answer.
+pub(super) const STREAM_TIMEOUT: Duration = Duration::from_secs(40);
 
 /// Where to go: the settings file, its directory (where `web-token` and `web-password` also live) and the page port.
 pub(crate) struct Target {
@@ -63,6 +66,11 @@ impl Target {
         body: Option<&str>,
     ) -> Result<(u16, String), LinkError> {
         call(self.port, &self.token(), method, path, body)
+    }
+
+    /// `GET path` with a body that is read as it arrives.
+    pub(crate) fn stream(&self, path: &str) -> Result<(u16, Box<dyn Read>), LinkError> {
+        probe::stream_within(STREAM_TIMEOUT, self.port, &self.token(), path)
     }
 }
 

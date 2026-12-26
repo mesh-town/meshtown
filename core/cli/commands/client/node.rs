@@ -1,6 +1,8 @@
 //! A running node as the commands see it: the page, the network chosen with `--town`, and requests that
 //! turn a refusal into an `ApiError` and a missing node into `NotRunning`.
 
+use std::io::Read;
+
 use serde_json::{json, Value};
 
 use super::api_error::ApiError;
@@ -8,6 +10,9 @@ use super::{LinkError, Target};
 use crate::cli::args::Globals;
 use crate::cli::exit::{NotRunning, UsageError};
 use crate::cli::program_name::program_name;
+
+/// The most bytes of a refusal that are read.
+const REFUSAL_LIMIT: u64 = 64 * 1024;
 
 /// A request function: method, path and body; the reply body or an error.
 type Call<'a> = dyn FnMut(&str, &str, Option<&Value>) -> anyhow::Result<Value> + 'a;
@@ -55,6 +60,15 @@ impl Node {
         request(&self.target, method, path, body)
     }
 
+    /// `GET path` with a body that arrives in parts; a status other than 2xx is an `ApiError`.
+    pub(crate) fn stream(&self, path: &str) -> anyhow::Result<Box<dyn Read>> {
+        match self.target.stream(path) {
+            Ok((status, body)) if status / 100 == 2 => Ok(body),
+            Ok((status, body)) => Err(refusal(status, body, self.target.config_given)),
+            Err(e) => Err(link_failure(e, self.target.port)),
+        }
+    }
+
     /// A command on one network needs `--town` when the computer has several.
     pub(crate) fn require_net(&self, command: &str) -> anyhow::Result<()> {
         let count = net_list(&self.nets).len();
@@ -86,9 +100,23 @@ fn request(
     let text = body.map(Value::to_string);
     match target.call(method, path, text.as_deref()) {
         Ok((status, reply)) => reply_value(status, &reply, target.config_given),
-        Err(LinkError::NotRunning) => Err(anyhow::Error::new(NotRunning { port: target.port })),
-        Err(other) => Err(other.into_error()),
+        Err(e) => Err(link_failure(e, target.port)),
     }
+}
+
+fn link_failure(e: LinkError, port: u16) -> anyhow::Error {
+    match e {
+        LinkError::NotRunning => anyhow::Error::new(NotRunning { port }),
+        other => other.into_error(),
+    }
+}
+
+/// The refusal that a streamed reply carries in its body.
+fn refusal(status: u16, body: Box<dyn Read>, config_given: bool) -> anyhow::Error {
+    let mut text = String::new();
+    // A reply that does not arrive whole still has its status.
+    let _ = body.take(REFUSAL_LIMIT).read_to_string(&mut text);
+    anyhow::Error::new(ApiError::from_reply(status, &text).with_config_given(config_given))
 }
 
 /// A 2xx reply as JSON (an empty body is `Null`); anything else as an `ApiError`.

@@ -1,7 +1,7 @@
 //! A small HTTP/1.0 client for the node page on 127.0.0.1, shared by the CLI commands and the process host.
 //! It has no TLS, redirects or retries. Calls block: async code runs them through `spawn_blocking`.
 
-use std::io::{Read, Write};
+use std::io::{Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
@@ -9,6 +9,9 @@ use crate::node::output::NET_NAME;
 
 /// The identification probe is a courtesy to an error message: it must not hold the process up.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The longest reply head of a streamed reply.
+const HEAD_LIMIT: usize = 64 * 1024;
 
 /// Why the call failed.
 #[derive(Debug)]
@@ -79,17 +82,58 @@ pub fn call_within(
     path: &str,
     body: Option<&str>,
 ) -> Result<(u16, String), LinkError> {
+    let mut stream = send_request(
+        timeout,
+        port,
+        &request_text(port, token, method, path, body),
+    )?;
+    let mut raw = Vec::new();
+    stream.read_to_end(&mut raw).map_err(link_error_from_io)?;
+    parse_response(&raw)
+}
+
+/// Connects and sends the request; `timeout` limits the connection, each write and each read.
+fn send_request(timeout: Duration, port: u16, request: &str) -> Result<TcpStream, LinkError> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let mut stream = TcpStream::connect_timeout(&addr, timeout).map_err(connect_error)?;
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
-    let request = request_text(port, token, method, path, body);
     stream
         .write_all(request.as_bytes())
         .map_err(link_error_from_io)?;
+    Ok(stream)
+}
+
+/// `GET path`: the status code and the body, which is read as it arrives. Each read waits up to `timeout`.
+pub fn stream_within(
+    timeout: Duration,
+    port: u16,
+    token: &str,
+    path: &str,
+) -> Result<(u16, Box<dyn Read>), LinkError> {
+    let request = request_text(port, token, "GET", path, None);
+    let mut stream = send_request(timeout, port, &request)?;
+    let (code, start) = read_head(&mut stream)?;
+    Ok((code, Box::new(Cursor::new(start).chain(stream))))
+}
+
+/// Reads up to the end of the reply head; returns the code and the bytes of the body that came with it.
+fn read_head(stream: &mut impl Read) -> Result<(u16, Vec<u8>), LinkError> {
     let mut raw = Vec::new();
-    stream.read_to_end(&mut raw).map_err(link_error_from_io)?;
-    parse_response(&raw)
+    let mut part = [0u8; 4096];
+    loop {
+        if let Some(at) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+            let body = raw.split_off(at + 4);
+            return Ok((parse_response(&raw)?.0, body));
+        }
+        if raw.len() > HEAD_LIMIT {
+            return Err(LinkError::NotNode);
+        }
+        match stream.read(&mut part).map_err(link_error_from_io)? {
+            0 => return Err(LinkError::NotNode),
+            n => raw.extend_from_slice(&part[..n]),
+        }
+    }
 }
 
 fn connect_error(e: std::io::Error) -> LinkError {

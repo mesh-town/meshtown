@@ -60,7 +60,7 @@ fn invalid(what: &str) -> MemberError {
     )))
 }
 
-fn parse_id(id: &str) -> Result<PeerId, MemberError> {
+pub(super) fn parse_id(id: &str) -> Result<PeerId, MemberError> {
     id.trim().parse().map_err(|_| invalid("id"))
 }
 

@@ -1,8 +1,10 @@
 //! The node trait for the listener (`NodeControl`) and action/start errors (`ActionError`,
 //! `WebStartError`).
 
+use bytes::Bytes;
 use std::future::Future;
 use std::pin::Pin;
+use tokio::sync::mpsc;
 
 use serde::Serialize;
 
@@ -120,18 +122,23 @@ pub trait NodeControl: Send + Sync {
         let _ = act;
         not_implemented()
     }
+    /// The log of the member `id` (a full member id) for `GET /api/members/log`.
+    fn member_log(&self, id: String) -> MemberLogFuture {
+        let _ = id;
+        future_not_implemented()
+    }
     /// The open invites for `GET /api/network/invites`; admins only.
     fn open_invites(&self) -> InvitesFuture {
-        invites_not_implemented()
+        future_not_implemented()
     }
     /// The strings of an open invite this node made and kept; admins only.
     fn invite_text(&self, _hash: String) -> InviteTextFuture {
-        invites_not_implemented()
+        future_not_implemented()
     }
     /// Rewrites the note of an invite this node made (`None` clears it); the reply is the list after it.
     fn relabel_invite(&self, hash: String, for_whom: Option<String>) -> InvitesFuture {
         let _ = (hash, for_whom);
-        invites_not_implemented()
+        future_not_implemented()
     }
 }
 
@@ -141,7 +148,11 @@ pub type InviteTextFuture = Pin<Box<dyn Future<Output = Result<InviteText, Membe
 /// The reply of an asynchronous open-invite call.
 pub type InvitesFuture = Pin<Box<dyn Future<Output = Result<InvitesReply, MemberError>> + Send>>;
 
-fn invites_not_implemented<T: Send + 'static>(
+/// The reply of the call for the log of a member: the parts of the text as they arrive.
+pub type MemberLogFuture =
+    Pin<Box<dyn Future<Output = Result<mpsc::Receiver<Bytes>, MemberError>> + Send>>;
+
+fn future_not_implemented<T: Send + 'static>(
 ) -> Pin<Box<dyn Future<Output = Result<T, MemberError>> + Send>> {
     Box::pin(async {
         Err(MemberError::Action(ActionError::NotFound(

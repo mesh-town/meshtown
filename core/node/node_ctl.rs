@@ -16,6 +16,7 @@
 //!
 //! - `control_domains` — the page actions on domains
 //! - `control_invites_text` — the strings of the invites that this node made
+//! - `control_member_log` — the page action that reads the log of a member
 //! - `control_members` — the page actions on the membership list
 //! - `control_node` — the page actions on the node: snapshot, address, settings
 //! - `invite_follow` — restarts a redeem attempt when the tunnel interface changes
@@ -31,6 +32,7 @@ mod control;
 mod control_domains;
 mod control_invites;
 mod control_invites_text;
+mod control_member_log;
 mod control_members;
 mod control_node;
 mod gates;

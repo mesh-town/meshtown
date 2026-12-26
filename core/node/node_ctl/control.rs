@@ -9,7 +9,7 @@ use crate::invite::InviteHead;
 use crate::node::output::{self, say};
 use crate::web_gui::{
     ActionError, InviteJoinView, InviteTextFuture, InvitesFuture, LogPage, MemberActionReq,
-    MemberFuture, NetRoles, NodeControl, NodeSnapshot, PendingInvite, SaveKey,
+    MemberFuture, MemberLogFuture, NetRoles, NodeControl, NodeSnapshot, PendingInvite, SaveKey,
 };
 
 use super::invite_wait;
@@ -95,6 +95,10 @@ impl NodeControl for NodeCtl {
 
     fn members(&self) -> MemberFuture {
         self.members_impl()
+    }
+
+    fn member_log(&self, id: String) -> MemberLogFuture {
+        self.member_log_impl(id)
     }
 
     fn member_action(&self, act: MemberActionReq) -> MemberFuture {

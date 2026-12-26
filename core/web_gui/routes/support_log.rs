@@ -53,7 +53,7 @@ pub(super) fn log_parts(
 }
 
 /// A response body over the parts of a report.
-pub(super) fn parts_body(parts: mpsc::Receiver<String>) -> Body {
+pub(crate) fn parts_body<T: Into<Bytes> + Send + 'static>(parts: mpsc::Receiver<T>) -> Body {
     Body::new(PartsBody(parts))
 }
 
@@ -63,9 +63,9 @@ fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body {
 }
 
 /// A response body over the parts that the reading thread sends.
-struct PartsBody(mpsc::Receiver<String>);
+struct PartsBody<T>(mpsc::Receiver<T>);
 
-impl hyper::body::Body for PartsBody {
+impl<T: Into<Bytes>> hyper::body::Body for PartsBody<T> {
     type Data = Bytes;
     type Error = Infallible;
 
@@ -75,7 +75,7 @@ impl hyper::body::Body for PartsBody {
     ) -> Poll<Option<Result<Frame<Bytes>, Infallible>>> {
         self.0
             .poll_recv(cx)
-            .map(|part| part.map(|p| Ok(Frame::data(Bytes::from(p)))))
+            .map(|part| part.map(|p| Ok(Frame::data(p.into()))))
     }
 }
 

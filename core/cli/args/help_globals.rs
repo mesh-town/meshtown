@@ -25,6 +25,7 @@ pub(super) const TAKES: &[(&[&str], &[Global])] = &[
     (&["vpn", "apps", "remove"], &[Net, Json]),
     (&["member"], &[Net, Json]),
     (&["member", "list"], &[Net, Json]),
+    (&["member", "log"], &[Net]),
     (&["member", "admit"], &[Net, Json]),
     (&["member", "exclude"], &[Net, Json]),
     (&["member", "unexclude"], &[Net, Json]),
