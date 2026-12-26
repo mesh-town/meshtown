@@ -30,7 +30,7 @@ pub mod table;
 pub mod target;
 pub mod types;
 mod udp;
-mod withdraw;
+pub(crate) mod withdraw;
 
 #[cfg(test)]
 mod device_tests;

@@ -3,15 +3,15 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use axum::body::Body;
 use axum::extract::{Extension, State};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
+use tokio::sync::mpsc;
 
 use super::log::line_text;
 use super::state::full_state;
-use super::support_log::{log_body, log_files};
+use super::support_log::{log_files, log_parts, parts_body};
 use super::support_redact::redact;
 use crate::node::output::NET_NAME;
 use crate::web_gui::http::{json_err, ConnInfo};
@@ -54,35 +54,57 @@ fn head_text(state: &Value, boot_id: &str, now_unix: u64) -> String {
 }
 
 /// The log comes from the files of the node. Without them it comes from the lines in memory.
-fn report_body(app: &App, head: String, page: &LogPage) -> Body {
+fn body_parts(app: &App, head: String, page: &LogPage) -> mpsc::Receiver<String> {
     let token = app.shared.token();
     let files = app.token_dir.as_deref().map(log_files).unwrap_or_default();
     if files.is_empty() {
         let log: String = page.lines.iter().map(line_text).collect();
-        return Body::from(redact(&(head + &log), &token));
+        return one_part(redact(&(head + &log), &token));
     }
-    log_body(redact(&head, &token), files, token)
+    log_parts(redact(&head, &token), files, token)
+}
+
+fn one_part(text: String) -> mpsc::Receiver<String> {
+    let (tx, rx) = mpsc::channel(1);
+    // The channel is new and has room for this one part.
+    let _ = tx.try_send(text);
+    rx
+}
+
+/// A support report: the boot id of the node and the text in parts.
+pub(crate) struct ReportParts {
+    pub(crate) boot_id: String,
+    pub(crate) parts: mpsc::Receiver<String>,
+}
+
+/// The report of the main network: the header, the state and the log. `None` — there is no state.
+pub(crate) async fn report_parts(app: &App, conn: Option<&ConnInfo>) -> Option<ReportParts> {
+    let slot = app.host.main_slot();
+    let state = full_state(app, &slot, conn).await?;
+    let page = slot.node.log_after(0, usize::MAX, None);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let parts = body_parts(app, head_text(&state, &page.boot_id, now), &page);
+    Some(ReportParts {
+        boot_id: page.boot_id,
+        parts,
+    })
 }
 
 pub(super) async fn support_report_handler(
     State(app): State<Arc<App>>,
     conn: Option<Extension<ConnInfo>>,
 ) -> Response {
-    let slot = app.host.main_slot();
     let conn = conn.map(|Extension(c)| c);
-    let Some(state) = full_state(&app, &slot, conn.as_ref()).await else {
+    let Some(report) = report_parts(&app, conn.as_ref()).await else {
         return json_err(
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
             &format!("internal {NET_NAME} error"),
         );
     };
-    let page = slot.node.log_after(0, usize::MAX, None);
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let body = report_body(&app, head_text(&state, &page.boot_id, now), &page);
-    let filename = format!("meshtown-report-{}.txt", page.boot_id);
+    let filename = format!("meshtown-report-{}.txt", report.boot_id);
     let disposition = HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
         .unwrap_or_else(|_| HeaderValue::from_static("attachment"));
     let plain = HeaderValue::from_static("text/plain; charset=utf-8");
@@ -92,7 +114,7 @@ pub(super) async fn support_report_handler(
             (header::CONTENT_TYPE, plain),
             (header::CONTENT_DISPOSITION, disposition),
         ],
-        body,
+        parts_body(report.parts),
     )
         .into_response()
 }

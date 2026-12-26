@@ -35,8 +35,12 @@ pub(super) fn log_files(dir: &Path) -> Vec<PathBuf> {
     [old, current].into_iter().filter(|p| p.is_file()).collect()
 }
 
-/// The body of the report: `head` as it is, then the log files. The files are read on a blocking thread.
-pub(super) fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body {
+/// The report in parts: `head` as it is, then the log files. The files are read on a blocking thread.
+pub(super) fn log_parts(
+    head: String,
+    files: Vec<PathBuf>,
+    token: String,
+) -> mpsc::Receiver<String> {
     let (tx, rx) = mpsc::channel(QUEUE);
     drop(crate::node::output::spawn_blocking(move || {
         let mut send = |part| tx.blocking_send(part).is_ok();
@@ -44,7 +48,17 @@ pub(super) fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body
             write_logs(&files, &token, LIMIT, &mut send);
         }
     }));
-    Body::new(PartsBody(rx))
+    rx
+}
+
+/// A response body over the parts of a report.
+pub(super) fn parts_body(parts: mpsc::Receiver<String>) -> Body {
+    Body::new(PartsBody(parts))
+}
+
+#[cfg(test)]
+fn log_body(head: String, files: Vec<PathBuf>, token: String) -> Body {
+    parts_body(log_parts(head, files, token))
 }
 
 /// A response body over the parts that the reading thread sends.
