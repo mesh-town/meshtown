@@ -85,9 +85,9 @@ fn a_long_line_is_printed_in_parts() {
 
 #[test]
 fn a_part_of_a_long_line_is_not_the_end_line() {
-    // The line is cut just before its tail, which equals the end line.
-    let text = format!("{}{END_LINE}\n", "x".repeat(LONG_LINE + 1));
-    assert_eq!(printed(text.as_bytes(), LONG_LINE + 1, false).1, End::Cut);
+    // The first part ends after the read that passes the limit: the tail then equals the end line.
+    let text = format!("{}{END_LINE}\n", "x".repeat(LONG_LINE + 8192));
+    assert_eq!(printed(text.as_bytes(), 8192, false).1, End::Cut);
     let mut lines = Lines {
         last_is_end: true,
         ..Lines::default()
