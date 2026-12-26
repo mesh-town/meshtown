@@ -1,6 +1,9 @@
 use super::*;
+use crate::transport::net::idle::IdleSwitch;
+use crate::transport::net_hyper::conn::idle::SessionIdle;
 use std::pin::Pin;
 use std::task::{Context, Poll};
+use tokio::time::Instant;
 
 /// Accepts every write into `written`; `flush` never completes.
 struct NeverFlushes {
@@ -126,7 +129,7 @@ impl AsyncWrite for HangsOnShutdown {
     }
 }
 
-struct NoDial;
+pub(super) struct NoDial;
 
 impl crate::transport::net_hyper::conn::StreamDialer for NoDial {
     fn dial(
@@ -141,6 +144,13 @@ impl crate::transport::net_hyper::conn::StreamDialer for NoDial {
 }
 
 fn state(out: mpsc::UnboundedSender<Ctrl>) -> Arc<HyperSessionState> {
+    state_with(out, &IdleSwitch::new())
+}
+
+pub(super) fn state_with(
+    out: mpsc::UnboundedSender<Ctrl>,
+    switch: &IdleSwitch,
+) -> Arc<HyperSessionState> {
     Arc::new(HyperSessionState {
         peer: crate::transport::net::id::NodeSecret::from_bytes(&[1; 32]).peer_id(),
         session: 1,
@@ -151,6 +161,7 @@ fn state(out: mpsc::UnboundedSender<Ctrl>) -> Arc<HyperSessionState> {
         out,
         close: std::sync::OnceLock::new(),
         closed_tx: tokio::sync::watch::channel(false).0,
+        idle: SessionIdle::new(switch),
     })
 }
 

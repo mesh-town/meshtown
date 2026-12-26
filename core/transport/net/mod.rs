@@ -12,6 +12,7 @@
 //! - `connect` — finds and punches a path to a node (`Connector`); the datagram path (`PacketPath`)
 //! - `discovery` — discovery plugin trait: a source of node addresses
 //! - `discovery_mux` — merges hints from several discovery sources, ranked per node
+//! - `idle` — idle mode of this node: the switch, the beat and the keepalive timer of a link
 //! - `facade/` — `NetStack` and `NetStackBuilder`; declarations only
 //! - `mem/` — the substitute adapter: a network in process memory
 //! - `registry` — registry of sync backends by the names in the `[net]` settings
@@ -31,6 +32,7 @@ pub mod discovery_mux;
 pub mod error;
 pub mod facade;
 pub mod id;
+pub mod idle;
 pub mod link;
 pub mod mem;
 pub mod registry;

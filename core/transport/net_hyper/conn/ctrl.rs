@@ -3,12 +3,13 @@
 
 use super::{HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
 use crate::transport::net::closed::wait_until_closed;
+use crate::transport::net::idle::{changed, Keepalive};
 use crate::transport::net_hyper::wire::{read_ctrl, write_ctrl, Ctrl};
 use std::io;
 use std::sync::Arc;
 use tokio::io::{AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
 use tokio::sync::mpsc;
-use tokio::time::{interval_at, timeout, Instant};
+use tokio::time::timeout;
 use townjump_dht::Duplex;
 
 type CtrlStream = Box<dyn Duplex>;
@@ -67,13 +68,18 @@ async fn write_loop(
     mut out: mpsc::UnboundedReceiver<Ctrl>,
 ) {
     let mut closed = core.subscribe();
-    let mut tick = interval_at(Instant::now() + PING_EVERY, PING_EVERY);
+    let mut switch = core.idle.switch();
+    let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY);
     loop {
         let frame = tokio::select! {
             biased;
             f = out.recv() => f,
             _ = wait_until_closed(&mut closed) => None,
-            _ = tick.tick() => Some(Ctrl::Ping),
+            _ = changed(&mut switch) => {
+                core.idle.recompute();
+                continue;
+            }
+            _ = keepalive.due() => Some(Ctrl::Ping),
         };
         if !write_next(&core, &mut w, frame).await {
             break;
@@ -114,3 +120,7 @@ async fn write_one<W: AsyncWrite + Unpin>(w: &mut W, frame: &Ctrl) -> io::Result
 #[cfg(test)]
 #[path = "ctrl_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ctrl_idle_tests.rs"]
+mod idle_tests;

@@ -7,12 +7,14 @@
 //! - `close_log` — one close log line per session, from the side that closed first
 //! - `ctrl` — control stream loops: read frames with a silence check, write with pings
 //! - `establish` — session setup: table entry, header and `Ack` exchange, control loops
+//! - `idle` — idle state of one session, from the idle switch
 //! - `hs` — header and reply exchange on the control and data streams
 
 mod close_log;
 mod ctrl;
 mod establish;
 mod hs;
+mod idle;
 
 use hs::{expect_ack, send_header};
 
@@ -21,6 +23,7 @@ pub use establish::{establish_accepted_session, establish_dialed_session};
 use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::IdleWatch;
 use crate::transport::net::link::{LinkInfo, PathKind};
 use crate::transport::net::stream::{BoxFuture, StreamPair};
 use crate::transport::net::transport::{PathWatch, PeerConn};
@@ -60,6 +63,7 @@ pub(crate) struct HyperSessionState {
     out: mpsc::UnboundedSender<Ctrl>,
     close: OnceLock<(u32, Vec<u8>)>,
     closed_tx: watch::Sender<bool>,
+    idle: idle::SessionIdle,
 }
 
 impl HyperSessionState {
@@ -226,6 +230,10 @@ impl PeerConn for HyperConn {
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+
+    fn idle_watch(&self) -> IdleWatch {
+        self.core.idle.watch()
     }
 
     fn path_watch(&self) -> Box<dyn PathWatch> {

@@ -4,6 +4,7 @@
 use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::IdleWatch;
 use crate::transport::net::link::{LinkInfo, NetInfo, PathChange};
 use crate::transport::net::service::ServiceId;
 use crate::transport::net::stream::{BoxFuture, StreamPair};
@@ -66,6 +67,10 @@ pub trait PeerConn: Send + Sync {
     /// Close reason as text; empty until closed or unknown.
     fn close_reason(&self) -> String {
         String::new()
+    }
+    /// Idle mode of this link. The default is for connections that have no idle mode: always normal.
+    fn idle_watch(&self) -> IdleWatch {
+        IdleWatch::normal()
     }
     /// Observer of chosen-path changes.
     fn path_watch(&self) -> Box<dyn PathWatch> {
