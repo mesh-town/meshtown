@@ -3,6 +3,7 @@
 //!
 //! Other modules:
 //! - `bind` — starts the transport: DHT node, server, gate, background tasks
+//! - `dial_stages` — what a failed phase of a dial reached: whether the member answered
 //! - `dialer` — dials DHT connections and checks the other side's key
 //! - `factory` — DHT factory of the node: bootstrap list and saved table
 //! - `gate_restart` — restarts an in-flight dial attempt when the dial gate changes
@@ -41,6 +42,7 @@ use townjump_dht::{Dht, DhtError, DhtServer, Duplex, KeyPair};
 use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory, PeeroxideServer};
 
 mod bind;
+mod dial_stages;
 mod dialer;
 pub(crate) mod factory;
 mod gate_restart;

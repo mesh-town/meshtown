@@ -10,6 +10,7 @@ use super::*;
 use crate::members::access::tally::Ledger;
 use crate::members::access::view::Verdicts;
 use crate::members::membership::{MemberEvent, Members};
+use crate::node::output::log_page;
 use crate::node::start::transports_mem::KeyedMem;
 use crate::transport::net::contract::{must_finish, pid, SEED_A, SEED_B};
 use crate::transport::net::mem::MemNet;
@@ -54,6 +55,32 @@ async fn closed_stack_does_nothing() {
     must_finish(fx.stack.clone().close()).await;
     fx.when_heard_b();
     assert!(!fx.is_due(), "the stack is closed");
+}
+
+#[tokio::test]
+async fn failure_of_a_heard_dial_is_in_the_log() {
+    // given: B failed five times, so its sixth attempt is quiet
+    let mut fx = setup();
+    for _ in 0..5 {
+        fx.fail_b("earlier dial");
+    }
+
+    // when: a hello arrives and its dial fails, then an ordinary dial fails
+    fx.when_heard_b();
+    fx.dialer.dial_due_peers();
+    fx.fail_b("dial after a hello");
+    fx.fail_b("later dial");
+
+    // then: only the dial after the hello is in the log
+    let log: Vec<String> = log_page(0, 2000)
+        .lines
+        .into_iter()
+        .map(|l| l.text)
+        .collect();
+    let told = |reason: &str| log.iter().any(|l| l.starts_with(reason));
+    assert!(told("dial after a hello; attempt 6"), "{log:?}");
+    assert!(!told("later dial"), "{log:?}");
+    fx.close().await;
 }
 
 struct Fixture {
@@ -116,6 +143,14 @@ impl Fixture {
         self.dialer
             .next_redial_at()
             .is_some_and(|at| at <= Instant::now())
+    }
+
+    fn fail_b(&mut self, reason: &str) {
+        self.dialer.on_dial_failed(DialFailed {
+            peer: pid(SEED_B),
+            reason: reason.to_string(),
+            refusal: DialRefusal::NotRefused,
+        });
     }
 
     async fn close(self) {

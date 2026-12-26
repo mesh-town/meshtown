@@ -172,6 +172,7 @@ impl Redial {
         peer.attempts += 1;
         let attempt = peer.attempts;
         let counter = std::mem::take(&mut peer.counter_dial);
+        peer.heard.end_dial();
         let pause = match (unlisted, counter) {
             (true, _) => unlisted_pause(attempt, rnd),
             (false, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),

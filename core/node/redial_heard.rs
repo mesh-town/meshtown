@@ -24,12 +24,20 @@ const MAX_DOUBLINGS: u32 = 3;
 pub(super) struct HeardGap {
     last: Option<Instant>,
     wakes: u32,
+    /// The next dial follows a wake-up; any outcome clears it.
+    dialing: bool,
 }
 
 impl HeardGap {
     /// The gap starts again from the first step; the time of the last wake-up stays.
     pub(super) fn reset(&mut self) {
         self.wakes = 0;
+        self.dialing = false;
+    }
+
+    /// The outcome of the dial is known.
+    pub(super) fn end_dial(&mut self) {
+        self.dialing = false;
     }
 
     fn gap(&self) -> Duration {
@@ -44,6 +52,7 @@ impl HeardGap {
     fn record(&mut self, now: Instant) {
         self.last = Some(now);
         self.wakes = self.wakes.saturating_add(1);
+        self.dialing = true;
     }
 }
 
@@ -52,6 +61,11 @@ impl Redial {
     pub(in crate::node) fn with_short_id(&self, short: &str) -> Vec<PeerId> {
         let ids = self.peers.keys().copied();
         ids.filter(|id| short_peer_id(id) == short).collect()
+    }
+
+    /// Whether a `hello` started the current retry of the peer; no peer — `false`.
+    pub(in crate::node) fn is_heard_dial(&self, id: PeerId) -> bool {
+        self.peers.get(&id).is_some_and(|p| p.heard.dialing)
     }
 
     /// A `hello` of the member arrived: a retry that waits for a later time becomes due `now`. `false` (nothing

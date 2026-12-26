@@ -73,13 +73,15 @@ pub(super) fn dialing_line(peer: &PeerId, attempt: u32) -> String {
     format!("dialing {}, attempt {attempt}", short_peer_id(peer))
 }
 
-/// The line for a failed dial, if one is due: a failed counter-dial always, any other failure only on a loud attempt.
+/// The line for a failed dial, if one is due: a failed counter-dial and a failed dial after a `hello` always,
+/// any other failure only on a loud attempt.
 pub(super) fn failure_line(
     peer: &PeerId,
     reason: &str,
     attempt: u32,
     pause: Duration,
     counter: bool,
+    heard: bool,
 ) -> Option<String> {
     let secs = pause.as_secs();
     if counter {
@@ -88,7 +90,7 @@ pub(super) fn failure_line(
             "{id}: counter-dial failed: {reason}; attempt {attempt}, retry in {secs} s"
         ));
     }
-    is_loud(attempt).then(|| format!("{reason}; attempt {attempt}, retry in {secs} s"))
+    (heard || is_loud(attempt)).then(|| format!("{reason}; attempt {attempt}, retry in {secs} s"))
 }
 
 /// Suffix for the handshake success line: empty on the first attempt, otherwise the attempt number.

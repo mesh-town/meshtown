@@ -1,8 +1,9 @@
 //! Dials DHT connections of the node and checks the other side's key.
 
+use super::dial_stages::{rehearse, Stage};
 use super::held::Held;
 use super::hints::HintBook;
-use super::phases::{direct_then_relay, Phase};
+use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::race::first_ok;
 use super::relay::RelayDial;
 use super::{dht_error_to_net_error, CONNECT_LIMIT, DIRECT_LIMIT, RELAY_LIMIT};
@@ -17,7 +18,6 @@ use std::net::SocketAddrV4;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
-use tokio::time::timeout;
 use townjump_dht::{ConnectOpts, Dht, DhtConnection, Duplex, RelayAddress, RelayThrough};
 use townjump_dht_peeroxide::PeeroxideDht;
 
@@ -104,9 +104,11 @@ impl NodeDialer {
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
-            None => timeout(CONNECT_LIMIT, self.race(to))
-                .await
-                .map_err(|_| NetError::Timeout)?,
+            None => {
+                let stage = Stage::default();
+                let limit = Limit::named(CONNECT_LIMIT, stage.clone());
+                limited(Box::pin(self.race(to, stage)), limit).await
+            }
             Some(pick) => self.dial_phased(to, pick).await,
         }
     }
@@ -116,14 +118,14 @@ impl NodeDialer {
         slots.acquire_owned().await.map_err(|_| NetError::Closed)
     }
 
-    async fn race(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
+    async fn race(&self, to: PeerId, stage: Stage) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let slot = self.slot().await?;
-        let reached = self.first_phase(to).await?;
+        let reached = self.first_phase(to, stage).await?;
         Ok(held(reached, slot, None))
     }
 
     /// The key lookup and the direct attempts at the known addresses; the first success wins.
-    async fn first_phase(&self, to: PeerId) -> NetResult<Reached> {
+    async fn first_phase(&self, to: PeerId, stage: Stage) -> NetResult<Reached> {
         if self.relay.direct_fails() {
             return Err(NetError::NoRoute);
         }
@@ -136,7 +138,7 @@ impl NodeDialer {
             .into_iter()
             .map(|at| -> BoxFuture<'_, NetResult<Reached>> { Box::pin(self.direct(to, at)) })
             .collect();
-        let key: BoxFuture<'_, NetResult<Reached>> = Box::pin(self.by_key(to));
+        let key: BoxFuture<'_, NetResult<Reached>> = Box::pin(self.by_key(to, stage));
         first_ok(key, direct).await
     }
 
@@ -146,12 +148,16 @@ impl NodeDialer {
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let slot = self.slot().await?;
+        let (first, second) = (Stage::default(), Stage::default());
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();
-            Box::pin(self.first_phase(to)) as BoxFuture<'_, NetResult<Reached>>
+            Box::pin(self.first_phase(to, first.clone())) as BoxFuture<'_, NetResult<Reached>>
         });
-        let relay: BoxFuture<'_, NetResult<Reached>> = Box::pin(self.relay_phase(to, pick.cand));
-        let outcome = direct_then_relay(direct, DIRECT_LIMIT, Some(relay), RELAY_LIMIT).await;
+        let relay: BoxFuture<'_, NetResult<Reached>> =
+            Box::pin(self.relay_phase(to, pick.cand, second.clone()));
+        let direct_limit = Limit::named(DIRECT_LIMIT, first);
+        let relay_limit = Limit::named(RELAY_LIMIT, second);
+        let outcome = direct_then_relay(direct, direct_limit, Some(relay), relay_limit).await;
         self.settle(to, pick.cand, &outcome);
         let (reached, phase) = outcome?;
         let through = (phase == Phase::Relay).then_some(pick.cand.member);
@@ -173,15 +179,28 @@ impl NodeDialer {
         }
     }
 
-    async fn relay_phase(&self, to: PeerId, cand: RelayCandidate) -> NetResult<Reached> {
+    async fn relay_phase(
+        &self,
+        to: PeerId,
+        cand: RelayCandidate,
+        stage: Stage,
+    ) -> NetResult<Reached> {
         if self.relay.relay_fails(&cand.relay) {
             return Err(NetError::NoRoute);
         }
-        self.by_key_via(to, cand).await
+        self.by_key_via(to, cand, stage).await
     }
 
-    async fn by_key_via(&self, to: PeerId, cand: RelayCandidate) -> NetResult<Reached> {
-        let opts = relay_connect_opts(&cand, self.relay.direct_fails());
+    async fn by_key_via(
+        &self,
+        to: PeerId,
+        cand: RelayCandidate,
+        stage: Stage,
+    ) -> NetResult<Reached> {
+        let mut opts = relay_connect_opts(&cand, self.relay.direct_fails());
+        // The veto of the tests stays.
+        opts.holepunch.get_or_insert_with(|| stage.filter());
+        rehearse(&opts);
         let conn = self
             .node
             .connect(*to.as_bytes(), opts)
@@ -190,12 +209,14 @@ impl NodeDialer {
         Reached { conn, via: None }.checked(to)
     }
 
-    async fn by_key(&self, to: PeerId) -> NetResult<Reached> {
+    async fn by_key(&self, to: PeerId, stage: Stage) -> NetResult<Reached> {
         // reusable_socket: after the first hole punch the fork remembers the route, the next connect goes without it.
         let opts = ConnectOpts {
             reusable_socket: true,
+            holepunch: Some(stage.filter()),
             ..Default::default()
         };
+        rehearse(&opts);
         let conn = self
             .node
             .connect(*to.as_bytes(), opts)
