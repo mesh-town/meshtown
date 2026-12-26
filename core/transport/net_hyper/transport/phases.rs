@@ -1,5 +1,6 @@
 //! Two-phase dial: the direct attempt first, the attempt through a relay when it fails or runs out of time.
 
+use super::dial_stages::Stage;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::stream::BoxFuture;
 use std::time::Duration;
@@ -12,11 +13,46 @@ pub(super) enum Phase {
     Relay,
 }
 
-/// Runs `attempt` under `limit`; a missed limit is `Timeout`.
-async fn limited<T>(attempt: BoxFuture<'_, NetResult<T>>, limit: Duration) -> NetResult<T> {
-    timeout(limit, attempt)
-        .await
-        .map_err(|_| NetError::Timeout)?
+/// The time a phase may take, and the stage that its failure names.
+#[derive(Clone)]
+pub(super) struct Limit {
+    time: Duration,
+    stage: Option<Stage>,
+}
+
+impl Limit {
+    pub(super) fn named(time: Duration, stage: Stage) -> Self {
+        let stage = Some(stage);
+        Limit { time, stage }
+    }
+
+    /// Adds the outcome of the stage to the error. `Closed` stays as it is: callers match it.
+    fn name(&self, error: NetError) -> NetError {
+        match (&self.stage, error) {
+            (_, NetError::Closed) => NetError::Closed,
+            (None, error) => error,
+            (Some(stage), error) => {
+                NetError::Other(anyhow::anyhow!("{error} ({})", stage.outcome()))
+            }
+        }
+    }
+}
+
+impl From<Duration> for Limit {
+    fn from(time: Duration) -> Self {
+        Limit { time, stage: None }
+    }
+}
+
+/// Runs `attempt` under `limit`; a missed limit is `Timeout`. A failure names the stage of the limit.
+pub(super) async fn limited<T>(
+    attempt: BoxFuture<'_, NetResult<T>>,
+    limit: impl Into<Limit>,
+) -> NetResult<T> {
+    let limit = limit.into();
+    let done = timeout(limit.time, attempt).await;
+    done.unwrap_or(Err(NetError::Timeout))
+        .map_err(|e| limit.name(e))
 }
 
 /// The direct phase under `direct_limit`; its success is returned and the relay phase is never polled.
@@ -24,9 +60,9 @@ async fn limited<T>(attempt: BoxFuture<'_, NetResult<T>>, limit: Duration) -> Ne
 /// both errors are joined into one `Other`. Without a direct phase the relay error is returned.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
-    direct_limit: Duration,
+    direct_limit: impl Into<Limit>,
     relay: Option<BoxFuture<'a, NetResult<T>>>,
-    relay_limit: Duration,
+    relay_limit: impl Into<Limit>,
 ) -> NetResult<(T, Phase)> {
     let Some(direct) = direct else {
         return only_relay(relay, relay_limit).await;
@@ -49,7 +85,7 @@ pub(super) async fn direct_then_relay<'a, T>(
 
 async fn only_relay<T>(
     relay: Option<BoxFuture<'_, NetResult<T>>>,
-    relay_limit: Duration,
+    relay_limit: impl Into<Limit>,
 ) -> NetResult<(T, Phase)> {
     let Some(relay) = relay else {
         return Err(NetError::NoRoute);

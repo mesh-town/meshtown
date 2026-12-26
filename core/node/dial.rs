@@ -95,7 +95,7 @@ impl PeerDialer {
 
     /// Handles a dial failure: the member is already confirmed another way (an incoming counter-call) —
     /// just cancels the retry without a line; otherwise counts the next attempt and pause, with a line
-    /// on the first three attempts and on powers of two.
+    /// on the first three attempts, on powers of two and after a dial that a `hello` started.
     /// A refusal by our own list skips the ladder: see `wait_until_allowed`.
     pub(super) fn on_dial_failed(&mut self, f: DialFailed) {
         if self.ctx.members.is_member(f.peer) {
@@ -108,13 +108,14 @@ impl PeerDialer {
         }
     }
 
-    /// Counts the next attempt and pause, with a line on the first three attempts and on powers of two.
+    /// Counts the next attempt and pause; `failure_line` decides whether to write a line.
     fn back_off(&mut self, f: &DialFailed, unlisted: bool) {
         let counter = self.redial.is_counter_dial(f.peer);
+        let heard = self.redial.is_heard_dial(f.peer);
         let (attempt, pause) = self
             .redial
             .failed(f.peer, Instant::now(), random_u32(), unlisted);
-        if let Some(line) = failure_line(&f.peer, &f.reason, attempt, pause, counter) {
+        if let Some(line) = failure_line(&f.peer, &f.reason, attempt, pause, counter, heard) {
             say("auth", line);
         }
     }

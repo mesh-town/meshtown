@@ -85,7 +85,8 @@ mod lines {
 
     #[test]
     fn counter_failure_is_always_loud() {
-        let line = failure_line(&peer(), "no route", 6, Duration::from_secs(40), true).unwrap();
+        let line =
+            failure_line(&peer(), "no route", 6, Duration::from_secs(40), true, false).unwrap();
         assert!(line.contains("counter-dial failed"), "{line}");
         assert!(line.contains("no route"), "{line}");
         assert!(line.contains("retry in 40 s"), "{line}");
@@ -94,14 +95,14 @@ mod lines {
     #[test]
     fn plain_quiet_failure_stays_silent() {
         assert_eq!(
-            failure_line(&peer(), "x", 6, Duration::from_secs(40), false),
+            failure_line(&peer(), "x", 6, Duration::from_secs(40), false, false),
             None
         );
     }
 
     #[test]
     fn plain_loud_failure_keeps_the_old_line() {
-        let line = failure_line(&peer(), "no route", 3, Duration::from_secs(8), false);
+        let line = failure_line(&peer(), "no route", 3, Duration::from_secs(8), false, false);
         assert_eq!(line.as_deref(), Some("no route; attempt 3, retry in 8 s"));
     }
 }

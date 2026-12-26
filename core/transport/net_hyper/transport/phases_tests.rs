@@ -227,6 +227,49 @@ mod no_phases {
     }
 }
 
+mod named_stages {
+    use super::*;
+    use crate::transport::net_hyper::transport::dial_stages::Stage;
+
+    fn named(time: Duration) -> Limit {
+        Limit::named(time, Stage::default())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn both_phases_name_their_stage() {
+        // given
+        let answered = Stage::default();
+        let filter = answered.filter();
+        tokio::time::advance(Duration::from_millis(12)).await;
+        filter(&townjump_dht::HolepunchInfo {
+            remote_firewall: 2,
+            local_firewall: 2,
+            remote_addresses: Vec::new(),
+            local_addresses: Vec::new(),
+        });
+        let second = Limit::named(RELAY_LIMIT, answered);
+        // when
+        let res =
+            direct_then_relay::<u32>(Some(hangs()), named(DIRECT_LIMIT), Some(hangs()), second)
+                .await;
+        // then
+        let text = res.expect_err("both hang").to_string();
+        assert_eq!(
+            text,
+            "timed out (no answer from the member); through a relay: timed out \
+             (the member answered in 12 ms, no path)"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn closed_still_ends_the_dial() {
+        let direct = Some(fails(NetError::Closed));
+        let limit = named(DIRECT_LIMIT);
+        let res = direct_then_relay(direct, limit, Some(panics()), named(RELAY_LIMIT)).await;
+        assert!(matches!(res, Err(NetError::Closed)), "got {res:?}");
+    }
+}
+
 // --- setup and helpers ---
 
 /// The result is `Other` and its text contains every fragment.

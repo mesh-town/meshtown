@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use super::super::*;
+use crate::node::dial_outcome::failure_line;
 use crate::node::output::short_peer_id;
 use crate::transport::net::contract::pid;
 use crate::transport::net::{AddrHint, PeerAddr};
@@ -184,4 +185,60 @@ fn short_id_finds_the_known_peer() {
     let redial = waiting(Instant::now());
     assert_eq!(redial.with_short_id(&short_peer_id(&pid(1))), vec![pid(1)]);
     assert!(redial.with_short_id(&short_peer_id(&pid(2))).is_empty());
+}
+
+/// The line of the failure of the dial that runs now, as `PeerDialer` writes it on a quiet attempt.
+fn told(redial: &mut Redial, now: Instant) -> Option<String> {
+    let heard = redial.is_heard_dial(pid(1));
+    let (_, pause) = redial.failed(pid(1), now, 0, false);
+    failure_line(&pid(1), "x", 6, pause, false, heard)
+}
+
+/// Peer 1 after a wake-up by a `hello`; its dial runs.
+fn woken(now: Instant) -> Redial {
+    let mut redial = waiting(now);
+    assert!(redial.heard(pid(1), now));
+    redial.take_due(now);
+    redial
+}
+
+#[test]
+fn failure_after_a_hello_is_always_told() {
+    let now = Instant::now();
+    let mut redial = woken(now);
+    let line = told(&mut redial, now).expect("a line");
+    assert!(line.starts_with("x; attempt 6, retry in "), "{line}");
+}
+
+#[test]
+fn other_failures_keep_the_quiet_rule() {
+    // given: the failure of the woken dial is told
+    let now = Instant::now();
+    let mut redial = woken(now);
+    told(&mut redial, now);
+
+    // when/then: the next ordinary failure is quiet
+    redial.started(pid(1));
+    assert_eq!(told(&mut redial, now), None);
+}
+
+#[test]
+fn an_outcome_other_than_failure_drops_the_mark() {
+    let now = Instant::now();
+    let ends: [fn(&mut Redial, Instant); 3] = [
+        |redial, _| redial.up(pid(1)),
+        |redial, now| {
+            redial.down(pid(1), now, 0);
+        },
+        |redial, now| {
+            redial.down_now(pid(1), now);
+        },
+    ];
+    for end in ends {
+        let mut redial = woken(now);
+        end(&mut redial, now);
+        assert!(!redial.is_heard_dial(pid(1)));
+    }
+    assert!(!waiting(now).is_heard_dial(pid(1)), "no hello");
+    assert!(!waiting(now).is_heard_dial(pid(2)), "unknown peer");
 }
