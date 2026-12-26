@@ -1,0 +1,87 @@
+//! A new town and leaving a town close the log, also without a settings file.
+
+use std::sync::Arc;
+
+use super::*;
+use crate::members::network_key::NetworkKey;
+use crate::ports_sharing::types::Audience;
+use crate::transport::net::NodeSecret;
+use crate::web_gui::NodeControl;
+
+fn relaunch() -> Relaunch {
+    Relaunch {
+        file: None,
+        cli: crate::config::config_file::CliOverrides::default(),
+        secret: NodeSecret::from_bytes(&[11u8; 32]),
+        initial_domains: Vec::new(),
+        blocked_domains: Vec::new(),
+        test_net: None,
+    }
+}
+
+/// Settings of the network with key number 1 that use one name.
+fn with_open_log() -> (Settings, Arc<NodeCtl>) {
+    let mut settings = Settings::default();
+    settings.net.network_key = Some(crate::node::host::test_keys::managed_text(1));
+    settings.net.log_readers = Some(Audience::All);
+    let ctl = NodeCtl::new(&settings);
+    ctl.detach(crate::web_gui::NodeStatus::Starting);
+    (settings, ctl)
+}
+
+/// The settings after the node takes the key of town `seed`.
+fn after_switch_to(seed: u8) -> (Settings, Arc<NodeCtl>) {
+    let (mut settings, ctl) = with_open_log();
+    let mut cfg = NodeConfig::for_loopback_test(NetworkKey::from_bytes([1; 32]));
+    let cmd = Cmd::Switch {
+        key: crate::node::host::test_keys::managed_text(seed),
+        peers: Vec::new(),
+        secret: None,
+    };
+    let flow = after_command(cmd, &mut cfg, &mut settings, &ctl, &mut relaunch());
+    assert!(flow.is_continue());
+    (settings, ctl)
+}
+
+#[tokio::test]
+async fn a_switch_without_a_file_closes_the_log() {
+    let (settings, ctl) = after_switch_to(2);
+    assert_eq!(settings.net.log_readers, None);
+    assert_eq!(ctl.effective_settings().net.log_readers, None);
+}
+
+#[tokio::test]
+async fn the_same_town_keeps_the_log_open() {
+    let (settings, _ctl) = after_switch_to(1);
+    assert_eq!(settings.net.log_readers, Some(Audience::All));
+}
+
+#[tokio::test]
+async fn a_log_closed_since_the_start_stays_closed_without_a_file() {
+    // given: the page closed the log after the start; the copy of the cycle loop still has it open
+    let (mut settings, ctl) = with_open_log();
+    let mut closed = settings.clone();
+    closed.net.log_readers = None;
+    ctl.apply_config(&closed, &["log.readers"]);
+    // when: the node restarts with the same key and no settings file
+    let mut cfg = NodeConfig::for_loopback_test(NetworkKey::from_bytes([1; 32]));
+    let cmd = Cmd::Switch {
+        key: crate::node::host::test_keys::managed_text(1),
+        peers: Vec::new(),
+        secret: None,
+    };
+    let flow = after_command(cmd, &mut cfg, &mut settings, &ctl, &mut relaunch());
+    // then: the log stays closed
+    assert!(flow.is_continue());
+    assert_eq!(settings.net.log_readers, None);
+    assert_eq!(ctl.effective_settings().net.log_readers, None);
+}
+
+#[tokio::test]
+async fn leaving_a_town_closes_the_log() {
+    let (mut settings, ctl) = with_open_log();
+    let secret = NodeSecret::from_bytes(&[12u8; 32]);
+    forget_network(&mut settings, &ctl, &relaunch(), secret);
+    assert_eq!(settings.net.log_readers, None);
+    assert_eq!(ctl.effective_settings().net.log_readers, None);
+}

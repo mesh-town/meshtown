@@ -67,7 +67,7 @@ pub(super) fn apply_tunnel_apps(s: &Settings) {
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 21] = [
+const HANDLES: [(&str, Handle); 22] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
@@ -107,6 +107,7 @@ const HANDLES: [(&str, Handle); 21] = [
         n.set_ports_opened(e.net.ports_opened.clone())
     }),
     ("log.ring_lines", |_, e| apply_log_capacity(e)),
+    ("log.readers", |_, _| {}),
     // A process-wide handle, not the node's: the stream limit is shared by every network.
     ("exit.max_streams", |_, e| {
         apply_exit_max_streams(&ExitLimits::process(), e)

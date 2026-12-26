@@ -15,7 +15,7 @@ use super::{
 };
 
 /// Sections that vanish entirely when they have no keys (the others are written as `{}`).
-const DROPPED_WHEN_EMPTY: [&str; 2] = ["net", "proxy"];
+const DROPPED_WHEN_EMPTY: [&str; 3] = ["net", "proxy", "log"];
 
 /// Key order in objects inside lists (`serde_json` without `preserve_order` sorts them
 /// alphabetically): `ports.published` — port, proto, name, for; `ports.devices` — port, proto, name, address, for; `ports.sites` — name, ports, for; `ports.used_sites` — node, name; `ports.opened` — node, port, proto, local.

@@ -230,7 +230,8 @@ const ALL_CHANGED_TEXT: &str = r#"{
       ]
     },
     "log": {
-      "ring_lines": 500
+      "ring_lines": 500,
+      "readers": "all"
     },
     "autostart": {
       "enabled": true

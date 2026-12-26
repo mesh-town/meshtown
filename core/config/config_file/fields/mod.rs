@@ -6,12 +6,13 @@
 //! - `select` — selections from the table, in table order
 //! - `doc` — table-driven output: the `config` section and the settings `Debug`
 //! - `kinds_*` — the value kinds: `kinds_scalar`, `kinds_named`, `kinds_text`, `kinds_list`, `kinds_ifaces`,
-//!   `kinds_relay`, `kinds_devices`, `kinds_sites` and `kinds_used_sites`.
+//!   `kinds_relay`, `kinds_devices`, `kinds_sites`, `kinds_used_sites` and `kinds_log`.
 
 mod doc;
 mod kinds_devices;
 mod kinds_ifaces;
 mod kinds_list;
+mod kinds_log;
 mod kinds_named;
 mod kinds_relay;
 mod kinds_scalar;

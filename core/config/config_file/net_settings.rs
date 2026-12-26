@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use crate::ports_sharing::sites::{Site, UsedSite};
-use crate::ports_sharing::types::{Opened, Published, SharedDevice};
+use crate::ports_sharing::types::{Audience, Opened, Published, SharedDevice};
 use crate::transport::net::{NetChoice, PeerId};
 
 use super::relay_mode::RelayMode;
@@ -25,6 +25,7 @@ pub struct NetSettings {
     pub ports_sites: Vec<Site>,         // ports.sites
     pub ports_used_sites: Vec<UsedSite>, // ports.used_sites
     pub ports_opened: Vec<Opened>,      // ports.opened
+    pub log_readers: Option<Audience>,  // log.readers — members that may read the log; `None` — off
     pub checks_enabled: bool,           // checks.enabled
     pub check_interval_sec: u64,        // checks.interval_sec
     pub doh_server: SocketAddr,         // checks.doh_server
@@ -56,6 +57,7 @@ impl Default for NetSettings {
             ports_sites: vec![],
             ports_used_sites: vec![],
             ports_opened: vec![],
+            log_readers: None,
             checks_enabled: true,
             check_interval_sec: 900,
             doh_server: crate::site_checks::doh::DEFAULT_DOH,
@@ -84,6 +86,7 @@ impl std::fmt::Debug for NetSettings {
             .field("ports_sites", &self.ports_sites)
             .field("ports_used_sites", &self.ports_used_sites)
             .field("ports_opened", &self.ports_opened)
+            .field("log_readers", &self.log_readers)
             .field("checks_enabled", &self.checks_enabled)
             .field("check_interval_sec", &self.check_interval_sec)
             .field("doh_server", &self.doh_server)

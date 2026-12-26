@@ -9,7 +9,7 @@ fn paths_unique() {
     // given: the whole table
     let set: BTreeSet<&str> = FIELDS.iter().map(|f| f.field_path).collect();
     // then: 52 rows, no repeats
-    assert_eq!(FIELDS.len(), 52);
+    assert_eq!(FIELDS.len(), 53);
     assert_eq!(set.len(), FIELDS.len(), "a path is repeated");
 }
 
@@ -243,8 +243,8 @@ mod proxy_net_row {
             .iter()
             .filter(|f| f.value.is_stored_in_settings())
             .count();
-        // then: 46 stored paths, 6 computed, 52 rows in all
-        assert_eq!(stored, 46, "stored rows");
+        // then: 47 stored paths, 6 computed, 53 rows in all
+        assert_eq!(stored, 47, "stored rows");
         assert_eq!(FIELDS.len() - stored, 6, "computed rows");
     }
 }
@@ -291,7 +291,7 @@ mod blocks {
             // given: the sections of the `Net` block
             let sections = section_names_of(Block::Net);
             // then: none of the process-only sections is among them
-            for process_only in ["socks", "web", "log", "autostart", "tunnel"] {
+            for process_only in ["socks", "web", "autostart", "tunnel"] {
                 assert!(
                     !sections.contains(&process_only),
                     "section {process_only} leaked into the net block: {sections:?}"

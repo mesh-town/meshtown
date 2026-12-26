@@ -16,7 +16,7 @@ mod all_changed_net {
         // when: rendered
         let sections = config_sections(&render(&net));
         // then: none of the process-only sections is written
-        for process_only in ["socks", "web", "log", "autostart", "tunnel"] {
+        for process_only in ["socks", "web", "autostart", "tunnel"] {
             assert!(
                 !sections.contains(&process_only.to_string()),
                 "section {process_only} is in the slot file: {sections:?}"
@@ -300,6 +300,9 @@ const ALL_CHANGED_TEXT: &str = r#"{
           "local": 8081
         }
       ]
+    },
+    "log": {
+      "readers": "all"
     }
   }
 }

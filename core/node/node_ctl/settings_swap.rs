@@ -3,6 +3,7 @@
 use std::sync::MutexGuard;
 
 use crate::config::config_file::Settings;
+use crate::ports_sharing::types::Audience;
 
 use super::state::{NodeCtl, NodeCtlState};
 
@@ -11,6 +12,15 @@ impl NodeCtl {
     /// paths are dropped (the new node is not up yet — there is nothing to apply them to).
     pub(crate) fn replace_effective_settings(&self, settings: &Settings) {
         self.replace_under_lock(self.lock_for_swap(), settings);
+    }
+
+    /// Who may read the log now. The page changes it live, so a copy from the start of the cycle can be old.
+    pub(crate) fn log_readers_now(&self) -> Option<Audience> {
+        self.lock_for_swap()
+            .effective_settings
+            .net
+            .log_readers
+            .clone()
     }
 
     /// How many times the page has changed the live settings. Take it before the file is read.

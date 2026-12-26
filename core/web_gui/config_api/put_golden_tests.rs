@@ -105,6 +105,11 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
         case("ports.used_sites", json!(5), USED_SITES),
         case("ports.opened", json!(5), OPENED),
         case("log.ring_lines", json!(1), "an integer 200…20000"),
+        case(
+            "log.readers",
+            json!(5),
+            "null (nobody), \"all\" or a list of up to 64 node ids",
+        ),
         case("net.relay", json!("x"), "off or network"),
         case("autostart.enabled", json!("x"), FLAG),
         case("tunnel.enabled", json!("x"), TUNNEL_BAD),
@@ -269,6 +274,22 @@ mod internal_lists {
         "shadowsocks.endpoint",
     ];
 
+    fn former_restart_paths() -> Vec<&'static str> {
+        let mut paths = vec![
+            "net.relay",
+            "node.recv_window_fixed_kib",
+            "node.recv_budget_mib",
+            "socks.enabled",
+            "socks.port",
+            "socks.access",
+            "socks.ifaces",
+            "checks.doh_server",
+            "checks.provider_dns",
+        ];
+        paths.extend(SHADOWSOCKS);
+        paths
+    }
+
     #[test]
     fn internal_lists_golden() {
         // given: the former constants `EDITABLE` (17) and `NEEDS_RESTART` (5)
@@ -295,6 +316,7 @@ mod internal_lists {
             "ports.used_sites",
             "ports.opened",
             "log.ring_lines",
+            "log.readers",
             "net.relay",
             "exit.max_streams",
             "exit.stream_window_kib",
@@ -308,18 +330,7 @@ mod internal_lists {
             "tunnel.apps_mode",
         ];
         editable.extend(SHADOWSOCKS);
-        let mut restart_paths = vec![
-            "net.relay",
-            "node.recv_window_fixed_kib",
-            "node.recv_budget_mib",
-            "socks.enabled",
-            "socks.port",
-            "socks.access",
-            "socks.ifaces",
-            "checks.doh_server",
-            "checks.provider_dns",
-        ];
-        restart_paths.extend(SHADOWSOCKS);
+        let restart_paths = former_restart_paths();
         // then: the sets equal the literals
         assert_eq!(set_of(&fields::editable_paths()), set_of(&editable));
         assert_eq!(set_of(&fields::restart_paths()), set_of(&restart_paths));

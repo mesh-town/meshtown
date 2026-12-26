@@ -316,6 +316,9 @@ fn write_key(
 }
 
 fn with_key(mut settings: Settings, key_text: &str) -> Settings {
+    if settings.net.network_key.as_deref() != Some(key_text) {
+        settings.net.log_readers = None;
+    }
     settings.net.network_key = Some(key_text.to_string());
     settings
 }
@@ -330,3 +333,7 @@ pub(super) fn save_text(e: SaveError) -> String {
 #[cfg(test)]
 #[path = "invite_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "invite_log_tests.rs"]
+mod log_tests;

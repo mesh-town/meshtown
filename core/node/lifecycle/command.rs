@@ -63,7 +63,7 @@ fn reload_and_replace(
     loop {
         let edits = ctl.live_edits();
         let (mut s, cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
-        forget_used_sites(&mut s, key_changed);
+        forget_old_network(&mut s, key_changed);
         if ctl.replace_unless_edited(&s, edits) {
             return Ok((s, cfg));
         }
@@ -71,18 +71,21 @@ fn reload_and_replace(
 }
 
 /// The settings that `reload` keeps when the file cannot be read: the copy from the start of the cycle, with the
-/// used names of the controller. The page may have enabled a name since, and the copy does not know it.
+/// used names and the log readers of the controller. The page may have changed them since, and the copy does not
+/// know it.
 fn previous_with_live_names(settings: &Settings, ctl: &NodeCtl) -> Settings {
     let mut previous = settings.clone();
     previous.net.ports_used_sites = ctl.used_sites_now();
+    previous.net.log_readers = ctl.log_readers_now();
     previous
 }
 
-/// A changed key means another network: its names do not carry over, also when the settings come from `prev`
-/// (no file, or a file that cannot be read) and nobody cleared them. The same key leaves them alone.
-fn forget_used_sites(settings: &mut Settings, key_changed: bool) {
+/// A changed key means another network: its names and its log readers do not carry over, also when the settings
+/// come from `prev` (no file, or a file that cannot be read) and nobody cleared them. The same key leaves them alone.
+fn forget_old_network(settings: &mut Settings, key_changed: bool) {
     if key_changed {
         settings.net.ports_used_sites.clear();
+        settings.net.log_readers = None;
     }
 }
 
@@ -124,6 +127,10 @@ mod tests;
 mod devices_tests;
 
 #[cfg(test)]
+#[path = "command_log_tests.rs"]
+mod log_tests;
+
+#[cfg(test)]
 #[path = "command_sites_tests.rs"]
 mod sites_tests;
 
@@ -145,6 +152,7 @@ pub(super) fn forget_network(
     settings.net.ports_devices.clear();
     settings.net.ports_sites.clear();
     settings.net.ports_used_sites.clear();
+    settings.net.log_readers = None;
     ctl.replace_effective_settings(settings);
     ctl.mark_no_network();
     adopt_identity(ctl, relaunch, secret)

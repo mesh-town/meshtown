@@ -74,6 +74,7 @@ impl ConfigState {
         settings.net.ports_devices.clear();
         settings.net.ports_sites.clear();
         settings.net.ports_used_sites.clear();
+        settings.net.log_readers = None;
         let written = match self.file.clone().filter(|_| !keep_file) {
             Some(file) => Some(write_dropped(self, file.as_ref(), &secret, &settings)?),
             None => None,
@@ -135,6 +136,8 @@ fn switched_settings(base: &Settings, key: &str, keep_ports: bool) -> Settings {
     let mut settings = base.clone();
     settings.net.network_key = Some(key.to_string());
     settings.net.ports_used_sites.clear();
+    // The people of the new network are other people: its log starts closed.
+    settings.net.log_readers = None;
     clear_published(&mut settings, keep_ports);
     clear_route_exits(&mut settings);
     settings
@@ -200,3 +203,7 @@ mod sites_tests;
 #[cfg(test)]
 #[path = "save_key_used_tests.rs"]
 mod used_tests;
+
+#[cfg(test)]
+#[path = "save_key_log_tests.rs"]
+mod log_tests;
