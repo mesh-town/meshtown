@@ -4,6 +4,7 @@
 use super::*;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::NodeSecret;
+use crate::transport::net::service::{AUTH, EXIT};
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net_hyper::conn::establish_dialed_session;
 use tokio::io::duplex;
@@ -116,4 +117,24 @@ async fn close_sessions_empties_live_list_and_session_table() {
         Some(crate::transport::net_hyper::wire::REFUSE_NO_SESSION)
     );
     assert!(rx.recv().await.is_none());
+}
+
+#[tokio::test]
+async fn accepted_auth_session_waits_for_its_handshake() {
+    for (service, at_once) in [(AUTH, false), (EXIT, true)] {
+        let (accepted_tx, mut accepted) = mpsc::channel::<Accepted>(1);
+        let ctx = Arc::new(AcceptCtx::new(
+            Arc::new(NoDial),
+            accepted_tx,
+            Arc::new(PeerGate::open()),
+        ));
+        ctx.serve(&[AUTH, EXIT]);
+        let (near, _far) = duplex(4096);
+        let stream = Box::new(near);
+        let facts = PathFacts::default();
+        on_open(&ctx, peer(1), SESSION, service.as_bytes(), stream, facts).await;
+        let _held = accepted.try_recv().expect("no accepted session");
+        let conn = ctx.live_conns.lock().unwrap()[0].upgrade().unwrap();
+        assert_eq!(conn.idle_confirmed(), at_once);
+    }
 }

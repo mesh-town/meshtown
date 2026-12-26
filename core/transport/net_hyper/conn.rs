@@ -168,6 +168,12 @@ impl Drop for HyperConn {
 }
 
 impl HyperConn {
+    /// Whether the session can use the table mark of its peer.
+    #[cfg(test)]
+    pub(crate) fn idle_confirmed(&self) -> bool {
+        self.core.idle.confirmed()
+    }
+
     /// Records the path facts of the session (the first call wins).
     pub(crate) fn note_path(&self, facts: PathFacts) {
         close_log::say_control_stream(&self.core.peer, self.core.session, facts.stream_id);

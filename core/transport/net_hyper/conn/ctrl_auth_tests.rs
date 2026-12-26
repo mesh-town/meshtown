@@ -1,8 +1,8 @@
-//! A session of the `AUTH` service waits for its own handshake before it uses the table mark.
+//! A session of the `AUTH` or `INVITE` service does not use the table mark before a handshake on it.
 //! Child module of `ctrl_aware_tests.rs`: the session helpers are there.
 
 use super::*;
-use crate::transport::net::service::AUTH;
+use crate::transport::net::service::{AUTH, INVITE};
 use crate::transport::net_hyper::conn::ctrl::tests::state_for;
 use crate::transport::net_hyper::conn::establish::{
     establish_accepted_session, establish_dialed_session,
@@ -19,12 +19,12 @@ fn handle(core: &Arc<HyperSessionState>) -> HyperConn {
     }
 }
 
-/// An `AUTH` session of an idle node; the table still has the mark of the peer.
-fn auth_session(switch: &IdleSwitch) -> (Arc<HyperSessionState>, DuplexStream) {
+/// A session of an idle node; the table still has the mark of the peer.
+fn marked_session(switch: &IdleSwitch, service: &[u8]) -> (Arc<HyperSessionState>, DuplexStream) {
     switch.set(true);
     let table = Arc::new(Sessions::new());
     let (tx, out) = mpsc::unbounded_channel();
-    let core = state_for(tx, switch, table, PEER, AUTH.as_bytes());
+    let core = state_for(tx, switch, table, PEER, service);
     mark(&core, true);
     start(Unstarted { core, out })
 }
@@ -32,7 +32,7 @@ fn auth_session(switch: &IdleSwitch) -> (Arc<HyperSessionState>, DuplexStream) {
 #[tokio::test(start_paused = true)]
 async fn auth_session_with_old_mark_waits_for_its_handshake() {
     let switch = IdleSwitch::new();
-    let (core, mut far) = auth_session(&switch);
+    let (core, mut far) = marked_session(&switch, AUTH.as_bytes());
     let before = frames_until(&mut far, Instant::now() + secs(1)).await;
     assert_eq!(idle_frames(&before), 0, "{before:?}");
     let conn = handle(&core);
@@ -44,7 +44,7 @@ async fn auth_session_with_old_mark_waits_for_its_handshake() {
 #[tokio::test(start_paused = true)]
 async fn returned_old_peer_never_gets_idle_frame() {
     let switch = IdleSwitch::new();
-    let (core, mut far) = auth_session(&switch);
+    let (core, mut far) = marked_session(&switch, AUTH.as_bytes());
     let mut seen = frames_until(&mut far, Instant::now() + secs(1)).await;
     let conn = handle(&core);
     conn.set_idle_aware(false);
@@ -52,6 +52,15 @@ async fn returned_old_peer_never_gets_idle_frame() {
     assert_eq!(idle_frames(&seen), 0, "{seen:?}");
     tell(&mut far, Ctrl::Pong).await;
     silent_limit_is(&core, &mut far, 20).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn invite_session_with_old_mark_never_sends_idle() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = marked_session(&switch, INVITE.as_bytes());
+    let seen = frames_until(&mut far, Instant::now() + secs(1)).await;
+    assert_eq!(idle_frames(&seen), 0, "{seen:?}");
+    assert!(!core.is_closed());
 }
 
 /// The table lock holds the writer of the mark, so the confirmation must not be visible yet.
@@ -90,8 +99,13 @@ fn peer_id(byte: u8) -> crate::transport::net::id::PeerId {
 }
 
 #[tokio::test]
-async fn only_an_auth_session_waits_for_its_handshake() {
-    for (service, at_once) in [(AUTH.as_bytes(), false), (&b"other"[..], true)] {
+async fn only_auth_and_invite_sessions_start_without_the_mark() {
+    let cases = [
+        (AUTH.as_bytes(), false),
+        (INVITE.as_bytes(), false),
+        (&b"other"[..], true),
+    ];
+    for (service, at_once) in cases {
         let peer = peer_id(PEER);
         let (near, _far) = tokio::io::duplex(4096);
         let table = Arc::new(Sessions::new());

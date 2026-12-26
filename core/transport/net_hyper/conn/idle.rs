@@ -1,19 +1,27 @@
 //! Idle state of one session: from the idle switch, from the table of nodes that know the idle mode and from
 //! the `Idle` frames of the other side. It tells the control loops of the session their mode and silence limit.
-//! A session of the `AUTH` service does not use the table mark before its own handshake: the mark can be from
-//! an old version of the node, and that version closes a session on an `Idle` frame.
+//! The `AUTH` and `INVITE` services are open before the handshake, so their sessions do not use the table mark
+//! at the start: the mark can be from an old version of the node, and that version closes a session on an `Idle`
+//! frame. The handshake confirms an `AUTH` session. An `INVITE` session has no handshake and never sends `Idle`.
 
 use super::DEAD_AFTER;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::idle::{
     changed, link_mode, IdleSwitch, IdleWatch, LinkIdle, LinkMode, IDLE_DEAD_AFTER,
 };
-use crate::transport::net::service::AUTH;
+use crate::transport::net::service::{AUTH, INVITE};
 use crate::transport::net_hyper::table::Sessions;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::sync::watch;
+
+/// Whether a session of the service can use the table mark before a handshake on it.
+fn marked_at_start(service_name: &[u8]) -> bool {
+    ![AUTH, INVITE]
+        .iter()
+        .any(|service| service.as_bytes() == service_name)
+}
 
 /// What can change the information the other side must get.
 pub(super) struct IdleChanges {
@@ -56,7 +64,7 @@ impl SessionIdle {
             switch: source.watch(),
             beat: source.beat(),
             aware: table.idle_aware(),
-            confirmed: watch::Sender::new(service_name != AUTH.as_bytes()),
+            confirmed: watch::Sender::new(marked_at_start(service_name)),
             peer_idle: AtomicBool::new(false),
             mode: watch::Sender::new(LinkMode::Normal),
         };
