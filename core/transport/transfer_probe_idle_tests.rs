@@ -60,7 +60,7 @@ struct Running {
 fn start_idle() -> Running {
     let (opened, streams) = mpsc::unbounded_channel();
     let conn = Arc::new(Stub {
-        mode: watch::Sender::new(LinkMode::IdleHere),
+        mode: watch::Sender::new(LinkMode::IdleHere { peer_aware: false }),
         opened,
     });
     let ok = Arc::new(AtomicUsize::new(0));
@@ -81,6 +81,16 @@ async fn probe_skipped_while_idle() {
     sleep(Duration::from_secs(3 * INTERVAL_SECS + 1)).await;
     assert!(run.streams.try_recv().is_err(), "a stream was opened");
     assert_eq!(run.ok.load(Ordering::Relaxed), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn probe_skipped_while_idle_with_aware_peer() {
+    let mut run = start_idle();
+    run.conn
+        .mode
+        .send_replace(LinkMode::IdleHere { peer_aware: true });
+    sleep(Duration::from_secs(3 * INTERVAL_SECS + 1)).await;
+    assert!(run.streams.try_recv().is_err(), "a stream was opened");
 }
 
 #[tokio::test(start_paused = true)]

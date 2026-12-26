@@ -146,7 +146,7 @@ pub async fn send_probes_while_open(
     sleep(settings.first_delay).await;
     let mut turn = 0usize;
     while !conn.is_closed() {
-        if *conn.idle_watch().mode.borrow() != LinkMode::IdleHere {
+        if !matches!(*conn.idle_watch().mode.borrow(), LinkMode::IdleHere { .. }) {
             probe_turn(&*conn, peer, &settings, turn).await;
             turn += 1;
         }

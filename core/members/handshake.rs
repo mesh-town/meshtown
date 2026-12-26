@@ -3,8 +3,8 @@
 //! What it does: the initiator and the responder exchange one-time numbers and tags
 //! computed with the handshake key; a tag mismatch drops the connection.
 //! What it doesn't do: it negotiates nothing beyond the fact of a shared secret and the node name — no addresses,
-//! no topics. The name rides as a tail after the tag: a frame of "2 length bytes + UTF-8"; an old version neither
-//! sends nor reads the tail.
+//! no topics. A tail rides after the tag: the name as "2 length bytes + UTF-8", then a features byte. An old
+//! version sends no tail or only the name, and does not read the rest.
 //! Links: `node::dial_peer` calls `initiate`, `AuthService` (the stack's AUTH service) calls `respond`;
 //! on success both sides add the member through `membership::Members`.
 
@@ -18,7 +18,9 @@ use anyhow::{bail, ensure, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
 
-pub use super::handshake_name::{name_frame, parse_name_tail};
+pub use super::handshake_name::{
+    handshake_tail, name_frame, parse_features, parse_name_tail, FEATURE_IDLE,
+};
 use super::handshake_refusal::{learn_refusal, typed_refusal, with_refusal};
 pub use super::handshake_refusal::{RefusedByPeer, RefusedByUs};
 use crate::members::access::view::{Side, ACCESS_CLOSE_CODE};
@@ -29,7 +31,7 @@ use crate::node::output::{say, short_peer_id, NET_NAME};
 /// ALPN of the handshake protocol.
 pub const AUTH_ALPN: &[u8] = b"meshtown/auth/1";
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
-/// The handshake tail is a name frame (2 + up to 256 bytes); the rest is room for fields of future versions,
+/// The handshake tail is a name frame (2 + up to 256 bytes) and a features byte; the rest is room for fields of future versions,
 /// which this version skips.
 const MAX_TAIL_BYTES: usize = 1024;
 
@@ -114,21 +116,21 @@ fn reply_frame(ctx: &MemberContext, nonces: Nonces, peer: &PeerId) -> [u8; 64] {
     reply
 }
 
-/// The responder's closing frame: the ack byte followed by its own name.
+/// The responder's closing frame: the ack byte followed by its own tail.
 fn ack_frame(ctx: &MemberContext) -> Vec<u8> {
     let own_name = ctx.own_name_tx.borrow().clone();
     let mut frame = vec![1u8];
-    frame.extend_from_slice(&name_frame(&own_name));
+    frame.extend_from_slice(&handshake_tail(&own_name));
     frame
 }
 
-/// The initiator's closing frame: its tag followed by its own name.
+/// The initiator's closing frame: its tag followed by its own tail.
 fn initiator_frame(ctx: &MemberContext, nonces: Nonces, peer: &PeerId) -> Vec<u8> {
     let own_name = ctx.own_name_tx.borrow().clone();
     let tag = initiator_tag(&ctx.handshake_key, nonces.0, nonces.1, &ctx.own_id, peer);
-    let mut frame = Vec::with_capacity(32 + 258);
+    let mut frame = Vec::with_capacity(32 + 259);
     frame.extend_from_slice(tag.as_bytes());
-    frame.extend_from_slice(&name_frame(&own_name));
+    frame.extend_from_slice(&handshake_tail(&own_name));
     frame
 }
 
@@ -181,12 +183,14 @@ pub async fn initiate(conn: &Arc<dyn PeerConn>, ctx: &MemberContext) -> Result<(
     Ok(())
 }
 
-/// The initiator's handshake is done: remembers the name from the tail and announces the member.
+/// The handshake is done: remembers the name and the features from the tail and announces the member.
 fn announce_up(conn: &Arc<dyn PeerConn>, ctx: &MemberContext, tail: &[u8]) {
     let peer = conn.peer();
     if let Some(name) = parse_name_tail(tail) {
         ctx.members.set_name(peer, name);
     }
+    // Before `Up`, and also with `false`: the peer can return with an old version.
+    conn.set_idle_aware(parse_features(tail) & FEATURE_IDLE != 0);
     if ctx.members.add_verified_conn(peer) {
         let _ = ctx.events.send(MemberEvent::Up {
             peer,

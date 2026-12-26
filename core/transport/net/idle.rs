@@ -1,5 +1,6 @@
 //! Idle mode of this node: the switch, the common 20 s beat and the keepalive timer of a link.
 //! While idle, a link writes its keepalive on the beat only, so all links wake the radio together.
+//! A link to an idle node has its own mode: that node does the pings.
 //! The module does not decide when the node is idle and does not write the log: `set` tells the caller of a change.
 
 use std::future::pending;
@@ -13,20 +14,67 @@ use crate::transport::net::task_label;
 
 /// The period of the common beat.
 pub const BEAT: Duration = Duration::from_secs(20);
+/// How long a link with an idle side may stay silent. It is longer than three beats.
+pub const IDLE_DEAD_AFTER: Duration = Duration::from_secs(75);
 
 /// How a link sends its keepalive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkMode {
     /// On the timer of the link.
     Normal,
-    /// On the common beat: this node is idle.
-    IdleHere,
+    /// On the common beat: this node is idle. `peer_aware`: the other node knows the idle mode.
+    IdleHere { peer_aware: bool },
+    /// The other node is idle and this node is not.
+    IdleThere,
 }
 
-pub fn link_mode(idle_here: bool) -> LinkMode {
-    match idle_here {
-        true => LinkMode::IdleHere,
+/// What the mode of a link depends on.
+#[derive(Clone, Copy, Debug)]
+pub struct LinkIdle {
+    pub idle_here: bool,
+    /// The other node knows the idle mode.
+    pub peer_aware: bool,
+    /// The other node said that it is idle.
+    pub peer_idle: bool,
+}
+
+/// The idle state of this node has priority: two idle nodes must not both be silent.
+pub fn link_mode(link: LinkIdle) -> LinkMode {
+    if link.idle_here {
+        let peer_aware = link.peer_aware;
+        return LinkMode::IdleHere { peer_aware };
+    }
+    match link.peer_idle {
+        true => LinkMode::IdleThere,
         false => LinkMode::Normal,
+    }
+}
+
+/// What the keepalive of a link does while the other node is idle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WhenPeerIdle {
+    /// No keepalive: the pings of the idle node keep the link alive.
+    Silent,
+    /// The timer of the link, as in the normal mode.
+    Timer,
+}
+
+/// What ends the wait for the next keepalive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Source {
+    Timer,
+    Beat,
+    Never,
+}
+
+fn source(mode: LinkMode, there: WhenPeerIdle) -> Source {
+    match mode {
+        LinkMode::Normal => Source::Timer,
+        LinkMode::IdleHere { .. } => Source::Beat,
+        LinkMode::IdleThere => match there {
+            WhenPeerIdle::Silent => Source::Never,
+            WhenPeerIdle::Timer => Source::Timer,
+        },
     }
 }
 
@@ -140,12 +188,18 @@ pub async fn changed<T>(rx: &mut watch::Receiver<T>) {
 pub struct Keepalive {
     watch: IdleWatch,
     tick: Interval,
+    there: WhenPeerIdle,
+    /// The source of the last seen mode.
+    source: Source,
 }
 
 impl Keepalive {
-    pub fn new(watch: IdleWatch, period: Duration) -> Keepalive {
+    pub fn new(watch: IdleWatch, period: Duration, there: WhenPeerIdle) -> Keepalive {
+        let source = source(*watch.mode.borrow(), there);
         Keepalive {
             watch,
+            there,
+            source,
             tick: interval_at(Instant::now() + period, period),
         }
     }
@@ -153,13 +207,22 @@ impl Keepalive {
     /// Ends when the link must write its keepalive. Cancel safe: all the state is in `self`.
     pub async fn due(&mut self) {
         loop {
-            let idle = *self.watch.mode.borrow() == LinkMode::IdleHere;
             tokio::select! {
                 biased;
-                _ = changed(&mut self.watch.mode) => self.tick.reset(),
-                _ = changed(&mut self.watch.beat), if idle => return,
-                _ = self.tick.tick(), if !idle => return,
+                _ = changed(&mut self.watch.mode) => self.follow_mode(),
+                _ = changed(&mut self.watch.beat), if self.source == Source::Beat => return,
+                _ = self.tick.tick(), if self.source == Source::Timer => return,
             }
+        }
+    }
+
+    /// A new source starts a new period. A new mode with the same source keeps the period, so frequent
+    /// changes cannot delay the keepalive.
+    fn follow_mode(&mut self) {
+        let now = source(*self.watch.mode.borrow(), self.there);
+        if now != self.source {
+            self.source = now;
+            self.tick.reset();
         }
     }
 

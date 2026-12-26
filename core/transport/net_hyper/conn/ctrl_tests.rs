@@ -151,17 +151,41 @@ pub(super) fn state_with(
     out: mpsc::UnboundedSender<Ctrl>,
     switch: &IdleSwitch,
 ) -> Arc<HyperSessionState> {
+    let table = Arc::new(crate::transport::net_hyper::table::Sessions::new());
+    state_in(out, switch, table, 1)
+}
+
+/// A session with the node `peer_byte` in the given table.
+pub(super) fn state_in(
+    out: mpsc::UnboundedSender<Ctrl>,
+    switch: &IdleSwitch,
+    table: Arc<crate::transport::net_hyper::table::Sessions>,
+    peer_byte: u8,
+) -> Arc<HyperSessionState> {
+    state_for(out, switch, table, peer_byte, b"test")
+}
+
+/// As `state_in`, for a session of the given service.
+pub(super) fn state_for(
+    out: mpsc::UnboundedSender<Ctrl>,
+    switch: &IdleSwitch,
+    table: Arc<crate::transport::net_hyper::table::Sessions>,
+    peer_byte: u8,
+    service_name: &[u8],
+) -> Arc<HyperSessionState> {
+    let peer = crate::transport::net::id::NodeSecret::from_bytes(&[peer_byte; 32]).peer_id();
+    let idle = SessionIdle::new(switch, &table, peer, service_name);
     Arc::new(HyperSessionState {
-        peer: crate::transport::net::id::NodeSecret::from_bytes(&[1; 32]).peer_id(),
+        peer,
         session: 1,
         numbered_by_us: true,
         dialer: Arc::new(NoDial),
-        table: Arc::new(crate::transport::net_hyper::table::Sessions::new()),
+        table,
         meter: Arc::new(crate::transport::net_hyper::link::LinkMeter::new()),
         out,
         close: std::sync::OnceLock::new(),
         closed_tx: tokio::sync::watch::channel(false).0,
-        idle: SessionIdle::new(switch),
+        idle,
     })
 }
 

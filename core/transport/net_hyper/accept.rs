@@ -151,6 +151,7 @@ async fn on_open(
     let made = establish_accepted_session(
         peer,
         session,
+        service_name,
         stream,
         ctx.dialer.clone(),
         ctx.sessions.clone(),

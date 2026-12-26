@@ -7,7 +7,7 @@
 //! - `close_log` — one close log line per session, from the side that closed first
 //! - `ctrl` — control stream loops: read frames with a silence check, write with pings
 //! - `establish` — session setup: table entry, header and `Ack` exchange, control loops
-//! - `idle` — idle state of one session, from the idle switch
+//! - `idle` — idle state of one session: mode and silence limit
 //! - `hs` — header and reply exchange on the control and data streams
 
 mod close_log;
@@ -168,6 +168,12 @@ impl Drop for HyperConn {
 }
 
 impl HyperConn {
+    /// Whether the session can use the table mark of its peer.
+    #[cfg(test)]
+    pub(crate) fn idle_confirmed(&self) -> bool {
+        self.core.idle.confirmed()
+    }
+
     /// Records the path facts of the session (the first call wins).
     pub(crate) fn note_path(&self, facts: PathFacts) {
         close_log::say_control_stream(&self.core.peer, self.core.session, facts.stream_id);
@@ -230,6 +236,12 @@ impl PeerConn for HyperConn {
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+
+    fn set_idle_aware(&self, aware: bool) {
+        // The table first: the confirmed session must read the new mark.
+        self.core.table.set_idle_aware(self.core.peer, aware);
+        self.core.idle.confirm();
     }
 
     fn idle_watch(&self) -> IdleWatch {

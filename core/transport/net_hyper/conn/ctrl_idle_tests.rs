@@ -68,7 +68,7 @@ async fn idle_session_pings_only_on_beat() {
     let start = Instant::now();
     switch.set(true);
     assert_eq!(pings_until(&mut far, start + secs(61)).await, 4);
-    assert_eq!(mode_of(&core), LinkMode::IdleHere);
+    assert_eq!(mode_of(&core), LinkMode::IdleHere { peer_aware: false });
 }
 
 #[tokio::test(start_paused = true)]
@@ -105,7 +105,7 @@ async fn session_born_idle_pings_on_next_beat() {
     switch.set(true);
     let start = Instant::now();
     let (core, mut far) = start_writer(fixture(&switch));
-    assert_eq!(mode_of(&core), LinkMode::IdleHere);
+    assert_eq!(mode_of(&core), LinkMode::IdleHere { peer_aware: false });
     assert_eq!(pings_until(&mut far, start + secs(19)).await, 0);
     assert_eq!(pings_until(&mut far, start + secs(21)).await, 1);
 }
@@ -117,7 +117,7 @@ async fn switch_between_register_and_loops_is_seen() {
     switch.set(true);
     let (core, mut far) = start_writer(f);
     assert_eq!(pings_until(&mut far, Instant::now() + secs(1)).await, 1);
-    assert_eq!(mode_of(&core), LinkMode::IdleHere);
+    assert_eq!(mode_of(&core), LinkMode::IdleHere { peer_aware: false });
 }
 
 #[tokio::test(start_paused = true)]
@@ -150,6 +150,13 @@ async fn another_frame_does_not_move_the_ping() {
 #[tokio::test]
 async fn register_uses_the_process_switch() {
     let peer = NodeSecret::from_bytes(&[2; 32]).peer_id();
-    let (conn, _out) = register(peer, 1, true, Arc::new(NoDial), Arc::new(Sessions::new()));
+    let (conn, _out) = register(
+        peer,
+        1,
+        true,
+        Arc::new(NoDial),
+        Arc::new(Sessions::new()),
+        b"test",
+    );
     assert!(conn.idle_watch().beat.same_channel(&idle::process().beat()));
 }

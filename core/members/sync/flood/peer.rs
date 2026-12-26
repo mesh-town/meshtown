@@ -7,7 +7,7 @@ use super::tuning::Tuning;
 use super::wire::{read_frame, write_frame, Frame, CLOSE_BAD_FRAME, CLOSE_IDLE, CLOSE_SHUTDOWN};
 use crate::transport::net::error::NetError;
 use crate::transport::net::id::PeerId;
-use crate::transport::net::idle::Keepalive;
+use crate::transport::net::idle::{Keepalive, WhenPeerIdle};
 use crate::transport::net::stream::{BoxRecv, BoxSend, StreamPair};
 use crate::transport::net::transport::PeerConn;
 use std::sync::Arc;
@@ -29,7 +29,8 @@ pub fn spawn_link(
     let (out, queue) = mpsc::channel(t.peer_write_queue_len);
     let StreamPair { send, recv } = pair;
     // The writer holds the idle receivers only: with `conn` the session would not die with its last handle.
-    let keepalive = Keepalive::new(conn.idle_watch(), t.keepalive);
+    // The silence limit of the reader does not follow the idle mode, so the writer must not be silent.
+    let keepalive = Keepalive::new(conn.idle_watch(), t.keepalive, WhenPeerIdle::Timer);
     let read = read_loop(peer, link_no, conn, recv, cmd.clone(), t.dead_after);
     crate::transport::net::task_label::spawn_in(set, read);
     let write = write_loop(peer, link_no, send, queue, cmd, keepalive);

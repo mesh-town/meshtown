@@ -25,6 +25,7 @@ const REPLY_REFUSE: u8 = 1;
 const CTRL_CLOSE: u8 = 0x10;
 const CTRL_PING: u8 = 0x11;
 const CTRL_PONG: u8 = 0x12;
+const CTRL_IDLE: u8 = 0x13;
 
 /// Whose number names the session of a data stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,9 +53,16 @@ pub enum Reply {
 /// Control stream frames after `Ack`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ctrl {
-    Close { code: u32, reason: Vec<u8> },
+    Close {
+        code: u32,
+        reason: Vec<u8>,
+    },
     Ping,
     Pong,
+    /// The sender enters (`on`) or leaves idle mode. Sent only to a node that knows the idle mode.
+    Idle {
+        on: bool,
+    },
 }
 
 fn bad(text: &str) -> io::Error {
@@ -195,6 +203,15 @@ pub async fn write_ctrl<W: AsyncWrite + Unpin>(w: &mut W, frame: &Ctrl) -> io::R
         Ctrl::Close { code, reason } => write_coded(w, CTRL_CLOSE, *code, reason).await,
         Ctrl::Ping => w.write_u8(CTRL_PING).await,
         Ctrl::Pong => w.write_u8(CTRL_PONG).await,
+        Ctrl::Idle { on } => w.write_all(&[CTRL_IDLE, u8::from(*on)]).await,
+    }
+}
+
+async fn read_idle<R: AsyncRead + Unpin>(r: &mut R) -> io::Result<Ctrl> {
+    match read_u8(r).await? {
+        0 => Ok(Ctrl::Idle { on: false }),
+        1 => Ok(Ctrl::Idle { on: true }),
+        _ => Err(bad("unknown idle state")),
     }
 }
 
@@ -206,6 +223,7 @@ pub async fn read_ctrl<R: AsyncRead + Unpin>(r: &mut R) -> io::Result<Ctrl> {
         }
         CTRL_PING => Ok(Ctrl::Ping),
         CTRL_PONG => Ok(Ctrl::Pong),
+        CTRL_IDLE => read_idle(r).await,
         _ => Err(bad("unknown control frame")),
     }
 }

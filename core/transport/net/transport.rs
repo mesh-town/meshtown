@@ -68,6 +68,8 @@ pub trait PeerConn: Send + Sync {
     fn close_reason(&self) -> String {
         String::new()
     }
+    /// Tells the connection whether the other node knows the idle mode. The default ignores it.
+    fn set_idle_aware(&self, _aware: bool) {}
     /// Idle mode of this link. The default is for connections that have no idle mode: always normal.
     fn idle_watch(&self) -> IdleWatch {
         IdleWatch::normal()

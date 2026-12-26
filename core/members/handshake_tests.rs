@@ -96,3 +96,36 @@ fn parse_name_tail_ignores_trailing() {
     tail.extend_from_slice(&[9, 9, 9]);
     assert_eq!(parse_name_tail(&tail), Some("厨房🍳".to_string()));
 }
+
+#[test]
+fn old_peer_reads_name_from_new_tail() {
+    let tail = handshake_tail("厨房🍳");
+    assert_eq!(parse_name_tail(&tail), Some("厨房🍳".to_string()));
+    assert_eq!(parse_name_tail(&handshake_tail("")), None);
+    assert_eq!(parse_name_tail(&handshake_tail(&"a".repeat(257))), None);
+}
+
+#[test]
+fn features_of_old_tail_are_zero() {
+    let mut long = vec![1, 1];
+    long.resize(2 + 257 + 1, 1);
+    let old: [&[u8]; 7] = [
+        &name_frame("Garage"),
+        &[0, 0],
+        &[],
+        &[0],
+        &[0, 5, b'a'],
+        &long,
+        &[0xff, 0xff, 1],
+    ];
+    for tail in old {
+        assert_eq!(parse_features(tail), 0, "{tail:?}");
+    }
+    assert_eq!(parse_features(&[0, 0, 1]), FEATURE_IDLE);
+    assert_eq!(parse_features(&handshake_tail("Garage")), FEATURE_IDLE);
+    let longest = handshake_tail(&"a".repeat(256));
+    assert_eq!(parse_features(&longest), FEATURE_IDLE);
+    let mut more = handshake_tail("Garage");
+    more.extend_from_slice(&[9, 9]);
+    assert_eq!(parse_features(&more), FEATURE_IDLE);
+}

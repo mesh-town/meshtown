@@ -3,7 +3,7 @@
 
 use super::{HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
 use crate::transport::net::closed::wait_until_closed;
-use crate::transport::net::idle::{changed, Keepalive};
+use crate::transport::net::idle::{Keepalive, WhenPeerIdle};
 use crate::transport::net_hyper::wire::{read_ctrl, write_ctrl, Ctrl};
 use std::io;
 use std::sync::Arc;
@@ -31,7 +31,7 @@ async fn read_loop(core: Arc<HyperSessionState>, mut r: ReadHalf<CtrlStream>) {
         let read_outcome = tokio::select! {
             biased;
             _ = wait_until_closed(&mut closed) => return,
-            read_outcome = timeout(DEAD_AFTER, read_ctrl(&mut r)) => read_outcome,
+            read_outcome = timeout(core.idle.dead_after(), read_ctrl(&mut r)) => read_outcome,
         };
         if !on_read_outcome(&core, read_outcome) {
             return;
@@ -47,6 +47,10 @@ fn on_read_outcome(
     match read_outcome {
         Ok(Ok(Ctrl::Ping)) => core.send(Ctrl::Pong),
         Ok(Ok(Ctrl::Pong)) => true,
+        Ok(Ok(Ctrl::Idle { on })) => {
+            core.idle.set_peer_idle(on);
+            true
+        }
         Ok(Ok(Ctrl::Close { code, reason })) => {
             core.close_remote(code, &reason);
             false
@@ -68,15 +72,18 @@ async fn write_loop(
     mut out: mpsc::UnboundedReceiver<Ctrl>,
 ) {
     let mut closed = core.subscribe();
-    let mut switch = core.idle.switch();
-    let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY);
+    let mut idle_changes = core.idle.changes();
+    let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY, WhenPeerIdle::Silent);
+    // What this session told the other side. A session that starts in idle mode has told nothing yet.
+    let mut told = false;
+    tell_idle(&core, &mut told);
     loop {
         let frame = tokio::select! {
             biased;
             f = out.recv() => f,
             _ = wait_until_closed(&mut closed) => None,
-            _ = changed(&mut switch) => {
-                core.idle.recompute();
+            _ = idle_changes.next() => {
+                tell_idle(&core, &mut told);
                 continue;
             }
             _ = keepalive.due() => Some(Ctrl::Ping),
@@ -86,6 +93,21 @@ async fn write_loop(
         }
     }
     end_stream(&mut w).await;
+}
+
+/// Updates the mode and queues `Idle` if the other side knows the idle mode and has old information.
+/// The `Ping` after `Idle { on: true }` gets an answer, and the answer ends a read with the short limit.
+fn tell_idle(core: &HyperSessionState, told: &mut bool) {
+    core.idle.recompute();
+    let on = core.idle.idle_here();
+    if !core.idle.peer_aware() || on == *told {
+        return;
+    }
+    *told = on;
+    core.send(Ctrl::Idle { on });
+    if on {
+        core.send(Ctrl::Ping);
+    }
 }
 
 /// Ends the write side of the stream. A peer that never acknowledges the tail cannot hold the loop longer than
@@ -124,3 +146,7 @@ mod tests;
 #[cfg(test)]
 #[path = "ctrl_idle_tests.rs"]
 mod idle_tests;
+
+#[cfg(test)]
+#[path = "ctrl_aware_tests.rs"]
+mod aware_tests;

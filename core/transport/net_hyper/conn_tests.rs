@@ -141,8 +141,15 @@ async fn two() -> Two {
                 service_name: b"svc".to_vec()
             }
         );
-        establish_accepted_session(id_a, SESSION, Box::new(cb), dial_b.clone(), table_b.clone())
-            .await
+        establish_accepted_session(
+            id_a,
+            SESSION,
+            b"svc",
+            Box::new(cb),
+            dial_b.clone(),
+            table_b.clone(),
+        )
+        .await
     };
     let dial = establish_dialed_session(
         id_b,
@@ -261,6 +268,7 @@ async fn stream_right_after_ack_finds_the_session() {
     let acc = crate::node::output::spawn(establish_accepted_session(
         peer(1),
         SESSION,
+        b"svc",
         Box::new(ca),
         dial,
         table.clone(),

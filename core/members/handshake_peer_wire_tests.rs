@@ -108,7 +108,7 @@ async fn mem_responder_without_name_tail_is_accepted() {
 
 impl Fixture {
     /// A raw responder goes through the protocol with the right tags, but sends only `1` at the end.
-    async fn raw_responder_without_name(&self) {
+    pub(super) async fn raw_responder_without_name(&self) {
         let StreamPair { mut send, mut recv } = self.res.conn.accept().await.expect("accept");
         let mut nonce_a = [0u8; 32];
         recv.read_exact(&mut nonce_a).await.expect("nonce_a");
@@ -152,7 +152,7 @@ impl Fixture {
         responded
     }
 
-    async fn raw_initiator(&self, tail: Vec<u8>) {
+    pub(super) async fn raw_initiator(&self, tail: Vec<u8>) {
         let StreamPair { mut send, mut recv } = self.ini.conn.open().await.expect("open");
         let nonce_a = [4u8; 32];
         send.write_all(&nonce_a).await.expect("write nonce_a");
