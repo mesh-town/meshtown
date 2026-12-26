@@ -9,7 +9,8 @@
 //! - `gate_restart` — restarts an in-flight dial attempt when the dial gate changes
 //! - `held` — A stream that holds a dial queue slot until the first reply arrives
 //! - `hints` — direct-dial addresses of peers: invite hints, cache, last working address
-//! - `listen` — server announcement, retried while the network changes
+//! - `listen` — server announcement, retried while the network changes and after a failure
+//! - `listen_wait` — waiting for the outcome of the announcement
 //! - `own_addr` — the address this node gives out for direct dials
 //! - `phases` — two-phase dial: direct first, then through a relay
 //! - `race` — race of dial attempts: first success wins
@@ -49,6 +50,7 @@ mod gate_restart;
 mod held;
 mod hints;
 mod listen;
+mod listen_wait;
 mod own_addr;
 mod phases;
 mod race;
@@ -168,16 +170,6 @@ impl HyperTransport {
     /// Port of the DHT socket, the one a peer's `connect_direct` targets.
     pub async fn local_port(&self) -> Option<u16> {
         self.node.local_port().await.ok()
-    }
-
-    /// Waits for the `listen` outcome: the announcement is made or the reason why not.
-    pub async fn wait_listen_outcome(&self) -> NetResult<()> {
-        let mut rx = self.listen_outcome.subscribe();
-        let done = rx.wait_for(|state| state.is_some()).await;
-        let state = done.map_err(|_| NetError::Closed)?.clone();
-        state
-            .unwrap_or(Ok(()))
-            .map_err(|e| NetError::Other(anyhow::anyhow!(e)))
     }
 
     /// `Some(predicate)` — admit to services by it; `None` — everyone.

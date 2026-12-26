@@ -19,7 +19,7 @@ use crate::node::config::NodeConfig;
 use crate::node::identity::IdentityState;
 
 use super::preload::load_peers_cache;
-use super::transports::bind_transports;
+use super::transports::{bind_with, BindOpts};
 use crate::transport::peers_cache::PeersCache;
 
 /// The intermediate start state: transports and everything known right after they come up,
@@ -50,10 +50,16 @@ pub(super) struct Boot {
 
 /// The secret, transports, the node name and identity; the banner and listen addresses to the log.
 pub(super) async fn boot_endpoint(cfg: &NodeConfig) -> Result<Boot> {
+    boot_endpoint_with(cfg, BindOpts::default()).await
+}
+
+/// The same with explicit transport parameters; `cached` in them comes from the address cache.
+async fn boot_endpoint_with(cfg: &NodeConfig, mut opts: BindOpts) -> Result<Boot> {
     let subkeys = cfg.network_key.subkeys();
     let secret = resolve_secret(cfg)?;
     let cache = load_peers_cache(cfg, &subkeys);
-    let bound = bind_transports(cfg, &secret).await?;
+    opts.cached = !cache.is_empty();
+    let bound = bind_with(cfg, &secret, &opts).await?;
     let id = secret.peer_id();
     let (name, name_check) = pick_node_name(cfg, id);
     let identity = cfg.identity;

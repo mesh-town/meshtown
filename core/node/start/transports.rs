@@ -5,6 +5,7 @@
 //! What it doesn't do: build the stack.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{bail, Result};
 
@@ -12,6 +13,8 @@ use crate::node::config::NodeConfig;
 use crate::node::net_names;
 use crate::node::output::say;
 use crate::transport::net::mem::MemNet;
+#[cfg(feature = "net-hyper")]
+use crate::transport::net::NetResult;
 use crate::transport::net::{NodeSecret, Transport};
 
 use super::transports_mem::KeyedMem;
@@ -21,7 +24,17 @@ use super::transports_mem::KeyedMem;
 pub(super) struct BindOpts {
     #[cfg(feature = "net-hyper")]
     pub(super) hyper: crate::transport::net_hyper::HyperOpts,
+    /// The address cache of this network holds peers: the start waits for the announce only a short time.
+    #[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
+    pub(super) cached: bool,
+    /// How long a node with `cached` waits; `None` — `CACHED_ANNOUNCE_WAIT`. Tests set their own.
+    #[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
+    pub(super) announce_limit: Option<Duration>,
 }
+
+/// How long the start of a node with cached peers waits for the announce.
+#[cfg(feature = "net-hyper")]
+const CACHED_ANNOUNCE_WAIT: Duration = Duration::from_secs(3);
 
 /// The transports brought up: a list for the stack and a typed `hyper` handle (for admission and DHT records).
 pub(super) struct Bound {
@@ -30,12 +43,8 @@ pub(super) struct Bound {
     pub hyper: Option<Arc<crate::transport::net_hyper::HyperTransport>>,
 }
 
-/// The node's transports in `net.transports` order; the default is `["hyper"]`.
-pub(super) async fn bind_transports(cfg: &NodeConfig, secret: &NodeSecret) -> Result<Bound> {
-    bind_with(cfg, secret, &BindOpts::default()).await
-}
-
-/// The same with explicit parameters; the list of transports brought up goes to the log.
+/// The node's transports in `net.transports` order; the default is `["hyper"]`. The list of transports
+/// brought up goes to the log.
 pub(super) async fn bind_with(
     cfg: &NodeConfig,
     secret: &NodeSecret,
@@ -166,11 +175,44 @@ async fn open_hyper(
     .await
     .map_err(|e| anyhow::anyhow!("transport hyper did not come up: {e}"))?;
     hyper.set_admit(Some(super::transports_hyper::auth_invite_only()));
-    if let Err(e) = hyper.wait_listen_outcome().await {
-        close_abandoned(&*hyper).await;
-        return Err(AnnounceFailed(e.to_string()).into());
-    }
+    let announced = announced_for_start(&hyper, opts).await;
+    settle_announce(&*hyper, announced).await?;
     Ok(hyper)
+}
+
+/// Waits for the announce. With cached peers only for a while: `false` — it still goes on.
+#[cfg(feature = "net-hyper")]
+async fn announced_for_start(
+    hyper: &crate::transport::net_hyper::HyperTransport,
+    opts: &BindOpts,
+) -> NetResult<bool> {
+    match opts.cached {
+        true => hyper.announced_within(announce_limit(opts)).await,
+        false => hyper.wait_listen_outcome().await.map(|()| true),
+    }
+}
+
+/// How long a node with cached peers waits for the announce.
+#[cfg(feature = "net-hyper")]
+fn announce_limit(opts: &BindOpts) -> Duration {
+    opts.announce_limit.unwrap_or(CACHED_ANNOUNCE_WAIT)
+}
+
+/// A refused announce closes the transport and fails the start; a pending one lets the start go on.
+#[cfg(feature = "net-hyper")]
+async fn settle_announce<T: Transport + ?Sized>(
+    hyper: &T,
+    announced: NetResult<bool>,
+) -> Result<()> {
+    match announced {
+        Ok(true) => {}
+        Ok(false) => say("hyper", "announce goes on in the background"),
+        Err(e) => {
+            close_abandoned(hyper).await;
+            return Err(AnnounceFailed(e.to_string()).into());
+        }
+    }
+    Ok(())
 }
 
 /// Closes a transport that failed to announce (or to come up); gives up after `ABANDONED_CLOSE_WAIT`.
@@ -186,7 +228,7 @@ async fn close_abandoned<T: Transport + ?Sized>(hyper: &T) {
 
 /// How long a transport that failed to announce may take to close.
 #[cfg(feature = "net-hyper")]
-const ABANDONED_CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+const ABANDONED_CLOSE_WAIT: Duration = Duration::from_secs(6);
 
 /// The DHT announce of the `hyper` transport did not finish or was refused. A first start may try again
 /// on a new transport when this is in the error chain.
