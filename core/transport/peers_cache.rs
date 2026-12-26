@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::config_file::write_tmp_and_rename;
 use crate::node::output::say;
 use crate::transport::net_mainline::record::{entry_to_addr, RosterEntry};
-use crate::transport::recent_addrs::{order_for_noting, recent_pair};
+use crate::transport::recent_addrs::recent_pair;
 
 /// Base file name of the cache; the file of a network is `peers-cache-<first 16 chars of the network id>.json`
 /// in the same directory (see `network_cache_path`).
@@ -139,13 +139,6 @@ fn keep_earlier_address(entry: &mut RosterEntry, prev: &RosterEntry) {
     }
 }
 
-/// Address of one record for the dial; `None` for a corrupt record.
-fn dial_addr(e: &RosterEntry) -> Option<PeerAddr> {
-    let mut addr = entry_to_addr(e).ok()?;
-    order_for_noting(&mut addr, &e.addrs);
-    Some(addr)
-}
-
 impl PeersCache {
     /// Reads the cache from disk; never fails. `path` is the base (`…/peers-cache.json`): the file read and
     /// later written by `save` is the one of `network_id` in the same directory. `path = None` or no file — an empty cache silently;
@@ -172,9 +165,12 @@ impl PeersCache {
     }
 
     /// Addresses of all cache members, from fresh to old; a corrupt record (a bad relay URL)
-    /// is skipped silently. The order of the addresses inside one member is that of `order_for_noting`.
+    /// is skipped silently.
     pub fn addrs(&self) -> Vec<PeerAddr> {
-        self.peers.iter().filter_map(dial_addr).collect()
+        self.peers
+            .iter()
+            .filter_map(|e| entry_to_addr(e).ok())
+            .collect()
     }
 
     /// Map "member id → its `seen_unix`" for all cache records; a record with an id that
@@ -196,11 +192,11 @@ impl PeersCache {
         self.peers.is_empty()
     }
 
-    /// Inserts or replaces the record with the same `id` (`keep_earlier_address` adds the earlier address). Returns `true` if this is a new member,
-    /// the `relay` or the set of addresses changed, or the previous confirmation is older than `REFRESH_SECS` — in
-    /// these cases the record is updated and must be written to disk. Returns `false` without
-    /// changing the cache if nothing changed (the record is younger than `REFRESH_SECS`), or if
-    /// `entry` has no `relay` and no addresses — the cache does not take such a record at all.
+    /// Inserts or replaces the record with the same `id` (`keep_earlier_address` adds the earlier address).
+    /// Returns `true` if this is a new member, the `relay` or the set of addresses changed, or the previous
+    /// confirmation is older than `REFRESH_SECS` — in these cases the record is updated and must be written to disk.
+    /// Returns `false` without changing the cache if nothing changed (the record is younger than `REFRESH_SECS`), or
+    /// if `entry` has no `relay` and no addresses — the cache does not take such a record at all.
     pub fn remember(&mut self, mut entry: RosterEntry, now_unix: u64) -> bool {
         if entry.relay.is_none() && entry.addrs.is_empty() {
             return false;

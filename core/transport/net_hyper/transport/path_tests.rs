@@ -9,6 +9,7 @@ use crate::transport::net_hyper::test_direct::{
     becomes, connect_within, direct_addr, ip_of, isolated, serving,
 };
 use crate::transport::peers_cache::{entry_for, PeersCache};
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::time::timeout;
@@ -70,6 +71,31 @@ mod rtt {
         );
         let text = ours.path_text();
         assert!(text.contains(" ms") && !text.contains("unknown"), "{text}");
+    }
+}
+
+mod dial_memory {
+    use super::*;
+
+    #[tokio::test]
+    async fn key_dialed_address_becomes_a_target() {
+        // given: N knows no address of S
+        let cl = cluster(3).await;
+        let (s, n) = (serving(&cl, 1).await, serving(&cl, 2).await);
+        // when
+        let conn = connect_within(&n, &PeerAddr::new(s.me()), Duration::from_secs(15))
+            .await
+            .expect("connection by key");
+        // then
+        let targets: Vec<SocketAddr> = n
+            .dialer
+            .hints
+            .targets(s.me())
+            .into_iter()
+            .map(SocketAddr::V4)
+            .collect();
+        assert_eq!(targets, conn.link().remote.into_iter().collect::<Vec<_>>());
+        assert_eq!(targets.len(), 1);
     }
 }
 

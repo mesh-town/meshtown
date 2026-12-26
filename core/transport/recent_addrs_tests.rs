@@ -3,7 +3,6 @@
 use std::net::SocketAddr;
 
 use super::*;
-use crate::transport::net::{NodeSecret, RelayRef};
 
 fn sock(text: &str) -> SocketAddr {
     text.parse().expect("address")
@@ -51,16 +50,4 @@ fn cgnat_and_private_are_one_kind() {
         recent_pair(fresh, &[private, outside]),
         vec![fresh, outside]
     );
-}
-
-#[test]
-fn relay_then_ipv4_then_ipv6_are_noted() {
-    let (v4, v6) = (sock("192.168.1.2:1"), sock("[2001:db8::1]:1"));
-    let relay = AddrHint::Relay(RelayRef::Url("https://relay.example/".into()));
-    let mut addr = PeerAddr {
-        id: NodeSecret::from_bytes(&[1; 32]).peer_id(),
-        hints: vec![relay.clone(), AddrHint::Ip(v6), AddrHint::Ip(v4)],
-    };
-    order_for_noting(&mut addr, &[v4, v6]);
-    assert_eq!(addr.hints, vec![relay, AddrHint::Ip(v4), AddrHint::Ip(v6)]);
 }

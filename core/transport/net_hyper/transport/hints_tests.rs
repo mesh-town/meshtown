@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::transport::net::addr::{AddrHint, PeerAddr, RelayRef};
+use crate::transport::net::discovery_mux::{DiscoveryMux, MANUAL_SOURCE};
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::peers_cache::{entry_for, PeersCache};
 use std::net::{SocketAddr, SocketAddrV4};
@@ -71,19 +72,6 @@ mod note {
     }
 
     #[test]
-    fn outside_addresses_do_not_push_out_the_home_one() {
-        // given
-        let book = HintBook::default();
-        let home = SocketAddrV4::new([192, 168, 1, 2].into(), 4000);
-        // when
-        for at in [home, sock(1), sock(2)] {
-            book.note(&hinted(peer(1), at));
-        }
-        // then
-        assert_eq!(book.targets(peer(1)), vec![sock(2), home]);
-    }
-
-    #[test]
     fn evicts_the_least_recently_touched_peer_over_the_cap() {
         // given
         let book = HintBook::default();
@@ -128,15 +116,16 @@ mod targets {
     }
 
     #[test]
-    fn puts_the_proven_address_first_and_caps_at_two() {
+    fn puts_the_proven_address_first_and_caps_at_three() {
         // given
         let book = HintBook::default();
         book.note(&hinted(peer(1), sock(1)));
         book.note(&hinted(peer(1), sock(2)));
         // when
+        book.prove(peer(1), home());
         book.prove(peer(1), sock(3));
         // then
-        assert_eq!(book.targets(peer(1)), vec![sock(3), sock(2)]);
+        assert_eq!(book.targets(peer(1)), vec![sock(3), home(), sock(2)]);
     }
 
     #[test]
@@ -152,25 +141,89 @@ mod targets {
     }
 }
 
-mod from_cache {
+mod worked {
     use super::*;
 
-    /// The targets after a node start: the cache saw `older`, then `newer`.
-    fn dialed(older: SocketAddrV4, newer: SocketAddrV4) -> Vec<SocketAddrV4> {
+    /// The address list of the cache after a session at `older`, then at `newer`.
+    fn cached(older: SocketAddrV4, newer: SocketAddrV4) -> PeerAddr {
         let mut cache = PeersCache::load(None, "net", 1000);
         for at in [older, newer] {
             let hint = AddrHint::Ip(SocketAddr::V4(at));
             cache.remember(entry_for(None, peer(1), Some(&hint), 1000), 1000);
         }
-        let book = HintBook::default();
-        cache.addrs().iter().for_each(|addr| book.note(addr));
-        book.targets(peer(1))
+        cache.addrs().remove(0)
     }
 
     #[test]
-    fn fresh_address_is_dialed_first() {
-        assert_eq!(dialed(sock(1), sock(2)), vec![sock(2), sock(1)]);
-        assert_eq!(dialed(sock(2), sock(1)), vec![sock(1), sock(2)]);
+    fn cached_addresses_do_not_push_out_a_working_one() {
+        for from_cache in [cached(sock(1), home()), cached(home(), sock(1))] {
+            // given
+            let book = HintBook::default();
+            let mux = DiscoveryMux::new(vec![MANUAL_SOURCE, "cache"]);
+            book.note(&from_cache);
+            book.worked(peer(1), sock(2));
+            // when
+            mux.note("cache", from_cache.clone());
+            mux.note(MANUAL_SOURCE, hinted(peer(1), sock(2)));
+            book.note(&mux.lookup(&peer(1)).expect("merged address"));
+            book.note(&from_cache);
+            // then
+            let targets = book.targets(peer(1));
+            assert_eq!(targets.first(), Some(&sock(2)), "{targets:?}");
+            assert!(targets.contains(&home()), "{targets:?}");
+        }
+    }
+
+    #[test]
+    fn outside_addresses_do_not_push_out_the_home_one() {
+        // given
+        let book = HintBook::default();
+        // when
+        for at in [home(), sock(1), sock(2)] {
+            book.worked(peer(1), at);
+            book.note(&hinted(peer(1), at));
+        }
+        // then
+        assert_eq!(book.targets(peer(1)), vec![sock(2), home(), sock(1)]);
+    }
+
+    #[test]
+    fn cached_home_address_outlives_new_outside_ones() {
+        // given: the cache holds the home address and an outside one
+        let book = HintBook::default();
+        book.note(&cached(home(), sock(1)));
+        // when
+        for at in [sock(2), sock(3)] {
+            book.worked(peer(1), at);
+            book.note(&hinted(peer(1), at));
+        }
+        // then
+        let targets = book.targets(peer(1));
+        assert_eq!(targets.first(), Some(&sock(3)), "{targets:?}");
+        assert!(targets.contains(&home()), "{targets:?}");
+    }
+
+    #[test]
+    fn new_hint_is_dialed_next_to_two_working_addresses() {
+        // given
+        let book = HintBook::default();
+        book.worked(peer(1), home());
+        book.worked(peer(1), sock(1));
+        // when
+        book.note(&hinted(peer(1), sock(9)));
+        // then
+        assert_eq!(book.targets(peer(1)), vec![sock(1), home(), sock(9)]);
+    }
+
+    #[test]
+    fn failed_address_stays_a_target() {
+        // given
+        let book = HintBook::default();
+        book.prove(peer(1), home());
+        // when
+        book.disprove(peer(1), home());
+        // then
+        assert_eq!(book.targets(peer(1)), vec![home()]);
     }
 }
 
@@ -225,6 +278,10 @@ const PEERS_CAP: u64 = crate::transport::net_hyper::book_cap::MAX_BOOK_PEERS as 
 
 fn sock(n: u8) -> SocketAddrV4 {
     SocketAddrV4::new([203, 0, 113, n].into(), 4000 + u16::from(n))
+}
+
+fn home() -> SocketAddrV4 {
+    SocketAddrV4::new([192, 168, 1, 2].into(), 4000)
 }
 
 fn v6_sock() -> SocketAddr {

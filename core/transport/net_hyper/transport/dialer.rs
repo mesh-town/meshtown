@@ -14,7 +14,7 @@ use crate::transport::net_hyper::conn::StreamDialer;
 use crate::transport::net_hyper::keys::peer_of;
 use crate::transport::net_hyper::link::{relay_label, PathFacts};
 use crate::transport::net_hyper::relay::{RelayCandidate, RelayPick};
-use std::net::SocketAddrV4;
+use std::net::{SocketAddr, SocketAddrV4};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -96,12 +96,26 @@ impl Reached {
 }
 
 impl NodeDialer {
-    /// One slot for the whole dial. Without a relay candidate the key lookup and the direct attempts race
-    /// under `CONNECT_LIMIT`; with one, the direct phase goes first and the relay phase follows.
+    /// Dials `to` and remembers the IPv4 address of the session, however it was reached. A relayed session
+    /// reports no address.
     pub(super) async fn dial_with_path(
         &self,
         to: PeerId,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
+        let (stream, facts) = self.dial_route(to).await?;
+        self.remember_worked(to, facts.remote);
+        Ok((stream, facts))
+    }
+
+    fn remember_worked(&self, to: PeerId, remote: Option<SocketAddr>) {
+        if let Some(SocketAddr::V4(at)) = remote {
+            self.hints.worked(to, at);
+        }
+    }
+
+    /// One slot for the whole dial. Without a relay candidate the key lookup and the direct attempts race
+    /// under `CONNECT_LIMIT`; with one, the direct phase goes first and the relay phase follows.
+    async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
             None => {

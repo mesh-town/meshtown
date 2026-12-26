@@ -97,7 +97,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/transport/net_mainline/record.rs` | record format and encryption (member list); no networking |
 | `core/transport/transfer_probe.rs` | volume probe over an established connection |
 | `core/transport/peers_cache.rs` | cache of the two recent addresses of each peer |
-| `core/transport/recent_addrs.rs` | which two addresses of a peer are kept, and in what order they are noted |
+| `core/transport/recent_addrs.rs` | which two recent addresses of a peer are kept, in the cache file and for a direct dial |
 | `core/members/network_key.rs` | town key from a label and a random part (normalization, SHA-256), derived subkeys; recognizes an older-format key and refuses it |
 | `core/members/network_key/managed.rs` | the key that carries the town creator's node id, its text forms |
 | `core/members/access/authority.rs` | records of power: what an admission, a grant, a revocation or a closing says |

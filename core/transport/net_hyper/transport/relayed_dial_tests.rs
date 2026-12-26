@@ -97,6 +97,7 @@ mod direct_path_is_broken {
             None,
             "a relayed session kept an address"
         );
+        assert!(fx.a.dialer.hints.targets(fx.b.me()).is_empty());
     }
 
     #[tokio::test]
