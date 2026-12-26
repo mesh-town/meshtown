@@ -1,21 +1,25 @@
-//! Direct-dial addresses of peers: hints given by invites and the cache, and the address that last worked.
+//! Direct-dial addresses of peers: hints given by invites and the cache, and the addresses that worked.
+//! The worked addresses are a list of their own: a hint list can carry old addresses and must not push them out.
 
 use crate::transport::net::addr::{AddrHint, PeerAddr};
 use crate::transport::net::id::PeerId;
 use crate::transport::net_hyper::book_cap::make_room;
+use crate::transport::recent_addrs::recent_pair;
 use std::collections::HashMap;
 use std::net::SocketAddrV4;
 use std::sync::{Mutex, MutexGuard};
 
 /// How many hints are kept per peer, the newest first.
 pub(super) const MAX_HINTS_PER_PEER: usize = 2;
-/// How many addresses one dial tries directly.
-pub(super) const MAX_DIRECT_TRIES: usize = 2;
+/// How many addresses one dial tries directly: two that worked and one more, so that a new hint is tried too.
+pub(super) const MAX_DIRECT_TRIES: usize = 3;
 
 #[derive(Default)]
 struct Entry {
     hints: Vec<SocketAddrV4>,
     proven: Option<SocketAddrV4>,
+    /// The pair of `recent_pair`, the newest first. The earlier one can come from the hints.
+    worked: Vec<SocketAddrV4>,
     touched: u64,
 }
 
@@ -36,7 +40,7 @@ impl Book {
     }
 }
 
-/// Hints and proven addresses per peer. Only IPv4 `Ip` hints are kept: that is what a direct dial takes.
+/// Hints, worked and proven addresses per peer. Only IPv4 `Ip` hints are kept: that is what a direct dial takes.
 #[derive(Default)]
 pub(super) struct HintBook {
     book: Mutex<Book>,
@@ -62,13 +66,22 @@ impl HintBook {
         entry.hints.truncate(MAX_HINTS_PER_PEER);
     }
 
-    /// Addresses to dial directly: the proven one first, then the hints, no repeats.
+    /// A session with `peer` was set up at `at`. The earlier address is chosen from the worked ones and the hints:
+    /// before the first session, a cached home address is only a hint.
+    pub(super) fn worked(&self, peer: PeerId, at: SocketAddrV4) {
+        let mut book = self.lock();
+        let entry = book.entry(peer);
+        let known = [&entry.worked[..], &entry.hints[..]].concat();
+        entry.worked = recent_pair(at, &known);
+    }
+
+    /// Addresses to dial directly: the worked ones first, then the hints, no repeats.
     pub(super) fn targets(&self, peer: PeerId) -> Vec<SocketAddrV4> {
         let book = self.lock();
         let Some(entry) = book.peers.get(&peer) else {
             return Vec::new();
         };
-        let mut out: Vec<SocketAddrV4> = entry.proven.into_iter().collect();
+        let mut out = entry.worked.clone();
         for at in &entry.hints {
             if !out.contains(at) {
                 out.push(*at);
@@ -81,9 +94,11 @@ impl HintBook {
     /// `at` answered a direct dial with the right key.
     pub(super) fn prove(&self, peer: PeerId, at: SocketAddrV4) {
         self.lock().entry(peer).proven = Some(at);
+        self.worked(peer, at);
     }
 
-    /// A direct dial of `at` failed: it stops being proven but stays a hint.
+    /// A direct dial of `at` failed: it stops being proven. It stays where it is: a home address does not answer
+    /// outside the home, but the node needs it again.
     pub(super) fn disprove(&self, peer: PeerId, at: SocketAddrV4) {
         let mut book = self.lock();
         let Some(entry) = book.peers.get_mut(&peer) else {

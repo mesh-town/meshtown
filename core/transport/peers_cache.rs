@@ -1,8 +1,8 @@
 //! Cache of the last working addresses of network members, on disk.
 //!
-//! What it does: keeps in `peers-cache-<network id>.json` next to the settings file the addresses of members with whom
-//! there has already been a working connection (`MemberEvent::Up`/`Down`), and hands them out at node start so as not to
-//! wait for the DHT.
+//! What it does: keeps in `peers-cache-<network id>.json` next to the settings file the two recent addresses of members
+//! with whom there has already been a working connection (`MemberEvent::Up`/`Down`), and hands them out at node start
+//! so as not to wait for the DHT.
 //! What it doesn't do: does not read or write the DHT, does not check that the stored addresses are alive — a member
 //! may have moved during the downtime; read and write errors do not take the node down, only a log line
 //! through `say("cache", …)`.
@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::config_file::write_tmp_and_rename;
 use crate::node::output::say;
 use crate::transport::net_mainline::record::{entry_to_addr, RosterEntry};
+use crate::transport::recent_addrs::recent_pair;
 
 /// Base file name of the cache; the file of a network is `peers-cache-<first 16 chars of the network id>.json`
 /// in the same directory (see `network_cache_path`).
@@ -130,6 +131,14 @@ pub fn entry_for(
     }
 }
 
+/// A new record with exactly one address keeps one address of the previous record behind it. A record
+/// with no address (relay only) or with several (from an invite) replaces the list.
+fn keep_earlier_address(entry: &mut RosterEntry, prev: &RosterEntry) {
+    if let [fresh] = entry.addrs[..] {
+        entry.addrs = recent_pair(fresh, &prev.addrs);
+    }
+}
+
 impl PeersCache {
     /// Reads the cache from disk; never fails. `path` is the base (`…/peers-cache.json`): the file read and
     /// later written by `save` is the one of `network_id` in the same directory. `path = None` or no file — an empty cache silently;
@@ -183,11 +192,11 @@ impl PeersCache {
         self.peers.is_empty()
     }
 
-    /// Inserts or replaces the record with the same `id`. Returns `true` if this is a new member,
-    /// the `relay` or the set of addresses changed, or the previous confirmation is older than `REFRESH_SECS` — in
-    /// these cases the record is updated and must be written to disk. Returns `false` without
-    /// changing the cache if nothing changed (the record is younger than `REFRESH_SECS`), or if
-    /// `entry` has no `relay` and no addresses — the cache does not take such a record at all.
+    /// Inserts or replaces the record with the same `id` (`keep_earlier_address` adds the earlier address).
+    /// Returns `true` if this is a new member, the `relay` or the set of addresses changed, or the previous
+    /// confirmation is older than `REFRESH_SECS` — in these cases the record is updated and must be written to disk.
+    /// Returns `false` without changing the cache if nothing changed (the record is younger than `REFRESH_SECS`), or
+    /// if `entry` has no `relay` and no addresses — the cache does not take such a record at all.
     pub fn remember(&mut self, mut entry: RosterEntry, now_unix: u64) -> bool {
         if entry.relay.is_none() && entry.addrs.is_empty() {
             return false;
@@ -195,6 +204,7 @@ impl PeersCache {
         match self.peers.iter().position(|e| e.id == entry.id) {
             Some(idx) => {
                 let prev = &self.peers[idx];
+                keep_earlier_address(&mut entry, prev);
                 let changed = prev.relay != entry.relay || prev.addrs != entry.addrs;
                 let stale = prev.seen_unix.saturating_add(REFRESH_SECS) < now_unix;
                 if !changed && !stale {
