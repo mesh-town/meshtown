@@ -16,6 +16,9 @@ use super::super::state::ConfigState;
 #[path = "rewrite_used_tests.rs"]
 mod used_names;
 
+#[path = "rewrite_log_tests.rs"]
+mod log_readers;
+
 mod edit_that_changes_the_file {
     use super::*;
 

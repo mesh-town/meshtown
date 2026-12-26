@@ -29,31 +29,53 @@ fn with_open_log() -> (Settings, Arc<NodeCtl>) {
     (settings, ctl)
 }
 
-/// The settings after the node takes the key of town `seed`.
-fn after_switch_to(seed: u8) -> (Settings, Arc<NodeCtl>) {
+/// The settings, the controller and the node settings after the node takes the key of town `seed`.
+fn switch_with(seed: u8, mut relaunch: Relaunch) -> (Settings, Arc<NodeCtl>, NodeConfig) {
     let (mut settings, ctl) = with_open_log();
     let mut cfg = NodeConfig::for_loopback_test(NetworkKey::from_bytes([1; 32]));
+    cfg.settings.log_readers = Some(Audience::All);
     let cmd = Cmd::Switch {
         key: crate::node::host::test_keys::managed_text(seed),
         peers: Vec::new(),
         secret: None,
     };
-    let flow = after_command(cmd, &mut cfg, &mut settings, &ctl, &mut relaunch());
+    let flow = after_command(cmd, &mut cfg, &mut settings, &ctl, &mut relaunch);
     assert!(flow.is_continue());
-    (settings, ctl)
+    (settings, ctl, cfg)
 }
 
 #[tokio::test]
 async fn a_switch_without_a_file_closes_the_log() {
-    let (settings, ctl) = after_switch_to(2);
+    let (settings, ctl, cfg) = switch_with(2, relaunch());
+    assert_eq!(cfg.settings.log_readers, None);
     assert_eq!(settings.net.log_readers, None);
     assert_eq!(ctl.effective_settings().net.log_readers, None);
 }
 
 #[tokio::test]
+async fn a_switch_with_an_unreadable_file_closes_the_log() {
+    let mut with_file = relaunch();
+    let missing = std::env::temp_dir().join("meshtown-no-such-dir/config.json");
+    with_file.file = Some(Arc::new(crate::config::config_file::MainFile(missing)));
+    let (_, _, cfg) = switch_with(2, with_file);
+    assert_eq!(cfg.settings.log_readers, None);
+}
+
+#[tokio::test]
+async fn a_switch_closes_the_log_that_a_flag_opened() {
+    let mut pinned = relaunch();
+    let all = serde_json::json!("all");
+    let set = crate::config::config_file::FieldSet::check("log.readers", all);
+    pinned.cli.set_fields = vec![set.expect("the flag value")];
+    let (_, _, cfg) = switch_with(2, pinned);
+    assert_eq!(cfg.settings.log_readers, None);
+}
+
+#[tokio::test]
 async fn the_same_town_keeps_the_log_open() {
-    let (settings, _ctl) = after_switch_to(1);
+    let (settings, _, cfg) = switch_with(1, relaunch());
     assert_eq!(settings.net.log_readers, Some(Audience::All));
+    assert_eq!(cfg.settings.log_readers, Some(Audience::All));
 }
 
 #[tokio::test]
@@ -73,6 +95,7 @@ async fn a_log_closed_since_the_start_stays_closed_without_a_file() {
     let flow = after_command(cmd, &mut cfg, &mut settings, &ctl, &mut relaunch());
     // then: the log stays closed
     assert!(flow.is_continue());
+    assert_eq!(cfg.settings.log_readers, None);
     assert_eq!(settings.net.log_readers, None);
     assert_eq!(ctl.effective_settings().net.log_readers, None);
 }

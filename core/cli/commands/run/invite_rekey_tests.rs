@@ -40,3 +40,25 @@ async fn redeem_for_run_writes_the_new_secret() {
         "the member must be asked exactly twice"
     );
 }
+
+#[tokio::test]
+async fn an_invite_closes_the_log_of_the_run_and_of_the_file() {
+    // given: a run without a town key that still has an open log
+    let net = MemNet::new();
+    let member = Responder::scripted(net.transport(&secret(2)), 2, vec![key_frame()]);
+    let invite = ParsedInvite {
+        head: head(),
+        peers: vec![member.addr()],
+        warnings: vec![],
+    };
+    let dir = Dir::new("log-rekey");
+    let mut run = run_with_file(&dir);
+    run.effective_settings.net.log_readers = Some(crate::ports_sharing::types::Audience::All);
+    run.file_settings.net.log_readers = Some(crate::ports_sharing::types::Audience::All);
+    // when
+    let redeem = redeem_for_run_on(&invite, &mut run, 10, Some(&net));
+    within("redeem_for_run", redeem).await.unwrap();
+    // then: the town of the invite starts with a closed log
+    assert_eq!(run.effective_settings.net.log_readers, None);
+    assert_eq!(run.file_settings.net.log_readers, None);
+}

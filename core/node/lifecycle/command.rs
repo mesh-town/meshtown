@@ -62,8 +62,10 @@ fn reload_and_replace(
     let key_changed = settings.net.network_key.as_deref() != Some(key);
     loop {
         let edits = ctl.live_edits();
-        let (mut s, cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
+        let (mut s, mut cfg) = relaunch.reload(key, &previous_with_live_names(settings, ctl))?;
         forget_old_network(&mut s, key_changed);
+        // `reload` built `cfg` before the lists of the old network were dropped.
+        cfg.settings.log_readers = s.net.log_readers.clone();
         if ctl.replace_unless_edited(&s, edits) {
             return Ok((s, cfg));
         }

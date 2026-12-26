@@ -130,7 +130,7 @@ mod report_for_members {
     async fn a_stopped_page_gives_no_report() {
         let dir = std::env::temp_dir().join(format!("page-report-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a folder");
-        let page = page(&dir).await;
+        let page = self::page(&dir).await;
         let source = ReportSource::process();
         assert!(source.report().await.is_some(), "a running page gives it");
         assert!(page.shutdown(Duration::from_secs(5)).await);
@@ -138,6 +138,9 @@ mod report_for_members {
             source.report().await.is_none(),
             "a stopped page still gives"
         );
+        let second = self::page(&dir).await;
+        assert!(source.report().await.is_some(), "a new page gives it again");
+        assert!(second.shutdown(Duration::from_secs(5)).await);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

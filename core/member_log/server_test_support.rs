@@ -96,6 +96,11 @@ pub(super) async fn rig(value: Option<Audience>, source: &ReportSource) -> Rig {
 }
 
 impl Rig {
+    /// Node 1 closes its connection.
+    pub(super) fn leave(&self) {
+        self.conns[0].close(0, b"gone");
+    }
+
     /// A new stream of node 1 (`who` = 0) or node 3 (`who` = 1), nothing sent yet.
     pub(super) async fn open(&self, who: usize) -> StreamPair {
         within("a stream opens", self.conns[who].open())

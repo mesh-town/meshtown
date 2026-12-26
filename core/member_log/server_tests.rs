@@ -198,3 +198,44 @@ async fn a_bad_or_late_request_is_refused() {
     assert!(begun.elapsed() >= Duration::from_secs(5));
     assert_eq!(reports.calls(), 0);
 }
+
+#[tokio::test]
+async fn a_reader_that_left_frees_the_place() {
+    let mut reports = Reports::new();
+    let rig = rig(EVERYONE, &reports.source).await;
+    let (pair, parts) = started(&rig, &mut reports).await;
+    rig.leave();
+    drop(pair);
+    let feed = async { while parts.send("more\n".to_string()).await.is_ok() {} };
+    within("the service gives up", feed).await;
+    within("the place is free", async {
+        while reports.source.take_place().is_none() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_member_outside_the_list_gets_code_1_while_the_place_is_taken() {
+    let mut reports = Reports::new();
+    let rig = rig(only(1), &reports.source).await;
+    let (pair, parts) = started(&rig, &mut reports).await;
+    assert_eq!(rig.code(1).await, 1);
+    finish(pair, parts).await;
+}
+
+#[tokio::test]
+async fn a_change_right_after_the_checks_cuts_the_transfer() {
+    let source = ReportSource::new();
+    let rig = rig(EVERYONE, &source).await;
+    let readers = rig.readers.clone();
+    // The source itself closes the log: the earliest moment after the checks.
+    source.set(std::sync::Arc::new(move || {
+        readers.set(None);
+        Box::pin(std::future::pending())
+    }));
+    let mut pair = rig.open(0).await;
+    pair.send.write_all(&[1]).await.expect("request");
+    assert_eq!(rest(&mut pair).await, "");
+}

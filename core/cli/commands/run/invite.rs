@@ -197,7 +197,7 @@ async fn redeem_for_run_on(
     if let Some(new) = new_owner {
         run.secret = new;
     }
-    run.effective_settings.net.network_key = Some(text.clone());
+    run.effective_settings = with_key(std::mem::take(&mut run.effective_settings), &text);
     say(
         "invite",
         "Mesh Town received the town key and is joining the town.",

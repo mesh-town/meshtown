@@ -225,3 +225,6 @@ async fn left_node_waits_for_key_until_stop() {
     let res = timeout(Duration::from_secs(5), task).await;
     assert!(matches!(res, Ok(Ok(Ok(())))), "{res:?}");
 }
+
+#[path = "lifecycle_log_tests.rs"]
+mod log_readers;
