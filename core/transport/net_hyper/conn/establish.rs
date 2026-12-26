@@ -2,9 +2,11 @@
 
 use super::ctrl;
 use super::hs::{expect_ack, send_header};
+use super::idle::SessionIdle;
 use super::{HyperConn, HyperSessionState, StreamDialer, STREAM_QUEUE};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
+use crate::transport::net::idle;
 use crate::transport::net_hyper::link::LinkMeter;
 use crate::transport::net_hyper::table::Sessions;
 use crate::transport::net_hyper::wire::{write_reply, Ctrl, Header, Reply};
@@ -14,7 +16,7 @@ use tokio::sync::{mpsc, watch};
 use townjump_dht::Duplex;
 
 /// Creates the session and the table entry; the control stream is not started yet.
-fn register(
+pub(super) fn register(
     peer: PeerId,
     session: u64,
     numbered_by_us: bool,
@@ -33,6 +35,7 @@ fn register(
         meter: Arc::new(LinkMeter::new()),
         close: OnceLock::new(),
         closed_tx: watch::channel(false).0,
+        idle: SessionIdle::new(idle::process()),
     });
     core.table.insert(core.key(), tx);
     (

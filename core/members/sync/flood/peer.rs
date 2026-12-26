@@ -1,11 +1,13 @@
 //! The tasks of one link: the reader (frames → the actor, silence and a break → `Gone`) and the writer
-//! (queue → stream, `Ping` after `keepalive` without a write). There is no topic state here.
+//! (queue → stream, `Ping` after `keepalive` without a write; in idle mode, `Ping` on the common beat).
+//! There is no topic state here.
 
 use super::topic::TopicCmd;
 use super::tuning::Tuning;
 use super::wire::{read_frame, write_frame, Frame, CLOSE_BAD_FRAME, CLOSE_IDLE, CLOSE_SHUTDOWN};
 use crate::transport::net::error::NetError;
 use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::Keepalive;
 use crate::transport::net::stream::{BoxRecv, BoxSend, StreamPair};
 use crate::transport::net::transport::PeerConn;
 use std::sync::Arc;
@@ -26,9 +28,11 @@ pub fn spawn_link(
 ) -> mpsc::Sender<Frame> {
     let (out, queue) = mpsc::channel(t.peer_write_queue_len);
     let StreamPair { send, recv } = pair;
+    // The writer holds the idle receivers only: with `conn` the session would not die with its last handle.
+    let keepalive = Keepalive::new(conn.idle_watch(), t.keepalive);
     let read = read_loop(peer, link_no, conn, recv, cmd.clone(), t.dead_after);
     crate::transport::net::task_label::spawn_in(set, read);
-    let write = write_loop(peer, link_no, send, queue, cmd, t.keepalive);
+    let write = write_loop(peer, link_no, send, queue, cmd, keepalive);
     crate::transport::net::task_label::spawn_in(set, write);
     out
 }
@@ -84,17 +88,25 @@ async fn write_loop(
     mut send: BoxSend,
     mut queue: mpsc::Receiver<Frame>,
     cmd: mpsc::Sender<TopicCmd>,
-    keepalive: Duration,
+    mut keepalive: Keepalive,
 ) {
     loop {
-        let frame = match timeout(keepalive, queue.recv()).await {
-            Ok(Some(frame)) => frame,
-            Ok(None) => return,
-            Err(_) => Frame::Ping,
+        let frame = tokio::select! {
+            biased;
+            queued = queue.recv() => match queued {
+                Some(frame) => frame,
+                None => return,
+            },
+            _ = keepalive.due() => Frame::Ping,
         };
         if write_frame(&mut send, &frame).await.is_err() {
             break;
         }
+        keepalive.wrote();
     }
     let _ = cmd.send(TopicCmd::Gone { peer, link_no }).await;
 }
+
+#[cfg(test)]
+#[path = "peer_idle_tests.rs"]
+mod idle_tests;

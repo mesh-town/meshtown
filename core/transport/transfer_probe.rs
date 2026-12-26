@@ -1,6 +1,6 @@
 //! Volume probe: how many bytes pass over an already established connection.
 //!
-//! What it does: once per interval sends the peer empty data of growing size
+//! What it does: once per interval (not while this node is idle) sends the peer empty data of growing size
 //! (16 KiB / 256 KiB, plus 1 MiB to the chosen exit) and waits for the length to be acknowledged; answers other peers' probes.
 //! What it does not do: it does not choose a path and does not decide whether a probe is allowed — it takes the path for the log
 //! ready-made from `PeerConn` (`path_text`, `congestion_text`); it does not work with a raw transport connection.
@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::transport::net::idle::LinkMode;
 use crate::transport::net::{NetError, PeerConn, PeerId, StreamPair};
 use anyhow::{ensure, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -136,28 +137,19 @@ fn probe_line(
 }
 
 /// Sends the peer probes of growing size in a loop once per interval while the connection is alive.
+/// A turn in idle mode sends nothing and keeps the turn number.
 pub async fn send_probes_while_open(
     conn: Arc<dyn PeerConn>,
     peer: PeerId,
     settings: ProbeSettings,
 ) {
     sleep(settings.first_delay).await;
-    for turn in 0usize.. {
-        if conn.is_closed() {
-            break;
+    let mut turn = 0usize;
+    while !conn.is_closed() {
+        if *conn.idle_watch().mode.borrow() != LinkMode::IdleHere {
+            probe_turn(&*conn, peer, &settings, turn).await;
+            turn += 1;
         }
-        let to_exit = settings.exits.borrow().contains(&peer);
-        let size = probe_size_bytes(turn, to_exit, settings.full_cycle);
-        let path = conn.path_text();
-        let outcome = timeout(PROBE_TIMEOUT, send_probe(&*conn, size)).await;
-        if matches!(outcome, Ok(Ok(_))) {
-            settings.ok_probe_count.fetch_add(1, Ordering::Relaxed);
-        }
-        let congestion = conn.congestion_text();
-        say(
-            "probe",
-            probe_line(&short_peer_id(&peer), size, &path, &congestion, outcome),
-        );
         sleep(Duration::from_secs(
             settings.interval_secs.load(Ordering::Relaxed),
         ))
@@ -165,6 +157,26 @@ pub async fn send_probes_while_open(
     }
 }
 
+/// Sends one probe and writes its outcome to the log.
+async fn probe_turn(conn: &dyn PeerConn, peer: PeerId, settings: &ProbeSettings, turn: usize) {
+    let to_exit = settings.exits.borrow().contains(&peer);
+    let size = probe_size_bytes(turn, to_exit, settings.full_cycle);
+    let path = conn.path_text();
+    let outcome = timeout(PROBE_TIMEOUT, send_probe(conn, size)).await;
+    if matches!(outcome, Ok(Ok(_))) {
+        settings.ok_probe_count.fetch_add(1, Ordering::Relaxed);
+    }
+    let congestion = conn.congestion_text();
+    say(
+        "probe",
+        probe_line(&short_peer_id(&peer), size, &path, &congestion, outcome),
+    );
+}
+
 #[cfg(test)]
 #[path = "transfer_probe_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "transfer_probe_idle_tests.rs"]
+mod idle_tests;
