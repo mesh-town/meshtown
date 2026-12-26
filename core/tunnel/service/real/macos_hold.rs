@@ -25,9 +25,10 @@ pub(super) mod wall {
         Ok(())
     }
 
-    /// Nothing to do: the `pf` anchor of the tunnel stands until the tunnel is down.
-    pub(crate) fn shut(_hold: &Hold) -> anyhow::Result<()> {
-        Ok(())
+    /// The service stops: the anchor is loaded from the record before the tunnel goes down; the hold tunnel
+    /// starts after it (`restore`).
+    pub(crate) fn shut(hold: &Hold) -> anyhow::Result<()> {
+        mac::wall::shut(hold)
     }
 
     pub(crate) fn lift(erase: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<()> {

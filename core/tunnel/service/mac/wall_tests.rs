@@ -292,6 +292,8 @@ fn names(fake: &Fake) -> Vec<String> {
 mod dns;
 #[path = "wall_tests_pf.rs"]
 mod pf;
+#[path = "wall_tests_shut.rs"]
+mod shut;
 #[path = "wall_tests_token.rs"]
 mod token;
 #[path = "wall_tests_tun.rs"]

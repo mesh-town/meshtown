@@ -171,17 +171,29 @@ impl<P: Pf + Held> Wall<P> {
         *self.tun.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
+    /// Loads the anchor for `hold` and takes the filter, under the lock `token`; the hold tunnel is not touched.
+    /// Returns the device of the hold tunnel, which the rules name.
+    fn load_anchor(
+        &self,
+        hold: &Hold,
+        dns: Option<&[IpAddr]>,
+        token: &mut Option<String>,
+    ) -> anyhow::Result<String> {
+        ensure_anchor_evaluated(&self.pf)?;
+        let tun = self.tun_name()?;
+        let text = rules(hold, &tun, dns);
+        self.load_text(&text, dns.is_some())?;
+        self.take_filter(token)?;
+        *self.last.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((hold.clone(), tun.clone(), text));
+        Ok(tun)
+    }
+
     pub(super) fn close(&self, hold: &Hold) -> anyhow::Result<()> {
         // Asked without a lock, as the look does.
         let dns = self.pf.resolvers().ok();
         let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
-        ensure_anchor_evaluated(&self.pf)?;
-        let tun = self.tun_name()?;
-        let text = rules(hold, &tun, dns.as_deref());
-        self.load_text(&text, dns.is_some())?;
-        self.take_filter(&mut token)?;
-        *self.last.lock().unwrap_or_else(|e| e.into_inner()) =
-            Some((hold.clone(), tun.clone(), text));
+        let tun = self.load_anchor(hold, dns.as_deref(), &mut token)?;
         if !hold.apps.is_empty() {
             Held::start(&self.pf, hold, &tun);
             return Ok(());
@@ -191,6 +203,15 @@ impl<P: Pf + Held> Wall<P> {
             Ok(()) => self.forget_tun(),
             Err(e) => tracing::warn!("cannot stop the hold tunnel: {e:#}"),
         }
+        Ok(())
+    }
+
+    /// Loads the anchor from the record before the tunnel goes down; the hold tunnel is not touched. The device
+    /// name is kept, so the `close` that follows starts the hold tunnel on the device the rules name.
+    pub(super) fn shut(&self, hold: &Hold) -> anyhow::Result<()> {
+        let dns = self.pf.resolvers().ok();
+        let mut token = self.token.lock().unwrap_or_else(|e| e.into_inner());
+        self.load_anchor(hold, dns.as_deref(), &mut token)?;
         Ok(())
     }
 
@@ -235,6 +256,12 @@ static WALL: Wall<sys::SysPf> = Wall::new(sys::SysPf);
 
 pub(crate) fn close(hold: &Hold) -> anyhow::Result<()> {
     WALL.close(hold)?;
+    watch::start_ticker();
+    Ok(())
+}
+
+pub(crate) fn shut(hold: &Hold) -> anyhow::Result<()> {
+    WALL.shut(hold)?;
     watch::start_ticker();
     Ok(())
 }
