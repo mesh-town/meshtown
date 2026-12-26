@@ -60,7 +60,7 @@ pub(crate) use config_api::save_key_of;
 pub use config_api::{ConfigState, NetRoles};
 pub use control::{
     ActionError, InviteJoinState, InviteJoinView, InviteTextFuture, InvitesFuture, MemberActionReq,
-    MemberError, MemberFuture, NodeControl, PendingInvite, SaveKey, WebStartError,
+    MemberError, MemberFuture, MemberLogFuture, NodeControl, PendingInvite, SaveKey, WebStartError,
 };
 pub use host_control::{
     single_slot_host, single_slot_host_with_front, AddedSlot, HostControl, HostError, Notice,

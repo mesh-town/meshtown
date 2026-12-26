@@ -67,6 +67,7 @@ mod token_rotate;
 mod tunnel;
 
 pub(crate) use router::router;
+pub(crate) use support_log::parts_body;
 pub(crate) use support_report::report_parts;
 
 #[cfg(test)]

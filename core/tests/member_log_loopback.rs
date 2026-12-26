@@ -9,8 +9,8 @@ use meshtown_core::config::config_file::Settings;
 use meshtown_core::members::network_key::{parse_user_input, NetworkKey};
 use meshtown_core::node::{self, NodeConfig, RunningNode};
 use meshtown_core::ports_sharing::types::Audience;
-use meshtown_core::transport::net::{PeerConn, PeerId, LOG};
-use meshtown_core::web_gui::NodeControl;
+use meshtown_core::transport::net::{NodeSecret, PeerConn, PeerId, LOG};
+use meshtown_core::web_gui::{MemberError, NodeControl};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -77,11 +77,13 @@ fn apply_readers(booted: &Booted, readers: Option<Audience>) {
 }
 
 /// A second node of the network of `booted` that both sides see as a member.
-async fn second_node(booted: &Booted, key: &NetworkKey) -> RunningNode {
+async fn second_node(booted: &Booted, key: &NetworkKey, readers: Option<Audience>) -> RunningNode {
     let derived = parse_user_input(&common::key_text(key))
         .expect("a managed key")
         .key;
-    let b = start(NodeConfig::for_loopback_test(derived)).await;
+    let mut cfg = NodeConfig::for_loopback_test(derived);
+    cfg.settings.log_readers = readers;
+    let b = start(cfg).await;
     let line = json!({"text": format!("{}@127.0.0.1:9", b.id)});
     let (status, body) = api(
         booted.port,
@@ -103,7 +105,7 @@ async fn settings_of_the_page_open_and_close_the_log() {
     let secret_key = common::key_text(&key);
     let lines = format!("marker line\ninvite {INVITE}\nkey {secret_key}\n");
     std::fs::write(booted.dir.join("node.log"), lines).expect("node.log");
-    let b = second_node(&booted, &key).await;
+    let b = second_node(&booted, &key, None).await;
     let a_id = *b.members.ids().iter().next().expect("the first node");
     wait_members(&b, a_id).await;
     let conn = b.stack.connect(a_id, LOG).await.expect("connect");
@@ -124,9 +126,69 @@ async fn settings_of_the_page_open_and_close_the_log() {
     teardown(booted, Duration::from_secs(5)).await;
 }
 
+/// Enough lines that the report cannot wait whole in the buffers between two nodes.
+fn big_log(booted: &Booted) {
+    let line = format!("{}\n", "x".repeat(127));
+    std::fs::write(booted.dir.join("node.log"), line.repeat(64 * 1024)).expect("node.log");
+}
+
+async fn refusal_of(booted: &Booted, id: PeerId) -> &'static str {
+    match booted.ctl.member_log(id.to_string()).await {
+        Err(MemberError::Refused { code, .. }) => code,
+        other => panic!("not refused: {:?}", other.map(|_| "a log")),
+    }
+}
+
+async fn whole(mut parts: tokio::sync::mpsc::Receiver<bytes::Bytes>) -> Vec<u8> {
+    let mut text = Vec::new();
+    let read = async {
+        while let Some(part) = parts.recv().await {
+            text.extend_from_slice(&part);
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(30), read)
+        .await
+        .expect("the log does not end");
+    text
+}
+
+/// The reading side is a node with a page, the serving side is another one.
+async fn the_command_side_reads_the_log() {
+    let key = NetworkKey::generate().expect("a key");
+    let reading = boot("log-read", &key).await;
+    wait_ready(&reading).await;
+    big_log(&reading);
+    let stranger = NodeSecret::from_bytes(&[7; 32]).peer_id();
+    assert_eq!(refusal_of(&reading, stranger).await, "member_offline");
+    let serving = second_node(&reading, &key, Some(Audience::All)).await;
+    let id = serving.id;
+    let a_id = *serving
+        .members
+        .ids()
+        .iter()
+        .next()
+        .expect("the reading node");
+    assert_eq!(refusal_of(&reading, a_id).await, "self_target");
+    wait_members(&serving, a_id).await;
+
+    let parts = reading.ctl.member_log(id.to_string()).await.expect("a log");
+    let report = whole(parts).await;
+    let end = b"\n== End of report ==\n";
+    assert!(report.ends_with(end), "the report is not whole");
+    assert!(report.len() > 8 * 1024 * 1024, "{}", report.len());
+
+    let mut parts = reading.ctl.member_log(id.to_string()).await.expect("a log");
+    let first = parts.recv().await.expect("a first part");
+    serving.shutdown().await;
+    let cut = [first.to_vec(), whole(parts).await].concat();
+    assert!(!cut.ends_with(end), "a cut report looks whole");
+    teardown(reading, Duration::from_secs(5)).await;
+}
+
 /// One test: the report source is per process, and the first part needs a process without a page.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn settings_open_and_close_the_log() {
     readers_from_the_start_are_in_force().await;
     settings_of_the_page_open_and_close_the_log().await;
+    the_command_side_reads_the_log().await;
 }

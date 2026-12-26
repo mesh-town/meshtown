@@ -116,7 +116,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/proxy/` | SOCKS5 server (a local proxy that programs use to open connections), connection over the chosen path, console commands, route choice (`route.rs`) |
 | `core/proxy/domains.rs`, `core/proxy/domains/` | the domain list in the replica |
 | `core/exit/` | exit protocol `meshtown/exit/1`: both sides and byte splicing |
-| `core/member_log/` | the log of a node for chosen members: `meshtown/log/1`, the serving side |
+| `core/member_log/` | the log of a node for chosen members: `meshtown/log/1`, the serving and the reading side |
 | `core/exit/internal_net/` | the exit list of internal sites and address ranges (`exit.internal_net`) |
 | `core/tunnel/` | virtual network mode: TUN device, tunnel service, app list, protection while stopped |
 | `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records; `sites/` — names that the node shares: `site/` records |

@@ -164,3 +164,153 @@ mod with_a_node {
         assert!(err(&o).contains("no town matches"), "{}", err(&o));
     }
 }
+
+/// `member log` against a page that answers by a script: what the command prints and how it ends.
+mod log {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    use super::cli_node::spawn_cli;
+    use super::*;
+
+    const END: &str = "== End of report ==\n";
+
+    fn reply(status: &str, body: &str) -> String {
+        format!("HTTP/1.0 {status}\r\nContent-Type: text/plain\r\n\r\n{body}")
+    }
+
+    fn member_list() -> String {
+        let id = "ab".repeat(32);
+        let body =
+            format!(r#"{{"members":[{{"id":"abababab","id_full":"{id}","name":"phone"}}]}}"#);
+        reply("200 OK", &body)
+    }
+
+    const TWO_TOWNS: &str = r#"{"nets":[{"id":"main","label":"Home"},{"id":"n2","label":"Work"}]}"#;
+
+    /// A page with one member, `phone`; it answers `log` for the log after `wait`.
+    fn page(log: String, wait: Duration) -> u16 {
+        page_of(r#"{"nets":[]}"#, "/api/members/log?id=abab", log, wait)
+    }
+
+    /// The same page with the towns `nets`; the log is at `log_path` only.
+    fn page_of(nets: &'static str, log_path: &'static str, log: String, wait: Duration) -> u16 {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("port");
+        let port = listener.local_addr().expect("address").port();
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let mut conn = conn.expect("a connection");
+                let mut request = [0u8; 2048];
+                let n = conn.read(&mut request).expect("a request");
+                let request = String::from_utf8_lossy(&request[..n]).into_owned();
+                let answer = if request.contains("/api/nets") {
+                    reply("200 OK", nets)
+                } else if request.contains(log_path) {
+                    std::thread::sleep(wait);
+                    log.clone()
+                } else if request.contains("/members/log") {
+                    reply("404 Not Found", "")
+                } else {
+                    member_list()
+                };
+                // The command can leave before the whole answer is written.
+                let _ = conn.write_all(answer.as_bytes());
+            }
+        });
+        port
+    }
+
+    fn run(log: String, wait: Duration) -> Output {
+        let dir = private_dir("mem-log");
+        let o = mesh(&["member", "log", "phone"], &dir, page(log, wait));
+        let _ = std::fs::remove_dir_all(&dir);
+        o
+    }
+
+    #[test]
+    fn log_without_a_node_is_three() {
+        let dir = private_dir("mem-log-nonode");
+        let o = mesh(&["member", "log", "phone"], &dir, free_port());
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code(&o), Some(3), "stderr: {}", err(&o));
+    }
+
+    #[test]
+    fn log_with_json_is_usage() {
+        let dir = private_dir("mem-log-json");
+        let o = mesh(&["member", "log", "phone", "--json"], &dir, free_port());
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code(&o), Some(2), "stderr: {}", err(&o));
+        assert!(err(&o).contains("--json"), "{}", err(&o));
+    }
+
+    #[test]
+    fn log_of_an_offline_member_tells_what_to_do() {
+        let body = r#"{"error":"member_offline","message":"This member is not online"}"#;
+        let o = run(reply("409 Conflict", body), Duration::ZERO);
+        assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
+        let text = "This member is not online. Turn on Mesh Town on that device, then try again.";
+        assert!(err(&o).contains(text), "{}", err(&o));
+        assert_eq!(out(&o), "");
+    }
+
+    #[test]
+    fn each_log_refusal_has_its_advice() {
+        let cases = [
+            (
+                "log_closed",
+                "On that device, open About and turn on \"Let members read this log\". Then choose your computer.",
+            ),
+            ("log_busy", "Try again in a minute."),
+            ("log_unsupported", "Update Mesh Town on that device."),
+        ];
+        for (name, advice) in cases {
+            let body = format!(r#"{{"error":"{name}","message":"why"}}"#);
+            let o = run(reply("409 Conflict", &body), Duration::ZERO);
+            assert!(err(&o).contains(&format!("why. {advice}")), "{}", err(&o));
+        }
+    }
+
+    #[test]
+    fn a_whole_log_is_printed() {
+        let text = format!("one\n\x1b[2Jtwo\n{END}");
+        // The node can take longer than one plain request to reach a member.
+        let o = run(reply("200 OK", &text), Duration::from_secs(6));
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        assert_eq!(out(&o), format!("one\n[2Jtwo\n{END}"));
+    }
+
+    #[test]
+    fn log_with_a_town_asks_that_town() {
+        let dir = private_dir("mem-log-town");
+        let text = format!("one\n{END}");
+        let path = "/api/net/n2/members/log?id=abab";
+        let port = page_of(TWO_TOWNS, path, reply("200 OK", &text), Duration::ZERO);
+        let o = mesh(&["member", "log", "phone", "--town", "n2"], &dir, port);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        assert_eq!(out(&o), text);
+    }
+
+    #[test]
+    fn a_cut_log_is_one() {
+        let o = run(reply("200 OK", "one\ntwo"), Duration::ZERO);
+        assert_eq!(code(&o), Some(1), "stderr: {}", err(&o));
+        assert_eq!(out(&o), "one\ntwo");
+        let text = "The log is not complete: the connection closed before the end.";
+        assert!(err(&o).contains(text), "{}", err(&o));
+    }
+
+    #[test]
+    fn a_reader_that_leaves_ends_the_command_quietly() {
+        let dir = private_dir("mem-log-pipe");
+        let text = format!("{}{END}", "line of the log\n".repeat(100_000));
+        let port = page(reply("200 OK", &text), Duration::ZERO);
+        let mut child = spawn_cli(&["member", "log", "phone"], &dir, port);
+        drop(child.stdout.take());
+        let o = child.wait_with_output().expect("the command ends");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        assert_eq!(err(&o), "");
+    }
+}

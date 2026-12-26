@@ -90,3 +90,76 @@ fn request_on_port_80_has_host_without_port() {
     assert!(r.contains("Host: 127.0.0.1\r\n"), "{r}");
     assert!(r.contains("Origin: http://127.0.0.1\r\n"), "{r}");
 }
+
+/// A server that answers one request with `first`, waits for `go`, sends `second` and closes.
+fn two_parts(
+    first: Vec<u8>,
+    second: &'static [u8],
+) -> (
+    u16,
+    std::sync::mpsc::Sender<()>,
+    std::thread::JoinHandle<()>,
+) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    let server = std::thread::spawn(move || {
+        let (mut conn, _) = l.accept().unwrap();
+        let _ = conn.read(&mut [0u8; 1024]);
+        let _ = conn.write_all(&first);
+        let _ = wait.recv_timeout(Duration::from_secs(10));
+        let _ = conn.write_all(second);
+    });
+    (port, go, server)
+}
+
+#[test]
+fn a_stream_gives_the_body_as_it_arrives() {
+    let head = b"HTTP/1.0 200 OK\r\nA: b\r\n\r\nfirst".to_vec();
+    let (port, go, server) = two_parts(head, b" second");
+    let (code, mut body) = stream_within(Duration::from_secs(5), port, "T", "/x").unwrap();
+    assert_eq!(code, 200);
+    let mut first = [0u8; 5];
+    body.read_exact(&mut first).unwrap();
+    assert_eq!(&first, b"first");
+    go.send(()).unwrap();
+    let mut rest = String::new();
+    body.read_to_string(&mut rest).unwrap();
+    assert_eq!(rest, " second");
+    server.join().unwrap();
+}
+
+#[test]
+fn a_head_without_an_end_is_not_a_node() {
+    let endless = [b"HTTP/1.0 200 OK\r\nA: ".to_vec(), vec![b'a'; 70_000]].concat();
+    for head in [b"HTTP/1.0 200 OK\r\nA: b\r\n".to_vec(), endless] {
+        let long = head.len() > 1000;
+        let (port, go, server) = two_parts(head, b"");
+        // A short head ends with a closed connection; a long one stays open.
+        if !long {
+            go.send(()).unwrap();
+        }
+        let got = stream_within(Duration::from_secs(5), port, "T", "/x");
+        assert!(matches!(got, Err(LinkError::NotNode)), "long head: {long}");
+        let _ = go.send(());
+        server.join().unwrap();
+    }
+}
+
+/// Gives one byte for each read.
+struct ByByte<'a>(&'a [u8]);
+
+impl Read for ByByte<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let one = buf.len().min(1);
+        self.0.read(&mut buf[..one])
+    }
+}
+
+#[test]
+fn a_head_split_between_reads_is_whole() {
+    let mut page = ByByte(b"HTTP/1.0 200 OK\r\nA: b\r\n\r\nbody");
+    let (code, mut body) = read_head(&mut page).expect("a head");
+    page.read_to_end(&mut body).expect("the rest");
+    assert_eq!((code, body.as_slice()), (200, &b"body"[..]));
+}

@@ -12,6 +12,13 @@ pub(crate) enum MemberCmd {
     /// List the members of the town. Show which members are online and which computers wait to join.
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member list [--town <TOWN>] [--json]")]
     List,
+    /// Print the log of a member's device, if that member lets you read it
+    #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member log <MEMBER> [--town <TOWN>]")]
+    Log {
+        /// The member. Give the name in any letter case, or the first 4 or more characters of the id from `member list`.
+        #[arg(value_name = "MEMBER", help_heading = "Options")]
+        member: String,
+    },
     /// Accept a member who waits to join (admins only)
     #[command(help_template = crate::cli::args::HELP, next_help_heading = "Options", override_usage = "meshtown member admit <MEMBER> [--town <TOWN>] [--json]")]
     Admit {
@@ -67,7 +74,8 @@ impl MemberCmd {
     pub(crate) fn member(&self) -> Option<&str> {
         match self {
             MemberCmd::List => None,
-            MemberCmd::Admit { member }
+            MemberCmd::Log { member }
+            | MemberCmd::Admit { member }
             | MemberCmd::Exclude { member, .. }
             | MemberCmd::Unexclude { member }
             | MemberCmd::Block { member }
@@ -80,6 +88,7 @@ impl MemberCmd {
     pub(crate) fn verb(&self) -> &'static str {
         match self {
             MemberCmd::List => "list",
+            MemberCmd::Log { .. } => "log",
             MemberCmd::Admit { .. } => "admit",
             MemberCmd::Exclude { .. } => "exclude",
             MemberCmd::Unexclude { .. } => "unexclude",

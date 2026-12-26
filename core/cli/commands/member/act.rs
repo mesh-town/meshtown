@@ -70,7 +70,7 @@ pub(crate) fn outcome(cmd: &MemberCmd, label: &str, changed: bool) -> String {
 
 fn done_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
-        MemberCmd::List => String::new(),
+        MemberCmd::List | MemberCmd::Log { .. } => String::new(),
         MemberCmd::Admit { .. } => format!("Accepted {label}."),
         MemberCmd::Exclude { .. } => format!("Removed {label} from the town."),
         MemberCmd::Unexclude { .. } => format!("Cancelled the removal of {label}."),
@@ -84,7 +84,7 @@ fn done_text(cmd: &MemberCmd, label: &str) -> String {
 /// Why an action had nothing to do: the state it wanted was there already.
 fn already_text(cmd: &MemberCmd, label: &str) -> String {
     match cmd {
-        MemberCmd::List => String::new(),
+        MemberCmd::List | MemberCmd::Log { .. } => String::new(),
         MemberCmd::Admit { .. } => format!("{label} is already accepted."),
         MemberCmd::Exclude { .. } => format!("{label} is already removed from the town."),
         MemberCmd::Unexclude { .. } => format!("{label} is not removed."),

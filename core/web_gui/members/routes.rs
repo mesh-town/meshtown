@@ -17,6 +17,7 @@ use crate::web_gui::App;
 use crate::web_gui::{ActionError, MemberActionReq, MemberError, MembersReply, SlotHandle};
 
 use super::leave::leave_handler;
+use super::log_route::log_handler;
 
 /// Registers the member routes of one network under `base` (`/api` or `/api/net/{slot}`).
 pub(crate) fn register_members(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
@@ -33,6 +34,10 @@ pub(crate) fn register_members(router: Router<Arc<App>>, base: &str) -> Router<A
         &format!("{base}/members"),
         get(members_handler).fallback(bad_method),
     );
+    let router = router.route(
+        &format!("{base}/members/log"),
+        get(log_handler).fallback(bad_method),
+    );
     let router = actions.into_iter().fold(router, |router, (name, route)| {
         router.route(
             &format!("{base}/members/{name}"),
@@ -48,10 +53,15 @@ pub(crate) fn register_members(router: Router<Arc<App>>, base: &str) -> Router<A
 pub(super) fn reply(result: Result<MembersReply, MemberError>) -> Response {
     match result {
         Ok(body) => (StatusCode::OK, axum::Json(body)).into_response(),
-        Err(MemberError::Action(e)) => action_error(e),
-        Err(MemberError::Refused { code, message }) => {
-            json_err(StatusCode::CONFLICT, code, &message)
-        }
+        Err(e) => member_error(e),
+    }
+}
+
+/// A failure of a member call: a common action error, or a refusal with its own code (409).
+pub(super) fn member_error(e: MemberError) -> Response {
+    match e {
+        MemberError::Action(e) => action_error(e),
+        MemberError::Refused { code, message } => json_err(StatusCode::CONFLICT, code, &message),
     }
 }
 
@@ -217,3 +227,7 @@ mod admit_tests;
 #[cfg(test)]
 #[path = "routes_admin_tests.rs"]
 mod admin_tests;
+
+#[cfg(test)]
+#[path = "routes_log_tests.rs"]
+mod log_tests;

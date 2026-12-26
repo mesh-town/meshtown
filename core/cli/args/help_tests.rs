@@ -341,6 +341,7 @@ fn nested_help(path: &[&str]) -> String {
 fn member_help_hides_refused_globals() {
     for action in [
         "list",
+        "log",
         "admit",
         "exclude",
         "unexclude",

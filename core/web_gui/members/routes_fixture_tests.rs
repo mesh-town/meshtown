@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::http::{Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
@@ -13,7 +13,7 @@ use tower::ServiceExt;
 use crate::web_gui::auth::state::AuthState;
 use crate::web_gui::config_api::ConfigState;
 use crate::web_gui::control::{
-    ActionError, MemberActionReq, MemberError, MemberFuture, NodeControl,
+    ActionError, MemberActionReq, MemberError, MemberFuture, MemberLogFuture, NodeControl,
 };
 use crate::web_gui::http::ConnInfo;
 use crate::web_gui::members::dto::{
@@ -34,6 +34,8 @@ pub(super) enum Answer {
         message: &'static str,
     },
     Action(ActionError),
+    /// What `member_log` sends; `members` and `member_action` have nothing to say.
+    Log(&'static str),
 }
 
 /// Actions the node was asked for, as `exclude:<id>`, …, `leave`.
@@ -54,6 +56,7 @@ impl FakeNode {
                 message: message.to_string(),
             }),
             Answer::Action(err) => Err(MemberError::Action(err.clone())),
+            Answer::Log(text) => Err(MemberError::Action(ActionError::Internal(text.to_string()))),
         }
     }
 }
@@ -100,6 +103,19 @@ macro_rules! required_methods {
 
 impl NodeControl for FakeNode {
     required_methods!();
+
+    fn member_log(&self, id: String) -> MemberLogFuture {
+        self.seen.lock().unwrap().push(format!("log:{id}"));
+        let reply = match &self.answer {
+            Answer::Log(text) => {
+                let (tx, rx) = tokio::sync::mpsc::channel(2);
+                tx.try_send(Bytes::from_static(text.as_bytes())).unwrap();
+                Ok(rx)
+            }
+            _ => Err(self.reply().expect_err("a refusal")),
+        };
+        Box::pin(async move { reply })
+    }
 
     fn members(&self) -> MemberFuture {
         let reply = self.reply();
@@ -171,6 +187,14 @@ pub(super) fn setup(answer: Answer) -> Fixture {
         }),
         seen,
     )
+}
+
+/// A node whose log is `text`.
+pub(super) fn log_node(text: &'static str) -> Arc<dyn NodeControl> {
+    Arc::new(FakeNode {
+        answer: Answer::Log(text),
+        seen: Seen::default(),
+    })
 }
 
 /// A node that leaves the member methods to the trait defaults.

@@ -6,7 +6,7 @@ use crate::web_gui::routes::pages::PAGES;
 use crate::web_gui::test_host::send;
 use crate::web_gui::test_host::{config_with_key, slot_handle, test_app, FakeHost, SnapNode};
 
-const NET_PATHS: [&str; 19] = [
+const NET_PATHS: [&str; 20] = [
     "state",
     "config",
     "peer-addresses",
@@ -26,6 +26,7 @@ const NET_PATHS: [&str; 19] = [
     "members/block",
     "members/unblock",
     "members/leave",
+    "members/log",
 ];
 
 const PROCESS_PATHS: [&str; 16] = [
@@ -87,7 +88,7 @@ async fn net_paths_answer_under_both_prefixes() {
     }
     // then
     assert_eq!(
-        found, 38,
+        found, 40,
         "network paths found under /api and /api/net/<slot>"
     );
 }
@@ -110,10 +111,10 @@ async fn process_paths_answer_once_and_not_under_a_slot() {
 }
 
 #[test]
-fn the_route_count_is_sixty_seven() {
+fn the_route_count_is_sixty_nine() {
     assert_eq!(
         PAGES.len() + 2 * NET_PATHS.len() + PROCESS_PATHS.len(),
-        67,
+        69,
         "pages, network paths twice, process paths"
     );
 }
