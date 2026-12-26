@@ -451,7 +451,7 @@ without this line is cut. Codes:
 - 7 — the node already sends its log to another requester. One transfer runs at a time.
 
 The node checks in this order: request → permission → free place. It stops a transfer when the requester is excluded
-or `log.readers` stops to name it, and when a write does not complete in 30 seconds.
+or `log.readers` no longer names it, and when a write does not complete in 30 seconds.
 
 ## Other protocols
 

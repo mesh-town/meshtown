@@ -98,6 +98,8 @@ impl Relaunch {
                 prev.clone()
             }),
         };
+        // Before the flags: a list from `--set` applies in every town.
+        s.net.log_readers = s.net.log_readers_for(Some(key_text));
         let mut cli = self.cli.clone();
         cli.network_key = None;
         cli.apply(&mut s);

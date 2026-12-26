@@ -4,7 +4,7 @@
 use crate::config::config_file::{LoadedSettings, ProcessSettings, SaveError, Settings};
 use crate::web_gui::{now_unix, NodeControl};
 
-use super::put_write::{brings_log_readers, brings_used_names};
+use super::put_write::{brings_log_readers, brings_used_names, for_node};
 use super::state::ConfigState;
 
 impl ConfigState {
@@ -42,7 +42,7 @@ impl ConfigState {
         }
         self.file_settings = new;
         self.file_report.rev = new_rev;
-        node.apply_config(&self.file_settings, &paths);
+        node.apply_config(&for_node(self), &paths);
         Ok(true)
     }
 

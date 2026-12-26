@@ -119,3 +119,14 @@ mod tests;
 #[cfg(test)]
 #[path = "exit_iface_tests.rs"]
 mod exit_iface_tests;
+
+impl NetSettings {
+    /// The log list of a settings file belongs to the town key of the same file. For a node with another key
+    /// the log is closed.
+    pub(crate) fn log_readers_for(&self, node_key: Option<&str>) -> Option<Audience> {
+        match self.network_key.as_deref() {
+            Some(file_key) if Some(file_key) != node_key => None,
+            _ => self.log_readers.clone(),
+        }
+    }
+}

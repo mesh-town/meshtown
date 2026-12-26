@@ -450,13 +450,19 @@ impl SettingsFile for RacingFile {
     }
 }
 
-/// A node that only records the paths it was told to apply.
+/// A node that records the paths it was told to apply and the log list that came with them.
 #[derive(Default)]
 struct RecordingNode {
     applied: Mutex<Vec<Vec<String>>>,
+    readers: Mutex<Vec<Option<crate::ports_sharing::types::Audience>>>,
 }
 
 impl RecordingNode {
+    fn last_readers(&self) -> Option<Option<crate::ports_sharing::types::Audience>> {
+        let readers = self.readers.lock().unwrap_or_else(|e| e.into_inner());
+        readers.last().cloned()
+    }
+
     fn applied(&self) -> Vec<Vec<String>> {
         self.applied
             .lock()
@@ -490,7 +496,9 @@ impl NodeControl for RecordingNode {
     fn add_peer_address(&self, _line: &str) -> Result<(), String> {
         Ok(())
     }
-    fn apply_config(&self, _settings: &Settings, paths: &[&'static str]) {
+    fn apply_config(&self, settings: &Settings, paths: &[&'static str]) {
+        let mut readers = self.readers.lock().unwrap_or_else(|e| e.into_inner());
+        readers.push(settings.net.log_readers.clone());
         let mut applied = self.applied.lock().unwrap_or_else(|e| e.into_inner());
         applied.push(paths.iter().map(|p| p.to_string()).collect());
     }

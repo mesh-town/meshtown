@@ -108,3 +108,31 @@ async fn leaving_a_town_closes_the_log() {
     assert_eq!(settings.net.log_readers, None);
     assert_eq!(ctl.effective_settings().net.log_readers, None);
 }
+
+/// The settings file holds town `seed` with an open log; the node restarts in town 1.
+fn restart_over_file_of(seed: u8) -> Option<Audience> {
+    let dir = std::env::temp_dir().join(format!("log-restart-{seed}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a folder");
+    let file = crate::config::config_file::MainFile(dir.join("config.json"));
+    let mut with_file = relaunch();
+    let mut stored = Settings::default();
+    stored.net.network_key = Some(crate::node::host::test_keys::managed_text(seed));
+    stored.net.log_readers = Some(Audience::All);
+    let secret = with_file.secret.clone();
+    crate::config::config_file::SettingsFile::save(&file, None, 0, &secret, &stored)
+        .expect("the file");
+    with_file.file = Some(Arc::new(file));
+    let (_, _, cfg) = switch_with(1, with_file);
+    let _ = std::fs::remove_dir_all(dir);
+    cfg.settings.log_readers
+}
+
+#[tokio::test]
+async fn a_restart_does_not_take_the_log_list_of_another_town() {
+    assert_eq!(restart_over_file_of(2), None);
+}
+
+#[tokio::test]
+async fn a_restart_takes_the_log_list_of_its_own_town() {
+    assert_eq!(restart_over_file_of(1), Some(Audience::All));
+}

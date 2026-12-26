@@ -82,8 +82,8 @@ impl ConfigState {
     }
 }
 
-/// Paths named in the body that act again even if unchanged: an opened list (failed binds are retried)
-/// a `true` for `tunnel.enabled` (a failed start is tried again) and `log.readers` (the node may hold another
+/// Paths named in the body that act again even if unchanged: an opened list (failed binds are retried), a
+/// `true` for `tunnel.enabled` (a failed start is tried again) and `log.readers` (the node may hold another
 /// list than the page, and this list closes the log).
 fn reapplied_paths(config_in: &Value) -> Vec<&'static str> {
     let opened = get_path(config_in, "ports.opened").is_some();

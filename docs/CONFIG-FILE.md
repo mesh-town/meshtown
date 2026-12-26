@@ -156,7 +156,7 @@ or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
 | `web.access` | no flag (command `meshtown access page localhost\|localnet`) | `"localnet"` | `core/web_gui/auth/access.rs` (section 8.1) |
 | `web.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.web_ifaces`; the network interfaces over which the page accepts clients, same values as `socks.ifaces`. A list that would shut out the current connection gives 422 |
 | `log.ring_lines` | no flag | 2000 | `core/web_gui` |
-| `log.readers` | no flag | not set (nobody) | `settings.log_readers` (`core/config/config_file/net_settings.rs`); `null`, `"all"` or a list of up to 64 full node ids. The members who may read the log of this node over `meshtown/log/1`. A change of the town key clears it |
+| `log.readers` | no flag | not set (nobody) | `settings.log_readers` (`core/config/config_file/net_settings.rs`); `null`, `"all"` or a list of up to 64 full node ids. The members who may read the log of this node over `meshtown/log/1`. A change of the town key clears it; a value from `--set` applies in every town |
 | `shadowsocks.enabled` | no flag | `false` | `process.shadowsocks_enabled`; the switch for the Shadowsocks entrance for phones. Takes effect after a restart |
 | `shadowsocks.port` | no flag | 8388 | `process.shadowsocks_port`; the port of the Shadowsocks entrance, 1024…65535. Takes effect after a restart |
 | `shadowsocks.endpoint` | no flag | `""` (not set) | `process.shadowsocks_endpoint`; the `host:port` that a phone link names: a host name, an IPv4 address or an IPv6 address in brackets, and a port 1…65535. Takes effect after a restart |
