@@ -434,7 +434,7 @@ characters `[a-z2-7]`. The primary town's id is `main`. A town number may be emp
 `network/join`, `network/create`, `network/invites`, `network/invites/label`, `network/invites/text`,
 `network/invite-name`, `domains`, `actions/find-exit`, `actions/check-domain`, `actions/check-all`,
 `actions/restart`, `network/inspect`, `network/delete`, `members` and
-`members/{exclude,unexclude,admit,block,unblock,leave,admin}`.
+`members/{exclude,unexclude,admit,block,unblock,leave,admin,log}`.
 
 All other routes are process routes and exist once, without a prefix. `/api/net/{slot}/log` does not exist (404
 `not_found`), because the log belongs to the process. To filter the log, use `?net=`. The path of a town number that

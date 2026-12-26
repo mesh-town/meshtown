@@ -111,3 +111,20 @@ Errors:
   yet); 409 `busy` (the town is starting or stopping).
 - 404 `not_found`: someone used the invite, or the invite has expired.
 - 405 for other methods.
+
+**`GET {base}/members/log?id=<64 hex digits>`** reads the log of a member over `meshtown/log/1`. The reply is 200,
+`text/plain; charset=utf-8`, and arrives in parts. A whole report ends with the line `== End of report ==`; text
+without it was cut. The member must have chosen this node. The text comes from another device: a reader removes
+control characters before it shows the text on a terminal.
+
+A missing `id` is 400 `bad_request`. A malformed one is 422 `invalid`. A refusal is 409 with `error` set to the code:
+
+- `self_target`: the id is this node's id.
+- `member_offline`: the node is not a member, has no link or does not answer within 30 seconds.
+- `log_closed`: the member does not let this node read its log.
+- `log_busy`: the member already sends its log.
+- `log_empty`: the member has no log to send.
+- `log_unsupported`: the version of the member cannot send a log.
+- `log_failed`: the transfer failed; `message` says why.
+
+The node stops the transfer after 64 MiB, or after 30 seconds without data.

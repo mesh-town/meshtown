@@ -19,7 +19,7 @@ meshtown town list                 # this computer's towns (--json for the node'
 meshtown town key [--raw]          # the town key (--raw: the machine form mesh2-… of the same town)
 meshtown town inspect "<key or invite>"   # what a key or an invite is, without joining
 meshtown town delete --yes [--town TOWN]   # delete the town for everyone (admins only)
-meshtown member list                  # the town members; admit, exclude, unexclude, block, unblock, admin: see Members
+meshtown member list                  # the town members; admit, exclude, unexclude, block, unblock, admin, log: see Members
 meshtown join "<invite or key>" [--timeout SECONDS]   # join a town on the running node, or write it into the settings file
 meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts connections from (see below)
 meshtown status [--wait-online [--timeout SECONDS]]   # the towns of the running node and whether they are online
@@ -236,7 +236,15 @@ meshtown member unexclude <member>            # withdraw the removal
 meshtown member block <member>                # refuse connections with a member, on this computer only
 meshtown member unblock <member>
 meshtown member admin <member> [--revoke]     # make a member an admin, or take the role away
+meshtown member log <member>                  # print the log of a member's device
+meshtown member log phone > phone.log         # keep it in a file
 ```
+
+`member log` prints the report of another device: its version, state and log. The device gives it only to members
+that it chose: on that device, open About and turn on "Let members read this log". Then choose your computer. That
+device must be online. The command removes control characters from the text. If the report does not arrive whole,
+the command keeps what it printed, says `The log is not complete: the connection closed before the end.` and exits
+with code 1. `member log` has no `--json` form.
 
 `member list` prints one row per member; the name is the last column, so `awk '{print $1}'` gives the ids:
 
