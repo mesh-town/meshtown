@@ -81,6 +81,8 @@ impl CliOverrides {
     /// The first half of the table: the network key.
     fn apply_network(&self, s: &mut Settings, overridden_paths: &mut Vec<&'static str>) {
         if let Some(v) = &self.network_key {
+            // Before the key is replaced: a log list of another town does not apply here.
+            s.net.log_readers = s.net.log_readers_for(Some(v));
             s.net.network_key = Some(v.clone());
             overridden_paths.push("network.key");
         }

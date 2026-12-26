@@ -110,17 +110,7 @@ impl NetSettings {
     pub fn check_interval(&self) -> Duration {
         Duration::from_secs(self.check_interval_sec)
     }
-}
 
-#[cfg(test)]
-#[path = "net_settings_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "exit_iface_tests.rs"]
-mod exit_iface_tests;
-
-impl NetSettings {
     /// The log list of a settings file belongs to the town key of the same file. For a node with another key
     /// the log is closed.
     pub(crate) fn log_readers_for(&self, node_key: Option<&str>) -> Option<Audience> {
@@ -130,3 +120,11 @@ impl NetSettings {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "net_settings_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "exit_iface_tests.rs"]
+mod exit_iface_tests;
