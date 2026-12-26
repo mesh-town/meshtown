@@ -19,7 +19,7 @@ use crate::transport::net::{BoxRecv, BoxSend, NetError, NetStack, PeerConn, Peer
 /// The time for the connection, the request and the reply code together.
 pub(crate) const REPLY_DEADLINE: Duration = Duration::from_secs(30);
 /// A member that sends nothing for this long ends the transfer.
-const IDLE_LIMIT: Duration = Duration::from_secs(30);
+pub(crate) const IDLE_LIMIT: Duration = Duration::from_secs(30);
 /// The most bytes of one log.
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 const PART: usize = 64 * 1024;
@@ -124,8 +124,10 @@ fn connect_error(e: NetError) -> LogDialError {
     }
 }
 
+/// The text goes to a terminal, so it keeps no control characters.
 fn failed(e: impl std::fmt::Display) -> LogDialError {
-    LogDialError::Failed(e.to_string())
+    let why = e.to_string();
+    LogDialError::Failed(why.chars().filter(|c| !c.is_control()).collect())
 }
 
 fn check_reply([version, code]: [u8; 2]) -> Result<(), LogDialError> {

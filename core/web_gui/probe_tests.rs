@@ -145,3 +145,21 @@ fn a_head_without_an_end_is_not_a_node() {
         server.join().unwrap();
     }
 }
+
+/// Gives one byte for each read.
+struct ByByte<'a>(&'a [u8]);
+
+impl Read for ByByte<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let one = buf.len().min(1);
+        self.0.read(&mut buf[..one])
+    }
+}
+
+#[test]
+fn a_head_split_between_reads_is_whole() {
+    let mut page = ByByte(b"HTTP/1.0 200 OK\r\nA: b\r\n\r\nbody");
+    let (code, mut body) = read_head(&mut page).expect("a head");
+    page.read_to_end(&mut body).expect("the rest");
+    assert_eq!((code, body.as_slice()), (200, &b"body"[..]));
+}

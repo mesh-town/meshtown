@@ -186,8 +186,15 @@ mod log {
         reply("200 OK", &body)
     }
 
+    const TWO_TOWNS: &str = r#"{"nets":[{"id":"main","label":"Home"},{"id":"n2","label":"Work"}]}"#;
+
     /// A page with one member, `phone`; it answers `log` for the log after `wait`.
     fn page(log: String, wait: Duration) -> u16 {
+        page_of(r#"{"nets":[]}"#, "/api/members/log?id=abab", log, wait)
+    }
+
+    /// The same page with the towns `nets`; the log is at `log_path` only.
+    fn page_of(nets: &'static str, log_path: &'static str, log: String, wait: Duration) -> u16 {
         let listener = TcpListener::bind("127.0.0.1:0").expect("port");
         let port = listener.local_addr().expect("address").port();
         std::thread::spawn(move || {
@@ -197,10 +204,12 @@ mod log {
                 let n = conn.read(&mut request).expect("a request");
                 let request = String::from_utf8_lossy(&request[..n]).into_owned();
                 let answer = if request.contains("/api/nets") {
-                    reply("200 OK", r#"{"nets":[]}"#)
-                } else if request.contains("/api/members/log?id=abab") {
+                    reply("200 OK", nets)
+                } else if request.contains(log_path) {
                     std::thread::sleep(wait);
                     log.clone()
+                } else if request.contains("/members/log") {
+                    reply("404 Not Found", "")
                 } else {
                     member_list()
                 };
@@ -269,6 +278,18 @@ mod log {
         let o = run(reply("200 OK", &text), Duration::from_secs(6));
         assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
         assert_eq!(out(&o), format!("one\n[2Jtwo\n{END}"));
+    }
+
+    #[test]
+    fn log_with_a_town_asks_that_town() {
+        let dir = private_dir("mem-log-town");
+        let text = format!("one\n{END}");
+        let path = "/api/net/n2/members/log?id=abab";
+        let port = page_of(TWO_TOWNS, path, reply("200 OK", &text), Duration::ZERO);
+        let o = mesh(&["member", "log", "phone", "--town", "n2"], &dir, port);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        assert_eq!(out(&o), text);
     }
 
     #[test]

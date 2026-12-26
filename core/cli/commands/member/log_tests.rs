@@ -54,7 +54,7 @@ fn a_character_split_between_reads_stays_whole() {
     let short = "\u{43f}\u{440}\u{438} \u{1f642}\n";
     assert_eq!(printed(short.as_bytes(), 1, false).0, short);
     // A long line is printed in parts: the cut falls inside a character.
-    for head in ["", "a", "ab", "abc"] {
+    for head in (0..9).map(|n| "a".repeat(n)) {
         let long = format!("{head}{}\n", "\u{1f642}\u{44f}\u{20ac}".repeat(20_000));
         assert_eq!(printed(long.as_bytes(), 8191, false).0, long, "{head:?}");
     }

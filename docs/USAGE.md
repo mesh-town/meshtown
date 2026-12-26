@@ -244,7 +244,8 @@ meshtown member log phone > phone.log         # keep it in a file
 that it chose: on that device, open About and turn on "Let members read this log". Then choose your computer. That
 device must be online. The command removes control characters from the text. If the report does not arrive whole,
 the command keeps what it printed, says `The log is not complete: the connection closed before the end.` and exits
-with code 1. `member log` has no `--json` form.
+with code 1. Write a large log to a file: if the reader of the output stops for more than 30 seconds, the device
+stops the transfer and the log is not complete. `member log` has no `--json` form.
 
 `member list` prints one row per member; the name is the last column, so `awk '{print $1}'` gives the ids:
 

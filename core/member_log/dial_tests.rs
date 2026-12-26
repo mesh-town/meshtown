@@ -188,6 +188,39 @@ async fn a_silent_member_is_offline_after_the_deadline() {
     rig.closed().await;
 }
 
+#[test]
+fn each_connect_error_has_its_meaning() {
+    let cases = [
+        (NetError::NoRoute, LogDialError::Offline),
+        (NetError::Timeout, LogDialError::Offline),
+        (NetError::Refused, LogDialError::Unsupported),
+        (
+            NetError::Closed,
+            LogDialError::Failed(NetError::Closed.to_string()),
+        ),
+    ];
+    for (from, to) in cases {
+        assert_eq!(connect_error(from), to);
+    }
+}
+
+#[test]
+fn a_failure_text_has_no_control_characters() {
+    let text = LogDialError::Failed("a[2Jb".to_string());
+    assert_eq!(failed("a\x1b[2Jb"), text);
+}
+
+#[tokio::test]
+async fn a_connect_that_hangs_is_offline_after_the_deadline() {
+    let rig = rig(Some(script(&[1, 0], b"", true)));
+    // Every packet takes longer than the test waits, so the connection never completes.
+    rig._keep.0.set_delay(LONG);
+    let read = read_member_log(&rig.reader, &rig.members, pid(2), SOON);
+    let got = within("the deadline", read).await.err();
+    assert_eq!(got, Some(LogDialError::Offline));
+    assert_eq!(rig.calls.load(Ordering::SeqCst), 0, "connections");
+}
+
 #[tokio::test]
 async fn the_stream_stops_at_the_limit() {
     let mut rig = rig(Some(script(&[1, 0], &[b'x'; 25], true)));

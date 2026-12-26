@@ -150,3 +150,13 @@ fn put_config_without_rev_is_error() {
     let e = put_with_retry(&mut call, "/api", &json!({})).expect_err("no revision");
     assert_eq!(e.to_string(), "the reply has no settings revision");
 }
+
+/// The node gives a member this long to answer and to send the next part.
+#[test]
+fn a_stream_waits_longer_than_the_node() {
+    use super::super::target::STREAM_TIMEOUT;
+    use crate::member_log::dial::{IDLE_LIMIT, REPLY_DEADLINE};
+
+    assert!(STREAM_TIMEOUT > REPLY_DEADLINE);
+    assert!(STREAM_TIMEOUT > IDLE_LIMIT);
+}
