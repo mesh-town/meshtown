@@ -4,6 +4,7 @@
 //! - `words` - the EFF word list, the random part of the key and its check.
 //! - `handshake` - the handshake on the network secret.
 //! - `membership` - network members and gossip events.
+//! - `hello` - the text of the periodic `hello` and its author.
 //! - `access` - the membership list: signed admit and exclude records and the vote tally.
 //! - `sync` - own synchronization: topic membership by flooding and the replica of records.
 //! - `peer_names` - last known names of other members on disk.
@@ -20,6 +21,8 @@ pub mod handshake;
 mod handshake_name;
 #[cfg(feature = "net-hyper")]
 mod handshake_refusal;
+#[cfg(feature = "net-hyper")]
+pub mod hello;
 mod host_label;
 pub use host_label::host_label;
 #[cfg(feature = "net-hyper")]

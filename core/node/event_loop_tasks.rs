@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 
+use crate::members::hello::hello_text;
 use crate::members::membership::Members;
 use crate::node::output::{say, short_peer_id};
 use crate::node::telemetry;
@@ -87,7 +88,7 @@ pub(super) async fn broadcast_hello(
         return hello_count;
     }
     let hello_count = hello_count + 1;
-    let text = format!("hello from {} #{hello_count}", short_peer_id(&id));
+    let text = hello_text(id, hello_count);
     if let Err(e) = swarm.broadcast(Bytes::from(text)).await {
         say("gossip", format!("send error: {e}"));
     }
