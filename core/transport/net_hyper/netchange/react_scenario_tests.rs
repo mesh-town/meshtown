@@ -49,7 +49,7 @@ fn lan() -> Reading {
 fn start() -> (mpsc::UnboundedSender<Reading>, Recorder) {
     let (seen, route, woke) = lan();
     let (tx, rx) = mpsc::unbounded_channel();
-    let tracker = Tracker::new(&seen, route, woke);
+    let tracker = Tracker::new(&seen, route, woke, false);
     let rec = Recorder::default();
     let (_stop, stop_rx) = watch::channel(false);
     let events = Box::new(Readings { rx, tracker });

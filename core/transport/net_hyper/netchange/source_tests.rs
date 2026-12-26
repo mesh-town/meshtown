@@ -198,7 +198,7 @@ pub(super) type Reading = (Vec<Seen>, Option<&'static str>, Option<Instant>);
 pub(super) fn events_of(row: Vec<Reading>) -> Vec<NetEvent> {
     let mut it = row.into_iter();
     let (seen, route, woke) = it.next().unwrap();
-    let mut tracker = Tracker::new(&seen, route, woke);
+    let mut tracker = Tracker::new(&seen, route, woke, false);
     it.filter_map(|(s, r, w)| tracker.step(&s, r, w)).collect()
 }
 
