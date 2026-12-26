@@ -225,15 +225,31 @@ mod handle {
     }
 
     #[test]
-    fn nap_waits_at_least_its_duration() {
+    fn tick_without_stop_lasts_its_whole_length() {
+        let stopper = Stopper(Arc::default());
         let t = Instant::now();
-        nap(Duration::from_millis(50));
+        assert!(stopper.sleep_tick_unless_stopped());
         let took = t.elapsed();
-        assert!(
-            took >= Duration::from_millis(50),
-            "nap ended early: {took:?}"
-        );
-        assert!(took < Duration::from_secs(1), "nap took too long: {took:?}");
+        assert!(took >= TICK, "the tick ended early: {took:?}");
+        assert!(took < TICK * 3, "the tick took too long: {took:?}");
+    }
+
+    #[test]
+    fn stop_before_the_tick_is_not_lost() {
+        let signal: Arc<StopSignal> = Arc::default();
+        signal.raise();
+        let t = Instant::now();
+        assert!(!Stopper(signal).sleep_tick_unless_stopped());
+        assert!(t.elapsed() < TICK, "a stopped guard waited for a tick");
+    }
+
+    #[test]
+    fn dropping_one_copy_keeps_thread() {
+        let h = start_thread(|s| while s.sleep_tick_unless_stopped() {}).unwrap();
+        drop(h.clone());
+        assert!(!wait_finished(&h, Duration::from_millis(300)));
+        h.stop();
+        assert!(wait_finished(&h, DEADLINE));
     }
 
     #[test]
