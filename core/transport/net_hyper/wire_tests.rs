@@ -197,3 +197,22 @@ fn constants_match_the_plan() {
         (1, 2, 3)
     );
 }
+
+#[tokio::test]
+async fn idle_frame_round_trip() {
+    for (on, bytes) in [(true, [0x13u8, 1]), (false, [0x13, 0])] {
+        let mut out = Vec::new();
+        write_ctrl(&mut out, &Ctrl::Idle { on }).await.unwrap();
+        assert_eq!(out, bytes);
+        let read = read_ctrl(&mut &out[..]).await.unwrap();
+        assert_eq!(read, Ctrl::Idle { on });
+    }
+}
+
+#[tokio::test]
+async fn idle_frame_with_bad_byte_is_invalid_data() {
+    let bad_byte = read_ctrl(&mut &[0x13u8, 2][..]).await.unwrap_err();
+    assert_eq!(bad_byte.kind(), io::ErrorKind::InvalidData);
+    let cut = read_ctrl(&mut &[0x13u8][..]).await.unwrap_err();
+    assert_eq!(cut.kind(), io::ErrorKind::UnexpectedEof);
+}

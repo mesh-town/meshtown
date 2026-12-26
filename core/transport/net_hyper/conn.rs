@@ -7,7 +7,7 @@
 //! - `close_log` — one close log line per session, from the side that closed first
 //! - `ctrl` — control stream loops: read frames with a silence check, write with pings
 //! - `establish` — session setup: table entry, header and `Ack` exchange, control loops
-//! - `idle` — idle state of one session, from the idle switch
+//! - `idle` — idle state of one session: mode and silence limit
 //! - `hs` — header and reply exchange on the control and data streams
 
 mod close_log;
@@ -230,6 +230,12 @@ impl PeerConn for HyperConn {
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+
+    fn set_idle_aware(&self, aware: bool) {
+        // The table first: the confirmed session must read the new mark.
+        self.core.table.set_idle_aware(self.core.peer, aware);
+        self.core.idle.confirm();
     }
 
     fn idle_watch(&self) -> IdleWatch {

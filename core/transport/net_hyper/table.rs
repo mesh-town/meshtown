@@ -1,14 +1,16 @@
 //! Session table: which session an incoming data stream belongs to.
 //! The key includes the other side and whose number names the session, so another peer with the same
 //! number does not end up in somebody else's session.
+//! It also keeps the nodes that know the idle mode: all sessions of a node read one mark.
 
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
 use crate::transport::net_hyper::wire::{REFUSE_NO_SESSION, REFUSE_SESSION_CLOSED};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::TrySendError;
+use tokio::sync::watch;
 
 /// Address of a session in the table: the other side, the number, and whether we named the session.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -22,6 +24,8 @@ pub struct SessionKey {
 #[derive(Default)]
 pub struct Sessions {
     stream_queues: Mutex<HashMap<SessionKey, mpsc::Sender<StreamPair>>>,
+    /// Only a handshake adds a node here.
+    idle_aware: watch::Sender<HashSet<PeerId>>,
 }
 
 impl Sessions {
@@ -35,6 +39,18 @@ impl Sessions {
 
     pub fn insert(&self, key: SessionKey, tx: mpsc::Sender<StreamPair>) {
         self.lock_stream_queues().insert(key, tx);
+    }
+
+    /// Sets the mark of a node; the readers wake only if it changed.
+    pub fn set_idle_aware(&self, peer: PeerId, aware: bool) {
+        self.idle_aware.send_if_modified(|peers| match aware {
+            true => peers.insert(peer),
+            false => peers.remove(&peer),
+        });
+    }
+
+    pub fn idle_aware(&self) -> watch::Receiver<HashSet<PeerId>> {
+        self.idle_aware.subscribe()
     }
 
     /// Takes a slot in the session queue before `Ack` is written: the stream is handed over only once the reply has gone out.

@@ -34,7 +34,15 @@ async fn pair(session: u64) -> (Arc<HyperConn>, Arc<HyperConn>) {
     let (ca, mut cb) = duplex(8192);
     let accept = async {
         read_header(&mut cb).await.unwrap();
-        establish_accepted_session(peer(1), session, Box::new(cb), Arc::new(NoDial), table_b).await
+        establish_accepted_session(
+            peer(1),
+            session,
+            b"svc",
+            Box::new(cb),
+            Arc::new(NoDial),
+            table_b,
+        )
+        .await
     };
     let dial = establish_dialed_session(
         peer(2),

@@ -1,26 +1,100 @@
-//! Idle state of one session: reads the idle switch and tells the write loops of the session their mode.
-//! The control loop calls `recompute` when the switch changes.
+//! Idle state of one session: from the idle switch, from the table of nodes that know the idle mode and from
+//! the `Idle` frames of the other side. It tells the control loops of the session their mode and silence limit.
+//! A session of the `AUTH` service does not use the table mark before its own handshake: the mark can be from
+//! an old version of the node, and that version closes a session on an `Idle` frame.
 
-use crate::transport::net::idle::{link_mode, IdleSwitch, IdleWatch, LinkMode};
+use super::DEAD_AFTER;
+use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::{
+    changed, link_mode, IdleSwitch, IdleWatch, LinkIdle, LinkMode, IDLE_DEAD_AFTER,
+};
+use crate::transport::net::service::AUTH;
+use crate::transport::net_hyper::table::Sessions;
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tokio::sync::watch;
 
+/// What can change the information the other side must get.
+pub(super) struct IdleChanges {
+    switch: watch::Receiver<bool>,
+    aware: watch::Receiver<HashSet<PeerId>>,
+    confirmed: watch::Receiver<bool>,
+}
+
+impl IdleChanges {
+    /// Waits for a change of any source. Cancel safe: all the state is in the receivers.
+    pub(super) async fn next(&mut self) {
+        tokio::select! {
+            _ = changed(&mut self.switch) => {}
+            _ = changed(&mut self.aware) => {}
+            _ = changed(&mut self.confirmed) => {}
+        }
+    }
+}
+
 pub(super) struct SessionIdle {
+    peer: PeerId,
     switch: watch::Receiver<bool>,
     beat: watch::Receiver<u64>,
+    aware: watch::Receiver<HashSet<PeerId>>,
+    /// The session can use the table mark of its peer.
+    confirmed: watch::Sender<bool>,
+    peer_idle: AtomicBool,
     mode: watch::Sender<LinkMode>,
 }
 
 impl SessionIdle {
-    pub(super) fn new(source: &IdleSwitch) -> SessionIdle {
-        let switch = source.watch();
-        let beat = source.beat();
-        let mode = watch::Sender::new(link_mode(*switch.borrow()));
-        SessionIdle { switch, beat, mode }
+    pub(super) fn new(
+        source: &IdleSwitch,
+        table: &Sessions,
+        peer: PeerId,
+        service_name: &[u8],
+    ) -> SessionIdle {
+        let idle = SessionIdle {
+            peer,
+            switch: source.watch(),
+            beat: source.beat(),
+            aware: table.idle_aware(),
+            confirmed: watch::Sender::new(service_name != AUTH.as_bytes()),
+            peer_idle: AtomicBool::new(false),
+            mode: watch::Sender::new(LinkMode::Normal),
+        };
+        idle.recompute();
+        idle
     }
 
-    /// The switch as it was at the start of the session: a later change is still new to the reader.
-    pub(super) fn switch(&self) -> watch::Receiver<bool> {
-        self.switch.clone()
+    /// The switch and the table are as they were at the start of the session: a later change is still new
+    /// to the reader.
+    pub(super) fn changes(&self) -> IdleChanges {
+        IdleChanges {
+            switch: self.switch.clone(),
+            aware: self.aware.clone(),
+            confirmed: self.confirmed.subscribe(),
+        }
+    }
+
+    /// The handshake on this session gave the mark of the peer. Call it after the table has the mark.
+    pub(super) fn confirm(&self) {
+        self.confirmed
+            .send_if_modified(|confirmed| !std::mem::replace(confirmed, true));
+    }
+
+    pub(super) fn confirmed(&self) -> bool {
+        *self.confirmed.borrow()
+    }
+
+    pub(super) fn peer_aware(&self) -> bool {
+        self.confirmed() && self.aware.borrow().contains(&self.peer)
+    }
+
+    pub(super) fn idle_here(&self) -> bool {
+        *self.switch.borrow()
+    }
+
+    pub(super) fn set_peer_idle(&self, on: bool) {
+        self.peer_idle.store(on, Ordering::SeqCst);
+        self.recompute();
     }
 
     pub(super) fn watch(&self) -> IdleWatch {
@@ -30,9 +104,26 @@ impl SessionIdle {
         }
     }
 
+    /// Both control loops call this. The inputs are read under the lock of `mode`, so an old result
+    /// cannot replace a newer one.
     pub(super) fn recompute(&self) {
-        let now = link_mode(*self.switch.borrow());
-        self.mode
-            .send_if_modified(|mode| std::mem::replace(mode, now) != now);
+        self.mode.send_if_modified(|mode| {
+            let now = link_mode(LinkIdle {
+                idle_here: self.idle_here(),
+                peer_aware: self.peer_aware(),
+                peer_idle: self.peer_idle.load(Ordering::SeqCst),
+            });
+            std::mem::replace(mode, now) != now
+        });
+    }
+
+    /// How long the control stream may stay silent now.
+    pub(super) fn dead_after(&self) -> Duration {
+        match *self.mode.borrow() {
+            LinkMode::Normal => DEAD_AFTER,
+            LinkMode::IdleHere { peer_aware: false } => DEAD_AFTER,
+            LinkMode::IdleHere { peer_aware: true } => IDLE_DEAD_AFTER,
+            LinkMode::IdleThere => IDLE_DEAD_AFTER,
+        }
     }
 }

@@ -138,3 +138,30 @@ fn reserve_for_unknown_or_dropped_session_gives_a_code() {
         Some(REFUSE_NO_SESSION)
     );
 }
+
+#[test]
+fn idle_aware_wakes_only_on_change() {
+    let table = Sessions::new();
+    let mut aware = table.idle_aware();
+    let mut woke = |table_set: bool| {
+        table.set_idle_aware(peer(1), table_set);
+        let woke = aware.has_changed().unwrap();
+        aware.mark_unchanged();
+        woke
+    };
+    assert!(!woke(false));
+    assert!(woke(true));
+    assert!(!woke(true));
+    assert!(woke(false));
+}
+
+#[test]
+fn idle_aware_is_per_peer() {
+    let table = Sessions::new();
+    table.set_idle_aware(peer(1), true);
+    table.set_idle_aware(peer(2), true);
+    table.set_idle_aware(peer(1), false);
+    let aware = table.idle_aware();
+    assert!(!aware.borrow().contains(&peer(1)));
+    assert!(aware.borrow().contains(&peer(2)));
+}

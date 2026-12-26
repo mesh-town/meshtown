@@ -99,7 +99,7 @@ fn pings(frames: &[Frame]) -> usize {
 }
 
 fn idle_conn() -> (watch::Sender<LinkMode>, watch::Sender<u64>, Arc<Switched>) {
-    let mode = watch::Sender::new(LinkMode::IdleHere);
+    let mode = watch::Sender::new(LinkMode::IdleHere { peer_aware: false });
     let beat = watch::Sender::new(0);
     let conn = Arc::new(Switched(IdleWatch {
         mode: mode.subscribe(),
@@ -158,7 +158,7 @@ async fn a_waiting_link_follows_the_mode() {
     let start = Instant::now();
     assert_eq!(pings(&frames_until(&mut link, start + secs(3)).await), 0);
     beat.send_replace(1);
-    mode.send_replace(LinkMode::IdleHere);
+    mode.send_replace(LinkMode::IdleHere { peer_aware: false });
     assert_eq!(pings(&frames_until(&mut link, start + secs(4)).await), 1);
     assert_eq!(pings(&frames_until(&mut link, start + secs(22)).await), 0);
     beat.send_replace(2);
@@ -166,4 +166,19 @@ async fn a_waiting_link_follows_the_mode() {
     mode.send_replace(LinkMode::Normal);
     assert_eq!(pings(&frames_until(&mut link, start + secs(32)).await), 0);
     assert_eq!(pings(&frames_until(&mut link, start + secs(34)).await), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn link_to_idle_peer_keeps_its_timer() {
+    let mode = watch::Sender::new(LinkMode::IdleThere);
+    let beat = watch::Sender::new(0);
+    let conn = Arc::new(Switched(IdleWatch {
+        mode: mode.subscribe(),
+        beat: beat.subscribe(),
+    }));
+    let mut link = start(conn);
+    let start = Instant::now();
+    assert_eq!(pings(&frames_until(&mut link, start + secs(9)).await), 0);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(11)).await), 1);
+    assert_eq!(pings(&frames_until(&mut link, start + secs(31)).await), 2);
 }

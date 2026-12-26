@@ -89,6 +89,9 @@ mod malformed_initiator;
 #[path = "handshake_access_tests.rs"]
 mod access_list;
 
+#[path = "handshake_peer_aware_tests.rs"]
+mod aware;
+
 mod as_service {
     use super::*;
 

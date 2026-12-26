@@ -22,9 +22,11 @@ pub(super) fn register(
     numbered_by_us: bool,
     dialer: Arc<dyn StreamDialer>,
     table: Arc<Sessions>,
+    service_name: &[u8],
 ) -> (Arc<HyperConn>, mpsc::UnboundedReceiver<Ctrl>) {
     let (out, out_rx) = mpsc::unbounded_channel();
     let (tx, rx) = mpsc::channel(STREAM_QUEUE);
+    let idle = SessionIdle::new(idle::process(), &table, peer, service_name);
     let core = Arc::new(HyperSessionState {
         peer,
         session,
@@ -35,7 +37,7 @@ pub(super) fn register(
         meter: Arc::new(LinkMeter::new()),
         close: OnceLock::new(),
         closed_tx: watch::channel(false).0,
-        idle: SessionIdle::new(idle::process()),
+        idle,
     });
     core.table.insert(core.key(), tx);
     (
@@ -76,7 +78,7 @@ pub async fn establish_dialed_session(
     dialer: Arc<dyn StreamDialer>,
     table: Arc<Sessions>,
 ) -> NetResult<Arc<HyperConn>> {
-    let (conn, out) = register(peer, session, true, dialer, table);
+    let (conn, out) = register(peer, session, true, dialer, table, service_name);
     let open = Header::Open {
         session,
         service_name: service_name.to_vec(),
@@ -92,11 +94,12 @@ pub async fn establish_dialed_session(
 pub async fn establish_accepted_session(
     peer: PeerId,
     session: u64,
+    service_name: &[u8],
     mut ctrl: Box<dyn Duplex>,
     dialer: Arc<dyn StreamDialer>,
     table: Arc<Sessions>,
 ) -> NetResult<Arc<HyperConn>> {
-    let (conn, out) = register(peer, session, false, dialer, table);
+    let (conn, out) = register(peer, session, false, dialer, table, service_name);
     let res = write_ack(&mut ctrl).await;
     start_loops_or_forget_session(conn, ctrl, out, res)
 }
