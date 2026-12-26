@@ -198,17 +198,22 @@ async fn report_takes_the_log_from_the_file() {
 
 #[tokio::test]
 async fn report_from_the_file_masks_the_live_token() {
-    let f = setup_in("live", Some(&format!("key is {TOKEN}\n")));
+    // A letter before the key hides its shape: only the live key can mask it.
+    let f = setup_in("live", Some(&format!("key is x{TOKEN}\n")));
+    f.node.snapshot.lock().unwrap().node.start_error = Some(format!("bad x{TOKEN}"));
     let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
-    assert!(body.contains("key is <redacted>"), "{body}");
+    assert!(body.contains("key is x<redacted>"), "{body}");
+    assert!(body.contains("bad x<redacted>"), "{body}");
     assert!(!body.contains(TOKEN), "{body}");
 }
 
 #[tokio::test]
 async fn report_without_the_file_takes_the_ring() {
     let f = setup_in("ring", None);
+    f.node.say("web", &format!("key is x{TOKEN}"));
     let (_, _, _, body) = get(&f.router, "/api/support-report", true).await;
     assert!(body.contains(FROM_MEMORY), "{body}");
+    assert!(body.contains("key is x<redacted>"), "{body}");
 }
 
 #[tokio::test]

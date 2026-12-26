@@ -2,6 +2,9 @@
 
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+use http_body_util::BodyExt;
 
 use super::*;
 
@@ -52,7 +55,9 @@ fn text_of(files: &[PathBuf], limit: u64) -> String {
 
 /// 1 MB of numbered lines.
 fn long_text() -> String {
-    (0..16_384).map(|i| format!("line {i:05} {}\n", "x".repeat(52))).collect()
+    (0..16_384)
+        .map(|i| format!("line {i:05} {}\n", "x".repeat(52)))
+        .collect()
 }
 
 #[test]
@@ -174,7 +179,10 @@ fn unreadable_file_does_not_stop_the_next_one() {
     let gone = dir.0.join("node.old.log");
     let current = dir.file("node.log", b"new\n");
     let out = text_of(&[gone, current], ALL);
-    assert!(out.contains("(could not read the rest of this file: "), "{out}");
+    assert!(
+        out.contains("(could not read the rest of this file: "),
+        "{out}"
+    );
     assert!(out.ends_with("-- node.log --\nnew\n"), "{out}");
 }
 
@@ -185,7 +193,10 @@ fn growth_after_opening_is_not_sent() {
     let mut out = String::new();
     write_logs(std::slice::from_ref(&file), LIVE, ALL, &mut |part| {
         if out.is_empty() {
-            let mut grow = std::fs::OpenOptions::new().append(true).open(&file).unwrap();
+            let mut grow = std::fs::OpenOptions::new()
+                .append(true)
+                .open(&file)
+                .unwrap();
             grow.write_all(b"written later\n").unwrap();
         }
         out.push_str(&part);
@@ -241,4 +252,29 @@ fn parts_are_small() {
 #[test]
 fn limit_is_16_mb() {
     assert_eq!(LIMIT, 16 * 1024 * 1024);
+}
+
+#[tokio::test]
+async fn log_body_sends_the_last_16_mb_in_full() {
+    let dir = Dir::new();
+    let path = dir.0.join("node.log");
+    let mut file = File::create(&path).unwrap();
+    file.set_len(LIMIT).unwrap();
+    file.seek(SeekFrom::End(0)).unwrap();
+    write!(file, "\n{}live {LIVE}\n", long_text()).unwrap();
+    drop(file);
+    let body = log_body("head\n".into(), vec![path], LIVE.into());
+    // A slow client: the reader must wait for it and lose no part.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let bytes = body.collect().await.unwrap().to_bytes();
+    let want = format!(
+        "head\n-- node.log --\n(the first 16777217 bytes of this file are not in the report)\n{}live <redacted>\n",
+        long_text()
+    );
+    assert!(
+        bytes == want.as_bytes(),
+        "{} bytes, want {}",
+        bytes.len(),
+        want.len()
+    );
 }

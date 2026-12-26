@@ -100,9 +100,8 @@ fn write_file(path: &Path, token: &str, limit: u64, parts: &mut Parts<'_>) -> bo
     if !parts.push(&format!("-- {name} --\n")) {
         return false;
     }
-    copy_lines(path, token, limit, parts).unwrap_or_else(|e| {
-        parts.push(&format!("(could not read the rest of this file: {e})\n"))
-    })
+    copy_lines(path, token, limit, parts)
+        .unwrap_or_else(|e| parts.push(&format!("(could not read the rest of this file: {e})\n")))
 }
 
 fn copy_lines(path: &Path, token: &str, limit: u64, parts: &mut Parts<'_>) -> io::Result<bool> {
