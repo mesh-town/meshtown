@@ -11,10 +11,10 @@
 use portable_atomic::AtomicU64;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::TryRecvError;
-use std::sync::{mpsc, Arc};
+use std::sync::Arc;
 use std::time::Duration;
 
+use parking_lot::{Condvar, Mutex};
 use tokio::runtime::Handle;
 
 use crate::node::alloc::heap_prof_state;
@@ -23,10 +23,6 @@ use crate::node::output::say;
 
 /// Measurement period.
 const TICK: Duration = Duration::from_secs(1);
-/// Sleep step inside one tick. Some x86-32 emulators (iSH) lack the calls behind std sleep and
-/// the std wait with a timeout: the sleep kills the process, the wait spins. `nap` uses a plain
-/// futex wait with a timeout, which these emulators have.
-const SLICE: Duration = Duration::from_millis(100);
 /// How often to repeat the summary while memory is above threshold 1.
 const REPEAT: Duration = Duration::from_secs(10);
 /// How long to wait for the summary before exiting.
@@ -121,10 +117,36 @@ pub(crate) fn stalled_text(rss_kib: u64, prev_rss_kib: u64, hanging_secs: u64) -
     format!("memory {rss_kib} KiB ({growth:+} KiB/s), the previous summary didn't finish in {hanging_secs} s")
 }
 
+/// The stop flag of the guard thread and the condition variable its tick waits on.
+///
+/// The wait is a `parking_lot` one: some x86-32 emulators (iSH) lack the calls behind std sleep and the std wait with
+/// a timeout (the sleep kills the process, the wait spins), but have the plain futex wait that `parking_lot` uses.
+#[derive(Default)]
+struct StopSignal {
+    stopped: Mutex<bool>,
+    changed: Condvar,
+}
+
+impl StopSignal {
+    fn raise(&self) {
+        *self.stopped.lock() = true;
+        self.changed.notify_all();
+    }
+}
+
+/// Shared by all copies of the handle: raises the signal when the last copy is dropped.
+struct StopOnDrop(Arc<StopSignal>);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.raise();
+    }
+}
+
 /// Handle of the `mem-guard` thread: on `stop` the thread exits at once, without waiting for the tick to end.
 #[derive(Clone)]
 pub(crate) struct GuardHandle {
-    stop: mpsc::Sender<()>,
+    stop: Arc<StopOnDrop>,
     /// Liveness token of the thread: while the thread is alive, `strong_count > 0`.
     #[cfg(test)]
     alive: std::sync::Weak<()>,
@@ -133,7 +155,7 @@ pub(crate) struct GuardHandle {
 impl GuardHandle {
     /// Asks the thread to exit; repeating it and calling from a copy are harmless.
     pub(crate) fn stop(&self) {
-        let _ = self.stop.send(());
+        self.stop.0.raise();
     }
 
     /// The thread has already exited (tests only).
@@ -144,45 +166,37 @@ impl GuardHandle {
 }
 
 /// Receiving side of the stop: replaces `sleep(TICK)` in the thread loop.
-struct Stopper(mpsc::Receiver<()>);
+struct Stopper(Arc<StopSignal>);
 
 impl Stopper {
-    /// Waits for a tick; `true` — keep measuring, `false` — a command came or all handles are dropped
-    /// (the node was taken apart without `shutdown`, nobody left to guard).
+    /// Waits for a tick with one wake-up; `true` — keep measuring, `false` — a command came or all handles are
+    /// dropped (the node was taken apart without `shutdown`, nobody left to guard).
     fn sleep_tick_unless_stopped(&self) -> bool {
-        (0..TICK.as_millis() / SLICE.as_millis()).all(|_| self.sleep_slice_unless_stopped())
-    }
-
-    /// Sleeps one `SLICE`; `true` — no command came and a handle is still alive.
-    fn sleep_slice_unless_stopped(&self) -> bool {
-        nap(SLICE);
-        matches!(self.0.try_recv(), Err(TryRecvError::Empty))
+        let mut stopped = self.0.stopped.lock();
+        self.0
+            .changed
+            .wait_while_for(&mut stopped, |stopped| !*stopped, TICK);
+        !*stopped
     }
 }
 
-/// Sleeps for `d` on a `parking_lot` condition variable that nobody signals.
-fn nap(d: Duration) {
-    let lock = parking_lot::Mutex::new(());
-    let mut held = lock.lock();
-    parking_lot::Condvar::new().wait_for(&mut held, d);
-}
-
-/// Starts the `mem-guard` thread with a stop channel; `None` — the thread didn't start.
+/// Starts the `mem-guard` thread with a stop signal; `None` — the thread didn't start.
 fn start_thread(run: impl FnOnce(Stopper) + Send + 'static) -> Option<GuardHandle> {
-    let (tx, rx) = mpsc::channel();
+    let signal = Arc::new(StopSignal::default());
+    let stopper = Stopper(signal.clone());
     let token = Arc::new(());
     #[cfg(test)]
     let alive = Arc::downgrade(&token);
     let body = move || {
         let _alive = token;
-        run(Stopper(rx));
+        run(stopper);
     };
     match std::thread::Builder::new()
         .name("mem-guard".into())
         .spawn(body)
     {
         Ok(_) => Some(GuardHandle {
-            stop: tx,
+            stop: Arc::new(StopOnDrop(signal)),
             #[cfg(test)]
             alive,
         }),
