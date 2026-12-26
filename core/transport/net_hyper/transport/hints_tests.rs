@@ -3,6 +3,7 @@
 use super::*;
 use crate::transport::net::addr::{AddrHint, PeerAddr, RelayRef};
 use crate::transport::net::id::{NodeSecret, PeerId};
+use crate::transport::peers_cache::{entry_for, PeersCache};
 use std::net::{SocketAddr, SocketAddrV4};
 
 mod note {
@@ -67,6 +68,19 @@ mod note {
         book.note(&hinted(peer(1), sock(1)));
         // then
         assert_eq!(book.targets(peer(1)), vec![sock(1), sock(2)]);
+    }
+
+    #[test]
+    fn outside_addresses_do_not_push_out_the_home_one() {
+        // given
+        let book = HintBook::default();
+        let home = SocketAddrV4::new([192, 168, 1, 2].into(), 4000);
+        // when
+        for at in [home, sock(1), sock(2)] {
+            book.note(&hinted(peer(1), at));
+        }
+        // then
+        assert_eq!(book.targets(peer(1)), vec![sock(2), home]);
     }
 
     #[test]
@@ -135,6 +149,28 @@ mod targets {
         book.prove(peer(1), sock(1));
         // then
         assert_eq!(book.targets(peer(1)), vec![sock(1), sock(2)]);
+    }
+}
+
+mod from_cache {
+    use super::*;
+
+    /// The targets after a node start: the cache saw `older`, then `newer`.
+    fn dialed(older: SocketAddrV4, newer: SocketAddrV4) -> Vec<SocketAddrV4> {
+        let mut cache = PeersCache::load(None, "net", 1000);
+        for at in [older, newer] {
+            let hint = AddrHint::Ip(SocketAddr::V4(at));
+            cache.remember(entry_for(None, peer(1), Some(&hint), 1000), 1000);
+        }
+        let book = HintBook::default();
+        cache.addrs().iter().for_each(|addr| book.note(addr));
+        book.targets(peer(1))
+    }
+
+    #[test]
+    fn fresh_address_is_dialed_first() {
+        assert_eq!(dialed(sock(1), sock(2)), vec![sock(2), sock(1)]);
+        assert_eq!(dialed(sock(2), sock(1)), vec![sock(1), sock(2)]);
     }
 }
 

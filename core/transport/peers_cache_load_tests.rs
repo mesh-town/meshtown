@@ -174,3 +174,19 @@ fn addrs_skips_entry_with_bad_relay_url() {
     assert_eq!(*addrs[0].id.as_bytes(), id_bytes(2));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn one_address_file_still_loads() {
+    let dir = scratch("load-one-address");
+    let base = dir.join(PEERS_CACHE_FILE_NAME);
+    let id = id_bytes(1);
+    let text = format!(
+        r#"{{"version":1,"network_id":"net","peers":[{{"id":{id:?},"relay":null,"addrs":["127.0.0.1:4000"],"seen_unix":1000}}]}}"#
+    );
+    std::fs::write(network_cache_path(&base, "net"), text).expect("write the file");
+    let cache = PeersCache::load(Some(&base), "net", 1000);
+    let want: SocketAddr = "127.0.0.1:4000".parse().expect("address");
+    assert_eq!(entry_in(&cache, 1).addrs, vec![want]);
+    assert_eq!(ip_hints(&cache.addrs()[0]), vec![want]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

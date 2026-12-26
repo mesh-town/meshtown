@@ -179,3 +179,100 @@ fn touch_missing_peer_is_noop() {
     assert!(!changed);
     assert!(cache.is_empty());
 }
+
+// ---------- two recent addresses ----------
+
+const HOME: &str = "192.168.1.2:1";
+const HOME_2: &str = "192.168.7.2:1";
+const OUTSIDE: &str = "203.0.113.5:1";
+const OUTSIDE_2: &str = "203.0.113.6:1";
+
+fn sock(text: &str) -> SocketAddr {
+    text.parse().expect("address")
+}
+
+/// `remember` of member 1 as the node does it after a working connection.
+fn noted(cache: &mut PeersCache, text: &str, now: u64) -> bool {
+    let hint = AddrHint::Ip(sock(text));
+    cache.remember(entry_for(None, endpoint_id(1), Some(&hint), now), now)
+}
+
+fn stored(texts: &[&str]) -> PeersCache {
+    let mut cache = PeersCache::load(None, "net", 1000);
+    for text in texts {
+        noted(&mut cache, text, 1000);
+    }
+    cache
+}
+
+fn addrs_of(cache: &PeersCache) -> Vec<SocketAddr> {
+    entry_in(cache, 1).addrs.clone()
+}
+
+#[test]
+fn second_address_is_kept_behind_the_new_one() {
+    let cache = stored(&[HOME, OUTSIDE]);
+    assert_eq!(addrs_of(&cache), vec![sock(OUTSIDE), sock(HOME)]);
+}
+
+#[test]
+fn home_and_outside_addresses_survive_each_other() {
+    let cache = stored(&[HOME, OUTSIDE, OUTSIDE_2]);
+    assert_eq!(addrs_of(&cache), vec![sock(OUTSIDE_2), sock(HOME)]);
+}
+
+#[test]
+fn known_address_moves_to_the_front() {
+    let cache = stored(&[HOME, OUTSIDE, HOME]);
+    assert_eq!(addrs_of(&cache), vec![sock(HOME), sock(OUTSIDE)]);
+}
+
+#[test]
+fn third_address_drops_the_oldest_of_its_kind() {
+    let cache = stored(&[HOME, OUTSIDE, HOME_2]);
+    assert_eq!(addrs_of(&cache), vec![sock(HOME_2), sock(OUTSIDE)]);
+}
+
+#[test]
+fn same_two_addresses_do_not_rewrite_the_file() {
+    let mut cache = stored(&[HOME, OUTSIDE]);
+    assert!(!noted(&mut cache, OUTSIDE, 1100));
+    assert_eq!(entry_in(&cache, 1).seen_unix, 1000);
+    assert_eq!(addrs_of(&cache), vec![sock(OUTSIDE), sock(HOME)]);
+}
+
+#[test]
+fn entry_with_several_addresses_replaces_the_list() {
+    let mut cache = stored(&[HOME]);
+    let mut invite = sample_entry(1, 1000);
+    invite.addrs = vec![sock(OUTSIDE), sock(OUTSIDE_2)];
+    assert!(cache.remember(invite, 1100));
+    assert_eq!(addrs_of(&cache), vec![sock(OUTSIDE), sock(OUTSIDE_2)]);
+}
+
+#[test]
+fn relay_only_entry_replaces_the_addresses() {
+    let mut cache = stored(&[HOME]);
+    let mut relayed = sample_entry(1, 1000);
+    relayed.addrs.clear();
+    relayed.relay = Some("https://relay.example/".to_string());
+    assert!(cache.remember(relayed, 1100));
+    assert!(addrs_of(&cache).is_empty());
+    assert_eq!(
+        entry_in(&cache, 1).relay.as_deref(),
+        Some("https://relay.example/")
+    );
+}
+
+#[test]
+fn two_addresses_survive_save_and_load() {
+    let dir = scratch("two-addresses");
+    let base = dir.join(PEERS_CACHE_FILE_NAME);
+    let mut cache = PeersCache::load(Some(&base), "net", 1000);
+    noted(&mut cache, HOME, 1000);
+    noted(&mut cache, OUTSIDE, 1000);
+    cache.save().expect("save");
+    let loaded = PeersCache::load(Some(&base), "net", 1000);
+    assert_eq!(addrs_of(&loaded), vec![sock(OUTSIDE), sock(HOME)]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

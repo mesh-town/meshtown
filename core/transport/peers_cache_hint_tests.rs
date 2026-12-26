@@ -95,3 +95,20 @@ fn addrs_skips_bad_relay_record() {
     assert_eq!(ids, vec![peer(2)]);
     assert!(cache.seen().contains_key(&peer(1)));
 }
+
+#[test]
+fn invite_entry_keeps_the_numeric_order() {
+    let invite = RosterEntry {
+        id: *peer(1).as_bytes(),
+        relay: None,
+        addrs: vec![sock("10.0.0.3:1"), sock("10.0.0.1:1"), sock("10.0.0.2:1")],
+        seen_unix: 1000,
+    };
+    let mut cache = PeersCache::load(None, "net", 1000);
+    assert!(cache.remember(invite, 1000));
+    let want: Vec<AddrHint> = ["10.0.0.1:1", "10.0.0.2:1", "10.0.0.3:1"]
+        .iter()
+        .map(|t| AddrHint::Ip(sock(t)))
+        .collect();
+    assert_eq!(cache.addrs()[0].hints, want);
+}

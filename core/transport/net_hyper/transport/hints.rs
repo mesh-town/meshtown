@@ -3,12 +3,11 @@
 use crate::transport::net::addr::{AddrHint, PeerAddr};
 use crate::transport::net::id::PeerId;
 use crate::transport::net_hyper::book_cap::make_room;
+use crate::transport::recent_addrs::recent_pair;
 use std::collections::HashMap;
 use std::net::SocketAddrV4;
 use std::sync::{Mutex, MutexGuard};
 
-/// How many hints are kept per peer, the newest first.
-pub(super) const MAX_HINTS_PER_PEER: usize = 2;
 /// How many addresses one dial tries directly.
 pub(super) const MAX_DIRECT_TRIES: usize = 2;
 
@@ -36,7 +35,7 @@ impl Book {
     }
 }
 
-/// Hints and proven addresses per peer. Only IPv4 `Ip` hints are kept: that is what a direct dial takes.
+/// Hints and proven addresses per peer. The hints are the pair of `recent_pair`, the newest first. Only IPv4 `Ip` hints are kept: that is what a direct dial takes.
 #[derive(Default)]
 pub(super) struct HintBook {
     book: Mutex<Book>,
@@ -47,7 +46,7 @@ impl HintBook {
         self.book.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Remembers the IPv4 hints of `addr`; a duplicate moves to the front.
+    /// Remembers the IPv4 hints of `addr`, the last one as the newest (`recent_pair`).
     pub(super) fn note(&self, addr: &PeerAddr) {
         let found: Vec<SocketAddrV4> = addr.hints.iter().filter_map(AddrHint::v4).collect();
         if found.is_empty() {
@@ -56,10 +55,8 @@ impl HintBook {
         let mut book = self.lock();
         let entry = book.entry(addr.id);
         for at in found {
-            entry.hints.retain(|known| *known != at);
-            entry.hints.insert(0, at);
+            entry.hints = recent_pair(at, &entry.hints);
         }
-        entry.hints.truncate(MAX_HINTS_PER_PEER);
     }
 
     /// Addresses to dial directly: the proven one first, then the hints, no repeats.
