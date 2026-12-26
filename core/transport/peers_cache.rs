@@ -42,7 +42,7 @@ pub const PEERS_CACHE_FORMAT_VERSION: u8 = 1;
 
 /// Cache of one network's member addresses. Disabled (`path = None`) if the node has no settings file —
 /// then `load` does not read, `save` does not write.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct PeersCache {
     path: Option<PathBuf>,
     network_id: String,

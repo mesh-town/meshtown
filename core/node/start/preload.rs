@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use crate::members::membership::Members;
+use crate::members::network_key::SubKeys;
 use crate::members::peer_names::PeerNames;
 use crate::node::config::NodeConfig;
 use crate::node::discovery_sources::node_sources;
@@ -31,9 +32,9 @@ pub(super) fn preload_peer_names_into_members(
     peer_names
 }
 
-/// Reads the address cache and builds the discovery sources from it and the config.
+/// Builds the discovery sources from the address cache in `boot` and the config.
 pub(super) fn load_sources(cfg: &NodeConfig, boot: &Boot) -> (PeersCache, Vec<Arc<dyn Discovery>>) {
-    let cache = load_peers_cache(cfg, boot);
+    let cache = boot.cache.clone();
     let sources = node_sources(
         cfg,
         &cache,
@@ -46,10 +47,10 @@ pub(super) fn load_sources(cfg: &NodeConfig, boot: &Boot) -> (PeersCache, Vec<Ar
 }
 
 /// Reads the address cache of this network from the file.
-fn load_peers_cache(cfg: &NodeConfig, boot: &Boot) -> PeersCache {
+pub(super) fn load_peers_cache(cfg: &NodeConfig, subkeys: &SubKeys) -> PeersCache {
     PeersCache::load(
         cfg.peers_cache_path.as_deref(),
-        &boot.subkeys.network_id_hex(),
+        &subkeys.network_id_hex(),
         net_mainline::unix_now(),
     )
 }

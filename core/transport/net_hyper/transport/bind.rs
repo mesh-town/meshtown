@@ -112,6 +112,7 @@ impl HyperTransport {
             self.listen_outcome.clone(),
             self.server.clone(),
             kp,
+            self.closed.subscribe(),
         ));
         if watch_net {
             self.watch_network().await;

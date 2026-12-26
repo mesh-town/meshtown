@@ -1,6 +1,10 @@
 use super::*;
 use crate::members::network_key::NetworkKey;
 
+async fn bind_transports(cfg: &NodeConfig, secret: &NodeSecret) -> Result<Bound> {
+    bind_with(cfg, secret, &BindOpts::default()).await
+}
+
 fn cfg_with(names: &[&str], test_net: bool) -> NodeConfig {
     let mut cfg = NodeConfig::for_loopback_test(NetworkKey::generate().unwrap());
     cfg.settings.net_choice.transports = names.iter().map(|s| s.to_string()).collect();
@@ -97,6 +101,7 @@ async fn bind_with_passes_table_file_to_hyper() {
             bootstrap: Some(cluster.bootstrap()),
             ..Default::default()
         },
+        ..Default::default()
     };
     // when: the transports are bound and the hyper one is closed
     let bound = tokio::time::timeout(
@@ -132,6 +137,7 @@ async fn bind_without_an_answering_bootstrap_still_comes_up() {
             bootstrap: Some(vec![silent.local_addr().unwrap().to_string()]),
             ..Default::default()
         },
+        ..Default::default()
     };
     // when: the transports are bound
     let began = std::time::Instant::now();
@@ -285,4 +291,88 @@ fn ephemeral_opts_carry_the_window_in_force() {
     // then: they carry the window in force
     assert_eq!(built.recv_window, recv_window(256, 0, None));
     set_recv_window_in_force(None);
+}
+
+/// Binds `hyper` against a silent bootstrap node (its announce takes about 4 s) with the given limit; tells
+/// whether the announce had been made when the bind returned.
+#[cfg(feature = "net-hyper")]
+async fn announced_after_bind(cached: bool, limit: Duration) -> Option<bool> {
+    let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent socket");
+    let cfg = cfg_with(&["hyper"], true);
+    let opts = BindOpts {
+        hyper: crate::transport::net_hyper::HyperOpts {
+            bootstrap: Some(vec![silent.local_addr().unwrap().to_string()]),
+            ..Default::default()
+        },
+        cached,
+        announce_limit: Some(limit),
+    };
+    let bound = tokio::time::timeout(Duration::from_secs(45), bind_with(&cfg, &secret(), &opts))
+        .await
+        .expect("bind did not finish in 45 s")
+        .expect("bind_with");
+    let hyper = bound.hyper.expect("typed hyper handle");
+    let seen = hyper.net_info().net_seen;
+    hyper.close().await;
+    seen
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn slow_announce_with_cache_starts_in_time() {
+    let short = Duration::from_millis(100);
+    assert_eq!(announced_after_bind(true, short).await, None);
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn slow_announce_without_cache_waits_as_before() {
+    let short = Duration::from_millis(100);
+    assert_eq!(announced_after_bind(false, short).await, Some(true));
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(start_paused = true)]
+async fn early_refusal_is_still_an_error() {
+    let probe = CloseProbe {
+        closes: Default::default(),
+        hang: false,
+    };
+    let refused = Err(crate::transport::net::NetError::Closed);
+    let err = settle_announce(&probe, refused).await.unwrap_err();
+    assert!(err.is::<AnnounceFailed>(), "{err}");
+    assert_eq!(probe.closes.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[cfg(feature = "net-hyper")]
+#[tokio::test(start_paused = true)]
+async fn pending_or_made_announce_keeps_the_transport() {
+    let probe = CloseProbe {
+        closes: Default::default(),
+        hang: false,
+    };
+    settle_announce(&probe, Ok(true)).await.unwrap();
+    let before = crate::node::output::log_summary(0).last_seq;
+    settle_announce(&probe, Ok(false)).await.unwrap();
+    let page = crate::node::output::log_page(before, usize::MAX);
+    let said = "announce goes on in the background";
+    assert!(page.lines.iter().any(|l| l.text == said));
+    assert_eq!(probe.closes.load(std::sync::atomic::Ordering::SeqCst), 0);
+}
+
+#[cfg(feature = "net-hyper")]
+#[test]
+fn cached_start_waits_three_seconds() {
+    let mut opts = BindOpts::default();
+    assert_eq!(announce_limit(&opts), Duration::from_secs(3));
+    opts.announce_limit = Some(Duration::from_millis(100));
+    assert_eq!(announce_limit(&opts), Duration::from_millis(100));
+}
+
+/// The start waits for the limit of its options, not for the default one.
+#[cfg(feature = "net-hyper")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_limit_longer_than_the_announce_lets_it_finish() {
+    let long = Duration::from_secs(40);
+    assert_eq!(announced_after_bind(true, long).await, Some(true));
 }

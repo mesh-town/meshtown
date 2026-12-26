@@ -93,7 +93,8 @@ async fn listen_destroyed_is_final() {
 async fn announce_destroyed_publishes_at_once() {
     let (state_tx, state_rx) = watch::channel(None);
     let calls = Cell::new(0);
-    announce(state_tx, || {
+    let (_closed_tx, closed) = watch::channel(false);
+    announce(state_tx, closed, || {
         calls.set(calls.get() + 1);
         async { Err(DhtError::Destroyed) }
     })
@@ -102,4 +103,130 @@ async fn announce_destroyed_publishes_at_once() {
     let text = outcome.unwrap().unwrap_err();
     assert!(!text.contains("did not finish"), "{text}");
     assert_eq!(calls.get(), 1);
+}
+
+/// Runs `announce` over a `listen` that fails `failures` times, then succeeds; returns the call times.
+async fn background(failures: usize, closed: watch::Receiver<bool>) -> Vec<Duration> {
+    let (state_tx, _state_rx) = watch::channel(None);
+    let began = Instant::now();
+    let calls = std::cell::RefCell::new(Vec::new());
+    announce(state_tx, closed, || {
+        calls.borrow_mut().push(began.elapsed());
+        let ok = calls.borrow().len() > failures;
+        async move {
+            match ok {
+                true => Ok(()),
+                false => Err(DhtError::Backend("x".into())),
+            }
+        }
+    })
+    .await;
+    calls.into_inner()
+}
+
+#[tokio::test(start_paused = true)]
+async fn background_announce_retries_after_failure() {
+    let (state_tx, mut state_rx) = watch::channel(None);
+    let (_closed_tx, closed) = watch::channel(false);
+    let began = Instant::now();
+    let seen = crate::transport::net::task_label::spawn(async move {
+        let mut seen = Vec::new();
+        while state_rx.changed().await.is_ok() {
+            let ok = state_rx.borrow_and_update().as_ref().map(Result::is_ok);
+            seen.push((ok, began.elapsed()));
+        }
+        seen
+    });
+    let mut calls = 0;
+    announce(state_tx, closed, || {
+        calls += 1;
+        let ok = calls == 2;
+        async move {
+            match ok {
+                true => Ok(()),
+                false => Err(DhtError::Backend("x".into())),
+            }
+        }
+    })
+    .await;
+    let seen = seen.await.unwrap();
+    assert_eq!(
+        seen,
+        vec![(Some(false), Duration::ZERO), (Some(true), RETRY_PAUSE)]
+    );
+    assert_eq!(RETRY_PAUSE, Duration::from_secs(15));
+}
+
+#[tokio::test(start_paused = true)]
+async fn background_announce_stops_on_close() {
+    let (closed_tx, closed) = watch::channel(false);
+    let began = Instant::now();
+    crate::transport::net::task_label::spawn(async move {
+        sleep(Duration::from_secs(5)).await;
+        closed_tx.send_replace(true);
+        std::future::pending::<()>().await;
+    });
+    let calls = background(9, closed).await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(began.elapsed(), Duration::from_secs(5));
+}
+
+#[tokio::test(start_paused = true)]
+async fn background_announce_stops_when_transport_is_dropped() {
+    let (closed_tx, closed) = watch::channel(false);
+    let began = Instant::now();
+    crate::transport::net::task_label::spawn(async move {
+        sleep(Duration::from_secs(4)).await;
+        drop(closed_tx);
+    });
+    let calls = background(9, closed).await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(began.elapsed(), Duration::from_secs(4));
+}
+
+#[tokio::test(start_paused = true)]
+async fn close_does_not_drop_a_started_listen() {
+    let (state_tx, state_rx) = watch::channel(None);
+    let (closed_tx, closed) = watch::channel(false);
+    let began = Instant::now();
+    closed_tx.send_replace(true);
+    announce(state_tx, closed, || async {
+        sleep(Duration::from_secs(5)).await;
+        Err(DhtError::Backend("x".into()))
+    })
+    .await;
+    assert_eq!(began.elapsed(), Duration::from_secs(5));
+    assert!(state_rx.borrow().as_ref().unwrap().is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn destroyed_ends_it() {
+    let (state_tx, _state_rx) = watch::channel(None);
+    let (_closed_tx, closed) = watch::channel(false);
+    let began = Instant::now();
+    let mut calls = 0;
+    announce(state_tx, closed, || {
+        calls += 1;
+        async { Err(DhtError::Destroyed) }
+    })
+    .await;
+    assert_eq!(calls, 1);
+    assert_eq!(began.elapsed(), Duration::ZERO);
+}
+
+#[tokio::test(start_paused = true)]
+async fn slow_announce_is_said() {
+    let before = crate::node::output::log_summary(0).last_seq;
+    let (_closed_tx, closed) = watch::channel(false);
+    background(2, closed).await;
+    let page = crate::node::output::log_page(before, usize::MAX);
+    let said = "announced in the DHT after 30 s";
+    assert!(page.lines.iter().any(|l| l.text == said));
+}
+
+#[test]
+fn fast_announce_is_not_said() {
+    assert_eq!(slow_line(Duration::from_secs(3)), None);
+    let slow = slow_line(Duration::from_secs(4));
+    assert_eq!(slow.unwrap(), "announced in the DHT after 4 s");
 }
