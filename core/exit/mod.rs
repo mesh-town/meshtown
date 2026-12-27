@@ -78,7 +78,7 @@ pub(crate) use outbound::{
 };
 pub use udpgw::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};
 // Consumed by the node-side UDP bridge.
-pub use pool::{ask_exit_to_connect, PeerConnPool, StreamBusy, OPEN_STREAM_TIMEOUT};
+pub use pool::{ask_exit_to_connect, PeerConnPool, StreamBusy, CONNECT_WAIT, OPEN_STREAM_TIMEOUT};
 pub use server::{exit_service, ExitConfig};
 pub use splice::{splice, HALF_CLOSE_GRACE};
 pub use traffic::{Direction, ExitTraffic, PeerRate, PeerTotals};

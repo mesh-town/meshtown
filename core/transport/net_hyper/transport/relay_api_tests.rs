@@ -2,6 +2,7 @@
 //! switch, and the relay host that ends with the transport.
 
 use super::*;
+use crate::exit::CONNECT_WAIT;
 use crate::node::dial_task::DIAL_LIMIT;
 use crate::transport::net::contract::secret;
 use crate::transport::net_hyper::keys::relay_key_pair;
@@ -39,6 +40,13 @@ mod connect_limit {
             connect_limit(true) < DIAL_LIMIT,
             "the connect limit must end before the outer dial timeout"
         );
+    }
+
+    #[test]
+    fn stays_below_the_connect_wait_of_the_exit_pool() {
+        for has_source in [true, false] {
+            assert!(connect_limit(has_source) < CONNECT_WAIT);
+        }
     }
 
     /// A gate that stays closed is not a slow punch: the dial keeps the normal limit.
