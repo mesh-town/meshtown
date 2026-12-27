@@ -9,7 +9,7 @@ create in someone else's service.
 
 ![The Mesh Town window on Linux. It shows the devices of a town and which of them are online.](docs/screenshots/linux/town.png)
 
-Mesh Town runs on macOS, Windows, Linux and Android. The same Android APK runs on Android TV and Google TV: use the remote control. Mesh Town also runs on OpenWrt, Keenetic and MikroTik routers.
+Mesh Town runs on macOS, Windows, Linux and Android. The same Android APK runs on Android TV and Google TV: use the remote control. Mesh Town also runs on OpenWrt, Keenetic and MikroTik routers. An iPhone, an iPad or another device connects without the Mesh Town app, through the free Hiddify app: see [Phone access](docs/PHONE-ACCESS.md).
 
 **Download:** [Android (APK)](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) ·
 [Windows](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-setup.exe) ·
@@ -37,6 +37,7 @@ earlier versions and armv7 or MIPS builds are in its [releases](https://github.c
 | OpenWrt | `wget -O- https://mesh-town.github.io/meshtown-openwrt/install.sh \| sh` |
 | Keenetic (Entware) | `wget -O- https://mesh-town.github.io/meshtown-keenetic/install.sh \| sh` |
 | MikroTik (RouterOS 7) | container image `ghcr.io/mesh-town/meshtown:latest` ([setup](docs/MIKROTIK.md)) |
+| iPhone, iPad, other devices | No Mesh Town app. Use the free Hiddify app and a node that the internet can reach on one TCP port ([Phone access](docs/PHONE-ACCESS.md)) |
 
 On every system, `meshtown` is the build with the tray icon. `meshtown-cli` is the build that runs the node in a terminal. They share settings, so run only one of them at a time. On Linux x86_64 and aarch64, `meshtown-cli` has the VPN mode too (`meshtown-cli vpn on`). The macOS zip and the Windows binary are not signed with a publisher certificate, so the system asks you to confirm the first start. [docs/INSTALL.md](docs/INSTALL.md) explains Gatekeeper (the macOS check of downloaded apps), console-only Linux builds, router details, versioned archives and checksums.
 
@@ -95,7 +96,7 @@ What you give up: Mesh Town connects the ports of programs (TCP and UDP), not wh
 
 - you need a whole subnet or a virtual network adapter (a network card that exists only in software). Mesh Town shares only the ports of programs that run on
   the device itself;
-- you want to use it on an iPhone or iPad, and no router or computer with Mesh Town is on the same Wi‑Fi;
+- you want to use it on an iPhone or iPad, but no node of your town has a public TCP port, and no router or computer with Mesh Town is on the same Wi‑Fi;
 - you want anonymity: the members you invite are trusted, and an exit sees which hosts you connect to through it.
 
 ## Several towns: who sees what
@@ -159,6 +160,7 @@ and the macOS bundle: [docs/BUILDING.md](docs/BUILDING.md).
 
 - [docs/USAGE.md](docs/USAGE.md) — running the node, the settings file, invites, several towns, proxy and exit, relay, the log.
 - [docs/NODE-PAGE.md](docs/NODE-PAGE.md) — the Mesh Town page: tabs, signing in, access and password reset, the API and the demo node.
+- [docs/PHONE-ACCESS.md](docs/PHONE-ACCESS.md) — an iPhone or another device without the Mesh Town app.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — modules, protocols, data flow.
 - [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md) — the settings file.
 - [docs/WEB-API.md](docs/WEB-API.md), [docs/WEB-API-config.md](docs/WEB-API-config.md),
