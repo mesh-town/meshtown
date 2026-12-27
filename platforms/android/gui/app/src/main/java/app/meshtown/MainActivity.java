@@ -29,8 +29,8 @@ public class MainActivity extends Activity {
     private TextView hint;
     private WebView web;
     private boolean loaded;
-    /** When the node last stopped answering; the splash message depends on how long ago. */
-    private long waitingSince;
+    /** The splash message depends on how long the node has not answered. */
+    private NodeWait nodeWait;
     private String splashText;
     private String pendingInvite;
     private ScanFlow scan;
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         }
         ScreenLayout screen = ScreenLayout.build(this, web, button, hint, tvMenu.buttonOrNull());
         setContentView(screen.root);
-        waitingSince = SystemClock.elapsedRealtime();
+        nodeWait = new NodeWait(SystemClock.elapsedRealtime());
         showSplash(Splash.STARTING);
         scan = new ScanFlow(this, text -> {
             pendingInvite = text;
@@ -200,14 +200,14 @@ public class MainActivity extends Activity {
             button.requestFocus();
         }
         showStrip(StatusText.strip(s, NodeService.canConnect, on, NodeService.pathReady, pending));
+        long waitedMs = nodeWait.observe(s.reachable, SystemClock.elapsedRealtime());
         if (!s.reachable) {
             loaded = false;
-            String message = Splash.message(SystemClock.elapsedRealtime() - waitingSince);
+            String message = Splash.message(waitedMs);
             showSplash(message);
             showStrip(new StatusText.Line(message, 0));
         } else if (!loaded) {
             splashText = null;
-            waitingSince = SystemClock.elapsedRealtime();
             loadPage();
         }
         button.postDelayed(refresh, 2000);
