@@ -1,6 +1,6 @@
 //! The silence limit of one link reader, and the signs of life the reader gives to an idle node.
-//! The limit follows the idle mode of the link while a read waits. When the other node becomes idle, the
-//! reader queues one `Ping`; then it answers each `Ping` of that node with one `Ping`.
+//! The limit follows the idle mode of the link while a read waits. When the other node enters or leaves the
+//! idle mode, the reader queues one `Ping`; while that node is idle, each `Ping` from it gets one `Ping` back.
 //! There is no frame parsing and no link state here.
 
 use super::wire::Frame;
@@ -60,9 +60,9 @@ impl Silence {
     fn follow_mode(&mut self) -> bool {
         let now = *self.mode.borrow_and_update();
         let before = std::mem::replace(&mut self.seen, now);
-        // The timer of the writer stops now. Older versions keep a 30 s limit in idle mode, and the answer to their
-        // next beat can be too late: give a sign of life at once.
-        if now == LinkMode::IdleThere && before != LinkMode::IdleThere {
+        // The timer of the writer stops or starts again now. Older versions keep a 30 s limit in all modes, and the
+        // next `Ping` of the timer or the answer to their next beat can be too late: give a sign of life at once.
+        if (now == LinkMode::IdleThere) != (before == LinkMode::IdleThere) {
             self.ping();
         }
         let limit = now.dead_after(self.normal);

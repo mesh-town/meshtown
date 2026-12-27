@@ -106,6 +106,7 @@ async fn normal_link_does_not_echo() {
 #[tokio::test(start_paused = true)]
 async fn idle_here_link_does_not_echo() {
     does_not_echo(AWARE).await;
+    does_not_echo(UNAWARE).await;
 }
 
 /// A silent link in `mode` closes after `limit` seconds.
@@ -203,10 +204,34 @@ async fn idle_there_to_normal_resumes_keepalive() {
     let mut f = fixture(LinkMode::IdleThere);
     assert_eq!(pings(&f.written_for(secs(25)).await), 0);
     f.mode.send_replace(LinkMode::Normal);
-    assert_eq!(
-        pings(&f.written_for(secs(10) + Duration::from_millis(1)).await),
-        1
-    );
+    assert_eq!(pings(&f.written_for(secs(9)).await), 1);
+    assert_eq!(pings(&f.written_for(secs(2)).await), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn leaving_idle_there_pings_at_once() {
+    let mut f = fixture(LinkMode::IdleThere);
+    f.send(Frame::Ping).await;
+    assert_eq!(pings(&f.written_for(secs(1)).await), 1);
+    assert_eq!(pings(&f.written_for(secs(19)).await), 0);
+    f.mode.send_replace(LinkMode::Normal);
+    assert_eq!(pings(&f.written_for(Duration::from_millis(1)).await), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn leaving_own_idle_to_an_idle_peer_pings_at_once() {
+    let mut f = fixture(AWARE);
+    assert_eq!(pings(&f.written_for(secs(3)).await), 0);
+    f.mode.send_replace(LinkMode::IdleThere);
+    assert_eq!(pings(&f.written_for(Duration::from_millis(1)).await), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_frame_at_the_deadline_wins() {
+    let (_mode, _beat, conn) = switched(LinkMode::Normal);
+    let mode = conn.idle_watch().mode;
+    let mut silence = Silence::new(mode, secs(30), mpsc::channel(1).0);
+    assert!(silence.guard(sleep(secs(30))).await.is_some());
 }
 
 #[tokio::test(start_paused = true)]
