@@ -6,6 +6,7 @@ use super::aware_tests::{
 };
 use super::tests::{state_for, NoDial};
 use super::*;
+use crate::transport::net::id::NodeSecret;
 use crate::transport::net::idle::{IdleSwitch, LinkMode};
 use crate::transport::net::service::AUTH;
 use crate::transport::net::transport::PeerConn;
@@ -101,6 +102,16 @@ async fn a_new_handshake_ends_a_silent_session() {
     let (core, mut far) = sleeper_after_5_s(&switch).await;
     mark(&core, true);
     silent_limit_is(&core, &mut far, 20).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_handshake_of_another_node_does_not_shorten() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    let other = NodeSecret::from_bytes(&[77; 32]).peer_id();
+    core.table.set_sleeper(other, true);
+    core.table.set_sleeper(other, true);
+    silent_limit_is(&core, &mut far, 70).await;
 }
 
 #[tokio::test(start_paused = true)]

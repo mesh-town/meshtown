@@ -56,6 +56,25 @@ async fn the_repeat_links_a_node_that_came() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_lost_dial_after_a_link_is_repeated_again() {
+    let rig = Rig::new();
+    let (a, swarm) = lost_dial(&rig).await;
+    let (c, their) = arrives(&rig, &a).await;
+    sleep(WAIT).await;
+    assert_eq!(probe(&a, TOPIC).await.links, 1);
+    drop(their);
+    c.stack.close().await;
+    sleep(WAIT).await;
+    let gone = probe(&a, TOPIC).await;
+    assert_eq!((gone.links, gone.dials), (0, 2));
+    swarm.membership.join(&[pid(SEED_C)]).await.expect("join");
+    sleep(WAIT - Duration::from_secs(2)).await;
+    assert_eq!(probe(&a, TOPIC).await.dials, 3, "too early");
+    sleep(Duration::from_secs(4)).await;
+    assert_eq!(probe(&a, TOPIC).await.dials, 4);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_repeat_is_skipped_when_the_link_is_up() {
     let rig = Rig::new();
     let (a, _swarm) = lost_dial(&rig).await;
