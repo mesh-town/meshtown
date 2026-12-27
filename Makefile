@@ -291,7 +291,8 @@ check: deps-guard
 
 # Network core boundary: core/transport/net has no foreign network crates and no paths outside the core;
 # no path within the core boundary names foreign network crates; townjump crates live only in net_hyper/.
-# H4: townjump crates (townjump_*, peeroxide_*, libudx) live only in net_hyper/ (the framed UDP pipe: only ports_sharing/udp/pipe.rs); `net_hyper::` outside net_hyper/ only in node/start/.
+# H4: townjump crates (townjump_*, peeroxide_*, libudx) live only in net_hyper/ (the framed UDP pipe: only ports_sharing/udp/pipe.rs).
+# `net_hyper::` outside net_hyper/ only in node/start/ and in core/tests/, where a test builds a real transport from the public API.
 # H5: net_hyperdht does not name net_hyper, mainline, townjump or peeroxide — only the RecordStore trait and common types.
 net-boundary:
 	@test -d core/transport/net || { echo "net-boundary: core/transport/net is missing" >&2; exit 1; }
@@ -300,7 +301,7 @@ net-boundary:
 	@! rg -n -g '!*_tests.rs' '\b(net_hyper|mainline|townjump_\w+|peeroxide_\w+)::' core/transport/net_hyperdht
 	@! rg -n -e '\b(townjump_\w+|peeroxide_\w+|libudx)::' core -g '!**/net_hyper/**' -g '!**/ports_sharing/udp/pipe.rs'
 	@test -d core || { echo "net-boundary: core is missing" >&2; exit 1; }
-	@! rg -n '\bnet_hyper::' core -g '!**/net_hyper/**' -g '!**/node/start/**'
+	@! rg -n '\bnet_hyper::' core -g '!**/net_hyper/**' -g '!**/node/start/**' -g '!core/tests/**'
 
 # Core/platform boundary: manifests, include paths and platform scripts stay on their side (net-boundary looks at network crates inside the core).
 boundary:

@@ -151,6 +151,8 @@ ui-from-disk = []
 tunnel = ["net-hyper", "dep:tun2proxy", "dep:tokio-util"]
 
 [dev-dependencies]
+# The paused clock of the tests. Without the node layer no other crate turns `test-util` on (`make core-check`).
+tokio = { version = "1", features = ["test-util"] }
 # Reference implementation for the differential tests of `http_url` (tests only).
 url = "=2.5.8"
 # Test network of the loop (tests only).

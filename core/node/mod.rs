@@ -118,5 +118,8 @@ pub use identity::{IdentityState, TemporaryReason};
 pub use lifecycle::{run, run_network, run_node_awaiting_key, run_node_with_ctl};
 #[cfg(feature = "net-hyper")]
 pub use running::RunningNode;
+// The proxy without a network binds its sockets to the interface of the node.
+#[cfg(feature = "net-hyper")]
+pub(crate) use start::iface_hook::tunnel_iface;
 #[cfg(feature = "net-hyper")]
 pub use start::{bind_ephemeral, start_node};

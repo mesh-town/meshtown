@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use crate::exit::PeerConnPool;
 use crate::iface_bind::test_support::loopback_name;
+use crate::node::start::iface_hook::{set_out_iface, TEST_LOCK};
 use crate::proxy::open::ClientKind;
 use crate::proxy::path::bare::{open_bare, LABEL};
 use crate::proxy::path::direct::address_of;
@@ -19,7 +20,6 @@ use crate::proxy::serve::ProxyConfig;
 use crate::proxy::socks5::Target;
 use crate::site_checks::doh::Resolver;
 use crate::site_checks::http_min::HttpLimits;
-use crate::transport::net_hyper::iface_hook::{set_out_iface, TEST_LOCK};
 
 const DOMAIN: &str = "site.test";
 
