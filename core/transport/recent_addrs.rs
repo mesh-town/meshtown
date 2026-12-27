@@ -3,7 +3,7 @@
 //! What it does: keeps the fresh address and one earlier address, of the other kind (public or not) if
 //! there is one, so that a member that changes networks keeps both its home and its outside address.
 //! What it does not do: it does not store anything and does not check that an address answers.
-//! Links: `peers_cache` (`remember`), `net_hyper::transport::hints` (`HintBook::worked`).
+//! Links: `peers_cache` (`remember`), `net_hyper/transport/hints.rs` (`HintBook::worked`).
 
 use std::net::SocketAddr;
 

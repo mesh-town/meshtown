@@ -13,9 +13,9 @@ use tokio::time::timeout;
 use crate::iface_bind::connect_tcp;
 use crate::node::output::say;
 use crate::node::tcp_tune::disable_nagle;
+use crate::node::tunnel_iface;
 use crate::site_checks::doh::{self, Resolver, DEFAULT_DOH};
 use crate::site_checks::reachability::{CheckConfig, DEFAULT_USER_AGENT};
-use crate::transport::net_hyper::iface_hook::tunnel_iface;
 
 use super::super::open::ClientKind;
 use super::super::outcome::ProxyOutcome;
