@@ -11,6 +11,8 @@ The "Towns" tab has one tab for each town. It also has a "+" tab ("Join or creat
 The address is `#peers/<town>/<section>` (`members`, `services`, `device`; without the last part, Members opens). `<town>` is `main`, a six-character town code or `add`.
 The mobile app shows "Members", "Shared ports" and "This phone". In the app, "Shared ports" is a read-only list of the ports shared with you: the address for the browser and "Copy". It cannot open a port or share one. It also shows the card "Sites shared with you", where "Use" and "Stop using" work. It does not show the card "Sites I share".
 
+The "Settings" tab has the "Phones" card. It gives a phone without the Mesh Town app a QR code for the Hiddify app. The card also removes a phone and turns its "Town access" on or off. The mobile app does not show this card. See [PHONE-ACCESS.md](PHONE-ACCESS.md).
+
 The setup wizard has one address for each step: `#home/<step>`. The steps are `join`, `scope`, `os`, `mode`, `browser`, `strict`, `guide`, `exit`, `connect` and `on`.
 
 The tray opens the page in its own window (`meshtown-window`). If the window does not start, the tray opens the browser.

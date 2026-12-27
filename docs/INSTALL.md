@@ -210,6 +210,8 @@ Phones, tablets and other computers can reach the town through a node's proxy. E
 The proxy has no password. Any device on the home network can use it. If the guest Wi-Fi is not separate from the home network, guest devices can use it too. Do
 not open port 1080 on the WAN side (the router's internet side).
 
+The proxy works only on the home network. To connect a phone on mobile data without the Mesh Town app, see [PHONE-ACCESS.md](PHONE-ACCESS.md).
+
 ## Release archives
 
 [GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) holds these versioned archives: macOS (`MeshTown.app`

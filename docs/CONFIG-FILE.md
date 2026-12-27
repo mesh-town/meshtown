@@ -574,8 +574,9 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
 The file `shadowsocks.json` lies next to `web-token`, with mode `0600`. It holds one key for each phone:
 
 ```json
-{ "version": 1, "keys": [ { "name": "phone-1", "psk": "<16 bytes in base64>", "created_at": 1700000000 } ] }
+{ "version": 1, "keys": [ { "name": "phone-1", "psk": "<16 bytes in base64>", "created_at": 1700000000, "member": false } ] }
 ```
 
+`member` is the "Town access" switch of the phone; without the field, it is off. [PHONE-ACCESS.md](PHONE-ACCESS.md) describes phone access.
 The method is `2022-blake3-aes-128-gcm`. A name has 1 to 32 characters, no control characters, and no repeat.
 The file holds up to 64 keys and up to 64 KiB. A missing file is an empty list. The node never writes a key to the log.
