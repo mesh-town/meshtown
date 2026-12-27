@@ -1,6 +1,6 @@
 //! Volume probe: how many bytes pass over an already established connection.
 //!
-//! What it does: once per interval (not while this node is idle) sends the peer empty data of growing size
+//! What it does: once per interval (not while one of the two nodes is idle) sends the peer empty data of growing size
 //! (16 KiB / 256 KiB, plus 1 MiB to the chosen exit) and waits for the length to be acknowledged; answers other peers' probes.
 //! What it does not do: it does not choose a path and does not decide whether a probe is allowed — it takes the path for the log
 //! ready-made from `PeerConn` (`path_text`, `congestion_text`); it does not work with a raw transport connection.
@@ -137,7 +137,7 @@ fn probe_line(
 }
 
 /// Sends the peer probes of growing size in a loop once per interval while the connection is alive.
-/// A turn in idle mode sends nothing and keeps the turn number.
+/// A turn with an idle node on one side of the link sends nothing and keeps the turn number.
 pub async fn send_probes_while_open(
     conn: Arc<dyn PeerConn>,
     peer: PeerId,
@@ -146,7 +146,7 @@ pub async fn send_probes_while_open(
     sleep(settings.first_delay).await;
     let mut turn = 0usize;
     while !conn.is_closed() {
-        if !matches!(*conn.idle_watch().mode.borrow(), LinkMode::IdleHere { .. }) {
+        if *conn.idle_watch().mode.borrow() == LinkMode::Normal {
             probe_turn(&*conn, peer, &settings, turn).await;
             turn += 1;
         }

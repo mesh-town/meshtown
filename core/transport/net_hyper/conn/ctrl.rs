@@ -3,7 +3,7 @@
 
 use super::{HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
 use crate::transport::net::closed::wait_until_closed;
-use crate::transport::net::idle::{Keepalive, WhenPeerIdle};
+use crate::transport::net::idle::Keepalive;
 use crate::transport::net_hyper::wire::{read_ctrl, write_ctrl, Ctrl};
 use std::io;
 use std::sync::Arc;
@@ -73,7 +73,7 @@ async fn write_loop(
 ) {
     let mut closed = core.subscribe();
     let mut idle_changes = core.idle.changes();
-    let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY, WhenPeerIdle::Silent);
+    let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY);
     // What this session told the other side. A session that starts in idle mode has told nothing yet.
     let mut told = false;
     tell_idle(&core, &mut told);

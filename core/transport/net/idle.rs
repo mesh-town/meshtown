@@ -1,6 +1,6 @@
 //! Idle mode of this node: the switch, the common 20 s beat and the keepalive timer of a link.
 //! While idle, a link writes its keepalive on the beat only, so all links wake the radio together.
-//! A link to an idle node has its own mode: that node does the pings.
+//! A link to an idle node has its own mode: that node does the pings, and this node writes no keepalive.
 //! The module does not decide when the node is idle and does not write the log: `set` tells the caller of a change.
 
 use std::future::pending;
@@ -62,15 +62,6 @@ pub fn link_mode(link: LinkIdle) -> LinkMode {
     }
 }
 
-/// What the keepalive of a link does while the other node is idle.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WhenPeerIdle {
-    /// No keepalive: the pings of the idle node keep the link alive.
-    Silent,
-    /// The timer of the link, as in the normal mode.
-    Timer,
-}
-
 /// What ends the wait for the next keepalive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Source {
@@ -79,14 +70,11 @@ enum Source {
     Never,
 }
 
-fn source(mode: LinkMode, there: WhenPeerIdle) -> Source {
+fn source(mode: LinkMode) -> Source {
     match mode {
         LinkMode::Normal => Source::Timer,
         LinkMode::IdleHere { .. } => Source::Beat,
-        LinkMode::IdleThere => match there {
-            WhenPeerIdle::Silent => Source::Never,
-            WhenPeerIdle::Timer => Source::Timer,
-        },
+        LinkMode::IdleThere => Source::Never,
     }
 }
 
@@ -200,17 +188,15 @@ pub async fn changed<T>(rx: &mut watch::Receiver<T>) {
 pub struct Keepalive {
     watch: IdleWatch,
     tick: Interval,
-    there: WhenPeerIdle,
     /// The source of the last seen mode.
     source: Source,
 }
 
 impl Keepalive {
-    pub fn new(watch: IdleWatch, period: Duration, there: WhenPeerIdle) -> Keepalive {
-        let source = source(*watch.mode.borrow(), there);
+    pub fn new(watch: IdleWatch, period: Duration) -> Keepalive {
+        let source = source(*watch.mode.borrow());
         Keepalive {
             watch,
-            there,
             source,
             tick: interval_at(Instant::now() + period, period),
         }
@@ -231,7 +217,7 @@ impl Keepalive {
     /// A new source starts a new period. A new mode with the same source keeps the period, so frequent
     /// changes cannot delay the keepalive.
     fn follow_mode(&mut self) {
-        let now = source(*self.watch.mode.borrow(), self.there);
+        let now = source(*self.watch.mode.borrow());
         if now != self.source {
             self.source = now;
             self.tick.reset();
