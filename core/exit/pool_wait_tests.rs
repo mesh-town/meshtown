@@ -24,6 +24,20 @@ fn connect_wait_is_longer_than_the_limit_of_a_dial() {
     assert!(CONNECT_WAIT > connect_limit(false));
 }
 
+#[tokio::test(start_paused = true)]
+async fn default_pool_waits_for_connect_wait() {
+    // given: the client's `connect` hangs, the pool has the wait of the node
+    let fx = setup(true);
+    let pool = PeerConnPool::default();
+    let started = tokio::time::Instant::now();
+    // when
+    let res = pool.open_peer_stream(&fx.client, pid(2)).await;
+    // then
+    let text = format!("{:#}", res.err().expect("the request failed"));
+    assert!(text.contains("still not connected after 30 s"), "{text}");
+    assert_eq!(started.elapsed(), CONNECT_WAIT);
+}
+
 #[tokio::test]
 async fn hanging_connect_fails_each_waiter_within_the_limit() {
     // given: the client's `connect` hangs, two requests go to the same exit at once

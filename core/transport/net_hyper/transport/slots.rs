@@ -23,14 +23,8 @@ pub(super) struct DialSlots {
 /// The slot of one dial. Clones share it; it is free when the last clone is dropped.
 #[derive(Clone)]
 pub(super) struct DialSlot {
-    place: Arc<Mutex<Place>>,
+    permit: Arc<Mutex<OwnedSemaphorePermit>>,
     slow: Arc<Semaphore>,
-}
-
-/// The permit that a dial holds, and whether it is a slow one.
-struct Place {
-    _permit: OwnedSemaphorePermit,
-    is_slow: bool,
 }
 
 impl DialSlots {
@@ -48,12 +42,8 @@ impl DialSlots {
     }
 
     fn slot(&self, permit: OwnedSemaphorePermit) -> DialSlot {
-        let place = Place {
-            _permit: permit,
-            is_slow: false,
-        };
         DialSlot {
-            place: Arc::new(Mutex::new(place)),
+            permit: Arc::new(Mutex::new(permit)),
             slow: self.slow.clone(),
         }
     }
@@ -79,20 +69,11 @@ impl DialSlots {
 }
 
 impl DialSlot {
-    /// Takes a free slow slot and gives the normal one back. Without a free slow slot, or on a slow one
-    /// already, nothing changes.
+    /// Takes a free slow slot and gives the held one back. Without a free slow slot nothing changes.
     pub(super) fn move_to_slow(&self) {
-        let mut place = self.place.lock().unwrap_or_else(|e| e.into_inner());
-        if place.is_slow {
-            return;
+        if let Ok(slow) = self.slow.clone().try_acquire_owned() {
+            *self.permit.lock().unwrap_or_else(|e| e.into_inner()) = slow;
         }
-        let Ok(permit) = self.slow.clone().try_acquire_owned() else {
-            return;
-        };
-        *place = Place {
-            _permit: permit,
-            is_slow: true,
-        };
     }
 }
 
