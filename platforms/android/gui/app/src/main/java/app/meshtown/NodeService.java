@@ -164,7 +164,9 @@ public class NodeService extends Service {
                 pb.environment().put("RUST_LOG", rustLog);
             }
             pb.redirectErrorStream(true);
-            pb.redirectOutput(new File(dir, "node.log"));
+            File log = new File(dir, "node.log");
+            OldLog.keep(log, OldLog.MAX_BYTES);
+            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(log));
             node = pb.start();
         } catch (Exception e) {
             Log.e(TAG, "node start failed", e);

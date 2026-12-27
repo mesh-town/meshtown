@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         hint.setText("Join or create a town first");
         web = new WebView(this);
         web.setWebViewClient(new PageClient(this, menu, () -> scan.start()));
+        web.setDownloadListener(new ReportShare(this));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         boolean tv = TvMenu.isTv(this);
