@@ -26,7 +26,13 @@ impl StreamDialer for NoDial {
 
 fn ctx() -> AcceptCtx {
     let (accepted_tx, _rx) = mpsc::channel::<Accepted>(1);
-    AcceptCtx::new(Arc::new(NoDial), accepted_tx, Arc::new(PeerGate::open()))
+    let sessions = Arc::new(Sessions::new());
+    AcceptCtx::new(
+        Arc::new(NoDial),
+        accepted_tx,
+        Arc::new(PeerGate::open()),
+        sessions,
+    )
 }
 
 /// A pair of sessions A (dialed) and B (accepted) with number `session`; each has its own table.
@@ -127,6 +133,7 @@ async fn accepted_auth_session_waits_for_its_handshake() {
             Arc::new(NoDial),
             accepted_tx,
             Arc::new(PeerGate::open()),
+            Arc::new(Sessions::new()),
         ));
         ctx.serve(&[AUTH, EXIT]);
         let (near, _far) = duplex(4096);

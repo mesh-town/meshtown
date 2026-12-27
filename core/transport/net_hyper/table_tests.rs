@@ -3,7 +3,10 @@
 use super::*;
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net::stream::StreamPair;
+use crate::transport::net_hyper::idle_peers::tests::Recorder;
 use crate::transport::net_hyper::wire::{REFUSE_NO_SESSION, REFUSE_SESSION_CLOSED};
+use std::sync::Arc;
+use std::time::Duration;
 use tokio::io::duplex;
 use tokio::sync::mpsc;
 
@@ -164,4 +167,27 @@ fn idle_aware_is_per_peer() {
     let aware = table.idle_aware();
     assert!(!aware.borrow().contains(&peer(1)));
     assert!(aware.borrow().contains(&peer(2)));
+}
+
+fn table_with_library() -> (Sessions, Arc<Recorder>) {
+    let library = Arc::new(Recorder::default());
+    (Sessions::with_limits(library.clone()), library)
+}
+
+#[test]
+fn remove_of_an_idle_session_clears_the_limit() {
+    let (table, library) = table_with_library();
+    table.set_peer_idle(key(peer(1), 7, true), true);
+    table.remove(key(peer(1), 7, true));
+    let long = Some(Duration::from_secs(75));
+    assert_eq!(library.limits(), [long, None]);
+}
+
+#[test]
+fn close_all_clears_the_limits() {
+    let (table, library) = table_with_library();
+    table.set_peer_idle(key(peer(1), 7, true), true);
+    table.set_peer_idle(key(peer(2), 7, true), true);
+    table.close_all();
+    assert_eq!(library.limits()[2..], [None, None]);
 }

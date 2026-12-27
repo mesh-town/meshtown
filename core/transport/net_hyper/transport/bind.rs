@@ -7,11 +7,13 @@ use super::relay::RelayDial;
 use super::slots::DialSlots;
 use super::{dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE};
 use crate::transport::net::error::NetResult;
-use crate::transport::net::id::NodeSecret;
-use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx};
+use crate::transport::net::id::{NodeSecret, PeerId};
+use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx, Accepted};
 use crate::transport::net_hyper::dht_table::TableSaver;
 use crate::transport::net_hyper::gate::PeerGate;
+use crate::transport::net_hyper::idle_peers::SilenceLimits;
 use crate::transport::net_hyper::keys::{key_pair, relay_key_pair};
+use crate::transport::net_hyper::table::Sessions;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
@@ -47,6 +49,23 @@ fn server_opts() -> ServerOpts {
     }
 }
 
+/// The library keeps the limit per node: it also applies to the streams that open later.
+impl SilenceLimits for PeeroxideDht {
+    fn set_silence_limit(&self, peer: PeerId, limit: Option<Duration>) {
+        PeeroxideDht::set_silence_limit(self, *peer.as_bytes(), limit);
+    }
+}
+
+/// The shared state of accepting and dialing, with a new session table that sets the limits of the node.
+fn accept_ctx(
+    dialer: Arc<NodeDialer>,
+    accepted_tx: mpsc::Sender<Accepted>,
+    gate: Arc<PeerGate>,
+) -> Arc<AcceptCtx> {
+    let sessions = Arc::new(Sessions::with_limits(dialer.node.clone()));
+    Arc::new(AcceptCtx::new(dialer, accepted_tx, gate, sessions))
+}
+
 impl HyperTransport {
     /// Starts the node and the server; `listen` runs as a task (wait for its outcome with `wait_listen_outcome`).
     pub async fn bind(secret: NodeSecret, opts: HyperOpts) -> NetResult<Arc<Self>> {
@@ -77,7 +96,7 @@ impl HyperTransport {
             hints: HintBook::default(),
             relay: RelayDial::default(),
         });
-        let ctx = Arc::new(AcceptCtx::new(dialer.clone(), accepted_tx, gate.clone()));
+        let ctx = accept_ctx(dialer.clone(), accepted_tx, gate.clone());
         let this = Arc::new(Self {
             me: secret.peer_id(),
             node,
