@@ -119,4 +119,18 @@ test.describe('TV mode', () => {
     await expect(toggle).not.toBeChecked();
     await expect(chosen).toHaveCount(0);
   });
+
+  // The arrows of the remote skip a field with opacity 0, and the field of a switch lies under its picture.
+  test('the arrow down reaches the switch of the log access', async ({ page, app, target }) => {
+    await app.open(target.origin, target.token);
+    await page.locator('#tab-about').click();
+    const toggle = page.locator('#about-log-readers-main');
+    const check = page.locator('#about-check');
+    await expect(check).toBeVisible();
+    await expect(toggle).toBeEnabled();
+    await check.focus();
+    await expect(check).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(toggle).toBeFocused();
+  });
 });
