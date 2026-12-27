@@ -22,6 +22,7 @@ use super::super::outcome::ProxyOutcome;
 use super::super::outside;
 use super::super::serve::DIRECT_TCP_CONNECT_TIMEOUT;
 use super::super::socks5::Target;
+use super::tunnel_addr::refuse_tunnel_address;
 use super::{relay_tcp, OpenRefused, OpenedUpstream, Upstream};
 
 /// The route label of this path in the journal.
@@ -79,6 +80,8 @@ pub(crate) async fn open_bare(
         say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
         return Err(outside::refusal());
     }
+    let iface_set = tunnel_iface().current().is_some();
+    refuse_tunnel_address(addr, LABEL, iface_set, tag).await?;
     connect(addr, tag).await
 }
 
