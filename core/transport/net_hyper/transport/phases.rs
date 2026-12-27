@@ -2,6 +2,7 @@
 //! The limit of the last phase grows when the member has answered and the punch to it can be slow.
 
 use super::dial_stages::Stage;
+use super::slots::DialSlot;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::stream::BoxFuture;
 use std::time::Duration;
@@ -19,8 +20,8 @@ pub(super) enum Phase {
 pub(super) struct Limit {
     time: Duration,
     stage: Option<Stage>,
-    /// The limit from the start of the phase for a slow punch of `stage`.
-    slow: Option<Duration>,
+    /// The limit from the start of the phase for a slow punch of `stage`, and the slot of the dial.
+    slow: Option<(Duration, DialSlot)>,
 }
 
 impl Limit {
@@ -30,26 +31,28 @@ impl Limit {
         Limit { time, stage, slow }
     }
 
-    /// Lets a slow punch of the stage run until `long` from the start of the phase.
-    pub(super) fn or_slow_punch(self, long: Duration) -> Self {
-        let slow = Some(long);
+    /// Lets a slow punch of the stage run until `long` from the start of the phase. For the added time the
+    /// dial moves `slot` to a slow slot.
+    pub(super) fn or_slow_punch(self, long: Duration, slot: DialSlot) -> Self {
+        let slow = Some((long, slot));
         Limit { slow, ..self }
     }
 
     /// The time added at the end of the normal limit, when the stage says then that the punch is slow.
-    fn extension(&self) -> Option<Duration> {
+    fn extension(&self) -> Option<(Duration, &DialSlot)> {
         let slow = self.stage.as_ref().is_some_and(Stage::slow_punch);
-        let long = self.slow.filter(|_| slow)?;
-        long.checked_sub(self.time)
+        let (long, slot) = self.slow.as_ref().filter(|_| slow)?;
+        Some((long.checked_sub(self.time)?, slot))
     }
 
     async fn run<T>(&self, mut attempt: BoxFuture<'_, NetResult<T>>) -> NetResult<T> {
         if let Ok(out) = timeout(self.time, &mut attempt).await {
             return out;
         }
-        let Some(more) = self.extension() else {
+        let Some((more, slot)) = self.extension() else {
             return Err(NetError::Timeout);
         };
+        slot.move_to_slow();
         timeout(more, attempt)
             .await
             .unwrap_or(Err(NetError::Timeout))
@@ -140,3 +143,7 @@ async fn only_relay<T>(
 #[cfg(test)]
 #[path = "phases_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "phases_slot_tests.rs"]
+mod slot_tests;

@@ -109,26 +109,23 @@ impl NodeDialer {
         }
     }
 
-    /// One slot for the whole dial. Without a relay candidate the key lookup and the direct attempts race
-    /// under `CONNECT_LIMIT`; with one, the direct phase goes first and the relay phase follows.
-    /// The last phase may run until `SLOW_PUNCH_LIMIT` for a slow punch.
+    /// One slot for the whole dial, taken before the first phase: the wait for it takes no time from a phase.
+    /// Without a relay candidate the key lookup and the direct attempts race under `CONNECT_LIMIT`; with one,
+    /// the direct phase goes first and the relay phase follows. The last phase may run until `SLOW_PUNCH_LIMIT`
+    /// for a slow punch, on a slow slot if one is free.
     async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
             None => {
+                let slot = self.slots.take().await?;
                 let stage = Stage::default();
                 let limit = Limit::named(CONNECT_LIMIT, stage.clone());
-                let limit = limit.or_slow_punch(SLOW_PUNCH_LIMIT);
-                limited(Box::pin(self.race(to, stage)), limit).await
+                let limit = limit.or_slow_punch(SLOW_PUNCH_LIMIT, slot.clone());
+                let reached = limited(Box::pin(self.first_phase(to, stage)), limit).await?;
+                Ok(held(reached, slot, None))
             }
             Some(pick) => self.dial_phased(to, pick).await,
         }
-    }
-
-    async fn race(&self, to: PeerId, stage: Stage) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
-        let slot = self.slots.take().await?;
-        let reached = self.first_phase(to, stage).await?;
-        Ok(held(reached, slot, None))
     }
 
     /// The key lookup and the direct attempts at the known addresses; the first success wins.
@@ -163,7 +160,8 @@ impl NodeDialer {
         let relay: BoxFuture<'_, NetResult<Reached>> =
             Box::pin(self.relay_phase(to, pick.cand, second.clone()));
         let direct_limit = Limit::named(DIRECT_LIMIT, first);
-        let relay_limit = Limit::named(RELAY_LIMIT, second).or_slow_punch(SLOW_PUNCH_LIMIT);
+        let relay_limit = Limit::named(RELAY_LIMIT, second);
+        let relay_limit = relay_limit.or_slow_punch(SLOW_PUNCH_LIMIT, slot.clone());
         let outcome = direct_then_relay(direct, direct_limit, Some(relay), relay_limit).await;
         self.settle(to, pick.cand, &outcome);
         let (reached, phase) = outcome?;

@@ -8,12 +8,19 @@ use crate::transport::net_hyper::wire::{
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::time::timeout;
 
+/// Writes and flushes the header for no longer than `HEADER_LIMIT`.
 pub(super) async fn send_header<W: AsyncWrite + Unpin>(
     w: &mut W,
     header: &Header,
 ) -> NetResult<()> {
-    write_header(w, header).await.map_err(NetError::Io)?;
-    w.flush().await.map_err(NetError::Io)
+    let sending = async {
+        write_header(w, header).await?;
+        w.flush().await
+    };
+    let sent = timeout(HEADER_LIMIT, sending)
+        .await
+        .map_err(|_| NetError::Timeout)?;
+    sent.map_err(NetError::Io)
 }
 
 /// Waits for the accepting side's reply for no longer than `HEADER_LIMIT`.
@@ -34,3 +41,7 @@ fn refusal(code: u32) -> NetError {
         other => NetError::Other(anyhow::anyhow!("peer refused, code {other}")),
     }
 }
+
+#[cfg(test)]
+#[path = "hs_tests.rs"]
+mod tests;

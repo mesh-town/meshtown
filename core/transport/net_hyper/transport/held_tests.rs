@@ -8,7 +8,7 @@ use tokio::time::timeout;
 
 /// One dial slot, already taken by a `Held` stream over one end of a `duplex`; the other end is handed out.
 async fn held_pair() -> (DialSlots, Held<DuplexStream>, DuplexStream) {
-    let slots = DialSlots::new(1);
+    let slots = DialSlots::new(1, 0);
     let (near, far) = duplex(64);
     let slot = slots.take().await.unwrap();
     (slots, Held::new(near, slot), far)

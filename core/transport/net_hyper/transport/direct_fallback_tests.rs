@@ -1,7 +1,7 @@
 //! Dialing when the address hint is useless: a dead port, a foreign socket, no hint at all.
 //! The dial falls back to the key lookup, and no dial slot stays taken.
 
-use super::slots::DIAL_SLOTS;
+use super::slots::{DIAL_SLOTS, SLOW_DIAL_SLOTS};
 use crate::transport::net::addr::{AddrHint, PeerAddr};
 use crate::transport::net::transport::Transport;
 use crate::transport::net_hyper::test_cluster::cluster;
@@ -106,7 +106,7 @@ mod lost_direct_attempt {
             .expect("dial by key");
         // when
         let free = becomes(Duration::from_secs(1), || {
-            n.dialer.slots.free() == DIAL_SLOTS
+            n.dialer.slots.free() == DIAL_SLOTS && n.dialer.slots.free_slow() == SLOW_DIAL_SLOTS
         })
         .await;
         // then

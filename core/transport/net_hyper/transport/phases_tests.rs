@@ -273,6 +273,7 @@ mod named_stages {
 mod slow_punch {
     use super::*;
     use crate::transport::net_hyper::transport::dial_stages::Stage;
+    use crate::transport::net_hyper::transport::slots::DialSlots;
     use crate::transport::net_hyper::transport::{CONNECT_LIMIT, SLOW_PUNCH_LIMIT};
 
     const RANDOM: u64 = 3;
@@ -307,7 +308,8 @@ mod slow_punch {
                 None => std::future::pending().await,
             }
         });
-        let limit = Limit::named(time, stage).or_slow_punch(SLOW_PUNCH_LIMIT);
+        let slot = DialSlots::default().take_now();
+        let limit = Limit::named(time, stage).or_slow_punch(SLOW_PUNCH_LIMIT, slot);
         (attempt, limit)
     }
 

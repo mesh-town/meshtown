@@ -14,8 +14,15 @@ use crate::transport::net::service::EXIT;
 use crate::transport::net::{
     BoxFuture, NetInfo, NetResult, NetStackBuilder, PeerAddr, RelayRef, Transport,
 };
+use crate::transport::net_hyper::transport::connect_limit;
 
 const WAIT: Duration = Duration::from_millis(150);
+
+#[test]
+fn connect_wait_is_longer_than_the_limit_of_a_dial() {
+    assert!(CONNECT_WAIT > connect_limit(true));
+    assert!(CONNECT_WAIT > connect_limit(false));
+}
 
 #[tokio::test]
 async fn hanging_connect_fails_each_waiter_within_the_limit() {

@@ -76,6 +76,8 @@ mod relay_api_tests;
 mod relayed_dial_tests;
 #[cfg(test)]
 mod restart_tests;
+#[cfg(test)]
+mod slots_dial_tests;
 
 use dialer::NodeDialer;
 use gate_restart::{held_too_long, restart_on_gate_change};
