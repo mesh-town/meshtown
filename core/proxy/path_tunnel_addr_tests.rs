@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 
-use super::{refusal_reason, NEEDS_EXIT, VIRTUAL_ADDRESS};
+use super::{tunnel_address, TunnelAddress};
 
 fn addr(text: &str) -> SocketAddr {
     text.parse().unwrap()
@@ -12,8 +12,8 @@ fn addr(text: &str) -> SocketAddr {
 fn gateway_address_needs_an_exit() {
     for iface_set in [true, false] {
         assert_eq!(
-            refusal_reason(addr("240.0.0.1:7300"), iface_set),
-            Some(NEEDS_EXIT)
+            tunnel_address(addr("240.0.0.1:7300"), iface_set),
+            Some(TunnelAddress::Gateway)
         );
     }
 }
@@ -21,7 +21,7 @@ fn gateway_address_needs_an_exit() {
 #[test]
 fn gateway_host_with_another_port_passes() {
     for iface_set in [true, false] {
-        assert_eq!(refusal_reason(addr("240.0.0.1:80"), iface_set), None);
+        assert_eq!(tunnel_address(addr("240.0.0.1:80"), iface_set), None);
     }
 }
 
@@ -33,8 +33,8 @@ fn virtual_address_is_refused_while_the_tunnel_is_up() {
         "[::ffff:198.18.0.5]:443",
     ] {
         assert_eq!(
-            refusal_reason(addr(text), true),
-            Some(VIRTUAL_ADDRESS),
+            tunnel_address(addr(text), true),
+            Some(TunnelAddress::Virtual),
             "{text}"
         );
     }
@@ -44,7 +44,7 @@ fn virtual_address_is_refused_while_the_tunnel_is_up() {
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 #[test]
 fn virtual_address_passes_without_the_tunnel() {
-    assert_eq!(refusal_reason(addr("198.18.0.5:443"), false), None);
+    assert_eq!(tunnel_address(addr("198.18.0.5:443"), false), None);
 }
 
 #[test]
@@ -55,6 +55,6 @@ fn local_and_public_addresses_pass() {
         "198.17.255.255:443",
         "198.20.0.1:443",
     ] {
-        assert_eq!(refusal_reason(addr(text), true), None, "{text}");
+        assert_eq!(tunnel_address(addr(text), true), None, "{text}");
     }
 }

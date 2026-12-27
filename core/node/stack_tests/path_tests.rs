@@ -141,7 +141,6 @@ mod tunnel_addresses {
     #[tokio::test]
     async fn direct_route_refuses_the_gateway_after_a_pause() {
         let cfg = config(HashMap::new()).await;
-
         let target = ip(GATEWAY);
 
         let attempt = open_direct_tcp(&cfg, &target, GATEWAY_PORT, "test");
@@ -158,7 +157,6 @@ mod tunnel_addresses {
     async fn direct_route_refuses_a_virtual_address_at_once() {
         let cfg = config(HashMap::new()).await;
         cfg.direct_iface.set(Some(&loopback_name()));
-
         let target = ip(VIRTUAL);
 
         let attempt = open_direct_tcp(&cfg, &target, 443, "test");
@@ -175,7 +173,6 @@ mod tunnel_addresses {
     #[tokio::test]
     async fn bare_route_refuses_the_gateway() {
         let client = (ClientKind::Usual, "test");
-
         let target = ip(GATEWAY);
 
         let attempt = open_bare(&target, GATEWAY_PORT, client);
