@@ -2,6 +2,7 @@
 //! switch, and the relay host that ends with the transport.
 
 use super::*;
+use crate::node::dial_task::DIAL_LIMIT;
 use crate::transport::net::contract::secret;
 use crate::transport::net_hyper::keys::relay_key_pair;
 use crate::transport::net_hyper::test_cluster::cluster;
@@ -17,21 +18,45 @@ mod connect_limit {
     #[test]
     fn with_a_source_covers_both_phases() {
         assert_eq!(connect_limit(true), RELAYED_CONNECT_LIMIT);
-        assert_eq!(connect_limit(true), Duration::from_secs(14));
+        assert_eq!(connect_limit(true), Duration::from_secs(27));
     }
 
     #[test]
-    fn without_a_source_is_the_plain_limit() {
-        assert_eq!(connect_limit(false), CONNECT_LIMIT);
-        assert_eq!(connect_limit(false), Duration::from_secs(10));
+    fn without_a_source_covers_a_slow_punch() {
+        assert_eq!(connect_limit(false), SOLO_CONNECT_LIMIT);
+        assert_eq!(connect_limit(false), Duration::from_secs(22));
+    }
+
+    #[test]
+    fn covers_the_phases_that_it_bounds() {
+        assert!(connect_limit(false) > SLOW_PUNCH_LIMIT);
+        assert!(connect_limit(true) > DIRECT_LIMIT + SLOW_PUNCH_LIMIT);
     }
 
     #[test]
     fn with_a_source_stays_below_the_dial_timeout_of_the_node() {
         assert!(
-            connect_limit(true) < Duration::from_secs(15),
+            connect_limit(true) < DIAL_LIMIT,
             "the connect limit must end before the outer dial timeout"
         );
+    }
+
+    /// A gate that stays closed is not a slow punch: the dial keeps the normal limit.
+    #[tokio::test]
+    async fn closed_gate_ends_the_dial_at_the_normal_limit() {
+        // given
+        let cl = cluster(3).await;
+        let t = serving(&cl, 2).await;
+        t.ctx.hold_dials(true);
+        tokio::time::pause();
+        let to = PeerAddr::new(secret(7).peer_id());
+        let started = tokio::time::Instant::now();
+        // when
+        let res = t.connect(&to, ServiceId::new(b"t")).await;
+        // then
+        assert!(matches!(res, Err(NetError::Timeout)));
+        let took = started.elapsed();
+        assert!(took >= CONNECT_LIMIT && took < CONNECT_LIMIT + Duration::from_millis(100));
     }
 }
 

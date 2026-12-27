@@ -76,7 +76,7 @@ mod dial;
 #[cfg(feature = "net-hyper")]
 mod dial_outcome;
 #[cfg(feature = "net-hyper")]
-mod dial_task;
+pub(crate) mod dial_task;
 #[cfg(feature = "net-hyper")]
 mod discovery_sources;
 #[cfg(feature = "net-hyper")]

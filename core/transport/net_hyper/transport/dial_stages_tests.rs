@@ -15,6 +15,11 @@ use townjump_dht::HolepunchInfo;
 const LIMIT: Duration = Duration::from_secs(20);
 const NO_ANSWER: &str = "(no answer from the member)";
 const ANSWERED: &str = "(the member answered in ";
+/// The member answers with a NAT kind not yet known, and the dial then goes on.
+const AT_ONCE: Rehearsal = Rehearsal {
+    firewall: 0,
+    then_silent: false,
+};
 
 fn seen() -> HolepunchInfo {
     HolepunchInfo {
@@ -90,9 +95,9 @@ async fn unknown_member_names_both_phases_of_a_dial_with_a_relay() {
 
 #[tokio::test]
 async fn each_phase_hands_its_own_stage_to_its_dial() {
-    let alone = MEMBER_ANSWERS.scope((), failed_dial(false)).await;
+    let alone = MEMBER_ANSWERS.scope(AT_ONCE, failed_dial(false)).await;
     assert!(alone.contains(ANSWERED), "{alone}");
-    let text = MEMBER_ANSWERS.scope((), failed_dial(true)).await;
+    let text = MEMBER_ANSWERS.scope(AT_ONCE, failed_dial(true)).await;
     let (direct, relay) = text.split_once("; through a relay: ").expect("two phases");
     assert!(direct.contains(ANSWERED), "{text}");
     assert!(relay.contains(ANSWERED), "{text}");
@@ -110,7 +115,7 @@ async fn vetoed_dial_through_a_relay_keeps_its_veto() {
         ..Default::default()
     });
     // when
-    let dialed = MEMBER_ANSWERS.scope((), node.dialer.dial_with_path(pid(7)));
+    let dialed = MEMBER_ANSWERS.scope(AT_ONCE, node.dialer.dial_with_path(pid(7)));
     let dialed = tokio::time::timeout(LIMIT, dialed).await;
     // then: the veto stays in place of the filter of the stage
     let text = dialed
@@ -144,4 +149,95 @@ async fn successful_dial_goes_the_same_way_with_the_filter() {
     let named = named.expect("deadline").expect("dial with the filter");
     assert_eq!(plain.is_relayed(), named.is_relayed());
     assert_eq!(plain.remote_public_key, named.remote_public_key);
+}
+
+#[test]
+fn only_two_lasting_nat_kinds_make_a_fast_punch() {
+    // (remote, local, slow)
+    let table = [
+        (0, 0, true),
+        (0, 1, true),
+        (0, 2, true),
+        (0, 3, true),
+        (1, 0, true),
+        (1, 1, false),
+        (1, 2, false),
+        (1, 3, true),
+        (2, 0, true),
+        (2, 1, false),
+        (2, 2, false),
+        (2, 3, true),
+        (3, 0, true),
+        (3, 1, true),
+        (3, 2, true),
+        (3, 3, true),
+    ];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("runtime");
+    let _inside = runtime.enter();
+    for (remote_firewall, local_firewall, slow) in table {
+        let stage = Stage::default();
+        stage.filter()(&HolepunchInfo {
+            remote_firewall,
+            local_firewall,
+            ..seen()
+        });
+        assert_eq!(
+            stage.slow_punch(),
+            slow,
+            "{remote_firewall}/{local_firewall}"
+        );
+    }
+}
+
+#[test]
+fn silent_member_is_not_a_slow_punch() {
+    assert!(!Stage::default().slow_punch());
+}
+
+/// How long a dial to a silent punch takes, on a paused clock that starts after the setup.
+async fn silent_dial_time(relayed: bool, firewall: u64) -> Duration {
+    let cl = cluster(3).await;
+    let node = serving(&cl, 2).await;
+    if relayed {
+        let relay = relay_on(&cl).await;
+        node.set_relay_source(Some(fixed_source(vec![candidate(pid(9), &relay)])));
+    }
+    tokio::time::pause();
+    let rehearsal = Rehearsal {
+        firewall,
+        then_silent: true,
+    };
+    let started = tokio::time::Instant::now();
+    let dialed = MEMBER_ANSWERS.scope(rehearsal, node.dialer.dial_with_path(pid(7)));
+    assert!(dialed.await.is_err(), "a silent punch gives no path");
+    started.elapsed()
+}
+
+fn assert_about(took: Duration, secs: u64) {
+    let want = Duration::from_secs(secs);
+    let slack = Duration::from_millis(100);
+    assert!(took >= want && took < want + slack, "took {took:?}");
+}
+
+#[tokio::test]
+async fn dial_without_a_relay_waits_for_a_slow_punch() {
+    assert_about(silent_dial_time(false, 3).await, 20);
+}
+
+#[tokio::test]
+async fn dial_without_a_relay_keeps_its_limit_for_lasting_nats() {
+    assert_about(silent_dial_time(false, 2).await, 10);
+}
+
+#[tokio::test]
+async fn relay_phase_waits_for_a_slow_punch_and_the_direct_phase_does_not() {
+    assert_about(silent_dial_time(true, 3).await, 5 + 20);
+}
+
+#[tokio::test]
+async fn relay_phase_keeps_its_limit_for_lasting_nats() {
+    assert_about(silent_dial_time(true, 2).await, 5 + 8);
 }

@@ -160,3 +160,57 @@ async fn closed_gate_delays_the_first_attempt() {
     assert_eq!(*first_at.lock().unwrap(), Some(Duration::from_secs(2)));
     assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
+
+mod held_too_long {
+    use super::super::held_too_long;
+    use std::time::Duration;
+    use tokio::sync::watch;
+    use tokio::time::{sleep, timeout, Instant};
+
+    const LIMIT: Duration = Duration::from_secs(10);
+    const LONG: Duration = Duration::from_secs(60);
+
+    #[tokio::test(start_paused = true)]
+    async fn short_closures_do_not_add_up() {
+        // given: closed for 6 s two times, then closed for good at the 14th second
+        let (gate, seen) = watch::channel(true);
+        let started = Instant::now();
+        let script = async {
+            for held in [true, false, true, false] {
+                gate.send_replace(!held);
+                sleep(Duration::from_secs(if held { 6 } else { 1 })).await;
+            }
+            gate.send_replace(false);
+            sleep(LONG).await;
+        };
+        // when
+        tokio::select! {
+            () = held_too_long(seen, LIMIT) => {}
+            () = script => panic!("the closed gate was not reported"),
+        }
+        // then
+        assert_eq!(started.elapsed(), Duration::from_secs(14) + LIMIT);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn gone_sender_never_ends_it() {
+        for open in [true, false] {
+            let (gate, seen) = watch::channel(open);
+            let ran = async {
+                sleep(Duration::from_secs(1)).await;
+                drop(gate);
+                std::future::pending::<()>().await
+            };
+            let done = timeout(LONG, async {
+                tokio::select! {
+                    () = held_too_long(seen, LIMIT) => {}
+                    () = ran => {}
+                }
+            });
+            assert!(
+                done.await.is_err(),
+                "ended with the sender gone, open: {open}"
+            );
+        }
+    }
+}

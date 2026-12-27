@@ -15,6 +15,9 @@ use crate::transport::net::{NetStack, PeerAddr, AUTH};
 
 use super::dial_outcome::{report_failure, say_initiator_success, DialFailed, DialRefusal};
 
+/// Limit of one connection attempt. It is longer than the `connect` limit of each transport.
+pub(crate) const DIAL_LIMIT: Duration = Duration::from_secs(28);
+
 /// Dials the discovered member and runs the handshake as the initiator. A failure goes
 /// not as a log line but through the `failed` channel with the same text (`report_failure`) —
 /// `PeerDialer::on_dial_failed` decides, loudly or quietly.
@@ -27,7 +30,7 @@ pub(super) async fn dial_peer(
 ) {
     let peer = addr.id;
     let connecting = stack.connect_addr(&addr, AUTH);
-    let conn = match timeout(Duration::from_secs(15), connecting).await {
+    let conn = match timeout(DIAL_LIMIT, connecting).await {
         Ok(Ok(conn)) => conn,
         Ok(Err(e)) => {
             let e = e.into_anyhow();
@@ -46,8 +49,9 @@ pub(super) async fn dial_peer(
                 &failed,
                 peer,
                 format!(
-                    "no connection to {}: didn't finish within 15 s",
-                    short_peer_id(&peer)
+                    "no connection to {}: didn't finish within {} s",
+                    short_peer_id(&peer),
+                    DIAL_LIMIT.as_secs()
                 ),
                 DialRefusal::NotRefused,
             );

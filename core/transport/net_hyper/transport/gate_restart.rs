@@ -5,7 +5,9 @@
 
 use crate::transport::net::error::NetResult;
 use std::future::Future;
+use std::time::Duration;
 use tokio::sync::watch;
+use tokio::time::timeout;
 
 /// Runs `attempt` while the gate is open; any change of the gate drops the running attempt and starts it again
 /// after the gate is open. The number of restarts is not limited: the caller's timeout bounds the whole dial.
@@ -39,4 +41,17 @@ where
             return out;
         }
     }
+}
+
+/// Ends when the gate stays closed for `limit` without a break. If the gate's sender is gone it never ends.
+pub(super) async fn held_too_long(mut gate: watch::Receiver<bool>, limit: Duration) {
+    // `map(drop)` releases the read lock of the gate before the next wait.
+    while gate.wait_for(|open| !*open).await.map(drop).is_ok() {
+        match timeout(limit, gate.wait_for(|open| *open)).await {
+            Err(_) => return,
+            Ok(Err(_)) => break,
+            Ok(Ok(_)) => {}
+        }
+    }
+    std::future::pending().await
 }

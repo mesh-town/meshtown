@@ -1,4 +1,5 @@
 //! Two-phase dial: the direct attempt first, the attempt through a relay when it fails or runs out of time.
+//! The limit of the last phase grows when the member has answered and the punch to it can be slow.
 
 use super::dial_stages::Stage;
 use crate::transport::net::error::{NetError, NetResult};
@@ -18,12 +19,40 @@ pub(super) enum Phase {
 pub(super) struct Limit {
     time: Duration,
     stage: Option<Stage>,
+    /// The limit from the start of the phase for a slow punch of `stage`.
+    slow: Option<Duration>,
 }
 
 impl Limit {
     pub(super) fn named(time: Duration, stage: Stage) -> Self {
         let stage = Some(stage);
-        Limit { time, stage }
+        let slow = None;
+        Limit { time, stage, slow }
+    }
+
+    /// Lets a slow punch of the stage run until `long` from the start of the phase.
+    pub(super) fn or_slow_punch(self, long: Duration) -> Self {
+        let slow = Some(long);
+        Limit { slow, ..self }
+    }
+
+    /// The time added at the end of the normal limit, when the stage says then that the punch is slow.
+    fn extension(&self) -> Option<Duration> {
+        let slow = self.stage.as_ref().is_some_and(Stage::slow_punch);
+        let long = self.slow.filter(|_| slow)?;
+        long.checked_sub(self.time)
+    }
+
+    async fn run<T>(&self, mut attempt: BoxFuture<'_, NetResult<T>>) -> NetResult<T> {
+        if let Ok(out) = timeout(self.time, &mut attempt).await {
+            return out;
+        }
+        let Some(more) = self.extension() else {
+            return Err(NetError::Timeout);
+        };
+        timeout(more, attempt)
+            .await
+            .unwrap_or(Err(NetError::Timeout))
     }
 
     /// Adds the outcome of the stage to the error. `Closed` stays as it is: callers match it.
@@ -40,7 +69,11 @@ impl Limit {
 
 impl From<Duration> for Limit {
     fn from(time: Duration) -> Self {
-        Limit { time, stage: None }
+        Limit {
+            time,
+            stage: None,
+            slow: None,
+        }
     }
 }
 
@@ -50,9 +83,8 @@ pub(super) async fn limited<T>(
     limit: impl Into<Limit>,
 ) -> NetResult<T> {
     let limit = limit.into();
-    let done = timeout(limit.time, attempt).await;
-    done.unwrap_or(Err(NetError::Timeout))
-        .map_err(|e| limit.name(e))
+    let done = limit.run(attempt).await;
+    done.map_err(|e| limit.name(e))
 }
 
 /// The direct phase under `direct_limit`; its success is returned and the relay phase is never polled.
