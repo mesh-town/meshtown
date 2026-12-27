@@ -336,3 +336,81 @@ fn waiting_after_first_failure(now: Instant) -> (Redial, PeerAddr) {
     redial.failed(a.id, now, 0, Failure::Ordinary);
     (redial, a)
 }
+
+mod answered {
+    use super::*;
+
+    const ALONE: bool = true;
+    const LINKED: bool = false;
+
+    /// Ten failures in a row; returns the pause of each attempt.
+    fn pauses(answered: bool, alone: bool, rnd: u32) -> Vec<Duration> {
+        let mut redial = Redial::default();
+        let why = Failure::of_path(answered, alone);
+        let now = Instant::now();
+        (0..10)
+            .map(|_| redial.failed(id(1), now, rnd, why).1)
+            .collect()
+    }
+
+    #[test]
+    fn answered_alone_never_gets_the_long_pause() {
+        for (rnd, pause) in [(0, 60), (u32::MAX, 75)] {
+            let late = &pauses(true, ALONE, rnd)[4..];
+            assert_eq!(late, [Duration::from_secs(pause); 6], "rnd {rnd}");
+        }
+    }
+
+    #[test]
+    fn answered_with_neighbors_gets_the_long_pause() {
+        assert_eq!(pauses(true, LINKED, 0)[4..], [REDIAL_LONG; 6]);
+    }
+
+    #[test]
+    fn silent_alone_gets_the_long_pause() {
+        assert_eq!(pauses(false, ALONE, 0)[4..], [REDIAL_LONG; 6]);
+    }
+
+    /// Five failures of `byte` at `at`, so the last pause is the long one.
+    fn long_wait(redial: &mut Redial, byte: u8, at: Instant, answered: bool) {
+        let why = Failure::of_path(answered, LINKED);
+        for _ in 0..5 {
+            redial.failed(id(byte), at, 0, why);
+        }
+    }
+
+    #[test]
+    fn losing_the_last_neighbor_shortens_an_answered_wait() {
+        // given: an answered long wait, a silent one, and an answered one that ends sooner than the cap
+        let now = Instant::now();
+        let mut redial = Redial::default();
+        long_wait(&mut redial, 1, now, true);
+        long_wait(&mut redial, 2, now, false);
+        long_wait(
+            &mut redial,
+            3,
+            now - REDIAL_LONG + Duration::from_secs(20),
+            true,
+        );
+
+        // when
+        redial.shorten_answered(now);
+
+        // then
+        assert_eq!(redial.due_of(id(1)), Some(now + REDIAL_CAP));
+        assert_eq!(redial.due_of(id(2)), Some(now + REDIAL_LONG));
+        assert_eq!(redial.due_of(id(3)), Some(now + Duration::from_secs(20)));
+    }
+
+    #[test]
+    fn a_later_silent_failure_drops_the_answer() {
+        let now = Instant::now();
+        let mut redial = Redial::default();
+        long_wait(&mut redial, 1, now, true);
+        redial.failed(id(1), now, 0, Failure::Ordinary);
+
+        redial.shorten_answered(now);
+
+        assert_eq!(redial.due_of(id(1)), Some(now + REDIAL_LONG));
+    }
+}

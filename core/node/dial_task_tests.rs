@@ -12,8 +12,8 @@ use super::*;
 use crate::members::membership::Members;
 use crate::transport::net::facade::test_support::{pid, secret};
 use crate::transport::net::{
-    BoxFuture, NetInfo, NetResult, NetStackBuilder, PeerConn, PeerId, RelayRef, ServiceId,
-    Transport,
+    BoxFuture, NetError, NetInfo, NetResult, NetStackBuilder, PeerConn, PeerId, RelayRef,
+    ServiceId, Transport,
 };
 use crate::transport::transfer_probe::ProbeSettings;
 
@@ -85,7 +85,9 @@ async fn hanging_connect_fails_at_the_dial_limit() {
     dial_peer(stack, PeerAddr::new(pid(2)), member_context(), 1, failed).await;
     // then
     let took = started.elapsed();
-    let reason = failures.try_recv().expect("a failure").reason;
+    let failure = failures.try_recv().expect("a failure");
+    assert!(!failure.answered, "a dial cut at the limit");
+    let reason = failure.reason;
     assert!(
         reason.ends_with("didn't finish within 28 s"),
         "got: {reason}"
@@ -95,4 +97,72 @@ async fn hanging_connect_fails_at_the_dial_limit() {
         took >= limit && took < limit + Duration::from_millis(100),
         "took {took:?}"
     );
+}
+
+/// A transport whose `connect` fails: with a member that answered, or without.
+struct Failing {
+    me: PeerId,
+    answered: bool,
+}
+
+impl Transport for Failing {
+    fn kind(&self) -> &'static str {
+        "failing"
+    }
+    fn me(&self) -> PeerId {
+        self.me
+    }
+    fn local_addr(&self) -> PeerAddr {
+        PeerAddr::new(self.me)
+    }
+    fn can_reach(&self, _to: &PeerAddr) -> bool {
+        true
+    }
+    fn add_hints(&self, _addr: &PeerAddr) {}
+    fn set_relays(&self, _relays: &[RelayRef]) {}
+    fn serve(&self, _svcs: &[ServiceId]) {}
+    fn connect(
+        &self,
+        _to: &PeerAddr,
+        _svc: ServiceId,
+    ) -> BoxFuture<'_, NetResult<Arc<dyn PeerConn>>> {
+        let text = "no path".to_string();
+        let error = match self.answered {
+            true => NetError::answered(text),
+            false => NetError::Other(anyhow::anyhow!(text)),
+        };
+        Box::pin(async move { Err(error) })
+    }
+    fn accept(&self) -> BoxFuture<'_, Option<(ServiceId, Arc<dyn PeerConn>)>> {
+        Box::pin(std::future::pending())
+    }
+    fn net_info(&self) -> NetInfo {
+        NetInfo::default()
+    }
+    fn close(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+}
+
+#[tokio::test]
+async fn connect_failure_carries_the_answer_of_the_member() {
+    for answered in [true, false] {
+        // given
+        let transport = Failing {
+            me: pid(1),
+            answered,
+        };
+        let stack = NetStackBuilder::new(secret(1))
+            .transport(Arc::new(transport))
+            .build()
+            .expect("stack built");
+        let (failed, mut failures) = mpsc::unbounded_channel();
+        // when
+        dial_peer(stack, PeerAddr::new(pid(2)), member_context(), 1, failed).await;
+        // then: the text is the same in both cases
+        let failure = failures.try_recv().expect("a failure");
+        assert_eq!(failure.answered, answered);
+        let text = format!("no connection to {}: no path", short_peer_id(&pid(2)));
+        assert_eq!(failure.reason, text);
+    }
 }

@@ -117,6 +117,7 @@ mod refused_by_us {
             peer: pid(SEED_B),
             reason: "refused".into(),
             refusal: DialRefusal::ByUs(Deny::Excluded),
+            answered: false,
         });
 
         // then: the retry is due at once, not after the first step of the pause ladder
@@ -143,6 +144,7 @@ mod refused_by_us {
             peer: pid(SEED_B),
             reason: "refused".into(),
             refusal: DialRefusal::ByUs(Deny::Blocked),
+            answered: false,
         });
 
         // then: no retry is scheduled; the dial waits until access lets B in
@@ -253,6 +255,77 @@ mod incoming_failed {
 
         // then: the peer is due now again
         assert!(is_due(&fx), "the series restarted after Up");
+        fx.close().await;
+    }
+}
+
+mod answered {
+    use super::*;
+    use crate::node::redial::{REDIAL_CAP, REDIAL_LONG};
+
+    /// The id of a neighbor that is linked but never dialed.
+    const NEIGHBOR: u8 = 9;
+
+    /// Five failed dials of B; `answered` — the member answered each time.
+    fn fail_five_times(fx: &mut Fixture, answered: bool) {
+        for _ in 0..5 {
+            fx.dialer.on_dial_failed(DialFailed {
+                peer: pid(SEED_B),
+                reason: "no path".into(),
+                refusal: DialRefusal::NotRefused,
+                answered,
+            });
+        }
+    }
+
+    fn wait_of_b(fx: &Fixture) -> Duration {
+        let due = fx.dialer.redial.due_of(pid(SEED_B)).expect("B waits");
+        due.saturating_duration_since(Instant::now())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn no_neighbor_keeps_the_pause_on_the_ladder() {
+        let mut fx = setup(Opts::default()).await;
+        fail_five_times(&mut fx, true);
+        let wait = wait_of_b(&fx);
+        assert!(wait >= REDIAL_CAP && wait <= REDIAL_CAP * 5 / 4, "{wait:?}");
+        fx.close().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_neighbor_gets_the_long_pause() {
+        let mut fx = setup(Opts::default()).await;
+        fx.members.add_verified_conn(pid(NEIGHBOR));
+        fail_five_times(&mut fx, true);
+        assert!(wait_of_b(&fx) >= REDIAL_LONG);
+        fx.close().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn silent_member_alone_gets_the_long_pause() {
+        let mut fx = setup(Opts::default()).await;
+        fail_five_times(&mut fx, false);
+        assert!(wait_of_b(&fx) >= REDIAL_LONG);
+        fx.close().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn losing_the_last_neighbor_shortens_the_wait() {
+        // given: B waits out a long pause while two neighbors are linked
+        let mut fx = setup(Opts::default()).await;
+        fx.members.add_verified_conn(pid(NEIGHBOR));
+        fx.members.add_verified_conn(pid(NEIGHBOR + 1));
+        fail_five_times(&mut fx, true);
+
+        // when: one neighbor goes down, then the last one
+        fx.members.remove_verified_conn(pid(NEIGHBOR));
+        fx.dialer.on_peer_down(pid(NEIGHBOR), "gone");
+        assert!(wait_of_b(&fx) >= REDIAL_LONG, "a neighbor is still linked");
+        fx.members.remove_verified_conn(pid(NEIGHBOR + 1));
+        fx.dialer.on_peer_down(pid(NEIGHBOR + 1), "gone");
+
+        // then
+        assert_eq!(wait_of_b(&fx), REDIAL_CAP);
         fx.close().await;
     }
 }

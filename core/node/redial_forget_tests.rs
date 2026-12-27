@@ -104,6 +104,7 @@ mod refusals {
                     peer: self.peer,
                     reason: "refused".to_string(),
                     refusal: crate::node::dial::DialRefusal::ByPeer(deny),
+                    answered: false,
                 });
             }
         }

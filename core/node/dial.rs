@@ -1,5 +1,6 @@
 //! Dialing a discovered member: starts an attempt, waits for the outcome, passes a failure on
-//! and retries through `Redial` until the member is confirmed.
+//! and retries through `Redial` until the member is confirmed. With no linked member, no `hello` can wake a long
+//! pause, so a member that answered is dialed at the ordinary cap.
 //!
 //! What it does: handles discovered addresses (`on_addr_found`), dial failures (`on_dial_failed`), connection
 //! up and down (`on_peer_up`/`on_peer_down`), a `hello` heard through another member (`on_heard`), wakes the node loop at the time of the next retry
@@ -105,7 +106,10 @@ impl PeerDialer {
         match f.refusal {
             DialRefusal::ByUs(_) => self.wait_until_allowed(&f),
             DialRefusal::ByPeer(Deny::Unlisted) => self.back_off(&f, Failure::Unlisted),
-            _ => self.back_off(&f, Failure::Ordinary),
+            _ => {
+                let alone = self.ctx.members.count() == 0;
+                self.back_off(&f, Failure::of_path(f.answered, alone));
+            }
         }
     }
 
@@ -226,6 +230,9 @@ impl PeerDialer {
             return;
         }
         let pause = self.pause_after_down(peer, reason);
+        if self.ctx.members.count() == 0 {
+            self.redial.shorten_answered(Instant::now());
+        }
         say(
             "auth",
             format!(

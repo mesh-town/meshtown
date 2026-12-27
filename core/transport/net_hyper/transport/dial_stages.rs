@@ -46,6 +46,10 @@ impl Stage {
         })
     }
 
+    pub(super) fn answered(&self) -> bool {
+        self.answered.get().is_some()
+    }
+
     /// The member answered and the punch to it can be slow.
     pub(super) fn slow_punch(&self) -> bool {
         self.answered.get().is_some_and(|answer| answer.slow)

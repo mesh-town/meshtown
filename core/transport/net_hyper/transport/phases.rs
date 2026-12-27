@@ -61,7 +61,7 @@ impl Limit {
             (_, NetError::Closed) => NetError::Closed,
             (None, error) => error,
             (Some(stage), error) => {
-                NetError::Other(anyhow::anyhow!("{error} ({})", stage.outcome()))
+                failure(format!("{error} ({})", stage.outcome()), stage.answered())
             }
         }
     }
@@ -77,6 +77,14 @@ impl From<Duration> for Limit {
     }
 }
 
+/// The `Other` error with `text`; `answered` marks that the member answered.
+fn failure(text: String, answered: bool) -> NetError {
+    match answered {
+        true => NetError::answered(text),
+        false => NetError::Other(anyhow::anyhow!(text)),
+    }
+}
+
 /// Runs `attempt` under `limit`; a missed limit is `Timeout`. A failure names the stage of the limit.
 pub(super) async fn limited<T>(
     attempt: BoxFuture<'_, NetResult<T>>,
@@ -89,7 +97,7 @@ pub(super) async fn limited<T>(
 
 /// The direct phase under `direct_limit`; its success is returned and the relay phase is never polled.
 /// `Closed` ends the dial. Any other failure starts the relay phase under `relay_limit`; when both fail,
-/// both errors are joined into one `Other`. Without a direct phase the relay error is returned.
+/// both errors are joined into one `Other`, which says that the member answered if either one does. Without a direct phase the relay error is returned.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
     direct_limit: impl Into<Limit>,
@@ -111,7 +119,8 @@ pub(super) async fn direct_then_relay<'a, T>(
     second
         .map(|done| (done, Phase::Relay))
         .map_err(|relay_err| {
-            NetError::Other(anyhow::anyhow!("{first}; through a relay: {relay_err}"))
+            let answered = first.member_answered() || relay_err.member_answered();
+            failure(format!("{first}; through a relay: {relay_err}"), answered)
         })
 }
 
