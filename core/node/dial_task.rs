@@ -76,3 +76,7 @@ pub(super) async fn dial_peer(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "dial_task_tests.rs"]
+mod tests;

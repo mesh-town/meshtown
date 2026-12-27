@@ -60,6 +60,50 @@ mod connect_limit {
     }
 }
 
+mod slow_punch {
+    use super::*;
+    use crate::transport::net_hyper::test_relay::{candidate, relay_on};
+    use crate::transport::net_hyper::transport::dial_stages::{Rehearsal, MEMBER_ANSWERS};
+
+    /// `connect` to a member whose punch is slow and finds no path: the error text and the time it took.
+    /// The setup runs in real time, the dial on a paused clock.
+    async fn silent_connect(relayed: bool) -> (String, Duration) {
+        let cl = cluster(3).await;
+        let t = serving(&cl, 2).await;
+        if relayed {
+            let relay = relay_on(&cl).await;
+            let member = secret(9).peer_id();
+            t.set_relay_source(Some(fixed_source(vec![candidate(member, &relay)])));
+        }
+        tokio::time::pause();
+        let rehearsal = Rehearsal {
+            firewall: 3,
+            then_silent: true,
+        };
+        let to = PeerAddr::new(secret(7).peer_id());
+        let started = tokio::time::Instant::now();
+        let dialed = MEMBER_ANSWERS.scope(rehearsal, t.connect(&to, ServiceId::new(b"t")));
+        let text = dialed.await.err().expect("no path").to_string();
+        let took = started.elapsed();
+        tokio::time::resume(); // the next setup runs in real time
+        (text, took)
+    }
+
+    #[tokio::test]
+    async fn connect_lets_a_slow_punch_run_to_its_limit() {
+        for (relayed, secs) in [(false, 20), (true, 5 + 20)] {
+            let (text, took) = silent_connect(relayed).await;
+            // the phase ends the dial, not the outer limit of `connect`
+            assert!(text.contains("the member answered in"), "got: {text}");
+            let want = Duration::from_secs(secs);
+            assert!(
+                took >= want && took < want + Duration::from_millis(100),
+                "relayed {relayed}: took {took:?}"
+            );
+        }
+    }
+}
+
 mod relay_source {
     use super::*;
 
