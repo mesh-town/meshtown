@@ -82,7 +82,7 @@ async fn repeated_set_true_keeps_the_beat_phase() {
 #[tokio::test(start_paused = true)]
 async fn keepalive_idle_pings_once_at_entry_then_on_beat() {
     let (mode, beat, watch) = link(LinkMode::Normal);
-    let mut keep = Keepalive::new(watch, secs(5), WhenPeerIdle::Silent);
+    let mut keep = Keepalive::new(watch, secs(5));
     next_beat(&beat);
     mode.send_replace(LinkMode::IdleHere { peer_aware: false });
     assert!(due_within(&mut keep, Duration::ZERO).await);
@@ -94,7 +94,7 @@ async fn keepalive_idle_pings_once_at_entry_then_on_beat() {
 #[tokio::test(start_paused = true)]
 async fn keepalive_back_to_normal_waits_a_full_period() {
     let (mode, _beat, watch) = link(LinkMode::IdleHere { peer_aware: false });
-    let mut keep = Keepalive::new(watch, secs(5), WhenPeerIdle::Silent);
+    let mut keep = Keepalive::new(watch, secs(5));
     assert!(!due_within(&mut keep, secs(12)).await);
     mode.send_replace(LinkMode::Normal);
     assert!(!due_within(&mut keep, secs(4)).await);
@@ -113,7 +113,7 @@ fn keepalive_survives_dead_senders() {
             .expect("a runtime");
         let due = runtime.block_on(async {
             let (mode, beat, watch) = link(LinkMode::IdleHere { peer_aware: false });
-            let mut keep = Keepalive::new(watch, secs(5), WhenPeerIdle::Silent);
+            let mut keep = Keepalive::new(watch, secs(5));
             drop((mode, beat));
             due_within(&mut keep, secs(60)).await
         });
@@ -147,30 +147,40 @@ fn link_mode_table() {
     }
 }
 
-#[tokio::test(start_paused = true)]
-async fn keepalive_to_idle_peer_is_silent_or_timed() {
-    let (mode, beat, watch) = link(LinkMode::IdleThere);
-    let mut session = Keepalive::new(watch.clone(), secs(5), WhenPeerIdle::Silent);
-    assert!(!due_within(&mut session, secs(60)).await);
-    next_beat(&beat);
-    assert!(!due_within(&mut session, Duration::ZERO).await);
+#[test]
+fn dead_after_table() {
+    let normal = secs(30);
+    let table = [
+        (LinkMode::Normal, normal),
+        (LinkMode::IdleHere { peer_aware: false }, normal),
+        (LinkMode::IdleHere { peer_aware: true }, IDLE_DEAD_AFTER),
+        (LinkMode::IdleThere, IDLE_DEAD_AFTER),
+    ];
+    for (mode, want) in table {
+        assert_eq!(mode.dead_after(normal), want, "{mode:?}");
+    }
+}
 
-    let mut flood = Keepalive::new(watch, secs(10), WhenPeerIdle::Timer);
-    assert!(!due_within(&mut flood, secs(9)).await);
-    assert!(due_within(&mut flood, secs(2)).await);
+#[tokio::test(start_paused = true)]
+async fn keepalive_to_idle_peer_is_silent() {
+    let (mode, beat, watch) = link(LinkMode::IdleThere);
+    let mut keep = Keepalive::new(watch, secs(5));
+    assert!(!due_within(&mut keep, secs(60)).await);
     next_beat(&beat);
-    assert!(!due_within(&mut flood, secs(9)).await);
+    assert!(!due_within(&mut keep, Duration::ZERO).await);
 
     mode.send_replace(LinkMode::Normal);
-    assert!(!due_within(&mut session, secs(4)).await);
-    assert!(due_within(&mut session, secs(2)).await);
+    assert!(!due_within(&mut keep, secs(4)).await);
+    assert!(due_within(&mut keep, secs(2)).await);
 }
 
 #[tokio::test(start_paused = true)]
 async fn mode_change_with_the_same_source_keeps_the_timer() {
     let (mode, _beat, watch) = link(LinkMode::Normal);
-    let mut keep = Keepalive::new(watch, secs(10), WhenPeerIdle::Timer);
+    let mut keep = Keepalive::new(watch, secs(10));
     assert!(!due_within(&mut keep, secs(9)).await);
+    // The timer sees only the last value: the source is the same as before.
     mode.send_replace(LinkMode::IdleThere);
+    mode.send_replace(LinkMode::Normal);
     assert!(due_within(&mut keep, secs(2)).await);
 }

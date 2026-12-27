@@ -6,17 +6,35 @@ use crate::transport::net::id::NodeSecret;
 use crate::transport::net::idle::{IdleWatch, LinkMode};
 use crate::transport::net::link::LinkInfo;
 use crate::transport::net::stream::BoxFuture;
-use tokio::io::DuplexStream;
+use std::sync::Mutex;
+use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::{sleep, timeout_at, Instant};
 
-const fn secs(n: u64) -> Duration {
+pub(super) const fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }
 
 /// Connections that only answer what the link tasks ask: `Plain` keeps the default `idle_watch`.
 struct Plain;
-struct Switched(IdleWatch);
+pub(super) struct Switched {
+    watch: IdleWatch,
+    /// The codes of the `close` calls.
+    pub(super) closes: Mutex<Vec<u32>>,
+}
+
+/// What a stub does with the code of a `close` call.
+trait Closes {
+    fn record(&self, _code: u32) {}
+}
+
+impl Closes for Plain {}
+
+impl Closes for Switched {
+    fn record(&self, code: u32) {
+        self.closes.lock().unwrap().push(code);
+    }
+}
 
 macro_rules! stub_conn {
     ($name:ty $(, $extra:item)?) => {
@@ -36,7 +54,9 @@ macro_rules! stub_conn {
             fn link(&self) -> LinkInfo {
                 unimplemented!("not used by the link tasks")
             }
-            fn close(&self, _code: u32, _reason: &[u8]) {}
+            fn close(&self, code: u32, _reason: &[u8]) {
+                self.record(code);
+            }
             fn closed(&self) -> BoxFuture<'_, ()> {
                 Box::pin(std::future::pending())
             }
@@ -49,42 +69,48 @@ stub_conn!(Plain);
 stub_conn!(
     Switched,
     fn idle_watch(&self) -> IdleWatch {
-        self.0.clone()
+        self.watch.clone()
     }
 );
 
-/// A started link: what it writes arrives at `wire`.
-struct Link {
-    out: mpsc::Sender<Frame>,
-    wire: BoxRecv,
-    _tasks: JoinSet<()>,
-    _keep: (DuplexStream, mpsc::Receiver<TopicCmd>),
+/// A started link: what it writes arrives at `wire`, what goes into `send` arrives at its reader.
+pub(super) struct Link {
+    pub(super) out: mpsc::Sender<Frame>,
+    pub(super) wire: BoxRecv,
+    pub(super) send: BoxSend,
+    pub(super) cmd: mpsc::Receiver<TopicCmd>,
+    pub(super) tasks: JoinSet<()>,
 }
 
 fn start(conn: Arc<dyn PeerConn>) -> Link {
-    let (send, far_recv) = tokio::io::duplex(4096);
-    let (far_send, recv) = tokio::io::duplex(4096);
-    let (cmd, cmd_rx) = mpsc::channel(8);
     let t = Tuning {
         dead_after: secs(3600),
         ..Tuning::default()
     };
+    start_with(conn, &t)
+}
+
+pub(super) fn start_with(conn: Arc<dyn PeerConn>, t: &Tuning) -> Link {
+    let (send, far_recv) = tokio::io::duplex(4096);
+    let (far_send, recv) = tokio::io::duplex(4096);
+    let (cmd, cmd_rx) = mpsc::channel(64);
     let mut tasks = JoinSet::new();
     let pair = StreamPair {
         send: Box::new(send),
         recv: Box::new(recv),
     };
-    let out = spawn_link(&mut tasks, conn.peer(), 1, conn, pair, cmd, &t);
+    let out = spawn_link(&mut tasks, conn.peer(), 1, conn, pair, cmd, t);
     Link {
         out,
         wire: Box::new(far_recv),
-        _tasks: tasks,
-        _keep: (far_send, cmd_rx),
+        send: Box::new(far_send),
+        cmd: cmd_rx,
+        tasks,
     }
 }
 
 /// The frames that arrive before `end`.
-async fn frames_until(link: &mut Link, end: Instant) -> Vec<Frame> {
+pub(super) async fn frames_until(link: &mut Link, end: Instant) -> Vec<Frame> {
     let mut seen = Vec::new();
     while let Ok(frame) = timeout_at(end, read_frame(&mut link.wire)).await {
         seen.push(frame.expect("a whole frame"));
@@ -92,20 +118,30 @@ async fn frames_until(link: &mut Link, end: Instant) -> Vec<Frame> {
     seen
 }
 
-fn pings(frames: &[Frame]) -> usize {
+pub(super) fn pings(frames: &[Frame]) -> usize {
     let n = frames.iter().filter(|f| matches!(f, Frame::Ping)).count();
     assert_eq!(n, frames.len(), "only Ping was expected: {frames:?}");
     n
 }
 
-fn idle_conn() -> (watch::Sender<LinkMode>, watch::Sender<u64>, Arc<Switched>) {
-    let mode = watch::Sender::new(LinkMode::IdleHere { peer_aware: false });
+/// A connection with a mode and a beat that the test sets.
+pub(super) fn switched(
+    mode: LinkMode,
+) -> (watch::Sender<LinkMode>, watch::Sender<u64>, Arc<Switched>) {
+    let mode = watch::Sender::new(mode);
     let beat = watch::Sender::new(0);
-    let conn = Arc::new(Switched(IdleWatch {
-        mode: mode.subscribe(),
-        beat: beat.subscribe(),
-    }));
+    let conn = Arc::new(Switched {
+        watch: IdleWatch {
+            mode: mode.subscribe(),
+            beat: beat.subscribe(),
+        },
+        closes: Mutex::new(Vec::new()),
+    });
     (mode, beat, conn)
+}
+
+fn idle_conn() -> (watch::Sender<LinkMode>, watch::Sender<u64>, Arc<Switched>) {
+    switched(LinkMode::IdleHere { peer_aware: false })
 }
 
 #[tokio::test(start_paused = true)]
@@ -148,12 +184,7 @@ async fn idle_link_sends_queued_frames_at_once() {
 
 #[tokio::test(start_paused = true)]
 async fn a_waiting_link_follows_the_mode() {
-    let mode = watch::Sender::new(LinkMode::Normal);
-    let beat = watch::Sender::new(0);
-    let conn = Arc::new(Switched(IdleWatch {
-        mode: mode.subscribe(),
-        beat: beat.subscribe(),
-    }));
+    let (mode, beat, conn) = switched(LinkMode::Normal);
     let mut link = start(conn);
     let start = Instant::now();
     assert_eq!(pings(&frames_until(&mut link, start + secs(3)).await), 0);
@@ -166,19 +197,4 @@ async fn a_waiting_link_follows_the_mode() {
     mode.send_replace(LinkMode::Normal);
     assert_eq!(pings(&frames_until(&mut link, start + secs(32)).await), 0);
     assert_eq!(pings(&frames_until(&mut link, start + secs(34)).await), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn link_to_idle_peer_keeps_its_timer() {
-    let mode = watch::Sender::new(LinkMode::IdleThere);
-    let beat = watch::Sender::new(0);
-    let conn = Arc::new(Switched(IdleWatch {
-        mode: mode.subscribe(),
-        beat: beat.subscribe(),
-    }));
-    let mut link = start(conn);
-    let start = Instant::now();
-    assert_eq!(pings(&frames_until(&mut link, start + secs(9)).await), 0);
-    assert_eq!(pings(&frames_until(&mut link, start + secs(11)).await), 1);
-    assert_eq!(pings(&frames_until(&mut link, start + secs(31)).await), 2);
 }

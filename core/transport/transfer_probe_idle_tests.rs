@@ -94,6 +94,17 @@ async fn probe_skipped_while_idle_with_aware_peer() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn probe_skipped_to_idle_peer() {
+    let mut run = start_idle();
+    run.conn.mode.send_replace(LinkMode::IdleThere);
+    sleep(Duration::from_secs(3 * INTERVAL_SECS + 1)).await;
+    assert!(run.streams.try_recv().is_err(), "a stream was opened");
+    run.conn.mode.send_replace(LinkMode::Normal);
+    let limit = Duration::from_secs(INTERVAL_SECS);
+    assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[0]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn probe_resumes_after_idle_off() {
     let mut run = start_idle();
     // Three idle turns: a turn number that moves in idle mode would change the first size.
