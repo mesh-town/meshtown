@@ -63,6 +63,8 @@ async fn idle_there_link_sends_no_keepalive() {
     assert_eq!(pings(&f.written_for(secs(3)).await), 0);
     f.mode.send_replace(LinkMode::IdleThere);
     assert_eq!(pings(&f.written_for(Duration::from_millis(1)).await), 1);
+    // The same mode again is not a new change into it.
+    f.mode.send_replace(LinkMode::IdleThere);
     assert_eq!(pings(&f.written_for(secs(60)).await), 0);
 }
 
