@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         UpdateInstaller.startIfRequested(this, intent);
     }
 
-    /** Remembers the shared text when it is an invite; the secret is never logged. */
+    /** Remembers the invite from the shared text; the secret is never logged. */
     private void takeInvite(Intent intent) {
         String text = intent == null ? null : intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text == null && intent != null) {
