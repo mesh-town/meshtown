@@ -6,6 +6,7 @@ use super::hints::HintBook;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::race::first_ok;
 use super::relay::RelayDial;
+use super::slots::{DialSlot, DialSlots};
 use super::{dht_error_to_net_error, CONNECT_LIMIT, DIRECT_LIMIT, RELAY_LIMIT, SLOW_PUNCH_LIMIT};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
@@ -17,14 +18,13 @@ use crate::transport::net_hyper::relay::{RelayCandidate, RelayPick};
 use std::net::{SocketAddr, SocketAddrV4};
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use townjump_dht::{ConnectOpts, Dht, DhtConnection, Duplex, RelayAddress, RelayThrough};
 use townjump_dht_peeroxide::PeeroxideDht;
 
 pub(super) struct NodeDialer {
     pub(super) node: Arc<PeeroxideDht>,
     /// Simultaneous dials: the incoming queue of the townjump server has 16 slots, a larger burst drops connections.
-    pub(super) slots: Arc<Semaphore>,
+    pub(super) slots: DialSlots,
     /// Addresses for direct dials, and those that worked.
     pub(super) hints: HintBook,
     /// Relay candidates for dials and the memory of which relay worked.
@@ -69,11 +69,7 @@ fn veto_punch(opts: ConnectOpts, _vetoed: bool) -> ConnectOpts {
 }
 
 /// Packs a reached connection with its slot; `through` is the member whose relay carried it.
-fn held(
-    reached: Reached,
-    slot: OwnedSemaphorePermit,
-    through: Option<PeerId>,
-) -> (Box<dyn Duplex>, PathFacts) {
+fn held(reached: Reached, slot: DialSlot, through: Option<PeerId>) -> (Box<dyn Duplex>, PathFacts) {
     let mut facts = PathFacts::dialed(&reached.conn, reached.via);
     facts.relay = relay_label(through, reached.conn.is_relayed());
     (Box::new(Held::new(reached.conn.stream, slot)), facts)
@@ -129,13 +125,8 @@ impl NodeDialer {
         }
     }
 
-    async fn slot(&self) -> NetResult<OwnedSemaphorePermit> {
-        let slots = self.slots.clone();
-        slots.acquire_owned().await.map_err(|_| NetError::Closed)
-    }
-
     async fn race(&self, to: PeerId, stage: Stage) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
-        let slot = self.slot().await?;
+        let slot = self.slots.take().await?;
         let reached = self.first_phase(to, stage).await?;
         Ok(held(reached, slot, None))
     }
@@ -163,7 +154,7 @@ impl NodeDialer {
         to: PeerId,
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
-        let slot = self.slot().await?;
+        let slot = self.slots.take().await?;
         let (first, second) = (Stage::default(), Stage::default());
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();

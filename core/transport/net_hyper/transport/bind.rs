@@ -4,9 +4,8 @@ use super::factory::factory_for;
 use super::hints::HintBook;
 use super::listen::run_listen;
 use super::relay::RelayDial;
-use super::{
-    dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE, DIAL_SLOTS,
-};
+use super::slots::DialSlots;
+use super::{dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE};
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx};
@@ -16,7 +15,7 @@ use crate::transport::net_hyper::keys::{key_pair, relay_key_pair};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{mpsc, watch, Semaphore};
+use tokio::sync::{mpsc, watch};
 use townjump_dht::{Dht, DhtFactory, Incoming, KeyPair, ServerOpts};
 use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory};
 
@@ -74,7 +73,7 @@ impl HyperTransport {
         let (accepted_tx, out) = mpsc::channel(ACCEPT_QUEUE);
         let dialer = Arc::new(NodeDialer {
             node: node.clone(),
-            slots: Arc::new(Semaphore::new(DIAL_SLOTS)),
+            slots: DialSlots::default(),
             hints: HintBook::default(),
             relay: RelayDial::default(),
         });
