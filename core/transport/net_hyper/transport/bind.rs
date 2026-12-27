@@ -7,10 +7,11 @@ use super::relay::RelayDial;
 use super::slots::DialSlots;
 use super::{dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE};
 use crate::transport::net::error::NetResult;
-use crate::transport::net::id::NodeSecret;
+use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx, Accepted};
 use crate::transport::net_hyper::dht_table::TableSaver;
 use crate::transport::net_hyper::gate::PeerGate;
+use crate::transport::net_hyper::idle_peers::SilenceLimits;
 use crate::transport::net_hyper::keys::{key_pair, relay_key_pair};
 use crate::transport::net_hyper::table::Sessions;
 use std::sync::atomic::AtomicBool;
@@ -48,13 +49,20 @@ fn server_opts() -> ServerOpts {
     }
 }
 
-/// The shared state of accepting and dialing, with a new session table.
+/// The library keeps the limit per node: it also applies to the streams that open later.
+impl SilenceLimits for PeeroxideDht {
+    fn set_silence_limit(&self, peer: PeerId, limit: Option<Duration>) {
+        PeeroxideDht::set_silence_limit(self, *peer.as_bytes(), limit);
+    }
+}
+
+/// The shared state of accepting and dialing, with a new session table that sets the limits of the node.
 fn accept_ctx(
     dialer: Arc<NodeDialer>,
     accepted_tx: mpsc::Sender<Accepted>,
     gate: Arc<PeerGate>,
 ) -> Arc<AcceptCtx> {
-    let sessions = Arc::new(Sessions::new());
+    let sessions = Arc::new(Sessions::with_limits(dialer.node.clone()));
     Arc::new(AcceptCtx::new(dialer, accepted_tx, gate, sessions))
 }
 

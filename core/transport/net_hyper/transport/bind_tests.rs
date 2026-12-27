@@ -1,7 +1,11 @@
 use super::dht_factory;
 use crate::node::machine_memory::RecvWindow;
 use crate::transport::net::contract::secret;
+use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::IDLE_DEAD_AFTER;
 use crate::transport::net::transport::Transport;
+use crate::transport::net_hyper::table::SessionKey;
+use crate::transport::net_hyper::test_direct::isolated;
 use crate::transport::net_hyper::{HyperOpts, HyperTransport};
 use std::time::Duration;
 
@@ -54,4 +58,23 @@ async fn announce_task_watches_the_close_of_its_transport() {
         .await
         .expect("the announcement task did not end");
     assert_eq!(node.closed.receiver_count(), 0);
+}
+
+/// An idle session of the table reaches the streams of the node, and only those to its peer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_idle_session_sets_the_silence_limit_of_the_node() {
+    let node = isolated(73).await;
+    let (peer, other) = (secret(74).peer_id(), secret(75).peer_id());
+    let key = SessionKey {
+        peer,
+        session: 1,
+        numbered_by_us: true,
+    };
+    let limit_of = |id: PeerId| node.node.silence_limit(*id.as_bytes());
+    node.ctx.sessions.set_peer_idle(key, true);
+    assert_eq!(limit_of(peer), Some(IDLE_DEAD_AFTER));
+    assert_eq!(limit_of(other), None);
+    node.ctx.sessions.remove(key);
+    assert_eq!(limit_of(peer), None);
+    node.close().await;
 }
