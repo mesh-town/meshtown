@@ -1,6 +1,7 @@
 //! Embedded entry of the core: runs the node as `meshtown run --config <path>` does, for a host program that
 //! owns the process (an app shell). It stops when the caller's future completes, not on an OS signal.
 //! It does not install the early stop signal, does not set up the console and never ends the process.
+//! It raises the open-files limit of the process, as `run` does: hole punching opens hundreds of sockets.
 
 use std::future::Future;
 use std::path::Path;
@@ -18,6 +19,7 @@ pub async fn run(
 ) -> anyhow::Result<()> {
     clear_stop_request();
     set_embedded(true);
+    crate::node::fd_limit::report(crate::node::fd_limit::raise());
     let result = run_inner(config, stop).await;
     set_embedded(false);
     result

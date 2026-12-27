@@ -6,7 +6,7 @@ use super::hints::HintBook;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::race::first_ok;
 use super::relay::RelayDial;
-use super::{dht_error_to_net_error, CONNECT_LIMIT, DIRECT_LIMIT, RELAY_LIMIT};
+use super::{dht_error_to_net_error, CONNECT_LIMIT, DIRECT_LIMIT, RELAY_LIMIT, SLOW_PUNCH_LIMIT};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::BoxFuture;
@@ -115,12 +115,14 @@ impl NodeDialer {
 
     /// One slot for the whole dial. Without a relay candidate the key lookup and the direct attempts race
     /// under `CONNECT_LIMIT`; with one, the direct phase goes first and the relay phase follows.
+    /// The last phase may run until `SLOW_PUNCH_LIMIT` for a slow punch.
     async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
             None => {
                 let stage = Stage::default();
                 let limit = Limit::named(CONNECT_LIMIT, stage.clone());
+                let limit = limit.or_slow_punch(SLOW_PUNCH_LIMIT);
                 limited(Box::pin(self.race(to, stage)), limit).await
             }
             Some(pick) => self.dial_phased(to, pick).await,
@@ -170,7 +172,7 @@ impl NodeDialer {
         let relay: BoxFuture<'_, NetResult<Reached>> =
             Box::pin(self.relay_phase(to, pick.cand, second.clone()));
         let direct_limit = Limit::named(DIRECT_LIMIT, first);
-        let relay_limit = Limit::named(RELAY_LIMIT, second);
+        let relay_limit = Limit::named(RELAY_LIMIT, second).or_slow_punch(SLOW_PUNCH_LIMIT);
         let outcome = direct_then_relay(direct, direct_limit, Some(relay), relay_limit).await;
         self.settle(to, pick.cand, &outcome);
         let (reached, phase) = outcome?;
@@ -214,7 +216,7 @@ impl NodeDialer {
         let mut opts = relay_connect_opts(&cand, self.relay.direct_fails());
         // The veto of the tests stays.
         opts.holepunch.get_or_insert_with(|| stage.filter());
-        rehearse(&opts);
+        rehearse(&opts).await;
         let conn = self
             .node
             .connect(*to.as_bytes(), opts)
@@ -230,7 +232,7 @@ impl NodeDialer {
             holepunch: Some(stage.filter()),
             ..Default::default()
         };
-        rehearse(&opts);
+        rehearse(&opts).await;
         let conn = self
             .node
             .connect(*to.as_bytes(), opts)

@@ -159,3 +159,39 @@ async fn failed_start_leaves_no_stop_for_next_run() {
     stop_within_3s(tx3, task3).await;
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The soft and the hard open-files limit of this process.
+#[cfg(unix)]
+fn open_files() -> libc::rlimit {
+    let mut lim = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `lim` is a valid pointer to a local struct.
+    let rc = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut lim) };
+    assert_eq!(rc, 0, "getrlimit");
+    lim
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn run_raises_the_open_files_limit() {
+    let _g = ONE_AT_A_TIME.lock().await;
+    // given: a soft limit just below every target, so that other tests of this process are not starved
+    let mut lim = open_files();
+    let low = lim.rlim_cur.min(10240).min(lim.rlim_max) - 1;
+    lim.rlim_cur = low;
+    // SAFETY: `lim` is a valid pointer to a local struct.
+    let rc = unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &lim) };
+    assert_eq!(rc, 0, "setrlimit");
+    let (dir, _port) = node_dir("limit");
+    // when
+    let res = run(&dir.join("config.json"), async {}).await;
+    // then
+    res.expect("run returns Ok");
+    assert!(open_files().rlim_cur > low, "the limit was not raised");
+    let journal = format!("{:?}", crate::node::output::log_page(0, 100_000).lines);
+    let line = format!("open files limit: {low} → ");
+    assert!(journal.contains(&line), "no `{line}` in the journal");
+    let _ = std::fs::remove_dir_all(&dir);
+}

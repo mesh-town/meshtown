@@ -3,7 +3,7 @@
 //!
 //! Other modules:
 //! - `bind` — starts the transport: DHT node, server, gate, background tasks
-//! - `dial_stages` — what a failed phase of a dial reached: whether the member answered
+//! - `dial_stages` — what a phase of a dial reached: whether the member answered, and how fast the punch can be
 //! - `dialer` — dials DHT connections and checks the other side's key
 //! - `factory` — DHT factory of the node: bootstrap list and saved table
 //! - `gate_restart` — restarts an in-flight dial attempt when the dial gate changes
@@ -76,20 +76,24 @@ mod relayed_dial_tests;
 mod restart_tests;
 
 use dialer::NodeDialer;
-use gate_restart::restart_on_gate_change;
+use gate_restart::{held_too_long, restart_on_gate_change};
 #[cfg(test)]
 pub(crate) use relay::DialFaults;
 
 /// Transport name in the config and in the registry.
 pub const KIND: &str = "hyper";
-/// Limit of one `connect`: lookup, hole punching, handshake and `Ack`.
+/// Normal limit of the only phase of a dial without a relay, and of the wait for the dial gate.
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 /// How long the direct phase of a dial with a relay candidate may take.
 const DIRECT_LIMIT: Duration = Duration::from_secs(5);
 /// How long the relay phase may take.
 const RELAY_LIMIT: Duration = Duration::from_secs(8);
-/// Limit of one `connect` that may take both phases and the `Ack`.
-const RELAYED_CONNECT_LIMIT: Duration = Duration::from_secs(14);
+/// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase.
+const SLOW_PUNCH_LIMIT: Duration = Duration::from_secs(20);
+/// Limit of one `connect` without a relay source: the slow phase and the `Ack`.
+const SOLO_CONNECT_LIMIT: Duration = Duration::from_secs(22);
+/// Limit of one `connect` that may take both phases, the second one slow, and the `Ack`.
+const RELAYED_CONNECT_LIMIT: Duration = Duration::from_secs(27);
 /// How many incoming sessions wait for `accept`.
 const ACCEPT_QUEUE: usize = 64;
 /// How many dials run at once (fewer than the 16 slots of the townjump server queue).
@@ -142,7 +146,7 @@ pub struct HyperTransport {
 pub(crate) fn connect_limit(has_source: bool) -> Duration {
     match has_source {
         true => RELAYED_CONNECT_LIMIT,
-        false => CONNECT_LIMIT,
+        false => SOLO_CONNECT_LIMIT,
     }
 }
 
@@ -318,12 +322,15 @@ impl Transport for HyperTransport {
     ) -> BoxFuture<'_, NetResult<Arc<dyn PeerConn>>> {
         let to = to.clone();
         Box::pin(async move {
-            timeout(
+            let dial = timeout(
                 connect_limit(self.dialer.relay.has_source()),
                 self.connect_inner(to, svc),
-            )
-            .await
-            .map_err(|_| NetError::Timeout)?
+            );
+            // A closed gate is not a slow punch: it does not get the long limit.
+            tokio::select! {
+                out = dial => out.map_err(|_| NetError::Timeout)?,
+                () = held_too_long(self.ctx.dials_gate(), CONNECT_LIMIT) => Err(NetError::Timeout),
+            }
         })
     }
 

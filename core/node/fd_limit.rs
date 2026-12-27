@@ -1,15 +1,15 @@
 //! Raising the open-files limit at process start (unix only).
 //!
-//! What it does: raises the soft `RLIMIT_NOFILE` to `min(hard, CAP)` and returns the result as a log line; `report` writes it as a `[node]` line, and only `run`/`tray` call it.
-//! Why: an app launched from Finder starts with a limit of 256, while NAT punching of the RANDOM class opens up to 256 UDP sockets.
+//! What it does: raises the soft `RLIMIT_NOFILE` to `min(hard, CAP)` and returns the result as a log line; `report` writes it as a `[node]` line, and only `run`, `tray` and `embed::run` call it.
+//! Why: an app launched from Finder or on a phone starts with a limit of 256, while NAT punching of the RANDOM class opens up to 256 UDP sockets.
 //! What it does not do: it does not change the hard limit; a `setrlimit` failure is not a startup error, only a log line.
 
 // `target_for` is pure logic for all OSes (the `fd_limit_tests.rs` tests run on Windows too), but only `mod unix`
 // calls it, so outside unix it exists for the tests only. `CAP` is unix-only: the tests pass their own caps.
-/// Target cap: on macOS above `OPEN_MAX` `setrlimit` answers `EINVAL` even with `hard = RLIM_INFINITY`.
-#[cfg(target_os = "macos")]
+/// Target cap: on Apple systems above `OPEN_MAX` `setrlimit` answers `EINVAL` even with `hard = RLIM_INFINITY`.
+#[cfg(target_vendor = "apple")]
 const CAP: u64 = 10240;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, not(target_vendor = "apple")))]
 const CAP: u64 = 65536;
 
 /// New soft limit for `(soft, hard)`, or `None` if there is nothing to raise.
@@ -27,7 +27,7 @@ pub fn raise() -> Option<String> {
     None
 }
 
-/// Writes the line from `raise` as a `[node]` log entry (called by `run` and `tray` only).
+/// Writes the line from `raise` as a `[node]` log entry (called by `run`, `tray` and `embed::run` only).
 pub fn report(note: Option<String>) {
     if let Some(text) = note {
         crate::node::output::say("node", text);
