@@ -60,7 +60,8 @@ impl Silence {
     fn follow_mode(&mut self) -> bool {
         let now = *self.mode.borrow_and_update();
         let before = std::mem::replace(&mut self.seen, now);
-        // An other node with a fixed limit gets no more pings on a timer: give it a sign of life at once.
+        // The timer of the writer stops now. Older versions keep a 30 s limit in idle mode, and the answer to their
+        // next beat can be too late: give a sign of life at once.
         if now == LinkMode::IdleThere && before != LinkMode::IdleThere {
             self.ping();
         }
