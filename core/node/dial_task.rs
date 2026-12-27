@@ -46,14 +46,11 @@ pub(super) async fn dial_peer(
             membership::hold_conn_until_closed(conn, peer, ctx).await;
         }
         Err(e) => {
-            report_failure(
-                &ctx,
-                &failed,
-                peer,
-                format!("handshake with {}: refused — {e:#}", short_peer_id(&peer)),
-                DialRefusal::of(&e),
-                false,
-            );
+            let reason = format!("handshake with {}: refused — {e:#}", short_peer_id(&peer));
+            let refusal = DialRefusal::of(&e);
+            // The connection was open, so the member answered. A refusal does not count.
+            let answered = refusal == DialRefusal::NotRefused;
+            report_failure(&ctx, &failed, peer, reason, refusal, answered);
         }
     }
 }

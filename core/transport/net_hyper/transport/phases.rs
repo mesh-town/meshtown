@@ -97,7 +97,8 @@ pub(super) async fn limited<T>(
 
 /// The direct phase under `direct_limit`; its success is returned and the relay phase is never polled.
 /// `Closed` ends the dial. Any other failure starts the relay phase under `relay_limit`; when both fail,
-/// both errors are joined into one `Other`, which says that the member answered if either one does. Without a direct phase the relay error is returned.
+/// both errors are joined into one `Other`. It says that the member answered if either error does. Without a
+/// direct phase the relay error is returned.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
     direct_limit: impl Into<Limit>,

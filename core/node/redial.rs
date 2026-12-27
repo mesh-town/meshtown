@@ -3,7 +3,7 @@
 //!
 //! What it does: for each discovered address decides whether to dial now; on a failure and on
 //! a disconnect computes the pause before the next attempt (doubles up to a cap, then a long pause, with a
-//! random addition). A member that answered never gets the long pause while no member is linked.
+//! random addition). An answering member (`redial_failure`) gets no long pause while no member is linked.
 //! What it doesn't do: doesn't dial a connection and knows nothing about the transport/`Members` — that is `dial.rs`;
 //! takes time as an argument, doesn't read the clock itself. The wake-up by a `hello` of an absent member is in
 //! `redial_heard`.
@@ -94,8 +94,8 @@ struct Peer {
     counters: u32,
     /// The current dial was started by a counter-dial; cleared by any outcome.
     counter_dial: bool,
-    /// The member answered in the last failed dial.
-    answered: bool,
+    /// The answers of the member in the current series of failures.
+    series: failure::Series,
     /// Wake-ups by `hello` and the gap between them.
     heard: heard::HeardGap,
 }
@@ -150,6 +150,7 @@ impl Redial {
         peer.counters = 0;
         peer.last_counter = None;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         peer.state = DialState::Idle;
     }
@@ -168,13 +169,14 @@ impl Redial {
         peer.attempts += 1;
         let attempt = peer.attempts;
         let counter = std::mem::take(&mut peer.counter_dial);
-        peer.answered = why.is_answered();
+        peer.series.note(why);
+        let answering = peer.series.is_answering();
         peer.heard.end_dial();
         let pause = match (why, counter) {
             (Failure::Unlisted, _) => ladder_pause(attempt, rnd),
             (_, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
-            (Failure::AnsweredAlone, false) => ladder_pause(attempt, rnd),
-            (Failure::Ordinary | Failure::Answered, false) => redial_pause(attempt, rnd),
+            (_, false) if why.is_alone() && answering => ladder_pause(attempt, rnd),
+            (_, false) => redial_pause(attempt, rnd),
         };
         peer.state = DialState::Waiting(now + pause);
         (attempt, pause)
@@ -187,6 +189,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         let pause = redial_pause(1, rnd);
         peer.state = DialState::Waiting(now + pause);
@@ -199,6 +202,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         peer.state = DialState::Waiting(now);
         Duration::ZERO

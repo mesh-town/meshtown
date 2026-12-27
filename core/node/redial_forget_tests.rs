@@ -41,7 +41,7 @@ mod pause {
     fn down_restarts_series_with_short_pause() {
         let mut redial = Redial::default();
         let (_, long) = (0..5)
-            .map(|_| redial.failed(id(1), Instant::now(), 0, Failure::Ordinary))
+            .map(|_| redial.failed(id(1), Instant::now(), 0, Failure::Silent))
             .last()
             .unwrap();
         assert_eq!(long, Duration::from_secs(600));
@@ -76,7 +76,7 @@ mod unlisted {
 
     #[test]
     fn other_failures_still_get_long_pause() {
-        assert_eq!(pause_after(9, Failure::Ordinary), REDIAL_LONG);
+        assert_eq!(pause_after(9, Failure::Silent), REDIAL_LONG);
     }
 }
 

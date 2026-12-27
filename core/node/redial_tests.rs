@@ -107,7 +107,7 @@ mod after_failure {
         );
 
         // when: the dial fails, the retry deadline comes
-        let (_, pause) = redial.failed(a.id, now, 0, Failure::Ordinary);
+        let (_, pause) = redial.failed(a.id, now, 0, Failure::Silent);
         let due = redial.take_due(now + pause);
 
         // then: the retry is at address B, attempt 2
@@ -302,7 +302,7 @@ mod down_now_fn {
         let mut redial = Redial::default();
         redial.down_now(id(1), now);
         assert_eq!(redial.take_due(now).len(), 1, "the attempt matured at once");
-        let (attempt, pause) = redial.failed(id(1), now, 0, Failure::Ordinary);
+        let (attempt, pause) = redial.failed(id(1), now, 0, Failure::Silent);
         assert_eq!(
             (attempt, pause),
             (1, REDIAL_FIRST),
@@ -333,7 +333,7 @@ fn waiting_after_first_failure(now: Instant) -> (Redial, PeerAddr) {
     let a = addr(1, 4001);
     redial.found(a.clone());
     redial.started(a.id);
-    redial.failed(a.id, now, 0, Failure::Ordinary);
+    redial.failed(a.id, now, 0, Failure::Silent);
     (redial, a)
 }
 
@@ -402,15 +402,80 @@ mod answered {
         assert_eq!(redial.due_of(id(3)), Some(now + Duration::from_secs(20)));
     }
 
+    /// One failure for each letter: `a` — the member answered, `s` — silent, `u` — refused as unlisted.
+    /// Returns the pause of each.
+    fn series(redial: &mut Redial, steps: &str, alone: bool) -> Vec<Duration> {
+        let now = Instant::now();
+        let why = |step| match step {
+            'u' => Failure::Unlisted,
+            step => Failure::of_path(step == 'a', alone),
+        };
+        steps
+            .chars()
+            .map(|step| redial.failed(id(1), now, 0, why(step)).1)
+            .collect()
+    }
+
     #[test]
-    fn a_later_silent_failure_drops_the_answer() {
+    fn a_silent_failure_between_answers_keeps_the_cap() {
+        let pauses = series(&mut Redial::default(), "aaaas", ALONE);
+        assert_eq!(pauses[4], REDIAL_CAP);
+    }
+
+    #[test]
+    fn three_silent_failures_in_a_row_end_the_answer() {
+        let pauses = series(&mut Redial::default(), "aaaasss", ALONE);
+        assert_eq!(pauses[4..], [REDIAL_CAP, REDIAL_CAP, REDIAL_LONG]);
+    }
+
+    #[test]
+    fn an_answer_starts_the_count_again() {
+        let pauses = series(&mut Redial::default(), "aaaassass", ALONE);
+        assert_eq!(pauses[4..], [REDIAL_CAP; 5]);
+    }
+
+    #[test]
+    fn silence_with_neighbors_gets_the_long_pause() {
+        let pauses = series(&mut Redial::default(), "aaaas", LINKED);
+        assert_eq!(pauses[4], REDIAL_LONG);
+    }
+
+    /// A call that starts a new series of failures.
+    type Reset = fn(&mut Redial);
+
+    #[test]
+    fn a_new_series_starts_without_an_answer() {
+        let resets: [(&str, Reset); 3] = [
+            ("up", |r| r.up(id(1))),
+            ("down", |r| {
+                r.down(id(1), Instant::now(), 0);
+            }),
+            ("down_now", |r| {
+                r.down_now(id(1), Instant::now());
+            }),
+        ];
+        for (name, reset) in resets {
+            // given: an answer, then a new series
+            let mut redial = Redial::default();
+            series(&mut redial, "a", ALONE);
+            reset(&mut redial);
+
+            // when: refusals bring the count of attempts to the long pause, then one silent failure
+            let pauses = series(&mut redial, "uuuus", ALONE);
+
+            // then
+            assert_eq!(pauses[4], REDIAL_LONG, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_wait_after_one_silent_failure_is_still_shortened() {
         let now = Instant::now();
         let mut redial = Redial::default();
-        long_wait(&mut redial, 1, now, true);
-        redial.failed(id(1), now, 0, Failure::Ordinary);
+        series(&mut redial, "aaaas", LINKED);
 
         redial.shorten_answered(now);
 
-        assert_eq!(redial.due_of(id(1)), Some(now + REDIAL_LONG));
+        assert_eq!(redial.due_of(id(1)), Some(now + REDIAL_CAP));
     }
 }

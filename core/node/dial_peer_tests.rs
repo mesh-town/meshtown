@@ -222,7 +222,7 @@ mod incoming_failed {
                 pid(SEED_B),
                 Instant::now(),
                 0,
-                crate::node::redial::Failure::Ordinary,
+                crate::node::redial::Failure::Silent,
             );
         }
         for _ in 0..crate::node::redial::COUNTER_BURST {
@@ -234,7 +234,7 @@ mod incoming_failed {
                 pid(SEED_B),
                 Instant::now(),
                 0,
-                crate::node::redial::Failure::Ordinary,
+                crate::node::redial::Failure::Silent,
             );
         }
         tokio::time::advance(Duration::from_secs(6)).await;
@@ -248,7 +248,7 @@ mod incoming_failed {
             pid(SEED_B),
             Instant::now(),
             0,
-            crate::node::redial::Failure::Ordinary,
+            crate::node::redial::Failure::Silent,
         );
         tokio::time::advance(Duration::from_secs(1)).await;
         fx.dialer.on_incoming_failed(pid(SEED_B));
@@ -298,6 +298,20 @@ mod answered {
         fx.members.add_verified_conn(pid(NEIGHBOR));
         fail_five_times(&mut fx, true);
         assert!(wait_of_b(&fx) >= REDIAL_LONG);
+        fx.close().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_silent_dial_after_answers_keeps_the_ladder() {
+        let mut fx = setup(Opts::default()).await;
+        fail_five_times(&mut fx, true);
+        fx.dialer.on_dial_failed(DialFailed {
+            peer: pid(SEED_B),
+            reason: "silent".into(),
+            refusal: DialRefusal::NotRefused,
+            answered: false,
+        });
+        assert!(wait_of_b(&fx) <= REDIAL_CAP * 5 / 4);
         fx.close().await;
     }
 

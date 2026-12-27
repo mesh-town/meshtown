@@ -24,7 +24,7 @@ pub(super) struct DialFailed {
     pub(super) reason: String,
     /// Who refused the handshake, if anyone did.
     pub(super) refusal: DialRefusal,
-    /// The member answered, but the connection found no path to it.
+    /// The member answered and did not refuse us: no path was found, or the handshake broke.
     pub(super) answered: bool,
 }
 
