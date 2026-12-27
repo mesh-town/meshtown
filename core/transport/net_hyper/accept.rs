@@ -41,9 +41,10 @@ impl AcceptCtx {
         dialer: Arc<dyn StreamDialer>,
         accepted_tx: mpsc::Sender<Accepted>,
         gate: Arc<PeerGate>,
+        sessions: Arc<Sessions>,
     ) -> Self {
         Self {
-            sessions: Arc::new(Sessions::new()),
+            sessions,
             dialer,
             accepted_tx,
             gate,

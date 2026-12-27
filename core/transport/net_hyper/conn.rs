@@ -83,6 +83,16 @@ impl HyperSessionState {
         self.out.send(frame).is_ok()
     }
 
+    /// The other side said whether it is idle.
+    fn set_peer_idle(&self, on: bool) {
+        self.idle.set_peer_idle(on);
+        self.table.set_peer_idle(self.key(), on);
+        // A close from another task can run between the two lines above. The limit must not stay.
+        if self.is_closed() {
+            self.table.set_peer_idle(self.key(), false);
+        }
+    }
+
     fn announce(&self) {
         self.meter.close();
         self.table.remove(self.key());

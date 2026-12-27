@@ -48,7 +48,7 @@ fn on_read_outcome(
         Ok(Ok(Ctrl::Ping)) => core.send(Ctrl::Pong),
         Ok(Ok(Ctrl::Pong)) => true,
         Ok(Ok(Ctrl::Idle { on })) => {
-            core.idle.set_peer_idle(on);
+            core.set_peer_idle(on);
             true
         }
         Ok(Ok(Ctrl::Close { code, reason })) => {
@@ -150,3 +150,7 @@ mod idle_tests;
 #[cfg(test)]
 #[path = "ctrl_aware_tests.rs"]
 mod aware_tests;
+
+#[cfg(test)]
+#[path = "ctrl_silence_tests.rs"]
+mod silence_tests;

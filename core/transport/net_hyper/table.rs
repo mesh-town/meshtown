@@ -5,9 +5,10 @@
 
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
+use crate::transport::net_hyper::idle_peers::{IdlePeers, SilenceLimits};
 use crate::transport::net_hyper::wire::{REFUSE_NO_SESSION, REFUSE_SESSION_CLOSED};
 use std::collections::{HashMap, HashSet};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::watch;
@@ -26,11 +27,25 @@ pub struct Sessions {
     stream_queues: Mutex<HashMap<SessionKey, mpsc::Sender<StreamPair>>>,
     /// Only a handshake adds a node here.
     idle_aware: watch::Sender<HashSet<PeerId>>,
+    idle_peers: IdlePeers,
 }
 
 impl Sessions {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// As `new`, and tells `limits` how long to wait for each idle node.
+    pub fn with_limits(limits: Arc<dyn SilenceLimits>) -> Self {
+        Self {
+            idle_peers: IdlePeers::new(limits),
+            ..Self::default()
+        }
+    }
+
+    /// Records whether the session said that its node is idle.
+    pub fn set_peer_idle(&self, key: SessionKey, idle: bool) {
+        self.idle_peers.set(key, idle);
     }
 
     fn lock_stream_queues(&self) -> MutexGuard<'_, HashMap<SessionKey, mpsc::Sender<StreamPair>>> {
@@ -71,11 +86,13 @@ impl Sessions {
 
     pub fn remove(&self, key: SessionKey) {
         self.lock_stream_queues().remove(&key);
+        self.idle_peers.set(key, false);
     }
 
     /// Forgets all sessions; their receivers see the end of the queue.
     pub fn close_all(&self) {
         self.lock_stream_queues().clear();
+        self.idle_peers.clear();
     }
 }
 

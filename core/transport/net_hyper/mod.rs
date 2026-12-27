@@ -7,6 +7,7 @@
 //! - `dht_table/` — saved table of DHT nodes: file format and periodic writer
 //! - `gate` — peer admission on the server: open, or by a "peer, service" predicate
 //! - `iface_hook` — binds the node's own sockets to the tunnel interface while it is up
+//! - `idle_peers` — the silence limit of the streams to an idle node
 //! - `keys` — node keys for townjump: one seed, one identity
 //! - `link` — session counters and path information for display
 //! - `netchange/` — OS network change: event source and reaction
@@ -22,6 +23,7 @@ mod book_cap;
 pub mod conn;
 mod dht_table;
 pub mod gate;
+pub mod idle_peers;
 pub mod iface_hook;
 pub mod keys;
 pub mod link;
