@@ -28,6 +28,18 @@ pub enum LinkMode {
     IdleThere,
 }
 
+impl LinkMode {
+    /// How long a link in this mode may stay silent. `normal` is the limit of the link with no idle side.
+    pub fn dead_after(self, normal: Duration) -> Duration {
+        match self {
+            LinkMode::Normal => normal,
+            LinkMode::IdleHere { peer_aware: false } => normal,
+            LinkMode::IdleHere { peer_aware: true } => IDLE_DEAD_AFTER,
+            LinkMode::IdleThere => IDLE_DEAD_AFTER,
+        }
+    }
+}
+
 /// What the mode of a link depends on.
 #[derive(Clone, Copy, Debug)]
 pub struct LinkIdle {

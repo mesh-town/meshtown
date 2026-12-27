@@ -6,9 +6,7 @@
 
 use super::DEAD_AFTER;
 use crate::transport::net::id::PeerId;
-use crate::transport::net::idle::{
-    changed, link_mode, IdleSwitch, IdleWatch, LinkIdle, LinkMode, IDLE_DEAD_AFTER,
-};
+use crate::transport::net::idle::{changed, link_mode, IdleSwitch, IdleWatch, LinkIdle, LinkMode};
 use crate::transport::net::service::{AUTH, INVITE};
 use crate::transport::net_hyper::table::Sessions;
 use std::collections::HashSet;
@@ -127,11 +125,6 @@ impl SessionIdle {
 
     /// How long the control stream may stay silent now.
     pub(super) fn dead_after(&self) -> Duration {
-        match *self.mode.borrow() {
-            LinkMode::Normal => DEAD_AFTER,
-            LinkMode::IdleHere { peer_aware: false } => DEAD_AFTER,
-            LinkMode::IdleHere { peer_aware: true } => IDLE_DEAD_AFTER,
-            LinkMode::IdleThere => IDLE_DEAD_AFTER,
-        }
+        self.mode.borrow().dead_after(DEAD_AFTER)
     }
 }

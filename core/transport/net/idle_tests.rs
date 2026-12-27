@@ -147,6 +147,20 @@ fn link_mode_table() {
     }
 }
 
+#[test]
+fn dead_after_table() {
+    let normal = secs(30);
+    let table = [
+        (LinkMode::Normal, normal),
+        (LinkMode::IdleHere { peer_aware: false }, normal),
+        (LinkMode::IdleHere { peer_aware: true }, IDLE_DEAD_AFTER),
+        (LinkMode::IdleThere, IDLE_DEAD_AFTER),
+    ];
+    for (mode, want) in table {
+        assert_eq!(mode.dead_after(normal), want, "{mode:?}");
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn keepalive_to_idle_peer_is_silent_or_timed() {
     let (mode, beat, watch) = link(LinkMode::IdleThere);
