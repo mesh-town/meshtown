@@ -107,7 +107,7 @@ mod after_failure {
         );
 
         // when: the dial fails, the retry deadline comes
-        let (_, pause) = redial.failed(a.id, now, 0, false);
+        let (_, pause) = redial.failed(a.id, now, 0, Failure::Ordinary);
         let due = redial.take_due(now + pause);
 
         // then: the retry is at address B, attempt 2
@@ -302,7 +302,7 @@ mod down_now_fn {
         let mut redial = Redial::default();
         redial.down_now(id(1), now);
         assert_eq!(redial.take_due(now).len(), 1, "the attempt matured at once");
-        let (attempt, pause) = redial.failed(id(1), now, 0, false);
+        let (attempt, pause) = redial.failed(id(1), now, 0, Failure::Ordinary);
         assert_eq!(
             (attempt, pause),
             (1, REDIAL_FIRST),
@@ -333,6 +333,6 @@ fn waiting_after_first_failure(now: Instant) -> (Redial, PeerAddr) {
     let a = addr(1, 4001);
     redial.found(a.clone());
     redial.started(a.id);
-    redial.failed(a.id, now, 0, false);
+    redial.failed(a.id, now, 0, Failure::Ordinary);
     (redial, a)
 }

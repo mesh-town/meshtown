@@ -216,18 +216,24 @@ mod incoming_failed {
         let mut fx = waiting_fixture().await;
         for _ in 0..4 {
             fx.dialer.redial.started(pid(SEED_B));
-            fx.dialer
-                .redial
-                .failed(pid(SEED_B), Instant::now(), 0, false);
+            fx.dialer.redial.failed(
+                pid(SEED_B),
+                Instant::now(),
+                0,
+                crate::node::redial::Failure::Ordinary,
+            );
         }
         for _ in 0..crate::node::redial::COUNTER_BURST {
             tokio::time::advance(Duration::from_secs(6)).await;
             fx.dialer.on_incoming_failed(pid(SEED_B));
             assert!(is_due(&fx), "the counter-dial is allowed");
             fx.dialer.redial.started(pid(SEED_B));
-            fx.dialer
-                .redial
-                .failed(pid(SEED_B), Instant::now(), 0, false);
+            fx.dialer.redial.failed(
+                pid(SEED_B),
+                Instant::now(),
+                0,
+                crate::node::redial::Failure::Ordinary,
+            );
         }
         tokio::time::advance(Duration::from_secs(6)).await;
         fx.dialer.on_incoming_failed(pid(SEED_B));
@@ -236,9 +242,12 @@ mod incoming_failed {
         // when: B is confirmed, then fails again
         fx.dialer.on_peer_up(pid(SEED_B));
         fx.dialer.redial.started(pid(SEED_B));
-        fx.dialer
-            .redial
-            .failed(pid(SEED_B), Instant::now(), 0, false);
+        fx.dialer.redial.failed(
+            pid(SEED_B),
+            Instant::now(),
+            0,
+            crate::node::redial::Failure::Ordinary,
+        );
         tokio::time::advance(Duration::from_secs(1)).await;
         fx.dialer.on_incoming_failed(pid(SEED_B));
 

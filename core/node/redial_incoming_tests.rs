@@ -19,9 +19,9 @@ fn waiting() -> (Redial, PeerId, Instant) {
     let peer = id(1);
     redial.found(PeerAddr::new(peer));
     redial.started(peer);
-    redial.failed(peer, now, 0, false);
+    redial.failed(peer, now, 0, Failure::Ordinary);
     redial.started(peer);
-    redial.failed(peer, now, 0, false);
+    redial.failed(peer, now, 0, Failure::Ordinary);
     (redial, peer, now)
 }
 
@@ -64,7 +64,7 @@ fn incoming_failure_rate_limited() {
     assert!(redial.incoming_failed(peer, now));
     redial.take_due(now);
     redial.started(peer);
-    redial.failed(peer, now + Duration::from_secs(1), 0, false);
+    redial.failed(peer, now + Duration::from_secs(1), 0, Failure::Ordinary);
 
     // when / then: a second reset within `REDIAL_FIRST` is refused, one after it is accepted
     let soon = now + REDIAL_FIRST - Duration::from_millis(1);
@@ -96,14 +96,14 @@ fn mutual_refusal_reaches_the_long_pause() {
             woken += 1;
             redial.started(peer);
             failures += 1;
-            long = redial.failed(peer, now, 0, false).1 >= REDIAL_LONG;
+            long = redial.failed(peer, now, 0, Failure::Ordinary).1 >= REDIAL_LONG;
         } else if let Some(at) = redial.next_due() {
             // the plain schedule takes over
             now = at;
             redial.take_due(now);
             redial.started(peer);
             failures += 1;
-            long = redial.failed(peer, now, 0, false).1 >= REDIAL_LONG;
+            long = redial.failed(peer, now, 0, Failure::Ordinary).1 >= REDIAL_LONG;
         }
         if long {
             break;
@@ -122,7 +122,7 @@ fn exhaust_burst(redial: &mut Redial, peer: PeerId, mut now: Instant) -> Instant
         now += Duration::from_secs(6);
         assert!(redial.incoming_failed(peer, now));
         redial.started(peer);
-        redial.failed(peer, now, 0, false);
+        redial.failed(peer, now, 0, Failure::Ordinary);
     }
     now += Duration::from_secs(6);
     assert!(!redial.incoming_failed(peer, now));
@@ -138,7 +138,7 @@ fn counter_burst_recovers_after_the_long_pause() {
     // when: the long pause has passed and the peer is waiting again
     let later = now + REDIAL_LONG;
     redial.started(peer);
-    redial.failed(peer, later, 0, false);
+    redial.failed(peer, later, 0, Failure::Ordinary);
 
     // then: a counter-dial is allowed again
     assert!(redial.incoming_failed(peer, later + Duration::from_secs(6)));
@@ -161,7 +161,7 @@ fn counter_burst_stays_used_up_through_the_long_pause() {
 
     // when: the planned dial fails just before the series expires
     redial.started(peer);
-    redial.failed(peer, edge - Duration::from_millis(1), 0, false);
+    redial.failed(peer, edge - Duration::from_millis(1), 0, Failure::Ordinary);
 
     // then: the series expires exactly `REDIAL_LONG` after the last counter-dial
     assert!(!redial.incoming_failed(peer, edge - Duration::from_millis(1)));
@@ -177,7 +177,7 @@ fn success_clears_the_counter_burst() {
     // when: it connects, then fails again
     redial.up(peer);
     redial.started(peer);
-    redial.failed(peer, now, 0, false);
+    redial.failed(peer, now, 0, Failure::Ordinary);
 
     // then: a counter-dial is allowed right away
     assert!(redial.incoming_failed(peer, now + Duration::from_secs(2)));
@@ -189,14 +189,14 @@ fn failed_counter_dial_retries_within_40_s() {
     let (mut redial, peer, now) = waiting();
     for _ in 0..2 {
         redial.started(peer);
-        redial.failed(peer, now, 0, false);
+        redial.failed(peer, now, 0, Failure::Ordinary);
     }
     let now = now + Duration::from_secs(10);
 
     // when: a counter-dial starts and fails
     assert!(redial.incoming_failed(peer, now));
     redial.started(peer);
-    let (attempt, pause) = redial.failed(peer, now, u32::MAX, false);
+    let (attempt, pause) = redial.failed(peer, now, u32::MAX, Failure::Ordinary);
 
     // then: the next attempt is within 40 s
     assert_eq!(attempt, 5);
@@ -210,18 +210,18 @@ fn plain_failure_after_a_counter_retry_keeps_the_ladder() {
     let (mut redial, peer, now) = waiting();
     assert!(redial.incoming_failed(peer, now));
     redial.started(peer);
-    redial.failed(peer, now, 0, false);
+    redial.failed(peer, now, 0, Failure::Ordinary);
 
     // when: the ordinary dial after it fails too
     let later = now + COUNTER_RETRY;
     assert_eq!(redial.take_due(later).len(), 1);
-    let (attempt, pause) = redial.failed(peer, later, 0, false);
+    let (attempt, pause) = redial.failed(peer, later, 0, Failure::Ordinary);
 
     // then: the ladder is the ordinary one
     assert_eq!(attempt, 4);
     assert_eq!(pause, redial_pause(4, 0));
     redial.started(peer);
-    let (attempt, pause) = redial.failed(peer, later, 0, false);
+    let (attempt, pause) = redial.failed(peer, later, 0, Failure::Ordinary);
     assert_eq!(attempt, 5);
     assert!(pause >= REDIAL_LONG);
 }
@@ -238,7 +238,7 @@ fn counter_burst_capped_with_short_retries() {
         if redial.incoming_failed(peer, now) {
             allowed += 1;
             redial.started(peer);
-            redial.failed(peer, now, 0, false);
+            redial.failed(peer, now, 0, Failure::Ordinary);
         }
     }
 
@@ -254,18 +254,18 @@ fn unlisted_failure_ignores_the_counter_retry() {
     let (mut redial, peer, now) = waiting();
     for _ in 0..2 {
         redial.started(peer);
-        redial.failed(peer, now, 0, false);
+        redial.failed(peer, now, 0, Failure::Ordinary);
     }
     let now = now + Duration::from_secs(10);
     assert!(redial.incoming_failed(peer, now));
     redial.started(peer);
 
     // when: the counter-dial fails as unlisted
-    let (attempt, pause) = redial.failed(peer, now, 0, true);
+    let (attempt, pause) = redial.failed(peer, now, 0, Failure::Unlisted);
 
     // then: the unlisted ladder applies, not the counter cap
     assert_eq!(attempt, 5);
-    assert_eq!(pause, unlisted_pause(5, 0));
+    assert_eq!(pause, ladder_pause(5, 0));
     assert!(pause > COUNTER_RETRY, "pause {pause:?}");
 }
 
@@ -277,7 +277,7 @@ fn up_clears_last_counter() {
     let t1 = t + Duration::from_secs(1);
     redial.up(peer);
     redial.started(peer);
-    redial.failed(peer, t1, 0, false);
+    redial.failed(peer, t1, 0, Failure::Ordinary);
 
     // when / then: a new incoming failure 2 s after the old counter-dial is allowed
     assert!(redial.incoming_failed(peer, t + Duration::from_secs(2)));
@@ -294,6 +294,6 @@ fn is_counter_dial_follows_the_flag() {
     assert!(redial.incoming_failed(peer, now));
     assert!(redial.is_counter_dial(peer));
     redial.started(peer);
-    redial.failed(peer, now, 0, false);
+    redial.failed(peer, now, 0, Failure::Ordinary);
     assert!(!redial.is_counter_dial(peer));
 }

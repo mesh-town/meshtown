@@ -43,12 +43,7 @@ pub(super) fn redial_pause(attempt: u32, rnd: u32) -> Duration {
     ladder_pause(attempt, rnd)
 }
 
-/// The doubling pause of attempt `attempt` up to `REDIAL_CAP`, never the long one: used for an `unlisted`
-/// refusal, where the admission record may arrive at any moment.
-fn unlisted_pause(attempt: u32, rnd: u32) -> Duration {
-    ladder_pause(attempt, rnd)
-}
-
+/// The doubling pause of attempt `attempt` up to `REDIAL_CAP`, never the long one.
 fn ladder_pause(attempt: u32, rnd: u32) -> Duration {
     let shift = attempt.saturating_sub(1).min(MAX_SHIFT);
     let base_ms = (REDIAL_FIRST.as_millis() as u64).saturating_mul(1u64 << shift);
@@ -159,24 +154,23 @@ impl Redial {
 
     /// A dial attempt failed: failures plus one, wait until the next deadline. Returns the number
     /// of the failed attempt and the pause computed from it.
-    /// `unlisted` — the other side refused us as not admitted yet: the pause never reaches `REDIAL_LONG`, since the
-    /// admission record may arrive at any moment.
+    /// `why` picks the ladder: see `Failure`.
     pub(super) fn failed(
         &mut self,
         id: PeerId,
         now: Instant,
         rnd: u32,
-        unlisted: bool,
+        why: Failure,
     ) -> (u32, Duration) {
         let peer = self.peers.entry(id).or_default();
         peer.attempts += 1;
         let attempt = peer.attempts;
         let counter = std::mem::take(&mut peer.counter_dial);
         peer.heard.end_dial();
-        let pause = match (unlisted, counter) {
-            (true, _) => unlisted_pause(attempt, rnd),
-            (false, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
-            (false, false) => redial_pause(attempt, rnd),
+        let pause = match (why, counter) {
+            (Failure::Unlisted, _) => ladder_pause(attempt, rnd),
+            (Failure::Ordinary, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
+            (Failure::Ordinary, false) => redial_pause(attempt, rnd),
         };
         peer.state = DialState::Waiting(now + pause);
         (attempt, pause)
@@ -298,6 +292,10 @@ impl Redial {
         due
     }
 }
+
+#[path = "redial_failure.rs"]
+mod failure;
+pub(super) use failure::Failure;
 
 #[path = "redial_heard.rs"]
 mod heard;

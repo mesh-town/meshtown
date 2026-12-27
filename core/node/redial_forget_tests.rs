@@ -41,7 +41,7 @@ mod pause {
     fn down_restarts_series_with_short_pause() {
         let mut redial = Redial::default();
         let (_, long) = (0..5)
-            .map(|_| redial.failed(id(1), Instant::now(), 0, false))
+            .map(|_| redial.failed(id(1), Instant::now(), 0, Failure::Ordinary))
             .last()
             .unwrap();
         assert_eq!(long, Duration::from_secs(600));
@@ -55,10 +55,10 @@ mod pause {
 mod unlisted {
     use super::*;
 
-    fn pause_after(failures: u32, unlisted: bool) -> Duration {
+    fn pause_after(failures: u32, why: Failure) -> Duration {
         let mut redial = Redial::default();
         let last = (0..failures)
-            .map(|_| redial.failed(id(1), Instant::now(), 0, unlisted))
+            .map(|_| redial.failed(id(1), Instant::now(), 0, why))
             .last();
         last.unwrap().1
     }
@@ -67,7 +67,7 @@ mod unlisted {
     fn unlisted_refusal_keeps_pause_at_cap() {
         for failures in [9, 20] {
             assert_eq!(
-                pause_after(failures, true),
+                pause_after(failures, Failure::Unlisted),
                 REDIAL_CAP,
                 "{failures} refusals as not admitted"
             );
@@ -76,7 +76,7 @@ mod unlisted {
 
     #[test]
     fn other_failures_still_get_long_pause() {
-        assert_eq!(pause_after(9, false), REDIAL_LONG);
+        assert_eq!(pause_after(9, Failure::Ordinary), REDIAL_LONG);
     }
 }
 
