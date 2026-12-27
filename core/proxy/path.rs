@@ -244,6 +244,8 @@ pub(crate) mod direct;
 pub(crate) mod exits;
 #[path = "path_gateway.rs"]
 pub(crate) mod gateway;
+#[path = "path_tunnel_addr.rs"]
+mod tunnel_addr;
 #[path = "path_udp.rs"]
 pub(crate) mod udp;
 pub(crate) use direct::address_of;

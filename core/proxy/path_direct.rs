@@ -16,6 +16,7 @@ use super::super::outcome::ProxyOutcome;
 use super::super::outside;
 use super::super::serve::{ProxyConfig, DIRECT_TCP_CONNECT_TIMEOUT};
 use super::super::socks5::Target;
+use super::tunnel_addr::refuse_tunnel_address;
 use super::{OpenRefused, OpenedUpstream, Upstream};
 
 /// The target address for the direct route: an IP address as is, a domain via the test table, then the own resolver
@@ -84,6 +85,8 @@ pub(crate) async fn open_direct_for(
         say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
         return Err(outside::refusal());
     }
+    let iface_set = cfg.direct_iface.current().is_some();
+    refuse_tunnel_address(addr, "direct", iface_set, tag).await?;
     connect_direct(cfg, target, addr, tag).await
 }
 
