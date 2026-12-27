@@ -7,7 +7,8 @@
 //! - `close_log` — one close log line per session, from the side that closed first
 //! - `ctrl` — control stream loops: read frames with a silence check, write with pings
 //! - `establish` — session setup: table entry, header and `Ack` exchange, control loops
-//! - `idle` — idle state of one session: mode and silence limit
+//! - `idle` — idle state of one session: its mode
+//! - `read_limit` — the silence deadline of each control stream read
 //! - `hs` — header and reply exchange on the control and data streams
 
 mod close_log;
@@ -15,6 +16,7 @@ mod ctrl;
 mod establish;
 mod hs;
 mod idle;
+mod read_limit;
 
 use hs::{expect_ack, send_header};
 

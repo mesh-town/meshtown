@@ -5,14 +5,12 @@
 //! frame. The handshake confirms an `AUTH` session. An `INVITE` session has no handshake and never sends `Idle`.
 //! The mark of a node that can fall asleep sends no frame, so all sessions use it at once.
 
-use super::DEAD_AFTER;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::idle::{changed, link_mode, IdleSwitch, IdleWatch, LinkIdle, LinkMode};
 use crate::transport::net::service::{AUTH, INVITE};
 use crate::transport::net_hyper::table::Sessions;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 use tokio::sync::watch;
 
 /// Whether a session of the service can use the table mark before a handshake on it.
@@ -27,7 +25,7 @@ pub(super) struct IdleChanges {
     switch: watch::Receiver<bool>,
     aware: watch::Receiver<HashSet<PeerId>>,
     confirmed: watch::Receiver<bool>,
-    sleepers: watch::Receiver<HashSet<PeerId>>,
+    sleepers: watch::Receiver<HashMap<PeerId, u64>>,
 }
 
 impl IdleChanges {
@@ -42,6 +40,14 @@ impl IdleChanges {
     }
 }
 
+/// See `SessionIdle::limit_inputs`.
+pub(super) struct LimitInputs {
+    pub(super) peer: PeerId,
+    pub(super) mode: watch::Receiver<LinkMode>,
+    pub(super) sleepers: watch::Receiver<HashMap<PeerId, u64>>,
+    pub(super) handshake: Option<u64>,
+}
+
 pub(super) struct SessionIdle {
     peer: PeerId,
     switch: watch::Receiver<bool>,
@@ -49,7 +55,9 @@ pub(super) struct SessionIdle {
     aware: watch::Receiver<HashSet<PeerId>>,
     /// The session can use the table mark of its peer.
     confirmed: watch::Sender<bool>,
-    sleepers: watch::Receiver<HashSet<PeerId>>,
+    sleepers: watch::Receiver<HashMap<PeerId, u64>>,
+    /// The handshake number of the peer at the start of the session.
+    handshake_at_start: Option<u64>,
     peer_idle: AtomicBool,
     mode: watch::Sender<LinkMode>,
 }
@@ -68,6 +76,7 @@ impl SessionIdle {
             aware: table.idle_aware(),
             confirmed: watch::Sender::new(marked_at_start(service_name)),
             sleepers: table.sleepers(),
+            handshake_at_start: table.sleepers().borrow().get(&peer).copied(),
             peer_idle: AtomicBool::new(false),
             mode: watch::Sender::new(LinkMode::Normal),
         };
@@ -124,14 +133,20 @@ impl SessionIdle {
                 idle_here: self.idle_here(),
                 peer_aware: self.peer_aware(),
                 peer_idle: self.peer_idle.load(Ordering::SeqCst),
-                peer_sleeper: self.sleepers.borrow().contains(&self.peer),
+                peer_sleeper: self.sleepers.borrow().contains_key(&self.peer),
             });
             std::mem::replace(mode, now) != now
         });
     }
 
-    /// How long the control stream may stay silent now.
-    pub(super) fn dead_after(&self) -> Duration {
-        self.mode.borrow().dead_after(DEAD_AFTER)
+    /// What the deadline of a control stream read depends on: the mode, the handshakes of the peer and
+    /// the handshake number at the start of the session.
+    pub(super) fn limit_inputs(&self) -> LimitInputs {
+        LimitInputs {
+            peer: self.peer,
+            mode: self.mode.subscribe(),
+            sleepers: self.sleepers.clone(),
+            handshake: self.handshake_at_start,
+        }
     }
 }

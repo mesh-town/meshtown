@@ -8,6 +8,7 @@ use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
 use crate::transport::net_hyper::idle_peers::{IdlePeers, SilenceLimits};
 use crate::transport::net_hyper::wire::{REFUSE_NO_SESSION, REFUSE_SESSION_CLOSED};
+use portable_atomic::{AtomicU64, Ordering};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::mpsc;
@@ -28,8 +29,9 @@ pub struct Sessions {
     stream_queues: Mutex<HashMap<SessionKey, mpsc::Sender<StreamPair>>>,
     /// Only a handshake adds a node here.
     idle_aware: watch::Sender<HashSet<PeerId>>,
-    /// Only a handshake adds a node here.
-    sleepers: watch::Sender<HashSet<PeerId>>,
+    /// Only a handshake adds a node here. The value is the number of its last handshake.
+    sleepers: watch::Sender<HashMap<PeerId, u64>>,
+    handshakes: AtomicU64,
     idle_peers: IdlePeers,
 }
 
@@ -72,17 +74,22 @@ impl Sessions {
     }
 
     /// Sets whether a node can fall asleep. The silence limit changes first, then the readers wake.
+    /// Each `true` is a new handshake: the node is awake now.
     pub fn set_sleeper(&self, peer: PeerId, sleeper: bool) {
         self.sleepers.send_if_modified(|peers| {
             self.idle_peers.set_sleeper(peer, sleeper);
             match sleeper {
-                true => peers.insert(peer),
-                false => peers.remove(&peer),
+                true => {
+                    let number = self.handshakes.fetch_add(1, Ordering::Relaxed);
+                    peers.insert(peer, number);
+                    true
+                }
+                false => peers.remove(&peer).is_some(),
             }
         });
     }
 
-    pub fn sleepers(&self) -> watch::Receiver<HashSet<PeerId>> {
+    pub fn sleepers(&self) -> watch::Receiver<HashMap<PeerId, u64>> {
         self.sleepers.subscribe()
     }
 

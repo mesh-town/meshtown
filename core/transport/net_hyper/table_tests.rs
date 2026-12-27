@@ -5,10 +5,11 @@ use crate::transport::net::id::NodeSecret;
 use crate::transport::net::stream::StreamPair;
 use crate::transport::net_hyper::idle_peers::tests::Recorder;
 use crate::transport::net_hyper::wire::{REFUSE_NO_SESSION, REFUSE_SESSION_CLOSED};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::duplex;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 fn peer(n: u8) -> PeerId {
     NodeSecret::from_bytes(&[n; 32]).peer_id()
@@ -199,7 +200,7 @@ fn a_sleeper_mark_reaches_the_library_and_the_readers_until_close_all() {
     let peer = NodeSecret::from_bytes(&[9; 32]).peer_id();
     let marks = table.sleepers();
     table.set_sleeper(peer, true);
-    assert!(marks.borrow().contains(&peer));
+    assert!(marks.borrow().contains_key(&peer));
     table.close_all();
     assert!(marks.borrow().is_empty());
     let long = Some(crate::transport::net::idle::IDLE_DEAD_AFTER);
@@ -207,4 +208,27 @@ fn a_sleeper_mark_reaches_the_library_and_the_readers_until_close_all() {
     table.set_sleeper(peer, true);
     table.set_sleeper(peer, false);
     assert!(marks.borrow().is_empty());
+}
+
+#[test]
+fn only_the_node_itself_gets_a_handshake_signal() {
+    let table = Sessions::new();
+    let [one, two] = [1u8, 2].map(|n| NodeSecret::from_bytes(&[n; 32]).peer_id());
+    let mut marks = table.sleepers();
+    table.set_sleeper(one, true);
+    table.set_sleeper(two, true);
+    let of =
+        |marks: &watch::Receiver<HashMap<PeerId, u64>>, peer| marks.borrow().get(&peer).copied();
+    let (first, other) = (of(&marks, one), of(&marks, two));
+    table.set_sleeper(one, true);
+    assert_ne!(of(&marks, one), first);
+    assert_eq!(of(&marks, two), other);
+    marks.borrow_and_update();
+    table.set_sleeper(one, false);
+    assert_eq!(marks.borrow_and_update().get(&one), None);
+    table.set_sleeper(one, false);
+    assert!(
+        !marks.has_changed().unwrap(),
+        "a second removal woke the readers"
+    );
 }

@@ -12,6 +12,7 @@ use crate::transport::net::transport::PeerConn;
 use crate::transport::net_hyper::conn::establish::register;
 use crate::transport::net_hyper::table::Sessions;
 use std::time::Duration;
+use tokio::io::DuplexStream;
 use tokio::time::{sleep, Instant};
 
 fn mode_of(core: &HyperSessionState) -> LinkMode {
@@ -83,4 +84,69 @@ async fn idle_frame_of_a_sleeper_gives_idle_there_and_back() {
     assert_eq!(mode_of(&core), LinkMode::IdleThere);
     tell(&mut far, Ctrl::Idle { on: false }).await;
     assert_eq!(mode_of(&core), LinkMode::SleeperThere);
+}
+
+/// A session with a node that can fall asleep, 5 s after its start.
+async fn sleeper_after_5_s(switch: &IdleSwitch) -> (Arc<HyperSessionState>, DuplexStream) {
+    let s = session(switch);
+    mark(&s.core, true);
+    let (core, mut far) = start(s);
+    frames_until(&mut far, Instant::now() + secs(5)).await;
+    (core, far)
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_handshake_ends_a_silent_session() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    mark(&core, true);
+    silent_limit_is(&core, &mut far, 20).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_session_that_answers_survives_a_new_handshake() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    mark(&core, true);
+    frames_until(&mut far, Instant::now() + secs(10)).await;
+    tell(&mut far, Ctrl::Pong).await;
+    silent_limit_is(&core, &mut far, 75).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_handshake_does_not_shorten_idle_there() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    tell(&mut far, Ctrl::Idle { on: true }).await;
+    mark(&core, true);
+    silent_limit_is(&core, &mut far, 75).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn first_mark_works_in_the_middle_of_a_read() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = start(session(&switch));
+    frames_until(&mut far, Instant::now() + secs(10)).await;
+    mark(&core, true);
+    silent_limit_is(&core, &mut far, 65).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_shorter_limit_gives_20_s_from_the_change() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    frames_until(&mut far, Instant::now() + secs(45)).await;
+    mark(&core, false);
+    silent_limit_is(&core, &mut far, 20).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn another_mode_drops_the_effect_of_a_handshake() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    core.table.set_idle_aware(core.peer, true);
+    mark(&core, true);
+    frames_until(&mut far, Instant::now() + secs(5)).await;
+    switch.set(true);
+    silent_limit_is(&core, &mut far, 65).await;
 }

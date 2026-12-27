@@ -37,7 +37,8 @@ pub enum Placed {
 
 pub struct Links {
     me: PeerId,
-    /// A current link that is silent for this long loses to each new link.
+    /// A current link that is silent for this long loses to each new link. A live link can be silent for up to
+    /// 20 s (the beat of an idle node), so the limit (30 s) is longer.
     stale_after: Duration,
     by_peer: HashMap<PeerId, Link>,
 }
