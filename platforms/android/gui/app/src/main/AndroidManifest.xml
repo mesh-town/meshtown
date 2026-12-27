@@ -56,6 +56,12 @@
             android:authorities="app.meshtown.photo"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- The support report that the user shares from the page. -->
+        <provider
+            android:name=".ReportFile"
+            android:authorities="app.meshtown.report"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver
             android:name=".UpdateReceiver"
             android:exported="false" />
