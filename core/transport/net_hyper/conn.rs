@@ -254,6 +254,11 @@ impl PeerConn for HyperConn {
         self.core.idle.confirm();
     }
 
+    fn set_sleeper(&self, sleeper: bool) {
+        // No confirmation: no frame goes out because of this mark.
+        self.core.table.set_sleeper(self.core.peer, sleeper);
+    }
+
     fn idle_watch(&self) -> IdleWatch {
         self.core.idle.watch()
     }

@@ -1,7 +1,8 @@
 //! Session table: which session an incoming data stream belongs to.
 //! The key includes the other side and whose number names the session, so another peer with the same
 //! number does not end up in somebody else's session.
-//! It also keeps the nodes that know the idle mode: all sessions of a node read one mark.
+//! It also keeps the nodes that know the idle mode and the nodes that can fall asleep without a notice:
+//! all sessions of a node read one mark.
 
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
@@ -27,6 +28,8 @@ pub struct Sessions {
     stream_queues: Mutex<HashMap<SessionKey, mpsc::Sender<StreamPair>>>,
     /// Only a handshake adds a node here.
     idle_aware: watch::Sender<HashSet<PeerId>>,
+    /// Only a handshake adds a node here.
+    sleepers: watch::Sender<HashSet<PeerId>>,
     idle_peers: IdlePeers,
 }
 
@@ -68,6 +71,21 @@ impl Sessions {
         self.idle_aware.subscribe()
     }
 
+    /// Sets whether a node can fall asleep. The silence limit changes first, then the readers wake.
+    pub fn set_sleeper(&self, peer: PeerId, sleeper: bool) {
+        self.sleepers.send_if_modified(|peers| {
+            self.idle_peers.set_sleeper(peer, sleeper);
+            match sleeper {
+                true => peers.insert(peer),
+                false => peers.remove(&peer),
+            }
+        });
+    }
+
+    pub fn sleepers(&self) -> watch::Receiver<HashSet<PeerId>> {
+        self.sleepers.subscribe()
+    }
+
     /// Takes a slot in the session queue before `Ack` is written: the stream is handed over only once the reply has gone out.
     /// `Err` — the refusal code; a closed queue is forgotten.
     pub fn reserve(&self, key: SessionKey) -> Result<mpsc::OwnedPermit<StreamPair>, u32> {
@@ -92,7 +110,10 @@ impl Sessions {
     /// Forgets all sessions; their receivers see the end of the queue.
     pub fn close_all(&self) {
         self.lock_stream_queues().clear();
-        self.idle_peers.clear();
+        self.sleepers.send_if_modified(|peers| {
+            self.idle_peers.clear();
+            !std::mem::take(peers).is_empty()
+        });
     }
 }
 

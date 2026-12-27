@@ -81,7 +81,7 @@ pub fn spawn_topic(
     let (events, _) = broadcast::channel(ctx.tuning.event_channel_len);
     let seen = Seen::new(ctx.tuning.seen_cap, ctx.tuning.seen_life);
     let actor = Actor {
-        links: Links::new(ctx.me),
+        links: Links::new(ctx.me, ctx.tuning.dead_after),
         seen,
         dialing: HashSet::new(),
         deferred: HashSet::new(),
@@ -194,7 +194,7 @@ impl Actor {
     }
 
     fn frame(&mut self, peer: PeerId, link_no: u64, frame: Frame) {
-        if !self.links.is_current(peer, link_no) {
+        if !self.links.heard(peer, link_no) {
             return;
         }
         let Frame::Msg { ttl, body } = frame else {
@@ -237,6 +237,7 @@ impl Actor {
             dialer,
             conn,
             out: out.clone(),
+            heard: tokio::time::Instant::now(),
         };
         let placed = self.links.place(peer, link);
         self.settle(peer, dialer, out, placed);

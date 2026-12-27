@@ -14,7 +14,8 @@ use crate::transport::net::task_label;
 
 /// The period of the common beat.
 pub const BEAT: Duration = Duration::from_secs(20);
-/// How long a link with an idle side may stay silent. It is longer than three beats.
+/// How long a link with an idle side or with a node that can fall asleep may stay silent. It is longer than
+/// three beats.
 pub const IDLE_DEAD_AFTER: Duration = Duration::from_secs(75);
 
 /// How a link sends its keepalive.
@@ -26,6 +27,8 @@ pub enum LinkMode {
     IdleHere { peer_aware: bool },
     /// The other node is idle and this node is not.
     IdleThere,
+    /// The other node can fall asleep without a notice, and no node is idle now.
+    SleeperThere,
 }
 
 impl LinkMode {
@@ -36,7 +39,13 @@ impl LinkMode {
             LinkMode::IdleHere { peer_aware: false } => normal,
             LinkMode::IdleHere { peer_aware: true } => IDLE_DEAD_AFTER,
             LinkMode::IdleThere => IDLE_DEAD_AFTER,
+            LinkMode::SleeperThere => IDLE_DEAD_AFTER,
         }
+    }
+
+    /// No node on the link is idle.
+    pub fn both_awake(self) -> bool {
+        matches!(self, LinkMode::Normal | LinkMode::SleeperThere)
     }
 }
 
@@ -48,6 +57,8 @@ pub struct LinkIdle {
     pub peer_aware: bool,
     /// The other node said that it is idle.
     pub peer_idle: bool,
+    /// The other node can fall asleep without a notice.
+    pub peer_sleeper: bool,
 }
 
 /// The idle state of this node has priority: two idle nodes must not both be silent.
@@ -56,9 +67,10 @@ pub fn link_mode(link: LinkIdle) -> LinkMode {
         let peer_aware = link.peer_aware;
         return LinkMode::IdleHere { peer_aware };
     }
-    match link.peer_idle {
-        true => LinkMode::IdleThere,
-        false => LinkMode::Normal,
+    match (link.peer_idle, link.peer_sleeper) {
+        (true, _) => LinkMode::IdleThere,
+        (false, true) => LinkMode::SleeperThere,
+        (false, false) => LinkMode::Normal,
     }
 }
 
@@ -72,7 +84,7 @@ enum Source {
 
 fn source(mode: LinkMode) -> Source {
     match mode {
-        LinkMode::Normal => Source::Timer,
+        LinkMode::Normal | LinkMode::SleeperThere => Source::Timer,
         LinkMode::IdleHere { .. } => Source::Beat,
         LinkMode::IdleThere => Source::Never,
     }

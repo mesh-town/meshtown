@@ -191,3 +191,20 @@ fn close_all_clears_the_limits() {
     table.close_all();
     assert_eq!(library.limits()[2..], [None, None]);
 }
+
+#[test]
+fn a_sleeper_mark_reaches_the_library_and_the_readers_until_close_all() {
+    let library = Arc::new(Recorder::default());
+    let table = Sessions::with_limits(library.clone());
+    let peer = NodeSecret::from_bytes(&[9; 32]).peer_id();
+    let marks = table.sleepers();
+    table.set_sleeper(peer, true);
+    assert!(marks.borrow().contains(&peer));
+    table.close_all();
+    assert!(marks.borrow().is_empty());
+    let long = Some(crate::transport::net::idle::IDLE_DEAD_AFTER);
+    assert_eq!(library.calls(), [(peer, long), (peer, None)]);
+    table.set_sleeper(peer, true);
+    table.set_sleeper(peer, false);
+    assert!(marks.borrow().is_empty());
+}

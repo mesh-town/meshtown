@@ -122,6 +122,11 @@ async fn idle_there_link_lives_74s() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn silent_sleeper_link_lives_75_s() {
+    silent_link_lives(LinkMode::SleeperThere, 75).await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn idle_here_aware_link_lives_74s() {
     silent_link_lives(AWARE, 75).await;
 }

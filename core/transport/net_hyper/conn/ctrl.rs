@@ -154,3 +154,7 @@ mod aware_tests;
 #[cfg(test)]
 #[path = "ctrl_silence_tests.rs"]
 mod silence_tests;
+
+#[cfg(test)]
+#[path = "ctrl_sleeper_tests.rs"]
+mod sleeper_tests;
