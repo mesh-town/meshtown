@@ -3,7 +3,7 @@
 //!
 //! What it does: for each discovered address decides whether to dial now; on a failure and on
 //! a disconnect computes the pause before the next attempt (doubles up to a cap, then a long pause, with a
-//! random addition).
+//! random addition). An answering member (`redial_failure`) gets no long pause while no member is linked.
 //! What it doesn't do: doesn't dial a connection and knows nothing about the transport/`Members` — that is `dial.rs`;
 //! takes time as an argument, doesn't read the clock itself. The wake-up by a `hello` of an absent member is in
 //! `redial_heard`.
@@ -43,12 +43,7 @@ pub(super) fn redial_pause(attempt: u32, rnd: u32) -> Duration {
     ladder_pause(attempt, rnd)
 }
 
-/// The doubling pause of attempt `attempt` up to `REDIAL_CAP`, never the long one: used for an `unlisted`
-/// refusal, where the admission record may arrive at any moment.
-fn unlisted_pause(attempt: u32, rnd: u32) -> Duration {
-    ladder_pause(attempt, rnd)
-}
-
+/// The doubling pause of attempt `attempt` up to `REDIAL_CAP`, never the long one.
 fn ladder_pause(attempt: u32, rnd: u32) -> Duration {
     let shift = attempt.saturating_sub(1).min(MAX_SHIFT);
     let base_ms = (REDIAL_FIRST.as_millis() as u64).saturating_mul(1u64 << shift);
@@ -99,6 +94,8 @@ struct Peer {
     counters: u32,
     /// The current dial was started by a counter-dial; cleared by any outcome.
     counter_dial: bool,
+    /// The answers of the member in the current series of failures.
+    series: failure::Series,
     /// Wake-ups by `hello` and the gap between them.
     heard: heard::HeardGap,
 }
@@ -153,30 +150,33 @@ impl Redial {
         peer.counters = 0;
         peer.last_counter = None;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         peer.state = DialState::Idle;
     }
 
     /// A dial attempt failed: failures plus one, wait until the next deadline. Returns the number
     /// of the failed attempt and the pause computed from it.
-    /// `unlisted` — the other side refused us as not admitted yet: the pause never reaches `REDIAL_LONG`, since the
-    /// admission record may arrive at any moment.
+    /// `why` picks the ladder: see `Failure`.
     pub(super) fn failed(
         &mut self,
         id: PeerId,
         now: Instant,
         rnd: u32,
-        unlisted: bool,
+        why: Failure,
     ) -> (u32, Duration) {
         let peer = self.peers.entry(id).or_default();
         peer.attempts += 1;
         let attempt = peer.attempts;
         let counter = std::mem::take(&mut peer.counter_dial);
+        peer.series.note(why);
+        let answering = peer.series.is_answering();
         peer.heard.end_dial();
-        let pause = match (unlisted, counter) {
-            (true, _) => unlisted_pause(attempt, rnd),
-            (false, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
-            (false, false) => redial_pause(attempt, rnd),
+        let pause = match (why, counter) {
+            (Failure::Unlisted, _) => ladder_pause(attempt, rnd),
+            (_, true) => redial_pause(attempt, rnd).min(COUNTER_RETRY),
+            (_, false) if why.is_alone() && answering => ladder_pause(attempt, rnd),
+            (_, false) => redial_pause(attempt, rnd),
         };
         peer.state = DialState::Waiting(now + pause);
         (attempt, pause)
@@ -189,6 +189,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         let pause = redial_pause(1, rnd);
         peer.state = DialState::Waiting(now + pause);
@@ -201,6 +202,7 @@ impl Redial {
         let peer = self.peers.entry(id).or_default();
         peer.attempts = 0;
         peer.counter_dial = false;
+        peer.series = Default::default();
         peer.heard.reset();
         peer.state = DialState::Waiting(now);
         Duration::ZERO
@@ -298,6 +300,10 @@ impl Redial {
         due
     }
 }
+
+#[path = "redial_failure.rs"]
+mod failure;
+pub(super) use failure::Failure;
 
 #[path = "redial_heard.rs"]
 mod heard;

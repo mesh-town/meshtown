@@ -43,7 +43,7 @@ mod refused_by_us {
             let now = Instant::now();
             let (mut redial, a) = dialing_with_address();
             for _ in 0..=REDIAL_LONG_AFTER {
-                redial.failed(a.id, now, 0, false);
+                redial.failed(a.id, now, 0, Failure::Silent);
             }
             redial.started(a.id);
 

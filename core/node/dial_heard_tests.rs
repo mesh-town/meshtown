@@ -150,6 +150,7 @@ impl Fixture {
             peer: pid(SEED_B),
             reason: reason.to_string(),
             refusal: DialRefusal::NotRefused,
+            answered: false,
         });
     }
 

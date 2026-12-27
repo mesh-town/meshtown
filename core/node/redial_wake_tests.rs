@@ -182,7 +182,7 @@ mod refused_after_wake {
         assert_eq!(redial.take_due(now), vec![(a.clone(), 1)]);
 
         // when: the other side still refuses it (rnd 0)
-        let failed = redial.failed(a.id, now, 0, false);
+        let failed = redial.failed(a.id, now, 0, Failure::Silent);
 
         // then: it is attempt 1 with the ordinary first pause
         assert_eq!(failed, (1, REDIAL_FIRST));
@@ -217,7 +217,7 @@ mod wake_waiting {
         // when: it is woken and the next dial fails
         redial.wake_waiting(failed_at);
         redial.take_due(failed_at);
-        let (attempt, pause) = redial.failed(id(1), failed_at, 0, false);
+        let (attempt, pause) = redial.failed(id(1), failed_at, 0, Failure::Silent);
 
         // then: the count goes on and the long pause comes back
         assert_eq!(attempt, REDIAL_LONG_AFTER + 2);
@@ -301,7 +301,7 @@ fn in_the_long_pause(now: Instant) -> (Redial, Instant) {
     redial.started(a.id);
     let mut at = now;
     for attempt in 1..=REDIAL_LONG_AFTER + 1 {
-        let (n, pause) = redial.failed(a.id, at, 0, false);
+        let (n, pause) = redial.failed(a.id, at, 0, Failure::Silent);
         assert_eq!(n, attempt);
         if attempt == REDIAL_LONG_AFTER + 1 {
             assert_eq!(

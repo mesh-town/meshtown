@@ -35,7 +35,29 @@ impl fmt::Display for NetError {
     }
 }
 
+/// The whole text of a dial failure that came after the member answered: no path to it was found.
+#[derive(Debug)]
+struct MemberAnswered(String);
+
+impl fmt::Display for MemberAnswered {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for MemberAnswered {}
+
 impl NetError {
+    /// An `Other` error with `text` that says that the member answered.
+    pub fn answered(text: String) -> NetError {
+        NetError::Other(anyhow::Error::new(MemberAnswered(text)))
+    }
+
+    /// Whether the error says that the member answered.
+    pub fn member_answered(&self) -> bool {
+        matches!(self, NetError::Other(e) if e.is::<MemberAnswered>())
+    }
+
     /// Into `anyhow`: `Other` returns the inner error as is, the others are wrapped whole.
     pub fn into_anyhow(self) -> anyhow::Error {
         match self {

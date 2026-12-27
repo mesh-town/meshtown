@@ -24,6 +24,8 @@ pub(super) struct DialFailed {
     pub(super) reason: String,
     /// Who refused the handshake, if anyone did.
     pub(super) refusal: DialRefusal,
+    /// The member answered and did not refuse us: no path was found, or the handshake broke.
+    pub(super) answered: bool,
 }
 
 /// Who refused a handshake.
@@ -50,7 +52,7 @@ impl DialRefusal {
 }
 
 /// Clears the "dial in progress" mark and sends the failure to the `failed` channel with the same text;
-/// `PeerDialer::on_dial_failed` decides whether to show it loudly or quietly. The order is the same in all three failure places
+/// `PeerDialer::on_dial_failed` decides whether to show it loudly or quietly. The order is the same in all failure places
 /// of `dial_peer`: first `end_dial`, then the send — a dial of the same id raised at that moment
 /// will find `Members::dialing` already free, not busy.
 pub(super) fn report_failure(
@@ -59,12 +61,14 @@ pub(super) fn report_failure(
     peer: PeerId,
     reason: String,
     refusal: DialRefusal,
+    answered: bool,
 ) {
     ctx.members.end_dial(peer);
     let _ = failed.send(DialFailed {
         peer,
         reason,
         refusal,
+        answered,
     });
 }
 

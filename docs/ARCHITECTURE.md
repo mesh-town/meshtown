@@ -202,6 +202,9 @@ nodes' addresses through the transport.
 The main loop (`run_node_loop`, `core/node/event_loop.rs`):
 
 - For each found address, it dials a connection and runs the handshake as the initiator.
+- After a failed dial, it waits before the next attempt. The pause doubles up to 60 s. After four failures it
+  is 10 minutes. While no member is linked, a member that answered keeps the 60 s cap,
+  until three dials in a row get no answer from it.
 - For each `Up`/`Down` member event, it prints a member line and updates the topic.
 - Every 30 s it broadcasts a message to the topic.
 - Every 60 s it prints a `[status]` line (members, topic neighbors, domains, checks, process memory). A topic neighbor

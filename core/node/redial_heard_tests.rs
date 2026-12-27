@@ -25,7 +25,7 @@ fn address(seed: u8) -> PeerAddr {
 /// Fails one dial of peer 1 at `now`, so that it waits for a deadline ahead.
 fn fail(redial: &mut Redial, now: Instant) {
     redial.started(pid(1));
-    redial.failed(pid(1), now, 0, false);
+    redial.failed(pid(1), now, 0, Failure::Silent);
 }
 
 fn waiting(now: Instant) -> Redial {
@@ -190,7 +190,7 @@ fn short_id_finds_the_known_peer() {
 /// The line of the failure of the dial that runs now, as `PeerDialer` writes it on a quiet attempt.
 fn told(redial: &mut Redial, now: Instant) -> Option<String> {
     let heard = redial.is_heard_dial(pid(1));
-    let (_, pause) = redial.failed(pid(1), now, 0, false);
+    let (_, pause) = redial.failed(pid(1), now, 0, Failure::Silent);
     failure_line(&pid(1), "x", 6, pause, false, heard)
 }
 
