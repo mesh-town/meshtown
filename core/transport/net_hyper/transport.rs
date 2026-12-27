@@ -15,6 +15,7 @@
 //! - `phases` — two-phase dial: direct first, then through a relay
 //! - `race` — race of dial attempts: first success wins
 //! - `relay` — relay side: candidate source, dial memory, own relay node
+//! - `slots` — dial slots: how many dials run at once
 
 use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::error::{NetError, NetResult};
@@ -55,6 +56,7 @@ mod own_addr;
 mod phases;
 mod race;
 mod relay;
+mod slots;
 
 #[cfg(test)]
 mod close_tests;
@@ -74,6 +76,8 @@ mod relay_api_tests;
 mod relayed_dial_tests;
 #[cfg(test)]
 mod restart_tests;
+#[cfg(test)]
+mod slots_dial_tests;
 
 use dialer::NodeDialer;
 use gate_restart::{held_too_long, restart_on_gate_change};
@@ -96,8 +100,6 @@ const SOLO_CONNECT_LIMIT: Duration = Duration::from_secs(22);
 const RELAYED_CONNECT_LIMIT: Duration = Duration::from_secs(27);
 /// How many incoming sessions wait for `accept`.
 const ACCEPT_QUEUE: usize = 64;
-/// How many dials run at once (fewer than the 16 slots of the townjump server queue).
-const DIAL_SLOTS: usize = 8;
 
 /// Node parameters: `None` — addresses from `TOWNJUMP_BOOTSTRAP` or the public townjump nodes.
 #[derive(Clone, Debug)]

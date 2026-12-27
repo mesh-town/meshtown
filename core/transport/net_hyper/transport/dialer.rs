@@ -6,6 +6,7 @@ use super::hints::HintBook;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::race::first_ok;
 use super::relay::RelayDial;
+use super::slots::{DialSlot, DialSlots};
 use super::{dht_error_to_net_error, CONNECT_LIMIT, DIRECT_LIMIT, RELAY_LIMIT, SLOW_PUNCH_LIMIT};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
@@ -17,14 +18,13 @@ use crate::transport::net_hyper::relay::{RelayCandidate, RelayPick};
 use std::net::{SocketAddr, SocketAddrV4};
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use townjump_dht::{ConnectOpts, Dht, DhtConnection, Duplex, RelayAddress, RelayThrough};
 use townjump_dht_peeroxide::PeeroxideDht;
 
 pub(super) struct NodeDialer {
     pub(super) node: Arc<PeeroxideDht>,
     /// Simultaneous dials: the incoming queue of the townjump server has 16 slots, a larger burst drops connections.
-    pub(super) slots: Arc<Semaphore>,
+    pub(super) slots: DialSlots,
     /// Addresses for direct dials, and those that worked.
     pub(super) hints: HintBook,
     /// Relay candidates for dials and the memory of which relay worked.
@@ -69,11 +69,7 @@ fn veto_punch(opts: ConnectOpts, _vetoed: bool) -> ConnectOpts {
 }
 
 /// Packs a reached connection with its slot; `through` is the member whose relay carried it.
-fn held(
-    reached: Reached,
-    slot: OwnedSemaphorePermit,
-    through: Option<PeerId>,
-) -> (Box<dyn Duplex>, PathFacts) {
+fn held(reached: Reached, slot: DialSlot, through: Option<PeerId>) -> (Box<dyn Duplex>, PathFacts) {
     let mut facts = PathFacts::dialed(&reached.conn, reached.via);
     facts.relay = relay_label(through, reached.conn.is_relayed());
     (Box::new(Held::new(reached.conn.stream, slot)), facts)
@@ -113,31 +109,23 @@ impl NodeDialer {
         }
     }
 
-    /// One slot for the whole dial. Without a relay candidate the key lookup and the direct attempts race
-    /// under `CONNECT_LIMIT`; with one, the direct phase goes first and the relay phase follows.
-    /// The last phase may run until `SLOW_PUNCH_LIMIT` for a slow punch.
+    /// One slot for the whole dial, taken before the first phase: the wait for it takes no time from a phase.
+    /// Without a relay candidate the key lookup and the direct attempts race under `CONNECT_LIMIT`; with one,
+    /// the direct phase goes first and the relay phase follows. The last phase may run until `SLOW_PUNCH_LIMIT`
+    /// for a slow punch, on a slow slot if one is free.
     async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
             None => {
+                let slot = self.slots.take().await?;
                 let stage = Stage::default();
                 let limit = Limit::named(CONNECT_LIMIT, stage.clone());
-                let limit = limit.or_slow_punch(SLOW_PUNCH_LIMIT);
-                limited(Box::pin(self.race(to, stage)), limit).await
+                let limit = limit.or_slow_punch(SLOW_PUNCH_LIMIT, slot.clone());
+                let reached = limited(Box::pin(self.first_phase(to, stage)), limit).await?;
+                Ok(held(reached, slot, None))
             }
             Some(pick) => self.dial_phased(to, pick).await,
         }
-    }
-
-    async fn slot(&self) -> NetResult<OwnedSemaphorePermit> {
-        let slots = self.slots.clone();
-        slots.acquire_owned().await.map_err(|_| NetError::Closed)
-    }
-
-    async fn race(&self, to: PeerId, stage: Stage) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
-        let slot = self.slot().await?;
-        let reached = self.first_phase(to, stage).await?;
-        Ok(held(reached, slot, None))
     }
 
     /// The key lookup and the direct attempts at the known addresses; the first success wins.
@@ -163,7 +151,7 @@ impl NodeDialer {
         to: PeerId,
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
-        let slot = self.slot().await?;
+        let slot = self.slots.take().await?;
         let (first, second) = (Stage::default(), Stage::default());
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();
@@ -172,7 +160,8 @@ impl NodeDialer {
         let relay: BoxFuture<'_, NetResult<Reached>> =
             Box::pin(self.relay_phase(to, pick.cand, second.clone()));
         let direct_limit = Limit::named(DIRECT_LIMIT, first);
-        let relay_limit = Limit::named(RELAY_LIMIT, second).or_slow_punch(SLOW_PUNCH_LIMIT);
+        let relay_limit = Limit::named(RELAY_LIMIT, second);
+        let relay_limit = relay_limit.or_slow_punch(SLOW_PUNCH_LIMIT, slot.clone());
         let outcome = direct_then_relay(direct, direct_limit, Some(relay), relay_limit).await;
         self.settle(to, pick.cand, &outcome);
         let (reached, phase) = outcome?;

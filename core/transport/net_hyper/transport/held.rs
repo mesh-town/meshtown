@@ -2,19 +2,19 @@
 //! The townjump server puts ready connections into a 16-slot queue and drops the extra ones
 //! on overflow; while the dialing side waits for `Ack`, its slot is taken, and a burst does not exceed the queue.
 
+use super::slots::DialSlot;
 use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
-use tokio::sync::OwnedSemaphorePermit;
 
-pub struct Held<S> {
+pub(super) struct Held<S> {
     inner: S,
-    slot: Option<OwnedSemaphorePermit>,
+    slot: Option<DialSlot>,
 }
 
 impl<S> Held<S> {
-    pub fn new(inner: S, slot: OwnedSemaphorePermit) -> Self {
+    pub(super) fn new(inner: S, slot: DialSlot) -> Self {
         Self {
             inner,
             slot: Some(slot),

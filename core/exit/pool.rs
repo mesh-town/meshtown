@@ -28,8 +28,9 @@ type Slot = Arc<OnceCell<Arc<dyn PeerConn>>>;
 pub const OPEN_STREAM_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// How long a request waits for the member's cell to be filled (a connection being dialed, possibly by another
-/// request) before it gives up; twice the transport's own connect limit, so a single dial ends first.
-pub const CONNECT_WAIT: Duration = Duration::from_secs(20);
+/// request) before it gives up. It is longer than the limit of `connect` of any transport, so the transport ends
+/// a dial itself and marks a dead relay.
+pub const CONNECT_WAIT: Duration = Duration::from_secs(30);
 
 /// The `open_bi` deadline passed: the connection is alive, but all exit streams are busy. It is carried inside
 /// `anyhow::Error`; the caller finds it via `downcast_ref` and tells "exit overloaded"
