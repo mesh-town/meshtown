@@ -20,6 +20,8 @@ use crate::web_gui::{
     PeerInfo, RecordInfo, RelayInfo, SocksInfo, SocksLan, TransportInfo, VerdictKind,
 };
 
+use crate::proxy::route_country::ExitCountry;
+
 use super::collect::Collected;
 use super::exit_info::{exit_clients, exit_iface_info};
 use super::exit_load::{exit_load_info, LoadInputs};
@@ -66,6 +68,8 @@ pub(super) struct Inputs<'a> {
     /// `collect`; shown for an offline member too.
     pub program_versions: HashMap<PeerId, String>,
     pub chosen_exits: Vec<PeerId>,
+    /// `route.country` and the exit that opened the last stream.
+    pub exit_country: ExitCountry,
     pub domain_names: Vec<String>,
     pub check_views: Vec<CheckView>,
     pub in_progress: HashSet<String>,

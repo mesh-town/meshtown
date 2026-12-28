@@ -77,6 +77,7 @@ pub(crate) async fn collect(
     let now_unix = unix_secs();
     let (parts, partial) = cache.read_doc_parts_cached(node, now_unix).await;
     let face = node.proxy_face.borrow().clone();
+    let turned_away = turned_away_of(node, &parts.exits);
     let inputs = Inputs {
         id: node.id,
         me: node.domains.me(),
@@ -101,6 +102,7 @@ pub(crate) async fn collect(
         countries: country_texts(parts.countries),
         program_versions: with_own_version(node, parts.program_versions),
         chosen_exits: node.route.chosen_exits(),
+        exit_country: node.route.exit_country(),
         domain_names: parts.list,
         check_views: parts.views,
         in_progress: node.checks.domains_in_progress(),
@@ -112,11 +114,7 @@ pub(crate) async fn collect(
         now_instant: Instant::now(),
         cached_seen: (*node.cached_peers).clone(),
         doc_seen: parts.doc_seen,
-        load: LoadInputs {
-            records: parts.exit_loads,
-            own: own_load_of(node),
-            turned_away: turned_away_of(node),
-        },
+        load: load_of(node, parts.exit_loads, turned_away),
     };
 
     let mut collected = build(inputs);
@@ -125,17 +123,35 @@ pub(crate) async fn collect(
     collected
 }
 
+/// The load data of the snapshot.
+fn load_of(
+    node: &RunningNode,
+    records: HashMap<PeerId, crate::exit::load::ExitLoad>,
+    turned_away: HashMap<PeerId, (u64, u64)>,
+) -> LoadInputs {
+    LoadInputs {
+        records,
+        own: own_load_of(node),
+        turned_away,
+    }
+}
+
 /// The live load of the process's exit, only while the exit of this network is on.
 fn own_load_of(node: &RunningNode) -> Option<crate::exit::LoadView> {
     let on = node.exit_on.load(Ordering::Relaxed);
     on.then(|| crate::exit::ExitLimits::process().load_view(Instant::now()))
 }
 
-/// This client's local refusal signs for the chosen exits, from the pool of this network.
-fn turned_away_of(node: &RunningNode) -> HashMap<PeerId, (u64, u64)> {
+/// This client's local refusal signs for the exits that may carry the traffic, from the pool of
+/// this network.
+fn turned_away_of(
+    node: &RunningNode,
+    serving: &HashMap<PeerId, bool>,
+) -> HashMap<PeerId, (u64, u64)> {
     let now = Instant::now();
     let pool = &node.proxy.pool;
-    super::exit_load::turned_away_map(&node.route.chosen_exits(), |id| pool.exit_busy(id, now))
+    let asked = node.route.choice().asked(serving);
+    super::exit_load::turned_away_map(&asked, |id| pool.exit_busy(id, now))
 }
 
 /// The configured exit interface with its live state, if any.

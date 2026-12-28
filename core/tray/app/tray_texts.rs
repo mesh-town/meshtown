@@ -288,6 +288,9 @@ pub(crate) fn proxy_on_host_port_text(host: &str, port: &str) -> String {
     format!("Browser proxy: {host}, port {port}")
 }
 
+#[path = "tray_texts_country.rs"]
+mod country;
+pub(crate) use country::*;
 #[path = "tray_texts_notice.rs"]
 mod notice;
 pub(crate) use notice::*;

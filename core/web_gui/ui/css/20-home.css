@@ -103,3 +103,15 @@
   .home-net-row .net-row-title,.home-net-row .net-row-summary{overflow-wrap:anywhere;hyphens:none;max-width:100%;}
   @media (max-width:599px){.home-nets-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}}
   .exit-group-title{font-size:13.5px;font-weight:600;margin:12px 0 2px;padding-left:10px;}
+  .exit-country-title{font-size:13px;font-weight:600;margin:6px 0 2px;padding-left:10px;color:var(--fg-muted);}
+  /* The country groups stand side by side and wrap. A tile has the width of one column of the tile grid without
+     groups: the steps repeat "columns of at least 160px with a gap of 8px". */
+  .exit-countries{display:flex;flex-wrap:wrap;column-gap:8px;container-type:inline-size;}
+  .exit-country{display:flex;flex-direction:column;max-width:100%;}
+  .exit-country .exit-tiles{display:flex;flex-wrap:wrap;flex:1;}
+  .exit-country .exit-tile{box-sizing:border-box;width:160px;}
+  @container (min-width:328px){.exit-country .exit-tile{width:calc((100cqw - 8px) / 2);}}
+  @container (min-width:496px){.exit-country .exit-tile{width:calc((100cqw - 16px) / 3);}}
+  @container (min-width:664px){.exit-country .exit-tile{width:calc((100cqw - 24px) / 4);}}
+  @container (min-width:832px){.exit-country .exit-tile{width:calc((100cqw - 32px) / 5);}}
+  @container (min-width:1000px){.exit-country .exit-tile{width:calc((100cqw - 40px) / 6);}}

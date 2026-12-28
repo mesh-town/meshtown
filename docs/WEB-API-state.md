@@ -151,17 +151,20 @@ The lists below give exact enum values and field notes, by group.
   - A client that a signal stopped disappears within a second.
   - A client that left and came back within 30 s is in the list again until the end of the window, even
     with no more traffic.
-- `route.state`: `"direct"` (`route.exits` is empty — the node connects directly); `"exit"` (the list is not empty and
-  has at least one suitable candidate — connections go through the first one); `"unavailable"` (the list is not
-  empty and has no suitable candidates — the node refuses all new connections). The rule that chooses the route is the
-  same `route::choose_route` function as in the proxy.
+- `route.state`: `"direct"` (`route.exits` is empty and `route.country` is `null` — the node connects directly);
+  `"exit"` (there is at least one suitable candidate — connections go through the first one); `"unavailable"`
+  (an exit or a country is chosen and there is no suitable candidate — the node refuses all new connections). The
+  node and the proxy use the same functions (`proxy/route.rs`, `proxy/route_country.rs`).
+- `route.country` — the value of `route.country` in the settings, a string or `null`.
 - `route.exits[]` — the whole `route.exits` list in config order (not only the chosen candidate), with the current
-  status of each node:
+  status of each node. If the path goes through an exit of `route.country` that the list does not name, this exit
+  follows as one more element:
   - `id`/`id_full` — identifier;
   - `name` — the same value as `peers[].name` for this id (`null` if it has not arrived yet);
   - `online` — whether it is online;
   - `exit` — whether its "works as an exit" flag is on (`null` — unknown);
   - `active` — whether this node is currently the first suitable candidate (`true` for at most one element);
+  - `by_country` — `true` for the element that `route.country` added, `false` for the others;
   - `overloaded` — as `peers[].overloaded` for this exit (for this node: the live state);
   - `turned_away` — `null`, or `{"refused": N, "attempts": M}`: this node's own connections to the exit over the
     last 2 minutes, while the exit keeps refusing them (at least 5 refusals and 20 % of the attempts; it ends after 2

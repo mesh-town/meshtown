@@ -150,6 +150,7 @@ pub(super) fn forget_network(
 ) -> Relaunch {
     settings.net.network_key = None;
     settings.net.route_exits.clear();
+    settings.net.route_country = None;
     settings.net.ports_published.clear();
     settings.net.ports_devices.clear();
     settings.net.ports_sites.clear();

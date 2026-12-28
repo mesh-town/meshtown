@@ -119,13 +119,14 @@ mod live_set {
 
     #[test]
     fn live_set_golden() {
-        // given: the set of live paths; then: exactly these 22
+        // given: the set of live paths; then: exactly these 23
         let expected: BTreeSet<&str> = [
             "exit.enabled",
             "checks.enabled",
             "checks.interval_sec",
             "probe.interval_sec",
             "route.exits",
+            "route.country",
             "ports.published",
             "ports.devices",
             "ports.sites",
@@ -152,7 +153,7 @@ mod live_set {
         assert_eq!(actual, expected, "the set of live paths changed");
         assert_eq!(
             crate::config::config_file::fields::live_paths().len(),
-            22,
+            23,
             "the list has no duplicates"
         );
     }
@@ -169,7 +170,7 @@ mod handles_and_copy {
         let live: BTreeSet<&str> = fields::live_paths().into_iter().collect();
         assert_eq!(handles, live);
         assert_eq!(HANDLES.len(), live.len());
-        assert_eq!(HANDLES.len(), 22, "one handle per live path");
+        assert_eq!(HANDLES.len(), 23, "one handle per live path");
     }
 
     #[test]
@@ -362,4 +363,41 @@ mod exit_stream_window_handle {
             ..Settings::default()
         }
     }
+}
+
+/// A running node: the start takes the country from the settings and the delay from the telemetry,
+/// and each of the two live rows applies the whole choice.
+#[tokio::test]
+async fn a_running_node_takes_the_exit_choice_and_the_delay() {
+    use crate::members::network_key::NetworkKey;
+    use crate::node::{start_node, NodeConfig};
+    use crate::proxy::route_country::ExitChoice;
+    use crate::site_checks::geoip::Country;
+
+    let key = NetworkKey::generate().unwrap();
+    let mut cfg = NodeConfig::for_loopback_test(key);
+    cfg.settings.route_country = Country::parse("DE");
+    let node = start_node(cfg).await.expect("node start");
+    assert_eq!(node.route.choice().country, Country::parse("DE"));
+
+    let peer = NodeSecret::from_bytes(&[5u8; 32]).peer_id();
+    node.telemetry.peer_up(peer, None, Some(7));
+    assert_eq!(node.route.delay_of(&peer), Some(7));
+
+    let mut settings = Settings::default();
+    settings.net.route_exits = vec![peer];
+    settings.net.route_country = Country::parse("RU");
+    let both = ExitChoice {
+        exits: vec![peer],
+        country: Country::parse("RU"),
+    };
+    for path in ["route.country", "route.exits"] {
+        node.route.set_choice(ExitChoice::default());
+
+        apply_pending_handles(&node, &[path], &settings);
+
+        assert_eq!(node.route.choice(), both, "{path}");
+    }
+
+    node.shutdown().await;
 }

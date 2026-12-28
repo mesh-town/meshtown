@@ -48,7 +48,10 @@ pub(crate) async fn open_through_exits(
     let gateway = exit::is_gateway_target(target_text, port);
     for &peer in candidates {
         match try_exit(cfg, peer, (target_text, port, gateway), &mut misses).await {
-            Attempt::Opened(link) => return Ok(link),
+            Attempt::Opened(link) => {
+                cfg.route.note_opened(link.peer);
+                return Ok(link);
+            }
             Attempt::Final(refusal) => return Err(refusal),
             Attempt::Next => {}
         }

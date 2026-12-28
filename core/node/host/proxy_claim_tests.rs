@@ -250,12 +250,17 @@ impl Fixture {
 
     /// Adds a running slot whose file holds the given exits.
     fn add_slot(&mut self, seed: u8, exits: Vec<PeerId>) -> NetSlotId {
+        self.add_slot_with(seed, exits, None)
+    }
+
+    fn add_slot_with(&mut self, seed: u8, exits: Vec<PeerId>, country: Option<&str>) -> NetSlotId {
         let main = self.main_file();
         let id = new_slot_id(&main).unwrap();
         let net = NetSettings {
             network_key: Some(crate::node::host::test_keys::managed_text(seed)),
             checks_enabled: false,
             route_exits: exits,
+            route_country: country.and_then(crate::site_checks::geoip::Country::parse),
             ..NetSettings::default()
         };
         let path = net_slot_path(&main, &id).unwrap();
@@ -386,4 +391,26 @@ async fn finish(slots: &HostSlots) {
     for task in slots.take_retiring() {
         task.await.unwrap();
     }
+}
+
+/// A claim takes the exit country from the network that loses the proxy, in its file and in its state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_previous_network_loses_its_exit_country() {
+    let mut fx = setup(Holder::A);
+    let previous = fx.add_slot_with(13, Vec::new(), Some("RU"));
+    fx.when_claimed(&previous)
+        .expect("claim for the network with a country");
+
+    fx.when_claimed(&fx.b.clone()).expect("claim");
+
+    let file = load_net_file(&net_slot_path(&fx.main_file(), &previous).unwrap());
+    let LoadedNetFile::Parsed(parsed) = file else {
+        panic!("the file of {previous} can't be read");
+    };
+    assert_eq!(parsed.net.route_country, None, "file");
+    let handle = fx.slots.slot(&previous).unwrap();
+    let state = handle.config.lock().unwrap();
+    assert_eq!(state.file_settings.net.route_country, None, "state");
+    let want = format!("route exits removed in {previous}: 0, exit country removed: RU");
+    assert!(fx.log_has(&want), "no log line {want:?}");
 }

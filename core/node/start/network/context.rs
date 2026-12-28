@@ -10,6 +10,7 @@ use crate::members::access::view::AccessView;
 use crate::members::membership::{MemberContext, MemberEvent, Members};
 use crate::members::network_key::SubKeys;
 use crate::node::config::NodeConfig;
+use crate::proxy::route_country::ExitChoice;
 use crate::site_checks::checks;
 use crate::site_checks::reachability::CheckConfig;
 use crate::transport::net::PeerId;
@@ -25,7 +26,7 @@ pub(super) fn build_member_context(
     name: String,
     probe_first_delay: Duration,
     start_probe_interval_secs: u64,
-    (exits, full_cycle): (watch::Receiver<Vec<PeerId>>, bool),
+    (exits, full_cycle): (watch::Receiver<ExitChoice>, bool),
 ) -> (
     Members,
     mpsc::UnboundedReceiver<MemberEvent>,
@@ -56,7 +57,7 @@ pub(super) fn build_member_context(
 fn new_probe_settings(
     first_delay: Duration,
     start_interval_secs: u64,
-    (exits, full_cycle): (watch::Receiver<Vec<PeerId>>, bool),
+    (exits, full_cycle): (watch::Receiver<ExitChoice>, bool),
 ) -> ProbeSettings {
     // The live probe interval handle: the same `Arc` goes into `ProbeSettings` and, through the
     // caller, into `RunningNode.probe_interval_secs` at the end of `start`.

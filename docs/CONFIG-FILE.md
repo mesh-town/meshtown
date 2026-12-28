@@ -132,6 +132,7 @@ the node restarts, and "file only" means that you edit the file: the page cannot
 | `probe.interval_sec` | — | 300 | 5…86400 | at once |  |
 | `probe.full_cycle` | — | `false` | boolean | restart, file only | 1 MiB probe to all nodes, else only to the chosen exit |
 | `route.exits` | — | `[]` | up to 64 node ids, no repeats | at once | chosen exits |
+| `route.country` | — | `null` | a country code of two letters, or `null` | at once | see below |
 | `ports.published` | — | `[]` | up to 64 `{port, proto, name, for}` | at once | see below |
 | `ports.devices` | — | `[]` | up to 64 `{port, proto, name, address, for}` | at once | see below |
 | `ports.sites` | — | `[]` | up to 64 `{name, ports, for}` | at once | see below |
@@ -188,6 +189,11 @@ give no flag and the file has no key, the node starts without a town. The comput
 
 ### Other fields
 
+- `route.country`: a connection can use any exit of this country that is online. The node tries the exits of
+  `route.exits` first. Then it tries the exits of the country: first the one that opened the last connection, then
+  the lowest delay. If no exit in the country is online, the node refuses the connection (with `socks.strict`
+  `false`, it connects directly). An open connection stays when its exit leaves the network. The node writes the
+  code in capital letters. `XX` is not a country.
 - `socks.strict`: when `false`, the auto-config (PAC) file ends the route of ordinary sites with `DIRECT`, so sites
   open while the node is stopped. When `true`, they do not open. The node then also refuses a request that needs an
   offline exit.
@@ -246,7 +252,7 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
     "checks":    { "enabled": true, "interval_sec": 900,
                    "doh_server": "1.1.1.1:443", "provider_dns": null },
     "probe":     { "interval_sec": 300, "full_cycle": false },
-    "route":     { "exits": [] },
+    "route":     { "exits": [], "country": null },
     "ports":     { "published": [], "opened": [] },
     "web":       { "enabled": true, "port": 7777, "access": "localnet" },
     "log":       { "ring_lines": 2000 },

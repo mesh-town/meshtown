@@ -5,9 +5,9 @@ import type { SaveDeps } from "./save-config.ts";
 import type { Store } from "./store.ts";
 import { refetchConfig, saveConfigFields, saveSlotFields, fieldErrorText } from "./save-config.ts";
 import type { ConfigChanges } from "./save-config.ts";
-import { isMulti, visibleSlots } from "./slots.ts";
-import { addRememberedFor, chosenExitIds } from "../common/exits.ts";
-import { exitValue } from "../home/exit/exit-list.ts";
+import { isMulti, stateOf, visibleSlots } from "./slots.ts";
+import { addRememberedFor, chosenCountry, chosenExitIds } from "../common/exits.ts";
+import { countryChoice, countryOfChoice, exitValue } from "../home/exit/exit-list.ts";
 import { api as coreApi } from "./api.ts";
 import { CORE_SAVED } from "./core-texts.ts";
 
@@ -27,16 +27,27 @@ export function proxySlotOf(store: Store): string | null {
   return ids.find((id) => briefOf(store, id)?.proxy === true) ?? null;
 }
 
+// The exits the person chose, by the summary: without the member that `route.country` picked.
+function briefExits(store: Store, slot: string): string[] {
+  const exits = stateOf(store, slot)?.route?.exits || [];
+  const picked = new Set(exits.filter((e) => e.by_country).map((e) => e.id_full));
+  return (briefOf(store, slot)?.exits || []).filter((id) => !picked.has(id));
+}
+
 // The exit the proxy uses now. One network: the page config (it is the freshest), else the summary;
 // several: the proxy slot's summary.
 function currentExit(store: Store): { slot: string; id: string } | null {
   const slot = isMulti(store) ? proxySlotOf(store) : store.lead;
   if (slot === null) return null;
-  const id = (isMulti(store) ? undefined : chosenExitIds(store)[0]) ?? briefOf(store, slot)?.exits?.[0];
+  const id = (isMulti(store) ? undefined : chosenExitIds(store)[0]) ?? briefExits(store, slot)[0];
   return id === undefined ? null : { slot, id };
 }
 
+// A chosen country goes before a chosen exit.
 export const exitChoiceValue = (store: Store): string => {
+  const slot = isMulti(store) ? proxySlotOf(store) : store.lead;
+  const country = slot === null ? null : chosenCountry(store, slot);
+  if (slot !== null && country !== null) return exitValue(slot, countryChoice(country), isMulti(store));
   const cur = currentExit(store);
   return cur === null ? "" : exitValue(cur.slot, cur.id, isMulti(store));
 };
@@ -56,21 +67,54 @@ async function putProxyNet(store: Store, slot: string, deps: ExitDeps): Promise<
   return statusOf(res.ok, res.ok ? null : res.error, changes);
 }
 
-// The slot already lists this exit but the proxy is elsewhere: the server sees no change in `route.exits`.
-const needsProxyMove = (store: Store, slot: string, idFull: string): boolean => {
-  const brief = briefOf(store, slot);
-  return isMulti(store) && !!brief && !brief.proxy && brief.exits.length === 1 && brief.exits[0] === idFull;
-};
+// `route.exits` and `route.country` of one town.
+interface RouteChoice {
+  exits: string[];
+  country: string | null;
+}
 
+function choiceOf(id: string): RouteChoice {
+  const country = countryOfChoice(id);
+  return country === null ? { exits: [id], country: null } : { exits: [], country };
+}
+
+const fieldsOf = (choice: RouteChoice): ConfigChanges => ({ "route.exits": choice.exits, "route.country": choice.country });
+
+const sameExits = (a: string[], b: string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
+
+// The node moves the proxy on its own only for a changed, non-empty `route.exits` or `route.country`.
+function nodeMovesProxy(now: RouteChoice, next: RouteChoice): boolean {
+  const exits = next.exits.length > 0 && !sameExits(now.exits, next.exits);
+  return exits || (next.country !== null && next.country !== now.country);
+}
+
+// What to write: the `route` fields of the town, and `proxy.net` when the node would not move the proxy.
+function writePlan(store: Store, slot: string, next: RouteChoice): { route: boolean; proxy: boolean } {
+  const brief = briefOf(store, slot);
+  if (!isMulti(store) || !brief || brief.proxy) return { route: true, proxy: false };
+  const now = { exits: briefExits(store, slot), country: chosenCountry(store, slot) };
+  if (nodeMovesProxy(now, next)) return { route: true, proxy: false };
+  return { route: !(sameExits(now.exits, next.exits) && now.country === next.country), proxy: true };
+}
+
+// The primary town takes one PUT; another town has its own config, so `proxy.net` is a second one.
+async function writeChoice(store: Store, slot: string, next: RouteChoice, plan: { route: boolean; proxy: boolean }, deps: ExitDeps): Promise<ExitSaveStatus> {
+  if (!plan.route) return putProxyNet(store, slot, deps);
+  if (plan.proxy && slot === "main") return writeExit(store, slot, { ...fieldsOf(next), "proxy.net": slot }, deps);
+  const res = await writeExit(store, slot, fieldsOf(next), deps);
+  return plan.proxy && res.cls === "saved" ? putProxyNet(store, slot, deps) : res;
+}
+
+// `idFull` is a member id or `countryChoice(code)`.
 export async function saveExitIn(store: Store, slot: string, idFull: string, deps: ExitDeps = {}): Promise<ExitSaveStatus> {
   const remember = deps.remember || ((ids: string[]) => addRememberedFor(slot, ids));
-  const changes = { "route.exits": [idFull] };
-  const move = needsProxyMove(store, slot, idFull);
-  const hadMainExits = chosenExitIds(store).length > 0;
-  const res = move ? await putProxyNet(store, slot, deps) : await writeExit(store, slot, changes, deps);
+  const next = choiceOf(idFull);
+  const plan = writePlan(store, slot, next);
+  const hadMain = chosenExitIds(store).length > 0 || chosenCountry(store, "main") !== null;
+  const res = await writeChoice(store, slot, next, plan, deps);
   if (res.cls !== "saved") return res;
-  remember([idFull]);
-  if (slot !== "main" || (move && hadMainExits)) await rereadMain(store, deps);
+  if (next.exits.length) remember(next.exits);
+  if (slot !== "main" || (plan.proxy && hadMain)) await rereadMain(store, deps);
   return res;
 }
 
@@ -91,7 +135,8 @@ async function writeExit(store: Store, slot: string, changes: ConfigChanges, dep
 // "Directly": no exit; if the proxy sits in another network it comes back to the primary one in the same PUT.
 export async function saveDirect(store: Store, deps: SaveDeps = {}): Promise<ExitSaveStatus> {
   const away = isMulti(store) && proxySlotOf(store) !== "main";
-  const changes: ConfigChanges = away ? { "route.exits": [], "proxy.net": "main" } : { "route.exits": [] };
+  const none = fieldsOf({ exits: [], country: null });
+  const changes: ConfigChanges = away ? { ...none, "proxy.net": "main" } : none;
   const res = await saveConfigFields(store, changes, deps);
   return statusOf(res.ok, res.ok ? null : res.error, changes);
 }

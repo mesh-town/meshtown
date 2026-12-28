@@ -155,13 +155,24 @@ export function autoExitPick(candidates: ExitCandidate[]): string | null {
 
 // Who gets focus on "Choose another": the first other online member, otherwise "As usual" ("").
 export function pickOtherExit(candidates: ExitCandidate[]): string {
-  const other = candidates.find((c) => c.online && !c.checked);
+  const other = candidates.find((c) => c.online && !c.checked && !c.active);
   return other ? other.idFull : "";
 }
 
 // The radio value of an exit: the bare id with one network, "<slot>|<id>" with two or more.
 export function exitValue(slot: string, idFull: string, multi: boolean): string {
   return multi ? `${slot}|${idFull}` : idFull;
+}
+
+const COUNTRY_CHOICE = "country:";
+
+// The id part of the radio value that means "any exit of this country".
+export function countryChoice(code: string): string {
+  return COUNTRY_CHOICE + code;
+}
+
+export function countryOfChoice(id: string): string | null {
+  return id.startsWith(COUNTRY_CHOICE) ? id.slice(COUNTRY_CHOICE.length) : null;
 }
 
 export function parseExitValue(value: string): { slot: string; id: string } {

@@ -2,8 +2,8 @@ use super::*;
 use crate::members::network_key::NetworkKey;
 use std::sync::atomic::Ordering;
 
-fn exits() -> (watch::Receiver<Vec<PeerId>>, bool) {
-    (watch::channel(Vec::new()).1, false)
+fn exits() -> (watch::Receiver<ExitChoice>, bool) {
+    (watch::channel(Default::default()).1, false)
 }
 
 #[test]

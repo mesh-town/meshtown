@@ -17,6 +17,7 @@ use anyhow::Result;
 use crate::members::membership::Members;
 use crate::node::node_state;
 use crate::proxy::domains::DomainList;
+use crate::proxy::route_country::{self, ExitChoice, ExitCountry, Town};
 
 /// Route decision.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,13 +92,20 @@ pub struct RouteCtx {
     members: Members,
     doc_source: DomainList,
     me: PeerId,
-    chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<Vec<PeerId>>>,
+    chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<ExitChoice>>,
     /// Live strictness: read on every choice, so a change applies to the next connection.
     strict: StrictSource,
+    /// The exit that opened the last stream; shared by the clones.
+    last_good: std::sync::Arc<std::sync::Mutex<Option<PeerId>>>,
+    /// The delay to a member, for the order of the exits of a country.
+    delay: DelaySource,
 }
 
 /// Source of the live "strict" flag (`socks.strict`).
 pub type StrictSource = std::sync::Arc<dyn Fn() -> bool + Send + Sync>;
+
+/// Source of the delay to a member in milliseconds, `None` — unknown.
+pub type DelaySource = std::sync::Arc<dyn Fn(&PeerId) -> Option<u64> + Send + Sync>;
 
 impl RouteCtx {
     pub fn new(
@@ -106,7 +114,11 @@ impl RouteCtx {
         me: PeerId,
         chosen_exits: Vec<PeerId>,
     ) -> RouteCtx {
-        let chosen_exits = std::sync::Arc::new(tokio::sync::watch::Sender::new(chosen_exits));
+        let choice = ExitChoice {
+            exits: chosen_exits,
+            country: None,
+        };
+        let chosen_exits = std::sync::Arc::new(tokio::sync::watch::Sender::new(choice));
         RouteCtx::with_shared_exits(members, doc_source, me, chosen_exits)
     }
 
@@ -116,7 +128,7 @@ impl RouteCtx {
         members: Members,
         doc_source: DomainList,
         me: PeerId,
-        chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<Vec<PeerId>>>,
+        chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<ExitChoice>>,
     ) -> RouteCtx {
         RouteCtx {
             members,
@@ -124,6 +136,8 @@ impl RouteCtx {
             me,
             chosen_exits,
             strict: std::sync::Arc::new(|| true),
+            last_good: Default::default(),
+            delay: std::sync::Arc::new(|_| None),
         }
     }
 
@@ -131,6 +145,34 @@ impl RouteCtx {
     pub fn with_strict(mut self, strict: StrictSource) -> RouteCtx {
         self.strict = strict;
         self
+    }
+
+    /// Sets where the delay comes from (the default is unknown for every member).
+    pub fn with_delay(mut self, delay: DelaySource) -> RouteCtx {
+        self.delay = delay;
+        self
+    }
+
+    pub(crate) fn delay_of(&self, peer: &PeerId) -> Option<u64> {
+        (self.delay)(peer)
+    }
+
+    /// The exit that opened the last stream.
+    pub(crate) fn last_good(&self) -> Option<PeerId> {
+        *self.last_good.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `peer` opened a stream: it goes first among the exits of a country.
+    pub(crate) fn note_opened(&self, peer: PeerId) {
+        *self.last_good.lock().unwrap_or_else(|e| e.into_inner()) = Some(peer);
+    }
+
+    /// The chosen country and the last good exit, for the snapshot.
+    pub(crate) fn exit_country(&self) -> ExitCountry {
+        ExitCountry {
+            country: self.choice().country,
+            last_good: self.last_good(),
+        }
     }
 
     /// The member list of this node.
@@ -150,26 +192,29 @@ impl RouteCtx {
 
     /// Live handle: replaces the list of chosen exits without restarting the node.
     pub fn set_chosen_exits(&self, chosen_exits: Vec<PeerId>) {
-        // `send` without subscribers would return an error and not change the value — only
-        // `send_replace` fits, as it does not need subscribers.
-        self.chosen_exits.send_replace(chosen_exits);
+        // `send` without subscribers would return an error and not change the value.
+        // `send_modify` does not need subscribers.
+        self.chosen_exits
+            .send_modify(|choice| choice.exits = chosen_exits);
     }
 
     /// Current list of chosen exits, in priority order.
     pub fn chosen_exits(&self) -> Vec<PeerId> {
+        self.chosen_exits.borrow().exits.clone()
+    }
+
+    /// Live handle: replaces the whole choice at once, so no reader sees half of an edit.
+    pub fn set_choice(&self, choice: ExitChoice) {
+        self.chosen_exits.send_replace(choice);
+    }
+
+    /// Current choice.
+    pub fn choice(&self) -> ExitChoice {
         self.chosen_exits.borrow().clone()
     }
 
-    /// Completes when `peer` is no longer in the list of chosen exits — immediately if it is already not
-    /// there. A connection through an exit keeps this wait next to `splice`
-    /// and closes as soon as the exit disappears from `route.exits`.
-    pub async fn wait_until_exit_dropped(&self, peer: PeerId) {
-        let mut rx = self.chosen_exits.subscribe();
-        // `wait_for` looks at the current value first — if `peer` is already absent, it returns
-        // immediately. An error (the sender was dropped together with the node) is also a reason to finish.
-        let _ = rx
-            .wait_for(|chosen_exits| !chosen_exits.contains(&peer))
-            .await;
+    pub(super) fn subscribe_choice(&self) -> tokio::sync::watch::Receiver<ExitChoice> {
+        self.chosen_exits.subscribe()
     }
 
     /// Chooses a route now. The domain is not involved — one decision for all connections; the same decision
@@ -181,14 +226,23 @@ impl RouteCtx {
 
     /// Like `choose_now`, plus a flag: `true` when `Direct` is the fallback for offline exits (not strict).
     pub async fn choose_noted(&self) -> Result<(Route, bool)> {
-        let chosen = self.chosen_exits();
-        if chosen.is_empty() {
+        let choice = self.choice();
+        if choice == ExitChoice::default() {
             return Ok((Route::Direct, false));
         }
         let online = self.members.ids();
         let serving =
             node_state::read_exit_flags(self.doc_source.shared_replica().as_ref()).await?;
-        let route = choose_route(&chosen, self.me, &online, &serving);
+        let town = Town {
+            me: self.me,
+            online: &online,
+            serving: &serving,
+        };
+        let of_country = match choice.country {
+            Some(country) => self.exits_of_country(country, &town).await?,
+            None => Vec::new(),
+        };
+        let route = route_country::decide(&choice, &of_country, &town);
         if matches!(route, Route::Refuse(_)) && !(self.strict)() {
             return Ok((Route::Direct, true));
         }

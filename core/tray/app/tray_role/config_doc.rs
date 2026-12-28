@@ -1,4 +1,4 @@
-//! The `GET`/`PUT /api/config` response as the poller reads it: `rev` and the selected exits.
+//! The `GET`/`PUT /api/config` response as the poller reads it: `rev`, the selected exits and the country.
 //!
 //! What it does: a single parse of the response into `ConfigDoc` (`rev`, `config.route.exits`); a missing key and an unknown
 //! type both give the field default (`rev` is `None`, `exits` is empty), as with the snapshot selection.
@@ -31,12 +31,19 @@ struct ConfigBody {
 struct ConfigRoute {
     #[serde(deserialize_with = "lenient::strings")]
     exits: Vec<String>,
+    #[serde(deserialize_with = "lenient::opt_string")]
+    country: Option<String>,
 }
 
 impl ConfigDoc {
     /// The document from the node's reply; a non-object gives an empty one.
     pub(super) fn from_value(value: &Value) -> Self {
         lenient::from_object(value)
+    }
+
+    /// `config.route.country`; a missing field or a non-string gives `None`.
+    pub(super) fn country(&self) -> Option<&str> {
+        self.config.route.country.as_deref()
     }
 
     /// `config.route.exits` is a list of strings; a missing field, a non-list or non-strings give an empty list.

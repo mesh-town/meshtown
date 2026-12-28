@@ -15,10 +15,11 @@ use crate::web_gui::RouteMode;
 use crate::tray::app::nets_menu::{ExitGroup, NetMenu};
 use crate::tray::app::overview::Notice;
 use crate::tray::app::proxy_state::{ProxyOff, ProxyState};
-use crate::tray::app::snapshot::{TrayChosenExit, TrayMembers, TrayPeer, TraySnapshot, TrayTunnel};
-use crate::tray::app::tray_texts::{peer_offline_text, peer_unnamed_text, EMPTY_HINT};
+use crate::tray::app::snapshot::{TrayChosenExit, TrayMembers, TraySnapshot, TrayTunnel};
+use crate::tray::app::tray_texts::EMPTY_HINT;
 use crate::tray::app::view::{net_link, NetLink, RouteLine};
 
+use super::exit_items::{exit_items, peer_exit_caption};
 use super::exit_marks;
 
 /// A ready "Exit via…" submenu list: availability, items, the status line (`route`)
@@ -27,6 +28,8 @@ use super::exit_marks;
 pub struct ExitMenu {
     pub enabled: bool,
     pub items: Vec<ExitItem>,
+    /// `route.country` of the flat menu's network: any exit of this country.
+    pub country: Option<String>,
     pub route: RouteLine,
     pub proxy: ProxyState,
     /// The checkbox "Allow opening sites via this computer": `exit.enabled` of the snapshot.
@@ -68,6 +71,8 @@ pub struct ExitItem {
     pub label: String,
     pub checked: bool,
     pub online: bool,
+    /// The country of the member; the menu puts the item into the submenu of this country.
+    pub country: Option<String>,
 }
 
 /// The sign next to a chosen exit that is offline.
@@ -76,8 +81,12 @@ pub const OFFLINE_EXIT_MARK: &str = "🔴";
 impl ExitMenu {
     /// An inactive hint instead of the member list when there are no exits.
     pub fn empty_hint(&self) -> Option<&'static str> {
-        let grouped = self.groups.iter().any(|g| !g.items.is_empty());
-        (self.items.is_empty() && !grouped).then_some(EMPTY_HINT)
+        let grouped = self
+            .groups
+            .iter()
+            .any(|g| !g.items.is_empty() || g.country.is_some());
+        let flat = !self.items.is_empty() || self.country.is_some();
+        (!flat && !grouped).then_some(EMPTY_HINT)
     }
 }
 
@@ -100,6 +109,7 @@ pub fn disabled_exit_menu(proxy: ProxyState) -> ExitMenu {
     ExitMenu {
         enabled: false,
         items: Vec::new(),
+        country: None,
         route: RouteLine::Direct,
         proxy,
         serves_exit: false,
@@ -129,6 +139,7 @@ pub fn exit_menu_from_snapshot(snap: &TraySnapshot) -> ExitMenu {
     ExitMenu {
         enabled: !snap.members.me_excluded,
         items: exit_items(snap, own_id),
+        country: snap.route.country.clone(),
         route: route_line(snap),
         proxy: ProxyState::of_snapshot(&snap.socks),
         serves_exit: snap.exit.enabled,
@@ -143,18 +154,6 @@ pub fn exit_menu_from_snapshot(snap: &TraySnapshot) -> ExitMenu {
         notices: Vec::new(),
         tunnel: snap.tunnel.clone().map(Box::new),
     }
-}
-
-/// The submenu items: chosen exits first, then advertising peers, without our own node and duplicates.
-fn exit_items(snap: &TraySnapshot, own_id: &str) -> Vec<ExitItem> {
-    let mut items: Vec<ExitItem> = Vec::new();
-    for exit in snap.route.exits.iter().filter_map(chosen_exit_item) {
-        push_unless_own_or_duplicate(&mut items, exit, own_id);
-    }
-    for item in advertising_exit_items(snap) {
-        push_unless_own_or_duplicate(&mut items, item, own_id);
-    }
-    items
 }
 
 /// `route.state`/`route.exits[]` of the snapshot → `RouteLine`. No `route` at all (an old snapshot) —
@@ -191,91 +190,6 @@ fn via_line(snap: &TraySnapshot, exit: &TrayChosenExit) -> RouteLine {
 fn exit_route_label(exit: &TrayChosenExit) -> String {
     let id = exit.id.as_deref().unwrap_or("");
     peer_exit_caption(exit.name.as_deref(), id, true, exit.country.as_deref())
-}
-
-/// Other nodes advertising themselves as an exit (`peers[].exit`) are not marked here; the "chosen"
-/// mark appears through dedup with `route.exits` in `push_unless_own_or_duplicate`.
-fn advertising_exit_items(snap: &TraySnapshot) -> Vec<ExitItem> {
-    let peers = snap.peers.as_deref().unwrap_or_default();
-    peers
-        .iter()
-        .filter(|p| advertises_exit(p))
-        .filter_map(peer_item)
-        .collect()
-}
-
-fn advertises_exit(peer: &TrayPeer) -> bool {
-    !peer.is_self && peer.exit
-}
-
-/// An already chosen exit (`route.exits[]`; an old config may hold several) — in
-/// config order, even offline; without `id_full` there is no item.
-fn chosen_exit_item(exit: &TrayChosenExit) -> Option<ExitItem> {
-    let id_full = exit.id_full.clone()?;
-    let id = exit.id.as_deref().unwrap_or(&id_full);
-    let caption = peer_exit_caption(
-        exit.name.as_deref(),
-        id,
-        exit.online,
-        exit.country.as_deref(),
-    );
-    Some(ExitItem {
-        id_full,
-        label: exit_marks::chosen_label(caption, exit.online, exit.busy),
-        checked: true,
-        online: exit.online,
-    })
-}
-
-fn peer_item(peer: &TrayPeer) -> Option<ExitItem> {
-    let id_full = peer.id_full.clone()?;
-    let id = peer.id.as_deref().unwrap_or(&id_full);
-    let caption = peer_exit_caption(
-        peer.name.as_deref(),
-        id,
-        peer.online,
-        peer.country.as_deref(),
-    );
-    let overloaded = peer.overloaded.is_some();
-    Some(ExitItem {
-        id_full,
-        label: exit_marks::peer_label(caption, peer.online, overloaded),
-        checked: false,
-        online: peer.online,
-    })
-}
-
-/// The node name or "member <short id>" if there is no name, then the country code (an old
-/// node without a `country` field in JSON — a label without a country, a non-string value too); offline —
-/// a suffix after the country (another node gets a name in the handshake when
-/// connecting and may be without one — for example known only from the address cache on disk, where
-/// there is no name at all — the label must not stay empty).
-fn peer_exit_caption(name: Option<&str>, id: &str, online: bool, country: Option<&str>) -> String {
-    let base = match name {
-        Some(n) => n.to_string(),
-        None => peer_unnamed_text(id),
-    };
-    let base = match country {
-        Some(c) => format!("{base} · {c}"),
-        None => base,
-    };
-    if online {
-        base
-    } else {
-        peer_offline_text(&base)
-    }
-}
-
-/// Adds an item if it is not the own node and no such `id_full` is in the list yet (the first one is from
-/// `chosen_exits`, so the chosen one wins on duplication).
-fn push_unless_own_or_duplicate(items: &mut Vec<ExitItem>, item: ExitItem, own_id: &str) {
-    if item.id_full == own_id {
-        return;
-    }
-    if items.iter().any(|i| i.id_full == item.id_full) {
-        return;
-    }
-    items.push(item);
 }
 
 #[cfg(test)]

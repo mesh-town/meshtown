@@ -201,6 +201,9 @@ fn name_rules() {
 #[path = "parse_route_tests.rs"]
 mod route;
 
+#[path = "parse_country_tests.rs"]
+mod country;
+
 #[test]
 fn load_absent() {
     let dir = scratch("absent");

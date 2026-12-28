@@ -99,6 +99,11 @@ fn invalid_rest_cases() -> Vec<InvalidCase> {
             json!(["bad"]),
             "a list of node ids without repeats, up to 64",
         ),
+        case(
+            "route.country",
+            json!("RUS"),
+            "a country code of two letters or null",
+        ),
         case("ports.published", json!(5), PUBLISHED),
         case("ports.devices", json!(5), DEVICES),
         case("ports.sites", json!(5), SITES),
@@ -225,7 +230,7 @@ mod put_all_editable_at_once {
                 "doh_server": "9.9.9.9:443", "provider_dns": "8.8.8.8:53"
             },
             "probe": { "interval_sec": 120 },
-            "route": { "exits": [id] },
+            "route": { "exits": [id], "country": "RU" },
             "ports": {
                 "published": [{ "port": 8080, "name": "web", "for": "all" }],
                 "opened": [{ "node": id, "port": 80, "local": 8081 }]
@@ -250,6 +255,7 @@ mod put_all_editable_at_once {
             "checks.provider_dns",
             "probe.interval_sec",
             "route.exits",
+            "route.country",
             "ports.published",
             "ports.opened",
             "log.ring_lines",
@@ -310,6 +316,7 @@ mod internal_lists {
             "probe.interval_sec",
             "proxy.net",
             "route.exits",
+            "route.country",
             "ports.published",
             "ports.devices",
             "ports.sites",

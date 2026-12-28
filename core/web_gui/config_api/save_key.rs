@@ -74,6 +74,7 @@ impl ConfigState {
         let mut settings = self.file_settings.clone();
         settings.net.network_key = None;
         settings.net.route_exits.clear();
+        settings.net.route_country = None;
         settings.net.ports_published.clear();
         settings.net.ports_devices.clear();
         settings.net.ports_sites.clear();
@@ -167,6 +168,13 @@ fn clear_published(settings: &mut Settings, keep_ports: bool) {
 }
 
 fn clear_route_exits(settings: &mut Settings) {
+    if let Some(country) = settings.net.route_country.take() {
+        let line = format!(
+            "page: network changed, exit country removed: {}",
+            country.as_str()
+        );
+        crate::node::output::say("web", line);
+    }
     if settings.net.route_exits.is_empty() {
         return;
     }

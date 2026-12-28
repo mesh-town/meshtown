@@ -281,7 +281,9 @@ export interface CheckInfo {
 
 export interface RouteState {
   state: RouteMode;
-  exits: ChosenExit[]; // the whole `route.exits` in config order
+  country: string | null; // `route.country`: two capital letters
+  // `route.exits` in config order, then the member that `country` picked (`by_country`)
+  exits: ChosenExit[];
 }
 
 export interface ChosenExit {
@@ -291,6 +293,7 @@ export interface ChosenExit {
   online: boolean;
   exit: boolean | null;
   country: string | null; // not described in the §1.3 prose, present in the code's `ChosenExit`
+  by_country: boolean; // `route.country` picked this member, not the person
   active: boolean; // true for at most one
   removed?: boolean; // the exit is no longer in the network
   overloaded?: OverloadReason | null; // the exit announced an overload

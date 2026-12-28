@@ -18,7 +18,8 @@ export interface ExitPath {
   id: string;
   idFull: string;
   name: string;
-  state: "active" | "offline" | "not-sharing" | "direct";
+  /** `country-offline`: `name` is the text of the column head and of the result. */
+  state: "active" | "offline" | "not-sharing" | "direct" | "country-offline";
 }
 
 export interface SiteSummary {
@@ -30,6 +31,8 @@ export interface SiteSummary {
   others: OthersText;
   /** The member for the "Exit via …" button; only in the proxy network and only when the site does not open now. */
   button: { idFull: string; name: string } | null;
+  /** Replaces the text of `exit-offline`. */
+  note?: string;
 }
 
 const DIRECT: ExitPath = { id: "", idFull: "", name: "", state: "direct" };
@@ -43,7 +46,8 @@ export function exitPath(nets: SiteNet[], proxy: string, exits: ChosenExit[]): E
   const peers = nets.find((n) => n.slot === proxy)?.peers || [];
   const active = exits.find((e) => e.active);
   if (active) return pathOf(active, peers, "active");
-  if (exits.length === 0) return DIRECT;
+  const down = nets.find((n) => n.slot === proxy)?.down;
+  if (exits.length === 0) return down ? { ...DIRECT, name: down, state: "country-offline" } : DIRECT;
   return pathOf(exits[0], peers, exits[0].online === false ? "offline" : "not-sharing");
 }
 
@@ -60,6 +64,7 @@ export function exitMemberName(nets: SiteNet[], proxy: string, idFull: string): 
 /** The header of the first column: `Via NAME` + `your exit`, or `For you` + `no exit chosen`. */
 export function viaHead(path: ExitPath): { text: string; sub: string } {
   if (path.state === "direct") return { text: DOMAINS_COL_YOU, sub: DOMAINS_COL_YOU_SUB };
+  if (path.state === "country-offline") return { text: DOMAINS_COL_YOU, sub: path.name };
   return { text: domainsViaHeadText(path.name), sub: DOMAINS_COL_VIA_SUB };
 }
 
@@ -90,7 +95,7 @@ function checkOf(d: MergedDomain, nets: SiteNet[], proxy: string, path: ExitPath
 }
 
 function kindOf(d: MergedDomain, path: ExitPath, check: ReturnType<typeof checkOf>): SummaryKind {
-  if (path.state === "offline") return "exit-offline";
+  if (path.state === "offline" || path.state === "country-offline") return "exit-offline";
   if (path.state === "not-sharing") return "exit-not-sharing";
   if (d.checking) return "checking";
   if (!check) return "unknown";
@@ -118,5 +123,6 @@ export function siteSummary(d: MergedDomain, nets: SiteNet[], proxy: string, exi
     age: shown ? agoText(check?.age_sec) : "",
     others: othersText(kind, alts, unchecked),
     button: canPress ? { idFull: first.peer.id_full, name: first.name } : null,
+    ...(path.state === "country-offline" ? { note: path.name } : {}),
   };
 }

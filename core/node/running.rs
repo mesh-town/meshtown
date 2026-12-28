@@ -25,6 +25,7 @@ use crate::ports_sharing::{
 };
 use crate::proxy::domains::DomainList;
 use crate::proxy::route::RouteCtx;
+use crate::proxy::route_country::ExitChoice;
 use crate::site_checks::checks::Checks;
 use crate::site_checks::doh::Resolver;
 
@@ -182,6 +183,11 @@ impl RunningNode {
     /// A live handle: replaces the list of selected exits without restarting the node.
     pub fn set_route_exits(&self, exits: Vec<PeerId>) {
         self.route.set_chosen_exits(exits);
+    }
+
+    /// A live handle: replaces the named exits and the country together.
+    pub(crate) fn set_route_choice(&self, choice: ExitChoice) {
+        self.route.set_choice(choice);
     }
 
     /// A live handle: replaces the list of own port publications; the announcer wakes up on its own.

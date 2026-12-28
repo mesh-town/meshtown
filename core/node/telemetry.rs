@@ -54,6 +54,12 @@ impl Telemetry {
         Arc::new(Telemetry(Mutex::new(TelemetryView::default())))
     }
 
+    /// The last measured delay to a member.
+    pub(crate) fn rtt_ms(&self, id: &PeerId) -> Option<u64> {
+        let view = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        view.peers.get(id).and_then(|p| p.rtt_ms)
+    }
+
     /// Copy of the whole current state.
     pub fn view(&self) -> TelemetryView {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()

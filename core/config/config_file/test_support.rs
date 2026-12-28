@@ -205,6 +205,7 @@ fn changed_net() -> NetSettings {
         probe_interval_sec: 120,
         probe_full_cycle: true,
         route_exits: vec![peer_of(9), peer_of(10)],
+        route_country: crate::site_checks::geoip::Country::parse("RU"),
         ports_published: changed_published(),
         ports_devices: changed_devices(),
         ports_sites: changed_sites(),

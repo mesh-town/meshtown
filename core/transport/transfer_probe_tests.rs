@@ -210,7 +210,7 @@ fn settings() -> (ProbeSettings, Arc<AtomicUsize>) {
         first_delay: Duration::ZERO,
         interval_secs: Arc::new(AtomicU64::new(3600)),
         ok_probe_count: ok.clone(),
-        exits: watch::channel(Vec::new()).1,
+        exits: watch::channel(Default::default()).1,
         full_cycle: false,
     };
     (probe, ok)

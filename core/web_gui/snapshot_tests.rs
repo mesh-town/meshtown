@@ -65,6 +65,7 @@ const DEFAULT_KEYS: &[&str] = &[
     "ports.own_sites",
     "ports.published",
     "route",
+    "route.country",
     "route.exits",
     "route.state",
     "socks",
@@ -210,8 +211,10 @@ const FILLED_KEYS: &[&str] = &[
     "ports.published[].port",
     "ports.published[].proto",
     "route",
+    "route.country",
     "route.exits",
     "route.exits[].active",
+    "route.exits[].by_country",
     "route.exits[].busy",
     "route.exits[].overloaded",
     "route.exits[].turned_away",
@@ -473,6 +476,7 @@ fn filled_route() -> RouteState {
     };
     RouteState {
         state: RouteMode::Exit,
+        country: None,
         exits: vec![exit],
     }
 }

@@ -18,6 +18,7 @@ fn rich_snapshot() -> crate::web_gui::NodeSnapshot {
         },
         route: RouteState {
             state: RouteMode::Exit,
+            country: None,
             exits: vec![ChosenExit {
                 id_full: "ee".repeat(32),
                 ..ChosenExit::default()
@@ -368,6 +369,7 @@ mod route_state {
     fn route(state: RouteMode, removed: &[bool]) -> RouteState {
         RouteState {
             state,
+            country: None,
             exits: removed
                 .iter()
                 .map(|&removed| ChosenExit {

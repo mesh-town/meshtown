@@ -51,6 +51,8 @@ pub struct ExitGroup {
     pub slot: String,
     pub title: String,
     pub items: Vec<ExitItem>,
+    /// `route.country` of this network.
+    pub country: Option<String>,
 }
 
 pub fn nets_from_slots(vis: &[SlotView]) -> Vec<NetMenu> {
@@ -122,10 +124,12 @@ fn peer_row(peer: &TrayPeer) -> PeerRow {
 
 fn exit_group(slot: &SlotView) -> ExitGroup {
     let snap = TraySnapshot::from_value(&slot.state);
+    let menu = exit_menu_from_snapshot(&snap);
     ExitGroup {
         slot: slot.slot.clone(),
         title: label_of(slot),
-        items: exit_menu_from_snapshot(&snap).items,
+        items: menu.items,
+        country: menu.country,
     }
 }
 

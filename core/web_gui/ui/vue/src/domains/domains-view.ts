@@ -1,6 +1,7 @@
 /* The "Site checks" section: pure table logic. A row is a site,
  * with "For you" marks and a mark per member, and actions. */
 
+import { noCountryExitText } from "../home/exit/exit-country-texts.ts";
 import { agoText, failText } from "../common/words.ts";
 import {
   DOMAINS_ACTION_ADD, DOMAINS_ACTION_CHECK_ALL, DOMAINS_ACTION_REMOVE, DOMAINS_ADD_HINT,
@@ -109,6 +110,15 @@ export interface SiteNet {
   label: string;
   selfId: string;
   peers: PeerInfo[];
+  /** The chosen country has no online exit: the text that says so. */
+  down?: string;
+}
+
+// `undefined` — the usual case.
+function countryDown(state: NodeState): string | undefined {
+  const route = state.route;
+  if (route?.state !== "unavailable" || !route.country || route.exits.length) return undefined;
+  return noCountryExitText(route.country, state.socks?.strict === true);
 }
 
 /** One site over all networks that know it. */
@@ -140,7 +150,7 @@ export function siteNets(store: Store): SiteNet[] {
   const nets: SiteNet[] = [];
   for (const slot of slots) {
     const state = netState(store, slot);
-    if (state) nets.push({ slot, label: netName(store.nets, slot), selfId: state.node.id, peers: otherPeers(state).filter((p) => p.exit === true) });
+    if (state) nets.push({ slot, label: netName(store.nets, slot), selfId: state.node.id, peers: otherPeers(state).filter((p) => p.exit === true), down: countryDown(state) });
   }
   return nets;
 }

@@ -96,6 +96,7 @@ fn exit_click_updates_remembered_model_before_snapshot() {
         label: id.to_string(),
         checked,
         online: true,
+        country: None,
     };
     let mut menu = disabled_exit_menu(ProxyState::Off(ProxyOff::DisabledInSettings));
     menu.enabled = true;
@@ -144,11 +145,13 @@ fn directly_click_clears_the_exit_of_the_chosen_network() {
     let group = |slot: &str, checked| ExitGroup {
         slot: slot.to_string(),
         title: slot.to_string(),
+        country: None,
         items: vec![ExitItem {
             id_full: "peer".to_string(),
             label: "peer".to_string(),
             checked,
             online: true,
+            country: None,
         }],
     };
     let mut menu = disabled_exit_menu(ProxyState::Off(ProxyOff::DisabledInSettings));

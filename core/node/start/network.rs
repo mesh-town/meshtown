@@ -10,8 +10,9 @@ use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::sync::{Arc, OnceLock};
 
+use crate::proxy::route_country::ExitChoice;
 use crate::transport::net::{
-    NetChoice, NetError, NetStack, PeerAddr, PeerId, Registry, SyncBackend, SyncCtx,
+    NetChoice, NetError, NetStack, PeerAddr, Registry, SyncBackend, SyncCtx,
 };
 use anyhow::Result;
 use tokio::sync::{mpsc, watch, Notify};
@@ -51,7 +52,7 @@ pub(super) struct Net {
     pub(super) ok_probe_count: Arc<AtomicUsize>,
     pub(super) probe_interval_secs: Arc<AtomicU64>,
     /// The list of selected exits: one source for both `RouteCtx` and the volume probe.
-    pub(super) route_exits: Arc<watch::Sender<Vec<PeerId>>>,
+    pub(super) route_exits: Arc<watch::Sender<ExitChoice>>,
     pub(super) ctx: MemberContext,
     pub(super) blocked_domains: Arc<HashSet<String>>,
     pub(super) check_cfg: CheckConfig,
@@ -81,7 +82,7 @@ pub(super) struct Wired {
     pub(super) ok_probe_count: Arc<AtomicUsize>,
     pub(super) probe_interval_secs: Arc<AtomicU64>,
     pub(super) ctx: MemberContext,
-    pub(super) route_exits: Arc<watch::Sender<Vec<PeerId>>>,
+    pub(super) route_exits: Arc<watch::Sender<ExitChoice>>,
     pub(super) peer_names: PeerNames,
 }
 
@@ -147,7 +148,10 @@ async fn open_sync_backend(cfg: &NodeConfig, boot: &Boot) -> Result<Arc<dyn Sync
 fn wire_members(cfg: &NodeConfig, boot: &Boot) -> (Wired, mpsc::UnboundedReceiver<MemberEvent>) {
     // The exit list is created here, before `RouteCtx`: the volume probe decides by it whom
     // to send 1 MiB to; `RouteCtx` then takes the same sender.
-    let route_exits = Arc::new(watch::Sender::new(cfg.settings.route_exits.clone()));
+    let route_exits = Arc::new(watch::Sender::new(ExitChoice {
+        exits: cfg.settings.route_exits.clone(),
+        country: cfg.settings.route_country,
+    }));
     let (members, event_rx, ok_probe_count, probe_interval_secs, ctx) = build_member_context(
         access_view(cfg),
         boot.id,

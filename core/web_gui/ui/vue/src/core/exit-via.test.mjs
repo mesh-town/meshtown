@@ -125,7 +125,7 @@ describe("saveDirect", () => {
       const st = await saveDirect(w.store, w.deps);
       assert.deepEqual(st, { text: "Saved", cls: "saved" });
       assert.deepEqual(w.paths(), ["PUT /api/config"]);
-      assert.deepEqual(w.calls[0].body.config, { route: { exits: [] } });
+      assert.deepEqual(w.calls[0].body.config, { route: { exits: [], country: null } });
     });
   });
 

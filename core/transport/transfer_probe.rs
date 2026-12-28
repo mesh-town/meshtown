@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::proxy::route_country::ExitChoice;
 use crate::transport::net::{NetError, PeerConn, PeerId, StreamPair};
 use anyhow::{ensure, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -33,7 +34,7 @@ pub struct ProbeSettings {
     pub ok_probe_count: Arc<AtomicUsize>,
     /// Current list of the node's chosen exits (the same source as `RouteCtx`): 1 MiB is sent
     /// only to whoever is in it; decided on every turn, the exit is changed on the fly.
-    pub exits: tokio::sync::watch::Receiver<Vec<PeerId>>,
+    pub exits: tokio::sync::watch::Receiver<ExitChoice>,
     /// Send 1 MiB to all peers, not only to the chosen exits.
     pub full_cycle: bool,
 }
@@ -158,7 +159,7 @@ pub async fn send_probes_while_open(
 
 /// Sends one probe and writes its outcome to the log.
 async fn probe_turn(conn: &dyn PeerConn, peer: PeerId, settings: &ProbeSettings, turn: usize) {
-    let to_exit = settings.exits.borrow().contains(&peer);
+    let to_exit = settings.exits.borrow().exits.contains(&peer);
     let size = probe_size_bytes(turn, to_exit, settings.full_cycle);
     let path = conn.path_text();
     let outcome = timeout(PROBE_TIMEOUT, send_probe(conn, size)).await;

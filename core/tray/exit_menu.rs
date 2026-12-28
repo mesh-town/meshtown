@@ -9,7 +9,7 @@
 use tray_icon::menu::{CheckMenuItem, PredefinedMenuItem, Submenu};
 
 use crate::tray::app::exit_menu::ExitMenu;
-use crate::tray::app::nets_rows::exit_rows;
+use crate::tray::app::nets_rows::{exit_rows, RowSpec};
 use crate::tray::app::tray_texts::{direct_text, SUBMENU_TITLE};
 
 use super::core::MENU_EXIT_PREFIX;
@@ -20,13 +20,14 @@ use super::nets_ui::LiveRow;
 pub(super) const SUBMENU_ID: &str = "exit-menu";
 
 /// The live submenu: the `Submenu` itself, the constant "As usual" item (we change it only with `set_checked`) and
-/// the items for other nodes — `apply_exit_menu` rebuilds them wholly on every snapshot (the list is short,
-/// a piecewise diff does not pay off). `Submenu::items()` returns `MenuItemKind`, which does not implement
+/// the items for other nodes. `apply_exit_menu` rebuilds them only when the shape of the list changes, otherwise it
+/// updates texts and marks in place: a rebuild closes an open submenu. `Submenu::items()` returns `MenuItemKind`, which does not implement
 /// `IsMenuItem` — it cannot be fed to `remove`, so we keep our own handles to the items.
 pub(super) struct ExitUi {
     submenu: Submenu,
     direct: CheckMenuItem,
     peers: Vec<LiveRow>,
+    key: String,
 }
 
 impl ExitUi {
@@ -43,6 +44,7 @@ impl ExitUi {
             submenu,
             direct,
             peers: Vec::new(),
+            key: String::new(),
         })
     }
 
@@ -51,31 +53,55 @@ impl ExitUi {
         &self.submenu
     }
 
-    /// Rebuilds the list from a new snapshot: the container's availability comes from
-    /// `menu.enabled`; "As usual" is checked when `menu.items` has no chosen item; the list of other
-    /// nodes — old items removed, new ones added at the end (after "As usual" and the separator).
+    /// Puts a new snapshot on the list: the container's availability comes from
+    /// `menu.enabled`; "As usual" is checked when no exit and no country is chosen.
     pub(super) fn apply_exit_menu(&mut self, menu: ExitMenu) {
         self.submenu.set_enabled(menu.enabled);
-        self.direct
-            .set_checked(menu.items.iter().all(|item| !item.checked) && no_group_choice(&menu));
+        self.direct.set_checked(menu.nothing_chosen());
+        let specs = exit_rows(&menu);
+        let key = shape_key(&specs);
+        match key == self.key {
+            true => self.update_in_place(&specs),
+            false => self.rebuild(&specs, key),
+        }
+    }
+
+    fn update_in_place(&self, specs: &[RowSpec]) {
+        for (row, spec) in self.peers.iter().zip(specs) {
+            row.update(spec);
+        }
+    }
+
+    /// Removes the old rows and adds new ones after "As usual" and the separator.
+    fn rebuild(&mut self, specs: &[RowSpec], key: String) {
         for old in self.peers.drain(..) {
             old.remove_from(&self.submenu);
         }
-        for spec in exit_rows(&menu) {
-            let row = LiveRow::build(&spec);
-            match row.append_to(&self.submenu) {
-                Ok(()) => self.peers.push(row),
-                Err(e) => super::log_tray(&format!("exits submenu: {e}")),
+        self.key = key;
+        for spec in specs {
+            let added = LiveRow::build(spec).and_then(|row| {
+                row.append_to(&self.submenu)?;
+                Ok(row)
+            });
+            match added {
+                Ok(row) => self.peers.push(row),
+                Err(e) => {
+                    super::log_tray(&format!("exits submenu: {e}"));
+                    // An incomplete list: build it again on the next snapshot.
+                    self.key.clear();
+                }
             }
         }
     }
 }
 
-/// "Directly" is checked when no network has a chosen exit.
-fn no_group_choice(menu: &ExitMenu) -> bool {
-    menu.groups
+/// The shape of the list: what each row is, which id it has and which rows are inside it. Texts and
+/// marks are not part of it.
+fn shape_key(specs: &[RowSpec]) -> String {
+    specs
         .iter()
-        .all(|g| g.items.iter().all(|item| !item.checked))
+        .map(|row| format!("{:?} {} [{}];", row.kind, row.id, shape_key(&row.children)))
+        .collect()
 }
 
 #[cfg(test)]

@@ -16,7 +16,7 @@ use super::support::{get_path, json_response};
 /// Which slot should own the proxy's exit after a successful write.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum ProxyPick {
-    /// The slot that was written: it got a non-empty `route.exits`.
+    /// The slot that was written: it got a non-empty `route.exits` or a `route.country`.
     ThisSlot,
     /// The slot named by the changed `proxy.net`.
     Named(NetSlotId),
@@ -24,7 +24,9 @@ pub(crate) enum ProxyPick {
 
 /// The switch a successful write asks for: new exits win over a changed `proxy.net`.
 fn proxy_pick(new: &Settings, changed: &[&'static str]) -> Option<ProxyPick> {
-    if changed.contains(&"route.exits") && !new.net.route_exits.is_empty() {
+    let exits = changed.contains(&"route.exits") && !new.net.route_exits.is_empty();
+    let country = changed.contains(&"route.country") && new.net.route_country.is_some();
+    if exits || country {
         return Some(ProxyPick::ThisSlot);
     }
     changed

@@ -19,10 +19,11 @@ pub(super) enum LiveRow {
     Item(MenuItem),
     Check(CheckMenuItem),
     Separator(PredefinedMenuItem),
+    Sub(Submenu, Vec<LiveRow>),
 }
 
 impl LiveRow {
-    pub(super) fn build(spec: &RowSpec) -> LiveRow {
+    pub(super) fn build(spec: &RowSpec) -> Result<LiveRow, String> {
         let row = match spec.kind {
             RowKind::Separator => LiveRow::Separator(PredefinedMenuItem::separator()),
             RowKind::Check => LiveRow::Check(CheckMenuItem::with_id(
@@ -38,9 +39,21 @@ impl LiveRow {
                 spec.enabled,
                 None,
             )),
+            RowKind::Submenu => LiveRow::submenu(spec)?,
         };
         row.update(spec);
-        row
+        Ok(row)
+    }
+
+    fn submenu(spec: &RowSpec) -> Result<LiveRow, String> {
+        let submenu = Submenu::with_id(spec.id.as_str(), &spec.text, spec.enabled);
+        let mut rows = Vec::new();
+        for child in &spec.children {
+            let row = LiveRow::build(child)?;
+            row.append_to(&submenu)?;
+            rows.push(row);
+        }
+        Ok(LiveRow::Sub(submenu, rows))
     }
 
     /// Puts the text, state and style of `spec` on the live row.
@@ -60,6 +73,13 @@ impl LiveRow {
                 item.set_enabled(spec.enabled);
                 item.set_styled_text([(spec.text.as_str(), style)]);
             }
+            LiveRow::Sub(submenu, rows) => {
+                submenu.set_enabled(spec.enabled);
+                submenu.set_text(&spec.text);
+                for (row, child) in rows.iter().zip(&spec.children) {
+                    row.update(child);
+                }
+            }
         }
     }
 
@@ -68,6 +88,7 @@ impl LiveRow {
             LiveRow::Item(item) => submenu.append(item),
             LiveRow::Check(item) => submenu.append(item),
             LiveRow::Separator(item) => submenu.append(item),
+            LiveRow::Sub(item, _) => submenu.append(item),
         };
         appended.map_err(|e| e.to_string())
     }
@@ -77,6 +98,7 @@ impl LiveRow {
             LiveRow::Item(item) => submenu.remove(item),
             LiveRow::Check(item) => submenu.remove(item),
             LiveRow::Separator(item) => submenu.remove(item),
+            LiveRow::Sub(item, _) => submenu.remove(item),
         };
     }
 }
@@ -166,7 +188,7 @@ impl NetsUi {
         let submenu = Submenu::with_id(net_menu_id(&net.slot), &net.label, true);
         let mut rows = Vec::new();
         for spec in net_rows(net, note) {
-            let row = LiveRow::build(&spec);
+            let row = LiveRow::build(&spec)?;
             row.append_to(&submenu)?;
             rows.push(row);
         }

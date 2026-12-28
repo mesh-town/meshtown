@@ -179,7 +179,8 @@ mod groups_from_slots {
         let groups = groups_from_slots(&visible(&[friends()]));
 
         let labels: Vec<&str> = groups[0].items.iter().map(|i| i.label.as_str()).collect();
-        assert_eq!(labels, ["peer-one · RU"]);
+        assert_eq!(labels, ["peer-one"]);
+        assert_eq!(groups[0].items[0].country.as_deref(), Some("RU"));
     }
 
     #[test]
@@ -191,6 +192,7 @@ mod groups_from_slots {
             label: "peer-b".to_string(),
             checked: true,
             online: true,
+            country: None,
         };
         assert_eq!(groups[1].items, [expected]);
         assert!(!groups[0].items[0].checked, "nothing is chosen in friends");

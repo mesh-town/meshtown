@@ -181,6 +181,23 @@ mod start_lines {
         assert_eq!(fx.all_files(), files, "the files are not touched");
     }
 
+    /// given another network keeps only an exit country, then it gets the same line.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_network_with_an_exit_country_only_gets_a_line() {
+        // given
+        let mut fx = setup();
+        let country = fx.add_slot_with(44, &[], Some("RU"));
+
+        // when
+        fx.slots.report_proxy_start();
+
+        // then
+        let want = format!(
+            "network {country} has route exits, but the proxy serves main; they are not used"
+        );
+        assert_eq!(fx.proxy_lines_about(&[&country]), vec![want]);
+    }
+
     /// given only the chosen network has exits and the chosen one is loaded, then the start is silent.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn nothing_to_report_is_silent() {
@@ -276,12 +293,17 @@ impl Fixture {
 
     /// Adds a running slot whose file holds the exits `exits` (marked by their seeds).
     fn add_slot(&mut self, seed: u8, exits: &[u8]) -> NetSlotId {
+        self.add_slot_with(seed, exits, None)
+    }
+
+    fn add_slot_with(&mut self, seed: u8, exits: &[u8], country: Option<&str>) -> NetSlotId {
         let main = self.main_file();
         let id = new_slot_id(&main).unwrap();
         let net = NetSettings {
             network_key: Some(crate::node::host::test_keys::managed_text(seed)),
             checks_enabled: false,
             route_exits: exits.iter().map(|s| peer(*s)).collect(),
+            route_country: country.and_then(crate::site_checks::geoip::Country::parse),
             ..NetSettings::default()
         };
         let path = net_slot_path(&main, &id).unwrap();

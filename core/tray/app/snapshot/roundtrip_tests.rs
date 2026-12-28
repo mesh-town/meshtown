@@ -69,6 +69,7 @@ fn full_snapshot() -> NodeSnapshot {
         peers: full_peers(),
         route: RouteState {
             state: RouteMode::Exit,
+            country: None,
             exits: vec![ChosenExit {
                 id: "e1e1".into(),
                 id_full: EXIT.into(),

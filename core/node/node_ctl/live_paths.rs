@@ -9,6 +9,7 @@ use crate::config::config_file::Settings;
 use crate::exit::ExitLimits;
 use crate::node::output;
 use crate::node::RunningNode;
+use crate::proxy::route_country::ExitChoice;
 
 /// Journal ring capacity from the settings (at least one line); shared by the
 /// `log.ring_lines` handle, `Switch` and `control_node`.
@@ -31,6 +32,14 @@ pub(super) fn apply_exit_stream_window(limits: &ExitLimits, s: &Settings) {
 pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
     set(s.process.socks_strict);
     apply_tunnel_hold(s);
+}
+
+/// Hands `route.exits` and `route.country` to the running node as one choice.
+fn apply_route_choice(n: &RunningNode, e: &Settings) {
+    n.set_route_choice(ExitChoice {
+        exits: e.net.route_exits.clone(),
+        country: e.net.route_country,
+    });
 }
 
 /// Hands `socks.strict` to the tunnel controller: the next start of the helper takes it.
@@ -67,7 +76,7 @@ pub(super) fn apply_tunnel_apps(s: &Settings) {
 type Handle = fn(&RunningNode, &Settings);
 
 /// Live-setting handles by path; the set of paths equals `fields::live_paths()` (test `handles_equal_live`).
-const HANDLES: [(&str, Handle); 22] = [
+const HANDLES: [(&str, Handle); 23] = [
     ("exit.enabled", |n, e| {
         n.set_exit_enabled(e.net.exit_enabled)
     }),
@@ -89,9 +98,9 @@ const HANDLES: [(&str, Handle); 22] = [
     ("node.name", |n, e| {
         n.set_node_name(e.net.node_name.as_deref())
     }),
-    ("route.exits", |n, e| {
-        n.set_route_exits(e.net.route_exits.clone())
-    }),
+    // Both rows set the whole choice: one edit of the two fields never passes through half a choice.
+    ("route.exits", |n, e| apply_route_choice(n, e)),
+    ("route.country", |n, e| apply_route_choice(n, e)),
     ("ports.published", |n, e| {
         n.set_ports_published(e.net.ports_published.clone())
     }),

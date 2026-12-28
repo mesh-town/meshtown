@@ -31,15 +31,19 @@ fn peer_label(state: &serde_json::Value) -> String {
 }
 
 #[test]
-fn online_peer_with_country_shows_code() {
+fn online_peer_label_has_no_country_code() {
     let state = peer_state(json!("RU"), true);
-    assert_eq!(peer_label(&state), "Kitchen · RU");
+    assert_eq!(peer_label(&state), "Kitchen");
+    assert_eq!(
+        exit_menu_from_json(&state).items[0].country.as_deref(),
+        Some("RU")
+    );
 }
 
 #[test]
-fn offline_peer_with_country_shows_code_then_suffix() {
+fn offline_peer_with_country_shows_the_suffix_only() {
     let state = peer_state(json!("RU"), false);
-    assert_eq!(peer_label(&state), "Kitchen · RU (offline)");
+    assert_eq!(peer_label(&state), "Kitchen (offline)");
 }
 
 #[test]
@@ -74,11 +78,11 @@ fn unnamed_peer_with_country() {
             }
         ]
     });
-    assert_eq!(peer_label(&state), "Member aa11 · RU");
+    assert_eq!(peer_label(&state), "Member aa11");
 }
 
 #[test]
-fn chosen_exit_with_country_shows_code() {
+fn chosen_exit_keeps_its_country_beside_the_label() {
     // given: a chosen exit from route.exits[] with its own country
     let state = json!({
         "node": { "status": "online", "id_full": "me00" },
@@ -99,5 +103,24 @@ fn chosen_exit_with_country_shows_code() {
         .iter()
         .find(|i| i.id_full == "bb22full")
         .expect("bb22full is the chosen exit, must be in the list");
-    assert_eq!(item.label, "Sedge · DE");
+    assert_eq!(item.label, "Sedge");
+    assert_eq!(item.country.as_deref(), Some("DE"));
+}
+
+#[test]
+fn a_country_exit_is_not_marked_in_the_menu() {
+    let checked = |by_country: bool| {
+        let menu = exit_menu_from_json(&json!({
+            "node": {"status": "online", "id_full": "me00"},
+            "peers": [{"id": "aa", "id_full": "aa11", "online": true, "exit": true}],
+            "route": {"state": "exit", "country": "RU", "exits": [
+                {"id": "aa", "id_full": "aa11", "online": true, "active": true,
+                 "by_country": by_country}
+            ]}
+        }));
+        menu.items.iter().any(|item| item.checked)
+    };
+
+    assert!(checked(false), "a named exit is marked");
+    assert!(!checked(true), "a country exit is not marked");
 }

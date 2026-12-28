@@ -78,6 +78,71 @@ mod parse_menu_id {
     }
 }
 
+mod parse_country_ids {
+    use super::*;
+
+    fn target(slot: Option<&str>, code: &str) -> MenuTarget {
+        MenuTarget::Country {
+            slot: slot.map(str::to_string),
+            code: code.to_string(),
+        }
+    }
+
+    #[test]
+    fn both_forms_of_a_country_id() {
+        assert_eq!(parse_menu_id("country:RU"), target(None, "RU"));
+        assert_eq!(
+            parse_menu_id("country:ab12cd:RU"),
+            target(Some("ab12cd"), "RU")
+        );
+    }
+
+    #[test]
+    fn an_empty_code_or_one_more_colon_is_unknown() {
+        for id in [
+            "country:",
+            "country:ab12cd:",
+            "country::RU",
+            "country:a:b:RU",
+        ] {
+            assert_eq!(parse_menu_id(id), MenuTarget::Unknown, "id {id:?}");
+        }
+    }
+
+    #[test]
+    fn a_country_click_goes_to_the_flat_network() {
+        let cmds = node_cmd_for(
+            &target(None, "RU"),
+            Some("ab12cd"),
+            false,
+            &MenuFacts::default(),
+        );
+
+        let expected = NodeCmd::ToggleCountry {
+            slot: Some("ab12cd".into()),
+            code: "RU".into(),
+        };
+        assert_eq!(cmds, [expected]);
+    }
+
+    #[test]
+    fn a_town_with_a_country_has_a_choice() {
+        let mut menu = menu_of(&[
+            crate::tray::app::local_api::stub_node::empty_net("main", "friends"),
+            crate::tray::app::local_api::stub_node::empty_net("ab12cd", "work"),
+        ]);
+        menu.groups[1].country = Some("RU".to_string());
+
+        let chosen: Vec<bool> = menu_facts(&menu)
+            .nets
+            .iter()
+            .map(|n| n.exit_chosen)
+            .collect();
+
+        assert_eq!(chosen, [false, true]);
+    }
+}
+
 mod parse_added_ids {
     use super::*;
 

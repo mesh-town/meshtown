@@ -1,7 +1,7 @@
 // Pure helpers for the remembered and auto-picked exits kept in `localStorage`.
 import type { NodeState, ConfigDocument } from "../core/api-types.ts";
 import type { Store } from "../core/store.ts";
-import { isSlotId } from "../core/slots.ts";
+import { isSlotId, stateOf } from "../core/slots.ts";
 
 /* Chosen exits: the pure parts of the choice and the key
  * `meshtown.exitsRemembered` — the page's shared contract. */
@@ -74,13 +74,31 @@ export function configExits(config: ConfigDocument | null | undefined): string[]
 export function pickChosenExits(state: NodeState | null, configList: string[], configRev: number | null): string[] {
   if (!state || !state.route) return configList;
   const route = state.route;
-  const fromRoute = () => route.exits.map((e) => e.id_full);
+  const fromRoute = () => route.exits.filter((e) => !e.by_country).map((e) => e.id_full);
   if (configRev === null) return fromRoute();
   return state.config_rev <= configRev ? configList : fromRoute();
 }
 
 export function chosenExitIds(store: Store): string[] {
   return pickChosenExits(store.state, configExits(store.config), store.configRev);
+}
+
+export function configCountry(config: ConfigDocument | null | undefined): string | null {
+  return config?.route?.country ?? null;
+}
+
+// The same freshness rule as `pickChosenExits`.
+export function pickChosenCountry(state: NodeState | null, fromConfig: string | null, configRev: number | null): string | null {
+  if (!state || !state.route) return fromConfig;
+  const fromRoute = state.route.country ?? null;
+  if (configRev === null) return fromRoute;
+  return state.config_rev <= configRev ? fromConfig : fromRoute;
+}
+
+// `route.country` of one town; only the leading town has its config in `store.config`.
+export function chosenCountry(store: Store, slot: string): string | null {
+  if (slot !== store.lead) return stateOf(store, slot)?.route?.country ?? null;
+  return pickChosenCountry(store.state, configCountry(store.config), store.configRev);
 }
 
 export function wasExitAutoPicked(storage: ExitsStorage | null): boolean {

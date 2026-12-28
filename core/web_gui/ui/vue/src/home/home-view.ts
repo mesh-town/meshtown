@@ -13,6 +13,7 @@ import { metaHas } from "../settings/settings-view.ts";
 import { inAppPage, proxyView } from "./browser/browser-setup.ts";
 import { busyLines, exitIsBusy } from "./exit/exit-busy.ts";
 import { busyHeaderNetText, busyHeaderText, busyMainText, busyNetMainText } from "./exit/exit-busy-texts.ts";
+import { noCountryExitText } from "./exit/exit-country-texts.ts";
 import { exitCandidates } from "./exit/exit-list.ts";
 import type { SetupMark } from "./home-actions.ts";
 import {
@@ -215,6 +216,8 @@ function unavailablePanel(state: Partial<NodeState>, ctx?: PanelCtx): StatePanel
   const exits: ChosenExit[] = state.route?.exits || [];
   const multi = ctx?.multi && exits.length === 1 ? multiUnavailable(exits[0], peerLabel(exits[0], false, state.peers || []), ctx, state.socks?.strict === true) : null;
   if (multi) return multi;
+  const country = state.route?.country;
+  if (country && !exits.length) return panel("red", noCountryExitText(country, state.socks?.strict === true), "", ["pick-other", "direct"]);
   return panel("red", unavailableWho(exits, state.peers || []) + " — " + (state.socks?.strict === true ? EXIT_DOWN_TAIL_STRICT : EXIT_DOWN_TAIL), "", ["pick-other", "direct"]);
 }
 

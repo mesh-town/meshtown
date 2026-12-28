@@ -11,6 +11,11 @@ pub enum NodeCmd {
         slot: Option<String>,
         id: String,
     },
+    /// Choose or clear any exit of a country in a network — a click on "Any".
+    ToggleCountry {
+        slot: Option<String>,
+        code: String,
+    },
     /// Clear the chosen exit of a network — a click on "Directly".
     ClearExits(Option<String>),
     /// Turn `exit.enabled` of a network on or off — a click on the "Let members open sites" checkbox.
