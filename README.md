@@ -204,6 +204,18 @@ Keep `meshtown-window` in the same folder as the app. Without it, the app opens 
 `make` prints the list of project commands. `make check` runs the tests and `clippy`, as in CI. Release packages, containers and the
 macOS bundle: [docs/BUILDING.md](docs/BUILDING.md).
 
+## Help and bug reports
+
+Did you find a bug, or do you have a question or an idea? [Open an issue](https://github.com/mesh-town/meshtown/issues/new/choose).
+
+For a bug, add the summary of your node: on the Mesh Town page, open **Diagnostics** and click **Copy summary for help**. Then
+paste the summary into the issue.
+
+Issues are public. Read the summary before you post it: it can contain names of sites, members and towns. Do not post the town
+key, an invite or the full log.
+
+Report a security problem in private: see [SECURITY.md](SECURITY.md).
+
 ## Documentation
 
 | Document | What is in it |

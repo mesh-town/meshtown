@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Mesh Town does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Do not post the town key, an invite or the full log.
+  - type: input
+    id: version
+    attributes:
+      label: Mesh Town version
+      description: It is on the "About" tab of the Mesh Town page. You can also run `meshtown --version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: The operating system and its version, and how you installed Mesh Town.
+      placeholder: Debian 13, apt
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Copy the error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary for help
+      description: |
+        On the Mesh Town page, open "Diagnostics" and click "Copy summary for help". Paste the summary here.
+        Read it first: it can contain names of sites, members and towns. Delete what you do not want to show.
+      render: text
