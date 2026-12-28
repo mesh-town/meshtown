@@ -22,7 +22,7 @@ fi
 # The feed has to carry this architecture before any configuration is touched.
 if ! wget -q -O "$TMPD/index" "$BASE/$INDEX"; then
 	echo "meshtown: no packages for $ARCH ($BASE/$INDEX)" >&2
-	echo "meshtown: see the manual install steps in the project README" >&2
+	echo 'meshtown: see "Supported architectures" in the project README' >&2
 	exit 2
 fi
 echo "meshtown: $PM, arch $ARCH"

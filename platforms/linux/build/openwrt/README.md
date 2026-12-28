@@ -3,7 +3,7 @@
 Two ways to install the node on an OpenWrt router:
 
 - **Package feed** (recommended): one command, updates through the package manager.
-- **Manual install**: copy the files yourself. Use it for architectures the feed does not cover and for offline routers.
+- **Manual install**: copy the files yourself. Use it for offline routers and when the feed is unreachable.
 
 ## Quick install from the feed
 
@@ -42,9 +42,10 @@ OpenWrt `DISTRIB_ARCH`:
 | MIPS big-endian (soft-float build, MIPS32 release 2) | `mips_24kc` |
 | MIPS little-endian (soft-float build, MIPS32 release 2) | `mipsel_24kc`, `mipsel_74kc`, `mipsel_24kc_24kf` |
 
-Not in the feed yet: ARMv5/v6, 32-bit x86, and MIPS32 release 1 (`mips_mips32`, `mipsel_mips32`). The MIPS build uses
-MIPS32 release 2 instructions, which a release 1 core does not execute. For these architectures, or if the feed is
-unreachable, use the manual install below.
+Not supported: ARMv5/v6, 32-bit x86, and MIPS32 release 1 (`mips_mips32`, `mipsel_mips32`). There is no build for these
+processors, so the manual install does not help. The MIPS build needs a MIPS32 release 2 processor.
+
+If your architecture is in the table but the feed is unreachable, use the manual install below.
 
 ### Update
 
