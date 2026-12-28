@@ -5,6 +5,7 @@ use super::source::NetwatchSource;
 use crate::node::output::say;
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net_hyper::accept::AcceptCtx;
+use crate::transport::net_hyper::transport::punch_book::PunchBook;
 use std::sync::Arc;
 use tokio::sync::watch;
 use townjump_dht::Dht;
@@ -14,11 +15,12 @@ use townjump_dht_peeroxide::PeeroxideDht;
 pub(crate) struct DhtReact {
     node: Arc<PeeroxideDht>,
     ctx: Arc<AcceptCtx>,
+    punch: Arc<PunchBook>,
 }
 
 impl DhtReact {
-    pub(crate) fn new(node: Arc<PeeroxideDht>, ctx: Arc<AcceptCtx>) -> Self {
-        Self { node, ctx }
+    pub(crate) fn new(node: Arc<PeeroxideDht>, ctx: Arc<AcceptCtx>, punch: Arc<PunchBook>) -> Self {
+        Self { node, ctx, punch }
     }
 
     async fn resume_open(&self) -> Result<(), String> {
@@ -31,6 +33,7 @@ impl DhtReact {
 impl NetReact for DhtReact {
     fn close_sessions(&self, code: u32, reason: &[u8]) -> usize {
         self.ctx.hold_dials(true);
+        self.punch.forget_all();
         self.ctx.close_sessions(code, reason)
     }
 

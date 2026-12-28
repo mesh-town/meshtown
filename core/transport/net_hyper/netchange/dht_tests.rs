@@ -159,3 +159,15 @@ async fn lost_at_start_and_back_within_the_retries_does_not_fail_the_start() {
 fn hyper_opts_default_does_not_watch() {
     assert!(!HyperOpts::default().watch_net);
 }
+
+#[tokio::test]
+async fn a_network_change_clears_the_punch_book() {
+    let cl = cluster(3).await;
+    let a = node(&cl, 1).await;
+    let book = a.punch_book();
+    let to = crate::transport::net::contract::pid(7);
+    book.pause_for_tests(to);
+    a.net_react()
+        .close_sessions(CODE_NET_CHANGED, NET_CHANGED.as_bytes());
+    assert!(book.is_free_for_tests(to));
+}

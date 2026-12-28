@@ -4,6 +4,7 @@ use super::dial_stages::{rehearse, Stage};
 use super::held::Held;
 use super::hints::HintBook;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
+use super::punch_book::PunchBook;
 use super::race::first_ok;
 use super::relay::RelayDial;
 use super::slots::{DialSlot, DialSlots};
@@ -29,6 +30,8 @@ pub(super) struct NodeDialer {
     pub(super) hints: HintBook,
     /// Relay candidates for dials and the memory of which relay worked.
     pub(super) relay: RelayDial,
+    /// Which peers may get a punch now, when the dial also has a relay.
+    pub(super) punch: Arc<PunchBook>,
 }
 
 /// Options of a dial that pairs through the relay of `cand`. With `vetoed` (tests only) the
@@ -100,6 +103,7 @@ impl NodeDialer {
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let (stream, facts) = self.dial_route(to).await?;
         self.remember_worked(to, facts.remote);
+        self.punch.note_path(to, facts.relay_path.clone());
         Ok((stream, facts))
     }
 
@@ -152,7 +156,8 @@ impl NodeDialer {
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let slot = self.slots.take().await?;
-        let (first, second) = (Stage::default(), Stage::default());
+        let stage = Stage::relayed(self.punch.clone(), to);
+        let (first, second) = (stage, Stage::relayed(self.punch.clone(), to));
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();
             Box::pin(self.first_phase(to, first.clone())) as BoxFuture<'_, NetResult<Reached>>
@@ -179,6 +184,7 @@ impl NodeDialer {
             Err(NetError::Closed) | Ok((_, Phase::Direct)) => {}
             Err(e) => {
                 self.relay.book.failed(to, cand);
+                self.punch.relay_failed(to);
                 tracing::debug!("relay of {} did not reach {to}: {e}", cand.member);
             }
         }

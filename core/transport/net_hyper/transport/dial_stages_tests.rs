@@ -7,6 +7,7 @@ use crate::transport::net::transport::Transport;
 use crate::transport::net_hyper::test_cluster::cluster;
 use crate::transport::net_hyper::test_direct::{connect_within, serving};
 use crate::transport::net_hyper::test_relay::{candidate, fixed_source, relay_on};
+use crate::transport::net_hyper::transport::punch_book::{PunchBook, Ticket};
 use crate::transport::net_hyper::transport::relay::DialFaults;
 use std::time::Duration;
 use tokio::time::advance;
@@ -240,4 +241,92 @@ async fn relay_phase_waits_for_a_slow_punch_and_the_direct_phase_does_not() {
 #[tokio::test]
 async fn relay_phase_keeps_its_limit_for_lasting_nats() {
     assert_about(silent_dial_time(true, 2).await, 5 + 8);
+}
+
+/// The answer of a member with these two NAT kinds.
+fn nats(remote_firewall: u64, local_firewall: u64) -> HolepunchInfo {
+    HolepunchInfo {
+        remote_firewall,
+        local_firewall,
+        ..seen()
+    }
+}
+
+/// A book, and a stage of a dial to one of its peers that has a relay.
+fn relayed_stage() -> (Arc<PunchBook>, Stage) {
+    let book = Arc::<PunchBook>::default();
+    let stage = Stage::relayed(book.clone(), pid(7));
+    (book, stage)
+}
+
+fn take_place(book: &Arc<PunchBook>) -> Option<Ticket> {
+    book.ask(pid(7), false, false, tokio::time::Instant::now())
+}
+
+#[test]
+fn a_dial_without_a_relay_always_punches() {
+    let filter = Stage::default().filter();
+    assert!(filter(&nats(3, 3)));
+}
+
+#[test]
+fn two_lasting_nats_take_no_place() {
+    let (book, stage) = relayed_stage();
+    let filter = stage.filter();
+    assert!(filter(&nats(2, 1)));
+    assert!(book.is_free_for_tests(pid(7)));
+    let _held = take_place(&book);
+    assert!(filter(&nats(2, 2)));
+}
+
+#[test]
+fn the_same_dial_asks_twice_and_keeps_its_ticket() {
+    let (book, stage) = relayed_stage();
+    let filter = stage.filter();
+    assert!(filter(&nats(3, 2)));
+    assert!(filter(&nats(3, 2)));
+    assert!(!book.is_free_for_tests(pid(7)));
+    drop(filter);
+    assert!(book.is_free_for_tests(pid(7)), "the filter kept the place");
+}
+
+#[test]
+fn a_refused_punch_is_not_slow() {
+    let (book, stage) = relayed_stage();
+    let _held = take_place(&book);
+    let filter = stage.filter();
+    assert!(!filter(&nats(3, 2)));
+    assert!(stage.answered());
+    assert!(!stage.slow_punch());
+}
+
+#[test]
+fn a_punch_that_is_allowed_on_the_second_call_is_slow() {
+    let (book, stage) = relayed_stage();
+    let held = take_place(&book);
+    let filter = stage.filter();
+    assert!(!filter(&nats(3, 2)));
+    drop(held);
+    assert!(filter(&nats(3, 2)));
+    assert!(stage.slow_punch());
+}
+
+#[test]
+fn an_idle_node_punches_only_a_nat_that_is_not_known_to_be_random() {
+    // (remote, local, allowed)
+    for (remote, local, allowed) in [(3, 2, false), (2, 3, false), (0, 2, true), (2, 0, true)] {
+        let (_book, stage) = relayed_stage();
+        let filter = stage.filter_when(|| true);
+        assert_eq!(filter(&nats(remote, local)), allowed, "{remote}/{local}");
+    }
+}
+
+#[tokio::test]
+async fn the_filter_reads_the_idle_switch_of_the_process() {
+    let (_book, stage) = relayed_stage();
+    let filter = stage.filter();
+    crate::transport::net::idle::process().set(true);
+    let allowed = filter(&nats(3, 2));
+    crate::transport::net::idle::process().set(false);
+    assert!(!allowed);
 }

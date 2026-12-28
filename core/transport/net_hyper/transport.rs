@@ -14,6 +14,7 @@
 //! - `listen_wait` — waiting for the outcome of the announcement
 //! - `own_addr` — the address this node gives out for direct dials
 //! - `phases` — two-phase dial: direct first, then through a relay
+//! - `punch_book` — which peers may get a hole punch now, when the dial also has a relay
 //! - `race` — race of dial attempts: first success wins
 //! - `relay` — relay side: candidate source, dial memory, own relay node
 //! - `slots` — dial slots: how many dials run at once
@@ -56,6 +57,7 @@ mod listen;
 mod listen_wait;
 mod own_addr;
 mod phases;
+pub(super) mod punch_book;
 mod race;
 mod relay;
 mod slots;
@@ -171,8 +173,12 @@ fn new_session() -> NetResult<u64> {
 
 impl HyperTransport {
     async fn watch_network(&self) {
-        let react = Arc::new(DhtReact::new(self.node.clone(), self.ctx.clone()));
-        spawn_netchange(react, self.closed.subscribe()).await
+        spawn_netchange(Arc::new(self.react()), self.closed.subscribe()).await
+    }
+
+    fn react(&self) -> DhtReact {
+        let punch = self.dialer.punch.clone();
+        DhtReact::new(self.node.clone(), self.ctx.clone(), punch)
     }
 
     /// Port of the DHT socket, the one a peer's `connect_direct` targets.
@@ -238,7 +244,12 @@ impl HyperTransport {
 
     #[cfg(test)]
     pub(crate) fn net_react(&self) -> DhtReact {
-        DhtReact::new(self.node.clone(), self.ctx.clone())
+        self.react()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn punch_book(&self) -> Arc<punch_book::PunchBook> {
+        self.dialer.punch.clone()
     }
 
     /// Models `kill -9`: the DHT node stops, with no close frames and no withdrawn announcement.
