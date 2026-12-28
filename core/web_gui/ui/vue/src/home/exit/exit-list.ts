@@ -49,6 +49,11 @@ export function countryTag(item: { country: string | null }): string {
   return item.country ? " · " + item.country.toUpperCase() : "";
 }
 
+// " · France" for the tile label: the full name is visible text, a phone has no hover. No country: empty.
+export function countryNameTag(item: { country: string | null }): string {
+  return item.country ? " · " + countryName(item.country.toUpperCase()) : "";
+}
+
 // "FR" → "France"; no `Intl.DisplayNames`, an unknown code or a result equal to the code — the code as is.
 export function countryName(code: string): string {
   try {
@@ -162,10 +167,6 @@ export function exitValue(slot: string, idFull: string, multi: boolean): string 
 const COUNTRY_CHOICE = "country:";
 
 // The id part of the radio value that means "any exit of this country".
-export function countryNameTag(item: { country: string | null }): string {
-  return item.country ? " · " + countryName(item.country.toUpperCase()) : "";
-}
-
 export function countryChoice(code: string): string {
   return COUNTRY_CHOICE + code;
 }
