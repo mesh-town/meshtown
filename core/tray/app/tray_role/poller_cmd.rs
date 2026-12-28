@@ -48,27 +48,13 @@ pub(super) async fn on_cmd(
         // Commands that arrive during the procedure are dropped by `stop_button` — before the result view.
         NodeCmd::Stop if online => Ok(poller.stop_button(phase, cmds).await),
         NodeCmd::Stop => Ok(phase),
-        NodeCmd::ToggleExit { slot, id } if online => {
-            poller
-                .send_exit_edit(slot.as_deref(), ExitEdit::Toggle(id))
-                .await;
-            Ok(phase)
+        NodeCmd::ToggleExit { slot, id } => {
+            Ok(edit_exit(poller, phase, slot, ExitEdit::Toggle(id)).await)
         }
-        NodeCmd::ToggleExit { .. } => Ok(phase),
-        NodeCmd::ToggleCountry { slot, code } if online => {
-            poller
-                .send_exit_edit(slot.as_deref(), ExitEdit::ToggleCountry(code))
-                .await;
-            Ok(phase)
+        NodeCmd::ToggleCountry { slot, code } => {
+            Ok(edit_exit(poller, phase, slot, ExitEdit::ToggleCountry(code)).await)
         }
-        NodeCmd::ToggleCountry { .. } => Ok(phase),
-        NodeCmd::ClearExits(slot) if online => {
-            poller
-                .send_exit_edit(slot.as_deref(), ExitEdit::Clear)
-                .await;
-            Ok(phase)
-        }
-        NodeCmd::ClearExits(_) => Ok(phase),
+        NodeCmd::ClearExits(slot) => Ok(edit_exit(poller, phase, slot, ExitEdit::Clear).await),
         NodeCmd::CopyInvite(slot) if online => {
             poller.copy_invite(slot.as_deref()).await;
             Ok(phase)
@@ -87,6 +73,19 @@ pub(super) async fn on_cmd(
         // Only the tick reset in `step` matters: nothing to send, the phase stays.
         NodeCmd::Refresh => Ok(phase),
     }
+}
+
+/// Sends an edit of the exit choice; without a running node the edit is dropped.
+async fn edit_exit(
+    poller: &mut Poller,
+    phase: Phase,
+    slot: Option<String>,
+    edit: ExitEdit,
+) -> Phase {
+    if matches!(phase, Phase::OwnNode { .. } | Phase::ForeignNode { .. }) {
+        poller.send_exit_edit(slot.as_deref(), edit).await;
+    }
+    phase
 }
 
 #[cfg(test)]
