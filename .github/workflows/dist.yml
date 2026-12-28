@@ -1,0 +1,120 @@
+name: dist
+
+# Updates the branch main of mesh-town/meshtown-dist: the latest builds of every system, the apt and Flatpak repositories.
+# The builds come from the asset-* artifacts of this run or, with from_release, from the published release. The APK and
+# the Flatpak bundles always come from the artifacts of this run. Callers: release.yml and dist-from-release.yml.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to publish, for example 0.2.7; its release tag must exist
+        required: true
+        type: string
+      from_release:
+        description: Take the builds from the release in mesh-town/meshtown-dist instead of the asset-* artifacts
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish to meshtown-dist
+    runs-on: ubuntu-24.04
+    concurrency: meshtown-dist
+    env:
+      VERSION: ${{ inputs.version }}
+      DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
+      DIST_APT_KEY: ${{ secrets.DIST_APT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ inputs.version }}
+      - name: Download the files of the release
+        if: ${{ inputs.from_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "v$VERSION" --repo mesh-town/meshtown-dist --dir assets
+          (cd assets && sha256sum -c SHA256SUMS)
+      - name: Download the files built in this run
+        if: ${{ !inputs.from_release }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: asset-*
+          merge-multiple: true
+          path: assets
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: android-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: flatpak-bundle-*
+          merge-multiple: true
+          path: flatpak
+      - name: Publish to mesh-town/meshtown-dist
+        run: |
+          set -euo pipefail
+          if [ -z "$DIST_DEPLOY_KEY" ]; then
+            echo "::notice::DIST_DEPLOY_KEY is not set; nothing is published"
+            exit 0
+          fi
+          win=x86_64-pc-windows-msvc
+          mkdir -p dist-src/macos dist-src/windows dist-src/linux unpacked
+          for arch in arm64 x86_64; do
+            cp "assets/MeshTown-macos-${arch}-${VERSION}.zip" dist-src/macos/
+          done
+          unzip -q "assets/meshtown-${VERSION}-${win}.zip" -d unpacked
+          unzip -q "assets/meshtown-cli-${VERSION}-${win}.zip" -d unpacked
+          cp "unpacked/meshtown-${VERSION}-${win}/meshtown.exe" "dist-src/windows/meshtown-${VERSION}.exe"
+          cp "unpacked/meshtown-cli-${VERSION}-${win}/meshtown-cli.exe" "dist-src/windows/meshtown-cli-${VERSION}.exe"
+          cp "assets/meshtown-setup-${VERSION}.exe" "dist-src/windows/meshtown-setup-${VERSION}.exe"
+          for arch in x86_64 aarch64; do
+            scripts/release/dist/add_window.sh "assets/meshtown-${VERSION}-${arch}-unknown-linux-musl.tar.gz" \
+              "assets/meshtown-window-${VERSION}-${arch}-unknown-linux-gnu.tar.gz" "dist-src/linux/meshtown-linux-${arch}-${VERSION}.tar.gz"
+            cp "assets/meshtown-cli-${VERSION}-${arch}-unknown-linux-musl.tar.gz" "dist-src/linux/meshtown-cli-linux-${arch}-${VERSION}.tar.gz"
+          done
+          umask 077
+          apt_key="$RUNNER_TEMP/apt-key.asc"
+          if [ -z "$DIST_APT_KEY" ]; then
+            echo "::notice::DIST_APT_KEY is not set; the apt repository is not updated"
+          else
+            printf '%s\n' "$DIST_APT_KEY" > "$apt_key"
+            export MESHTOWN_APT_KEY="$apt_key"
+            scripts/release/dist/build_debs.sh assets dist-src/linux/debian "$VERSION"
+          fi
+          if [ -f "apk/meshtown-${VERSION}.apk" ] && [ -f apk/signed.txt ]; then
+            mkdir dist-src/android
+            cp "apk/meshtown-${VERSION}.apk" dist-src/android/
+          else
+            echo "::notice::no signed APK: android/ is not updated"
+          fi
+          # A failed build of one architecture does not stop the other: its ref in the repository stays as it is.
+          if ls flatpak/meshtown-*.flatpak >/dev/null 2>&1 && [ -n "$DIST_APT_KEY" ]; then
+            if sudo apt-get update && sudo apt-get install -y flatpak ostree; then
+              mkdir -p dist-src/linux/flatpak
+              for arch in x86_64 aarch64; do
+                if [ -f "flatpak/meshtown-${arch}.flatpak" ]; then
+                  cp "flatpak/meshtown-${arch}.flatpak" "dist-src/linux/flatpak/meshtown-${arch}-${VERSION}.flatpak"
+                else
+                  echo "::warning::no Flatpak bundle for ${arch}: its ref is not updated"
+                fi
+              done
+            else
+              echo "::warning::cannot install flatpak: linux/flatpak/ is not updated"
+            fi
+          else
+            echo "::notice::no Flatpak bundle or no DIST_APT_KEY: linux/flatpak/ is not updated"
+          fi
+          key="$RUNNER_TEMP/deploy-key"
+          printf '%s\n' "$DIST_DEPLOY_KEY" > "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          scripts/release/dist/publish.sh dist-src "$VERSION"
+          rm -f "$key" "$apt_key"

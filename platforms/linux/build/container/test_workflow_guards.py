@@ -1,6 +1,6 @@
 """Guards on the workflows that build and publish the container image (the files are read as text).
 
-Publishing needs a release tag and an explicit push; the reusable workflow asks for no permissions of its own, so
+Publishing needs the binaries of a release and an explicit push; the reusable workflow asks for no permissions of its own, so
 a dry run called with fewer rights still starts.
 Run from the tree root: python3 -m unittest discover -s platforms/linux/build/container -t platforms/linux/build/container
 """
@@ -25,7 +25,8 @@ class Publishing(unittest.TestCase):
                 self.assertTrue(publishing, f"no step runs '{marker}'")
                 for step in publishing:
                     self.assertIn("inputs.push", step.condition, f"{step.name}: runs without the push input")
-                    self.assertIn("refs/tags/v", step.condition, f"{step.name}: runs outside a release tag")
+                    self.assertRegex(step.condition, r"&&\s*!\s*inputs\.from_artifacts",
+                                     f"{step.name}: publishes binaries that are not from a release")
 
     def test_reusable_workflow_asks_no_permissions(self):
         # given
@@ -72,6 +73,26 @@ class Callers(unittest.TestCase):
         self.assertNotRegex(build, r"packages\s*:", "a dry run must not ask to write packages")
         self.assertRegex(build, r"from_artifacts:\s*true")
         self.assertIn("./.github/workflows/container-image.yml", build)
+
+    def test_manual_run_publishes_only_the_latest_release(self):
+        # given
+        text = read("dist-from-release.yml")
+        # then
+        self.assertRegex(job_block(text, "check-release"), r'"\$TAG" != "\$latest"')
+        for job in ("android", "flatpak", "dist", "container-image"):
+            with self.subTest(job=job):
+                self.assertRegex(job_block(text, job), r"needs:.*check-release", f"{job}: runs without the check")
+        self.assertRegex(job_block(text, "dist"), r"needs\.check-release\.result == 'success'")
+
+    def test_both_callers_share_the_dist_job(self):
+        # given
+        release = job_block(read("release.yml"), "dist")
+        manual = job_block(read("dist-from-release.yml"), "dist")
+        # then
+        self.assertIn("./.github/workflows/dist.yml", release)
+        self.assertIn("./.github/workflows/dist.yml", manual)
+        self.assertNotIn("from_release", release, "the release run publishes the files it has built")
+        self.assertRegex(manual, r"from_release:\s*true")
 
 
 # ---------- reading workflow text ----------

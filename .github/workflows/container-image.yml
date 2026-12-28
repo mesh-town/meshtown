@@ -1,7 +1,7 @@
 name: container-image
 
 # Builds the OCI image of the node (linux/arm64, linux/amd64 and, when the release has it, linux/arm/v7) from the
-# binaries of a release or of this run. On a release tag with push enabled the image goes to ghcr.io and the
+# binaries of a release or of this run. With push enabled and the binaries of a release, the image goes to ghcr.io and the
 # per-architecture tars are attached to the release; otherwise the run is dry and only uploads an artifact.
 # There is no permissions key on purpose: a called workflow inherits the permissions of the calling job.
 
@@ -23,10 +23,15 @@ on:
         type: boolean
         default: false
       push:
-        description: Publish the image and attach the tars (only on a v* tag)
+        description: Publish the image and attach the tars (only with the binaries of a release)
         required: false
         type: boolean
         default: false
+      ref:
+        description: Tag or branch with the image builder (default - the ref of the caller)
+        required: false
+        type: string
+        default: ""
   workflow_dispatch:
     inputs:
       tag:
@@ -46,6 +51,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - name: Check inputs
         env:
           TAG: ${{ inputs.tag }}
@@ -92,7 +99,7 @@ jobs:
           path: image/
           if-no-files-found: error
       - name: Push to GHCR
-        if: ${{ inputs.push && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ inputs.push && !inputs.from_artifacts }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -106,7 +113,7 @@ jobs:
             done
           skopeo copy --all --preserve-digests "oci:image/oci:${TAG#v}" "docker://$IMAGE:latest"
       - name: Attach tars to the release
-        if: ${{ inputs.push && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ inputs.push && !inputs.from_artifacts }}
         env:
           GH_TOKEN: ${{ secrets.DIST_TOKEN }}
           TAG: ${{ inputs.tag }}
