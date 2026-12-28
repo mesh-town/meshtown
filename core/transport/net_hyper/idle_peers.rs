@@ -2,6 +2,7 @@
 //! silence limit that follows from both. Such a node answers rarely or not at all, so the streams to it must
 //! repeat packets for longer before they give up.
 //! The limit is per node: it stays while the node has an idle session or the sleeper mark.
+//! An idle node also keeps the streams alive on its own beat, so this node must not wake it with keepalives.
 
 use crate::node::output::{say, short_peer_id};
 use crate::transport::net::id::PeerId;
@@ -14,6 +15,16 @@ use std::time::Duration;
 /// How long the streams to a node repeat packets without an answer. `None` — the rule of the library.
 pub trait SilenceLimits: Send + Sync {
     fn set_silence_limit(&self, peer: PeerId, limit: Option<Duration>);
+    /// Whether `peer` keeps the streams alive on its own beat. The streams to it then send a keepalive only when
+    /// its packets stop.
+    fn set_quiet(&self, peer: PeerId, quiet: bool);
+}
+
+/// What the library must know about a node.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct Needs {
+    long_limit: bool,
+    quiet: bool,
 }
 
 /// The idle sessions of each node and the sleeper marks.
@@ -24,9 +35,10 @@ struct Marks {
 }
 
 impl Marks {
-    /// The node needs the long limit.
-    fn long(&self, peer: &PeerId) -> bool {
-        self.sessions.contains_key(peer) || self.sleepers.contains(peer)
+    fn needs(&self, peer: &PeerId) -> Needs {
+        let quiet = self.sessions.contains_key(peer);
+        let long_limit = quiet || self.sleepers.contains(peer);
+        Needs { long_limit, quiet }
     }
 
     fn add(&mut self, key: SessionKey) {
@@ -72,21 +84,24 @@ impl IdlePeers {
         self.marks.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn tell(&self, peer: PeerId, limit: Option<Duration>) {
-        if let Some(limits) = &self.limits {
-            limits.set_silence_limit(peer, limit);
+    fn tell(&self, peer: PeerId, before: Needs, after: Needs) {
+        let Some(limits) = &self.limits else {
+            return;
+        };
+        if before.long_limit != after.long_limit {
+            limits.set_silence_limit(peer, after.long_limit.then_some(IDLE_DEAD_AFTER));
+        }
+        if before.quiet != after.quiet {
+            limits.set_quiet(peer, after.quiet);
         }
     }
 
-    /// Changes the marks of `peer`; calls the library only if the limit of the node changes.
+    /// Changes the marks of `peer`; calls the library only if the needs of the node change.
     fn change(&self, peer: PeerId, apply: impl FnOnce(&mut Marks)) {
         let mut marks = self.lock();
-        let before = marks.long(&peer);
+        let before = marks.needs(&peer);
         apply(&mut marks);
-        let after = marks.long(&peer);
-        if before != after {
-            self.tell(peer, after.then_some(IDLE_DEAD_AFTER));
-        }
+        self.tell(peer, before, marks.needs(&peer));
     }
 
     pub fn set(&self, key: SessionKey, idle: bool) {
@@ -105,16 +120,13 @@ impl IdlePeers {
         });
     }
 
-    /// Removes the limit of every node.
+    /// Removes the limit and the quiet mark of every node.
     pub fn clear(&self) {
         let mut marks = self.lock();
-        let Marks {
-            sessions,
-            mut sleepers,
-        } = std::mem::take(&mut *marks);
-        sleepers.extend(sessions.into_keys());
-        for peer in sleepers {
-            self.tell(peer, None);
+        let old = std::mem::take(&mut *marks);
+        let peers: HashSet<&PeerId> = old.sleepers.iter().chain(old.sessions.keys()).collect();
+        for peer in peers {
+            self.tell(*peer, old.needs(peer), Needs::default());
         }
     }
 }
