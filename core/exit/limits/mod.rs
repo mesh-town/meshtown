@@ -1,7 +1,8 @@
 //! Limits of the exit side: a cap on live exit streams and a memory-based guard.
 //!
 //! What it does: counts live streams per process (`ExitLimits`), refuses new ones when the cap or
-//! the memory ceiling is reached.
+//! the memory ceiling is reached. Members share the places only when four fifths of one of them
+//! are taken.
 //! What it doesn't do: it doesn't touch open streams and doesn't read the machine memory size.
 //!
 //! Files: `gate` — the counter, the slot guard and the busy reasons; `rss` — the cached process

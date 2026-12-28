@@ -10,7 +10,7 @@ import { mountPage, settle, unmountPage } from "../testing/page.mjs";
 import { baseConfig, PEER2_FULL, PEER_FULL } from "../testing/section.mjs";
 
 const LOAD = {
-  streams: 20, limit: 20, limit_auto: 150, overloaded: "limit", admitted: 40, refused: 9,
+  streams: 20, limit: 20, limit_auto: 2000, overloaded: "limit", admitted: 40, refused: 9,
   members: [
     { id_full: PEER2_FULL, admitted: 0, refused: 0 },
     { id_full: PEER_FULL, admitted: 10, refused: 6 },
@@ -67,7 +67,7 @@ describe("ExitLoadField", () => {
     expect(page.puts("/api/config")[0].config.exit.max_streams).toBe(500);
     expect(page.puts("/api/net/" + NET_B + "/config")).toHaveLength(0);
     expect(page.text("#exit-load-status")).toBe("Saved");
-    expect(page.text("#exit-load")).toContain("(now 150)");
+    expect(page.text("#exit-load")).toContain("(now 2000)");
   });
 
   it("field is read-only when set at startup", async () => {

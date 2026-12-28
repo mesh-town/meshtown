@@ -169,11 +169,13 @@ impl ExitLimits {
 
     fn admit_checked(&self, peer: PeerId, now: Instant) -> Result<StreamSlot, Busy> {
         let limit = self.max_streams();
+        // Read before the share lock: the memory reading can be slow.
+        let tight = self.0.rss.tight(now);
         self.0
             .share
-            .admit(peer, now, limit, || self.take_place(limit))?;
+            .admit(peer, now, limit, tight, || self.take_place(limit))?;
         let slot = StreamSlot(self.clone(), peer);
-        match self.0.rss.over(Instant::now()) {
+        match self.0.rss.over(now) {
             Some((rss_kib, ceiling_kib)) => {
                 drop(slot);
                 self.0.share.note_refused(peer, now);

@@ -11,6 +11,14 @@ const RSS_CACHE: Duration = Duration::from_secs(1);
 /// Headroom kept below the warning level, in KiB: room for one more heavy stream.
 const HEADROOM_KIB: u64 = 1024;
 
+/// A limit is tight when this many fifths of it are taken.
+const TIGHT_FIFTHS: u128 = 4;
+
+/// True when `used` is at or above the tight part of `limit`. Used for stream places and for memory.
+pub(super) fn is_tight(used: u64, limit: u64) -> bool {
+    u128::from(used) * 5 >= u128::from(limit) * TIGHT_FIFTHS
+}
+
 /// Refuses new streams when the process memory reaches the ceiling.
 pub(crate) struct RssGate {
     ceiling_kib: AtomicU64,
@@ -45,6 +53,16 @@ impl RssGate {
         }
         let rss = self.reading(now);
         (rss != 0 && rss >= ceiling).then_some((rss, ceiling))
+    }
+
+    /// True when the memory is at or above the tight part of the ceiling.
+    /// No ceiling or no reading means "not tight"; the ceiling 0 never reads the memory.
+    pub(crate) fn tight(&self, now: Instant) -> bool {
+        let ceiling = self.ceiling_kib.load(Ordering::Relaxed);
+        if ceiling == 0 {
+            return false;
+        }
+        is_tight(self.reading(now), ceiling)
     }
 
     fn reading(&self, now: Instant) -> u64 {

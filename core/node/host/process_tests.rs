@@ -188,6 +188,42 @@ mod exit_window {
     }
 }
 
+mod auto_streams {
+    use super::*;
+
+    /// The cap in force and the cap the page shows, for the setting 0.
+    fn caps(defaults: MemoryDefaults, warn_setting: u64) -> (u64, u64) {
+        let limits = ExitLimits::fixed(0);
+        let process = settings(warn_setting, 0);
+        let _window = recv_window_test_lock();
+        configure_exit_limits(&limits, &process, defaults, Some(497 * 1024), warn_setting);
+        (
+            limits.max_streams(),
+            limits.load_view(Instant::now()).limit_auto,
+        )
+    }
+
+    #[test]
+    fn middle_without_memory_guard_keeps_the_low_cap() {
+        // given: a machine with 497 MiB and the cap setting 0
+        let middle = MemoryDefaults::MIDDLE;
+
+        // then: the guard off gives the low cap, the automatic guard gives the high one
+        assert_eq!(caps(middle, 0), (150, 150));
+        assert_eq!(caps(middle, 400), (2000, 2000));
+    }
+
+    #[test]
+    fn small_and_large_machines_keep_their_cap_without_the_guard() {
+        // given: the guard off on a small and on a large machine
+        let (small, large) = (MemoryDefaults::SMALL, MemoryDefaults::LARGE);
+
+        // then: the cap of the tier stays
+        assert_eq!(caps(small, 0), (20, 20));
+        assert_eq!(caps(large, 0), (200, 200));
+    }
+}
+
 #[test]
 fn configured_window_is_the_one_in_force() {
     // given: a machine with 1 GiB and the key set to 256 KiB

@@ -34,7 +34,9 @@ impl MemoryDefaults {
         rss_guard: true,
     };
     pub(crate) const MIDDLE: MemoryDefaults = MemoryDefaults {
-        max_streams: 150,
+        // With the memory guard on, it refuses first and the count only guards the open files.
+        // With the guard off, see `auto_max_streams`.
+        max_streams: 2000,
         stream_window_kib: 0,
         warn_mib: 64,
         rss_guard: true,
@@ -45,6 +47,17 @@ impl MemoryDefaults {
         warn_mib: NODE_MEMORY_WARN_MIB_DEFAULT,
         rss_guard: false,
     };
+}
+
+/// The automatic stream cap of a middle machine without the memory guard: the count alone bounds the memory.
+const MIDDLE_UNGUARDED_STREAMS: u64 = 150;
+
+/// The automatic exit stream cap, given the warning level of the exit memory guard (0 = guard off).
+pub(crate) fn auto_max_streams(guard_warn_mib: u64, d: MemoryDefaults) -> u64 {
+    if d == MemoryDefaults::MIDDLE && guard_warn_mib == 0 {
+        return MIDDLE_UNGUARDED_STREAMS;
+    }
+    d.max_streams
 }
 
 /// Total RAM of the machine in KiB; `None` when unknown.
