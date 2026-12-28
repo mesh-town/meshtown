@@ -26,7 +26,7 @@ If you have no public port, see [No public port](#no-public-port).
 To use another port on the node, change "Port for phones" (1024–65535). "Address for phones" holds the port that the
 phone connects to. The two ports can differ if the router forwards one to the other.
 
-You can also change these settings in a terminal. On a server without the tray, the program is `meshtown-cli`:
+You can also change these settings in a terminal. In the build without the tray, the program is `meshtown-cli`:
 
 ```sh
 meshtown config set shadowsocks.enabled true
@@ -42,7 +42,7 @@ You add phones on the Mesh Town page. The page never listens on a public address
 
 1. If Mesh Town runs on your computer, stop it. Both pages use port 7777.
 2. On your computer, run `ssh -L 7777:127.0.0.1:7777 user@example.com`. Use your own user name and server address.
-3. In this SSH session, run `meshtown open --print` (`meshtown-cli open --print` on a server without the tray). If the node
+3. In this SSH session, run `meshtown open --print` (`meshtown-cli open --print` in the build without the tray). If the node
    runs as a system service, add `sudo` before the command.
 4. Open the printed link that starts with `http://127.0.0.1:7777/` in the browser on your computer.
 

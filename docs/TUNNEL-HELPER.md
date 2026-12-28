@@ -6,16 +6,17 @@
 > talks to it over the named pipe `\\.\pipe\MeshTownTunnel`. On macOS, the node asks the `app.meshtown.tunnel`
 > service. On Linux, the node asks the `meshtown-tunnel.service` systemd service. See [TUNNEL-MODE.md](TUNNEL-MODE.md).
 
-This is a hidden subcommand. Do not type it by hand. When you turn on the system-wide tunnel (the path that carries all the computer's traffic), the tunnel service runs with administrator rights. The builds with the `tunnel` feature (the default one) include it. The console builds (`--no-default-features --features net-hyper`) do not include it.
+This is a hidden subcommand. Do not type it by hand. When you turn on the virtual network, the tunnel service runs with administrator rights. The builds with the `tunnel` feature (the default one) include the helper. Builds with only `--features net-hyper`, such as the router builds, do not include it.
 
 The helper creates a TUN device (a network card that exists only in software). The TUN device uses tun2proxy, which forwards traffic to the node's SOCKS port on `127.0.0.1`. The helper sets the routes and the DNS (virtual DNS from `198.18.0.0/15`, UDP through the UDP gateway at `240.0.0.1:7300`). It keeps them until it gets the stop command. If another tunnel (`utun*`, `wg*`, `tun*`, `tap*`) already carries the default route, the helper does not start.
 
 ```
-meshtown tunnel-helper --state <FILE> --socks <PORT> --parent <PID> --control <PORT> --token-file <FILE>
+meshtown tunnel-helper --state <FILE> --socks <PORT> --parent <PID> --control <PORT> --token-file <FILE> [--apps <FILE>]
 meshtown tunnel-helper --state <FILE> --restore
 ```
 
 - `--token-file` names a file with the control channel token. The node writes this file with mode 0600 (only the owner can read it). The token is not a command-line argument, because other users can see arguments in the process list.
+- `--apps` names a file with the applications that go into the virtual network, one per line: a bare `.exe` name or a full path. The rest of the traffic goes out directly. Without the file, or with an empty one, every application goes in.
 - Control channel: a TCP connection to `127.0.0.1:<control>`. The token never crosses it. The token is only a BLAKE3 signature key (`MAC(x)` below, a message authentication code; the key is `blake3::derive_key("meshtown tunnel control v1", token)`). One exchange has three lines:
   1. helper: `<nonce_h>`, 16 random bytes as 32 hex characters, fresh for every connection;
   2. client: `<mac_c> <nonce_c> <cmd>`. `cmd` is `status`, `stop` or `reload`. `nonce_c` is a number that the client chooses: 16 random bytes as exactly 32 hex characters, like `nonce_h` (the helper treats anything else as a wrong signature). `mac_c = MAC("c" | nonce_h | nonce_c | cmd)`.

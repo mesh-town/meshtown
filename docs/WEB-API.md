@@ -42,12 +42,13 @@ The document has these parts:
   (`main` for the primary one). The same handler serves both. An id that names no town gives
   404 `unknown_net`. Process routes (the log, sign-in, `actions/stop`, `token/rotate`, `/api/nets`,
   `/api/overview`, `/api/notices/ack`, `/api/apps/installed`, `/api/browser-probe`, `/api/exit-internal/check`,
-  `/api/latest-release`, `/api/support-report`, `/api/tunnel/repair`) have no prefix. Details in 1.11.
+  `/api/latest-release`, `/api/support-report`, `/api/tunnel/repair`, `/api/shadowsocks…`) have no prefix.
+  Details in 1.11.
 - **Content type.** All responses are `Content-Type: application/json; charset=utf-8`, except static files and
   the log download.
 - **Headers on every response:**
   `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
-  `Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`.
+  `Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com http://meshtown; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`.
   No response has an `Access-Control-Allow-Origin` header.
 - **Checks on every request, in this order:**
   1. **Client IP address** (who connected). `localhost` admits only `127.0.0.0/8`. `localnet` also admits
@@ -88,7 +89,7 @@ The document has these parts:
        so reading them from a foreign page is useless.
 
      All data and all commands on `/api/*` need credentials. Checks 1–3 apply to everything, including static files.
-- **Session cookie:** `mesh_<first 10 characters of the node public key>=<id>; Path=/; HttpOnly;
+- **Session cookie:** `meshtown_<first 10 characters of the node public key>=<id>; Path=/; HttpOnly;
   SameSite=Strict; Max-Age=604800` (7 days from sign-in, the node does not extend it), without `Secure` because the node
   serves the page over HTTP.
   - The node key in the name stops two nodes on one computer from overwriting each other's sessions
@@ -114,7 +115,8 @@ The full code list:
 | HTTP | `error` | When |
 |---|---|---|
 | 400 | `bad_json` | the body did not parse as JSON |
-| 400 | `bad_request` | a required request field is missing |
+| 400 | `bad_request` | a required request field is missing, or the request has a `Transfer-Encoding` header |
+| 400 | `bad_probe` | the probe `id` is not 32 lower-case hex digits (`WEB-API-config.md`) |
 | 400 | `bad_password_format` | the password is shorter than 8 or longer than 256 characters (1.10) |
 | 401 | `bad_token` | no credentials (session or persistent token) or the token is wrong; for a token exchange — the token did not match |
 | 401 | `bad_password` | the sign-in password did not match (1.10) |
@@ -122,20 +124,27 @@ The full code list:
 | 403 | `bad_host` | a foreign `Host` or an absolute-form target |
 | 403 | `bad_origin` | a foreign or missing `Origin` on a state-changing method |
 | 403 | `token_only` | a password reset or a sign-in link works only with the persistent token in the header (1.10) |
-| 404 | `not_found` | unknown path |
+| 404 | `not_found` | unknown path, or the object that the request names does not exist |
+| 404 | `unknown_net`, `no_key` | no town has this id; no access key has this name |
 | 405 | `bad_method` | the path does not support the method |
 | 409 | `no_password` | sign-in by password, but no password is set or the file is unreadable (1.10) |
 | 409 | `no_storage` | nowhere to save the password: the node has no directory for the file (1.10) |
 | 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |
 | 409 | `busy` | the previous identical action is still running: a repeated `find-exit`/`check-domain` for the same domain while it has `checking: true`, and a repeated `check-all` while the previous queue has not drained |
 | 409 | `no_town` | the node has no town yet: it waits for an invite or for the person to create a town (for example, `GET /api/network/invite` and a restart with no pending proxy settings) |
+| 409 | `not_admin`, `creator`, `last_admin`, `left`, `self_target`, `not_member`, `not_pending`, `not_issuer` | a member action or an invite edit is refused (1.12, 1.13) |
+| 409 | `network_deleted`, `network_present`, `net_already_added`, `too_many_nets` | the town is deleted; this town number already has a town; another town number has this town; the node has the most towns it can have (1.11) |
+| 409 | `name_used`, `key_limit` | an access key has this name already; the node has too many access keys (1.11) |
+| 409 | `repair_failed` | the DNS repair did not succeed (`WEB-API-state.md`) |
+| 409 | `member_offline`, `log_closed`, `log_busy`, `log_empty`, `log_unsupported`, `log_failed` | the node cannot read the log of a member (`WEB-API-members.md`) |
 | 413 | `too_large` | the body is larger than 256 KiB |
-| 422 | `invalid` | the document failed validation; the body has `fields` |
+| 422 | `invalid` | the document failed validation; the body has `fields` (empty for a refused action) |
 | 422 | `invalid_key` | the town key did not parse. If the error is in one word, the body has `word`: the word that caused the error |
 | 422 | `not_available` | enabling something this build does not have (start at login without the tray) or the system refused to create or remove the login entry |
 | 429 | `too_many_attempts` | too many failed sign-in attempts from this IP address; the `Retry-After` header is the seconds until the next attempt (1.10) |
 | 503 | `stopping` | the node is already stopping |
 | 500 | `config_write_failed` | the node could not write the settings file (no permission, disk full). The node applies nothing, and `rev` does not grow. The node must not apply a setting without saving it, because it would then behave differently from its own file |
+| 500 | `name_unavailable`, `key_file` | the node cannot make an invite name; the access key file failed |
 | 500 | `internal` | everything else |
 
 ### 1.2 Static files
@@ -164,7 +173,8 @@ The node sends the full state on every request; there are no partial responses. 
 - `nets` — a short summary of every town of the node (see 1.11).
 - `web` — the page settings: `access`, `listening`, `ifaces` and `access_chosen`. `access_chosen` is a bool: the owner has chosen `web.access`. `PUT /api/config` with `web.access` and `meshtown access page` set it.
 
-Example (the values are examples, but all fields are required; `null` is allowed where marked):
+Example (the values are examples, and `null` is allowed where marked). The example does not show every field;
+`WEB-API-state.md` lists more of them:
 
 ```json
 {
@@ -197,7 +207,7 @@ Example (the values are examples, but all fields are required; `null` is allowed
     "excluded_by": null,
     "excluded_reason": null
   },
-  "members": { "count": 3, "gossip_neighbors": 2, "me_excluded": false, "admission_refused": false, "closed": false },
+  "members": { "count": 3, "gossip_neighbors": 2, "me_excluded": false, "admitting": 0, "me_pending": false, "admission_refused": false, "closed": false },
   "socks": { "enabled": true, "listen": "127.0.0.1:1080", "strict": false },
   "exit": { "enabled": true, "domains": 7, "clients": ["9f3a…"], "interface": null,
     "load": { "streams": 12, "limit": 256, "limit_auto": 512, "overloaded": null, "admitted": 940, "refused": 3,
@@ -298,8 +308,6 @@ Example (the values are examples, but all fields are required; `null` is allowed
 
 Field notes and exact enum values for every snapshot group (node, town, other nodes, exit and route,
 transport, ports, log) are in `WEB-API-state.md`.
-
-Section 4 has a table that shows what each interface element takes from this snapshot.
 
 ### 1.4 `GET /api/log` — log
 
@@ -474,16 +482,16 @@ path of this town number gives 404 `unknown_net`.
 the order in which the node started them, and broken town numbers last.
 
 **`POST /api/nets`** — adds an empty town number that waits for a town key. The body is a JSON object (`{}`). The
-answer is 201 `{"slot":"<id>","nets":[…]}` for a new town number. If an empty town number already waits, the answer is
-200 with the same body: the node returns that town number and adds none. A town number that uses an invite is not
+answer is 201 `{"slot":"<id>","fresh":true,"nets":[…]}` for a new town number. If an empty town number already waits, the answer is
+200 with `"fresh":false`: the node returns that town number and adds none. A town number that uses an invite is not
 empty, so the node adds a new town number. At the limit (8), the answer is 409 `too_many_nets` with `limit`. If the
 node cannot add towns (it is stopping, or it runs without a settings file), the answer is 409 `busy`.
 
-**`GET /api/overview`** — the answer is 200 `{"api":2,"nets":[…],"slots":[…],"restart_slots":[…]}`. Each element of
+**`GET /api/overview`** — the answer is 200 `{"api":2,"nets":[…],"slots":[…],"restart_slots":[…],"notices":[…]}`. Each element of
 `slots` is `{"slot":"<id>","state":{…},"members":{…}}`. `state` and `members` hold what `/api/net/{slot}/state` and
 `/api/net/{slot}/members` would answer. `members` is `null` where that route answers an error (no town), and
 both are `null` for a broken town number. `restart_slots` lists the town numbers with settings that wait for a
-restart.
+restart. `notices` is the same list as in the state (`WEB-API-state.md`).
 
 **Leave town: `POST /api/net/{slot}/members/leave`** (also `/api/members/leave` for the primary
 town). The body is `{"confirm":true}`. Without it, the answer is 400 `bad_request`. The node first records its own

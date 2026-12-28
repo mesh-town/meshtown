@@ -50,7 +50,7 @@ The lists below give exact enum values and field notes, by group.
   `{"enabled", "status": "off"|"starting"|"on"|"error"|"needs_repair", "iface", "error", "hold_error"}`.
   `enabled` is the wanted state. `iface` is the physical interface that the node's own traffic uses to leave while the status is `on`. `error` is the
   reason after a failure, and `null` otherwise. `needs_repair` — a helper stopped and left the DNS changed.
-  `hold_error` is the reason when the service refused the apps list or `socks.strict` while the VPN is off, and `null`
+  `hold_error` is the reason when the service refused the apps list or `socks.strict` while the virtual network is off, and `null`
   otherwise.
   `POST /api/tunnel/repair` (no body) asks the system for administrator rights and restores the DNS. If it succeeds,
   the answer is 200 `{"repaired": true}`. If the user refused the prompt, the repair did not finish in time, or there
@@ -66,6 +66,8 @@ The lists below give exact enum values and field notes, by group.
 
 **Town (`network.*`, `members.*`)**
 
+- `members` also has `count`, `gossip_neighbors`, `me_excluded` and `me_pending` (booleans), `admitting` (the number
+  of requests to join that wait) and `admission_refused`.
 - `members.closed`: `true` when an admin has closed the town to new members (the node reads this from the access
   ledger). `false` while the node is not in a town.
 - `network` — `null` when the node has no readable key. On the very first run there is no town yet: the user has
@@ -86,6 +88,9 @@ The lists below give exact enum values and field notes, by group.
 
 **Peers (`peers[]`)**
 
+- `peers[].country` — the country that the member announced, or `null`.
+- `peers[].checked` — the number of listed sites for which this member has a check record. `peers[].stale` is `true`
+  when the newest of these records is too old.
 - `peers[].name` — the node name (`config.node.name`, section 2, `WEB-API-config.md`), its own or one that the
   user changed. It can have any Unicode text. The field is **optional**: the name can be absent or empty, and then the
   page shows `id`. This node's name is always there. The node gets other members' names through the shared
@@ -168,6 +173,23 @@ The lists below give exact enum values and field notes, by group.
   `"down"` — exactly six values from `core/site_checks/reachability/verdict.rs`. `null` instead of an object — there
   is no record from this member. The connection path does not depend on these checks. The snapshot has no
   `domains[].route`.
+
+- `domains[].checking` is `true` while this node checks the site. `domains[].checking_exits` is `true` while a check
+  of the site through a member's exit runs.
+
+**Proxy, this computer and notices**
+
+- `socks`: `enabled`, `listen`, `strict`, `access` (`socks.access`), `ifaces` (`null` — automatic, `["*"]` — all),
+  `pac_url` (`null` when the proxy is off) and `lan`.
+- `socks.lan[]` — `{addr, iface}`: the proxy addresses for other devices of the local network. It is `[]` under
+  `localhost`.
+- `node.networks[]` — the networks of this computer: `name`, `addrs`, `default_route`, `present`, `open`, `by`
+  (`auto`, `list` or `none`) and an optional `kind`. `node.networks_side` tells whose state it is: `socks`, `web`
+  or `none`.
+- `node.router` (boolean) says that automatic mode found a router. `node.via_iface` is the network that this
+  request came through, or `null`.
+- `restart_pending` — the saved settings that need a restart. `notices[]` — messages for the person
+  (`kind`, `id`, `label`, `id_hex`, `by`, `by_name`, `at_unix`); `POST /api/notices/ack` closes one.
 
 **Transport**
 

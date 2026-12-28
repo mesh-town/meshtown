@@ -16,6 +16,7 @@
 //! - `facade/` — `NetStack` and `NetStackBuilder`; declarations only
 //! - `mem/` — the substitute adapter: a network in process memory
 //! - `registry` — registry of sync backends by the names in the `[net]` settings
+//! - `sleep_clock` — a clock that goes on while the device is asleep
 //! - `split` — `SplitTransport`: a transport made of a connector and a carrier
 //! - `stream` — common async types: `BoxFuture` and the stream half pair `StreamPair`
 //! - `sync` — membership of a broadcast topic: peers and events
@@ -38,6 +39,7 @@ pub mod mem;
 pub mod registry;
 pub mod replica;
 pub mod service;
+pub mod sleep_clock;
 pub mod split;
 pub mod stream;
 pub mod sync;

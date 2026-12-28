@@ -12,14 +12,17 @@ brew install mesh-town/macos/meshtown
 ```
 
 Then `meshtown` opens the tray app, and `meshtown` with arguments works as the command-line program. The formula also
-installs `meshtown-cli`, the node in a terminal until Ctrl+C. To update, run `brew upgrade meshtown`.
+installs `meshtown-cli`; `meshtown-cli run` runs the node in a terminal until Ctrl+C. To update, run `brew upgrade meshtown`.
 
 Homebrew 7 refuses formulas from a tap it does not trust yet; the full name above trusts the formula. If you prefer
 `brew tap mesh-town/macos` first, run `brew trust mesh-town/macos` before `brew install meshtown`.
 
 **Without Homebrew**, download [MeshTown-macos-arm64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-arm64.zip)
 (Apple silicon) or [MeshTown-macos-x86_64.zip](https://github.com/mesh-town/meshtown-dist/raw/main/macos/MeshTown-macos-x86_64.zip)
-(Intel). The builds are not signed with a publisher certificate, and Apple has not notarized them (scanned them for malware). So Gatekeeper, the macOS check of downloaded apps, blocks the first start of a zip that you downloaded in a browser. To allow it, open **System Settings → Privacy & Security** and click **Open Anyway**. Or remove the quarantine mark in a terminal:
+(Intel). The builds are not signed with a publisher certificate, and Apple has not notarized them (scanned them for
+malware). So Gatekeeper, the macOS check of downloaded apps, blocks the first start of a zip that you downloaded in a
+browser. To allow it, open **System Settings → Privacy & Security** and click **Open Anyway**. Or remove the quarantine
+mark in a terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /path/to/MeshTown.app
@@ -39,22 +42,23 @@ always the latest build.
 | Windows, console only | [meshtown-cli.exe](https://github.com/mesh-town/meshtown-dist/raw/main/windows/meshtown-cli.exe) |
 | Linux, x86_64 | [meshtown-linux-x86_64.tar.gz](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-x86_64.tar.gz) |
 | Linux, aarch64 | [meshtown-linux-aarch64.tar.gz](https://github.com/mesh-town/meshtown-dist/raw/main/linux/meshtown-linux-aarch64.tar.gz) |
-| Android | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) |
+| Android 8.0 or newer | [meshtown.apk](https://github.com/mesh-town/meshtown-dist/raw/main/android/meshtown.apk) |
 
 On Android, the update banner links to the APK. Download it and open it again. The same APK works on 32-bit and 64-bit ARM phones, and on Android TV and Google TV.
 
 On Debian and Ubuntu, use the apt package. It updates together with the other system packages ([Debian, Ubuntu (apt)](#debian-ubuntu-apt)).
 Console-only Linux builds are `meshtown-cli-linux-x86_64.tar.gz` and `meshtown-cli-linux-aarch64.tar.gz` in the same
-folder. Each system's folder also keeps the four latest versions, with `SHA256SUMS` and notes.
+folder. Each system's folder also has `SHA256SUMS` and notes. Earlier versions are in
+[GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases).
 
 The Windows binary has no publisher signature. On the first start, Windows SmartScreen (the Windows check of downloaded programs) may show a warning.
 
-Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` runs the node in a terminal until you press Ctrl+C. They share settings, so do not run both at the same time.
+Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` is the console build: `meshtown-cli run` runs the node in a terminal until you press Ctrl+C. The Debian package, the install script and the `meshtown-linux-…` archives have `meshtown` but not `meshtown-cli`: there, run `meshtown run`. The two builds share settings, so do not run both at the same time.
 
 ## Linux node in the background, console only
 
 On a Linux computer without a graphical session, run `meshtown-cli` as a systemd user service. Use the console
-archive `meshtown-cli-linux-x86_64.tar.gz` or `meshtown-cli-linux-aarch64.tar.gz`; it has the VPN mode. Unpack it and put `meshtown-cli` in `~/.local/bin`.
+archive `meshtown-cli-linux-x86_64.tar.gz` or `meshtown-cli-linux-aarch64.tar.gz`; it has the virtual network mode. Unpack it and put `meshtown-cli` in `~/.local/bin`.
 Create `~/.config/systemd/user/meshtown-cli.service`:
 
 ```ini
@@ -83,14 +87,14 @@ loginctl enable-linger "$USER"
 The command `loginctl enable-linger` keeps the service running after you sign out and starts it at boot. Do not use
 this unit together with the [install script](#linux-install-script): both run the same node and share the settings.
 
-To turn on the VPN mode, run `meshtown-cli vpn on` as your usual user, not through `sudo`. The first time, it installs the system service and asks for your
+To turn on the virtual network mode, run `meshtown-cli vpn on` as your usual user, not through `sudo`. The first time, it installs the system service and asks for your
 password through `sudo`. To turn it off, run `meshtown-cli vpn off`. See [TUNNEL-MODE.md](TUNNEL-MODE.md). To remove the system service,
 run `sudo ~/.local/bin/meshtown-cli tunnel-service uninstall`. To remove the node service, run
 `systemctl --user disable --now meshtown-cli.service` and delete the unit file.
 
 ## Linux install script
 
-The script installs Mesh Town for one user. It needs no root. It sets up a systemd user service. Run it:
+The script installs Mesh Town for one user on x86_64 or aarch64. It needs no root. It sets up a systemd user service. Run it:
 
 ```sh
 curl -fsSL https://mesh-town.github.io/meshtown-dist/linux/install.sh | sh
@@ -146,8 +150,9 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   ```
 
   The script detects the router's package manager, adds the signed package feed and installs the package
-  `meshtown`. The service starts when the router boots. The script supports 64-bit ARM, 32-bit ARM Cortex and x86_64. It does not support MIPS, ARMv5/v6 or
-  32-bit x86 routers yet.
+  `meshtown`. The service starts when the router boots. The script supports 64-bit ARM, 32-bit ARM Cortex, x86_64 and MIPS 24Kc or
+  74Kc (MIPS32 release 2). It does not support ARMv5/v6, 32-bit x86 or MIPS32 release 1 routers. The
+  [architecture table](../platforms/linux/build/openwrt/README.md#supported-architectures) lists every name.
 
   To update, run only the command for your OpenWrt version. To see the version, run `grep DISTRIB_RELEASE /etc/openwrt_release`.
 
@@ -216,10 +221,11 @@ The proxy works only on the home network. To connect a phone on mobile data with
 
 [GitHub Releases](https://github.com/mesh-town/meshtown-dist/releases) holds these versioned archives: macOS (`MeshTown.app`
 in `MeshTown-macos-arm64-<version>.zip` and `MeshTown-macos-x86_64-<version>.zip`), Linux (x86_64 and aarch64, static
-builds, `.tar.gz`), Windows (x86_64, `.zip`), console-only builds for 32-bit ARM and MIPS Linux. It also holds
+builds, `.tar.gz`), Windows (x86_64, `.zip` and the installer `meshtown-setup-<version>.exe`), console-only builds for 32-bit ARM and MIPS Linux. It also holds
 `SHA256SUMS`. Every platform has a `meshtown-cli-…` archive without the tray; the other archives are the tray builds.
-The Linux x86_64 and aarch64 targets also have `meshtown-router-…` archives. They hold the console build without the VPN mode,
-for routers and the container image. Only the `meshtown-cli-…` archives of these two targets have the VPN mode among the console builds.
+The Linux x86_64 and aarch64 targets also have `meshtown-router-…` archives. They hold the console build without the virtual
+network mode, for routers and the container image. Among the console builds, only the `meshtown-cli-…` archives of these
+two targets have the virtual network mode.
 Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`).
 
 The Mesh Town page tells you when a newer version is out.

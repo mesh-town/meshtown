@@ -13,10 +13,10 @@ Paths start at the repository root. A path that ends in `/` is a directory. The 
 | `core/tests/`, `core/examples/` | integration tests; examples (`web_demo` is a demo node with fake data for the page) |
 | `window/` | the crate `meshtown-window`: the native window with the node page (see `window/README.md`) |
 | `platforms/linux/`, `platforms/macos/`, `platforms/windows/` | the crates `meshtown-<os>`: tray (`gui/`), desktop binary (`cli/`), packaging (`build/`), the `Makefile` of the platform |
-| `platforms/android/` | the Android app (Gradle, `gui/`) and the build of the node as a library (`build/`). It is not a workspace member |
+| `platforms/android/` | the Android app (Gradle, `gui/`) and the build of the node as a native library (`build/`). It is not a workspace member |
 | `third_party/` | patched copies of two crates.io crates, outside the workspace (see `third_party/README.md`) |
 | `scripts/` | repository tools: release, test battery, checks (see `scripts/README.md`) |
-| `docs/` | documents for users (`USAGE`, `INSTALL`, `LIMITATIONS`, `MIKROTIK`, `NODE-PAGE`), for the API (`WEB-API*`, `CONFIG-FILE`), for contributors (this file, `BUILDING`, `TUNNEL-*`); release notes in `releases/` |
+| `docs/` | documents for users (`USAGE`, `INSTALL`, `LIMITATIONS`, `MIKROTIK`, `NODE-PAGE`, `PHONE-ACCESS`), for the API (`WEB-API*`, `CONFIG-FILE`), for contributors (this file, `BUILDING`, `TUNNEL-*`); release notes in `releases/` |
 | `.github/workflows/` | CI (`ci.yml`), release (`release.yml`), publication of a finished release (`dist-from-release.yml`) and builds for each system |
 | `Makefile`, `Cargo.toml`, `clippy.toml` | project commands (`make` prints the list), the workspace, `clippy` limits and banned calls |
 | `dist/` | build output. It is not in the repository |
@@ -46,8 +46,8 @@ works in five steps:
 5. **Shared state.** The nodes share a topic (a member list that each node passes on to its neighbors) and a replica, a
    copy of signed records that every node keeps (domain list, check results, shared ports).
 
-Once per interval, a volume probe (16 KiB, 256 KiB and 1 MiB) runs over a connection. The probe shows whether the
-transport can pass data through the local network where it runs.
+Once per interval, a volume probe runs over a connection. It sends 16 KiB or 256 KiB, and also 1 MiB to a chosen
+exit. The probe shows whether the transport can pass data through the local network where it runs.
 
 ### Relay
 
@@ -61,6 +61,7 @@ member runs it. It reports `relay`.
   32-byte key. Other members dial it by key through the DHT with hole punching. Older readers ignore the tail.
 - The node tries candidates with an address first. The node closes a relay that is unfit and tries it again after
   600 s.
+- A relay waits 75 s for a silent client, because a phone can fall asleep without a notice.
 - A public member that later moves behind a NAT keeps its old address in the record until restart.
 - The default value of `net.relay` is `network`. The value `off` stops the node from using relays and from serving as
   a relay.
@@ -80,7 +81,7 @@ Each service is a stream label (`core/transport/net/service.rs`):
 | `meshtown/sync/1` | topic membership, passed on from node to node (members only) |
 | `meshtown/replica/1` | reconciling the record replica: comparing entries and copying the missing ones (members only) |
 | `meshtown/exit/1` | exit protocol: opening a connection to a domain. An exit is a node that opens sites on behalf of other members (members only) |
-| `meshtown/port/1` | opening a connection to a shared TCP port (members only) |
+| `meshtown/port/1` | opening a connection to a shared TCP or UDP port, or to a shared site name (members only) |
 | `meshtown/log/1` | reading the log of a node; the node gives it only to the members that it chose (members only) |
 
 "Members only" means that the other node has a live connection that passed `meshtown/auth/1`
@@ -96,6 +97,8 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/transport/net_hyper/` | the `hyper` transport on townjump (feature `net-hyper`) |
 | `core/transport/net_hyperdht/` | the `hyperdht` discovery source: joining the DHT, publishing and reading the record |
 | `core/transport/net_mainline/record.rs` | record format and encryption (member list); no networking |
+| `core/transport/net/idle.rs` | idle mode: the switch, the common 20 s beat and the link keepalive timer |
+| `core/transport/net/sleep_clock.rs` | a clock that goes on while the device is asleep |
 | `core/transport/transfer_probe.rs` | volume probe over an established connection |
 | `core/transport/peers_cache.rs` | cache of the two recent addresses of each peer |
 | `core/transport/recent_addrs.rs` | which two recent addresses of a peer are kept, in the cache file and for a direct dial |
@@ -119,11 +122,13 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/member_log/` | the log of a node for chosen members: `meshtown/log/1`, the serving and the reading side |
 | `core/exit/internal_net/` | the exit list of internal sites and address ranges (`exit.internal_net`) |
 | `core/tunnel/` | virtual network mode: TUN device, tunnel service, app list, protection while stopped |
-| `core/ports_sharing/` | sharing own TCP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records; `sites/` — names that the node shares: `site/` records |
+| `core/ports_sharing/` | sharing own TCP and UDP ports and opening ports that other members share: `meshtown/port/1`, `port/tcp/` records; `sites/` — names that the node shares: `site/` records |
 | `core/site_checks/` | reachability checks: `http_min.rs` (minimal HTTP/1.1 client), `doh/` (own resolver for DNS over HTTPS), `reachability/`, `checks/` (records in the replica, schedule), `geoip/` |
 | `core/autostart/` | start at login: the entry that launches the tray app, registered by the platform crate |
 | `core/http_url/` | small URL front end: relay address normalization and the host of a typed domain |
 | `core/iface_bind/` | binding outgoing sockets to a named network interface |
+| `core/shadowsocks/` | phone access without the app: a Shadowsocks 2022 server with one key for each phone, which leads into the local SOCKS5 proxy (off by default) |
+| `core/embed.rs` | runs the node inside a host program that owns the process, such as an app shell |
 | `core/config/config_file/` | settings file: reading, writing, merging with flags, node secret |
 | `core/invite/` | invite string: building, parsing, issuing and using |
 | `core/cli/` | command-line parsing and subcommands (`run`, `join`, `town`, `member`, …), node console |
@@ -144,12 +149,13 @@ The Cargo workspace (root `Cargo.toml`) has five members:
 
 `default-members = ["core"]`: `cargo build` without `-p` builds the `meshtown` node binary, which has no tray icon.
 The `gui` feature of the core (tray support code, `gui = ["dep:tray-icon"]`) is on by default
-(`default = ["gui", "net-hyper"]`). To build the core without it, use `--no-default-features --features net-hyper`. To
-build a platform app, use `-p meshtown-<os>`. The manifests set the crate roots with `path`, not by directory
-convention.
+(`default = ["gui", "net-hyper", "tunnel"]`). The `tunnel` feature builds the virtual network helper. To build the
+core without the tray, use `--no-default-features --features net-hyper,tunnel`. To build a platform app, use
+`-p meshtown-<os>`. The manifests set the crate roots with `path`, not by directory convention.
 
 Android is a Gradle application (`platforms/android/gui/`). It is not a workspace member. The script
-`platforms/android/build/build.sh` builds the node as a shared library for it.
+`platforms/android/build/build.sh` builds the `meshtown` binary, packed as `libmeshtown.so`, and the `tun2proxy`
+library for it.
 
 ## Core and platform boundary
 
@@ -214,6 +220,19 @@ The main loop (`run_node_loop`, `core/node/event_loop.rs`):
 To stop the process, one signal task per process (`core/node/host/signal.rs`) waits for Ctrl-C or SIGTERM. The task
 prints a line about the signal and stops every town of the host. Each node closes its network stack and prints
 "stopped".
+
+### Idle mode
+
+A node can be idle, for example when a phone app is not in use. The program that embeds the node turns the mode on
+(`core/transport/net/idle.rs`).
+
+- An idle node sends its keepalives only on a common beat of 20 s. This lets the radio wake once for all links.
+- The timer of the beat stops while the device is asleep. The program tells the node about each wake (`IdleSwitch::wake`).
+  If the last beat was 20 s ago or more, the node beats at once. The clock in `core/transport/net/sleep_clock.rs` counts the
+  time of the sleep.
+- The other side of the link stops its own keepalives. A link with an idle node can stay silent for 75 s.
+- A node built for iOS can fall asleep without a notice. Links to it also get the 75 s limit.
+- The volume probe skips links with an idle node.
 
 The process host (`core/node/host/`) keeps a map of towns by town number (the town's number in the list of this node).
 Each entry holds the node controller, the config state of the Mesh Town page and the task that runs the node cycle.
@@ -326,11 +345,14 @@ The signed record of the town stores the roles as power records (`Grant`, `Revok
   4. B checks; if it does not match → `close(401)`. Otherwise `members.add_verified_conn(A)`, B→A: byte `1`.
   5. A waits for byte `1`, then `members.add_verified_conn(B)`. Timeout → `close(408)`.
 
-After the tag, the initiator sends a name frame (2 bytes of length and the name in UTF-8). The responder sends its
-frame after the "accepted" byte.
+Each side first refuses a node that its member list does not let in (`close` with code 403).
+
+After the tag, the initiator sends a name frame (2 bytes of length and the name in UTF-8) and a features byte. The
+responder sends the same after the "accepted" byte. Bit `0x01` of the features byte says that the node knows the
+idle mode. Bit `0x02` says that the node can fall asleep without a notice.
 
 The protocol number does not change. An old version does not send or read the name frame, so the node of an old
-version has no name. A new version reads the name frame to the end of the stream, up to 1024 bytes, within the same
+version has no name. A new version reads this tail to the end of the stream, up to 1024 bytes, within the same
 timeout. A read error means "no name". It is not a failure.
 
 ### `meshtown/exit/1`
@@ -373,10 +395,15 @@ Reply, 2 bytes:
 
 Busy reply, 1 byte: the version byte, then the exit closes the stream for writing. The exit has no free stream
 slot (`exit.max_streams` or the memory guard). Clients older than this reply see a request without an answer and try
-the next exit.
+the next exit. When four fifths of the places or of the memory limit are taken, each member gets a share of the
+places.
 
-The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's IP address, the connection. The exit serves any domain on any port. The exit owner controls `exit.enabled`, `exit.interface`, `exit.max_streams` and `exit.internal_net`. The
-frame has no personal data: no client string, no request path. The exit sees only the domain name and the port.
+The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's
+IP address, the connection. The exit serves any domain on any port. The exit owner controls `exit.enabled`,
+`exit.interface`, `exit.max_streams` and `exit.internal_net`. The frame has no personal data: no client string, no
+request path. The exit sees only the domain name and the port.
+
+The target `240.0.0.1:7300` is not a real address. It selects the UDP gateway: the stream carries UDP datagrams.
 
 The requesting side chooses the path (`route::choose_route`, `core/proxy/route.rs`). The choice does not depend on the
 request's domain, and one choice covers the whole connection. The config field `route.exits` sets the candidates:
@@ -387,7 +414,8 @@ the node runs. The path choice works as follows:
 - If the list is not empty, the node tries the candidates in list order. A candidate must be another node, must be
   online and must have the flag "works as an exit" (`node_state::read_exit_flags`).
 - If the stream to a candidate does not open (a transport error), the node tries the next candidate in the list. Any
-  reply code that the node receives is final.
+  reply code that the node receives is final. For the UDP gateway, the node also tries the next candidate if an exit
+  refuses the gateway.
 - If no candidate is suitable and `socks.strict` is on, the node refuses the connection. Otherwise it connects directly.
 
 The node closes open connections that use an exit not in the `route.exits` list. It does not close direct connections.
@@ -474,6 +502,12 @@ or `log.readers` no longer names it, and when a write does not complete in 30 se
 | `site/<name>/` | empty (tombstone) | the author stopped sharing the site |
 | `port/udp/<port>/` | the same `PortRecord` | the author shares their UDP port |
 | `port/udp/<port>/` | empty (tombstone) | the author stopped sharing the UDP port |
+| `node/exit/` | `on`, or a tombstone | the author works as an exit |
+| `node/name/` | the name in UTF-8 | the node name of the author |
+| `node/version/` | the version text | the program version of the author |
+| `chk/<domain>/` | postcard `CheckRecord` | the author's result of a site check |
+| `acl/…` | a version byte and postcard | admissions, exclusions, admin roles and the closing of the town |
+| `relay/v1` | relay key, with an address for a public member | the author serves as a relay (see "Relay") |
 
 ## Threat model
 
