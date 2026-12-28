@@ -1,6 +1,7 @@
 //! Which calls the library gets when the node goes idle, beats and wakes; time is paused.
 
 use super::*;
+use crate::node::output;
 use std::sync::Mutex;
 use std::time::Duration;
 use tokio::task::JoinHandle;
@@ -40,7 +41,7 @@ async fn rig(on: bool) -> Rig {
     idle.set(on);
     let library = Arc::new(Recorder::default());
     let (closed, closed_rx) = watch::channel(false);
-    let task = tokio::spawn(follow_idle(idle, library.clone(), closed_rx));
+    let task = output::spawn(follow_idle(idle, library.clone(), closed_rx));
     let rig = Rig {
         idle,
         library,
