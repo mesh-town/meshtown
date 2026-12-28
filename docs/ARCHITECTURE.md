@@ -98,6 +98,7 @@ Paths start at the repository root. A path that ends in `/` is a directory.
 | `core/transport/net_hyperdht/` | the `hyperdht` discovery source: joining the DHT, publishing and reading the record |
 | `core/transport/net_mainline/record.rs` | record format and encryption (member list); no networking |
 | `core/transport/net/idle.rs` | idle mode: the switch, the common 20 s beat and the link keepalive timer |
+| `core/transport/net/sleep_clock.rs` | a clock that goes on while the device is asleep |
 | `core/transport/transfer_probe.rs` | volume probe over an established connection |
 | `core/transport/peers_cache.rs` | cache of the two recent addresses of each peer |
 | `core/transport/recent_addrs.rs` | which two recent addresses of a peer are kept, in the cache file and for a direct dial |
@@ -226,6 +227,9 @@ A node can be idle, for example when a phone app is not in use. The program that
 (`core/transport/net/idle.rs`).
 
 - An idle node sends its keepalives only on a common beat of 20 s. This lets the radio wake once for all links.
+- The timer of the beat stops while the device is asleep. The program tells the node about each wake (`IdleSwitch::wake`).
+  If the last beat was 20 s ago or more, the node beats at once. The clock in `core/transport/net/sleep_clock.rs` counts the
+  time of the sleep.
 - The other side of the link stops its own keepalives. A link with an idle node can stay silent for 75 s.
 - A node built for iOS can fall asleep without a notice. Links to it also get the 75 s limit.
 - The volume probe skips links with an idle node.
