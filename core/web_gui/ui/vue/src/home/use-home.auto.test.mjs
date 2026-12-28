@@ -62,6 +62,13 @@ describe("useHome > automatic exit", () => {
     w.unmount();
   });
 
+  it("a chosen country is left alone", async () => {
+    const w = setup({ peers: [peer("b", 90)] }, { country: "RU" });
+    await nextTick();
+    assert.equal(w.puts.length, 0);
+    w.unmount();
+  });
+
   it("no online exit yet — waits, then picks when one appears", async () => {
     const w = setup({ peers: [peer("b", 90, false)] });
     await nextTick();
@@ -91,10 +98,10 @@ function addNets(store) {
   for (const b of store.nets) store.slots[b.id] = { id: b.id, brief: b, state: store.state, members: null, config: store.config, configRev: 1, configMeta: null, bootId: null };
 }
 
-function setup(state, { userAgent = APP_UA, exits = [], data = {}, nets = false } = {}) {
+function setup(state, { userAgent = APP_UA, exits = [], country = null, data = {}, nets = false } = {}) {
   const store = createStore();
   store.state = { node: { status: "online", id: "aaaa1111" }, network: { label: "home", id_hex: "n0" }, ...state };
-  store.config = { node: { name: "n" }, route: { exits }, exit: { enabled: false } };
+  store.config = { node: { name: "n" }, route: { exits, country }, exit: { enabled: false } };
   store.configRev = 1;
   if (nets) addNets(store);
   const puts = [];

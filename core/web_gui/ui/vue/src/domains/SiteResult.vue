@@ -11,7 +11,7 @@ defineProps<{ sum: SiteSummary }>();
 
 <template>
   <span v-if="sum.kind === 'checking'" class="hint">{{ DOMAINS_CHECKING_ROW }}</span>
-  <span v-else-if="sum.kind === 'exit-offline'" class="badge badge-down">{{ DOMAINS_EXIT_OFFLINE }}</span>
+  <span v-else-if="sum.kind === 'exit-offline'" class="badge badge-down">{{ sum.note || DOMAINS_EXIT_OFFLINE }}</span>
   <span v-else-if="sum.kind === 'exit-not-sharing'" class="badge badge-down">{{ DOMAINS_EXIT_NOT_SHARING }}</span>
   <template v-else-if="sum.mark">
     <span class="badge" :class="sum.mark.cls" :title="sum.mark.title">{{ sum.mark.text }}</span>

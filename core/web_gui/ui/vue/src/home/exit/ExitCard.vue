@@ -8,6 +8,7 @@ import { exitViaText } from "../../common/words.ts";
 import { STORE_KEY } from "../../core/store.ts";
 import { notOffered } from "./exit-list.ts";
 import ExitTiles from "./ExitTiles.vue";
+import { countryHintText } from "./exit-country-texts.ts";
 import {
   HOME_EXIT_DIRECT, HOME_EXIT_EXPLAIN, HOME_EXIT_LIST_HINT, HOME_EXIT_LIST_CHANGE, HOME_EXIT_LIST_HINT_STRICT, HOME_EXIT_NONE, HOME_EXIT_SEARCHING, HOME_EXIT_TITLE, HOME_FIND_ARIA, HOME_FIND_BTN, homeFindLead,
   HOME_FIND_NO_NET, HOME_FIND_PLACEHOLDER, findCheckingText, findEmptyText, findOkText,
@@ -27,6 +28,7 @@ const radioTab = tv ? -1 : undefined;
 const store = inject(STORE_KEY)!;
 const strict = computed(() => store.state?.socks?.strict === true);
 const { form, candidates, exitGroups, multi, findView, hasNet, searching, warning, noProxyNet, ...h } = useHomeContext(store);
+const country = computed(() => exitGroups.value.find((g) => g.country)?.country ?? null);
 </script>
 
 <template>
@@ -39,17 +41,17 @@ const { form, candidates, exitGroups, multi, findView, hasNet, searching, warnin
       <div class="exit-tiles exit-tiles-direct"><label class="exit-row exit-tile" :tabindex="tileTab" @keydown="onTvTileKey"><input type="radio" name="exit-choice" id="exit-direct" :tabindex="radioTab" value="" v-model="form.exitChoice" @change="h.chooseDirect"><span class="exit-label-text">{{ HOME_EXIT_DIRECT }}</span></label></div>
       <template v-for="g in exitGroups" :key="g.slot">
         <h3 v-if="multi" class="exit-group-title" :data-slot="g.slot">{{ g.title }}</h3>
-        <ExitTiles v-if="g.items.length" v-model="form.exitChoice" :items="g.items" :slot-id="g.slot" :multi="multi" @choose="h.chooseExit" />
+        <ExitTiles v-if="g.items.length || g.country" v-model="form.exitChoice" :items="g.items" :slot-id="g.slot" :multi="multi" :country="g.country" @choose="h.chooseExit" />
         <template v-for="c in g.items" :key="c.idFull">
         <p v-if="notOffered(c)" class="hint alert exit-not-offered" :data-slot="g.slot">{{ netsExitNotOfferedText(c.label, strict) }}</p>
         </template>
-        <p v-if="multi && !g.items.length" class="hint exit-group-none" :data-slot="g.slot">{{ NETS_EXIT_NONE_IN }}</p>
+        <p v-if="multi && !g.items.length && !g.country" class="hint exit-group-none" :data-slot="g.slot">{{ NETS_EXIT_NONE_IN }}</p>
       </template>
-      <p v-if="!candidates.length && searching" class="hint" id="exit-searching"><span class="spinner" aria-hidden="true"></span> {{ HOME_EXIT_SEARCHING }}</p>
-      <p v-else-if="!candidates.length && !multi" class="hint">{{ HOME_EXIT_NONE }}</p>
+      <p v-if="!candidates.length && !country && searching" class="hint" id="exit-searching"><span class="spinner" aria-hidden="true"></span> {{ HOME_EXIT_SEARCHING }}</p>
+      <p v-else-if="!candidates.length && !country && !multi" class="hint">{{ HOME_EXIT_NONE }}</p>
       <p v-if="noProxyNet" class="hint alert" id="exit-no-net">{{ netsExitNoNetText(strict) }}</p>
     </div>
-    <p v-if="!multi" class="hint" id="exit-list-hint" :hidden="!candidates.length">{{ strict ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}<template v-if="!bare">{{ " " }}<a href="#settings" class="link-more" id="exit-list-change">{{ HOME_EXIT_LIST_CHANGE }}</a></template></p>
+    <p v-if="!multi || country" class="hint" id="exit-list-hint" :hidden="!candidates.length && !country">{{ country ? countryHintText(country, strict) : strict ? HOME_EXIT_LIST_HINT_STRICT : bare ? WIZ_EXIT_LIST_HINT : HOME_EXIT_LIST_HINT }}<template v-if="!bare">{{ " " }}<a href="#settings" class="link-more" id="exit-list-change">{{ HOME_EXIT_LIST_CHANGE }}</a></template></p>
     <p class="field-status" :class="form.exitStatus.cls" id="exit-list-status" role="status" :hidden="!form.exitStatus.text">{{ form.exitStatus.text }}</p>
     <template v-if="!bare">
       <div v-if="hasNet" class="hero-row">

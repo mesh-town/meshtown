@@ -5,6 +5,7 @@ import { NET_NAME, peerLabel, quotedNet, routeViaText } from "../common/words.ts
 import { isMulti, netName, slotState } from "../core/slots.ts";
 import { targetSlots } from "../core/save-config.ts";
 import type { Store } from "../core/store.ts";
+import { noCountryExitText } from "../home/exit/exit-country-texts.ts";
 import { browserProbe } from "../home/browser/use-browser-probe.ts";
 import type { NetBrief, NodeRuntime, NetworkInfo, NodeState, PeerInfo, RouteState, SocksInfo, TransportInfo, ChosenExit } from "../core/api-types.ts";
 import {
@@ -94,7 +95,9 @@ function peersRow(peers: PeerInfo[] | undefined): CheckRow {
   return row("peers", level, diagPeersOnlineText(online, others.length), "#peers");
 }
 
-function unavailableText(exits: ChosenExit[], peers: PeerInfo[], strict: boolean): string {
+function unavailableText(route: RouteState, peers: PeerInfo[], strict: boolean): string {
+  const exits: ChosenExit[] = route.exits || [];
+  if (route.country && !exits.length) return noCountryExitText(route.country, strict);
   const name = exits.length ? peerLabel(exits[0], false, peers) : DIAG_EXIT_DEFAULT_NAME;
   return diagExitUnavailableText(name, strict);
 }
@@ -103,7 +106,7 @@ function exitRow(route: RouteState | undefined, peers: PeerInfo[], strict: boole
   if (!route) return noData("exit", DIAG_EXIT_LABEL);
   const exits = route.exits || [];
   if (route.state === "direct") return noExitRow();
-  if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers, strict));
+  if (route.state === "unavailable") return row("exit", "bad", unavailableText(route, peers, strict));
   if (route.state === "exit") {
     const active = exits.find((e) => e.active);
     const via = active ? peerLabel(active, false, peers) : DIAG_EXIT_VIA_DEFAULT;
@@ -157,7 +160,7 @@ function multiExitRow(store: Store, slots: string[], strict: boolean): CheckRow 
   if (!slot || !route || route.state === "direct") return noExitRow();
   const peers = state.peers || [];
   const exits = route.exits || [];
-  if (route.state === "unavailable") return row("exit", "bad", unavailableText(exits, peers, strict));
+  if (route.state === "unavailable") return row("exit", "bad", unavailableText(route, peers, strict));
   const active = exits.find((e) => e.active);
   const via = (active ? peerLabel(active, false, peers) : DIAG_EXIT_VIA_DEFAULT) + " (" + netName(store.nets, slot) + ")";
   return row("exit", "ok", routeViaText(via));

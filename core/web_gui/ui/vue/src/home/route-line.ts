@@ -9,6 +9,7 @@ import { peerLabel } from "../common/words.ts";
 import type { NodeState, PeerInfo } from "../core/api-types.ts";
 import { chosenOf } from "./exit/exit-groups.ts";
 import { busyLines, exitIsBusy } from "./exit/exit-busy.ts";
+import { noCountryExitText } from "./exit/exit-country-texts.ts";
 import { busyHeaderNetText, busyNetMainText } from "./exit/exit-busy-texts.ts";
 import { netsViaText } from "./nets-texts.ts";
 
@@ -40,12 +41,19 @@ function viaHead(store: Store, slot: string, peer: PeerInfo, state: NodeState): 
   return { level: "green", text: netsViaText(who, net) };
 }
 
+// The town has a chosen country and no online exit in it.
+function downHead(state: NodeState, strict: boolean): RouteHead {
+  const { country, exits } = state.route!;
+  return country && !exits.length ? { level: "red", text: noCountryExitText(country, strict) } : wontOpen(strict);
+}
+
 function chosenHead(store: Store, slot: string): RouteHead | null {
   const state = stateOf(store, slot);
-  const id = chosenOf(store, slot, chosenExitIds(store))[0];
   if (!state) return null;
+  const byCountry = state.route?.exits?.find((e) => e.by_country && e.active)?.id_full;
+  const id = byCountry ?? chosenOf(store, slot, chosenExitIds(store))[0];
   const strict = state.socks?.strict === true;
-  if (slot !== store.lead && state.route?.state === "unavailable") return wontOpen(strict);
+  if (slot !== store.lead && state.route?.state === "unavailable") return downHead(state, strict);
   if (id === undefined) return null;
   const peer = (state.peers || []).find((p) => p.id_full === id);
   if (stoppedOffering(peer)) return wontOpen(strict);

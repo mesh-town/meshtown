@@ -103,3 +103,4 @@
   .home-net-row .net-row-title,.home-net-row .net-row-summary{overflow-wrap:anywhere;hyphens:none;max-width:100%;}
   @media (max-width:599px){.home-nets-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}}
   .exit-group-title{font-size:13.5px;font-weight:600;margin:12px 0 2px;padding-left:10px;}
+  .exit-country-title{font-size:13px;font-weight:600;margin:6px 0 2px;padding-left:10px;color:var(--fg-muted);}

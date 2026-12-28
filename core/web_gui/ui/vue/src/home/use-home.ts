@@ -8,7 +8,7 @@ import type { ComputedRef, InjectionKey, Ref } from "vue";
 import type { ConfigDocument, ConfigMeta, NetBrief, NetworkInfo } from "../core/api-types.ts";
 import { isMulti, netConfig, netName, netIdOf, stateOf, visibleSlots } from "../core/slots.ts";
 import type { Store } from "../core/store.ts";
-import { chosenExitIds, getRememberedFor, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
+import { chosenCountry, chosenExitIds, getRememberedFor, markExitAutoPicked, wasExitAutoPicked } from "../common/exits.ts";
 import { exitChoiceValue, proxySlotOf } from "../core/exit-via.ts";
 import { netRing } from "./ring/net-ring.ts";
 import type { NetRing } from "./ring/net-ring.ts";
@@ -203,7 +203,8 @@ const proxyOf = (store: Store, form: HomeForm, deps: HomeDeps): ProxyState => pr
 function useAutoExit(store: Store, deps: HomeDeps, auto: ComputedRef<ExitGroup | undefined>, pick: (slot: string, id: string) => unknown): void {
   const idle = (): boolean => isAppUserAgent(deps.userAgent) && !!store.config && !!netOf(store) && !wasExitAutoPicked(storageOf(deps));
   const slot = (): string => auto.value?.slot ?? store.lead;
-  const free = (): boolean => chosenExitIds(store).length === 0 && offeredRemembered(stateOf(store, slot()), getRememberedFor(slot(), storageOf(deps))).length === 0;
+  const noCountry = (): boolean => chosenCountry(store, store.lead) === null && chosenCountry(store, slot()) === null;
+  const free = (): boolean => noCountry() && chosenExitIds(store).length === 0 && offeredRemembered(stateOf(store, slot()), getRememberedFor(slot(), storageOf(deps))).length === 0;
   watch(auto, (group) => {
     const id = idle() && free() ? autoExitPick(group?.items ?? []) : null;
     if (id === null) return;
@@ -234,7 +235,7 @@ export function useHome(store: Store, deps: HomeDeps = defaultHomeDeps): HomeCon
   const warning = computed(() => exitWarning(chosen.value, store.members, isMeExcluded(store.state, store.members), store.state));
   const multi = computed(() => isMulti(store));
   const leadCandidates = computed(() => memberExits(exitCandidates(store.state, chosen.value, leadRemembered(store, deps)), store.members));
-  const groups = computed(() => (multi.value ? exitGroups(store, chosen.value, rememberedIn(storageOf(deps))) : [{ slot: store.lead, title: "", items: leadCandidates.value }]));
+  const groups = computed(() => (multi.value ? exitGroups(store, chosen.value, rememberedIn(storageOf(deps))) : [{ slot: store.lead, title: "", items: leadCandidates.value, country: chosenCountry(store, store.lead) }]));
   const autoGroup = computed(() => groups.value.find((g) => g.slot === (proxySlotOf(store) ?? store.lead)));
   const candidates = computed(() => (multi.value ? groups.value.flatMap((g) => g.items) : leadCandidates.value));
   const joinSent = ref<JoinSent | null>(null);
