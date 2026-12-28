@@ -5,6 +5,7 @@ use super::admit::welcome;
 use super::dial::dial_task;
 use super::links::{Link, Links, Placed};
 use super::peer::spawn_link;
+use super::redial::Redial;
 use super::seen::{msg_id, Seen};
 use super::tuning::Tuning;
 use super::wire::{Frame, CLOSE_DUPLICATE, CLOSE_SLOW, MAX_BODY_BYTES};
@@ -39,6 +40,10 @@ pub enum TopicCmd {
     Gone {
         peer: PeerId,
         link_no: u64,
+    },
+    /// The wait after a failed dial is over.
+    Redial {
+        peer: PeerId,
     },
     DialFailed {
         peer: PeerId,
@@ -81,7 +86,8 @@ pub fn spawn_topic(
     let (events, _) = broadcast::channel(ctx.tuning.event_channel_len);
     let seen = Seen::new(ctx.tuning.seen_cap, ctx.tuning.seen_life);
     let actor = Actor {
-        links: Links::new(ctx.me),
+        links: Links::new(ctx.me, ctx.tuning.dead_after),
+        redial: Redial::new(ctx.tuning.dead_after, tx.clone()),
         seen,
         dialing: HashSet::new(),
         deferred: HashSet::new(),
@@ -100,6 +106,7 @@ pub fn spawn_topic(
 struct Actor {
     ctx: TopicCtx,
     links: Links,
+    redial: Redial,
     seen: Seen,
     /// Peers we are dialing right now.
     dialing: HashSet<PeerId>,
@@ -145,6 +152,7 @@ impl Actor {
                 frame,
             } => self.frame(peer, link_no, frame),
             TopicCmd::Gone { peer, link_no } => self.gone(peer, link_no),
+            TopicCmd::Redial { peer } => self.dial(peer),
             TopicCmd::DialFailed { peer, err } => return self.dial_failed(peer, err),
             #[cfg(test)]
             TopicCmd::Probe(reply) => self.probe(reply),
@@ -194,7 +202,7 @@ impl Actor {
     }
 
     fn frame(&mut self, peer: PeerId, link_no: u64, frame: Frame) {
-        if !self.links.is_current(peer, link_no) {
+        if !self.links.heard(peer, link_no) {
             return;
         }
         let Frame::Msg { ttl, body } = frame else {
@@ -232,11 +240,13 @@ impl Actor {
             &self.ctx.tuning,
         );
         self.finish_dial(peer, dialer);
+        self.redial.linked(peer);
         let link = Link {
             link_no,
             dialer,
             conn,
             out: out.clone(),
+            heard: tokio::time::Instant::now(),
         };
         let placed = self.links.place(peer, link);
         self.settle(peer, dialer, out, placed);
@@ -299,6 +309,9 @@ impl Actor {
             return false;
         }
         self.release_deferred(peer);
+        if !self.links.contains(peer) {
+            self.redial.failed(peer);
+        }
         true
     }
 

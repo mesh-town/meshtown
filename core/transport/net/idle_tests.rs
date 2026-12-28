@@ -124,24 +124,34 @@ fn keepalive_survives_dead_senders() {
 
 #[test]
 fn link_mode_table() {
-    use LinkMode::{IdleHere, IdleThere, Normal};
+    use LinkMode::{IdleHere, IdleThere, Normal, SleeperThere};
     let aware = IdleHere { peer_aware: true };
     let unaware = IdleHere { peer_aware: false };
+    // idle_here, peer_aware, peer_idle, peer_sleeper
     let table = [
-        (false, false, false, Normal),
-        (false, false, true, IdleThere),
-        (false, true, false, Normal),
-        (false, true, true, IdleThere),
-        (true, false, false, unaware),
-        (true, false, true, unaware),
-        (true, true, false, aware),
-        (true, true, true, aware),
+        (false, false, false, false, Normal),
+        (false, false, false, true, SleeperThere),
+        (false, false, true, false, IdleThere),
+        (false, false, true, true, IdleThere),
+        (false, true, false, false, Normal),
+        (false, true, false, true, SleeperThere),
+        (false, true, true, false, IdleThere),
+        (false, true, true, true, IdleThere),
+        (true, false, false, false, unaware),
+        (true, false, false, true, unaware),
+        (true, false, true, false, unaware),
+        (true, false, true, true, unaware),
+        (true, true, false, false, aware),
+        (true, true, false, true, aware),
+        (true, true, true, false, aware),
+        (true, true, true, true, aware),
     ];
-    for (idle_here, peer_aware, peer_idle, want) in table {
+    for (idle_here, peer_aware, peer_idle, peer_sleeper, want) in table {
         let link = LinkIdle {
             idle_here,
             peer_aware,
             peer_idle,
+            peer_sleeper,
         };
         assert_eq!(link_mode(link), want, "{link:?}");
     }
@@ -155,10 +165,34 @@ fn dead_after_table() {
         (LinkMode::IdleHere { peer_aware: false }, normal),
         (LinkMode::IdleHere { peer_aware: true }, IDLE_DEAD_AFTER),
         (LinkMode::IdleThere, IDLE_DEAD_AFTER),
+        (LinkMode::SleeperThere, IDLE_DEAD_AFTER),
     ];
     for (mode, want) in table {
         assert_eq!(mode.dead_after(normal), want, "{mode:?}");
     }
+}
+
+#[test]
+fn both_awake() {
+    let table = [
+        (LinkMode::Normal, true),
+        (LinkMode::IdleHere { peer_aware: false }, false),
+        (LinkMode::IdleHere { peer_aware: true }, false),
+        (LinkMode::IdleThere, false),
+        (LinkMode::SleeperThere, true),
+    ];
+    for (mode, want) in table {
+        assert_eq!(mode.both_awake(), want, "{mode:?}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn sleeper_link_pings_on_its_timer() {
+    let (_mode, beat, watch) = link(LinkMode::SleeperThere);
+    let mut keep = Keepalive::new(watch, secs(5));
+    next_beat(&beat);
+    assert!(!due_within(&mut keep, secs(4)).await);
+    assert!(due_within(&mut keep, secs(2)).await);
 }
 
 #[tokio::test(start_paused = true)]

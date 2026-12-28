@@ -1,6 +1,7 @@
 //! The silence limit per node: which calls the library gets.
 
 use super::*;
+use crate::node::output::log_page;
 use crate::transport::net::id::NodeSecret;
 
 const LONG: Option<Duration> = Some(Duration::from_secs(75));
@@ -97,4 +98,81 @@ fn sessions_with_the_same_number_from_both_sides_are_two() {
     idle.set(key(1, 1, false), true);
     idle.set(key(1, 1, true), false);
     assert_eq!(library.limits(), [LONG]);
+}
+
+#[test]
+fn sleeper_keeps_the_limit_after_the_last_idle_session() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    idle.set(key(1, 1, true), true);
+    idle.set(key(1, 1, true), false);
+    assert_eq!(library.calls(), [(peer(1), LONG)]);
+}
+
+#[test]
+fn sleeper_without_sessions_has_the_limit() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    idle.set_sleeper(peer(1), false);
+    assert_eq!(library.calls(), [(peer(1), LONG), (peer(1), None)]);
+}
+
+#[test]
+fn unmarked_sleeper_with_an_idle_session_keeps_the_limit() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    idle.set(key(1, 1, true), true);
+    idle.set_sleeper(peer(1), false);
+    assert_eq!(library.limits(), [LONG]);
+    idle.set(key(1, 1, true), false);
+    assert_eq!(library.limits(), [LONG, None]);
+}
+
+#[test]
+fn clear_forgets_sleepers() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    idle.set_sleeper(peer(2), true);
+    idle.set(key(2, 1, true), true);
+    idle.clear();
+    let resets = &library.calls()[2..];
+    assert_eq!(resets.len(), 2, "{resets:?}");
+    assert!(resets.contains(&(peer(1), None)));
+    assert!(resets.contains(&(peer(2), None)));
+    // The mark is gone: a new session of the node sets the limit again.
+    idle.set(key(1, 1, true), true);
+    assert_eq!(library.calls().last(), Some(&(peer(1), LONG)));
+}
+
+#[test]
+fn a_repeated_mark_calls_nothing() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), false);
+    idle.set_sleeper(peer(1), true);
+    idle.set_sleeper(peer(1), true);
+    idle.set_sleeper(peer(1), false);
+    idle.set_sleeper(peer(1), false);
+    assert_eq!(library.limits(), [LONG, None]);
+}
+
+#[test]
+fn the_journal_names_the_first_and_the_last_idle_session() {
+    let (idle, _library) = idle_peers();
+    let name = short_peer_id(&peer(231));
+    let after = log_page(0, 100_000).lines.last().map_or(0, |l| l.seq);
+    idle.set_sleeper(peer(231), true);
+    idle.set(key(231, 1, true), true);
+    idle.set(key(231, 2, true), true);
+    idle.set(key(231, 1, true), false);
+    idle.set(key(231, 2, true), false);
+    idle.set(key(231, 2, true), false);
+    idle.set_sleeper(peer(231), false);
+    let lines: Vec<String> = log_page(after, 100_000)
+        .lines
+        .into_iter()
+        .filter(|l| l.tag == "idle" && l.text.starts_with(&name))
+        .map(|l| l.text)
+        .collect();
+    let want = [format!("{name}: idle"), format!("{name}: no longer idle")];
+    assert_eq!(lines, want);
 }

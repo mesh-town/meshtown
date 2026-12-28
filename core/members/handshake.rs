@@ -19,7 +19,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
 
 pub use super::handshake_name::{
-    handshake_tail, name_frame, parse_features, parse_name_tail, FEATURE_IDLE,
+    handshake_tail, name_frame, own_features, parse_features, parse_name_tail, FEATURE_IDLE,
+    FEATURE_SLEEPER,
 };
 use super::handshake_refusal::{learn_refusal, typed_refusal, with_refusal};
 pub use super::handshake_refusal::{RefusedByPeer, RefusedByUs};
@@ -190,7 +191,9 @@ fn announce_up(conn: &Arc<dyn PeerConn>, ctx: &MemberContext, tail: &[u8]) {
         ctx.members.set_name(peer, name);
     }
     // Before `Up`, and also with `false`: the peer can return with an old version.
-    conn.set_idle_aware(parse_features(tail) & FEATURE_IDLE != 0);
+    let features = parse_features(tail);
+    conn.set_sleeper(features & FEATURE_SLEEPER != 0);
+    conn.set_idle_aware(features & FEATURE_IDLE != 0);
     if ctx.members.add_verified_conn(peer) {
         let _ = ctx.events.send(MemberEvent::Up {
             peer,

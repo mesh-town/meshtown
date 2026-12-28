@@ -1,7 +1,7 @@
 //! The volume probe in idle mode. The stub connection gives each opened stream to the test.
 
 use super::*;
-use crate::transport::net::idle::IdleWatch;
+use crate::transport::net::idle::{IdleWatch, LinkMode};
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net::{LinkInfo, NetResult, NodeSecret};
 use tokio::io::DuplexStream;
@@ -140,4 +140,12 @@ async fn next_turn_after_idle_takes_the_next_size() {
     let limit = Duration::from_secs(2 * INTERVAL_SECS);
     assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[0]);
     assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[1]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn probe_runs_to_a_sleeper() {
+    let mut run = start_idle();
+    run.conn.mode.send_replace(LinkMode::SleeperThere);
+    let limit = Duration::from_secs(INTERVAL_SECS);
+    assert_eq!(next_probe_size(&mut run, limit).await, PROBE_SIZES_BYTES[0]);
 }

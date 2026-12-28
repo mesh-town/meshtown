@@ -13,20 +13,20 @@ use std::time::Duration;
 use tokio::io::DuplexStream;
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
 
-const fn secs(n: u64) -> Duration {
+pub(super) const fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }
 
-const PEER: u8 = 1;
+pub(super) const PEER: u8 = 1;
 const AWARE_HERE: LinkMode = LinkMode::IdleHere { peer_aware: true };
 
 /// A session before its loops start.
-struct Unstarted {
-    core: Arc<HyperSessionState>,
-    out: mpsc::UnboundedReceiver<Ctrl>,
+pub(super) struct Unstarted {
+    pub(super) core: Arc<HyperSessionState>,
+    pub(super) out: mpsc::UnboundedReceiver<Ctrl>,
 }
 
-fn session_in(switch: &IdleSwitch, table: Arc<Sessions>, peer_byte: u8) -> Unstarted {
+pub(super) fn session_in(switch: &IdleSwitch, table: Arc<Sessions>, peer_byte: u8) -> Unstarted {
     let (tx, out) = mpsc::unbounded_channel();
     Unstarted {
         core: state_in(tx, switch, table, peer_byte),
@@ -34,7 +34,7 @@ fn session_in(switch: &IdleSwitch, table: Arc<Sessions>, peer_byte: u8) -> Unsta
     }
 }
 
-fn session(switch: &IdleSwitch) -> Unstarted {
+pub(super) fn session(switch: &IdleSwitch) -> Unstarted {
     session_in(switch, Arc::new(Sessions::new()), PEER)
 }
 
@@ -43,14 +43,14 @@ fn mark(core: &HyperSessionState, aware: bool) {
 }
 
 /// Starts both loops; returns the far end of the control stream.
-fn start(s: Unstarted) -> (Arc<HyperSessionState>, DuplexStream) {
+pub(super) fn start(s: Unstarted) -> (Arc<HyperSessionState>, DuplexStream) {
     let (near, far) = tokio::io::duplex(4096);
     spawn(s.core.clone(), Box::new(near), s.out);
     (s.core, far)
 }
 
 /// The frames that arrive before `end`.
-async fn frames_until(far: &mut DuplexStream, end: Instant) -> Vec<Ctrl> {
+pub(super) async fn frames_until(far: &mut DuplexStream, end: Instant) -> Vec<Ctrl> {
     let mut seen = Vec::new();
     while let Ok(frame) = timeout_at(end, read_ctrl(far)).await {
         let Ok(frame) = frame else { break };
@@ -61,7 +61,7 @@ async fn frames_until(far: &mut DuplexStream, end: Instant) -> Vec<Ctrl> {
 }
 
 /// Sends a frame and lets the session read it.
-async fn tell(far: &mut DuplexStream, frame: Ctrl) {
+pub(super) async fn tell(far: &mut DuplexStream, frame: Ctrl) {
     write_ctrl(far, &frame).await.unwrap();
     sleep(Duration::from_millis(1)).await;
 }
@@ -74,7 +74,7 @@ async fn next(far: &mut DuplexStream) -> Ctrl {
 mod auth_tests;
 
 /// The session lives until `limit - 1` and is closed as silent at `limit + 1`.
-async fn silent_limit_is(core: &HyperSessionState, far: &mut DuplexStream, limit: u64) {
+pub(super) async fn silent_limit_is(core: &HyperSessionState, far: &mut DuplexStream, limit: u64) {
     let from = Instant::now();
     frames_until(far, from + secs(limit - 1)).await;
     assert!(!core.is_closed(), "closed before {limit} s");
@@ -83,7 +83,7 @@ async fn silent_limit_is(core: &HyperSessionState, far: &mut DuplexStream, limit
     assert_eq!(code, Some(CODE_SILENT), "not closed after {limit} s");
 }
 
-fn idle_frames(frames: &[Ctrl]) -> usize {
+pub(super) fn idle_frames(frames: &[Ctrl]) -> usize {
     let is_idle = |f: &&Ctrl| matches!(f, Ctrl::Idle { .. });
     frames.iter().filter(is_idle).count()
 }

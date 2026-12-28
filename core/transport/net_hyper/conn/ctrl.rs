@@ -1,6 +1,7 @@
 //! Control stream of a session: two loops (reading frames with a silence check and writing with pings).
 //! The loops hold the shared state `HyperSessionState`, not the `HyperConn` handle, otherwise the last handle would never die.
 
+use super::read_limit::ReadLimit;
 use super::{HyperSessionState, CODE_SILENT, DEAD_AFTER, PING_EVERY};
 use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net::idle::Keepalive;
@@ -27,11 +28,15 @@ pub(super) fn spawn(
 
 async fn read_loop(core: Arc<HyperSessionState>, mut r: ReadHalf<CtrlStream>) {
     let mut closed = core.subscribe();
+    let mut limit = ReadLimit::new(&core.idle);
+    let ping = || {
+        core.send(Ctrl::Ping);
+    };
     loop {
         let read_outcome = tokio::select! {
             biased;
             _ = wait_until_closed(&mut closed) => return,
-            read_outcome = timeout(core.idle.dead_after(), read_ctrl(&mut r)) => read_outcome,
+            read_outcome = limit.guard(&core.idle, ping, read_ctrl(&mut r)) => read_outcome,
         };
         if !on_read_outcome(&core, read_outcome) {
             return;
@@ -40,26 +45,23 @@ async fn read_loop(core: Arc<HyperSessionState>, mut r: ReadHalf<CtrlStream>) {
 }
 
 /// `false` — the session is closed, the loop ends.
-fn on_read_outcome(
-    core: &HyperSessionState,
-    read_outcome: Result<io::Result<Ctrl>, tokio::time::error::Elapsed>,
-) -> bool {
+fn on_read_outcome(core: &HyperSessionState, read_outcome: Option<io::Result<Ctrl>>) -> bool {
     match read_outcome {
-        Ok(Ok(Ctrl::Ping)) => core.send(Ctrl::Pong),
-        Ok(Ok(Ctrl::Pong)) => true,
-        Ok(Ok(Ctrl::Idle { on })) => {
+        Some(Ok(Ctrl::Ping)) => core.send(Ctrl::Pong),
+        Some(Ok(Ctrl::Pong)) => true,
+        Some(Ok(Ctrl::Idle { on })) => {
             core.set_peer_idle(on);
             true
         }
-        Ok(Ok(Ctrl::Close { code, reason })) => {
+        Some(Ok(Ctrl::Close { code, reason })) => {
             core.close_remote(code, &reason);
             false
         }
-        Ok(Err(_)) => {
+        Some(Err(_)) => {
             core.close_remote(0, "read ended".as_bytes());
             false
         }
-        Err(_) => {
+        None => {
             core.close_local(CODE_SILENT, "no frames for too long".as_bytes());
             false
         }
@@ -96,7 +98,7 @@ async fn write_loop(
 }
 
 /// Updates the mode and queues `Idle` if the other side knows the idle mode and has old information.
-/// The `Ping` after `Idle { on: true }` gets an answer, and the answer ends a read with the short limit.
+/// The `Ping` after `Idle { on: true }` gets an answer, which shows that the other side is there.
 fn tell_idle(core: &HyperSessionState, told: &mut bool) {
     core.idle.recompute();
     let on = core.idle.idle_here();
@@ -154,3 +156,7 @@ mod aware_tests;
 #[cfg(test)]
 #[path = "ctrl_silence_tests.rs"]
 mod silence_tests;
+
+#[cfg(test)]
+#[path = "ctrl_sleeper_tests.rs"]
+mod sleeper_tests;

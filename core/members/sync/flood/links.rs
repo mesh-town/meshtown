@@ -1,4 +1,4 @@
-//! The topic's link table: one link per peer, the choice on simultaneous dials.
+//! The topic's link table: one link per peer, the choice on simultaneous dials, the time of the last frame.
 //! There is no reading of frames, messages or dials here.
 
 use super::wire::{Frame, CLOSE_SHUTDOWN};
@@ -6,7 +6,9 @@ use crate::transport::net::id::PeerId;
 use crate::transport::net::transport::PeerConn;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::mpsc;
+use tokio::time::Instant;
 
 /// Whether to keep the new link instead of the current one. The new one wins if it was dialed by the same side as the current
 /// (which it has already lost) or the dialers differ and the new one was dialed by the smaller `PeerId`.
@@ -19,6 +21,8 @@ pub struct Link {
     pub dialer: PeerId,
     pub conn: Arc<dyn PeerConn>,
     pub out: mpsc::Sender<Frame>,
+    /// When the last frame came; at first, when the link was made.
+    pub heard: Instant,
 }
 
 /// The result of `place`.
@@ -33,13 +37,17 @@ pub enum Placed {
 
 pub struct Links {
     me: PeerId,
+    /// A current link that is silent for this long loses to each new link. A live link can be silent for up to
+    /// 20 s (the beat of an idle node), so the limit (30 s) is longer.
+    stale_after: Duration,
     by_peer: HashMap<PeerId, Link>,
 }
 
 impl Links {
-    pub fn new(me: PeerId) -> Links {
+    pub fn new(me: PeerId, stale_after: Duration) -> Links {
         Links {
             me,
+            stale_after,
             by_peer: HashMap::new(),
         }
     }
@@ -49,7 +57,9 @@ impl Links {
             self.by_peer.insert(peer, link);
             return Placed::Up;
         };
-        if keeps_new(self.me, peer, cur.dialer, link.dialer) {
+        // A link can live in silence for long, and the other node can be gone from it: then it dials again.
+        let stale = cur.heard.elapsed() >= self.stale_after;
+        if stale || keeps_new(self.me, peer, cur.dialer, link.dialer) {
             let old = self.by_peer.insert(peer, link);
             return old.map_or(Placed::Up, Placed::Replaced);
         }
@@ -64,6 +74,13 @@ impl Links {
             .iter()
             .for_each(|l| l.conn.close(CLOSE_SHUTDOWN, b"gone"));
         current
+    }
+
+    /// A frame came on the link `link_no`; `false` if it is not the current one.
+    pub fn heard(&mut self, peer: PeerId, link_no: u64) -> bool {
+        let link = self.by_peer.get_mut(&peer);
+        let link = link.filter(|l| l.link_no == link_no);
+        link.map(|l| l.heard = Instant::now()).is_some()
     }
 
     /// The link `link_no` is the current one for this peer.

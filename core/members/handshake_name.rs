@@ -8,11 +8,21 @@ use crate::members::words::{trim_and_validate_node_name, MAX_NAME_BYTES};
 
 /// Features bit: the node knows the idle mode.
 pub const FEATURE_IDLE: u8 = 0x01;
+/// Features bit: the node can fall asleep without a notice.
+pub const FEATURE_SLEEPER: u8 = 0x02;
+
+/// The features byte of a node.
+pub const fn own_features(sleeper: bool) -> u8 {
+    match sleeper {
+        true => FEATURE_IDLE | FEATURE_SLEEPER,
+        false => FEATURE_IDLE,
+    }
+}
 
 /// The tail this version sends: the name frame and the features byte.
 pub fn handshake_tail(name: &str) -> Vec<u8> {
     let mut tail = name_frame(name);
-    tail.push(FEATURE_IDLE);
+    tail.push(own_features(cfg!(target_os = "ios")));
     tail
 }
 

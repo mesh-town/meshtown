@@ -55,6 +55,14 @@ fn tags_differ_by_key() {
 }
 
 #[test]
+fn a_node_that_can_fall_asleep_says_so() {
+    assert_eq!(own_features(true), 0x03);
+    assert_eq!(own_features(false), 0x01);
+    // This OS does not sleep without a notice.
+    assert_eq!(handshake_tail("Garage").last(), Some(&0x01));
+}
+
+#[test]
 fn name_frame_round_trip() {
     for name in ["finch-unwary-4c7d9", "厨房🍳"] {
         let frame = name_frame(name);

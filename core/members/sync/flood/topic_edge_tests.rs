@@ -4,16 +4,21 @@
 use super::admit::{accept_handshake, admission_key, dial_handshake, welcome};
 use super::test_support::{is_down, is_up, next, quiet, Rig, TOPIC};
 use super::test_support::{probe, FloodNode, NETWORK};
+use super::topic::{spawn_topic, TopicCmd, TopicCtx};
 use super::topic_tests::{assert_one_link, open};
-use super::wire::write_frame;
+use super::wire::{write_frame, Frame, CLOSE_DUPLICATE};
 use super::Tuning;
 use crate::transport::net::contract::{must_finish, pid, secret, SEED_A, SEED_C};
 use crate::transport::net::id::PeerId;
-use crate::transport::net::stream::BoxFuture;
+use crate::transport::net::idle::{IdleWatch, LinkMode};
+use crate::transport::net::stream::{BoxFuture, BoxSend, StreamPair};
 use crate::transport::net::transport::PeerConn;
+use crate::transport::net::{LinkInfo, NetError, NetResult};
 use crate::transport::net::{NetStack, NetStackBuilder, ServiceHandler, SwarmEvent, SYNC};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
+use tokio::io::DuplexStream;
+use tokio::sync::{mpsc, watch};
 
 /// A raw counterpart: a stack without flooding, which can be called and can be kept mute.
 fn raw_stack(rig: &Rig, seed: u8, handler: Option<Arc<dyn ServiceHandler>>) -> NetStack {
@@ -122,9 +127,7 @@ mod restart {
     use super::*;
 
     /// A raw C's dial into A's topic: the stream and the handshake.
-    async fn ring(
-        raw: &NetStack,
-    ) -> (Arc<dyn PeerConn>, crate::transport::net::stream::StreamPair) {
+    async fn ring(raw: &NetStack) -> (Arc<dyn PeerConn>, StreamPair) {
         let conn = must_finish(raw.connect(pid(SEED_A), SYNC))
             .await
             .expect("connect");
@@ -225,4 +228,90 @@ mod edges {
         must_finish(conn.closed()).await;
         assert!(quiet(&mut sa.events).await.is_empty(), "an event appeared");
     }
+}
+
+/// A connection to a node that can fall asleep; it records the close codes.
+#[derive(Default)]
+struct Sleeper {
+    closes: Mutex<Vec<u32>>,
+}
+
+impl PeerConn for Sleeper {
+    fn peer(&self) -> PeerId {
+        pid(SEED_C)
+    }
+    fn stable_id(&self) -> u64 {
+        1
+    }
+    fn open(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+        Box::pin(async { Err(NetError::Closed) })
+    }
+    fn accept(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+        Box::pin(async { Err(NetError::Closed) })
+    }
+    fn link(&self) -> LinkInfo {
+        unimplemented!("the actor does not read it")
+    }
+    fn close(&self, code: u32, _reason: &[u8]) {
+        self.closes.lock().unwrap().push(code);
+    }
+    fn closed(&self) -> BoxFuture<'_, ()> {
+        Box::pin(std::future::pending())
+    }
+    fn idle_watch(&self) -> IdleWatch {
+        static MODE: LazyLock<watch::Sender<LinkMode>> =
+            LazyLock::new(|| watch::Sender::new(LinkMode::SleeperThere));
+        IdleWatch {
+            mode: MODE.subscribe(),
+            ..IdleWatch::normal()
+        }
+    }
+}
+
+/// Hands a link with `dialer` to the actor; returns its connection and the far end of its stream.
+async fn hand_link(
+    actor: &mpsc::Sender<TopicCmd>,
+    dialer: PeerId,
+) -> (Arc<Sleeper>, DuplexStream, DuplexStream) {
+    let (send, far_recv) = tokio::io::duplex(4096);
+    let (far_send, recv) = tokio::io::duplex(4096);
+    let conn = Arc::new(Sleeper::default());
+    let linked = TopicCmd::Linked {
+        peer: pid(SEED_C),
+        dialer,
+        conn: conn.clone(),
+        pair: StreamPair {
+            send: Box::new(send),
+            recv: Box::new(recv),
+        },
+    };
+    actor.send(linked).await.expect("the actor is alive");
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    (conn, far_send, far_recv)
+}
+
+/// given: a link with a sleeper, dialed by the smaller node → when: a `Ping` comes and the bigger node
+/// dials → then: the silence counts from the `Ping`, not from the start of the link.
+#[tokio::test(start_paused = true)]
+async fn a_ping_keeps_the_link_from_replacement() {
+    let (small, big) = (pid(SEED_A).min(pid(SEED_C)), pid(SEED_A).max(pid(SEED_C)));
+    let (actor, _events, _stop) = spawn_topic(TopicCtx {
+        me: pid(SEED_A),
+        topic: TOPIC,
+        admission_key: admission_key(&NETWORK),
+        stack: Arc::default(),
+        tuning: Tuning::default(),
+    });
+    let (first, far_send, _far_recv) = hand_link(&actor, small).await;
+    let mut far_send: BoxSend = Box::new(far_send);
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    write_frame(&mut far_send, &Frame::Ping).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    let (second, _send, _recv) = hand_link(&actor, big).await;
+    assert_eq!(*second.closes.lock().unwrap(), [CLOSE_DUPLICATE]);
+    assert_eq!(*first.closes.lock().unwrap(), [0u32; 0]);
+    tokio::time::sleep(Duration::from_secs(11)).await;
+    let (third, _send, _recv) = hand_link(&actor, big).await;
+    assert_eq!(*third.closes.lock().unwrap(), [0u32; 0]);
+    assert_eq!(*first.closes.lock().unwrap(), [CLOSE_DUPLICATE]);
 }

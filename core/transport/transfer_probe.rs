@@ -11,7 +11,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::transport::net::idle::LinkMode;
 use crate::transport::net::{NetError, PeerConn, PeerId, StreamPair};
 use anyhow::{ensure, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -146,7 +145,7 @@ pub async fn send_probes_while_open(
     sleep(settings.first_delay).await;
     let mut turn = 0usize;
     while !conn.is_closed() {
-        if *conn.idle_watch().mode.borrow() == LinkMode::Normal {
+        if conn.idle_watch().mode.borrow().both_awake() {
             probe_turn(&*conn, peer, &settings, turn).await;
             turn += 1;
         }
