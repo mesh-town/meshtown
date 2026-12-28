@@ -188,4 +188,19 @@ mod exit_country {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(pick, Pick::None);
     }
+
+    #[test]
+    fn an_unrelated_change_with_a_country_picks_nothing() {
+        let mut fx = setup(Opts {
+            proxy_net: Some(OTHER_NET),
+            ..Opts::default()
+        });
+        let (status, _) = fx.when_put(json!({"route": {"country": "RU"}}));
+        assert_eq!(status, StatusCode::OK);
+
+        let (status, pick) = fx.when_put(json!({"checks": {"interval_sec": 600}}));
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(pick, Pick::None);
+    }
 }
