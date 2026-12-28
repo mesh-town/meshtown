@@ -68,7 +68,7 @@ fn start_idle() -> Running {
         first_delay: Duration::ZERO,
         interval_secs: Arc::new(AtomicU64::new(INTERVAL_SECS)),
         ok_probe_count: ok.clone(),
-        exits: watch::channel(Vec::new()).1,
+        exits: watch::channel(Default::default()).1,
         full_cycle: false,
     };
     crate::node::output::spawn(send_probes_while_open(conn.clone(), conn.peer(), settings));

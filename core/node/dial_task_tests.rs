@@ -60,7 +60,7 @@ fn member_context() -> MemberContext {
         first_delay: Duration::from_secs(3600),
         interval_secs: Arc::new(AtomicU64::new(3600)),
         ok_probe_count: Arc::new(AtomicUsize::new(0)),
-        exits: watch::channel(Vec::new()).1,
+        exits: watch::channel(Default::default()).1,
         full_cycle: false,
     };
     MemberContext {

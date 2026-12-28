@@ -17,6 +17,7 @@ use anyhow::Result;
 use crate::members::membership::Members;
 use crate::node::node_state;
 use crate::proxy::domains::DomainList;
+use crate::proxy::route_country::ExitChoice;
 
 /// Route decision.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,7 +92,7 @@ pub struct RouteCtx {
     members: Members,
     doc_source: DomainList,
     me: PeerId,
-    chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<Vec<PeerId>>>,
+    chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<ExitChoice>>,
     /// Live strictness: read on every choice, so a change applies to the next connection.
     strict: StrictSource,
 }
@@ -106,7 +107,11 @@ impl RouteCtx {
         me: PeerId,
         chosen_exits: Vec<PeerId>,
     ) -> RouteCtx {
-        let chosen_exits = std::sync::Arc::new(tokio::sync::watch::Sender::new(chosen_exits));
+        let choice = ExitChoice {
+            exits: chosen_exits,
+            country: None,
+        };
+        let chosen_exits = std::sync::Arc::new(tokio::sync::watch::Sender::new(choice));
         RouteCtx::with_shared_exits(members, doc_source, me, chosen_exits)
     }
 
@@ -116,7 +121,7 @@ impl RouteCtx {
         members: Members,
         doc_source: DomainList,
         me: PeerId,
-        chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<Vec<PeerId>>>,
+        chosen_exits: std::sync::Arc<tokio::sync::watch::Sender<ExitChoice>>,
     ) -> RouteCtx {
         RouteCtx {
             members,
@@ -150,14 +155,15 @@ impl RouteCtx {
 
     /// Live handle: replaces the list of chosen exits without restarting the node.
     pub fn set_chosen_exits(&self, chosen_exits: Vec<PeerId>) {
-        // `send` without subscribers would return an error and not change the value — only
-        // `send_replace` fits, as it does not need subscribers.
-        self.chosen_exits.send_replace(chosen_exits);
+        // `send` without subscribers would return an error and not change the value.
+        // `send_modify` does not need subscribers.
+        self.chosen_exits
+            .send_modify(|choice| choice.exits = chosen_exits);
     }
 
     /// Current list of chosen exits, in priority order.
     pub fn chosen_exits(&self) -> Vec<PeerId> {
-        self.chosen_exits.borrow().clone()
+        self.chosen_exits.borrow().exits.clone()
     }
 
     /// Completes when `peer` is no longer in the list of chosen exits — immediately if it is already not
@@ -167,9 +173,7 @@ impl RouteCtx {
         let mut rx = self.chosen_exits.subscribe();
         // `wait_for` looks at the current value first — if `peer` is already absent, it returns
         // immediately. An error (the sender was dropped together with the node) is also a reason to finish.
-        let _ = rx
-            .wait_for(|chosen_exits| !chosen_exits.contains(&peer))
-            .await;
+        let _ = rx.wait_for(|choice| !choice.exits.contains(&peer)).await;
     }
 
     /// Chooses a route now. The domain is not involved — one decision for all connections; the same decision
