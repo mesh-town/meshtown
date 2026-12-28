@@ -34,7 +34,8 @@ impl MemoryDefaults {
         rss_guard: true,
     };
     pub(crate) const MIDDLE: MemoryDefaults = MemoryDefaults {
-        max_streams: 150,
+        // The memory guard refuses first here. The count only guards against running out of open files.
+        max_streams: 2000,
         stream_window_kib: 0,
         warn_mib: 64,
         rss_guard: true,
