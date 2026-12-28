@@ -70,7 +70,7 @@ Mesh Town splits the key at the first `--`. The left part is the label. The righ
 
 The macOS `.app` and the `gui` builds for Linux and Windows have a tray. In these builds, `meshtown` without a subcommand starts the tray icon. The `meshtown-cli` build has no tray.
 
-The tray runs the node. Its menu item **Open Mesh Town…** opens the Mesh Town window. If the window cannot start, the tray opens the browser. The tray starts without the window. The window opens by itself only when the node has no town yet. If you start Mesh Town again while the tray runs, the window opens or comes to the front.
+The tray runs the node. Its menu item **Open Mesh Town…** opens the Mesh Town window. If the window cannot start, the tray opens the browser. The tray starts without the window. The window opens by itself only when the node has no town yet. If you start Mesh Town again while the tray runs, the window opens or comes to the front. When a new member joins your main town, the tray shows the notification "Member joined" with the name of the member. The menu item **About Mesh Town <version>…**, above **Quit**, opens the "About" tab of the page.
 
 On macOS and Windows the node writes its log to `meshtown.log` and the tray to `meshtown-tray.log`, both in the settings folder. Linux does not write these files. For the macOS package see [platforms/macos/build/README.md](../platforms/macos/build/README.md).
 
@@ -162,7 +162,10 @@ Console command:
 invite [for whom] — a new single-use invite string for this town (valid for a day)
 ```
 
-On the page, the "Invite a member" button on "Home" puts the same string on the clipboard.
+The tray item "Invite a member" puts the string on the clipboard at once. On the page, click "Invite a member" on the "Home" tab. Type a name for the invite and click "Create invite". A window with the invite opens. Choose how to send the invite:
+
+- "Text" shows the `mesh-invite2-…` string. "Copy with instructions" copies the string together with the steps for the new member. "Copy invite" copies only the string. "Share invite…" opens the share window of the system. This button is there only if the browser or the app can share text.
+- "QR code" shows the same invite as a picture. On Android, the new member taps "Scan QR" in the Mesh Town app and points the camera at it. If the invite is too long for a QR code, the window tells you to send it as text.
 
 ## Towns and admins
 
@@ -385,7 +388,7 @@ exit on | exit off — turn working as an exit on or off
 
 On Windows, macOS and Linux, the node can also send the whole computer's traffic through Mesh Town, or only the traffic of apps that you choose. This is the virtual network mode. It is off by default.
 
-At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS and Linux in a password window. Later starts do not ask.
+At the first start, the system asks once for administrator rights and installs the service: on Windows in a UAC window (User Account Control), on macOS and Linux in a password window. Later starts do not ask. If you do not allow administrator rights, the mode stays off, and the node does not ask again at its next start. To stop the mode while it turns on, click "Cancel" on the "Home" tab.
 
 On Linux the mode needs systemd. Flatpak, router, ARMv7 and MIPS builds, and `meshtown-cli` for macOS and Windows, do not have it. For details, see [TUNNEL-MODE.md](TUNNEL-MODE.md): what the mode does, how to turn it off and what "Repair" does.
 
