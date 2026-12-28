@@ -113,6 +113,14 @@ mod options {
     }
 
     #[test]
+    fn relay_waits_for_a_client_that_sleeps() {
+        // given / when
+        let opts = relay_opts(key_pair(&secret(9)), Arc::new(|_| true));
+        // then
+        assert_eq!(opts.silence_limit, Some(IDLE_DEAD_AFTER));
+    }
+
+    #[test]
     fn firewall_is_set() {
         // given / when
         let opts = relay_opts(key_pair(&secret(9)), Arc::new(|_| true));
