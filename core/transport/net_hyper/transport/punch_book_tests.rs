@@ -160,6 +160,18 @@ async fn a_ticket_gives_back_only_its_own_place() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn punches_that_fail_together_start_one_pause() {
+    let book = book();
+    proven(&book, pid(1)).await;
+    let tickets = [(); 3].map(|()| ask(&book, pid(1)).expect("a proven path"));
+    advance(20 * SECOND).await;
+    drop(tickets);
+    assert_paused_for(&book, pid(1), 60).await;
+    punch_for(&book, pid(1), 20 * SECOND).await;
+    assert_paused_for(&book, pid(1), 120).await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_failed_relay_ends_the_pause() {
     let book = book();
     punch_for(&book, pid(1), 20 * SECOND).await;
@@ -207,15 +219,20 @@ async fn an_idle_node_punches_an_unknown_nat() {
     assert!(book.ask(pid(1), false, true, Instant::now()).is_some());
 }
 
+/// Asks for one place of each of the other peers with these numbers.
+fn ask_others(book: &Arc<PunchBook>, numbers: std::ops::RangeInclusive<usize>) {
+    for n in numbers {
+        let mut seed = [1u8; 32];
+        seed[..8].copy_from_slice(&(n as u64).to_le_bytes());
+        assert!(free(book, NodeSecret::from_bytes(&seed).peer_id()));
+    }
+}
+
 /// A paused peer, then as many other peers as `others`. Whether the first one is free then.
 fn paused_then_others(others: usize) -> bool {
     let book = book();
     book.pause_for_tests(pid(0));
-    for n in 1..=others {
-        let mut seed = [1u8; 32];
-        seed[..8].copy_from_slice(&(n as u64).to_le_bytes());
-        assert!(free(&book, NodeSecret::from_bytes(&seed).peer_id()));
-    }
+    ask_others(&book, 1..=others);
     free(&book, pid(0))
 }
 
@@ -223,6 +240,16 @@ fn paused_then_others(others: usize) -> bool {
 async fn a_full_book_drops_the_oldest_peer() {
     assert!(!paused_then_others(MAX_BOOK_PEERS - 1));
     assert!(paused_then_others(MAX_BOOK_PEERS));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_peer_that_was_asked_again_stays_in_a_full_book() {
+    let book = book();
+    book.pause_for_tests(pid(0));
+    ask_others(&book, 1..=MAX_BOOK_PEERS - 1);
+    assert!(!free(&book, pid(0)));
+    ask_others(&book, MAX_BOOK_PEERS..=MAX_BOOK_PEERS);
+    assert!(!free(&book, pid(0)), "the peer asked last was dropped");
 }
 
 #[tokio::test(start_paused = true)]

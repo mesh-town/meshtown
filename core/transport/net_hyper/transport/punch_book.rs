@@ -57,10 +57,12 @@ impl Entry {
         }
     }
 
-    /// Judges a punch that started at `since` and ended at `now`.
+    /// Judges a punch that started at `since` and ended at `now`. A punch that ends during a pause started
+    /// before it: it is a part of the same failure.
     fn judge(&mut self, since: Instant, now: Instant) {
         let proven = matches!(self.state, State::Works(at) if at >= since);
-        if proven || now.saturating_duration_since(since) < LONG_PUNCH {
+        let paused = matches!(self.state, State::Paused(until) if now < until);
+        if proven || paused || now.saturating_duration_since(since) < LONG_PUNCH {
             return;
         }
         self.state = State::Paused(now + self.pause);

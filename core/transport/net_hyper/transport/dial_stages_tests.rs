@@ -9,6 +9,7 @@ use crate::transport::net_hyper::test_direct::{connect_within, serving};
 use crate::transport::net_hyper::test_relay::{candidate, fixed_source, relay_on};
 use crate::transport::net_hyper::transport::punch_book::{PunchBook, Ticket};
 use crate::transport::net_hyper::transport::relay::DialFaults;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 use tokio::time::advance;
 use townjump_dht::HolepunchInfo;
@@ -282,8 +283,12 @@ fn two_lasting_nats_take_no_place() {
 #[test]
 fn the_same_dial_asks_twice_and_keeps_its_ticket() {
     let (book, stage) = relayed_stage();
-    let filter = stage.filter();
+    let idle = Arc::new(AtomicBool::new(false));
+    let seen_idle = idle.clone();
+    let filter = stage.filter_when(move || seen_idle.load(Relaxed));
     assert!(filter(&nats(3, 2)));
+    // An idle node gets no new ticket, so only the kept one lets this call pass.
+    idle.store(true, Relaxed);
     assert!(filter(&nats(3, 2)));
     assert!(!book.is_free_for_tests(pid(7)));
     drop(filter);

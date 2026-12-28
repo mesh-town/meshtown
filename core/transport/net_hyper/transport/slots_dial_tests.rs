@@ -91,6 +91,10 @@ async fn the_direct_phase_does_not_keep_the_relay_phase_from_punching() {
     assert!(!book.is_free_for_tests(pid(7)), "the relay phase");
     let took = dial.await.expect("the dial task");
     assert_eq!(took.as_secs(), 5 + 20, "{took:?}");
+    assert!(
+        book.is_free_for_tests(pid(7)),
+        "the failed dial left a pause"
+    );
 }
 
 #[tokio::test]
