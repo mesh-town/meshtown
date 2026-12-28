@@ -162,6 +162,10 @@ export function exitValue(slot: string, idFull: string, multi: boolean): string 
 const COUNTRY_CHOICE = "country:";
 
 // The id part of the radio value that means "any exit of this country".
+export function countryNameTag(item: { country: string | null }): string {
+  return item.country ? " · " + countryName(item.country.toUpperCase()) : "";
+}
+
 export function countryChoice(code: string): string {
   return COUNTRY_CHOICE + code;
 }

@@ -17,9 +17,10 @@ test('exit-countries: a chosen country stays after a reload, and "Directly" clea
   const app = new AppShell(page);
   await app.open(target.origin, target.token);
   const any = page.locator('#exit-list input[data-country="SE"]');
+  const tile = page.locator('#exit-list .exit-tile').filter({ has: page.locator('input[data-country="SE"]') });
 
   await test.step('choose "Any in Sweden": the node gets the country', async () => {
-    await page.locator('#exit-list .exit-tile').filter({ has: any }).click();
+    await tile.click();
     await expect.poll(chosenCountry, { timeout: POLL_TIMEOUT_MS }).toBe('SE');
   });
 

@@ -14,7 +14,7 @@ export interface AnyExit {
 
 export interface CountryGroup {
   code: string | null;
-  /** `null` — the list has no countries, so it has no headings. */
+  /** `null` — the group of members without headings. */
   title: string | null;
   items: ExitCandidate[];
   any: AnyExit | null;
@@ -36,11 +36,18 @@ function countryGroup(code: string, items: ExitCandidate[], chosen: string | nul
   return { code, title: countryName(code), items: own, any: anyOf(code, own, code === chosen) };
 }
 
+// A heading must give something: two members of one country to choose between, or the chosen country.
+function hasHeadings(items: ExitCandidate[], chosen: string | null): boolean {
+  const codes = items.map(codeOf).filter((c) => c !== null);
+  return chosen !== null || new Set(codes).size < codes.length;
+}
+
 // Countries by their English name, then the members without a country. The chosen country stays without members.
+// Without headings the list is one group in its own order.
 export function countryGroups(items: ExitCandidate[], chosen: string | null): CountryGroup[] {
+  if (!hasHeadings(items, chosen)) return [{ code: null, title: null, items, any: null }];
   const codes = new Set(items.map(codeOf).filter((c): c is string => c !== null));
   if (chosen) codes.add(chosen);
-  if (!codes.size) return [{ code: null, title: null, items, any: null }];
   const groups = [...codes].map((code) => countryGroup(code, items, chosen)).sort((a, b) => a.title!.localeCompare(b.title!, "en"));
   const rest = items.filter((i) => codeOf(i) === null);
   return rest.length ? [...groups, { code: null, title: EXIT_COUNTRY_UNKNOWN, items: rest, any: null }] : groups;

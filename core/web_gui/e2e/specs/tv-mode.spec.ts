@@ -83,7 +83,8 @@ test.describe('TV mode', () => {
     await expect(page.locator('#exit-list label.exit-tile:focus')).toHaveCount(1);
     await expect(firstTile).not.toBeFocused();
     expect(await selected.evaluate((el) => (el as HTMLInputElement).value)).toBe(before);
-    const id = await tiles.locator('input.exit-choice:not(:checked):not(:disabled)').first().getAttribute('data-id');
+    // The node saves only a real member: the added tiles have made-up ids, and the grouped list may put one first.
+    const id = await tiles.locator('input.exit-choice:not(:checked):not(:disabled):not([data-id$="abab"])').first().getAttribute('data-id');
     const pick = page.locator(`#exit-list input.exit-choice[data-id="${id}"]`);
     await pick.locator('xpath=..').focus();
     await page.keyboard.press('Enter');
