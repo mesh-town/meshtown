@@ -46,6 +46,19 @@ async fn beat_ticks_at_once_then_every_20s() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn missed_beats_give_one_beat() {
+    let switch = IdleSwitch::new();
+    let beat = switch.beat();
+    switch.set(true);
+    sleep(secs(1)).await;
+    tokio::time::advance(secs(100)).await;
+    sleep(secs(19)).await;
+    assert_eq!(*beat.borrow(), 2, "a burst after a sleep of the process");
+    sleep(secs(2)).await;
+    assert_eq!(*beat.borrow(), 3, "the beat goes on");
+}
+
+#[tokio::test(start_paused = true)]
 async fn beat_stops_after_idle_off() {
     let switch = IdleSwitch::new();
     let beat = switch.beat();
