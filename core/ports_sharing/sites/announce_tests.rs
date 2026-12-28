@@ -182,6 +182,7 @@ impl Flaky {
         })
     }
 
+    #[allow(deprecated)] // `try_update` needs Rust 1.95, above the MSRV (1.94)
     fn refuses(&self, key: &[u8]) -> bool {
         use std::sync::atomic::Ordering::SeqCst;
         key == self.bad_key
