@@ -39,3 +39,16 @@ async fn collect_reads_own_country_from_document() {
 
     node.shutdown().await;
 }
+
+#[tokio::test]
+async fn collect_reads_the_chosen_exit_country_from_the_route() {
+    let key = NetworkKey::generate().unwrap();
+    let mut cfg = NodeConfig::for_loopback_test(key);
+    cfg.settings.route_country = Country::parse("RU");
+    let node = crate::node::start_node(cfg).await.expect("node start");
+
+    let collected = collect(&node, None, &mut DocCache::default()).await;
+
+    assert_eq!(collected.snap.route.country.as_deref(), Some("RU"));
+    node.shutdown().await;
+}

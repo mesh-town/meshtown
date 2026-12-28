@@ -290,3 +290,15 @@ async fn name_saved_while_a_restart_reads_the_file_stays() {
     assert_eq!(file.reads.load(std::sync::atomic::Ordering::SeqCst), 2);
     run.front.close().await;
 }
+
+#[tokio::test]
+async fn leaving_network_forgets_the_exit_country() {
+    let mut settings = settings_using_a_name();
+    settings.net.route_country = crate::site_checks::geoip::Country::parse("RU");
+    let ctl = NodeCtl::new(&settings);
+    let secret = NodeSecret::from_bytes(&[9u8; 32]);
+
+    forget_network(&mut settings, &ctl, &relaunch(), secret);
+
+    assert_eq!(settings.net.route_country, None);
+}

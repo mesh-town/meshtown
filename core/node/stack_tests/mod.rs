@@ -18,6 +18,7 @@ mod path_udpgw_tests;
 mod redeem_close_tests;
 mod redeem_mem_tests;
 mod rekey_tests;
+mod route_country_tests;
 mod route_tests;
 mod seat_tests;
 mod serve_access_tests;

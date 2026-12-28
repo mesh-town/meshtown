@@ -5,7 +5,7 @@
 //! console commands and the `get` client that goes through our own SOCKS5 server.
 //! What it does not do: it does not listen on public addresses (`admit` closes non-local ones), does not authenticate the client, does not intercept
 //! system traffic (that is TUN, a separate stage), does not parse what is inside the tunnel.
-//! Links: frames — `crate::proxy::socks5`, path choice — `crate::proxy::route`, exit — `crate::exit`,
+//! Links: frames — `crate::proxy::socks5`, path choice — `crate::proxy::route` and `route_country`, exit — `crate::exit`,
 //! addresses — `crate::site_checks::doh`; started by the node on start.
 //!
 //! Files: `front` — the one process-wide listener (`ProxyFront`), its published state (`ProxyFace`) and the choice of the serving network (`ProxySeat`); `admit` — client admission by address; `serve` — the listening socket and SOCKS5 serving; `assoc` — UDP ASSOCIATE; `sites` — the names a guest uses; `open` — the one opening of a target; `path` — the shared path (direct or through

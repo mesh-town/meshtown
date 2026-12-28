@@ -135,6 +135,9 @@ pub struct TrayChosenExit {
     pub online: bool,
     #[serde(deserialize_with = "lenient::bool_or_false")]
     pub active: bool,
+    /// `route.exits[].by_country`: `route.country` chose the exit, not the owner by name.
+    #[serde(deserialize_with = "lenient::bool_or_false")]
+    pub by_country: bool,
     /// `route.exits[].busy`: the exit says it is overloaded or turns this node's connections away; a node
     /// that does not send the key gives `false`.
     #[serde(deserialize_with = "lenient::bool_or_false")]

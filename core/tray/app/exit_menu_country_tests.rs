@@ -101,3 +101,21 @@ fn chosen_exit_with_country_shows_code() {
         .expect("bb22full is the chosen exit, must be in the list");
     assert_eq!(item.label, "Sedge · DE");
 }
+
+#[test]
+fn a_country_exit_is_not_marked_in_the_menu() {
+    let checked = |by_country: bool| {
+        let menu = exit_menu_from_json(&json!({
+            "node": {"status": "online", "id_full": "me00"},
+            "peers": [{"id": "aa", "id_full": "aa11", "online": true, "exit": true}],
+            "route": {"state": "exit", "country": "RU", "exits": [
+                {"id": "aa", "id_full": "aa11", "online": true, "active": true,
+                 "by_country": by_country}
+            ]}
+        }));
+        menu.items.iter().any(|item| item.checked)
+    };
+
+    assert!(checked(false), "a named exit is marked");
+    assert!(!checked(true), "a country exit is not marked");
+}

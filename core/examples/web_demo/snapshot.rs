@@ -56,6 +56,7 @@ fn demo_route_state(st: &DemoState, peers: &[PeerInfo]) -> RouteState {
                 exit: peer.and_then(|p| p.exit),
                 country: peer.and_then(|p| p.country.clone()),
                 active: active == Some(id),
+                by_country: false,
                 removed: false,
                 overloaded: None,
                 turned_away: None,
@@ -63,7 +64,12 @@ fn demo_route_state(st: &DemoState, peers: &[PeerInfo]) -> RouteState {
             }
         })
         .collect();
-    RouteState { state, exits }
+    let country = st.settings.net.route_country;
+    RouteState {
+        state,
+        country: country.map(|c| c.as_str().to_string()),
+        exits,
+    }
 }
 
 /// The demo node's own row comes first — as in a real node (`self_peer_info` in `node_ctl/snapshot/peers.rs`):

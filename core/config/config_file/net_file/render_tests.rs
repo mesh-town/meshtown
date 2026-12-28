@@ -191,7 +191,8 @@ const DEFAULTS_TEXT: &str = r#"{
       "full_cycle": false
     },
     "route": {
-      "exits": []
+      "exits": [],
+      "country": null
     },
     "ports": {
       "published": [],
@@ -251,7 +252,8 @@ const ALL_CHANGED_TEXT: &str = r#"{
       "exits": [
         "fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618",
         "43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c"
-      ]
+      ],
+      "country": "RU"
     },
     "ports": {
       "published": [

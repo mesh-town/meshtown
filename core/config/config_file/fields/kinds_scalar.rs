@@ -6,6 +6,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::site_checks::geoip::Country;
+
 use super::super::parse_fields::push_field_error;
 use super::super::report::FieldError;
 use super::super::settings::Settings;
@@ -159,6 +161,28 @@ impl Kind<SocketAddr> for Addr {
     }
     fn default_text(&self, d: &SocketAddr) -> String {
         d.to_string()
+    }
+}
+
+/// `null` or a country code of two Latin letters.
+pub(crate) struct OptCountry;
+
+impl Kind<Option<Country>> for OptCountry {
+    fn to_json(&self, v: &Option<Country>) -> Option<Value> {
+        Some(v.map_or(Value::Null, |c| Value::from(c.as_str())))
+    }
+
+    fn parse(&self, v: &Value) -> Option<Option<Country>> {
+        if v.is_null() {
+            return Some(None);
+        }
+        Country::parse(v.as_str()?).map(Some)
+    }
+    fn expected(&self) -> String {
+        "a country code of two letters or null".to_string()
+    }
+    fn default_text(&self, _: &Option<Country>) -> String {
+        "null".to_string()
     }
 }
 

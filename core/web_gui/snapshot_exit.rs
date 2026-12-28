@@ -19,6 +19,8 @@ pub struct ExitInfo {
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct RouteState {
     pub state: RouteMode,
+    /// `route.country`; `null` — no country is chosen.
+    pub country: Option<String>,
     pub exits: Vec<ChosenExit>,
 }
 
@@ -31,7 +33,8 @@ pub enum RouteMode {
     Unavailable,
 }
 
-/// One node from `route.exits` (in config order) with its current status.
+/// One node from `route.exits` (in config order) with its current status, and after them the exit of
+/// `route.country` that carries the traffic now.
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct ChosenExit {
     pub id: String,
@@ -41,6 +44,8 @@ pub struct ChosenExit {
     pub exit: Option<bool>,
     pub country: Option<String>,
     pub active: bool,
+    /// The node is not in `route.exits`: `route.country` chose it.
+    pub by_country: bool,
     /// Why the exit says it is overloaded (`limit`, `share`, `memory`, `other`), while its record is counted.
     pub overloaded: Option<String>,
     /// This client's own refusals from the exit over the last two minutes, while they last.

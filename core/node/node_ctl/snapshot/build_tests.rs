@@ -64,6 +64,7 @@ pub(super) fn base(id: PeerId) -> Inputs<'static> {
         countries: HashMap::new(),
         program_versions: HashMap::new(),
         chosen_exits: Vec::new(),
+        exit_country: Default::default(),
         domain_names: Vec::new(),
         check_views: Vec::new(),
         in_progress: HashSet::new(),

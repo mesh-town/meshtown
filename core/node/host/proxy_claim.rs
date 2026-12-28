@@ -68,6 +68,7 @@ impl HostSlots {
         let edit = |s: &mut crate::config::config_file::Settings| {
             removed = s.net.route_exits.len();
             s.net.route_exits.clear();
+            s.net.route_country = None;
         };
         let mut state = slot.config.lock().unwrap_or_else(|e| e.into_inner());
         let done = state.rewrite_settings(slot.node.as_ref(), edit);
@@ -122,7 +123,9 @@ fn report_unloaded(slots: &[SlotHandle], chosen: &NetSlotId) {
 
 fn report_unused_exits(slot: &SlotHandle, chosen: &NetSlotId) {
     let state = slot.config.lock().unwrap_or_else(|e| e.into_inner());
-    if slot.id == *chosen || state.file_settings.net.route_exits.is_empty() {
+    let net = &state.file_settings.net;
+    let unused = !net.route_exits.is_empty() || net.route_country.is_some();
+    if slot.id == *chosen || !unused {
         return;
     }
     say(

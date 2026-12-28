@@ -48,6 +48,7 @@ fn inputs(id: PeerId, online: HashSet<PeerId>, serving: HashMap<PeerId, bool>) -
         program_versions: HashMap::new(),
         peer_names: HashMap::new(),
         chosen_exits: Vec::new(),
+        exit_country: Default::default(),
         excluded: HashSet::new(),
         domain_names: Vec::new(),
         check_views: Vec::new(),
@@ -334,5 +335,83 @@ mod removed {
             // then
             assert_eq!(json["removed"], serde_json::json!(true));
         }
+    }
+}
+
+mod with_an_exit_country {
+    use super::*;
+
+    use crate::node::telemetry::Telemetry;
+    use crate::proxy::route_country::ExitCountry;
+    use crate::site_checks::geoip::Country;
+
+    /// Members 2 and 3 are online exits in RU; `country` is chosen.
+    fn town(country: &str) -> Inputs<'static> {
+        let (a, b) = (pair(2), pair(3));
+        let online: HashSet<PeerId> = [a, b].into_iter().collect();
+        let serving: HashMap<PeerId, bool> = [(a, true), (b, true)].into_iter().collect();
+        let mut i = inputs(pair(1), online, serving);
+        i.countries = [a, b]
+            .map(|id| (id, "RU".to_string()))
+            .into_iter()
+            .collect();
+        i.exit_country = ExitCountry {
+            country: Country::parse(country),
+            last_good: None,
+        };
+        i
+    }
+
+    fn rows(state: &RouteState) -> Vec<(String, bool, bool)> {
+        let row = |e: &ChosenExit| (e.id_full.clone(), e.active, e.by_country);
+        state.exits.iter().map(row).collect()
+    }
+
+    #[test]
+    fn the_exit_of_the_country_is_appended_as_active() {
+        let mut i = town("RU");
+        i.exit_country.last_good = Some(pair(3));
+
+        let state = route_state(&[], &i, &[]);
+
+        assert_eq!(state.state, RouteMode::Exit);
+        assert_eq!(state.country.as_deref(), Some("RU"));
+        assert_eq!(rows(&state), vec![(pair(3).to_string(), true, true)]);
+    }
+
+    #[test]
+    fn the_delay_orders_the_exits_of_the_country() {
+        let mut i = town("RU");
+        let telemetry = Telemetry::new();
+        telemetry.peer_up(pair(2), None, Some(90));
+        telemetry.peer_up(pair(3), None, Some(7));
+        i.telemetry = telemetry.view();
+        let state = route_state(&[], &i, &[]);
+        assert_eq!(rows(&state), vec![(pair(3).to_string(), true, true)]);
+
+        telemetry.peer_up(pair(2), None, Some(5));
+        i.telemetry = telemetry.view();
+        let state = route_state(&[], &i, &[]);
+        assert_eq!(rows(&state), vec![(pair(2).to_string(), true, true)]);
+    }
+
+    #[test]
+    fn a_named_exit_stays_active_and_is_not_by_country() {
+        let i = town("RU");
+
+        let state = route_state(&[pair(3)], &i, &[]);
+
+        assert_eq!(rows(&state), vec![(pair(3).to_string(), true, false)]);
+    }
+
+    #[test]
+    fn no_exit_in_the_country_is_unavailable() {
+        let i = town("DE");
+
+        let state = route_state(&[], &i, &[]);
+
+        assert_eq!(state.state, RouteMode::Unavailable);
+        assert_eq!(state.country.as_deref(), Some("DE"));
+        assert!(state.exits.is_empty());
     }
 }

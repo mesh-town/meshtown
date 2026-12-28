@@ -150,7 +150,7 @@ fn wire_members(cfg: &NodeConfig, boot: &Boot) -> (Wired, mpsc::UnboundedReceive
     // to send 1 MiB to; `RouteCtx` then takes the same sender.
     let route_exits = Arc::new(watch::Sender::new(ExitChoice {
         exits: cfg.settings.route_exits.clone(),
-        country: None,
+        country: cfg.settings.route_country,
     }));
     let (members, event_rx, ok_probe_count, probe_interval_secs, ctx) = build_member_context(
         access_view(cfg),

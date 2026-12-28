@@ -211,6 +211,10 @@ fn advertises_exit(peer: &TrayPeer) -> bool {
 /// An already chosen exit (`route.exits[]`; an old config may hold several) — in
 /// config order, even offline; without `id_full` there is no item.
 fn chosen_exit_item(exit: &TrayChosenExit) -> Option<ExitItem> {
+    // The owner did not choose this exit by name: it stays unmarked among the others.
+    if exit.by_country {
+        return None;
+    }
     let id_full = exit.id_full.clone()?;
     let id = exit.id.as_deref().unwrap_or(&id_full);
     let caption = peer_exit_caption(

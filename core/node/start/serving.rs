@@ -14,11 +14,12 @@ use crate::node::node_name;
 use crate::node::node_state;
 use crate::node::output::say;
 use crate::node::program_version;
+use crate::node::telemetry::Telemetry;
 use crate::ports_sharing::announce::run_announce;
 use crate::ports_sharing::open::Opener;
 use crate::ports_sharing::PortsDoc;
 use crate::proxy::domains::{self, DomainList};
-use crate::proxy::route::RouteCtx;
+use crate::proxy::route::{DelaySource, RouteCtx};
 use crate::proxy::ProxyConfig;
 use crate::site_checks::checks::{self, Checks, Schedule};
 use crate::site_checks::geoip;
@@ -90,6 +91,11 @@ fn spawn_country_check(cfg: &NodeConfig, boot: &mut Boot, domain_list: &DomainLi
     boot.background_abort_handles.push(task);
 }
 
+/// The live delay to a member, from the telemetry of the node.
+fn delay_source(telemetry: std::sync::Arc<Telemetry>) -> DelaySource {
+    std::sync::Arc::new(move |id| telemetry.rtt_ms(id))
+}
+
 /// Opens the domain list, brings up the checks and builds the proxy configuration.
 pub(super) async fn setup_serving(
     cfg: &NodeConfig,
@@ -114,7 +120,8 @@ pub(super) async fn setup_serving(
         net.route_exits.clone(),
     )
     // Only `socks.strict` refuses offline exits; a VPN that is on does not change it.
-    .with_strict(std::sync::Arc::new(crate::proxy::pac_strict));
+    .with_strict(std::sync::Arc::new(crate::proxy::pac_strict))
+    .with_delay(delay_source(boot.telemetry.clone()));
     let proxy = proxy_config_of(&route, net);
     log_exit_and_blocked(cfg, net);
 

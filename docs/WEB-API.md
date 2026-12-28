@@ -265,10 +265,11 @@ Example (the values are examples, and `null` is allowed where marked). The examp
   ],
   "route": {
     "state": "exit",
+    "country": null,
     "exits": [
       {
         "id": "1bd2ec32a5", "id_full": "1bd2ec32a56f...", "name": null,
-        "online": true, "exit": true, "active": true,
+        "online": true, "exit": true, "active": true, "by_country": false,
         "overloaded": "limit", "turned_away": { "refused": 7, "attempts": 20 }, "busy": true
       }
     ]
@@ -470,7 +471,7 @@ local proxy (SOCKS, HTTP, PAC, system proxy) goes through the town of that town 
 - If `proxy.net` names a town that the node did not load, `proxy` is `false` everywhere and the proxy refuses
   connections.
 - If the proxy town number is not `online`, the proxy refuses connections until it is up.
-- A `PUT` that changes the non-empty `route.exits` of a town number, or `proxy.net` of the primary config, gets its
+- A `PUT` that changes the non-empty `route.exits` or sets `route.country` of a town number, or `proxy.net` of the primary config, gets its
   answer after the node has switched the proxy. If the switch fails, the answer is still 200. Read the true state from
   `proxy`, not from the `PUT` answer.
 

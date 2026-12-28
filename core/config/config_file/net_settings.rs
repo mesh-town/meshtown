@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::ports_sharing::sites::{Site, UsedSite};
 use crate::ports_sharing::types::{Audience, Opened, Published, SharedDevice};
+use crate::site_checks::geoip::Country;
 use crate::transport::net::{NetChoice, PeerId};
 
 use super::relay_mode::RelayMode;
@@ -20,6 +21,7 @@ pub struct NetSettings {
     pub exit_interface: Option<String>, // exit.interface — outgoing interface of the exit; `None` — any network
     pub exit_internal_net: Vec<String>, // exit.internal_net — sites and private ranges the exit opens; empty — off
     pub route_exits: Vec<PeerId>,       // route.exits
+    pub route_country: Option<Country>, // route.country — any online exit of this country
     pub ports_published: Vec<Published>, // ports.published
     pub ports_devices: Vec<SharedDevice>, // ports.devices
     pub ports_sites: Vec<Site>,         // ports.sites
@@ -52,6 +54,7 @@ impl Default for NetSettings {
             exit_interface: None,
             exit_internal_net: vec![],
             route_exits: vec![],
+            route_country: None,
             ports_published: vec![],
             ports_devices: vec![],
             ports_sites: vec![],
@@ -81,6 +84,7 @@ impl std::fmt::Debug for NetSettings {
             .field("exit_interface", &self.exit_interface)
             .field("exit_internal_net", &self.exit_internal_net)
             .field("route_exits", &self.route_exits)
+            .field("route_country", &self.route_country)
             .field("ports_published", &self.ports_published)
             .field("ports_devices", &self.ports_devices)
             .field("ports_sites", &self.ports_sites)

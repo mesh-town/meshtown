@@ -57,6 +57,7 @@ fn state_with_file(dir: &Path, key_a: &str) -> ConfigState {
     s.net.ports_published = published();
     s.net.ports_opened = opened();
     s.net.route_exits = vec![NodeSecret::from_bytes(&[4u8; 32]).peer_id()];
+    s.net.route_country = crate::site_checks::geoip::Country::parse("RU");
     let rev =
         config_file::save_config_file(&path, Some(state.file_report.rev), 1, &state.secret, &s)
             .unwrap();
@@ -102,6 +103,8 @@ fn switch_clears_route_exits() {
         assert!(state.save_network_key(&b, keep_ports).is_ok());
         assert!(state.file_settings.net.route_exits.is_empty());
         assert!(file_settings(&dir).net.route_exits.is_empty());
+        assert_eq!(state.file_settings.net.route_country, None);
+        assert_eq!(file_settings(&dir).net.route_country, None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
@@ -166,6 +169,7 @@ fn drop_network_clears_key_exits_and_publications_and_renews_the_secret() {
     let on_disk = file_settings(&dir);
     assert_eq!(on_disk.net.network_key, None);
     assert!(on_disk.net.route_exits.is_empty());
+    assert_eq!(on_disk.net.route_country, None);
     assert!(on_disk.net.ports_published.is_empty());
     assert_eq!(on_disk.net.ports_opened, opened());
     assert_eq!(state.file_settings, on_disk);

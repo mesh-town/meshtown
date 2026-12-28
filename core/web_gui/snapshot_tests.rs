@@ -473,6 +473,7 @@ fn filled_route() -> RouteState {
     };
     RouteState {
         state: RouteMode::Exit,
+        country: None,
         exits: vec![exit],
     }
 }

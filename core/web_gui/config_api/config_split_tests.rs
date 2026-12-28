@@ -50,6 +50,7 @@ const INPUT: &str = r#"{
       "full_cycle": true
     },
     "route": {
+      "country": "RU",
       "exits": [
         "fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618",
         "43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c"
@@ -171,6 +172,7 @@ const BODY_TEXT: &str = r#"{
       "interval_sec": 120
     },
     "route": {
+      "country": "RU",
       "exits": [
         "fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618",
         "43a72e714401762df66b68c26dfbdf2682aaec9f2474eca4613e424a0fbafd3c"

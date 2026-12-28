@@ -169,3 +169,23 @@ mod refused_write {
         }
     }
 }
+
+mod exit_country {
+    use super::*;
+
+    #[test]
+    fn choosing_a_country_moves_the_proxy_to_this_network() {
+        let mut fx = setup(Opts {
+            proxy_net: Some(OTHER_NET),
+            ..Opts::default()
+        });
+        let (status, pick) = fx.when_put(json!({"route": {"country": "RU"}}));
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(pick, Pick::ThisSlot);
+
+        // Taking the country away is not a choice.
+        let (status, pick) = fx.when_put(json!({"route": {"country": null}}));
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(pick, Pick::None);
+    }
+}
