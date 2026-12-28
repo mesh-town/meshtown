@@ -411,4 +411,6 @@ async fn the_previous_network_loses_its_exit_country() {
     let handle = fx.slots.slot(&previous).unwrap();
     let state = handle.config.lock().unwrap();
     assert_eq!(state.file_settings.net.route_country, None, "state");
+    let want = format!("route exits removed in {previous}: 0, exit country removed: RU");
+    assert!(fx.log_has(&want), "no log line {want:?}");
 }

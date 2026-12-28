@@ -52,3 +52,21 @@ async fn collect_reads_the_chosen_exit_country_from_the_route() {
     assert_eq!(collected.snap.route.country.as_deref(), Some("RU"));
     node.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_country_shows_the_refusals_of_any_exit_of_the_network() {
+    let key = NetworkKey::generate().unwrap();
+    let mut cfg = NodeConfig::for_loopback_test(key);
+    cfg.settings.route_country = Country::parse("RU");
+    let node = crate::node::start_node(cfg).await.expect("node start");
+    let exit = crate::transport::net::NodeSecret::from_bytes(&[5u8; 32]).peer_id();
+    for _ in 0..20 {
+        let busy = crate::exit::Answer::Busy;
+        node.proxy.pool.note_answer(exit, busy, Instant::now());
+    }
+
+    let turned_away = turned_away_of(&node, &[(exit, true)].into_iter().collect());
+
+    assert!(turned_away.contains_key(&exit));
+    node.shutdown().await;
+}

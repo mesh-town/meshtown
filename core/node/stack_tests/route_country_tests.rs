@@ -1,7 +1,7 @@
 //! Tests of the exit choice by country (`proxy/route_country.rs`): the candidates, their order, the
 //! refusal and the end of an open connection.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -12,7 +12,7 @@ use crate::node::node_state::announce_exit;
 use crate::proxy::domains::DomainList;
 use crate::proxy::path::open_through_exits;
 use crate::proxy::route::{Route, RouteCtx};
-use crate::proxy::route_country::ExitChoice;
+use crate::proxy::route_country::{country_exits, ExitChoice, Town};
 use crate::site_checks::geoip::{self, Country};
 use crate::transport::net::facade::test_support::{pid, secret, within};
 use crate::transport::net::mem::MemSyncNet;
@@ -335,4 +335,22 @@ fn a_country_asks_every_exit_of_the_network() {
 
     assert_eq!(named, vec![pid(2)]);
     assert_eq!(country, vec![pid(2), pid(3)]);
+}
+
+#[test]
+fn the_exits_of_a_country_are_online_other_exits() {
+    let online: HashSet<PeerId> = [pid(ME), pid(2), pid(3)].into_iter().collect();
+    let serving: HashMap<PeerId, bool> = [(ME, true), (2, true), (3, false), (4, true)]
+        .into_iter()
+        .map(|(seed, exit)| (pid(seed), exit))
+        .collect();
+    let town = Town {
+        me: pid(ME),
+        online: &online,
+        serving: &serving,
+    };
+
+    let exits = country_exits(&town, |_| true, None, |_| None);
+
+    assert_eq!(exits, vec![pid(2)]);
 }

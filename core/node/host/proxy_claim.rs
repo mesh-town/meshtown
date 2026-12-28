@@ -65,10 +65,13 @@ impl HostSlots {
             return;
         };
         let mut removed = 0;
+        let mut country = String::new();
         let edit = |s: &mut crate::config::config_file::Settings| {
             removed = s.net.route_exits.len();
             s.net.route_exits.clear();
-            s.net.route_country = None;
+            if let Some(was) = s.net.route_country.take() {
+                country = format!(", exit country removed: {}", was.as_str());
+            }
         };
         let mut state = slot.config.lock().unwrap_or_else(|e| e.into_inner());
         let done = state.rewrite_settings(slot.node.as_ref(), edit);
@@ -77,7 +80,7 @@ impl HostSlots {
             Ok(true) => say(
                 "web",
                 format!(
-                    "page: exit chosen in network {chosen}, route exits removed in {prev}: {removed}"
+                    "page: exit chosen in network {chosen}, route exits removed in {prev}: {removed}{country}"
                 ),
             ),
             Ok(false) => {}

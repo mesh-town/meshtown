@@ -97,27 +97,34 @@ impl RouteCtx {
         ))
     }
 
-    /// The country the document gives for `peer`; a read error counts as unknown.
-    async fn country_of(&self, peer: PeerId) -> Option<Country> {
-        let countries = geoip::read_countries(self.shared_replica().as_ref()).await;
-        countries.ok()?.get(&peer).copied()
+    /// The country the document gives for `peer`.
+    async fn country_of(&self, peer: PeerId) -> anyhow::Result<Option<Country>> {
+        let countries = geoip::read_countries(self.shared_replica().as_ref()).await?;
+        Ok(countries.get(&peer).copied())
     }
 
     /// Completes when the choice no longer includes `peer` — immediately if it already does not.
     /// A connection through an exit keeps this wait next to `splice` and closes when it ends.
     /// A country includes the exit that it had when the choice was read: leaving the network or a
-    /// new country in the document does not close the connection.
+    /// new country in the document does not close the connection. If the first read of the
+    /// document fails, the exit counts as included: the route has just chosen it. A failed read
+    /// after a change of the country closes the connection.
     pub async fn wait_until_exit_dropped(&self, peer: PeerId) {
         let mut rx = self.subscribe_choice();
         let mut held = None;
+        let mut first = true;
         loop {
             let choice = rx.borrow_and_update().clone();
-            if choice.country.is_some()
-                && choice.country != held
-                && self.country_of(peer).await == choice.country
-            {
-                held = choice.country;
+            if choice.country.is_some() && choice.country != held {
+                let included = match self.country_of(peer).await {
+                    Ok(country) => country == choice.country,
+                    Err(_) => first,
+                };
+                if included {
+                    held = choice.country;
+                }
             }
+            first = false;
             let by_country = choice.country.is_some() && choice.country == held;
             if !by_country && !choice.exits.contains(&peer) {
                 return;

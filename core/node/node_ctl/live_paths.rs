@@ -34,7 +34,7 @@ pub(super) fn apply_pac_strict(s: &Settings, set: impl FnOnce(bool)) {
     apply_tunnel_hold(s);
 }
 
-/// Hands `socks.strict` to the tunnel controller: the next start of the helper takes it.
+/// Hands `route.exits` and `route.country` to the running node as one choice.
 fn apply_route_choice(n: &RunningNode, e: &Settings) {
     n.set_route_choice(ExitChoice {
         exits: e.net.route_exits.clone(),
@@ -42,6 +42,7 @@ fn apply_route_choice(n: &RunningNode, e: &Settings) {
     });
 }
 
+/// Hands `socks.strict` to the tunnel controller: the next start of the helper takes it.
 fn apply_tunnel_hold(s: &Settings) {
     #[cfg(feature = "tunnel")]
     if let Some(tunnel) = super::tunnel_handle() {
