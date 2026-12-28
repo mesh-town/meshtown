@@ -78,6 +78,28 @@ mod over {
     }
 }
 
+mod tight {
+    use super::*;
+
+    #[test]
+    fn memory_is_tight_from_four_fifths() {
+        // given: readings around four fifths of 1000, no ceiling, and no reading
+        static READS: AtomicUsize = AtomicUsize::new(0);
+        fn read() -> u64 {
+            READS.fetch_add(1, Ordering::SeqCst);
+            u64::MAX
+        }
+        let now = Instant::now();
+
+        // then: tight from 800 only, and the ceiling 0 does not read the memory
+        assert!(!RssGate::new(1000, || 799).tight(now), "799");
+        assert!(RssGate::new(1000, || 800).tight(now), "800");
+        assert!(!RssGate::new(0, read).tight(now), "no ceiling");
+        assert_eq!(READS.load(Ordering::SeqCst), 0);
+        assert!(!RssGate::new(1000, || 0).tight(now), "no reading");
+    }
+}
+
 mod ceiling {
     use super::*;
 
