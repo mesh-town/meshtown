@@ -62,7 +62,7 @@ async fn wake_after_a_sleep_beats_at_once() {
     let (switch, beat) = idle_switch().await;
     let before = Instant::now();
     asleep(28);
-    switch.wake();
+    assert!(switch.wake());
     settle().await;
     assert_eq!(beats(&beat), 1);
     assert_eq!(Instant::now(), before);
@@ -139,7 +139,7 @@ async fn two_wakes_give_one_beat() {
 async fn wake_in_normal_mode_is_silent() {
     let switch = switch();
     let beat = switch.beat();
-    switch.wake();
+    assert!(!switch.wake());
     settle().await;
     assert_eq!(*beat.borrow(), 0);
     switch.set(true);

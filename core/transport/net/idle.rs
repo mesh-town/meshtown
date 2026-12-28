@@ -132,10 +132,13 @@ impl IdleSwitch {
     }
 
     /// The device woke. In idle mode the beat comes at once if `BEAT` or more passed since the last one.
-    pub fn wake(&self) {
-        if self.is_on() {
+    /// `true`: the node is in idle mode and the beat task got the signal. `false`: nothing happened.
+    pub fn wake(&self) -> bool {
+        let on = self.is_on();
+        if on {
             self.woke.notify_one();
         }
+        on
     }
 
     pub fn is_on(&self) -> bool {
