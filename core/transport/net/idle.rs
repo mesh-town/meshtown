@@ -4,13 +4,13 @@
 //! The module does not decide when the node is idle and does not write the log: `set` tells the caller of a change.
 
 use std::future::pending;
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
-use tokio::sync::watch;
+use tokio::sync::{watch, Notify};
 use tokio::task::AbortHandle;
 use tokio::time::{interval_at, Instant, Interval, MissedTickBehavior};
 
-use crate::transport::net::task_label;
+use crate::transport::net::{sleep_clock, task_label};
 
 /// The period of the common beat.
 pub const BEAT: Duration = Duration::from_secs(20);
@@ -96,14 +96,24 @@ pub struct IdleSwitch {
     beat: watch::Sender<u64>,
     /// The beat task. The lock also orders the calls of `set`.
     task: Mutex<Option<AbortHandle>>,
+    /// Tells the beat task that the device woke.
+    woke: Arc<Notify>,
+    /// Goes on while the device is asleep.
+    clock: fn() -> Duration,
 }
 
 impl IdleSwitch {
     pub fn new() -> IdleSwitch {
+        IdleSwitch::with_clock(sleep_clock::now)
+    }
+
+    fn with_clock(clock: fn() -> Duration) -> IdleSwitch {
         IdleSwitch {
             on: watch::Sender::new(false),
             beat: watch::Sender::new(0),
             task: Mutex::new(None),
+            woke: Arc::default(),
+            clock,
         }
     }
 
@@ -121,6 +131,13 @@ impl IdleSwitch {
         true
     }
 
+    /// The device woke. In idle mode the beat comes at once if `BEAT` or more passed since the last one.
+    pub fn wake(&self) {
+        if self.is_on() {
+            self.woke.notify_one();
+        }
+    }
+
     pub fn is_on(&self) -> bool {
         *self.on.borrow()
     }
@@ -134,15 +151,27 @@ impl IdleSwitch {
     }
 
     /// Beats once now, then every `BEAT`. The task serves all networks, so it has no network label.
-    /// After a sleep of the process the missed beats give one beat, not a burst.
+    /// After a sleep of the process the missed beats give one beat, not a burst. The timer stops while
+    /// the device is asleep, so `wake` can bring the beat forward and start the period again.
     fn start_beat(&self) -> AbortHandle {
         next_beat(&self.beat);
-        let beat = self.beat.clone();
+        let (beat, woke, clock) = (self.beat.clone(), self.woke.clone(), self.clock);
+        let mut last = clock();
         let mut tick = interval_at(Instant::now() + BEAT, BEAT);
         tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let run = async move {
             loop {
-                tick.tick().await;
+                tokio::select! {
+                    _ = tick.tick() => {}
+                    _ = woke.notified() => {
+                        // A signal from before the last beat gives no second beat.
+                        if clock().saturating_sub(last) < BEAT {
+                            continue;
+                        }
+                        tick.reset();
+                    }
+                }
+                last = clock();
                 next_beat(&beat);
             }
         };
@@ -247,3 +276,7 @@ impl Keepalive {
 #[cfg(test)]
 #[path = "idle_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "idle_wake_tests.rs"]
+mod wake_tests;
