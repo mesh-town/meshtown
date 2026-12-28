@@ -29,3 +29,37 @@ fn selected_offline_item_is_secondary() {
 fn online_item_is_default() {
     assert!(!secondary_of(false, true));
 }
+
+mod shape {
+    use super::*;
+
+    fn rows_of(ids: &[&str], checked: &str) -> Vec<RowSpec> {
+        let mut menu = disabled_exit_menu(ProxyState::Off(ProxyOff::DisabledInSettings));
+        menu.items = ids
+            .iter()
+            .map(|id| ExitItem {
+                id_full: id.to_string(),
+                label: id.to_string(),
+                checked: *id == checked,
+                online: true,
+            })
+            .collect();
+        exit_rows(&menu)
+    }
+
+    #[test]
+    fn another_mark_keeps_the_shape() {
+        let before = rows_of(&["alpha", "beta"], "alpha");
+        let after = rows_of(&["alpha", "beta"], "beta");
+
+        assert_eq!(shape_key(&before), shape_key(&after));
+    }
+
+    #[test]
+    fn a_new_member_changes_the_shape() {
+        let before = rows_of(&["alpha"], "");
+        let after = rows_of(&["alpha", "beta"], "");
+
+        assert_ne!(shape_key(&before), shape_key(&after));
+    }
+}
