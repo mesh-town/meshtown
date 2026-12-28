@@ -15,7 +15,7 @@ This is part 4 of 4. It continues section "1. HTTP API contract" (subsection 1.1
 | Field | Meaning |
 |---|---|
 | `me` | this node's full id |
-| `me_excluded` | the members who banned this node |
+| `me_excluded` | `true` when this node is excluded from the town |
 | `me_pending`, `me_admission` | `me_pending`: this node waits for an admin to admit it. `me_admission`: this node's request while it waits, otherwise `null` |
 | `counts` | `{"members","excluded","unlisted","pending"}` |
 | `members` | the rows, see below |
@@ -27,6 +27,7 @@ A row of `members`: `id` (short), `id_full` (64 hex digits), `name`, `self`, `on
 
 - `status` is one of `member`, `pending`, `unlisted`, `excluded`. After this node's row, the rows follow in that order.
 - `admin` is `true` for a town admin.
+- `last_refusal` is `null` or `{side, reason, at_unix}`: the last refused link with this member.
 - `invited_as` is `null` or the note ("for whom") that the inviting admin gave to the invite. The node used this invite to join.
   The node shows `admission.label`, `me_admission.label` and `invited_as` only to a viewer who is an admin.
   For everyone else they are `null`.
@@ -63,8 +64,9 @@ A write failure is 500 `internal`.
 
 **What each action means.** Body and reply are as above; only the effect differs.
 
-- `exclude` — an admin decision to remove the node (details in
-  "Members and deletion" in `WEB-API-config.md`). The page calls it "Remove from town…".
+- `exclude` — an admin decision to remove the node. The optional `reason` has at most 80 characters and no control
+  characters (otherwise 400 `bad_request`). Details are in
+    "Members and deletion" in `WEB-API-config.md`). The page calls it "Remove from town…".
 - `unexclude` — withdraws this node's own `exclude` entry in the shared document. Other members' entries stay. If there is
   nothing to withdraw, the reply has `changed:false`. There is no "nothing to withdraw" refusal. The page has no control for it.
 - `admit` — an admin admits a node that waits to join. An admin also uses `admit` to restore an
@@ -93,6 +95,7 @@ not expired), newest first. A row:
 | `made_unix`, `expires_unix` | when the invite was made and when it stops working |
 | `issuer`, `issuer_name` | the admin who made it (full id and known name), or `null` |
 | `mine` | this node made the invite |
+| `kept` | this node keeps the strings of the invite and can show them again |
 
 **`POST {base}/network/invites/label`** — body `{"hash":"<64 hex digits>","for":"<text>"}`. It rewrites the note
 of an invite that this node made. An empty or missing `for` clears the note. The node trims the note. The note has at most 64 characters and no control
