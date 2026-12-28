@@ -105,6 +105,18 @@ async fn a_new_handshake_ends_a_silent_session() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_new_handshake_ends_a_silent_session_that_started_after_the_mark() {
+    let switch = IdleSwitch::new();
+    let s = session(&switch);
+    let table = s.core.table.clone();
+    table.set_sleeper(s.core.peer, true);
+    let (core, mut far) = start(session_in(&switch, table, PEER));
+    frames_until(&mut far, Instant::now() + secs(5)).await;
+    mark(&core, true);
+    silent_limit_is(&core, &mut far, 20).await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_handshake_of_another_node_does_not_shorten() {
     let switch = IdleSwitch::new();
     let (core, mut far) = sleeper_after_5_s(&switch).await;
