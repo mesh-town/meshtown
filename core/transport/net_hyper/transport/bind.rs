@@ -1,5 +1,6 @@
 //! Starting the transport: the DHT node, the server, the gate and the background tasks.
 
+use super::beat::follow_idle;
 use super::factory::factory_for;
 use super::hints::HintBook;
 use super::listen::run_listen;
@@ -8,6 +9,7 @@ use super::slots::DialSlots;
 use super::{dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE};
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::{NodeSecret, PeerId};
+use crate::transport::net::idle;
 use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx, Accepted};
 use crate::transport::net_hyper::dht_table::TableSaver;
 use crate::transport::net_hyper::gate::PeerGate;
@@ -53,6 +55,10 @@ fn server_opts() -> ServerOpts {
 impl SilenceLimits for PeeroxideDht {
     fn set_silence_limit(&self, peer: PeerId, limit: Option<Duration>) {
         PeeroxideDht::set_silence_limit(self, *peer.as_bytes(), limit);
+    }
+
+    fn set_quiet(&self, peer: PeerId, quiet: bool) {
+        PeeroxideDht::set_quiet(self, *peer.as_bytes(), quiet);
     }
 }
 
@@ -118,7 +124,7 @@ impl HyperTransport {
         Ok(this)
     }
 
-    /// Starts the accept loop, the server announcement and, if asked, the network watcher.
+    /// Starts the accept loop, the server announcement, the idle mode and, if asked, the network watcher.
     async fn start_transport_tasks(
         self: &Arc<Self>,
         incoming: Incoming,
@@ -130,6 +136,11 @@ impl HyperTransport {
             self.listen_outcome.clone(),
             self.server.clone(),
             kp,
+            self.closed.subscribe(),
+        ));
+        crate::node::output::spawn(follow_idle(
+            idle::process(),
+            self.node.clone(),
             self.closed.subscribe(),
         ));
         if watch_net {

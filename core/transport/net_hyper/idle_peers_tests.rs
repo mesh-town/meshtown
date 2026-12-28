@@ -1,4 +1,4 @@
-//! The silence limit per node: which calls the library gets.
+//! The silence limit and the quiet mark per node: which calls the library gets.
 
 use super::*;
 use crate::node::output::log_page;
@@ -8,17 +8,28 @@ const LONG: Option<Duration> = Some(Duration::from_secs(75));
 
 /// A library that only records the calls.
 #[derive(Default)]
-pub(crate) struct Recorder(Mutex<Vec<(PeerId, Option<Duration>)>>);
+pub(crate) struct Recorder {
+    limits: Mutex<Vec<(PeerId, Option<Duration>)>>,
+    quiet: Mutex<Vec<(PeerId, bool)>>,
+}
 
 impl SilenceLimits for Recorder {
     fn set_silence_limit(&self, peer: PeerId, limit: Option<Duration>) {
-        self.0.lock().unwrap().push((peer, limit));
+        self.limits.lock().unwrap().push((peer, limit));
+    }
+
+    fn set_quiet(&self, peer: PeerId, quiet: bool) {
+        self.quiet.lock().unwrap().push((peer, quiet));
     }
 }
 
 impl Recorder {
     pub(crate) fn calls(&self) -> Vec<(PeerId, Option<Duration>)> {
-        self.0.lock().unwrap().clone()
+        self.limits.lock().unwrap().clone()
+    }
+
+    fn quiet_calls(&self) -> Vec<(PeerId, bool)> {
+        self.quiet.lock().unwrap().clone()
     }
 
     /// The limits of all calls, in order.
@@ -175,4 +186,36 @@ fn the_journal_names_the_first_and_the_last_idle_session() {
         .collect();
     let want = [format!("{name}: idle"), format!("{name}: no longer idle")];
     assert_eq!(lines, want);
+}
+
+#[test]
+fn a_node_is_quiet_from_the_first_idle_session_to_the_last() {
+    let (idle, library) = idle_peers();
+    idle.set(key(1, 1, true), true);
+    idle.set(key(1, 2, true), true);
+    idle.set(key(1, 1, true), false);
+    assert_eq!(library.quiet_calls(), [(peer(1), true)]);
+    idle.set(key(1, 2, true), false);
+    assert_eq!(library.quiet_calls(), [(peer(1), true), (peer(1), false)]);
+}
+
+/// A sleeper that is awake has no beat: the streams to it need the keepalives of this node.
+#[test]
+fn a_sleeper_is_quiet_only_while_a_session_is_idle() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    assert_eq!(library.quiet_calls(), []);
+    idle.set(key(1, 1, true), true);
+    idle.set(key(1, 1, true), false);
+    assert_eq!(library.quiet_calls(), [(peer(1), true), (peer(1), false)]);
+    assert_eq!(library.limits(), [LONG]);
+}
+
+#[test]
+fn clear_ends_the_quiet_of_the_idle_nodes_only() {
+    let (idle, library) = idle_peers();
+    idle.set_sleeper(peer(1), true);
+    idle.set(key(2, 1, true), true);
+    idle.clear();
+    assert_eq!(library.quiet_calls(), [(peer(2), true), (peer(2), false)]);
 }

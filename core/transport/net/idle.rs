@@ -8,7 +8,7 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::task::AbortHandle;
-use tokio::time::{interval_at, Instant, Interval};
+use tokio::time::{interval_at, Instant, Interval, MissedTickBehavior};
 
 use crate::transport::net::task_label;
 
@@ -134,10 +134,12 @@ impl IdleSwitch {
     }
 
     /// Beats once now, then every `BEAT`. The task serves all networks, so it has no network label.
+    /// After a sleep of the process the missed beats give one beat, not a burst.
     fn start_beat(&self) -> AbortHandle {
         next_beat(&self.beat);
         let beat = self.beat.clone();
         let mut tick = interval_at(Instant::now() + BEAT, BEAT);
+        tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let run = async move {
             loop {
                 tick.tick().await;
