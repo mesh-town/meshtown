@@ -53,7 +53,7 @@ folder. Each system's folder also has `SHA256SUMS` and notes. Earlier versions a
 
 The Windows binary has no publisher signature. On the first start, Windows SmartScreen (the Windows check of downloaded programs) may show a warning.
 
-Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` is the console build: `meshtown-cli run` runs the node in a terminal until you press Ctrl+C. They share settings, so do not run both at the same time.
+Every system uses the same names. `meshtown` is the build with the tray icon. `meshtown-cli` is the console build: `meshtown-cli run` runs the node in a terminal until you press Ctrl+C. The Debian package, the install script and the `meshtown-linux-…` archives have `meshtown` but not `meshtown-cli`: there, run `meshtown run`. The two builds share settings, so do not run both at the same time.
 
 ## Linux node in the background, console only
 

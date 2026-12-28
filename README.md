@@ -63,8 +63,11 @@ earlier versions and armv7 or MIPS builds are in its [releases](https://github.c
 
 Two builds exist, and they share the settings. Run only one of them at a time:
 
-- `meshtown` is the app: a window and an icon next to the clock.
-- `meshtown-cli` has no window and no icon. It is for terminals, servers and routers. On routers its name is `meshtown`.
+- `meshtown` is the app: a window and an icon next to the clock. In a terminal or on a server, run `meshtown run`: it starts
+  without them.
+- `meshtown-cli` has no window and no icon. To start it, run `meshtown-cli run`. Homebrew installs both builds. For Windows and
+  Linux, `meshtown-cli` is a separate download: the Debian package and the install script do not have it. On routers its name is
+  `meshtown`.
 
 The macOS app and the Windows programs are not signed with a publisher certificate, so the system asks you to confirm the first
 start. [docs/INSTALL.md](docs/INSTALL.md) explains this check, updates, builds without a window, router details, archives of
@@ -73,8 +76,9 @@ each version and checksums.
 ## Quick start
 
 1. **Start Mesh Town.** [Install](#install) it and open the app, or run `meshtown`. While this computer is in no town, the window
-   opens by itself. Later, click **Open Mesh Town…** in the menu of the icon. On a server, run `meshtown-cli run`: it prints a
-   sign-in link to the Mesh Town page. The page has the same tabs as the window.
+   opens by itself. Later, click **Open Mesh Town…** in the menu of the icon. On a server, run `meshtown run`: it prints a
+   sign-in link to the Mesh Town page. The page has the same tabs as the window. The Linux install script starts Mesh Town as a
+   service: to get the link, run `meshtown open --print`.
 2. **Join or create a town.** If a member gave you an invite, click **Join with an invite**. Otherwise, click **Create a new
    town**.
 3. **Invite the next device or person.** On the **Home** tab, click **Invite a member** and send the invite. Each invite works
@@ -87,12 +91,13 @@ each version and checksums.
 To open a shared web panel by a link, set the browser to use the Mesh Town proxy: the setup on the **Home** tab shows how. The
 panel is then at `http://<device-name>.meshtown`.
 
-On a server, start Mesh Town in one terminal and type the other commands in a second one:
+On a server, start Mesh Town in one terminal and type the other commands in a second one. If Mesh Town already runs as a service,
+skip the first command. In the build without a window, type `meshtown-cli` instead of `meshtown`.
 
 ```sh
-meshtown-cli run                        # keeps running until Ctrl+C
-meshtown-cli join "<invite>"            # join a town, or create one: meshtown-cli town create <name>
-meshtown-cli invite                     # admins only: prints an invite for the next device
+meshtown run                        # keeps running until Ctrl+C
+meshtown join "<invite>"            # join a town, or create one: meshtown town create <name>
+meshtown invite                     # admins only: prints an invite for the next device
 ```
 
 Every command and option: [docs/USAGE.md](docs/USAGE.md). The settings: [docs/CONFIG-FILE.md](docs/CONFIG-FILE.md).
