@@ -1,4 +1,4 @@
-//! Editing the list of selected exits from a tray submenu command: the pure `edit_exits` plus
+//! Editing the exit choice from a tray submenu command: the pure `edit_exits` and `next_country` plus
 //! the round `GET /api/config` → edit → `PUT /api/config` with `rev`; a conflict (409, a race with the node or
 //! another tab) or a network hiccup between the two requests triggers one more round, and a second
 //! failure goes quietly to the log (the next snapshot poll updates the submenu to the fact anyway).
@@ -12,9 +12,10 @@ use crate::tray::app::tray_texts::REASON_SERVE_REFUSED;
 use super::config_doc::ConfigDoc;
 use super::poller::Poller;
 
-/// An edit command parsed from `NodeCmd::ToggleExit`/`NodeCmd::ClearExits`.
+/// An edit command parsed from `NodeCmd::ToggleExit`/`NodeCmd::ToggleCountry`/`NodeCmd::ClearExits`.
 pub(super) enum ExitEdit {
     Toggle(String),
+    ToggleCountry(String),
     Clear,
 }
 
@@ -25,7 +26,15 @@ pub(super) fn edit_exits(list: &mut Vec<String>, edit: &ExitEdit) {
     match edit {
         ExitEdit::Toggle(id) if list.contains(id) => list.clear(),
         ExitEdit::Toggle(id) => *list = vec![id.clone()],
-        ExitEdit::Clear => list.clear(),
+        ExitEdit::ToggleCountry(_) | ExitEdit::Clear => list.clear(),
+    }
+}
+
+/// `route.country` after the edit: "Any" chooses its country or clears the chosen one; the other edits clear it.
+fn next_country(current: Option<&str>, edit: &ExitEdit) -> Option<String> {
+    match edit {
+        ExitEdit::ToggleCountry(code) => (current != Some(code.as_str())).then(|| code.clone()),
+        ExitEdit::Toggle(_) | ExitEdit::Clear => None,
     }
 }
 
@@ -88,7 +97,7 @@ impl Poller {
         )
     }
 
-    /// `GET config` → `edit_exits` on its `route.exits` → `PUT config` with the same `rev`. Any
+    /// `GET config` → edit of `route.exits` and `route.country` → `PUT config` with the same `rev`. Any
     /// slip (network, someone else's edit between the requests, a node refusal) yields `false`, without telling the cause.
     /// A deliberate simplification: a retry only on a stale `rev` (409) would be stricter, but here
     /// the whole round is repeated on any failure without parsing the response code — `edit_exits` is idempotent
@@ -104,9 +113,11 @@ impl Poller {
         let Some(rev) = doc.rev else {
             return false;
         };
+        let country = next_country(doc.country(), edit);
         let mut exits = doc.exits();
         edit_exits(&mut exits, edit);
-        let body = serde_json::json!({"rev": rev, "config": {"route": {"exits": exits}}})
+        let route = serde_json::json!({"exits": exits, "country": country});
+        let body = serde_json::json!({"rev": rev, "config": {"route": route}})
             .to_string()
             .into_bytes();
         matches!(

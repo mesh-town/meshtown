@@ -72,7 +72,7 @@ mod exits {
         // then
         assert_eq!(
             put,
-            json!({ "rev": 3, "config": { "route": { "exits": ["peerb"] } } })
+            json!({ "rev": 3, "config": { "route": { "exits": ["peerb"], "country": null } } })
         );
         assert_eq!(
             fx.node.count("GET", "/api/config"),
@@ -95,7 +95,7 @@ mod exits {
         // then
         assert_eq!(
             put,
-            json!({ "rev": 3, "config": { "route": { "exits": [] } } })
+            json!({ "rev": 3, "config": { "route": { "exits": [], "country": null } } })
         );
         fx.finish().await;
     }

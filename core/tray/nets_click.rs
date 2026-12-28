@@ -29,6 +29,11 @@ pub enum MenuTarget {
         id: String,
     },
     Directly,
+    /// "Any" of a country submenu.
+    Country {
+        slot: Option<String>,
+        code: String,
+    },
     Members(String),
     Unknown,
 }
@@ -81,6 +86,7 @@ fn prefixed_target(kind: &str, rest: &str) -> MenuTarget {
         (_, "") if kind != "exit" => MenuTarget::Unknown,
         ("exit", "") => MenuTarget::Directly,
         ("exit", rest) => exit_target(rest),
+        ("country", rest) => country_target(rest),
         ("invite", slot) => MenuTarget::Invite(Some(slot.to_string())),
         ("serve", slot) => MenuTarget::Serve(Some(slot.to_string())),
         ("peer" | "members", slot) => MenuTarget::Members(slot.to_string()),
@@ -100,6 +106,21 @@ fn exit_target(rest: &str) -> MenuTarget {
             id: id.to_string(),
         },
         Some(_) => MenuTarget::Unknown,
+    }
+}
+
+/// `RU` or `<slot>:RU`; an empty part or one more colon is `Unknown`.
+fn country_target(rest: &str) -> MenuTarget {
+    let (slot, code) = match rest.split_once(':') {
+        None => (None, rest),
+        Some((slot, code)) => (Some(slot), code),
+    };
+    if slot == Some("") || code.is_empty() || code.contains(':') {
+        return MenuTarget::Unknown;
+    }
+    MenuTarget::Country {
+        slot: slot.map(str::to_string),
+        code: code.to_string(),
     }
 }
 
@@ -129,7 +150,7 @@ pub fn menu_facts(menu: &ExitMenu) -> MenuFacts {
 
 fn exit_chosen(menu: &ExitMenu, slot: &str) -> bool {
     let group = menu.groups.iter().find(|g| g.slot == slot);
-    group.is_some_and(|g| g.items.iter().any(|item| item.checked))
+    group.is_some_and(|g| g.country.is_some() || g.items.iter().any(|item| item.checked))
 }
 
 /// The page address for a click that opens the page; `None` — the click does not open it.
@@ -179,6 +200,10 @@ pub fn node_cmd_for(
         MenuTarget::Exit { slot, id } => vec![NodeCmd::ToggleExit {
             slot: slot.clone().or(flat),
             id: id.clone(),
+        }],
+        MenuTarget::Country { slot, code } => vec![NodeCmd::ToggleCountry {
+            slot: slot.clone().or(flat),
+            code: code.clone(),
         }],
         MenuTarget::Directly => clear_cmds(flat, facts),
         _ => Vec::new(),

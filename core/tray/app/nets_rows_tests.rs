@@ -25,7 +25,7 @@ mod exit_rows {
         let kinds: Vec<RowKind> = rows.iter().map(|r| r.kind).collect();
         let expected = [
             RowKind::Header,
-            RowKind::Check,
+            RowKind::Submenu,
             RowKind::Separator,
             RowKind::Header,
             RowKind::Check,
@@ -42,11 +42,7 @@ mod exit_rows {
     fn exit_ids_carry_the_slot() {
         let rows = exit_rows(&menu_of(&[friends(), work()]));
 
-        let ids: Vec<&str> = rows
-            .iter()
-            .filter(|r| r.kind == RowKind::Check)
-            .map(|r| r.id.as_str())
-            .collect();
+        let ids: Vec<&str> = leaves(&rows).into_iter().map(|r| r.id.as_str()).collect();
         assert_eq!(ids, ["exit:main:peer-one", "exit:ab12cd:peerb"]);
     }
 
@@ -55,10 +51,10 @@ mod exit_rows {
         let rows = exit_rows(&menu_of(&[friends(), work()]));
 
         assert!(
-            row(&rows, "exit:ab12cd:peerb").checked,
+            leaf(&rows, "exit:ab12cd:peerb").checked,
             "peer-b is chosen in work"
         );
-        assert!(!row(&rows, "exit:main:peer-one").checked);
+        assert!(!leaf(&rows, "exit:main:peer-one").checked);
     }
 
     #[test]
@@ -84,7 +80,8 @@ mod exit_rows {
 
         // then
         let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
-        assert_eq!(ids, ["exit:peer-one"]);
+        assert_eq!(ids, ["land:RU"]);
+        assert_eq!(leaf(&rows, "exit:peer-one").text, "peer-one");
         assert!(rows.iter().all(|r| r.kind != RowKind::Header));
     }
 
@@ -362,6 +359,19 @@ fn menu_of(specs: &[NetSpec]) -> ExitMenu {
     menu.nets = nets_from_slots(&vis);
     menu.groups = groups_from_slots(&vis);
     menu
+}
+
+/// The member rows, at the top level and inside the country submenus.
+fn leaves(rows: &[RowSpec]) -> Vec<&RowSpec> {
+    let all = rows
+        .iter()
+        .flat_map(|r| std::iter::once(r).chain(&r.children));
+    all.filter(|r| r.id.starts_with("exit:")).collect()
+}
+
+fn leaf<'a>(rows: &'a [RowSpec], id: &str) -> &'a RowSpec {
+    let found = leaves(rows).into_iter().find(|r| r.id == id);
+    found.unwrap_or_else(|| panic!("no row {id}: {rows:?}"))
 }
 
 fn row<'a>(rows: &'a [RowSpec], id: &str) -> &'a RowSpec {

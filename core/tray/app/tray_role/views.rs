@@ -126,6 +126,7 @@ fn proxy_of(all: &[SlotView], shown: &TraySnapshot) -> ProxyState {
 fn nest(menu: &mut ExitMenu, vis: &[SlotView], main: &SlotView) {
     menu.slot = None;
     menu.items = Vec::new();
+    menu.country = None;
     menu.nets = nets_from_slots(vis);
     menu.groups = groups_from_slots(vis);
     menu.own_overloaded = own_overload(vis);

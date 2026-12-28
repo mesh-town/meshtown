@@ -227,4 +227,56 @@ mod send_exit_edit_round_trip {
         handle.shutdown(Duration::from_secs(2)).await;
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    async fn route(port: u16) -> Value {
+        match local_api::get_config(port, FAKE_TOKEN, None).await {
+            Ok(Reply::Ok(value)) => value["config"]["route"].clone(),
+            other => panic!("expected Reply::Ok, got {other:?}"),
+        }
+    }
+
+    fn any(code: &str) -> ExitEdit {
+        ExitEdit::ToggleCountry(code.to_string())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn any_sets_the_country_and_a_second_any_clears_it() {
+        let (handle, dir, mut poller) = rig().await;
+        let port = poller.port;
+        poller.send_exit_edit(None, ExitEdit::Toggle(id(1))).await;
+
+        poller.send_exit_edit(None, any("RU")).await;
+        let first = route(port).await;
+        poller.send_exit_edit(None, any("RU")).await;
+        let second = route(port).await;
+
+        assert_eq!(first["country"], "RU");
+        assert_eq!(first["exits"], serde_json::json!([]));
+        assert_eq!(second["country"], Value::Null);
+        assert_eq!(second["exits"], serde_json::json!([]));
+
+        handle.shutdown(Duration::from_secs(2)).await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_member_replaces_the_country_and_directly_clears_both() {
+        let (handle, dir, mut poller) = rig().await;
+        let port = poller.port;
+        poller.send_exit_edit(None, any("RU")).await;
+
+        poller.send_exit_edit(None, ExitEdit::Toggle(id(1))).await;
+        let member = route(port).await;
+        poller.send_exit_edit(None, any("TH")).await;
+        poller.send_exit_edit(None, ExitEdit::Clear).await;
+        let directly = route(port).await;
+
+        assert_eq!(member["country"], Value::Null);
+        assert_eq!(member["exits"], serde_json::json!([id(1)]));
+        assert_eq!(directly["country"], Value::Null);
+        assert_eq!(directly["exits"], serde_json::json!([]));
+
+        handle.shutdown(Duration::from_secs(2)).await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

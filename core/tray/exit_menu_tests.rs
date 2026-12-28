@@ -11,6 +11,7 @@ fn secondary_of(checked: bool, online: bool) -> bool {
         label: "Sedge".to_string(),
         checked,
         online,
+        country: None,
     });
     exit_rows(&menu)[0].secondary
 }
@@ -42,6 +43,7 @@ mod shape {
                 label: id.to_string(),
                 checked: *id == checked,
                 online: true,
+                country: None,
             })
             .collect();
         exit_rows(&menu)
@@ -61,5 +63,31 @@ mod shape {
         let after = rows_of(&["alpha", "beta"], "");
 
         assert_ne!(shape_key(&before), shape_key(&after));
+    }
+
+    #[test]
+    fn a_new_country_changes_the_shape() {
+        let mut menu = disabled_exit_menu(ProxyState::Off(ProxyOff::DisabledInSettings));
+        menu.country = Some("RU".to_string());
+        let before = exit_rows(&menu);
+        menu.country = Some("TH".to_string());
+
+        assert_ne!(shape_key(&before), shape_key(&exit_rows(&menu)));
+    }
+
+    #[test]
+    fn a_new_member_of_a_country_changes_the_shape() {
+        let mut menu = disabled_exit_menu(ProxyState::Off(ProxyOff::DisabledInSettings));
+        menu.country = Some("RU".to_string());
+        let before = exit_rows(&menu);
+        menu.items.push(ExitItem {
+            id_full: "alpha".to_string(),
+            label: "alpha".to_string(),
+            checked: false,
+            online: true,
+            country: Some("RU".to_string()),
+        });
+
+        assert_ne!(shape_key(&before), shape_key(&exit_rows(&menu)));
     }
 }

@@ -11,6 +11,7 @@ fn item(id: &str, checked: bool) -> ExitItem {
         label: id.to_string(),
         checked,
         online: true,
+        country: None,
     }
 }
 
@@ -74,6 +75,7 @@ fn click_directly_clears_every_check() {
     m.groups = vec![ExitGroup {
         slot: "n1".to_string(),
         title: "n1".to_string(),
+        country: None,
         items: vec![item("c", true)],
     }];
 
@@ -87,6 +89,7 @@ fn click_in_group_touches_only_that_group() {
     let group = |slot: &str| ExitGroup {
         slot: slot.to_string(),
         title: slot.to_string(),
+        country: None,
         items: vec![item("x", false), item("y", true)],
     };
     let mut m = menu(Vec::new());
@@ -108,4 +111,32 @@ fn click_of_unknown_id_changes_nothing() {
 
     assert_eq!(m.after_click(&exit("zzz")), m);
     assert_eq!(m.after_click(&MenuTarget::Quit), m);
+}
+
+#[test]
+fn a_country_click_marks_the_country_and_a_second_one_clears_it() {
+    let m = menu(vec![item("a", true)]);
+    let any = MenuTarget::Country {
+        slot: None,
+        code: "RU".to_string(),
+    };
+
+    let first = m.after_click(&any);
+    let second = first.after_click(&any);
+
+    assert_eq!(first.country.as_deref(), Some("RU"));
+    assert!(!first.items[0].checked);
+    assert!(!first.nothing_chosen());
+    assert!(second.nothing_chosen());
+}
+
+#[test]
+fn a_member_click_clears_the_country() {
+    let mut m = menu(vec![item("a", false)]);
+    m.country = Some("RU".to_string());
+
+    let next = m.after_click(&exit("a"));
+
+    assert_eq!(next.country, None);
+    assert!(next.items[0].checked);
 }

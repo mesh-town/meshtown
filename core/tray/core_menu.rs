@@ -26,7 +26,7 @@ impl Core {
             | MenuTarget::Add
             | MenuTarget::Notice(_)
             | MenuTarget::Members(_) => self.open_page(&target),
-            MenuTarget::Exit { .. } | MenuTarget::Directly => {
+            MenuTarget::Exit { .. } | MenuTarget::Country { .. } | MenuTarget::Directly => {
                 // The commands are built from the facts as they are before the click: the
                 // optimistic redraw below rewrites them.
                 self.send_node_cmds(&target);

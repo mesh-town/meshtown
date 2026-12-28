@@ -20,6 +20,8 @@
 //! `mode`, `quit`, `view`, `view_picture`, `view_ring`, `view_ring_paint`, `tray_role` are under the build feature
 //! `gui` (on by default).
 //!
+//! - `exit_countries` — the "Exit via…" rows by country
+//! - `exit_items` — the exits of a snapshot as menu items
 //! - `exit_marks` — marks of an overloaded exit in the "Exit via…" list
 //! - `exit_menu_click` — the check marks of the "Exit via…" menu after a click
 //! - `members_note` — the tray texts for an excluded computer and a join request
@@ -29,6 +31,10 @@
 //! - `view_mark` — the shared painter of the two-color marks
 //! - `view_ring_types` — the ring value types: roles, colors and counts
 
+#[cfg(feature = "gui")]
+pub(crate) mod exit_countries;
+#[cfg(feature = "gui")]
+pub(crate) mod exit_items;
 #[cfg(feature = "gui")]
 pub(crate) mod exit_marks;
 #[cfg(feature = "gui")]

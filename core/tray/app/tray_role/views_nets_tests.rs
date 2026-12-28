@@ -214,8 +214,9 @@ mod one_network {
 
         // then
         let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
-        assert_eq!(ids, ["exit:peer-one"]);
-        assert!(rows.iter().all(|r| r.kind == RowKind::Check));
+        assert_eq!(ids, ["land:RU"]);
+        let inside: Vec<&str> = rows[0].children.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(inside, ["country:RU", "", "exit:peer-one"]);
     }
 
     #[test]

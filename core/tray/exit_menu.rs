@@ -54,11 +54,10 @@ impl ExitUi {
     }
 
     /// Puts a new snapshot on the list: the container's availability comes from
-    /// `menu.enabled`; "As usual" is checked when `menu.items` has no chosen item.
+    /// `menu.enabled`; "As usual" is checked when no exit and no country is chosen.
     pub(super) fn apply_exit_menu(&mut self, menu: ExitMenu) {
         self.submenu.set_enabled(menu.enabled);
-        self.direct
-            .set_checked(menu.items.iter().all(|item| !item.checked) && no_group_choice(&menu));
+        self.direct.set_checked(menu.nothing_chosen());
         let specs = exit_rows(&menu);
         let key = shape_key(&specs);
         match key == self.key {
@@ -80,9 +79,12 @@ impl ExitUi {
         }
         self.key = key;
         for spec in specs {
-            let row = LiveRow::build(spec);
-            match row.append_to(&self.submenu) {
-                Ok(()) => self.peers.push(row),
+            let added = LiveRow::build(spec).and_then(|row| {
+                row.append_to(&self.submenu)?;
+                Ok(row)
+            });
+            match added {
+                Ok(row) => self.peers.push(row),
                 Err(e) => {
                     super::log_tray(&format!("exits submenu: {e}"));
                     // An incomplete list: build it again on the next snapshot.
@@ -93,19 +95,13 @@ impl ExitUi {
     }
 }
 
-/// The shape of the list: what each row is and which id it has. Texts and marks are not part of it.
+/// The shape of the list: what each row is, which id it has and which rows are inside it. Texts and
+/// marks are not part of it.
 fn shape_key(specs: &[RowSpec]) -> String {
     specs
         .iter()
-        .map(|row| format!("{:?} {};", row.kind, row.id))
+        .map(|row| format!("{:?} {} [{}];", row.kind, row.id, shape_key(&row.children)))
         .collect()
-}
-
-/// "Directly" is checked when no network has a chosen exit.
-fn no_group_choice(menu: &ExitMenu) -> bool {
-    menu.groups
-        .iter()
-        .all(|g| g.items.iter().all(|item| !item.checked))
 }
 
 #[cfg(test)]

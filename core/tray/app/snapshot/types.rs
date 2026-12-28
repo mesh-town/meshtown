@@ -117,6 +117,9 @@ pub struct TrayRoute {
     pub state: RouteMode,
     #[serde(deserialize_with = "lenient::list_or_empty")]
     pub exits: Vec<TrayChosenExit>,
+    /// `route.country`: the owner chose any exit of this country.
+    #[serde(deserialize_with = "lenient::opt_string")]
+    pub country: Option<String>,
 }
 
 /// A selected exit from `route.exits`.

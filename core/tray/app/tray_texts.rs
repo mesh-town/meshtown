@@ -264,6 +264,16 @@ pub(crate) const EMPTY_HINT: &str = "No member lets sites open through their com
 pub(crate) fn direct_text() -> String {
     "Directly, without an exit".to_owned()
 }
+/// The first item of a country submenu: any exit of this country.
+pub(crate) const ANY_EXIT_TEXT: &str = "Any";
+/// The title of a country submenu when the country or one of its members is chosen.
+pub(crate) fn chosen_country_text(code: &str) -> String {
+    format!("✓ {code}")
+}
+/// The title of the chosen country when none of its exits is online; `mark` is the sign before the code.
+pub(crate) fn offline_country_text(mark: &str, code: &str) -> String {
+    format!("{mark} {code}")
+}
 /// Label of a member without a name: "member <short id>".
 pub(crate) fn peer_unnamed_text(id: &str) -> String {
     format!("Member {id}")

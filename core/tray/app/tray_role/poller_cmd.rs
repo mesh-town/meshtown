@@ -15,6 +15,7 @@ pub(super) fn changes_node_state(cmd: &NodeCmd) -> bool {
     matches!(
         cmd,
         NodeCmd::ToggleExit { .. }
+            | NodeCmd::ToggleCountry { .. }
             | NodeCmd::ClearExits(_)
             | NodeCmd::SetExitServer { .. }
             | NodeCmd::SetTunnel(_)
@@ -54,6 +55,13 @@ pub(super) async fn on_cmd(
             Ok(phase)
         }
         NodeCmd::ToggleExit { .. } => Ok(phase),
+        NodeCmd::ToggleCountry { slot, code } if online => {
+            poller
+                .send_exit_edit(slot.as_deref(), ExitEdit::ToggleCountry(code))
+                .await;
+            Ok(phase)
+        }
+        NodeCmd::ToggleCountry { .. } => Ok(phase),
         NodeCmd::ClearExits(slot) if online => {
             poller
                 .send_exit_edit(slot.as_deref(), ExitEdit::Clear)

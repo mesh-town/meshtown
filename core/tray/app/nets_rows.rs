@@ -1,6 +1,7 @@
 //! Rows of the nested network menu as plain data: what each submenu and the "Exit via…" list contain. The tray applies
 //! the rows to `muda`; nothing here touches the OS menu.
 
+use super::exit_countries::country_rows;
 use super::exit_menu::ExitMenu;
 use super::nets_menu::{ExitGroup, NetMenu, PeerRow};
 use super::nets_texts::{
@@ -17,6 +18,8 @@ pub enum RowKind {
     Separator,
     /// An inactive title line.
     Header,
+    /// A row that opens its own list of rows.
+    Submenu,
 }
 
 /// One row of a submenu.
@@ -29,10 +32,12 @@ pub struct RowSpec {
     pub enabled: bool,
     /// Drawn in the dimmed style.
     pub secondary: bool,
+    /// The rows of a `Submenu`; empty for other kinds.
+    pub children: Vec<RowSpec>,
 }
 
 impl RowSpec {
-    fn new(id: String, text: String, kind: RowKind) -> Self {
+    pub(super) fn new(id: String, text: String, kind: RowKind) -> Self {
         Self {
             id,
             text,
@@ -40,10 +45,11 @@ impl RowSpec {
             checked: false,
             enabled: true,
             secondary: false,
+            children: Vec::new(),
         }
     }
 
-    fn separator() -> Self {
+    pub(super) fn separator() -> Self {
         Self::new(String::new(), String::new(), RowKind::Separator)
     }
 
@@ -55,8 +61,8 @@ impl RowSpec {
     }
 }
 
-/// The leaves of "Exit via…" below the permanent "Directly" row: a flat list, or a titled group per network
-/// when two or more networks have exits.
+/// The rows of "Exit via…" below the permanent "Directly" row: the countries, or a titled group of countries
+/// per network when two or more networks have exits.
 pub fn exit_rows(menu: &ExitMenu) -> Vec<RowSpec> {
     if let Some(hint) = menu.empty_hint() {
         return vec![RowSpec {
@@ -67,12 +73,13 @@ pub fn exit_rows(menu: &ExitMenu) -> Vec<RowSpec> {
     if menu.groups.len() >= 2 {
         return grouped_exit_rows(&menu.groups);
     }
-    menu.items.iter().map(|item| exit_leaf(item, "")).collect()
+    country_rows(&menu.items, menu.country.as_deref(), "")
 }
 
 fn grouped_exit_rows(groups: &[ExitGroup]) -> Vec<RowSpec> {
     let mut rows: Vec<RowSpec> = Vec::new();
-    for group in groups.iter().filter(|g| !g.items.is_empty()) {
+    let shown = |g: &&ExitGroup| !g.items.is_empty() || g.country.is_some();
+    for group in groups.iter().filter(shown) {
         if !rows.is_empty() {
             rows.push(RowSpec::separator());
         }
@@ -81,18 +88,10 @@ fn grouped_exit_rows(groups: &[ExitGroup]) -> Vec<RowSpec> {
             group.title.clone(),
         ));
         let prefix = format!("{}:", group.slot);
-        rows.extend(group.items.iter().map(|item| exit_leaf(item, &prefix)));
+        let country = group.country.as_deref();
+        rows.extend(country_rows(&group.items, country, &prefix));
     }
     rows
-}
-
-fn exit_leaf(item: &super::exit_menu::ExitItem, slot_prefix: &str) -> RowSpec {
-    let id = format!("exit:{slot_prefix}{}", item.id_full);
-    RowSpec {
-        checked: item.checked,
-        secondary: !item.online,
-        ..RowSpec::new(id, item.menu_text(), RowKind::Check)
-    }
 }
 
 /// The content of one network submenu. `note` replaces the text of the "Invite a member" row after a copy.
