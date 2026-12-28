@@ -1,6 +1,7 @@
 # Contributing to Mesh Town
 
-Bug reports, ideas and pull requests are welcome.
+Bug reports, ideas and pull requests are welcome. Report a bug or suggest an idea in a
+[new issue](https://github.com/mesh-town/meshtown/issues/new/choose). Report a security problem in private: see [SECURITY.md](SECURITY.md).
 
 ## Licensing of contributions
 
