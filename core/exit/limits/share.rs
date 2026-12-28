@@ -4,7 +4,8 @@
 //! memory ceiling are taken. Otherwise a member takes as many places as it asks for.
 //! Tight places: a member that asks alone may hold the cap minus a reserve of a fifth, and several
 //! contenders may each hold an equal part of the cap. Tight memory: a member that holds more than an
-//! equal part of the open streams gets no more. Contenders are the members that hold a stream, those
+//! equal part of the open streams gets no more, but never less than its share of a cap of
+//! `SMALL_SHARE_LIMIT`. Contenders are the members that hold a stream, those
 //! refused within `CONTEND_WINDOW`, and the member asking now.
 
 use std::collections::{HashMap, HashSet};
@@ -23,6 +24,9 @@ struct Table {
     held: HashMap<PeerId, u64>,
     refused: HashMap<PeerId, Instant>,
 }
+
+/// The memory split never lowers a member below its share of a cap this small.
+const SMALL_SHARE_LIMIT: u64 = 20;
 
 /// Held places and recent refusals per member. Checks and counts share one lock.
 #[derive(Default)]
@@ -55,8 +59,8 @@ impl Table {
     }
 
     /// The equal part of the streams open now, for each contender.
-    fn equal_part(&self, peer: PeerId) -> u64 {
-        self.taken().div_ceil(self.contenders(peer))
+    fn equal_part(&self, contenders: u64) -> u64 {
+        self.taken().div_ceil(contenders)
     }
 
     fn held_by(&self, peer: &PeerId) -> u64 {
@@ -97,7 +101,7 @@ impl Share {
             Self::check_places(table, peer, limit)?;
         }
         match memory_tight {
-            true => Self::check_memory(table, peer),
+            true => Self::check_memory(table, peer, limit),
             false => Ok(()),
         }
     }
@@ -113,9 +117,12 @@ impl Share {
     }
 
     /// A member that is alone holds all the open streams, so its equal part never refuses it.
-    fn check_memory(table: &Table, peer: PeerId) -> Result<(), Busy> {
+    /// The share is the equal part, but not less than the share of a small cap.
+    fn check_memory(table: &Table, peer: PeerId, limit: u64) -> Result<(), Busy> {
         let held = table.held_by(&peer);
-        let share = table.equal_part(peer);
+        let contenders = table.contenders(peer);
+        let floor = ceiling(limit.min(SMALL_SHARE_LIMIT), contenders);
+        let share = table.equal_part(contenders).max(floor);
         match held > share {
             true => Err(Busy::Share { held, share }),
             false => Ok(()),

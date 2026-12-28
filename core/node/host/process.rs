@@ -11,8 +11,8 @@ use crate::exit::{rss_ceiling_kib, ExitLimits};
 use crate::node::guard::{start_memory_guard, GuardHandle, MemoryLimitsKib};
 use crate::node::guard_sources::GuardSources;
 use crate::node::machine_memory::{
-    effective_warn_mib, for_ram, machine_ram_kib, memory_line, recv_window, rss_guard_warn_mib,
-    set_recv_window_in_force, MemoryDefaults,
+    auto_max_streams, effective_warn_mib, for_ram, machine_ram_kib, memory_line, recv_window,
+    rss_guard_warn_mib, set_recv_window_in_force, MemoryDefaults,
 };
 use crate::node::output::say;
 
@@ -64,7 +64,7 @@ fn configure_exit_limits(
     let guard_warn = rss_guard_warn_mib(process.node_memory_warn_mib, defaults);
     limits.configure(
         process.exit_max_streams,
-        defaults.max_streams,
+        auto_max_streams(guard_warn, defaults),
         rss_ceiling_kib(guard_warn),
     );
     limits.configure_window(process.exit_stream_window_kib, defaults.stream_window_kib);

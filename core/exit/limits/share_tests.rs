@@ -190,28 +190,34 @@ const CEILING_KIB: u64 = 1000;
 
 #[test]
 fn tight_memory_stops_the_member_above_its_equal_part() {
-    // given: memory at four fifths of the ceiling, member 1 holds 3 places and member 2 one
+    // given: memory at four fifths of the ceiling, member 1 holds 30 places and member 2 ten
     let limits = ExitLimits::with_rss(1000, CEILING_KIB, || 800);
     let now = Instant::now();
-    let _first = places(take(&limits, 1, 3, now));
-    let _second = places(take(&limits, 2, 1, now));
+    let _first = places(take(&limits, 1, 30, now));
+    let _second = places(take(&limits, 2, 10, now));
 
     // when: both ask for one more
     let above = limits.try_admit(pid(1), now);
     let below = limits.try_admit(pid(2), now);
 
     // then: only the member below the equal part gets it
-    assert!(matches!(above, Err(Busy::Share { held: 3, share: 2 })));
+    assert!(matches!(
+        above,
+        Err(Busy::Share {
+            held: 30,
+            share: 20
+        })
+    ));
     assert!(below.is_ok(), "the member below its share");
 }
 
 #[test]
 fn memory_below_four_fifths_does_not_split() {
-    // given: memory just below four fifths of the ceiling, the members hold 3 and 1
+    // given: memory just below four fifths of the ceiling, the members hold 30 and 10
     let limits = ExitLimits::with_rss(1000, CEILING_KIB, || 799);
     let now = Instant::now();
-    let _first = places(take(&limits, 1, 3, now));
-    let _second = places(take(&limits, 2, 1, now));
+    let _first = places(take(&limits, 1, 30, now));
+    let _second = places(take(&limits, 2, 10, now));
 
     // when: member 1 asks for one more
     let more = limits.try_admit(pid(1), now);
@@ -235,11 +241,11 @@ fn alone_member_fills_the_memory_up_to_the_ceiling() {
 
 #[test]
 fn newcomer_refused_by_memory_wins_the_freed_place() {
-    // given: member 1 holds 3 places, the memory reached the ceiling and refused member 2
+    // given: member 1 holds 30 places, the memory reached the ceiling and refused member 2
     static RSS: AtomicU64 = AtomicU64::new(100);
     let limits = ExitLimits::with_rss(1000, CEILING_KIB, || RSS.load(Ordering::SeqCst));
     let now = Instant::now();
-    let _first = places(take(&limits, 1, 3, now));
+    let _first = places(take(&limits, 1, 30, now));
     RSS.store(CEILING_KIB, Ordering::SeqCst);
     let later = now + NEXT_READING;
     let refused = limits.try_admit(pid(2), later);
@@ -252,9 +258,53 @@ fn newcomer_refused_by_memory_wins_the_freed_place() {
     let newcomer = limits.try_admit(pid(2), later);
 
     // then: member 1 is above the equal part, member 2 gets the place
-    assert!(matches!(again, Err(Busy::Share { held: 3, share: 2 })));
+    assert!(matches!(
+        again,
+        Err(Busy::Share {
+            held: 30,
+            share: 15
+        })
+    ));
     assert!(newcomer.is_ok(), "the refused member gets the place");
 }
 
 /// Longer than the time one memory reading is reused.
 const NEXT_READING: Duration = Duration::from_secs(2);
+
+#[test]
+fn tight_memory_keeps_a_small_share_for_each_member() {
+    // given: a cap of 20 with tight memory, member 1 holds 3 places and member 2 one
+    let limits = ExitLimits::with_rss(20, 23, || 19);
+    let now = Instant::now();
+    let _first = places(take(&limits, 1, 3, now));
+    let _second = places(take(&limits, 2, 1, now));
+
+    // when: member 1 asks for seven more
+    let more = take(&limits, 1, 7, now);
+
+    // then: all are admitted, although member 1 is above the equal part
+    assert!(more.iter().all(|a| a.is_ok()), "the share of a small cap");
+}
+
+#[test]
+fn memory_split_applies_when_places_are_tight_too() {
+    // given: a cap of 100 with tight memory, members 1 and 2 hold 45 and 35 places
+    let limits = ExitLimits::with_rss(100, CEILING_KIB, || 800);
+    let now = Instant::now();
+    let _first = places(take(&limits, 1, 45, now));
+    let _second = places(take(&limits, 2, 35, now));
+
+    // when: both ask for one more
+    let above = limits.try_admit(pid(1), now);
+    let below = limits.try_admit(pid(2), now);
+
+    // then: the places allow 50, the memory refuses at 40
+    assert!(matches!(
+        above,
+        Err(Busy::Share {
+            held: 45,
+            share: 40
+        })
+    ));
+    assert!(below.is_ok(), "the member below its share");
+}
