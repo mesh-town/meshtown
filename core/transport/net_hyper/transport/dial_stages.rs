@@ -4,15 +4,22 @@
 //! always lets the punch go on. A punch is slow when one of the two NATs is random or not known yet: the sides
 //! then try many ports. The limit of this measure: a failed key lookup and a failed handshake read the
 //! same, "no answer from the member", and so does a refusal inside the first answer of the member.
+//!
+//! A dial that has a relay asks the punch book before a slow punch. A refused punch leaves the dial on the relay.
 
-use std::sync::{Arc, OnceLock};
+use super::punch_book::{PunchBook, Ticket};
+use crate::transport::net::id::PeerId;
+use crate::transport::net::idle;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 use tokio::time::Instant;
-use townjump_dht::{ConnectOpts, HolepunchFilter};
+use townjump_dht::{ConnectOpts, HolepunchFilter, HolepunchInfo};
 
 // NAT kinds of `HolepunchInfo` that keep one port for every destination. The DHT library does not export them.
 const FIREWALL_OPEN: u64 = 1;
 const FIREWALL_CONSISTENT: u64 = 2;
+const FIREWALL_RANDOM: u64 = 3;
 
 /// Whether the punch between these two NAT kinds can take much longer than a normal dial.
 fn is_slow(remote: u64, local: u64) -> bool {
@@ -26,23 +33,67 @@ struct Answer {
     slow: bool,
 }
 
+/// The book and the member of a dial that has a relay.
+#[derive(Clone)]
+struct Punch {
+    book: Arc<PunchBook>,
+    to: PeerId,
+}
+
+impl Punch {
+    /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it.
+    fn allows(&self, info: &HolepunchInfo, idle: bool, seat: &Mutex<Option<Ticket>>) -> bool {
+        if !is_slow(info.remote_firewall, info.local_firewall) {
+            return true;
+        }
+        let random = [info.remote_firewall, info.local_firewall].contains(&FIREWALL_RANDOM);
+        let mut seat = seat.lock().unwrap_or_else(PoisonError::into_inner);
+        let kept = seat.take();
+        *seat = kept.or_else(|| self.book.ask(self.to, random, idle, Instant::now()));
+        seat.is_some()
+    }
+}
+
 /// One phase of one dial. A clone shares the record.
 #[derive(Clone, Default)]
 pub(super) struct Stage {
     answered: Arc<OnceLock<Answer>>,
+    /// The last call of the filter refused the punch.
+    refused: Arc<AtomicBool>,
+    /// `None` for a dial without a relay: the punch is then the only path.
+    punch: Option<Punch>,
 }
 
 impl Stage {
+    /// A phase of a dial to `to` that has a relay.
+    pub(super) fn relayed(book: Arc<PunchBook>, to: PeerId) -> Self {
+        let punch = Some(Punch { book, to });
+        Stage {
+            punch,
+            ..Default::default()
+        }
+    }
+
     /// The filter for the dial of this phase. It keeps the first call: its time from this call, and the NAT kinds.
     pub(super) fn filter(&self) -> HolepunchFilter {
-        let answered = self.answered.clone();
+        self.filter_when(|| idle::process().is_on())
+    }
+
+    /// The ticket lives in the filter: the library drops the filter when the punch ends.
+    fn filter_when(&self, idle: impl Fn() -> bool + Send + Sync + 'static) -> HolepunchFilter {
+        let (answered, refused) = (self.answered.clone(), self.refused.clone());
+        let punch = self.punch.clone();
+        let seat = Mutex::new(None);
         let started = Instant::now();
         Arc::new(move |info| {
+            let after = started.elapsed();
+            let allowed = punch.as_ref().is_none_or(|p| p.allows(info, idle(), &seat));
+            refused.store(!allowed, Relaxed);
             let _ = answered.set(Answer {
-                after: started.elapsed(),
+                after,
                 slow: is_slow(info.remote_firewall, info.local_firewall),
             });
-            true
+            allowed
         })
     }
 
@@ -50,9 +101,10 @@ impl Stage {
         self.answered.get().is_some()
     }
 
-    /// The member answered and the punch to it can be slow.
+    /// The member answered and a punch that can be slow goes on.
     pub(super) fn slow_punch(&self) -> bool {
-        self.answered.get().is_some_and(|answer| answer.slow)
+        let slow = self.answered.get().is_some_and(|answer| answer.slow);
+        slow && !self.refused.load(Relaxed)
     }
 
     pub(super) fn outcome(&self) -> String {
@@ -84,7 +136,7 @@ tokio::task_local! {
 pub(super) fn rehearse(opts: &ConnectOpts) -> impl std::future::Future<Output = ()> {
     let asked = MEMBER_ANSWERS.try_with(|r| *r).ok();
     if let (Some(rehearsal), Some(filter)) = (asked, &opts.holepunch) {
-        filter(&townjump_dht::HolepunchInfo {
+        filter(&HolepunchInfo {
             remote_firewall: rehearsal.firewall,
             local_firewall: rehearsal.firewall,
             remote_addresses: Vec::new(),

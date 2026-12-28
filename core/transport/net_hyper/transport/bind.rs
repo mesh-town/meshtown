@@ -101,6 +101,7 @@ impl HyperTransport {
             slots: DialSlots::default(),
             hints: HintBook::default(),
             relay: RelayDial::default(),
+            punch: Arc::default(),
         });
         let ctx = accept_ctx(dialer.clone(), accepted_tx, gate.clone());
         let this = Arc::new(Self {

@@ -1,11 +1,17 @@
-//! Real dials on a paused clock: slow punches give their slots to the next dial.
+//! Real dials on a paused clock: slow punches give their slots to the next dial, and the punch book limits
+//! the punches of a dial that has a relay.
 
 use super::dial_stages::{Rehearsal, MEMBER_ANSWERS};
 use crate::transport::net::contract::pid;
-use crate::transport::net_hyper::test_cluster::cluster;
+use crate::transport::net::error::NetError;
+use crate::transport::net::transport::Transport;
+use crate::transport::net_hyper::test_cluster::{cluster, Cluster};
 use crate::transport::net_hyper::test_direct::serving;
 use crate::transport::net_hyper::test_relay::{candidate, fixed_source, relay_on};
+use crate::transport::net_hyper::HyperTransport;
+use std::sync::Arc;
 use std::time::Duration;
+use tokio::time::{sleep, Instant};
 
 /// The member answers with a random NAT, then the punch finds no path.
 const SLOW_AND_SILENT: Rehearsal = Rehearsal {
@@ -57,4 +63,82 @@ async fn ninth_dial_starts_when_a_slow_one_gives_its_slot() {
 async fn ninth_dial_through_a_relay_starts_when_the_relay_phase_is_extended() {
     // a slot is free after 5 + 8 s, then the ninth dial runs for 5 + 20 s
     assert_ninth(ninth_dial(true).await, 13 + 25);
+}
+
+/// A node that knows one relay, its cluster and the relay.
+async fn with_relay() -> (Cluster, Arc<HyperTransport>, impl Sized) {
+    let cl = cluster(3).await;
+    let node = serving(&cl, 2).await;
+    let relay = relay_on(&cl).await;
+    node.set_relay_source(Some(fixed_source(vec![candidate(pid(9), &relay)])));
+    (cl, node, relay)
+}
+
+#[tokio::test]
+async fn the_direct_phase_does_not_keep_the_relay_phase_from_punching() {
+    let (_cl, node, _relay) = with_relay().await;
+    let book = node.punch_book();
+    tokio::time::pause();
+    let started = Instant::now();
+    let dialer = node.dialer.clone();
+    let dial = crate::node::output::spawn(MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
+        assert!(dialer.dial_with_path(pid(7)).await.is_err());
+        started.elapsed()
+    }));
+    sleep(Duration::from_secs(2)).await;
+    assert!(!book.is_free_for_tests(pid(7)), "the direct phase");
+    sleep(Duration::from_secs(5)).await;
+    assert!(!book.is_free_for_tests(pid(7)), "the relay phase");
+    let took = dial.await.expect("the dial task");
+    assert_eq!(took.as_secs(), 5 + 20, "{took:?}");
+    assert!(
+        book.is_free_for_tests(pid(7)),
+        "the failed dial left a pause"
+    );
+}
+
+#[tokio::test]
+async fn a_dial_without_a_relay_does_not_use_the_punch_book() {
+    let cl = cluster(3).await;
+    let node = serving(&cl, 2).await;
+    let book = node.punch_book();
+    tokio::time::pause();
+    let dialer = node.dialer.clone();
+    let dial = crate::node::output::spawn(MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
+        assert!(dialer.dial_with_path(pid(7)).await.is_err());
+    }));
+    sleep(Duration::from_secs(2)).await;
+    assert!(book.is_free_for_tests(pid(7)));
+    dial.await.expect("the dial task");
+}
+
+#[tokio::test]
+async fn a_failed_relayed_dial_ends_the_pause() {
+    let (_cl, node, _relay) = with_relay().await;
+    let book = node.punch_book();
+    book.pause_for_tests(pid(7));
+    assert!(node.dialer.dial_with_path(pid(7)).await.is_err());
+    assert!(book.is_free_for_tests(pid(7)));
+}
+
+#[tokio::test]
+async fn a_dial_that_ends_on_close_keeps_the_pause() {
+    let (_cl, node, _relay) = with_relay().await;
+    let book = node.punch_book();
+    book.pause_for_tests(pid(7));
+    node.close().await;
+    let error = node.dialer.dial_with_path(pid(7)).await.err();
+    assert!(matches!(error, Some(NetError::Closed)), "{error:?}");
+    assert!(!book.is_free_for_tests(pid(7)));
+}
+
+#[tokio::test]
+async fn a_direct_dial_is_noted() {
+    let cl = cluster(3).await;
+    let (server, node) = (serving(&cl, 1).await, serving(&cl, 2).await);
+    let book = node.punch_book();
+    book.pause_for_tests(server.me());
+    let dialed = node.dialer.dial_with_path(server.me()).await;
+    assert!(dialed.is_ok());
+    assert!(book.is_free_for_tests(server.me()));
 }

@@ -2,8 +2,9 @@
 //! a relay of a member, a failed relay moves the dial to the next member. A broken direct path is made with the
 //! test switch `set_dial_faults_for_tests`.
 
+use super::dial_stages::{Rehearsal, MEMBER_ANSWERS};
 use super::*;
-use crate::transport::net::addr::PeerAddr;
+use crate::transport::net::addr::{PeerAddr, RelayRef};
 use crate::transport::net::contract::pid;
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::PeerId;
@@ -17,6 +18,7 @@ use crate::transport::net_hyper::test_relay::{
 };
 use std::sync::Arc;
 use std::time::Duration;
+use townjump_dht::RelayPath;
 use townjump_dht_peeroxide::PeeroxideRelay;
 
 const DIAL: Duration = Duration::from_secs(20);
@@ -43,6 +45,7 @@ mod direct_path_works {
 
 mod direct_path_is_broken {
     use super::*;
+    use crate::transport::net_hyper::test_direct::becomes;
 
     #[tokio::test]
     async fn without_source_fails_like_before() {
@@ -114,6 +117,78 @@ mod direct_path_is_broken {
             matched_within(&fx.relays[0], DIAL).await,
             "the relay matched no pairing, so the link did not go through it"
         );
+    }
+
+    #[tokio::test]
+    async fn a_refused_punch_still_connects_through_the_relay() {
+        // given: another punch to B has the place, and the direct phase gets no answer
+        let fx = setup(Source::Members(1)).await;
+        fx.a.set_dial_faults_for_tests(DialFaults {
+            direct_hangs: true,
+            ..Default::default()
+        });
+        let book = fx.a.punch_book();
+        let _held = book.ask(fx.b.me(), false, false, tokio::time::Instant::now());
+        // when: the member answers with a random NAT
+        let random = Rehearsal {
+            firewall: 3,
+            then_silent: false,
+        };
+        let dial = MEMBER_ANSWERS.scope(random, fx.a.dialer.dial_with_path(fx.b.me()));
+        let dialed = tokio::time::timeout(RELAYED_CONNECT_LIMIT, dial)
+            .await
+            .expect("deadline");
+        // then
+        let (_stream, facts) = dialed.expect("connection through the relay");
+        assert_eq!(facts.relay, Some(RelayRef::Peer(fx.members[0])));
+    }
+
+    #[tokio::test]
+    async fn a_closed_stream_gives_the_place_back() {
+        // given: the direct phase gets no answer, and the member answers with a random NAT
+        let fx = setup(Source::Members(1)).await;
+        fx.a.set_dial_faults_for_tests(DialFaults {
+            direct_hangs: true,
+            ..Default::default()
+        });
+        let book = fx.a.punch_book();
+        let random = Rehearsal {
+            firewall: 3,
+            then_silent: false,
+        };
+        let dial = MEMBER_ANSWERS.scope(random, fx.a.dialer.dial_with_path(fx.b.me()));
+        let dialed = tokio::time::timeout(RELAYED_CONNECT_LIMIT, dial)
+            .await
+            .expect("deadline");
+        let (stream, facts) = dialed.expect("connection through the relay");
+        assert_eq!(facts.relay, Some(RelayRef::Peer(fx.members[0])));
+        // the library still punches, so the place is taken
+        let path = facts.relay_path.as_ref().map(|p| *p.borrow());
+        assert_eq!(path, Some(RelayPath::Relayed));
+        assert!(
+            !book.is_free_for_tests(fx.b.me()),
+            "nothing holds the place"
+        );
+        // when
+        drop(stream);
+        // then: the library drops the filter in its own time
+        let free = becomes(Duration::from_secs(2), || book.is_free_for_tests(fx.b.me())).await;
+        assert!(free, "the closed stream kept the place");
+    }
+
+    #[tokio::test]
+    async fn a_relayed_session_proves_no_direct_path() {
+        // given
+        let fx = setup(Source::Members(1)).await;
+        fx.break_direct(&[]);
+        let book = fx.a.punch_book();
+        book.pause_for_tests(fx.b.me());
+        // when
+        let conn = fx.dial().await.expect("connection through the relay");
+        // then
+        let path = conn.link().path;
+        assert!(relayed_via(&path, fx.members[0]), "path is {path:?}");
+        assert!(!book.is_free_for_tests(fx.b.me()));
     }
 
     #[tokio::test]
