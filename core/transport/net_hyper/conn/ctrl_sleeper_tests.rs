@@ -116,6 +116,35 @@ async fn a_new_handshake_ends_a_silent_session_that_started_after_the_mark() {
     silent_limit_is(&core, &mut far, 20).await;
 }
 
+/// The frames that the session sends in the second after `change`.
+async fn sent_after(far: &mut DuplexStream, change: impl FnOnce()) -> Vec<Ctrl> {
+    // Away from the timer `Ping`.
+    frames_until(far, Instant::now() + secs(1)).await;
+    change();
+    frames_until(far, Instant::now() + secs(1)).await
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_handshake_asks_for_a_frame_at_once() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    assert_eq!(
+        sent_after(&mut far, || mark(&core, true)).await,
+        [Ctrl::Ping]
+    );
+    let other = NodeSecret::from_bytes(&[77; 32]).peer_id();
+    let of_other = || core.table.set_sleeper(other, true);
+    assert_eq!(sent_after(&mut far, of_other).await, []);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_handshake_asks_an_idle_node_for_nothing() {
+    let switch = IdleSwitch::new();
+    let (core, mut far) = sleeper_after_5_s(&switch).await;
+    tell(&mut far, Ctrl::Idle { on: true }).await;
+    assert_eq!(sent_after(&mut far, || mark(&core, true)).await, []);
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_handshake_of_another_node_does_not_shorten() {
     let switch = IdleSwitch::new();

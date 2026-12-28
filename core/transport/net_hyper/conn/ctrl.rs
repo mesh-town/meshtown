@@ -29,11 +29,14 @@ pub(super) fn spawn(
 async fn read_loop(core: Arc<HyperSessionState>, mut r: ReadHalf<CtrlStream>) {
     let mut closed = core.subscribe();
     let mut limit = ReadLimit::new(&core.idle);
+    let ping = || {
+        core.send(Ctrl::Ping);
+    };
     loop {
         let read_outcome = tokio::select! {
             biased;
             _ = wait_until_closed(&mut closed) => return,
-            read_outcome = limit.guard(&core.idle, read_ctrl(&mut r)) => read_outcome,
+            read_outcome = limit.guard(&core.idle, ping, read_ctrl(&mut r)) => read_outcome,
         };
         if !on_read_outcome(&core, read_outcome) {
             return;

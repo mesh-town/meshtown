@@ -30,10 +30,12 @@ impl ReadLimit {
         }
     }
 
-    /// `None` — silence for too long. The read is pinned: a change does not cancel it.
+    /// `None` — silence for too long. The read is pinned: a change does not cancel it. `ping` asks the other node
+    /// for a frame when a handshake makes the limit shorter: the node can fall asleep before the next timer `Ping`.
     pub(super) async fn guard<F: Future>(
         &mut self,
         idle: &SessionIdle,
+        ping: impl Fn(),
         read: F,
     ) -> Option<F::Output> {
         let mut read = pin!(read);
@@ -47,7 +49,9 @@ impl ReadLimit {
                     // The write loop can be late with the new mode.
                     idle.recompute();
                     self.follow_mode();
-                    self.follow_handshake();
+                    if self.follow_handshake() {
+                        ping();
+                    }
                 }
                 _ = changed(&mut self.inputs.mode) => self.follow_mode(),
                 out = &mut read => return Some(out),
@@ -74,15 +78,18 @@ impl ReadLimit {
         };
     }
 
-    /// Only a second handshake counts, not the first mark. In the idle mode the node can be silent.
-    fn follow_handshake(&mut self) {
+    /// `true` — the node must show life now. Only a second handshake counts, not the first mark. In the idle mode
+    /// the node can be silent.
+    fn follow_handshake(&mut self) -> bool {
         let sleepers = self.inputs.sleepers.borrow_and_update();
         let now = sleepers.get(&self.inputs.peer).copied();
         drop(sleepers);
         let before = std::mem::replace(&mut self.inputs.handshake, now);
         let again = before.is_some() && now.is_some() && now != before;
-        if again && self.seen == LinkMode::SleeperThere {
+        let shorter = again && self.seen == LinkMode::SleeperThere;
+        if shorter {
             self.end = self.end.min(Instant::now() + DEAD_AFTER);
         }
+        shorter
     }
 }
