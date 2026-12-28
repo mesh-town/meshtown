@@ -173,7 +173,7 @@ impl ExitLimits {
             .share
             .admit(peer, now, limit, || self.take_place(limit))?;
         let slot = StreamSlot(self.clone(), peer);
-        match self.0.rss.over(Instant::now()) {
+        match self.0.rss.over(now) {
             Some((rss_kib, ceiling_kib)) => {
                 drop(slot);
                 self.0.share.note_refused(peer, now);
