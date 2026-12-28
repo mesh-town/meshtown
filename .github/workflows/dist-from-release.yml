@@ -1,0 +1,82 @@
+name: dist-from-release
+
+# Manual run for a release that was published without the release workflow (for example, with macOS builds made
+# elsewhere). It builds the APK and the Flatpak bundles from the tag, takes the other files from the release, updates
+# mesh-town/meshtown-dist and publishes the container image. The feeds and the Homebrew tap have their own runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the latest release, for example v0.2.7
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-release:
+    name: check that the tag is the latest release
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Compare the tag with the latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must look like v1.2.3" >&2
+            exit 1
+          fi
+          # An older tag would move the download links and the image tag "latest" back.
+          latest="$(gh release view --repo mesh-town/meshtown-dist --json tagName --jq .tagName)"
+          if [ "$TAG" != "$latest" ]; then
+            echo "$TAG is not the latest release ($latest)" >&2
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android APK
+    needs: check-release
+    uses: ./.github/workflows/android.yml
+    with:
+      ref: ${{ inputs.tag }}
+      publish: false
+    secrets: inherit
+
+  flatpak:
+    name: Flatpak bundle
+    needs: check-release
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      ref: ${{ inputs.tag }}
+
+  dist:
+    name: Distribution repository
+    needs: [check-release, android, flatpak]
+    # As in release.yml: a failed Android or Flatpak build must not stop the other systems.
+    if: ${{ !cancelled() && needs.check-release.result == 'success' }}
+    uses: ./.github/workflows/dist.yml
+    with:
+      version: ${{ needs.check-release.outputs.version }}
+      from_release: true
+    secrets: inherit
+
+  container-image:
+    name: Container image
+    needs: check-release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container-image.yml
+    with:
+      tag: ${{ inputs.tag }}
+      ref: ${{ inputs.tag }}
+      push: true
+    secrets: inherit

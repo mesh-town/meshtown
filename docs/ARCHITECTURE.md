@@ -17,7 +17,7 @@ Paths start at the repository root. A path that ends in `/` is a directory. The 
 | `third_party/` | patched copies of two crates.io crates, outside the workspace (see `third_party/README.md`) |
 | `scripts/` | repository tools: release, test battery, checks (see `scripts/README.md`) |
 | `docs/` | documents for users (`USAGE`, `INSTALL`, `LIMITATIONS`, `MIKROTIK`, `NODE-PAGE`), for the API (`WEB-API*`, `CONFIG-FILE`), for contributors (this file, `BUILDING`, `TUNNEL-*`); release notes in `releases/` |
-| `.github/workflows/` | CI (`ci.yml`), release (`release.yml`) and builds for each system |
+| `.github/workflows/` | CI (`ci.yml`), release (`release.yml`), publication of a finished release (`dist-from-release.yml`) and builds for each system |
 | `Makefile`, `Cargo.toml`, `clippy.toml` | project commands (`make` prints the list), the workspace, `clippy` limits and banned calls |
 | `dist/` | build output. It is not in the repository |
 
