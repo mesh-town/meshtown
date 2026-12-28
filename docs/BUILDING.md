@@ -22,11 +22,11 @@ The first command does not build the app window. To build it, add `-p meshtown-w
 | `make build_linux`, `make build_windows` | Linux or Windows x86_64, cross-built in a container | `meshtown-<os>-{cli,gui}-<version>` |
 | `make build_linux_arm64_cli`, `make build_linux_armv7_cli` | Linux router binaries | `meshtown-linux-{arm64,armv7}-cli-<version>` |
 | `make build_all` | all three, one after the other | — |
-| `make build_<os>_cli` / `make build_<os>_gui` | without / with a tray | `meshtown-<os>-{cli,gui}-<version>[.exe]` |
+| `make build_<os>_cli` / `make build_<os>_gui` (`<os>` is linux or windows) | without / with a tray | `meshtown-<os>-{cli,gui}-<version>[.exe]` |
 
 `make build_windows_gui` also writes `meshtown-window-windows-<version>.exe` and `wintun.dll`.
 
-The Linux x86_64 `cli` build has the VPN mode (`--features net-hyper,tunnel`). The router builds (`arm64_cli`, `armv7_cli`) and the MIPS builds do not have it.
+The Linux x86_64 `cli` build has the virtual network mode (`--features net-hyper,tunnel`). The router builds (`arm64_cli`, `armv7_cli`) and the MIPS builds do not have it.
 The release workflow builds the x86_64 and aarch64 Linux musl targets twice. The build without the `tunnel` feature goes into `meshtown-router-<version>-<target>.tar.gz`
 (the OpenWrt and Keenetic feeds and the container image use it). The build with the `tunnel` feature goes into `meshtown-cli-<version>-<target>.tar.gz`.
 The other targets have only the `meshtown-cli-…` archive.

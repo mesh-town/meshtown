@@ -10,8 +10,6 @@ the config structure, the field types and the transport between the page and the
 writes `config` as the file. `WEB-API.md` describes the schema fields. This document describes the rules for the
 file.
 
----
-
 ## 1. Where the file lives
 
 The node looks next to the binary first, then in the standard location of the computer. It creates a new settings
@@ -37,13 +35,9 @@ Notes:
 - **A file next to the binary is portable mode** (a flash drive, a directory on a router). The node looks for this
   file first, so a portable copy always takes priority over a copy installed in the system.
 - **The node creates a new settings file only in the standard location** (rule 4), even if the binary's
-  directory is writable. The binary may be in `/usr/bin` or `Program Files`, and the node must not leave files there.
-  To make a portable file, put `config.json` next to the program, or copy it from another computer. The node reads
-  it at the next start. An explicit `--config` is the exception: the node looks for the file and creates it at
-  that path.
-- **The state directory is the directory that holds `config.json`.** There is no separate setting for it. With
-  `--config`, you choose the directory too. With a config next to the binary, the node stores the other state files
-  there.
+  directory is writable. To make a portable file, put `config.json` next to the program. With `--config`, the node
+  creates the file at that path.
+- **The state directory is the directory that holds `config.json`.** There is no separate setting for it.
 - If the directory does not exist, the node creates it with the file (`mkdir -p`, mode `0700` on Unix).
 - The node prints the chosen path as the first startup line (`config: <path> (read)`) and gives it to the page
   in `config.file.path` (section 5). `meshtown config path` prints the same path and starts nothing.
@@ -52,14 +46,19 @@ Notes:
 
 ```
 <state directory>/
-  config.json                    settings, network key and node secret, mode 0600 — this document
+  config.json                    settings, town key and node secret, mode 0600 — this document
   web-token                      permanent web page token, mode 0600 (`core/web_gui`); read by the tray and scripts
   web-password                   the page's password hash, mode 0600; no file — no password (section 8.2)
   web-access-chosen              empty file: the owner has chosen `web.access`; no file — the node warns at start (section 8.1)
-  peers-cache-<network id>.json  last working network members' addresses (one file per network), mode 0600; auxiliary, can be deleted
-  dht-nodes.txt                  DHT nodes this node knew, read at start next to the bootstrap nodes, written every few minutes and on stop, mode 0600; auxiliary, can be deleted; one file per network slot
-  peer-names.json                last known network members' names, mode 0600; auxiliary, can be deleted
+  peers-cache-<network id>.json  last working town members' addresses (one file per town), mode 0600; auxiliary, can be deleted
+  dht-nodes.txt                  DHT nodes this node knew, read at start next to the bootstrap nodes, written every few minutes and on stop, mode 0600; auxiliary, can be deleted; one file per town
+  peer-names.json                last known town members' names, mode 0600; auxiliary, can be deleted
   config.json.bad-<date-time>    an unreadable config, set aside before being overwritten
+  config.json.lock               empty write lock (section 6)
+  exit-traffic.json              bytes through the exit in the last 7 days
+  shadowsocks.json               phone keys (see "Shadowsocks keys file")
+  replica/                       signed records of the town and the site list
+  nets/                          extra towns (section 9)
 ```
 
 - **`config.json` is a secret file.** It holds the town key and the node secret, so it needs mode `0600` and the
@@ -67,104 +66,142 @@ Notes:
 - **There is no separate node identity file.** `config.json` stores the secret (section 4). The node does not use
   the old `node-<network tag>.key` files, one for each town.
 - **The page token** is a separate file, not a config field. The page reads and rewrites the whole config and must
-  not receive the token. The "New token" button changes the token without the settings. The web server creates the
+  not receive the token. The "Replace" button changes the token without the settings. The web server creates the
   file.
-
----
 
 ## 2. Priorities: the command line overrides the file
 
 The node takes each field by the rule **default → file → command line**, per field, not per document:
 `--socks-port 1081` overrides only `socks.port`; the other file fields stay in force.
 
-- **"Set on the command line" means a person typed the flag**, not that the flag has a value. Half of the flags have
-  `default_value_t` (`core/cli/args/`), so the code cannot tell a typed value from the default. All such flags
-  become `Option<T>` without `default_value_t`, and the defaults move to one place: the table in section 3. The
-  check is `ArgMatches::value_source(..) == Some(ValueSource::CommandLine)`.
+- **"Set on the command line" means a person typed the flag.** A default value of a flag does not count.
 - **A flag does not change the file.** It acts on the current run only. After a restart without the flag, the file
   value applies.
 - **The page shows overrides.** The node lists the fields that the command line overrides in `cli_overrides`
-  (section 5). The page shows the effective value and marks the field "set by a flag at startup". The page
-  **allows saving**. The node writes the saved value to the file, and the value takes effect at the next start
-  without the flag. The page does not block an edit that has no effect now, because a person may configure the node
+  (section 5). The page shows the effective value and notes "set at startup". Settings
+  **allows saving**, but some controls on other tabs are disabled. The node writes the saved value to the file, and
+  the value takes effect at the next start without the flag. The page does not block an edit that has no effect now, because a person may configure the node
   for the future. The page tells the person about the override.
-- **Only two environment variables exist**, and both are about paths and the key: `MESHTOWN_CONFIG` and
-  `MESHTOWN_KEY` (`core/config/config_file/overrides.rs`). There is no per-field layer, because the page cannot show
-  it clearly. `MESHTOWN_KEY` counts as set explicitly, like a flag, and overrides the file key. `meshtown join <key>`
-  stores the town key.
+- **Three environment variables exist**: `MESHTOWN_CONFIG`, `MESHTOWN_KEY` and `MESHTOWN_INVITE` (for
+  `run --invite`). There is no per-field layer, because the page cannot show it clearly. `MESHTOWN_KEY` counts as set
+  explicitly, like a flag. A key of another town does not override the file key: it adds that town to this computer
+  (section 9). `meshtown join <key>` stores the town key.
 - **`config set <path> <value>`** and **`run --set <path>=<value>`** change a stored field from the command line.
   - `config set` writes one field through the running node (`PUT /api/config`, same checks and rules as the page)
     or, when no node runs, straight into the file by the rules of section 6.
   - `run --set` changes the field for this run only. The node does not change the file and lists the path in
     `cli_overrides`.
-  - Both take any stored field except `network.key` and the read-only ones. The file reader checks the value, so
-    the file rules set the allowed range.
+  - Both take any stored field except `network.key` and the read-only ones. The file rules set the allowed range.
+  - A running node refuses `config set` for a file-only field: stop the node first.
   - `config get [<path>]` shows the values.
 - **`--no-config`** works on defaults and flags. It does not read or write the file. Use it for tests and to check
   if the config causes a problem.
 
----
-
 ## 3. Config field ↔ command-line flag
 
-The fields come from the table `config_file::fields::FIELDS` (`core/config/config_file/fields/table.rs`). It has a
-row per path, with the `Mode` (live, restart with or without a prompt, edit only, read only, file only) and the
-value kind. From it come:
+The fields come from the table `FIELDS` (`core/config/config_file/fields/table.rs`). The table order is the key order
+in the written file. It also sets which fields the page can change and which need a restart.
 
-- the lists `read_only` and `restart_fields`, and the live paths;
-- the known section keys;
-- file parsing and file output, and the settings' `Debug`.
+In the column "Flag", `access …` and `vpn …` are `meshtown` commands. In the column "Applies", "restart" means after
+the node restarts, and "file only" means that you edit the file: the page cannot change the field.
 
-The row order is the key order in the written file.
-
-The column "Read in the node" shows where the node reads the value: `NodeConfig.settings` (type `NetSettings`),
-or `NodeConfig.socks` and `NodeConfig.memory` for SOCKS and memory thresholds.
-
-| Config path | Flag | Default | Read in the node |
-|---|---|---|---|
-| `network.key` | `--key`, `MESHTOWN_KEY` | — | `network_key` (`node/config.rs`) |
-| `exit.enabled` | `--exit` / `--no-exit` | `true` (`false` on Android) | `settings.exit_enabled` (`core/config/config_file/net_settings.rs`) |
-| `exit.max_streams` | no flag | `0` (by computer memory: 20 on ≤128 MiB, 2000 on ≤512 MiB (150 there when `node.memory_warn_mib` is `0`), 200 otherwise) | `process.exit_max_streams` (`core/config/config_file/process_settings.rs`); the open-stream ceiling for the whole process, 0…100000. Beyond it the node refuses a new stream as busy and clients try another exit. When four fifths of this ceiling are taken, a member that is alone gets no more places, and several members get an equal part each. When the memory reaches four fifths of its threshold (`node.memory_warn_mib`), a member with more than an equal part of the open streams gets no more. This memory rule never lowers the part of a member below its part of a ceiling of 20. A high `node.memory_warn_mib` lets the streams use more memory. Takes effect at once; the node does not cut open streams |
-| `exit.stream_window_kib` | no flag | `0` (by computer memory: 128 on ≤128 MiB, off otherwise) | `process.exit_stream_window_kib` (`core/config/config_file/process_settings.rs`); KiB of site-to-client data an exit stream may have unacknowledged, 0…65536; non-zero values below 64 count as 64. Smaller values save router memory (above about 4096 the window no longer saves any) and cap one download at about window ÷ round-trip time. Takes effect for new streams; open streams keep their window |
-| `exit.interface` | no flag | `null` (any interface) | `settings.exit_interface` (`core/config/config_file/net_settings.rs`); the interface name that exit connections use, 1–64 bytes, see "Exit through another VPN" below. Takes effect at once; open connections keep their path |
-| `exit.internal_net` | no flag | `[]` (off) | `settings.exit_internal_net` (`core/config/config_file/net_settings.rs`); a list of up to 64 entries, each up to 253 characters: a site (`wiki.corp.example`, `*.corp.example`) or an IPv4 address range inside 10/8, 172.16/12 or 192.168/16 (`10.20.0.0/16`, `10.20.1.5`). The exit resolves a listed site with the system resolver, not DoH, and connects to an address inside a listed range. Other private addresses stay forbidden. Takes effect at once; open connections keep their path |
-| `node.memory_warn_mib` | no flag | `400` (by computer memory: 24 on ≤128 MiB, 64 on ≤512 MiB, 400 otherwise) | `process.node_memory_warn_mib`; memory guard threshold, MiB, `0` = off. The default `400` means "by computer memory", so an explicit 400 on a computer with ≤512 MiB also counts as automatic. On such computers the exit also refuses new streams near this value; above 512 MiB with the default 400 it refuses only by the stream limit. Where this value refuses streams, members share the places only when four fifths of it or of `exit.max_streams` are taken |
-| `node.memory_exit_mib` | no flag (file only) | `900` | `process.node_memory_exit_mib`; memory guard exit threshold, MiB, 0…1048576, `0` = off. When both this value and `node.memory_warn_mib` are non-zero, this value must not be below the warning value; a lower value from the file is raised to the larger of 900 and the warning value |
-| `node.recv_window_fixed_kib` | no flag | `0` (the node chooses the window: it grows by itself up to 4096 KiB per stream) | `process.node_recv_window_fixed_kib`; one stream's fixed window, KiB, 0…65536. `0` = the node chooses the window. A value above `0` keeps the window at this size and sets no memory budget. A stream cannot carry more than window ÷ round-trip time, so on long paths a small window caps one transfer's speed. Takes effect after a restart; the start-up memory line names the value in force. The retired key `node.recv_window_kib` is ignored |
-| `node.recv_budget_mib` | no flag | `0` (by computer memory: 1/16 of RAM, 2…8 MiB; 8 MiB when the RAM is unknown) | `process.node_recv_budget_mib`; soft cap on the unread data of all streams together, MiB, 0…65536. The limit holds for each town: every town the node joins has its own budget. Used only when `node.recv_window_fixed_kib` is `0`. Takes effect after a restart; the start-up memory line names the value in force |
-| `socks.enabled` | `--socks` / `--no-socks` | `true` | `cfg.socks.enabled` (`node/config.rs`) |
-| `socks.port` | `--socks-port` | 1080 | `cfg.socks.port` (`node/config.rs`) |
-| `socks.access` | `--socks-access` | `"localhost"` | `process.socks_access`; `"localhost"` or `"localnet"`: who may use the local proxy, this computer only or also devices on the local network. Takes effect after a restart |
-| `socks.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.socks_ifaces`; the network interfaces over which the proxy accepts clients: `[]` — automatic, `["*"]` — no limit, names — only those (up to 64 names of up to 64 bytes, no repeats). Takes effect after a restart |
-| `socks.strict` | no flag | `false` | `process.socks_strict`; when `false`, the auto-config (PAC) file ends the route of ordinary sites with `DIRECT`, so sites open directly while the node is stopped; when `true`, sites do not open while the node is stopped. The node also refuses a request that needs an exit that is offline when `socks.strict` is `true`. Takes effect at once |
-| `proxy.net` | no flag | `main` | which town's exit the local proxy uses |
-| `checks.enabled` | — | `true` | `settings.checks_enabled` (`core/config/config_file/net_settings.rs`) |
-| `checks.interval_sec` | — | 900 | `settings.check_interval()` (`core/config/config_file/net_settings.rs`) |
-| `checks.doh_server` | — | `1.1.1.1:443` | `settings.doh_server` (`core/config/config_file/net_settings.rs`) |
-| `checks.provider_dns` | — | `null` | `settings.provider_dns` (`core/config/config_file/net_settings.rs`) |
-| `checks.geo_markers` | no flag (file only) | `[]` | the domain check, see the section below |
-| `probe.interval_sec` | — | 300 | `settings.probe_interval()` (`core/config/config_file/net_settings.rs`) |
-| `probe.full_cycle` | — | `false` | 1 MiB in the probe round to all other nodes; when `false`, the probe sends it only to the chosen exit (`route.exits`) |
-| `route.exits` | no flag | `[]` | `settings.route_exits` (`core/config/config_file/net_settings.rs`) |
-| `ports.published` | no flag | `[]` (items `{port, proto, name, for}`, `proto` `"tcp"` by default, written only for UDP) | `settings.ports_published` (`core/config/config_file/net_settings.rs`) |
-| `ports.devices` | no flag | `[]` (items `{port, proto, name, address, for}`, `address` a private IPv4 with a port, `proto` as above; `(proto, port)` is unique across `ports.published` and `ports.devices`, the `ports.published` row wins) | `settings.ports_devices` (`core/config/config_file/net_settings.rs`) |
-| `ports.sites` | no flag | `[]` (items `{name, ports, for}`: `name` is a host name in lower case ASCII, `ports` are 1 to 16 TCP ports, `for` as above; names are unique; a name is not an IP address, `localhost`, `meshtown` or a name below them) | `settings.ports_sites` (`core/config/config_file/net_settings.rs`) |
-| `ports.used_sites` | no flag | `[]` (items `{node, name}`: `name` is a site name as in `ports.sites`, `node` is the full id of the host; names are unique; up to 64 entries; a bad entry drops the whole list) | `settings.ports_used_sites` (`core/config/config_file/net_settings.rs`) |
-| `ports.opened` | no flag | `[]` (items `{node, port, proto, local}`, `proto` as above) | `settings.ports_opened` (`core/config/config_file/net_settings.rs`) |
-| `web.enabled` | no flag | `true` | `core/web_gui` |
-| `web.port` | `--web-port` | 7777 | `core/web_gui` |
-| `web.access` | no flag (command `meshtown access page localhost\|localnet`) | `"localnet"` | `core/web_gui/auth/access.rs` (section 8.1) |
-| `web.ifaces` | no flag (command `meshtown access ifaces`) | `[]` (automatic) | `process.web_ifaces`; the network interfaces over which the page accepts clients, same values as `socks.ifaces`. A list that would shut out the current connection gives 422 |
-| `log.ring_lines` | no flag | 2000 | `core/web_gui` |
-| `log.readers` | no flag | not set (nobody) | `settings.log_readers` (`core/config/config_file/net_settings.rs`); `null`, `"all"` or a list of up to 64 full node ids. The members who may read the log of this node over `meshtown/log/1`. A change of the town key clears it; a value from `--set` applies in every town |
-| `shadowsocks.enabled` | no flag | `false` | `process.shadowsocks_enabled`; the switch for the Shadowsocks entrance for phones. Takes effect after a restart |
-| `shadowsocks.port` | no flag | 8388 | `process.shadowsocks_port`; the port of the Shadowsocks entrance, 1024…65535. Takes effect after a restart |
-| `shadowsocks.endpoint` | no flag | `""` (not set) | `process.shadowsocks_endpoint`; the `host:port` that a phone link names: a host name, an IPv4 address or an IPv6 address in brackets, and a port 1…65535. Takes effect after a restart |
-| `node.name` | no flag | a name from a pair of pool words (`words.rs`) | node identity |
-| `net.transports`, `net.discovery`, `net.sync`, `net.relay` | no flag | `["hyper"]`, `["invite","cache","hyperdht"]`, `"mesh"`, `"network"` | section 8.3 |
+| Config path | Flag | Default | Value and limits | Applies | Notes |
+|---|---|---|---|---|---|
+| `network.key` | `--key`, `MESHTOWN_KEY` | — | non-empty string | `join`, `create` | section 4 |
+| `node.name` | — | two pool words | string, 1–64 characters | at once | chosen at first start |
+| `exit.enabled` | `--exit`, `--no-exit` | `true` (`false` on Android and iOS) | boolean | at once |  |
+| `exit.max_streams` | — | `0` (auto) | 0…100000 | at once | open-stream ceiling, see below |
+| `exit.stream_window_kib` | — | `0` (auto) | 0…65536 | new streams | see below |
+| `exit.interface` | — | `null` (any) | name, 1–64 bytes, or `null` | new connections | see "Exit through another VPN" |
+| `exit.internal_net` | — | `[]` (off) | up to 64 entries, up to 253 characters | new connections | see below |
+| `node.memory_warn_mib` | — | `400` (auto) | 0…1048576, `0` = off | restart, file only | memory guard, see below |
+| `node.memory_exit_mib` | — | `900` | 0…1048576, `0` = off | restart, file only | see below |
+| `node.recv_window_fixed_kib` | — | `0` (auto) | 0…65536 | restart | see below |
+| `node.recv_budget_mib` | — | `0` (auto) | 0…65536 | restart | see below |
+| `socks.enabled` | `--socks`, `--no-socks` | `true` | boolean | restart | local proxy |
+| `socks.port` | `--socks-port` | 1080 | 1024…65535 | restart |  |
+| `socks.access` | `--socks-access`, `access proxy` | `"localhost"` | `"localhost"` or `"localnet"` | restart | this computer only, or also the local network |
+| `socks.ifaces` | `access ifaces` | `[]` (automatic) | up to 64 names, `["*"]` = no limit | restart | interfaces where the proxy accepts clients |
+| `socks.strict` | — | `false` | boolean | at once | see below |
+| `proxy.net` | — | `main` | `main` or a town id | at once | which town's exit the local proxy uses |
+| `checks.enabled` | — | `true` | boolean | at once | site checks |
+| `checks.interval_sec` | — | 900 | 30…86400 | at once |  |
+| `checks.doh_server` | — | `1.1.1.1:443` | `address:port` | restart | DNS over HTTPS server |
+| `checks.provider_dns` | — | `null` | `address:port` or `null` | restart |  |
+| `checks.geo_markers` | — | `[]` | up to 32 phrases, up to 64 characters | restart, file only | see below |
+| `probe.interval_sec` | — | 300 | 5…86400 | at once |  |
+| `probe.full_cycle` | — | `false` | boolean | restart, file only | 1 MiB probe to all nodes, else only to the chosen exit |
+| `route.exits` | — | `[]` | up to 64 node ids, no repeats | at once | chosen exits |
+| `ports.published` | — | `[]` | up to 64 `{port, proto, name, for}` | at once | see below |
+| `ports.devices` | — | `[]` | up to 64 `{port, proto, name, address, for}` | at once | see below |
+| `ports.sites` | — | `[]` | up to 64 `{name, ports, for}` | at once | see below |
+| `ports.used_sites` | — | `[]` | up to 64 `{node, name}` | at once | see below |
+| `ports.opened` | — | `[]` | up to 64 `{node, port, proto, local}` | at once | `proto` as above |
+| `web.enabled` | — | `true` | boolean | restart, file only | the page itself |
+| `web.port` | `--web-port` | 7777 | 1024…65535 | restart, file only | page port |
+| `web.access` | `access page` | `"localnet"` | `"localhost"` or `"localnet"` | at once | section 8.1 |
+| `web.ifaces` | `access ifaces` | `[]` (automatic) | as `socks.ifaces` | at once | a list that shuts out your connection gives 422 |
+| `log.ring_lines` | — | 2000 | 200…20000 | at once | log lines kept in memory |
+| `log.readers` | — | `null` (nobody) | `null`, `"all"` or up to 64 node ids | at once | see below |
+| `autostart.enabled` | — | `false` | boolean | on page save | section 4 |
+| `tunnel.enabled` | `vpn on`, `vpn off` | `false` | boolean | at once | virtual network mode, section 4 |
+| `tunnel.apps` | `vpn apps` | `[]` | up to 64 entries, up to 260 characters | at once, for new connections | section 4 |
+| `tunnel.apps_mode` | `vpn apps` | `"all"` | `"all"` or `"selected"` | at once, for new connections | section 4 |
+| `shadowsocks.enabled` | — | `false` | boolean | restart | phone entrance |
+| `shadowsocks.port` | — | 8388 | 1024…65535 | restart |  |
+| `shadowsocks.endpoint` | — | `""` (not set) | `host:port` or `""` | restart | address in a phone link |
+| `net.transports` | — | `["hyper"]` | list | restart, file only | section 8.3 |
+| `net.discovery` | — | `["invite","cache","hyperdht"]` | list | restart, file only | section 8.3 |
+| `net.sync` | — | `"mesh"` | string | restart, file only | section 8.3 |
+| `net.relay` | — | `"network"` | `"network"` or `"off"` | restart | section 8.3 |
 
 `network.key` is the only file field that is not in the page document (section 4). There is no default key. If you
-give no flag and the file has no key, the node starts without a town.
+give no flag and the file has no key, the node starts without a town. The computed fields `network.label`,
+`network.masked`, `autostart.available`, `autostart.reason`, `tunnel.available` and `tunnel.reason` are read only.
+
+### Memory and stream limits
+
+"Auto" means that the node chooses by computer memory. "Small" is 128 MiB or less, "middle" is 512 MiB or less.
+
+- `exit.max_streams`: the open-stream ceiling for the whole process. Auto: 20 on small, 2000 on middle, 200
+  otherwise. On middle with `node.memory_warn_mib` at `0`, auto is 150.
+  - Above the ceiling, the node refuses a new stream as busy, and clients try another exit.
+  - At four fifths of the ceiling, a member that is alone gets no more places. Several members get equal parts.
+  - At four fifths of `node.memory_warn_mib`, a member with more than an equal part gets no more. This rule never
+    lowers a member's part below its part of a ceiling of 20.
+  - The node does not cut open streams.
+- `exit.stream_window_kib`: KiB of site-to-client data that an exit stream may have unacknowledged. Auto: 128 on
+  small, off otherwise. Non-zero values below 64 count as 64. A smaller value saves router memory and caps one
+  download at about window ÷ round-trip time. Above about 4096, the window saves no memory.
+- `node.memory_warn_mib`: the memory guard threshold. The default `400` means auto: 24 on small, 64 on middle, 400
+  otherwise. So an explicit 400 on a computer with 512 MiB or less also counts as auto.
+  - On such computers, the exit also refuses new streams near this value.
+  - Above 512 MiB with the default 400, only the stream limit refuses.
+- `node.memory_exit_mib`: the memory guard exit threshold. When both thresholds are non-zero, this one must not be
+  below the warning one. The node raises a lower file value to 900 or the warning value, whichever is larger.
+- `node.recv_window_fixed_kib`: the fixed window of one stream. At `0`, the window grows by itself up to 4096 KiB.
+  A value above `0` keeps the window at this size and sets no memory budget. A stream cannot carry more than window
+  ÷ round-trip time, so a small window slows long paths. The retired key `node.recv_window_kib` is ignored.
+- `node.recv_budget_mib`: soft cap on the unread data of all streams together. Auto: 1/16 of RAM, 2…8 MiB (8 MiB
+  when the RAM is unknown). Each town has its own budget. It is used only when the fixed window is `0`.
+- The start-up memory line names the receive window values in force.
+
+### Other fields
+
+- `socks.strict`: when `false`, the auto-config (PAC) file ends the route of ordinary sites with `DIRECT`, so sites
+  open while the node is stopped. When `true`, they do not open. The node then also refuses a request that needs an
+  offline exit.
+- `exit.internal_net`: a site (`wiki.corp.example`, `*.corp.example`) or an IPv4 range inside 10/8, 172.16/12 or
+  192.168/16 (`10.20.0.0/16`, `10.20.1.5`). The exit resolves a listed site with the system resolver, not DoH, and connects
+  to an address inside a listed range. Other private addresses stay forbidden.
+- `ports.*`: `proto` is `"tcp"` by default and written only for UDP. `for` is `"all"` or a list of node ids.
+  - `ports.published` and `ports.devices` share unique `(proto, port)` pairs; the `ports.published` row wins.
+    `address` is a private IPv4 address with a port.
+  - A site `name` is a lower-case ASCII host name, unique, and has 1 to 16 TCP `ports`. It is not an IP address,
+    `localhost`, `meshtown` or a name below them.
+  - A bad item drops the whole list. In `ports.used_sites`, `node` is the full id of the host.
+- `log.readers`: the members who may read the log of this node over `meshtown/log/1`. A change of the town key clears
+  it. A value from `--set` applies in every town.
 
 ### Exit through another VPN
 
@@ -177,36 +214,21 @@ interface, for example another VPN (`"wg0"`, `"utun4"`).
   does not use the regular internet connection, so no data leaks.
 - On Linux kernels before 5.7 the binding needs the `CAP_NET_RAW` capability.
 
-Code: `core/iface_bind/`, `core/exit/outbound/dial.rs`.
-
 ### `checks.geo_markers`
 
-- Key: `checks.geo_markers`; type: a list of strings; default: `[]`; file only (no command-line flag, no web editing).
-- The list holds extra phrases. A phrase marks a page that says "not available in your region" instead of the real
-  content. The domain check adds them to the three built-in English phrases (`not available in your`,
-  `unavailable in your country`, `geo-restricted`).
-- Matching ignores case (full Unicode lowercasing), so a phrase in any script works: the node lowercases the phrase
-  when it reads the file, and it lowercases the page text before the search.
-- Limits: up to 32 phrases, each up to 64 characters (characters, not bytes). The node trims phrases and drops empty
-  phrases and repeats. If the list is longer, a phrase is longer or an item is not a string, the node rejects the
-  whole key. The error names `checks.geo_markers`, and the default (an empty list) stays.
+- Extra phrases that mark a "not available in your region" page. The domain check adds them to the built-in phrases
+  `not available in your`, `unavailable in your country` and `geo-restricted`.
+- Matching ignores case (full Unicode lowercasing), so a phrase in any script works.
+- The node trims phrases and drops empty ones and repeats. If the list or a phrase is too long, or an item is not a
+  string, the node rejects the whole key and keeps the empty list. The error names `checks.geo_markers`.
 - Example: `"checks": { "geo_markers": ["not offered in your area", "service unavailable here"] }`.
-- Why: stub pages differ by site and language, and the built-in list covers only common English wording. This key
-  lets a node owner add the wording of the sites that matter to them.
 
-The file does not store these, even though a flag exists:
+The file does not store these flags: `--invite` (a one-time join), `--block-site` (debug) and `--site`. `--site`
+adds a domain to the node's own list in `replica/domains.bin`, which the node does not send to other members.
 
-- `--site` adds the domain to the **node's own list**. The node stores this list in `replica/domains.bin` (not in
-  the config) and does not send it to other members.
-- `--block-site` is a debug flag (`blocked_domains` in `node/config.rs`), not a setting.
-- `--invite` is a one-time join, not state.
-
-Paired flags (`--socks` and `--no-socks`, and so on) exist because of the file: without a positive form, one run
-could not turn SOCKS on when the file turns it off. The last flag of a pair wins.
+Flags come in pairs (`--socks`, `--no-socks`), so one run can override the file both ways. The last one wins.
 
 The node still accepts an old `transport.mode` key and ignores it. The log shows `deprecated fields ignored and dropped on the next write: transport.mode`, and the key disappears at the next write.
-
----
 
 ## 4. File format
 
@@ -245,11 +267,11 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
   file (`--config`).
 - **The node name is a setting, not identity**, so it is inside `config`. A person may change it, including to any
   Unicode text. The node chooses a name at the first start. After that, the name is in the file like any other
-  setting. The page document has no `node.name` field today; adding it changes the page API.
+  setting, and the page can change it.
 - **`network.key` is only in the file.** The page never receives it. `GET /api/config` does not contain it,
   `PUT /api/config` ignores it, and the page sees `network.label` and `network.masked`. The page gets the whole town
-  key only on "Copy" (`GET /api/network/key`). Otherwise the key would be in every `/api/config` reply, in the tab
-  history and in debug dumps. Two actions change it, `POST /api/network/join` and `/create`. They write this file,
+  key only when you click "Show" on the "Town key" card (`GET /api/network/key`). Otherwise the key would be in
+  every `/api/config` reply, in the tab history and in debug dumps. Two actions change it, `POST /api/network/join` and `/create`. They write this file,
   so they **raise `rev`**.
 - **The whole file is secret because of the key.** Use mode `0600` for the file and `0700` for the directory. A
   future backup download will need a warning. The settings export goes through the API and contains no key, so a
@@ -268,31 +290,22 @@ The node still accepts an old `transport.mode` key and ignores it. The log shows
   itself off could not turn itself back on), yet it is a setting. It has no flag: edit the file by hand while the
   node is stopped. The node must not drop it on write, because you configure a node without a screen, for example on
   a router, in this way.
-- **`tunnel.enabled` is in the file** (a setting, not a build flag; off by default). It stores the state that the
-  person wants. When the value changes, the node turns virtual network mode on or off. At a start with `true`, the
-  node turns virtual network mode on. If `available` is `false` (a build without the tunnel helper, or a system that
-  has none), the node rejects enabling with the code `not_available`, and only `false` gets into the file.
-  A write that names `tunnel.enabled: true` starts the tunnel again, also when the value did not change. Use it after
-  a failed start.
-- **`tunnel.apps` is in the file** (a list of strings, empty by default): the applications whose traffic goes into
-  the mesh in virtual network mode when `tunnel.apps_mode` is `selected`. An entry is an executable name
-  (`chrome.exe`) or a full path; names match without regard to case. The field is live. The node stores a change at
-  once, but the helper reads the list when it starts, so the change takes effect the next time the person turns
-  virtual network mode on. If one request sets both `tunnel.apps` and `tunnel.enabled`, the node starts with the new
-  list.
-- **`tunnel.apps_mode` is in the file** (`all` by default, or `selected`; live like `tunnel.apps`). With `all`, every
-  application goes through virtual network mode, and the file keeps the stored `tunnel.apps` list unused, so
-  switching back to `selected` finds it. With `selected`, only the listed applications go through. `selected` with
-  an empty list turns nothing on (`tunnel.enabled: true` stays in the file, and virtual network mode stays off). A
-  file that the node wrote before the field existed has no key. In such a file, a non-empty `tunnel.apps` means
-  `selected`, and an empty one means `all`. The next write adds the key. A wrong value is a field error and means
-  `all`. An older build ignores the key and treats any non-empty list as `selected`, so a return to the older build
-  loses the mode.
-- **`autostart.enabled` is in the file and accepts `true`.** It stores the last choice made on the page. The file
-  value alone never creates or removes the login entry; only a save from the page does. The page shows the value
-  read from the system.
-
----
+- **`tunnel.enabled` is in the file** (off by default). It stores the state that the person wants. A change turns
+  virtual network mode on or off, and a start with `true` turns it on.
+  - If `tunnel.available` is `false`, the node rejects enabling with the code `not_available`.
+  - A write that names `tunnel.enabled: true` starts the tunnel again, also without a change. Use it after a failed
+    start.
+- **`tunnel.apps` is in the file**: the applications whose traffic goes into the mesh when `tunnel.apps_mode` is
+  `selected`. An entry is an executable name (`chrome.exe`) or a full path; names match without regard to case. The
+  helper reads the list when it starts. If one request sets both `tunnel.apps` and `tunnel.enabled`, the node starts
+  with the new list.
+- **`tunnel.apps_mode` is in the file.** With `all`, every application goes through virtual network mode, and the
+  stored list stays for later. With `selected`, only the listed applications go through.
+  - `selected` with an empty list turns nothing on: `tunnel.enabled: true` stays, and the mode stays off.
+  - A file without the key reads a non-empty `tunnel.apps` as `selected`, else `all`. The next write adds the key.
+  - A wrong value is a field error and means `all`.
+- **`autostart.enabled` is in the file.** It stores the last choice made on the page. The file value alone never
+  creates or removes the login entry; only a save from the page does. The page shows the value read from the system.
 
 ## 5. Reading at startup and what the page sees
 
@@ -328,8 +341,8 @@ Two rules explain this:
 **The first start creates a file with defaults, not flag values.** Otherwise a flag that the person types once for a
 trial would become a permanent setting, and the person would not know that the node wrote it. The page shows flag
 values as `cli_overrides`, and the person decides whether to save them. To store a flag value, run
-`config set <path> <value>` (section 2). Once the file matches the flag, the page shows no "set by a flag at
-startup" mark for that field.
+`config set <path> <value>` (section 2). Once the file matches the flag, the page shows no "set at
+startup" note for that field.
 
 ### 5.1 What is added to the `GET`/`PUT /api/config` replies
 
@@ -356,24 +369,22 @@ The replies have two fields in addition to the fields that `WEB-API.md`, section
 ```
 
 - `cli_overrides` lists the fields that the person set with flags. The node does **not** write these fields to the
-  file. The page marks them "set by a flag at startup, takes effect after a restart without the flag" and allows
-  editing. The town key is in the list like the other fields. A node that starts with `--key` or `MESHTOWN_KEY`
-  shows the label and mask of the key that it uses, not the label and mask of the key in the file.
+  file. The page notes "set at startup" for them. Your edit takes effect after a start without the flag.
+  A key of another town from `--key` or
+  `MESHTOWN_KEY` is not an override: it adds that town (section 9).
 - `file.state` is `ok` | `created` | `unreadable` | `invalid`; `message` is English text from the node.
 - `file.writable: false` means the directory is read-only (a router image, a write-protected flash drive). The page
   shows the settings and disables "Save" **before** the person presses it, not after the node refuses the save.
 - `field_errors` lists the fields that the node could not read from the file. The page shows them once, in a strip
   above the form, and removes the strip after the first successful save.
 
----
-
 ## 6. Writing
 
-The node writes the file in four cases:
+The file is written in these cases:
 
 1. a successful `PUT /api/config`;
 2. the first start when there is no file, with **defaults** and no flag values;
-3. `config set` when no node runs: the one field (section 2);
+3. `config set`, `access` and `vpn` commands when no node runs (section 2);
 4. `POST /api/network/join` and `/create`: they change `network.key`, which is in this file, so they raise
    `rev` like a settings save.
 
@@ -409,8 +420,6 @@ next start, and a page save before that start overwrites the hand edit. The `rev
 that changed `rev`. The node does not protect against this loss. To change a running node's settings, use the
 page.
 
----
-
 ## 7. What is not in the settings file
 
 | What | Where it is | Why not here |
@@ -421,14 +430,9 @@ page.
 | domain list | the node's own document (`replica/`), without reconciliation | the node's personal list, not a config field |
 | `blocked_domains` | only the flag `--block-site` | debugging |
 
-**The town key is in the config**, and there is no separate `network-key` file. `--key` or `MESHTOWN_KEY` overrides
-the file (`core/config/config_file/overrides.rs`). If there is no flag, no variable and no key in the file, the node
-starts without a town and does not create one. On "Home" the page shows the panel "You haven't joined a town yet"
-with the buttons "Join with an invite" and "Create a new town".
-
-The settings export has no key, so a copy restores the settings but not the town.
-
----
+**The town key is in the config**, and there is no separate `network-key` file. With no key in the file, flag or
+variable, the node starts without a town. On "Home" the page then shows "You haven't joined a town yet" with the
+buttons "Join with an invite" and "Create a new town".
 
 ## 8. Versions and unknown fields
 
@@ -536,8 +540,8 @@ Besides the main town, the node can run more towns in the same process. Each ext
 town's number in this node's list) and keeps its own settings file in a folder beside the main one:
 
 ```
-<state directory>/config.json              the main network and the process settings
-<state directory>/nets/<id>/config.json    one extra network
+<state directory>/config.json              the main town and the process settings
+<state directory>/nets/<id>/config.json    one extra town
 ```
 
 `<id>` is six characters from `a-z` and `2-7`. The node skips a folder whose name is not such an id, and it skips a
@@ -549,10 +553,11 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   start in the order of `(created_unix, id)`. If `created_unix` is missing, the node uses 0. If its value is not a
   number, the node uses 0 and adds a field error.
 - **Only town settings.** `config` holds the town rows (for example the town key, node name, transport, exit,
-  routes, ports, checks and domains) and nothing else. Every extra town has its own identity secret and its own
+  routes, ports, checks and `log.readers`) and nothing else. Every extra town has its own identity secret and its own
   files beside it (peer cache, peer names, replica).
 - **The node ignores process keys.** `exit.max_streams`, `exit.stream_window_kib`, `socks.*`, `proxy.*`, `web.*`,
-  `log.*`, `node.memory_*`, `node.recv_window_fixed_kib`, `node.recv_budget_mib`, `autostart.*` and `tunnel.*` always come from the main file. If
+  `log.ring_lines`, `node.memory_*`, `node.recv_*`, `autostart.*`, `tunnel.*` and `shadowsocks.*` always come from
+  the main file. If
   an extra town's file contains such keys (for example a copy of the main file), this is not an error. The node
   writes one log line that names the keys, and the keys disappear on the next write.
 - **Command-line flags** for one town (for example `--key` and `--exit`) apply to the main town only. Flags for the

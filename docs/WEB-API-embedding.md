@@ -7,21 +7,21 @@ This is part 3 of 4. It continues section "3. How it gets into the binary". `WEB
 
 ## 3. How it gets into the binary
 
-The 10 embedded files are in `core/web_gui/ui/`, next to the server in `core/web_gui/`:
+The 13 embedded files are in `core/web_gui/ui/`, next to the server in `core/web_gui/`:
 
 - `index.html`: only the `#app` root and links to the styles and the script;
-- 8 stylesheets `css/NN-*.css`;
+- 11 stylesheets `css/NN-*.css`;
 - one built page script `bundle/app.js` (the Vue shell). The sources are in `core/web_gui/ui/vue/src/`. `make web-build` builds the script.
 
-Each file needs three things: one `include_str!` in the node source (for example, `include_str!("../../web_gui/ui/index.html")`
-in `core/web_gui/routes/pages.rs`), one HTTP route, and one entry in the shared "path → content type" table.
+Each file needs three things: one `gz!` line in the node source (for example, `gz!("index.html")`
+in `core/web_gui/routes/pages.rs`; the macro calls `include_bytes!`), one HTTP route, and one entry in the shared "path → content type" table.
 The table is `PAGES` in the same file:
 
-| `include_str!` | Route | Content type (table 1.2) |
+| `gz!` line | Route | Content type (table 1.2) |
 |---|---|---|
-| `include_str!("../../web_gui/ui/index.html")` | `GET /` | `text/html; charset=utf-8` |
-| `include_str!("../../web_gui/ui/css/NN-*.css")` (11 files) | `GET /css/NN-*.css` | `text/css; charset=utf-8` |
-| `include_str!("../../web_gui/ui/bundle/app.js")` | `GET /bundle/app.js` | `text/javascript; charset=utf-8` |
+| `gz!("index.html")` | `GET /` | `text/html; charset=utf-8` |
+| `gz!("css/NN-*.css")` (11 files) | `GET /css/NN-*.css` | `text/css; charset=utf-8` |
+| `gz!("bundle/app.js")` | `GET /bundle/app.js` | `text/javascript; charset=utf-8` |
 
 At build time `core/build.rs` compresses these files with gzip. The binary holds only the compressed bodies.
 If the `Accept-Encoding` of the request allows gzip, the node answers a page with `Content-Encoding: gzip`. Otherwise (also
@@ -30,8 +30,8 @@ when the header is absent), the node sends the unpacked body. Both answers have 
 The node does not serve a directory listing of `core/web_gui/ui/`. The handler has exactly 13 paths from `PAGES`. For
 any other path (also for the directory itself), the answer is 404 `not_found`.
 
-Embedded file sizes: `bundle/app.js` ~424 KB, `css/*.css` ~54 KB, `index.html` under 1 KB. In total about 480 KB
-(about 162 KB gzipped, which is how a browser receives them). The static limit is 450,000 bytes. The total is now above
+Embedded file sizes: `bundle/app.js` ~453 KB, `css/*.css` ~54 KB, `index.html` under 1 KB. In total about 520 KB
+(about 175 KB gzipped, which is how a browser receives them). The static limit is 450,000 bytes. The script is now above
 the limit, so the page-source check `static-limits.test.mjs` gives a warning.
 
 ### 3.1 Where the listener sits in the entry point
@@ -49,7 +49,7 @@ for the header size limit. The module is `core/web_gui/mod.rs` and `core/web_gui
 The server must provide:
 
 - A single limit on the head size: one shared `max_buf_size` = 24 KiB for the request line and headers together.
-  If the head is larger, hyper answers with 431 and an empty body, and the node closes the connection.
+  If the head is larger, the node closes the connection without an answer. More than 64 headers gives 431 with an empty body.
 - A body of up to 256 KiB (the config document is never larger).
 - The node does not support `chunked` on input and rejects it with 400.
 - Keep-alive. The page polls the state every 2 s and the log every 1 s, and a new connection for every
@@ -107,7 +107,7 @@ tray for it. The route exists for a person who uses the page. Rotation rewrites 
 and the shared process state. So the tray's "Open" item builds the link when the user clicks it, and does not use a
 string that the tray saved when it created the menu.
 
-**Shutdown.** The server does not occupy the main thread. `WebHandle::shutdown(deadline)` (`core/web_gui/listener.rs`)
+**Shutdown.** The server does not occupy the main thread. `WebHandle::shutdown(deadline)` (`core/web_gui/listener/accept.rs`)
 sends a stop signal (a `watch` channel) and waits for the listener task. On the signal the listener stops
 accepting new connections, lets started requests finish within its drain time, and closes. The process host
 (`core/node/host/run.rs`) calls it after all towns stop. The deadline is the
