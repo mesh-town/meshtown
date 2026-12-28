@@ -83,11 +83,11 @@ tower-http = { version = "=0.6.11", default-features = false, features = ["set-h
 # so the build hashes match and the builds are shared.
 crossbeam-utils = { version = "0.8", features = ["std"] }
 # hyper transport (townjump, pinned by revision): the `net-hyper` feature.
-townjump-dht = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0", optional = true }
-townjump-dht-peeroxide = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0", optional = true }
-townjump-keys = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0", optional = true }
-townjump-pipe = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0" }
-townjump-logger = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0" }
+townjump-dht = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d", optional = true }
+townjump-dht-peeroxide = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d", optional = true }
+townjump-keys = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d", optional = true }
+townjump-pipe = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d" }
+townjump-logger = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d" }
 # Network change watcher: versions are pinned.
 netwatch = { version = "=0.19.3", optional = true }
 n0-watcher = { version = "=1.0.0", optional = true }
@@ -156,5 +156,5 @@ tokio = { version = "1", features = ["test-util"] }
 # Reference implementation for the differential tests of `http_url` (tests only).
 url = "=2.5.8"
 # Test network of the loop (tests only).
-peeroxide-dht = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0" }
-libudx = { git = "https://github.com/mesh-town/townjump", rev = "72fe43644d948c217cedd47b9915454fb8e76bc0" }
+peeroxide-dht = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d" }
+libudx = { git = "https://github.com/mesh-town/townjump", rev = "cf9ad237c3cb6a137ef1b9b6ccf9757b4fa90f9d" }
