@@ -62,4 +62,3 @@ Checks (run `make` for the full list):
 
 - Building and running tests: [docs/BUILDING.md](docs/BUILDING.md).
 - Keep a pull request to one change, with tests next to the code it changes.
-- Security issues: do not open a public issue, follow [SECURITY.md](SECURITY.md).

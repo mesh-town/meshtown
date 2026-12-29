@@ -65,12 +65,15 @@ helpers/   helper functions for specs (for example route-exits-api.ts)
 pages/     page objects by page section — locators and actions, selectors only here
   app-shell.ts        the whole page: loading, window size, section widths and edges, card objects
   tabs-bar.ts         the tab strip
+  net-subtabs.ts      sections of one town's tab: Members, Shared ports, This computer
   top-panel.ts        the top strip: logo, network name, status line
   glossary.ts         page text dictionary, member label
   join-card.ts        the join card (JS moves it between Home and "Settings → Network")
+  invite-form.ts      the "Join with an invite" form in each place that has it
   home/               Home: section (panel, card frames, first screen), net-card (network,
                       invite, members), nets-block (network choice), exit-card ("Choose an exit"), name-card
-                      (computer name, exit switch), proxy-card ("Connect the browser to Mesh Town")
+                      (computer name, exit switch), proxy-card ("Connect the browser to Mesh Town"),
+                      wizard (the step-by-step setup)
   peers-section.ts, members-section.ts, ports-section.ts, network-section.ts, settings-section.ts,
   settings-file-banner.ts, domains-section.ts, log-section.ts   — one per tab
   ready.ts            waiting until the page and the node state are ready
@@ -85,7 +88,7 @@ specs/     specs: a file per section or feature; the test name carries the case 
    `vue/src/static-limits.test.mjs` (vitest, node project). Only what cannot be checked without a browser goes here.
 1. Take the next free number: `rg -o "^test\('[0-9]+-" specs` shows the taken ones. The test name is
    `N-slug: what is checked`; the spec is `specs/<section>.spec.ts` (a new file if the section does not exist).
-2. Selectors live only in the their section's page object (`pages/`), never in the spec; name a method
+2. Selectors live only in the section's page object (`pages/`), never in the spec; name a method
    after the action or the property ("restart button is visible"), not after the markup.
 3. Locators must survive a markup change. Anchors, in order of preference:
    1. `getByRole` with a name;

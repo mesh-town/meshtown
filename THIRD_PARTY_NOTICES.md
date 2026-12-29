@@ -7,9 +7,10 @@ material.
 
 - Upstream: https://github.com/mesh-town/townjump (a Rust port of Holesail 2.4.4)
 - License: AGPL-3.0-only
-- Used as a git dependency, pinned by revision in `core/Cargo.toml` (crates `townjump-dht`, `townjump-dht-peeroxide`,
-  `townjump-keys`, `townjump-pipe`, `townjump-logger`, `peeroxide-dht`, `libudx`; `townjump-lan` comes with them). Its own
-  notices are in that repository.
+- Used as a git dependency, pinned by revision in `core/Cargo.toml`. The crates are `townjump-dht`,
+  `townjump-dht-peeroxide`, `townjump-keys`, `townjump-pipe`, `townjump-logger`, `peeroxide-dht` and `libudx`.
+  `townjump-lan` comes with them.
+- Its own notices are in that repository.
 
 ## peeroxide-dht and libudx (through townjump)
 
@@ -176,8 +177,9 @@ Rust dependencies in `Cargo.lock` are distributed under their own licenses, list
 - Upstream: https://github.com/tun2proxy/tun2proxy
 - License: MIT, Copyright (c) @ssrlive, B. Blechschmidt and contributors. The text is in "MIT License" below.
 - The frame layout and flags of the UDP gateway served by the exit (`core/exit/udpgw/`) follow the `udpgw` client and
-  server of tun2proxy 0.8.6. The Android app also includes the whole library, unmodified. The
-  builds with the TUN mode include our modified copy (`third_party/tun2proxy/`).
+  server of tun2proxy 0.8.6.
+- The Android app also includes the whole library, unmodified.
+- The builds with the TUN mode include our modified copy (`third_party/tun2proxy/`).
 
 ## Wintun
 
