@@ -223,7 +223,7 @@ async fn silent_phases_end_at_the_old_limits() {
     let (_, took) = silent_dial(None, None).await;
     assert_eq!(took, 13_000);
     let (_, took) = silent_dial(None, Some(RANDOM)).await;
-    assert_eq!(took, 25_000);
+    assert_eq!(took, 22_000);
     let events = Events::new();
     let started = Instant::now();
     let first = direct(&events, Some((1000, Err(NetError::NoRoute))));

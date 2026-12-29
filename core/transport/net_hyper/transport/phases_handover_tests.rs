@@ -82,7 +82,7 @@ async fn known_address_wins_after_the_handover() {
 
 #[tokio::test(start_paused = true)]
 async fn handover_keeps_the_limit_of_the_dial() {
-    for (nat, want) in [(None, 13_000), (Some(RANDOM), 25_000)] {
+    for (nat, want) in [(None, 13_000), (Some(RANDOM), 20_300)] {
         let events = Events::new();
         let relay_limit = slow_slot(limit(RELAY_LIMIT, nat));
         let (res, took) = run(&events, None, relay(&events, None), relay_limit).await;

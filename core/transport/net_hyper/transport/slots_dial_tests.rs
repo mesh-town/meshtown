@@ -1,7 +1,7 @@
 //! Real dials on a paused clock: slow punches give their slots to the next dial, and the punch book limits
 //! the punches of a dial that has a relay.
 
-use super::dial_stages::{Rehearsal, MEMBER_ANSWERS};
+use super::dial_stages::{Rehearsal, ANSWERS_AFTER, MEMBER_ANSWERS};
 use crate::transport::net::contract::pid;
 use crate::transport::net::error::NetError;
 use crate::transport::net::transport::Transport;
@@ -18,6 +18,9 @@ const SLOW_AND_SILENT: Rehearsal = Rehearsal {
     firewall: 3,
     then_silent: true,
 };
+
+/// A real member answers after a round trip, so the punch holds its place for less than the whole phase.
+const ANSWER: Duration = Duration::from_millis(100);
 
 /// Nine dials at once. How long the ninth one takes and the text of its error.
 async fn ninth_dial(relayed: bool) -> (Duration, String) {
@@ -61,8 +64,8 @@ async fn ninth_dial_starts_when_a_slow_one_gives_its_slot() {
 
 #[tokio::test]
 async fn ninth_dial_through_a_relay_starts_when_the_relay_phase_is_extended() {
-    // a slot is free after 5 + 8 s, then the ninth dial runs for 5 + 20 s
-    assert_ninth(ninth_dial(true).await, 13 + 25);
+    // a slot is free after 13 s, then the ninth dial runs for 20 s
+    assert_ninth(ninth_dial(true).await, 13 + 20);
 }
 
 /// A node that knows one relay, its cluster and the relay.
@@ -81,20 +84,48 @@ async fn the_direct_phase_does_not_keep_the_relay_phase_from_punching() {
     tokio::time::pause();
     let started = Instant::now();
     let dialer = node.dialer.clone();
-    let dial = crate::node::output::spawn(MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
-        assert!(dialer.dial_with_path(pid(7)).await.is_err());
-        started.elapsed()
-    }));
+    let dial = crate::node::output::spawn(ANSWERS_AFTER.scope(
+        ANSWER,
+        MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
+            assert!(dialer.dial_with_path(pid(7)).await.is_err());
+            started.elapsed()
+        }),
+    ));
     sleep(Duration::from_secs(2)).await;
-    assert!(!book.is_free_for_tests(pid(7)), "the direct phase");
+    assert!(!book.is_free_for_tests(pid(7)), "the relay phase, early on");
     sleep(Duration::from_secs(5)).await;
     assert!(!book.is_free_for_tests(pid(7)), "the relay phase");
     let took = dial.await.expect("the dial task");
-    assert_eq!(took.as_secs(), 5 + 20, "{took:?}");
+    assert_eq!(took.as_secs(), 20, "{took:?}");
     assert!(
         book.is_free_for_tests(pid(7)),
         "the failed dial left a pause"
     );
+}
+
+#[tokio::test]
+async fn a_silent_dial_with_a_handover_does_not_grow_the_pause() {
+    // given: the direct phase leaves a random NAT to the relay phase, and no phase finds a path
+    let (_cl, node, _relay) = with_relay().await;
+    let book = node.punch_book();
+    tokio::time::pause();
+    let dialer = node.dialer.clone();
+    let dial = crate::node::output::spawn(ANSWERS_AFTER.scope(
+        ANSWER,
+        MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
+            assert!(dialer.dial_with_path(pid(7)).await.is_err());
+        }),
+    ));
+    // when
+    dial.await.expect("the dial task");
+    // then: no pause, and the next long punch starts the first pause of 60 s
+    assert!(
+        book.is_free_for_tests(pid(7)),
+        "the failed dial left a pause"
+    );
+    book.pause_for_tests(pid(7));
+    sleep(Duration::from_secs(61)).await;
+    assert!(book.is_free_for_tests(pid(7)), "the pause grew");
 }
 
 #[tokio::test]

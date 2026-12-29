@@ -2,7 +2,7 @@
 //! a NAT kind not yet known. The tests read what the filter of each phase answered, so they do not depend on the
 //! path that a loopback dial takes.
 
-use super::dial_stages::{Rehearsal, FILTER_SAID, MEMBER_ANSWERS};
+use super::dial_stages::{Rehearsal, FILTER_SAID, LOCAL_NAT, MEMBER_ANSWERS};
 use super::punch_book::PunchBook;
 use super::*;
 use crate::transport::net::contract::pid;
@@ -17,6 +17,7 @@ use townjump_dht_peeroxide::PeeroxideRelay;
 
 const RANDOM: u64 = 3;
 const UNKNOWN: u64 = 0;
+const CONSISTENT: u64 = 2;
 
 #[tokio::test]
 async fn relay_phase_gets_the_place_of_a_slow_direct_phase() {
@@ -58,6 +59,42 @@ async fn random_nat_hands_the_punch_to_the_relay_phase_at_once() {
     dial.ends_and_frees_the_place().await;
 }
 
+#[tokio::test]
+async fn reachable_node_punches_a_random_member_until_the_delay() {
+    // given: a node that others can reach, and a member with a random NAT
+    let dial = Dial::start(RANDOM, CONSISTENT, false).await;
+    // then: the direct phase punches, and the relay phase does not start
+    assert!(becomes(RELAY_DELAY, || dial.count() == 1).await, "no punch");
+    assert_eq!(dial.said(), [true]);
+    assert!(
+        becomes(RELAY_DELAY * 2, || dial.count() == 2).await,
+        "no relay phase"
+    );
+    assert!(
+        dial.started.elapsed() >= RELAY_DELAY,
+        "the dial handed over before the delay"
+    );
+    assert_eq!(dial.said(), [true, true]);
+    dial.ends_and_frees_the_place().await;
+}
+
+#[tokio::test]
+async fn node_behind_a_nat_hands_over_a_random_member_at_once() {
+    // given: a node that nobody can reach, and a member with a random NAT
+    let dial = Dial::start(RANDOM, CONSISTENT, true).await;
+    // then
+    assert!(
+        becomes(RELAY_DELAY, || dial.count() == 2).await,
+        "no relay phase"
+    );
+    assert!(
+        dial.started.elapsed() < RELAY_DELAY,
+        "the dial waited for the delay"
+    );
+    assert_eq!(dial.said(), [false, true]);
+    dial.ends_and_frees_the_place().await;
+}
+
 // --- setup and helpers ---
 
 /// A dial of A to B with a relay of a member, where every punch finds no path.
@@ -73,12 +110,18 @@ struct Dial {
 }
 
 impl Dial {
-    /// The members answer with a NAT of kind `firewall` on both sides.
+    /// The members answer with a NAT of kind `firewall` on both sides; nobody can reach the node.
     async fn silent(firewall: u64) -> Dial {
+        Dial::start(firewall, firewall, true).await
+    }
+
+    /// The members answer with a NAT of kind `firewall`; the node has one of kind `local`. With `firewalled`
+    /// nobody can reach the node from outside.
+    async fn start(firewall: u64, local: u64, firewalled: bool) -> Dial {
         let cl = cluster_on(&lan_address(), 4).await;
         let (a, b) = (serving(&cl, 1).await, serving(&cl, 2).await);
         a.set_dial_faults_for_tests(DialFaults {
-            behind_nat: true,
+            firewalled: Some(firewalled),
             ..Default::default()
         });
         let relay = relay_on(&cl).await;
@@ -93,7 +136,8 @@ impl Dial {
         let (dialer, to, log) = (a.clone(), b.me(), said.clone());
         let task = crate::transport::net::task_label::spawn(FILTER_SAID.scope(log, async move {
             let dial = dialer.dialer.dial_with_path(to);
-            MEMBER_ANSWERS.scope(rehearsal, dial).await.map(drop)
+            let dial = MEMBER_ANSWERS.scope(rehearsal, dial);
+            LOCAL_NAT.scope(local, dial).await.map(drop)
         }));
         Dial {
             to,

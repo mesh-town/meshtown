@@ -99,7 +99,7 @@ mod slow_punch {
 
     #[tokio::test]
     async fn connect_lets_a_slow_punch_run_to_its_limit() {
-        for (relayed, secs) in [(false, 20), (true, 5 + 20)] {
+        for (relayed, secs) in [(false, 20), (true, 20)] {
             let (text, took) = silent_connect(relayed).await;
             // the phase ends the dial, not the outer limit of `connect`
             assert!(text.contains("the member answered in"), "got: {text}");

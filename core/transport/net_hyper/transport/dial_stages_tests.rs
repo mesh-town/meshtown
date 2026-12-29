@@ -236,7 +236,7 @@ async fn dial_without_a_relay_keeps_its_limit_for_lasting_nats() {
 
 #[tokio::test]
 async fn relay_phase_that_takes_over_a_slow_punch_waits_for_it() {
-    assert_about(silent_dial_time(true, 3).await, 2 + 3 + 20);
+    assert_about(silent_dial_time(true, 3).await, 20);
 }
 
 #[tokio::test]
@@ -396,6 +396,24 @@ async fn the_direct_phase_punches_no_nat_that_is_known_to_be_random() {
             let random = pair.0 == 3 || pair.1 == 3;
             // (allowed, place free, sign given)
             let want = match (lasting(pair), random || late) {
+                (true, _) => (true, true, false),
+                (false, true) => (false, true, true),
+                (false, false) => (true, false, false),
+            };
+            assert_eq!(got, want, "{pair:?} late {late}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_reachable_node_asks_the_book_for_a_random_member() {
+    for pair in every_pair() {
+        for late in [false, true] {
+            let book = Arc::<PunchBook>::default();
+            let stage = Stage::relayed_direct(book.clone(), pid(7), true);
+            let got = call(&book, &stage, pair, late);
+            // (allowed, place free, sign given); the second kind of the pair is the one of this node
+            let want = match (lasting(pair), pair.1 == 3 || late) {
                 (true, _) => (true, true, false),
                 (false, true) => (false, true, true),
                 (false, false) => (true, false, false),
