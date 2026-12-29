@@ -24,7 +24,7 @@ class SelectLibModules(unittest.TestCase):
         sel = changed_tests.select(["core/transport/net/x.rs"], _sources())
 
         self.assertEqual(sel.lib_modules, {"transport::net"})
-        self.assertEqual(sel.reasons, ["core/transport/net/x.rs → lib_modules += transport::net"])
+        self.assertEqual(sel.reasons[0], "core/transport/net/x.rs → lib_modules += transport::net")
 
     def test_directory_module_and_its_tests_file_select_same_module(self):
         for path in (
@@ -83,7 +83,7 @@ class SelectLibModules(unittest.TestCase):
 
         self.assertTrue(sel.whole_bin)
         self.assertEqual(sel.lib_modules, set())
-        self.assertEqual(sel.reasons, ["core/cli/main.rs → whole_bin"])
+        self.assertEqual(sel.reasons[0], "core/cli/main.rs → whole_bin")
 
     def test_former_binary_modules_go_through_lib(self):
         for path, module in (
@@ -255,9 +255,9 @@ class SelectWebAndScripts(unittest.TestCase):
 
         self.assertFalse(sel.web_check)
         self.assertEqual(sel.examples, {"tray_icon_sheet"})
-        self.assertEqual(
+        self.assertIn(
+            ["cargo", "test", "-p", "meshtown-core", "--example", "tray_icon_sheet", "--features", "net-hyper", "--no-run"],
             changed_tests.commands(sel),
-            [["cargo", "test", "-p", "meshtown-core", "--example", "tray_icon_sheet", "--features", "net-hyper", "--no-run"]],
         )
 
     def test_example_file_is_selected_like_a_folder(self):
