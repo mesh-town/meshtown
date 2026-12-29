@@ -167,6 +167,8 @@ class Selection:
     android: bool = False
     linux_check: bool = False
     features_check: bool = False
+    core_check: bool = False
+    boundary_checks: bool = False
     fork_tests: bool = False
     platform_crate: str = ""
     ui_gate: bool = False
@@ -350,6 +352,8 @@ def _rust_command(sel: Selection) -> list[str] | None:
 
 def commands(sel: Selection) -> list[list[str]]:
     cmds: list[list[str]] = []
+    if sel.boundary_checks:  # first: they take seconds
+        cmds += [["make", "net-boundary"], ["make", "boundary"], ["make", "headers"]]
     if sel.full:
         cmds.append(["make", "test"])
     else:
@@ -380,6 +384,8 @@ def commands(sel: Selection) -> list[list[str]]:
         cmds.append(["make", "android-test"])
     if sel.fork_tests:
         cmds.append(["make", "test-fork"])
+    if sel.core_check:
+        cmds.append(["make", "core-check"])
     if sel.features_check:
         cmds.append(["make", "features-check"])
     if sel.linux_check:
