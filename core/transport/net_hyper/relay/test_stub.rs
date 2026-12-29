@@ -1,5 +1,6 @@
 //! A relay stub that closes slowly, and a host over it; shared by the tests of the host close.
 
+use crate::transport::net_hyper::beat::Maintenance;
 use crate::transport::net_hyper::relay::host::{spawn_host, RelayHost, StartRelay};
 use crate::transport::net_hyper::relay::served::{Offer, RelayLoad, ServedRelay};
 use crate::transport::net_hyper::relay::RelayAdvert;
@@ -18,6 +19,11 @@ const ADVERT: RelayAdvert = RelayAdvert {
 pub(crate) struct StubRelay {
     close_time: Duration,
     closed: Arc<AtomicBool>,
+}
+
+impl Maintenance for StubRelay {
+    fn set_on_beat(&self, _on: bool) {}
+    fn beat(&self) {}
 }
 
 impl ServedRelay for StubRelay {

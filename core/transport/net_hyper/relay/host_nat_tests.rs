@@ -3,6 +3,7 @@
 //! checked directly; the spawned host runs on a stand-in relay whose NAT kind the test changes.
 
 use super::*;
+use crate::transport::net_hyper::beat::Maintenance;
 use crate::transport::net_hyper::relay::served::{offer_of, Offer, RelayLoad, ServedRelay};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -163,6 +164,11 @@ mod spawned {
 struct FakeRelay {
     nat: Arc<Mutex<(NatKind, Option<SocketAddrV4>)>>,
     closed: Arc<AtomicBool>,
+}
+
+impl Maintenance for FakeRelay {
+    fn set_on_beat(&self, _on: bool) {}
+    fn beat(&self) {}
 }
 
 impl ServedRelay for FakeRelay {

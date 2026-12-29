@@ -5,7 +5,7 @@ use crate::transport::net::idle::{changed, IdleSwitch};
 use std::future::pending;
 use std::sync::Arc;
 use tokio::sync::watch;
-use townjump_dht_peeroxide::PeeroxideDht;
+use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideRelay};
 
 /// A node of the library, which sends the maintenance packets.
 pub(crate) trait Maintenance: Send + Sync {
@@ -21,6 +21,16 @@ impl Maintenance for PeeroxideDht {
 
     fn beat(&self) {
         PeeroxideDht::beat(self);
+    }
+}
+
+impl Maintenance for PeeroxideRelay {
+    fn set_on_beat(&self, on: bool) {
+        PeeroxideRelay::set_on_beat(self, on);
+    }
+
+    fn beat(&self) {
+        PeeroxideRelay::beat(self);
     }
 }
 

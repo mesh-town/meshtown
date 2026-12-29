@@ -2,8 +2,10 @@
 //! has measured its reachability (with its address when open, by key alone behind a consistent NAT), closed when
 //! it turns out unfit or shows nothing in time, and stopped with the transport.
 
+use crate::transport::net::idle::{self, IdleSwitch};
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net::task_label;
+use crate::transport::net_hyper::beat::IdleFollower;
 use crate::transport::net_hyper::relay::served::{Offer, ServedRelay};
 use crate::transport::net_hyper::relay::step::{relay_wanted, HostState, HostStep};
 use crate::transport::net_hyper::relay::RelayAdvert;
@@ -56,8 +58,17 @@ impl RelayHost {
     }
 }
 
-/// Starts the host task: a step right away and then once per `poll`.
+/// Starts the host task: a step right away and then once per `poll`. The relay follows the idle mode of the process.
 pub(crate) fn spawn_host<R: ServedRelay>(
+    mode: Arc<dyn Fn() -> NodeMode + Send + Sync>,
+    start: StartRelay<R>,
+    poll: Duration,
+) -> RelayHost {
+    spawn_host_on(idle::process(), mode, start, poll)
+}
+
+fn spawn_host_on<R: ServedRelay>(
+    idle: &IdleSwitch,
     mode: Arc<dyn Fn() -> NodeMode + Send + Sync>,
     start: StartRelay<R>,
     poll: Duration,
@@ -71,6 +82,7 @@ pub(crate) fn spawn_host<R: ServedRelay>(
         keys: keys_tx,
         serving: serving_tx,
         stop: stop_rx,
+        idle: IdleFollower::new(idle),
     };
     let task = task_label::spawn(host.run(poll));
     RelayHost {
@@ -87,6 +99,7 @@ struct Host<R: ServedRelay> {
     keys: watch::Sender<Option<RelayAdvert>>,
     serving: watch::Sender<bool>,
     stop: watch::Receiver<bool>,
+    idle: IdleFollower,
 }
 
 impl<R: ServedRelay> Host<R> {
@@ -95,7 +108,7 @@ impl<R: ServedRelay> Host<R> {
         let mut relay = None;
         loop {
             self.tick(&mut state, &mut relay).await;
-            if self.pause(poll).await {
+            if self.pause(poll, &relay).await {
                 break;
             }
         }
@@ -105,10 +118,15 @@ impl<R: ServedRelay> Host<R> {
         close_relay(relay).await;
     }
 
-    /// Waits one poll interval; `true` when the host was stopped (or dropped) meanwhile.
-    async fn pause(&mut self, poll: Duration) -> bool {
-        let stop = self.stop.wait_for(|s| *s);
-        tokio::time::timeout(poll, stop).await.is_ok()
+    /// Waits one poll interval while the relay follows the idle mode; `true` when the host was stopped (or dropped)
+    /// meanwhile.
+    async fn pause(&mut self, poll: Duration, relay: &Option<R>) -> bool {
+        tokio::select! {
+            biased;
+            _ = self.stop.wait_for(|s| *s) => true,
+            () = tokio::time::sleep(poll) => false,
+            () = self.idle.follow(relay.as_ref()) => false,
+        }
     }
 
     async fn tick(&mut self, state: &mut HostState, relay: &mut Option<R>) {
@@ -139,6 +157,7 @@ impl<R: ServedRelay> Host<R> {
             return;
         };
         tracing::debug!("relay: started as {}", short(&node.key()));
+        self.idle.start(&node);
         state.started(Instant::now());
         *relay = Some(node);
     }
@@ -189,6 +208,10 @@ fn short(key: &[u8; 32]) -> String {
 #[cfg(test)]
 #[path = "host_close_tests.rs"]
 mod close_tests;
+
+#[cfg(test)]
+#[path = "host_idle_tests.rs"]
+mod idle_tests;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]

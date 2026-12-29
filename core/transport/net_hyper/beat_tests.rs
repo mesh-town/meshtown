@@ -2,10 +2,12 @@
 
 use super::*;
 use crate::node::output;
+use crate::transport::net_hyper::test_cluster::cluster;
 use std::sync::Mutex;
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
+use townjump_dht_peeroxide::PeeroxideFactory;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Call {
@@ -87,4 +89,21 @@ async fn the_task_ends_when_the_transport_closes() {
         .await
         .expect("the task still runs")
         .expect("the task failed");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_mode_and_the_beat_reach_the_node_of_a_relay() {
+    let cl = cluster(1).await;
+    let factory = PeeroxideFactory {
+        bootstrap: Some(cl.bootstrap()),
+        ..Default::default()
+    };
+    let relay = factory.create_relay(None).await.expect("a relay");
+    let node: &dyn Maintenance = &relay;
+    node.set_on_beat(true);
+    node.beat();
+    assert_eq!(relay.beats(), Some(1));
+    node.set_on_beat(false);
+    assert_eq!(relay.beats(), None);
+    relay.close().await;
 }

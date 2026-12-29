@@ -1,5 +1,6 @@
 //! What a running relay can offer to the network right now, judged by its own reachability reading.
 
+use crate::transport::net_hyper::beat::Maintenance;
 use crate::transport::net_hyper::relay::RelayAdvert;
 use std::future::Future;
 use std::net::SocketAddrV4;
@@ -52,7 +53,7 @@ pub(crate) struct RelayLoad {
 }
 
 /// A running relay node as the host sees it.
-pub(crate) trait ServedRelay: Send + Sync + 'static {
+pub(crate) trait ServedRelay: Maintenance + 'static {
     /// The key of the relay node.
     fn key(&self) -> [u8; 32];
     /// What the relay can be announced as now.
