@@ -17,7 +17,8 @@ PLATFORMS = (
 
 IMAGE = "ghcr.io/mesh-town/meshtown"
 SOURCE = "https://github.com/mesh-town/meshtown"
-DESCRIPTION = "Mesh Town node: a peer-to-peer private network"
+DESCRIPTION = ("Mesh Town node: reach the services on your devices from anywhere, "
+               "no central server, no accounts")
 BINARY = "usr/bin/meshtown"
 DATA = "data"
 ENTRYPOINT = ["/usr/bin/meshtown"]

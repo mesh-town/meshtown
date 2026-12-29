@@ -19,8 +19,11 @@ ARCHES = {"amd64", "arm64"}
 KEYRING = HERE / "keys" / "meshtown.gpg"
 MAINTAINER = "Mesh Town <340663027+mesh-town@users.noreply.github.com>"
 URL = "https://github.com/mesh-town/meshtown-dist"
-SHORT_DESCRIPTION = "private mesh network node"
-LONG_DESCRIPTION = " Mesh Town connects your devices into one private network."
+SHORT_DESCRIPTION = "reach the services on your devices from anywhere"
+LONG_DESCRIPTION = """\
+ Mesh Town connects your computers, phones and routers into a private network.
+ Reach SSH, remote desktop or the web panel of a NAS on them from any network:
+ no port forwarding, no central server, no accounts."""
 # The window needs this library; without it the tray opens the browser instead.
 WINDOW_LIBRARY = "libwebkit2gtk-4.1-0"
 # The tunnel service holds the network with an nftables table when the VPN stops.

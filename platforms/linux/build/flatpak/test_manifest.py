@@ -119,7 +119,8 @@ class ManifestTests(unittest.TestCase):
     def test_metainfo_describes_proxy(self):
         text = METAINFO.read_text()
         self.assertIn("SOCKS", text)
-        self.assertIn("no VPN mode", text)
+        self.assertIn("no virtual network mode", text)
+        self.assertNotIn("VPN", text)
 
     def test_finish_args_has_dri(self):
         self.assertIn("--device=dri", manifest.build_manifest(V + ["--local", "/r"])["finish-args"])
