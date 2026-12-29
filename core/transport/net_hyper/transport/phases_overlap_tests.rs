@@ -272,7 +272,7 @@ async fn lasting_pair_goes_on_after_the_delay() {
 #[tokio::test(start_paused = true)]
 async fn direct_phase_that_goes_on_leaves_the_slow_punch() {
     let book = Arc::<crate::transport::net_hyper::transport::punch_book::PunchBook>::default();
-    let stage = Stage::relayed_direct(book, crate::transport::net::contract::pid(7));
+    let stage = Stage::relayed_direct(book, crate::transport::net::contract::pid(7), false);
     let filter = stage.filter();
     let late: Attempt = Box::pin(async move {
         sleep(Duration::from_secs(3)).await;

@@ -361,7 +361,7 @@ fn after_the_handover_a_lasting_pair_punches() {
 /// A book, and the stage of the direct phase of a dial to one of its peers.
 fn direct_stage() -> (Arc<PunchBook>, Stage) {
     let book = Arc::<PunchBook>::default();
-    let stage = Stage::relayed_direct(book.clone(), pid(7));
+    let stage = Stage::relayed_direct(book.clone(), pid(7), false);
     (book, stage)
 }
 

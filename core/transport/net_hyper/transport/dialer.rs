@@ -3,6 +3,7 @@
 use super::dial_stages::{rehearse, Stage};
 use super::held::Held;
 use super::hints::HintBook;
+use super::own_addr::own_hints;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::punch_book::PunchBook;
 use super::race::first_ok;
@@ -151,13 +152,18 @@ impl NodeDialer {
         first_ok(key, direct).await
     }
 
+    /// Whether other nodes can reach this one from outside: it then has an address to give out.
+    fn reachable(&self) -> bool {
+        !self.relay.behind_nat() && !own_hints(&self.node.node_mode()).is_empty()
+    }
+
     async fn dial_phased(
         &self,
         to: PeerId,
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let slot = self.slots.take().await?;
-        let stage = Stage::relayed_direct(self.punch.clone(), to);
+        let stage = Stage::relayed_direct(self.punch.clone(), to, self.reachable());
         let (first, second) = (stage, Stage::relayed(self.punch.clone(), to));
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();

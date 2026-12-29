@@ -57,6 +57,19 @@ impl RelayDial {
     }
 
     #[cfg(test)]
+    pub(super) fn behind_nat(&self) -> bool {
+        self.faults
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .behind_nat
+    }
+
+    #[cfg(not(test))]
+    pub(super) fn behind_nat(&self) -> bool {
+        false
+    }
+
+    #[cfg(test)]
     pub(super) fn relay_fails(&self, key: &[u8; 32]) -> bool {
         let faults = self.faults.lock().unwrap_or_else(|e| e.into_inner());
         faults.failing_relays.contains(key)
@@ -104,6 +117,8 @@ pub(crate) struct DialFaults {
     pub direct_fails: bool,
     /// The direct phase never finishes.
     pub direct_hangs: bool,
+    /// The node acts as one that nobody can reach from outside. A loopback node is reachable without it.
+    pub behind_nat: bool,
     /// Relays (by key) whose phase fails at once.
     pub failing_relays: Vec<[u8; 32]>,
 }

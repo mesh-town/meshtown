@@ -43,8 +43,9 @@ works in five steps:
    computers' private addresses.
 4. **Relay fallback.** If a direct connection fails, the node connects through a relay. Another member of the same
    town runs the relay (see "Relay"). If the direct path is not open after 2 seconds, the node starts the path
-   through a relay and continues to look for a direct path. If one side has a random NAT, the node starts the path
-   through a relay at once.
+   through a relay and continues to look for a direct path. If the node has a random NAT, it starts the path
+   through a relay at once. It does the same for a member with a random NAT, unless the node is reachable from
+   outside.
 5. **Shared state.** The nodes share a topic (a member list that each node passes on to its neighbors) and a replica, a
    copy of signed records that every node keeps (domain list, check results, shared ports).
 

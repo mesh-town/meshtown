@@ -77,6 +77,10 @@ impl Dial {
     async fn silent(firewall: u64) -> Dial {
         let cl = cluster_on(&lan_address(), 4).await;
         let (a, b) = (serving(&cl, 1).await, serving(&cl, 2).await);
+        a.set_dial_faults_for_tests(DialFaults {
+            behind_nat: true,
+            ..Default::default()
+        });
         let relay = relay_on(&cl).await;
         a.set_relay_source(Some(fixed_source(vec![candidate(pid(10), &relay)])));
         let book = a.punch_book();

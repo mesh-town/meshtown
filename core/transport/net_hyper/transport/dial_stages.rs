@@ -7,7 +7,8 @@
 //!
 //! A dial that has a relay asks the punch book before a slow punch. A refused punch leaves the dial on the relay.
 //! A dial runs one slow punch. The direct phase of a dial that has a relay punches no NAT that is known to be
-//! random. When it refuses a slow punch, or starts none after `RELAY_DELAY`, it gives a sign to hand the dial
+//! random, except the NAT of the member when this node is reachable from outside: the first packet of the
+//! member then opens the path. When it refuses a slow punch, or starts none after `RELAY_DELAY`, it gives a sign to hand the dial
 //! over to the relay phase.
 
 use super::punch_book::{PunchBook, Ticket};
@@ -59,11 +60,14 @@ struct Punch {
     to: PeerId,
     /// `Some` in the direct phase.
     handover: Option<Arc<Handover>>,
+    /// This node is reachable from outside. Only the direct phase reads it.
+    reachable: bool,
 }
 
 impl Punch {
     /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it. The
-    /// direct phase has no such punch to a NAT that is known to be random, and none with `left`.
+    /// direct phase has no such punch from a random NAT, none to a random NAT unless this node is reachable,
+    /// and none with `left`.
     fn allows(
         &self,
         info: &HolepunchInfo,
@@ -75,7 +79,7 @@ impl Punch {
             return true;
         }
         let random = [info.remote_firewall, info.local_firewall].contains(&FIREWALL_RANDOM);
-        let barred = left || (random && self.handover.is_some());
+        let barred = left || (self.handover.is_some() && self.hands_over(info));
         let mut seat = seat.lock().unwrap_or_else(PoisonError::into_inner);
         let kept = seat.take();
         if !barred {
@@ -86,6 +90,12 @@ impl Punch {
             handover.give();
         }
         allowed
+    }
+
+    /// Whether the direct phase leaves a punch between these two NAT kinds to the relay phase at once.
+    fn hands_over(&self, info: &HolepunchInfo) -> bool {
+        let remote = info.remote_firewall == FIREWALL_RANDOM && !self.reachable;
+        remote || info.local_firewall == FIREWALL_RANDOM
     }
 }
 
@@ -104,16 +114,26 @@ pub(super) struct Stage {
 impl Stage {
     /// The relay phase of a dial to `to`.
     pub(super) fn relayed(book: Arc<PunchBook>, to: PeerId) -> Self {
-        Stage::with_relay(book, to, None)
+        Stage::with_relay(book, to, None, false)
     }
 
     /// The direct phase of a dial to `to` that has a relay.
-    pub(super) fn relayed_direct(book: Arc<PunchBook>, to: PeerId) -> Self {
-        Stage::with_relay(book, to, Some(Arc::default()))
+    pub(super) fn relayed_direct(book: Arc<PunchBook>, to: PeerId, reachable: bool) -> Self {
+        Stage::with_relay(book, to, Some(Arc::default()), reachable)
     }
 
-    fn with_relay(book: Arc<PunchBook>, to: PeerId, handover: Option<Arc<Handover>>) -> Self {
-        let punch = Some(Punch { book, to, handover });
+    fn with_relay(
+        book: Arc<PunchBook>,
+        to: PeerId,
+        handover: Option<Arc<Handover>>,
+        reachable: bool,
+    ) -> Self {
+        let punch = Some(Punch {
+            book,
+            to,
+            handover,
+            reachable,
+        });
         Stage {
             punch,
             ..Default::default()
@@ -200,6 +220,8 @@ pub(super) struct Rehearsal {
 #[cfg(test)]
 tokio::task_local! {
     pub(super) static MEMBER_ANSWERS: Rehearsal;
+    /// The NAT kind of this node in a rehearsal, when it is not the `firewall` of both sides.
+    pub(super) static LOCAL_NAT: u64;
     /// What the filter answered to each rehearsal, in order.
     pub(super) static FILTER_SAID: Arc<Mutex<Vec<bool>>>;
 }
@@ -210,7 +232,9 @@ pub(super) fn rehearse(opts: &ConnectOpts) -> impl std::future::Future<Output = 
     if let (Some(rehearsal), Some(filter)) = (asked, &opts.holepunch) {
         let allowed = filter(&HolepunchInfo {
             remote_firewall: rehearsal.firewall,
-            local_firewall: rehearsal.firewall,
+            local_firewall: LOCAL_NAT
+                .try_with(|kind| *kind)
+                .unwrap_or(rehearsal.firewall),
             remote_addresses: Vec::new(),
             local_addresses: Vec::new(),
         });

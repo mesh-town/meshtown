@@ -7,7 +7,7 @@ use crate::transport::net_hyper::transport::punch_book::PunchBook;
 
 /// The limit of a direct phase whose filter refuses a random NAT, and that filter.
 fn direct_limit() -> (Limit, townjump_dht::HolepunchFilter) {
-    let stage = Stage::relayed_direct(Arc::<PunchBook>::default(), pid(7));
+    let stage = Stage::relayed_direct(Arc::<PunchBook>::default(), pid(7), false);
     let filter = stage.filter();
     (Limit::named(DIRECT_LIMIT, stage), filter)
 }
