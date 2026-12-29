@@ -20,6 +20,7 @@
 pub mod domains;
 #[cfg(feature = "net-hyper")]
 pub mod route;
+#[cfg(feature = "net-hyper")]
 pub mod route_country;
 pub mod socks5;
 
