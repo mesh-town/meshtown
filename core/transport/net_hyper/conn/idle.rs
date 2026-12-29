@@ -59,6 +59,9 @@ pub(super) struct SessionIdle {
     /// The handshake number of the peer at the start of the session.
     handshake_at_start: Option<u64>,
     peer_idle: AtomicBool,
+    /// This session told the other side that this node is idle. A session that starts in idle mode has told
+    /// nothing yet.
+    told_idle: AtomicBool,
     mode: watch::Sender<LinkMode>,
 }
 
@@ -78,6 +81,7 @@ impl SessionIdle {
             sleepers: table.sleepers(),
             handshake_at_start: table.sleepers().borrow().get(&peer).copied(),
             peer_idle: AtomicBool::new(false),
+            told_idle: AtomicBool::new(false),
             mode: watch::Sender::new(LinkMode::Normal),
         };
         idle.recompute();
@@ -105,8 +109,18 @@ impl SessionIdle {
         *self.confirmed.borrow()
     }
 
+    /// A later handshake can clear the mark in the table. The other side of this session still acts on the
+    /// `Idle { on: true }` that it got: it sends no pings and waits for the end of the idle mode.
     pub(super) fn peer_aware(&self) -> bool {
-        self.confirmed() && self.aware.borrow().contains(&self.peer)
+        self.told_idle() || (self.confirmed() && self.aware.borrow().contains(&self.peer))
+    }
+
+    pub(super) fn told_idle(&self) -> bool {
+        self.told_idle.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn set_told_idle(&self, on: bool) {
+        self.told_idle.store(on, Ordering::SeqCst);
     }
 
     pub(super) fn idle_here(&self) -> bool {

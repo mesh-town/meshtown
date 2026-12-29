@@ -76,16 +76,14 @@ async fn write_loop(
     let mut closed = core.subscribe();
     let mut idle_changes = core.idle.changes();
     let mut keepalive = Keepalive::new(core.idle.watch(), PING_EVERY);
-    // What this session told the other side. A session that starts in idle mode has told nothing yet.
-    let mut told = false;
-    tell_idle(&core, &mut told);
+    tell_idle(&core);
     loop {
         let frame = tokio::select! {
             biased;
             f = out.recv() => f,
             _ = wait_until_closed(&mut closed) => None,
             _ = idle_changes.next() => {
-                tell_idle(&core, &mut told);
+                tell_idle(&core);
                 continue;
             }
             _ = keepalive.due() => Some(Ctrl::Ping),
@@ -99,13 +97,13 @@ async fn write_loop(
 
 /// Updates the mode and queues `Idle` if the other side knows the idle mode and has old information.
 /// The `Ping` after `Idle { on: true }` gets an answer, which shows that the other side is there.
-fn tell_idle(core: &HyperSessionState, told: &mut bool) {
+fn tell_idle(core: &HyperSessionState) {
     core.idle.recompute();
     let on = core.idle.idle_here();
-    if !core.idle.peer_aware() || on == *told {
+    if !core.idle.peer_aware() || on == core.idle.told_idle() {
         return;
     }
-    *told = on;
+    core.idle.set_told_idle(on);
     core.send(Ctrl::Idle { on });
     if on {
         core.send(Ctrl::Ping);
@@ -152,6 +150,10 @@ mod idle_tests;
 #[cfg(test)]
 #[path = "ctrl_aware_tests.rs"]
 mod aware_tests;
+
+#[cfg(test)]
+#[path = "ctrl_told_tests.rs"]
+mod told_tests;
 
 #[cfg(test)]
 #[path = "ctrl_silence_tests.rs"]
