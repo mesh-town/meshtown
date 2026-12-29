@@ -15,72 +15,14 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   MSRV: "1.94"
-  # Toolchain of the test job and of its clippy run, pinned so that a new Rust release cannot turn `-D warnings` red
-  # without a change in the repository. Bump it deliberately and fix the new lints in the same commit.
-  CLIPPY_RUST: "1.99.1"
 
 jobs:
+  # The macOS tests are in ci-macos.yml.
   test:
-    name: test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    # A hung test must not hold a runner for the default six hours.
-    timeout-minutes: 60
-    # Hosted macOS runners are often unavailable and the job then never starts: that must not turn the whole run red.
-    # A macOS job that does start and fails is still visible in the run; Linux and Windows stay blocking.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      # The Windows image sets core.autocrlf=true, which would check text files out with CRLF,
-      # while golden files are compared with program output byte for byte. Must run before checkout.
-      - name: Keep LF line endings
-        if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      # The meshtown-window crate links WebKitGTK and GTK on Linux.
-      - name: Install the libraries of the window (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev
-      - name: Install toolchain
-        shell: bash
-        run: |
-          rustup toolchain install "$CLIPPY_RUST" --profile minimal --component clippy --component rustfmt
-          rustup default "$CLIPPY_RUST"
-      - uses: Swatinem/rust-cache@v2
-      # `crate-type = ["rlib", "dylib"]` is only for the fast local loop on macOS; a dylib hits the PE export
-      # table limit on Windows, so the manifest of the Windows runner is built without it (release builds do the same).
-      - name: Build without dylib (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: sed -i '/^crate-type = /d' core/Cargo.toml
-      - name: Format
-        if: runner.os == 'Linux'
-        run: cargo fmt --all --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Clippy (no tray)
-        if: runner.os == 'Linux'
-        run: cargo clippy --all-targets --locked --no-default-features --features net-hyper -- -D warnings
-      - name: Clippy (console with VPN mode)
-        if: runner.os == 'Linux'
-        run: cargo clippy --all-targets --locked --no-default-features --features net-hyper,tunnel -- -D warnings
-      - name: Install nextest
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-nextest
-      - name: Test
-        run: cargo nextest run --workspace --locked
-      - name: Test (forked tun2proxy, outside the workspace)
-        run: cargo test --manifest-path third_party/tun2proxy/Cargo.toml --locked
-      - name: Test (no tray)
-        if: runner.os == 'Linux'
-        run: |
-          cargo test --locked --lib --no-default-features --features net-hyper -- net_names gate no_args
-          cargo test --locked -p meshtown-core --no-default-features --features net-hyper --test cli_client
+    name: test
+    uses: ./.github/workflows/test-systems.yml
+    with:
+      systems: '["ubuntu-latest", "windows-latest"]'
 
   web:
     name: web (page, browser battery)

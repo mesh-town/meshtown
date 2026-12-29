@@ -1,0 +1,22 @@
+name: ci-macos
+
+# Runs Clippy and the Rust tests on macOS. Runs only on demand.
+# GitHub often has no free macOS runner and cancels the job after 15 minutes. A cancelled job fails the whole run, and
+# continue-on-error does not help. A manual run does not change the check mark of the commit.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test
+    uses: ./.github/workflows/test-systems.yml
+    with:
+      systems: '["macos-latest"]'
