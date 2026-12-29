@@ -1,0 +1,46 @@
+name: build-macos
+
+# Builds the macOS archives (arm64, Intel) with the tray and the window. Runs only on demand.
+# GitHub often has no free macOS runner and cancels the job after 15 minutes; in build.yml that failed the whole run.
+# The files of a release come from release.yml.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: read version from Cargo.toml
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read package version
+        id: v
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p;}' Cargo.toml | head -n 1)
+          if [ -z "$version" ]; then
+            echo "cannot read version from Cargo.toml" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build
+    needs: version
+    uses: ./.github/workflows/build-targets.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      targets: |
+        [
+          {"target": "aarch64-apple-darwin", "os": "macos-26", "zig": false},
+          {"target": "x86_64-apple-darwin", "os": "macos-26", "zig": false}
+        ]
