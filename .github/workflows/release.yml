@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-      # A second release run would replace the files that the feeds and the Homebrew formula know by their checksums.
+      # A second release run would replace files whose checksums are already in the Homebrew formula.
       - name: Check that the release does not exist
         env:
           GH_TOKEN: ${{ github.token }}
