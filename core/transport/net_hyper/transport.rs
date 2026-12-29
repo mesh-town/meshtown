@@ -2,7 +2,6 @@
 //! One node both listens and dials. The session is built by `conn`, incoming ones are parsed by `accept`.
 //!
 //! Other modules:
-//! - `beat` — the idle mode of this node in the library
 //! - `bind` — starts the transport: DHT node, server, gate, background tasks
 //! - `dial_stages` — what a phase of a dial reached: whether the member answered, and how fast the punch can be
 //! - `dialer` — dials DHT connections and checks the other side's key
@@ -45,7 +44,6 @@ use tokio::time::timeout;
 use townjump_dht::{Dht, DhtError, DhtServer, Duplex, KeyPair};
 use townjump_dht_peeroxide::{PeeroxideDht, PeeroxideFactory, PeeroxideServer};
 
-mod beat;
 mod bind;
 mod dial_stages;
 mod dialer;

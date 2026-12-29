@@ -2,6 +2,7 @@
 //!
 //! Other modules:
 //! - `accept` — parses incoming DHT connections, each in its own task
+//! - `beat` — the idle mode of this node in the library
 //! - `book_cap` — size cap shared by the per-peer books
 //! - `conn` — A session: one control stream plus data streams; implements `PeerConn`
 //! - `dht_table/` — saved table of DHT nodes: file format and periodic writer
@@ -19,6 +20,7 @@
 //! - `wire` — wire format: connection header, reply, control stream frames
 
 pub mod accept;
+mod beat;
 mod book_cap;
 pub mod conn;
 mod dht_table;
