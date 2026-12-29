@@ -3,7 +3,9 @@
 use super::notices::Notice;
 use super::slots::HostSlots;
 use crate::config::config_file::NetSlotId;
+use crate::node::output::say;
 use crate::proxy::ProxyFront;
+use crate::transport::net::idle;
 use crate::web_gui::{AddedSlot, HostControl, HostError, SlotHandle};
 
 impl HostControl for HostSlots {
@@ -57,6 +59,13 @@ impl HostControl for HostSlots {
         self.proxy_front().is_some_and(|f| f.probes().seen(id))
     }
 
+    fn set_idle(&self, on: bool) {
+        // `set(true)` needs the tokio runtime of the caller: the page handler runs on it.
+        if idle::process().set(on) {
+            say("idle", if on { "idle mode on" } else { "idle mode off" });
+        }
+    }
+
     fn notices(&self) -> Vec<Notice> {
         self.notices.list()
     }
@@ -69,3 +78,7 @@ impl HostControl for HostSlots {
 #[cfg(test)]
 #[path = "control_probe_tests.rs"]
 mod probe_tests;
+
+#[cfg(test)]
+#[path = "control_idle_tests.rs"]
+mod idle_tests;

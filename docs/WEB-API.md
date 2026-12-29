@@ -17,7 +17,7 @@ schema, so they must not differ.
 The document has these parts:
 
 - This file — 1. HTTP API contract: 1.1 General rules; 1.2 Static files; 1.3 `GET /api/state` (example); 1.4 `GET /api/log`;
-  1.5 `GET /api/log/download`; 1.10 Sign-in: `/api/auth/*`; 1.11 Towns; 1.12 Members (heading and a pointer).
+  1.5 `GET /api/log/download`; 1.14 `POST /api/idle`; 1.10 Sign-in: `/api/auth/*`; 1.11 Towns; 1.12 Members (heading and a pointer).
 - `WEB-API-config.md` — 1.6 `GET /api/config`; 1.7 `PUT /api/config`; 1.8 Actions; 1.9 Backup (not done now);
   2. Config schema.
 - `WEB-API-state.md` — 1.3 field notes: exact enum values for each snapshot group.
@@ -42,7 +42,7 @@ The document has these parts:
   (`main` for the primary one). The same handler serves both. An id that names no town gives
   404 `unknown_net`. Process routes (the log, sign-in, `actions/stop`, `token/rotate`, `/api/nets`,
   `/api/overview`, `/api/notices/ack`, `/api/apps/installed`, `/api/browser-probe`, `/api/exit-internal/check`,
-  `/api/latest-release`, `/api/support-report`, `/api/tunnel/repair`, `/api/shadowsocks…`) have no prefix.
+  `/api/latest-release`, `/api/support-report`, `/api/tunnel/repair`, `/api/idle`, `/api/shadowsocks…`) have no prefix.
   Details in 1.11.
 - **Content type.** All responses are `Content-Type: application/json; charset=utf-8`, except static files and
   the log download.
@@ -356,6 +356,13 @@ While more than one town runs, lines that belong to a town have `[<id>] ` before
 
 The node accepts credentials as for every other route (1.1). The download is a plain navigation without headers, so the
 browser sends the session cookie automatically, and the persistent token goes in the `?token=` parameter.
+
+### 1.14 `POST /api/idle` — idle mode
+
+The body is `{"idle": true}` or `{"idle": false}`. The answer is 200 with the same object. A body without the bool field
+`idle` gives 400 `bad_request`. In idle mode the node sends the keepalive of all links one time every 20 s.
+The Android app calls this route: the mode is on while the app is hidden and the tunnel is off.
+The mode stays until the node process ends. A new process starts with the mode off.
 
 ### 1.10 Signing in to the page: `/api/auth/*`
 

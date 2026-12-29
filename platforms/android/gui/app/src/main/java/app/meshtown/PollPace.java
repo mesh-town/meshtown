@@ -12,6 +12,11 @@ final class PollPace {
      * needs fresh path probes; with none of them, poll rarely.
      */
     static long nodePollMs(boolean tunnelOn, boolean appVisible, boolean restoring) {
-        return tunnelOn || appVisible || restoring ? FAST_MS : SLOW_MS;
+        return idle(tunnelOn, appVisible, restoring) ? SLOW_MS : FAST_MS;
+    }
+
+    /** True when nobody needs the node: the tunnel is off, the app is hidden and no restore is pending. */
+    static boolean idle(boolean tunnelOn, boolean appVisible, boolean restoring) {
+        return !(tunnelOn || appVisible || restoring);
     }
 }
