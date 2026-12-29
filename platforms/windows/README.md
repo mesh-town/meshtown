@@ -19,7 +19,10 @@ Run from the repository root as `make windows-<target>`, or `make -C platforms/w
 | `test` | `cargo nextest run -p meshtown-windows` |
 | `run` | `cargo run -p meshtown-windows -- $(ARGS)` |
 | `package` | `platforms/windows/build/build.sh $(KIND)` |
-| `installer` | `build.sh gui`, then `platforms/windows/build/installer.sh` (it takes the gui exe and `meshtown-window.exe`, the native window): `dist/meshtown-setup-<version>.exe` (NSIS) |
+| `installer` | `build.sh gui`, then `platforms/windows/build/installer.sh`: makes the NSIS installer |
+
+`installer.sh` takes the gui exe and `meshtown-window.exe` (the native window) and writes
+`dist/meshtown-setup-<version>.exe`.
 
 `KIND` is `gui` (default) or `cli`. The release files go to `dist/` (`meshtown-windows-gui-<version>.exe`,
 `meshtown-windows-cli-<version>.exe`). The root targets `make build_windows_cli` and `make build_windows_gui` call the

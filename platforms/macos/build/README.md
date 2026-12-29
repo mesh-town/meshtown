@@ -12,9 +12,14 @@ generator.
 
 ## Bundle details
 
-- `APP_NAME` is the package file name (`MeshTown` by default, giving `MeshTown.app` without a space), `APP_TITLE` is the
-  name shown to users in `Info.plist` ("Mesh Town" by default), and `BUNDLE_ID` is `local.meshtown` by default.
-  Override them with environment variables: `make build_macos_app APP_NAME=Foo`.
+Environment variables set the names, for example `make build_macos_app APP_NAME=Foo`:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `APP_NAME` | package file name, without a space | `MeshTown` (`MeshTown.app`) |
+| `APP_TITLE` | name shown to users in `Info.plist` | "Mesh Town" |
+| `BUNDLE_ID` | bundle identifier | `local.meshtown` |
+
 - The package is signed ad hoc (`codesign --force --deep --sign -`). The archive is made with
   `ditto --norsrc --noextattr`, so it has no `._*` files and one top-level directory. What a recipient sees on first
   launch is described in the Install section of the main README.
