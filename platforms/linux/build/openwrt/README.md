@@ -170,9 +170,9 @@ Before the first `start` (or after `stop`), run:
 
     /usr/bin/meshtown join --config /etc/meshtown/config.json <town key>
 
-The key is written to `config.json`. Then `start`. The key looks like `word-word--…`; the node prints it when it creates a
-network. The `mesh1-…` format is accepted too. Do not put the key into the script: it would be visible in `ps` and in
-the script file.
+The command writes the key to `config.json`. Then run `start`. The key looks like `label--word-word-group-<creator>`; the
+node prints it when it creates a town. The machine form `mesh2-…` works too. Do not put the key into the script: it
+would be visible in `ps` and in the script file.
 
 ## Check
 
@@ -337,7 +337,7 @@ The manual install touches only these places:
 
 Beyond the table:
 
-- **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), country lookup (`ipwho.is`, then `api.country.is` or Cloudflare), DoH `1.1.1.1`.
+- **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), country lookup (`ipwho.is`, then `api.country.is`, then Cloudflare), DoH `1.1.1.1`.
 - **Log:** `logread` shows the new town key (first start) and the node page link with the token (every start).
 - **Overlay space:** about 10 MB of binary plus a growing `/etc/meshtown/docs-store/`. Its size and the NAND wear from
   the write rate are not measured.

@@ -97,7 +97,9 @@ specs/     specs: a file per section or feature; the test name carries the case 
    4. `id` — only if the markup has no other anchor, with a comment above the locator:
       `// no anchor: <what the markup lacks>`.
 
-   Do not use CSS classes, `nth-child` or nesting chains. Example: the "Restart Mesh Town" button is found by role and
+   Do not use CSS classes, `nth-child` or nesting chains.
+
+   Example: the "Restart Mesh Town" button is found by role and
    name, the message by text. The save bar and form fields in `settings-section.ts` rely on `id` because the markup
    gives them no role or label.
 4. Wait only with `expect(...)`, which waits by itself, and `expect.poll`. No `waitForTimeout`, no manual polling
