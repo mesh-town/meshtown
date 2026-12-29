@@ -10,7 +10,8 @@ sys.path.append(str(Path(__file__).resolve().parents[2] / "common"))
 from pkgtar import mtime, tar_gz  # noqa: E402,F401
 
 NAME = "meshtown"
-DESCRIPTION = "Mesh Town node: private mesh network (static binary)"
+DESCRIPTION = ("Mesh Town node: reach the services on your devices from anywhere, "
+               "no central server, no accounts (static binary)")
 MAINTAINER = "Mesh Town <340663027+mesh-town@users.noreply.github.com>"
 LICENSE = "AGPL-3.0-only"
 URL = "https://github.com/mesh-town/meshtown-dist"
