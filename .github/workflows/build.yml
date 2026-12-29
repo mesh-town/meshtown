@@ -1,7 +1,7 @@
 name: build
 
-# Builds macOS (arm64, Intel) and OpenWrt (x86_64, aarch64, armv7) binaries and the Android APK on every push to main
-# and on demand.
+# Builds the OpenWrt binaries (x86_64, aarch64, armv7, mipsel, mips), the desktop window for Linux and Windows and the
+# Android APK on every push to main and on demand. The macOS builds are in build-macos.yml.
 # The archives and a dry-run OpenWrt feed (throw-away keys, nothing published) are kept as artifacts of the run.
 
 on:
@@ -44,8 +44,6 @@ jobs:
       # armv7 is the console build for the OpenWrt package feed; a failed armv7 build does not fail the run.
       targets: |
         [
-          {"target": "aarch64-apple-darwin", "os": "macos-26", "zig": false},
-          {"target": "x86_64-apple-darwin", "os": "macos-26", "zig": false},
           {"target": "x86_64-unknown-linux-musl", "os": "ubuntu-24.04", "zig": true, "cli_only": true},
           {"target": "aarch64-unknown-linux-musl", "os": "ubuntu-24.04", "zig": true, "cli_only": true},
           {"target": "armv7-unknown-linux-musleabi", "os": "ubuntu-24.04", "zig": true, "cli_only": true, "optional": true},
@@ -62,13 +60,9 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
-  window:
-    name: window (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, windows-2025]
+  window-windows:
+    name: window (Windows)
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
       - name: Build the window
