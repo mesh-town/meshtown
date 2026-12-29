@@ -25,7 +25,10 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
+      # The full history: the text check below needs the previous tag.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Compare tag and package version
         id: v
         run: |
@@ -44,6 +47,12 @@ jobs:
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+      # Without its own text the release page shows only the titles of the last merges.
+      - name: Check that the release has a text
+        run: |
+          set -euo pipefail
+          prev="$(git describe --tags --match 'v[0-9]*' --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          scripts/release/notes.sh --check "$prev" "${GITHUB_REF_NAME}"
       # A second release run would replace files whose checksums are already in the Homebrew formula.
       - name: Check that the release does not exist
         env:
