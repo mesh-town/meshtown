@@ -25,10 +25,12 @@ Run from the repository root as `make linux-<target>`, or `make -C platforms/lin
 | `tray-e2e` | `platforms/linux/tray-e2e.sh`: the tray test against a fake StatusNotifierWatcher, in an arm64 container |
 
 `KIND` is `gui` (default) or `cli`. `build.sh` also takes `arm64_cli` and `armv7_cli`. The release files go to
-`dist/` (`meshtown-linux-gui-<version>`, `meshtown-linux-cli-<version>`, ...). The `cli` kind has the VPN mode
-(`--features net-hyper,tunnel`); `arm64_cli` and `armv7_cli` (routers) do not. The root targets
-`make build_linux_cli`, `make build_linux_gui`, `make build_linux_arm64_cli`, `make build_linux_armv7_cli` call the
-same script.
+`dist/` (`meshtown-linux-gui-<version>`, `meshtown-linux-cli-<version>`, ...).
+
+- The `cli` kind has the virtual network mode (`--features net-hyper,tunnel`).
+- The `arm64_cli` and `armv7_cli` kinds (routers) do not have it.
+- The root targets `make build_linux_cli`, `make build_linux_gui`, `make build_linux_arm64_cli` and
+  `make build_linux_armv7_cli` call the same script.
 
 ## Debian package
 
@@ -71,13 +73,19 @@ python3 platforms/linux/build/flatpak/manifest.py --version <X.Y.Z> --date <YYYY
 flatpak-builder --user --install --force-clean .tmp/flatpak-build platforms/linux/build/flatpak/local.json
 ```
 
-`build/flatpak/flatpak_repo.sh update <repo dir> <bundle> --key <key file>` imports a bundle into the signed ostree
-repository and writes `meshtown.flatpakrepo` and the `.flatpakref` file next to it. `scripts/release/dist/publish.sh`
-calls it with the key `MESHTOWN_APT_KEY`; the result is `linux/flatpak/` of the dist repository. The workflow
-`flatpak.yml` gives `flatpak-builder` the flag `--default-branch=stable`; without it the app goes to the branch `master`.
-The manifest has no toplevel `branch` field, because the Flathub linter refuses it. Install from the dist repository:
-`flatpak install --user <URL of linux/flatpak/io.github.mesh_town.MeshTown.flatpakref>`.
+`manifest.py` needs the flags `--version <X.Y.Z>` and `--date <YYYY-MM-DD>` in both modes (without them it exits with
+code 2). The build writes both values into the `<release>` line of the metainfo file. For Flathub, use
+`manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --git <tag> <commit>` instead of `--local`.
 
-`manifest.py` needs the flags `--version <X.Y.Z>` and `--date <YYYY-MM-DD>` in both modes (without them it exits with code 2).
-The build writes both values into the `<release>` line of the metainfo file.
-For Flathub, use `manifest.py --version <X.Y.Z> --date <YYYY-MM-DD> --git <tag> <commit>` instead of `--local`.
+### Flatpak repository
+
+`build/flatpak/flatpak_repo.sh update <repo dir> <bundle> --key <key file>` imports a bundle into the signed ostree
+repository and writes `meshtown.flatpakrepo` and the `.flatpakref` file next to it.
+
+- `scripts/release/dist/publish.sh` calls it with the key `MESHTOWN_APT_KEY`. The result is `linux/flatpak/` of the
+  dist repository.
+- The workflow `flatpak.yml` gives `flatpak-builder` the flag `--default-branch=stable`. Without it the app goes to
+  the branch `master`.
+- The manifest has no toplevel `branch` field, because the Flathub linter refuses it.
+- To install from the dist repository, run
+  `flatpak install --user <URL of linux/flatpak/io.github.mesh_town.MeshTown.flatpakref>`.

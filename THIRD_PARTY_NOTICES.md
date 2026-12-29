@@ -7,9 +7,10 @@ material.
 
 - Upstream: https://github.com/mesh-town/townjump (a Rust port of Holesail 2.4.4)
 - License: AGPL-3.0-only
-- Used as a git dependency, pinned by revision in `core/Cargo.toml` (crates `townjump-dht`, `townjump-dht-peeroxide`,
-  `townjump-keys`, `townjump-pipe`, `townjump-logger`, `peeroxide-dht`, `libudx`; `townjump-lan` comes with them). Its own
-  notices are in that repository.
+- Used as a git dependency, pinned by revision in `core/Cargo.toml`. The crates are `townjump-dht`,
+  `townjump-dht-peeroxide`, `townjump-keys`, `townjump-pipe`, `townjump-logger`, `peeroxide-dht` and `libudx`.
+  `townjump-lan` comes with them.
+- The notices of `townjump` itself are in its repository.
 
 ## peeroxide-dht and libudx (through townjump)
 
@@ -155,7 +156,7 @@ Rust dependencies in `Cargo.lock` are distributed under their own licenses, list
 | License | Crates |
 |---|---|
 | `MPL-2.0` | `option-ext` |
-| `GPL-3.0-or-later` | `socks5-impl` (comes with `tun2proxy`, only in the builds with the TUN mode and in the Android app; section 13 of GPL-3.0 and of AGPL-3.0 permits this combination) |
+| `GPL-3.0-or-later` | `socks5-impl` (comes with `tun2proxy`, only in the builds with the virtual network mode and in the Android app; section 13 of GPL-3.0 and of AGPL-3.0 permits this combination) |
 | `WTFPL` | `tun` |
 | `CDLA-Permissive-2.0` | `webpki-roots` |
 | `Unicode-3.0` | the `icu_*` crates, `litemap`, `potential_utf`, `tinystr`, `writeable`, `yoke`, `yoke-derive`, `zerofrom`, `zerofrom-derive`, `zerotrie`, `zerovec`, `zerovec-derive` |
@@ -176,14 +177,15 @@ Rust dependencies in `Cargo.lock` are distributed under their own licenses, list
 - Upstream: https://github.com/tun2proxy/tun2proxy
 - License: MIT, Copyright (c) @ssrlive, B. Blechschmidt and contributors. The text is in "MIT License" below.
 - The frame layout and flags of the UDP gateway served by the exit (`core/exit/udpgw/`) follow the `udpgw` client and
-  server of tun2proxy 0.8.6. The Android app also includes the whole library, unmodified. The
-  builds with the TUN mode include our modified copy (`third_party/tun2proxy/`).
+  server of tun2proxy 0.8.6.
+- The Android app also includes the whole library, unmodified.
+- The builds with the virtual network mode include our modified copy (`third_party/tun2proxy/`).
 
 ## Wintun
 
 - Upstream: https://www.wintun.net/
 - Copyright WireGuard LLC. The Windows packages (the zip archive and the installer) carry the prebuilt `wintun.dll`
-  of release 0.14.1 (amd64), unmodified, next to `meshtown.exe`; the program loads it for the TUN mode and uses it
+  of release 0.14.1 (amd64), unmodified, next to `meshtown.exe`; the program loads it for the virtual network mode and uses it
   only through the API in `wintun.h`.
 - License: the "Prebuilt Binaries License" that comes with the release, quoted in full:
 

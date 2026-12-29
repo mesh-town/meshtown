@@ -7,13 +7,16 @@ Chromecast with Google TV runs 32-bit Android — it needs `armeabi-v7a`.
 ## Layout
 
 - `gui/` — the Gradle project (`app/`, `gradlew`, `test.sh`).
+- `build/build.sh` — builds the node, the `tun2proxy` bridge and the APK, and copies the APK to `dist/android/`.
+
+## App features
+
 - The menu item "Apps in VPN" opens a screen that limits the VPN to chosen apps (`AppsActivity`, `AppChoice`).
 - The menu item "About Mesh Town" opens the About section of the node page (`AboutLink`).
 - The `Share log…` button on the node page opens the system share sheet with the report file (`ReportShare`,
   `ReportFile`).
 - The node writes its log to `node.log` in the app data directory. If `node.log` is larger than 1 MB when the node
   starts, the service first moves it to `node.old.log` (`OldLog`).
-- `build/build.sh` — builds the node, the `tun2proxy` bridge and the APK, and copies the APK to `dist/android/`.
 
 ## Build
 

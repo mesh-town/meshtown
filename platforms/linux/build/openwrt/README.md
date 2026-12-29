@@ -105,7 +105,7 @@ to `logread`. It is built for OpenWrt 24.10 (aarch64).
 
 Requirements and conventions:
 
-- A static aarch64 binary: `make build_linux_arm64_cli` produces `dist/meshtown-linux-arm64-cli-<version>`. It has no VPN mode, like the release archive `meshtown-router-<version>-aarch64-unknown-linux-musl.tar.gz`, which the feed uses.
+- A static aarch64 binary: `make build_linux_arm64_cli` produces `dist/meshtown-linux-arm64-cli-<version>`. It has no virtual network mode, like the release archive `meshtown-router-<version>-aarch64-unknown-linux-musl.tar.gz`, which the feed uses.
 - The commands below run on a computer at the repository root, with `ROUTER=root@192.168.1.1`.
 - Files are copied with `cat | ssh`: dropbear on OpenWrt may lack `sftp-server`, and `scp` without `-O` fails.
 
@@ -170,9 +170,9 @@ Before the first `start` (or after `stop`), run:
 
     /usr/bin/meshtown join --config /etc/meshtown/config.json <town key>
 
-The key is written to `config.json`. Then `start`. The key looks like `word-word--…`; the node prints it when it creates a
-network. The `mesh1-…` format is accepted too. Do not put the key into the script: it would be visible in `ps` and in
-the script file.
+The command writes the key to `config.json`. Then run `start`. The key looks like `label--word-word-group-<creator>`; the
+node prints it when it creates a town. The machine form `mesh2-…` works too. Do not put the key into the script: it
+would be visible in `ps` and in the script file.
 
 ## Check
 
@@ -181,7 +181,7 @@ the script file.
 
 Expected:
 
-- `running`, a process id, and the line `[exit] working as an exit for network members …`.
+- `running`, a process id, and the line `[exit] serving as exit for members of network Mesh Town`.
 - Two links, and at least nine lines in the sysupgrade list (seven files and two links). `docs-store` may add more files
   as data grows.
 - In `[status]`, the node writes its memory use once a minute (`memory … KiB`; about 11–12 MB on a small router).
@@ -235,8 +235,8 @@ in the file, with an empty `SOCKS_FLAG`, turns it off too.
 ### Exit
 
 In the script, `EXIT_FLAG=` is empty, so `config.json` decides the exit role (`exit.enabled`, on by default). The router
-then works as an exit for other members. The checkbox "Allow other members to open sites through this computer" on the
-node page switches it. The exit cuts off private addresses, so it does not let traffic through to the home network or
+then works as an exit for other members. The checkbox `Let members of "<town>" open sites through this computer` on
+the node page switches it. The exit cuts off private addresses, so it does not let traffic through to the home network or
 the router itself.
 
 `EXIT_FLAG=--no-exit` or `--exit` pins the role over the file; the checkbox then has no effect.
@@ -267,7 +267,7 @@ Before starting, the init script calls `meshtown access ifaces --if-unset <lan d
 - If there is no file (a fresh install), it creates the file with these values.
 - It leaves an unreadable file alone.
 
-So after an update, the router lets in only `br-lan` (guest and WAN closed). A choice made on the page (the "ISP network"
+So after an update, the router lets in only `br-lan` (guest and WAN closed). A choice made on the page (the "Internet provider network"
 checkbox and others) and a restored automatic mode survive a restart.
 
 The script takes the device from `uci -q get network.lan.device`; on OpenWrt 19.07, from `network.lan.type = bridge`
@@ -303,10 +303,10 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
   seconds, without `restart`. No time-change hook is needed. The same goes for a missing default route at start: the
   node waits and joins the town once the route appears.
 - **Node page.** It listens on port 7777 according to the access mode `web.access`:
-  - `localnet` (default): `127.0.0.1` and the private addresses of the LAN interfaces that `web.ifaces` lets in, not
-    WAN and never public addresses; lets in only `127.0.0.0/8` and the private addresses `10/8`, `172.16/12`,
-    `192.168/16`, `169.254/16`;
   - `localhost`: only `127.0.0.1`.
+  - `localnet` (default): `127.0.0.1` and the private addresses of the LAN interfaces that `web.ifaces` lets in.
+    It does not listen on WAN or on public addresses. It accepts clients only from `127.0.0.0/8`, `10/8`,
+    `172.16/12`, `192.168/16` and `169.254/16`.
 
   The mode controls access to the node settings, not to the network and traffic.
 - **Sign-in.** The page uses a password. Until one is set, the node prints the address with a one-time token for
@@ -314,10 +314,11 @@ To change the choice, run `meshtown access ifaces --config /etc/meshtown/config.
   forgotten password, run `meshtown password reset`. Over HTTP, the password, token and cookie travel in plain text on
   the local network.
 - **Reaching a `localhost` page.** From another computer, use `ssh -L 7777:127.0.0.1:7777 $ROUTER`.
-- **WAN firewall.** On a router, the `localnet` mode relies on the WAN firewall. The peer filter accepts any private
-  address. If the ISP gave the router a private WAN address (`10/8`, `172.16/12`), neighbors on the ISP network would
-  pass the filter. OpenWrt drops inbound traffic on WAN by default: do not open port 7777 on WAN with a rule. When in
-  doubt, run `meshtown access page localhost`.
+- **WAN firewall.** On a router, the `localnet` mode relies on the WAN firewall:
+  - The peer filter accepts any private address. If the ISP gave the router a private WAN address (`10/8`,
+    `172.16/12`), neighbors on the ISP network would pass the filter.
+  - OpenWrt drops inbound traffic on WAN by default. Do not open port 7777 on WAN with a rule.
+  - When in doubt, run `meshtown access page localhost`.
 - **Page networks.** On top of the firewall, `web.ifaces` restricts the page (see "Networks" above): `br-lan` is let
   in, WAN and guest are not. The page rejects (422) a `web.ifaces` write that would close the page for the current
   device.
@@ -331,18 +332,20 @@ The manual install touches only these places:
 | 1 | copy the binary | new file `/usr/bin/meshtown` (about 10 MB on the overlay) | `rm -f /usr/bin/meshtown` |
 | 2 | copy the script | new file `/etc/init.d/meshtown` | `rm -f /etc/init.d/meshtown` |
 | 3 | `enable` | two links `/etc/rc.d/S99meshtown`, `/etc/rc.d/K01meshtown` | `/etc/init.d/meshtown disable` |
-| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 off by flag, node page by access mode (default: `127.0.0.1` and the LAN addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the town key) |
+| 4 | `start` | process `meshtown` (about 11.5 MB of memory, 7 threads, 18 descriptors, `nice 10`), UDP sockets on all addresses, SOCKS5 proxy by `config.json` (default: on, `127.0.0.1` only), node page by access mode (default: `127.0.0.1` and the LAN addresses, peer filter: loopback and private networks); directory `/etc/meshtown/` (0700) with the config, `web-token`, `docs-store/` | `/etc/init.d/meshtown stop`; the directory stays (it holds the town key) |
 | 5 | lines in `/etc/sysupgrade.conf` | five lines appended to the end of the existing file (not an overwrite) | `sed -i "/meshtown/d" /etc/sysupgrade.conf` |
 
 Beyond the table:
 
-- **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), `ipwho.is` (country), DoH `1.1.1.1`.
+- **Outbound connections** of the node: DHT bootstrap and peer connections (UDP), country lookup (`ipwho.is`, then `api.country.is`, then Cloudflare), DoH `1.1.1.1`.
 - **Log:** `logread` shows the new town key (first start) and the node page link with the token (every start).
 - **Overlay space:** about 10 MB of binary plus a growing `/etc/meshtown/docs-store/`. Its size and the NAND wear from
   the write rate are not measured.
 - **Joining an existing town** (`meshtown join`) writes the town key to `config.json`. It is a separate step.
 
-Unchanged: `/etc/config/*`, `uci`, firewall, routes, interfaces, packages (`opkg`), other services. The install needs
-neither `reboot` nor `sysupgrade`; reboot only to test autostart. It adds no firewall rules. Whether the node works
-behind the router firewall without port forwarding is not tested. The exit role is on by default; its load on the router
-is not measured.
+Unchanged: `/etc/config/*`, `uci`, firewall, routes, interfaces, packages (`opkg`), other services.
+
+- The install needs neither `reboot` nor `sysupgrade`. Reboot only to test autostart.
+- It adds no firewall rules.
+- Whether the node works behind the router firewall without port forwarding is not tested.
+- The exit role is on by default. Its load on the router is not measured.
