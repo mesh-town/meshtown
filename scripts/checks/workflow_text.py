@@ -1,0 +1,28 @@
+"""Reading the workflow files as text, for the guards on them."""
+
+import itertools
+import re
+from pathlib import Path
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+
+def code(name):
+    lines = (WORKFLOWS / name).read_text().splitlines()
+    return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+
+
+def triggers(text):
+    """Names of the events under the `on:` key."""
+    block = re.search(r"^on:\n((?:[ ].*\n|\n)*)", text, re.M).group(1)
+    return re.findall(r"^  ([a-z_]+):", block, re.M)
+
+
+def step_script(name, step):
+    """The shell text of the `run: |` block of the named step."""
+    lines = (WORKFLOWS / name).read_text().splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == f"- name: {step}")
+    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
+    indent = len(lines[run]) - len(lines[run].lstrip()) + 2
+    body = itertools.takewhile(lambda line: not line.strip() or line.startswith(" " * indent), lines[run + 1:])
+    return "\n".join(line[indent:] for line in body) + "\n"
