@@ -1,5 +1,7 @@
 //! Dial slots: how many dials of the node run at once.
 //!
+//! A dial that has a relay can make two attempts at once for a short time, on one slot.
+//!
 //! A dial starts on a normal slot. A dial that waits for a slow punch moves to a slow slot, so the next dial
 //! does not wait for it. The incoming queue of the townjump server has 16 slots, and it drops the connections of a
 //! larger burst: both kinds together stay below that. There are only a few slow slots also because behind a

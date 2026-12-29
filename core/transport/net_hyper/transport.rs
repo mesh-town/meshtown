@@ -13,7 +13,7 @@
 //! - `listen` — server announcement, retried while the network changes and after a failure
 //! - `listen_wait` — waiting for the outcome of the announcement
 //! - `own_addr` — the address this node gives out for direct dials
-//! - `phases` — two-phase dial: direct first, then through a relay
+//! - `phases` — two-phase dial: direct first; through a relay as well after a short delay or a handover
 //! - `punch_book` — which peers may get a hole punch now, when the dial also has a relay
 //! - `race` — race of dial attempts: first success wins
 //! - `relay` — relay side: candidate source, dial memory, own relay node
@@ -77,6 +77,8 @@ mod path_tests;
 #[cfg(test)]
 mod relay_api_tests;
 #[cfg(test)]
+mod relay_handover_tests;
+#[cfg(test)]
 mod relayed_dial_tests;
 #[cfg(test)]
 mod restart_tests;
@@ -94,9 +96,13 @@ pub const KIND: &str = "hyper";
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 /// How long the direct phase of a dial with a relay candidate may take.
 const DIRECT_LIMIT: Duration = Duration::from_secs(5);
-/// How long the relay phase may take.
+/// How long the direct phase runs alone at most. Then the relay phase starts beside it.
+const RELAY_DELAY: Duration = Duration::from_secs(2);
+/// How long the relay phase may take. A phase that starts early also gets the time until `DIRECT_LIMIT`, so a
+/// dial with a normal punch never gets less time.
 const RELAY_LIMIT: Duration = Duration::from_secs(8);
-/// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase.
+/// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase. An
+/// early start does not make it longer: the punch book pauses a member whose place is held longer than this.
 const SLOW_PUNCH_LIMIT: Duration = Duration::from_secs(20);
 /// Limit of one `connect` without a relay source: the slow phase and the `Ack`.
 const SOLO_CONNECT_LIMIT: Duration = Duration::from_secs(22);

@@ -3,6 +3,7 @@
 use super::dial_stages::{rehearse, Stage};
 use super::held::Held;
 use super::hints::HintBook;
+use super::own_addr::own_hints;
 use super::phases::{direct_then_relay, limited, Limit, Phase};
 use super::punch_book::PunchBook;
 use super::race::first_ok;
@@ -115,8 +116,9 @@ impl NodeDialer {
 
     /// One slot for the whole dial, taken before the first phase: the wait for it takes no time from a phase.
     /// Without a relay candidate the key lookup and the direct attempts race under `CONNECT_LIMIT`; with one,
-    /// the direct phase goes first and the relay phase follows. The last phase may run until `SLOW_PUNCH_LIMIT`
-    /// for a slow punch, on a slow slot if one is free.
+    /// the direct phase goes first and the relay phase starts beside it after `RELAY_DELAY`, or at once when the
+    /// direct phase leaves the punch to it. The last phase may run until `SLOW_PUNCH_LIMIT` for a slow punch, on
+    /// a slow slot if one is free.
     async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {
@@ -150,13 +152,19 @@ impl NodeDialer {
         first_ok(key, direct).await
     }
 
+    /// Whether other nodes can reach this one from outside: it then has an address to give out.
+    fn reachable(&self) -> bool {
+        let mode = self.relay.seen_mode(self.node.node_mode());
+        !own_hints(&mode).is_empty()
+    }
+
     async fn dial_phased(
         &self,
         to: PeerId,
         pick: RelayPick,
     ) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let slot = self.slots.take().await?;
-        let stage = Stage::relayed(self.punch.clone(), to);
+        let stage = Stage::relayed_direct(self.punch.clone(), to, self.reachable());
         let (first, second) = (stage, Stage::relayed(self.punch.clone(), to));
         let direct = pick.direct_first.then(|| {
             self.relay.count_direct_run();

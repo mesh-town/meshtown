@@ -235,8 +235,8 @@ async fn dial_without_a_relay_keeps_its_limit_for_lasting_nats() {
 }
 
 #[tokio::test]
-async fn relay_phase_waits_for_a_slow_punch_and_the_direct_phase_does_not() {
-    assert_about(silent_dial_time(true, 3).await, 5 + 20);
+async fn relay_phase_that_takes_over_a_slow_punch_waits_for_it() {
+    assert_about(silent_dial_time(true, 3).await, 20);
 }
 
 #[tokio::test]
@@ -334,4 +334,126 @@ async fn the_filter_reads_the_idle_switch_of_the_process() {
     let allowed = filter(&nats(3, 2));
     crate::transport::net::idle::process().set(false);
     assert!(!allowed);
+}
+
+#[test]
+fn after_the_handover_a_slow_punch_is_refused_without_the_book() {
+    // given: the place is free
+    let (book, stage) = direct_stage();
+    let filter = stage.filter();
+    stage.leave_slow_punch();
+    // when, then
+    assert!(!filter(&nats(0, 2)));
+    assert!(book.is_free_for_tests(pid(7)), "the book was asked");
+    let (_book, before) = relayed_stage();
+    assert!(before.filter()(&nats(0, 2)), "no handover, yet refused");
+}
+
+#[test]
+fn after_the_handover_a_lasting_pair_punches() {
+    let (_book, stage) = direct_stage();
+    let filter = stage.filter();
+    stage.leave_slow_punch();
+    assert!(filter(&nats(2, 1)));
+    assert!(!stage.slow_punch());
+}
+
+/// A book, and the stage of the direct phase of a dial to one of its peers.
+fn direct_stage() -> (Arc<PunchBook>, Stage) {
+    let book = Arc::<PunchBook>::default();
+    let stage = Stage::relayed_direct(book.clone(), pid(7), false);
+    (book, stage)
+}
+
+/// What one call of a filter did: the answer, whether the place is free after it, and whether the sign is given.
+fn call(book: &Arc<PunchBook>, stage: &Stage, pair: (u64, u64), late: bool) -> (bool, bool, bool) {
+    let filter = stage.filter();
+    if late {
+        stage.leave_slow_punch();
+    }
+    let allowed = filter(&nats(pair.0, pair.1));
+    (
+        allowed,
+        book.is_free_for_tests(pid(7)),
+        stage.is_handed_over(),
+    )
+}
+
+fn every_pair() -> impl Iterator<Item = (u64, u64)> {
+    (0..4).flat_map(|remote| (0..4).map(move |local| (remote, local)))
+}
+
+fn lasting(pair: (u64, u64)) -> bool {
+    matches!(pair.0, 1 | 2) && matches!(pair.1, 1 | 2)
+}
+
+#[tokio::test]
+async fn the_direct_phase_punches_no_nat_that_is_known_to_be_random() {
+    for pair in every_pair() {
+        for late in [false, true] {
+            let (book, stage) = direct_stage();
+            let got = call(&book, &stage, pair, late);
+            let random = pair.0 == 3 || pair.1 == 3;
+            // (allowed, place free, sign given)
+            let want = match (lasting(pair), random || late) {
+                (true, _) => (true, true, false),
+                (false, true) => (false, true, true),
+                (false, false) => (true, false, false),
+            };
+            assert_eq!(got, want, "{pair:?} late {late}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_reachable_node_asks_the_book_for_a_random_member() {
+    for pair in every_pair() {
+        for late in [false, true] {
+            let book = Arc::<PunchBook>::default();
+            let stage = Stage::relayed_direct(book.clone(), pid(7), true);
+            let got = call(&book, &stage, pair, late);
+            // (allowed, place free, sign given); the second kind of the pair is the one of this node
+            let want = match (lasting(pair), pair.1 == 3 || late) {
+                (true, _) => (true, true, false),
+                (false, true) => (false, true, true),
+                (false, false) => (true, false, false),
+            };
+            assert_eq!(got, want, "{pair:?} late {late}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_relay_phase_punches_every_pair_and_gives_no_sign() {
+    for pair in every_pair() {
+        let (book, stage) = relayed_stage();
+        let got = call(&book, &stage, pair, false);
+        assert_eq!(got, (true, lasting(pair), false), "{pair:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_refusal_of_the_book_gives_the_sign_in_the_direct_phase() {
+    let (book, stage) = direct_stage();
+    let _held = take_place(&book);
+    assert!(!stage.filter()(&nats(0, 2)));
+    assert!(stage.is_handed_over());
+    let (book, stage) = relayed_stage();
+    let _held = take_place(&book);
+    assert!(!stage.filter()(&nats(0, 2)));
+    assert!(!stage.is_handed_over(), "only the direct phase hands over");
+}
+
+#[tokio::test]
+async fn a_refusal_of_the_direct_phase_gives_its_place_back() {
+    // given: the direct phase holds the place for a NAT kind not yet known
+    let (book, stage) = direct_stage();
+    let filter = stage.filter();
+    assert!(filter(&nats(0, 2)));
+    // when: the next call knows that the NAT is random
+    assert!(!filter(&nats(3, 2)));
+    // then
+    assert!(book.is_free_for_tests(pid(7)), "the place is still taken");
+    assert!(stage.is_handed_over());
+    assert!(!stage.slow_punch());
 }

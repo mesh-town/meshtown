@@ -1,8 +1,8 @@
-//! `direct_then_relay`: the direct phase first, the relay phase when it fails or runs out of time, and the
+//! `direct_then_relay`: the direct phase first, the relay phase when it fails or after `RELAY_DELAY`, and the
 //! budgets of both phases. The clock is paused, so every limit is checked to the second.
 
 use super::*;
-use crate::transport::net_hyper::transport::{DIRECT_LIMIT, RELAY_LIMIT};
+use crate::transport::net_hyper::transport::{DIRECT_LIMIT, RELAY_DELAY, RELAY_LIMIT};
 use std::sync::{Arc, Mutex};
 use tokio::time::{sleep, Instant};
 
@@ -30,7 +30,7 @@ mod direct_succeeds {
         let _ = direct_then_relay(
             Some(ok_after(7, 3)),
             DIRECT_LIMIT,
-            Some(panics()),
+            Some(hangs()),
             RELAY_LIMIT,
         )
         .await;
@@ -53,10 +53,7 @@ mod direct_times_out {
         // then
         assert!(matches!(res, Ok((9, Phase::Relay))));
         let at = relay_start.lock().unwrap().expect("the relay phase ran") - started;
-        assert_eq!(
-            at, DIRECT_LIMIT,
-            "the relay starts when the direct limit is over"
-        );
+        assert_eq!(at, RELAY_DELAY, "the relay starts after the delay");
     }
 
     #[tokio::test(start_paused = true)]
@@ -364,7 +361,7 @@ mod slow_punch {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn direct_phase_before_a_relay_is_not_extended() {
+    async fn slow_punch_of_the_direct_phase_is_not_extended() {
         // given: a slow punch in the direct phase, whose limit has no long form
         let stage = Stage::default();
         let filter = stage.filter();
@@ -383,7 +380,7 @@ mod slow_punch {
         // then
         assert!(matches!(res, Ok((9, Phase::Relay))));
         let at = relay_start.lock().unwrap().expect("the relay phase ran") - started;
-        assert_eq!(at, DIRECT_LIMIT);
+        assert_eq!(at, RELAY_DELAY);
     }
 
     #[tokio::test(start_paused = true)]
