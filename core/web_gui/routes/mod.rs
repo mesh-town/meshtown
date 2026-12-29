@@ -7,6 +7,7 @@
 //! - `apps` — `GET /api/apps/installed`: the applications on this computer
 //! - `browser_probe` — `GET /api/browser-probe`: whether the proxy saw the probe
 //! - `exit_internal_check` — `POST /api/exit-internal/check`: private-address sites
+//! - `idle` — `POST /api/idle`: the idle mode of the process
 //! - `inspect` — `POST /api/network/inspect`: what a key or invite is
 //! - `invites` — the open invites of a network and the label edit
 //! - `join_target` — chooses the slot for `POST /api/network/join`
@@ -35,6 +36,7 @@ mod config;
 mod domains;
 mod exit_internal_check;
 pub(crate) mod helpers;
+mod idle;
 mod inspect;
 #[cfg(test)]
 pub(crate) mod invite_fixture;

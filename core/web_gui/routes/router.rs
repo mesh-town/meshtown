@@ -11,7 +11,7 @@ use tower::ServiceBuilder;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use super::{
-    actions, apps, auth, auth_password, browser_probe, config, domains, exit_internal_check,
+    actions, apps, auth, auth_password, browser_probe, config, domains, exit_internal_check, idle,
     inspect, invites, join_target, latest_release, log, nets, network, overview, pages, peers,
     shadowsocks, state, state_host, support_report, token_rotate, tunnel,
 };
@@ -120,6 +120,7 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
             "/api/exit-internal/check",
             post(exit_internal_check::check_handler).fallback(bad_method),
         )
+        .route("/api/idle", post(idle::idle_handler).fallback(bad_method))
         .route(
             "/api/latest-release",
             get(latest_release::latest_release_handler).fallback(bad_method),

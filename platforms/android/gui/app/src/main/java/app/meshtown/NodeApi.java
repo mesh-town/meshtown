@@ -71,6 +71,16 @@ final class NodeApi {
         }
     }
 
+    /** Turns the idle mode of the node on or off; true when the node accepted it. */
+    static boolean setIdle(Context ctx, boolean idle) {
+        try {
+            request(token(ctx), "POST", "/api/idle", new JSONObject().put("idle", idle).toString());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** Ids of the towns the node holds, from {@code /api/nets}; throws when the node does not answer. */
     static java.util.List<String> townSlots(Context ctx) throws Exception {
         org.json.JSONArray nets = new JSONObject(request(token(ctx), "GET", "/api/nets", null)).getJSONArray("nets");

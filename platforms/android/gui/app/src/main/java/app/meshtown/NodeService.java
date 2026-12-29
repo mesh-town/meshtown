@@ -46,6 +46,7 @@ public class NodeService extends Service {
     private final ExitAlert exitAlert = new ExitAlert();
     private final ConnectGate gate = new ConnectGate();
     private final PathGate path = new PathGate();
+    private final IdleSync idleSync = new IdleSync();
     private String shown = "";
 
     @Override
@@ -168,6 +169,7 @@ public class NodeService extends Service {
             OldLog.keep(log, OldLog.MAX_BYTES);
             pb.redirectOutput(ProcessBuilder.Redirect.appendTo(log));
             node = pb.start();
+            idleSync.reset();
         } catch (Exception e) {
             Log.e(TAG, "node start failed", e);
         }
@@ -215,6 +217,9 @@ public class NodeService extends Service {
         }
         NodeState s = NodeApi.fetchState(this);
         state = s;
+        if (s.reachable) {
+            syncIdle();
+        }
         long now = SystemClock.elapsedRealtime();
         canConnect = gate.update(s, now);
         boolean startPending = connectIntent.update(s, canConnect);
@@ -232,6 +237,14 @@ public class NodeService extends Service {
         startProbe();
         announceExit(s, vpnOn);
         show(StatusText.notice(s, vpnOn, pathReady), vpnOn, s.inNetwork);
+    }
+
+    /** Tells the node about a change of the idle mode; a refused call is sent again on the next tick. */
+    private void syncIdle() {
+        Boolean idle = idleSync.due(PollPace.idle(TunnelService.running, appVisible, restore.holding()));
+        if (idle != null && NodeApi.setIdle(this, idle)) {
+            idleSync.sent(idle);
+        }
     }
 
     private void startPendingConnect(boolean start, boolean vpnOn) {

@@ -87,6 +87,8 @@ pub trait HostControl: Send + Sync {
     fn browser_probe_seen(&self, _id: &str) -> bool {
         false
     }
+    /// Turns the idle mode of the process on or off. A host without this mode ignores the call.
+    fn set_idle(&self, _on: bool) {}
     /// What the page must show until it is acknowledged, oldest first.
     fn notices(&self) -> Vec<Notice> {
         Vec::new()

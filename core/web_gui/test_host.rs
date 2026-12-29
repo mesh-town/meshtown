@@ -34,6 +34,7 @@ pub(crate) enum HostCall {
     Retire(NetSlotId, bool),
     StopAll,
     ClaimProxy(NetSlotId),
+    SetIdle(bool),
 }
 
 struct FakeHostState {
@@ -164,6 +165,10 @@ impl HostControl for FakeHost {
         st.calls.push(HostCall::ClaimProxy(id.clone()));
         st.lock_was_free = free.or(st.lock_was_free);
         st.claim.clone()
+    }
+
+    fn set_idle(&self, on: bool) {
+        self.state().calls.push(HostCall::SetIdle(on));
     }
 
     fn proxy_net(&self) -> NetSlotId {
