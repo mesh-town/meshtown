@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # notes.sh <previous-tag> <tag> [md|metainfo]: release notes from the titles of the merges between two tags.
+# notes.sh --check <previous-tag> <tag>: exit code 0 when the release has its own text, 1 when the text is missing.
 # Each merge into main is a first-parent commit "Version N: <title>". The output lists the titles without the prefix,
 # the newest first, at most eight. No titles: "Maintenance release".
 #   md        a Markdown list (default)
@@ -8,13 +9,21 @@
 # with the highest version V where previous < V <= tag (tags look like vX.Y.Z; a <tag> of another form, such as HEAD,
 # has no upper bound). Format md prints the file as is. Format metainfo prints each paragraph (blocks split by an
 # empty line) as <p>, and each run of lines that start with "- " as <ul><li>…</li></ul>.
+# --check looks for the same file and prints nothing when it finds text in it. It does not check a tag of another form
+# or a tag without a previous tag (an empty <previous-tag>).
 set -euo pipefail
 
 usage() {
-  echo "usage: notes.sh <previous-tag> <tag> [md|metainfo]" >&2
+  echo "usage: notes.sh <previous-tag> <tag> [md|metainfo] | notes.sh --check <previous-tag> <tag>" >&2
   exit 2
 }
 
+check=""
+if [ "${1:-}" = --check ]; then
+  [ "$#" -eq 3 ] || usage
+  check=1
+  shift
+fi
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
   usage
 fi
@@ -72,6 +81,22 @@ file_to_metainfo() {
     { close_list(); par = (par == "" ? $0 : par " " $0) }
     END { close_list(); close_par(); print "</description>" }'
 }
+
+# check_text: fails when the release from "$from" to "$to" has no text in its release file.
+check_text() {
+  local high version
+  high="$(version_of "$to")"
+  if [ -z "$high" ] || [ -z "$from" ]; then return 0; fi
+  version="$(release_file)"
+  if [ -n "$version" ] && git show "$to:docs/releases/$version.md" | grep '[^[:space:]]' > /dev/null; then return 0; fi
+  echo "no release text: write docs/releases/${version:-$high}.md" >&2
+  return 1
+}
+
+if [ -n "$check" ]; then
+  check_text
+  exit 0
+fi
 
 version="$(release_file)"
 if [ -n "$version" ]; then

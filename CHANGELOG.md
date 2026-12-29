@@ -3,10 +3,11 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
-Releases after 0.3.178 have their notes on the GitHub releases page of this repository. The release workflow writes
-them from the merge titles (`scripts/release/notes.sh`); a longer note for one version is in `docs/releases/`.
+The notes of each release after 0.3.178 are on the GitHub releases page of this repository. The text of a release is the
+file `docs/releases/<X.Y.Z>.md`, and the release workflow stops when this file is missing. The first such file is for
+0.3.589; a release without a file shows the titles of its merges. New changes go to that file, not to this one.
 
-## Unreleased
+## 0.3.179 to 0.3.589 — 2026-10-27 to 2026-12-10
 
 ### Added
 

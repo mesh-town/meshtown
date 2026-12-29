@@ -112,6 +112,56 @@ no_release_file_lists_titles() {
     fail "no_release_file_lists_titles: got: $got"
 }
 
+# check_fails <name> <file> <previous-tag> <tag>: --check exits with code 1 and names the missing file.
+check_fails() {
+  local got rc=0
+  got="$("$notes" --check "$3" "$4" 2>&1)" || rc=$?
+  [ "$rc" = 1 ] || fail "$1: exit code $rc"
+  [ "$got" = "no release text: write docs/releases/$2.md" ] || fail "$1: got: $got"
+}
+
+# check_passes <name> <previous-tag> <tag>: --check exits with code 0 and prints nothing.
+check_passes() {
+  local got
+  got="$("$notes" --check "$2" "$3" 2>&1)" || fail "$1: exit code $?: $got"
+  [ -z "$got" ] || fail "$1: got: $got"
+}
+
+check_needs_a_file_in_range() {
+  commit "no release file"
+  git tag v9.9.9
+  # The files up to 0.0.8.md belong to the releases before v9.9.9.
+  check_fails check_needs_a_file_in_range 9.9.9 v0.0.8 v9.9.9
+  git tag -d v9.9.9 > /dev/null
+  release_file 9.9.9 $'Text.\n'
+  git tag v9.9.9
+  check_passes check_needs_a_file_in_range v0.0.8 v9.9.9
+}
+
+check_accepts_a_file_below_the_tag() {
+  # Another change reached main after the release file: the tag is higher than the file name.
+  release_file 9.9.10 $'Text.\n'
+  git tag v9.9.12
+  check_passes check_accepts_a_file_below_the_tag v9.9.9 v9.9.12
+}
+
+check_refuses_an_empty_file() {
+  release_file 9.9.13 $'\n  \n'
+  git tag v9.9.13
+  check_fails check_refuses_an_empty_file 9.9.13 v9.9.12 v9.9.13
+}
+
+check_skips_other_tags_and_the_first_tag() {
+  check_passes check_skips_other_tags v9.9.13 HEAD
+  check_passes check_skips_the_first_tag "" v0.0.2
+}
+
+check_needs_two_tags() {
+  local rc=0
+  "$notes" --check v9.9.13 2> /dev/null || rc=$?
+  [ "$rc" = 2 ] || fail "check_needs_two_tags: exit code $rc"
+}
+
 two_merges_list_two_titles
 no_merges_says_maintenance
 metainfo_escapes_ampersand
@@ -120,4 +170,9 @@ release_file_used_for_md
 release_file_metainfo_paragraphs_and_list
 release_file_newest_in_range
 no_release_file_lists_titles
+check_needs_a_file_in_range
+check_accepts_a_file_below_the_tag
+check_refuses_an_empty_file
+check_skips_other_tags_and_the_first_tag
+check_needs_two_tags
 echo "notes_test: ok"
