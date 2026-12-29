@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use tokio::time::{sleep, Instant};
 use townjump_dht::HolepunchInfo;
 
+const UNKNOWN: u64 = 0;
 const RANDOM: u64 = 3;
 const CONSISTENT: u64 = 2;
 
@@ -271,12 +272,12 @@ async fn lasting_pair_goes_on_after_the_delay() {
 #[tokio::test(start_paused = true)]
 async fn direct_phase_that_goes_on_leaves_the_slow_punch() {
     let book = Arc::<crate::transport::net_hyper::transport::punch_book::PunchBook>::default();
-    let stage = Stage::relayed(book, crate::transport::net::contract::pid(7));
+    let stage = Stage::relayed_direct(book, crate::transport::net::contract::pid(7));
     let filter = stage.filter();
     let late: Attempt = Box::pin(async move {
         sleep(Duration::from_secs(3)).await;
         let allowed = filter(&HolepunchInfo {
-            remote_firewall: RANDOM,
+            remote_firewall: UNKNOWN,
             local_firewall: CONSISTENT,
             remote_addresses: Vec::new(),
             local_addresses: Vec::new(),
@@ -288,3 +289,6 @@ async fn direct_phase_that_goes_on_leaves_the_slow_punch() {
     let res = direct_then_relay(Some(late), direct_limit, relay(&events, None), RELAY_LIMIT).await;
     assert!(matches!(res, Ok((0, Phase::Direct))), "got {res:?}");
 }
+
+#[path = "phases_handover_tests.rs"]
+mod handover;
