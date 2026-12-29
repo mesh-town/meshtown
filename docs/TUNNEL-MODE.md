@@ -19,7 +19,7 @@ The proxy carries only what an application sends to it. The **virtual network mo
 - **If you do not allow administrator rights, the mode stays off.** This is the same on Windows, macOS and Linux. The node writes `tunnel.enabled = false` to the settings file, so the system window does not open again at the next start. The Home tab shows "You did not allow administrator rights. The virtual network stays off." To try again, click "Turn on the virtual network".
 - **To stop the mode while it turns on, click "Cancel" on the Home tab.** The button is there while the page shows "Turning on the virtual network…". After that, the mode is off.
 - **On Linux without a graphical session, turn it on in a terminal.** The commands here are for the console build. If you installed the package or used the install script, type `meshtown` instead of `meshtown-cli`. Run `meshtown-cli vpn on`. If the service is not installed, the command runs `sudo` and `sudo` asks for your password in the terminal. To turn it off, run `meshtown-cli vpn off`. To see the state, run `meshtown-cli vpn status`. To remove the service in a terminal without a graphical session, run `sudo ~/.local/bin/meshtown-cli tunnel-service uninstall` (use the full path of the program, because `sudo` can have another `PATH`). Without `sudo`, the command asks for the password through polkit, which needs a graphical session. Run `vpn on` as your usual user, not through `sudo`.
-- **On Linux, `vpn on` can refuse in an SSH session.** The virtual network changes the route for all internet traffic, and your SSH connection could break. The command works over SSH only from a local network that is connected through a network card (Ethernet or Wi-Fi). It refuses if you connect from the internet, through another VPN (for example, WireGuard) or from the computer itself. It also refuses in `mosh`, `tmux`, `screen` and `zellij`, because it cannot tell there how you are connected. If it refuses, run the command at the computer itself, or over SSH from such a local network.
+- **On Linux, `vpn on` can refuse in an SSH session.** See "SSH on Linux" below.
 - **On Linux, the node finds the app that owns a connection through the `/proc` directory.** In the "Only the apps I choose" mode, you can pick an app from the list of installed apps or add a program name or a folder.
 - **On Linux, the protection while Mesh Town is stopped needs `nft`** (the `nftables` package, which the `.deb` package recommends). Without `nft`, the virtual network works, but the protection does not. The service then answers the protection request with an "Install nftables" error.
 - **The Flatpak build has no virtual network mode.** The sandbox does not let the node install a system service.
@@ -32,9 +32,29 @@ The proxy carries only what an application sends to it. The **virtual network mo
 - **To turn it off:** switch it off on the Mesh Town page or in the tray, or set `tunnel.enabled` to `false` and restart. When you stop the node, the virtual network stops too. If the service does not answer the stop request within about 12 seconds, the node treats the virtual network as off and closes its own connections. Connections can break for a few seconds while the service stops the virtual network.
 - **Repair.** The Windows service keeps no state file. It changes the routes and the DNS only while the virtual network runs, so after a crash there is nothing to restore. If the Mesh Town page still shows that the network settings need repair, click "Repair" (`POST /api/tunnel/repair`). The button only clears that status. It needs no password and shows no prompt. If the status is not "needs repair", the node answers the request with `409`. See also [TUNNEL-HELPER.md](TUNNEL-HELPER.md).
 
+## SSH on Linux
+
+The virtual network changes the route for all internet traffic, and your SSH connection could break. So `vpn on` and `config set tunnel.enabled true` work over SSH only from a local network that is connected through a network card (Ethernet or Wi-Fi). They refuse in these cases:
+
+- The route to the SSH client is the default route (you connect from the internet) or goes through a tunnel device (for example, WireGuard).
+- The client is this computer itself, or its address is not known.
+- The session runs in `mosh`, `tmux`, `screen`, `zellij`, `dtach` or `abduco`. The command cannot tell there how you are connected.
+
+If the command refuses, run it at the computer itself, or over SSH from such a local network.
+
+The same rule applies when a change of the list of apps (`vpn apps add`, `config set tunnel.apps`, `config set tunnel.apps_mode`) or `run --set` turns the virtual network on. `vpn off` and `vpn status` work over SSH.
+
 ## Protection while Mesh Town is stopped
 
 If you choose "Keep apps offline", the chosen apps (in the "All apps" mode, all apps except Mesh Town) stay offline while Mesh Town is stopped. Local addresses keep working. If you choose "Let apps connect directly", these apps connect directly. If Mesh Town does not start and the apps stay offline, run `meshtown tunnel-service release`. On Linux, the protection is the nftables table `meshtown`.
 
-On macOS, the firewall cannot distinguish programs, so the two modes differ. While Mesh Town is stopped, the "All apps" mode closes everything except the local network. In the "Only the apps I choose" mode, the programs on the list cannot go online, and the other programs connect directly through the service. This also works after the network changes (for example, to another Wi-Fi). The service follows the primary interface and its router, and it rebuilds the protection within a few seconds. In the "All apps" mode, the firewall does not block programs that the system administrator account (root) runs. In the "Only the apps I choose" mode, the firewall blocks a program from the list whoever runs it, root included. The firewall does not block programs whose owner it cannot identify.
+On macOS, the firewall cannot distinguish programs, so the two modes differ while Mesh Town is stopped:
+
+- **"All apps"** closes everything except the local network. The firewall does not block programs that the system administrator account (root) runs.
+- **"Only the apps I choose"** keeps the programs on the list offline. The other programs connect directly through the service. The firewall blocks a program from the list whoever runs it, root included.
+
+The firewall does not block programs whose owner it cannot identify.
+
+This also works after the network changes (for example, to another Wi-Fi). The service follows the primary interface and its router, and it rebuilds the protection within a few seconds.
+
 While the protection is on, name lookups may go only to the DNS servers that the system uses. If the node cannot read these servers, or if one of them is a DNS forwarder on this computer (a local program that sends lookups to other DNS servers, at an IP address such as `127.0.0.1`), name lookups may go to any IP address on port 53.
