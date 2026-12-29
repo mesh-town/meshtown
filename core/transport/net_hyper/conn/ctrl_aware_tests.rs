@@ -38,7 +38,7 @@ pub(super) fn session(switch: &IdleSwitch) -> Unstarted {
     session_in(switch, Arc::new(Sessions::new()), PEER)
 }
 
-fn mark(core: &HyperSessionState, aware: bool) {
+pub(super) fn mark(core: &HyperSessionState, aware: bool) {
     core.table.set_idle_aware(core.peer, aware);
 }
 
@@ -245,14 +245,14 @@ async fn aware_idle_session_pings_only_on_beat() {
 /// The frames one side of a pair sent, with their times.
 type Sent = Arc<Mutex<Vec<(Instant, Ctrl)>>>;
 
-struct Side {
-    switch: IdleSwitch,
-    core: Arc<HyperSessionState>,
+pub(super) struct Side {
+    pub(super) switch: IdleSwitch,
+    pub(super) core: Arc<HyperSessionState>,
     sent: Sent,
 }
 
 impl Side {
-    fn mode(&self) -> LinkMode {
+    pub(super) fn mode(&self) -> LinkMode {
         *self.core.idle.watch().mode.borrow()
     }
 }
@@ -272,7 +272,7 @@ async fn relay(
 }
 
 /// Two started sessions that know the idle mode of each other.
-fn pair() -> (Side, Side) {
+pub(super) fn pair() -> (Side, Side) {
     let side = || {
         let switch = IdleSwitch::new();
         let s = session(&switch);
