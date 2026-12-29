@@ -12,7 +12,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 id=MeshTown.MeshTown
-manifest_version=1.10.0
+manifest_version=1.28.0
 repo="${MESHTOWN_DIST_REPO:-mesh-town/meshtown-dist}"
 
 usage() {

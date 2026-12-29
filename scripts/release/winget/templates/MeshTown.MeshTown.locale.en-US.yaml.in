@@ -12,6 +12,7 @@ PackageName: Mesh Town
 PackageUrl: https://github.com/mesh-town/meshtown
 License: AGPL-3.0-only
 LicenseUrl: https://github.com/mesh-town/meshtown/blob/main/LICENSE
+PrivacyUrl: https://mesh-town.github.io/privacy/
 ShortDescription: '@SHORT_DESCRIPTION@'
 Description: |-
   Mesh Town connects your computers, phones and routers into a private network and lets you reach the services running

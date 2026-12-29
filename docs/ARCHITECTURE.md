@@ -544,10 +544,10 @@ memory and time on every start.
 
 ### Shared records
 
-Anyone who knows the town key can write and read the shared records, so write access is shared.
+Only members can read and write the shared records. Every member can write them, so write access is shared.
 
-- The replica service answers only after the handshake on the town secret, and the node derives the replica identifier
-  from the town key.
+- The replica service answers only a node that is on the member list and has passed the handshake. The town key alone is
+  not enough: members refuse a node that is not on the list. The node derives the replica identifier from the town key.
 - Any member can remove any domain. The writing nodes' timestamps decide the edit order.
 - A record value has no domain, no addresses and no node identifier. The domain is in the record key. The node gives
   keys only to members that pass the handshake.

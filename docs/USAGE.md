@@ -26,7 +26,7 @@ meshtown access ifaces NAME... [--if-unset]  # which networks the node accepts c
 meshtown status [--wait-online [--timeout SECONDS]]   # the towns of the running node and whether they are online
 meshtown stop                      # stop the running node
 meshtown invite [--for NOTE]       # print a single-use invite to the town
-meshtown leave --yes               # leave the town and delete its data on this computer
+meshtown leave --yes               # leave the town; its files stay on this computer in another folder (see Several towns on one node)
 meshtown open [--print]            # open the Mesh Town page in the browser, or print a sign-in link
 meshtown password reset            # remove the page password, sign everyone out and print a one-time sign-in link
 MESHTOWN_KEY="<key from town create --key-only or from an admin>" \
@@ -230,6 +230,10 @@ the family or friends, one per client or contractor. A member of one town learns
 
 **Leave or remove.** A member leaves one town without touching the others ("This computer" → "Leave town…"). An
 admin removes a member from one town only; the member keeps its other towns.
+
+**Files of a town that you left.** Mesh Town does not delete them. It moves them to the folder `nets/left-…` next to
+`config.json` (see "Left towns" in [CONFIG-FILE.md](CONFIG-FILE.md)). The folder still holds the town key and the node
+secret. To delete this data, delete the folder.
 
 **Stop sharing.** When the owner stops sharing a port or device, removes a member from its audience, or changes the address of a device, the open connections to it end at once.
 

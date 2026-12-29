@@ -32,6 +32,7 @@ for f in MeshTown.MeshTown.yaml MeshTown.MeshTown.locale.en-US.yaml MeshTown.Mes
 done
 [ "$(cat "$dir"/*.yaml | grep -h '^ManifestVersion:' | sort -u | wc -l | tr -d ' ')" = 1 ] || fail "ManifestVersion differs"
 # winget validate warns about a manifest without the schema header of its type and manifest version.
+grep -qx 'ManifestVersion: 1.28.0' "$dir/MeshTown.MeshTown.yaml" || fail "ManifestVersion is not 1.28.0"
 mv_="$(sed -n 's/^ManifestVersion: //p' "$dir/MeshTown.MeshTown.yaml")"
 for pair in MeshTown.MeshTown.yaml:version MeshTown.MeshTown.locale.en-US.yaml:defaultLocale \
   MeshTown.MeshTown.installer.yaml:installer; do
@@ -49,6 +50,7 @@ grep -qx 'PackageIdentifier: MeshTown.MeshTown' "$dir/MeshTown.MeshTown.yaml" ||
 loc="$dir/MeshTown.MeshTown.locale.en-US.yaml"
 desc="$(sed -n 's/^description = "\(.*\)"$/\1/p' "$here/../../../core/Cargo.toml" | head -n 1)"
 grep -qxF "ShortDescription: '$desc'" "$loc" || fail "ShortDescription differs from core/Cargo.toml"
+grep -qxF 'PrivacyUrl: https://mesh-town.github.io/privacy/' "$loc" || fail "PrivacyUrl"
 
 # --base-url
 "$here/winget.sh" render 1.2.3 "$tmp/setup.exe" "$tmp/out2" --base-url https://example.test/dl
