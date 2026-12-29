@@ -47,11 +47,11 @@ impl Limit {
         Limit { slow, ..self }
     }
 
-    /// The same limit with `more` time, for the normal punch and for the slow one.
+    /// The same limit with `more` time for the normal punch. The limit for a slow punch stays: the phase holds
+    /// the punch place for that time, and the punch book pauses a member whose place is held longer.
     fn longer(self, more: Duration) -> Self {
-        let slow = self.slow.map(|(long, slot)| (long + more, slot));
         let time = self.time + more;
-        Limit { time, slow, ..self }
+        Limit { time, ..self }
     }
 
     fn slow_punch(&self) -> bool {
@@ -167,7 +167,7 @@ pub(super) async fn direct_then_relay<'a, T>(
             after_direct(done, limited(relay, relay_limit)).await
         }
         ended => {
-            // The relay phase starts early: the time until `DIRECT_LIMIT` is added to its limit.
+            // The relay phase starts early: the time until `DIRECT_LIMIT` is added to its normal limit.
             let early = DIRECT_LIMIT.saturating_sub(started.elapsed());
             let relay = limited(relay, relay_limit.longer(early));
             match ended {

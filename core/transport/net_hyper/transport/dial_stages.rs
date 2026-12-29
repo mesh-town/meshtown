@@ -8,8 +8,8 @@
 //! A dial that has a relay asks the punch book before a slow punch. A refused punch leaves the dial on the relay.
 //! A dial runs one slow punch. The direct phase of a dial that has a relay punches no NAT that is known to be
 //! random, except the NAT of the member when this node is reachable from outside: the first packet of the
-//! member then opens the path. When it refuses a slow punch, or starts none after `RELAY_DELAY`, it gives a sign to hand the dial
-//! over to the relay phase.
+//! member then opens the path. When the filter of the direct phase refuses a slow punch, it also gives the sign
+//! to hand the dial over to the relay phase.
 
 use super::punch_book::{PunchBook, Ticket};
 use crate::transport::net::id::PeerId;
@@ -222,14 +222,19 @@ tokio::task_local! {
     pub(super) static MEMBER_ANSWERS: Rehearsal;
     /// The NAT kind of this node in a rehearsal, when it is not the `firewall` of both sides.
     pub(super) static LOCAL_NAT: u64;
+    /// How long the member of a rehearsal takes to answer; without it the answer is at once.
+    pub(super) static ANSWERS_AFTER: Duration;
     /// What the filter answered to each rehearsal, in order.
     pub(super) static FILTER_SAID: Arc<Mutex<Vec<bool>>>;
 }
 
 #[cfg(test)]
-pub(super) fn rehearse(opts: &ConnectOpts) -> impl std::future::Future<Output = ()> {
+pub(super) async fn rehearse(opts: &ConnectOpts) {
     let asked = MEMBER_ANSWERS.try_with(|r| *r).ok();
     if let (Some(rehearsal), Some(filter)) = (asked, &opts.holepunch) {
+        if let Ok(after) = ANSWERS_AFTER.try_with(|after| *after) {
+            tokio::time::sleep(after).await;
+        }
         let allowed = filter(&HolepunchInfo {
             remote_firewall: rehearsal.firewall,
             local_firewall: LOCAL_NAT
@@ -243,11 +248,8 @@ pub(super) fn rehearse(opts: &ConnectOpts) -> impl std::future::Future<Output = 
             said.push(allowed);
         });
     }
-    let silent = asked.is_some_and(|r| r.then_silent);
-    async move {
-        if silent {
-            std::future::pending::<()>().await;
-        }
+    if asked.is_some_and(|r| r.then_silent) {
+        std::future::pending::<()>().await;
     }
 }
 

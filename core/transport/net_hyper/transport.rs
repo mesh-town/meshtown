@@ -98,11 +98,11 @@ const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const DIRECT_LIMIT: Duration = Duration::from_secs(5);
 /// How long the direct phase runs alone at most. Then the relay phase starts beside it.
 const RELAY_DELAY: Duration = Duration::from_secs(2);
-/// How long the relay phase may take. A phase that starts beside the direct one gets `DIRECT_LIMIT - RELAY_DELAY`
-/// more, so a dial never gets less time.
+/// How long the relay phase may take. A phase that starts early also gets the time until `DIRECT_LIMIT`, so a
+/// dial with a normal punch never gets less time.
 const RELAY_LIMIT: Duration = Duration::from_secs(8);
-/// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase,
-/// plus the added time of a relay phase that starts beside the direct one.
+/// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase. An
+/// early start does not make it longer: the punch book pauses a member whose place is held longer than this.
 const SLOW_PUNCH_LIMIT: Duration = Duration::from_secs(20);
 /// Limit of one `connect` without a relay source: the slow phase and the `Ack`.
 const SOLO_CONNECT_LIMIT: Duration = Duration::from_secs(22);

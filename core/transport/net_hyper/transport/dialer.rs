@@ -154,7 +154,8 @@ impl NodeDialer {
 
     /// Whether other nodes can reach this one from outside: it then has an address to give out.
     fn reachable(&self) -> bool {
-        !self.relay.behind_nat() && !own_hints(&self.node.node_mode()).is_empty()
+        let mode = self.relay.seen_mode(self.node.node_mode());
+        !own_hints(&mode).is_empty()
     }
 
     async fn dial_phased(

@@ -57,16 +57,25 @@ impl RelayDial {
     }
 
     #[cfg(test)]
-    pub(super) fn behind_nat(&self) -> bool {
-        self.faults
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .behind_nat
+    pub(super) fn seen_mode(&self, mode: NodeMode) -> NodeMode {
+        let faults = self.faults.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(firewalled) = faults.firewalled else {
+            return mode;
+        };
+        NodeMode {
+            persistent: true,
+            firewalled,
+            address: Some(std::net::SocketAddrV4::new(
+                std::net::Ipv4Addr::LOCALHOST,
+                1,
+            )),
+            ..mode
+        }
     }
 
     #[cfg(not(test))]
-    pub(super) fn behind_nat(&self) -> bool {
-        false
+    pub(super) fn seen_mode(&self, mode: NodeMode) -> NodeMode {
+        mode
     }
 
     #[cfg(test)]
@@ -117,8 +126,9 @@ pub(crate) struct DialFaults {
     pub direct_fails: bool,
     /// The direct phase never finishes.
     pub direct_hangs: bool,
-    /// The node acts as one that nobody can reach from outside. A loopback node is reachable without it.
-    pub behind_nat: bool,
+    /// Replaces the node mode that the dial sees: `true` is a node behind a NAT, `false` one that others can
+    /// reach. A loopback node is behind a NAT without it.
+    pub firewalled: Option<bool>,
     /// Relays (by key) whose phase fails at once.
     pub failing_relays: Vec<[u8; 32]>,
 }
