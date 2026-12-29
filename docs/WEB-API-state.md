@@ -37,9 +37,10 @@ The lists below give exact enum values and field notes, by group.
   page shows the first case calmly. The second case needs attention.
 
   `node.identity_reason` comes from `FileReport` in the config layer (`identity_declined` and `overwrite_refused` next
-  to `persistent_identity`, `CONFIG-FILE.md`). The page gets all three values as **structured fields**. The page does
-  not parse the `message` text. The text is for a person and can change at any time, so the page's behavior
-  must not depend on it.
+  to `persistent_identity`, `CONFIG-FILE.md`). The page gets all three values as **structured fields**.
+
+  The page does not parse the `message` text. The text is for a person and can change at any time, so the page's
+  behavior must not depend on it.
 - `node.invite_join` — `null` or `{"state": "waiting"|"refused", "message", "label", "expires_unix"}`:
   the progress of a join with a single-use invite (`POST /api/network/join` with a `mesh-invite2-…` string).
   `waiting` — the node looks for the members that the string names. `refused` — a final refusal; `message` has its text.
@@ -92,11 +93,13 @@ The lists below give exact enum values and field notes, by group.
 - `peers[].checked` — the number of listed sites for which this member has a check record. `peers[].stale` is `true`
   when the newest of these records is too old.
 - `peers[].name` — the node name (`config.node.name`, section 2, `WEB-API-config.md`), its own or one that the
-  user changed. It can have any Unicode text. The field is **optional**: the name can be absent or empty, and then the
-  page shows `id`. This node's name is always there. The node gets other members' names through the shared
-  town document and matches them with peers after a delay. So for the first minutes after a join, some members have no
-  names. The page must handle this. The page shows the name in "Towns" instead of the `id` alone. The tooltip
-  (`title`) with the full `id_full` is only on this node's row.
+  user changed. It can have any Unicode text.
+  - The field is **optional**: the name can be absent or empty, and then the page shows `id`. This node's name is
+    always there.
+  - The node gets other members' names through the shared town document and matches them with peers after a delay. So
+    for the first minutes after a join, some members have no names. The page must handle this.
+  - The page shows the name in "Towns" instead of the `id` alone. The tooltip (`title`) with the full `id_full` is only
+    on this node's row.
 - `peers[].id_full` — the full identifier of **each** node, and not only of this node (unlike `node.id_full`). The page
   and the tray need it as a `route.exits` value when the user chooses exits (the checkbox puts `p.id_full` into the
   list), and not only for the tooltip. Other rows do not show it in the page text.

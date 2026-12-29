@@ -355,7 +355,12 @@ Use `socks5h` (with the `h`). Then the node looks up the name's IP address. With
 - Otherwise the node tries the exits in list order. It never tries itself. It tries only members that are online and work as an exit. The node tries the next exit only if the connection to the chosen exit did not open. Every response code that an exit sends is final.
 - If no chosen exit is online and `socks.strict` is off, the node connects directly. If `socks.strict` is on, the program gets a refusal with code 4 ("host unreachable").
 
-To choose an exit, click a tile on the Home page, click "Use as exit" on the "Towns" tab or use "Choose an exit" in the tray. The tray shows a submenu for each country. "Any" in a submenu chooses any exit of this country (`route.country`). A member name in a submenu chooses this member. When a country has two or more exits, or you chose a country, the "Choose an exit" card on the Home page groups the exits by country. The "Any in" tile of a group chooses the country. You can also edit the list through `PUT /api/config` (`config.route.exits`). The change applies without a restart. There is no automatic choice by operator. Use `exit.internal_net` to let an exit reach the sites and address ranges of its own network ([CONFIG-FILE.md](CONFIG-FILE.md)).
+To choose an exit, click a tile on the Home page, click "Use as exit" on the "Towns" tab or use "Choose an exit" in the tray:
+
+- The tray shows a submenu for each country. "Any" in a submenu chooses any exit of this country (`route.country`). A member name chooses this member.
+- When a country has two or more exits, or you chose a country, the "Choose an exit" card on the Home page groups the exits by country. The "Any in" tile of a group chooses the country.
+
+You can also edit the list through `PUT /api/config` (`config.route.exits`). The change applies without a restart. There is no automatic choice by operator. Use `exit.internal_net` to let an exit reach the sites and address ranges of its own network ([CONFIG-FILE.md](CONFIG-FILE.md)).
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret).
 
@@ -418,15 +423,7 @@ Limits of the virtual network mode (details: [TUNNEL-MODE.md](TUNNEL-MODE.md)):
 - To see or change the list of apps in the console, run `meshtown vpn apps list`, `meshtown vpn apps add <APP>...` or `meshtown vpn apps remove <APP>...`.
 - An app in the list is a program file name or a full path. On macOS it can be an `.app` name, and a line that ends with `/` is a folder. On macOS and Linux, the page also lists the installed apps to pick from.
 
-**SSH on Linux.** `vpn on` and `config set tunnel.enabled true` can refuse in an SSH session, because the mode can cut the way back to your computer. They work over SSH only from a local network that is connected through a network card (Ethernet or Wi-Fi).
-
-They refuse in these cases:
-
-- the route to the SSH client is the default route or goes through a tunnel device (for example WireGuard);
-- the client is this computer itself, or its address is not known;
-- the session runs in mosh, tmux, screen, zellij, dtach or abduco, where the client cannot be told.
-
-Run the command at the computer itself, or over SSH from the same local network. The same rule applies when a change of the list of apps (`vpn apps add`, `config set tunnel.apps`, `config set tunnel.apps_mode`) or `run --set` turns the virtual network on. `vpn off` and `vpn status` work over SSH.
+**SSH on Linux.** `vpn on` and `config set tunnel.enabled true` can refuse in an SSH session, because the mode can cut the way back to your computer. For the cases and what to do, see [TUNNEL-MODE.md](TUNNEL-MODE.md#ssh-on-linux).
 
 The setting "Never open sites directly" (`socks.strict`) keeps sites closed for browsers that use the setup address (PAC) while Mesh Town is stopped. It also makes the node refuse a request that needs an offline exit. Without it, such sites open directly. The step-by-step setup uses the same name.
 

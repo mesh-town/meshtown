@@ -30,12 +30,12 @@ The document has these parts:
 ### 1.1 General rules
 
 - **Listening address.** The node listens on a literal IPv4 address that the access mode `web.access` chooses
-  (section 2 in `WEB-API-config.md`):
-  `localhost` — `127.0.0.1`, `localnet` (default) — `127.0.0.1` and the private addresses of the networks that
-  `web.ifaces` lets in, never public addresses. Every 5 seconds, the node opens new addresses and closes the
-  addresses that are gone. The default port is 7777.
-  The node does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
-  The mode affects only access to the node settings page, not the town or traffic.
+  (section 2 in `WEB-API-config.md`). The default port is 7777.
+  - `localhost` — `127.0.0.1`.
+  - `localnet` (default) — `127.0.0.1` and the private addresses of the networks that `web.ifaces` lets in, never public
+    addresses. Every 5 seconds, the node opens new addresses and closes the addresses that are gone.
+  - The node does not listen on `localhost` by name or on `::1`: the page does not listen on IPv6.
+  - The mode affects only access to the node settings page, not the town or traffic.
 - **Several towns.** A node can work with several towns at once. One town's routes exist under two
   paths:
   `/api/<route>` serves the primary town, and `/api/net/{slot}/<route>` serves the town with the id `{slot}`

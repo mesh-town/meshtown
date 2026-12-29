@@ -440,13 +440,16 @@ length is 1 byte, 1…253. The name follows in lower case ASCII and the length m
 refuses a frame with port 0, a wrong length, or a name that the site rules do not allow (an IP address, `localhost`,
 `meshtown`, a name below them). A node of an old version does not know versions 2 and 3 and refuses them.
 
-The target of a request is the target of the shared row. For versions 1 and 2, it is the node's own loopback address
-(`127.0.0.1`, then `[::1]`), or the private IPv4 address of a device for a `ports.devices` row. For version 3, the
-node looks up the name itself and tries the addresses of the answer in order. It connects to a private IPv4 address
-or to any address that the exit does not close (`core/exit/outbound/address_guard.rs`), and never to an address of
-the node itself. An address in the closed ranges (loopback, link-local and the like) is skipped. The lookup and the
-connections have one deadline of 8 seconds (3 seconds for one address, except the last). The node makes up to 32
-lookups at one time, and a request over this limit gets code 7.
+The target of a request is the target of the shared row:
+
+- For versions 1 and 2, it is the node's own loopback address (`127.0.0.1`, then `[::1]`), or the private IPv4 address
+  of a device for a `ports.devices` row.
+- For version 3, the node looks up the name itself and tries the addresses of the answer in order. It connects to a
+  private IPv4 address or to any address that the exit does not close (`core/exit/outbound/address_guard.rs`), and
+  never to an address of the node itself. It skips an address in the closed ranges (loopback, link-local and the like).
+
+The lookup and the connections have one deadline of 8 seconds (3 seconds for one address, except the last). The node
+makes up to 32 lookups at one time, and a request over this limit gets code 7.
 
 Reply, 2 bytes: version (1) and code. Codes:
 
