@@ -115,8 +115,8 @@ impl NodeDialer {
 
     /// One slot for the whole dial, taken before the first phase: the wait for it takes no time from a phase.
     /// Without a relay candidate the key lookup and the direct attempts race under `CONNECT_LIMIT`; with one,
-    /// the direct phase goes first and the relay phase follows. The last phase may run until `SLOW_PUNCH_LIMIT`
-    /// for a slow punch, on a slow slot if one is free.
+    /// the direct phase goes first and the relay phase starts beside it after `RELAY_DELAY`. The last phase may
+    /// run until `SLOW_PUNCH_LIMIT` for a slow punch, on a slow slot if one is free.
     async fn dial_route(&self, to: PeerId) -> NetResult<(Box<dyn Duplex>, PathFacts)> {
         let list = self.relay.candidates(to).await;
         match self.relay.book.pick(to, &list, Instant::now()) {

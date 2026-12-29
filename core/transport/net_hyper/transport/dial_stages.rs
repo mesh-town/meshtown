@@ -6,6 +6,7 @@
 //! same, "no answer from the member", and so does a refusal inside the first answer of the member.
 //!
 //! A dial that has a relay asks the punch book before a slow punch. A refused punch leaves the dial on the relay.
+//! A phase that hands the dial over to the relay phase starts no slow punch after that.
 
 use super::punch_book::{PunchBook, Ticket};
 use crate::transport::net::id::PeerId;
@@ -41,10 +42,20 @@ struct Punch {
 }
 
 impl Punch {
-    /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it.
-    fn allows(&self, info: &HolepunchInfo, idle: bool, seat: &Mutex<Option<Ticket>>) -> bool {
+    /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it. With
+    /// `left` there is no such punch.
+    fn allows(
+        &self,
+        info: &HolepunchInfo,
+        idle: bool,
+        seat: &Mutex<Option<Ticket>>,
+        left: bool,
+    ) -> bool {
         if !is_slow(info.remote_firewall, info.local_firewall) {
             return true;
+        }
+        if left {
+            return false;
         }
         let random = [info.remote_firewall, info.local_firewall].contains(&FIREWALL_RANDOM);
         let mut seat = seat.lock().unwrap_or_else(PoisonError::into_inner);
@@ -60,6 +71,8 @@ pub(super) struct Stage {
     answered: Arc<OnceLock<Answer>>,
     /// The last call of the filter refused the punch.
     refused: Arc<AtomicBool>,
+    /// Set when the relay phase takes over the slow punch.
+    left: Arc<AtomicBool>,
     /// `None` for a dial without a relay: the punch is then the only path.
     punch: Option<Punch>,
 }
@@ -82,12 +95,14 @@ impl Stage {
     /// The ticket lives in the filter: the library drops the filter when the punch ends.
     fn filter_when(&self, idle: impl Fn() -> bool + Send + Sync + 'static) -> HolepunchFilter {
         let (answered, refused) = (self.answered.clone(), self.refused.clone());
-        let punch = self.punch.clone();
+        let (punch, left) = (self.punch.clone(), self.left.clone());
         let seat = Mutex::new(None);
         let started = Instant::now();
         Arc::new(move |info| {
             let after = started.elapsed();
-            let allowed = punch.as_ref().is_none_or(|p| p.allows(info, idle(), &seat));
+            let allowed = punch
+                .as_ref()
+                .is_none_or(|p| p.allows(info, idle(), &seat, left.load(Relaxed)));
             refused.store(!allowed, Relaxed);
             let _ = answered.set(Answer {
                 after,
@@ -95,6 +110,11 @@ impl Stage {
             });
             allowed
         })
+    }
+
+    /// The filter of this phase refuses every slow punch from now on.
+    pub(super) fn leave_slow_punch(&self) {
+        self.left.store(true, Relaxed);
     }
 
     pub(super) fn answered(&self) -> bool {
@@ -130,17 +150,23 @@ pub(super) struct Rehearsal {
 #[cfg(test)]
 tokio::task_local! {
     pub(super) static MEMBER_ANSWERS: Rehearsal;
+    /// What the filter answered to each rehearsal, in order.
+    pub(super) static FILTER_SAID: Arc<Mutex<Vec<bool>>>;
 }
 
 #[cfg(test)]
 pub(super) fn rehearse(opts: &ConnectOpts) -> impl std::future::Future<Output = ()> {
     let asked = MEMBER_ANSWERS.try_with(|r| *r).ok();
     if let (Some(rehearsal), Some(filter)) = (asked, &opts.holepunch) {
-        filter(&HolepunchInfo {
+        let allowed = filter(&HolepunchInfo {
             remote_firewall: rehearsal.firewall,
             local_firewall: rehearsal.firewall,
             remote_addresses: Vec::new(),
             local_addresses: Vec::new(),
+        });
+        let _ = FILTER_SAID.try_with(|said| {
+            let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
+            said.push(allowed);
         });
     }
     let silent = asked.is_some_and(|r| r.then_silent);

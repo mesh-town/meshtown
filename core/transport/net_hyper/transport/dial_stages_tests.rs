@@ -235,8 +235,8 @@ async fn dial_without_a_relay_keeps_its_limit_for_lasting_nats() {
 }
 
 #[tokio::test]
-async fn relay_phase_waits_for_a_slow_punch_and_the_direct_phase_does_not() {
-    assert_about(silent_dial_time(true, 3).await, 5 + 20);
+async fn relay_phase_that_takes_over_a_slow_punch_waits_for_it() {
+    assert_about(silent_dial_time(true, 3).await, 2 + 3 + 20);
 }
 
 #[tokio::test]
@@ -334,4 +334,26 @@ async fn the_filter_reads_the_idle_switch_of_the_process() {
     let allowed = filter(&nats(3, 2));
     crate::transport::net::idle::process().set(false);
     assert!(!allowed);
+}
+
+#[test]
+fn after_the_handover_a_slow_punch_is_refused_without_the_book() {
+    // given: the place is free
+    let (book, stage) = relayed_stage();
+    let filter = stage.filter();
+    stage.leave_slow_punch();
+    // when, then
+    assert!(!filter(&nats(3, 2)));
+    assert!(book.is_free_for_tests(pid(7)), "the book was asked");
+    let (_book, before) = relayed_stage();
+    assert!(before.filter()(&nats(3, 2)), "no handover, yet refused");
+}
+
+#[test]
+fn after_the_handover_a_lasting_pair_punches() {
+    let (_book, stage) = relayed_stage();
+    let filter = stage.filter();
+    stage.leave_slow_punch();
+    assert!(filter(&nats(2, 1)));
+    assert!(!stage.slow_punch());
 }

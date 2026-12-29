@@ -42,7 +42,8 @@ works in five steps:
    library. The library uses hole punching to open a direct path through a NAT. A NAT is a router function that hides
    computers' private addresses.
 4. **Relay fallback.** If a direct connection fails, the node connects through a relay. Another member of the same
-   town runs the relay (see "Relay").
+   town runs the relay (see "Relay"). If the direct path is not open after 2 seconds, the node starts the path
+   through a relay and continues to look for a direct path.
 5. **Shared state.** The nodes share a topic (a member list that each node passes on to its neighbors) and a replica, a
    copy of signed records that every node keeps (domain list, check results, shared ports).
 
