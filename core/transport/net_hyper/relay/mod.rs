@@ -6,12 +6,14 @@
 //! - `opts` — options of the relay node: key, who may pair, how it is announced
 //! - `served` — what a running relay offers to the network now
 //! - `source` — where relay candidates for a dial come from
+//! - `step` — what the relay host does next
 
 pub(crate) mod book;
 pub(crate) mod host;
 pub(crate) mod opts;
 pub(crate) mod served;
 mod source;
+mod step;
 #[cfg(test)]
 pub(crate) mod test_stub;
 
