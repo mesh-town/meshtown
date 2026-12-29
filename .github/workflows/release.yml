@@ -1,11 +1,19 @@
 name: release
 
+# Builds and publishes a release. Push the tag, then start the run on it: gh workflow run release.yml --ref v1.2.3
+# A push of the tag does not start the run: a run without a macOS runner is cancelled, and a run started by a push
+# would leave its failure mark on the commit, even when the release is then published by hand.
+
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A second run for the same tag waits for the first one; the check below then stops it.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -22,6 +30,10 @@ jobs:
         id: v
         run: |
           set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" != tag ]; then
+            echo "start this run on a tag, not on ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
           version=$(sed -n '/^\[workspace\.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p;}' Cargo.toml | head -n 1)
           if [ -z "$version" ]; then
             echo "cannot read version from Cargo.toml" >&2
@@ -32,6 +44,19 @@ jobs:
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+      # A second release run would replace the files that the feeds and the Homebrew formula know by their checksums.
+      - name: Check that the release does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for repo in "${GITHUB_REPOSITORY}" mesh-town/meshtown-dist; do
+            tags="$(gh release list --repo "$repo" --limit 1000 --json tagName --jq '.[].tagName')"
+            if grep -Fxq -- "${GITHUB_REF_NAME}" <<< "$tags"; then
+              echo "${GITHUB_REF_NAME} is already released in $repo" >&2
+              exit 1
+            fi
+          done
 
   build:
     name: build

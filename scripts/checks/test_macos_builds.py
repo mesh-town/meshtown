@@ -1,24 +1,24 @@
 """Guards on the place of the macOS builds and tests in the workflows (the files are read as text).
 
 GitHub cancels a job that gets no macOS runner, and one cancelled job fails the whole run. So the run on every push to main
-has no macOS job, and the macOS builds and tests start only by hand. The one exception is the release run.
+has no macOS job, and the macOS builds and tests start only by hand.
 """
 
 import re
 import unittest
-from pathlib import Path
 
-WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
-MANUAL = ("build-macos.yml", "ci-macos.yml")
+from workflow_text import WORKFLOWS, code, triggers
+
+MANUAL = ("build-macos.yml", "ci-macos.yml", "release.yml")
 MACOS_TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
 
 
 class MacosBuilds(unittest.TestCase):
-    def test_only_manual_workflows_and_the_release_name_a_macos_runner(self):
+    def test_only_manual_workflows_name_a_macos_runner(self):
         # given
         named = {path.name for path in WORKFLOWS.glob("*.yml") if re.search(r"\bmacos-(\d|latest)", code(path.name))}
         # then
-        self.assertEqual(named, {*MANUAL, "release.yml"})
+        self.assertEqual(named, set(MANUAL))
 
     def test_macos_workflows_start_only_by_hand(self):
         for name in MANUAL:
@@ -50,17 +50,6 @@ class MacosBuilds(unittest.TestCase):
         for arch in ("x86_64", "aarch64", "armv7", "mipsel", "mips"):
             with self.subTest(arch=arch):
                 self.assertRegex(text, rf'"target": "{arch}-unknown-linux-musl')
-
-
-def code(name):
-    lines = (WORKFLOWS / name).read_text().splitlines()
-    return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
-
-
-def triggers(text):
-    """Names of the events under the `on:` key."""
-    block = re.search(r"^on:\n((?:[ ].*\n|\n)*)", text, re.M).group(1)
-    return re.findall(r"^  ([a-z_]+):", block, re.M)
 
 
 if __name__ == "__main__":
