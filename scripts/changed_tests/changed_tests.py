@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cargo_version import base_text_reader, drop_version_only
+from check_rules import BUILD_SCRIPT_DIRS, _read_text, _select_checks
 from platform_rules import _platform_crate_os, _select_host_crate_for_tray, _select_platform_crate
 
 CORE = "core"
@@ -64,12 +65,6 @@ class Sources:
     examples: dict[str, str]
     # Text of changed files by path; a file missing here is read from disk (deleted file → empty text).
     texts: dict[str, str] = field(default_factory=dict)
-
-def _read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except OSError:
-        return ""
 
 def _load_tests(tests_dir: Path) -> dict[str, str]:
     tests: dict[str, str] = {}
@@ -224,9 +219,6 @@ def _select_command_line_tests(path: str, src: Sources, sel: Selection) -> None:
     if path.startswith(f"{CORE}/cli/"):
         sel.integration |= {name for name in src.tests if name.startswith("cli_")}
 
-BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/", "scripts/checks/")
-LINUX_CHECK_SCRIPT = "scripts/checks/linux_check.sh"
-
 def _select_one(path: str, src: Sources, sel: Selection) -> str:
     _select_command_line_tests(path, src, sel)
     _select_host_crate_for_tray(path, sel)
@@ -288,41 +280,6 @@ def _select_example(path: str, sel: Selection) -> str:
         return "web_check"
     sel.examples.add(name)
     return f"example build {name}"
-
-LINUX_CFG_RE = re.compile(r'target_os\s*=\s*"linux"')
-FEATURE_CFG_RE = re.compile(r"\bcfg(?:_attr)?\(.*\bfeature\s*=")
-
-def _text_of(path: str, src: Sources) -> str:
-    return src.texts[path] if path in src.texts else _read_text(Path(path))
-
-def _wants_linux_check(path: str, src: Sources) -> bool:
-    if path == LINUX_CHECK_SCRIPT:
-        return True
-    if path.startswith(BUILD_SCRIPT_DIRS):
-        return False
-    if path.endswith(".md"):
-        return False
-    if path.startswith("platforms/linux/") or path.rsplit("/", 1)[-1] in ("Cargo.toml", "Cargo.lock"):
-        return True
-    return path.endswith(".rs") and LINUX_CFG_RE.search(_text_of(path, src)) is not None
-
-def _wants_features_check(path: str, src: Sources) -> bool:
-    if _canonical(path) == f"{CORE}/Cargo.toml":
-        return True
-    return path.endswith(".rs") and FEATURE_CFG_RE.search(_text_of(path, src)) is not None
-
-def _select_checks(path: str, src: Sources, sel: Selection) -> None:
-    """The container build (`make linux-check`) and the feature-set pass (`make features-check`) are chosen by
-    path and by cfg text of the changed file, on top of the test rules."""
-    if _wants_linux_check(path, src):
-        sel.linux_check = True
-        sel.reasons.append(f"{path} → linux-check")
-    if path.startswith("third_party/"):
-        sel.fork_tests = True
-        sel.reasons.append(f"{path} → test-fork")
-    if _wants_features_check(path, src):
-        sel.features_check = True
-        sel.reasons.append(f"{path} → features-check")
 
 UI_ONLY_PREFIXES = (f"{CORE}/web_gui/ui/", f"{CORE}/web_gui/e2e/")
 # The Rust test `identity_texts_match_page` reads this file, so a change to it keeps the Rust tests.
