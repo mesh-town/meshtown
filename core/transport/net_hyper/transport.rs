@@ -13,7 +13,7 @@
 //! - `listen` — server announcement, retried while the network changes and after a failure
 //! - `listen_wait` — waiting for the outcome of the announcement
 //! - `own_addr` — the address this node gives out for direct dials
-//! - `phases` — two-phase dial: direct first; through a relay as well after a short delay
+//! - `phases` — two-phase dial: direct first; through a relay as well after a short delay or a handover
 //! - `punch_book` — which peers may get a hole punch now, when the dial also has a relay
 //! - `race` — race of dial attempts: first success wins
 //! - `relay` — relay side: candidate source, dial memory, own relay node
@@ -96,7 +96,7 @@ pub const KIND: &str = "hyper";
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 /// How long the direct phase of a dial with a relay candidate may take.
 const DIRECT_LIMIT: Duration = Duration::from_secs(5);
-/// How long the direct phase runs alone. Then the relay phase starts beside it.
+/// How long the direct phase runs alone at most. Then the relay phase starts beside it.
 const RELAY_DELAY: Duration = Duration::from_secs(2);
 /// How long the relay phase may take. A phase that starts beside the direct one gets `DIRECT_LIMIT - RELAY_DELAY`
 /// more, so a dial never gets less time.

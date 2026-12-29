@@ -1,9 +1,11 @@
-//! Two-phase dial: the direct attempt first. The attempt through a relay starts when the direct one fails, or
-//! runs beside it after `RELAY_DELAY`; the first success wins.
+//! Two-phase dial: the direct attempt first. The attempt through a relay starts when the direct one fails. It
+//! runs beside the direct one after `RELAY_DELAY`, or at once when the direct one gives the sign to hand the
+//! dial over. The first success wins.
 //! The limit of the last phase grows when the member has answered and the punch to it can be slow.
 //!
-//! A member has one punch place. A direct phase that punches slowly at `RELAY_DELAY` therefore ends there, so
-//! that the relay phase gets the place. Any other direct phase goes on but starts no slow punch.
+//! A member has one punch place, and a dial runs one slow punch. A direct phase that punches slowly at
+//! `RELAY_DELAY` therefore ends there, so that the relay phase gets the place. Any other direct phase goes on
+//! but starts no slow punch.
 
 use super::dial_stages::Stage;
 use super::slots::DialSlot;
@@ -13,7 +15,7 @@ use crate::transport::net::stream::BoxFuture;
 use std::future::{ready, Future};
 use std::pin::Pin;
 use std::time::Duration;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout, Instant};
 
 /// Which phase produced the result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +62,17 @@ impl Limit {
         if let Some(stage) = &self.stage {
             stage.leave_slow_punch();
         }
+    }
+
+    async fn handed_over(&self) {
+        match &self.stage {
+            Some(stage) => stage.handed_over().await,
+            None => std::future::pending().await,
+        }
+    }
+
+    fn is_handed_over(&self) -> bool {
+        self.stage.as_ref().is_some_and(Stage::is_handed_over)
     }
 
     /// The time added at the end of the normal limit, when the stage says then that the punch is slow.
@@ -121,11 +134,11 @@ pub(super) async fn limited<T>(
     done.map_err(|e| limit.name(e))
 }
 
-/// The direct phase under `direct_limit`; a success within `RELAY_DELAY` is returned and the relay phase is
-/// never polled. A failure within that time starts the relay phase under `relay_limit`. After `RELAY_DELAY`
-/// the two phases overlap. `Closed` of the direct phase ends the dial. When both phases fail, both errors are
-/// joined into one `Other`. It says that the member answered if either error does. Without a direct phase the
-/// relay error is returned; without a relay phase the direct one runs to its limit.
+/// The direct phase under `direct_limit`. Its success alone never polls the relay phase. A failure without the
+/// sign to hand the dial over starts the relay phase under `relay_limit`. The sign, or `RELAY_DELAY` without an
+/// outcome, makes the two phases overlap. `Closed` of the direct phase ends the dial. When both phases fail,
+/// both errors are joined into one `Other`. It says that the member answered if either error does. Without a
+/// direct phase the relay error is returned; without a relay phase the direct one runs to its limit.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
     direct_limit: impl Into<Limit>,
@@ -140,22 +153,37 @@ pub(super) async fn direct_then_relay<'a, T>(
         return done.map(|done| (done, Phase::Direct));
     };
     let (direct_limit, relay_limit) = (direct_limit.into(), relay_limit.into());
+    let started = Instant::now();
     let mut direct = Box::pin(limited(direct, direct_limit.clone()));
-    match timeout(RELAY_DELAY, &mut direct).await {
-        Ok(done) => after_direct(done, limited(relay, relay_limit)).await,
-        Err(_) => overlap(direct, direct_limit, relay, relay_limit).await,
+    // `None`: the direct phase still runs.
+    let ended = tokio::select! {
+        biased;
+        () = direct_limit.handed_over() => None,
+        done = &mut direct => Some(done),
+        () = sleep(RELAY_DELAY) => None,
+    };
+    match ended {
+        Some(done) if done.is_ok() || !direct_limit.is_handed_over() => {
+            after_direct(done, limited(relay, relay_limit)).await
+        }
+        ended => {
+            // The relay phase starts early: the time until `DIRECT_LIMIT` is added to its limit.
+            let early = DIRECT_LIMIT.saturating_sub(started.elapsed());
+            let relay = limited(relay, relay_limit.longer(early));
+            match ended {
+                Some(done) => after_direct(done, relay).await,
+                None => overlap(direct, direct_limit, relay).await,
+            }
+        }
     }
 }
 
-/// The direct phase is silent after `RELAY_DELAY`: the relay phase starts, with the time that it starts early
-/// added to its limit.
+/// The relay phase starts beside the direct phase that still runs.
 async fn overlap<T>(
     direct: Pin<Box<impl Future<Output = NetResult<T>>>>,
     direct_limit: Limit,
-    relay: BoxFuture<'_, NetResult<T>>,
-    relay_limit: Limit,
+    relay: impl Future<Output = NetResult<T>>,
 ) -> NetResult<(T, Phase)> {
-    let relay = limited(relay, relay_limit.longer(DIRECT_LIMIT - RELAY_DELAY));
     if direct_limit.slow_punch() {
         // The drop frees the punch place before the first poll of the relay phase.
         drop(direct);

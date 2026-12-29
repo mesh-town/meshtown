@@ -6,7 +6,9 @@
 //! same, "no answer from the member", and so does a refusal inside the first answer of the member.
 //!
 //! A dial that has a relay asks the punch book before a slow punch. A refused punch leaves the dial on the relay.
-//! A phase that hands the dial over to the relay phase starts no slow punch after that.
+//! A dial runs one slow punch. The direct phase of a dial that has a relay punches no NAT that is known to be
+//! random. When it refuses a slow punch, or starts none after `RELAY_DELAY`, it gives a sign to hand the dial
+//! over to the relay phase.
 
 use super::punch_book::{PunchBook, Ticket};
 use crate::transport::net::id::PeerId;
@@ -14,6 +16,7 @@ use crate::transport::net::idle;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
+use tokio::sync::Notify;
 use tokio::time::Instant;
 use townjump_dht::{ConnectOpts, HolepunchFilter, HolepunchInfo};
 
@@ -34,16 +37,33 @@ struct Answer {
     slow: bool,
 }
 
+/// The sign of a direct phase that leaves the slow punch to the relay phase.
+#[derive(Default)]
+struct Handover {
+    given: AtomicBool,
+    /// Keeps the sign until the dial waits for it.
+    sign: Notify,
+}
+
+impl Handover {
+    fn give(&self) {
+        self.given.store(true, Relaxed);
+        self.sign.notify_one();
+    }
+}
+
 /// The book and the member of a dial that has a relay.
 #[derive(Clone)]
 struct Punch {
     book: Arc<PunchBook>,
     to: PeerId,
+    /// `Some` in the direct phase.
+    handover: Option<Arc<Handover>>,
 }
 
 impl Punch {
-    /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it. With
-    /// `left` there is no such punch.
+    /// Two lasting NATs punch at once. Any other punch needs a ticket of the book, and `seat` keeps it. The
+    /// direct phase has no such punch to a NAT that is known to be random, and none with `left`.
     fn allows(
         &self,
         info: &HolepunchInfo,
@@ -54,14 +74,18 @@ impl Punch {
         if !is_slow(info.remote_firewall, info.local_firewall) {
             return true;
         }
-        if left {
-            return false;
-        }
         let random = [info.remote_firewall, info.local_firewall].contains(&FIREWALL_RANDOM);
+        let barred = left || (random && self.handover.is_some());
         let mut seat = seat.lock().unwrap_or_else(PoisonError::into_inner);
         let kept = seat.take();
-        *seat = kept.or_else(|| self.book.ask(self.to, random, idle, Instant::now()));
-        seat.is_some()
+        if !barred {
+            *seat = kept.or_else(|| self.book.ask(self.to, random, idle, Instant::now()));
+        }
+        let allowed = seat.is_some();
+        if let Some(handover) = self.handover.as_ref().filter(|_| !allowed) {
+            handover.give();
+        }
+        allowed
     }
 }
 
@@ -78,13 +102,39 @@ pub(super) struct Stage {
 }
 
 impl Stage {
-    /// A phase of a dial to `to` that has a relay.
+    /// The relay phase of a dial to `to`.
     pub(super) fn relayed(book: Arc<PunchBook>, to: PeerId) -> Self {
-        let punch = Some(Punch { book, to });
+        Stage::with_relay(book, to, None)
+    }
+
+    /// The direct phase of a dial to `to` that has a relay.
+    pub(super) fn relayed_direct(book: Arc<PunchBook>, to: PeerId) -> Self {
+        Stage::with_relay(book, to, Some(Arc::default()))
+    }
+
+    fn with_relay(book: Arc<PunchBook>, to: PeerId, handover: Option<Arc<Handover>>) -> Self {
+        let punch = Some(Punch { book, to, handover });
         Stage {
             punch,
             ..Default::default()
         }
+    }
+
+    fn handover(&self) -> Option<&Handover> {
+        self.punch.as_ref()?.handover.as_deref()
+    }
+
+    /// Ends when this phase gives the sign. A phase that is not direct never does.
+    pub(super) async fn handed_over(&self) {
+        match self.handover() {
+            Some(handover) => handover.sign.notified().await,
+            None => std::future::pending().await,
+        }
+    }
+
+    /// Whether the sign is given. It does not take the sign from `handed_over`.
+    pub(super) fn is_handed_over(&self) -> bool {
+        self.handover().is_some_and(|h| h.given.load(Relaxed))
     }
 
     /// The filter for the dial of this phase. It keeps the first call: its time from this call, and the NAT kinds.
