@@ -56,6 +56,14 @@ mod connect_limit {
         }
     }
 
+    #[test]
+    fn without_a_source_stays_below_the_limit_of_a_join() {
+        assert!(
+            connect_limit(false) < crate::invite::redeem::CONNECT_LIMIT,
+            "the transport must end the dial of a join itself"
+        );
+    }
+
     /// A gate that stays closed is not a slow punch: the dial keeps the normal limit.
     #[tokio::test]
     async fn closed_gate_ends_the_dial_at_the_normal_limit() {

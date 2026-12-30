@@ -1,4 +1,8 @@
 use super::*;
+use crate::cli::args::{Cli, CliCommand};
+use crate::invite::redeem::{RedeemOpts, CONNECT_LIMIT, EXCHANGE_LIMIT};
+use crate::invite::test_responder::head;
+use clap::Parser;
 use serde_json::json;
 
 const NET: &str = "9c1e55aa";
@@ -175,4 +179,18 @@ fn dropped_link_by_error_kind() {
 fn dropped_link_when_peer_is_not_a_node() {
     let e = crate::web_gui::probe::LinkError::NotNode.into_error();
     assert!(is_dropped_link(&e));
+}
+
+#[test]
+fn default_timeout_covers_two_attempts() {
+    // given: `join` without `--timeout`, and the settings of the join client
+    let cli = Cli::try_parse_from(["meshtown", "join", "x"]).expect("parses");
+    let CliCommand::Join(args) = cli.command else {
+        panic!("not the join command");
+    };
+    let pause = RedeemOpts::for_head(&head()).first_pause;
+    // when: two full attempts with one member and the pause between them
+    let two = 2 * (CONNECT_LIMIT + EXCHANGE_LIMIT) + pause;
+    // then
+    assert!(Duration::from_secs(args.timeout) >= two, "{two:?}");
 }
