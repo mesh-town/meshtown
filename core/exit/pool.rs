@@ -10,7 +10,7 @@ use super::load::Answer;
 use super::pool_busy::PoolBusy;
 use crate::transport::net::{BoxRecv, BoxSend, NetStack, PeerConn, PeerId, ServiceId, StreamPair};
 use anyhow::{anyhow, bail, Result};
-use tokio::sync::{Mutex as AsyncMutex, OnceCell};
+use tokio::sync::Mutex as AsyncMutex;
 use tokio::time::timeout;
 
 use crate::node::output::short_peer_id;
@@ -18,19 +18,16 @@ use crate::node::output::short_peer_id;
 use super::ask_reply::read_exit_reply;
 use super::frame::encode_exit_request;
 use super::gateway_memo::GatewayMemo;
-use super::traffic::{Direction, ExitTraffic};
-
-/// A connection cell for one member: empty until the connection is open; whoever
-/// arrives first fills it, others heading to the same member wait for it rather than for the shared map lock.
-type Slot = Arc<OnceCell<Arc<dyn PeerConn>>>;
+use super::pool_dial::{Dial, DialCell};
+use super::traffic::ExitTraffic;
 
 /// How long to wait for `open_bi` (the connection's stream budget is exhausted) before refusing the request.
 pub const OPEN_STREAM_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// How long a request waits for the member's cell to be filled (a connection being dialed, possibly by another
-/// request) before it gives up. It is longer than the limit of `connect` of any transport, so the transport ends
-/// a dial itself and marks a dead relay.
-pub const CONNECT_WAIT: Duration = Duration::from_secs(30);
+/// Limit of one dial of the pool, counted from its start; the requests that wait for it get its error.
+/// It is longer than the limit of `connect` of any transport, the wait for a dial slot included, so the
+/// transport ends a dial itself and marks a dead relay.
+pub const CONNECT_WAIT: Duration = Duration::from_secs(45);
 
 /// The `open_bi` deadline passed: the connection is alive, but all exit streams are busy. It is carried inside
 /// `anyhow::Error`; the caller finds it via `downcast_ref` and tells "exit overloaded"
@@ -61,13 +58,13 @@ impl std::error::Error for StreamBusy {}
 /// the member's cell — a handshake with an unreachable member doesn't delay streams to the others.
 #[derive(Clone)]
 pub struct PeerConnPool {
-    conns: Arc<AsyncMutex<HashMap<PeerId, Slot>>>,
+    conns: Arc<AsyncMutex<HashMap<PeerId, DialCell>>>,
     svc: ServiceId,
     /// How many pool tasks (of all clones) are currently waiting on `open_bi`.
     open_bi_waiter_count: Arc<AtomicUsize>,
     /// Deadline for one stream's `open_bi`; when it expires `open_peer_stream` returns an error.
     open_timeout: Duration,
-    /// Deadline for filling the member's cell; when it expires the request returns an error.
+    /// Limit of one dial; when it expires the dial ends with an error.
     connect_wait: Duration,
     /// Speed registry: the pool's outgoing connections are counted as `ThroughPeer`; `None` — not counted.
     traffic: Option<ExitTraffic>,
@@ -118,6 +115,13 @@ impl PeerConnPool {
         }
     }
 
+    /// A new empty pool of the service `svc` that counts speed in the same registry as this one.
+    pub fn for_service(&self, svc: ServiceId) -> PeerConnPool {
+        let mut pool = PeerConnPool::new(svc);
+        pool.traffic = self.traffic.clone();
+        pool
+    }
+
     /// `Some(busy replies held back since the last line)` when a "busy" log line is due, else `None`.
     pub(crate) fn busy_line_due(&self, now: std::time::Instant) -> Option<u64> {
         self.busy.line_due(now)
@@ -157,7 +161,7 @@ impl PeerConnPool {
         self
     }
 
-    /// Replaces the cell-filling deadline (tests; the node calls `PeerConnPool::default()`).
+    /// Replaces the dial limit (tests; the node calls `PeerConnPool::default()`).
     #[cfg(test)]
     pub fn with_connect_wait(mut self, limit: Duration) -> Self {
         self.connect_wait = limit;
@@ -211,55 +215,44 @@ impl PeerConnPool {
         }
     }
 
-    /// The member's connection: waits for the cell to be filled, but no longer than `connect_wait`.
+    /// The member's connection: waits for the dial of its cell.
     async fn cell_connection(&self, stack: &NetStack, peer: PeerId) -> Result<Arc<dyn PeerConn>> {
-        let slot = self.slot(peer).await;
-        let filled = slot.get_or_try_init(|| self.connect(stack, peer));
-        match timeout(self.connect_wait, filled).await {
-            Ok(conn) => Ok(conn?.clone()),
-            Err(_) => bail!(
-                "connection to {} didn't open: still not connected after {} s",
-                short_peer_id(&peer),
-                self.connect_wait.as_secs()
-            ),
-        }
+        self.slot(stack, peer).await.conn().await
     }
 
-    /// Empties the member's cell if it still holds the connection with this `stable_id`. The connection is
+    /// `stable_id` of the connection held for `peer`, if any.
+    #[cfg(test)]
+    pub(crate) async fn cached_id(&self, peer: PeerId) -> Option<u64> {
+        let map = self.conns.lock().await;
+        map.get(&peer)?.id()
+    }
+
+    /// Removes the member's cell if it still holds the connection with this `stable_id`. The connection is
     /// not closed: other streams may live on it.
     pub(crate) async fn forget(&self, peer: PeerId, stable_id: u64) {
         let mut map = self.conns.lock().await;
-        let Some(slot) = map.get_mut(&peer) else {
-            return;
-        };
-        if slot.get().is_some_and(|conn| conn.stable_id() == stable_id) {
-            *slot = Slot::default();
+        if map.get(&peer).and_then(DialCell::id) == Some(stable_id) {
+            map.remove(&peer);
         }
     }
 
-    /// The member's cell: a closed connection is replaced with an empty cell. The map lock is held
-    /// only inside this function and never touches the network.
-    async fn slot(&self, peer: PeerId) -> Slot {
+    /// The member's cell. A cell with a failed dial or a closed connection gets a new dial. The map lock is
+    /// held only inside this function and never waits for the network.
+    async fn slot(&self, stack: &NetStack, peer: PeerId) -> DialCell {
         let mut map = self.conns.lock().await;
-        let slot = map.entry(peer).or_default();
-        if slot.get().is_some_and(|conn| conn.is_closed()) {
-            *slot = Slot::default();
+        if let Some(cell) = map.get(&peer).filter(|cell| cell.is_usable()) {
+            return cell.clone();
         }
-        slot.clone()
-    }
-
-    /// Opens a new connection to a member and starts its watcher. An error leaves the cell
-    /// empty: the next request tries again.
-    async fn connect(&self, stack: &NetStack, peer: PeerId) -> Result<Arc<dyn PeerConn>> {
-        let conn = stack
-            .connect(peer, self.svc)
-            .await
-            .map_err(|e| anyhow!("connection to {} didn't open: {e}", short_peer_id(&peer)))?;
-        spawn_link_stats_log(conn.clone(), peer, self.svc);
-        if let Some(traffic) = &self.traffic {
-            traffic.watch(conn.clone(), Direction::ThroughPeer);
-        }
-        Ok(conn)
+        let dial = Dial {
+            stack: stack.clone(),
+            peer,
+            svc: self.svc,
+            traffic: self.traffic.clone(),
+            wait: self.connect_wait,
+        };
+        let cell = DialCell::start(dial.connect());
+        map.insert(peer, cell.clone());
+        cell
     }
 }
 
@@ -269,7 +262,7 @@ fn link_stats_tag(svc: ServiceId) -> Option<&'static str> {
 }
 
 /// Starts a watcher for a new connection if this service's pool has a line.
-fn spawn_link_stats_log(conn: Arc<dyn PeerConn>, peer: PeerId, svc: ServiceId) {
+pub(super) fn spawn_link_stats_log(conn: Arc<dyn PeerConn>, peer: PeerId, svc: ServiceId) {
     if let Some(tag) = link_stats_tag(svc) {
         crate::node::output::spawn(super::report::log_link_stats_while_open(conn, peer, tag));
     }

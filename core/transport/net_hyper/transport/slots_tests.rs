@@ -15,11 +15,25 @@ async fn ninth_dial_waits_for_a_slot() {
     let mut taken: Vec<DialSlot> = (0..DIAL_SLOTS).map(|_| slots.take_now()).collect();
     let ninth = slots.take();
     tokio::pin!(ninth);
-    assert!(timeout(Duration::from_secs(60), &mut ninth).await.is_err());
+    assert!(timeout(Duration::from_secs(10), &mut ninth).await.is_err());
     // when
     taken.pop();
     // then
     assert!(timeout(Duration::from_secs(1), ninth).await.is_ok());
+}
+
+#[tokio::test(start_paused = true)]
+async fn wait_for_a_slot_ends_at_its_limit() {
+    // given: every normal slot is taken
+    let slots = DialSlots::default();
+    let _taken: Vec<DialSlot> = (0..DIAL_SLOTS).map(|_| slots.take_now()).collect();
+    let started = tokio::time::Instant::now();
+    // when
+    let ninth = slots.take().await;
+    // then
+    let text = ninth.err().expect("no slot").to_string();
+    assert_eq!(started.elapsed(), SLOT_WAIT);
+    assert!(text.contains("no free dial slot within 15 s"), "{text}");
 }
 
 #[test]

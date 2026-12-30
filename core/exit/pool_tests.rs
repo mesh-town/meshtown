@@ -99,6 +99,33 @@ mod traffic {
     }
 }
 
+mod for_service {
+    use super::*;
+    use crate::exit::traffic::{Direction, ExitTraffic};
+
+    #[tokio::test]
+    async fn for_service_keeps_the_traffic_registry() {
+        // given: a pool with speed counting and one connection
+        let traffic = ExitTraffic::default();
+        let mut fx = setup(Opts::default());
+        fx.pool = fx.pool.with_traffic(traffic.clone());
+        within("stream", fx.pool.open_peer_stream(&fx.client, pid(2)))
+            .await
+            .expect("stream opened");
+
+        // when
+        let other = fx.pool.for_service(ServiceId::new(b"x/1"));
+
+        // then: a new service, no connection of the first pool, the same registry
+        assert_eq!(other.svc, ServiceId::new(b"x/1"));
+        assert_eq!(other.cached_id(pid(2)).await, None);
+        let now = std::time::Instant::now();
+        let counted = other.traffic.expect("a registry");
+        counted.add(pid(9), Direction::ThroughPeer, 30_000, now);
+        assert!(traffic.rates_at(now).contains_key(&pid(9)));
+    }
+}
+
 mod waiting_counter {
     use super::*;
 
@@ -173,6 +200,23 @@ mod stream {
             old.stable_id(),
             "the cell with the closed connection was replaced"
         );
+    }
+
+    #[tokio::test]
+    async fn first_request_after_a_close_gets_a_new_connection() {
+        // given: the exit closed the pool's connection, and the client has seen it
+        let fx = setup(Opts::default());
+        within("first stream", fx.pool.open_peer_stream(&fx.client, pid(2)))
+            .await
+            .expect("first stream opened");
+        fx.probe.next().await.close(0, b"done");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+
+        // when: one request
+        let res = within("next stream", fx.pool.open_peer_stream(&fx.client, pid(2))).await;
+
+        // then: it does not fail on the closed connection
+        assert!(res.is_ok(), "the closed connection was not replaced");
     }
 
     #[tokio::test]
@@ -279,8 +323,7 @@ impl Fx {
 
     /// `stable_id` of the connection in the exit's cell, if any.
     async fn cell_id(&self) -> Option<u64> {
-        let map = self.pool.conns.lock().await;
-        map.get(&pid(2))?.get().map(|conn| conn.stable_id())
+        self.pool.cached_id(pid(2)).await
     }
 
     /// Asks for streams until the exit accepts a second connection.

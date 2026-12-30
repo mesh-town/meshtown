@@ -26,11 +26,9 @@ pub(crate) struct NetEntry {
 
 impl NetEntry {
     fn new(id: NetSlotId, cfg: ProxyConfig) -> NetEntry {
-        NetEntry {
-            id,
-            cfg,
-            ports: PeerConnPool::new(PORT),
-        }
+        // The speed registry holds each connection, so a dropped one stays open for its streams.
+        let ports = cfg.pool.for_service(PORT);
+        NetEntry { id, cfg, ports }
     }
 }
 

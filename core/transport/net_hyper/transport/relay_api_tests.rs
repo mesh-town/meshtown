@@ -9,6 +9,7 @@ use crate::transport::net_hyper::keys::relay_key_pair;
 use crate::transport::net_hyper::test_cluster::cluster;
 use crate::transport::net_hyper::test_direct::serving;
 use crate::transport::net_hyper::test_relay::{admit_all, fixed_source};
+use crate::transport::net_hyper::transport::slots::SLOT_WAIT;
 use tokio::time::timeout;
 
 const CLOSE_WITHIN: Duration = Duration::from_secs(3);
@@ -19,19 +20,25 @@ mod connect_limit {
     #[test]
     fn with_a_source_covers_both_phases() {
         assert_eq!(connect_limit(true), RELAYED_CONNECT_LIMIT);
-        assert_eq!(connect_limit(true), Duration::from_secs(27));
+        assert_eq!(connect_limit(true), Duration::from_secs(42));
     }
 
     #[test]
     fn without_a_source_covers_a_slow_punch() {
         assert_eq!(connect_limit(false), SOLO_CONNECT_LIMIT);
-        assert_eq!(connect_limit(false), Duration::from_secs(22));
+        assert_eq!(connect_limit(false), Duration::from_secs(37));
     }
 
     #[test]
     fn covers_the_phases_that_it_bounds() {
-        assert!(connect_limit(false) > SLOW_PUNCH_LIMIT);
-        assert!(connect_limit(true) > DIRECT_LIMIT + SLOW_PUNCH_LIMIT);
+        assert!(connect_limit(false) > SLOT_WAIT + SLOW_PUNCH_LIMIT);
+        assert!(connect_limit(true) > SLOT_WAIT + DIRECT_LIMIT + SLOW_PUNCH_LIMIT);
+    }
+
+    #[test]
+    fn the_slot_wait_covers_the_phases_that_keep_a_normal_slot() {
+        assert!(SLOT_WAIT > DIRECT_LIMIT + RELAY_LIMIT);
+        assert!(SLOT_WAIT > CONNECT_LIMIT);
     }
 
     #[test]

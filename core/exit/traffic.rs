@@ -12,9 +12,9 @@
 //! `PORT` connections (port forwarding) are watched the same way and add up with the exit ones.
 //! What it doesn't do: it doesn't count volume probes, sync, or direct exit; doesn't print
 //! lines; doesn't know the roles of the badge ring.
-//! Links: `ExitService::handle` calls `watch(.., ThroughUs)`, `PeerConnPool::connect` —
-//! `watch(.., ThroughPeer)`; `PortServer` calls `watch(.., ThroughUs)` and `Opener` pools
-//! `watch(.., ThroughPeer)` for `PORT`; read by `node_ctl::snapshot::collect` through `rates_at`.
+//! Links: `ExitService::handle` calls `watch(.., ThroughUs)`, `pool_dial::Dial::connect` —
+//! `watch(.., ThroughPeer)`; `PortServer` calls `watch(.., ThroughUs)`, and the `Opener` pools and the proxy
+//! port pools call `watch(.., ThroughPeer)` for `PORT`; read by `node_ctl::snapshot::collect` through `rates_at`.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;

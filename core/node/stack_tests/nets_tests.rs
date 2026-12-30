@@ -15,7 +15,7 @@ use crate::site_checks::http_min::HttpLimits;
 use crate::transport::net::NodeSecret;
 use crate::transport::net::PeerId;
 
-const A_TAG: u8 = 2;
+pub(in crate::node) const A_TAG: u8 = 2;
 const B_TAG: u8 = 3;
 const OTHER_TAG: u8 = 9;
 const A_ROUTER_TAG: u8 = 21;
@@ -213,12 +213,12 @@ mod mesh_addresses {
     }
 }
 
-struct Fixture {
+pub(in crate::node) struct Fixture {
     node: RunningNode,
 }
 
 /// A real node on loopback: the source of the proxy config parts.
-async fn setup() -> Fixture {
+pub(in crate::node) async fn setup() -> Fixture {
     let key = crate::members::network_key::NetworkKey::generate().unwrap();
     let node = crate::node::start_node(crate::node::NodeConfig::for_loopback_test(key))
         .await
@@ -228,7 +228,7 @@ async fn setup() -> Fixture {
 
 impl Fixture {
     /// A proxy config whose chosen exits are the single peer `tag`: the mark that tells configs apart.
-    fn config(&self, tag: u8) -> ProxyConfig {
+    pub(in crate::node) fn config(&self, tag: u8) -> ProxyConfig {
         let resolver = Resolver::new(
             std::net::SocketAddr::from(([127, 0, 0, 1], 1)),
             HttpLimits::default(),
@@ -280,7 +280,7 @@ fn peer(tag: u8) -> PeerId {
     NodeSecret::from_bytes(&[tag; 32]).peer_id()
 }
 
-fn slot_a() -> NetSlotId {
+pub(in crate::node) fn slot_a() -> NetSlotId {
     NetSlotId::parse("ab2c3d").unwrap()
 }
 

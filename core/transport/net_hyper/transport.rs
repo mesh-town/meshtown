@@ -89,6 +89,7 @@ use dialer::NodeDialer;
 use gate_restart::{held_too_long, restart_on_gate_change};
 #[cfg(test)]
 pub(crate) use relay::DialFaults;
+use slots::SLOT_WAIT;
 
 /// Transport name in the config and in the registry.
 pub const KIND: &str = "hyper";
@@ -104,10 +105,12 @@ const RELAY_LIMIT: Duration = Duration::from_secs(8);
 /// How long the last phase of a dial may take when the punch is slow, counted from the start of the phase. An
 /// early start does not make it longer: the punch book pauses a member whose place is held longer than this.
 const SLOW_PUNCH_LIMIT: Duration = Duration::from_secs(20);
-/// Limit of one `connect` without a relay source: the slow phase and the `Ack`.
-const SOLO_CONNECT_LIMIT: Duration = Duration::from_secs(22);
-/// Limit of one `connect` that may take both phases, the second one slow, and the `Ack`.
-const RELAYED_CONNECT_LIMIT: Duration = Duration::from_secs(27);
+/// Limit of one `connect` without a relay source: the wait for a dial slot, then 22 s for the slow phase and
+/// the `Ack`.
+const SOLO_CONNECT_LIMIT: Duration = SLOT_WAIT.saturating_add(Duration::from_secs(22));
+/// Limit of one `connect` that may take both phases: the wait for a dial slot, then 27 s for the two phases, the
+/// second one slow, and the `Ack`.
+const RELAYED_CONNECT_LIMIT: Duration = SLOT_WAIT.saturating_add(Duration::from_secs(27));
 /// How many incoming sessions wait for `accept`.
 const ACCEPT_QUEUE: usize = 64;
 
@@ -154,7 +157,8 @@ pub struct HyperTransport {
     relay_identity: KeyPair,
 }
 
-/// The limit of one `connect`: the relay phase needs more time, so it applies only when a source is set.
+/// The limit of one `connect`, the wait for a dial slot included. The relay phase needs more time, so the longer
+/// limit applies only when a source is set.
 pub(crate) fn connect_limit(has_source: bool) -> Duration {
     match has_source {
         true => RELAYED_CONNECT_LIMIT,

@@ -1,9 +1,10 @@
 //! Tests of `ask_exit_to_connect` and a hung stream open (`pool.rs`) on the mem stack: texts of reply and request errors,
 //! `StreamBusy`. The exit server is a scripted handler that answers with the given bytes.
-//! A "tricky" connection is planted directly into the pool cell (`PeerConnPool.conns`, `Slot`).
+//! A "tricky" connection is planted directly into the pool cell (`PeerConnPool.conns`, `DialCell`).
 
 use super::*;
 use crate::exit::frame::{EXIT_CODE_OK, EXIT_PROTOCOL_VERSION};
+use crate::exit::pool_dial::DialCell;
 use crate::exit::test_support::Scripted;
 use crate::transport::net::facade::test_support::{pid, secret, within, Spy};
 use crate::transport::net::mem::MemNet;
@@ -81,8 +82,8 @@ mod reply {
 mod request {
     use super::*;
 
-    // assumption: the fields `PeerConnPool.conns: Arc<tokio::sync::Mutex<HashMap<PeerId, Slot>>>` and
-    // `Slot = Arc<OnceCell<Arc<dyn PeerConn>>>` have this shape; the plant goes into them.
+    // assumption: the field `PeerConnPool.conns: Arc<tokio::sync::Mutex<HashMap<PeerId, DialCell>>>` has this
+    // shape; the plant goes into it.
     #[tokio::test]
     async fn not_sent_says_prior_text() {
         // given: the pool cell holds a connection whose stream opens with a dead write half
@@ -252,11 +253,8 @@ impl Fx {
 
     /// Whether the exit's cell holds the connection put in by `plant`.
     async fn slot_holds_planted(&self) -> bool {
-        let map = self.pool.conns.lock().await;
         let id = self.planted.load(Ordering::SeqCst);
-        map.get(&pid(2))
-            .and_then(|slot| slot.get())
-            .is_some_and(|conn| conn.stable_id() == id)
+        self.pool.cached_id(pid(2)).await == Some(id)
     }
 
     /// Returns the error text of `ask_exit_to_connect`; success panics.
@@ -279,8 +277,8 @@ impl Fx {
             .expect("connection to the exit");
         self.planted.store(conn.stable_id(), Ordering::SeqCst);
         let rigged: Arc<dyn PeerConn> = Arc::new(Rigged { inner: conn, rig });
-        let slot: Slot = Arc::new(tokio::sync::OnceCell::new_with(Some(rigged)));
-        self.pool.conns.lock().await.insert(pid(2), slot);
+        let cell = DialCell::ready(rigged);
+        self.pool.conns.lock().await.insert(pid(2), cell);
     }
 }
 

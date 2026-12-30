@@ -90,10 +90,10 @@ async fn hanging_connect_fails_at_the_dial_limit() {
     assert!(!failure.answered, "a dial cut at the limit");
     let reason = failure.reason;
     assert!(
-        reason.ends_with("didn't finish within 28 s"),
+        reason.ends_with("didn't finish within 45 s"),
         "got: {reason}"
     );
-    let limit = Duration::from_secs(28);
+    let limit = Duration::from_secs(45);
     assert!(
         took >= limit && took < limit + Duration::from_millis(100),
         "took {took:?}"
