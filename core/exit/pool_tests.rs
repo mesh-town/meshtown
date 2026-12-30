@@ -99,6 +99,33 @@ mod traffic {
     }
 }
 
+mod for_service {
+    use super::*;
+    use crate::exit::traffic::{Direction, ExitTraffic};
+
+    #[tokio::test]
+    async fn for_service_keeps_the_traffic_registry() {
+        // given: a pool with speed counting and one connection
+        let traffic = ExitTraffic::default();
+        let mut fx = setup(Opts::default());
+        fx.pool = fx.pool.with_traffic(traffic.clone());
+        within("stream", fx.pool.open_peer_stream(&fx.client, pid(2)))
+            .await
+            .expect("stream opened");
+
+        // when
+        let other = fx.pool.for_service(ServiceId::new(b"x/1"));
+
+        // then: a new service, no connection of the first pool, the same registry
+        assert_eq!(other.svc, ServiceId::new(b"x/1"));
+        assert_eq!(other.cached_id(pid(2)).await, None);
+        let now = std::time::Instant::now();
+        let counted = other.traffic.expect("a registry");
+        counted.add(pid(9), Direction::ThroughPeer, 30_000, now);
+        assert!(traffic.rates_at(now).contains_key(&pid(9)));
+    }
+}
+
 mod waiting_counter {
     use super::*;
 

@@ -118,6 +118,13 @@ impl PeerConnPool {
         }
     }
 
+    /// A new empty pool of the service `svc` that counts speed in the same registry as this one.
+    pub fn for_service(&self, svc: ServiceId) -> PeerConnPool {
+        let mut pool = PeerConnPool::new(svc);
+        pool.traffic = self.traffic.clone();
+        pool
+    }
+
     /// `Some(busy replies held back since the last line)` when a "busy" log line is due, else `None`.
     pub(crate) fn busy_line_due(&self, now: std::time::Instant) -> Option<u64> {
         self.busy.line_due(now)
@@ -223,6 +230,13 @@ impl PeerConnPool {
                 self.connect_wait.as_secs()
             ),
         }
+    }
+
+    /// `stable_id` of the connection held for `peer`, if any.
+    #[cfg(test)]
+    pub(crate) async fn cached_id(&self, peer: PeerId) -> Option<u64> {
+        let map = self.conns.lock().await;
+        map.get(&peer)?.get().map(|conn| conn.stable_id())
     }
 
     /// Empties the member's cell if it still holds the connection with this `stable_id`. The connection is
