@@ -10,6 +10,7 @@ use crate::transport::net_hyper::relay::{
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::sync::{MutexGuard, RwLock};
+use std::time::Duration;
 use tokio::sync::watch;
 use townjump_dht::{Dht, NodeMode};
 use townjump_dht_peeroxide::RelayOpts;
@@ -54,6 +55,17 @@ impl RelayDial {
     #[cfg(not(test))]
     pub(super) fn direct_hangs(&self) -> bool {
         false
+    }
+
+    /// How long the relay phase waits before its punch.
+    #[cfg(test)]
+    pub(super) fn punch_delay(&self) -> Option<Duration> {
+        self.direct_hangs().then_some(HUNG_PUNCH)
+    }
+
+    #[cfg(not(test))]
+    pub(super) fn punch_delay(&self) -> Option<Duration> {
+        None
     }
 
     #[cfg(test)]
@@ -118,13 +130,18 @@ impl RelayDial {
     }
 }
 
+/// Longer than any dial of a test.
+#[cfg(test)]
+const HUNG_PUNCH: Duration = Duration::from_secs(600);
+
 /// Failures injected into dials by tests.
 #[cfg(test)]
 #[derive(Clone, Default)]
 pub(crate) struct DialFaults {
     /// The direct phase fails at once.
     pub direct_fails: bool,
-    /// The direct phase never finishes.
+    /// The direct phase never finishes, and the relay phase starts its punch only after `HUNG_PUNCH`: two
+    /// nodes on one machine reach each other directly before the relay pairs them.
     pub direct_hangs: bool,
     /// Replaces the node mode that the dial sees: `true` is a node behind a NAT, `false` one that others can
     /// reach. A loopback node is behind a NAT without it.
