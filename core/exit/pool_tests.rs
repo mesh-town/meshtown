@@ -306,8 +306,7 @@ impl Fx {
 
     /// `stable_id` of the connection in the exit's cell, if any.
     async fn cell_id(&self) -> Option<u64> {
-        let map = self.pool.conns.lock().await;
-        map.get(&pid(2))?.get().map(|conn| conn.stable_id())
+        self.pool.cached_id(pid(2)).await
     }
 
     /// Asks for streams until the exit accepts a second connection.

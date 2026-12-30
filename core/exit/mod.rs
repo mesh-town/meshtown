@@ -14,7 +14,8 @@
 //! of the node's own address uses a socket without packets; address choice, refusals, dialing: IPv4 first, then IPv6 from AAAA records), `clients` — the registry of exit clients (who is currently going through
 //! the node), `frame` — the request/reply frame, codes and their parsing (pure functions, no networking);
 //! `server` — the handler of incoming connections (`ExitConfig`, `exit_service`, `serve_exit_stream`);
-//! `pool` — connections to members and the `ask_exit_to_connect` request; `splice` — shuttling bytes between
+//! `pool` — connections to members and the `ask_exit_to_connect` request (`pool_dial` — the dial of one
+//! connection); `splice` — shuttling bytes between
 //! the network stream and TCP, shared by both sides; `report` — `[exit]` and `[exit-client]` lines every 5 s while traffic flows;
 //! `gateway_memo` — exits that refused the UDP gateway target (asked again after a while);
 //! `udpgw` — UDP datagrams over one exit stream (the conventional target 240.0.0.1:7300);
@@ -43,6 +44,7 @@ pub(crate) mod load;
 mod outbound;
 mod pool;
 mod pool_busy;
+mod pool_dial;
 mod report;
 mod server;
 mod splice;
