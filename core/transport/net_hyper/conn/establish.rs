@@ -87,7 +87,20 @@ pub async fn establish_dialed_session(
         Ok(()) => expect_ack(&mut ctrl).await,
         Err(e) => Err(e),
     };
+    let res = res.map_err(after_answer);
     start_loops_or_forget_session(conn, ctrl, out, res)
+}
+
+/// The failure of the `Open` exchange. The stream is open, so the member answered: a silent or cut stream
+/// means that there is no path. A reply of the member stays as it is.
+fn after_answer(error: NetError) -> NetError {
+    match error {
+        e @ (NetError::Timeout | NetError::Io(_)) => NetError::NoPath {
+            text: e.to_string(),
+            answered: true,
+        },
+        reply => reply,
+    }
 }
 
 /// Accepting side: the `Open` header has already been read and checked, sends `Ack`.

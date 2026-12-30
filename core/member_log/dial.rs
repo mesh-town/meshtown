@@ -28,7 +28,7 @@ const QUEUE: usize = 2;
 /// Why there is no log to read.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum LogDialError {
-    /// The node is not a member, has no link or does not answer in time.
+    /// The node is not a member, has no link or does not answer the dial.
     Offline,
     /// The node does not serve logs.
     Unsupported,
@@ -119,7 +119,11 @@ async fn request(stack: &NetStack, peer: PeerId) -> Result<Session, LogDialError
 fn connect_error(e: NetError) -> LogDialError {
     match e {
         NetError::Refused => LogDialError::Unsupported,
-        NetError::NoRoute | NetError::Timeout => LogDialError::Offline,
+        NetError::NoRoute
+        | NetError::Timeout
+        | NetError::NoPath {
+            answered: false, ..
+        } => LogDialError::Offline,
         other => failed(other),
     }
 }

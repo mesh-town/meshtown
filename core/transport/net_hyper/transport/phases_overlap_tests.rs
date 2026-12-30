@@ -170,7 +170,10 @@ async fn both_fail_with_both_errors() {
         for (by_direct, by_relay) in [(true, false), (false, true)] {
             let events = Events::new();
             let fail = |answered| match answered {
-                true => NetError::answered("boom".into()),
+                true => NetError::NoPath {
+                    text: "boom".into(),
+                    answered,
+                },
                 false => NetError::NoRoute,
             };
             let first = direct(&events, Some((first_at, Err(fail(by_direct)))));

@@ -47,7 +47,7 @@ async fn run(phase: (Attempt, Limit)) -> (NetResult<u32>, Duration) {
 }
 
 fn timed_out(res: &NetResult<u32>) -> bool {
-    matches!(res, Err(NetError::Other(e)) if e.to_string().starts_with("timed out ("))
+    matches!(res, Err(NetError::NoPath { text, .. }) if text.starts_with("timed out ("))
 }
 
 #[tokio::test(start_paused = true)]
