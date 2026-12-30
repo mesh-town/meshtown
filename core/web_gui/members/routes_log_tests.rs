@@ -50,6 +50,8 @@ async fn each_refusal_has_its_code() {
     let codes = [
         "self_target",
         "member_offline",
+        "denied_by_me",
+        "denied_by_member",
         "log_closed",
         "log_busy",
         "log_empty",

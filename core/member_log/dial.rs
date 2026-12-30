@@ -28,8 +28,12 @@ const QUEUE: usize = 2;
 /// Why there is no log to read.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum LogDialError {
-    /// The node is not a member, has no link or does not answer in time.
+    /// The member has no link or does not answer in time.
     Offline,
+    /// This node does not accept the peer: it is blocked here, removed or not admitted, or this node left the town.
+    DeniedByMe,
+    /// There is no link, and the peer does not accept this node.
+    DeniedByMember,
     /// The node does not serve logs.
     Unsupported,
     Closed,
@@ -88,15 +92,24 @@ async fn read_within(
     peer: PeerId,
     limits: Limits,
 ) -> Result<mpsc::Receiver<Bytes>, LogDialError> {
-    if !members.is_member(peer) {
-        return Err(LogDialError::Offline);
-    }
+    check_member(members, peer)?;
     let session = timeout(limits.deadline, request(stack, peer))
         .await
         .map_err(|_| LogDialError::Offline)??;
     let (tx, rx) = mpsc::channel(QUEUE);
     crate::node::output::spawn(pump(session, tx, limits));
     Ok(rx)
+}
+
+/// Only a member with access and a live connection gets a dial.
+fn check_member(members: &Members, peer: PeerId) -> Result<(), LogDialError> {
+    let access = members.access();
+    match (access.allows(peer), members.is_member(peer)) {
+        (false, _) => Err(LogDialError::DeniedByMe),
+        (true, true) => Ok(()),
+        (true, false) if access.denied_by(peer) => Err(LogDialError::DeniedByMember),
+        (true, false) => Err(LogDialError::Offline),
+    }
 }
 
 async fn request(stack: &NetStack, peer: PeerId) -> Result<Session, LogDialError> {

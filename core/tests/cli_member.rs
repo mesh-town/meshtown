@@ -261,6 +261,14 @@ mod log {
                 "log_closed",
                 "On that device, open About and turn on \"Let members read this log\". Then choose your computer.",
             ),
+            (
+                "denied_by_me",
+                "Run `meshtown member list` to see the status of the member.",
+            ),
+            (
+                "denied_by_member",
+                "Run `meshtown member list` to see if this computer is still in the town.",
+            ),
             ("log_busy", "Try again in a minute."),
             ("log_unsupported", "Update Mesh Town on that device."),
         ];

@@ -208,6 +208,14 @@ impl AccessView {
         self.check(peer).is_ok()
     }
 
+    /// Whether `peer` does not accept this node: the list excludes this node, or the last answer of the peer was
+    /// a refusal.
+    pub(crate) fn denied_by(&self, peer: PeerId) -> bool {
+        let excluded = |v: Arc<Verdicts>| v.ledger.excluded.contains_key(&v.me);
+        let refused = |(p, r): &(PeerId, Refusal)| *p == peer && r.side == Side::Them;
+        self.verdicts().is_some_and(excluded) || self.refusals().iter().any(refused)
+    }
+
     pub fn verdicts(&self) -> Option<Arc<Verdicts>> {
         self.inner.verdicts.lock().unwrap().clone()
     }
