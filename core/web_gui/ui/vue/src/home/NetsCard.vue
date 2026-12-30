@@ -23,7 +23,7 @@ const dims = useRingSize();
       <span v-if="row.hint" class="hint net-row-summary">{{ row.hint }}</span>
     </a>
     <a class="home-net-row home-net-add" id="home-nets-add" :href="peersHash('add')">
-      <span class="home-net-plus" :style="{ width: `${dims.size}px`, height: `${dims.size}px` }" aria-hidden="true">+</span>
+      <span class="home-net-plus" aria-hidden="true">+</span>
       <span class="net-row-title">{{ ADD_NET_LINK }}</span>
     </a>
     </div>
