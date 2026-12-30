@@ -9,10 +9,10 @@ use crate::transport::net_hyper::test_direct::{connect_within, serving};
 use crate::transport::net_hyper::test_relay::{candidate, fixed_source, relay_on};
 use crate::transport::net_hyper::transport::punch_book::{PunchBook, Ticket};
 use crate::transport::net_hyper::transport::relay::DialFaults;
+use crate::transport::net_hyper::transport::test_phases::nats;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 use tokio::time::advance;
-use townjump_dht::HolepunchInfo;
 
 const LIMIT: Duration = Duration::from_secs(20);
 const NO_ANSWER: &str = "(no answer from the member)";
@@ -24,12 +24,7 @@ const AT_ONCE: Rehearsal = Rehearsal {
 };
 
 fn seen() -> HolepunchInfo {
-    HolepunchInfo {
-        remote_firewall: 2,
-        local_firewall: 3,
-        remote_addresses: Vec::new(),
-        local_addresses: Vec::new(),
-    }
+    nats(2, 3)
 }
 
 #[test]
@@ -181,11 +176,7 @@ fn only_two_lasting_nat_kinds_make_a_fast_punch() {
     let _inside = runtime.enter();
     for (remote_firewall, local_firewall, slow) in table {
         let stage = Stage::default();
-        stage.filter()(&HolepunchInfo {
-            remote_firewall,
-            local_firewall,
-            ..seen()
-        });
+        stage.filter()(&nats(remote_firewall, local_firewall));
         assert_eq!(
             stage.slow_punch(),
             slow,
@@ -242,15 +233,6 @@ async fn relay_phase_that_takes_over_a_slow_punch_waits_for_it() {
 #[tokio::test]
 async fn relay_phase_keeps_its_limit_for_lasting_nats() {
     assert_about(silent_dial_time(true, 2).await, 5 + 8);
-}
-
-/// The answer of a member with these two NAT kinds.
-fn nats(remote_firewall: u64, local_firewall: u64) -> HolepunchInfo {
-    HolepunchInfo {
-        remote_firewall,
-        local_firewall,
-        ..seen()
-    }
 }
 
 /// A book, and a stage of a dial to one of its peers that has a relay.

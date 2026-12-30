@@ -82,6 +82,8 @@ mod relayed_dial_tests;
 mod restart_tests;
 #[cfg(test)]
 mod slots_dial_tests;
+#[cfg(test)]
+mod test_phases;
 
 use dialer::NodeDialer;
 use gate_restart::{held_too_long, restart_on_gate_change};
@@ -203,11 +205,12 @@ impl HyperTransport {
     }
 
     /// Refuses a dial after `close`, to ourselves; otherwise waits for dials to open and notes the hints.
+    /// The wait has no limit here: `connect` ends a dial whose gate stays closed.
     async fn check_dial_allowed(&self, to: &PeerAddr) -> NetResult<()> {
         if self.close_started.load(Ordering::SeqCst) {
             return Err(NetError::Closed);
         }
-        let _ = timeout(CONNECT_LIMIT, self.ctx.dials_open()).await;
+        self.ctx.dials_open().await;
         if to.id == self.me {
             return Err(NetError::NoRoute);
         }

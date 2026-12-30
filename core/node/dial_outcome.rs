@@ -17,7 +17,7 @@ use crate::transport::net::PeerId;
 
 use super::redial::is_loud;
 
-/// A dial failure (failed connection, 15 s timeout, handshake refusal) — the text of today's
+/// A dial failure (failed connection, no result within `DIAL_LIMIT`, handshake refusal) — the text of today's
 /// log line instead of the line itself; `PeerDialer::on_dial_failed` prints it loudly or quietly.
 pub(super) struct DialFailed {
     pub(super) peer: PeerId,

@@ -3,17 +3,14 @@
 
 use super::*;
 use crate::transport::net_hyper::transport::slots::DialSlots;
+use crate::transport::net_hyper::transport::test_phases::{
+    nats, panics, Attempt, CONSISTENT, RANDOM, UNKNOWN,
+};
 use crate::transport::net_hyper::transport::{RELAY_LIMIT, SLOW_PUNCH_LIMIT};
 use std::sync::{Arc, Mutex};
 use tokio::time::{sleep, Instant};
-use townjump_dht::HolepunchInfo;
-
-const UNKNOWN: u64 = 0;
-const RANDOM: u64 = 3;
-const CONSISTENT: u64 = 2;
 
 type Log = Arc<Mutex<Vec<(&'static str, u64)>>>;
-type Attempt = BoxFuture<'static, NetResult<u32>>;
 
 /// Writes the name of an event with the milliseconds since `started`.
 #[derive(Clone)]
@@ -104,7 +101,7 @@ async fn relay_starts_after_the_delay() {
 #[tokio::test(start_paused = true)]
 async fn direct_success_before_the_delay_never_polls_the_relay() {
     let events = Events::new();
-    let never: Attempt = Box::pin(async { panic!("the relay phase must not run") });
+    let never = panics();
     let (res, took) = dial(direct(&events, Some((1900, Ok(7)))), Some(never)).await;
     assert!(matches!(res, Ok((7, Phase::Direct))), "got {res:?}");
     assert_eq!(took, 1900);
@@ -191,12 +188,7 @@ async fn both_fail_with_both_errors() {
 fn limit(time: Duration, firewall: Option<u64>) -> Limit {
     let stage = Stage::default();
     if let Some(firewall) = firewall {
-        stage.filter()(&HolepunchInfo {
-            remote_firewall: firewall,
-            local_firewall: firewall,
-            remote_addresses: Vec::new(),
-            local_addresses: Vec::new(),
-        });
+        stage.filter()(&nats(firewall, firewall));
     }
     Limit::named(time, stage)
 }
@@ -276,12 +268,7 @@ async fn direct_phase_that_goes_on_leaves_the_slow_punch() {
     let filter = stage.filter();
     let late: Attempt = Box::pin(async move {
         sleep(Duration::from_secs(3)).await;
-        let allowed = filter(&HolepunchInfo {
-            remote_firewall: UNKNOWN,
-            local_firewall: CONSISTENT,
-            remote_addresses: Vec::new(),
-            local_addresses: Vec::new(),
-        });
+        let allowed = filter(&nats(UNKNOWN, CONSISTENT));
         Ok(u32::from(allowed))
     });
     let events = Events::new();

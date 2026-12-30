@@ -13,12 +13,7 @@ fn direct_limit() -> (Limit, townjump_dht::HolepunchFilter) {
 }
 
 fn refuse(filter: &townjump_dht::HolepunchFilter) {
-    let allowed = filter(&HolepunchInfo {
-        remote_firewall: RANDOM,
-        local_firewall: CONSISTENT,
-        remote_addresses: Vec::new(),
-        local_addresses: Vec::new(),
-    });
+    let allowed = filter(&nats(RANDOM, CONSISTENT));
     assert!(!allowed, "the direct phase punched a random NAT");
 }
 
@@ -105,7 +100,7 @@ async fn handover_with_the_failure_of_the_direct_phase() {
 async fn closed_direct_phase_with_the_handover_ends_the_dial() {
     let events = Events::new();
     let end = Some((0, Err(NetError::Closed)));
-    let never: Attempt = Box::pin(async { panic!("the relay phase must not run") });
+    let never = panics();
     let (res, took) = run(&events, end, Some(never), RELAY_LIMIT.into()).await;
     assert!(matches!(res, Err(NetError::Closed)), "got {res:?}");
     assert_eq!(took, 300);
@@ -114,7 +109,7 @@ async fn closed_direct_phase_with_the_handover_ends_the_dial() {
 #[tokio::test(start_paused = true)]
 async fn success_with_the_handover_is_kept() {
     let events = Events::new();
-    let never: Attempt = Box::pin(async { panic!("the relay phase must not run") });
+    let never = panics();
     let end = Some((0, Ok(7)));
     let (res, _) = run(&events, end, Some(never), RELAY_LIMIT.into()).await;
     assert!(matches!(res, Ok((7, Phase::Direct))), "got {res:?}");
