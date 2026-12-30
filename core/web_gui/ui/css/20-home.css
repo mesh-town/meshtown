@@ -102,8 +102,9 @@
   .home-net-row:focus-visible{background:var(--grey-bg);outline:2px solid var(--accent);outline-offset:-2px;}
   .home-net-row .net-row-title,.home-net-row .net-row-summary{overflow-wrap:anywhere;hyphens:none;max-width:100%;}
   .home-net-add{color:var(--accent);}
-  .home-net-plus{display:grid;place-items:center;box-sizing:border-box;border:2px dashed var(--control-border);border-radius:50%;font-size:32px;line-height:1;}
-  @media (max-width:599px){.home-nets-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}}
+  /* As large as the ring of a tile beside it: `sizeWidePx` and `sizeNarrowPx` in `ring-config.ts`. */
+  .home-net-plus{width:112px;height:112px;display:grid;place-items:center;box-sizing:border-box;border:2px dashed var(--control-border);border-radius:50%;font-size:32px;line-height:1;}
+  @media (max-width:599px){.home-nets-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}.home-net-plus{width:64px;height:64px;}}
   .exit-group-title{font-size:13.5px;font-weight:600;margin:12px 0 2px;padding-left:10px;}
   .exit-country-title{font-size:13px;font-weight:600;margin:6px 0 2px;padding-left:10px;color:var(--fg-muted);}
   /* The country groups stand side by side and wrap. A tile has the width of one column of the tile grid without
