@@ -144,9 +144,11 @@ async fn a_stream_cut_before_the_ack_says_that_the_member_answered() {
     assert!(error.to_string().starts_with("I/O error: "), "got {error}");
 }
 
+type Expected = fn(&NetError) -> bool;
+
 #[tokio::test]
 async fn a_refusal_does_not_say_that_the_member_answered() {
-    let cases: [(u32, fn(&NetError) -> bool); 3] = [
+    let cases: [(u32, Expected); 3] = [
         (REFUSE_UNSERVED, |e| matches!(e, NetError::Refused)),
         (REFUSE_NO_SESSION, |e| matches!(e, NetError::Closed)),
         (u32::MAX, |e| matches!(e, NetError::Other(_))),

@@ -91,8 +91,8 @@ pub async fn establish_dialed_session(
     start_loops_or_forget_session(conn, ctrl, out, res)
 }
 
-/// The failure of the `Open` exchange. The stream is open, so the member answered: a silent or cut stream
-/// means that there is no path. A reply of the member stays as it is.
+/// The failure of the `Open` exchange. The stream is open, so the member answered: a silent or cut stream,
+/// or a reply that cannot be read, means that there is no path. A reply that can be read stays as it is.
 fn after_answer(error: NetError) -> NetError {
     match error {
         e @ (NetError::Timeout | NetError::Io(_)) => NetError::NoPath {

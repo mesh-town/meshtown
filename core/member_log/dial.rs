@@ -28,7 +28,7 @@ const QUEUE: usize = 2;
 /// Why there is no log to read.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum LogDialError {
-    /// The node is not a member, has no link or does not answer the dial.
+    /// The node is not a member, has no link or does not answer in time.
     Offline,
     /// The node does not serve logs.
     Unsupported,
