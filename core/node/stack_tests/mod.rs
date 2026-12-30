@@ -8,6 +8,7 @@ mod invite_members_tests;
 mod listen_tests;
 mod net_names_tests;
 mod net_settings_tests;
+mod nets_forget_tests;
 mod nets_tests;
 mod open_tests;
 mod path_busy_tests;

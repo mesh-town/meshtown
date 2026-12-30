@@ -203,6 +203,23 @@ mod stream {
     }
 
     #[tokio::test]
+    async fn first_request_after_a_close_gets_a_new_connection() {
+        // given: the exit closed the pool's connection, and the client has seen it
+        let fx = setup(Opts::default());
+        within("first stream", fx.pool.open_peer_stream(&fx.client, pid(2)))
+            .await
+            .expect("first stream opened");
+        fx.probe.next().await.close(0, b"done");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+
+        // when: one request
+        let res = within("next stream", fx.pool.open_peer_stream(&fx.client, pid(2))).await;
+
+        // then: it does not fail on the closed connection
+        assert!(res.is_ok(), "the closed connection was not replaced");
+    }
+
+    #[tokio::test]
     async fn forget_with_stale_id_keeps_newer_connection() {
         // given: the first connection was closed and replaced by a newer one in the cell
         let fx = setup(Opts::default());
