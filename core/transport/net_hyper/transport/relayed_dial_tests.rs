@@ -10,6 +10,7 @@ use crate::transport::net::error::NetResult;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::link::PathKind;
 use crate::transport::net::transport::{PeerConn, Transport};
+use crate::transport::net_hyper::link::PathFacts;
 use crate::transport::net_hyper::relay::RelayCandidate;
 use crate::transport::net_hyper::test_cluster::{cluster_on, lan_address, Cluster};
 use crate::transport::net_hyper::test_direct::{connect_within, serving};
@@ -18,7 +19,7 @@ use crate::transport::net_hyper::test_relay::{
 };
 use std::sync::Arc;
 use std::time::Duration;
-use townjump_dht::RelayPath;
+use townjump_dht::{Duplex, RelayPath};
 use townjump_dht_peeroxide::PeeroxideRelay;
 
 const DIAL: Duration = Duration::from_secs(20);
@@ -128,23 +129,12 @@ mod direct_path_is_broken {
     async fn a_refused_punch_still_connects_through_the_relay() {
         // given: another punch to B has the place, and the direct phase gets no answer
         let fx = setup(Source::Members(1)).await;
-        fx.a.set_dial_faults_for_tests(DialFaults {
-            direct_hangs: true,
-            ..Default::default()
-        });
+        fx.hang_direct();
         let book = fx.a.punch_book();
         let _held = book.ask(fx.b.me(), false, false, tokio::time::Instant::now());
         // when: the member answers with a random NAT
-        let random = Rehearsal {
-            firewall: 3,
-            then_silent: false,
-        };
-        let dial = MEMBER_ANSWERS.scope(random, fx.a.dialer.dial_with_path(fx.b.me()));
-        let dialed = tokio::time::timeout(RELAYED_CONNECT_LIMIT, dial)
-            .await
-            .expect("deadline");
+        let (_stream, facts) = fx.dial_random_nat().await;
         // then
-        let (_stream, facts) = dialed.expect("connection through the relay");
         assert_eq!(facts.relay, Some(RelayRef::Peer(fx.members[0])));
     }
 
@@ -152,22 +142,11 @@ mod direct_path_is_broken {
     async fn a_closed_stream_gives_the_place_back() {
         // given: the direct phase gets no answer, and the member answers with a random NAT
         let fx = setup(Source::Members(1)).await;
-        fx.a.set_dial_faults_for_tests(DialFaults {
-            direct_hangs: true,
-            ..Default::default()
-        });
+        fx.hang_direct();
         let book = fx.a.punch_book();
-        let random = Rehearsal {
-            firewall: 3,
-            then_silent: false,
-        };
-        let dial = MEMBER_ANSWERS.scope(random, fx.a.dialer.dial_with_path(fx.b.me()));
-        let dialed = tokio::time::timeout(RELAYED_CONNECT_LIMIT, dial)
-            .await
-            .expect("deadline");
-        let (stream, facts) = dialed.expect("connection through the relay");
+        let (stream, facts) = fx.dial_random_nat().await;
         assert_eq!(facts.relay, Some(RelayRef::Peer(fx.members[0])));
-        // the library still punches, so the place is taken
+        // the punch of the library has not ended, so the place is taken
         let path = facts.relay_path.as_ref().map(|p| *p.borrow());
         assert_eq!(path, Some(RelayPath::Relayed));
         assert!(
@@ -242,10 +221,7 @@ mod gate_changes {
     async fn gate_change_redials_the_in_flight_dial() {
         // given: a dial to an absent peer is in flight, its direct phase has started
         let fx = setup(Source::Members(1)).await;
-        fx.a.set_dial_faults_for_tests(DialFaults {
-            direct_hangs: true,
-            ..Default::default()
-        });
+        fx.hang_direct();
         let a = fx.a.clone();
         let dial = crate::transport::net::task_label::spawn(async move {
             a.connect(&PeerAddr::new(pid(99)), SVC).await
@@ -330,6 +306,27 @@ impl Fixture {
             failing_relays: keys.collect(),
             ..Default::default()
         });
+    }
+
+    /// The direct phase of every dial of A gets no answer, and no punch beats the relay.
+    fn hang_direct(&self) {
+        self.a.set_dial_faults_for_tests(DialFaults {
+            direct_hangs: true,
+            ..Default::default()
+        });
+    }
+
+    /// A dials B, which answers with a random NAT: the stream and its path.
+    async fn dial_random_nat(&self) -> (Box<dyn Duplex>, PathFacts) {
+        let random = Rehearsal {
+            firewall: 3,
+            then_silent: false,
+        };
+        let dial = MEMBER_ANSWERS.scope(random, self.a.dialer.dial_with_path(self.b.me()));
+        tokio::time::timeout(RELAYED_CONNECT_LIMIT, dial)
+            .await
+            .expect("deadline")
+            .expect("connection through the relay")
     }
 
     /// A connects to B.

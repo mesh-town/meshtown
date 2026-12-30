@@ -219,6 +219,7 @@ impl NodeDialer {
         let mut opts = relay_connect_opts(&cand, self.relay.direct_fails());
         // The veto of the tests stays.
         opts.holepunch.get_or_insert_with(|| stage.filter());
+        opts.punch_delay = self.relay.punch_delay();
         rehearse(&opts).await;
         let conn = self
             .node

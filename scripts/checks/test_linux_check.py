@@ -66,6 +66,7 @@ class LinuxCheckTestsStepTests(unittest.TestCase):
         line = self.shell_line()
         self.assertIn("cargo test --locked", line)
         self.assertIn("limit_unsent_sets_notsent_lowat", line)
+        self.assertIn("relayed_dial_tests", line)
 
     def test_empty_filter_skips_tests(self):
         self.assertNotIn("cargo test", self.shell_line(LINUX_CHECK_TESTS=""))

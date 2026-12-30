@@ -15,9 +15,12 @@
 #                     everything but the lock), one stderr line per step.
 #   LINUX_CHECK_IMAGE — Rust image, default rust:1.98-bookworm.
 #   LINUX_CHECK_TESTS — test name filters (space separated) for `cargo test --lib` after the build: the tests
-#                     that compile only on Linux (socket options, binding to an interface). Default:
+#                     that compile only on Linux (socket options, binding to an interface), and the dials with
+#                     relay candidates (relayed_dial_tests): the macOS firewall delays the direct path, so a test
+#                     where the direct path wins by mistake can pass on a Mac. Default:
 #                     limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket
-#                     session_socket_is_bound. Empty value — no tests run. A red test makes the script fail.
+#                     session_socket_is_bound relayed_dial_tests. Empty value — no tests run.
+#                     A red test makes the script fail.
 #                     A second run follows with the `tunnel` feature: the modules of the tunnel service that
 #                     compile only on Linux (see LINUX_CHECK_TUNNEL_TESTS).
 #   LINUX_CHECK_TUNNEL_TESTS — filters (space separated) of that second run. Default: tunnel::service::linux
@@ -38,7 +41,7 @@ case "$(uname -m)" in
   arm64 | aarch64) ARCH=arm64 ;;
   *) ARCH=amd64 ;;
 esac
-TESTS="${LINUX_CHECK_TESTS-limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket session_socket_is_bound}"
+TESTS="${LINUX_CHECK_TESTS-limit_unsent_sets_notsent_lowat splice_limits_unsent_on_the_tcp open_target_binds_socket session_socket_is_bound relayed_dial_tests}"
 # Tests that need root, D-Bus or a real network device are skipped with --skip; none is known today.
 TUNNEL_TESTS="${LINUX_CHECK_TUNNEL_TESTS-tunnel::service::linux tunnel::service::real tunnel::service::unix tunnel::elevate tunnel::dns tunnel::run commands::vpn}"
 RUN_TESTS=
