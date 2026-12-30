@@ -1,13 +1,15 @@
 //! The topic's link table: one link per peer, the choice on simultaneous dials, the time of the last frame.
 //! There is no reading of frames, messages or dials here.
 
-use super::wire::{Frame, CLOSE_SHUTDOWN};
+use super::held::Held;
+use super::wire::{Frame, CLOSE_SHUTDOWN, CLOSE_SLOW};
 use crate::transport::net::id::PeerId;
+use crate::transport::net::idle::LinkMode;
 use crate::transport::net::transport::PeerConn;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
 /// Whether to keep the new link instead of the current one. The new one wins if it was dialed by the same side as the current
@@ -23,6 +25,27 @@ pub struct Link {
     pub out: mpsc::Sender<Frame>,
     /// When the last frame came; at first, when the link was made.
     pub heard: Instant,
+    pub held: Held,
+}
+
+impl Link {
+    /// The other node is idle: each packet to it can wake its radio.
+    fn sleeps(&self) -> bool {
+        *self.conn.idle_watch().mode.borrow() == LinkMode::IdleThere
+    }
+
+    /// Queues or holds the frame. `false`: the queue is full.
+    fn offer(&mut self, frame: Frame) -> bool {
+        if Held::can_wait(&frame) && self.sleeps() {
+            self.held.hold(frame);
+            return true;
+        }
+        self.out.try_send(frame).is_ok()
+    }
+
+    fn close_slow(&self) {
+        self.conn.close(CLOSE_SLOW, b"slow");
+    }
 }
 
 /// The result of `place`.
@@ -76,11 +99,17 @@ impl Links {
         current
     }
 
-    /// A frame came on the link `link_no`; `false` if it is not the current one.
+    /// A frame came on the link `link_no`; `false` if it is not the current one. What the link held goes out.
     pub fn heard(&mut self, peer: PeerId, link_no: u64) -> bool {
         let link = self.by_peer.get_mut(&peer);
-        let link = link.filter(|l| l.link_no == link_no);
-        link.map(|l| l.heard = Instant::now()).is_some()
+        let Some(link) = link.filter(|l| l.link_no == link_no) else {
+            return false;
+        };
+        link.heard = Instant::now();
+        if !link.held.release(&link.out) {
+            link.close_slow();
+        }
+        true
     }
 
     /// The link `link_no` is the current one for this peer.
@@ -100,16 +129,22 @@ impl Links {
         self.by_peer.contains_key(&peer)
     }
 
-    /// Closes the link with the peer (if there is one); `Gone` will come from its reader.
-    pub fn close(&self, peer: PeerId, code: u32, reason: &[u8]) {
-        let link = self.by_peer.get(&peer);
-        link.iter().for_each(|l| l.conn.close(code, reason));
+    /// Sends the frame to all peers except `except`; a full queue means the peer is too slow.
+    pub fn send(&mut self, except: Option<PeerId>, frame: &Frame) {
+        let others = self.by_peer.iter_mut().filter(|(p, _)| Some(**p) != except);
+        for (_, link) in others {
+            if !link.offer(frame.clone()) {
+                link.close_slow();
+            }
+        }
     }
 
-    /// The write queues of all peers except `except`.
-    pub fn targets(&self, except: Option<PeerId>) -> Vec<(PeerId, mpsc::Sender<Frame>)> {
-        let others = self.by_peer.iter().filter(|(p, _)| Some(**p) != except);
-        others.map(|(p, l)| (*p, l.out.clone())).collect()
+    /// Ends `done` when packets to `peer` do not wake its radio: now, or after the next frame of an idle node.
+    pub fn radio_on(&mut self, peer: PeerId, done: oneshot::Sender<()>) {
+        let link = self.by_peer.get_mut(&peer);
+        if let Some(link) = link.filter(|l| l.sleeps()) {
+            link.held.wait(done);
+        }
     }
 }
 

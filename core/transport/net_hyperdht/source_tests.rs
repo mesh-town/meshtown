@@ -6,6 +6,7 @@ use super::*;
 use crate::members::network_key::NetworkKey;
 use crate::transport::net::contract::discovery::{discovery_contract, feed};
 use crate::transport::net::contract::{pid, DiscoveryHarness, SEED_A, SEED_B, SEED_C};
+use crate::transport::net::idle;
 use crate::transport::net::{BoxFuture, Discovery, NetResult, PeerAddr};
 use crate::transport::net_hyperdht::mem::MemRecords;
 use crate::transport::net_hyperdht::store::{Record, RecordKey, RecordStore};
@@ -309,4 +310,46 @@ async fn rounds_slow_down_while_neighbor_lives() {
         "without a neighbor the steady pause is the short one"
     );
     task.abort();
+}
+
+/// A read-only source with a 30 s pause, on an idle node; returns its store and its task.
+fn idle_source() -> (Arc<ReadCounting>, tokio::task::JoinHandle<()>) {
+    let store = Arc::new(ReadCounting {
+        inner: MemRecords::new(),
+        gets: AtomicUsize::new(0),
+    });
+    let pace = Pace {
+        fast: 30_000 * MS,
+        ..test_pace()
+    };
+    let source = Arc::new(HyperDhtDiscovery::new(store.clone(), keys(), None).with_pace(pace));
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    let task = crate::transport::net::task_label::spawn(async move {
+        tokio::join!(source.run_rounds(tx), rx.recv());
+    });
+    (store, task)
+}
+
+#[tokio::test(start_paused = true)]
+async fn rounds_start_on_the_beat_in_idle_mode() {
+    idle::process().set(true);
+    let (store, task) = idle_source();
+    let gets = || store.gets.load(Ordering::SeqCst);
+    tokio::time::sleep(39_000 * MS).await;
+    assert_eq!(gets(), 1, "the pause ended, the beat did not come");
+    tokio::time::sleep(2_000 * MS).await;
+    assert_eq!(gets(), 2);
+    task.abort();
+    idle::process().set(false);
+}
+
+#[tokio::test(start_paused = true)]
+async fn first_round_does_not_wait_for_the_beat() {
+    idle::process().set(true);
+    tokio::time::sleep(5_000 * MS).await;
+    let (store, task) = idle_source();
+    tokio::time::sleep(MS).await;
+    assert_eq!(store.gets.load(Ordering::SeqCst), 1);
+    task.abort();
+    idle::process().set(false);
 }

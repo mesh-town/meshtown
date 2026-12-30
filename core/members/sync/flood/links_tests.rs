@@ -43,6 +43,7 @@ fn link(link_no: u64, dialer: PeerId) -> Link {
         conn: Arc::new(Closing),
         out: mpsc::channel(1).0,
         heard: Instant::now(),
+        held: Default::default(),
     }
 }
 

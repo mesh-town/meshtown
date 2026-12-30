@@ -3,12 +3,13 @@
 
 use super::admit::welcome;
 use super::dial::dial_task;
+use super::held::Held;
 use super::links::{Link, Links, Placed};
 use super::peer::spawn_link;
 use super::redial::Redial;
 use super::seen::{msg_id, Seen};
 use super::tuning::Tuning;
-use super::wire::{Frame, CLOSE_DUPLICATE, CLOSE_SLOW, MAX_BODY_BYTES};
+use super::wire::{Frame, CLOSE_DUPLICATE, MAX_BODY_BYTES};
 use crate::transport::net::error::NetError;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
@@ -18,14 +19,17 @@ use bytes::Bytes;
 use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
-#[cfg(test)]
-use tokio::sync::oneshot;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio::task::{AbortHandle, JoinSet};
 
 pub enum TopicCmd {
     Join(Vec<PeerId>),
     Broadcast(Bytes),
+    /// See `Membership::radio_on`.
+    RadioOn {
+        peer: PeerId,
+        done: oneshot::Sender<()>,
+    },
     Linked {
         peer: PeerId,
         dialer: PeerId,
@@ -140,6 +144,7 @@ impl Actor {
         match cmd {
             TopicCmd::Join(peers) => peers.into_iter().for_each(|p| self.dial(p)),
             TopicCmd::Broadcast(body) => self.broadcast(body),
+            TopicCmd::RadioOn { peer, done } => self.links.radio_on(peer, done),
             TopicCmd::Linked {
                 peer,
                 dialer,
@@ -183,22 +188,11 @@ impl Actor {
     fn broadcast(&mut self, body: Bytes) {
         self.seen.remember_if_new(msg_id(&body), Instant::now());
         let ttl = self.ctx.tuning.ttl_hops;
-        self.send_all(
-            None,
-            Frame::Msg {
-                ttl,
-                body: body.to_vec(),
-            },
-        );
-    }
-
-    /// Puts the frame in the queues of all peers except `except`; a full queue means the peer is too slow.
-    fn send_all(&mut self, except: Option<PeerId>, frame: Frame) {
-        for (peer, out) in self.links.targets(except) {
-            if out.try_send(frame.clone()).is_err() {
-                self.links.close(peer, CLOSE_SLOW, b"slow");
-            }
-        }
+        let frame = Frame::Msg {
+            ttl,
+            body: body.to_vec(),
+        };
+        self.links.send(None, &frame);
     }
 
     fn frame(&mut self, peer: PeerId, link_no: u64, frame: Frame) {
@@ -222,7 +216,8 @@ impl Actor {
         let msg = Bytes::from(body.clone());
         self.emit(SwarmEvent::Received { from: peer, msg });
         if ttl > 1 {
-            self.send_all(Some(peer), Frame::Msg { ttl: ttl - 1, body });
+            let frame = Frame::Msg { ttl: ttl - 1, body };
+            self.links.send(Some(peer), &frame);
         }
     }
 
@@ -247,6 +242,7 @@ impl Actor {
             conn,
             out: out.clone(),
             heard: tokio::time::Instant::now(),
+            held: Held::default(),
         };
         let placed = self.links.place(peer, link);
         self.settle(peer, dialer, out, placed);

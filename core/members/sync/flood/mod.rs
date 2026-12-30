@@ -1,6 +1,6 @@
 //! Topic membership by flooding over `SYNC` service connections (selected by `net.sync = "mesh"`).
 //! `wire` — frames; `admit` — admission and handshake; `seen` — the duplicate cache; `links`, `peer` — peer links;
-//! `silence` — the silence limit of a link reader;
+//! `silence` — the silence limit of a link reader; `held` — what waits for a frame of an idle node;
 //! `redial` — one repeat of a failed dial;
 //! `topic` — the topic actor; `dial` — dialing a peer; `service` — accepting; `handle` — the topic handle; `backend` — the sync; `tuning` — timeouts.
 
@@ -8,6 +8,7 @@ pub(crate) mod admit;
 mod backend;
 mod dial;
 mod handle;
+mod held;
 mod links;
 mod peer;
 mod redial;
@@ -27,6 +28,9 @@ mod backend_tests;
 #[cfg(test)]
 #[path = "contract_tests.rs"]
 mod contract_tests;
+#[cfg(test)]
+#[path = "held_tests.rs"]
+mod held_tests;
 #[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(test)]

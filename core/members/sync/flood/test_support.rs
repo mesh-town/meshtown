@@ -10,7 +10,7 @@ use crate::transport::net::sync_backend::{SyncBackend, SyncCtx};
 use crate::transport::net::{NetStack, NetStackBuilder, SwarmEvent, SYNC};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{broadcast, oneshot};
+use tokio::sync::{broadcast, mpsc, oneshot};
 
 /// The harness's shared network seed.
 pub(crate) const NETWORK: [u8; 32] = [9; 32];
@@ -65,6 +65,11 @@ pub(crate) fn introduce(a: &FloodNode, b: &FloodNode) {
 /// Asks the actor of topic `topic`: links, started dials, live tasks.
 pub(crate) async fn probe(node: &FloodNode, topic: [u8; 32]) -> Probed {
     let cmd = node.sync.shared.topic(&topic).expect("the topic is open");
+    probe_actor(&cmd).await
+}
+
+/// The same for a topic actor without a node.
+pub(crate) async fn probe_actor(cmd: &mpsc::Sender<TopicCmd>) -> Probed {
     let (reply, answer) = oneshot::channel();
     cmd.send(TopicCmd::Probe(reply))
         .await

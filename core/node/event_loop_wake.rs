@@ -2,6 +2,7 @@
 //! hand out `Wake`; handling is in `LoopState::dispatch_wake` (`event_loop.rs`).
 
 use crate::members::membership::MemberEvent;
+use crate::transport::net::beat_wait::BeatWait;
 use crate::transport::net::PeerAddr;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, Interval};
@@ -38,6 +39,8 @@ pub(super) struct Wakers {
     pub(super) relays_rx: tokio::sync::watch::Receiver<u64>,
     pub(super) heard_rx: mpsc::Receiver<String>,
     pub(super) hello_interval: Interval,
+    /// In idle mode `hello` goes out on the common beat.
+    pub(super) hello_wait: BeatWait,
     pub(super) status_interval: Interval,
     pub(super) prune_interval: Interval,
 }
@@ -53,7 +56,7 @@ impl Wakers {
             Ok(()) = self.allowed_rx.changed() => Wake::Allowed,
             Ok(()) = self.relays_rx.changed() => Wake::RelayAdded,
             Some(short) = self.heard_rx.recv() => Wake::Heard(short),
-            _ = self.hello_interval.tick() => Wake::HelloTick,
+            _ = self.hello_wait.due(async { self.hello_interval.tick().await; }) => Wake::HelloTick,
             _ = self.status_interval.tick() => Wake::StatusTick,
             _ = self.prune_interval.tick() => Wake::PruneTick,
         }
