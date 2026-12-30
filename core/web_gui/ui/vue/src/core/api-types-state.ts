@@ -245,7 +245,7 @@ export interface PeerInfo {
   path: PathKind | null; // null — no path, or it is ourselves
   rtt_ms: number | null;
   exit: boolean | null; // null — unknown
-  country: string | null; // not described in the §1.3 prose, present in the code's `PeerInfo`
+  country: string | null; // the country that the member announced; null — not announced
   version: string | null; // version of the member's program; null — not announced
   checked: number;
   stale: boolean;
@@ -292,7 +292,7 @@ export interface ChosenExit {
   name: string | null;
   online: boolean;
   exit: boolean | null;
-  country: string | null; // not described in the §1.3 prose, present in the code's `ChosenExit`
+  country: string | null; // the country that the member announced; null — not announced
   by_country: boolean; // `route.country` picked this member, not the person
   active: boolean; // true for at most one
   removed?: boolean; // the exit is no longer in the network

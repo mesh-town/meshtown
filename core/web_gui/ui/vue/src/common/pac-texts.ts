@@ -117,7 +117,7 @@ export const APPS_BROWSE = "Browse…";
 export const APPS_REMOVE = "Remove";
 export const APPS_NEED_ONE = "Add at least one app.";
 export const APPS_NEED_ONE_OR_ALL = "Add an app, or choose All apps";
-export const APPS_LIVE_NOTE = "The change applies the next time the virtual network turns on.";
+export const APPS_LIVE_NOTE = "The change applies at once to new connections.";
 export const APPS_SUMMARY_ALL = "All apps";
 export const APPS_SUMMARY_NONE = "No apps chosen — the virtual network stays off";
 export const APPS_SUMMARY_COUNT = (n: number): string => (n === 1 ? "1 app" : `${n} apps`);

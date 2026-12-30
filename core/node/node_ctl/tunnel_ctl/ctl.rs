@@ -109,7 +109,7 @@ impl<E: Elevate + 'static, L: HelperLink, R: Rebind, N: Route> TunnelCtl<E, L, R
         self.shared.wished()
     }
 
-    /// `tunnel.apps`: the next start of the helper passes them on; a running helper keeps its list.
+    /// `tunnel.apps`: the next start of the helper passes them on; `push_hold` sends them to a running helper.
     pub(crate) fn set_apps(&self, apps: Vec<String>) {
         self.shared.set_apps(apps);
     }

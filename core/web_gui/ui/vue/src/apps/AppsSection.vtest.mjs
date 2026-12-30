@@ -78,7 +78,7 @@ describe("AppsSection", () => {
   });
 
   it("live_note_only_while_the_vpn_is_on", () => {
-    expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("The change applies the next time the virtual network turns on.");
+    expect(mountWith(["a.exe"], true).wrapper.get("#apps-live-note").text()).toBe("The change applies at once to new connections.");
   });
 
   it("without_a_town_the_button_is_locked_and_the_reason_is_shown", () => {
