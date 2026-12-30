@@ -175,8 +175,7 @@ impl Transport for Failing {
     ) -> BoxFuture<'_, NetResult<Arc<dyn PeerConn>>> {
         let text = "no path".to_string();
         let out: NetResult<Arc<dyn PeerConn>> = match self.gives {
-            Gives::Error { answered: true } => Err(NetError::answered(text)),
-            Gives::Error { answered: false } => Err(NetError::Other(anyhow::anyhow!(text))),
+            Gives::Error { answered } => Err(NetError::NoPath { text, answered }),
             Gives::Conn { refused } => {
                 let peer = pid(2);
                 Ok(Arc::new(Broken { peer, refused }))

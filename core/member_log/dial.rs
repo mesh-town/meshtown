@@ -119,7 +119,11 @@ async fn request(stack: &NetStack, peer: PeerId) -> Result<Session, LogDialError
 fn connect_error(e: NetError) -> LogDialError {
     match e {
         NetError::Refused => LogDialError::Unsupported,
-        NetError::NoRoute | NetError::Timeout => LogDialError::Offline,
+        NetError::NoRoute
+        | NetError::Timeout
+        | NetError::NoPath {
+            answered: false, ..
+        } => LogDialError::Offline,
         other => failed(other),
     }
 }

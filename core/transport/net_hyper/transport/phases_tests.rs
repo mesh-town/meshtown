@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::transport::net_hyper::transport::test_phases::{
-    fails, hangs, is_other_with, nats, ok_after, ok_noting_start, panics, CONSISTENT,
+    fails, hangs, is_no_path_with, nats, ok_after, ok_noting_start, panics, CONSISTENT,
 };
 use crate::transport::net_hyper::transport::{DIRECT_LIMIT, RELAY_DELAY, RELAY_LIMIT};
 use std::sync::{Arc, Mutex};
@@ -67,7 +67,7 @@ mod direct_times_out {
         let res =
             direct_then_relay::<u32>(Some(hangs()), DIRECT_LIMIT, Some(hangs()), RELAY_LIMIT).await;
         // then
-        assert!(is_other_with(
+        assert!(is_no_path_with(
             &res,
             &["timed out; through a relay: timed out"]
         ));
@@ -125,7 +125,7 @@ mod relay_hangs {
         let res = direct_then_relay::<u32>(direct, DIRECT_LIMIT, Some(hangs()), RELAY_LIMIT).await;
         // then
         assert!(
-            is_other_with(
+            is_no_path_with(
                 &res,
                 &["no route to the node", "through a relay: timed out"]
             ),
@@ -147,7 +147,7 @@ mod relay_fails {
         let res = direct_then_relay::<u32>(direct, DIRECT_LIMIT, relay, RELAY_LIMIT).await;
         // then
         assert!(
-            is_other_with(
+            is_no_path_with(
                 &res,
                 &["no route to the node", "through a relay: connection closed"]
             ),

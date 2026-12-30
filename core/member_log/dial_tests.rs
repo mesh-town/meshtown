@@ -190,7 +190,17 @@ async fn a_silent_member_is_offline_after_the_deadline() {
 
 #[test]
 fn each_connect_error_has_its_meaning() {
+    let no_path = |answered| NetError::NoPath {
+        text: "no path".to_string(),
+        answered,
+    };
     let cases = [
+        (no_path(false), LogDialError::Offline),
+        (no_path(true), LogDialError::Failed("no path".to_string())),
+        (
+            NetError::Other(anyhow::anyhow!("no slot")),
+            LogDialError::Failed("no slot".to_string()),
+        ),
         (NetError::NoRoute, LogDialError::Offline),
         (NetError::Timeout, LogDialError::Offline),
         (NetError::Refused, LogDialError::Unsupported),

@@ -23,6 +23,7 @@ async fn either_phase_marks_the_error_and_keeps_the_text() {
     for (direct, relay) in [(true, false), (false, true), (true, true), (false, false)] {
         let res = direct_then_relay(failing(), limit(direct), failing(), limit(relay)).await;
         let error = res.expect_err("both fail");
+        assert!(matches!(error, NetError::NoPath { .. }), "got {error:?}");
         assert_eq!(error.member_answered(), direct || relay, "{direct} {relay}");
         // The paused clock reads 0 ms.
         let outcome = |answered| match answered {
@@ -42,7 +43,9 @@ async fn either_phase_marks_the_error_and_keeps_the_text() {
 async fn one_phase_marks_its_error() {
     for answered in [true, false] {
         let res = limited(fails(NetError::NoRoute), limit(answered)).await;
-        assert_eq!(res.expect_err("fails").member_answered(), answered);
+        let error = res.expect_err("fails");
+        assert!(matches!(error, NetError::NoPath { .. }), "got {error:?}");
+        assert_eq!(error.member_answered(), answered);
     }
 }
 

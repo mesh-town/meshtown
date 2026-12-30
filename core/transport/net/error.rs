@@ -7,12 +7,21 @@ use std::fmt;
 #[derive(Debug)]
 pub enum NetError {
     NoRoute,
-    WrongPeer { want: PeerId, got: PeerId },
+    WrongPeer {
+        want: PeerId,
+        got: PeerId,
+    },
     Refused,
     Closed,
     Timeout,
     Config(String),
     Io(std::io::Error),
+    /// A dial gave no working connection. `text` is the whole text of the failure.
+    NoPath {
+        text: String,
+        /// The member answered.
+        answered: bool,
+    },
     Other(anyhow::Error),
 }
 
@@ -30,32 +39,16 @@ impl fmt::Display for NetError {
             NetError::Timeout => write!(f, "timed out"),
             NetError::Config(msg) => write!(f, "network configuration error: {msg}"),
             NetError::Io(e) => write!(f, "I/O error: {e}"),
+            NetError::NoPath { text, .. } => f.write_str(text),
             NetError::Other(e) => write!(f, "{e}"),
         }
     }
 }
 
-/// The whole text of a dial failure that came after the member answered: no path to it was found.
-#[derive(Debug)]
-struct MemberAnswered(String);
-
-impl fmt::Display for MemberAnswered {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for MemberAnswered {}
-
 impl NetError {
-    /// An `Other` error with `text` that says that the member answered.
-    pub fn answered(text: String) -> NetError {
-        NetError::Other(anyhow::Error::new(MemberAnswered(text)))
-    }
-
     /// Whether the error says that the member answered.
     pub fn member_answered(&self) -> bool {
-        matches!(self, NetError::Other(e) if e.is::<MemberAnswered>())
+        matches!(self, NetError::NoPath { answered: true, .. })
     }
 
     /// Into `anyhow`: `Other` returns the inner error as is, the others are wrapped whole.
@@ -81,3 +74,7 @@ impl From<std::io::Error> for NetError {
         NetError::Io(e)
     }
 }
+
+#[cfg(test)]
+#[path = "error_tests.rs"]
+mod tests;

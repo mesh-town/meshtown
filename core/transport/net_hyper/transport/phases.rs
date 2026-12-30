@@ -99,9 +99,10 @@ impl Limit {
         match (&self.stage, error) {
             (_, NetError::Closed) => NetError::Closed,
             (None, error) => error,
-            (Some(stage), error) => {
-                failure(format!("{error} ({})", stage.outcome()), stage.answered())
-            }
+            (Some(stage), error) => NetError::NoPath {
+                text: format!("{error} ({})", stage.outcome()),
+                answered: stage.answered(),
+            },
         }
     }
 }
@@ -113,14 +114,6 @@ impl From<Duration> for Limit {
             stage: None,
             slow: None,
         }
-    }
-}
-
-/// The `Other` error with `text`; `answered` marks that the member answered.
-fn failure(text: String, answered: bool) -> NetError {
-    match answered {
-        true => NetError::answered(text),
-        false => NetError::Other(anyhow::anyhow!(text)),
     }
 }
 
@@ -137,7 +130,7 @@ pub(super) async fn limited<T>(
 /// The direct phase under `direct_limit`. Its success alone never polls the relay phase. A failure without the
 /// sign to hand the dial over starts the relay phase under `relay_limit`. The sign, or `RELAY_DELAY` without an
 /// outcome, makes the two phases overlap. `Closed` of the direct phase ends the dial. When both phases fail,
-/// both errors are joined into one `Other`. It says that the member answered if either error does. Without a
+/// both errors are joined into one `NoPath`. It says that the member answered if either error does. Without a
 /// direct phase the relay error is returned; without a relay phase the direct one runs to its limit.
 pub(super) async fn direct_then_relay<'a, T>(
     direct: Option<BoxFuture<'a, NetResult<T>>>,
@@ -223,7 +216,8 @@ async fn after_direct<T>(
         .map(|done| (done, Phase::Relay))
         .map_err(|second| {
             let answered = first.member_answered() || second.member_answered();
-            failure(format!("{first}; through a relay: {second}"), answered)
+            let text = format!("{first}; through a relay: {second}");
+            NetError::NoPath { text, answered }
         })
 }
 

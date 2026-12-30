@@ -23,10 +23,10 @@ pub(super) fn nats(remote_firewall: u64, local_firewall: u64) -> HolepunchInfo {
     }
 }
 
-/// The result is `Other` and its text contains every fragment.
-pub(super) fn is_other_with<T>(res: &NetResult<T>, parts: &[&str]) -> bool {
+/// The result is `NoPath` and its text contains every fragment.
+pub(super) fn is_no_path_with<T>(res: &NetResult<T>, parts: &[&str]) -> bool {
     match res {
-        Err(NetError::Other(e)) => parts.iter().all(|p| e.to_string().contains(p)),
+        Err(NetError::NoPath { text, .. }) => parts.iter().all(|p| text.contains(p)),
         _ => false,
     }
 }

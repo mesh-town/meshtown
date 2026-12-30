@@ -4,12 +4,12 @@ use super::*;
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net_hyper::conn::{establish_dialed_session, StreamDialer};
 use crate::transport::net_hyper::table::{SessionKey, Sessions};
-use crate::transport::net_hyper::wire::read_header;
+use crate::transport::net_hyper::wire::{read_header, write_reply};
 use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
-use tokio::io::duplex;
+use tokio::io::{duplex, DuplexStream};
 use tokio::time::Instant;
 use townjump_dht::Duplex;
 
@@ -79,23 +79,88 @@ async fn sent_header_is_read_whole() {
     assert_eq!(read_header(&mut far).await.expect("read"), header());
 }
 
+fn peer() -> crate::transport::net::id::PeerId {
+    NodeSecret::from_bytes(&[5; 32]).peer_id()
+}
+
+/// Opens a session over `near` and gives the error of the failed exchange.
+async fn open_error(near: DuplexStream, table: Arc<Sessions>) -> NetError {
+    let dialer = Arc::new(NoStreams);
+    let open = establish_dialed_session(peer(), 7, b"svc", Box::new(near), dialer, table);
+    let res = timeout(HEADER_LIMIT * 3, open).await;
+    res.expect("the exchange has a limit")
+        .err()
+        .expect("the open fails")
+}
+
+/// The error of a session whose far end reads the header and then does `then`.
+async fn error_after_header<F: std::future::Future<Output = ()>>(
+    then: impl FnOnce(DuplexStream) -> F,
+) -> NetError {
+    let (near, mut far) = duplex(64);
+    let member = async {
+        read_header(&mut far).await.expect("read");
+        then(far).await;
+    };
+    tokio::join!(open_error(near, Arc::new(Sessions::new())), member).0
+}
+
 #[tokio::test(start_paused = true)]
 async fn session_whose_open_is_not_read_fails_and_is_forgotten() {
     // given
-    let peer = NodeSecret::from_bytes(&[5; 32]).peer_id();
     let table = Arc::new(Sessions::new());
     let (near, _far) = duplex(1);
     // when
-    let dialer = Arc::new(NoStreams);
-    let open = establish_dialed_session(peer, 7, b"svc", Box::new(near), dialer, table.clone());
-    let res = timeout(HEADER_LIMIT * 3, open).await;
+    let error = open_error(near, table.clone()).await;
     // then
-    let res = res.expect("the header has a limit");
-    assert!(matches!(res, Err(NetError::Timeout)));
+    assert!(matches!(error, NetError::NoPath { .. }), "got {error:?}");
+    assert!(error.member_answered());
+    assert_eq!(error.to_string(), "timed out");
     let key = SessionKey {
-        peer,
+        peer: peer(),
         session: 7,
         numbered_by_us: true,
     };
     assert_eq!(table.reserve(key).err(), Some(REFUSE_NO_SESSION));
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_ack_says_that_the_member_answered() {
+    let started = Instant::now();
+    let error = error_after_header(|far| async move {
+        tokio::time::sleep(HEADER_LIMIT * 2).await;
+        drop(far);
+    })
+    .await;
+    assert!(error.member_answered(), "got {error:?}");
+    assert_eq!(error.to_string(), "timed out");
+    assert_eq!(started.elapsed(), HEADER_LIMIT * 2);
+}
+
+#[tokio::test]
+async fn a_stream_cut_before_the_ack_says_that_the_member_answered() {
+    let error = error_after_header(|far| async move { drop(far) }).await;
+    assert!(error.member_answered(), "got {error:?}");
+    assert!(error.to_string().starts_with("I/O error: "), "got {error}");
+}
+
+type Expected = fn(&NetError) -> bool;
+
+#[tokio::test]
+async fn a_refusal_does_not_say_that_the_member_answered() {
+    let cases: [(u32, Expected); 3] = [
+        (REFUSE_UNSERVED, |e| matches!(e, NetError::Refused)),
+        (REFUSE_NO_SESSION, |e| matches!(e, NetError::Closed)),
+        (u32::MAX, |e| matches!(e, NetError::Other(_))),
+    ];
+    for (code, expected) in cases {
+        let error = error_after_header(|mut far| async move {
+            let reason = Vec::new();
+            let reply = Reply::Refuse { code, reason };
+            write_reply(&mut far, &reply).await.expect("reply");
+        })
+        .await;
+        assert!(expected(&error), "{code}: {error:?}");
+        assert!(!error.member_answered(), "{code}");
+    }
 }
