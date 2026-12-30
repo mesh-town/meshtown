@@ -117,6 +117,7 @@ pub(super) async fn spawn_network(cfg: &NodeConfig, boot: &Boot) -> Result<(Net,
         (sources, found_tx.clone()),
         sync_backend.services(),
     )?;
+    wired.members.guard_services(&built.stack);
     sync_backend.attach_stack(built.stack.downgrade());
     let net = assemble_net(sync_backend, wired, serve, built, found_tx);
     Ok((

@@ -20,7 +20,7 @@ use common::{
     addr_of, quick_opts, redeem_via, short_opts, wait_until, ENTRY_LIMIT_SECS, OWNER_SEED,
 };
 use invite_deal::deal;
-use managed::{wait_can_invite, ManagedNet};
+use managed::{wait_can_invite, wait_records_travel, ManagedNet};
 
 /// The ceiling of one wait for a membership change.
 const LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
@@ -92,6 +92,7 @@ async fn given_excluded_node(
         wait_until(LIMIT, both).await,
         "the nodes did not become members within {LIMIT:?}"
     );
+    wait_records_travel(&a, &excluded).await;
     let excluded_now = apply(&a.access, MemberAction::Exclude(excluded.id, None)).await;
     assert_eq!(excluded_now, Ok(true), "the creator must exclude the node");
     let informed = || !a.members.access().allows(owner_id) && knows_own_exclusion(&excluded);

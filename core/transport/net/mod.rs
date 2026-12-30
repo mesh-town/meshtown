@@ -57,7 +57,7 @@ pub use connect::{Connector, PacketPath, PathInfo};
 pub use discovery::Discovery;
 pub use discovery_mux::{DiscoveryMux, HINT_TTL};
 pub use error::{NetError, NetResult};
-pub use facade::{NetStack, NetStackBuilder, ServiceHandler, WeakStack};
+pub use facade::{CloseWith, NetStack, NetStackBuilder, ServiceGate, ServiceHandler, WeakStack};
 pub use id::{IdError, NodeSecret, PeerId};
 pub use link::{LinkInfo, NetInfo, PathChange, PathKind};
 pub use mem::{MemConnector, MemDiscovery, MemNet};

@@ -9,11 +9,11 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::members::access::view::{AccessView, Deny, ACCESS_CLOSE_CODE};
 use crate::members::hello::hello_author;
-use crate::transport::net::{PeerConn, PeerId, SwarmEvent};
+use crate::transport::net::{PeerConn, PeerId, SwarmEvent, WeakStack};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{broadcast, mpsc};
 
@@ -26,8 +26,9 @@ struct MembersState {
     conn_count_by_peer: HashMap<PeerId, usize>,
     dialing: HashSet<PeerId>,
     names: HashMap<PeerId, String>,
-    /// Live member connections by `stable_id` — for counting connections and paths in `[status]`.
+    /// Live member connections by own number: the other side picks `stable_id`, so two may share it.
     conns: HashMap<u64, Arc<dyn PeerConn>>,
+    last_conn_no: u64,
 }
 
 impl std::fmt::Debug for MembersState {
@@ -46,6 +47,8 @@ impl std::fmt::Debug for MembersState {
 pub struct Members {
     state: Arc<Mutex<MembersState>>,
     access: AccessView,
+    /// The stack that `guard_services` gates; shared by the clones.
+    pub(super) stack: Arc<OnceLock<WeakStack>>,
 }
 
 impl Members {
@@ -93,6 +96,7 @@ impl Members {
         Members {
             state: Arc::default(),
             access: view,
+            stack: Arc::default(),
         }
     }
 
@@ -124,13 +128,13 @@ impl Members {
         self.state.lock().unwrap().conn_count_by_peer.len()
     }
 
-    /// Remembers a member's live connection (`hold_conn_until_closed` holds it).
-    pub fn track_conn(&self, conn: &Arc<dyn PeerConn>) {
-        self.state
-            .lock()
-            .unwrap()
-            .conns
-            .insert(conn.stable_id(), conn.clone());
+    /// Remembers a member's live connection (`hold_conn_until_closed` holds it); returns its number.
+    pub fn track_conn(&self, conn: &Arc<dyn PeerConn>) -> u64 {
+        let mut guard = self.state.lock().unwrap();
+        guard.last_conn_no += 1;
+        let no = guard.last_conn_no;
+        guard.conns.insert(no, conn.clone());
+        no
     }
 
     /// Closes the connection if the list denies the peer (a race with `cut`: the list changed before tracking).
@@ -142,8 +146,8 @@ impl Members {
     }
 
     /// Forgets a closed connection.
-    pub fn untrack_conn(&self, conn: &Arc<dyn PeerConn>) {
-        self.state.lock().unwrap().conns.remove(&conn.stable_id());
+    pub fn untrack_conn(&self, no: u64) {
+        self.state.lock().unwrap().conns.remove(&no);
     }
 
     /// Snapshot of members' live connections (cloning an `Arc` is cheap); the lock is released before returning,
@@ -253,11 +257,11 @@ pub async fn hold_conn_until_closed(conn: Arc<dyn PeerConn>, peer: PeerId, ctx: 
         peer,
         ctx.probe.clone(),
     ));
-    ctx.members.track_conn(&conn);
+    let no = ctx.members.track_conn(&conn);
     ctx.members.refuse_if_denied(&conn, peer);
     conn.closed().await;
     let reason = conn.close_reason();
-    ctx.members.untrack_conn(&conn);
+    ctx.members.untrack_conn(no);
     serve_handle.abort();
     drive_handle.abort();
     if ctx.members.remove_verified_conn(peer) {

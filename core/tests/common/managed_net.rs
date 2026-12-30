@@ -164,3 +164,32 @@ pub(crate) async fn wait_verdict_among(
         sleep(Duration::from_millis(50)).await;
     }
 }
+
+/// Waits until a record of each node reaches the other one: only then is the broadcast link open both ways. A record
+/// written before that waits for the next reconciliation, and a node excluded in the meantime gets none. The marker
+/// is written again on each turn: one that falls on the change of two crossed links is lost.
+pub async fn wait_records_travel(a: &RunningNode, b: &RunningNode) {
+    let both = async {
+        while !(has_marker(a, b).await && has_marker(b, a).await) {
+            write_marker(a).await;
+            write_marker(b).await;
+            sleep(Duration::from_millis(100)).await;
+        }
+    };
+    let done = timeout(VIEW_LIMIT, both).await;
+    done.expect("records must travel both ways");
+}
+
+const MARKER: &[u8] = b"test/marker";
+
+async fn write_marker(node: &RunningNode) {
+    let replica = node.domains.shared_replica();
+    replica.set_own(MARKER, "v".into()).await.expect("write");
+}
+
+/// Whether `node` holds the marker of `author`.
+async fn has_marker(node: &RunningNode, author: &RunningNode) -> bool {
+    let replica = node.domains.shared_replica();
+    let got = replica.get(author.id, MARKER).await.expect("read");
+    got.is_some()
+}

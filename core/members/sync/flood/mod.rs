@@ -40,5 +40,8 @@ mod topic_down_tests;
 #[path = "topic_edge_tests.rs"]
 mod topic_edge_tests;
 #[cfg(test)]
+#[path = "topic_gate_tests.rs"]
+mod topic_gate_tests;
+#[cfg(test)]
 #[path = "topic_tests.rs"]
 mod topic_tests;

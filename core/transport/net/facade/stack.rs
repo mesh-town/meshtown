@@ -1,6 +1,7 @@
 //! Running facade: transport choice and connecting, hints, publishing, snapshot, closing.
 //! Closing goes in one order: discovery, acceptor, handlers, transports.
 
+use super::service_gate::GatedConns;
 use super::services::HandlerSet;
 use crate::transport::net::addr::{AddrHint, PeerAddr, RelayRef};
 use crate::transport::net::discovery_mux::{DiscoveryMux, MANUAL_SOURCE};
@@ -17,6 +18,7 @@ pub(super) struct NetStackShared {
     pub(super) transports: Vec<Arc<dyn Transport>>,
     pub(super) mux: Arc<DiscoveryMux>,
     pub(super) handler_tasks: Arc<HandlerSet>,
+    pub(super) gated: Arc<GatedConns>,
     pub(super) tasks: Mutex<Vec<JoinHandle<()>>>,
     pub(super) closed: AtomicBool,
     pub(super) close_gate: tokio::sync::Mutex<bool>,
@@ -46,7 +48,7 @@ pub struct NetStack(pub(super) Arc<NetStackShared>);
 
 /// A weak handle to the stack: it does not keep it alive. Sync upgrades it to `NetStack` for the duration of one `connect`
 /// and drops it at once, so the stack's `Drop` still closes everything.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct WeakStack(Weak<NetStackShared>);
 
 impl WeakStack {
@@ -93,7 +95,8 @@ impl NetStack {
     }
 
     /// Connection to a ready address: the first transport in order with `can_reach` gets its hints and
-    /// dials; no suitable transport — `NoRoute`, stack closed — `Closed`, own id — `NoRoute`.
+    /// dials; no suitable transport — `NoRoute`, stack closed — `Closed`, own id — `NoRoute`,
+    /// refused by the service gate — `Refused` (not `Closed`, which means that the stack has gone).
     pub async fn connect_addr(
         &self,
         addr: &PeerAddr,
@@ -105,9 +108,16 @@ impl NetStack {
         if addr.id == self.0.me {
             return Err(NetError::NoRoute);
         }
+        let gated = &self.0.gated;
+        gated.check(addr.id, svc).map_err(|_| NetError::Refused)?;
         let transport = self.pick(addr).ok_or(NetError::NoRoute)?;
         transport.add_hints(addr);
-        transport.connect(addr, svc).await
+        let conn = transport.connect(addr, svc).await?;
+        // The decision may have changed during the dial.
+        match gated.admit(svc, &conn) {
+            true => Ok(conn),
+            false => Err(NetError::Refused),
+        }
     }
 
     /// Whether there is a transport that will take on dialing this address: the stack is not closed, the address is not its own.
