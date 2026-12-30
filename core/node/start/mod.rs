@@ -22,6 +22,8 @@ mod assemble;
 mod boot;
 mod entry;
 mod network;
+#[cfg(all(test, feature = "net-hyper"))]
+mod port_pool_tests;
 mod preload;
 mod proxy_wiring;
 #[cfg(all(test, feature = "net-hyper"))]

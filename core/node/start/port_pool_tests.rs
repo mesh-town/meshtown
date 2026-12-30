@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use super::nets_tests::{setup, slot_a, Fixture, A_TAG};
 use crate::exit::traffic::ExitTraffic;
 use crate::exit::PeerConnPool;
+use crate::node::stack_tests::nets_tests::{setup, slot_a, Fixture, A_TAG};
 use crate::proxy::front::nets::*;
 use crate::transport::net::contract::secret;
 use crate::transport::net::service::PORT;
