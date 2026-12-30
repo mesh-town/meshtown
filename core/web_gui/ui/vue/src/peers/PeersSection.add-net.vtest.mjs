@@ -414,7 +414,7 @@ function pageOf(node, wrapper, store) {
     whenJoinCancelled: () => click(wrapper.get("#net-join-cancel")),
     async whenJoined() {
       await typed(INVITE);
-      await whenClicked("Add town");
+      await click(wrapper.get("#add-net-btn"));
       await hashChanged();
       await polls(node, 1);
     },

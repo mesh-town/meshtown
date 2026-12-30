@@ -22,6 +22,7 @@ describe("a banned computer on Home", () => {
       tab: "home",
     });
     expect(page.wrapper.find("#excluded-join").exists()).toBe(false);
+    expect(page.wrapper.find("#home-add-net").exists(), "no link to the + tab").toBe(false);
     expect(page.wrapper.get("#join-btn").classes()).toContain("btn-primary");
     expect(page.wrapper.get("#home-root").findAll(".btn-primary")).toHaveLength(1);
   });

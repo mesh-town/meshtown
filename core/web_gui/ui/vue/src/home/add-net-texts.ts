@@ -12,7 +12,6 @@ export const ADD_NET_TAB_JOIN = "Join";
 export const ADD_NET_TAB_CREATE = "Create";
 export const ADD_NET_TABS_LABEL = "Join or create";
 export const ADD_NET_CREATE_PLACEHOLDER = "for example, family";
-export const ADD_NET_BTN = "Add town";
 export const ADD_NET_CANCEL = "Cancel";
 export const ADD_NET_WAITING = "Joining the town…";
 export const ADD_NET_WAITING_SUB = "This takes up to a minute. Your other towns keep working.";
@@ -24,8 +23,7 @@ export const JOIN_CANCEL_FAILED = "Couldn't cancel — try again.";
 /** How long a join waits before the page says nobody has answered. */
 export const JOIN_NO_ANSWER_MS = 60_000;
 export const ADD_NET_LIMIT = (): string => forDevice(`This invite is for a new town, and this computer is already in ${MAX_NETS} towns. Leave a town. Then paste the invite again.`);
-export const ADD_NET_BUSY = "Adding…";
-export const ADD_NET_ACTION = "add the town";
+export const ADD_NET_ACTION = "join the town";
 export const BANNER_OK = "OK";
 
 export const duplicateText = (net: string): string => `You're already in "${net}" — this invite isn't needed. Keep it for someone else.`;
