@@ -16,6 +16,7 @@ use super::roster;
 use super::store::RecordStore;
 use super::tally::Tally;
 use crate::members::network_key::SubKeys;
+use crate::transport::net::beat_wait::BeatWait;
 use crate::transport::net::{BoxFuture, Discovery, NetError, NetResult, PeerAddr, PeerId};
 use crate::transport::net_mainline::record::Roster;
 
@@ -122,6 +123,7 @@ impl HyperDhtDiscovery {
     async fn run_rounds(&self, out: mpsc::Sender<PeerAddr>) {
         let mut tally = Tally::new(Instant::now(), self.pace.summary_every);
         let (mut known, mut round, mut failures) = (HashSet::new(), 0u32, 0u32);
+        let mut wait = BeatWait::process();
         while !out.is_closed() {
             let res = tokio::time::timeout(self.pace.call_limit, self.round()).await;
             let res = res.unwrap_or(Err(NetError::Timeout));
@@ -138,7 +140,8 @@ impl HyperDhtDiscovery {
                 known = ids.into_iter().collect();
             }
             tally.log_summary_if_due(Instant::now());
-            tokio::time::sleep(self.next_pause(round, failures)).await;
+            wait.due(tokio::time::sleep(self.next_pause(round, failures)))
+                .await;
             round = round.wrapping_add(1);
         }
     }

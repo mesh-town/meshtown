@@ -31,4 +31,8 @@ pub trait Membership: Send + Sync {
     fn broadcast(&self, msg: Bytes) -> BoxFuture<'_, NetResult<()>>;
     /// New events since the call.
     fn subscribe(&self) -> broadcast::Receiver<SwarmEvent>;
+    /// Ends when packets to `peer` do not wake its radio. By default at once.
+    fn radio_on(&self, _peer: PeerId) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
 }

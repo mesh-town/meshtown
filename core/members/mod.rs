@@ -21,7 +21,6 @@ pub mod handshake;
 mod handshake_name;
 #[cfg(feature = "net-hyper")]
 mod handshake_refusal;
-#[cfg(feature = "net-hyper")]
 pub mod hello;
 mod host_label;
 pub use host_label::host_label;

@@ -9,7 +9,7 @@ use crate::transport::net::{Membership, SwarmEvent, WeakStack};
 use bytes::Bytes;
 use std::io::{Error, ErrorKind};
 use std::sync::{Arc, OnceLock};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, oneshot};
 
 pub struct TopicHandle {
     pub(super) cmd: mpsc::Sender<TopicCmd>,
@@ -51,5 +51,15 @@ impl Membership for TopicHandle {
 
     fn subscribe(&self) -> broadcast::Receiver<SwarmEvent> {
         self.events.subscribe()
+    }
+
+    fn radio_on(&self, peer: PeerId) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            let (done, ended) = oneshot::channel();
+            // A closed topic drops `done`: the wait ends.
+            if self.send(TopicCmd::RadioOn { peer, done }).await.is_ok() {
+                let _ = ended.await;
+            }
+        })
     }
 }

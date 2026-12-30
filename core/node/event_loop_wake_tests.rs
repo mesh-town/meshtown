@@ -2,6 +2,7 @@
 //! id in `Wake::Heard`.
 
 use super::*;
+use crate::transport::net::idle;
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::{interval_at, timeout};
@@ -30,7 +31,7 @@ fn wakers(relays_rx: watch::Receiver<u64>) -> (Wakers, Held) {
         allowed_rx,
         relays_rx,
         heard_rx,
-        hello_interval: timer(),
+        hello: HelloTimer::new(timer()),
         status_interval: timer(),
         prune_interval: timer(),
     };
@@ -78,4 +79,48 @@ async fn closed_heard_channel_stays_silent() {
     // then: nothing wakes the loop
     let wake = timeout(Duration::from_millis(200), wakers.next(None)).await;
     assert!(wake.is_err(), "a closed heard channel woke the loop");
+}
+
+/// Puts this process into idle mode: it beats now and then every 20 s. `timer` starts a 30 s period.
+fn idle_wakers(timer: impl FnOnce(&mut Wakers, Interval)) -> (Wakers, Held, watch::Sender<u64>) {
+    let (tx, rx) = watch::channel(0u64);
+    let (mut wakers, held) = wakers(rx);
+    idle::process().set(true);
+    let period = Duration::from_secs(30);
+    timer(&mut wakers, interval_at(Instant::now() + period, period));
+    (wakers, held, tx)
+}
+
+#[tokio::test(start_paused = true)]
+async fn hello_tick_waits_for_the_beat_in_idle_mode() {
+    let (mut wakers, _held, _tx) = idle_wakers(|w, t| w.hello = HelloTimer::new(t));
+    let start = Instant::now();
+    assert!(matches!(wakers.next(None).await, Wake::HelloTick));
+    assert_eq!(start.elapsed(), Duration::from_secs(40));
+    idle::process().set(false);
+}
+
+#[tokio::test(start_paused = true)]
+async fn status_tick_does_not_wait_for_the_beat() {
+    let (mut wakers, _held, _tx) = idle_wakers(|w, t| w.status_interval = t);
+    let start = Instant::now();
+    assert!(matches!(wakers.next(None).await, Wake::StatusTick));
+    assert_eq!(start.elapsed(), Duration::from_secs(30));
+    idle::process().set(false);
+}
+
+#[tokio::test(start_paused = true)]
+async fn hello_tick_survives_other_wakes() {
+    // given: the hello period ended and the beat did not come yet
+    let (mut wakers, held, _tx) = idle_wakers(|w, t| w.hello = HelloTimer::new(t));
+    let start = Instant::now();
+    let early = timeout(Duration::from_secs(35), wakers.next(None)).await;
+    assert!(early.is_err(), "nothing wakes before the beat");
+    // when: another source wakes the loop
+    held.4.try_send("0123456789".to_string()).expect("room");
+    assert!(matches!(wakers.next(None).await, Wake::Heard(_)));
+    // then: the hello tick still comes on the beat
+    assert!(matches!(wakers.next(None).await, Wake::HelloTick));
+    assert_eq!(start.elapsed(), Duration::from_secs(40));
+    idle::process().set(false);
 }

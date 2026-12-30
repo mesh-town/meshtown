@@ -3,16 +3,27 @@
 
 use super::super::entry::seal;
 use super::super::ids::net_id;
+use super::super::replica::MeshReplica;
 use super::super::replica_sync::resync_delay;
 use super::super::test_support::{introduce, mesh_node, MeshNode};
 use crate::members::sync::flood::test_support::NETWORK;
 use crate::transport::net::contract::replica_cases::{is_remote, next_event};
 use crate::transport::net::contract::{must_finish, pid, secret, SEED_A, SEED_B};
+use crate::transport::net::error::NetResult;
+use crate::transport::net::id::PeerId;
+use crate::transport::net::idle;
 use crate::transport::net::mem::MemNet;
 use crate::transport::net::replica::{Replica, ReplicaEvent};
+use crate::transport::net::stream::BoxFuture;
 use crate::transport::net::sync_backend::SyncBackend;
+use crate::transport::net::{Membership, SwarmEvent};
+use bytes::Bytes;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::{broadcast, watch};
+use tokio::time::{sleep, Instant};
+
+type Events = broadcast::Receiver<ReplicaEvent>;
 
 async fn net_replica(node: &MeshNode) -> Arc<dyn Replica> {
     must_finish(node.sync.open_replica("net"))
@@ -37,11 +48,11 @@ async fn neighbors(net: &Arc<MemNet>) -> (MeshNode, MeshNode) {
     must_finish(rl.sync_with(pid_of(&high))).await.unwrap();
     let up = |e: &ReplicaEvent| matches!(e, ReplicaEvent::Neighbor { up: true, .. });
     next_event(&mut events, "Neighbor up", up).await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    sleep(secs(1)).await;
     (low, high)
 }
 
-fn pid_of(node: &MeshNode) -> crate::transport::net::id::PeerId {
+fn pid_of(node: &MeshNode) -> PeerId {
     node.sync.host.open("net").unwrap().me()
 }
 
@@ -71,7 +82,7 @@ async fn timer_brings_entry_the_broadcast_missed() {
     let rl = net_replica(&low).await;
     assert!(must_finish(rl.scan(b"k/")).await.unwrap().is_empty());
     let mut events = rl.subscribe();
-    tokio::time::sleep(Duration::from_secs(160)).await;
+    sleep(secs(160)).await;
     next_event(&mut events, "RemoteChange", is_remote).await;
     assert_eq!(must_finish(rl.scan(b"k/")).await.unwrap().len(), 1);
 }
@@ -85,14 +96,140 @@ async fn only_smaller_peer_starts_reconciliation() {
         low.sync.host.open("net").unwrap(),
         high.sync.host.open("net").unwrap(),
     );
+    let mut high_events = net_replica(&high).await.subscribe();
+    let mut low_events = net_replica(&low).await.subscribe();
     rh.resync_smaller();
-    assert!(
-        rh.claim(rl.me()).is_some(),
-        "the larger node started a session"
-    );
+    sleep(secs(1)).await;
+    assert!(synced_now(&mut high_events).is_none());
+    assert!(synced_now(&mut low_events).is_none());
     rl.resync_smaller();
-    assert!(
-        rl.claim(rh.me()).is_none(),
-        "the smaller node started no session"
+    sleep(secs(1)).await;
+    assert_eq!(synced_now(&mut low_events), Some(rh.me()));
+}
+
+fn secs(n: u64) -> Duration {
+    Duration::from_secs(n)
+}
+
+/// The peer of the first `Synced` event that is in the queue.
+fn synced_now(events: &mut Events) -> Option<PeerId> {
+    while let Ok(event) = events.try_recv() {
+        if let ReplicaEvent::Synced { peer, .. } = event {
+            return Some(peer);
+        }
+    }
+    None
+}
+
+/// A topic with the wait of `radio_on` in the hands of the test.
+struct Gate {
+    events: broadcast::Sender<SwarmEvent>,
+    open: watch::Sender<bool>,
+}
+
+impl Membership for Gate {
+    fn join(&self, _peers: &[PeerId]) -> BoxFuture<'_, NetResult<()>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn broadcast(&self, _msg: Bytes) -> BoxFuture<'_, NetResult<()>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn subscribe(&self) -> broadcast::Receiver<SwarmEvent> {
+        self.events.subscribe()
+    }
+    fn radio_on(&self, _peer: PeerId) -> BoxFuture<'_, ()> {
+        let mut open = self.open.subscribe();
+        Box::pin(async move {
+            let _ = open.wait_for(|on| *on).await;
+        })
+    }
+}
+
+/// The smaller node with a neighbor behind a closed gate, and the events of its replica.
+struct Gated {
+    low: Arc<MeshReplica>,
+    high: PeerId,
+    gate: Arc<Gate>,
+    events: Events,
+    _nodes: (MeshNode, MeshNode),
+}
+
+async fn gated() -> Gated {
+    let net = MemNet::new();
+    let (a, b) = (
+        mesh_node(&net, SEED_A, NETWORK, None).await,
+        mesh_node(&net, SEED_B, NETWORK, None).await,
     );
+    introduce(&a, &b);
+    let (low, high) = match pid(SEED_A).as_bytes() < pid(SEED_B).as_bytes() {
+        true => (a, b),
+        false => (b, a),
+    };
+    let replica = low.sync.host.open("net").unwrap();
+    let gate = Arc::new(Gate {
+        events: broadcast::Sender::new(1),
+        open: watch::Sender::new(false),
+    });
+    let membership: Arc<dyn Membership> = gate.clone();
+    assert!(replica.net.topic_membership.set(membership).is_ok());
+    let high_id = pid_of(&high);
+    replica.set_neighbor(high_id, true);
+    let events = replica.events.subscribe();
+    Gated {
+        low: replica,
+        high: high_id,
+        gate,
+        events,
+        _nodes: (low, high),
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn resync_with_an_idle_node_starts_after_its_frame() {
+    let mut t = gated().await;
+    t.low.resync_smaller();
+    sleep(secs(1)).await;
+    assert!(synced_now(&mut t.events).is_none());
+    t.gate.open.send_replace(true);
+    sleep(secs(1)).await;
+    assert_eq!(synced_now(&mut t.events), Some(t.high));
+}
+
+#[tokio::test(start_paused = true)]
+async fn sync_with_works_while_resync_waits() {
+    let mut t = gated().await;
+    t.low.resync_smaller();
+    sleep(secs(1)).await;
+    must_finish(t.low.sync_with(t.high)).await.unwrap();
+    sleep(secs(1)).await;
+    assert_eq!(synced_now(&mut t.events), Some(t.high));
+}
+
+#[tokio::test(start_paused = true)]
+async fn waiting_resync_is_dropped_when_the_neighbor_left() {
+    let mut t = gated().await;
+    t.low.resync_smaller();
+    sleep(secs(1)).await;
+    t.low.set_neighbor(t.high, false);
+    t.gate.open.send_replace(true);
+    sleep(secs(1)).await;
+    assert!(synced_now(&mut t.events).is_none());
+}
+
+#[tokio::test(start_paused = true)]
+async fn resync_waits_for_the_beat_in_idle_mode() {
+    // given: an idle node; the beat starts now and comes every 20 s
+    idle::process().set(true);
+    let start = Instant::now();
+    let net = MemNet::new();
+    let (low, _high) = neighbors(&net).await;
+    let mut events = net_replica(&low).await.subscribe();
+    // when: the period passes
+    while synced_now(&mut events).is_none() {
+        sleep(Duration::from_millis(100)).await;
+    }
+    // then: the session starts on a beat
+    let late = start.elapsed().as_millis() % 20_000;
+    assert!(late <= 200, "{late} ms after a beat");
+    idle::process().set(false);
 }

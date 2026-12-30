@@ -7,6 +7,7 @@
 //! `net_hyper/conn.rs` (session, control and data streams).
 //!
 //! Other modules:
+//! - `beat_wait` — a timer that waits for the common beat while this node is idle
 //! - `carrier` — builds a `PeerConn` data stream over a ready `PacketPath`
 //! - `closed` — waits for a connection's `closed` flag
 //! - `connect` — finds and punches a path to a node (`Connector`); the datagram path (`PacketPath`)
@@ -23,6 +24,7 @@
 //! - `transport` — traits `PeerConn` and `Transport`: connection to a node and a whole transport
 
 pub mod addr;
+pub(crate) mod beat_wait;
 pub mod carrier;
 pub(crate) mod closed;
 pub mod connect;

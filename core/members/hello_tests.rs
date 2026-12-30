@@ -10,7 +10,7 @@ fn text_and_author_agree() {
         let text = hello_text(id, u64::from(seed) * 100);
         assert_eq!(
             hello_author(text.as_bytes()),
-            Some(short_peer_id(&id)),
+            Some(id.fmt_short()),
             "{text}"
         );
     }

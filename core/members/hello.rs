@@ -2,9 +2,8 @@
 //!
 //! What it does: builds `hello from <short id> #<n>` and takes the short id back out of such a text.
 //! What it doesn't do: it neither sends nor receives — `node::event_loop` sends, `membership` receives.
-//! Links: the short id is the one of `node::output::short_peer_id`.
+//! Links: the short id is the one of `PeerId::fmt_short`.
 
-use crate::node::output::short_peer_id;
 use crate::transport::net::PeerId;
 
 const PREFIX: &str = "hello from ";
@@ -13,7 +12,7 @@ const SHORT_LEN: usize = 10;
 
 /// The text of the `hello` number `n` of the node `id`.
 pub fn hello_text(id: PeerId, n: u64) -> String {
-    format!("{PREFIX}{} #{n}", short_peer_id(&id))
+    format!("{PREFIX}{} #{n}", id.fmt_short())
 }
 
 /// The short id of the author of a `hello`; `None` for any other message.

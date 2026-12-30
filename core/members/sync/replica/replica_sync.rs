@@ -5,6 +5,7 @@ use super::entry::WireEntry;
 use super::ids::topic_of;
 use super::replica::MeshReplica;
 use super::wire::encode_push;
+use crate::transport::net::beat_wait::BeatWait;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::sync_backend::{SyncBackend, REPLICA_DOMAINS};
@@ -161,6 +162,7 @@ impl MeshReplica {
 /// Passes the topic events to the replica while it is alive, and reconciles with neighbors on a timer.
 async fn pump(replica: Weak<MeshReplica>, mut events: broadcast::Receiver<SwarmEvent>) {
     let mut next = Instant::now() + resync_delay(random_u32());
+    let mut wait = BeatWait::process();
     loop {
         let ev = tokio::select! {
             got = events.recv() => match got {
@@ -168,7 +170,7 @@ async fn pump(replica: Weak<MeshReplica>, mut events: broadcast::Receiver<SwarmE
                 Err(broadcast::error::RecvError::Lagged(_)) => SwarmEvent::Lagged,
                 Err(broadcast::error::RecvError::Closed) => return,
             },
-            () = tokio::time::sleep_until(next) => {
+            () = wait.due(tokio::time::sleep_until(next)) => {
                 next = Instant::now() + resync_delay(random_u32());
                 let Some(owner) = replica.upgrade() else { return };
                 owner.resync_smaller();

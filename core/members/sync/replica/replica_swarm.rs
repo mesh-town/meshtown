@@ -50,8 +50,26 @@ impl MeshReplica {
             .into_iter()
             .filter(|p| me.as_bytes() < p.as_bytes())
         {
-            self.spawn_dial(peer);
+            self.spawn_resync(peer);
         }
+    }
+
+    /// Dials when packets to `peer` do not wake its radio. The session slot is taken after the wait, so
+    /// `sync_with` works in the meantime.
+    fn spawn_resync(self: &Arc<Self>, peer: PeerId) {
+        let Some(membership) = self.net.topic_membership.get().cloned() else {
+            return;
+        };
+        let owner = self.clone();
+        crate::transport::net::task_label::spawn(async move {
+            membership.radio_on(peer).await;
+            if !owner.is_neighbor(peer) {
+                return;
+            }
+            if let Some(slot) = owner.claim(peer) {
+                owner.dial_session(peer, slot).await;
+            }
+        });
     }
 
     fn spawn_dial(self: &Arc<Self>, peer: PeerId) {
