@@ -16,6 +16,16 @@ fn each_failure_has_its_code_and_text() {
             "This member is not online",
         ),
         (
+            LogDialError::DeniedByMe,
+            "denied_by_me",
+            "This computer does not accept this member",
+        ),
+        (
+            LogDialError::DeniedByMember,
+            "denied_by_member",
+            "This member does not accept this computer",
+        ),
+        (
             LogDialError::Closed,
             "log_closed",
             "This member does not let you read the log",

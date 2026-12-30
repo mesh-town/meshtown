@@ -11,6 +11,9 @@ use crate::transport::net::facade::test_support::{pid, secret, within};
 use crate::transport::net::mem::MemNet;
 use crate::transport::net::{BoxFuture, NetStackBuilder, ServiceHandler};
 
+#[path = "dial_access_tests.rs"]
+mod access;
+
 const SOON: Duration = Duration::from_millis(200);
 const LONG: Duration = Duration::from_secs(20);
 

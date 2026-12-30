@@ -136,7 +136,7 @@ The full code list:
 | 409 | `network_deleted`, `network_present`, `net_already_added`, `too_many_nets` | the town is deleted; this town number already has a town; another town number has this town; the node has the most towns it can have (1.11) |
 | 409 | `name_used`, `key_limit` | an access key has this name already; the node has too many access keys (1.11) |
 | 409 | `repair_failed` | the DNS repair did not succeed (`WEB-API-state.md`) |
-| 409 | `member_offline`, `log_closed`, `log_busy`, `log_empty`, `log_unsupported`, `log_failed` | the node cannot read the log of a member (`WEB-API-members.md`) |
+| 409 | `member_offline`, `denied_by_me`, `denied_by_member`, `log_closed`, `log_busy`, `log_empty`, `log_unsupported`, `log_failed` | the node cannot read the log of a member (`WEB-API-members.md`) |
 | 413 | `too_large` | the body is larger than 256 KiB |
 | 422 | `invalid` | the document failed validation; the body has `fields` (empty for a refused action) |
 | 422 | `invalid_key` | the town key did not parse. If the error is in one word, the body has `word`: the word that caused the error |

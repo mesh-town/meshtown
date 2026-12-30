@@ -123,7 +123,10 @@ control characters before it shows the text on a terminal.
 A missing `id` is 400 `bad_request`. A malformed one is 422 `invalid`. A refusal is 409 with `error` set to the code:
 
 - `self_target`: the id is this node's id.
-- `member_offline`: the node is not a member, has no link or does not answer within 30 seconds.
+- `denied_by_me`: this node does not accept the member: it is blocked here, removed from the town or not admitted.
+- `denied_by_member`: the member is not connected and does not accept this node: the town removed this node, or the
+  last answer of the member was a refusal.
+- `member_offline`: the member has no link or does not answer within 30 seconds.
 - `log_closed`: the member does not let this node read its log.
 - `log_busy`: the member already sends its log.
 - `log_empty`: the member has no log to send.

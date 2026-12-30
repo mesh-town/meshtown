@@ -14,7 +14,7 @@ use meshtown_core::web_gui::{MemberError, NodeControl};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-use common::{api, boot, teardown, wait_ready, wait_until, Booted};
+use common::{api, boot, boot_consulting_list, teardown, wait_ready, wait_until, Booted};
 
 const INVITE: &str = "mesh-invite2-MFRGGZDFMZTWQ2LK";
 
@@ -152,14 +152,27 @@ async fn whole(mut parts: tokio::sync::mpsc::Receiver<bytes::Bytes>) -> Vec<u8> 
     text
 }
 
+fn stranger() -> PeerId {
+    NodeSecret::from_bytes(&[7; 32]).peer_id()
+}
+
+/// A node that follows the list of the town names the missing access, not a missing link.
+async fn a_node_outside_the_list_is_denied() {
+    let key = NetworkKey::generate().expect("a key");
+    let reading = boot_consulting_list("log-list", &key).await;
+    wait_ready(&reading).await;
+    reading.ctl.members().await.expect("the list is ready");
+    assert_eq!(refusal_of(&reading, stranger()).await, "denied_by_me");
+    teardown(reading, Duration::from_secs(5)).await;
+}
+
 /// The reading side is a node with a page, the serving side is another one.
 async fn the_command_side_reads_the_log() {
     let key = NetworkKey::generate().expect("a key");
     let reading = boot("log-read", &key).await;
     wait_ready(&reading).await;
     big_log(&reading);
-    let stranger = NodeSecret::from_bytes(&[7; 32]).peer_id();
-    assert_eq!(refusal_of(&reading, stranger).await, "member_offline");
+    assert_eq!(refusal_of(&reading, stranger()).await, "member_offline");
     let serving = second_node(&reading, &key, Some(Audience::All)).await;
     let id = serving.id;
     let a_id = *serving
@@ -191,4 +204,5 @@ async fn settings_open_and_close_the_log() {
     readers_from_the_start_are_in_force().await;
     settings_of_the_page_open_and_close_the_log().await;
     the_command_side_reads_the_log().await;
+    a_node_outside_the_list_is_denied().await;
 }

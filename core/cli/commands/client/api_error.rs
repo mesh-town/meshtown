@@ -85,6 +85,10 @@ pub(crate) fn refusal_advice(code: &str) -> Option<String> {
             format!("First, make another member an admin: `{prog} member admin <member>`.")
         }
         "member_offline" => "Turn on Mesh Town on that device, then try again.".to_string(),
+        "denied_by_me" => format!("Run `{prog} member list` to see the status of the member."),
+        "denied_by_member" => {
+            format!("Run `{prog} member list` to see if this computer is still in the town.")
+        }
         "log_closed" => "On that device, open About and turn on \"Let members read this log\". Then choose your computer.".to_string(),
         "log_busy" => "Try again in a minute.".to_string(),
         "log_unsupported" => "Update Mesh Town on that device.".to_string(),

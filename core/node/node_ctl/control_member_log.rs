@@ -33,6 +33,13 @@ async fn read(
 fn refusal(e: LogDialError) -> MemberError {
     match e {
         LogDialError::Offline => refused("member_offline", "This member is not online"),
+        LogDialError::DeniedByMe => {
+            refused("denied_by_me", "This computer does not accept this member")
+        }
+        LogDialError::DeniedByMember => refused(
+            "denied_by_member",
+            "This member does not accept this computer",
+        ),
         LogDialError::Closed => refused("log_closed", "This member does not let you read the log"),
         LogDialError::Busy => refused("log_busy", "That device already sends its log to a member"),
         LogDialError::Empty => refused("log_empty", "That device has no log to send"),
