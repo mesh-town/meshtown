@@ -48,6 +48,11 @@
   .toggle input:disabled ~ .toggle-track{opacity:.5;}
   .toggle input:disabled{cursor:default;}
   .toggle-inline{display:inline-flex;align-items:center;gap:8px;font-size:13px;}
+  /* The list of phones: the name takes the free space, the switch and the buttons stay at the end of the row. */
+  .phones-list{list-style:none;padding:0;}
+  .phones-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-bottom:1px solid var(--border);}
+  .phones-item:last-child{border-bottom:none;}
+  .phone-name{flex:1 1 140px;min-width:0;font-weight:600;overflow-wrap:anywhere;}
   .exit-row,.port-audience-row{display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 10px;margin:2px 0;font-size:13px;border:1px solid transparent;border-radius:8px;cursor:pointer;}
   .exit-row input,.port-audience-row input{margin:0;flex-shrink:0;}
   .exit-row:has(input:checked),.port-audience-row:has(input:checked){border-color:var(--accent);background:var(--accent-soft);}
