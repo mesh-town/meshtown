@@ -134,7 +134,7 @@ watch(enabled, (on) => (on ? refresh() : (phones.value = null)));
         <template v-else>
           <p v-if="phones === null && !message" class="hint">{{ PHONES_LOADING }}</p>
           <p v-else-if="phones && !phones.length" class="hint">{{ PHONES_EMPTY }}</p>
-          <ul v-if="phones && phones.length" id="phones-list" class="phones-list">
+          <ul v-if="phones && phones.length" id="phones-list" class="phones-list" role="list">
             <li v-for="p in phones" :key="p.name + ':' + rows" class="phones-item">
               <span class="phone-name">{{ p.name }}</span>
               <label class="toggle-inline phone-member" :title="PHONES_TOWN_HINT">
@@ -147,8 +147,8 @@ watch(enabled, (on) => (on ? refresh() : (phones.value = null)));
           </ul>
         </template>
         <p v-if="phones && phones.length" id="phones-town-hint" class="hint">{{ PHONES_TOWN_HINT }}</p>
-        <form class="phones-add" @submit.prevent="add">
-          <input id="phones-name" v-model="name" type="text" :maxlength="PHONES_NAME_MAX" :aria-label="PHONES_NAME_LABEL" :placeholder="PHONES_NAME_PLACEHOLDER">
+        <form class="row-inline" @submit.prevent="add">
+          <input id="phones-name" v-model="name" type="text" class="input" :maxlength="PHONES_NAME_MAX" :aria-label="PHONES_NAME_LABEL" :placeholder="PHONES_NAME_PLACEHOLDER">
           <button type="submit" id="phones-add-btn" class="btn btn-primary" :disabled="busy || !name.trim()">{{ PHONES_ADD }}</button>
         </form>
         <p v-if="hint" id="phones-no-address" class="hint hint-warn">{{ PHONES_NO_ADDRESS }}</p>
