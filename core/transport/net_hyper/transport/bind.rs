@@ -1,6 +1,5 @@
 //! Starting the transport: the DHT node, the server, the gate and the background tasks.
 
-use super::beat::follow_idle;
 use super::factory::factory_for;
 use super::hints::HintBook;
 use super::listen::run_listen;
@@ -11,6 +10,7 @@ use crate::transport::net::error::NetResult;
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net::idle;
 use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx, Accepted};
+use crate::transport::net_hyper::beat::follow_idle;
 use crate::transport::net_hyper::dht_table::TableSaver;
 use crate::transport::net_hyper::gate::PeerGate;
 use crate::transport::net_hyper::idle_peers::SilenceLimits;

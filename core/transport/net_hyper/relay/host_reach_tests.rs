@@ -2,6 +2,7 @@
 //! address the relay has confirmed and the clock.
 
 use super::*;
+use crate::transport::net_hyper::relay::step::{REACH_GRACE, RELAY_RETRY};
 use crate::transport::net_hyper::test_cluster::cluster;
 use crate::transport::net_hyper::test_relay::relay_on;
 use std::net::{Ipv4Addr, SocketAddrV4};

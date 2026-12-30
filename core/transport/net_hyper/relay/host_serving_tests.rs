@@ -2,6 +2,7 @@
 //! the next tick, cleared when the relay stops. Time is virtual, so a tick of the real period costs nothing.
 
 use super::*;
+use crate::transport::net_hyper::beat::Maintenance;
 use crate::transport::net_hyper::relay::served::{offer_of, Offer, RelayLoad, ServedRelay};
 use std::sync::Mutex;
 use tokio::time::timeout;
@@ -12,6 +13,11 @@ const KEY: u8 = 9;
 #[derive(Clone, Default)]
 struct LoadedRelay {
     load: Arc<Mutex<RelayLoad>>,
+}
+
+impl Maintenance for LoadedRelay {
+    fn set_on_beat(&self, _on: bool) {}
+    fn beat(&self) {}
 }
 
 impl ServedRelay for LoadedRelay {
