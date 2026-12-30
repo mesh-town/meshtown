@@ -8,9 +8,9 @@ import { INVITE_NAME, openInviteDialog, submitInviteDialog } from "../testing/in
 import { visibleText } from "../testing/dom.mjs";
 import { createFakeNode } from "../testing/fake-node.mjs";
 import { ANNA_FULL, BOB_FULL, ID_HEX, ME_FULL, NET_NAME, managedMembers, managedNode, managedState, nodeConfig, serveManaged } from "../testing/managed-fixtures.mjs";
-import { excludedInfo, invitesReply, memberRow, openInvite } from "../testing/members-fixtures.mjs";
+import { excludedInfo, invitesReply, memberRow, membersReply, openInvite } from "../testing/members-fixtures.mjs";
 import { NET_B, twoNets } from "../testing/overview-fixtures.mjs";
-import { mountPage, settle, unmountPage } from "../testing/page.mjs";
+import { mountPage, polls, settle, unmountPage } from "../testing/page.mjs";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => unmountPage());
@@ -90,6 +90,22 @@ describe("the invitation", () => {
       const row = wrapper.get(`[data-invite="${invite.hash}"]`);
       expect(row.get("input").element.value).toBe(invite.for_whom);
       expect(row.get("time").attributes("datetime")).toBe(new Date(invite.made_unix * 1000).toISOString());
+    });
+
+    it("a member who joined by invite: the list is read again", async () => {
+      const node = managedNode({ meRole: "admin" });
+      const invite = openInvite({ for_whom: "Bob's phone" });
+      node.routes["GET /api/network/invites"] = invitesReply([invite]);
+      const { wrapper } = await open(node);
+      expect(wrapper.find(`[data-invite="${invite.hash}"]`).exists()).toBe(true);
+
+      node.routes["GET /api/network/invites"] = invitesReply([]);
+      const { members } = node;
+      const joined = memberRow({ id: "eeee5555", id_full: "e".repeat(64), name: "Bob's phone" });
+      node.routes["GET /api/members"] = membersReply({ rows: [...members.members, joined], admins: members.admins, me_admin: true });
+      await polls(node, 1);
+      expect(wrapper.find(`[data-invite="${invite.hash}"]`).exists()).toBe(false);
+      expect(wrapper.get("#pending-invites-empty").text()).toBe("No pending invites");
     });
   });
 });

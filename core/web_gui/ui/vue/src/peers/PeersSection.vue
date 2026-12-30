@@ -195,7 +195,7 @@ async function exitVia(idFull: string): Promise<void> {
             </Stack>
           </div>
           <PendingList :rows="parts.pending" :me="me" @pick="pick" />
-          <PendingInvites :slot="slot" :me-admin="!!menuCtx.meAdmin" :refresh-key="members?.counts.pending" :issue-revision="store.inviteRevisions[slot]" />
+          <PendingInvites :slot="slot" :me-admin="!!menuCtx.meAdmin" :refresh-key="`${members?.counts.pending}/${members?.counts.members}`" :issue-revision="store.inviteRevisions[slot]" />
           <ExcludedList :lines="excludedLines" />
           <UnlistedList :rows="parts.unlisted" @pick="pick" />
         </Stack>

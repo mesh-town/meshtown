@@ -2,7 +2,7 @@
 // "Pending invites": the open invites of a managed network, for admins only. A label ("for whom") is an admin's note;
 // the admin who made the invite edits it in place, for the others it is read-only.
 import Card from "../common/ui/Card.vue";
-import { nextTick, ref, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api } from "../core/api.ts";
 import { INVITE_SHARE_COPIED } from "../home/invite/invite-share-texts.ts";
 import InviteShareDialog from "../home/invite/InviteShareDialog.vue";
@@ -13,6 +13,9 @@ import { INVITES_COPY, INVITES_EMPTY, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TIT
 import { useKeptInvite } from "./use-kept-invite.ts";
 
 const props = defineProps<{ slot: string; meAdmin: boolean; refreshKey?: string | number; issueRevision?: number }>();
+
+/** How often the shown list is read again: another admin can make an invite, and an old one expires. */
+const REREAD_MS = 15_000;
 
 const invites = ref<OpenInvite[]>([]);
 const drafts = ref<Record<string, string>>({});
@@ -50,6 +53,7 @@ async function save(i: OpenInvite): Promise<void> {
   errors.value = { ...errors.value, [i.hash]: "" };
   try {
     invites.value = (await relabelInvite(api, props.slot, i.hash, draftOf(i))) ?? invites.value;
+    loadRevision++; // A read that started before this answer has the old label.
     drafts.value = {};
   } catch (err) {
     errors.value = { ...errors.value, [i.hash]: inviteErrorText(err) };
@@ -57,6 +61,10 @@ async function save(i: OpenInvite): Promise<void> {
 }
 
 watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], load, { immediate: true });
+
+let timer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => { timer = setInterval(load, REREAD_MS); });
+onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
