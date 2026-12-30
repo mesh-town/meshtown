@@ -136,6 +136,7 @@ describe("SetupWizard > exit screen", () => {
     const self = baseState().peers.filter((p) => p.self);
     const { wrapper } = mount({ mark: "exit", over: { peers: self } });
     expect(wrapper.findAll("#home-invite")).toHaveLength(1);
+    expect(wrapper.find("#home-add-net").exists(), "no link to the + tab").toBe(false);
     expect(wrapper.get("#wizard-screen").find("#home-invite").exists(), "the card is inside the step").toBe(true);
     expect(wrapper.findAll('[id="netkey-invite-btn"]')).toHaveLength(1);
   });

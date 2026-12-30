@@ -33,7 +33,16 @@ describe("Home with two networks", () => {
       expect(wrapper.get("#home-nets-title").text()).toBe("Your towns");
       expect(wrapper.get("#home-nets").attributes("aria-labelledby")).toBe("home-nets-title");
       expect(wrapper.findAll("#home-nets .btn")).toHaveLength(0);
-      expect(wrapper.findAll("#home-nets a")).toHaveLength(2);
+      expect(netLinks(wrapper)).toHaveLength(2);
+    });
+
+    it("two towns: the last tile is + and leads to the + tab", async () => {
+      const { wrapper } = await setup();
+      const last = wrapper.findAll("#home-nets a").at(-1);
+      expect(last.attributes("id")).toBe("home-nets-add");
+      expect(last.attributes("href")).toBe("#peers/add");
+      expect(last.text()).toContain("Join or create another town");
+      expect(wrapper.find("#home-add-net").exists(), "the link of the invite card").toBe(false);
     });
 
     it("tells in each row how many members are online", async () => {
@@ -210,6 +219,14 @@ describe("Home with one network", () => {
       expect(wrapper.find("#home-computer").exists(), "this computer").toBe(true);
       expect(wrapper.find("#home-ports").exists(), "shared ports").toBe(true);
       expect(netLinks(wrapper)).toHaveLength(0);
+    });
+
+    it("one town: the invite card links to the + tab", async () => {
+      const { wrapper } = await setupSingle();
+      const link = wrapper.get("#home-invite #home-add-net a");
+      expect(link.text()).toBe("Join or create another town");
+      expect(link.attributes("href")).toBe("#peers/add");
+      expect(wrapper.find("#home-nets-add").exists(), "the tile").toBe(false);
     });
 
     it("has the former exit card: no network in the title, both paragraphs are there", async () => {

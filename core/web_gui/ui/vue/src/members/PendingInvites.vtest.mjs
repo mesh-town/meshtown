@@ -93,6 +93,64 @@ describe("PendingInvites", () => {
     expect(api).toHaveBeenCalledWith("GET", "/api/net/net-bbbb/network/invites");
   });
 
+  it("a label saved while a read is in flight stays", async () => {
+    await open();
+    let answerRead;
+    api.mockImplementationOnce(() => new Promise((resolve) => { answerRead = resolve; }));
+    await wrapper.setProps({ refreshKey: "1/2" });
+    api.mockResolvedValueOnce(invitesReply([openInvite({ for_whom: "Anna K" }), OTHER]));
+    await wrapper.get(`[data-invite="${MINE.hash}"] input`).setValue("Anna K");
+    await wrapper.get(`[data-invite="${MINE.hash}"] form`).trigger("submit");
+    await flushPromises();
+    answerRead(invitesReply([MINE, OTHER]));
+    await flushPromises();
+    expect(wrapper.get(`[data-invite="${MINE.hash}"] input`).element.value).toBe("Anna K");
+  });
+
+  describe("the list is read again on a timer", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+    const pass = async (ms) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      await flushPromises();
+    };
+
+    it("the list is read again every 15 s while shown", async () => {
+      await open();
+      expect(api).toHaveBeenCalledTimes(1);
+      api.mockResolvedValue(invitesReply([OTHER]));
+      await pass(14_999);
+      expect(api).toHaveBeenCalledTimes(1);
+      await pass(1);
+      expect(api).toHaveBeenCalledTimes(2);
+      expect(wrapper.find(`[data-invite="${MINE.hash}"]`).exists()).toBe(false);
+      await pass(15_000);
+      expect(api).toHaveBeenCalledTimes(3);
+    });
+
+    it("a label that is being typed survives the read", async () => {
+      await open();
+      await wrapper.get(`[data-invite="${MINE.hash}"] input`).setValue("Anna K");
+      await pass(15_000);
+      expect(api).toHaveBeenCalledTimes(2);
+      expect(wrapper.get(`[data-invite="${MINE.hash}"] input`).element.value).toBe("Anna K");
+    });
+
+    it("no timer after unmount", async () => {
+      await open();
+      wrapper.unmount();
+      await pass(60_000);
+      expect(api).toHaveBeenCalledTimes(1);
+      await open();
+    });
+
+    it("not an admin: no timer", async () => {
+      await open({ meAdmin: false });
+      await pass(60_000);
+      expect(api).not.toHaveBeenCalled();
+    });
+  });
+
   describe("kept invites", () => {
     const KEPT = openInvite({ kept: true });
     const FULL = "mesh-invite2-the-full-string";

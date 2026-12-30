@@ -123,7 +123,7 @@ describe("a pasted invite", () => {
     answersJoin(card.node);
     await card.when.typed(INVITE);
     await card.when.pauseOver();
-    await card.when.clicked("Add town");
+    await card.when.submitted();
     expect(card.joinBodies()).toEqual([{ key: INVITE }]);
     expect(card.wrapper.emitted("done")).toEqual([["joined", FRESH]]);
   });
@@ -139,13 +139,13 @@ describe("a pasted invite", () => {
       expect(card.alerts()).toEqual([]);
     });
 
-    it("\"Add network\" still works", async () => {
+    it("\"Join\" still works", async () => {
       const card = await setup();
       answersInspect(card.node, { status: 422, body: { error: "invalid_key", message: "Not an invite" } });
       answersJoin(card.node);
       await card.when.typed(INVITE);
       await card.when.pauseOver();
-      await card.when.clicked("Add town");
+      await card.when.submitted();
       expect(card.joinBodies()).toEqual([{ key: INVITE }]);
       expect(card.wrapper.emitted("done")).toEqual([["joined", FRESH]]);
     });
@@ -190,6 +190,12 @@ function cardOf(wrapper, node) {
       },
       async pauseOver() {
         await vi.advanceTimersByTimeAsync(INSPECT_DELAY_MS + 1);
+        await settle();
+      },
+      // The main button has the word of the "Join" tab, so it goes by its id.
+      async submitted() {
+        await root().get("#add-net-btn").trigger("click");
+        await settle();
         await settle();
       },
       async clicked(name) {

@@ -83,7 +83,7 @@ test.describe('two networks (demo --nets 2)', () => {
 
         await test.step('Home shows a row per network; clicking a row goes to that network tab', async () => {
           await app.tabs.expectShown('home');
-          const rows = page.locator('#home-nets a.home-net-row');
+          const rows = page.locator('#home-nets a[data-slot]');
           await expect(rows).toHaveCount(2);
           const SECOND = (await rows.nth(1).getAttribute('data-slot'))!;
           await rows.nth(1).click();

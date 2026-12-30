@@ -56,11 +56,11 @@ const { excluded, variant, net, reason } = useExcluded(store);
           <div class="home-grid">
             <template v-for="key in order" :key="key">
               <NetsCard v-if="key === 'nets'" />
-              <InviteCard v-else-if="key === 'invite'" full />
+              <InviteCard v-else-if="key === 'invite'" full add-link />
               <ExitCard v-else-if="key === 'exit'" class="card-full" />
               <div v-else class="mini-row">
                 <BrowserCard v-if="!inApp" />
-                <InviteCard v-if="!multi && !order.includes('invite')" />
+                <InviteCard v-if="!multi && !order.includes('invite')" add-link />
                 <ThisComputerCard v-if="!multi" />
                 <SharedPortsCard v-if="!multi && !inApp" />
               </div>
