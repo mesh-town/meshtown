@@ -31,8 +31,7 @@ fn wakers(relays_rx: watch::Receiver<u64>) -> (Wakers, Held) {
         allowed_rx,
         relays_rx,
         heard_rx,
-        hello_interval: timer(),
-        hello_wait: BeatWait::process(),
+        hello: HelloTimer::new(timer()),
         status_interval: timer(),
         prune_interval: timer(),
     };
@@ -94,7 +93,7 @@ fn idle_wakers(timer: impl FnOnce(&mut Wakers, Interval)) -> (Wakers, Held, watc
 
 #[tokio::test(start_paused = true)]
 async fn hello_tick_waits_for_the_beat_in_idle_mode() {
-    let (mut wakers, _held, _tx) = idle_wakers(|w, t| w.hello_interval = t);
+    let (mut wakers, _held, _tx) = idle_wakers(|w, t| w.hello = HelloTimer::new(t));
     let start = Instant::now();
     assert!(matches!(wakers.next(None).await, Wake::HelloTick));
     assert_eq!(start.elapsed(), Duration::from_secs(40));
@@ -113,7 +112,7 @@ async fn status_tick_does_not_wait_for_the_beat() {
 #[tokio::test(start_paused = true)]
 async fn hello_tick_survives_other_wakes() {
     // given: the hello period ended and the beat did not come yet
-    let (mut wakers, held, _tx) = idle_wakers(|w, t| w.hello_interval = t);
+    let (mut wakers, held, _tx) = idle_wakers(|w, t| w.hello = HelloTimer::new(t));
     let start = Instant::now();
     let early = timeout(Duration::from_secs(35), wakers.next(None)).await;
     assert!(early.is_err(), "nothing wakes before the beat");

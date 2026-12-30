@@ -1,5 +1,6 @@
 //! What a link to an idle node holds: a `hello` and the wait of `radio_on` end with a frame of that node.
 
+use super::handle::TopicHandle;
 use super::held::HELD_FRAMES;
 use super::test_support::{probe_actor, TOPIC};
 use super::topic::{spawn_topic, TopicCmd, TopicCtx};
@@ -11,11 +12,11 @@ use crate::transport::net::id::PeerId;
 use crate::transport::net::idle::{IdleWatch, LinkMode};
 use crate::transport::net::stream::{BoxFuture, BoxRecv, BoxSend, StreamPair};
 use crate::transport::net::transport::PeerConn;
-use crate::transport::net::{LinkInfo, NetError, NetResult};
+use crate::transport::net::{LinkInfo, Membership, NetError, NetResult};
 use bytes::Bytes;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::AbortHandle;
 use tokio::time::{sleep, timeout};
 
@@ -83,7 +84,7 @@ impl Far {
 
 struct Topic {
     cmd: mpsc::Sender<TopicCmd>,
-    _stop: AbortHandle,
+    stop: AbortHandle,
 }
 
 impl Topic {
@@ -95,7 +96,7 @@ impl Topic {
             stack: Arc::default(),
             tuning,
         });
-        Topic { cmd, _stop: stop }
+        Topic { cmd, stop }
     }
 
     /// A link with node `seed`, dialed by this node.
@@ -262,4 +263,35 @@ async fn radio_on_ends_when_the_link_is_replaced() {
     assert!(!ended(&mut wait));
     let _new = topic.link(SEED_B, LinkMode::IdleThere).await;
     assert!(ended(&mut wait));
+}
+
+/// The handle of the node over the same actor.
+fn handle(topic: &Topic) -> TopicHandle {
+    TopicHandle {
+        cmd: topic.cmd.clone(),
+        events: broadcast::Sender::new(1),
+        stack: Arc::default(),
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn handle_radio_on_waits_for_a_frame_of_the_idle_node() {
+    let topic = Topic::new(Tuning::default());
+    let mut idle = topic.link(SEED_B, LinkMode::IdleThere).await;
+    let handle = handle(&topic);
+    let mut wait = handle.radio_on(pid(SEED_B));
+    assert!(timeout(Duration::from_secs(1), &mut wait).await.is_err());
+    idle.say(Frame::Ping).await;
+    assert!(timeout(Duration::from_secs(1), wait).await.is_ok());
+}
+
+#[tokio::test(start_paused = true)]
+async fn handle_radio_on_ends_when_the_topic_is_closed() {
+    let topic = Topic::new(Tuning::default());
+    let _idle = topic.link(SEED_B, LinkMode::IdleThere).await;
+    let handle = handle(&topic);
+    let mut wait = handle.radio_on(pid(SEED_B));
+    assert!(timeout(Duration::from_secs(1), &mut wait).await.is_err());
+    topic.stop.abort();
+    assert!(timeout(Duration::from_secs(1), wait).await.is_ok());
 }

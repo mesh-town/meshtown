@@ -18,7 +18,6 @@ use crate::node::telemetry::Telemetry;
 use crate::proxy::domains::DomainList;
 use crate::proxy::route::RouteCtx;
 use crate::site_checks::checks::Checks;
-use crate::transport::net::beat_wait::BeatWait;
 use crate::transport::net_mainline;
 use crate::transport::peers_cache::PeersCache;
 
@@ -219,8 +218,7 @@ pub(super) async fn run_node_loop(loop_ctx: LoopCtx, inputs: LoopInputs) {
         allowed_rx,
         relays_rx: inputs.relays,
         heard_rx: inputs.heard,
-        hello_interval: broadcast,
-        hello_wait: BeatWait::process(),
+        hello: HelloTimer::new(broadcast),
         status_interval: status,
         prune_interval: prune,
     };
@@ -241,7 +239,7 @@ use tasks::{
 
 #[path = "event_loop_wake.rs"]
 mod wake;
-use wake::{Wake, Wakers};
+use wake::{HelloTimer, Wake, Wakers};
 
 #[cfg(test)]
 #[path = "event_loop_tests.rs"]

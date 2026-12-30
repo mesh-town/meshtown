@@ -30,6 +30,30 @@ pub(super) enum Wake {
     Closed,
 }
 
+/// The `hello` period. In idle mode `hello` goes out on the common beat.
+pub(super) struct HelloTimer {
+    interval: Interval,
+    wait: BeatWait,
+}
+
+impl HelloTimer {
+    pub(super) fn new(interval: Interval) -> HelloTimer {
+        HelloTimer {
+            interval,
+            wait: BeatWait::process(),
+        }
+    }
+
+    /// Cancel safe.
+    async fn due(&mut self) {
+        let interval = &mut self.interval;
+        let tick = async {
+            interval.tick().await;
+        };
+        self.wait.due(tick).await;
+    }
+}
+
 /// Wake-up sources of the loop: six channels and three timers.
 pub(super) struct Wakers {
     pub(super) found_rx: mpsc::Receiver<PeerAddr>,
@@ -38,9 +62,7 @@ pub(super) struct Wakers {
     pub(super) allowed_rx: tokio::sync::watch::Receiver<u64>,
     pub(super) relays_rx: tokio::sync::watch::Receiver<u64>,
     pub(super) heard_rx: mpsc::Receiver<String>,
-    pub(super) hello_interval: Interval,
-    /// In idle mode `hello` goes out on the common beat.
-    pub(super) hello_wait: BeatWait,
+    pub(super) hello: HelloTimer,
     pub(super) status_interval: Interval,
     pub(super) prune_interval: Interval,
 }
@@ -56,7 +78,7 @@ impl Wakers {
             Ok(()) = self.allowed_rx.changed() => Wake::Allowed,
             Ok(()) = self.relays_rx.changed() => Wake::RelayAdded,
             Some(short) = self.heard_rx.recv() => Wake::Heard(short),
-            _ = self.hello_wait.due(async { self.hello_interval.tick().await; }) => Wake::HelloTick,
+            _ = self.hello.due() => Wake::HelloTick,
             _ = self.status_interval.tick() => Wake::StatusTick,
             _ = self.prune_interval.tick() => Wake::PruneTick,
         }
