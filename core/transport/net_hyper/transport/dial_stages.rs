@@ -235,14 +235,10 @@ pub(super) async fn rehearse(opts: &ConnectOpts) {
         if let Ok(after) = ANSWERS_AFTER.try_with(|after| *after) {
             tokio::time::sleep(after).await;
         }
-        let allowed = filter(&HolepunchInfo {
-            remote_firewall: rehearsal.firewall,
-            local_firewall: LOCAL_NAT
-                .try_with(|kind| *kind)
-                .unwrap_or(rehearsal.firewall),
-            remote_addresses: Vec::new(),
-            local_addresses: Vec::new(),
-        });
+        let local = LOCAL_NAT
+            .try_with(|kind| *kind)
+            .unwrap_or(rehearsal.firewall);
+        let allowed = filter(&super::test_phases::nats(rehearsal.firewall, local));
         let _ = FILTER_SAID.try_with(|said| {
             let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
             said.push(allowed);

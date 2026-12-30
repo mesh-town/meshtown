@@ -2,12 +2,10 @@
 
 use super::*;
 use crate::transport::net_hyper::transport::slots::DialSlots;
+use crate::transport::net_hyper::transport::test_phases::{nats, CONSISTENT, RANDOM};
 use crate::transport::net_hyper::transport::{CONNECT_LIMIT, RELAY_LIMIT, SLOW_PUNCH_LIMIT};
 use tokio::time::sleep;
-use townjump_dht::HolepunchInfo;
 
-const RANDOM: u64 = 3;
-const CONSISTENT: u64 = 2;
 const MOMENT: Duration = Duration::from_millis(10);
 
 /// The slots of a node with one normal and one slow slot, and a silent phase of `time` on the normal one. The
@@ -17,12 +15,7 @@ fn silent_phase(time: Duration, firewall: Option<u64>) -> (DialSlots, DialSlot, 
     let slot = slots.take_now();
     let stage = Stage::default();
     if let Some(firewall) = firewall {
-        stage.filter()(&HolepunchInfo {
-            remote_firewall: firewall,
-            local_firewall: CONSISTENT,
-            remote_addresses: Vec::new(),
-            local_addresses: Vec::new(),
-        });
+        stage.filter()(&nats(firewall, CONSISTENT));
     }
     let limit = Limit::named(time, stage).or_slow_punch(SLOW_PUNCH_LIMIT, slot.clone());
     (slots, slot, limit)

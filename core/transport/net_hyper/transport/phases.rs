@@ -244,6 +244,14 @@ async fn only_relay<T>(
 mod tests;
 
 #[cfg(test)]
+#[path = "phases_slow_tests.rs"]
+mod slow_tests;
+
+#[cfg(test)]
+#[path = "phases_answer_tests.rs"]
+mod answer_tests;
+
+#[cfg(test)]
 #[path = "phases_slot_tests.rs"]
 mod slot_tests;
 
