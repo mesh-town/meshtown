@@ -30,7 +30,7 @@ const QUEUE: usize = 2;
 pub(crate) enum LogDialError {
     /// The member has no link or does not answer in time.
     Offline,
-    /// This node does not accept the peer: it is blocked here, removed or not admitted.
+    /// This node does not accept the peer: it is blocked here, removed or not admitted, or this node left the town.
     DeniedByMe,
     /// There is no link, and the peer does not accept this node.
     DeniedByMember,

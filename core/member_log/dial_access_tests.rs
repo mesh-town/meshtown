@@ -26,6 +26,13 @@ fn town_without(gone: PeerId) -> Verdicts {
     v
 }
 
+fn town_left_by_the_reader() -> Verdicts {
+    let mut v = town();
+    let leave = Exclusion::left(pid(1), 10);
+    Arc::make_mut(&mut v.ledger).excluded = BTreeMap::from([(pid(1), leave)]);
+    v
+}
+
 fn blocked_here() -> Verdicts {
     Verdicts {
         blocks: BTreeSet::from([pid(2)]),
@@ -62,6 +69,7 @@ async fn a_node_without_access_is_denied_without_a_dial() {
         ("blocked", blocked_here as fn() -> Verdicts),
         ("removed", || town_without(pid(2))),
         ("waiting", waiting),
+        ("reader left", town_left_by_the_reader),
     ];
     for (case, list) in cases {
         for connected in [true, false] {
