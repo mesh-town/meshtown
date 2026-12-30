@@ -47,23 +47,39 @@ async fn slow_connect_gives_the_key() {
 #[tokio::test(start_paused = true)]
 async fn hanging_connect_ends_at_the_limit() {
     // given: the dial to member 2 never ends, member 3 has the key
-    let asked_after = ask_past_member_2(Dial::Hang).await;
+    let asked_after = ask_past_member_2(Dial::Hang, far()).await;
     // then
     assert!(asked_after >= CONNECT_LIMIT, "{asked_after:?}");
     assert!(asked_after < CONNECT_LIMIT + SLACK, "{asked_after:?}");
 }
 
 #[tokio::test(start_paused = true)]
+async fn invite_deadline_cuts_a_hanging_connect() {
+    // given: the invite ends in 20 s, before the connection limit
+    let ends = RedeemOpts {
+        deadline_unix: unix_now() + 20,
+        ..opts()
+    };
+    let asked_after = ask_past_member_2(Dial::Hang, ends).await;
+    // then: the deadline ends the dial; the real clock may take a second or two of it
+    assert!(asked_after > Duration::from_secs(15), "{asked_after:?}");
+    assert!(
+        asked_after < Duration::from_secs(20) + SLACK,
+        "{asked_after:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn failed_connect_moves_on_at_once() {
     // given: the dial to member 2 fails by itself
-    let asked_after = ask_past_member_2(Dial::Fail).await;
+    let asked_after = ask_past_member_2(Dial::Fail, far()).await;
     // then: member 3 is asked when the error comes, not at the limit
     assert!(asked_after >= FAILS_AFTER, "{asked_after:?}");
     assert!(asked_after < FAILS_AFTER + SLACK, "{asked_after:?}");
 }
 
 /// Joins through members 2 and 3, where the dial to member 2 goes as `dial` says; returns when member 3 was asked.
-async fn ask_past_member_2(dial: Dial) -> Duration {
+async fn ask_past_member_2(dial: Dial, opts: RedeemOpts) -> Duration {
     let net = MemNet::new();
     let member = member(&net);
     let client = client(&net, pid(2), dial);
@@ -75,7 +91,7 @@ async fn ask_past_member_2(dial: Dial) -> Duration {
             *asked.lock().unwrap_or_else(PoisonError::into_inner) = Some(started.elapsed());
         }
     };
-    let got = redeem_with(client, &head(), &peers, &far(), &progress, &owner()).await;
+    let got = redeem_with(client, &head(), &peers, &opts, &progress, &owner()).await;
     assert_own_key(got.expect("the key from member 3"));
     let asked = asked.lock().unwrap_or_else(PoisonError::into_inner);
     asked.expect("member 3 was asked")

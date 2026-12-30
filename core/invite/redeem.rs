@@ -23,7 +23,7 @@ use crate::transport::net_mainline;
 
 /// The connection time limit with one member: it guards against a `connect` that hangs. It is longer than the
 /// transport's own limit, so the transport ends the dial itself: a silent member takes 10 s, a slow NAT punch
-/// up to 22 s.
+/// up to 20 s, and the session setup after the punch up to 10 s more.
 pub(crate) const CONNECT_LIMIT: Duration = Duration::from_secs(45);
 /// The frame exchange time limit on an established connection.
 pub(crate) const EXCHANGE_LIMIT: Duration = Duration::from_secs(5);
