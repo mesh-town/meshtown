@@ -265,6 +265,18 @@ async fn radio_on_ends_when_the_link_is_replaced() {
     assert!(ended(&mut wait));
 }
 
+#[tokio::test(start_paused = true)]
+async fn frame_of_a_replaced_link_does_not_release_held_hello() {
+    let topic = Topic::new(Tuning::default());
+    let mut old = topic.link(SEED_B, LinkMode::IdleThere).await;
+    let mut new = topic.link(SEED_B, LinkMode::IdleThere).await;
+    topic.broadcast(&hello(1)).await;
+    old.say(Frame::Ping).await;
+    assert!(new.bodies().await.is_empty());
+    new.say(Frame::Ping).await;
+    assert_eq!(new.bodies().await, [hello(1)]);
+}
+
 /// The handle of the node over the same actor.
 fn handle(topic: &Topic) -> TopicHandle {
     TopicHandle {

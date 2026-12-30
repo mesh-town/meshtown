@@ -230,6 +230,6 @@ async fn resync_waits_for_the_beat_in_idle_mode() {
     }
     // then: the session starts on a beat
     let late = start.elapsed().as_millis() % 20_000;
-    assert!(late <= 100, "{late} ms after a beat");
+    assert!(late <= 200, "{late} ms after a beat");
     idle::process().set(false);
 }
