@@ -27,7 +27,7 @@ async fn default_pool_waits_for_connect_wait() {
     let res = pool.open_peer_stream(&fx.client, pid(2)).await;
     // then
     let text = format!("{:#}", res.err().expect("the request failed"));
-    assert!(text.contains("still not connected after 30 s"), "{text}");
+    assert!(text.contains("still not connected after 45 s"), "{text}");
     assert_eq!(started.elapsed(), CONNECT_WAIT);
 }
 
@@ -46,12 +46,12 @@ async fn hanging_connect_fails_each_waiter_within_the_limit() {
     })
     .await;
 
-    // then: both fail with the connect text, not later than about twice the limit (plus slack)
+    // then: both share one dial, so both fail with the connect text within one limit (plus slack)
     for res in [a, b] {
         let text = format!("{:#}", res.err().expect("the request failed"));
         assert!(text.contains("didn't open"), "got: {text}");
     }
-    assert!(started.elapsed() < WAIT * 2 + Duration::from_millis(1500));
+    assert!(started.elapsed() < WAIT + Duration::from_millis(1500));
 }
 
 #[tokio::test]

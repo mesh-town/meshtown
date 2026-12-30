@@ -25,9 +25,9 @@ use super::traffic::ExitTraffic;
 pub const OPEN_STREAM_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Limit of one dial of the pool, counted from its start; the requests that wait for it get its error.
-/// It is longer than the limit of `connect` of any transport, so the transport ends a dial itself and marks
-/// a dead relay.
-pub const CONNECT_WAIT: Duration = Duration::from_secs(30);
+/// It is longer than the limit of `connect` of any transport, the wait for a dial slot included, so the
+/// transport ends a dial itself and marks a dead relay.
+pub const CONNECT_WAIT: Duration = Duration::from_secs(45);
 
 /// The `open_bi` deadline passed: the connection is alive, but all exit streams are busy. It is carried inside
 /// `anyhow::Error`; the caller finds it via `downcast_ref` and tells "exit overloaded"

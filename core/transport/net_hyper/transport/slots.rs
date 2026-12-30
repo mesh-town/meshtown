@@ -9,12 +9,17 @@
 
 use crate::transport::net::error::{NetError, NetResult};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::time::timeout;
 
 /// How many dials run on normal slots at once.
 pub(super) const DIAL_SLOTS: usize = 8;
 /// How many dials wait for a slow punch on slow slots at once.
 pub(super) const SLOW_DIAL_SLOTS: usize = 4;
+/// How long a dial waits for a normal slot at most. It is longer than the phases that keep a normal slot, a dial
+/// with a relay included, so one round of dials ahead does not end the wait.
+pub(super) const SLOT_WAIT: Duration = Duration::from_secs(15);
 
 /// The dial slots of one node.
 pub(super) struct DialSlots {
@@ -36,11 +41,15 @@ impl DialSlots {
         DialSlots { normal, slow }
     }
 
-    /// Waits for a normal slot.
+    /// Waits for a normal slot, at most `SLOT_WAIT`. The error says nothing about the member.
     pub(super) async fn take(&self) -> NetResult<DialSlot> {
         let normal = self.normal.clone();
-        let permit = normal.acquire_owned().await.map_err(|_| NetError::Closed)?;
-        Ok(self.slot(permit))
+        let Ok(permit) = timeout(SLOT_WAIT, normal.acquire_owned()).await else {
+            let secs = SLOT_WAIT.as_secs();
+            let text = anyhow::anyhow!("no free dial slot within {secs} s");
+            return Err(NetError::Other(text));
+        };
+        Ok(self.slot(permit.map_err(|_| NetError::Closed)?))
     }
 
     fn slot(&self, permit: OwnedSemaphorePermit) -> DialSlot {

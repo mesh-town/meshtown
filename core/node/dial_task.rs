@@ -16,8 +16,9 @@ use crate::transport::net::{NetStack, PeerAddr, PeerConn, AUTH};
 
 use super::dial_outcome::{report_failure, say_initiator_success, DialFailed, DialRefusal};
 
-/// Limit of one connection attempt. It is longer than the `connect` limit of each transport.
-pub(crate) const DIAL_LIMIT: Duration = Duration::from_secs(28);
+/// Limit of one connection attempt. It is longer than the `connect` limit of each transport, so the transport
+/// ends a dial itself: its wait for a dial slot and its phases have their own limits.
+pub(crate) const DIAL_LIMIT: Duration = Duration::from_secs(45);
 
 /// Dials the discovered member and runs the handshake as the initiator. A failure goes
 /// not as a log line but through the `failed` channel with the same text (`report_failure`) —

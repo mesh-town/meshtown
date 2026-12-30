@@ -2,11 +2,12 @@
 //! the punches of a dial that has a relay.
 
 use super::dial_stages::{Rehearsal, ANSWERS_AFTER, MEMBER_ANSWERS};
+use crate::transport::net::addr::PeerAddr;
 use crate::transport::net::contract::pid;
 use crate::transport::net::error::NetError;
 use crate::transport::net::transport::Transport;
 use crate::transport::net_hyper::test_cluster::{cluster, Cluster};
-use crate::transport::net_hyper::test_direct::serving;
+use crate::transport::net_hyper::test_direct::{serving, SVC};
 use crate::transport::net_hyper::test_relay::{candidate, fixed_source, relay_on};
 use crate::transport::net_hyper::HyperTransport;
 use std::sync::Arc;
@@ -66,6 +67,26 @@ async fn ninth_dial_starts_when_a_slow_one_gives_its_slot() {
 async fn ninth_dial_through_a_relay_starts_when_the_relay_phase_is_extended() {
     // a slot is free after 13 s, then the ninth dial runs for 20 s
     assert_ninth(ninth_dial(true).await, 13 + 20);
+}
+
+/// Nine `connect` calls at once with a relay: the limit of `connect` includes the wait for a slot.
+#[tokio::test]
+async fn ninth_connect_is_not_cut_by_the_wait() {
+    let (_cl, node, _relay) = with_relay().await;
+    tokio::time::pause();
+    let started = Instant::now();
+    let mut dials: Vec<_> = (20..29)
+        .map(|n| {
+            let node = node.clone();
+            crate::node::output::spawn(MEMBER_ANSWERS.scope(SLOW_AND_SILENT, async move {
+                let dialed = node.connect(&PeerAddr::new(pid(n)), SVC).await;
+                let error = dialed.err().expect("a silent punch gives no path");
+                (started.elapsed(), error.to_string())
+            }))
+        })
+        .collect();
+    let ninth = dials.pop().expect("nine dials");
+    assert_ninth(ninth.await.expect("the dial task"), 13 + 20);
 }
 
 /// A node that knows one relay, its cluster and the relay.
