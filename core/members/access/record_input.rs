@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 use crate::transport::net::{PeerId, ReplicaEntry};
 
 use super::authority::{power_of, PowerIn};
+use super::freeze::{collect, decode_part, Part, FREEZE_PREFIX};
 use super::record::{exclude_key, parse_entry, AclKind, Parsed, RECORD_TIME_END_MICROS};
 use super::tally::{TallyInput, VoteIn};
 
 /// Builds the tally input from the entries of the shared list: live records of power and exclusions
-/// plus the tombstone of an own self-exclusion (leaving is irreversible). Returns the count of ignored
-/// entries; an entry from `RECORD_TIME_END_MICROS` on is one of them.
+/// plus the tombstone of an own self-exclusion (leaving is irreversible), and the whole freezes.
+/// Returns the count of ignored entries; an entry from `RECORD_TIME_END_MICROS` on is one of them.
 pub fn tally_input(root: PeerId, me: PeerId, entries: &[ReplicaEntry]) -> (TallyInput, usize) {
     let mut input = TallyInput {
         me,
@@ -19,11 +20,14 @@ pub fn tally_input(root: PeerId, me: PeerId, entries: &[ReplicaEntry]) -> (Tally
         votes: Vec::new(),
         powers: Vec::new(),
         notes: BTreeMap::new(),
+        freezes: Vec::new(),
     };
+    let mut parts = Vec::new();
     let mut ignored = 0;
     for e in entries {
-        ignored += absorb(&mut input, e);
+        ignored += absorb(&mut input, &mut parts, e);
     }
+    input.freezes = collect(parts);
     (input, ignored)
 }
 
@@ -48,10 +52,24 @@ fn push_power(input: &mut TallyInput, parsed: &Parsed) {
     });
 }
 
+/// Keeps the part of a freeze an entry carries, if any; returns 1 when the entry is ignored.
+fn absorb_part(parts: &mut Vec<Part>, e: &ReplicaEntry) -> usize {
+    match decode_part(e) {
+        Ok(part) => {
+            parts.extend(part);
+            0
+        }
+        Err(_) => 1,
+    }
+}
+
 /// Adds one entry to the input; returns 1 when the entry is ignored.
-fn absorb(input: &mut TallyInput, e: &ReplicaEntry) -> usize {
+fn absorb(input: &mut TallyInput, parts: &mut Vec<Part>, e: &ReplicaEntry) -> usize {
     if e.ts_micros >= RECORD_TIME_END_MICROS {
         return 1;
+    }
+    if e.key.starts_with(FREEZE_PREFIX) {
+        return absorb_part(parts, e);
     }
     let parsed = parse_entry(e);
     push_power(input, &parsed);
@@ -85,3 +103,7 @@ fn absorb(input: &mut TallyInput, e: &ReplicaEntry) -> usize {
 #[cfg(test)]
 #[path = "record_input_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "record_input_freeze_tests.rs"]
+mod freeze_tests;

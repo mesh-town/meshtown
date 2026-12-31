@@ -513,6 +513,7 @@ or `log.readers` no longer names it, and when a write does not complete in 30 se
 | `node/version/` | the version text | the program version of the author |
 | `chk/<domain>/` | postcard `CheckRecord` | the author's result of a site check |
 | `acl/…` | a version byte and postcard | admissions, exclusions, admin roles and the closing of the town |
+| `acl/freeze/<key>/<part>` | a version byte and postcard | the decisions of the former admin `<key>`, written by the member who took the role away; up to 32 parts, numbered from 0 |
 | `relay/v1` | relay key, with an address for a public member | the author serves as a relay (see "Relay") |
 
 ## Threat model

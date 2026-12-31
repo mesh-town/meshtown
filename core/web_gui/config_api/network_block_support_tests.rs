@@ -163,6 +163,7 @@ fn managed_ledger(admins: &[u8]) -> Ledger {
         votes: vec![],
         powers,
         notes: std::collections::BTreeMap::new(),
+        freezes: Vec::new(),
     })
 }
 

@@ -128,6 +128,7 @@ impl Scene {
             votes: self.votes.clone(),
             powers: self.powers.clone(),
             notes: self.notes.clone(),
+            freezes: Vec::new(),
         }
     }
 
