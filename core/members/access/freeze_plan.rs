@@ -78,22 +78,46 @@ pub(super) enum Step {
 
 /// Why a former admin needs a freeze.
 enum Cause {
-    /// Who took the role and when.
+    /// The author and the time of the removal that took the role and keeps the node off the list.
     Named(PeerId, u64),
-    /// No record of another node holds the loss: the role can come back.
+    /// Every other loss: the cause can become void, so the creator needs a removal of its own.
     Own,
 }
 
+/// Whether the node can need a new freeze at all.
+fn may_need(l: &Ledger, root: PeerId, p: PeerId) -> bool {
+    p != root && !l.is_admin(&p) && !l.standing.frozen.contains_key(&p)
+}
+
+/// The author of the removal by vote that keeps the node off the list and took the role itself.
+fn by_vote(l: &Ledger, p: PeerId) -> Option<PeerId> {
+    let e = l.excluded.get(&p).filter(|e| e.how == How::Votes)?;
+    let took = l.standing.lost.get(&p) == Some(&(e.by, e.at_micros));
+    took.then_some(e.by)
+}
+
 fn cause(l: &Ledger, root: PeerId, p: PeerId) -> Option<Cause> {
-    if p == root || l.is_admin(&p) || l.standing.frozen.contains_key(&p) {
+    if !may_need(l, root, p) {
         return None;
     }
-    let given_up = |by: PeerId| by == p && l.how_excluded(&p) != Some(How::Left);
+    let named = |at| by_vote(l, p).map_or(Cause::Own, |by| Cause::Named(by, at));
     match l.standing.lost.get(&p) {
-        Some(&(by, _)) if given_up(by) => Some(Cause::Own),
-        Some(&(by, at)) => Some(Cause::Named(by, at)),
+        Some(&(_, at)) => Some(named(at)),
         None => l.standing.hidden.contains(&p).then_some(Cause::Own),
     }
+}
+
+/// The freeze that an action writes at once: it names the record of another node that took the role.
+/// A later pass can replace it with a cause of its own. `None` for a role that the node gave up.
+pub(super) fn taken(l: &Ledger, own: &OwnRecords, me: PeerId, p: PeerId) -> Option<Freeze> {
+    if !may_need(l, me, p) {
+        return None;
+    }
+    let &(by, at) = l.standing.lost.get(&p)?;
+    let given_up = by == p && l.how_excluded(&p) != Some(How::Left);
+    let want = freeze_of(l, me, p, by, at);
+    let said = own.freezes.get(&p).is_some_and(|m| same(l, &want, m));
+    (!given_up && !said).then_some(want)
 }
 
 fn freeze_of(l: &Ledger, me: PeerId, p: PeerId, by: PeerId, at_micros: u64) -> Freeze {
@@ -113,8 +137,17 @@ fn same(l: &Ledger, a: &Freeze, b: &Freeze) -> bool {
     parts(a) == parts(b)
 }
 
-/// The time of the own revocation: not before anything that the node wrote or got.
+/// The time of the own revocation. When another node took the role, it is the time of that loss: a
+/// later grant of another admin still counts. Otherwise it is not before anything that the node
+/// wrote or got.
 fn own_time(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {
+    match l.standing.lost.get(&p) {
+        Some(&(by, at)) if by != p => at,
+        _ => after_all(l, me, p, now),
+    }
+}
+
+fn after_all(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {
     let standing = &l.standing;
     let decisions = standing.decisions.get(&p).into_iter().flatten();
     let times = [&standing.latest, &standing.decided].map(|m| m.get(&p).copied());
@@ -129,13 +162,7 @@ fn own_time(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {
 }
 
 /// The step that gives the node its missing freeze; `None` when the own freeze says it already.
-pub(super) fn missing(
-    l: &Ledger,
-    own: &OwnRecords,
-    me: PeerId,
-    p: PeerId,
-    now: u64,
-) -> Option<Step> {
+fn missing(l: &Ledger, own: &OwnRecords, me: PeerId, p: PeerId, now: u64) -> Option<Step> {
     let mine = own.freezes.get(&p);
     match cause(l, me, p)? {
         Cause::Named(by, at) => {
@@ -145,9 +172,12 @@ pub(super) fn missing(
         }
         Cause::Own => {
             let revoked = own.revoked.get(&p);
+            let since = l.standing.admin_since.get(&p);
             let holds = |m: &Freeze| {
                 let want = freeze_of(l, me, p, me, m.at_micros);
-                same(l, &want, m) && revoked.is_some_and(|at| *at >= m.at_micros)
+                // A role that came after the freeze voids it, so it says nothing.
+                let current = since.is_none_or(|at| *at <= m.at_micros);
+                current && same(l, &want, m) && revoked.is_some_and(|at| *at >= m.at_micros)
             };
             let want = || freeze_of(l, me, p, me, own_time(l, me, p, now));
             (!mine.is_some_and(holds)).then(|| Step::FreezeAndRevoke(want()))
@@ -170,14 +200,13 @@ pub(super) fn own_cause(
     (!said).then(|| freeze_of(l, me, p, me, own_time(l, me, p, now)))
 }
 
-/// Whether the node lost the role apart from the vote that keeps it off the list. The take-back
-/// of that vote must then not give the role back.
+/// Whether the freeze that names `by` does not rest on the vote that took the role and keeps the
+/// node off the list. Its cause can then become void.
 fn lost_apart(l: &Ledger, p: PeerId, by: PeerId) -> bool {
-    let e = l.excluded.get(&p).filter(|e| e.how == How::Votes);
-    e.is_some_and(|e| l.standing.lost.get(&p) != Some(&(e.by, e.at_micros)) || by != e.by)
+    by_vote(l, p) != Some(by)
 }
 
-/// The freezes in force that the take-back of a removal would leave without a cause.
+/// The freezes in force whose cause can become void: each gets a cause of its own.
 fn borrowed(l: &Ledger, own: &OwnRecords, me: PeerId, now: u64) -> BTreeMap<PeerId, Step> {
     let held = l.standing.frozen.iter();
     let apart = held.filter(|(p, f)| lost_apart(l, **p, f.by));

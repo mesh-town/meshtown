@@ -18,7 +18,7 @@ use super::actions_managed::record_of;
 use super::authority::Power;
 use super::freeze::{encode_parts, freeze_key, parse_freeze_key, Decision, Freeze, FREEZE_PREFIX};
 use super::freeze_plan::own_cause;
-use super::record::{self, tally_input, AclKind, ACL_PREFIX};
+use super::record::{self, revoke_key, tally_input, AclKind, ACL_PREFIX};
 use super::runtime::Access;
 use super::tally::Ledger;
 use super::view::Verdicts;
@@ -85,7 +85,8 @@ pub(super) async fn freeze_first(
 
 /// Gives a former admin a cause of its own before its removal: the take-back of the removal voids
 /// what the removal brought, and this cause stays. The dates of the node do not move the removal:
-/// it could put the removal at the end of record time.
+/// it could put the removal at the end of record time. When another node took the role, the own
+/// revocation has the time of that loss.
 async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<()> {
     let own = own_records(a).await?;
     match own_cause(l, &own, a.me, p, now) {
@@ -97,9 +98,22 @@ async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<
 /// Writes the own revocation and then the freeze that it puts in force. The older freeze holds
 /// until the new one is there.
 pub(super) async fn revoke_and_freeze(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
-    let revoke = record_of(AclKind::Revoke, f.subject);
-    record::rewrite_after(&*a.shared, &revoke, f.at_micros).await?;
+    hold_revocation(a, f.subject, f.at_micros).await?;
     write_logged(a, l, f).await
+}
+
+/// Leaves a live own revocation of `subject` that is not before `at`; without one, writes it with
+/// exactly that time. A later take-back under the key moves the new record after itself.
+async fn hold_revocation(a: &Access, subject: PeerId, at: u64) -> NetResult<()> {
+    let revoke = record_of(AclKind::Revoke, subject);
+    let old = a.shared.get(a.me, &revoke_key(&subject)).await?;
+    match old.filter(|e| e.ts_micros >= at) {
+        Some(e) if e.is_tombstone() => record::rewrite_after(&*a.shared, &revoke, at)
+            .await
+            .map(drop),
+        Some(_) => Ok(()),
+        None => record::rewrite_at(&*a.shared, &revoke, at).await,
+    }
 }
 
 pub(super) async fn write_logged(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {

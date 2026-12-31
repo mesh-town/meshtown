@@ -115,7 +115,7 @@ async fn removed_before_the_last_role() -> World {
 async fn a_moved_freeze_names_a_removal_of_the_last_role() {
     let world = removed_before_the_last_role().await;
     let by = world.ledger().standing.frozen.get(&z()).map(|f| f.by);
-    assert_eq!(by, Some(other_admin()));
+    assert_eq!(by, Some(world.me));
     // when
     take_and_return_the_role(&world, 10).await;
     let before = roster_now(&world).await;

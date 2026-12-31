@@ -6,7 +6,7 @@ use std::time::Instant;
 use bytes::Bytes;
 
 use super::confirm_tests::{pass, settle, with_a_given_up_role, with_a_voided_grant};
-use super::forgery_tests::{apply, forge, holds, lost_role};
+use super::forgery_tests::{apply, forge, frozen_by_an_action, holds, lost_role};
 use super::freeze_tests::{frozen, spied};
 use super::support::*;
 use crate::clock::unix_micros;
@@ -89,8 +89,9 @@ async fn a_freeze_dropped_by_an_action_is_written_at_once() {
     let (world, [a, b, ..]) = lost_role();
     let d = pid(7);
     world.given_administrator(d);
-    world.given_exclude(30, d, a);
-    settle(&world).await;
+    frozen_by_an_action(&world, a).await;
+    world.given_exclude(40, d, a);
+    world.refresh().await;
     assert_eq!(frozen(&world, a).by, b);
     apply(&world, MemberAction::Exclude(b, None)).await;
     assert_eq!(frozen(&world, a).by, d);

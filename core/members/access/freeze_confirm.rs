@@ -17,7 +17,7 @@ use super::freeze::freeze_key;
 pub(super) use super::freeze_plan::Waits;
 #[cfg(test)]
 pub(super) use super::freeze_plan::SETTLE;
-use super::freeze_plan::{missing, plan, Step};
+use super::freeze_plan::{plan, taken, Step};
 use super::freeze_write::{own_records, revoke_and_freeze, write_logged, OwnRecords};
 use super::runtime::Access;
 use super::tally::Ledger;
@@ -66,8 +66,8 @@ pub(super) async fn confirm(
 fn taken_by(before: &Ledger, after: &Ledger, own: &OwnRecords, me: PeerId) -> Vec<Step> {
     let had = |p: &PeerId| before.is_admin(p) || before.standing.frozen.contains_key(p);
     let former = after.standing.lost.keys().filter(|p| had(p));
-    let steps = former.filter_map(|p| missing(after, own, me, *p, 0));
-    steps.filter(|s| matches!(s, Step::Freeze(_))).collect()
+    let freezes = former.filter_map(|p| taken(after, own, me, *p));
+    freezes.map(Step::Freeze).collect()
 }
 
 async fn write_after(a: &Access, before: &Ledger, after: &Ledger) -> NetResult<()> {

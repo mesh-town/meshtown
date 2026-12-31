@@ -260,7 +260,7 @@ async fn a_freeze_of_a_node_that_left_stays() {
     world.given_leave(9, q());
     creator_passes(&world).await;
     let frozen = world.ledger().standing.frozen.get(&q()).cloned();
-    assert_eq!(frozen.as_ref().map(|f| f.by), Some(q()));
+    assert_eq!(frozen.as_ref().map(|f| f.by), Some(world.me));
     let spy = spied(&mut world);
     // when: P returns, and A writes a late record with an old time
     remove_and_return(&world).await;

@@ -150,6 +150,9 @@ mod turn_tests;
 mod confirm_tests;
 
 #[cfg(test)]
+#[path = "freeze_confirm_cause_tests.rs"]
+mod cause_tests;
+#[cfg(test)]
 #[path = "freeze_confirm_scene_tests.rs"]
 mod confirm_scene_tests;
 #[cfg(test)]
