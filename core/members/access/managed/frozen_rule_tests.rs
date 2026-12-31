@@ -191,6 +191,43 @@ fn a_stale_freeze_does_not_cancel_a_later_one() {
 }
 
 #[test]
+fn a_freeze_of_an_admin_is_dropped_before_one_without_a_removal() {
+    // given: 2 took the role of 3, which had given 4 the role
+    let mut s = members();
+    s.grant(2, p(1), p(2))
+        .grant(3, p(1), p(3))
+        .grant(5, p(3), p(4))
+        .revoke(20, p(2), p(3))
+        .leave(25, p(3));
+    // when: the freeze of 2, an admin in force, has the later time
+    s.freeze(20, p(1), p(3), p(2), &[])
+        .freeze(30, p(1), p(2), p(1), &[]);
+    // then: it goes first, and the freeze of 3 stands
+    assert_eq!(frozen(&s), BTreeSet::from([p(3)]));
+    assert!(!s.ledger().is_admin(&p(4)));
+}
+
+#[test]
+fn a_departure_in_a_freeze_keeps_the_decisions_before_it() {
+    let mut s = members();
+    s.grant(2, p(1), p(2)).leave(10, p(2));
+    let items = [d(5, Grant, 3), d(10, AclKind::Exclude, 2)];
+    s.freeze(10, p(1), p(2), p(2), &items);
+    assert!(three_is_admin(&s));
+    assert!(!s.ledger().is_member(&p(2)));
+}
+
+#[test]
+fn a_late_leave_counts_when_the_freeze_removes_another_node() {
+    let mut s = members();
+    s.grant(2, p(1), p(2)).revoke(10, p(1), p(2));
+    s.freeze(10, p(1), p(2), p(1), &[d(6, AclKind::Exclude, 5)]);
+    s.leave(30, p(2));
+    assert!(!s.ledger().is_member(&p(5)));
+    assert!(!s.ledger().is_member(&p(2)));
+}
+
+#[test]
 fn frozen_input_order_does_not_matter() {
     let mut s = two_admins();
     s.revoke(10, p(1), p(5)).revoke(10, p(1), p(2));

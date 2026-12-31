@@ -1,5 +1,5 @@
-//! Format of the freeze records: the decisions of a former admin, kept by an admin. Pure functions;
-//! no replica, no clock, no I/O.
+//! Format of the freeze records: the decisions of a former admin, kept by the creator of the town.
+//! Pure functions; no replica, no clock, no I/O.
 //!
 //! A freeze is split into parts, one entry each, under `acl/freeze/<subject hex>/<part>`. The value is
 //! `[FREEZE_VALUE_VERSION] ++ postcard(Body)`; the fields of `Body` and `Item` are frozen in order
