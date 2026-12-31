@@ -4,7 +4,7 @@ use super::entry::{check, to_entry, wins, WireEntry};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::{ReplicaEntry, ReplicaId};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A per-author summary for reconciliation: where it differs between two nodes, those author entries are what is missing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,16 +143,21 @@ impl ReplicaState {
 
     /// All entries of authors whose summary at the counterpart differs or is absent.
     pub(crate) fn missing_for(&self, theirs: &[WriterSum]) -> Vec<WireEntry> {
-        let ours = self.summary();
-        let differs = |author: &[u8; 32]| {
-            let mine = ours.iter().find(|s| s.author == *author);
-            let other = theirs.iter().find(|s| s.author == *author);
-            mine != other
-        };
+        let differ = self.differing_authors(theirs);
         self.entry_by_author_key
             .values()
-            .filter(|w| differs(&w.author))
+            .filter(|w| differ.contains(&w.author))
             .cloned()
+            .collect()
+    }
+
+    /// The own authors whose summary is not the same at the counterpart.
+    fn differing_authors(&self, theirs: &[WriterSum]) -> BTreeSet<[u8; 32]> {
+        let theirs: BTreeMap<[u8; 32], &WriterSum> =
+            theirs.iter().rev().map(|s| (s.author, s)).collect();
+        let ours = self.summary().into_iter();
+        ours.filter(|mine| theirs.get(&mine.author).copied() != Some(mine))
+            .map(|mine| mine.author)
             .collect()
     }
 
