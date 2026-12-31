@@ -7,6 +7,7 @@ use super::path_busy_tests::config_with;
 use crate::exit;
 use crate::exit::test_support::Scripted;
 use crate::node::output::short_peer_id;
+use crate::proxy::open::ClientKind;
 use crate::proxy::path::*;
 use crate::proxy::serve::ProxyConfig;
 use crate::transport::net::facade::test_support::{pid, within};
@@ -318,6 +319,21 @@ async fn udp_route_refused_by_policy_is_not_no_udp() {
     cfg.route.set_chosen_exits(vec![pid(9)]);
 
     let refusal = within("open_udp_route", open_udp_route(&cfg))
+        .await
+        .err()
+        .expect("refused");
+
+    assert!(!refusal.no_udp);
+}
+
+/// given: the chosen exit is not in the network; then a local network client gets no direct UDP route.
+#[tokio::test]
+async fn local_net_udp_follows_the_chosen_exit() {
+    let (cfg, _x, _y) = two_exits(OK, OK, &[]).await;
+    cfg.route.set_chosen_exits(vec![pid(9)]);
+    let kind = ClientKind::LocalNet { arrived: None };
+
+    let refusal = within("open_udp_route_for", open_udp_route_for(&cfg, kind))
         .await
         .err()
         .expect("refused");

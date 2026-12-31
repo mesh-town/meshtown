@@ -14,6 +14,8 @@ use tokio::time::timeout;
 use super::direct_tests::config;
 use super::listen_tests::{lan_ip, STRICT_TURN};
 use crate::proxy::front::NetDirectory;
+use crate::proxy::open::ClientKind;
+use crate::proxy::path::UdpRoute;
 use crate::proxy::serve::{dispatch, ProxyConfig};
 use crate::proxy::socks5::{
     encode_socks5_request, encode_udp_associate_request, Target, REP_HOST_UNREACHABLE, REP_OK,
@@ -221,6 +223,16 @@ async fn local_net_client_still_gets_a_udp_association() {
     let (_stream, reply) = socks(Some(cfg), LOCAL_NET, encode_udp_associate_request()).await;
 
     assert_eq!(reply, REP_OK);
+}
+
+#[tokio::test]
+async fn local_net_udp_takes_the_route_of_a_usual_client() {
+    let cfg = config(HashMap::new()).await;
+    let kind = ClientKind::LocalNet { arrived: None };
+
+    let route = crate::proxy::path::open_udp_route_for(&cfg, kind).await;
+
+    assert!(matches!(route, Ok(UdpRoute::Direct)));
 }
 
 /// The proxy socket is on loopback, so no network of this computer is the network of the client.

@@ -18,10 +18,17 @@ fn local_net_table() {
         "::ffff:127.0.0.1",
         "0.0.0.0",
         "::",
+        "fe80::1",
+        "febf::1",
     ] {
         assert!(closed_for_local_net(ip(address), None, nobody), "{address}");
     }
-    assert!(!closed_for_local_net(ip("192.168.1.1"), None, nobody));
+    for address in ["192.168.1.1", "2001:4860:4860::8888", "fec0::1"] {
+        assert!(
+            !closed_for_local_net(ip(address), None, nobody),
+            "{address}"
+        );
+    }
 
     let own = |_| true;
     let arrived = Some(ip("192.168.1.1"));

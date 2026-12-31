@@ -59,7 +59,9 @@ fn closed_for_local_net(
     on_this_computer: impl Fn(IpAddr) -> bool,
 ) -> bool {
     let ip = ip.to_canonical();
-    if ip.is_loopback() || ip.is_unspecified() {
+    // The probe does not know a link-local IPv6 address as its own, but a socket bound to the interface opens it.
+    let link_local = matches!(ip, IpAddr::V6(v6) if v6.is_unicast_link_local());
+    if ip.is_loopback() || ip.is_unspecified() || link_local {
         return true;
     }
     if arrived == Some(ip) {
