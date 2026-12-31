@@ -153,7 +153,7 @@ fn latest_copy(l: &Ledger, p: PeerId, now: u64) -> u64 {
     let since = l.standing.admin_since.get(&p).copied().unwrap_or(0);
     let decided = l.standing.decided.get(&p);
     let after = decided.map_or(0, |t| t.saturating_add(1));
-    now.max(since).max(after).min(RECORD_TIME_END_MICROS - 1)
+    now.max(since).max(after)
 }
 
 fn after_all(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {
@@ -253,8 +253,9 @@ pub(super) fn plan(
     let seen = wanted.keys().chain(&idle).copied().collect();
     waits.see(&seen, now);
     wanted.retain(|p, _| waits.ripe(p, now));
-    let withdrawn = idle.iter().filter(|p| !wanted.contains_key(p));
-    let mut steps: Vec<Step> = withdrawn
+    // Withdrawals come first: a new revocation must not put an idle freeze in force.
+    let mut steps: Vec<Step> = idle
+        .iter()
         .filter(|p| waits.synced(p))
         .map(|p| Step::Withdraw(*p))
         .collect();

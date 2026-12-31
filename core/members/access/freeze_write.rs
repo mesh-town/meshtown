@@ -63,7 +63,7 @@ pub(super) async fn read_records(a: &Access) -> NetResult<Records> {
 
 /// The steps of `wanted` that may be written, in their order. The draft of the list costs a tally,
 /// so it is made only when there is a step.
-pub(super) fn allowed(records: Records, l: &Ledger, wanted: Vec<Step>) -> Vec<Step> {
+pub(super) fn allowed(records: Records, l: &Ledger, wanted: Vec<Step>, now: u64) -> Vec<Step> {
     if wanted.is_empty() {
         return wanted;
     }
@@ -72,7 +72,7 @@ pub(super) fn allowed(records: Records, l: &Ledger, wanted: Vec<Step>) -> Vec<St
         input,
         entries,
     } = records;
-    let mut draft = Draft::new(input, &entries);
+    let mut draft = Draft::new(input, &entries, now);
     let checked = wanted.into_iter();
     checked.filter_map(|s| draft.check(l, &own, s)).collect()
 }
@@ -125,7 +125,7 @@ pub(super) async fn freeze_first(
 async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<()> {
     let records = read_records(a).await?;
     let wanted = own_cause(l, &records.own, a.me, p, now).map(Step::FreezeAndRevoke);
-    for step in allowed(records, l, wanted.into_iter().collect()) {
+    for step in allowed(records, l, wanted.into_iter().collect(), unix_micros()) {
         write_step(a, l, &step).await?;
     }
     Ok(())

@@ -50,8 +50,9 @@ pub(super) async fn confirm(
         return Ok(());
     }
     let records = read_records(a).await?;
-    let wanted = plan(&v.ledger, &records.own, a.me, waits, now, unix_micros());
-    let steps = allowed(records, &v.ledger, wanted);
+    let micros = unix_micros();
+    let wanted = plan(&v.ledger, &records.own, a.me, waits, now, micros);
+    let steps = allowed(records, &v.ledger, wanted, micros);
     run(a, &v.ledger, &steps).await
 }
 

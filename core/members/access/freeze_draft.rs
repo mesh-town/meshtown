@@ -1,7 +1,7 @@
 //! The list that the steps of the creator give, computed before they are written: a pure part.
 //!
 //! What it does: `Draft` applies each step to a copy of the tally input. It stops an own revocation
-//! that would change who is a member or an admin, or whose time the tally cannot read.
+//! that would change who is a member or an admin, or whose time is too far ahead.
 //! What it doesn't do: no read and no write (`freeze_write`), no choice of the steps (`freeze_plan`).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,7 +13,10 @@ use super::freeze::Freeze;
 use super::freeze_plan::{taken, Step};
 use super::freeze_write::OwnRecords;
 use super::record::{revoke_key, RECORD_TIME_END_MICROS};
-use super::tally::{tally, Ledger, TallyInput};
+use super::tally::{tally, How, Ledger, TallyInput};
+
+/// How far after now a grant can be dated and the loss of the role still gives a time to copy.
+const AHEAD_MICROS: u64 = 86_400 * 1_000_000;
 
 /// The members and the admins.
 type List = (BTreeSet<PeerId>, BTreeSet<PeerId>);
@@ -49,16 +52,18 @@ pub(super) struct Draft {
     list: List,
     /// The times of all own records by key, the withdrawn ones too.
     written: BTreeMap<Vec<u8>, u64>,
+    now: u64,
 }
 
 impl Draft {
     /// `input` is the tally input of `entries`.
-    pub(super) fn new(input: TallyInput, entries: &[ReplicaEntry]) -> Draft {
+    pub(super) fn new(input: TallyInput, entries: &[ReplicaEntry], now: u64) -> Draft {
         let own = entries.iter().filter(|e| e.author == input.me);
         Draft {
             list: list_of(&input),
             written: own.map(|e| (e.key.clone(), e.ts_micros)).collect(),
             input,
+            now,
         }
     }
 
@@ -73,17 +78,27 @@ impl Draft {
         Some(step)
     }
 
-    /// The node of a step that must not be written: the own revocation would get a time that the
-    /// tally cannot read, or another node took the role and the revocation would change the list.
+    /// The node of a step that must not be written. The own revocation would get a time that the
+    /// tally cannot read. Or another node took the role, and its grant is dated far ahead. Or
+    /// another node took the role or the node left, and the revocation would change the list.
     fn refuses(&self, l: &Ledger, step: &Step) -> Option<PeerId> {
         let Step::FreezeAndRevoke(f) = step else {
             return None;
         };
-        let lost = l.standing.lost.get(&f.subject);
-        let other = lost.is_some_and(|(by, _)| *by != f.subject);
+        let p = f.subject;
         let next = self.with(step);
-        let moves = other && list_of(&next) != self.list;
-        (unread(&next, f.subject) || moves).then_some(f.subject)
+        let lost = l.standing.lost.get(&p);
+        let other = lost.is_some_and(|(by, _)| *by != p);
+        let left = lost.is_some() && l.how_excluded(&p) == Some(How::Left);
+        let moves = (other || left) && list_of(&next) != self.list;
+        let refused = unread(&next, p) || (other && self.ahead(l, p)) || moves;
+        refused.then_some(p)
+    }
+
+    /// Whether the grant of the role of `p` is dated far ahead.
+    fn ahead(&self, l: &Ledger, p: PeerId) -> bool {
+        let since = l.standing.admin_since.get(&p);
+        since.is_some_and(|at| *at > self.now.saturating_add(AHEAD_MICROS))
     }
 
     /// The input after the step.

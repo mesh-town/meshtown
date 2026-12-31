@@ -6,6 +6,7 @@ use std::sync::Arc;
 use bytes::Bytes;
 
 use super::support::*;
+use crate::clock::unix_micros;
 use crate::members::access::freeze::{Decision, Freeze};
 use crate::members::access::freeze_draft::Draft;
 use crate::members::access::freeze_plan::Step;
@@ -40,7 +41,7 @@ async fn ledger_of(world: &World) -> Arc<Ledger> {
 async fn draft_of(world: &World) -> Draft {
     let entries = world.shared.scan(ACL_PREFIX).await.unwrap();
     let (input, _) = tally_input(world.root, world.me, &entries);
-    Draft::new(input, &entries)
+    Draft::new(input, &entries, unix_micros())
 }
 
 fn freeze(world: &World, subject: PeerId, by: PeerId, at: u64) -> Freeze {

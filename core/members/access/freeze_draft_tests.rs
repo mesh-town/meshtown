@@ -1,16 +1,20 @@
 //! The check of the list before an own revocation moves (`freeze_draft.rs`), and the time of that
 //! revocation when the loss is dated ahead.
 
+use std::time::Instant;
+
 use bytes::Bytes;
 
-use super::confirm_tests::settle;
+use super::confirm_tests::{pass, settle};
 use super::forgery_tests::apply;
 use super::freeze_scene_tests::roster_now;
 use super::freeze_tests::{frozen, spied};
 use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::MemberAction;
-use crate::members::access::freeze::freeze_key;
+use crate::members::access::freeze::{freeze_key, Freeze, FREEZE_PREFIX};
+use crate::members::access::freeze_confirm::{Waits, SETTLE};
+use crate::members::access::freeze_write::write_freeze;
 use crate::members::access::record::{revoke_key, AclKind, RECORD_TIME_END_MICROS};
 use crate::transport::net::contract::pid;
 use crate::transport::net::{PeerId, ReplicaEntry};
@@ -166,6 +170,78 @@ async fn a_spoiled_own_key_keeps_the_other_cause() {
     let spy = spied(&mut world);
     settle(&world).await;
     assert_eq!(spy.writes(), []);
+}
+
+#[tokio::test]
+async fn a_departure_does_not_bring_void_decisions_back() {
+    let (world, a, _) = taken_twice(|w, a| w.given_exclude(12, a, outsider()));
+    world.given_leave(20, a);
+    world.refresh().await;
+    assert!(world.ledger().is_member(&outsider()));
+    keeps_the_revocation_of_second_ten(world, a, a).await;
+}
+
+#[tokio::test]
+async fn a_grant_dated_ahead_does_not_spoil_the_own_key() {
+    let (mut world, _, b) = two_admins();
+    let x = outsider();
+    given_micros(&world, RECORD_TIME_END_MICROS - 1, b, AclKind::Grant, x);
+    given_micros(&world, RECORD_TIME_END_MICROS - 1, b, AclKind::Revoke, x);
+    settle(&world).await;
+    assert_eq!(world.live_of(world.me, &revoke_key(&x)).await, None);
+    assert_eq!(frozen(&world, x).by, b);
+    let spy = spied(&mut world);
+    settle(&world).await;
+    assert_eq!(spy.writes(), []);
+    apply(&world, MemberAction::Exclude(b, None)).await;
+    apply(&world, MemberAction::Grant(x)).await;
+    apply(&world, MemberAction::Revoke(x)).await;
+    apply(&world, MemberAction::Exclude(x, None)).await;
+    apply(&world, MemberAction::Unexclude(x)).await;
+}
+
+#[tokio::test]
+async fn a_role_given_up_after_a_grant_dated_ahead_is_frozen() {
+    let (world, a, b) = two_admins();
+    world.given_record(5, world.me, AclKind::Revoke, a);
+    let granted = unix_micros() + 2 * 86_400 * SECOND;
+    given_micros(&world, granted, b, AclKind::Grant, a);
+    given_micros(&world, granted + SECOND, a, AclKind::Revoke, a);
+    settle(&world).await;
+    assert_eq!(frozen(&world, a).by, world.me);
+}
+
+#[tokio::test]
+async fn a_failed_freeze_does_not_revive_an_idle_one() {
+    let (mut world, a, b) = two_admins();
+    world.given_record(10, world.me, AclKind::Revoke, a);
+    world.refresh().await;
+    let idle = Freeze {
+        author: world.me,
+        subject: a,
+        by: world.me,
+        at_micros: 10 * SECOND,
+        items: Vec::new(),
+    };
+    write_freeze(&*world.shared, &idle, &world.ledger())
+        .await
+        .unwrap();
+    world.given_grant(15, b, a);
+    world.given_exclude(17, a, outsider());
+    world.given_record(20, b, AclKind::Revoke, a);
+    let spy = spied(&mut world);
+    spy.refuse_values(FREEZE_PREFIX);
+    let (mut waits, start) = (Waits::default(), Instant::now());
+    pass(&world, &mut waits, start).await.unwrap();
+    waits.note_sync(pid(200));
+    let failed = pass(&world, &mut waits, start + SETTLE).await;
+    assert!(failed.is_err());
+    assert!(!world.ledger().is_member(&outsider()));
+    spy.allow();
+    settle(&world).await;
+    assert!(!world.ledger().is_member(&outsider()));
+    let held = frozen(&world, a);
+    assert!(held.items.iter().any(|d| d.ts_micros == 17 * SECOND));
 }
 
 #[tokio::test]
