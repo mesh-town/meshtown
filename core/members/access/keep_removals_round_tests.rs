@@ -153,7 +153,7 @@ async fn a_moved_freeze_drops_the_later_decisions() {
 }
 
 #[tokio::test]
-async fn a_copy_has_the_latest_time_of_the_lost_removals() {
+async fn a_copy_has_the_time_from_which_the_node_is_out() {
     // given: P and then a node that P made an admin removed Z, and Z wrote between them
     let world = admins(Seat::Root, &[other_admin(), second_admin(), z()]);
     world.given_admit(1, world.me, q());
@@ -163,9 +163,21 @@ async fn a_copy_has_the_latest_time_of_the_lost_removals() {
     world.given_exclude(8, q(), z());
     take_and_return_the_role(&world, 10).await;
     let ledger = world.ledger();
-    assert_eq!(ledger.excluded[&z()].at_micros, 8 * SECOND);
-    // Z was an admin until second 8, so its exclusion at second 6 took effect.
-    assert!(!ledger.is_member(&member()));
+    assert_eq!(ledger.excluded[&z()].at_micros, 5 * SECOND);
+    assert!(ledger.is_member(&member()));
+}
+
+#[tokio::test]
+async fn a_copy_of_a_removal_after_a_new_admission_keeps_its_time() {
+    // given: P removed Z, B admitted it again, and a node that P made an admin removed it
+    let world = admins(Seat::Root, &[other_admin(), second_admin(), z()]);
+    world.given_admit(1, world.me, q());
+    world.given_grant(3, other_admin(), q());
+    world.given_exclude(5, other_admin(), z());
+    world.given_admit(6, second_admin(), z());
+    world.given_exclude(8, q(), z());
+    take_and_return_the_role(&world, 10).await;
+    assert_eq!(world.ledger().excluded[&z()].at_micros, 8 * SECOND);
 }
 
 #[tokio::test]

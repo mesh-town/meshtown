@@ -136,17 +136,31 @@ impl Plan {
         self.removals.insert((kind, s), planned);
     }
 
-    /// The removals of other nodes that `after` does not count at their time, the latest of each key.
+    /// The time from which the node of `key` is out now, or without its role.
+    fn out_since(&self, (kind, s): Key) -> Option<u64> {
+        if kind == AclKind::Exclude {
+            return self.before.excluded.get(&s).map(|e| e.at_micros);
+        }
+        self.before.standing.lost.get(&s).map(|(_, at)| *at)
+    }
+
+    /// The removals of other nodes that `after` does not count at their time, one of each key: the
+    /// first from the time at which the node is out now, else the latest.
     fn lost(&self, after: &Ledger) -> BTreeMap<Key, (u64, PeerId)> {
-        let mut lost = BTreeMap::new();
+        let mut lost: BTreeMap<Key, Vec<(u64, PeerId)>> = BTreeMap::new();
         for (&(by, kind, s), &at) in &self.before.standing.removals {
             let other = by != self.input.me && s != self.kept && self.before.admitted.contains(&s);
             if other && after.standing.removals.get(&(by, kind, s)) != Some(&at) {
-                let latest = lost.entry((kind, s)).or_insert((at, by));
-                *latest = (*latest).max((at, by));
+                lost.entry((kind, s)).or_default().push((at, by));
             }
         }
-        lost
+        let picked = lost.into_iter().filter_map(|(key, all)| {
+            let since = self.out_since(key);
+            let held = all.iter().filter(|(at, _)| since.is_some_and(|t| *at >= t));
+            let pick = held.min().or_else(|| all.iter().max());
+            pick.map(|p| (key, *p))
+        });
+        picked.collect()
     }
 
     /// Whether the node of `key` has now what the removal takes.
