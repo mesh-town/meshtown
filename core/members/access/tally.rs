@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::transport::net::PeerId;
 
 use super::authority::PowerIn;
+use super::freeze::Freeze;
 
 pub use super::managed::tally;
 
@@ -31,6 +32,8 @@ pub struct TallyInput {
     pub powers: Vec<PowerIn>,
     /// The raw `note` of the (author, subject) exclusion record; cleaned when the ledger is built.
     pub notes: BTreeMap<(PeerId, PeerId), String>,
+    /// The whole freezes of former admins. The tally does not read them.
+    pub freezes: Vec<Freeze>,
 }
 
 /// How a node was excluded.
