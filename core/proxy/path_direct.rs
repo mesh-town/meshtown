@@ -11,9 +11,9 @@ use crate::node::output::say;
 use crate::node::tcp_tune::disable_nagle;
 use crate::site_checks::doh;
 
+use super::super::closed_address::refuse_closed;
 use super::super::open::ClientKind;
 use super::super::outcome::ProxyOutcome;
-use super::super::outside;
 use super::super::serve::{ProxyConfig, DIRECT_TCP_CONNECT_TIMEOUT};
 use super::super::socks5::Target;
 use super::tunnel_addr::refuse_tunnel_address;
@@ -63,8 +63,8 @@ pub(crate) async fn open_direct_tcp(
     open_direct_for(cfg, target, port, (ClientKind::Usual, tag)).await
 }
 
-/// The direct route for a client of the given kind. An `Outside` or `OutsideMember` client gets a refusal for a closed address; the
-/// check runs on the address that the name resolved to, not on the name.
+/// The direct route for a client of the given kind. An outside client or a local network client gets a refusal for
+/// a closed address; the check runs on the address that the name resolved to, not on the name.
 pub(crate) async fn open_direct_for(
     cfg: &ProxyConfig,
     target: &Target,
@@ -81,10 +81,7 @@ pub(crate) async fn open_direct_for(
             )));
         }
     };
-    if kind.closes_local() && outside::address_closed(addr.ip()) {
-        say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
-        return Err(outside::refusal());
-    }
+    refuse_closed(kind, addr, tag)?;
     let iface_set = cfg.direct_iface.current().is_some();
     refuse_tunnel_address(addr, "direct", iface_set, tag).await?;
     connect_direct(cfg, target, addr, tag).await

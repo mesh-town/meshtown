@@ -11,6 +11,7 @@ use tokio::time::timeout;
 
 use super::*;
 use crate::exit::PeerConnPool;
+use crate::proxy::open::ClientKind;
 use crate::proxy::route::RouteCtx;
 use crate::site_checks::doh::Resolver;
 use crate::site_checks::http_min::HttpLimits;
@@ -67,6 +68,7 @@ async fn client_of(cfg: ProxyConfig) -> TcpStream {
         Some(cfg),
         NetDirectory::default(),
         deadline,
+        ClientKind::Usual,
     ));
     client
 }

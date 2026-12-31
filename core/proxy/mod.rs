@@ -9,7 +9,7 @@
 //! addresses — `crate::site_checks::doh`; started by the node on start.
 //!
 //! Files: `front` — the one process-wide listener (`ProxyFront`), its published state (`ProxyFace`) and the choice of the serving network (`ProxySeat`); `admit` — client admission by address; `serve` — the listening socket and SOCKS5 serving; `assoc` — UDP ASSOCIATE; `sites` — the names a guest uses; `open` — the one opening of a target; `path` — the shared path (direct or through
-//! a member); `http` and `http_head` — the HTTP face and head parsing; `pac` and `pac.js` — the proxy autoconfiguration file; `outcome` — the serving outcome for the log line; `outside` — the policy of a client from outside the mesh; `get` — the `get` command
+//! a member); `http` and `http_head` — the HTTP face and head parsing; `pac` and `pac.js` — the proxy autoconfiguration file; `outcome` — the serving outcome for the log line; `outside` — the policy of a client from outside the mesh; `closed_address` — the addresses that a client may not open; `get` — the `get` command
 //! (an HTTP client over our own SOCKS5); `console` — console commands.
 //!
 //! Other modules:
@@ -28,6 +28,8 @@ pub mod socks5;
 pub(crate) mod admit;
 #[cfg(feature = "net-hyper")]
 pub(crate) mod assoc;
+#[cfg(feature = "net-hyper")]
+pub(crate) mod closed_address;
 #[cfg(feature = "net-hyper")]
 pub(crate) mod console;
 #[cfg(feature = "net-hyper")]

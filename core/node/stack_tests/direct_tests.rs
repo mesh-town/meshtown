@@ -27,7 +27,7 @@ use crate::site_checks::http_min::HttpLimits;
 const WAIT: Duration = Duration::from_secs(5);
 const SILENCE: Duration = Duration::from_millis(300);
 
-async fn config(hosts: HashMap<String, SocketAddr>) -> ProxyConfig {
+pub(super) async fn config(hosts: HashMap<String, SocketAddr>) -> ProxyConfig {
     let key = crate::members::network_key::NetworkKey::generate().unwrap();
     let node = crate::node::start_node(crate::node::NodeConfig::for_loopback_test(key))
         .await

@@ -77,6 +77,7 @@ pub(crate) use load::Answer;
 pub(crate) use outbound::site_address_unless_own;
 pub(crate) use outbound::{
     connect_in_order, is_forbidden, is_own_address, is_private_v4, is_shareable, is_site_address,
+    on_this_computer,
 };
 pub use udpgw::{is_gateway_target, UDPGW_HOST, UDPGW_PORT};
 // Consumed by the node-side UDP bridge.

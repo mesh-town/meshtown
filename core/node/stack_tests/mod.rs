@@ -6,6 +6,7 @@ mod invite_closed_tests;
 mod invite_excluded_tests;
 mod invite_members_tests;
 mod listen_tests;
+mod local_net_tests;
 mod net_names_tests;
 mod net_settings_tests;
 pub(super) mod nets_tests;

@@ -18,11 +18,13 @@ use crate::proxy::{assoc, path};
 /// the whole connection and it does not depend on the target (a domain or an address);
 /// a connection through an exit is closed if the exit is removed from `route.exits` while it is still open.
 /// The greeting and the request bytes must arrive before `deadline`, otherwise the connection is closed silently.
+/// `by_address` is the kind of a client whose login has no mark.
 pub(super) async fn serve_socks5_connection(
     mut stream: TcpStream,
     cfg: Option<ProxyConfig>,
     nets: NetDirectory,
     deadline: tokio::time::Instant,
+    by_address: ClientKind,
 ) -> Result<()> {
     // One timestamp for the whole serving: the summary line prints it.
     let started = Instant::now();
@@ -40,20 +42,20 @@ pub(super) async fn serve_socks5_connection(
             return Ok(());
         }
     };
-    let kind = client_kind(login);
+    let kind = client_kind(login, by_address);
     let Some(cfg) = cfg else {
         return serve_without_network(stream, request, (kind, started)).await;
     };
     dispatch_socks5_command(stream, cfg, nets, (kind, request), started).await
 }
 
-/// The client kind of the login.
-fn client_kind(login: socks5::Login) -> ClientKind {
+/// The client kind of the login. A login without a mark keeps the kind that the address of the client gives.
+fn client_kind(login: socks5::Login, by_address: ClientKind) -> ClientKind {
     match login {
         socks5::Login::Direct => ClientKind::Direct,
         socks5::Login::Outside => ClientKind::Outside,
         socks5::Login::OutsideMember => ClientKind::OutsideMember,
-        socks5::Login::Usual => ClientKind::Usual,
+        socks5::Login::Usual => by_address,
     }
 }
 
@@ -121,7 +123,7 @@ async fn dispatch_socks5_command(
         socks5::Command::Connect => {
             serve_connect(stream, cfg, nets, request, (kind, started)).await
         }
-        socks5::Command::UdpAssociate if kind.closes_local() => {
+        socks5::Command::UdpAssociate if kind.closes_udp() => {
             refuse_outside_udp(stream, started).await
         }
         socks5::Command::UdpAssociate => {

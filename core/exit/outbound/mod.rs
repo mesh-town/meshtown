@@ -13,7 +13,7 @@ pub(in crate::exit) use address_guard::in_v4;
 #[cfg(test)]
 pub(crate) use address_guard::site_address_unless_own;
 pub(crate) use address_guard::{
-    is_forbidden, is_own_address, is_private_v4, is_shareable, is_site_address,
+    is_forbidden, is_own_address, is_private_v4, is_shareable, is_site_address, on_this_computer,
 };
 pub(crate) use dial::connect_in_order;
 pub(in crate::exit) use dial::open_target;

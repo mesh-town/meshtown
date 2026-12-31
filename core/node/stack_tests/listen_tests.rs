@@ -1145,7 +1145,7 @@ fn can_bind(port: u16) -> bool {
 /// This machine's address for the local network, if it has one.
 /// The first LAN address of this host. A tunnel interface does not count: a VPN on the host takes connections to
 /// its address, so nothing tells whether the front listens there.
-fn lan_ip() -> Option<std::net::Ipv4Addr> {
+pub(super) fn lan_ip() -> Option<std::net::Ipv4Addr> {
     crate::web_gui::auth::access::lan_addrs()
         .into_iter()
         .find(|(name, _)| !name.starts_with("utun") && !name.starts_with("tun"))
@@ -1173,7 +1173,7 @@ async fn echo_site() -> SocketAddr {
 
 /// Other tests that bind a front or apply settings also write the process-wide strict flag, so a test that depends
 /// on it takes this turn and sets the flag again on every attempt.
-static STRICT_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(super) static STRICT_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const ATTEMPTS: usize = 30;
 
 fn strict_on() {
