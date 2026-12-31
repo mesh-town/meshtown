@@ -79,6 +79,11 @@ impl Access {
         self.acting.lock().await
     }
 
+    /// The turn, when no action holds it.
+    pub(super) fn try_acting(&self) -> Option<MutexGuard<'_, ()>> {
+        self.acting.try_lock().ok()
+    }
+
     /// The closing of the network: `Some` once an admin's close is counted. It changes only
     /// after the verdicts that carry it are published.
     pub fn closed(&self) -> watch::Receiver<Option<Closed>> {

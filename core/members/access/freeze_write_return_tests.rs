@@ -61,7 +61,7 @@ async fn a_removal_after_a_return_is_frozen_with_records_dated_ahead() {
 #[tokio::test]
 async fn excluding_a_frozen_node_withdraws_the_idle_freezes() {
     // given: B gave E the role; B and A lost it; E gave it back to A, and A excluded the member
-    let world = setup(Seat::Root);
+    let mut world = setup(Seat::Root);
     let (a, b, e) = (other_admin(), pid(5), pid(6));
     world.given_administrator(a);
     world.given_administrator(b);
@@ -76,12 +76,20 @@ async fn excluding_a_frozen_node_withdraws_the_idle_freezes() {
     world.refresh().await;
     assert!(!world.ledger().is_member(&member()));
     let of_b = world.live_of(world.me, &freeze_key(&b, 0)).await;
+    let spy = spied(&mut world);
     // when
     let act = MemberAction::Exclude(b, None);
     assert_eq!(world.apply(act).await, Ok(true));
-    // then
+    // then: the idle freeze of A goes first; A loses the role again, so a new one follows
     assert!(!world.ledger().is_member(&member()));
-    assert_eq!(world.live_of(world.me, &freeze_key(&a, 0)).await, None);
+    let key = freeze_key(&a, 0);
+    let of_a: Vec<Write> = spy
+        .writes()
+        .into_iter()
+        .filter(|(_, k)| *k == key)
+        .map(|(kind, _)| kind)
+        .collect();
+    assert_eq!(of_a, [Write::Del, Write::Set]);
     assert_eq!(world.live_of(world.me, &freeze_key(&b, 0)).await, of_b);
 }
 

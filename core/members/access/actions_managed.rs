@@ -57,7 +57,7 @@ fn power_gate(me: PeerId, root: PeerId, v: &Verdicts, act: &MemberAction) -> Ref
     }
 }
 
-fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
+pub(super) fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
     AclValue {
         kind,
         subject,

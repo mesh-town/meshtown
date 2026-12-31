@@ -228,14 +228,20 @@ pub(super) async fn regranted() -> World {
 
 #[tokio::test]
 async fn a_freeze_of_a_node_that_is_an_admin_again_is_withdrawn() {
-    let world = regranted().await;
+    let mut world = regranted().await;
+    let spy = spied(&mut world);
     let act = MemberAction::Exclude(pid(5), None);
     assert_eq!(world.apply(act).await, Ok(true));
     assert!(!world.ledger().is_member(&member()));
+    // The idle freeze goes first; the removal makes the node lose the role again, so a new one follows.
     let key = freeze_key(&other_admin(), 0);
-    assert_eq!(world.live_of(world.me, &key).await, None);
-    let all = world.shared.scan(&key).await.unwrap();
-    assert!(all.iter().any(|e| e.author == world.me && e.is_tombstone()));
+    let of_key: Vec<Write> = spy
+        .writes()
+        .into_iter()
+        .filter(|(_, k)| *k == key)
+        .map(|(kind, _)| kind)
+        .collect();
+    assert_eq!(of_key, [Write::Del, Write::Set]);
     let third = freeze_key(&pid(6), 0);
     assert!(world.live_of(world.me, &third).await.is_some());
 }
