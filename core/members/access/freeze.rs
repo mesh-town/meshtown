@@ -1,5 +1,5 @@
-//! Format of the freeze records: the decisions of a former admin, kept by the member who took the
-//! role away. Pure functions; no replica, no clock, no I/O.
+//! Format of the freeze records: the decisions of a former admin, kept by an admin. Pure functions;
+//! no replica, no clock, no I/O.
 //!
 //! A freeze is split into parts, one entry each, under `acl/freeze/<subject hex>/<part>`. The value is
 //! `[FREEZE_VALUE_VERSION] ++ postcard(Body)`; the fields of `Body` and `Item` are frozen in order
@@ -143,6 +143,8 @@ fn encode_body(body: &Body) -> Vec<u8> {
 }
 
 /// The values of the parts of `freeze`; the author is not written. An empty list gives one part.
+/// It does not check the input: `decode_part` rejects a time from 2100 on, another kind or a closing
+/// of another node.
 pub fn encode_parts(freeze: &Freeze, effective: impl Fn(&Decision) -> bool) -> EncodedFreeze {
     let (list, dropped) = fitting(&freeze.items, effective);
     let set = set_of(&freeze.subject, &freeze.by, freeze.at_micros, &list);

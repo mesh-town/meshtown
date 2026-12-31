@@ -23,6 +23,9 @@ fn missing_part_means_no_freeze() {
     assert_eq!(entries.len(), 3);
     assert!(read(&entries[1..]).is_empty());
     assert!(read(&entries[..2]).is_empty());
+    // The second part is absent even when `set` fits the list of the first one.
+    let short = changed(&hand_part(&admits(2)), |b| b.parts = 2);
+    assert!(read(&[short]).is_empty());
 }
 
 #[test]

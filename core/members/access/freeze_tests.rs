@@ -153,6 +153,28 @@ fn golden_bytes() {
 }
 
 #[test]
+fn the_list_order_is_time_kind_subject() {
+    let mut ids = [pid(3), pid(4)];
+    ids.sort_by_key(|p| *p.as_bytes());
+    let [low, high] = ids;
+    let d = |ts_micros, kind, subject| Decision {
+        ts_micros,
+        kind,
+        subject,
+    };
+    let want = vec![
+        d(1, AclKind::Exclude, low),
+        d(2, AclKind::Admit, low),
+        d(3, AclKind::Admit, high),
+        d(3, AclKind::Exclude, low),
+        d(4, AclKind::Admit, low),
+        d(4, AclKind::Admit, high),
+    ];
+    let mixed = freeze_of(want.iter().rev().copied().collect());
+    assert_eq!(read(&entries_of(&mixed)), [freeze_of(want)]);
+}
+
+#[test]
 fn items_are_sorted_and_unique() {
     let messy = freeze_of(vec![admit(3), admit(1), admit(2), admit(1)]);
     let (entries, dropped) = entries_with(&messy, |_| false);
