@@ -48,6 +48,7 @@ async fn random_histories_keep_the_list() {
     let mut returns = 0;
     // Cases in which a new admission or grant without the copies would bring a node or a role back.
     let mut kept = 0;
+    let mut counts = Counts::default();
     for history in 0..200 {
         let start = unix_micros();
         let world = setup(Seat::Root);
@@ -57,7 +58,7 @@ async fn random_histories_keep_the_list() {
         world.refresh().await;
         let mut time = Passes::new();
         for step in 0..15 {
-            kept += u32::from(one_step(history, &world, &mut dice).await);
+            kept += u32::from(one_step(history, &world, &mut dice, &mut counts).await);
             if dice.below(3) == 0 {
                 time.run(&world).await;
             }
@@ -71,7 +72,7 @@ async fn random_histories_keep_the_list() {
                 "history {history}, step {step}"
             );
         }
-        kept += returns_keep_the_list(history, &world).await;
+        kept += returns_keep_the_list(history, &world, &mut counts).await;
         time.run(&world).await;
         decisive += u32::from(rewrites_change_nothing(history, &world, start, &mut dice).await);
     }
@@ -79,6 +80,18 @@ async fn random_histories_keep_the_list() {
     assert!(decisive >= 5, "too few cases: {decisive}");
     assert!(returns >= 20, "too few removals: {returns}");
     assert!(kept >= 5, "too few cases for the copies: {kept}");
+    eprintln!("{counts:?}");
+    let saved = counts.saved;
+    // The count depends on the clock and is small here; `keep_list_model_tests` has the volume.
+    assert!(saved >= 1, "no case for the kept list: {saved}");
+}
+
+/// What the admissions and grants of the creator did.
+#[derive(Default, Debug)]
+struct Counts {
+    /// Done, where the new record alone takes a node or a role.
+    saved: u32,
+    refused: u32,
 }
 
 /// The waits of the passes and a clock that moves past the wait at each run.
@@ -118,13 +131,13 @@ fn others(world: &World) -> Vec<PeerId> {
     all.filter(|p| *p != world.me).collect()
 }
 
-async fn one_step(history: u32, world: &World, dice: &mut Dice) -> bool {
+async fn one_step(history: u32, world: &World, dice: &mut Dice, counts: &mut Counts) -> bool {
     let ledger = world.ledger();
     let admins: Vec<PeerId> = ledger.admins.iter().copied().collect();
     let author = dice.pick(&admins);
     let subject = dice.pick(&others(world));
     if author == world.me || dice.below(3) == 0 {
-        return creator_acts(history, world, subject, dice).await;
+        return creator_acts(history, world, subject, dice, counts).await;
     }
     admin_writes(world, author, subject, dice);
     world.refresh().await;
@@ -161,20 +174,26 @@ async fn without_copies(world: &World, act: &MemberAction) -> Option<Ledger> {
 
 /// Every other admin is removed and let in again in a copy of the network. Returns the number of
 /// cases that the copies of the removals decided.
-async fn returns_keep_the_list(history: u32, world: &World) -> u32 {
+async fn returns_keep_the_list(history: u32, world: &World, counts: &mut Counts) -> u32 {
     let mut kept = 0;
     let admins = world.ledger().admins.clone();
     for p in admins.into_iter().filter(|p| *p != world.me) {
         let copy = copy_of(world).await;
         for act in [MemberAction::Exclude(p, None), MemberAction::Admit(p)] {
-            kept += u32::from(checked(history, &copy, act).await);
+            kept += u32::from(checked(history, &copy, act, counts).await);
         }
     }
     kept
 }
 
 /// Returns whether the copies of the removals decided the result.
-async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -> bool {
+async fn creator_acts(
+    history: u32,
+    world: &World,
+    p: PeerId,
+    dice: &mut Dice,
+    counts: &mut Counts,
+) -> bool {
     use MemberAction::*;
     let acts = [
         Admit(p),
@@ -185,11 +204,11 @@ async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -
         Unexclude(p),
     ];
     let act = acts[dice.below(acts.len() as u64) as usize].clone();
-    checked(history, world, act).await
+    checked(history, world, act, counts).await
 }
 
 /// Applies the action of the creator and checks the list of the other nodes.
-async fn checked(history: u32, world: &World, act: MemberAction) -> bool {
+async fn checked(history: u32, world: &World, act: MemberAction, counts: &mut Counts) -> bool {
     let (before, plain) = (world.ledger(), without_copies(world, &act).await);
     let p = match &act {
         MemberAction::Admit(p) | MemberAction::Grant(p) => *p,
@@ -200,6 +219,8 @@ async fn checked(history: u32, world: &World, act: MemberAction) -> bool {
         !matches!(result, Err(ActionRefusal::Write(_))),
         "{result:?}"
     );
+    let refused = plain.is_some() && result == Err(ActionRefusal::NoEffect);
+    counts.refused += u32::from(refused);
     let Some(plain) = plain.filter(|_| result == Ok(true)) else {
         return false;
     };
@@ -208,12 +229,9 @@ async fn checked(history: u32, world: &World, act: MemberAction) -> bool {
         !brought_back(&before, &now, p),
         "history {history}: {act:?}"
     );
-    // The new record alone can take a node out; the records written before it must not add one.
-    let alone = took(&before, &plain, p);
-    let extra = took(&before, &now, p)
-        .into_iter()
-        .filter(|s| !alone.contains(s));
-    assert_eq!(extra.count(), 0, "history {history}: {act:?}");
+    let out = took(&before, &now, p);
+    assert!(out.is_empty(), "history {history}: {act:?}: {out:?}");
+    counts.saved += u32::from(!took(&before, &plain, p).is_empty());
     brought_back(&before, &plain, p)
 }
 

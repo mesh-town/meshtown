@@ -6,12 +6,12 @@ use bytes::Bytes;
 use super::confirm_tests::pass;
 use super::freeze_scene_tests::roster_now;
 use super::freeze_tests::spied;
-use super::keep_removals_scene_tests::*;
+use super::keep_list_scene_tests::*;
 use super::support::*;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
 use crate::members::access::freeze::{encode_parts, freeze_key, Decision, Freeze};
 use crate::members::access::freeze_confirm::{Waits, SETTLE};
-use crate::members::access::keep_removals::keep_removals;
+use crate::members::access::keep_list::keep_list;
 use crate::members::access::record::{exclude_key, tally_input, AclKind, RECORD_TIME_END_MICROS};
 use crate::members::access::write_spy::Write;
 use crate::transport::net::contract::pid;
@@ -133,9 +133,9 @@ async fn the_moved_freeze_is_in_force_without_a_later_write() {
     world.given_record(10, second_admin(), AclKind::Revoke, other_admin());
     // when
     let (r, p) = (&*world.shared, other_admin());
-    let kept = keep_removals(r, world.root, AclKind::Grant, p, 0).await;
+    let kept = keep_list(r, world.root, AclKind::Grant, p, 0).await;
     // then
-    assert!(kept.unwrap());
+    assert!(kept.unwrap().is_some());
     let entries = world.shared_entries().await;
     let (input, _) = tally_input(world.root, world.me, &entries);
     let written = input.freezes.iter().find(|f| f.subject == z());

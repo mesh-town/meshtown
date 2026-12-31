@@ -98,6 +98,7 @@ impl Replay {
     fn apply(&mut self, e: &Event) {
         self.note(e);
         self.note_removal(e);
+        self.note_adding(e);
         match e.act {
             Act::Admit => self.admit(e),
             Act::Grant => self.grant(e),
@@ -134,6 +135,24 @@ impl Replay {
         self.standing.removals.insert(key, e.ts);
     }
 
+    /// Records an admission or a grant in force, also one that changes nothing here.
+    fn note_adding(&mut self, e: &Event) {
+        let kind = match e.act {
+            Act::Admit if e.via != Via::Witness && e.subject != e.author => AclKind::Admit,
+            Act::Grant => AclKind::Grant,
+            Act::Admit | Act::Revoke | Act::Exclude | Act::Left | Act::Close => return,
+        };
+        if self.fit(e) && e.subject != self.root {
+            let key = (e.author, kind, e.subject);
+            self.standing.adding.insert(key, e.ts);
+        }
+    }
+
+    fn note_source(&mut self, kind: AclKind, e: &Event) {
+        let source = (e.author, e.ts);
+        self.standing.additions.insert((kind, e.subject), source);
+    }
+
     /// Takes the admin role from `node`, if it has it.
     fn demote(&mut self, node: PeerId, by: PeerId, at: u64) {
         if self.admins.remove(&node) {
@@ -159,12 +178,14 @@ impl Replay {
         self.members.insert(e.subject);
         self.admitted.insert(e.subject);
         self.excluded.remove(&e.subject);
+        self.note_source(AclKind::Admit, e);
     }
 
     fn grant(&mut self, e: &Event) {
         let takes = self.fit(e) && self.members.contains(&e.subject);
         if takes && self.admins.insert(e.subject) {
             self.standing.admin_since.insert(e.subject, e.ts);
+            self.note_source(AclKind::Grant, e);
         }
     }
 

@@ -10,7 +10,7 @@ use crate::transport::net_mainline::unix_now;
 use super::actions::{ActionRefusal, MemberAction};
 use super::floor::{Floor, Standing};
 use super::freeze_write::freeze_first;
-use super::keep_removals::rewrite_keeping;
+use super::keep_list::{rewrite_keeping, takeback};
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::view::Verdicts;
@@ -68,25 +68,20 @@ pub(super) fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
     }
 }
 
-/// Gives the role. The own takeback is withdrawn first; when the role does not come back with that,
-/// a new grant is written.
+/// Gives the role. The own revocation is withdrawn only when that alone gives the role back and
+/// changes nothing else. Else it stays, and a new grant is written after it: a freeze that names it
+/// keeps its cause until then.
 pub(super) async fn grant(a: &Access, v: &Verdicts, p: PeerId) -> NetResult<bool> {
     if v.ledger.is_admin(&p) {
         return Ok(false);
     }
-    if record::withdraw(&*a.shared, AclKind::Revoke, p).await? {
-        return grant_after_takeback(a, p).await;
+    let without = takeback(a, p).await?;
+    if without.alone {
+        return record::withdraw(&*a.shared, AclKind::Revoke, p).await;
     }
-    write_power(a, v, AclKind::Grant, p, Standing::floor).await
-}
-
-/// The lists changed already; the new grant is written over the list as it is now.
-async fn grant_after_takeback(a: &Access, p: PeerId) -> NetResult<bool> {
-    let now = a.refresh().await?;
-    if !now.ledger.is_admin(&p) {
-        write_power(a, &now, AclKind::Grant, p, Standing::floor).await?;
-    }
-    Ok(true)
+    let floor = v.ledger.standing.floor(a.me, AclKind::Grant, p);
+    let not_before = floor.max(without.floor);
+    rewrite_keeping(a, &record_of(AclKind::Grant, p), not_before).await
 }
 
 /// Writes a record of power that is not earlier than the records it replaces.
@@ -186,14 +181,23 @@ mod freeze_model_tests;
 mod freeze_return_tests;
 
 #[cfg(test)]
-#[path = "keep_removals_branch_tests.rs"]
-mod keep_removals_branch_tests;
+#[path = "keep_list_additions_tests.rs"]
+mod keep_list_additions_tests;
 #[cfg(test)]
-#[path = "keep_removals_round_tests.rs"]
-mod keep_removals_round_tests;
+#[path = "keep_list_branch_tests.rs"]
+mod keep_list_branch_tests;
 #[cfg(test)]
-#[path = "keep_removals_scene_tests.rs"]
-mod keep_removals_scene_tests;
+#[path = "keep_list_model_tests.rs"]
+mod keep_list_model_tests;
 #[cfg(test)]
-#[path = "keep_removals_tests.rs"]
-mod keep_removals_tests;
+#[path = "keep_list_order_tests.rs"]
+mod keep_list_order_tests;
+#[cfg(test)]
+#[path = "keep_list_round_tests.rs"]
+mod keep_list_round_tests;
+#[cfg(test)]
+#[path = "keep_list_scene_tests.rs"]
+mod keep_list_scene_tests;
+#[cfg(test)]
+#[path = "keep_list_tests.rs"]
+mod keep_list_tests;

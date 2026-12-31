@@ -140,3 +140,16 @@ async fn a_refusal_during_the_wait_stops_the_key() {
     assert_eq!(node.count("acl/admit/").await, admitted);
     assert_eq!(node.count("invite-used/").await, 0);
 }
+
+/// The plan of the admission cannot let in a node that left: no record of it stays.
+#[tokio::test]
+async fn a_node_that_left_gets_no_admission_record() {
+    let (node, _) = server_of_two_admins(me()).await;
+    given(&node, 4, me(), AclKind::Admit, owner_id());
+    given(&node, 5, owner_id(), AclKind::Exclude, owner_id());
+    let admitted = node.count("acl/admit/").await;
+    let (code, key) = node.when_settled_directly().await;
+    assert_eq!(code, RedeemCode::Excluded);
+    assert!(key.is_none());
+    assert_eq!(node.count("acl/admit/").await, admitted);
+}

@@ -17,7 +17,7 @@
 //! - `freeze_draft` — the list that the steps of the creator give, computed before the write
 //! - `freeze_plan` — what a pass of the creator writes about the freezes
 //! - `freeze_write` — the freeze that the creator writes before a removal
-//! - `keep_removals` — keeps the removals that a node made before its admission or grant is written again
+//! - `keep_list` — keeps the list as it is when a node writes its admission or grant again
 //! - `managed` — the tally of an administered network
 //! - `reason_text` — cleans the note of an exclusion record before display
 //! - `reasons` — the notes that admitting admins left on requests
@@ -49,7 +49,7 @@ mod freeze_confirm;
 mod freeze_draft;
 mod freeze_plan;
 mod freeze_write;
-pub(crate) mod keep_removals;
+pub(crate) mod keep_list;
 mod managed;
 pub mod reason_text;
 mod reasons;
