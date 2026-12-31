@@ -16,7 +16,7 @@ pub(crate) const MAX_STRANGERS: usize = 256;
 pub(crate) const MAX_STRANGER_BYTES: usize = 1024 * 1024;
 /// The reserve of a node that still learns the list: most of the town is unknown to it.
 pub(crate) const NEW_NODE_STRANGERS: usize = 10_000;
-pub(crate) const NEW_NODE_STRANGER_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const NEW_NODE_STRANGER_BYTES: usize = 16 * 1024 * 1024;
 
 /// The authors that are not strangers. `None`: no source of authors, so there is no reserve.
 pub(crate) type Known = Option<Arc<Authors>>;

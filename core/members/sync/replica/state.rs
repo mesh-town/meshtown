@@ -171,8 +171,8 @@ impl ReplicaState {
             .collect()
     }
 
-    /// All entries of authors whose summary at the counterpart differs or is absent. The authors with
-    /// fewer entries come first, so that one large author does not fill the session before the others.
+    /// All entries of authors whose summary at the counterpart differs or is absent. The own entries come
+    /// first, then the authors with fewer entries: neither strangers nor one large author hold back the others.
     pub(crate) fn missing_for(&self, theirs: &[WriterSum]) -> Vec<WireEntry> {
         let differ = self.differing_authors(theirs);
         let mut missing: Vec<WireEntry> = self
@@ -181,7 +181,8 @@ impl ReplicaState {
             .filter(|w| differ.contains_key(&w.author))
             .cloned()
             .collect();
-        missing.sort_by_key(|w| (differ[&w.author], w.author));
+        let me = self.me.as_bytes();
+        missing.sort_by_key(|w| (w.author != *me, differ[&w.author], w.author));
         missing
     }
 

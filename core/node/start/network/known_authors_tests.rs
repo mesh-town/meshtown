@@ -135,6 +135,7 @@ async fn spawn_network_gives_the_replica_its_known_authors() {
         .await
         .unwrap();
     let source = kept.lock().unwrap().clone().expect("the source was given");
+    assert!(source().ids.contains(cfg.net_root.as_bytes()));
     // The source reads the list of the node.
     let mut ledger = ledger_of(&[ME, 3]);
     ledger.admins.insert(cfg.net_root);

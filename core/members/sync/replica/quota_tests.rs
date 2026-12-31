@@ -205,13 +205,42 @@ fn two_sessions_into_one_state_share_the_reserve() {
 }
 
 #[test]
-fn a_node_that_learns_the_list_has_a_large_reserve() {
-    let mut s = state();
-    let who = Some(Arc::new(Authors {
+fn a_known_author_does_not_refresh_a_stale_count() {
+    let (mut s, who) = (state(), known(&[2]));
+    let (mut one, mut two) = (s.intake(who.clone()), s.intake(who));
+    assert_eq!(s.merge_limited(stranger(0), &mut one), Merged::Changed);
+    for n in 1..MAX_STRANGERS {
+        assert_eq!(s.merge_limited(stranger(n), &mut two), Merged::Changed);
+    }
+    let listed = removal(peer(2), 0, 1);
+    assert_eq!(s.merge_limited(listed, &mut one), Merged::Changed);
+    let over = stranger(MAX_STRANGERS);
+    assert_eq!(s.merge_limited(over, &mut one), Merged::Refused);
+}
+
+/// Node 2 is known, and the node still learns the list.
+fn learning() -> Known {
+    Some(Arc::new(Authors {
         ids: [*peer(2).as_bytes()].into(),
         learning: true,
-    }));
-    let mut intake = s.intake(who);
+    }))
+}
+
+#[test]
+fn a_node_that_learns_the_list_has_a_byte_limit() {
+    let (mut s, who) = (state(), learning());
+    for n in [3, 4] {
+        let full = entry(peer(n), 0, MAX_AUTHOR_BYTES, 1);
+        assert_eq!(offer(&mut s, &who, full), Merged::Changed);
+    }
+    let over = removal(peer(5), 0, 1);
+    assert_eq!(offer(&mut s, &who, over), Merged::Refused);
+}
+
+#[test]
+fn a_node_that_learns_the_list_has_a_large_reserve() {
+    let mut s = state();
+    let mut intake = s.intake(learning());
     for n in 0..NEW_NODE_STRANGERS {
         assert_eq!(s.merge_limited(stranger(n), &mut intake), Merged::Changed);
     }
