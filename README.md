@@ -10,7 +10,7 @@ the office computer, a NAS or the web panel of a router.
 
 You need no public IP address, no router setup, no server to keep running and no account.
 
-![The Mesh Town window on Linux. It shows the devices of a town and which of them are online.](docs/screenshots/linux/town.png)
+![The Members tab of Mesh Town. It shows the devices of a town and which of them are online.](docs/screenshots/members.png)
 
 Mesh Town runs on:
 
