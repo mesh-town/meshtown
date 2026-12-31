@@ -41,7 +41,7 @@ pub(crate) async fn mesh(net: &ManagedNet, n: usize) -> Vec<RunningNode> {
 }
 
 /// The creator writes its admission of `who` into the shared list.
-async fn admit(root: &RunningNode, who: PeerId) {
+pub(crate) async fn admit(root: &RunningNode, who: PeerId) {
     let value = AclValue {
         kind: AclKind::Admit,
         subject: who,
