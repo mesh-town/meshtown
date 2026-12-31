@@ -7,6 +7,7 @@ from pathlib import Path
 
 BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/", "scripts/checks/")
 LINUX_CHECK_SCRIPT = "scripts/checks/linux_check.sh"
+AUDIT_CONFIG = ".cargo/audit.toml"
 CORE_MANIFESTS = ("core/Cargo.toml", "core/engine/Cargo.toml")
 LINUX_CFG_RE = re.compile(r'target_os\s*=\s*"linux"')
 FEATURE_CFG_RE = re.compile(r"\bcfg(?:_attr)?\(.*\bfeature\s*=")
@@ -35,6 +36,9 @@ def _wants_linux_check(path: str, src) -> bool:
     if path.startswith("platforms/linux/") or path.rsplit("/", 1)[-1] in ("Cargo.toml", "Cargo.lock"):
         return True
     return path.endswith(".rs") and LINUX_CFG_RE.search(_text_of(path, src)) is not None
+
+def _wants_audit(path: str) -> bool:
+    return path in ("Cargo.lock", AUDIT_CONFIG)
 
 def _wants_features_check(path: str, src) -> bool:
     if path in CORE_MANIFESTS:
@@ -79,6 +83,9 @@ def _select_checks(path: str, src, sel) -> None:
     if _wants_linux_check(path, src):
         sel.linux_check = True
         sel.reasons.append(f"{path} → linux-check")
+    if _wants_audit(path):
+        sel.audit = True
+        sel.reasons.append(f"{path} → audit")
     if path.startswith("third_party/"):
         sel.fork_tests = True
         sel.reasons.append(f"{path} → test-fork")

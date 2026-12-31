@@ -56,7 +56,7 @@ Checks (run `make` for the full list):
 | `make test-one T=<name>` | one Rust test |
 | `make clippy` | during work: `clippy` with the default features |
 | `make web-check-ui` | after a change to the page (`core/web_gui/ui/`) |
-| `make check` | before a pull request: all tests, `fmt`, `clippy` on all feature sets, the boundary check, as in CI. `SKIP_LINUX_CHECK=1` skips the Linux container step |
+| `make check` | before a pull request: all tests, `fmt`, `clippy` on all feature sets, the boundary check, `make audit` (needs `cargo-audit`), as in CI. `SKIP_LINUX_CHECK=1` skips the Linux container step |
 
 ## Before you open a pull request
 

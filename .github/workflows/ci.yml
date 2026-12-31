@@ -80,6 +80,19 @@ jobs:
       - name: Boundary
         run: make boundary
 
+  audit:
+    name: known vulnerabilities in the dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install cargo-audit
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-audit --locked --version 0.23.0
+      - name: Audit
+        run: make audit
+
   msrv:
     name: msrv
     runs-on: ubuntu-latest

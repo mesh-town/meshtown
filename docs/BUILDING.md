@@ -31,4 +31,4 @@ The release workflow builds the x86_64 and aarch64 Linux musl targets twice. The
 (the OpenWrt and Keenetic feeds and the container image use it). The build with the `tunnel` feature goes into `meshtown-cli-<version>-<target>.tar.gz`.
 The other targets have only the `meshtown-cli-…` archive.
 
-A cross-build needs a container tool: Apple `container` or Docker. To use Docker, run `make build_linux CONTAINER=docker`. The command `make check` runs all tests and `clippy`. CI runs the same checks.
+A cross-build needs a container tool: Apple `container` or Docker. To use Docker, run `make build_linux CONTAINER=docker`. The command `make check` runs all tests and `clippy`, and checks the dependencies for known vulnerabilities (install `cargo-audit` first: `cargo install cargo-audit --locked`). CI runs the same checks.

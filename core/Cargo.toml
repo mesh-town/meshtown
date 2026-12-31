@@ -48,16 +48,17 @@ miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-
 portable-atomic = { version = "1", features = ["fallback"] }
 rand = "0.10"
 rand_pcg = "0.10"
-rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 tokio-rustls = { version = "=0.26.5", default-features = false, features = ["ring", "tls12", "logging"] }
-webpki-roots = "=1.0.9"
+webpki-roots = "=1.0.10"
 rcgen = { version = "=0.14.11", default-features = false, features = ["ring"] }
 simple-dns = "=0.12.0"
 qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
 blake3 = "1.8"
 parking_lot = "0.12"
 ring = "0.17"
-postcard = { version = "1.1", features = ["use-std"] }
+# Without the default features: they bring in `heapless`, which we do not use.
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 data-encoding = "2.11"
@@ -154,7 +155,7 @@ tunnel = ["net-hyper", "dep:tun2proxy", "dep:tokio-util"]
 # The paused clock of the tests. Without the node layer no other crate turns `test-util` on (`make core-check`).
 tokio = { version = "1", features = ["test-util"] }
 # Reference implementation for the differential tests of `http_url` (tests only).
-url = "=2.5.8"
+url = "=2.5.9"
 # Test network of the loop (tests only).
 peeroxide-dht = { git = "https://github.com/mesh-town/townjump", rev = "1a7a119176190c1f70802787dbc237f8348ec931" }
 libudx = { git = "https://github.com/mesh-town/townjump", rev = "1a7a119176190c1f70802787dbc237f8348ec931" }
