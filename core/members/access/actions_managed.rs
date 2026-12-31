@@ -10,6 +10,7 @@ use crate::transport::net_mainline::unix_now;
 use super::actions::{ActionRefusal, MemberAction};
 use super::floor::{Floor, Standing};
 use super::freeze_write::freeze_first;
+use super::keep_removals::rewrite_keeping;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::view::Verdicts;
@@ -97,7 +98,7 @@ async fn write_power(
     floor: Floor,
 ) -> NetResult<bool> {
     let not_before = floor(&v.ledger.standing, a.me, kind, p);
-    record::rewrite_after(&*a.shared, &record_of(kind, p), not_before).await
+    rewrite_keeping(a, &record_of(kind, p), not_before).await
 }
 
 /// Takes the role away.
@@ -173,3 +174,16 @@ mod freeze_model_tests;
 #[cfg(test)]
 #[path = "freeze_write_return_tests.rs"]
 mod freeze_return_tests;
+
+#[cfg(test)]
+#[path = "keep_removals_branch_tests.rs"]
+mod keep_removals_branch_tests;
+#[cfg(test)]
+#[path = "keep_removals_round_tests.rs"]
+mod keep_removals_round_tests;
+#[cfg(test)]
+#[path = "keep_removals_scene_tests.rs"]
+mod keep_removals_scene_tests;
+#[cfg(test)]
+#[path = "keep_removals_tests.rs"]
+mod keep_removals_tests;

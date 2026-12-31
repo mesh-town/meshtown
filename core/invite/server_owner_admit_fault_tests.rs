@@ -45,7 +45,8 @@ async fn changed_during_admission(change: (AclKind, PeerId)) {
         put(&mem, 2, creator(), AclKind::Grant, me());
         let (seen, later) = (mem.clone(), mem);
         let arrive = move || put(&later, 3, creator(), change.0, change.1);
-        Arc::new(FailingScan::new(seen, ACL_PREFIX, 2).changing(arrive))
+        // The third read: the first counts, the second keeps the removals.
+        Arc::new(FailingScan::new(seen, ACL_PREFIX, 3).changing(arrive))
     })
     .await;
     node.when_issued_by(me(), now(), "Masha");
@@ -143,7 +144,14 @@ async fn a_failed_count_writes_nothing() {
 
 #[tokio::test]
 async fn a_failed_recount_spends_no_invite() {
-    let node = failing_node(2).await;
+    let node = failing_node(3).await;
     assert_internal_and_unspent(&node).await;
     assert_eq!(node.count("acl/admit/").await, 1);
+}
+
+#[tokio::test]
+async fn a_failed_read_for_the_removals_writes_nothing() {
+    let node = failing_node(2).await;
+    assert_internal_and_unspent(&node).await;
+    assert_eq!(node.count("acl/admit/").await, 0);
 }

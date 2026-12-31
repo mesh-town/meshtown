@@ -15,6 +15,7 @@ use crate::transport::net::{ReplicaEvent, ReplicaId};
 pub(crate) enum Write {
     Set,
     SetAfter,
+    SetAt,
     Del,
 }
 
@@ -113,6 +114,17 @@ impl Replica for WriteSpy {
         Box::pin(async move {
             self.pause(&key).await;
             self.inner.set_own_after(&key, value, not_before).await
+        })
+    }
+
+    fn set_own_at(&self, key: &[u8], value: Bytes, ts_micros: u64) -> BoxFuture<'_, NetResult<()>> {
+        if let Err(e) = self.note(Write::SetAt, key) {
+            return failed(e);
+        }
+        let key = key.to_vec();
+        Box::pin(async move {
+            self.pause(&key).await;
+            self.inner.set_own_at(&key, value, ts_micros).await
         })
     }
 

@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::clock::unix_micros;
 use crate::node::output::say;
-use crate::transport::net::{NetResult, PeerId, ReplicaEntry};
+use crate::transport::net::{NetResult, PeerId, Replica, ReplicaEntry};
 
 use super::actions_managed::record_of;
 use super::authority::Power;
@@ -79,7 +79,7 @@ pub(super) async fn freeze_first(
         at_micros: at,
         items: decisions.cloned().unwrap_or_default(),
     };
-    write_freeze(a, &freeze, &v.ledger).await?;
+    write_freeze(&*a.shared, &freeze, &v.ledger).await?;
     Ok(at)
 }
 
@@ -103,7 +103,7 @@ pub(super) async fn revoke_and_freeze(a: &Access, l: &Ledger, f: &Freeze) -> Net
 }
 
 pub(super) async fn write_logged(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
-    write_freeze(a, f, l).await?;
+    write_freeze(&*a.shared, f, l).await?;
     let who = f.subject.fmt_short();
     say("access", format!("freeze of {who} written"));
     Ok(())
@@ -132,16 +132,18 @@ async fn withdraw_idle(a: &Access, v: &Verdicts, p: PeerId) -> NetResult<()> {
 }
 
 /// Writes the parts from the last to the first: a freeze counts only when its first part is there.
-pub(super) async fn write_freeze(a: &Access, freeze: &Freeze, ledger: &Ledger) -> NetResult<()> {
+pub(super) async fn write_freeze(
+    r: &dyn Replica,
+    freeze: &Freeze,
+    ledger: &Ledger,
+) -> NetResult<()> {
     let p = freeze.subject;
     let encoded = encode_parts(freeze, |d| in_effect(ledger, p, d));
     let numbered: Vec<(u8, Vec<u8>)> = (0u8..).zip(encoded.parts).collect();
     for (part, value) in numbered.into_iter().rev() {
         // No time bound: the tally compares the entry time with nothing, and a bound far ahead
         // would make the next write of this key unreadable.
-        a.shared
-            .set_own(&freeze_key(&p, part), value.into())
-            .await?;
+        r.set_own(&freeze_key(&p, part), value.into()).await?;
     }
     report_dropped(p, encoded.dropped);
     Ok(())

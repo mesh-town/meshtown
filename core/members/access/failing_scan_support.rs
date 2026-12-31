@@ -78,6 +78,10 @@ impl Replica for FailingScan {
         self.inner.set_own_after(key, value, not_before)
     }
 
+    fn set_own_at(&self, key: &[u8], value: Bytes, ts_micros: u64) -> BoxFuture<'_, NetResult<()>> {
+        self.inner.set_own_at(key, value, ts_micros)
+    }
+
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {
         self.inner.del_own(key)
     }

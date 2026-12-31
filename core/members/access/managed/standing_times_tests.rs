@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use super::super::support::Scene;
 use crate::members::access::floor::Standing;
+use crate::members::access::record::AclKind;
 use crate::transport::net::contract::pid;
 use crate::transport::net::PeerId;
 
@@ -103,4 +104,25 @@ fn a_role_given_again_moves_admin_since() {
     s.revoke(5, root(), admin()).grant(9, root(), admin());
     // then
     assert_eq!(at(&standing_of(&s).admin_since, admin()), Some(9));
+}
+
+#[test]
+fn the_removals_hold_what_is_in_force() {
+    // given: the admin removes `x` and takes no role; a plain member and a departure also write
+    let mut s = scene();
+    s.exclude(5, admin(), x())
+        .revoke(6, admin(), plain())
+        .exclude(7, plain(), admin())
+        .revoke(7, plain(), admin())
+        .exclude(8, plain(), plain());
+    // when: the creator removes the admin
+    s.exclude(9, root(), admin());
+    // then: the pinned exclusion stays, the revocation is void, the departure is not a removal
+    let removals = standing_of(&s).removals;
+    let held: BTreeMap<_, _> = removals.iter().map(|(k, t)| (*k, t / SECOND)).collect();
+    let want = [
+        ((root(), AclKind::Exclude, admin()), 9),
+        ((admin(), AclKind::Exclude, x()), 5),
+    ];
+    assert_eq!(held, BTreeMap::from(want));
 }

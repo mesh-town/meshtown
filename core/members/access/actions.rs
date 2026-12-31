@@ -14,6 +14,7 @@ use super::actions_managed::{self, gate, returns};
 use super::floor::{Floor, Standing};
 use super::freeze_confirm::after_action;
 use super::freeze_write::freeze_first;
+use super::keep_removals::rewrite_keeping;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::tally::How;
@@ -187,7 +188,7 @@ async fn admit(a: &Access, v: &Verdicts, p: &PeerId) -> NetResult<bool> {
     }
     let record = value(AclKind::Admit, *p);
     let not_before = v.ledger.standing.floor(a.me, AclKind::Admit, *p);
-    record::rewrite_after(&*a.shared, &record, not_before).await
+    rewrite_keeping(a, &record, not_before).await
 }
 
 /// Applies the action, one at a time, and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the

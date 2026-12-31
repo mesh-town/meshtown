@@ -12,6 +12,7 @@ use super::server::InviteServer;
 use super::server_owner::Verdict;
 use super::store::Ledger;
 use super::wire::RedeemCode;
+use crate::members::access::keep_removals::keep_removals;
 use crate::members::access::record::{tally_input, AclKind, ACL_PREFIX};
 use crate::members::access::tally::{tally, Ledger as Votes};
 use crate::node::output::say;
@@ -39,6 +40,9 @@ impl InviteServer {
         }
         let after =
             (!before.is_member(&owner)).then(|| before.standing.floor(me, AclKind::Admit, owner));
+        if let Err(verdict) = self.keep(list, owner, after).await {
+            return verdict;
+        }
         if let Err(e) = admit_owner(list, hash, owner, after, now_unix, admins).await {
             say("invite", format!("couldn't write the member record: {e:#}"));
             return (RedeemCode::Internal, None);
@@ -48,6 +52,28 @@ impl InviteServer {
             Ok(now) if now.is_member(&owner) => self.mark(ledger, hash, now_unix).await,
             Ok(_) => refused(),
             Err(_) => (RedeemCode::Internal, None),
+        }
+    }
+
+    /// Keeps the removals that a new admission of the owner would cancel.
+    async fn keep(
+        &self,
+        list: &DomainList,
+        owner: PeerId,
+        after: Option<u64>,
+    ) -> Result<(), Verdict> {
+        let Some(not_before) = after else {
+            return Ok(());
+        };
+        let shared = list.shared_replica();
+        let kept = keep_removals(&*shared, self.root, AclKind::Admit, owner, not_before).await;
+        match kept {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(refused()),
+            Err(e) => {
+                say("invite", format!("couldn't keep the removals: {e}"));
+                Err((RedeemCode::Internal, None))
+            }
         }
     }
 

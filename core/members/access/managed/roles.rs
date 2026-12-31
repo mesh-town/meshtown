@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::transport::net::PeerId;
 
 use super::super::floor::Standing;
-use super::super::record::Via;
+use super::super::record::{AclKind, Via};
 use super::super::tally::{Closed, Exclusion};
 use super::events::{Act, Event, EventKey};
 
@@ -116,7 +116,22 @@ impl Replay {
         };
         if removes {
             self.removals.insert((e.author, e.subject), e.ts);
+            self.note_standing_removal(e);
         }
+    }
+
+    fn note_standing_removal(&mut self, e: &Event) {
+        let kind = match e.act {
+            Act::Exclude => AclKind::Exclude,
+            Act::Revoke => AclKind::Revoke,
+            Act::Admit | Act::Grant | Act::Left | Act::Close => return,
+        };
+        // A removal of the creator never takes effect.
+        if e.subject == self.root {
+            return;
+        }
+        let key = (e.author, kind, e.subject);
+        self.standing.removals.insert(key, e.ts);
     }
 
     /// Takes the admin role from `node`, if it has it.

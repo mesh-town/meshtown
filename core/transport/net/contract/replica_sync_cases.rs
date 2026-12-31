@@ -106,6 +106,27 @@ pub(crate) async fn live_push_after_sync_emits_remote_change(pair: SyncPair) {
     wait_scan(&rb, "entry of A at B", |es| has(es, pid(SEED_A), K1, "a1")).await;
 }
 
+pub(crate) async fn an_entry_with_an_old_time_reaches_the_peer(pair: SyncPair) {
+    // given: A wrote K1 by the clock, and B has it
+    let (ra, rb) = started_pair(&pair).await;
+    put(&ra, K1, "a1").await;
+    sync_from_a(&ra).await;
+    wait_scan(&rb, "entry of A at B", |es| has(es, pid(SEED_A), K1, "a1")).await;
+    // when: A writes K2 with a time long before that
+    expect_ok(
+        "set_own_at",
+        must_finish(ra.set_own_at(K2, val("old"), 1_000_000)).await,
+    );
+    sync_from_a(&ra).await;
+    // then: B gets it with that time
+    let all = wait_scan(&rb, "old entry of A at B", |es| {
+        has(es, pid(SEED_A), K2, "old")
+    })
+    .await;
+    let old = all.iter().find(|e| e.key == K2).expect("no entry");
+    assert_eq!(old.ts_micros, 1_000_000);
+}
+
 pub(crate) async fn tombstone_travels(pair: SyncPair) {
     // given: B wrote K1 earlier, A later; both entries reached B
     let (ra, rb) = started_pair(&pair).await;
