@@ -33,7 +33,9 @@ pub struct TallyInput {
     pub powers: Vec<PowerIn>,
     /// The raw `note` of the (author, subject) exclusion record; cleaned when the ledger is built.
     pub notes: BTreeMap<(PeerId, PeerId), String>,
-    /// The whole freezes of former admins. The tally does not read them.
+    /// The whole freezes of former admins. The tally reads only those of the creator: for a node
+    /// with such a freeze in force, it takes the decisions from the freeze and not from the live records
+    /// of the node.
     pub freezes: Vec<Freeze>,
 }
 

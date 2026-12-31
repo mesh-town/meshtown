@@ -6,7 +6,8 @@
 use std::collections::BTreeMap;
 
 use crate::members::access::authority::{Power, PowerIn};
-use crate::members::access::record::Via;
+use crate::members::access::freeze::{Decision, Freeze};
+use crate::members::access::record::{AclKind, Via};
 use crate::members::access::tally::{tally, Ledger, TallyInput, VoteIn};
 use crate::transport::net::PeerId;
 
@@ -20,6 +21,7 @@ pub(super) struct Scene {
     powers: Vec<PowerIn>,
     votes: Vec<VoteIn>,
     notes: BTreeMap<(PeerId, PeerId), String>,
+    freezes: Vec<Freeze>,
 }
 
 impl Scene {
@@ -31,6 +33,7 @@ impl Scene {
             powers: vec![],
             votes: vec![],
             notes: BTreeMap::new(),
+            freezes: vec![],
         }
     }
 
@@ -104,6 +107,45 @@ impl Scene {
         self.exclude(at, who, who)
     }
 
+    /// `author` freezes `subject`, which `by` removed at second `at`; the times of `items` are in
+    /// seconds too.
+    pub(super) fn freeze(
+        &mut self,
+        at: u64,
+        author: PeerId,
+        subject: PeerId,
+        by: PeerId,
+        items: &[(u64, AclKind, PeerId)],
+    ) -> &mut Scene {
+        let decision = |&(ts, kind, subject): &(u64, AclKind, PeerId)| Decision {
+            ts_micros: ts * SECOND,
+            kind,
+            subject,
+        };
+        let mut items: Vec<Decision> = items.iter().map(decision).collect();
+        items.sort();
+        self.freezes.push(Freeze {
+            author,
+            subject,
+            by,
+            at_micros: at * SECOND,
+            items,
+        });
+        self
+    }
+
+    /// Takes the records of `input`.
+    pub(super) fn load(&mut self, input: &TallyInput) {
+        self.powers.clone_from(&input.powers);
+        self.votes.clone_from(&input.votes);
+        self.notes.clone_from(&input.notes);
+    }
+
+    /// Takes the freezes of `input`.
+    pub(super) fn load_freezes(&mut self, input: &TallyInput) {
+        self.freezes.clone_from(&input.freezes);
+    }
+
     fn power(
         &mut self,
         ts_micros: u64,
@@ -128,7 +170,7 @@ impl Scene {
             votes: self.votes.clone(),
             powers: self.powers.clone(),
             notes: self.notes.clone(),
-            freezes: Vec::new(),
+            freezes: self.freezes.clone(),
         }
     }
 
