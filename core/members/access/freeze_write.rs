@@ -1,6 +1,6 @@
 //! The freeze record that the creator writes before it takes the role from a node or excludes it.
 //!
-//! What it does: `freeze_first` withdraws the own freezes of nodes that are admins again, writes the
+//! What it does: `freeze_first` withdraws the own freezes that are not in force, writes the
 //! decisions of the removed node, and gives the earliest time of the removal record.
 //! What it doesn't do: no format (`freeze`), no choice of the freezes in force (`managed`), no
 //! removal record (`actions`, `actions_managed`).
@@ -52,15 +52,16 @@ async fn own_freezes(a: &Access) -> NetResult<BTreeSet<PeerId>> {
     Ok(first.map(|(subject, _)| subject).collect())
 }
 
-/// Withdraws the freezes of the other nodes that are admins now. Such a freeze is not in force, but
-/// it can come back into force when the removal of `p` voids a grant.
+/// Withdraws the freezes of the other nodes that are not in force. Such a freeze can come back into
+/// force when the removal of `p` voids a grant or a revocation.
 async fn withdraw_idle(
     a: &Access,
     v: &Verdicts,
     p: PeerId,
     mine: &BTreeSet<PeerId>,
 ) -> NetResult<()> {
-    for s in mine.iter().filter(|s| **s != p && v.ledger.is_admin(s)) {
+    let held = &v.ledger.standing.frozen;
+    for s in mine.iter().filter(|s| **s != p && !held.contains_key(s)) {
         a.shared.del_own(&freeze_key(s, 0)).await?;
     }
     Ok(())
@@ -79,8 +80,10 @@ async fn write_freeze(a: &Access, v: &Verdicts, p: PeerId, at: u64) -> NetResult
     let encoded = encode_parts(&freeze, |d| in_effect(&v.ledger, p, d));
     let numbered: Vec<(u8, Vec<u8>)> = (0u8..).zip(encoded.parts).collect();
     for (part, value) in numbered.into_iter().rev() {
+        // No time bound: the tally compares the entry time with nothing, and a bound far ahead
+        // would make the next write of this key unreadable.
         a.shared
-            .set_own_after(&freeze_key(&p, part), value.into(), at)
+            .set_own(&freeze_key(&p, part), value.into())
             .await?;
     }
     report_dropped(p, encoded.dropped);

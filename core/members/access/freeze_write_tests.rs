@@ -59,7 +59,7 @@ async fn writes_the_freeze_before(act: MemberAction, removal: Vec<u8>) {
     // when
     assert_eq!(world.apply(act).await, Ok(true));
     // then
-    let part = (Write::SetAfter, freeze_key(&other_admin(), 0));
+    let part = (Write::Set, freeze_key(&other_admin(), 0));
     assert_eq!(spy.writes(), [part, (Write::SetAfter, removal.clone())]);
     let freeze = frozen(&world, other_admin());
     assert_eq!((freeze.author, freeze.by), (world.me, world.me));

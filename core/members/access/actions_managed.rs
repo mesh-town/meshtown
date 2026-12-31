@@ -151,3 +151,7 @@ mod freeze_scene_tests;
 #[cfg(test)]
 #[path = "freeze_write_model_tests.rs"]
 mod freeze_model_tests;
+
+#[cfg(test)]
+#[path = "freeze_write_return_tests.rs"]
+mod freeze_return_tests;

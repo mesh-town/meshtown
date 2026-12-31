@@ -10,7 +10,7 @@ use super::freeze_tests::{frozen, spied};
 use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
-use crate::members::access::freeze::{encode_parts, freeze_key, Freeze, FREEZE_PREFIX};
+use crate::members::access::freeze::{encode_parts, freeze_key, Freeze};
 use crate::members::access::record::{exclude_key, AclKind, RECORD_TIME_END_MICROS};
 use crate::members::access::tally::Ledger;
 use crate::members::access::write_spy::{Write, WriteSpy};
@@ -25,7 +25,7 @@ pub(super) fn roster(l: &Ledger) -> Roster {
     (l.admitted.clone(), excluded, l.admins.clone())
 }
 
-async fn roster_now(world: &World) -> Roster {
+pub(super) async fn roster_now(world: &World) -> Roster {
     world.refresh().await;
     roster(&world.ledger())
 }
@@ -72,7 +72,7 @@ async fn records_after_the_exclusion_do_not_count() {
     rewrites_do_not_count(MemberAction::Exclude(other_admin(), None)).await;
 }
 
-fn decides_now(world: &World) {
+pub(super) fn decides_now(world: &World) {
     world_admits(world, other_admin(), outsider());
 }
 
@@ -117,7 +117,7 @@ async fn a_new_removal_renews_a_left_over_freeze() {
     let act = MemberAction::Exclude(other_admin(), None);
     assert_eq!(world.apply(act).await, Ok(true));
     assert!(holds_the_new_decision(&world));
-    let part = (Write::SetAfter, freeze_key(&other_admin(), 0));
+    let part = (Write::Set, freeze_key(&other_admin(), 0));
     let removal = (Write::SetAfter, exclude_key(&other_admin()));
     assert_eq!(spy.writes()[done..], [part, removal]);
 }
@@ -210,7 +210,7 @@ async fn a_freeze_that_names_another_remover_is_renewed() {
 }
 
 /// A and D lost the role, B gave it back to A, and A excluded the member.
-async fn regranted() -> World {
+pub(super) async fn regranted() -> World {
     let world = setup(Seat::Root);
     let (a, b, d) = (other_admin(), pid(5), pid(6));
     for n in [a, b, d] {
@@ -243,7 +243,7 @@ async fn a_freeze_of_a_node_that_is_an_admin_again_is_withdrawn() {
 #[tokio::test]
 async fn a_failed_withdrawal_stops_the_removal() {
     let mut world = regranted().await;
-    spied(&mut world).refuse(FREEZE_PREFIX);
+    spied(&mut world).refuse(&freeze_key(&other_admin(), 0));
     let result = world.apply(MemberAction::Exclude(pid(5), None)).await;
     assert!(matches!(result, Err(ActionRefusal::Write(_))), "{result:?}");
     assert_eq!(world.live_of(world.me, &exclude_key(&pid(5))).await, None);
@@ -274,7 +274,8 @@ async fn a_grant_dated_ahead_does_not_hold_the_role() {
     let a = other_admin();
     let world = dated_ahead(AclKind::Grant, MemberAction::Revoke(a)).await;
     let written = world.live_ts(&freeze_key(&a, 0)).await;
-    assert!(written >= Some(RECORD_TIME_END_MICROS - 1_000));
+    assert!(written < Some(RECORD_TIME_END_MICROS - 1_000));
+    assert!(frozen(&world, a).at_micros >= RECORD_TIME_END_MICROS - 1_000);
     let world = dated_ahead(AclKind::Admit, MemberAction::Exclude(a, None)).await;
     assert!(!world.ledger().is_member(&a));
 }
