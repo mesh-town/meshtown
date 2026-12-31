@@ -237,11 +237,10 @@ fn decode_chunked(mut data: &[u8]) -> Vec<u8> {
             break;
         }
         let start = pos + 2;
-        let end = start + size;
-        if end > data.len() {
+        let Some(end) = start.checked_add(size).filter(|end| *end <= data.len()) else {
             out.extend_from_slice(&data[start..]);
             break;
-        }
+        };
         out.extend_from_slice(&data[start..end]);
         if end + 2 > data.len() {
             break;

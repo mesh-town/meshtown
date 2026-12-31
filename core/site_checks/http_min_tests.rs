@@ -100,3 +100,23 @@ async fn stall_is_marked_and_bytes_counted() {
     assert!(resp.raw_bytes >= 20 * 1024, "{}", resp.raw_bytes);
     assert!(resp.raw_bytes < 22 * 1024, "{}", resp.raw_bytes);
 }
+
+#[tokio::test]
+async fn a_chunk_longer_than_the_body_gives_the_rest() {
+    let (resp, _) = round(
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\nffffffffffffffff\r\nrest",
+        true,
+    )
+    .await;
+    assert_eq!(resp.body, b"hellorest");
+}
+
+#[tokio::test]
+async fn a_chunk_cut_short_gives_the_rest() {
+    let (resp, _) = round(
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n64\r\nrest",
+        true,
+    )
+    .await;
+    assert_eq!(resp.body, b"hellorest");
+}

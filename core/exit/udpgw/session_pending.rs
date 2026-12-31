@@ -8,7 +8,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use super::{Gateway, Named};
+use super::{Gateway, Named, MAX_ALLOWED};
 use crate::exit::outbound::{is_forbidden, is_own_address, udp_address};
 use crate::exit::udpgw::codec::{Frame, Target};
 use crate::proxy::mesh::host::is_mesh_name;
@@ -82,7 +82,7 @@ impl Gateway {
     fn route(&self, frame: &Frame) -> Route {
         match &frame.target {
             None => Route::Drop,
-            Some(Target::Ip(addr)) => Route::Send(*addr, false),
+            Some(Target::Ip(addr)) => Route::Send(canonical(*addr), false),
             Some(Target::Domain(name, port)) => self.route_name(frame.conn_id, name, *port),
         }
     }
@@ -92,7 +92,7 @@ impl Gateway {
             return Route::Send(*addr, true);
         }
         if let Ok(ip) = name.parse::<IpAddr>() {
-            return Route::Send(SocketAddr::new(ip, port), false);
+            return Route::Send(canonical(SocketAddr::new(ip, port)), false);
         }
         if let Some(addr) = self.remembered(conn_id, name, port) {
             return Route::Send(addr, true);
@@ -173,6 +173,9 @@ impl Gateway {
             self.report_refused(conn_id);
             return false;
         }
+        if self.allowed.len() >= MAX_ALLOWED {
+            self.allowed.clear();
+        }
         self.allowed.insert(addr);
         true
     }
@@ -190,6 +193,11 @@ impl Pending {
             self.queue.push_back(frame);
         }
     }
+}
+
+/// An IPv4-mapped address as plain IPv4: the guard, the socket and the send see one form.
+fn canonical(addr: SocketAddr) -> SocketAddr {
+    SocketAddr::new(addr.ip().to_canonical(), addr.port())
 }
 
 async fn look_up(

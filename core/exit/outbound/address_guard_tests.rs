@@ -212,6 +212,27 @@ mod v6 {
     }
 }
 
+#[test]
+fn azure_platform_address_is_forbidden() {
+    assert_all_forbidden(
+        &["168.63.129.16", "::ffff:168.63.129.16"],
+        "Azure platform services",
+    );
+    assert_all_open(
+        &["168.63.129.15", "168.63.129.17"],
+        "neighbor of the Azure address",
+    );
+}
+
+#[test]
+fn own_address_is_known_in_both_forms() {
+    let probe = |addr: IpAddr| addr == ip("8.8.4.4");
+
+    assert!(own_with(ip("8.8.4.4"), probe));
+    assert!(own_with(ip("::ffff:8.8.4.4"), probe));
+    assert!(!own_with(ip("8.8.8.8"), probe));
+}
+
 mod own {
     use super::*;
 

@@ -21,6 +21,8 @@ use crate::transport::net::{BoxRecv, BoxSend, PeerId};
 const SESSION_IDLE: Duration = Duration::from_secs(60);
 /// Sessions (`conn_id`s) per stream; new ones beyond it are dropped.
 const MAX_SESSIONS: usize = 256;
+/// Checked destinations kept per stream; a full list is cleared, and they are checked again.
+const MAX_ALLOWED: usize = 4096;
 /// Replies waiting for the stream writer.
 const REPLY_QUEUE: usize = 64;
 /// Frames read off the stream and not yet handled.
