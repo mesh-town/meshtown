@@ -27,6 +27,12 @@ pub struct Standing {
     /// (author, `Exclude` or `Revoke`, subject) -> the time of the last removal or role revocation
     /// in force. A departure is not one of them.
     pub removals: BTreeMap<(PeerId, AclKind, PeerId), u64>,
+    /// (`Admit` or `Grant`, node) -> the author and the time of the record that made the node a
+    /// member or gave it the role. An entry stays after the node loses it.
+    pub additions: BTreeMap<(AclKind, PeerId), (PeerId, u64)>,
+    /// (author, `Admit` or `Grant`, subject) -> the time of the last addition in force, with or
+    /// without effect.
+    pub adding: BTreeMap<(PeerId, AclKind, PeerId), u64>,
     /// The freezes of the creator in force, by the former admin.
     pub frozen: BTreeMap<PeerId, Freeze>,
     /// The decisions of each node that had the admin role or is frozen.

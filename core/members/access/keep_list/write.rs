@@ -1,5 +1,5 @@
-//! Writes a complete plan of `plan`: first the removals of the unwanted nodes, then the copies, then
-//! the freezes.
+//! Writes a complete plan of `plan`: first the removals of the unwanted nodes, then the copies of
+//! removals, then the admissions, then the grants, then the freezes.
 
 use crate::clock::unix_micros;
 use crate::transport::net::{NetResult, PeerId, Replica};
@@ -9,8 +9,8 @@ use super::super::record::{self, tally_input, AclKind, AclValue, Via, ACL_PREFIX
 use super::super::runtime::Access;
 use super::plan::{Plan, Planned};
 
-/// Writes the own record `v` after the removals that it would cancel. `Ok(false)` — nothing is
-/// written: a removal cannot be kept, or the record cannot get a counted time.
+/// Writes the own record `v` after the records that keep the list. `Ok(false)` — nothing is
+/// written: the list cannot be kept, or the record cannot get a counted time.
 pub(in super::super) async fn rewrite_keeping(
     a: &Access,
     v: &AclValue,
@@ -22,7 +22,7 @@ pub(in super::super) async fn rewrite_keeping(
     record::rewrite_after(&*a.shared, v, not_before).await
 }
 
-/// Writes the records that keep the removals when a new own record of `kind` about `subject`, not
+/// Writes the records that keep the list when a new own record of `kind` about `subject`, not
 /// earlier than `not_before`, is written. `kind` is `Admit` or `Grant`; without an own record of it
 /// there is nothing to keep. `Ok(false)` — the list cannot be kept: nothing is written, and the
 /// record must not be written.
@@ -46,12 +46,21 @@ pub async fn keep_list(
     Ok(true)
 }
 
+/// The place of a record in the order of writing.
+fn rank(kind: AclKind, p: &Planned) -> u8 {
+    match kind {
+        AclKind::Exclude | AclKind::Revoke if p.extra => 0,
+        AclKind::Exclude | AclKind::Revoke => 1,
+        AclKind::Admit => 2,
+        AclKind::Grant | AclKind::Close | AclKind::Block | AclKind::Boot => 3,
+    }
+}
+
 async fn write(r: &dyn Replica, plan: &Plan) -> NetResult<()> {
-    for extra in [true, false] {
-        let group = plan.removals.iter().filter(|(_, p)| p.extra == extra);
-        for (&(kind, subject), planned) in group {
-            write_removal(r, kind, subject, planned).await?;
-        }
+    let mut records: Vec<_> = plan.records.iter().collect();
+    records.sort_by_key(|(key, p)| rank(key.0, p));
+    for (&(kind, subject), planned) in records {
+        write_record(r, kind, subject, planned).await?;
     }
     for freeze in plan.freezes.values() {
         write_freeze(r, freeze, &plan.before).await?;
@@ -59,7 +68,7 @@ async fn write(r: &dyn Replica, plan: &Plan) -> NetResult<()> {
     Ok(())
 }
 
-async fn write_removal(
+async fn write_record(
     r: &dyn Replica,
     kind: AclKind,
     subject: PeerId,

@@ -8,11 +8,13 @@ use crate::transport::net::{NetResult, PeerId};
 use crate::transport::net_mainline::unix_now;
 
 use super::actions::{ActionRefusal, MemberAction};
+use super::authority::{Power, PowerIn};
 use super::floor::{Floor, Standing};
 use super::freeze_write::freeze_first;
 use super::keep_list::rewrite_keeping;
-use super::record::{self, AclKind, AclValue, Via};
+use super::record::{self, tally_input, AclKind, AclValue, Via, ACL_PREFIX};
 use super::runtime::Access;
+use super::tally::{tally, Ledger};
 use super::view::Verdicts;
 
 type Refusal = Result<(), ActionRefusal>;
@@ -68,25 +70,30 @@ pub(super) fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
     }
 }
 
-/// Gives the role. The own takeback is withdrawn first; when the role does not come back with that,
-/// a new grant is written.
+/// Gives the role. The own revocation is withdrawn only when that alone gives the role back. Else it
+/// stays, and a new grant is written after it: a freeze that names it keeps its cause until then.
 pub(super) async fn grant(a: &Access, v: &Verdicts, p: PeerId) -> NetResult<bool> {
     if v.ledger.is_admin(&p) {
         return Ok(false);
     }
-    if record::withdraw(&*a.shared, AclKind::Revoke, p).await? {
-        return grant_after_takeback(a, p).await;
+    let without = without_own_revocation(a, p).await?;
+    if without.as_ref().is_some_and(|l| l.is_admin(&p)) {
+        return record::withdraw(&*a.shared, AclKind::Revoke, p).await;
     }
-    write_power(a, v, AclKind::Grant, p, Standing::floor).await
+    let floor = |l: &Ledger| l.standing.floor(a.me, AclKind::Grant, p);
+    // A record that counts only without my revocation must not be later than the grant.
+    let not_before = floor(&v.ledger).max(without.as_ref().map_or(0, floor));
+    rewrite_keeping(a, &record_of(AclKind::Grant, p), not_before).await
 }
 
-/// The lists changed already; the new grant is written over the list as it is now.
-async fn grant_after_takeback(a: &Access, p: PeerId) -> NetResult<bool> {
-    let now = a.refresh().await?;
-    if !now.ledger.is_admin(&p) {
-        write_power(a, &now, AclKind::Grant, p, Standing::floor).await?;
-    }
-    Ok(true)
+/// The list without my revocation of `p`; `None` — there is no such record. No write.
+async fn without_own_revocation(a: &Access, p: PeerId) -> NetResult<Option<Ledger>> {
+    let entries = a.shared.scan(ACL_PREFIX).await?;
+    let (mut input, _) = tally_input(a.root, a.me, &entries);
+    let all = input.powers.len();
+    let mine = |w: &PowerIn| w.author == a.me && w.subject == p && w.power == Power::Revoke;
+    input.powers.retain(|w| !mine(w));
+    Ok((input.powers.len() < all).then(|| tally(&input)))
 }
 
 /// Writes a record of power that is not earlier than the records it replaces.
@@ -186,8 +193,14 @@ mod freeze_model_tests;
 mod freeze_return_tests;
 
 #[cfg(test)]
+#[path = "keep_list_additions_tests.rs"]
+mod keep_list_additions_tests;
+#[cfg(test)]
 #[path = "keep_list_branch_tests.rs"]
 mod keep_list_branch_tests;
+#[cfg(test)]
+#[path = "keep_list_model_tests.rs"]
+mod keep_list_model_tests;
 #[cfg(test)]
 #[path = "keep_list_round_tests.rs"]
 mod keep_list_round_tests;

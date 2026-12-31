@@ -1,7 +1,8 @@
 //! The plan of the records, made on a copy of the tally input: no reads and no writes.
 //!
 //! Each round counts the input and adds what is still missing: a freeze that lost its cause, then the
-//! copies of the lost removals, then the removals of the unwanted nodes.
+//! copies of the additions that are no longer in force, then the copies of the lost removals, then
+//! new records for the missing members and admins, then the removals of the unwanted nodes.
 
 use std::collections::BTreeMap;
 
@@ -12,13 +13,13 @@ use super::super::record::{AclKind, RECORD_TIME_END_MICROS};
 use super::super::tally::{tally, Ledger, TallyInput};
 use super::input::{Edited, Key};
 
-/// Each round can find removals that the records of the round before brought to light.
+/// Each round can find records that the records of the round before brought to light.
 const ROUNDS: usize = 8;
 
-/// An own removal to write.
+/// An own record to write.
 pub(super) struct Planned {
     pub(super) at_micros: u64,
-    /// The time of the removal that it keeps.
+    /// The time of the record that it keeps.
     pub(super) made_micros: u64,
     pub(super) note: String,
     /// It removes an unwanted node; it goes first.
@@ -28,13 +29,13 @@ pub(super) struct Planned {
 pub(super) struct Plan {
     /// The list without the new record.
     pub(super) before: Ledger,
-    pub(super) removals: BTreeMap<Key, Planned>,
+    pub(super) records: BTreeMap<Key, Planned>,
     /// The freezes to write again, by the former admin.
     pub(super) freezes: BTreeMap<PeerId, Freeze>,
     /// The input with the new record and with the plan so far.
     pub(super) work: Edited,
-    /// The node of the new record: the plan does not remove it.
-    kept: PeerId,
+    /// The key of the new record. The plan does not remove its node.
+    pub(super) new: Key,
     now: u64,
 }
 
@@ -51,10 +52,10 @@ impl Plan {
         work.write_again(new, now)?;
         Some(Plan {
             before,
-            removals: BTreeMap::new(),
+            records: BTreeMap::new(),
             freezes: BTreeMap::new(),
             work,
-            kept: new.1,
+            new,
             now,
         })
     }
@@ -62,30 +63,35 @@ impl Plan {
     /// The complete plan; `None` — the list cannot be kept.
     pub(super) fn solve(mut self) -> Option<Plan> {
         for _ in 0..ROUNDS {
-            if !self.round() {
-                return self.counted().then_some(self);
+            let after = tally(&self.work.input);
+            if !self.round(&after) {
+                let kept = self.counted() && self.missing(&after).is_empty();
+                return kept.then_some(self);
             }
         }
         None
     }
 
     /// Whether the round changed the plan.
-    fn round(&mut self) -> bool {
-        let after = tally(&self.work.input);
-        self.move_freezes(&after) || self.copy_lost(&after) || self.remove_unwanted(&after)
+    fn round(&mut self, after: &Ledger) -> bool {
+        self.move_freezes(after)
+            || self.copy_additions(after)
+            || self.copy_lost(after)
+            || self.restore(after)
+            || self.remove_unwanted(after)
     }
 
     fn counted(&self) -> bool {
-        let records = self.removals.values().map(|p| p.at_micros);
+        let records = self.records.values().map(|p| p.at_micros);
         let freezes = self.freezes.values().map(|f| f.at_micros);
         let mut times = records.chain(freezes).chain([self.now]);
         times.all(|t| t < RECORD_TIME_END_MICROS)
     }
 
-    /// Puts my removal into the input and into the plan.
-    fn put(&mut self, key: Key, planned: Planned) {
+    /// Puts my record into the input and into the plan.
+    pub(super) fn put(&mut self, key: Key, planned: Planned) {
         self.work.put(key, planned.at_micros, &planned.note);
-        self.removals.insert(key, planned);
+        self.records.insert(key, planned);
     }
 
     /// The time from which the node of `key` is out now, or without its role.
@@ -102,7 +108,7 @@ impl Plan {
         let mut lost: BTreeMap<Key, Vec<(u64, PeerId)>> = BTreeMap::new();
         for (&(by, kind, s), &at) in &self.before.standing.removals {
             let other =
-                by != self.work.input.me && s != self.kept && self.before.admitted.contains(&s);
+                by != self.work.input.me && s != self.new.1 && self.before.admitted.contains(&s);
             if other && after.standing.removals.get(&(by, kind, s)) != Some(&at) {
                 lost.entry((kind, s)).or_default().push((at, by));
             }
@@ -163,7 +169,7 @@ impl Plan {
         for s in admins {
             unwanted.entry(*s).or_insert(AclKind::Revoke);
         }
-        unwanted.remove(&self.kept);
+        unwanted.remove(&self.new.1);
         unwanted
     }
 
