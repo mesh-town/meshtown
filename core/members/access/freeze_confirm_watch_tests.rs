@@ -111,7 +111,7 @@ async fn a_pass_during_an_action_writes_nothing() {
     let mut waits = Waits::default();
     let start = Instant::now();
     pass(&rig.access, &mut waits, start).await;
-    waits.note_sync();
+    waits.note_sync(pid(200));
     // when: the pass runs while an action holds the turn
     let turn = rig.access.acting().await;
     rig.given_admit(rig.me, pid(3));

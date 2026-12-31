@@ -13,7 +13,7 @@ use tokio::sync::broadcast::Receiver;
 use tokio::task::AbortHandle;
 
 use crate::node::output::say;
-use crate::transport::net::ReplicaEvent;
+use crate::transport::net::{PeerId, ReplicaEvent};
 
 use super::freeze_confirm::{confirm, Waits};
 use super::runtime::Access;
@@ -29,8 +29,8 @@ pub fn spawn_access(access: Arc<Access>) -> [AbortHandle; 1] {
 /// What a received event means for the loop.
 enum Wake {
     Recompute,
-    /// A reconciliation succeeded: no recompute of its own.
-    Synced,
+    /// A reconciliation with this node succeeded: no recompute of its own.
+    Synced(PeerId),
     Skip,
     Stop,
 }
@@ -40,20 +40,31 @@ fn wake_of(event: Result<ReplicaEvent, RecvError>) -> Wake {
         Ok(ReplicaEvent::LocalChange) | Ok(ReplicaEvent::RemoteChange) => Wake::Recompute,
         Err(RecvError::Lagged(_)) => Wake::Recompute,
         Err(RecvError::Closed) => Wake::Stop,
-        Ok(ReplicaEvent::Synced { outcome: Ok(_), .. }) => Wake::Synced,
+        Ok(ReplicaEvent::Synced {
+            peer,
+            outcome: Ok(_),
+        }) => Wake::Synced(peer),
         Ok(_) => Wake::Skip,
     }
 }
 
-/// Drops the events queued while the debounce slept; `true` — a reconciliation was among them.
-fn drain(rx: &mut Receiver<ReplicaEvent>) -> bool {
-    let mut synced = false;
+/// Drops the events queued while the debounce slept; gives the nodes of the reconciliations
+/// among them.
+fn drain(rx: &mut Receiver<ReplicaEvent>) -> Vec<PeerId> {
+    let mut synced = Vec::new();
     loop {
         match rx.try_recv() {
-            Ok(e) => synced |= matches!(wake_of(Ok(e)), Wake::Synced),
+            Ok(e) => synced.extend(peer_of(wake_of(Ok(e)))),
             Err(TryRecvError::Lagged(_)) => {}
             Err(_) => return synced,
         }
+    }
+}
+
+fn peer_of(wake: Wake) -> Option<PeerId> {
+    match wake {
+        Wake::Synced(peer) => Some(peer),
+        _ => None,
     }
 }
 
@@ -63,9 +74,7 @@ fn drain_both(
     own: &mut Receiver<ReplicaEvent>,
     waits: &mut Waits,
 ) {
-    if drain(shared) {
-        waits.note_sync();
-    }
+    drain(shared).into_iter().for_each(|p| waits.note_sync(p));
     drain(own);
 }
 
@@ -97,7 +106,7 @@ async fn next_wake(
             e = shared.recv() => wake_of(e),
             // The own replica does not reconcile with other nodes.
             e = own.recv() => match wake_of(e) {
-                Wake::Synced => Wake::Skip,
+                Wake::Synced(_) => Wake::Skip,
                 other => other,
             },
             _ = tick.tick() => Wake::Recompute,
@@ -105,7 +114,7 @@ async fn next_wake(
         match wake {
             Wake::Recompute => return true,
             Wake::Stop => return false,
-            Wake::Synced => waits.note_sync(),
+            Wake::Synced(peer) => waits.note_sync(peer),
             Wake::Skip => {}
         }
     }

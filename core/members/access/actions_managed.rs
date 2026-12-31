@@ -151,6 +151,9 @@ mod confirm_tests;
 #[cfg(test)]
 #[path = "freeze_confirm_scene_tests.rs"]
 mod confirm_scene_tests;
+#[cfg(test)]
+#[path = "freeze_confirm_forgery_tests.rs"]
+mod forgery_tests;
 
 #[cfg(test)]
 #[path = "freeze_write_tests.rs"]

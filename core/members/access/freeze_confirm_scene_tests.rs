@@ -95,7 +95,7 @@ async fn the_creator_withdraws_the_freeze_of_an_admin() {
     pass(&world, &mut waits, start).await.unwrap();
     pass(&world, &mut waits, start + SETTLE).await.unwrap();
     assert!(world.live_of(world.me, &key).await.is_some());
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start + SETTLE).await.unwrap();
     assert_eq!(world.live_of(world.me, &key).await, None);
     // when: the third administrator removes the one that gave the role back
@@ -125,7 +125,7 @@ async fn a_freeze_that_names_an_older_removal_is_withdrawn() {
     let (mut waits, start) = (Waits::default(), Instant::now());
     let key = freeze_key(&a, 0);
     pass(&world, &mut waits, start).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start + Duration::from_secs(1))
         .await
         .unwrap();
@@ -173,11 +173,11 @@ async fn a_stopped_exclusion_keeps_the_freeze() {
     let result = world.apply(MemberAction::Exclude(a, None)).await;
     assert!(matches!(result, Err(ActionRefusal::Write(_))), "{result:?}");
     world.refresh().await;
-    assert_eq!(frozen(&world, a).by, pid(5));
+    assert_eq!(frozen(&world, a).by, world.me);
 }
 
 #[tokio::test]
-async fn the_better_cause_is_written_by_a_pass() {
+async fn the_own_cause_is_written_by_a_pass() {
     // given: the exclusion is written, and its freeze is not
     let world = taken_and_frozen().await;
     let a = other_admin();
@@ -186,7 +186,10 @@ async fn the_better_cause_is_written_by_a_pass() {
     pass(&world, &mut Waits::default(), Instant::now())
         .await
         .unwrap();
+    assert_eq!(frozen(&world, a).by, pid(5));
+    settle(&world).await;
     assert_eq!(frozen(&world, a).by, world.me);
+    assert!(world.live_of(world.me, &revoke_key(&a)).await.is_some());
 }
 
 /// `b` took the role, and the creator excluded the node.
@@ -205,7 +208,7 @@ async fn unexclude_keeps_the_node_frozen() {
     let world = excluded_after_a_revocation().await;
     let a = other_admin();
     assert_eq!(world.apply(MemberAction::Unexclude(a)).await, Ok(true));
-    assert_eq!(frozen(&world, a).by, pid(5));
+    assert_eq!(frozen(&world, a).by, world.me);
 }
 
 #[tokio::test]

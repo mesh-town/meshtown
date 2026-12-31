@@ -1,7 +1,8 @@
 //! Random histories of one network with a fixed seed: the creator acts through `apply`, the other
 //! admins write their records, leave or give the role up. A pass of the creator runs now and then,
 //! with the waits moved forward. The freezes must not change the list of an honest history, and later
-//! rewrites of a former admin must not change it either.
+//! rewrites of a former admin must not change it either, also when the creator then removes it and
+//! takes the removal back.
 
 use std::time::{Duration, Instant};
 
@@ -44,6 +45,7 @@ async fn random_histories_keep_the_list() {
     let mut dice = Dice(Pcg64Mcg::seed_from_u64(5));
     // Cases in which the records alone, without freezes, would change the list.
     let mut decisive = 0;
+    let mut returns = 0;
     for history in 0..200 {
         let start = unix_micros();
         let world = setup(Seat::Root);
@@ -57,6 +59,9 @@ async fn random_histories_keep_the_list() {
             if dice.below(3) == 0 {
                 time.run(&world).await;
             }
+            if step % 5 == 4 {
+                returns += returns_change_nothing(history, &world, start, &mut dice).await;
+            }
             let (with, plain) = both(&world).await;
             assert_eq!(
                 roster(&with),
@@ -69,6 +74,7 @@ async fn random_histories_keep_the_list() {
     }
     // The count depends on the clock, so the limit is far below the usual 30 to 40.
     assert!(decisive >= 5, "too few cases: {decisive}");
+    assert!(returns >= 20, "too few removals: {returns}");
 }
 
 /// The waits of the passes and a clock that moves past the wait at each run.
@@ -87,7 +93,7 @@ impl Passes {
 
     async fn run(&mut self, world: &World) {
         pass(world, &mut self.waits, self.now).await.unwrap();
-        self.waits.note_sync();
+        self.waits.note_sync(pid(200));
         self.now += SETTLE;
         pass(world, &mut self.waits, self.now).await.unwrap();
         self.now += Duration::from_secs(1);
@@ -185,4 +191,52 @@ fn rewrite_by(world: &World, who: PeerId, start: u64, dice: &mut Dice) {
             given_micros(world, at, who, dice.pick(&KINDS), s);
         }
     }
+}
+
+/// A network with the same records.
+async fn copy_of(world: &World) -> World {
+    let copy = setup(Seat::Root);
+    for e in world.shared_entries().await {
+        copy.shared.put_raw(e);
+    }
+    copy.refresh().await;
+    copy
+}
+
+/// The creator removes `q` and takes the removal back; gives the list of the other nodes.
+async fn remove_and_return(world: &World, q: PeerId) -> Roster {
+    for act in [MemberAction::Exclude(q, None), MemberAction::Unexclude(q)] {
+        let result = world.apply(act).await;
+        assert!(
+            !matches!(result, Err(ActionRefusal::Write(_))),
+            "{result:?}"
+        );
+    }
+    let mut list = roster(&world.ledger());
+    for set in [&mut list.0, &mut list.1, &mut list.2] {
+        set.remove(&q);
+    }
+    list
+}
+
+/// In the middle of a history each frozen node rewrites its records in one copy of the network and
+/// not in the other. A node that the return makes an admin again writes by right, so it is not a
+/// case. Returns the number of cases.
+async fn returns_change_nothing(history: u32, world: &World, start: u64, dice: &mut Dice) -> u32 {
+    let held: Vec<PeerId> = world.ledger().standing.frozen.keys().copied().collect();
+    let mut cases = 0;
+    for q in &held {
+        let (honest, forged) = (copy_of(world).await, copy_of(world).await);
+        rewrite_by(&forged, *q, start, dice);
+        forged.refresh().await;
+        let want = remove_and_return(&honest, *q).await;
+        if honest.ledger().is_admin(q) {
+            continue;
+        }
+        let got = remove_and_return(&forged, *q).await;
+        assert!(!forged.ledger().is_admin(q), "history {history}: {q:?}");
+        assert_eq!(got, want, "history {history}: removal of {q:?}");
+        cases += 1;
+    }
+    cases
 }

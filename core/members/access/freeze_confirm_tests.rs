@@ -34,7 +34,7 @@ async fn pass_of(access: &Access, waits: &mut Waits, at: Instant) -> NetResult<(
 pub(super) async fn settle(world: &World) {
     let (mut waits, start) = (Waits::default(), Instant::now());
     pass(world, &mut waits, start).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(world, &mut waits, start + SETTLE).await.unwrap();
 }
 
@@ -64,11 +64,11 @@ async fn a_missing_freeze_waits_for_time_and_a_reconciliation() {
     let world = with_a_departure();
     let (mut waits, start) = (Waits::default(), Instant::now());
     // a reconciliation before the pass saw the loss does not count
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start).await.unwrap();
     pass(&world, &mut waits, start + SETTLE).await.unwrap();
     assert_eq!(freezes(&world).await, 0);
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start + SETTLE - SECOND)
         .await
         .unwrap();
@@ -86,12 +86,12 @@ async fn a_role_that_returns_starts_the_wait_again() {
     world.given_record(10, b, AclKind::Revoke, a);
     let (mut waits, start) = (Waits::default(), Instant::now());
     pass(&world, &mut waits, start).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     world.given_grant(20, b, a);
     pass(&world, &mut waits, start + SECOND).await.unwrap();
     world.given_record(30, b, AclKind::Revoke, a);
     pass(&world, &mut waits, start + SETTLE).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start + SETTLE + SECOND)
         .await
         .unwrap();
@@ -208,7 +208,7 @@ async fn two_nodes_settle() {
         settle(&world).await;
         let (mut waits, start) = (Waits::default(), Instant::now());
         pass_of(&other, &mut waits, start).await.unwrap();
-        waits.note_sync();
+        waits.note_sync(pid(200));
         pass_of(&other, &mut waits, start + SETTLE).await.unwrap();
         counts.push(world.shared_entries().await.len());
     }
@@ -221,7 +221,7 @@ async fn half_written() -> (World, Arc<WriteSpy>, Waits, Instant) {
     spy.refuse(b"acl/unadmin/");
     let (mut waits, start) = (Waits::default(), Instant::now());
     pass(&world, &mut waits, start).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     let answer = pass(&world, &mut waits, start + SETTLE).await;
     assert!(answer.is_err(), "{answer:?}");
     (world, spy, waits, start + SETTLE)
@@ -233,7 +233,7 @@ async fn a_repeated_write_waits_again() {
     let done = spy.writes();
     spy.allow();
     pass(&world, &mut waits, at + SECOND).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, at + SECOND + SECOND)
         .await
         .unwrap();
@@ -292,7 +292,7 @@ async fn a_partial_own_freeze_is_not_withdrawn() {
     assert_eq!(world.apply(MemberAction::Revoke(c)).await, Ok(true));
     let (mut waits, start) = (Waits::default(), Instant::now());
     pass(&world, &mut waits, start).await.unwrap();
-    waits.note_sync();
+    waits.note_sync(pid(200));
     pass(&world, &mut waits, start + SECOND).await.unwrap();
     // then
     assert_eq!(world.live_of(world.me, &freeze_key(&a, 0)).await, first);

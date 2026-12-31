@@ -1,10 +1,12 @@
 //! The freeze record that the creator writes before it takes the role from a node or excludes it.
 //!
 //! What it does: `freeze_first` withdraws the own whole freezes that are not in force, writes the
-//! decisions of the removed node, and gives the earliest time of the removal record. `write_freeze`
+//! decisions of the removed node, and gives the earliest time of the removal record. For a node that
+//! lost the role before, it writes the own revocation first. `write_freeze`
 //! writes the parts of one freeze. `own_records` reads the own freezes and revocations.
 //! What it doesn't do: no format (`freeze`), no choice of the freezes in force (`managed`), no
-//! removal record (`actions`, `actions_managed`), no freeze after a removal (`freeze_confirm`).
+//! removal record (`actions`, `actions_managed`), no freeze after a removal (`freeze_confirm`,
+//! `freeze_plan`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,9 +14,11 @@ use crate::clock::unix_micros;
 use crate::node::output::say;
 use crate::transport::net::{NetResult, PeerId, ReplicaEntry};
 
+use super::actions_managed::record_of;
 use super::authority::Power;
 use super::freeze::{encode_parts, freeze_key, parse_freeze_key, Decision, Freeze, FREEZE_PREFIX};
-use super::record::{tally_input, AclKind, ACL_PREFIX};
+use super::freeze_plan::own_cause;
+use super::record::{self, tally_input, AclKind, ACL_PREFIX};
 use super::runtime::Access;
 use super::tally::Ledger;
 use super::view::Verdicts;
@@ -54,14 +58,16 @@ pub(super) async fn freeze_first(
         return Ok(not_before);
     }
     let mine = own_freezes(a).await?;
-    if !v.ledger.standing.decisions.contains_key(&p) && !mine.contains(&p) {
+    let held = v.ledger.standing.frozen.contains_key(&p);
+    let had_role = v.ledger.standing.decisions.contains_key(&p) || held;
+    if !had_role && !mine.contains(&p) {
         return Ok(not_before);
     }
     withdraw_idle(a, v, p).await?;
-    if v.ledger.standing.frozen.contains_key(&p) {
-        return Ok(not_before);
-    }
     let at = unix_micros().max(not_before);
+    if had_role && !v.ledger.is_admin(&p) {
+        return former_first(a, &v.ledger, p, not_before, at).await;
+    }
     let decisions = v.ledger.standing.decisions.get(&p);
     let freeze = Freeze {
         author: a.me,
@@ -72,6 +78,39 @@ pub(super) async fn freeze_first(
     };
     write_freeze(a, &freeze, &v.ledger).await?;
     Ok(at)
+}
+
+/// Gives a former admin a cause of its own before its removal: the take-back of the removal voids
+/// what the removal brought, and this cause stays.
+async fn former_first(
+    a: &Access,
+    l: &Ledger,
+    p: PeerId,
+    not_before: u64,
+    now: u64,
+) -> NetResult<u64> {
+    let own = own_records(a).await?;
+    let Some(freeze) = own_cause(l, &own, a.me, p, now) else {
+        let said = l.standing.frozen.get(&p).map_or(0, |f| f.at_micros);
+        return Ok(said.max(not_before));
+    };
+    revoke_and_freeze(a, l, &freeze).await?;
+    Ok(freeze.at_micros.max(not_before))
+}
+
+/// Writes the own revocation and then the freeze that it puts in force. The older freeze holds
+/// until the new one is there.
+pub(super) async fn revoke_and_freeze(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
+    let revoke = record_of(AclKind::Revoke, f.subject);
+    record::rewrite_after(&*a.shared, &revoke, f.at_micros).await?;
+    write_logged(a, l, f).await
+}
+
+pub(super) async fn write_logged(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
+    write_freeze(a, f, l).await?;
+    let who = f.subject.fmt_short();
+    say("access", format!("freeze of {who} written"));
+    Ok(())
 }
 
 /// The nodes about which this node has a live first part of a freeze.
