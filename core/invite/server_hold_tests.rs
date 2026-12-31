@@ -115,6 +115,42 @@ mod holder {
         }
     }
 
+    mod hold_and_the_places {
+        use super::*;
+
+        #[tokio::test]
+        async fn hold_from_a_member_takes_no_slot() {
+            // given: all places are taken, the sender is no admin
+            let holder = setup_holder(admins_view(&[pid(2)])).await;
+            let _held = take_all_slots(&holder.fx.server);
+            // when
+            let code = holder.when_hold_arrives(unix_now()).await;
+            // then
+            assert_eq!(code, Some(RedeemCode::NotFromAdmin));
+        }
+
+        #[tokio::test]
+        async fn hold_of_an_admin_with_no_free_place_gets_busy() {
+            let holder = setup_holder(admins_view(&[pid(1), pid(2)])).await;
+            let _held = take_all_slots(&holder.fx.server);
+            let code = holder.when_hold_arrives(unix_now()).await;
+            assert_eq!(code, Some(RedeemCode::Busy));
+            assert_eq!(holder.record_value().await, None);
+        }
+
+        #[tokio::test]
+        async fn two_holds_of_one_admin_at_once_are_both_kept() {
+            // given: the sender node already holds a place
+            let holder = setup_holder(admins_view(&[pid(1), pid(2)])).await;
+            let _held = holder.fx.server.slots.for_newcomer(pid(1));
+            // when
+            let now = unix_now();
+            let both = tokio::join!(holder.when_hold_arrives(now), holder.when_hold_arrives(now));
+            // then
+            assert_eq!(both, (Some(RedeemCode::Ok), Some(RedeemCode::Ok)));
+        }
+    }
+
     mod hold_before_the_admin_list {
         use super::*;
 

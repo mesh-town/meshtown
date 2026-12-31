@@ -62,6 +62,10 @@ impl InviteServer {
             log_refused(who, RedeemCode::BadRequest);
             return encode_invite_reply(RedeemCode::BadRequest, None);
         };
+        let Some(_slot) = self.slots.for_newcomer(transport) else {
+            log_refused(who, RedeemCode::Busy);
+            return encode_invite_reply(RedeemCode::Busy, None);
+        };
         let (code, key) = match timeout(ANSWER_TIMEOUT, self.decide_owner(&req)).await {
             Ok(done) => done,
             Err(_) => (RedeemCode::Internal, None),

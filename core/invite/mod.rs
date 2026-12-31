@@ -24,6 +24,7 @@
 //! - `rekey` — joins with a fresh key when the issuer refuses the old one
 //! - `server_owner` — the owner path of the invite server
 //! - `server_owner_admit` — the admission of the newcomer and the mark of the invite
+//! - `server_slots` — the places of the invite server: taken after the check, one per newcomer node
 //! - `store_admins` — the managed-network rule: whose issue records and used marks count
 
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,7 @@ pub mod rekey;
 pub mod server;
 mod server_owner;
 mod server_owner_admit;
+mod server_slots;
 mod spread;
 pub mod store;
 mod store_admins;
