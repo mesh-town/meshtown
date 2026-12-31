@@ -39,7 +39,9 @@ fn promotes(old: &AclValue, new: &AclValue) -> bool {
 }
 
 /// The earliest time of the next own record: after all own list records with a countable time,
-/// and still countable itself. `0` without such records.
+/// tombstones included. `0` without such records. The cap at the last countable time keeps a record
+/// under another key countable; under the same key the step after the previous record is stronger.
+/// The bound is read before the write, not under one lock: two concurrent writes have no order.
 async fn after_mine(r: &dyn Replica) -> NetResult<u64> {
     let me = r.me();
     let entries = r.scan(ACL_PREFIX).await?;

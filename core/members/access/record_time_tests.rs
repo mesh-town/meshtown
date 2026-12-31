@@ -60,6 +60,54 @@ async fn a_foreign_record_does_not_move_mine() {
     assert_by_clock(r.admit_time(pid(8)).await);
 }
 
+#[tokio::test]
+async fn every_own_list_record_moves_the_next_one_and_nothing_else_does() {
+    let x = pid(7);
+    a_rewrite_is_later_than(grant_key(&x), AclKind::Revoke).await;
+    a_rewrite_is_later_than(revoke_key(&x), AclKind::Grant).await;
+    a_rewrite_is_later_than(admit_key(&x), AclKind::Exclude).await;
+    an_admission_is_later_than_my_tombstone().await;
+    a_record_outside_the_list_does_not_move_mine().await;
+}
+
+/// My record under `earlier_key` is one hour ahead; then I rewrite a record of `kind`.
+async fn a_rewrite_is_later_than(earlier_key: Vec<u8>, kind: AclKind) {
+    // given
+    let r = setup();
+    let x = pid(7);
+    let earlier = now_micros() + HOUR;
+    r.seed_key(earlier_key, encode(&admit_of(x)), earlier);
+    // when
+    let value = AclValue {
+        kind,
+        ..admit_of(x)
+    };
+    rewrite(r.rep.as_ref(), &value).await.unwrap();
+    // then
+    assert!(r.time(&key_for(kind, &x)).await > earlier, "{kind:?}");
+}
+
+async fn an_admission_is_later_than_my_tombstone() {
+    // given: my tombstone one hour ahead
+    let r = setup();
+    let withdrawn = now_micros() + HOUR;
+    r.seed_key(exclude_key(&pid(7)), vec![], withdrawn);
+    // when
+    ensure(r.rep.as_ref(), &admit_of(pid(8))).await.unwrap();
+    // then
+    assert!(r.admit_time(pid(8)).await > withdrawn);
+}
+
+async fn a_record_outside_the_list_does_not_move_mine() {
+    // given: my record under a key that is not in the list, one hour ahead
+    let r = setup();
+    r.seed_key(b"name".to_vec(), b"n".to_vec(), now_micros() + HOUR);
+    // when
+    ensure(r.rep.as_ref(), &admit_of(pid(8))).await.unwrap();
+    // then
+    assert_by_clock(r.admit_time(pid(8)).await);
+}
+
 struct Rig {
     rep: Arc<MemReplica>,
     me: PeerId,
@@ -90,9 +138,23 @@ impl Rig {
         });
     }
 
+    /// An own entry that arrived with this time; an empty value is a tombstone.
+    fn seed_key(&self, key: Vec<u8>, value: Vec<u8>, ts_micros: u64) {
+        self.rep.put_raw(ReplicaEntry {
+            author: self.me,
+            key,
+            value: value.into(),
+            ts_micros,
+        });
+    }
+
     async fn admit_time(&self, subject: PeerId) -> u64 {
-        let found = self.rep.get(self.me, &admit_key(&subject)).await.unwrap();
-        found.expect("no admission").ts_micros
+        self.time(&admit_key(&subject)).await
+    }
+
+    async fn time(&self, key: &[u8]) -> u64 {
+        let found = self.rep.get(self.me, key).await.unwrap();
+        found.expect("no record").ts_micros
     }
 }
 
