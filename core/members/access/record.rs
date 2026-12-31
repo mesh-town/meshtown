@@ -14,6 +14,8 @@ pub use super::record_io::{ensure, put, rewrite, withdraw};
 pub use super::record_keys::{admit_key, block_key, exclude_key, grant_key, revoke_key};
 use super::record_keys::{subject_of, ADMIT_PREFIX, EXCLUDE_PREFIX, GRANT_PREFIX, REVOKE_PREFIX};
 
+/// First microsecond of 2100-01-01 UTC: an entry with this time or a later one is not counted.
+pub const RECORD_TIME_END_MICROS: u64 = 4_102_444_800_000_000;
 /// Version byte of the value layout.
 pub const ACL_VALUE_VERSION: u8 = 1;
 /// Longest note, in characters.
@@ -274,3 +276,7 @@ mod entry_tests;
 #[cfg(test)]
 #[path = "record_write_tests.rs"]
 mod write_tests;
+
+#[cfg(test)]
+#[path = "record_time_tests.rs"]
+mod time_tests;

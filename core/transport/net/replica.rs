@@ -70,6 +70,16 @@ pub trait Replica: Send + Sync {
     fn me(&self) -> PeerId;
     /// Writes an own record; a value longer than `MAX_VALUE_BYTES` gives `Err(Config)`.
     fn set_own(&self, key: &[u8], value: Bytes) -> BoxFuture<'_, NetResult<()>>;
+    /// `set_own` with a time that is not earlier than `not_before` (Unix microseconds).
+    /// A wrapper that keeps the default body drops the bound.
+    fn set_own_after(
+        &self,
+        key: &[u8],
+        value: Bytes,
+        _not_before: u64,
+    ) -> BoxFuture<'_, NetResult<()>> {
+        self.set_own(key, value)
+    }
     /// Puts a tombstone on the exact own key.
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>>;
     fn get(&self, author: PeerId, key: &[u8]) -> BoxFuture<'_, NetResult<Option<ReplicaEntry>>>;

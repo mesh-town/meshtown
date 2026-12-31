@@ -19,8 +19,6 @@ pub(crate) struct ReplicaState {
     id: ReplicaId,
     me: PeerId,
     entry_by_author_key: BTreeMap<([u8; 32], Vec<u8>), WireEntry>,
-    /// The greatest `ts_micros` of its own entries (including those restored by reconciliation).
-    my_max_ts_micros: u64,
     /// Grows with every merge that changed the map: it shows that a session managed to merge something.
     generation: u64,
 }
@@ -31,7 +29,6 @@ impl ReplicaState {
             id,
             me,
             entry_by_author_key: BTreeMap::new(),
-            my_max_ts_micros: 0,
             generation: 0,
         }
     }
@@ -72,17 +69,19 @@ impl ReplicaState {
         {
             return false;
         }
-        if w.author == *self.me.as_bytes() {
-            self.my_max_ts_micros = self.my_max_ts_micros.max(w.ts_micros);
-        }
         self.entry_by_author_key.insert(slot, w);
         self.generation += 1;
         true
     }
 
-    /// The `ts_micros` of a new own entry: strictly greater than all its previous ones, even if the clock went back.
-    pub(crate) fn next_ts_micros(&self, now_micros: u64) -> u64 {
-        now_micros.max(self.my_max_ts_micros + 1)
+    /// The `ts_micros` of a new own entry: the clock, but strictly later than the own previous entry
+    /// of this key (tombstones too) and not earlier than `not_before`.
+    pub(crate) fn next_ts_micros(&self, key: &[u8], now_micros: u64, not_before: u64) -> u64 {
+        let prev = self
+            .entry_by_author_key
+            .get(&(*self.me.as_bytes(), key.to_vec()));
+        let after_prev = prev.map_or(0, |w| w.ts_micros.saturating_add(1));
+        now_micros.max(after_prev).max(not_before)
     }
 
     /// A live entry of an author by exact key; a tombstone is `None`, as in `MemSync`.

@@ -151,6 +151,45 @@ pub(crate) async fn ts_within_minute(pair: SyncPair) {
     );
 }
 
+pub(crate) async fn set_own_after_is_not_earlier_than_the_floor(pair: SyncPair) {
+    // given: replica of A and a bound one hour ahead of the clock
+    let r = open_net(&pair.a).await;
+    let floor = now_micros() + 3_600_000_000;
+    // when: A writes K1 with the bound, K1 again without it, then K2
+    expect_ok("after", after(&r, K1, val("v1"), floor).await);
+    let first = own_time(&r, K1).await;
+    put(&r, K1, "v2").await;
+    let second = own_time(&r, K1).await;
+    put(&r, K2, "v1").await;
+    // then: the bound holds, the key stays monotone, another key follows the clock
+    assert!(first >= floor, "{first} is earlier than {floor}");
+    assert!(second > first, "{second} is not later than {first}");
+    assert_by_clock(own_time(&r, K2).await);
+    // and a bound in the past has no effect
+    expect_ok("after", after(&r, K3, val("v1"), 1).await);
+    assert_by_clock(own_time(&r, K3).await);
+    // and the value checks are those of `set_own`
+    expect_config("empty", after(&r, K3, Bytes::new(), 1).await);
+}
+
+async fn after(r: &Rep, key: &[u8], value: Bytes, not_before: u64) -> NetResult<()> {
+    must_finish(r.set_own_after(key, value, not_before)).await
+}
+
+async fn own_time(r: &Rep, key: &[u8]) -> u64 {
+    get(r, r.me(), key).await.expect("no entry").ts_micros
+}
+
+fn now_micros() -> u64 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    now.expect("clock before 1970").as_micros() as u64
+}
+
+fn assert_by_clock(ts_micros: u64) {
+    let skew = ts_micros.abs_diff(now_micros());
+    assert!(skew <= 60_000_000, "{ts_micros} is {skew} us from now");
+}
+
 pub(crate) async fn local_change_on_write_not_on_read(pair: SyncPair) {
     // given: replica of A, subscription created
     let r = open_net(&pair.a).await;

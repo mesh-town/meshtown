@@ -52,25 +52,50 @@ mod clock {
     use super::*;
 
     #[test]
-    fn next_ts_monotone_when_clock_goes_back() {
+    fn next_ts_is_monotone_per_key() {
         let mut s = state_of(1);
         s.merge(put(1, b"k", b"a", T));
-        assert_eq!(s.next_ts_micros(T - 1_000_000), T + 1);
-        assert_eq!(s.next_ts_micros(T + 50), T + 50);
+        assert_eq!(s.next_ts_micros(b"k", T - 1_000_000, 0), T + 1);
+        assert_eq!(s.next_ts_micros(b"k", T + 50, 0), T + 50);
+        s.merge(put(1, b"k", b"", T + 7));
+        assert_eq!(s.next_ts_micros(b"k", T, 0), T + 8, "after a tombstone");
+    }
+
+    #[test]
+    fn far_future_entry_of_another_key_does_not_move_the_clock() {
+        let mut s = state_of(1);
+        s.merge(put(1, b"a", b"v", u64::MAX));
+        assert_eq!(s.next_ts_micros(b"b", T, 0), T);
+    }
+
+    #[test]
+    fn next_ts_saturates() {
+        let mut s = state_of(1);
+        s.merge(put(1, b"k", b"v", u64::MAX));
+        assert_eq!(s.next_ts_micros(b"k", T, 0), u64::MAX);
+    }
+
+    #[test]
+    fn next_ts_is_not_earlier_than_the_floor() {
+        let mut s = state_of(1);
+        s.merge(put(1, b"k", b"a", T));
+        assert_eq!(s.next_ts_micros(b"k", T, T + 100), T + 100);
+        assert_eq!(s.next_ts_micros(b"k", T + 50, 1), T + 50);
+        assert_eq!(s.next_ts_micros(b"k", T - 50, 1), T + 1);
     }
 
     #[test]
     fn restored_own_entry_raises_max() {
         let mut s = state_of(1);
         s.merge(put(1, b"k", b"a", T + 5));
-        assert!(s.next_ts_micros(T - 1) > T + 5);
+        assert!(s.next_ts_micros(b"k", T - 1, 0) > T + 5);
     }
 
     #[test]
     fn foreign_entry_does_not_raise_max() {
         let mut s = state_of(1);
         s.merge(put(2, b"k", b"a", T + 5));
-        assert_eq!(s.next_ts_micros(T), T);
+        assert_eq!(s.next_ts_micros(b"k", T, 0), T);
     }
 }
 

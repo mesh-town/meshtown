@@ -37,6 +37,11 @@ macro_rules! replica_contract {
                 async fn ts_within_minute() {
                     one::ts_within_minute($harness().await).await
                 }
+
+                #[tokio::test]
+                async fn set_own_after_is_not_earlier_than_the_floor() {
+                    one::set_own_after_is_not_earlier_than_the_floor($harness().await).await
+                }
             }
 
             mod deleting {

@@ -6,12 +6,12 @@ use std::collections::BTreeMap;
 use crate::transport::net::{PeerId, ReplicaEntry};
 
 use super::authority::{power_of, PowerIn};
-use super::record::{exclude_key, parse_entry, AclKind, Parsed};
+use super::record::{exclude_key, parse_entry, AclKind, Parsed, RECORD_TIME_END_MICROS};
 use super::tally::{TallyInput, VoteIn};
 
 /// Builds the tally input from the entries of the shared list: live records of power and exclusions
 /// plus the tombstone of an own self-exclusion (leaving is irreversible). Returns the count of ignored
-/// entries.
+/// entries; an entry from `RECORD_TIME_END_MICROS` on is one of them.
 pub fn tally_input(root: PeerId, me: PeerId, entries: &[ReplicaEntry]) -> (TallyInput, usize) {
     let mut input = TallyInput {
         me,
@@ -50,6 +50,9 @@ fn push_power(input: &mut TallyInput, parsed: &Parsed) {
 
 /// Adds one entry to the input; returns 1 when the entry is ignored.
 fn absorb(input: &mut TallyInput, e: &ReplicaEntry) -> usize {
+    if e.ts_micros >= RECORD_TIME_END_MICROS {
+        return 1;
+    }
     let parsed = parse_entry(e);
     push_power(input, &parsed);
     match parsed {

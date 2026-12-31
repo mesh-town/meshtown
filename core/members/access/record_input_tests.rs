@@ -2,6 +2,7 @@
 //! Helpers for entries and raw values come from `record_support_tests.rs`.
 
 use super::super::record::support_tests::{admit_of, entry, raw, Raw};
+use super::super::record::RECORD_TIME_END_MICROS;
 use super::super::record::{admit_key, encode, exclude_key, AclKind, AclValue};
 use super::*;
 use crate::members::access::authority::{Power, PowerIn};
@@ -119,6 +120,28 @@ fn withdrawn_exclude_leaves_no_note() {
     assert_eq!(input.notes.get(&(b, x)).map(String::as_str), Some("other"));
 }
 
+#[test]
+fn record_from_2100_is_not_counted() {
+    // given/when: an admission, a vote and a withdrawn self-exclusion exactly at the limit
+    let (input, ignored) = input_at(RECORD_TIME_END_MICROS);
+    // then: none of them is a power or a vote, all three are ignored
+    assert!(input.powers.is_empty() && input.votes.is_empty());
+    assert_eq!(ignored, 3);
+    // and one microsecond earlier all of them count
+    let (input, ignored) = input_at(RECORD_TIME_END_MICROS - 1);
+    assert_eq!((input.powers.len(), input.votes.len()), (1, 2));
+    assert_eq!(ignored, 0);
+}
+
+#[test]
+fn records_count_whatever_the_local_clock_says() {
+    // given/when: the same records written in 2090
+    let (input, ignored) = input_at(3_786_912_000_000_000);
+    // then: all of them count
+    assert_eq!((input.powers.len(), input.votes.len()), (1, 2));
+    assert_eq!(ignored, 0);
+}
+
 mod powers {
     use super::*;
     use crate::members::access::record::{grant_key, revoke_key, Via, CLOSE_KEY};
@@ -190,6 +213,21 @@ mod powers {
 }
 
 // --- helpers ---
+
+/// A's admission of B, A's vote against B and C's tombstone of its self-exclusion, all at one time.
+fn input_at(ts_micros: u64) -> (TallyInput, usize) {
+    let (me, a, b, c) = (pid(1), pid(2), pid(3), pid(4));
+    let vote = AclValue {
+        kind: AclKind::Exclude,
+        ..admit_of(b)
+    };
+    let entries = [
+        entry(a, admit_key(&b), encode(&admit_of(b)), ts_micros),
+        entry(a, exclude_key(&b), encode(&vote), ts_micros),
+        entry(c, exclude_key(&c), vec![], ts_micros),
+    ];
+    tally_input(root(), me, &entries)
+}
 
 fn root() -> PeerId {
     pid(9)
