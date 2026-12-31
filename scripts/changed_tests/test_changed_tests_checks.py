@@ -39,6 +39,12 @@ class SelectChecks(unittest.TestCase):
         self.assertTrue(self._sel("core/clock.rs", '#[cfg(not(feature = "gui"))]\nfn f() {}\n').features_check)
         self.assertTrue(self._sel("core/Cargo.toml").features_check)
 
+    def test_lock_file_and_audit_settings_select_audit(self):
+        self.assertTrue(self._sel("Cargo.lock").audit)
+        self.assertFalse(self._sel("core/clock.rs").audit)
+        settings = self._sel(".cargo/audit.toml")
+        self.assertEqual(changed_tests.commands(settings), [["make", "audit"]])
+
     def test_third_party_selects_fork_tests(self):
         self.assertTrue(self._sel("third_party/tun2proxy/src/router.rs").fork_tests)
         self.assertFalse(self._sel("core/clock.rs").fork_tests)
@@ -51,12 +57,12 @@ class SelectChecks(unittest.TestCase):
 
     def test_text_checks_go_first_and_build_checks_last_in_commands(self):
         sel = changed_tests.Selection(
-            boundary_checks=True, core_check=True, features_check=True, linux_check=True, py=True
+            boundary_checks=True, core_check=True, features_check=True, linux_check=True, py=True, audit=True
         )
 
         self.assertEqual(
             [c[1] for c in changed_tests.commands(sel)],
-            ["net-boundary", "boundary", "headers", "test-py", "core-check", "features-check", "linux-check"],
+            ["net-boundary", "boundary", "headers", "audit", "test-py", "core-check", "features-check", "linux-check"],
         )
 
     def test_core_rs_selects_the_text_checks(self):

@@ -1,0 +1,17 @@
+# Settings of `make audit` (cargo-audit). An unsound or unmaintained crate fails the check, like a vulnerability.
+# Each exception names the crate and the reason. Remove an exception when the crate leaves Cargo.lock or gets a fix.
+[output]
+quiet = false
+deny = ["unmaintained", "unsound"]
+
+[advisories]
+ignore = [
+  # Unmaintained, no known vulnerability, no fixed version:
+  "RUSTSEC-2023-0037", # xsalsa20poly1305: renamed to crypto_secretbox; townjump encrypts the DHT handshake with it
+  "RUSTSEC-2024-0436", # paste: a macro at build time; netlink-packet-core and tikv-jemalloc-ctl need it
+  "RUSTSEC-2025-0069", # daemonize: a dependency of tun2proxy; the node never starts its daemon mode
+  "RUSTSEC-2026-0370", # zvariant: ksni (the Linux tray) needs zbus 5
+  "RUSTSEC-2026-0371", # zbus_names: the same
+  "RUSTSEC-2026-0372", # zvariant_derive: the same
+  "RUSTSEC-2026-0543", # chrono: tun2proxy and wmi (Windows) need it
+]

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cargo_version import base_text_reader, drop_version_only
-from check_rules import BUILD_SCRIPT_DIRS, _read_text, _select_checks
+from check_rules import AUDIT_CONFIG, BUILD_SCRIPT_DIRS, _read_text, _select_checks
 from platform_rules import _platform_crate_os, _select_host_crate_for_tray, _select_platform_crate
 
 CORE = "core"
@@ -170,6 +170,7 @@ class Selection:
     core_check: bool = False
     boundary_checks: bool = False
     fork_tests: bool = False
+    audit: bool = False
     platform_crate: str = ""
     ui_gate: bool = False
     ui_from_disk: bool = False
@@ -258,6 +259,8 @@ def _select_one(path: str, src: Sources, sel: Selection) -> str:
         return "py"
     if path.endswith(".md"):
         return "no-op (md)"
+    if path == AUDIT_CONFIG:
+        return "audit settings"
     if path.startswith(BUILD_SCRIPT_DIRS):
         sel.py = True
         return "py (build scripts)"
@@ -354,6 +357,8 @@ def commands(sel: Selection) -> list[list[str]]:
     cmds: list[list[str]] = []
     if sel.boundary_checks:  # first: they take seconds
         cmds += [["make", "net-boundary"], ["make", "boundary"], ["make", "headers"]]
+    if sel.audit:
+        cmds.append(["make", "audit"])
     if sel.full:
         cmds.append(["make", "test"])
     else:
