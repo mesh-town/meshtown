@@ -36,7 +36,7 @@ jobs:
       - name: Keep LF line endings
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # The meshtown-window crate links WebKitGTK and GTK on Linux.
       - name: Install the libraries of the window (Linux)
         if: runner.os == 'Linux'
@@ -48,7 +48,7 @@ jobs:
         run: |
           rustup toolchain install "$CLIPPY_RUST" --profile minimal --component clippy --component rustfmt
           rustup default "$CLIPPY_RUST"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # `crate-type = ["rlib", "dylib"]` is only for the fast local loop on macOS; a dylib hits the PE export
       # table limit on Windows, so the manifest of the Windows runner is built without it (release builds do the same).
       - name: Build without dylib (Windows)
@@ -67,7 +67,7 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo clippy --all-targets --locked --no-default-features --features net-hyper,tunnel -- -D warnings
       - name: Install nextest
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-nextest
       - name: Test

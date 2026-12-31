@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref }}
       - name: Check inputs
@@ -80,7 +80,7 @@ jobs:
           (cd fetched && sha256sum -c --ignore-missing SHA256SUMS)
       - name: Download the binaries built in this run
         if: ${{ inputs.from_artifacts }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: asset-*-linux-musl*
           merge-multiple: true
@@ -93,7 +93,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: skopeo inspect --raw "oci:image/oci:${TAG#v}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: container-image
           path: image/
