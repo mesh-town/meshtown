@@ -64,12 +64,14 @@ async fn a_freeze_of_another_author_is_not_an_own_one() {
     let a = other_admin();
     world.given_administrator(a);
     world.given_leave(10, a);
+    world.refresh().await;
+    let decisions = world.ledger().standing.decisions.get(&a).cloned();
     let freeze = Freeze {
         author: pid(5),
         subject: a,
         by: a,
         at_micros: 10_000_000,
-        items: Vec::new(),
+        items: decisions.unwrap_or_default(),
     };
     world.shared.put_raw(ReplicaEntry {
         author: pid(5),
