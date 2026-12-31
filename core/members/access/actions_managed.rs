@@ -176,5 +176,14 @@ mod freeze_model_tests;
 mod freeze_return_tests;
 
 #[cfg(test)]
+#[path = "keep_removals_branch_tests.rs"]
+mod keep_removals_branch_tests;
+#[cfg(test)]
+#[path = "keep_removals_round_tests.rs"]
+mod keep_removals_round_tests;
+#[cfg(test)]
+#[path = "keep_removals_scene_tests.rs"]
+mod keep_removals_scene_tests;
+#[cfg(test)]
 #[path = "keep_removals_tests.rs"]
 mod keep_removals_tests;

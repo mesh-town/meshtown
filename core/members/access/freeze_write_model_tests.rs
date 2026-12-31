@@ -132,12 +132,18 @@ async fn one_step(history: u32, world: &World, dice: &mut Dice) -> bool {
 
 /// Whether some node other than `p` is back in the list `after` or got a role there.
 fn brought_back(before: &Ledger, after: &Ledger, p: PeerId) -> bool {
-    let gone = before.excluded.keys();
-    let back = gone.filter(|s| **s != p).any(|s| after.is_member(s));
-    back || after
-        .admins
-        .iter()
-        .any(|s| *s != p && !before.admins.contains(s))
+    let members = after.admitted.iter().filter(|s| after.is_member(s));
+    let new_members = members.filter(|s| !before.is_member(s));
+    let new_admins = after.admins.difference(&before.admins);
+    new_members.chain(new_admins).any(|s| *s != p)
+}
+
+/// The nodes other than `p` that are out of the list `after` or lost their role there.
+fn took(before: &Ledger, after: &Ledger, p: PeerId) -> Vec<PeerId> {
+    let members = before.admitted.iter().filter(|s| before.is_member(s));
+    let out = members.filter(|s| !after.is_member(s));
+    let demoted = before.admins.difference(&after.admins);
+    out.chain(demoted).copied().filter(|s| *s != p).collect()
 }
 
 /// The list when the creator writes the record of the action and no copies.
@@ -178,6 +184,12 @@ async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -
         !brought_back(&before, &now, p),
         "history {history}: {act:?}"
     );
+    // The new record alone can take a node out; the records written before it must not add one.
+    let alone = took(&before, &plain, p);
+    let extra = took(&before, &now, p)
+        .into_iter()
+        .filter(|s| !alone.contains(s));
+    assert_eq!(extra.count(), 0, "history {history}: {act:?}");
     brought_back(&before, &plain, p)
 }
 
