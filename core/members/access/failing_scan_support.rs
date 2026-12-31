@@ -1,4 +1,5 @@
-//! A replica for tests: one chosen `scan` of a prefix fails, all other calls go to the inner replica.
+//! A replica for tests: at one chosen `scan` of a prefix the scan fails or a change happens first;
+//! all other calls go to the inner replica.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -15,6 +16,8 @@ pub(crate) struct FailingScan {
     /// The number of the matching scan that fails, from 1.
     fail_at: usize,
     pub(crate) matched: AtomicUsize,
+    /// Runs before the chosen scan instead of its failure.
+    change: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl FailingScan {
@@ -25,7 +28,24 @@ impl FailingScan {
             prefix,
             fail_at,
             matched,
+            change: None,
         }
+    }
+
+    pub(crate) fn changing(mut self, change: impl Fn() + Send + Sync + 'static) -> Self {
+        self.change = Some(Box::new(change));
+        self
+    }
+
+    fn fails_now(&self, prefix: &[u8]) -> bool {
+        if !self.fails(prefix) {
+            return false;
+        }
+        let Some(change) = &self.change else {
+            return true;
+        };
+        change();
+        false
     }
 
     fn fails(&self, prefix: &[u8]) -> bool {
@@ -67,7 +87,7 @@ impl Replica for FailingScan {
     }
 
     fn scan(&self, prefix: &[u8]) -> BoxFuture<'_, NetResult<Vec<ReplicaEntry>>> {
-        if self.fails(prefix) {
+        if self.fails_now(prefix) {
             return Box::pin(async { Err(NetError::Config("scan failed".into())) });
         }
         self.inner.scan(prefix)

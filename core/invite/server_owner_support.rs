@@ -120,14 +120,14 @@ pub(super) async fn setup_managed_node(access: AccessView) -> Node {
 
 /// `setup_managed_node` in a network that `root` created.
 pub(super) async fn setup_rooted_node(access: AccessView, root: PeerId) -> Node {
-    setup_wrapped_node(access, root, |shared| shared).await
+    setup_wrapped_node(access, root, |mem| mem).await
 }
 
 /// `setup_rooted_node` whose server reads the shared replica through `wrap`.
 pub(super) async fn setup_wrapped_node(
     access: AccessView,
     root: PeerId,
-    wrap: impl FnOnce(Arc<dyn Replica>) -> Arc<dyn Replica>,
+    wrap: impl FnOnce(Arc<MemReplica>) -> Arc<dyn Replica>,
 ) -> Node {
     let net = MemSyncNet::new();
     let ctx = SyncCtx {
