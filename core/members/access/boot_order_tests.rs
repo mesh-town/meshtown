@@ -3,9 +3,9 @@
 
 use super::*;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
 
-use crate::transport::net::{BoxFuture, NetError, ReplicaEvent, ReplicaId};
+use crate::members::access::write_spy::WriteSpy;
+use crate::transport::net::{BoxFuture, ReplicaEvent, ReplicaId};
 
 #[tokio::test]
 async fn failed_promotion_leaves_the_marker_without_the_flag() {
@@ -14,8 +14,8 @@ async fn failed_promotion_leaves_the_marker_without_the_flag() {
     let x = pid(2);
     rig.given_marker(Via::Migration, NOW - DAY).await;
     rig.given_own_admit(x, Via::Witness).await;
-    let spy = Spy::new(&rig);
-    spy.fail_admits.store(true, Ordering::SeqCst);
+    let spy = WriteSpy::new(rig.shared.clone());
+    spy.refuse(b"acl/admit/");
     // when: the boot breaks off at the promotion
     assert!(boot_over(&rig, &spy, &[]).await.is_err());
     // then: the marker has no flag and the witness is as it was
@@ -35,11 +35,11 @@ async fn failed_promotion_leaves_the_marker_without_the_flag() {
 async fn newcomer_marker_is_written_before_the_admits() {
     // given: a node with no earlier life and a cached neighbour, over a replica that logs the writes
     let rig = setup();
-    let spy = Spy::new(&rig);
+    let spy = WriteSpy::new(rig.shared.clone());
     // when: the first boot
     boot_over(&rig, &spy, &[pid(3)]).await.unwrap();
     // then: the marker is the first write, the admission follows
-    let keys = spy.written.lock().unwrap().clone();
+    let keys = spy.keys();
     assert_eq!(keys.len(), 2, "{keys:?}");
     assert_eq!(keys[0], BOOT_KEY);
     assert!(keys[1].starts_with(b"acl/admit/"), "{keys:?}");
@@ -50,8 +50,8 @@ async fn failed_boot_of_a_newcomer_leaves_it_a_newcomer() {
     // given: a node with no earlier life; writing an admission fails
     let rig = setup();
     let (author, cached) = (pid(2), pid(3));
-    let spy = Spy::new(&rig);
-    spy.fail_admits.store(true, Ordering::SeqCst);
+    let spy = WriteSpy::new(rig.shared.clone());
+    spy.refuse(b"acl/admit/");
     // when: the first boot breaks off
     assert!(boot_over(&rig, &spy, &[cached]).await.is_err());
     // then: the newcomer marker is already there
@@ -96,11 +96,11 @@ async fn marker_synced_in_after_the_read_makes_the_run_start_over() {
 async fn real_newcomer_writes_its_marker_once() {
     // given: a node with no earlier life
     let rig = setup();
-    let spy = Spy::new(&rig);
+    let spy = WriteSpy::new(rig.shared.clone());
     // when: the first boot
     boot_over(&rig, &spy, &[pid(3)]).await.unwrap();
     // then: one marker write, no second pass
-    let keys = spy.written.lock().unwrap().clone();
+    let keys = spy.keys();
     assert_eq!(
         keys.iter().filter(|k| k.as_slice() == BOOT_KEY).count(),
         1,
@@ -108,7 +108,7 @@ async fn real_newcomer_writes_its_marker_once() {
     );
 }
 
-async fn boot_over(rig: &Rig, spy: &Spy, cached: &[PeerId]) -> NetResult<usize> {
+async fn boot_over(rig: &Rig, spy: &WriteSpy, cached: &[PeerId]) -> NetResult<usize> {
     let boot = AccessBoot {
         me: rig.me,
         initial: vec![],
@@ -117,69 +117,6 @@ async fn boot_over(rig: &Rig, spy: &Spy, cached: &[PeerId]) -> NetResult<usize> 
         root: rig.me,
     };
     run_boot(spy, &*rig.own, &boot).await
-}
-
-/// A replica that delegates to the in-memory one, logs the keys written and can refuse to write admissions.
-struct Spy {
-    inner: Arc<MemReplica>,
-    written: Mutex<Vec<Vec<u8>>>,
-    fail_admits: AtomicBool,
-}
-
-impl Spy {
-    fn new(rig: &Rig) -> Spy {
-        Spy {
-            inner: rig.shared.clone(),
-            written: Mutex::new(Vec::new()),
-            fail_admits: AtomicBool::new(false),
-        }
-    }
-}
-
-impl Replica for Spy {
-    fn id(&self) -> ReplicaId {
-        self.inner.id()
-    }
-
-    fn me(&self) -> PeerId {
-        self.inner.me()
-    }
-
-    fn set_own(&self, key: &[u8], value: Bytes) -> BoxFuture<'_, NetResult<()>> {
-        if self.fail_admits.load(Ordering::SeqCst) && key.starts_with(b"acl/admit/") {
-            return Box::pin(async { Err(NetError::Config("disk is full".into())) });
-        }
-        self.written.lock().unwrap().push(key.to_vec());
-        self.inner.set_own(key, value)
-    }
-
-    fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.del_own(key)
-    }
-
-    fn get(&self, author: PeerId, key: &[u8]) -> BoxFuture<'_, NetResult<Option<ReplicaEntry>>> {
-        self.inner.get(author, key)
-    }
-
-    fn scan(&self, prefix: &[u8]) -> BoxFuture<'_, NetResult<Vec<ReplicaEntry>>> {
-        self.inner.scan(prefix)
-    }
-
-    fn latest_per_key(&self, prefix: &[u8]) -> BoxFuture<'_, NetResult<Vec<ReplicaEntry>>> {
-        self.inner.latest_per_key(prefix)
-    }
-
-    fn subscribe(&self) -> tokio::sync::broadcast::Receiver<ReplicaEvent> {
-        self.inner.subscribe()
-    }
-
-    fn start_sync(&self) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.start_sync()
-    }
-
-    fn sync_with(&self, peer: PeerId) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.sync_with(peer)
-    }
 }
 
 /// A replica whose first read of the boot marker finds nothing, as if the marker arrived by sync right after.

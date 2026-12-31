@@ -12,6 +12,7 @@ use crate::transport::net_mainline::unix_now;
 
 use super::actions_managed::{self, gate, returns};
 use super::floor::{Floor, Standing};
+use super::freeze_write::freeze_first;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::tally::How;
@@ -172,6 +173,7 @@ async fn exclude(
     let record = noted(AclKind::Exclude, *p, note.unwrap_or_default().to_owned());
     let not_before = floor(&v.ledger.standing, a.me, AclKind::Exclude, *p);
     if *p != a.me {
+        let not_before = freeze_first(a, v, *p, not_before).await?;
         return record::rewrite_after(&*a.shared, &record, not_before).await;
     }
     record::ensure_after(&*a.shared, &record, not_before).await

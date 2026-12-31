@@ -155,10 +155,10 @@ async fn an_own_leave_dated_2100_is_refused_not_unchanged() {
 #[tokio::test]
 async fn a_recompute_that_fails_after_the_write_is_not_an_error() {
     let w = setup(Seat::Root);
-    let shared = Arc::new(FailingScan::new(w.shared.clone(), b"", 2));
+    let shared = Arc::new(FailingScan::new(w.shared.clone(), b"", 3));
     let own = w.access.own.clone();
     let members = w.access.members.clone();
     let access = Access::from_parts(w.me, shared.clone(), own, members, w.root);
     assert_eq!(apply(&access, Exclude(member(), None)).await, DONE);
-    assert_eq!(shared.matched.load(Ordering::SeqCst), 2);
+    assert_eq!(shared.matched.load(Ordering::SeqCst), 3);
 }

@@ -97,7 +97,7 @@ pub fn freeze_key(subject: &PeerId, part: u8) -> Vec<u8> {
 }
 
 /// Strict key parse: the exact form `freeze_key` produces, nothing else.
-fn parse_freeze_key(key: &[u8]) -> Option<(PeerId, u8)> {
+pub(super) fn parse_freeze_key(key: &[u8]) -> Option<(PeerId, u8)> {
     let rest = std::str::from_utf8(key.strip_prefix(FREEZE_PREFIX)?).ok()?;
     let (hex, number) = rest.split_once('/')?;
     let subject: PeerId = hex.parse().ok()?;
