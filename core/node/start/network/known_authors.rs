@@ -4,24 +4,34 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::members::access::view::{AccessView, Verdicts};
-use crate::transport::net::sync_backend::KnownAuthors;
+use crate::transport::net::sync_backend::{Authors, KnownAuthors};
 use crate::transport::net::PeerId;
 
 /// The source for the replica. `root` is the creator of the network.
 pub(super) fn known_authors(access: AccessView, root: PeerId) -> KnownAuthors {
-    Arc::new(move || access.verdicts().and_then(|v| authors_of(&v, root)))
+    Arc::new(move || Arc::new(authors_of(access.verdicts().as_deref(), root)))
 }
 
-/// Members, removed nodes, admins and the creator. `None` while the list does not count this node as a member:
-/// such a node still learns the list, and its first reconciliation must not be cut.
-fn authors_of(v: &Verdicts, root: PeerId) -> Option<Arc<BTreeSet<PeerId>>> {
-    let list = &v.ledger;
-    if !list.is_member(&v.me) {
-        return None;
+/// The creator, and every node that the list names. `learning`: there is no list yet, or it does not count
+/// this node as a member, so most authors of the town can still be unknown to it.
+fn authors_of(v: Option<&Verdicts>, root: PeerId) -> Authors {
+    let mut ids = BTreeSet::from([*root.as_bytes()]);
+    ids.extend(v.into_iter().flat_map(listed).map(|p| *p.as_bytes()));
+    Authors {
+        ids,
+        learning: !v.is_some_and(|v| v.ledger.is_member(&v.me)),
     }
-    let listed = list.admitted.iter().chain(list.excluded.keys());
-    let all = listed.chain(&list.admins).chain([&root]);
-    Some(Arc::new(all.copied().collect()))
+}
+
+/// Members, removed nodes, admins and former admins. The removals that a former admin recorded stay in
+/// force, so its records must still arrive.
+fn listed(v: &Verdicts) -> impl Iterator<Item = &PeerId> {
+    let list = &v.ledger;
+    let former = &list.standing;
+    let members = list.admitted.iter().chain(list.excluded.keys());
+    let admins = list.admins.iter().chain(&former.hidden);
+    let lost = former.frozen.keys().chain(former.lost.keys());
+    members.chain(admins).chain(lost)
 }
 
 #[cfg(test)]

@@ -594,6 +594,8 @@ The TCP connection of a check opens in one place: `connect_tcp` in `core/site_ch
 - A node does not limit its own records. It limits the records that it receives from other nodes: 8 MiB for one
   author, where each record also costs 256 bytes. Authors that are not on the member list share a reserve of 256
   authors and 1 MiB. A record that does not make its author larger is always accepted.
+- A new node does not know the member list yet. While the list does not count it as a member, its reserve is
+  10,000 authors and 64 MiB.
 - The node does not apply these limits to the records in its file.
 - A deleted domain stays in the replica as an empty record (a tombstone). The node does not remove it.
 - Out of scope: a relay run by a non-member.

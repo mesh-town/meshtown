@@ -32,7 +32,7 @@ pub(super) struct Wiring {
 impl Wiring {
     /// The known authors now; a session or a broadcast holds this set until its end.
     pub(super) fn known(&self) -> Known {
-        self.known_authors.get().and_then(|source| source())
+        self.known_authors.get().map(|source| source())
     }
 }
 

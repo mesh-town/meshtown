@@ -5,6 +5,7 @@ use super::*;
 use crate::members::sync::replica::state::ReplicaState;
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net::replica::ReplicaId;
+use crate::transport::net::sync_backend::Authors;
 
 const MIB: usize = 1024 * 1024;
 
@@ -17,7 +18,10 @@ fn state() -> ReplicaState {
 }
 
 fn known(authors: &[u8]) -> Known {
-    Some(Arc::new(authors.iter().map(|n| peer(*n)).collect()))
+    Some(Arc::new(Authors {
+        ids: authors.iter().map(|n| *peer(*n).as_bytes()).collect(),
+        learning: false,
+    }))
 }
 
 /// An entry of `author` that costs `cost` bytes; the key is `k` and the number.
@@ -179,4 +183,38 @@ fn cost_after_replacements_matches_a_recount() {
     let fresh: usize = s.entries().iter().map(cost).sum();
     assert_eq!(fresh, 1000);
     assert_eq!(s.cost_of(peer(2)), fresh);
+}
+
+/// The smallest entry of the stranger number `n`.
+fn stranger(n: usize) -> WireEntry {
+    let mut w = removal(peer(3), 0, 1);
+    w.author[..8].copy_from_slice(&n.to_be_bytes());
+    w
+}
+
+#[test]
+fn two_sessions_into_one_state_share_the_reserve() {
+    let (mut s, who) = (state(), known(&[2]));
+    let (mut one, mut two) = (s.intake(who.clone()), s.intake(who));
+    let mut changed = 0;
+    for n in 0..MAX_STRANGERS * 2 {
+        let intake = if n % 2 == 0 { &mut one } else { &mut two };
+        changed += usize::from(s.merge_limited(stranger(n), intake) == Merged::Changed);
+    }
+    assert_eq!(changed, MAX_STRANGERS);
+}
+
+#[test]
+fn a_node_that_learns_the_list_has_a_large_reserve() {
+    let mut s = state();
+    let who = Some(Arc::new(Authors {
+        ids: [*peer(2).as_bytes()].into(),
+        learning: true,
+    }));
+    let mut intake = s.intake(who);
+    for n in 0..NEW_NODE_STRANGERS {
+        assert_eq!(s.merge_limited(stranger(n), &mut intake), Merged::Changed);
+    }
+    let over = stranger(NEW_NODE_STRANGERS);
+    assert_eq!(s.merge_limited(over, &mut intake), Merged::Refused);
 }

@@ -3,7 +3,7 @@
 //! dialer `Entries…`, `Done`. The state lock is not held across an `await`.
 
 use super::entry::{check, WireEntry};
-use super::quota::{Known, Merged};
+use super::quota::{Intake, Known, Merged};
 use super::state::{ReplicaState, WriterSum};
 use super::wire::{
     batches, summary_frames, Frame, MAX_SESSION_ENTRIES, PROTO_VERSION, SESSION_TIMEOUT,
@@ -114,21 +114,25 @@ struct Side<'a, R, W> {
     send: &'a mut W,
     state: &'a Mutex<ReplicaState>,
     tally: SessionTally,
-    /// The authors that are not strangers, fixed for the session.
-    known: Known,
+    /// The limits for what arrives, with the known authors fixed for the session.
+    intake: Intake,
     /// How many entries arrived in the session (with dropped ones): the limit `MAX_SESSION_ENTRIES`.
     arrived: usize,
 }
 
 impl<'a, R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Side<'a, R, W> {
     fn new(recv: &'a mut R, send: &'a mut W, state: &'a Mutex<ReplicaState>, known: Known) -> Self {
+        let intake = state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .intake(known);
         Side {
+            intake,
             recv,
             send,
             state,
             tally: SessionTally::default(),
             arrived: 0,
-            known,
         }
     }
 
@@ -171,7 +175,7 @@ impl<'a, R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Side<'a, R, W> {
 
     async fn send_missing(&mut self, theirs: &[WriterSum]) -> NetResult<()> {
         let mut missing = self.lock().missing_for(theirs);
-        // The other side refuses more entries than this; the next session brings the rest.
+        // The other side refuses more entries than this. The cut falls on the authors with the most entries.
         missing.truncate(MAX_SESSION_ENTRIES);
         let total = missing.len();
         for batch in batches(missing) {
@@ -203,12 +207,15 @@ impl<'a, R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Side<'a, R, W> {
         if self.arrived > MAX_SESSION_ENTRIES {
             return Err(NetError::Refused);
         }
-        let mut state = self.lock();
+        if batch.is_empty() {
+            return Ok(());
+        }
+        // Not `self.lock()`: the loop writes the tally and the limits while it holds the state.
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let id = state.id();
-        let mut intake = state.intake(self.known.clone());
         for w in batch {
             let merged = match check(&id, &w) {
-                Ok(_) => state.merge_limited(w, &mut intake),
+                Ok(_) => state.merge_limited(w, &mut self.intake),
                 Err(_) => Merged::Refused,
             };
             self.tally.count(merged);

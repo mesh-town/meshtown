@@ -12,9 +12,8 @@ use crate::transport::net::contract::{must_finish, pid, secret, SEED_A, SEED_B};
 use crate::transport::net::id::NodeSecret;
 use crate::transport::net::mem::MemNet;
 use crate::transport::net::replica::{Replica, ReplicaEvent};
-use crate::transport::net::sync_backend::SyncBackend;
+use crate::transport::net::sync_backend::{Authors, SyncBackend};
 use crate::transport::net::SwarmEvent;
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 const STRANGERS: u32 = 300;
@@ -46,9 +45,12 @@ fn hold(replica: &MeshReplica, entries: Vec<WireEntry>) {
 
 /// Node `b` knows only node `a` and itself.
 fn know_the_pair(node: &MeshNode) {
-    let pair: Arc<BTreeSet<_>> = Arc::new([pid(SEED_A), pid(SEED_B)].into());
+    let pair = Arc::new(Authors {
+        ids: [SEED_A, SEED_B].map(|n| *pid(n).as_bytes()).into(),
+        learning: false,
+    });
     node.sync
-        .attach_known_authors(Arc::new(move || Some(pair.clone())));
+        .attach_known_authors(Arc::new(move || pair.clone()));
 }
 
 async fn count(replica: &Arc<MeshReplica>) -> usize {
@@ -68,6 +70,23 @@ async fn a_live_session_drops_strangers_over_the_reserve() {
         .await
         .unwrap();
     // The acceptor merges before it closes the link, and the dialer waits for that.
+    let synced = |e: &ReplicaEvent| matches!(e, ReplicaEvent::Synced { outcome: Ok(_), .. });
+    next_event(&mut events, "Synced", synced).await;
+    assert_eq!(count(&net_of(&b)).await, RESERVE + 1);
+}
+
+#[tokio::test]
+async fn a_live_dial_drops_strangers_over_the_reserve() {
+    let net = MemNet::new();
+    let a = mesh_node(&net, SEED_A, NETWORK, None).await;
+    let b = mesh_node(&net, SEED_B, NETWORK, None).await;
+    introduce(&a, &b);
+    know_the_pair(&b);
+    hold(&net_of(&a), crowd());
+    let mut events = net_of(&b).subscribe();
+    must_finish(net_of(&b).sync_with(pid(SEED_A)))
+        .await
+        .unwrap();
     let synced = |e: &ReplicaEvent| matches!(e, ReplicaEvent::Synced { outcome: Ok(_), .. });
     next_event(&mut events, "Synced", synced).await;
     assert_eq!(count(&net_of(&b)).await, RESERVE + 1);

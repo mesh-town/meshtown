@@ -2,8 +2,10 @@
 
 use super::*;
 use crate::members::sync::replica::entry::seal;
-use crate::transport::net::id::{NodeSecret, PeerId};
+use crate::members::sync::replica::quota::NEW_NODE_STRANGERS;
+use crate::transport::net::id::NodeSecret;
 use crate::transport::net::replica::ReplicaId;
+use crate::transport::net::sync_backend::Authors;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use tokio::io::{duplex, split};
@@ -46,13 +48,22 @@ async fn exchange_known(
     b: &Mutex<ReplicaState>,
     known: Known,
 ) -> (NetResult<SessionTally>, NetResult<SessionTally>) {
+    exchange_sides(a, known.clone(), b, known).await
+}
+
+/// A session run where each side has its own known authors.
+async fn exchange_sides(
+    a: &Mutex<ReplicaState>,
+    of_a: Known,
+    b: &Mutex<ReplicaState>,
+    of_b: Known,
+) -> (NetResult<SessionTally>, NetResult<SessionTally>) {
     let (x, y) = duplex(1 << 20);
-    let (xr, mut xw) = split(x);
-    let (yr, mut yw) = split(y);
-    let (mut xr, mut yr) = (xr, yr);
+    let (mut xr, mut xw) = split(x);
+    let (mut yr, mut yw) = split(y);
     tokio::join!(
-        dial(&mut xr, &mut xw, a, known.clone()),
-        accept(&mut yr, &mut yw, b, known)
+        dial(&mut xr, &mut xw, a, of_a),
+        accept(&mut yr, &mut yw, b, of_b)
     )
 }
 
@@ -175,6 +186,10 @@ async fn entry_limit_aborts() {
     assert!(matches!(res, Err(NetError::Refused)), "{res:?}");
 }
 
+fn authors(ids: BTreeSet<[u8; 32]>, learning: bool) -> Known {
+    Some(Arc::new(Authors { ids, learning }))
+}
+
 /// The secret of the author number `n`, for tests with many authors.
 fn many(n: u32) -> NodeSecret {
     let mut bytes = [0x5a; 32];
@@ -225,17 +240,17 @@ async fn large_author_does_not_hold_back_the_others() {
 
 #[tokio::test]
 async fn entries_of_an_unknown_author_are_dropped() {
-    let known: BTreeSet<PeerId> = [3, 4].map(|n| secret(n).peer_id()).into();
+    let known: BTreeSet<[u8; 32]> = [3, 4].map(|n| *secret(n).peer_id().as_bytes()).into();
     let mut held = one_each(0..300);
     held.extend([put(3, b"k", b"v", 1), put(4, b"k", b"v", 1)]);
     let a = state_with(1, held);
     let b = state_with(2, vec![]);
-    let (da, ab) = exchange_known(&a, &b, Some(Arc::new(known.clone()))).await;
+    let (da, ab) = exchange_known(&a, &b, authors(known.clone(), false)).await;
     da.unwrap();
     let ab = ab.unwrap();
     assert_eq!((ab.received, ab.rejected), (258, 44));
     let got = entries_of(&b);
-    let listed = |w: &&WireEntry| known.iter().any(|p| *p.as_bytes() == w.author);
+    let listed = |w: &&WireEntry| known.contains(&w.author);
     assert_eq!(got.iter().filter(listed).count(), 2);
     assert_eq!(got.len(), 2 + 256);
 }
@@ -282,4 +297,23 @@ async fn summary_part_after_the_summary_is_refused() {
         matches!(&res, Err(NetError::Io(e)) if e.to_string() == "frame out of order"),
         "{res:?}"
     );
+}
+
+#[tokio::test]
+async fn a_new_node_with_a_full_reserve_still_syncs() {
+    // The creator is the one author that a new node knows.
+    let creator = secret(3).peer_id();
+    let learning = authors([*creator.as_bytes()].into(), true);
+    let crowd = one_each(0..NEW_NODE_STRANGERS as u32 + 100);
+    let (first, new) = (state_with(1, crowd), state_with(2, vec![]));
+    let (x, y) = exchange_sides(&new, learning.clone(), &first, None).await;
+    x.unwrap();
+    y.unwrap();
+    assert_eq!(entries_of(&new).len(), NEW_NODE_STRANGERS);
+    let honest = state_with(4, vec![put(3, b"k", b"v", 1)]);
+    let (x, y) = exchange_sides(&new, learning, &honest, None).await;
+    x.unwrap();
+    y.unwrap();
+    assert!(entries_of(&new).contains(&put(3, b"k", b"v", 1)));
+    assert!(new.lock().unwrap().summary().len() < MAX_SESSION_ENTRIES);
 }

@@ -3,7 +3,8 @@
 
 use super::entry::WireEntry;
 use crate::transport::net::id::PeerId;
-use std::collections::{BTreeMap, BTreeSet};
+use crate::transport::net::sync_backend::Authors;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// What one entry costs besides its key and value.
@@ -13,9 +14,12 @@ pub(crate) const MAX_AUTHOR_BYTES: usize = 8 * 1024 * 1024;
 /// The reserve for all unknown authors together: how many, and their bytes.
 pub(crate) const MAX_STRANGERS: usize = 256;
 pub(crate) const MAX_STRANGER_BYTES: usize = 1024 * 1024;
+/// The reserve of a node that still learns the list: most of the town is unknown to it.
+pub(crate) const NEW_NODE_STRANGERS: usize = 10_000;
+pub(crate) const NEW_NODE_STRANGER_BYTES: usize = 64 * 1024 * 1024;
 
-/// The authors that are not strangers. `None`: the node does not know them, so there is no reserve.
-pub(crate) type Known = Option<Arc<BTreeSet<PeerId>>>;
+/// The authors that are not strangers. `None`: no source of authors, so there is no reserve.
+pub(crate) type Known = Option<Arc<Authors>>;
 
 /// What happened to a verified entry from another node.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,39 +49,67 @@ impl Costs {
     }
 }
 
-/// The limits for one batch of entries: the known authors and how full the reserve is.
+/// The limits for one session or broadcast: the known authors and how full the reserve is.
 pub(crate) struct Intake {
     me: PeerId,
-    known: Option<BTreeSet<[u8; 32]>>,
+    known: Known,
     strangers: usize,
     stranger_bytes: usize,
+    /// The state generation that the two counts describe; `None` — not counted yet.
+    seen: Option<u64>,
 }
 
 impl Intake {
-    pub(crate) fn new(known: Known, me: PeerId, costs: &Costs) -> Intake {
-        let known = known.map(|k| k.iter().map(|p| *p.as_bytes()).collect::<BTreeSet<_>>());
-        let mut intake = Intake {
+    pub(crate) fn new(known: Known, me: PeerId) -> Intake {
+        Intake {
             me,
             known,
             strangers: 0,
             stranger_bytes: 0,
-        };
-        for (author, bytes) in &costs.0 {
-            if intake.is_stranger(author) {
-                intake.strangers += 1;
-                intake.stranger_bytes += bytes;
-            }
+            seen: None,
         }
-        intake
+    }
+
+    /// Whether the counts describe the state at `generation`.
+    pub(crate) fn is_current(&self, generation: u64) -> bool {
+        self.seen == Some(generation)
+    }
+
+    pub(crate) fn mark(&mut self, generation: u64) {
+        self.seen = Some(generation);
     }
 
     fn is_stranger(&self, author: &[u8; 32]) -> bool {
-        author != self.me.as_bytes() && self.known.as_ref().is_some_and(|k| !k.contains(author))
+        author != self.me.as_bytes() && self.known.as_ref().is_some_and(|k| !k.ids.contains(author))
+    }
+
+    /// Counts the reserve again if another writer changed the state.
+    fn refresh(&mut self, costs: &Costs, generation: u64) {
+        if self.is_current(generation) {
+            return;
+        }
+        let strangers = costs.0.iter().filter(|(a, _)| self.is_stranger(a));
+        let (count, bytes) = strangers.fold((0, 0), |(n, sum), (_, b)| (n + 1, sum + b));
+        (self.strangers, self.stranger_bytes) = (count, bytes);
+        self.mark(generation);
+    }
+
+    fn limits(&self) -> (usize, usize) {
+        match self.known.as_ref().is_some_and(|k| k.learning) {
+            true => (NEW_NODE_STRANGERS, NEW_NODE_STRANGER_BYTES),
+            false => (MAX_STRANGERS, MAX_STRANGER_BYTES),
+        }
     }
 
     /// Whether `w` may enter in place of an entry that costs `old`. A yes is counted in the reserve.
     /// An entry that does not make its author cost more always may.
-    pub(crate) fn admit(&mut self, costs: &Costs, w: &WireEntry, old: Option<usize>) -> bool {
+    pub(crate) fn admit(
+        &mut self,
+        costs: &Costs,
+        generation: u64,
+        w: &WireEntry,
+        old: Option<usize>,
+    ) -> bool {
         let (new, old_bytes) = (cost(w), old.unwrap_or(0));
         let grows = old.is_none_or(|old| new > old);
         if w.author == *self.me.as_bytes() {
@@ -90,13 +122,15 @@ impl Intake {
         if !self.is_stranger(&w.author) {
             return true;
         }
+        self.refresh(costs, generation);
         self.reserve(costs.of(&w.author) == 0, old_bytes, new, grows)
     }
 
     fn reserve(&mut self, first: bool, old: usize, new: usize, grows: bool) -> bool {
         let strangers = self.strangers + usize::from(first);
         let bytes = self.stranger_bytes - old + new;
-        if grows && (strangers > MAX_STRANGERS || bytes > MAX_STRANGER_BYTES) {
+        let (max_strangers, max_bytes) = self.limits();
+        if grows && (strangers > max_strangers || bytes > max_bytes) {
             return false;
         }
         (self.strangers, self.stranger_bytes) = (strangers, bytes);

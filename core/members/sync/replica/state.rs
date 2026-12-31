@@ -77,9 +77,9 @@ impl ReplicaState {
         true
     }
 
-    /// The limits for the entries of one batch from other nodes.
+    /// The limits for the entries of one session or broadcast from other nodes.
     pub(crate) fn intake(&self, known: Known) -> Intake {
-        Intake::new(known, self.me, &self.cost_by_author)
+        Intake::new(known, self.me)
     }
 
     /// `merge` for a verified entry from another node: over a limit it is refused.
@@ -88,10 +88,14 @@ impl ReplicaState {
         if old.is_some_and(|old| !wins(&w, old)) {
             return Merged::Kept;
         }
-        if !intake.admit(&self.cost_by_author, &w, old.map(cost)) {
+        if !intake.admit(&self.cost_by_author, self.generation, &w, old.map(cost)) {
             return Merged::Refused;
         }
+        let current = intake.is_current(self.generation);
         self.merge(w);
+        if current {
+            intake.mark(self.generation);
+        }
         Merged::Changed
     }
 

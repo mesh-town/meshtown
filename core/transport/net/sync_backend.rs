@@ -27,8 +27,16 @@ pub struct SyncCtx {
     pub store_dir: Option<PathBuf>,
 }
 
-/// The authors the node knows: its member list. `None` — the node does not know them yet.
-pub type KnownAuthors = Arc<dyn Fn() -> Option<Arc<BTreeSet<PeerId>>> + Send + Sync>;
+/// The authors the node knows from its member list.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Authors {
+    pub ids: BTreeSet<[u8; 32]>,
+    /// The node still learns the list: the list does not count it as a member.
+    pub learning: bool,
+}
+
+/// The source of the known authors now.
+pub type KnownAuthors = Arc<dyn Fn() -> Arc<Authors> + Send + Sync>;
 
 /// Broadcast topic: membership, event stream and a pump task (it can be stopped).
 pub struct Swarm {
