@@ -71,13 +71,14 @@ async fn random_histories_keep_the_list() {
                 "history {history}, step {step}"
             );
         }
+        kept += returns_keep_the_list(history, &world).await;
         time.run(&world).await;
         decisive += u32::from(rewrites_change_nothing(history, &world, start, &mut dice).await);
     }
     // The count depends on the clock, so the limit is far below the usual 30 to 40.
     assert!(decisive >= 5, "too few cases: {decisive}");
     assert!(returns >= 20, "too few removals: {returns}");
-    assert!(kept > 0, "no case for the copies");
+    assert!(kept >= 5, "too few cases for the copies: {kept}");
 }
 
 /// The waits of the passes and a clock that moves past the wait at each run.
@@ -158,6 +159,20 @@ async fn without_copies(world: &World, act: &MemberAction) -> Option<Ledger> {
     Some(both(&copy).await.0)
 }
 
+/// Every other admin is removed and let in again in a copy of the network. Returns the number of
+/// cases that the copies of the removals decided.
+async fn returns_keep_the_list(history: u32, world: &World) -> u32 {
+    let mut kept = 0;
+    let admins = world.ledger().admins.clone();
+    for p in admins.into_iter().filter(|p| *p != world.me) {
+        let copy = copy_of(world).await;
+        for act in [MemberAction::Exclude(p, None), MemberAction::Admit(p)] {
+            kept += u32::from(checked(history, &copy, act).await);
+        }
+    }
+    kept
+}
+
 /// Returns whether the copies of the removals decided the result.
 async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -> bool {
     use MemberAction::*;
@@ -170,7 +185,16 @@ async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -
         Unexclude(p),
     ];
     let act = acts[dice.below(acts.len() as u64) as usize].clone();
+    checked(history, world, act).await
+}
+
+/// Applies the action of the creator and checks the list of the other nodes.
+async fn checked(history: u32, world: &World, act: MemberAction) -> bool {
     let (before, plain) = (world.ledger(), without_copies(world, &act).await);
+    let p = match &act {
+        MemberAction::Admit(p) | MemberAction::Grant(p) => *p,
+        _ => world.me,
+    };
     let result = world.apply(act.clone()).await;
     assert!(
         !matches!(result, Err(ActionRefusal::Write(_))),

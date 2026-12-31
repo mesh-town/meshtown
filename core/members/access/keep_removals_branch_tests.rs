@@ -148,11 +148,18 @@ fn given_freeze(world: &World, by: PeerId) {
 
 #[tokio::test]
 async fn only_the_creator_moves_a_freeze() {
-    let mut world = three_admins(Seat::Admin);
+    // given: `me` is not the creator and let P in, P removed Z, and the creator froze Z
+    let mut world = setup(Seat::Admin);
+    world.given_administrator(z());
+    world.given_admit(3, world.me, other_admin());
+    world.given_grant(4, world.me, other_admin());
     world.given_exclude(5, other_admin(), z());
     given_freeze(&world, other_admin());
     let spy = spied(&mut world);
+    // when
     remove_and_return(&world).await;
+    // then: the copy is written, the freeze is not
+    assert!(keys(&spy).contains(&exclude_key(&z())));
     assert!(!keys(&spy).contains(&freeze_key(&z(), 0)));
     assert!(!world.ledger().is_member(&z()));
 }

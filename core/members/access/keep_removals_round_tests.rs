@@ -11,7 +11,8 @@ use super::support::*;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
 use crate::members::access::freeze::{encode_parts, freeze_key, Decision, Freeze};
 use crate::members::access::freeze_confirm::{Waits, SETTLE};
-use crate::members::access::record::{exclude_key, AclKind, RECORD_TIME_END_MICROS};
+use crate::members::access::keep_removals::keep_removals;
+use crate::members::access::record::{exclude_key, tally_input, AclKind, RECORD_TIME_END_MICROS};
 use crate::members::access::write_spy::Write;
 use crate::transport::net::contract::pid;
 use crate::transport::net::{PeerId, ReplicaEntry};
@@ -99,15 +100,20 @@ async fn creator_passes(world: &World) {
     world.refresh().await;
 }
 
-#[tokio::test]
-async fn a_moved_freeze_names_a_removal_of_the_last_role() {
-    // given: `me` removed Z, B admitted it and gave it a role, P took the role
+/// `me` removed Z, B admitted it and gave it a role, P took the role, and the creator froze Z.
+async fn removed_before_the_last_role() -> World {
     let world = admins(Seat::Root, &[other_admin(), second_admin()]);
     given_micros(&world, 2_500_000, world.me, AclKind::Exclude, z());
     world.given_admit(3, second_admin(), z());
     world.given_grant(4, second_admin(), z());
     world.given_record(5, other_admin(), AclKind::Revoke, z());
     creator_passes(&world).await;
+    world
+}
+
+#[tokio::test]
+async fn a_moved_freeze_names_a_removal_of_the_last_role() {
+    let world = removed_before_the_last_role().await;
     let by = world.ledger().standing.frozen.get(&z()).map(|f| f.by);
     assert_eq!(by, Some(other_admin()));
     // when
@@ -118,6 +124,23 @@ async fn a_moved_freeze_names_a_removal_of_the_last_role() {
     let frozen = world.ledger().standing.frozen.get(&z()).cloned();
     assert_eq!(frozen.map(|f| f.at_micros), Some(5 * SECOND));
     assert_eq!(roster_now(&world).await, before);
+}
+
+/// An invite writes no freeze after the admission, so the moved one must be right by itself.
+#[tokio::test]
+async fn the_moved_freeze_is_in_force_without_a_later_write() {
+    let world = removed_before_the_last_role().await;
+    world.given_record(10, second_admin(), AclKind::Revoke, other_admin());
+    // when
+    let (r, p) = (&*world.shared, other_admin());
+    let kept = keep_removals(r, world.root, AclKind::Grant, p, 0).await;
+    // then
+    assert!(kept.unwrap());
+    let entries = world.shared_entries().await;
+    let (input, _) = tally_input(world.root, world.me, &entries);
+    let written = input.freezes.iter().find(|f| f.subject == z());
+    let cause = written.map(|f| (f.by, f.at_micros));
+    assert_eq!(cause, Some((world.me, 5 * SECOND)));
 }
 
 #[tokio::test]
