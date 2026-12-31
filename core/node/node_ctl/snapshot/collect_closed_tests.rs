@@ -97,6 +97,7 @@ fn verdicts_of_one(me: PeerId, closed: Option<Closed>) -> Verdicts {
             admins: Default::default(),
             closed,
             invited_as: Default::default(),
+            standing: Default::default(),
         }),
         blocks: BTreeSet::new(),
     }

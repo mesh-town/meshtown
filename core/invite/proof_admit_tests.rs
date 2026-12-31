@@ -46,16 +46,27 @@ mod managed_net_note {
 mod after_an_exclusion {
     use super::*;
 
+    fn micros(secs: u64) -> Option<u64> {
+        Some(secs * 1_000_000)
+    }
+
     /// The admit time of `pid(7)` after admitting it twice: first at `NOW`, then with `after` at `later`.
-    async fn second_admit_time(after: Option<u64>, later: u64) -> u64 {
+    async fn second_admit_time(after_secs: u64, later: u64) -> u64 {
         let node = setup().await;
         let hash = invite(1).hash_hex();
         admit_owner(&node.list, &hash, pid(7), None, NOW, &node.admins())
             .await
             .unwrap();
-        admit_owner(&node.list, &hash, pid(7), after, later, &node.admins())
-            .await
-            .unwrap();
+        admit_owner(
+            &node.list,
+            &hash,
+            pid(7),
+            micros(after_secs),
+            later,
+            &node.admins(),
+        )
+        .await
+        .unwrap();
         assert_eq!(node.live_admits().await, 1);
         node.admit_of(pid(7))
             .await
@@ -67,7 +78,7 @@ mod after_an_exclusion {
     async fn writes_a_second_after_it() {
         // given: an owner excluded at NOW + 500 while the clock is still behind it
         // when: it comes back by an invite
-        let made = second_admit_time(Some(NOW + 500), NOW + 10).await;
+        let made = second_admit_time(NOW + 500, NOW + 10).await;
         // then: the new record is one second later than the exclusion
         assert_eq!(made, NOW + 501);
     }
@@ -76,7 +87,7 @@ mod after_an_exclusion {
     async fn rewrites_an_older_admit() {
         // given: an owner admitted at NOW and excluded at NOW + 5
         // when: it comes back well after the exclusion
-        let made = second_admit_time(Some(NOW + 5), NOW + 100).await;
+        let made = second_admit_time(NOW + 5, NOW + 100).await;
         // then: the old record is replaced by one made at the clock
         assert_eq!(made, NOW + 100);
     }
@@ -90,7 +101,7 @@ mod after_an_exclusion {
             &node.list,
             &invite(1).hash_hex(),
             pid(7),
-            Some(NOW + 5),
+            micros(NOW + 5),
             NOW + 100,
             &node.admins(),
         )

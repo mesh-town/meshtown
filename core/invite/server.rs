@@ -49,21 +49,26 @@ pub struct InviteServer {
     pub(super) access: AccessView,
     /// The secret a redemption answers with: the base of the network key.
     pub(super) reply_secret: NetworkKey,
+    /// The creator of the network: the tally of the document starts from it.
+    pub(super) root: PeerId,
     slots: Arc<Semaphore>,
     pub(super) gate: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl InviteServer {
     /// The server for this network's key; `list` is filled after the document is opened; `access` says
-    /// whether this node may let a newcomer's permanent key in; `reply_secret` is what a redemption answers with.
+    /// whether this node may let a newcomer's permanent key in; `reply_secret` is what a redemption answers with;
+    /// `root` is the creator of the network.
     pub fn new(
         key: NetworkKey,
         list: Arc<OnceLock<DomainList>>,
         access: AccessView,
         reply_secret: NetworkKey,
+        root: PeerId,
     ) -> Self {
         InviteServer {
             reply_secret,
+            root,
             key,
             list,
             access,
@@ -228,8 +233,9 @@ pub fn invite_service(
     list: Arc<OnceLock<DomainList>>,
     access: AccessView,
     reply_secret: NetworkKey,
+    root: PeerId,
 ) -> Arc<dyn ServiceHandler> {
-    Arc::new(InviteServer::new(key, list, access, reply_secret))
+    Arc::new(InviteServer::new(key, list, access, reply_secret, root))
 }
 
 impl ServiceHandler for InviteServer {

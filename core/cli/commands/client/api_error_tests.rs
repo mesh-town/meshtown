@@ -29,6 +29,7 @@ fn refusal_advice_names_next_step() {
         "creator",
         "last_admin",
         "network_deleted",
+        "no_effect",
         "too_many_nets",
     ] {
         let advice = refusal_advice(code).unwrap_or_default();

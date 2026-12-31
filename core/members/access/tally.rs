@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::transport::net::PeerId;
 
 use super::authority::PowerIn;
+use super::floor::Standing;
 use super::freeze::Freeze;
 
 pub use super::managed::tally;
@@ -103,6 +104,8 @@ pub struct Ledger {
     pub closed: Option<Closed>,
     /// The shown "invited as" note of each subject admitted by an invite; filled by `label_invited`.
     pub invited_as: BTreeMap<PeerId, String>,
+    /// The counted record times; a new record is not earlier than them.
+    pub standing: Standing,
 }
 
 impl Ledger {
@@ -115,6 +118,7 @@ impl Ledger {
             admins: BTreeSet::new(),
             closed: None,
             invited_as: BTreeMap::new(),
+            standing: Standing::default(),
         }
     }
 

@@ -248,6 +248,7 @@ fn ledger_of(admitted: &[PeerId], excluded: &[PeerId]) -> Votes {
         admins: BTreeSet::from([server_id()]),
         closed: None,
         invited_as: Default::default(),
+        standing: Default::default(),
     }
 }
 

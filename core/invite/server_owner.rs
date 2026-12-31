@@ -1,8 +1,8 @@
 //! The owner path of the invite server: a newcomer shows the invite secret and proves it owns its permanent key.
 //!
 //! What it does: checks the proof, asks the membership view whether this node may let the key in, places the
-//! claim, waits out `CLAIM_SETTLE`, compares the rivals' claims, writes the newcomer's `admit` record and only
-//! then burns the invite with a mark and hands out the network key. The first checks spend nothing.
+//! claim, waits out `CLAIM_SETTLE`, compares the rivals' claims and lets the newcomer in
+//! (`server_owner_admit`). The first checks spend nothing.
 //! A repeat by the member that this invite let in gets the key again (`server_owner_repeat`).
 //! What it doesn't do: no frame reading and no HOLD (`invite::server`); the record format is `access::record`.
 //! Links: `InviteServer::answer` calls `owner_reply`; the proof is in `invite::proof`.
@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use tokio::time::{sleep, timeout};
 
-use super::proof::{admit_owner, owner_proven};
+use super::proof::owner_proven;
 use super::server::{log_refused, InviteServer, ANSWER_TIMEOUT, CLAIM_SETTLE};
 use super::store::{settle, IssueVerdict, Ledger, Settle};
 use super::wire::{
@@ -133,13 +133,6 @@ impl InviteServer {
             .map_err(|_| RedeemCode::Internal)
     }
 
-    /// When the owner's exclusion was written, in seconds.
-    fn excluded_secs(&self, owner: &PeerId) -> Option<u64> {
-        let verdicts = self.access.verdicts()?;
-        let exclusion = verdicts.ledger.excluded.get(owner)?;
-        Some(exclusion.at_micros / 1_000_000)
-    }
-
     /// Phase 2: a fresh verdict, comparing claims (the one who yields gets `Busy`), the owner's record, the mark,
     /// the key. A failed record write leaves the invite unspent: the claim goes stale and the client retries.
     async fn settle_and_grant(
@@ -165,15 +158,8 @@ impl InviteServer {
         if settle(ledger.me(), &rivals) == Settle::Yield {
             return (RedeemCode::Busy, None);
         }
-        let after = self.excluded_secs(&owner);
-        if let Err(e) = admit_owner(list, hash, owner, after, now_unix, &admins).await {
-            say("invite", format!("couldn't write the member record: {e:#}"));
-            return (RedeemCode::Internal, None);
-        }
-        match ledger.mark_used(hash, now_unix).await {
-            Ok(()) => (RedeemCode::Ok, Some(self.reply_secret.clone())),
-            Err(_) => (RedeemCode::Internal, None),
-        }
+        self.admit_and_mark(list, ledger, hash, owner, &admins)
+            .await
     }
 }
 
@@ -209,3 +195,7 @@ mod note_tests;
 #[cfg(test)]
 #[path = "server_owner_not_ready_tests.rs"]
 mod not_ready_tests;
+
+#[cfg(test)]
+#[path = "server_owner_admit_tests.rs"]
+mod admit_tests;

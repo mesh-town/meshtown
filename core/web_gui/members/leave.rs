@@ -15,7 +15,7 @@ use crate::web_gui::net_brief::briefs;
 use crate::web_gui::routes::nets::host_error_response;
 use crate::web_gui::routes::slot_param::LeaveSlot;
 use crate::web_gui::App;
-use crate::web_gui::{MemberActionReq, MembersReply, SlotHandle};
+use crate::web_gui::{MemberActionReq, MemberError, MembersReply, SlotHandle};
 
 use super::routes::{object_body, reply};
 
@@ -82,7 +82,8 @@ fn retired(app: &App, id: &NetSlotId, left: Option<MembersReply>, announced: boo
 }
 
 /// Tells the network about leaving (when there is one), then retires the slot. A refusal of the node
-/// leaves the slot untouched.
+/// leaves the slot untouched, except `no_effect`: then nobody learns of the leave, and the town still
+/// goes from this computer.
 async fn leave_live(app: &App, slot: SlotHandle) -> Response {
     let standing = standing_of(&slot);
     if standing.key_from_flag {
@@ -94,6 +95,9 @@ async fn leave_live(app: &App, slot: SlotHandle) -> Response {
     let announced = neighbour_online(&slot);
     match slot.node.member_action(MemberActionReq::Leave).await {
         Ok(reply) => retired(app, &slot.id, Some(reply), announced),
+        Err(MemberError::Refused {
+            code: "no_effect", ..
+        }) => retired(app, &slot.id, None, false),
         Err(e) => reply(Err(e)),
     }
 }

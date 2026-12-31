@@ -26,6 +26,7 @@ fn verdicts(blocked: &[PeerId]) -> Verdicts {
         admins: BTreeSet::new(),
         closed: None,
         invited_as: BTreeMap::new(),
+        standing: Default::default(),
     };
     Verdicts {
         me: pid(2),

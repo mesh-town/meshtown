@@ -97,6 +97,7 @@ fn ledger(
         admins: replay.admins.clone(),
         closed: replay.closed.clone(),
         invited_as: BTreeMap::new(),
+        standing: replay.standing.clone(),
     }
 }
 

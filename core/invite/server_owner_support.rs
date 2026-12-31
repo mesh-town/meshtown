@@ -99,7 +99,7 @@ pub(super) struct Node {
     server: InviteServer,
     pub(super) shared: Arc<dyn Replica>,
     pub(super) mem: Arc<MemReplica>,
-    list: DomainList,
+    pub(super) list: DomainList,
     _keep: (Arc<MemSyncNet>, Arc<MemSync>),
 }
 
@@ -115,6 +115,11 @@ pub(super) async fn setup_node(access: AccessView) -> Node {
 
 /// The server over a filled list with no issue record yet; tests add the records they need.
 pub(super) async fn setup_managed_node(access: AccessView) -> Node {
+    setup_rooted_node(access, me()).await
+}
+
+/// `setup_managed_node` in a network that `root` created.
+pub(super) async fn setup_rooted_node(access: AccessView, root: PeerId) -> Node {
     let net = MemSyncNet::new();
     let ctx = SyncCtx {
         secret: secret(2),
@@ -129,7 +134,7 @@ pub(super) async fn setup_managed_node(access: AccessView) -> Node {
     let cell = Arc::new(OnceLock::new());
     drop(cell.set(list.clone()));
     let key = NetworkKey::from_bytes(KEY);
-    let server = InviteServer::new(key.clone(), cell, access, key);
+    let server = InviteServer::new(key.clone(), cell, access, key, root);
     Node {
         server,
         shared,

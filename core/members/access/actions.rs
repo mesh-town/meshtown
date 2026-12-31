@@ -1,8 +1,10 @@
 //! Member actions: exclude, unexclude, admit, block, unblock, grant, revoke, close, leave.
 //!
 //! What it does: checks the action against the current verdicts, writes the own record (exclusion,
-//! admission or leave in the shared replica, block in the own one) and recomputes.
+//! admission or leave in the shared replica, block in the own one), recomputes and checks the effect.
 //! What it doesn't do: no parsing of ids or HTTP (the node control layer does).
+
+use std::sync::Arc;
 
 use crate::node::output::say;
 use crate::transport::net::{NetResult, PeerId};
@@ -11,6 +13,7 @@ use crate::transport::net_mainline::unix_now;
 use super::actions_managed::{self, gate, returns};
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
+use super::tally::How;
 use super::view::Verdicts;
 
 /// What the user asks for.
@@ -47,6 +50,8 @@ pub enum ActionRefusal {
     LastAdmin,
     /// The network has been deleted.
     Closed,
+    /// The records are written or cannot be written, and the list does not show the change.
+    NoEffect,
     Write(String),
 }
 
@@ -112,6 +117,8 @@ fn exclude_known(v: &Verdicts, p: &PeerId) -> Result<(), ActionRefusal> {
 }
 
 fn admit_pending(v: &Verdicts, p: &PeerId) -> Result<(), ActionRefusal> {
+    let gone = v.ledger.how_excluded(p) == Some(How::Left);
+    refuse_if(gone, ActionRefusal::Left)?;
     let known = v.ledger.admissions.contains_key(p) || returns(v, p) || v.ledger.is_member(p);
     refuse_if(!known, ActionRefusal::NotPending)
 }
@@ -121,7 +128,7 @@ async fn write(a: &Access, v: &Verdicts, act: &MemberAction) -> NetResult<bool> 
     match act {
         MemberAction::Grant(p) => actions_managed::grant(a, v, *p).await,
         MemberAction::Revoke(p) => actions_managed::revoke(a, v, *p).await,
-        MemberAction::Close => actions_managed::close(a).await,
+        MemberAction::Close => actions_managed::close(a, v).await,
         _ => write_record(a, v, act).await,
     }
 }
@@ -146,10 +153,11 @@ async fn exclude(a: &Access, v: &Verdicts, p: &PeerId, note: Option<&str>) -> Ne
         return Ok(false);
     }
     let record = noted(AclKind::Exclude, *p, note.unwrap_or_default().to_owned());
+    let not_before = v.ledger.standing.floor(a.me, AclKind::Exclude, *p);
     if *p != a.me {
-        return record::rewrite(&*a.shared, &record).await.map(|_| true);
+        return record::rewrite_after(&*a.shared, &record, not_before).await;
     }
-    record::ensure(&*a.shared, &record).await
+    record::ensure_after(&*a.shared, &record, not_before).await
 }
 
 /// Lets in a waiting or excluded node; nothing to do for one that is already a member.
@@ -158,15 +166,19 @@ async fn admit(a: &Access, v: &Verdicts, p: &PeerId) -> NetResult<bool> {
         return Ok(false);
     }
     let record = value(AclKind::Admit, *p);
-    record::rewrite(&*a.shared, &record).await.map(|_| true)
+    let not_before = v.ledger.standing.floor(a.me, AclKind::Admit, *p);
+    record::rewrite_after(&*a.shared, &record, not_before).await
 }
 
-/// Applies the action and recomputes the verdicts. `Ok(true)` — the lists changed.
+/// Applies the action and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the
+/// new list does not show is refused.
 pub async fn apply(a: &Access, act: MemberAction) -> Result<bool, ActionRefusal> {
     let verdicts = a.refresh().await.map_err(write_refusal)?;
     check(a, &verdicts, &act)?;
     let changed = write(a, &verdicts, &act).await.map_err(write_refusal)?;
-    refresh_after(a, changed).await;
+    let after = verdicts_after(a, verdicts, changed).await;
+    let lost = after.is_some_and(|v| !took_effect(&v, a.me, &act));
+    refuse_if(lost, ActionRefusal::NoEffect)?;
     Ok(changed)
 }
 
@@ -174,15 +186,35 @@ fn write_refusal(e: impl std::fmt::Display) -> ActionRefusal {
     ActionRefusal::Write(e.to_string())
 }
 
-async fn refresh_after(a: &Access, changed: bool) {
+/// The verdicts after the write; without a change the earlier ones still hold. `None` — the recompute
+/// failed, so nothing can be said about the effect.
+async fn verdicts_after(a: &Access, before: Arc<Verdicts>, changed: bool) -> Option<Arc<Verdicts>> {
     if !changed {
-        return;
+        return Some(before);
     }
-    if let Err(e) = a.refresh().await {
-        say(
-            "access",
-            format!("acl recompute after an action failed: {e}"),
-        );
+    a.refresh()
+        .await
+        .map_err(|e| {
+            say(
+                "access",
+                format!("acl recompute after an action failed: {e}"),
+            )
+        })
+        .ok()
+}
+
+/// Whether the list shows what the action asked for. Takebacks and blocks are not checked:
+/// a record of another member may keep the state.
+fn took_effect(v: &Verdicts, me: PeerId, act: &MemberAction) -> bool {
+    use MemberAction::*;
+    match act {
+        Exclude(p, _) => !v.ledger.is_member(p),
+        Admit(p) => v.ledger.is_member(p),
+        Grant(p) => v.ledger.is_admin(p),
+        Revoke(p) => !v.ledger.is_admin(p),
+        Close => v.ledger.closed.is_some(),
+        Leave => !v.ledger.is_member(&me),
+        Unexclude(_) | Block(_) | Unblock(_) => true,
     }
 }
 

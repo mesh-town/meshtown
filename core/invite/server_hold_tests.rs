@@ -156,6 +156,7 @@ fn admins_view(admins: &[PeerId]) -> AccessView {
         admins: admins.iter().copied().collect(),
         closed: None,
         invited_as: Default::default(),
+        standing: Default::default(),
     };
     let verdicts = Verdicts {
         me: pid(2),

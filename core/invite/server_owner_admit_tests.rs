@@ -1,0 +1,117 @@
+//! The admission of a newcomer must take effect in the shared document before the invite is spent.
+
+use bytes::Bytes;
+
+use super::support::*;
+use super::*;
+use crate::invite::wire::RedeemReply;
+use crate::members::access::record::{encode, key_for, tally_input, AclKind, AclValue, Via};
+use crate::members::access::record::{ACL_PREFIX, RECORD_TIME_END_MICROS};
+use crate::members::access::tally::{tally, Ledger as Votes};
+use crate::members::access::view::{AccessView, Verdicts};
+use crate::transport::net::facade::test_support::{pid, secret};
+use crate::transport::net::ReplicaEntry;
+
+/// The other node of the network: an admin or the creator.
+fn other() -> PeerId {
+    pid(3)
+}
+
+fn in_an_hour() -> u64 {
+    (now() + 3_600) * 1_000_000
+}
+
+/// A server with an issued invite and the view that the test publishes later.
+async fn server_in(root: PeerId) -> (Node, AccessView) {
+    let access = access_with(tally(&input_of(&[me()])));
+    let node = setup_rooted_node(access.clone(), root).await;
+    node.when_issued_by(me(), now(), "Masha");
+    (node, access)
+}
+
+fn given(node: &Node, ts_micros: u64, author: PeerId, kind: AclKind, subject: PeerId) {
+    let value = AclValue {
+        kind,
+        subject,
+        via: Via::Invite,
+        made_unix: 1,
+        note: String::new(),
+    };
+    node.mem.put_raw(ReplicaEntry {
+        author,
+        key: key_for(kind, &subject),
+        value: Bytes::from(encode(&value)),
+        ts_micros,
+    });
+}
+
+async fn document(node: &Node, root: PeerId) -> Votes {
+    let entries = node.shared.scan(ACL_PREFIX).await.unwrap();
+    tally(&tally_input(root, me(), &entries).0)
+}
+
+fn publish(access: &AccessView, ledger: Votes) {
+    access.publish(Verdicts {
+        me: me(),
+        ledger: std::sync::Arc::new(ledger),
+        blocks: Default::default(),
+    });
+}
+
+/// The server is the creator; the other admin excluded the owner at `at`.
+async fn excluded_owner_at(at: u64) -> Node {
+    let (node, access) = server_in(me()).await;
+    given(&node, 1, me(), AclKind::Admit, other());
+    given(&node, 2, me(), AclKind::Grant, other());
+    given(&node, 3, me(), AclKind::Admit, owner_id());
+    given(&node, at, other(), AclKind::Exclude, owner_id());
+    publish(&access, document(&node, me()).await);
+    node
+}
+
+#[tokio::test]
+async fn return_by_invite_outdates_an_exclusion_from_a_fast_clock() {
+    let node = excluded_owner_at(in_an_hour()).await;
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert!(matches!(reply, Some(RedeemReply::Key(_))));
+    assert!(document(&node, me()).await.is_member(&owner_id()));
+    assert_eq!(node.count("invite-used/").await, 1);
+}
+
+#[tokio::test]
+async fn invite_stays_open_when_the_admission_has_no_effect() {
+    let node = excluded_owner_at(RECORD_TIME_END_MICROS - 1).await;
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert_refused(reply, RedeemCode::Excluded);
+    assert_eq!(node.count("invite-used/").await, 0);
+    let verdict = Ledger::of(&node.list)
+        .verdict(&issued().hash_hex(), now(), None)
+        .await;
+    assert_eq!(verdict, IssueVerdict::Grant);
+}
+
+#[tokio::test]
+async fn a_newcomer_is_let_in_by_an_admin_whose_role_is_from_a_fast_clock() {
+    let (node, access) = server_in(other()).await;
+    given(&node, 1, other(), AclKind::Admit, me());
+    given(&node, in_an_hour(), other(), AclKind::Grant, me());
+    publish(&access, document(&node, other()).await);
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert!(matches!(reply, Some(RedeemReply::Key(_))));
+    assert!(document(&node, other()).await.is_member(&owner_id()));
+}
+
+#[tokio::test]
+async fn an_admin_whose_role_is_gone_spends_no_invite() {
+    // given: the document has no role of the server, the view still shows it
+    let (node, access) = server_in(other()).await;
+    given(&node, 1, other(), AclKind::Admit, me());
+    let mut stale = document(&node, other()).await;
+    stale.admins.insert(me());
+    publish(&access, stale);
+    // when
+    let reply = node.when_owner_asks(&secret(7)).await;
+    // then
+    assert_refused(reply, RedeemCode::NotReady);
+    assert_eq!(node.count("invite-used/").await, 0);
+}

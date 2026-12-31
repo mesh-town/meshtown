@@ -27,6 +27,7 @@ fn view_of(mine: Option<Exclusion>) -> AccessView {
             admins: Default::default(),
             closed: None,
             invited_as: Default::default(),
+            standing: Default::default(),
         }),
         blocks: BTreeSet::from([pid(3)]),
     });

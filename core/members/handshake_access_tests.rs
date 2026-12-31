@@ -184,6 +184,7 @@ fn verdicts_with(me: PeerId, listed: &[PeerId], excluded: &[PeerId]) -> Verdicts
         admins: Default::default(),
         closed: None,
         invited_as: Default::default(),
+        standing: Default::default(),
     };
     Verdicts {
         me,

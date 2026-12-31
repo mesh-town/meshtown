@@ -26,6 +26,7 @@ fn verdicts(members: &[PeerId], asks: Vec<(PeerId, Admission)>, admins: &[PeerId
         admins: admins.iter().copied().collect(),
         closed: None,
         invited_as: Default::default(),
+        standing: Default::default(),
     };
     Verdicts {
         me: pid(1),
