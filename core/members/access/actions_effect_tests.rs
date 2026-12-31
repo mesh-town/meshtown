@@ -1,45 +1,17 @@
 //! An action takes effect over records written by clocks that run ahead, or it is refused.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
-
-use bytes::Bytes;
 
 use super::support::*;
 use crate::members::access::actions::{apply, ActionRefusal, MemberAction};
-use crate::members::access::record::{admit_key, encode, grant_key, key_for};
-use crate::members::access::record::{AclKind, AclValue, Via, RECORD_TIME_END_MICROS};
+use crate::members::access::failing_scan::FailingScan;
+use crate::members::access::record::{admit_key, grant_key, AclKind, RECORD_TIME_END_MICROS};
 use crate::members::access::runtime::Access;
 use crate::transport::net::contract::pid;
-use crate::transport::net::mem::MemReplica;
-use crate::transport::net::stream::BoxFuture;
-use crate::transport::net::{NetError, NetResult, PeerId, Replica, ReplicaEntry};
-use crate::transport::net::{ReplicaEvent, ReplicaId};
-use crate::transport::net_mainline::unix_now;
 use MemberAction::{Admit, Close, Exclude, Grant, Leave, Revoke};
 
 const DONE: Result<bool, ActionRefusal> = Ok(true);
-
-fn in_an_hour() -> u64 {
-    unix_now() + 3_600
-}
-
-/// A record with a time in microseconds.
-fn given_micros(w: &World, ts_micros: u64, author: PeerId, kind: AclKind, subject: PeerId) {
-    let value = AclValue {
-        kind,
-        subject,
-        via: Via::Invite,
-        made_unix: 1,
-        note: String::new(),
-    };
-    w.shared.put_raw(ReplicaEntry {
-        author,
-        key: key_for(kind, &subject),
-        value: Bytes::from(encode(&value)),
-        ts_micros,
-    });
-}
 
 /// The root (me) and another admin.
 fn root_and_admin() -> World {
@@ -180,76 +152,13 @@ async fn an_own_leave_dated_2100_is_refused_not_unchanged() {
     assert_eq!(w.apply(Leave).await, Err(ActionRefusal::NoEffect));
 }
 
-/// A replica whose second `scan` fails.
-struct SecondScanFails {
-    inner: Arc<MemReplica>,
-    scans: AtomicUsize,
-}
-
-impl Replica for SecondScanFails {
-    fn id(&self) -> ReplicaId {
-        self.inner.id()
-    }
-
-    fn me(&self) -> PeerId {
-        self.inner.me()
-    }
-
-    fn set_own(&self, key: &[u8], value: Bytes) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.set_own(key, value)
-    }
-
-    fn set_own_after(
-        &self,
-        key: &[u8],
-        value: Bytes,
-        not_before: u64,
-    ) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.set_own_after(key, value, not_before)
-    }
-
-    fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.del_own(key)
-    }
-
-    fn get(&self, author: PeerId, key: &[u8]) -> BoxFuture<'_, NetResult<Option<ReplicaEntry>>> {
-        self.inner.get(author, key)
-    }
-
-    fn scan(&self, prefix: &[u8]) -> BoxFuture<'_, NetResult<Vec<ReplicaEntry>>> {
-        match self.scans.fetch_add(1, Ordering::SeqCst) {
-            1 => Box::pin(async { Err(NetError::Config("scan failed".into())) }),
-            _ => self.inner.scan(prefix),
-        }
-    }
-
-    fn latest_per_key(&self, prefix: &[u8]) -> BoxFuture<'_, NetResult<Vec<ReplicaEntry>>> {
-        self.inner.latest_per_key(prefix)
-    }
-
-    fn subscribe(&self) -> tokio::sync::broadcast::Receiver<ReplicaEvent> {
-        self.inner.subscribe()
-    }
-
-    fn start_sync(&self) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.start_sync()
-    }
-
-    fn sync_with(&self, peer: PeerId) -> BoxFuture<'_, NetResult<()>> {
-        self.inner.sync_with(peer)
-    }
-}
-
 #[tokio::test]
 async fn a_recompute_that_fails_after_the_write_is_not_an_error() {
     let w = setup(Seat::Root);
-    let shared = Arc::new(SecondScanFails {
-        inner: w.shared.clone(),
-        scans: AtomicUsize::new(0),
-    });
+    let shared = Arc::new(FailingScan::new(w.shared.clone(), b"", 2));
     let own = w.access.own.clone();
     let members = w.access.members.clone();
     let access = Access::from_parts(w.me, shared.clone(), own, members, w.root);
     assert_eq!(apply(&access, Exclude(member(), None)).await, DONE);
-    assert_eq!(shared.scans.load(Ordering::SeqCst), 2);
+    assert_eq!(shared.matched.load(Ordering::SeqCst), 2);
 }

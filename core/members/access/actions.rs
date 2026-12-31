@@ -11,6 +11,7 @@ use crate::transport::net::{NetResult, PeerId};
 use crate::transport::net_mainline::unix_now;
 
 use super::actions_managed::{self, gate, returns};
+use super::floor::{Floor, Standing};
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::tally::How;
@@ -127,9 +128,19 @@ fn admit_pending(v: &Verdicts, p: &PeerId) -> Result<(), ActionRefusal> {
 async fn write(a: &Access, v: &Verdicts, act: &MemberAction) -> NetResult<bool> {
     match act {
         MemberAction::Grant(p) => actions_managed::grant(a, v, *p).await,
-        MemberAction::Revoke(p) => actions_managed::revoke(a, v, *p).await,
+        MemberAction::Revoke(p) => actions_managed::revoke(a, v, *p, Standing::first_floor).await,
         MemberAction::Close => actions_managed::close(a, v).await,
         _ => write_record(a, v, act).await,
+    }
+}
+
+/// The second write of an action that the list does not show. An early time is enough in most cases;
+/// the later one is used only when the list does not show the change.
+async fn write_later(a: &Access, v: &Verdicts, act: &MemberAction) -> NetResult<bool> {
+    match act {
+        MemberAction::Exclude(p, note) => exclude(a, v, p, note.as_deref(), Standing::floor).await,
+        MemberAction::Revoke(p) => actions_managed::revoke(a, v, *p, Standing::floor).await,
+        _ => Ok(false),
     }
 }
 
@@ -137,23 +148,29 @@ async fn write(a: &Access, v: &Verdicts, act: &MemberAction) -> NetResult<bool> 
 async fn write_record(a: &Access, v: &Verdicts, act: &MemberAction) -> NetResult<bool> {
     use MemberAction::*;
     match act {
-        Exclude(p, note) => exclude(a, v, p, note.as_deref()).await,
+        Exclude(p, note) => exclude(a, v, p, note.as_deref(), Standing::first_floor).await,
         Unexclude(p) => record::withdraw(&*a.shared, AclKind::Exclude, *p).await,
         Admit(p) => admit(a, v, p).await,
         Block(p) => record::ensure(&*a.own, &value(AclKind::Block, *p)).await,
         Unblock(p) => record::withdraw(&*a.own, AclKind::Block, *p).await,
-        Leave => exclude(a, v, &a.me, None).await,
+        Leave => exclude(a, v, &a.me, None, Standing::floor).await,
         Grant(_) | Revoke(_) | Close => Ok(false),
     }
 }
 
 /// An exclusion (the own leave is the exclusion of the own id); nothing to do when it stands.
-async fn exclude(a: &Access, v: &Verdicts, p: &PeerId, note: Option<&str>) -> NetResult<bool> {
+async fn exclude(
+    a: &Access,
+    v: &Verdicts,
+    p: &PeerId,
+    note: Option<&str>,
+    floor: Floor,
+) -> NetResult<bool> {
     if v.ledger.excluded.contains_key(p) {
         return Ok(false);
     }
     let record = noted(AclKind::Exclude, *p, note.unwrap_or_default().to_owned());
-    let not_before = v.ledger.standing.floor(a.me, AclKind::Exclude, *p);
+    let not_before = floor(&v.ledger.standing, a.me, AclKind::Exclude, *p);
     if *p != a.me {
         return record::rewrite_after(&*a.shared, &record, not_before).await;
     }
@@ -177,9 +194,27 @@ pub async fn apply(a: &Access, act: MemberAction) -> Result<bool, ActionRefusal>
     check(a, &verdicts, &act)?;
     let changed = write(a, &verdicts, &act).await.map_err(write_refusal)?;
     let after = verdicts_after(a, verdicts, changed).await;
+    let after = repeat_if_lost(a, after, &act, changed).await?;
     let lost = after.is_some_and(|v| !took_effect(&v, a.me, &act));
     refuse_if(lost, ActionRefusal::NoEffect)?;
     Ok(changed)
+}
+
+/// Writes once more when the record was written and the new list does not show the change.
+async fn repeat_if_lost(
+    a: &Access,
+    after: Option<Arc<Verdicts>>,
+    act: &MemberAction,
+    changed: bool,
+) -> Result<Option<Arc<Verdicts>>, ActionRefusal> {
+    let Some(v) = after else {
+        return Ok(None);
+    };
+    if !changed || took_effect(&v, a.me, act) {
+        return Ok(Some(v));
+    }
+    let again = write_later(a, &v, act).await.map_err(write_refusal)?;
+    Ok(verdicts_after(a, v, again).await)
 }
 
 fn write_refusal(e: impl std::fmt::Display) -> ActionRefusal {

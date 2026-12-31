@@ -59,19 +59,19 @@ fn publish(access: &AccessView, ledger: Votes) {
 }
 
 /// The server is the creator; the other admin excluded the owner at `at`.
-async fn excluded_owner_at(at: u64) -> Node {
+async fn excluded_owner_at(at: u64) -> (Node, AccessView) {
     let (node, access) = server_in(me()).await;
     given(&node, 1, me(), AclKind::Admit, other());
     given(&node, 2, me(), AclKind::Grant, other());
     given(&node, 3, me(), AclKind::Admit, owner_id());
     given(&node, at, other(), AclKind::Exclude, owner_id());
     publish(&access, document(&node, me()).await);
-    node
+    (node, access)
 }
 
 #[tokio::test]
 async fn return_by_invite_outdates_an_exclusion_from_a_fast_clock() {
-    let node = excluded_owner_at(in_an_hour()).await;
+    let (node, _access) = excluded_owner_at(in_an_hour()).await;
     let reply = node.when_owner_asks(&secret(7)).await;
     assert!(matches!(reply, Some(RedeemReply::Key(_))));
     assert!(document(&node, me()).await.is_member(&owner_id()));
@@ -80,7 +80,7 @@ async fn return_by_invite_outdates_an_exclusion_from_a_fast_clock() {
 
 #[tokio::test]
 async fn invite_stays_open_when_the_admission_has_no_effect() {
-    let node = excluded_owner_at(RECORD_TIME_END_MICROS - 1).await;
+    let (node, _access) = excluded_owner_at(RECORD_TIME_END_MICROS - 1).await;
     let reply = node.when_owner_asks(&secret(7)).await;
     assert_refused(reply, RedeemCode::Excluded);
     assert_eq!(node.count("invite-used/").await, 0);
@@ -114,4 +114,67 @@ async fn an_admin_whose_role_is_gone_spends_no_invite() {
     // then
     assert_refused(reply, RedeemCode::NotReady);
     assert_eq!(node.count("invite-used/").await, 0);
+}
+
+/// The server is a plain node of a network that `other` created; its view still shows it as an admin.
+async fn stale_admin(records: &[(u64, AclKind, PeerId)]) -> Node {
+    let (node, access) = server_in(other()).await;
+    for (ts, kind, subject) in records {
+        given(&node, *ts, other(), *kind, *subject);
+    }
+    let mut stale = document(&node, other()).await;
+    stale.admins.insert(me());
+    stale.closed = None;
+    publish(&access, stale);
+    node
+}
+
+async fn assert_not_ready_and_unspent(node: &Node, admits: usize) {
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert_refused(reply, RedeemCode::NotReady);
+    assert_eq!(node.count("invite-used/").await, 0);
+    assert_eq!(node.count("acl/admit/").await, admits);
+}
+
+#[tokio::test]
+async fn a_server_outside_the_list_spends_no_invite() {
+    let node = stale_admin(&[]).await;
+    assert_not_ready_and_unspent(&node, 0).await;
+}
+
+#[tokio::test]
+async fn a_closed_network_spends_no_invite() {
+    let node = stale_admin(&[
+        (1, AclKind::Admit, me()),
+        (2, AclKind::Grant, me()),
+        (3, AclKind::Close, other()),
+    ])
+    .await;
+    assert_not_ready_and_unspent(&node, 1).await;
+}
+
+#[tokio::test]
+async fn a_repeat_after_an_admission_without_effect_is_used() {
+    // given: the admission has no effect and another node spends the invite
+    let (node, access) = excluded_owner_at(RECORD_TIME_END_MICROS - 1).await;
+    assert_refused(node.when_owner_asks(&secret(7)).await, RedeemCode::Excluded);
+    given(&node, 4, me(), AclKind::Admit, owner_id());
+    let ledger = Ledger::of(&node.list);
+    ledger.mark_used(&issued().hash_hex(), now()).await.unwrap();
+    // the view has not seen the exclusion
+    publish(&access, tally(&input_of(&[me(), owner_id()])));
+    // when, then
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert_refused(reply, RedeemCode::Used);
+}
+
+#[tokio::test]
+async fn an_invite_does_not_rewrite_the_admission_of_a_member() {
+    let (node, access) = server_in(me()).await;
+    given(&node, 1, me(), AclKind::Admit, owner_id());
+    given(&node, 2, me(), AclKind::Grant, owner_id());
+    publish(&access, document(&node, me()).await);
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert!(matches!(reply, Some(RedeemReply::Key(_))));
+    assert!(document(&node, me()).await.is_admin(&owner_id()));
 }

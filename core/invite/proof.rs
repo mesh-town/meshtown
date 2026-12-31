@@ -56,7 +56,8 @@ pub fn issue_note(entries: &[ReplicaEntry]) -> String {
 }
 
 /// Writes the owner's `admit` record (via the invite) into the shared document, with the invite's label.
-/// With `after` (Unix microseconds) the record is not earlier than it and overwrites an older one. Only the issue records written by `admins` give the label.
+/// With `after` (Unix microseconds) the record is not earlier than it and overwrites an older one.
+/// Only the issue records written by `admins` give the label.
 pub async fn admit_owner(
     list: &DomainList,
     hash: &str,

@@ -1,7 +1,7 @@
 //! The earliest time of a new list record: a record must not be earlier than the records it replaces.
 //!
-//! What it does: `Standing` keeps the record times that the tally counted; `floor` picks the earliest
-//! time of the next own record from them.
+//! What it does: `Standing` keeps the record times that the tally counted; `floor` and `first_floor`
+//! pick the earliest time of the next own record from them.
 //! What it doesn't do: no counting of records (`managed` fills `Standing`), no writing (`record_io`).
 
 use std::collections::BTreeMap;
@@ -22,24 +22,31 @@ pub struct Standing {
     pub decided: BTreeMap<PeerId, u64>,
 }
 
+/// `floor` or `first_floor`: the choice of the earliest time for a record.
+pub type Floor = fn(&Standing, PeerId, AclKind, PeerId) -> u64;
+
 impl Standing {
     /// The earliest time of a record of `kind` about `subject` that `me` writes now.
     pub fn floor(&self, me: PeerId, kind: AclKind, subject: PeerId) -> u64 {
-        let about = time_of(&self.latest, &subject);
-        let role = time_of(&self.admin_since, &me);
-        let own = self.own_decisions(me, subject);
-        about
-            .max(role)
-            .max(own)
+        time_of(&self.latest, &subject)
+            .max(self.own_times(me, subject))
             .saturating_add(step(me, kind, subject))
     }
 
-    /// A record about the own node must also keep the decisions that the node made before.
-    fn own_decisions(&self, me: PeerId, subject: PeerId) -> u64 {
+    /// The same time without the records about the subject: it keeps only what `me` itself needs.
+    pub fn first_floor(&self, me: PeerId, kind: AclKind, subject: PeerId) -> u64 {
+        self.own_times(me, subject)
+            .saturating_add(step(me, kind, subject))
+    }
+
+    /// The grant of the own role. A record about the own node must also keep the decisions that the
+    /// node made before.
+    fn own_times(&self, me: PeerId, subject: PeerId) -> u64 {
+        let role = time_of(&self.admin_since, &me);
         if subject != me {
-            return 0;
+            return role;
         }
-        time_of(&self.decided, &me)
+        role.max(time_of(&self.decided, &me))
     }
 }
 

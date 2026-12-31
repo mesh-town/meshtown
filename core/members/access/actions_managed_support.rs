@@ -14,6 +14,7 @@ use crate::transport::net::contract::{pid, secret};
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
 use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
 use crate::transport::net::{PeerId, Replica, ReplicaEntry};
+use crate::transport::net_mainline::unix_now;
 
 /// Where `me` stands in the administered network.
 #[derive(Clone, Copy)]
@@ -37,6 +38,33 @@ pub(super) fn other_admin() -> PeerId {
 
 pub(super) fn outsider() -> PeerId {
     pid(9)
+}
+
+pub(super) fn in_an_hour() -> u64 {
+    unix_now() + 3_600
+}
+
+/// A record with a time in microseconds.
+pub(super) fn given_micros(
+    w: &World,
+    ts_micros: u64,
+    author: PeerId,
+    kind: AclKind,
+    subject: PeerId,
+) {
+    let value = AclValue {
+        kind,
+        subject,
+        via: Via::Invite,
+        made_unix: 1,
+        note: String::new(),
+    };
+    w.shared.put_raw(ReplicaEntry {
+        author,
+        key: key_for(kind, &subject),
+        value: Bytes::from(encode(&value)),
+        ts_micros,
+    });
 }
 
 pub(super) struct World {

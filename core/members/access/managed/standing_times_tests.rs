@@ -95,3 +95,12 @@ fn a_repeated_grant_does_not_move_admin_since() {
     assert_eq!(at(&standing.admin_since, admin()), Some(2));
     assert_eq!(at(&standing.latest, admin()), Some(9));
 }
+
+#[test]
+fn a_role_given_again_moves_admin_since() {
+    // given: the role is given at second 2, taken at second 5 and given at second 9
+    let mut s = scene();
+    s.revoke(5, root(), admin()).grant(9, root(), admin());
+    // then
+    assert_eq!(at(&standing_of(&s).admin_since, admin()), Some(9));
+}

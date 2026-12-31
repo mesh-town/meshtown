@@ -63,3 +63,13 @@ fn nothing_known_gives_only_the_step() {
     assert_eq!(of_other(&s, AclKind::Exclude), 0);
     assert_eq!(of_other(&s, AclKind::Admit), 1);
 }
+
+#[test]
+fn the_first_time_leaves_out_the_records_about_the_subject() {
+    let s = standing(100, 5, 20);
+    let first = |kind, subject| s.first_floor(pid(1), kind, subject);
+    assert_eq!(first(AclKind::Exclude, pid(2)), 5);
+    assert_eq!(first(AclKind::Revoke, pid(2)), 5);
+    assert_eq!(first(AclKind::Revoke, pid(1)), 21);
+    assert_eq!(first(AclKind::Close, pid(1)), 20);
+}

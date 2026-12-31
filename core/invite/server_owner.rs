@@ -199,3 +199,7 @@ mod not_ready_tests;
 #[cfg(test)]
 #[path = "server_owner_admit_tests.rs"]
 mod admit_tests;
+
+#[cfg(test)]
+#[path = "server_owner_admit_fault_tests.rs"]
+mod admit_fault_tests;

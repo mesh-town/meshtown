@@ -35,6 +35,9 @@ pub mod authority;
 pub mod boot;
 mod boot_plan;
 mod deny;
+#[cfg(test)]
+#[path = "failing_scan_support.rs"]
+pub(crate) mod failing_scan;
 pub mod floor;
 pub mod freeze;
 mod managed;
