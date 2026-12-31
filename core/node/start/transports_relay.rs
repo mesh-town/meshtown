@@ -50,8 +50,9 @@ fn advertise_task(
 }
 
 /// Admission for the own relay: only nodes the network's current verdicts allow; read afresh at every pairing.
+/// Before the first verdicts the view lets everyone in, so the relay admits no one.
 fn admit_of(access: AccessView) -> RelayAdmit {
-    Arc::new(move |peer| access.allows(peer))
+    Arc::new(move |peer| access.verdicts().is_some() && access.allows(peer))
 }
 
 #[cfg(all(test, feature = "net-hyper"))]
