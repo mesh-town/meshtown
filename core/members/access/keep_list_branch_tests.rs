@@ -8,12 +8,12 @@ use bytes::Bytes;
 use super::confirm_tests::pass;
 use super::freeze_scene_tests::roster_now;
 use super::freeze_tests::spied;
-use super::keep_removals_scene_tests::*;
+use super::keep_list_scene_tests::*;
 use super::support::*;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
 use crate::members::access::freeze::{encode_parts, freeze_key, Freeze};
 use crate::members::access::freeze_confirm::{Waits, SETTLE};
-use crate::members::access::keep_removals::keep_removals;
+use crate::members::access::keep_list::keep_list;
 use crate::members::access::record::{exclude_key, key_for, AclKind, RECORD_TIME_END_MICROS};
 use crate::members::access::write_spy::{Write, WriteSpy};
 use crate::transport::net::contract::pid;
@@ -189,7 +189,7 @@ async fn a_list_that_copies_cannot_hold_gets_no_write() {
     let spy = spied(&mut world);
     // when
     let p = other_admin();
-    let kept = keep_removals(&*spy, world.root, AclKind::Grant, p, 0).await;
+    let kept = keep_list(&*spy, world.root, AclKind::Grant, p, 0).await;
     // then
     assert!(!kept.unwrap());
     assert_eq!(spy.writes(), Vec::<(Write, Vec<u8>)>::new());

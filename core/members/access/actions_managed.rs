@@ -10,7 +10,7 @@ use crate::transport::net_mainline::unix_now;
 use super::actions::{ActionRefusal, MemberAction};
 use super::floor::{Floor, Standing};
 use super::freeze_write::freeze_first;
-use super::keep_removals::rewrite_keeping;
+use super::keep_list::rewrite_keeping;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::view::Verdicts;
@@ -186,14 +186,14 @@ mod freeze_model_tests;
 mod freeze_return_tests;
 
 #[cfg(test)]
-#[path = "keep_removals_branch_tests.rs"]
-mod keep_removals_branch_tests;
+#[path = "keep_list_branch_tests.rs"]
+mod keep_list_branch_tests;
 #[cfg(test)]
-#[path = "keep_removals_round_tests.rs"]
-mod keep_removals_round_tests;
+#[path = "keep_list_round_tests.rs"]
+mod keep_list_round_tests;
 #[cfg(test)]
-#[path = "keep_removals_scene_tests.rs"]
-mod keep_removals_scene_tests;
+#[path = "keep_list_scene_tests.rs"]
+mod keep_list_scene_tests;
 #[cfg(test)]
-#[path = "keep_removals_tests.rs"]
-mod keep_removals_tests;
+#[path = "keep_list_tests.rs"]
+mod keep_list_tests;

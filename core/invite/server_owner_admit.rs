@@ -12,7 +12,7 @@ use super::server::InviteServer;
 use super::server_owner::Verdict;
 use super::store::Ledger;
 use super::wire::RedeemCode;
-use crate::members::access::keep_removals::keep_removals;
+use crate::members::access::keep_list::keep_list;
 use crate::members::access::record::{tally_input, AclKind, ACL_PREFIX};
 use crate::members::access::tally::{tally, Ledger as Votes};
 use crate::node::output::say;
@@ -66,7 +66,7 @@ impl InviteServer {
             return Ok(());
         };
         let shared = list.shared_replica();
-        let kept = keep_removals(&*shared, self.root, AclKind::Admit, owner, not_before).await;
+        let kept = keep_list(&*shared, self.root, AclKind::Admit, owner, not_before).await;
         match kept {
             Ok(true) => Ok(()),
             Ok(false) => Err(refused()),

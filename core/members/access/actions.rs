@@ -14,7 +14,7 @@ use super::actions_managed::{self, gate, returns};
 use super::floor::{Floor, Standing};
 use super::freeze_confirm::after_action;
 use super::freeze_write::freeze_first;
-use super::keep_removals::rewrite_keeping;
+use super::keep_list::rewrite_keeping;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::tally::How;

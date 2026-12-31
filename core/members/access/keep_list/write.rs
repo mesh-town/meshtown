@@ -16,7 +16,7 @@ pub(in super::super) async fn rewrite_keeping(
     v: &AclValue,
     not_before: u64,
 ) -> NetResult<bool> {
-    if !keep_removals(&*a.shared, a.root, v.kind, v.subject, not_before).await? {
+    if !keep_list(&*a.shared, a.root, v.kind, v.subject, not_before).await? {
         return Ok(false);
     }
     record::rewrite_after(&*a.shared, v, not_before).await
@@ -26,7 +26,7 @@ pub(in super::super) async fn rewrite_keeping(
 /// earlier than `not_before`, is written. `kind` is `Admit` or `Grant`; without an own record of it
 /// there is nothing to keep. `Ok(false)` — the list cannot be kept: nothing is written, and the
 /// record must not be written.
-pub async fn keep_removals(
+pub async fn keep_list(
     r: &dyn Replica,
     root: PeerId,
     kind: AclKind,
