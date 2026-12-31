@@ -189,9 +189,10 @@ async fn admit(a: &Access, v: &Verdicts, p: &PeerId) -> NetResult<bool> {
     record::rewrite_after(&*a.shared, &record, not_before).await
 }
 
-/// Applies the action and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the
+/// Applies the action, one at a time, and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the
 /// new list does not show is refused.
 pub async fn apply(a: &Access, act: MemberAction) -> Result<bool, ActionRefusal> {
+    let _turn = a.acting().await;
     let verdicts = a.refresh().await.map_err(write_refusal)?;
     check(a, &verdicts, &act)?;
     let changed = write(a, &verdicts, &act).await.map_err(write_refusal)?;

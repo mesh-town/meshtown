@@ -1,7 +1,8 @@
-//! A replica for tests: logs the own writes and refuses those under a chosen key prefix; all other
-//! calls go to the inner replica.
+//! A replica for tests: logs the own writes, refuses those under a chosen key prefix and slows down
+//! those under another; all other calls go to the inner replica.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use bytes::Bytes;
 
@@ -22,7 +23,11 @@ pub(crate) struct WriteSpy {
     log: Mutex<Vec<(Write, Vec<u8>)>>,
     /// Writes under this key prefix fail and are not logged.
     refused: Mutex<Option<Vec<u8>>>,
+    /// Writes under this key prefix sleep before they are written.
+    delayed: Mutex<Option<Vec<u8>>>,
 }
+
+const DELAY: Duration = Duration::from_millis(50);
 
 impl WriteSpy {
     pub(crate) fn new(inner: Arc<dyn Replica>) -> Self {
@@ -30,6 +35,7 @@ impl WriteSpy {
             inner,
             log: Mutex::new(Vec::new()),
             refused: Mutex::new(None),
+            delayed: Mutex::new(None),
         }
     }
 
@@ -39,6 +45,17 @@ impl WriteSpy {
 
     pub(crate) fn allow(&self) {
         *self.refused.lock().unwrap() = None;
+    }
+
+    pub(crate) fn delay(&self, prefix: &[u8]) {
+        *self.delayed.lock().unwrap() = Some(prefix.to_vec());
+    }
+
+    async fn pause(&self, key: &[u8]) {
+        let slow = self.delayed.lock().unwrap().clone();
+        if slow.is_some_and(|p| key.starts_with(&p)) {
+            tokio::time::sleep(DELAY).await;
+        }
     }
 
     pub(crate) fn writes(&self) -> Vec<(Write, Vec<u8>)> {
@@ -76,7 +93,11 @@ impl Replica for WriteSpy {
         if let Err(e) = self.note(Write::Set, key) {
             return failed(e);
         }
-        self.inner.set_own(key, value)
+        let key = key.to_vec();
+        Box::pin(async move {
+            self.pause(&key).await;
+            self.inner.set_own(&key, value).await
+        })
     }
 
     fn set_own_after(
@@ -88,7 +109,11 @@ impl Replica for WriteSpy {
         if let Err(e) = self.note(Write::SetAfter, key) {
             return failed(e);
         }
-        self.inner.set_own_after(key, value, not_before)
+        let key = key.to_vec();
+        Box::pin(async move {
+            self.pause(&key).await;
+            self.inner.set_own_after(&key, value, not_before).await
+        })
     }
 
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {

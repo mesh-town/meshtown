@@ -141,6 +141,10 @@ mod removal_tests;
 mod support;
 
 #[cfg(test)]
+#[path = "actions_turn_tests.rs"]
+mod turn_tests;
+
+#[cfg(test)]
 #[path = "freeze_write_tests.rs"]
 mod freeze_tests;
 
