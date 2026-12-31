@@ -54,3 +54,6 @@ pub mod tally;
 pub mod view;
 mod view_diff;
 pub mod watch;
+#[cfg(test)]
+#[path = "write_spy_support.rs"]
+pub(crate) mod write_spy;
