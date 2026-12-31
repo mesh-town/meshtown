@@ -19,13 +19,19 @@ use super::roles::Replay;
 pub fn tally(input: &TallyInput) -> Ledger {
     let root = input.root;
     let all = events(input);
-    let limit = all.iter().filter(|e| e.act == Act::Exclude).count() + 1;
+    let replay = settled(&all, root);
+    ledger(root, input.me, &replay, &all, &input.notes)
+}
+
+/// Repeats the pass until the pinned exclusions stop growing.
+fn settled(events: &[Event], root: PeerId) -> Replay {
+    let limit = events.iter().filter(|e| e.act == Act::Exclude).count() + 1;
     let mut pinned: BTreeSet<EventKey> = BTreeSet::new();
     let mut rounds = 0;
-    let replay = loop {
-        let replay = Replay::run(&all, root, &pinned);
+    loop {
+        let replay = Replay::run(events, root, &pinned);
         if replay.counted.is_subset(&pinned) {
-            break replay;
+            return replay;
         }
         pinned.extend(replay.counted.iter().copied());
         rounds += 1;
@@ -33,8 +39,7 @@ pub fn tally(input: &TallyInput) -> Ledger {
             rounds <= limit,
             "the pinned exclusions stopped growing late"
         );
-    };
-    ledger(root, input.me, &replay, &all, &input.notes)
+    }
 }
 
 /// Who `me` lets into its own view while it is not a member itself: the nodes it admitted.
