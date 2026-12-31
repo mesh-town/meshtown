@@ -8,6 +8,7 @@
 use std::collections::BTreeSet;
 
 use crate::invite::server::InviteServer;
+use crate::invite::server_owner_admit::serves;
 use crate::invite::wire::RedeemCode;
 use crate::members::access::record::{admit_key, decode, AclKind};
 use crate::members::access::view::Deny;
@@ -34,10 +35,21 @@ impl InviteServer {
         if verdict.0 != RedeemCode::Used || self.is_excluded(owner) {
             return verdict;
         }
+        if !self.still_a_member(list, owner).await {
+            return verdict;
+        }
         match self.admitted_by_admin(list, owner).await {
             true => (RedeemCode::Ok, Some(self.reply_secret.clone())),
             false => verdict,
         }
+    }
+
+    /// Whether the document shows the owner as a member of a network that this server serves.
+    async fn still_a_member(&self, list: &DomainList, owner: PeerId) -> bool {
+        let Ok(now) = self.counted(list).await else {
+            return false;
+        };
+        serves(&now, list.me()) && now.is_member(&owner)
     }
 
     fn is_excluded(&self, owner: PeerId) -> bool {

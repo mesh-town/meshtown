@@ -94,6 +94,7 @@ fn world(listed: &[PeerId], excluded: &[PeerId]) -> World {
         admins: Default::default(),
         closed: None,
         invited_as: Default::default(),
+        standing: Default::default(),
     };
     let verdicts = Verdicts {
         me,

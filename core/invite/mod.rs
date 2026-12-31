@@ -23,6 +23,7 @@
 //! - `redeem_round` — the client decisions: which frame to send, what answers mean
 //! - `rekey` — joins with a fresh key when the issuer refuses the old one
 //! - `server_owner` — the owner path of the invite server
+//! - `server_owner_admit` — the admission of the newcomer and the mark of the invite
 //! - `store_admins` — the managed-network rule: only records of admins count
 
 use serde::{Deserialize, Serialize};
@@ -45,6 +46,7 @@ mod redeem_round;
 pub mod rekey;
 pub mod server;
 mod server_owner;
+mod server_owner_admit;
 mod spread;
 pub mod store;
 mod store_admins;

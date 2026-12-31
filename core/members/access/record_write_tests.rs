@@ -344,7 +344,7 @@ impl Rig {
     }
 
     async fn put(&self, v: &AclValue) -> NetResult<()> {
-        put(self.rep.as_ref(), v).await
+        ensure(self.rep.as_ref(), v).await.map(|_| ())
     }
 
     /// Our own live entry under the key.

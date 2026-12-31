@@ -82,6 +82,7 @@ fn refusals_map_to_codes() {
     assert_eq!(code_of(ActionRefusal::Left), "left");
     assert_eq!(code_of(ActionRefusal::NotPending), "not_pending");
     assert_eq!(code_of(ActionRefusal::Creator), "creator");
+    assert_eq!(code_of(ActionRefusal::NoEffect), "no_effect");
 }
 
 #[test]
@@ -127,6 +128,7 @@ mod refusal_codes {
             ActionRefusal::NotMember,
             ActionRefusal::Left,
             ActionRefusal::NotPending,
+            ActionRefusal::NoEffect,
         ];
         let parts: Vec<_> = all.into_iter().map(refused_parts).collect();
         let codes: Vec<&str> = parts.iter().map(|(code, _)| *code).collect();

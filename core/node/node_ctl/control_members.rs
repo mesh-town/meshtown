@@ -97,6 +97,9 @@ pub(super) fn refusal_error(r: ActionRefusal) -> MemberError {
             "you are the only admin. Make another member an admin or delete the town.",
         ),
         ActionRefusal::Closed => refused("network_deleted", "an admin deleted this town"),
+        ActionRefusal::NoEffect => {
+            refused("no_effect", "The change did not take effect. Try again.")
+        }
         ActionRefusal::Write(m) => MemberError::Action(ActionError::Internal(m)),
     }
 }

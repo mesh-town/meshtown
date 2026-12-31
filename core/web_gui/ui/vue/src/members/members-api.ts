@@ -137,6 +137,7 @@ const SENTENCES: Record<string, string> = {
   not_admin: "Only admins can do this.",
   creator: "The creator of this town always stays an admin.",
   last_admin: "You're the only admin. Make another member an admin or delete the town.",
+  no_effect: "The change did not take effect. Try again.",
 };
 
 const REASONS: Record<string, string> = {

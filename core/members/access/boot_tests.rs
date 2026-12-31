@@ -9,7 +9,7 @@ use bytes::Bytes;
 
 use super::*;
 use crate::members::access::record::{
-    admit_key, parse_entry, put, AclKind, AclValue, Parsed, Via, BOOT_KEY,
+    admit_key, ensure, parse_entry, AclKind, AclValue, Parsed, Via, BOOT_KEY,
 };
 use crate::transport::net::contract::{pid, secret};
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
@@ -263,7 +263,7 @@ impl Rig {
             made_unix: 111,
             note: String::new(),
         };
-        put(&*self.shared, &value).await.unwrap();
+        ensure(&*self.shared, &value).await.unwrap();
     }
 
     async fn given_marker(&self, via: Via, made_unix: u64) {
@@ -274,7 +274,7 @@ impl Rig {
             made_unix,
             note: String::new(),
         };
-        put(&*self.shared, &value).await.unwrap();
+        ensure(&*self.shared, &value).await.unwrap();
     }
 
     /// An own marker with arbitrary bytes; returns the entry as stored.

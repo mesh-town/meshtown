@@ -8,6 +8,7 @@ use crate::transport::net::{NetResult, PeerId};
 use crate::transport::net_mainline::unix_now;
 
 use super::actions::{ActionRefusal, MemberAction};
+use super::floor::{Floor, Standing};
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::view::Verdicts;
@@ -65,33 +66,51 @@ fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
     }
 }
 
-/// Gives the role. The tally reads the time of the live record, so a role given again needs a new one:
-/// the own takeback is withdrawn when there is one, otherwise the record is written afresh.
+/// Gives the role. The own takeback is withdrawn first; when the role does not come back with that,
+/// a new grant is written.
 pub(super) async fn grant(a: &Access, v: &Verdicts, p: PeerId) -> NetResult<bool> {
     if v.ledger.is_admin(&p) {
         return Ok(false);
     }
     if record::withdraw(&*a.shared, AclKind::Revoke, p).await? {
-        return Ok(true);
+        return grant_after_takeback(a, p).await;
     }
-    record::rewrite(&*a.shared, &record_of(AclKind::Grant, p))
-        .await
-        .map(|_| true)
+    write_power(a, v, AclKind::Grant, p, Standing::floor).await
 }
 
-/// Takes the role away; the record is stamped now, so it outdates every earlier grant.
-pub(super) async fn revoke(a: &Access, v: &Verdicts, p: PeerId) -> NetResult<bool> {
+/// The lists changed already; the new grant is written over the list as it is now.
+async fn grant_after_takeback(a: &Access, p: PeerId) -> NetResult<bool> {
+    let now = a.refresh().await?;
+    if !now.ledger.is_admin(&p) {
+        write_power(a, &now, AclKind::Grant, p, Standing::floor).await?;
+    }
+    Ok(true)
+}
+
+/// Writes a record of power that is not earlier than the records it replaces.
+async fn write_power(
+    a: &Access,
+    v: &Verdicts,
+    kind: AclKind,
+    p: PeerId,
+    floor: Floor,
+) -> NetResult<bool> {
+    let not_before = floor(&v.ledger.standing, a.me, kind, p);
+    record::rewrite_after(&*a.shared, &record_of(kind, p), not_before).await
+}
+
+/// Takes the role away.
+pub(super) async fn revoke(a: &Access, v: &Verdicts, p: PeerId, floor: Floor) -> NetResult<bool> {
     if !v.ledger.is_admin(&p) {
         return Ok(false);
     }
-    record::rewrite(&*a.shared, &record_of(AclKind::Revoke, p))
-        .await
-        .map(|_| true)
+    write_power(a, v, AclKind::Revoke, p, floor).await
 }
 
-/// Deletes the network: the record names its author as the subject.
-pub(super) async fn close(a: &Access) -> NetResult<bool> {
-    record::ensure(&*a.shared, &record_of(AclKind::Close, a.me)).await
+/// Deletes the network: the record names its author as the subject. It is written again over an earlier
+/// own record, because the network is still open here.
+pub(super) async fn close(a: &Access, v: &Verdicts) -> NetResult<bool> {
+    write_power(a, v, AclKind::Close, a.me, Standing::first_floor).await
 }
 
 #[cfg(test)]
@@ -105,6 +124,14 @@ mod grant_tests;
 #[cfg(test)]
 #[path = "actions_managed_return_tests.rs"]
 mod return_tests;
+
+#[cfg(test)]
+#[path = "actions_effect_tests.rs"]
+mod effect_tests;
+
+#[cfg(test)]
+#[path = "actions_removal_tests.rs"]
+mod removal_tests;
 
 #[cfg(test)]
 #[path = "actions_managed_support.rs"]

@@ -96,10 +96,10 @@ pub(super) fn assert_refused(reply: Option<RedeemReply>, want: RedeemCode) {
 
 /// The server over a filled list with one issued invite.
 pub(super) struct Node {
-    server: InviteServer,
+    pub(super) server: InviteServer,
     pub(super) shared: Arc<dyn Replica>,
     pub(super) mem: Arc<MemReplica>,
-    list: DomainList,
+    pub(super) list: DomainList,
     _keep: (Arc<MemSyncNet>, Arc<MemSync>),
 }
 
@@ -115,6 +115,20 @@ pub(super) async fn setup_node(access: AccessView) -> Node {
 
 /// The server over a filled list with no issue record yet; tests add the records they need.
 pub(super) async fn setup_managed_node(access: AccessView) -> Node {
+    setup_rooted_node(access, me()).await
+}
+
+/// `setup_managed_node` in a network that `root` created.
+pub(super) async fn setup_rooted_node(access: AccessView, root: PeerId) -> Node {
+    setup_wrapped_node(access, root, |mem| mem).await
+}
+
+/// `setup_rooted_node` whose server reads the shared replica through `wrap`.
+pub(super) async fn setup_wrapped_node(
+    access: AccessView,
+    root: PeerId,
+    wrap: impl FnOnce(Arc<MemReplica>) -> Arc<dyn Replica>,
+) -> Node {
     let net = MemSyncNet::new();
     let ctx = SyncCtx {
         secret: secret(2),
@@ -123,13 +137,13 @@ pub(super) async fn setup_managed_node(access: AccessView) -> Node {
     };
     let backend = net.backend(ctx);
     let mem = backend.replica_mem(REPLICA_NET).unwrap();
-    let shared: Arc<dyn Replica> = mem.clone();
+    let shared: Arc<dyn Replica> = wrap(mem.clone());
     let own: Arc<dyn Replica> = backend.replica_mem(REPLICA_DOMAINS).unwrap();
     let list = DomainList::open(shared.clone(), own).await.unwrap();
     let cell = Arc::new(OnceLock::new());
     drop(cell.set(list.clone()));
     let key = NetworkKey::from_bytes(KEY);
-    let server = InviteServer::new(key.clone(), cell, access, key);
+    let server = InviteServer::new(key.clone(), cell, access, key, root);
     Node {
         server,
         shared,

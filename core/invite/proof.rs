@@ -10,7 +10,7 @@ use super::store::{IssueRecord, FOR_WHOM_MAX_CHARS, ISSUE_PREFIX};
 use super::store_admins::by_admin;
 use super::wire::OwnerRequest;
 use super::InviteSecret;
-use crate::members::access::record::{put, rewrite, AclKind, AclValue, Via};
+use crate::members::access::record::{ensure, rewrite_after, AclKind, AclValue, Via};
 use crate::proxy::domains::DomainList;
 use crate::transport::net::{live, NetError, NodeSecret, PeerId, ReplicaEntry};
 use std::collections::BTreeSet;
@@ -56,8 +56,8 @@ pub fn issue_note(entries: &[ReplicaEntry]) -> String {
 }
 
 /// Writes the owner's `admit` record (via the invite) into the shared document, with the invite's label.
-/// With `after` (the exclusion a returning owner outdates) the record is stamped later than it and overwrites
-/// an older one. Only the issue records written by `admins` give the label.
+/// With `after` (Unix microseconds) the record is not earlier than it and overwrites an older one.
+/// Only the issue records written by `admins` give the label.
 pub async fn admit_owner(
     list: &DomainList,
     hash: &str,
@@ -78,14 +78,14 @@ pub async fn admit_owner(
         kind: AclKind::Admit,
         subject: owner,
         via: Via::Invite,
-        made_unix: after.map_or(now_unix, |t| now_unix.max(t.saturating_add(1))),
+        made_unix: after.map_or(now_unix, |t| now_unix.max(t / 1_000_000 + 1)),
         note: issue_note(&issued),
     };
     let written = match after {
-        Some(_) => rewrite(&*shared, &value).await,
-        None => put(&*shared, &value).await,
+        Some(t) => rewrite_after(&*shared, &value, t).await,
+        None => ensure(&*shared, &value).await,
     };
-    written.map_err(NetError::into_anyhow)
+    written.map(|_| ()).map_err(NetError::into_anyhow)
 }
 
 #[cfg(test)]

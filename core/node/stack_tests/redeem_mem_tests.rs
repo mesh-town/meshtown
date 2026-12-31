@@ -134,7 +134,7 @@ async fn member_with_the_invite(net: &Arc<MemNet>) -> Member {
         .unwrap();
     let cell = Arc::new(OnceLock::new());
     drop(cell.set(list));
-    let server = InviteServer::new(own_key(), cell, admin_view(), own_key());
+    let server = InviteServer::new(own_key(), cell, admin_view(), own_key(), pid(2));
     let stack = NetStackBuilder::new(secret(2))
         .transport(net.transport(&secret(2)))
         .serve(INVITE, Arc::new(server))

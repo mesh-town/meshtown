@@ -225,7 +225,7 @@ impl Rig {
             made_unix: 111,
             note: String::new(),
         };
-        put(&*self.shared, &value).await.unwrap();
+        ensure(&*self.shared, &value).await.unwrap();
     }
 
     /// A block of the subject in the own (local) replica.
@@ -237,7 +237,7 @@ impl Rig {
             made_unix: 111,
             note: String::new(),
         };
-        put(&*self.own, &value).await.unwrap();
+        ensure(&*self.own, &value).await.unwrap();
         assert!(
             self.own
                 .get(self.me, &block_key(&subject))

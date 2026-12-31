@@ -272,7 +272,7 @@ fn setup(opts: Opts) -> Fixture {
     let cell = Arc::new(OnceLock::new());
     opts.list.into_iter().for_each(|list| drop(cell.set(list)));
     let key = NetworkKey::from_bytes(KEY);
-    let server = InviteServer::new(key.clone(), cell, opts.access, key);
+    let server = InviteServer::new(key.clone(), cell, opts.access, key, pid(2));
     let held = match opts.slots_full {
         true => take_all_slots(&server),
         false => Vec::new(),

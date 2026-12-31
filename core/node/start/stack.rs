@@ -136,6 +136,7 @@ fn served_builder(
                 domain_list_cell.clone(),
                 wired.members.access(),
                 cfg.reply_secret.clone(),
+                cfg.net_root,
             ),
         )
 }

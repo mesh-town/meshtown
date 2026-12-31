@@ -153,6 +153,37 @@ async fn a_refusal_of_the_node_keeps_the_slot() {
     }
 }
 
+fn refused(code: &'static str) -> Result<MembersReply, MemberError> {
+    Err(MemberError::Refused {
+        code,
+        message: "refused".to_string(),
+    })
+}
+
+#[tokio::test]
+async fn a_leave_without_effect_still_retires_the_slot() {
+    // given
+    let f = fixture(Some("k"), 1, refused("no_effect"));
+    // when
+    let (status, body) = leave(&f, CONFIRM).await;
+    // then
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["announced"], false);
+    assert_eq!(f.host.calls(), vec![HostCall::Retire(ab2c3d(), false)]);
+}
+
+#[tokio::test]
+async fn the_last_admin_keeps_the_slot() {
+    // given
+    let f = fixture(Some("k"), 1, refused("last_admin"));
+    // when
+    let (status, body) = leave(&f, CONFIRM).await;
+    // then
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(body["error"], "last_admin");
+    assert!(f.host.calls().is_empty(), "the slot was retired");
+}
+
 #[tokio::test]
 async fn already_excluded_is_retired_with_left_false() {
     // given

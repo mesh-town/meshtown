@@ -158,13 +158,20 @@ describe("parseMembers of a managed town", () => {
 });
 
 describe("memberErrorText of a managed town", () => {
-  const NEW_CODES = ["not_admin", "last_admin"];
+  const NEW_CODES = ["not_admin", "last_admin", "no_effect"];
 
   describe("only a code", () => {
     it("last_admin: tells what to do instead", () => {
       assert.equal(
         memberErrorText(new ApiError(409, "last_admin")),
         "You're the only admin. Make another member an admin or delete the town.",
+      );
+    });
+
+    it("no_effect: says to try again", () => {
+      assert.equal(
+        memberErrorText(new ApiError(409, "no_effect")),
+        "The change did not take effect. Try again.",
       );
     });
 

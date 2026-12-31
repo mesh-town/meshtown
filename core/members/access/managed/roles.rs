@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::transport::net::PeerId;
 
+use super::super::floor::Standing;
 use super::super::record::Via;
 use super::super::tally::{Closed, Exclusion};
 use super::events::{Act, Event, EventKey};
@@ -29,6 +30,8 @@ pub(super) struct Replay {
     pub(super) closed: Option<Closed>,
     /// Exclusions that took effect in this pass.
     pub(super) counted: BTreeSet<EventKey>,
+    /// The times of the records of this pass.
+    pub(super) standing: Standing,
 }
 
 impl Replay {
@@ -53,6 +56,7 @@ impl Replay {
             left: BTreeSet::new(),
             closed: None,
             counted: BTreeSet::new(),
+            standing: Standing::default(),
         };
         for e in events {
             replay.apply(e);
@@ -69,7 +73,24 @@ impl Replay {
         self.admins.contains(&e.author) && e.ts > cut
     }
 
+    /// Whether the time of the record binds the records written later.
+    fn binds(&self, e: &Event) -> bool {
+        let ranked = !matches!(e.act, Act::Left | Act::Close);
+        let real = e.via != Via::Witness && e.subject != self.root;
+        ranked && real && (self.committed.contains(&e.key()) || self.fit(e))
+    }
+
+    /// The events come in time order, so the last insert is the latest time.
+    fn note(&mut self, e: &Event) {
+        if !self.binds(e) {
+            return;
+        }
+        self.standing.latest.insert(e.subject, e.ts);
+        self.standing.decided.insert(e.author, e.ts);
+    }
+
     fn apply(&mut self, e: &Event) {
+        self.note(e);
         match e.act {
             Act::Admit => self.admit(e),
             Act::Grant => self.grant(e),
@@ -94,8 +115,9 @@ impl Replay {
     }
 
     fn grant(&mut self, e: &Event) {
-        if self.fit(e) && self.members.contains(&e.subject) {
-            self.admins.insert(e.subject);
+        let takes = self.fit(e) && self.members.contains(&e.subject);
+        if takes && self.admins.insert(e.subject) {
+            self.standing.admin_since.insert(e.subject, e.ts);
         }
     }
 
@@ -146,3 +168,7 @@ mod tests;
 #[cfg(test)]
 #[path = "roles_more_tests.rs"]
 mod more_tests;
+
+#[cfg(test)]
+#[path = "standing_times_tests.rs"]
+mod standing_times_tests;

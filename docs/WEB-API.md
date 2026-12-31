@@ -132,7 +132,7 @@ The full code list:
 | 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |
 | 409 | `busy` | the previous identical action is still running: a repeated `find-exit`/`check-domain` for the same domain while it has `checking: true`, and a repeated `check-all` while the previous queue has not drained |
 | 409 | `no_town` | the node has no town yet: it waits for an invite or for the person to create a town (for example, `GET /api/network/invite` and a restart with no pending proxy settings) |
-| 409 | `not_admin`, `creator`, `last_admin`, `left`, `self_target`, `not_member`, `not_pending`, `not_issuer` | a member action or an invite edit is refused (1.12, 1.13) |
+| 409 | `not_admin`, `creator`, `last_admin`, `left`, `self_target`, `not_member`, `not_pending`, `no_effect`, `not_issuer` | a member action or an invite edit is refused (1.12, 1.13) |
 | 409 | `network_deleted`, `network_present`, `net_already_added`, `too_many_nets` | the town is deleted; this town number already has a town; another town number has this town; the node has the most towns it can have (1.11) |
 | 409 | `name_used`, `key_limit` | an access key has this name already; the node has too many access keys (1.11) |
 | 409 | `repair_failed` | the DNS repair did not succeed (`WEB-API-state.md`) |

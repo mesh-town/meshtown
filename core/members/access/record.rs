@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::transport::net::{PeerId, ReplicaEntry};
 
 pub use super::record_input::tally_input;
-pub use super::record_io::{ensure, put, rewrite, withdraw};
+pub use super::record_io::{ensure, ensure_after, rewrite, rewrite_after, withdraw};
 pub use super::record_keys::{admit_key, block_key, exclude_key, grant_key, revoke_key};
 use super::record_keys::{subject_of, ADMIT_PREFIX, EXCLUDE_PREFIX, GRANT_PREFIX, REVOKE_PREFIX};
 

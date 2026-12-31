@@ -111,6 +111,7 @@ fn list_of_one(me: PeerId) -> Verdicts {
             admins: Default::default(),
             closed: None,
             invited_as: Default::default(),
+            standing: Default::default(),
         }),
         blocks: BTreeSet::new(),
     }

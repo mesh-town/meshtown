@@ -125,7 +125,9 @@ impl Access {
         }
         say(
             "access",
-            format!("acl: {ignored} list records ignored (unreadable or foreign)"),
+            format!(
+                "acl: {ignored} list records ignored (unreadable, foreign or dated 2100 or later)"
+            ),
         );
     }
 

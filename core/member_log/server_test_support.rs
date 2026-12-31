@@ -131,6 +131,7 @@ impl Rig {
             admins: BTreeSet::new(),
             closed: None,
             invited_as: BTreeMap::new(),
+            standing: Default::default(),
         };
         self.members.access().publish(Verdicts {
             me: pid(2),
