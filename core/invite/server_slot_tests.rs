@@ -69,8 +69,34 @@ async fn a_dropped_slot_frees_the_place_and_the_node() {
     let fx = setup(Opts::default());
     let slots = &fx.server.slots;
     let held = slots.for_newcomer(pid(1));
-    assert!(held.is_some() && slots.for_newcomer(pid(1)).is_none());
+    assert!(held.is_some());
+    // A refusal does not remove the mark of the first request.
+    assert!(slots.for_newcomer(pid(1)).is_none());
+    assert!(slots.for_newcomer(pid(1)).is_none());
     drop(held);
     assert!(slots.for_newcomer(pid(1)).is_some());
+    assert_eq!(fx.slots_free(), MAX_REDEEMS);
+}
+
+#[tokio::test]
+async fn a_request_holds_its_place_until_the_answer() {
+    // given: the answer waits for the list, which does not come
+    let fx = setup(Opts {
+        access: AccessView::pending(),
+        ..Opts::default()
+    });
+    let first = fx.when_client_connects().await;
+    let second = fx.when_client_connects().await;
+    let meanwhile = async {
+        sleep(HOLD).await;
+        assert_eq!(fx.slots_free(), MAX_REDEEMS - 1);
+        let reply = second.when_asks(&valid_frame()).await;
+        assert_refused(reply, RedeemCode::Busy);
+    };
+    // when
+    let frame = valid_frame();
+    let (reply, ()) = tokio::join!(first.when_asks(&frame), meanwhile);
+    // then
+    assert_refused(reply, RedeemCode::NotReady);
     assert_eq!(fx.slots_free(), MAX_REDEEMS);
 }
