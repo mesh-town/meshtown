@@ -183,6 +183,7 @@ pub(super) fn state_for(
         table,
         meter: Arc::new(crate::transport::net_hyper::link::LinkMeter::new()),
         out,
+        pong_queued: Default::default(),
         close: std::sync::OnceLock::new(),
         closed_tx: tokio::sync::watch::channel(false).0,
         idle,

@@ -7,6 +7,7 @@ use crate::transport::net::closed::wait_until_closed;
 use crate::transport::net::idle::Keepalive;
 use crate::transport::net_hyper::wire::{read_ctrl, write_ctrl, Ctrl};
 use std::io;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tokio::io::{AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
 use tokio::sync::mpsc;
@@ -47,7 +48,7 @@ async fn read_loop(core: Arc<HyperSessionState>, mut r: ReadHalf<CtrlStream>) {
 /// `false` — the session is closed, the loop ends.
 fn on_read_outcome(core: &HyperSessionState, read_outcome: Option<io::Result<Ctrl>>) -> bool {
     match read_outcome {
-        Some(Ok(Ctrl::Ping)) => core.send(Ctrl::Pong),
+        Some(Ok(Ctrl::Ping)) => answer_ping(core),
         Some(Ok(Ctrl::Pong)) => true,
         Some(Ok(Ctrl::Idle { on })) => {
             core.set_peer_idle(on);
@@ -65,6 +66,22 @@ fn on_read_outcome(core: &HyperSessionState, read_outcome: Option<io::Result<Ctr
             core.close_local(CODE_SILENT, "no frames for too long".as_bytes());
             false
         }
+    }
+}
+
+/// Queues a `Pong`, unless one already waits in the queue: a fast sender of `Ping` cannot grow the queue.
+/// `false` — the queue is closed.
+fn answer_ping(core: &HyperSessionState) -> bool {
+    if core.pong_queued.swap(true, Ordering::SeqCst) {
+        return !core.out.is_closed();
+    }
+    core.send(Ctrl::Pong)
+}
+
+/// Frees the `Pong` place before the write: a `Ping` that comes during the write gets its own `Pong`.
+fn note_taken(core: &HyperSessionState, frame: &Ctrl) {
+    if matches!(frame, Ctrl::Pong) {
+        core.pong_queued.store(false, Ordering::SeqCst);
     }
 }
 
@@ -123,6 +140,7 @@ async fn write_next(
     frame: Option<Ctrl>,
 ) -> bool {
     let Some(frame) = frame else { return false };
+    note_taken(core, &frame);
     let last = matches!(frame, Ctrl::Close { .. });
     if write_one(w, &frame).await.is_err() {
         core.close_remote(0, "write failed".as_bytes());
@@ -162,3 +180,7 @@ mod silence_tests;
 #[cfg(test)]
 #[path = "ctrl_sleeper_tests.rs"]
 mod sleeper_tests;
+
+#[cfg(test)]
+#[path = "ctrl_pong_tests.rs"]
+mod pong_tests;

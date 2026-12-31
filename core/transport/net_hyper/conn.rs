@@ -35,6 +35,7 @@ use crate::transport::net_hyper::table::{SessionKey, Sessions};
 use crate::transport::net_hyper::wire::Ctrl;
 use crate::transport::net_hyper::wire::REASON_MAX_BYTES;
 use crate::transport::net_hyper::wire::{Header, Owner};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tokio::sync::{mpsc, watch};
@@ -63,6 +64,8 @@ pub(crate) struct HyperSessionState {
     table: Arc<Sessions>,
     meter: Arc<LinkMeter>,
     out: mpsc::UnboundedSender<Ctrl>,
+    /// A `Pong` is in `out` and the write loop did not take it yet.
+    pong_queued: AtomicBool,
     close: OnceLock<(u32, Vec<u8>)>,
     closed_tx: watch::Sender<bool>,
     idle: idle::SessionIdle,
