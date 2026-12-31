@@ -15,23 +15,23 @@ use super::super::reason_text::reason_text;
 use super::super::tally::{Admission, Exclusion, How, Ledger, TallyInput};
 use super::events::{events_with, Act, Event, EventKey};
 use super::former::{describe, note_held};
-use super::frozen::{choose, violators, Index, Pairs};
+use super::frozen::{choose, violators};
 use super::roles::Replay;
 
 /// Computes the ledger of the node `input.me` in a network created by `input.root`.
 pub fn tally(input: &TallyInput) -> Ledger {
     let root = input.root;
-    let limit = input.freezes.len() + 1;
-    let mut dropped = Pairs::new();
+    let own = input.freezes.iter().filter(|f| f.author == root);
+    let limit = own.count() + 1;
+    let mut dropped = BTreeSet::new();
     let mut held = BTreeSet::new();
     let mut rounds = 0;
-    let index = Index::new(input);
     loop {
-        let in_force = choose(&index, &dropped);
+        let in_force = choose(input, &dropped);
         let (all, late) = events_with(input, &in_force);
         let mut replay = settled(&all, root, &mut held);
         replay.leave_late(&late);
-        let out = violators(&in_force, &replay, root);
+        let out = violators(&in_force, &replay);
         if out.is_empty() {
             describe(&mut replay, &in_force, &held, &all);
             return ledger(root, input.me, &replay, &all, &input.notes);

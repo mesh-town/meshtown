@@ -74,6 +74,13 @@ impl Net {
         tally(&self.input(false))
     }
 
+    /// The ledger with only the freezes of the creator.
+    pub(super) fn creator_ledger(&self) -> Ledger {
+        let mut input = self.input(true);
+        input.freezes.retain(|f| f.author == self.root());
+        tally(&input)
+    }
+
     /// Members and admins, without the nodes of `but`.
     pub(super) fn roles(&self, l: &Ledger, but: &[PeerId]) -> (BTreeSet<PeerId>, BTreeSet<PeerId>) {
         let nodes = self.nodes.iter().copied();
@@ -192,18 +199,7 @@ impl Net {
         if !had_role && !has_data {
             return;
         }
-        // The freezes that the removed admin holds get the signature of the remover.
-        for f in st
-            .frozen
-            .values()
-            .filter(|f| f.author == s && f.subject != me)
-        {
-            self.freeze(Freeze {
-                author: me,
-                ..f.clone()
-            });
-        }
-        if s != me {
+        if me == self.root() && s != me {
             self.freeze_of(seen, me, s, (me, at));
         }
     }
@@ -220,18 +216,11 @@ impl Net {
         });
     }
 
-    /// The creator node signs the freezes of other admins again; with `missing` it also writes the
-    /// freezes that nobody wrote.
+    /// With `missing` the creator node writes the freezes of the former admins that have none.
     pub(super) fn confirm(&mut self, missing: bool) {
         let (seen, root) = (self.ledger(), self.root());
         if !seen.is_admin(&root) {
             return;
-        }
-        for f in seen.standing.frozen.values().filter(|f| f.author != root) {
-            self.freeze(Freeze {
-                author: root,
-                ..f.clone()
-            });
         }
         let open = |s: &PeerId| {
             missing && !seen.is_admin(s) && !seen.standing.frozen.contains_key(s) && *s != root

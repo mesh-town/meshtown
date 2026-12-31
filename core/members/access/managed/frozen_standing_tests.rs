@@ -199,3 +199,24 @@ fn a_frozen_revocation_counts() {
     s.freeze(9, p(1), p(2), p(1), &[(5, AclKind::Revoke, p(3))]);
     assert!(!s.ledger().is_admin(&p(3)));
 }
+
+#[test]
+fn a_former_admin_keeps_its_decisions() {
+    let mut s = base();
+    s.admit(3, p(2), p(6)).revoke(9, p(1), p(2));
+    assert_eq!(standing(&s).decisions[&p(2)], [decision(3, Admit, 6)]);
+}
+
+#[test]
+fn a_grant_by_a_plain_member_hides_nobody() {
+    let mut s = base();
+    s.grant(3, p(5), p(4)).leave(4, p(4));
+    assert!(standing(&s).hidden.is_empty());
+}
+
+#[test]
+fn a_grant_to_a_stranger_hides_nobody() {
+    let mut s = base();
+    s.grant(3, p(1), p(6));
+    assert!(standing(&s).hidden.is_empty());
+}

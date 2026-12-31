@@ -24,7 +24,7 @@ pub struct Standing {
     pub decided: BTreeMap<PeerId, u64>,
     /// The nodes that lost the admin role and do not have it now: who took it and when.
     pub lost: BTreeMap<PeerId, (PeerId, u64)>,
-    /// The freezes in force, by the former admin.
+    /// The freezes of the creator in force, by the former admin.
     pub frozen: BTreeMap<PeerId, Freeze>,
     /// The decisions of each node that had the admin role or is frozen.
     pub decisions: BTreeMap<PeerId, Vec<Decision>>,

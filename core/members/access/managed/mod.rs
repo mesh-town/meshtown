@@ -26,8 +26,8 @@ mod support;
 mod frozen_tests;
 
 #[cfg(test)]
-#[path = "frozen_walk_tests.rs"]
-mod frozen_walk_tests;
+#[path = "frozen_rule_tests.rs"]
+mod frozen_rule_tests;
 
 #[cfg(test)]
 #[path = "frozen_standing_tests.rs"]

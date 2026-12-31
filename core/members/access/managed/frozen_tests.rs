@@ -140,7 +140,7 @@ fn a_pinned_exclusion_binds_a_freeze() {
     // when
     s.freeze(10, p(1), p(2), p(4), &[]);
     // then
-    assert!(!three_is_admin(&s));
+    assert!(s.ledger().standing.frozen.contains_key(&p(2)));
 }
 
 #[test]
@@ -149,6 +149,25 @@ fn a_freeze_of_a_departure_stands() {
     s.leave(10, p(2))
         .freeze(10, p(1), p(2), p(2), &[d(10, Exclude, 2)]);
     assert!(!three_is_admin(&s));
+}
+
+#[test]
+fn a_late_leave_does_not_bind_a_freeze() {
+    // given: the freeze names the departure of 2 but does not hold it
+    let mut s = granted_three();
+    s.leave(10, p(2)).freeze(10, p(1), p(2), p(2), &[]);
+    // then: the live records count
+    assert!(three_is_admin(&s));
+}
+
+#[test]
+fn a_role_taken_at_the_time_of_the_grant_keeps_the_freeze() {
+    let mut s = base();
+    s.grant(5, p(1), p(3))
+        .revoke(5, p(1), p(3))
+        .freeze(5, p(1), p(3), p(1), &[]);
+    let frozen = s.ledger().standing.frozen;
+    assert_eq!(frozen.keys().copied().collect::<Vec<_>>(), [p(3)]);
 }
 
 #[test]

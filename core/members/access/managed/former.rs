@@ -4,7 +4,7 @@
 //! force, the decisions of each admin and former admin, and the hidden former admins.
 //! What it doesn't do: no choice of freezes and no tally of records.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::transport::net::PeerId;
 
@@ -39,9 +39,7 @@ pub(super) fn describe(
     standing.lost = former.map(|(p, removal)| (*p, *removal)).collect();
     let frozen = in_force.iter().map(|(p, f)| (*p, (*f).clone()));
     standing.frozen = frozen.collect();
-    let writers = held.iter().chain(in_force.keys());
-    let decisions = writers.map(|p| (*p, decisions_of(*p, events, root)));
-    standing.decisions = decisions.collect();
+    standing.decisions = decisions_of(held.iter().chain(in_force.keys()), events, root);
     let shown = |p: &PeerId| {
         // The creator is an admin until it leaves, and then it is in `lost`.
         let listed = standing.frozen.contains_key(p) || standing.lost.contains_key(p);
@@ -50,12 +48,20 @@ pub(super) fn describe(
     standing.hidden = held.iter().copied().filter(|p| !shown(p)).collect();
 }
 
-/// The decisions of `author` in the order of a freeze.
-fn decisions_of(author: PeerId, events: &[Event], root: PeerId) -> Vec<Decision> {
-    let own = events.iter().filter(|e| e.author == author);
-    let mut list: Vec<Decision> = own.filter_map(|e| decision(e, root)).collect();
-    list.sort();
-    list
+/// The decisions of each of the `authors` in the order of a freeze; one pass over the events.
+fn decisions_of<'a>(
+    authors: impl Iterator<Item = &'a PeerId>,
+    events: &[Event],
+    root: PeerId,
+) -> BTreeMap<PeerId, Vec<Decision>> {
+    let mut lists: BTreeMap<PeerId, Vec<Decision>> = authors.map(|p| (*p, Vec::new())).collect();
+    for e in events {
+        if let Some(list) = lists.get_mut(&e.author) {
+            list.extend(decision(e, root));
+        }
+    }
+    lists.values_mut().for_each(|list| list.sort());
+    lists
 }
 
 /// `None` for a witness and for a record about the creator, which change nothing.

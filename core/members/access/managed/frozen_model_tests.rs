@@ -53,11 +53,30 @@ fn forgeries_do_not_change_the_ledger() {
         }
         net.confirm(true);
         net.confirm_hidden(&mut dice);
+        only_the_creator_freezes(history, &mut net, &mut dice);
         decisive += then_former_admins_cannot_change_the_roles(history, &mut net, &mut dice);
     }
     assert!(
         decisive >= 50,
         "too few cases that change the plain tally: {decisive}"
+    );
+}
+
+/// Any former admins write other records and freezes: the ledger is the one of the creator freezes.
+fn only_the_creator_freezes(history: u32, net: &mut Net, dice: &mut Dice) {
+    let seen = net.ledger();
+    let st = &seen.standing;
+    let former = st.lost.keys().chain(&st.hidden).copied();
+    let former: Vec<PeerId> = former.filter(|p| *p != pid(1)).collect();
+    if former.is_empty() {
+        return;
+    }
+    let who = dice.some_of(&former);
+    let mut other = net.rewrite_by(&who, dice);
+    assert!(
+        other.ledger() == other.creator_ledger(),
+        "history {history}: a freeze of {who:?} counts\n{}",
+        other.dump()
     );
 }
 
