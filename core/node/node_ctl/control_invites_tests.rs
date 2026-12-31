@@ -282,3 +282,21 @@ impl Rig {
         .await
     }
 }
+
+#[test]
+fn a_demoted_admin_is_a_former_author() {
+    // given: the viewer is an admin, `pid(4)` lost the role
+    let me = pid(2);
+    let mut ledger = Roles::empty();
+    ledger.admins.insert(me);
+    ledger.standing.lost.insert(pid(4), (me, 5));
+    let verdicts = Arc::new(Verdicts {
+        me,
+        ledger: Arc::new(ledger),
+        blocks: Default::default(),
+    });
+    // when
+    let (_, authors) = admins_of(Some(&verdicts)).unwrap();
+    // then
+    assert_eq!(authors.former.get(&pid(4)), Some(&5));
+}

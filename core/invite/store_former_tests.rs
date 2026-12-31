@@ -160,3 +160,36 @@ fn authors_read_every_list_of_former_admins() {
     let want = BTreeMap::from([(third(), 5), (stranger(), u64::MAX), (pid(14), 7)]);
     assert_eq!(authors.former, want);
 }
+
+#[tokio::test]
+async fn the_oldest_issue_record_decides() {
+    // given: two counted records, one before the end of the role and one after the clock margin
+    let end = NOW - 700;
+    let rig = setup().await;
+    rig.given_issue_by(admin(), end - 10);
+    rig.given_issue_by(pid(14), end + HOLD_SKEW_SECS + 10);
+    rig.given_used_by(third());
+    let mut authors = former_until(end);
+    authors.admins.insert(pid(14));
+    // then
+    assert_eq!(rig.when_judged_by(&authors).await, IssueVerdict::Used);
+}
+
+#[test]
+fn the_latest_end_of_the_role_counts() {
+    for (lost, frozen) in [(5, 7), (7, 5)] {
+        // given: one node in both lists
+        let mut ledger = Members::empty();
+        ledger.standing.lost.insert(third(), (admin(), lost));
+        let freeze = Freeze {
+            author: admin(),
+            subject: third(),
+            by: admin(),
+            at_micros: frozen,
+            items: Vec::new(),
+        };
+        ledger.standing.frozen.insert(third(), freeze);
+        // then
+        assert_eq!(RecordAuthors::of(&ledger).former[&third()], 7);
+    }
+}
