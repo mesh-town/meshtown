@@ -70,7 +70,7 @@ pub(in crate::web_gui::routes) async fn token_handler(
     let via = redeem_token(&app, &candidate);
     record_attempt(&app, ip, via.is_some());
     match via {
-        Some(via) => open_session_response(&app, via),
+        Some(via) => open_session_response(&app, via, ip),
         None => json_err(StatusCode::UNAUTHORIZED, "bad_token", "token not accepted"),
     }
 }

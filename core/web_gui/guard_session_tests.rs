@@ -15,6 +15,22 @@ mod session {
         get("/api/state", &h)
     }
 
+    #[tokio::test]
+    async fn session_from_another_client_address_is_401() {
+        // given: a session opened from loopback
+        let s = shared(ListenAccess::Localnet);
+        let id = open_session(&s);
+        let host = format!("192.168.1.9:{PORT}");
+        let line = format!("{COOKIE}={id}");
+        let p = get("/api/state", &[("host", &host), ("cookie", &line)]);
+        // when: another address presents the cookie
+        let c = conn("192.168.1.7:50000", &host);
+        let err = check_request(&p, &c, &s).unwrap_err();
+        // then
+        assert_eq!(code_of(&err), StatusCode::UNAUTHORIZED);
+        assert_eq!(error_code(err).await, "bad_token");
+    }
+
     #[test]
     fn valid_cookie_gives_session_credential() {
         let s = shared(ListenAccess::Localhost);

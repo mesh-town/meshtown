@@ -47,7 +47,12 @@ pub(super) async fn token_rotate_handler(
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     tickets.close_sessions_except(own.as_deref());
+    tickets.drop_temp_tokens();
     drop(tickets);
     let body = json!({"token": new_token, "url": app.shared.open_url()});
     (StatusCode::OK, axum::Json(body)).into_response()
 }
+
+#[cfg(test)]
+#[path = "token_rotate_tests.rs"]
+mod tests;

@@ -2,17 +2,14 @@
 //! (`PAGES`, bodies gzip-compressed at build time); `register` builds the router routes from it too — a new file in
 //! `core/web_gui/ui/` (for example, one more `core/web_gui/ui/css/*.css`) adds only a line here.
 
-use std::sync::Arc;
-
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::Router;
 
 use super::helpers::bad_method;
 use super::page_encoding::accepts_gzip;
+use super::table::RouteTable;
 use crate::gzip::inflate_gzip;
-use crate::web_gui::App;
 
 #[cfg(feature = "ui-from-disk")]
 #[path = "pages_disk.rs"]
@@ -86,7 +83,7 @@ async fn serve_page(
 /// Registers the routes of all `PAGES` entries (called from `register_pages`
 /// in `mod.rs`); on disallowed methods every path answers `bad_method`,
 /// like the other routes of the router.
-pub(super) fn register(router: Router<Arc<App>>) -> Router<Arc<App>> {
+pub(super) fn register(router: RouteTable) -> RouteTable {
     let mut router = router;
     #[cfg(feature = "ui-from-disk")]
     if let Some(dir) = disk::ui_dir() {
@@ -104,7 +101,7 @@ pub(super) fn register(router: Router<Arc<App>>) -> Router<Arc<App>> {
 
 /// Same routes as `register`, with the bodies read from `dir` (feature `ui-from-disk`).
 #[cfg(feature = "ui-from-disk")]
-fn register_disk(router: Router<Arc<App>>, dir: &'static std::path::Path) -> Router<Arc<App>> {
+fn register_disk(router: RouteTable, dir: &'static std::path::Path) -> RouteTable {
     let mut router = router;
     for &(path, content_type, _) in PAGES {
         router = router.route(

@@ -1,78 +1,46 @@
-//! The router of the node page: the route table by group, the shared `fallback` (404) and the layer of headers
-//! and guards.
+//! The routes of the node page by group. `table.rs` holds the table and adds the shared `fallback`
+//! (404) and the layer of headers and guards.
 
 use std::sync::Arc;
 
-use axum::http::{header, HeaderName, HeaderValue};
-use axum::middleware;
 use axum::routing::{get, post, put};
 use axum::Router;
-use tower::ServiceBuilder;
-use tower_http::set_header::SetResponseHeaderLayer;
 
+use super::table::RouteTable;
 use super::{
     actions, apps, auth, auth_password, browser_probe, config, domains, exit_internal_check, idle,
     inspect, invites, join_target, latest_release, log, nets, network, overview, pages, peers,
     shadowsocks, state, state_host, support_report, token_rotate, tunnel,
 };
-use crate::web_gui::http::{body_limit, reject_chunked};
-use crate::web_gui::{guard, App};
+use crate::web_gui::App;
 
-use super::helpers::{bad_method, fallback_404, reject_mutations_while_stopping};
+use super::helpers::bad_method;
 
-const CSP: &str =
-    "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com http://meshtown; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
-
-/// Builds the router of the node page: routes by group, then the shared `fallback` (404) and a layer
-/// of headers and guards (order, outside to inside: headers → guard::guard_middleware →
-/// reject_chunked → body_limit → reject_mutations_while_stopping → handler).
+/// Builds the router of the node page from the route table.
 pub(crate) fn router(app: Arc<App>) -> Router {
-    let router = Router::new();
-    let router = register_pages(router);
-    let router = register_net_routes(router, "/api");
-    let router = register_net_routes(router, "/api/net/{slot}");
-    let router = register_process(router);
-    let router = register_auth(router);
-    let router = register_token(router);
-    let router = shadowsocks::register_shadowsocks(router);
-    let router = register_host(router);
-    router
-        .fallback(fallback_404)
-        .layer(
-            ServiceBuilder::new()
-                .layer(SetResponseHeaderLayer::overriding(
-                    header::CACHE_CONTROL,
-                    HeaderValue::from_static("no-store"),
-                ))
-                .layer(SetResponseHeaderLayer::overriding(
-                    HeaderName::from_static("x-content-type-options"),
-                    HeaderValue::from_static("nosniff"),
-                ))
-                .layer(SetResponseHeaderLayer::overriding(
-                    HeaderName::from_static("content-security-policy"),
-                    HeaderValue::from_static(CSP),
-                ))
-                .layer(middleware::from_fn_with_state(
-                    app.clone(),
-                    guard::guard_middleware,
-                ))
-                .layer(middleware::from_fn(reject_chunked))
-                .layer(middleware::from_fn(body_limit))
-                .layer(middleware::from_fn_with_state(
-                    app.clone(),
-                    reject_mutations_while_stopping,
-                )),
-        )
-        .with_state(app)
+    route_table().into_router(app)
 }
 
-fn register_pages(router: Router<Arc<App>>) -> Router<Arc<App>> {
+/// All routes of the page, by group.
+pub(super) fn route_table() -> RouteTable {
+    let table = RouteTable::new();
+    let table = register_pages(table);
+    let table = register_net_routes(table, "/api");
+    let table = register_net_routes(table, "/api/net/{slot}");
+    let table = register_process(table);
+    let table = register_auth(table);
+    let table = register_token(table);
+    let table = shadowsocks::register_shadowsocks(table);
+    register_host(table)
+}
+
+fn register_pages(router: RouteTable) -> RouteTable {
     pages::register(router)
 }
 
 /// Registers the routes of one network under `base`: `/api` addresses the primary slot, `/api/net/{slot}`
 /// any slot. Most handlers serve both (`SlotParam` reads the prefix); `join` differs, see `register_network`.
-pub(crate) fn register_net_routes(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+pub(crate) fn register_net_routes(router: RouteTable, base: &str) -> RouteTable {
     let router = router.route(
         &format!("{base}/state"),
         get(state::state_handler).fallback(bad_method),
@@ -87,7 +55,7 @@ pub(crate) fn register_net_routes(router: Router<Arc<App>>, base: &str) -> Route
 }
 
 /// The list of networks and the overview of all of them: process routes with their own paths.
-fn register_host(router: Router<Arc<App>>) -> Router<Arc<App>> {
+fn register_host(router: RouteTable) -> RouteTable {
     router
         .route(
             "/api/nets",
@@ -106,7 +74,7 @@ fn register_host(router: Router<Arc<App>>) -> Router<Arc<App>> {
 }
 
 /// Routes of the process: registered once, without a slot prefix.
-fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
+fn register_process(router: RouteTable) -> RouteTable {
     router
         .route(
             "/api/apps/installed",
@@ -144,7 +112,7 @@ fn register_process(router: Router<Arc<App>>) -> Router<Arc<App>> {
         )
 }
 
-fn register_config(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+fn register_config(router: RouteTable, base: &str) -> RouteTable {
     router.route(
         &format!("{base}/config"),
         get(config::config_get_handler)
@@ -153,7 +121,7 @@ fn register_config(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
     )
 }
 
-fn register_peers(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+fn register_peers(router: RouteTable, base: &str) -> RouteTable {
     router
         .route(
             &format!("{base}/peer-addresses"),
@@ -175,7 +143,7 @@ fn register_peers(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
         )
 }
 
-fn register_domains(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+fn register_domains(router: RouteTable, base: &str) -> RouteTable {
     router.route(
         &format!("{base}/domains"),
         post(domains::domains_post_handler)
@@ -184,7 +152,7 @@ fn register_domains(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
     )
 }
 
-fn register_actions(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+fn register_actions(router: RouteTable, base: &str) -> RouteTable {
     router
         .route(
             &format!("{base}/actions/find-exit"),
@@ -206,7 +174,7 @@ fn register_actions(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
 
 /// `/api/network/join` without a slot picks the slot for an invite itself; `/api/net/{slot}/network/join`
 /// joins the slot it names.
-fn register_network(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+fn register_network(router: RouteTable, base: &str) -> RouteTable {
     let join = match base == "/api" {
         true => post(join_target::network_join_auto_handler),
         false => post(network::network_join_handler),
@@ -223,7 +191,7 @@ fn register_network(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
         )
 }
 
-fn register_auth(router: Router<Arc<App>>) -> Router<Arc<App>> {
+fn register_auth(router: RouteTable) -> RouteTable {
     router
         .route(
             "/api/auth/status",
@@ -255,7 +223,7 @@ fn register_auth(router: Router<Arc<App>>) -> Router<Arc<App>> {
         )
 }
 
-fn register_token(router: Router<Arc<App>>) -> Router<Arc<App>> {
+fn register_token(router: RouteTable) -> RouteTable {
     router.route(
         "/api/token/rotate",
         post(token_rotate::token_rotate_handler).fallback(bad_method),

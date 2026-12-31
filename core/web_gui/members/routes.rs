@@ -7,12 +7,12 @@ use axum::body::Bytes;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, MethodRouter};
-use axum::Router;
 use serde_json::{Map, Value};
 
 use crate::web_gui::http::json_err;
 use crate::web_gui::routes::helpers::{action_error, bad_method, body_obj};
 use crate::web_gui::routes::slot_param::SlotParam;
+use crate::web_gui::routes::RouteTable;
 use crate::web_gui::App;
 use crate::web_gui::{ActionError, MemberActionReq, MemberError, MembersReply, SlotHandle};
 
@@ -20,7 +20,7 @@ use super::leave::leave_handler;
 use super::log_route::log_handler;
 
 /// Registers the member routes of one network under `base` (`/api` or `/api/net/{slot}`).
-pub(crate) fn register_members(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+pub(crate) fn register_members(router: RouteTable, base: &str) -> RouteTable {
     let actions: [(&str, MethodRouter<Arc<App>>); 7] = [
         ("exclude", post(exclude_handler)),
         ("unexclude", post(unexclude_handler)),

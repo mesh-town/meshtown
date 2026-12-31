@@ -2,26 +2,24 @@
 //! Routes: `GET {base}/network/invites`, `POST {base}/network/invites/label` with `{"hash", "for"}`,
 //! `POST {base}/network/invites/text` with `{"hash"}` (the kept strings of an own open invite).
 
-use std::sync::Arc;
-
 use axum::body::Bytes;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
 use serde_json::{Map, Value};
 
 use super::helpers::{action_error, bad_method, body_obj};
 use super::peers::check_label;
 use super::slot_param::SlotParam;
+use super::table::RouteTable;
 use crate::web_gui::http::json_err;
 use crate::web_gui::invite_qr;
-use crate::web_gui::{App, InvitesReply, MemberError};
+use crate::web_gui::{InvitesReply, MemberError};
 
 /// Length of the invite hash in hex characters.
 const HASH_HEX_CHARS: usize = 64;
 
-pub(super) fn register_invites(router: Router<Arc<App>>, base: &str) -> Router<Arc<App>> {
+pub(super) fn register_invites(router: RouteTable, base: &str) -> RouteTable {
     router
         .route(
             &format!("{base}/network/invites"),

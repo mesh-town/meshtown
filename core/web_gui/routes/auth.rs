@@ -99,7 +99,7 @@ async fn acquire_attempt_permit(
 }
 
 /// Opens a session and returns `{"via"}` with `Set-Cookie`.
-fn open_session_response(app: &App, via: Via) -> Response {
+fn open_session_response(app: &App, via: Via, client: IpAddr) -> Response {
     let opened = {
         let mut tickets = app
             .shared
@@ -107,7 +107,7 @@ fn open_session_response(app: &App, via: Via) -> Response {
             .tickets
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        tickets.open_session(via, Instant::now())
+        tickets.open_session(via, client, Instant::now())
     };
     match opened {
         Err(e) => internal_error_response(&format!("session not opened: {e}")),
@@ -174,10 +174,10 @@ pub(super) async fn login_handler(
         return internal_error_response("password check did not finish");
     };
     record_attempt(&app, ip, verdict != PasswordVerdict::Mismatch);
-    finish_login(&app, verdict, pw).await
+    finish_login(&app, verdict, pw, ip).await
 }
 
-async fn finish_login(app: &App, verdict: PasswordVerdict, pw: String) -> Response {
+async fn finish_login(app: &App, verdict: PasswordVerdict, pw: String, client: IpAddr) -> Response {
     if verdict == PasswordVerdict::Mismatch {
         return json_err(
             StatusCode::UNAUTHORIZED,
@@ -188,7 +188,7 @@ async fn finish_login(app: &App, verdict: PasswordVerdict, pw: String) -> Respon
     if verdict == PasswordVerdict::MatchNeedsRehash {
         rehash(app, pw).await;
     }
-    open_session_response(app, Via::Password)
+    open_session_response(app, Via::Password, client)
 }
 
 pub(super) async fn logout_handler(
@@ -255,3 +255,7 @@ pub(super) async fn link_handler(State(app): State<Arc<App>>, headers: HeaderMap
     });
     (StatusCode::OK, axum::Json(body)).into_response()
 }
+
+#[cfg(test)]
+#[path = "auth_address_tests.rs"]
+mod address_tests;
