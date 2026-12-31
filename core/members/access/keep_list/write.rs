@@ -42,13 +42,11 @@ pub async fn keep_list(
     let Some(plan) = Plan::new(input, &entries, (kind, subject), now) else {
         return Ok(Some(not_before));
     };
-    let first = plan.new_at;
     let Some(done) = plan.solve() else {
         return Ok(None);
     };
     write(r, &done).await?;
-    let moved = done.new_at > first;
-    Ok(Some(if moved { done.new_at } else { not_before }))
+    Ok(Some(if done.moved { done.new_at } else { not_before }))
 }
 
 /// The place of a record in the order of writing: the removals of the unwanted nodes, the copies of

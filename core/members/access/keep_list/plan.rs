@@ -38,6 +38,8 @@ pub(super) struct Plan {
     pub(super) new: Key,
     /// The time of the new record in the plan.
     pub(super) new_at: u64,
+    /// The new record moved after a later record. It moves one time only.
+    pub(super) moved: bool,
     now: u64,
 }
 
@@ -60,6 +62,7 @@ impl Plan {
             work,
             new,
             new_at,
+            moved: false,
             now,
         })
     }
@@ -86,9 +89,10 @@ impl Plan {
     }
 
     /// The node does not have what the new record gives: a record about it that counts only now can
-    /// be later than the new one. Moves the new record after it. Whether it moved.
+    /// be later than the new one. Moves the new record after it, one time: the new record itself is
+    /// then the latest about its node. Whether it moved now.
     fn delay_new(&mut self, after: &Ledger) -> bool {
-        if self.got(after) {
+        if self.moved || self.got(after) {
             return false;
         }
         let (kind, s) = self.new;
@@ -97,6 +101,7 @@ impl Plan {
         if later {
             self.work.put(self.new, floor, "");
             self.new_at = floor;
+            self.moved = true;
         }
         later
     }
