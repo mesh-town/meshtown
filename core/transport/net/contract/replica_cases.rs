@@ -172,6 +172,29 @@ pub(crate) async fn set_own_after_is_not_earlier_than_the_floor(pair: SyncPair) 
     expect_config("empty", after(&r, K3, Bytes::new(), 1).await);
 }
 
+pub(crate) async fn set_own_at_uses_the_given_time(pair: SyncPair) {
+    // given: replica of A and a time long before the clock
+    let r = open_net(&pair.a).await;
+    let old = 1_000_000;
+    // when: A writes K1 with the time, K1 again with it, and K2 that the clock wrote before
+    expect_ok("at", at(&r, K1, val("v1"), old).await);
+    let first = own_time(&r, K1).await;
+    expect_ok("at again", at(&r, K1, val("v2"), old).await);
+    let second = own_time(&r, K1).await;
+    put(&r, K2, "v1").await;
+    let written = own_time(&r, K2).await;
+    expect_ok("at over K2", at(&r, K2, val("v2"), old).await);
+    // then: the time is the given one, and the key stays monotone
+    assert_eq!((first, second), (old, old + 1));
+    assert_eq!(own_time(&r, K2).await, written + 1);
+    // and the value checks are those of `set_own`
+    expect_config("empty", at(&r, K3, Bytes::new(), old).await);
+}
+
+async fn at(r: &Rep, key: &[u8], value: Bytes, ts_micros: u64) -> NetResult<()> {
+    must_finish(r.set_own_at(key, value, ts_micros)).await
+}
+
 async fn after(r: &Rep, key: &[u8], value: Bytes, not_before: u64) -> NetResult<()> {
     must_finish(r.set_own_after(key, value, not_before)).await
 }

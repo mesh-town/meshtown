@@ -48,6 +48,13 @@ async fn write(r: &dyn Replica, key: &[u8], v: &AclValue, not_before: u64) -> Ne
     Ok(true)
 }
 
+/// Writes the own record with the time `ts_micros`, over whatever lies under its key.
+pub(super) async fn rewrite_at(r: &dyn Replica, v: &AclValue, ts_micros: u64) -> NetResult<()> {
+    check(r, v)?;
+    let key = key_for(v.kind, &v.subject);
+    r.set_own_at(&key, encode(v).into(), ts_micros).await
+}
+
 /// Writes the own record under the key of its kind. `Ok(true)` — written; `Ok(false)` — the own live
 /// record of the same kind and subject exists, the first one wins and nothing is written; the exception
 /// is an own witness, which a record of another origin replaces.

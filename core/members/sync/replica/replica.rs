@@ -72,10 +72,17 @@ impl MeshReplica {
     }
 
     /// Signs and merges its own entry; an empty value is a tombstone.
-    async fn write_own(&self, key: &[u8], value: Bytes, not_before: u64) -> NetResult<()> {
+    /// `clock` is the time now; `0` gives the entry the time `not_before`.
+    async fn write_own(
+        &self,
+        key: &[u8],
+        value: Bytes,
+        clock: u64,
+        not_before: u64,
+    ) -> NetResult<()> {
         let w = {
             let mut state = self.lock();
-            let ts_micros = state.next_ts_micros(key, crate::clock::unix_micros(), not_before);
+            let ts_micros = state.next_ts_micros(key, clock, not_before);
             let w = seal(&self.secret, &self.id, key, &value, ts_micros);
             state.merge(w.clone());
             w
@@ -149,7 +156,16 @@ impl Replica for MeshReplica {
         let key = key.to_vec();
         Box::pin(async move {
             check_limits(&key, &value)?;
-            self.write_own(&key, value, not_before).await
+            let clock = crate::clock::unix_micros();
+            self.write_own(&key, value, clock, not_before).await
+        })
+    }
+
+    fn set_own_at(&self, key: &[u8], value: Bytes, ts_micros: u64) -> BoxFuture<'_, NetResult<()>> {
+        let key = key.to_vec();
+        Box::pin(async move {
+            check_limits(&key, &value)?;
+            self.write_own(&key, value, 0, ts_micros).await
         })
     }
 
@@ -157,7 +173,8 @@ impl Replica for MeshReplica {
         let key = key.to_vec();
         Box::pin(async move {
             check_key(&key)?;
-            self.write_own(&key, Bytes::new(), 0).await
+            let clock = crate::clock::unix_micros();
+            self.write_own(&key, Bytes::new(), clock, 0).await
         })
     }
 

@@ -16,6 +16,7 @@
 //! - `freeze_confirm` — the freezes that the creator writes after a node lost the role
 //! - `freeze_plan` — what a pass of the creator writes about the freezes
 //! - `freeze_write` — the freeze that the creator writes before a removal
+//! - `keep_removals` — keeps the removals that a node made before its admission or grant is written again
 //! - `managed` — the tally of an administered network
 //! - `reason_text` — cleans the note of an exclusion record before display
 //! - `reasons` — the notes that admitting admins left on requests
@@ -46,6 +47,7 @@ pub mod freeze;
 mod freeze_confirm;
 mod freeze_plan;
 mod freeze_write;
+pub(crate) mod keep_removals;
 mod managed;
 pub mod reason_text;
 mod reasons;

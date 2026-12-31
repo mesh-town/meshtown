@@ -44,6 +44,20 @@ macro_rules! replica_contract {
                 }
             }
 
+            mod timing {
+                use super::*;
+
+                #[tokio::test]
+                async fn set_own_at_uses_the_given_time() {
+                    one::set_own_at_uses_the_given_time($harness().await).await
+                }
+
+                #[tokio::test]
+                async fn an_entry_with_an_old_time_reaches_the_peer() {
+                    two::an_entry_with_an_old_time_reaches_the_peer($harness().await).await
+                }
+            }
+
             mod deleting {
                 use super::*;
 

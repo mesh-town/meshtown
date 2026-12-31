@@ -80,6 +80,16 @@ pub trait Replica: Send + Sync {
     ) -> BoxFuture<'_, NetResult<()>> {
         self.set_own(key, value)
     }
+    /// `set_own` with the time `ts_micros` instead of the clock, but strictly later than the own
+    /// previous entry of the key (tombstones too). A wrapper that keeps the default body drops the time.
+    fn set_own_at(
+        &self,
+        key: &[u8],
+        value: Bytes,
+        _ts_micros: u64,
+    ) -> BoxFuture<'_, NetResult<()>> {
+        self.set_own(key, value)
+    }
     /// Puts a tombstone on the exact own key.
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>>;
     fn get(&self, author: PeerId, key: &[u8]) -> BoxFuture<'_, NetResult<Option<ReplicaEntry>>>;

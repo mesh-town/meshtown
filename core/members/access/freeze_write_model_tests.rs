@@ -46,6 +46,8 @@ async fn random_histories_keep_the_list() {
     // Cases in which the records alone, without freezes, would change the list.
     let mut decisive = 0;
     let mut returns = 0;
+    // Cases in which a new admission or grant without the copies would bring a node or a role back.
+    let mut kept = 0;
     for history in 0..200 {
         let start = unix_micros();
         let world = setup(Seat::Root);
@@ -55,7 +57,7 @@ async fn random_histories_keep_the_list() {
         world.refresh().await;
         let mut time = Passes::new();
         for step in 0..15 {
-            one_step(&world, &mut dice).await;
+            kept += u32::from(one_step(history, &world, &mut dice).await);
             if dice.below(3) == 0 {
                 time.run(&world).await;
             }
@@ -75,6 +77,7 @@ async fn random_histories_keep_the_list() {
     // The count depends on the clock, so the limit is far below the usual 30 to 40.
     assert!(decisive >= 5, "too few cases: {decisive}");
     assert!(returns >= 20, "too few removals: {returns}");
+    assert!(kept > 0, "no case for the copies");
 }
 
 /// The waits of the passes and a clock that moves past the wait at each run.
@@ -114,19 +117,43 @@ fn others(world: &World) -> Vec<PeerId> {
     all.filter(|p| *p != world.me).collect()
 }
 
-async fn one_step(world: &World, dice: &mut Dice) {
+async fn one_step(history: u32, world: &World, dice: &mut Dice) -> bool {
     let ledger = world.ledger();
     let admins: Vec<PeerId> = ledger.admins.iter().copied().collect();
     let author = dice.pick(&admins);
     let subject = dice.pick(&others(world));
     if author == world.me || dice.below(3) == 0 {
-        return creator_acts(world, subject, dice).await;
+        return creator_acts(history, world, subject, dice).await;
     }
     admin_writes(world, author, subject, dice);
     world.refresh().await;
+    false
 }
 
-async fn creator_acts(world: &World, p: PeerId, dice: &mut Dice) {
+/// Whether some node other than `p` is back in the list `after` or got a role there.
+fn brought_back(before: &Ledger, after: &Ledger, p: PeerId) -> bool {
+    let gone = before.excluded.keys();
+    let back = gone.filter(|s| **s != p).any(|s| after.is_member(s));
+    back || after
+        .admins
+        .iter()
+        .any(|s| *s != p && !before.admins.contains(s))
+}
+
+/// The list when the creator writes the record of the action and no copies.
+async fn without_copies(world: &World, act: &MemberAction) -> Option<Ledger> {
+    let (kind, p) = match act {
+        MemberAction::Admit(p) => (AclKind::Admit, *p),
+        MemberAction::Grant(p) => (AclKind::Grant, *p),
+        _ => return None,
+    };
+    let copy = copy_of(world).await;
+    given_micros(&copy, unix_micros(), copy.me, kind, p);
+    Some(both(&copy).await.0)
+}
+
+/// Returns whether the copies of the removals decided the result.
+async fn creator_acts(history: u32, world: &World, p: PeerId, dice: &mut Dice) -> bool {
     use MemberAction::*;
     let acts = [
         Admit(p),
@@ -137,11 +164,21 @@ async fn creator_acts(world: &World, p: PeerId, dice: &mut Dice) {
         Unexclude(p),
     ];
     let act = acts[dice.below(acts.len() as u64) as usize].clone();
-    let result = world.apply(act).await;
+    let (before, plain) = (world.ledger(), without_copies(world, &act).await);
+    let result = world.apply(act.clone()).await;
     assert!(
         !matches!(result, Err(ActionRefusal::Write(_))),
         "{result:?}"
     );
+    let Some(plain) = plain.filter(|_| result == Ok(true)) else {
+        return false;
+    };
+    let now = world.ledger();
+    assert!(
+        !brought_back(&before, &now, p),
+        "history {history}: {act:?}"
+    );
+    brought_back(&before, &plain, p)
 }
 
 /// One record of another admin, by the rules of the member actions.

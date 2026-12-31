@@ -178,3 +178,46 @@ async fn an_invite_does_not_rewrite_the_admission_of_a_member() {
     assert!(matches!(reply, Some(RedeemReply::Key(_))));
     assert!(document(&node, me()).await.is_admin(&owner_id()));
 }
+
+/// The owner was an admin of the server's network, excluded a node, and the server excluded the owner.
+async fn owner_that_removed_a_node() -> Node {
+    let (node, access) = server_in(me()).await;
+    given(&node, 1, me(), AclKind::Admit, owner_id());
+    given(&node, 2, me(), AclKind::Grant, owner_id());
+    given(&node, 3, me(), AclKind::Admit, other());
+    given(&node, 4, owner_id(), AclKind::Exclude, other());
+    given(&node, 5, me(), AclKind::Exclude, owner_id());
+    publish(&access, document(&node, me()).await);
+    node
+}
+
+#[tokio::test]
+async fn a_return_by_invite_keeps_out_the_nodes_the_owner_removed() {
+    let node = owner_that_removed_a_node().await;
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert!(matches!(reply, Some(RedeemReply::Key(_))));
+    let now = document(&node, me()).await;
+    assert!(now.is_member(&owner_id()));
+    assert!(!now.is_member(&other()));
+    assert_eq!(now.excluded[&other()].by, me());
+}
+
+#[tokio::test]
+async fn a_return_that_cannot_keep_them_out_leaves_the_invite_open() {
+    // given: the own record under the key of the copy is at the end of record time
+    let node = owner_that_removed_a_node().await;
+    node.mem.put_raw(ReplicaEntry {
+        author: me(),
+        key: key_for(AclKind::Exclude, &other()),
+        value: Bytes::new(),
+        ts_micros: RECORD_TIME_END_MICROS - 1,
+    });
+    // when
+    let reply = node.when_owner_asks(&secret(7)).await;
+    // then
+    assert_refused(reply, RedeemCode::Excluded);
+    assert_eq!(node.count("invite-used/").await, 0);
+    let now = document(&node, me()).await;
+    assert!(!now.is_member(&owner_id()));
+    assert!(!now.is_member(&other()));
+}
