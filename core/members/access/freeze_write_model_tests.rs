@@ -15,7 +15,7 @@ use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
 use crate::members::access::freeze_confirm::{Waits, SETTLE};
-use crate::members::access::record::{exclude_key, key_for, revoke_key, AclKind};
+use crate::members::access::record::{exclude_key, key_for, AclKind};
 use crate::members::access::record_input::tally_input;
 use crate::members::access::tally::{tally, Ledger};
 use crate::transport::net::contract::pid;
@@ -92,8 +92,6 @@ struct Counts {
     /// Done, where the new record alone takes a node or a role.
     saved: u32,
     refused: u32,
-    /// A takeback of the own revocation: the list changes before the copies.
-    takebacks: u32,
 }
 
 /// The waits of the passes and a clock that moves past the wait at each run.
@@ -216,7 +214,6 @@ async fn checked(history: u32, world: &World, act: MemberAction, counts: &mut Co
         MemberAction::Admit(p) | MemberAction::Grant(p) => *p,
         _ => world.me,
     };
-    let revoked = world.live_of(world.me, &revoke_key(&p)).await.is_some();
     let result = world.apply(act.clone()).await;
     assert!(
         !matches!(result, Err(ActionRefusal::Write(_))),
@@ -232,16 +229,9 @@ async fn checked(history: u32, world: &World, act: MemberAction, counts: &mut Co
         !brought_back(&before, &now, p),
         "history {history}: {act:?}"
     );
-    // A takeback alone: the list is the one that the records give without my revocation.
-    let gone = world.live_of(world.me, &revoke_key(&p)).await.is_none();
-    let takeback = matches!(act, MemberAction::Grant(_)) && revoked && gone;
     let out = took(&before, &now, p);
-    counts.takebacks += u32::from(takeback);
-    assert!(
-        takeback || out.is_empty(),
-        "history {history}: {act:?}: {out:?}"
-    );
-    counts.saved += u32::from(!takeback && !took(&before, &plain, p).is_empty());
+    assert!(out.is_empty(), "history {history}: {act:?}: {out:?}");
+    counts.saved += u32::from(!took(&before, &plain, p).is_empty());
     brought_back(&before, &plain, p)
 }
 

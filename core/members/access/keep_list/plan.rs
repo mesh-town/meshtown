@@ -40,7 +40,8 @@ pub(super) struct Plan {
 }
 
 impl Plan {
-    /// `None` — there is no own record of the key `new`, so nothing to keep.
+    /// `None` — `new` is not an admission or a grant, and there is no own record of it, so there is
+    /// nothing to keep.
     pub(super) fn new(
         input: TallyInput,
         entries: &[ReplicaEntry],
@@ -49,7 +50,7 @@ impl Plan {
     ) -> Option<Plan> {
         let before = tally(&input);
         let mut work = Edited::new(input, entries);
-        work.write_again(new, now)?;
+        work.write_new(new, now)?;
         Some(Plan {
             before,
             records: BTreeMap::new(),
@@ -65,7 +66,7 @@ impl Plan {
         for _ in 0..ROUNDS {
             let after = tally(&self.work.input);
             if !self.round(&after) {
-                let kept = self.counted() && self.missing(&after).is_empty();
+                let kept = self.counted() && self.missing(&after).is_empty() && self.got(&after);
                 return kept.then_some(self);
             }
         }
@@ -79,6 +80,17 @@ impl Plan {
             || self.copy_lost(after)
             || self.restore(after)
             || self.remove_unwanted(after)
+    }
+
+    /// Whether the node of the new record has what the record gives.
+    fn got(&self, after: &Ledger) -> bool {
+        let (kind, s) = self.new;
+        match kind {
+            AclKind::Admit => after.is_member(&s),
+            AclKind::Grant => after.is_admin(&s),
+            AclKind::Revoke | AclKind::Exclude => true,
+            AclKind::Close | AclKind::Block | AclKind::Boot => true,
+        }
     }
 
     fn counted(&self) -> bool {

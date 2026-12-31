@@ -1,5 +1,5 @@
 //! Writes a complete plan of `plan`: first the removals of the unwanted nodes, then the copies of
-//! removals, then the admissions, then the grants, then the freezes.
+//! removals, then the admissions and grants by time, then the freezes.
 
 use crate::clock::unix_micros;
 use crate::transport::net::{NetResult, PeerId, Replica};
@@ -46,19 +46,21 @@ pub async fn keep_list(
     Ok(true)
 }
 
-/// The place of a record in the order of writing.
-fn rank(kind: AclKind, p: &Planned) -> u8 {
-    match kind {
+/// The place of a record in the order of writing: the removals of the unwanted nodes, the copies of
+/// removals, then the admissions and grants together by time, an admission first. A copy can replace
+/// an own record that an earlier record stands on, so the earlier one goes first.
+fn place(kind: AclKind, p: &Planned) -> (u8, u64, AclKind) {
+    let group = match kind {
         AclKind::Exclude | AclKind::Revoke if p.extra => 0,
         AclKind::Exclude | AclKind::Revoke => 1,
-        AclKind::Admit => 2,
-        AclKind::Grant | AclKind::Close | AclKind::Block | AclKind::Boot => 3,
-    }
+        AclKind::Admit | AclKind::Grant | AclKind::Close | AclKind::Block | AclKind::Boot => 2,
+    };
+    (group, p.at_micros, kind)
 }
 
 async fn write(r: &dyn Replica, plan: &Plan) -> NetResult<()> {
     let mut records: Vec<_> = plan.records.iter().collect();
-    records.sort_by_key(|(key, p)| rank(key.0, p));
+    records.sort_by_key(|(key, p)| place(key.0, p));
     for (&(kind, subject), planned) in records {
         write_record(r, kind, subject, planned).await?;
     }

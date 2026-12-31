@@ -60,8 +60,7 @@ fn record(world: &World, admins: &[PeerId], nodes: &[PeerId], dice: &mut Dice) {
     let kinds = [Admit, Admit, Admit, Grant, Grant, Revoke, Exclude];
     let kind = kinds[dice.below(kinds.len() as u64) as usize];
     let (author, subject) = (dice.pick(admins), dice.pick(nodes));
-    let own_takeback = author == world.me && kind == Revoke;
-    if author != subject && subject != world.root && !own_takeback {
+    if author != subject && subject != world.root {
         world.given_record(3 + dice.below(30), author, kind, subject);
     }
 }
@@ -121,6 +120,7 @@ async fn run(seat: Seat, seed: u64) -> Counts {
         one(seat, n, &mut dice, &mut counts).await;
     }
     eprintln!("{counts:?}");
+    assert!(counts.refused <= HISTORIES / 50, "{counts:?}");
     counts
 }
 

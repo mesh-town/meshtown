@@ -99,12 +99,14 @@ impl Edited {
         });
     }
 
-    /// Gives my record of `key` the time `now` or later; `None` — there is no record.
-    pub(super) fn write_again(&mut self, (kind, s): Key, now: u64) -> Option<()> {
-        let me = self.input.me;
-        let mut own = self.input.powers.iter_mut();
-        let record = own.find(|p| p.author == me && p.subject == s && of_kind(kind, p.power))?;
-        record.ts_micros = now.max(record.ts_micros.saturating_add(1));
+    /// Puts the new record into the input, with the time `now` or later than my record of the key.
+    /// `None` — a record of another kind than an admission or a grant, without an own record.
+    pub(super) fn write_new(&mut self, key: Key, now: u64) -> Option<()> {
+        let adds = matches!(key.0, AclKind::Admit | AclKind::Grant);
+        if !adds && self.live(key).is_none() {
+            return None;
+        }
+        self.put(key, now.max(self.next_time(key)), "");
         Some(())
     }
 }

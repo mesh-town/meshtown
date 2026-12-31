@@ -6,6 +6,7 @@
 //! - `freezes` — the freezes of the creator that move to a copy of a removal
 //! - `input` — the tally input that the plan edits, and the times of my records
 //! - `plan` — the records that keep the list, found in memory
+//! - `takeback` — whether the withdrawal of an own revocation is enough
 //! - `write` — writes a complete plan
 //!
 //! What it does: `plan` finds in memory the records that keep the list: copies of the admissions,
@@ -20,7 +21,9 @@ mod additions;
 mod freezes;
 mod input;
 mod plan;
+mod takeback;
 mod write;
 
+pub(super) use takeback::takeback;
 pub use write::keep_list;
 pub(super) use write::rewrite_keeping;

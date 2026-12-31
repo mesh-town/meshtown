@@ -149,6 +149,9 @@ async fn another_admin_keeps_them_too() {
     new_grant(&world, 7).await;
     let ledger = world.ledger();
     assert!(ledger.is_member(&x()) && ledger.is_admin(&p()));
+    // The copy is later than the second grant of the own role.
+    let time = own_time(&world, AclKind::Admit, x()).await;
+    assert_eq!(time, Some(6 * SECOND + 1));
 }
 
 #[tokio::test]

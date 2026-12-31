@@ -55,7 +55,7 @@ impl InviteServer {
         }
     }
 
-    /// Keeps the removals that a new admission of the owner would cancel.
+    /// Keeps the members, the roles and the removals that a new admission of the owner would cancel.
     async fn keep(
         &self,
         list: &DomainList,
@@ -71,7 +71,7 @@ impl InviteServer {
             Ok(true) => Ok(()),
             Ok(false) => Err(refused()),
             Err(e) => {
-                say("invite", format!("couldn't keep the removals: {e}"));
+                say("invite", format!("couldn't keep the list: {e}"));
                 Err((RedeemCode::Internal, None))
             }
         }
