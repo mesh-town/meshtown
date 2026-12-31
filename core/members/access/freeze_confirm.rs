@@ -52,6 +52,17 @@ impl Waits {
         }
     }
 
+    /// Whether the node is noted, and if so whether a reconciliation came after that.
+    #[cfg(test)]
+    pub(super) fn state(&self, p: &PeerId) -> Option<bool> {
+        self.0.get(p).map(|w| w.synced)
+    }
+
+    #[cfg(test)]
+    pub(super) fn add(&mut self, p: PeerId, now: Instant) {
+        self.see(&BTreeSet::from([p]), now);
+    }
+
     fn synced(&self, p: &PeerId) -> bool {
         self.0.get(p).is_some_and(|w| w.synced)
     }

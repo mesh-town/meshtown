@@ -1,14 +1,19 @@
 //! Random histories of one network with a fixed seed: the creator acts through `apply`, the other
-//! admins write their records. The freezes must not change the list of an honest history, and later
+//! admins write their records, leave or give the role up. A pass of the creator runs now and then,
+//! with the waits moved forward. The freezes must not change the list of an honest history, and later
 //! rewrites of a former admin must not change it either.
+
+use std::time::{Duration, Instant};
 
 use rand::{Rng, SeedableRng};
 use rand_pcg::Pcg64Mcg;
 
+use super::confirm_tests::pass;
 use super::freeze_scene_tests::{roster, take_back, Roster};
 use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
+use crate::members::access::freeze_confirm::{Waits, SETTLE};
 use crate::members::access::record::{exclude_key, key_for, AclKind};
 use crate::members::access::record_input::tally_input;
 use crate::members::access::tally::{tally, Ledger};
@@ -46,8 +51,12 @@ async fn random_histories_keep_the_list() {
             world.given_admit(1, world.root, pid(n));
         }
         world.refresh().await;
+        let mut time = Passes::new();
         for step in 0..15 {
             one_step(&world, &mut dice).await;
+            if dice.below(3) == 0 {
+                time.run(&world).await;
+            }
             let (with, plain) = both(&world).await;
             assert_eq!(
                 roster(&with),
@@ -55,10 +64,34 @@ async fn random_histories_keep_the_list() {
                 "history {history}, step {step}"
             );
         }
+        time.run(&world).await;
         decisive += u32::from(rewrites_change_nothing(history, &world, start, &mut dice).await);
     }
     // The count depends on the clock, so the limit is far below the usual 30 to 40.
     assert!(decisive >= 5, "too few cases: {decisive}");
+}
+
+/// The waits of the passes and a clock that moves past the wait at each run.
+struct Passes {
+    waits: Waits,
+    now: Instant,
+}
+
+impl Passes {
+    fn new() -> Passes {
+        Passes {
+            waits: Waits::default(),
+            now: Instant::now(),
+        }
+    }
+
+    async fn run(&mut self, world: &World) {
+        pass(world, &mut self.waits, self.now).await.unwrap();
+        self.waits.note_sync();
+        self.now += SETTLE;
+        pass(world, &mut self.waits, self.now).await.unwrap();
+        self.now += Duration::from_secs(1);
+    }
 }
 
 /// The tally of the replica with its freezes and without them.
@@ -111,13 +144,14 @@ fn admin_writes(world: &World, me: PeerId, s: PeerId, dice: &mut Dice) {
     let l = world.ledger();
     let write = |kind, subject| given_micros(world, unix_micros(), me, kind, subject);
     let removable = s != world.root && s != me;
-    match dice.below(8) {
+    match dice.below(10) {
         0 | 1 if !l.is_member(&s) && !l.excluded.contains_key(&s) => write(Admit, s),
         2 | 3 if l.is_member(&s) && !l.is_admin(&s) => write(Grant, s),
         4 if l.is_admin(&s) && removable => write(Revoke, s),
         5 if l.is_member(&s) && removable => write(Exclude, s),
         6 if s != me => take_back(world, me, exclude_key(&s)),
         7 if dice.below(5) == 0 => write(Exclude, me),
+        8 | 9 if me != world.root && dice.below(3) == 0 => write(Revoke, me),
         _ => {}
     }
 }

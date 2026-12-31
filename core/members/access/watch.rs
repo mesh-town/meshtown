@@ -57,6 +57,18 @@ fn drain(rx: &mut Receiver<ReplicaEvent>) -> bool {
     }
 }
 
+/// Drops the queued events of both replicas and keeps the reconciliation of the shared one.
+fn drain_both(
+    shared: &mut Receiver<ReplicaEvent>,
+    own: &mut Receiver<ReplicaEvent>,
+    waits: &mut Waits,
+) {
+    if drain(shared) {
+        waits.note_sync();
+    }
+    drain(own);
+}
+
 /// Recomputes the verdicts and writes the missing freezes. An action writes its own freezes, so
 /// the pass does not wait for it: it only recomputes then.
 async fn pass(access: &Access, waits: &mut Waits, now: Instant) {
@@ -112,10 +124,7 @@ async fn watch_every(access: Arc<Access>, tick: Duration) {
     let mut waits = Waits::default();
     while next_wake(&mut shared, &mut own, &mut tick, &mut waits).await {
         tokio::time::sleep(DEBOUNCE).await;
-        if drain(&mut shared) {
-            waits.note_sync();
-        }
-        drain(&mut own);
+        drain_both(&mut shared, &mut own, &mut waits);
         pass(&access, &mut waits, Instant::now()).await;
     }
 }

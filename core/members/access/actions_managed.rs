@@ -145,6 +145,14 @@ mod support;
 mod turn_tests;
 
 #[cfg(test)]
+#[path = "freeze_confirm_tests.rs"]
+mod confirm_tests;
+
+#[cfg(test)]
+#[path = "freeze_confirm_scene_tests.rs"]
+mod confirm_scene_tests;
+
+#[cfg(test)]
 #[path = "freeze_write_tests.rs"]
 mod freeze_tests;
 
