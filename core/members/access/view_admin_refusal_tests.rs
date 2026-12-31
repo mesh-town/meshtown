@@ -60,6 +60,18 @@ fn strangers_do_not_push_out_the_refusal_of_an_admin() {
     assert!(view.excluded_by_admin());
 }
 
+#[test]
+fn the_oldest_refusal_of_others_goes_when_none_is_mine() {
+    let view = AccessView::open();
+    for seed in 1..=65 {
+        view.note_refusal(pid(seed), Side::Them, Deny::Excluded);
+    }
+    let kept: BTreeSet<PeerId> = view.refusals().into_iter().map(|(p, _)| p).collect();
+    assert_eq!(kept.len(), 64);
+    assert!(!kept.contains(&pid(1)), "the oldest one must go");
+    assert!(kept.contains(&pid(65)), "the newest one must stay");
+}
+
 /// The list of `network` with the time of the record about this node; `out` — the record excludes it.
 fn news(at: Option<u64>, out: bool) -> Verdicts {
     let m = cast().m;
