@@ -46,6 +46,7 @@ impl RouteTable {
     /// Adds the shared `fallback` (404) and a layer of headers and guards (order, outside to inside:
     /// headers → guard::guard_middleware → reject_chunked → body_limit →
     /// reject_mutations_while_stopping → handler).
+    /// Add no routes to the result: they are outside the guard and outside the list of paths.
     pub(super) fn into_router(self, app: Arc<App>) -> Router {
         self.router
             .fallback(fallback_404)
