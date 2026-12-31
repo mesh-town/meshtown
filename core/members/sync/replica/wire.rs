@@ -2,7 +2,7 @@
 
 use super::entry::WireEntry;
 use super::state::WriterSum;
-use crate::members::sync::flood::wire::MAX_BODY_BYTES;
+use crate::members::sync::flood::wire::{MAX_BODY_BYTES, MAX_FRAME_BYTES};
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::replica::ReplicaId;
 use bytes::Bytes;
@@ -31,6 +31,45 @@ pub(crate) enum Frame {
     Done {
         sent: u32,
     },
+    /// A part of a long summary; the last part is a `Summary`. The variant number is part of the format.
+    SummaryPart(Vec<WriterSum>),
+}
+
+/// The largest `WriterSum` in postcard: two 32-byte arrays, a `u64` and a `u32` as varints.
+const MAX_SUM_BYTES: usize = 32 + 10 + 5 + 32;
+/// Headroom for the variant tag, the version and the vector length in a summary frame.
+const SUMMARY_OVERHEAD: usize = 16;
+/// How many authors one part of a long summary holds.
+pub(crate) const SUMMARY_PART_AUTHORS: usize = (MAX_FRAME_BYTES - SUMMARY_OVERHEAD) / MAX_SUM_BYTES;
+
+fn summary(writers: Vec<WriterSum>) -> Frame {
+    Frame::Summary {
+        version: PROTO_VERSION,
+        writers,
+    }
+}
+
+fn fits_one_frame(frame: &Frame) -> bool {
+    postcard::to_stdvec(frame).is_ok_and(|b| b.len() <= MAX_FRAME_BYTES)
+}
+
+/// The frames of a summary: one `Summary` while it fits the frame limit, else parts and a final `Summary`.
+pub(crate) fn summary_frames(writers: Vec<WriterSum>) -> Vec<Frame> {
+    let whole = summary(writers);
+    if fits_one_frame(&whole) {
+        return vec![whole];
+    }
+    let Frame::Summary { writers, .. } = whole else {
+        return Vec::new();
+    };
+    let mut parts: Vec<Vec<WriterSum>> = writers
+        .chunks(SUMMARY_PART_AUTHORS)
+        .map(<[WriterSum]>::to_vec)
+        .collect();
+    let last = parts.pop().unwrap_or_default();
+    let mut frames: Vec<Frame> = parts.into_iter().map(Frame::SummaryPart).collect();
+    frames.push(summary(last));
+    frames
 }
 
 /// The body of a live broadcast through topic membership.

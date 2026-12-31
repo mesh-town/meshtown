@@ -3,6 +3,7 @@
 //! and `hyperdht` sources go into the stack, the `found` tap leads to the main loop.
 //!
 //! - `context` — the member and resolver contexts of a new node
+//! - `known_authors` — the member list as the source of the authors that the replica knows
 
 use portable_atomic::AtomicU64;
 use std::collections::{HashMap, HashSet};
@@ -34,8 +35,10 @@ use super::boot::Boot;
 use super::preload::{load_sources, preload_peer_names_into_members};
 use super::stack::{build_stack, Built};
 use context::{build_member_context, build_resolver_context};
+use known_authors::known_authors;
 
 mod context;
+mod known_authors;
 
 /// What `spawn_network` hands to the main loop: discovery reports, member events and the address cache.
 pub(super) struct Inbound {
@@ -106,6 +109,9 @@ pub(super) async fn spawn_network(cfg: &NodeConfig, boot: &Boot) -> Result<(Net,
     // The sync services (`mesh` has two) go to `build_stack`, the weak stack handle comes after it.
     let sync_backend = open_sync_backend(cfg, boot).await?;
     let (wired, event_rx) = wire_members(cfg, boot);
+    // The source is set before the stack serves the first session.
+    let access = wired.members.access();
+    sync_backend.attach_known_authors(known_authors(access, cfg.net_root));
     let (found_tx, found_rx) = mpsc::channel::<PeerAddr>(64);
     let (cache, sources) = load_sources(cfg, boot);
     let serve = serve_parts(cfg)?;

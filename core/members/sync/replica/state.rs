@@ -1,10 +1,11 @@
 //! The replica's in-memory state: the map "(author, key) → entry", merging, the author's clock, summaries for reconciliation.
 
 use super::entry::{check, to_entry, wins, WireEntry};
+use super::quota::{cost, Costs, Intake, Known, Merged};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::{ReplicaEntry, ReplicaId};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// A per-author summary for reconciliation: where it differs between two nodes, those author entries are what is missing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +20,8 @@ pub(crate) struct ReplicaState {
     id: ReplicaId,
     me: PeerId,
     entry_by_author_key: BTreeMap<([u8; 32], Vec<u8>), WireEntry>,
+    /// What the entries of each author cost, for the limits of `quota`.
+    cost_by_author: Costs,
     /// Grows with every merge that changed the map: it shows that a session managed to merge something.
     generation: u64,
 }
@@ -29,6 +32,7 @@ impl ReplicaState {
             id,
             me,
             entry_by_author_key: BTreeMap::new(),
+            cost_by_author: Costs::default(),
             generation: 0,
         }
     }
@@ -62,16 +66,38 @@ impl ReplicaState {
     /// Merges an already verified entry; `true` if the map changed.
     pub(crate) fn merge(&mut self, w: WireEntry) -> bool {
         let slot = (w.author, w.key.clone());
-        if self
-            .entry_by_author_key
-            .get(&slot)
-            .is_some_and(|old| !wins(&w, old))
-        {
+        let old = self.entry_by_author_key.get(&slot);
+        if old.is_some_and(|old| !wins(&w, old)) {
             return false;
         }
+        let old_cost = old.map_or(0, cost);
+        self.cost_by_author.replace(w.author, old_cost, cost(&w));
         self.entry_by_author_key.insert(slot, w);
         self.generation += 1;
         true
+    }
+
+    /// The limits for the entries of one batch from other nodes.
+    pub(crate) fn intake(&self, known: Known) -> Intake {
+        Intake::new(known, self.me, &self.cost_by_author)
+    }
+
+    /// `merge` for a verified entry from another node: over a limit it is refused.
+    pub(crate) fn merge_limited(&mut self, w: WireEntry, intake: &mut Intake) -> Merged {
+        let old = self.entry_by_author_key.get(&(w.author, w.key.clone()));
+        if old.is_some_and(|old| !wins(&w, old)) {
+            return Merged::Kept;
+        }
+        if !intake.admit(&self.cost_by_author, &w, old.map(cost)) {
+            return Merged::Refused;
+        }
+        self.merge(w);
+        Merged::Changed
+    }
+
+    #[cfg(test)]
+    pub(crate) fn cost_of(&self, author: PeerId) -> usize {
+        self.cost_by_author.of(author.as_bytes())
     }
 
     /// The `ts_micros` of a new own entry: the clock, but strictly later than the own previous entry
@@ -141,23 +167,27 @@ impl ReplicaState {
             .collect()
     }
 
-    /// All entries of authors whose summary at the counterpart differs or is absent.
+    /// All entries of authors whose summary at the counterpart differs or is absent. The authors with
+    /// fewer entries come first, so that one large author does not fill the session before the others.
     pub(crate) fn missing_for(&self, theirs: &[WriterSum]) -> Vec<WireEntry> {
         let differ = self.differing_authors(theirs);
-        self.entry_by_author_key
+        let mut missing: Vec<WireEntry> = self
+            .entry_by_author_key
             .values()
-            .filter(|w| differ.contains(&w.author))
+            .filter(|w| differ.contains_key(&w.author))
             .cloned()
-            .collect()
+            .collect();
+        missing.sort_by_key(|w| (differ[&w.author], w.author));
+        missing
     }
 
-    /// The own authors whose summary is not the same at the counterpart.
-    fn differing_authors(&self, theirs: &[WriterSum]) -> BTreeSet<[u8; 32]> {
+    /// The own authors whose summary is not the same at the counterpart, with their entry counts.
+    fn differing_authors(&self, theirs: &[WriterSum]) -> BTreeMap<[u8; 32], u32> {
         let theirs: BTreeMap<[u8; 32], &WriterSum> =
             theirs.iter().rev().map(|s| (s.author, s)).collect();
         let ours = self.summary().into_iter();
         ours.filter(|mine| theirs.get(&mine.author).copied() != Some(mine))
-            .map(|mine| mine.author)
+            .map(|mine| (mine.author, mine.count))
             .collect()
     }
 

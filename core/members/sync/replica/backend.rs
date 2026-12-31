@@ -7,7 +7,7 @@ use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::PeerId;
 use crate::transport::net::replica::Replica;
 use crate::transport::net::stream::BoxFuture;
-use crate::transport::net::sync_backend::{Swarm, SyncCtor, SyncCtx};
+use crate::transport::net::sync_backend::{KnownAuthors, Swarm, SyncCtor, SyncCtx};
 use crate::transport::net::{ServiceHandler, ServiceId, SyncBackend, WeakStack, REPLICA};
 use std::sync::Arc;
 
@@ -75,6 +75,10 @@ impl SyncBackend for MeshSync {
     fn attach_stack(&self, stack: WeakStack) {
         self.host.attach_stack(stack.clone());
         self.flood.attach_stack(stack);
+    }
+
+    fn attach_known_authors(&self, known: KnownAuthors) {
+        self.host.attach_known_authors(known);
     }
 }
 

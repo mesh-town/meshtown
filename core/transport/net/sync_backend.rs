@@ -7,6 +7,7 @@ use crate::transport::net::replica::Replica;
 use crate::transport::net::service::ServiceId;
 use crate::transport::net::stream::BoxFuture;
 use crate::transport::net::sync::{Membership, SwarmEvent};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::broadcast;
@@ -25,6 +26,9 @@ pub struct SyncCtx {
     /// `None` — in memory.
     pub store_dir: Option<PathBuf>,
 }
+
+/// The authors the node knows: its member list. `None` — the node does not know them yet.
+pub type KnownAuthors = Arc<dyn Fn() -> Option<Arc<BTreeSet<PeerId>>> + Send + Sync>;
 
 /// Broadcast topic: membership, event stream and a pump task (it can be stopped).
 pub struct Swarm {
@@ -50,6 +54,8 @@ pub trait SyncBackend: Send + Sync {
     }
     /// Weak handle of the assembled stack (after assembly); the default does nothing.
     fn attach_stack(&self, _stack: WeakStack) {}
+    /// Source of the known authors, for the limits on their records; the default does nothing.
+    fn attach_known_authors(&self, _known: KnownAuthors) {}
 }
 
 pub type SyncCtor =

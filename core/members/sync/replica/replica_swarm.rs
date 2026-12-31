@@ -1,6 +1,7 @@
 //! Events of the replica's broadcast topic: peers, other entries, lag, closing.
 
-use super::entry::check;
+use super::entry::{check, WireEntry};
+use super::quota::Merged;
 use super::replica::MeshReplica;
 use super::wire::{decode_push, PROTO_VERSION};
 use crate::clock::unix_micros;
@@ -80,6 +81,32 @@ impl MeshReplica {
         );
     }
 
+    /// Checks and merges the entries of one broadcast; returns whether the map changed and how many were refused.
+    fn merge_push(&self, entries: Vec<WireEntry>) -> (bool, u32) {
+        let (mut changed, mut rejected) = (false, 0u32);
+        let far = unix_micros().saturating_add(FAR_AHEAD_MICROS);
+        let known = self.wiring.known();
+        let mut state = self.lock();
+        let mut intake = state.intake(known);
+        for w in entries {
+            let Ok(author) = check(&self.id, &w) else {
+                rejected += 1;
+                continue;
+            };
+            self.warn_far_ahead(author, w.ts_micros, far);
+            let merged = state.merge_limited(w, &mut intake);
+            changed |= merged == Merged::Changed;
+            rejected += u32::from(merged == Merged::Refused);
+        }
+        (changed, rejected)
+    }
+
+    fn warn_far_ahead(&self, author: PeerId, ts_micros: u64, far: u64) {
+        if ts_micros > far && self.first_warning(author) {
+            tracing::warn!("[sync] author {author}'s clock is far ahead (entry {ts_micros} µs)");
+        }
+    }
+
     /// A live broadcast from another node: signature check, merge, `RemoteChange`, deferred save.
     fn received(&self, from: PeerId, msg: &[u8]) {
         let Ok(push) = decode_push(msg) else {
@@ -88,23 +115,7 @@ impl MeshReplica {
         if push.version != PROTO_VERSION || push.replica != self.id.0 {
             return;
         }
-        let (mut changed, mut rejected) = (false, 0u32);
-        let far = unix_micros().saturating_add(FAR_AHEAD_MICROS);
-        let mut state = self.lock();
-        for w in push.entries {
-            let Ok(author) = check(&self.id, &w) else {
-                rejected += 1;
-                continue;
-            };
-            if w.ts_micros > far && self.first_warning(author) {
-                tracing::warn!(
-                    "[sync] author {author}'s clock is far ahead (entry {} µs)",
-                    w.ts_micros
-                );
-            }
-            changed |= state.merge(w);
-        }
-        drop(state);
+        let (changed, rejected) = self.merge_push(push.entries);
         if rejected > 0 {
             tracing::warn!("[sync] dropped {rejected} entries from {from}: bad signature or limit");
         }
