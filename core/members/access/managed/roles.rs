@@ -17,7 +17,7 @@ use super::events::{Act, Event, EventKey};
 
 /// The state after a pass.
 pub(super) struct Replay {
-    root: PeerId,
+    pub(super) root: PeerId,
     /// Per node: records at or before this time are void.
     cutoff: BTreeMap<PeerId, u64>,
     committed: BTreeSet<EventKey>,
@@ -27,6 +27,10 @@ pub(super) struct Replay {
     pub(super) admitted: BTreeSet<PeerId>,
     pub(super) excluded: BTreeMap<PeerId, Exclusion>,
     left: BTreeSet<PeerId>,
+    /// Nodes that lost the admin role: who took it and when.
+    pub(super) lost: BTreeMap<PeerId, (PeerId, u64)>,
+    /// (author, subject) → the last time of a removal in force; a departure is a removal of itself.
+    pub(super) removals: BTreeMap<(PeerId, PeerId), u64>,
     pub(super) closed: Option<Closed>,
     /// Exclusions that took effect in this pass.
     pub(super) counted: BTreeSet<EventKey>,
@@ -54,6 +58,8 @@ impl Replay {
             admitted: start,
             excluded: BTreeMap::new(),
             left: BTreeSet::new(),
+            lost: BTreeMap::new(),
+            removals: BTreeMap::new(),
             closed: None,
             counted: BTreeSet::new(),
             standing: Standing::default(),
@@ -91,6 +97,7 @@ impl Replay {
 
     fn apply(&mut self, e: &Event) {
         self.note(e);
+        self.note_removal(e);
         match e.act {
             Act::Admit => self.admit(e),
             Act::Grant => self.grant(e),
@@ -98,6 +105,31 @@ impl Replay {
             Act::Exclude => self.exclude(e),
             Act::Left => self.leave(e),
             Act::Close => self.close(e),
+        }
+    }
+
+    fn note_removal(&mut self, e: &Event) {
+        let removes = match e.act {
+            Act::Left => true,
+            Act::Revoke | Act::Exclude => self.committed.contains(&e.key()) || self.fit(e),
+            Act::Admit | Act::Grant | Act::Close => false,
+        };
+        if removes {
+            self.removals.insert((e.author, e.subject), e.ts);
+        }
+    }
+
+    /// Takes the admin role from `node`, if it has it.
+    fn demote(&mut self, node: PeerId, by: PeerId, at: u64) {
+        if self.admins.remove(&node) {
+            self.lost.insert(node, (by, at));
+        }
+    }
+
+    /// Applies departures after the whole timeline: they change nothing but their own nodes.
+    pub(super) fn leave_late(&mut self, late: &[Event]) {
+        for e in late {
+            self.leave(e);
         }
     }
 
@@ -124,7 +156,7 @@ impl Replay {
     fn revoke(&mut self, e: &Event) {
         let last = self.admins.len() < 2;
         if self.fit(e) && self.admins.contains(&e.subject) && e.subject != self.root && !last {
-            self.admins.remove(&e.subject);
+            self.demote(e.subject, e.author, e.ts);
         }
     }
 
@@ -135,7 +167,7 @@ impl Replay {
             return;
         }
         self.members.remove(&e.subject);
-        self.admins.remove(&e.subject);
+        self.demote(e.subject, e.author, e.ts);
         let how = Exclusion::removed(e.author, e.ts);
         self.excluded.insert(e.subject, how);
         self.counted.insert(e.key());
@@ -144,7 +176,7 @@ impl Replay {
     fn leave(&mut self, e: &Event) {
         self.left.insert(e.subject);
         self.members.remove(&e.subject);
-        self.admins.remove(&e.subject);
+        self.demote(e.subject, e.subject, e.ts);
         if self.admitted.contains(&e.subject) {
             let gone = Exclusion::left(e.subject, e.ts);
             self.excluded.entry(e.subject).or_insert(gone);

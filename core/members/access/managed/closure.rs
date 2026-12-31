@@ -3,7 +3,8 @@
 //!
 //! What it does: an exclusion of an admin voids that admin's earlier records, which can
 //! void other exclusions. Every exclusion that took effect is pinned for the next pass and stays even if
-//! its author is voided later, so the set only grows and the loop ends.
+//! its author is voided later, so the set only grows and the loop ends. The whole count is repeated
+//! without the freezes that its result does not support, until it supports them all.
 //! What it doesn't do: no I/O; the input is already parsed.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,24 +13,43 @@ use crate::transport::net::PeerId;
 
 use super::super::reason_text::reason_text;
 use super::super::tally::{Admission, Exclusion, How, Ledger, TallyInput};
-use super::events::{events, Act, Event, EventKey};
+use super::events::{events_with, Act, Event, EventKey};
+use super::former::{describe, note_held};
+use super::frozen::{choose, violators, Index, Pairs};
 use super::roles::Replay;
 
 /// Computes the ledger of the node `input.me` in a network created by `input.root`.
 pub fn tally(input: &TallyInput) -> Ledger {
     let root = input.root;
-    let all = events(input);
-    let replay = settled(&all, root);
-    ledger(root, input.me, &replay, &all, &input.notes)
+    let limit = input.freezes.len() + 1;
+    let mut dropped = Pairs::new();
+    let mut held = BTreeSet::new();
+    let mut rounds = 0;
+    let index = Index::new(input);
+    loop {
+        let in_force = choose(&index, &dropped);
+        let (all, late) = events_with(input, &in_force);
+        let mut replay = settled(&all, root, &mut held);
+        replay.leave_late(&late);
+        let out = violators(&in_force, &replay, root);
+        if out.is_empty() {
+            describe(&mut replay, &in_force, &held, &all);
+            return ledger(root, input.me, &replay, &all, &input.notes);
+        }
+        dropped.extend(out);
+        rounds += 1;
+        debug_assert!(rounds <= limit, "the freezes stopped dropping late");
+    }
 }
 
-/// Repeats the pass until the pinned exclusions stop growing.
-fn settled(events: &[Event], root: PeerId) -> Replay {
+/// Repeats the pass until the pinned exclusions stop growing; adds the admins of each pass to `held`.
+fn settled(events: &[Event], root: PeerId, held: &mut BTreeSet<PeerId>) -> Replay {
     let limit = events.iter().filter(|e| e.act == Act::Exclude).count() + 1;
     let mut pinned: BTreeSet<EventKey> = BTreeSet::new();
     let mut rounds = 0;
     loop {
         let replay = Replay::run(events, root, &pinned);
+        note_held(held, &replay, events);
         if replay.counted.is_subset(&pinned) {
             return replay;
         }

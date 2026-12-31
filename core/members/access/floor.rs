@@ -4,14 +4,16 @@
 //! pick the earliest time of the next own record from them.
 //! What it doesn't do: no counting of records (`managed` fills `Standing`), no writing (`record_io`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::transport::net::PeerId;
 
+use super::freeze::{Decision, Freeze};
 use super::record::AclKind;
 
-/// Times in Unix microseconds of the counted admissions, grants, revocations and exclusions.
-/// Witnesses and records about the creator are not included.
+/// What the tally counted, for the next records of an admin. Times are in Unix microseconds. The
+/// three time maps hold the counted admissions, grants, revocations and exclusions without witnesses
+/// and records about the creator.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Standing {
     /// The last time of a record about the node.
@@ -20,6 +22,14 @@ pub struct Standing {
     pub admin_since: BTreeMap<PeerId, u64>,
     /// The last time of a record that the node wrote.
     pub decided: BTreeMap<PeerId, u64>,
+    /// The nodes that lost the admin role and do not have it now: who took it and when.
+    pub lost: BTreeMap<PeerId, (PeerId, u64)>,
+    /// The freezes in force, by the former admin.
+    pub frozen: BTreeMap<PeerId, Freeze>,
+    /// The decisions of each node that had the admin role or is frozen.
+    pub decisions: BTreeMap<PeerId, Vec<Decision>>,
+    /// The nodes that had the admin role and are not admins, the creator, frozen or in `lost`.
+    pub hidden: BTreeSet<PeerId>,
 }
 
 /// `floor` or `first_floor`: the choice of the earliest time for a record.
