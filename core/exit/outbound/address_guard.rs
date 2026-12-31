@@ -132,7 +132,7 @@ fn own_with(ip: IpAddr, probe: impl Fn(IpAddr) -> bool) -> bool {
 }
 
 /// The probe of this computer: its own address or an IPv6 neighbour.
-fn on_this_computer(ip: IpAddr) -> bool {
+pub(crate) fn on_this_computer(ip: IpAddr) -> bool {
     if let IpAddr::V6(v6) = ip {
         return own_or_local(ip) || on_exit_link_v6(v6);
     }

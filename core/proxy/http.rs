@@ -21,12 +21,13 @@ use super::path;
 use super::serve::{ProxyConfig, NO_PROXY_NETWORK};
 
 /// Serves one HTTP connection: one request (`CONNECT`, an absolute URI or a PAC). The head must be complete
-/// before `deadline`, otherwise the connection is closed silently.
+/// before `deadline`, otherwise the connection is closed silently. `kind` comes from the address of the client.
 pub(super) async fn serve_http_connection(
     mut stream: TcpStream,
     cfg: Option<ProxyConfig>,
     nets: NetDirectory,
     deadline: tokio::time::Instant,
+    kind: ClientKind,
 ) -> Result<()> {
     let started = Instant::now();
     let Ok(head) = tokio::time::timeout_at(deadline, read_head(&mut stream)).await else {
@@ -37,8 +38,8 @@ pub(super) async fn serve_http_connection(
     };
     match request_kind {
         HttpRequestKind::Proxy(request) => match cfg {
-            Some(cfg) => forward(stream, &cfg, &nets, request, buf, started).await,
-            None if !pac_strict() => forward_bare(stream, request, buf, started).await,
+            Some(cfg) => forward(stream, (&cfg, &nets), request, buf, (kind, started)).await,
+            None if !pac_strict() => forward_bare(stream, request, buf, (kind, started)).await,
             None => refuse_no_network(stream, request, started).await,
         },
         HttpRequestKind::Pac(request) => serve_pac(stream, request, &nets).await,
@@ -71,11 +72,11 @@ async fn forward_bare(
     mut stream: TcpStream,
     request: HttpProxyRequest,
     buf: Vec<u8>,
-    started: Instant,
+    (kind, started): (ClientKind, Instant),
 ) -> Result<()> {
     let target_text = request.target.to_string();
-    let kind = (ClientKind::Usual, "http");
-    let outcome = match path::bare::open_bare(&request.target, request.port, kind).await {
+    let opening = path::bare::open_bare(&request.target, request.port, (kind, "http"));
+    let outcome = match opening.await {
         Ok(opened) => {
             stream.write_all(request.reply).await?;
             let mut prefix = request.upstream_head;
@@ -100,22 +101,13 @@ async fn forward_bare(
 /// Proxying: `CONNECT` or a request with an absolute URI.
 async fn forward(
     mut stream: TcpStream,
-    cfg: &ProxyConfig,
-    nets: &NetDirectory,
+    (cfg, nets): (&ProxyConfig, &NetDirectory),
     request: HttpProxyRequest,
     buf: Vec<u8>,
-    started: Instant,
+    (kind, started): (ClientKind, Instant),
 ) -> Result<()> {
     let target_text = request.target.to_string();
-    let opened = open_request(
-        cfg,
-        nets,
-        &request.target,
-        request.port,
-        ClientKind::Usual,
-        "http",
-    )
-    .await;
+    let opened = open_request(cfg, nets, &request.target, request.port, kind, "http").await;
     let outcome = match opened {
         Ok(opened) => {
             stream.write_all(request.reply).await?;

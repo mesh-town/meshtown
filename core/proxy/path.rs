@@ -74,8 +74,7 @@ impl OpenRefused {
 }
 
 /// Chooses a route and opens a connection to the target, for a client of the given kind. It writes its own errors to
-/// the log under the `tag` label. An `Outside` or `OutsideMember` client may not reach a closed address on the
-/// direct route.
+/// the log under the `tag` label. On the direct route a closed address of the client is refused.
 pub(crate) async fn open_route_for(
     cfg: &ProxyConfig,
     target: &Target,

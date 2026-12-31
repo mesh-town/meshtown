@@ -25,6 +25,7 @@ use crate::web_gui::auth::access::bind_ip;
 use crate::web_gui::auth::iface_os::current_view;
 
 use super::admit::{admit_conn, iface_deny_text, is_proxy_client_allowed, Admission, DenyLog};
+use super::closed_address::kind_of_client;
 use super::front::NetDirectory;
 use super::http;
 
@@ -178,13 +179,15 @@ pub(crate) async fn dispatch(
         Ok(Ok(n)) if n > 0 => {}
         _ => return,
     }
+    let local = stream.local_addr().ok().map(|addr| addr.ip());
+    let kind = kind_of_client(&current_view(), client_addr.ip(), local);
     if first[0] == socks5::VERSION {
-        if let Err(e) = socks::serve_socks5_connection(stream, cfg, nets, deadline).await {
+        if let Err(e) = socks::serve_socks5_connection(stream, cfg, nets, deadline, kind).await {
             say("socks", format!("{client_addr}: {e:#}"));
         }
         return;
     }
-    if let Err(e) = http::serve_http_connection(stream, cfg, nets, deadline).await {
+    if let Err(e) = http::serve_http_connection(stream, cfg, nets, deadline, kind).await {
         say("http", format!("{client_addr}: {e:#}"));
     }
 }

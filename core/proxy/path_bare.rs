@@ -17,9 +17,9 @@ use crate::node::tunnel_iface;
 use crate::site_checks::doh::{self, Resolver, DEFAULT_DOH};
 use crate::site_checks::reachability::{CheckConfig, DEFAULT_USER_AGENT};
 
+use super::super::closed_address::refuse_closed;
 use super::super::open::ClientKind;
 use super::super::outcome::ProxyOutcome;
-use super::super::outside;
 use super::super::serve::DIRECT_TCP_CONNECT_TIMEOUT;
 use super::super::socks5::Target;
 use super::tunnel_addr::refuse_tunnel_address;
@@ -61,8 +61,8 @@ pub(crate) fn seed_resolver_for_tests(domain: &str, addrs: Vec<std::net::Ipv4Add
     }
 }
 
-/// Opens a TCP connection to the target with the own DoH resolver. An `Outside` or `OutsideMember` client gets a
-/// refusal for a closed address, as on the direct route.
+/// Opens a TCP connection to the target with the own DoH resolver. A closed address is refused as on the direct
+/// route.
 pub(crate) async fn open_bare(
     target: &Target,
     port: u16,
@@ -76,10 +76,7 @@ pub(crate) async fn open_bare(
             "address not found",
         )));
     };
-    if kind.closes_local() && outside::address_closed(addr.ip()) {
-        say(tag, format!("{addr}: {}", outside::CLOSED_REASON));
-        return Err(outside::refusal());
-    }
+    refuse_closed(kind, addr, tag)?;
     let iface_set = tunnel_iface().current().is_some();
     refuse_tunnel_address(addr, LABEL, iface_set, tag).await?;
     connect(addr, tag).await
