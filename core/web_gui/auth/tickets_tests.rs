@@ -6,6 +6,11 @@ fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }
 
+/// A client address of the local network.
+fn ip(last: u8) -> std::net::IpAddr {
+    std::net::Ipv4Addr::new(192, 168, 1, last).into()
+}
+
 mod temp {
     use super::*;
 
@@ -74,19 +79,28 @@ mod session {
     fn opened_returns_its_via() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let id = t.open_session(Via::TempToken, t0).unwrap();
-        assert_eq!(t.session(&id, t0), Some(Via::TempToken));
+        let id = t.open_session(Via::TempToken, ip(5), t0).unwrap();
+        assert_eq!(t.session(&id, ip(5), t0), Some(Via::TempToken));
         assert_eq!(Via::Password.as_str(), "password");
         assert_eq!(Via::PermanentToken.as_str(), "token");
         assert_eq!(Via::TempToken.as_str(), "temp");
     }
 
     #[test]
+    fn session_answers_the_address_that_opened_it() {
+        let t0 = Instant::now();
+        let mut t = Tickets::new();
+        let id = t.open_session(Via::Password, ip(5), t0).unwrap();
+        assert_eq!(t.session(&id, ip(6), t0), None);
+        assert_eq!(t.session(&id, ip(5), t0), Some(Via::Password));
+    }
+
+    #[test]
     fn ids_differ() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let a = t.open_session(Via::PermanentToken, t0).unwrap();
-        let b = t.open_session(Via::PermanentToken, t0).unwrap();
+        let a = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
+        let b = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
         assert_ne!(a, b);
     }
 
@@ -94,9 +108,9 @@ mod session {
     fn alive_until_7_days_minus_1s() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let id = t.open_session(Via::PermanentToken, t0).unwrap();
+        let id = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
         assert_eq!(
-            t.session(&id, t0 + secs(604_799)),
+            t.session(&id, ip(5), t0 + secs(604_799)),
             Some(Via::PermanentToken)
         );
     }
@@ -105,46 +119,46 @@ mod session {
     fn dead_at_7_days() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let id = t.open_session(Via::PermanentToken, t0).unwrap();
-        assert_eq!(t.session(&id, t0 + secs(604_800)), None);
+        let id = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
+        assert_eq!(t.session(&id, ip(5), t0 + secs(604_800)), None);
     }
 
     #[test]
     fn closed_is_gone() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let id = t.open_session(Via::PermanentToken, t0).unwrap();
+        let id = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
         t.close_session(&id);
-        assert_eq!(t.session(&id, t0), None);
+        assert_eq!(t.session(&id, ip(5), t0), None);
     }
 
     #[test]
     fn close_unknown_is_noop() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let id = t.open_session(Via::PermanentToken, t0).unwrap();
+        let id = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
         t.close_session("no such session");
-        assert_eq!(t.session(&id, t0), Some(Via::PermanentToken));
+        assert_eq!(t.session(&id, ip(5), t0), Some(Via::PermanentToken));
     }
 
     #[test]
     fn close_all_except_keeps_only_given() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let keep = t.open_session(Via::Password, t0).unwrap();
-        let other = t.open_session(Via::PermanentToken, t0).unwrap();
+        let keep = t.open_session(Via::Password, ip(5), t0).unwrap();
+        let other = t.open_session(Via::PermanentToken, ip(5), t0).unwrap();
         t.close_sessions_except(Some(&keep));
-        assert_eq!(t.session(&keep, t0), Some(Via::Password));
-        assert_eq!(t.session(&other, t0), None);
+        assert_eq!(t.session(&keep, ip(5), t0), Some(Via::Password));
+        assert_eq!(t.session(&other, ip(5), t0), None);
     }
 
     #[test]
     fn close_all_except_none_closes_all() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let a = t.open_session(Via::Password, t0).unwrap();
+        let a = t.open_session(Via::Password, ip(5), t0).unwrap();
         t.close_sessions_except(None);
-        assert_eq!(t.session(&a, t0), None);
+        assert_eq!(t.session(&a, ip(5), t0), None);
     }
 
     #[test]
@@ -152,12 +166,15 @@ mod session {
         let t0 = Instant::now();
         let mut t = Tickets::new();
         let ids: Vec<String> = (0..65u64)
-            .map(|i| t.open_session(Via::PermanentToken, t0 + secs(i)).unwrap())
+            .map(|i| {
+                t.open_session(Via::PermanentToken, ip(5), t0 + secs(i))
+                    .unwrap()
+            })
             .collect();
         let now = t0 + secs(100);
-        assert_eq!(t.session(&ids[0], now), None);
-        assert_eq!(t.session(&ids[1], now), Some(Via::PermanentToken));
-        assert_eq!(t.session(&ids[64], now), Some(Via::PermanentToken));
+        assert_eq!(t.session(&ids[0], ip(5), now), None);
+        assert_eq!(t.session(&ids[1], ip(5), now), Some(Via::PermanentToken));
+        assert_eq!(t.session(&ids[64], ip(5), now), Some(Via::PermanentToken));
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! Time is the `now` parameter, there are no clocks inside.
 
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use crate::web_gui::guard::ct_eq;
@@ -36,9 +37,16 @@ impl Via {
     }
 }
 
+/// One open session. It answers only the client address that opened it.
+struct Session {
+    via: Via,
+    client: IpAddr,
+    born: Instant,
+}
+
 pub(crate) struct Tickets {
     temps: Vec<(String, Instant)>,
-    sessions: HashMap<String, (Via, Instant)>,
+    sessions: HashMap<String, Session>,
 }
 
 fn alive(born: Instant, ttl: Duration, now: Instant) -> bool {
@@ -55,8 +63,7 @@ impl Tickets {
 
     fn sweep(&mut self, now: Instant) {
         self.temps.retain(|(_, born)| alive(*born, TEMP_TTL, now));
-        self.sessions
-            .retain(|_, (_, born)| alive(*born, SESSION_TTL, now));
+        self.sessions.retain(|_, s| alive(s.born, SESSION_TTL, now));
     }
 
     pub(crate) fn issue_temp(&mut self, now: Instant) -> Result<String, String> {
@@ -93,13 +100,23 @@ impl Tickets {
         found.map(|i| self.temps.remove(i)).is_some()
     }
 
-    pub(crate) fn open_session(&mut self, via: Via, now: Instant) -> Result<String, String> {
+    pub(crate) fn open_session(
+        &mut self,
+        via: Via,
+        client: IpAddr,
+        now: Instant,
+    ) -> Result<String, String> {
         let id = crate::web_gui::token::generate()?;
         self.sweep(now);
         if self.sessions.len() >= SESSION_MAX {
             self.evict_oldest_session();
         }
-        self.sessions.insert(id.clone(), (via, now));
+        let session = Session {
+            via,
+            client,
+            born: now,
+        };
+        self.sessions.insert(id.clone(), session);
         Ok(id)
     }
 
@@ -107,16 +124,18 @@ impl Tickets {
         let oldest = self
             .sessions
             .iter()
-            .min_by_key(|(_, (_, born))| *born)
+            .min_by_key(|(_, s)| s.born)
             .map(|(id, _)| id.clone());
         if let Some(id) = oldest {
             self.sessions.remove(&id);
         }
     }
 
-    pub(crate) fn session(&self, id: &str, now: Instant) -> Option<Via> {
-        let (via, born) = self.sessions.get(id)?;
-        alive(*born, SESSION_TTL, now).then_some(*via)
+    /// Another client address gets nothing, and the session stays for its own address.
+    pub(crate) fn session(&self, id: &str, client: IpAddr, now: Instant) -> Option<Via> {
+        let session = self.sessions.get(id)?;
+        let own = session.client == client && alive(session.born, SESSION_TTL, now);
+        own.then_some(session.via)
     }
 
     pub(crate) fn close_session(&mut self, id: &str) {

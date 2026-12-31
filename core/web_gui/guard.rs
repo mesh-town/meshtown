@@ -27,7 +27,7 @@ pub(crate) struct Credential {
 }
 
 /// `/api/*` paths open without credentials (exact comparison).
-const OPEN_API: [&str; 3] = ["/api/auth/status", "/api/auth/token", "/api/auth/login"];
+pub(super) const OPEN_API: [&str; 3] = ["/api/auth/status", "/api/auth/token", "/api/auth/login"];
 
 /// Checks go strictly in order; the first mismatch returns a ready error. `Ok(Some)` —
 /// the request is confirmed, `Ok(None)` — let through without credentials (static files, open sign-in handlers).
@@ -41,7 +41,7 @@ pub(crate) fn check_request(
     check_absolute_form(&req.uri, &host)?;
     let host = check_host(req, &host, conn.client_addr.ip())?;
     check_origin(req, &host)?;
-    check_credential(req, shared)
+    check_credential(req, shared, conn.client_addr.ip())
 }
 
 fn bad_client_response(mode: ListenAccess) -> Response {
@@ -111,8 +111,12 @@ fn check_origin(req: &Parts, host: &str) -> Result<(), Response> {
     Err(json_err(StatusCode::FORBIDDEN, "bad_origin", &text))
 }
 
-fn check_credential(req: &Parts, shared: &WebShared) -> Result<Option<Credential>, Response> {
-    let cred = find_credential(req, shared);
+fn check_credential(
+    req: &Parts,
+    shared: &WebShared,
+    client: IpAddr,
+) -> Result<Option<Credential>, Response> {
+    let cred = find_credential(req, shared, client);
     let path = req.uri.path();
     if cred.is_some() || !path.starts_with("/api/") || OPEN_API.contains(&path) {
         return Ok(cred);
@@ -123,15 +127,15 @@ fn check_credential(req: &Parts, shared: &WebShared) -> Result<Option<Credential
 
 /// A session from the cookie, otherwise the permanent token (header, then `?token=`). The temporary token
 /// doesn't pass here: only the exchange handler accepts it.
-fn find_credential(req: &Parts, shared: &WebShared) -> Option<Credential> {
-    session_credential(req, shared).or_else(|| token_credential(req, shared))
+fn find_credential(req: &Parts, shared: &WebShared, client: IpAddr) -> Option<Credential> {
+    session_credential(req, shared, client).or_else(|| token_credential(req, shared))
 }
 
-fn session_credential(req: &Parts, shared: &WebShared) -> Option<Credential> {
+fn session_credential(req: &Parts, shared: &WebShared, client: IpAddr) -> Option<Credential> {
     let auth = &shared.auth;
     let id = cookie::session_id(&req.headers, &auth.cookie_name)?;
     let tickets = auth.tickets.lock().unwrap_or_else(|e| e.into_inner());
-    let via = tickets.session(&id, Instant::now())?;
+    let via = tickets.session(&id, client, Instant::now())?;
     Some(Credential {
         via,
         session_id: Some(id),

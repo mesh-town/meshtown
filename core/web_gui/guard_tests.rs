@@ -64,7 +64,9 @@ pub(super) async fn error_message(resp: Response) -> String {
 
 pub(super) fn open_session(s: &WebShared) -> String {
     let mut t = s.auth.tickets.lock().unwrap();
-    t.open_session(Via::Password, Instant::now()).unwrap()
+    let client = lo().client_addr.ip();
+    t.open_session(Via::Password, client, Instant::now())
+        .unwrap()
 }
 
 #[test]

@@ -96,6 +96,8 @@ The document has these parts:
     (a cookie does not distinguish ports).
   - The session id is 32 random bytes in the same text form as the token.
   - The session table is in process memory, so a node restart ends all sessions.
+  - A session works only from the client IP address that opened it. From another address the request gets 401
+    `bad_token`; the session stays for its own address.
 - **Plain HTTP limits.** The node serves the page over HTTP without TLS. On a local network, the password, token and
   cookie travel in clear text, and anyone on the local network can intercept them. The `localhost` mode does not
   expose them to the local network.
@@ -419,7 +421,8 @@ What each endpoint does:
   earlier temporary tokens. If no password is set, the URLs have a new temporary token. If a password is set, the URLs
   have no token (`password_set:true`). Only the persistent token in the header works.
 - **`logout`** — closes the request's session and erases the cookie; without a session it only erases the cookie.
-- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the request's session.
+- `POST /api/token/rotate` (1.8 in `WEB-API-config.md`) invalidates all sessions except the request's session, and all
+  temporary tokens.
 
 **Attempt limiter** — by client IP address, separately for each IP address:
 
@@ -435,6 +438,8 @@ What each endpoint does:
 
 - The node keeps no more than 64 sessions at once. When the limit is reached, the node removes the oldest session. A
   session lasts 7 days from sign-in, and the node does not extend it.
+- A session works only from the client IP address that opened it. If the address of the device changes, sign in again.
+  The persistent token is not tied to an address.
 - The persistent token, `X-Meshtown-Token` and `?token=` work for the tray, e2e and scripts.
 - There is no CSRF token. A state-changing method requires `Origin`, and the node checks it against `Host`. The cookie
   is `SameSite=Strict; HttpOnly`. So a foreign site can neither send the cookie nor forge `Origin`.

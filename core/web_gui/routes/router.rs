@@ -22,7 +22,7 @@ pub(crate) fn router(app: Arc<App>) -> Router {
 }
 
 /// All routes of the page, by group.
-fn route_table() -> RouteTable {
+pub(super) fn route_table() -> RouteTable {
     let table = RouteTable::new();
     let table = register_pages(table);
     let table = register_net_routes(table, "/api");

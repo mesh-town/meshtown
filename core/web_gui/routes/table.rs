@@ -20,7 +20,7 @@ const CSP: &str =
 pub(crate) struct RouteTable {
     router: Router<Arc<App>>,
     /// For the tests that walk all paths.
-    #[allow(dead_code)]
+    #[cfg_attr(not(test), allow(dead_code))]
     paths: Vec<String>,
 }
 
@@ -36,6 +36,11 @@ impl RouteTable {
         self.paths.push(path.to_string());
         self.router = self.router.route(path, handlers);
         self
+    }
+
+    #[cfg(test)]
+    pub(super) fn paths(&self) -> &[String] {
+        &self.paths
     }
 
     /// Adds the shared `fallback` (404) and a layer of headers and guards (order, outside to inside:

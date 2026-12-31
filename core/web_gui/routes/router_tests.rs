@@ -1,10 +1,15 @@
 //! Route table of the node page: every network path answers under both prefixes, every process path once.
 
-use axum::http::{Method, StatusCode};
+use axum::body::Body;
+use axum::http::{Method, Request, StatusCode};
+use tower::ServiceExt;
 
+use crate::web_gui::guard::OPEN_API;
+use crate::web_gui::http::ConnInfo;
 use crate::web_gui::routes::pages::PAGES;
+use crate::web_gui::routes::router::route_table;
 use crate::web_gui::test_host::send;
-use crate::web_gui::test_host::{config_with_key, slot_handle, test_app, FakeHost, SnapNode};
+use crate::web_gui::test_host::{config_with_key, slot_handle, test_app, FakeHost, SnapNode, PORT};
 
 const NET_PATHS: [&str; 20] = [
     "state",
@@ -117,4 +122,44 @@ fn the_route_count_is_sixty_nine() {
         69,
         "pages, network paths twice, process paths"
     );
+}
+
+/// The status of a `GET` from loopback with the right `Host` and no token or cookie.
+async fn status_without_credentials(router: &axum::Router, path: &str) -> StatusCode {
+    let req = Request::builder()
+        .uri(path)
+        .header("host", format!("127.0.0.1:{PORT}"))
+        .extension(ConnInfo::loopback(PORT))
+        .body(Body::empty())
+        .unwrap();
+    router.clone().oneshot(req).await.unwrap().status()
+}
+
+#[tokio::test]
+async fn every_route_without_credentials_is_401() {
+    // given: all paths of the table
+    let table = route_table();
+    let router = app_router();
+    let pages: Vec<&str> = PAGES.iter().map(|(path, _, _)| *path).collect();
+    let open_api = ["/api/auth/status", "/api/auth/token", "/api/auth/login"];
+    assert_eq!(OPEN_API, open_api, "paths open without credentials");
+    for known in [
+        "/",
+        "/api/state",
+        "/api/net/{slot}/state",
+        "/api/auth/status",
+    ] {
+        assert!(table.paths().iter().any(|p| p == known), "no path {known}");
+    }
+    for path in table.paths() {
+        // when
+        let status = status_without_credentials(&router, &path.replace("{slot}", "main")).await;
+        // then
+        let open = pages.contains(&path.as_str()) || OPEN_API.contains(&path.as_str());
+        assert_eq!(
+            status == StatusCode::UNAUTHORIZED,
+            !open,
+            "{path}: {status}"
+        );
+    }
 }
