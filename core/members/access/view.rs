@@ -34,6 +34,10 @@ pub struct Refusal {
 }
 
 impl Refusal {
+    fn excludes_me(&self) -> bool {
+        self.side == Side::Them && self.deny == Deny::Excluded
+    }
+
     fn now(side: Side, deny: Deny) -> Refusal {
         Refusal {
             side,
@@ -98,6 +102,15 @@ impl Verdicts {
             .copied()
             .collect()
     }
+}
+
+/// Makes room in a full log. My own refusals go first: any stranger that dials adds one.
+fn drop_over_cap(list: &mut Vec<(PeerId, Refusal)>) {
+    if list.len() <= MAX_REFUSALS {
+        return;
+    }
+    let mine = list.iter().position(|(_, r)| r.side == Side::Me);
+    list.remove(mine.unwrap_or(0));
 }
 
 struct AccessViewShared {
@@ -168,7 +181,7 @@ impl AccessView {
         let new = Arc::new(v);
         let old = self.inner.verdicts.lock().unwrap().replace(new.clone());
         self.inner.ready.send_replace(true);
-        self.drop_stale_refusals(&new);
+        self.drop_stale_refusals(&new, old.as_deref());
         if !new.newly_allowed(old.as_deref()).is_empty() {
             self.inner.allowed.send_modify(|g| *g += 1);
         }
@@ -231,17 +244,26 @@ impl AccessView {
         self.verdicts().is_some_and(excluded) || self.refusals().iter().any(refused)
     }
 
+    /// Whether an admin of the list turned this node away as excluded. Only an admin counts: it can exclude
+    /// this node by one record, so its refusal gives it no new power. A member has no such power.
+    pub(crate) fn excluded_by_admin(&self) -> bool {
+        let refusals = self.refusals();
+        self.verdicts().is_some_and(|v| {
+            let by_admin = |(p, r): &(PeerId, Refusal)| r.excludes_me() && v.ledger.is_admin(p);
+            refusals.iter().any(by_admin)
+        })
+    }
+
     pub fn verdicts(&self) -> Option<Arc<Verdicts>> {
         self.inner.verdicts.lock().unwrap().clone()
     }
 
-    /// Remembers the latest refusal for the node; at most 64 nodes are kept (the oldest goes).
+    /// Remembers the latest refusal for the node; at most 64 nodes are kept.
     pub fn note_refusal(&self, peer: PeerId, side: Side, deny: Deny) {
         let mut list = self.inner.refusals.lock().unwrap();
         list.retain(|(p, _)| *p != peer);
         list.push((peer, Refusal::now(side, deny)));
-        let extra = list.len().saturating_sub(MAX_REFUSALS);
-        list.drain(..extra);
+        drop_over_cap(&mut list);
     }
 
     /// Forgets that a refusal was noted for the node.
@@ -249,9 +271,14 @@ impl AccessView {
         self.retain_refusals(|(p, _)| *p != peer);
     }
 
-    /// Drops my own refusals whose denial no longer holds (lifted or replaced by another reason).
-    fn drop_stale_refusals(&self, new: &Verdicts) {
-        self.retain_refusals(|(p, r)| r.side == Side::Them || new.check(*p) == Err(r.deny));
+    /// Drops my own refusals that no longer hold. When news lets this node in, also drops the refusals that
+    /// call it excluded: one that still holds comes back with the next dial.
+    fn drop_stale_refusals(&self, new: &Verdicts, old: Option<&Verdicts>) {
+        let let_in = new.let_in_by_news(old);
+        self.retain_refusals(|(p, r)| match r.side {
+            Side::Them => !(let_in && r.excludes_me()),
+            Side::Me => new.check(*p) == Err(r.deny),
+        });
     }
 
     fn retain_refusals(&self, keep: impl FnMut(&(PeerId, Refusal)) -> bool) {

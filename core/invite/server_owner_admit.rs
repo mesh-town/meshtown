@@ -9,17 +9,15 @@ use std::collections::BTreeSet;
 
 use super::proof::admit_owner;
 use super::server::InviteServer;
+use super::server_owner::Verdict;
 use super::store::Ledger;
 use super::wire::RedeemCode;
 use crate::members::access::record::{tally_input, AclKind, ACL_PREFIX};
 use crate::members::access::tally::{tally, Ledger as Votes};
-use crate::members::network_key::NetworkKey;
 use crate::node::output::say;
 use crate::proxy::domains::DomainList;
 use crate::transport::net::{NetResult, PeerId};
 use crate::transport::net_mainline;
-
-type Verdict = (RedeemCode, Option<NetworkKey>);
 
 impl InviteServer {
     /// Lets the owner in and spends the invite. A failed or ineffective write leaves the invite unspent.

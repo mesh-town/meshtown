@@ -8,15 +8,13 @@
 use std::collections::BTreeSet;
 
 use crate::invite::server::InviteServer;
+use crate::invite::server_owner::Verdict;
 use crate::invite::server_owner_admit::serves;
 use crate::invite::wire::RedeemCode;
 use crate::members::access::record::{admit_key, decode, AclKind};
 use crate::members::access::view::Deny;
-use crate::members::network_key::NetworkKey;
 use crate::proxy::domains::DomainList;
 use crate::transport::net::{live, PeerId, ReplicaEntry};
-
-type Verdict = (RedeemCode, Option<NetworkKey>);
 
 /// Whether the entry is an `admit` record of `owner` written by one of the admins.
 fn admits_owner(e: &ReplicaEntry, owner: PeerId, admins: &BTreeSet<PeerId>) -> bool {

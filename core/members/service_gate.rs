@@ -4,6 +4,7 @@
 //! links `SYNC_GRACE` later.
 //! What it does not do: it does not decide who is a member (`access`).
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -31,18 +32,20 @@ impl Members {
         let Some(stack) = self.stack.get().and_then(WeakStack::upgrade) else {
             return;
         };
-        say_closed(stack.close_refused(Some(SYNC)));
-        if stack.holds_refused(SYNC) {
-            spawn(cut_later(stack.downgrade()));
+        say_closed(stack.close_refused(|_, svc| svc != SYNC));
+        let waiting = stack.refused_on(SYNC);
+        if !waiting.is_empty() {
+            spawn(cut_later(stack.downgrade(), waiting));
         }
     }
 }
 
-/// Asks the gate again after the wait: a node taken back in the meantime keeps its link.
-async fn cut_later(stack: WeakStack) {
+/// Asks the gate again after the wait: a node taken back in the meantime keeps its link. Closes the links of
+/// `waiting` only: a node denied later has its own full wait, which the task of its own call ends.
+async fn cut_later(stack: WeakStack, waiting: BTreeSet<PeerId>) {
     tokio::time::sleep(SYNC_GRACE).await;
-    let closed = stack.upgrade().map_or(0, |s| s.close_refused(None));
-    say_closed(closed);
+    let due = |peer, _| waiting.contains(&peer);
+    say_closed(stack.upgrade().map_or(0, |s| s.close_refused(due)));
 }
 
 fn say_closed(closed: usize) {

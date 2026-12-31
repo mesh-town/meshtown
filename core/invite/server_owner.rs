@@ -28,7 +28,8 @@ use crate::transport::net_mainline;
 /// How long to wait for the membership view to be ready before answering "not ready".
 const READY_WAIT: Duration = Duration::from_secs(1);
 
-type Verdict = (RedeemCode, Option<NetworkKey>);
+/// The code and, for `Ok`, the key of an owner reply.
+pub(super) type Verdict = (RedeemCode, Option<NetworkKey>);
 
 /// The refusal for the membership view's verdict on the owner; `None` — go on.
 /// Refusals by this node's own vote or block are retryable: another holder may decide differently.
@@ -104,16 +105,30 @@ impl InviteServer {
         if !self.may_serve() {
             return Some(RedeemCode::NotReady); // only an admin lets a newcomer in; another holder may
         }
-        if self
-            .access
-            .verdicts()
-            .is_some_and(|v| v.ledger.excluded.contains_key(&v.me))
-        {
-            // the server itself is excluded (the view never refuses its own key, so
-            // this must be checked here); retryable: another holder can let the newcomer in
-            return Some(RedeemCode::NotReady);
+        if self.out_of_network() {
+            return Some(RedeemCode::NotReady); // retryable: another holder can let the newcomer in
         }
         owner_code(self.checked(owner))
+    }
+
+    /// Whether this node must not hand out the key: its list excludes it, or an admin turned it away as
+    /// excluded. The view never refuses its own key, so this must be checked here.
+    fn out_of_network(&self) -> bool {
+        self.access
+            .verdicts()
+            .is_some_and(|v| v.ledger.excluded.contains_key(&v.me) || self.turned_away(v.me))
+    }
+
+    /// The creator believes no refusal: nobody can exclude it.
+    fn turned_away(&self, me: PeerId) -> bool {
+        if me == self.root || !self.access.excluded_by_admin() {
+            return false;
+        }
+        say(
+            "invite",
+            "invite not given: an admin refused this node as excluded".to_string(),
+        );
+        true
     }
 
     /// Phase 1: a verdict and one's own claim; if not `Grant` — its code.
@@ -143,6 +158,9 @@ impl InviteServer {
         owner: PeerId,
     ) -> Verdict {
         let _guard = self.gate.lock().await;
+        if self.out_of_network() {
+            return (RedeemCode::NotReady, None); // a refusal may have come during the wait
+        }
         let now_unix = net_mainline::unix_now();
         let Some(admins) = self.record_authors() else {
             return (RedeemCode::NotReady, None); // no admin list yet: write nothing, mark nothing
