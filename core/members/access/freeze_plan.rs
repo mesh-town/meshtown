@@ -138,13 +138,22 @@ fn same(l: &Ledger, a: &Freeze, b: &Freeze) -> bool {
 }
 
 /// The time of the own revocation. When another node took the role, it is the time of that loss: a
-/// later grant of another admin still counts. Otherwise it is not before anything that the node
+/// later grant of another admin still counts. A loss dated ahead is not copied: the time is not
+/// after now, the grant of the role and the last record of the node. Otherwise it is not before anything that the node
 /// wrote or got.
 fn own_time(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {
     match l.standing.lost.get(&p) {
-        Some(&(by, at)) if by != p => at,
+        Some(&(by, at)) if by != p => at.min(latest_copy(l, p, now)),
         _ => after_all(l, me, p, now),
     }
+}
+
+/// The latest time that a copy of the loss of another node gets.
+fn latest_copy(l: &Ledger, p: PeerId, now: u64) -> u64 {
+    let since = l.standing.admin_since.get(&p).copied().unwrap_or(0);
+    let decided = l.standing.decided.get(&p);
+    let after = decided.map_or(0, |t| t.saturating_add(1));
+    now.max(since).max(after).min(RECORD_TIME_END_MICROS - 1)
 }
 
 fn after_all(l: &Ledger, me: PeerId, p: PeerId, now: u64) -> u64 {

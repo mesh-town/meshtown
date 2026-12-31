@@ -14,6 +14,7 @@
 //! - `floor` — the earliest time of a new record
 //! - `freeze` — the format of the freeze records: the decisions of a former admin
 //! - `freeze_confirm` — the freezes that the creator writes after a node lost the role
+//! - `freeze_draft` — the list that the steps of the creator give, computed before the write
 //! - `freeze_plan` — what a pass of the creator writes about the freezes
 //! - `freeze_write` — the freeze that the creator writes before a removal
 //! - `keep_removals` — keeps the removals that a node made before its admission or grant is written again
@@ -45,6 +46,7 @@ pub(crate) mod failing_scan;
 pub mod floor;
 pub mod freeze;
 mod freeze_confirm;
+mod freeze_draft;
 mod freeze_plan;
 mod freeze_write;
 pub(crate) mod keep_removals;
