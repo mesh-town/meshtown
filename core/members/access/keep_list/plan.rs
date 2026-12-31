@@ -36,6 +36,8 @@ pub(super) struct Plan {
     pub(super) work: Edited,
     /// The key of the new record. The plan does not remove its node.
     pub(super) new: Key,
+    /// The time of the new record in the plan.
+    pub(super) new_at: u64,
     now: u64,
 }
 
@@ -50,13 +52,14 @@ impl Plan {
     ) -> Option<Plan> {
         let before = tally(&input);
         let mut work = Edited::new(input, entries);
-        work.write_new(new, now)?;
+        let new_at = work.write_new(new, now)?;
         Some(Plan {
             before,
             records: BTreeMap::new(),
             freezes: BTreeMap::new(),
             work,
             new,
+            new_at,
             now,
         })
     }
@@ -65,7 +68,7 @@ impl Plan {
     pub(super) fn solve(mut self) -> Option<Plan> {
         for _ in 0..ROUNDS {
             let after = tally(&self.work.input);
-            if !self.round(&after) {
+            if !self.round(&after) && !self.delay_new(&after) {
                 let kept = self.counted() && self.missing(&after).is_empty() && self.got(&after);
                 return kept.then_some(self);
             }
@@ -82,6 +85,22 @@ impl Plan {
             || self.remove_unwanted(after)
     }
 
+    /// The node does not have what the new record gives: a record about it that counts only now can
+    /// be later than the new one. Moves the new record after it. Whether it moved.
+    fn delay_new(&mut self, after: &Ledger) -> bool {
+        if self.got(after) {
+            return false;
+        }
+        let (kind, s) = self.new;
+        let floor = after.standing.floor(self.work.input.me, kind, s);
+        let later = floor > self.new_at;
+        if later {
+            self.work.put(self.new, floor, "");
+            self.new_at = floor;
+        }
+        later
+    }
+
     /// Whether the node of the new record has what the record gives.
     fn got(&self, after: &Ledger) -> bool {
         let (kind, s) = self.new;
@@ -96,7 +115,7 @@ impl Plan {
     fn counted(&self) -> bool {
         let records = self.records.values().map(|p| p.at_micros);
         let freezes = self.freezes.values().map(|f| f.at_micros);
-        let mut times = records.chain(freezes).chain([self.now]);
+        let mut times = records.chain(freezes).chain([self.new_at]);
         times.all(|t| t < RECORD_TIME_END_MICROS)
     }
 

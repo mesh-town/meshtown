@@ -40,9 +40,10 @@ impl InviteServer {
         }
         let after =
             (!before.is_member(&owner)).then(|| before.standing.floor(me, AclKind::Admit, owner));
-        if let Err(verdict) = self.keep(list, owner, after).await {
-            return verdict;
-        }
+        let after = match self.keep(list, owner, after).await {
+            Ok(after) => after,
+            Err(verdict) => return verdict,
+        };
         if let Err(e) = admit_owner(list, hash, owner, after, now_unix, admins).await {
             say("invite", format!("couldn't write the member record: {e:#}"));
             return (RedeemCode::Internal, None);
@@ -56,20 +57,21 @@ impl InviteServer {
     }
 
     /// Keeps the members, the roles and the removals that a new admission of the owner would cancel.
+    /// Gives the earliest time of that admission; `None` — no new one is necessary.
     async fn keep(
         &self,
         list: &DomainList,
         owner: PeerId,
         after: Option<u64>,
-    ) -> Result<(), Verdict> {
+    ) -> Result<Option<u64>, Verdict> {
         let Some(not_before) = after else {
-            return Ok(());
+            return Ok(None);
         };
         let shared = list.shared_replica();
         let kept = keep_list(&*shared, self.root, AclKind::Admit, owner, not_before).await;
         match kept {
-            Ok(true) => Ok(()),
-            Ok(false) => Err(refused()),
+            Ok(Some(earliest)) => Ok(Some(earliest)),
+            Ok(None) => Err(refused()),
             Err(e) => {
                 say("invite", format!("couldn't keep the list: {e}"));
                 Err((RedeemCode::Internal, None))

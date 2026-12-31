@@ -100,13 +100,15 @@ impl Edited {
     }
 
     /// Puts the new record into the input, with the time `now` or later than my record of the key.
-    /// `None` — a record of another kind than an admission or a grant, without an own record.
-    pub(super) fn write_new(&mut self, key: Key, now: u64) -> Option<()> {
+    /// Gives that time. `None` — a record of another kind than an admission or a grant, without an
+    /// own record.
+    pub(super) fn write_new(&mut self, key: Key, now: u64) -> Option<u64> {
         let adds = matches!(key.0, AclKind::Admit | AclKind::Grant);
         if !adds && self.live(key).is_none() {
             return None;
         }
-        self.put(key, now.max(self.next_time(key)), "");
-        Some(())
+        let at = now.max(self.next_time(key));
+        self.put(key, at, "");
+        Some(at)
     }
 }

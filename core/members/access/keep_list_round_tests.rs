@@ -135,7 +135,7 @@ async fn the_moved_freeze_is_in_force_without_a_later_write() {
     let (r, p) = (&*world.shared, other_admin());
     let kept = keep_list(r, world.root, AclKind::Grant, p, 0).await;
     // then
-    assert!(kept.unwrap());
+    assert!(kept.unwrap().is_some());
     let entries = world.shared_entries().await;
     let (input, _) = tally_input(world.root, world.me, &entries);
     let written = input.freezes.iter().find(|f| f.subject == z());

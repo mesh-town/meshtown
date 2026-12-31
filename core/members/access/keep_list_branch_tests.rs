@@ -191,7 +191,7 @@ async fn a_list_that_copies_cannot_hold_gets_no_write() {
     let p = other_admin();
     let kept = keep_list(&*spy, world.root, AclKind::Grant, p, 0).await;
     // then
-    assert!(!kept.unwrap());
+    assert!(kept.unwrap().is_none());
     assert_eq!(spy.writes(), Vec::<(Write, Vec<u8>)>::new());
 }
 

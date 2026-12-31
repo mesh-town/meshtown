@@ -16,34 +16,39 @@ pub(in super::super) async fn rewrite_keeping(
     v: &AclValue,
     not_before: u64,
 ) -> NetResult<bool> {
-    if !keep_list(&*a.shared, a.root, v.kind, v.subject, not_before).await? {
+    let kept = keep_list(&*a.shared, a.root, v.kind, v.subject, not_before).await?;
+    let Some(earliest) = kept else {
         return Ok(false);
-    }
-    record::rewrite_after(&*a.shared, v, not_before).await
+    };
+    record::rewrite_after(&*a.shared, v, earliest).await
 }
 
 /// Writes the records that keep the list when a new own record of `kind` about `subject`, not
-/// earlier than `not_before`, is written. `kind` is `Admit` or `Grant`; without an own record of it
-/// there is nothing to keep. `Ok(false)` — the list cannot be kept: nothing is written, and the
-/// record must not be written.
+/// earlier than `not_before`, is written. `kind` is `Admit` or `Grant`; for another kind without an
+/// own record there is nothing to keep. `Ok(Some(earliest))` — write the new record not earlier
+/// than `earliest`: `not_before`, or later when a record about `subject` that counts only with the
+/// new one is later. `Ok(None)` — the list cannot be kept: nothing is written, and the record must
+/// not be written.
 pub async fn keep_list(
     r: &dyn Replica,
     root: PeerId,
     kind: AclKind,
     subject: PeerId,
     not_before: u64,
-) -> NetResult<bool> {
+) -> NetResult<Option<u64>> {
     let entries = r.scan(ACL_PREFIX).await?;
     let (input, _) = tally_input(root, r.me(), &entries);
     let now = unix_micros().max(not_before);
     let Some(plan) = Plan::new(input, &entries, (kind, subject), now) else {
-        return Ok(true);
+        return Ok(Some(not_before));
     };
+    let first = plan.new_at;
     let Some(done) = plan.solve() else {
-        return Ok(false);
+        return Ok(None);
     };
     write(r, &done).await?;
-    Ok(true)
+    let moved = done.new_at > first;
+    Ok(Some(if moved { done.new_at } else { not_before }))
 }
 
 /// The place of a record in the order of writing: the removals of the unwanted nodes, the copies of

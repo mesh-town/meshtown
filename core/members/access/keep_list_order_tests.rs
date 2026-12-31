@@ -6,7 +6,7 @@ use super::keep_list_scene_tests::*;
 use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
-use crate::members::access::record::{admit_key, key_for, AclKind};
+use crate::members::access::record::{admit_key, key_for, AclKind, RECORD_TIME_END_MICROS};
 use crate::transport::net::contract::pid;
 use crate::transport::net::PeerId;
 
@@ -154,15 +154,28 @@ async fn refused_without_writes(world: &mut World) {
     assert_eq!(spy.keys(), Vec::<Vec<u8>>::new());
 }
 
-/// P dated the loss of its own role ahead: it counts as soon as P has the role again.
-#[tokio::test]
-async fn a_grant_that_the_node_cannot_get_writes_nothing() {
-    let mut world = empty_world();
+/// B took the role of P. P also dated a loss of its own role at `at_micros`: it counts as soon as
+/// P has the role again.
+fn own_loss_at(at_micros: u64) -> World {
+    let world = empty_world();
     for node in [b(), p()] {
         world.given_administrator(node);
     }
     world.given_record(6, b(), AclKind::Revoke, p());
-    world.given_record(in_an_hour(), p(), AclKind::Revoke, p());
+    given_micros(&world, at_micros, p(), AclKind::Revoke, p());
+    world
+}
+
+#[tokio::test]
+async fn a_grant_goes_after_the_own_later_revocation_of_the_node() {
+    let world = own_loss_at(in_an_hour() * SECOND);
+    world.refresh().await;
+    grant_p(&world).await;
+}
+
+#[tokio::test]
+async fn a_grant_that_the_node_cannot_get_writes_nothing() {
+    let mut world = own_loss_at(RECORD_TIME_END_MICROS - 1);
     refused_without_writes(&mut world).await;
 }
 
