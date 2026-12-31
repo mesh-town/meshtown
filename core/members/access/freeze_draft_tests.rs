@@ -1,6 +1,8 @@
 //! The check of the list before an own revocation moves (`freeze_draft.rs`), and the time of that
 //! revocation when the loss is dated ahead.
 
+use bytes::Bytes;
+
 use super::confirm_tests::settle;
 use super::forgery_tests::apply;
 use super::freeze_scene_tests::roster_now;
@@ -11,7 +13,7 @@ use crate::members::access::actions::MemberAction;
 use crate::members::access::freeze::freeze_key;
 use crate::members::access::record::{revoke_key, AclKind, RECORD_TIME_END_MICROS};
 use crate::transport::net::contract::pid;
-use crate::transport::net::PeerId;
+use crate::transport::net::{PeerId, ReplicaEntry};
 
 const SECOND: u64 = 1_000_000;
 const HALF_AN_HOUR: u64 = 1_800 * SECOND;
@@ -146,6 +148,24 @@ async fn a_loss_dated_ahead_follows_a_grant_dated_ahead() {
     settle(&world).await;
     assert_eq!(own_time_of(&world, a).await, granted);
     assert_eq!(frozen(&world, a).by, world.me);
+}
+
+#[tokio::test]
+async fn a_spoiled_own_key_keeps_the_other_cause() {
+    let (mut world, a, b) = two_admins();
+    world.shared.put_raw(ReplicaEntry {
+        author: world.me,
+        key: revoke_key(&a),
+        value: Bytes::new(),
+        ts_micros: RECORD_TIME_END_MICROS - 1,
+    });
+    world.given_record(20, b, AclKind::Revoke, a);
+    settle(&world).await;
+    assert_eq!(frozen(&world, a).by, b);
+    assert_eq!(world.live_ts(&revoke_key(&a)).await, None);
+    let spy = spied(&mut world);
+    settle(&world).await;
+    assert_eq!(spy.writes(), []);
 }
 
 #[tokio::test]

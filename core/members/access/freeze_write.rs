@@ -3,8 +3,9 @@
 //! What it does: `freeze_first` withdraws the own whole freezes that are not in force, writes the
 //! decisions of the removed node, and gives the earliest time of the removal record. For a node that
 //! lost the role before, it writes the own revocation first. `write_freeze`
-//! writes the parts of one freeze. `own_records` reads the own freezes and revocations;
-//! `own_and_draft` reads them with the draft of the list. `write_step` writes one step of a plan.
+//! writes the parts of one freeze. `read_records` reads the access records once, `own_records` gives
+//! the own freezes and revocations, and `allowed` checks the steps of a plan against the list.
+//! `write_step` writes one step of a plan.
 //! What it doesn't do: no format (`freeze`), no choice of the freezes in force (`managed`), no
 //! removal record (`actions`, `actions_managed`), no freeze after a removal (`freeze_confirm`,
 //! `freeze_plan`).
@@ -13,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::clock::unix_micros;
 use crate::node::output::say;
-use crate::transport::net::{NetResult, PeerId, Replica};
+use crate::transport::net::{NetResult, PeerId, Replica, ReplicaEntry};
 
 use super::actions_managed::record_of;
 use super::authority::Power;
@@ -43,16 +44,41 @@ fn own_of(input: &TallyInput) -> OwnRecords {
     }
 }
 
-/// The own records and the draft of the list, from one read.
-pub(super) async fn own_and_draft(a: &Access) -> NetResult<(OwnRecords, Draft)> {
+/// One read of the access records.
+pub(super) struct Records {
+    pub(super) own: OwnRecords,
+    input: TallyInput,
+    entries: Vec<ReplicaEntry>,
+}
+
+pub(super) async fn read_records(a: &Access) -> NetResult<Records> {
     let entries = a.shared.scan(ACL_PREFIX).await?;
     let (input, _) = tally_input(a.root, a.me, &entries);
-    Ok((own_of(&input), Draft::new(input, &entries)))
+    Ok(Records {
+        own: own_of(&input),
+        input,
+        entries,
+    })
+}
+
+/// The steps of `wanted` that may be written, in their order. The draft of the list costs a tally,
+/// so it is made only when there is a step.
+pub(super) fn allowed(records: Records, l: &Ledger, wanted: Vec<Step>) -> Vec<Step> {
+    if wanted.is_empty() {
+        return wanted;
+    }
+    let Records {
+        own,
+        input,
+        entries,
+    } = records;
+    let mut draft = Draft::new(input, &entries);
+    let checked = wanted.into_iter();
+    checked.filter_map(|s| draft.check(l, &own, s)).collect()
 }
 
 pub(super) async fn own_records(a: &Access) -> NetResult<OwnRecords> {
-    let (own, _) = own_and_draft(a).await?;
-    Ok(own)
+    Ok(read_records(a).await?.own)
 }
 
 /// Writes what must be written before the removal of `p` and returns the earliest time of the removal
@@ -97,12 +123,12 @@ pub(super) async fn freeze_first(
 /// it could put the removal at the end of record time. When another node took the role, the own
 /// revocation has the time of that loss.
 async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<()> {
-    let (own, mut draft) = own_and_draft(a).await?;
-    let wanted = own_cause(l, &own, a.me, p, now).map(Step::FreezeAndRevoke);
-    match wanted.and_then(|step| draft.check(l, &own, step)) {
-        Some(step) => write_step(a, l, &step).await,
-        None => Ok(()),
+    let records = read_records(a).await?;
+    let wanted = own_cause(l, &records.own, a.me, p, now).map(Step::FreezeAndRevoke);
+    for step in allowed(records, l, wanted.into_iter().collect()) {
+        write_step(a, l, &step).await?;
     }
+    Ok(())
 }
 
 pub(super) async fn write_step(a: &Access, l: &Ledger, step: &Step) -> NetResult<()> {

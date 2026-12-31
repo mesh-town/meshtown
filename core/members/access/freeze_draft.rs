@@ -1,7 +1,7 @@
 //! The list that the steps of the creator give, computed before they are written: a pure part.
 //!
 //! What it does: `Draft` applies each step to a copy of the tally input. It stops an own revocation
-//! that would change who is a member or an admin.
+//! that would change who is a member or an admin, or whose time the tally cannot read.
 //! What it doesn't do: no read and no write (`freeze_write`), no choice of the steps (`freeze_plan`).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,7 +12,7 @@ use super::authority::{Power, PowerIn};
 use super::freeze::Freeze;
 use super::freeze_plan::{taken, Step};
 use super::freeze_write::OwnRecords;
-use super::record::revoke_key;
+use super::record::{revoke_key, RECORD_TIME_END_MICROS};
 use super::tally::{tally, Ledger, TallyInput};
 
 /// The members and the admins.
@@ -32,6 +32,14 @@ fn drop_freeze(input: &mut TallyInput, p: PeerId) {
 fn put_freeze(input: &mut TallyInput, f: &Freeze) {
     drop_freeze(input, f.subject);
     input.freezes.push(f.clone());
+}
+
+/// Whether the own revocation of `p` has a time at or after the end of record time.
+fn unread(input: &TallyInput, p: PeerId) -> bool {
+    input.powers.iter().any(|w| {
+        let mine = w.author == input.me && w.subject == p && w.power == Power::Revoke;
+        mine && w.ts_micros >= RECORD_TIME_END_MICROS
+    })
 }
 
 /// The input as it is after the steps that were allowed so far.
@@ -65,15 +73,17 @@ impl Draft {
         Some(step)
     }
 
-    /// The node of a step that must not be written: another node took its role, and the own
-    /// revocation would change the list.
+    /// The node of a step that must not be written: the own revocation would get a time that the
+    /// tally cannot read, or another node took the role and the revocation would change the list.
     fn refuses(&self, l: &Ledger, step: &Step) -> Option<PeerId> {
         let Step::FreezeAndRevoke(f) = step else {
             return None;
         };
         let lost = l.standing.lost.get(&f.subject);
         let other = lost.is_some_and(|(by, _)| *by != f.subject);
-        (other && list_of(&self.with(step)) != self.list).then_some(f.subject)
+        let next = self.with(step);
+        let moves = other && list_of(&next) != self.list;
+        (unread(&next, f.subject) || moves).then_some(f.subject)
     }
 
     /// The input after the step.

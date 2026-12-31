@@ -18,7 +18,7 @@ pub(super) use super::freeze_plan::Waits;
 #[cfg(test)]
 pub(super) use super::freeze_plan::SETTLE;
 use super::freeze_plan::{plan, taken, Step};
-use super::freeze_write::{own_and_draft, own_records, write_step, OwnRecords};
+use super::freeze_write::{allowed, own_records, read_records, write_step, OwnRecords};
 use super::runtime::Access;
 use super::tally::Ledger;
 use super::view::Verdicts;
@@ -49,11 +49,9 @@ pub(super) async fn confirm(
         *waits = Waits::default();
         return Ok(());
     }
-    let (own, mut draft) = own_and_draft(a).await?;
-    let wanted = plan(&v.ledger, &own, a.me, waits, now, unix_micros()).into_iter();
-    let steps: Vec<Step> = wanted
-        .filter_map(|s| draft.check(&v.ledger, &own, s))
-        .collect();
+    let records = read_records(a).await?;
+    let wanted = plan(&v.ledger, &records.own, a.me, waits, now, unix_micros());
+    let steps = allowed(records, &v.ledger, wanted);
     run(a, &v.ledger, &steps).await
 }
 
