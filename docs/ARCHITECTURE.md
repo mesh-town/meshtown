@@ -247,6 +247,8 @@ and the domain list. The replica is this node's copy of the town's shared docume
 - The node derives the replica identifier and the topic from the town key.
 - After the handshake, members reconcile the replica over `meshtown/replica/1`. When a new member joins, the node
   starts to reconcile with it.
+- Each side first sends a summary with one line for each author. A summary that does not fit one frame goes in
+  parts. A node of an earlier version cannot read the parts and closes that reconciliation.
 - Topic membership spreads from node to node over `meshtown/sync/1`.
 - An entry's author is the node key, and every entry carries the author's signature.
 - If the node has a settings file, it stores the replica in the `replica/` directory next to `docs-store/`: in
@@ -589,7 +591,10 @@ The TCP connection of a check opens in one place: `connect_tcp` in `core/site_ch
   every node of the town restarts.
 - The record author is the node key. If the node reads the key from the settings file, the author stays the same across
   runs. With `--no-config`, the author is new on every run. The records of past runs stay under the old authors.
-- There are no limits on the number of domains or records.
+- A node does not limit its own records. It limits the records that it receives from other nodes: 8 MiB for one
+  author, where each record also costs 256 bytes. Authors that are not on the member list share a reserve of 256
+  authors and 1 MiB. A record that does not make its author larger is always accepted.
+- The node does not apply these limits to the records in its file.
 - A deleted domain stays in the replica as an empty record (a tombstone). The node does not remove it.
 - Out of scope: a relay run by a non-member.
 - The DNS query identifier is zero. This is acceptable for the ISP's reply, because the node does not use IP
