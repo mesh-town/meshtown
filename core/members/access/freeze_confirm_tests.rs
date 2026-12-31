@@ -103,7 +103,8 @@ async fn an_admin_that_left_is_frozen() {
     let world = with_a_departure();
     settle(&world).await;
     let freeze = frozen(&world, other_admin());
-    assert_eq!((freeze.by, freeze.at_micros), (other_admin(), 10_000_000));
+    assert_eq!(freeze.by, world.me);
+    assert!(freeze.at_micros > 10_000_000);
 }
 
 #[tokio::test]
@@ -116,7 +117,7 @@ async fn a_role_taken_by_another_admin_is_frozen() {
     world.given_record(20, b, AclKind::Revoke, a);
     settle(&world).await;
     let freeze = frozen(&world, a);
-    assert_eq!((freeze.by, freeze.at_micros), (b, 20_000_000));
+    assert_eq!((freeze.by, freeze.at_micros), (world.me, 20_000_000));
     let decision = Decision {
         ts_micros: 10_000_000,
         kind: AclKind::Admit,

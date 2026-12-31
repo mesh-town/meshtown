@@ -1,6 +1,7 @@
 //! A replica for tests: logs the own writes, refuses those under a chosen key prefix and slows down
 //! those under another; all other calls go to the inner replica.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -24,6 +25,8 @@ pub(crate) struct WriteSpy {
     log: Mutex<Vec<(Write, Vec<u8>)>>,
     /// Writes under this key prefix fail and are not logged.
     refused: Mutex<Option<Vec<u8>>>,
+    /// A removal of a key passes the refusal.
+    dels_pass: AtomicBool,
     /// Writes under this key prefix sleep before they are written.
     delayed: Mutex<Option<Vec<u8>>>,
 }
@@ -36,12 +39,19 @@ impl WriteSpy {
             inner,
             log: Mutex::new(Vec::new()),
             refused: Mutex::new(None),
+            dels_pass: AtomicBool::new(false),
             delayed: Mutex::new(None),
         }
     }
 
     pub(crate) fn refuse(&self, prefix: &[u8]) {
         *self.refused.lock().unwrap() = Some(prefix.to_vec());
+    }
+
+    /// Refuses the values under the prefix; a removal of a key passes.
+    pub(crate) fn refuse_values(&self, prefix: &[u8]) {
+        self.dels_pass.store(true, Ordering::SeqCst);
+        self.refuse(prefix);
     }
 
     pub(crate) fn allow(&self) {
@@ -69,7 +79,8 @@ impl WriteSpy {
 
     fn note(&self, kind: Write, key: &[u8]) -> NetResult<()> {
         let refused = self.refused.lock().unwrap();
-        if refused.as_deref().is_some_and(|p| key.starts_with(p)) {
+        let passes = kind == Write::Del && self.dels_pass.load(Ordering::SeqCst);
+        if !passes && refused.as_deref().is_some_and(|p| key.starts_with(p)) {
             return Err(NetError::Config("disk is full".into()));
         }
         self.log.lock().unwrap().push((kind, key.to_vec()));

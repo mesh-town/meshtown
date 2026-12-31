@@ -39,6 +39,15 @@ pub(super) fn forge(world: &World, a: PeerId, s: PeerId, x: PeerId) {
     world.given_grant(21, s, a);
 }
 
+/// The removal of `z`, which granted the role of `a` again, leaves a freeze that names the node
+/// which took the role before.
+pub(super) async fn frozen_by_an_action(world: &World, a: PeerId) {
+    let z = pid(8);
+    world.given_administrator(z);
+    world.given_grant(30, z, a);
+    apply(world, MemberAction::Exclude(z, None)).await;
+}
+
 pub(super) async fn apply(world: &World, action: MemberAction) {
     assert_eq!(world.apply(action).await, Ok(true));
 }
@@ -145,7 +154,7 @@ async fn unexclude_gives_the_role_back_to_an_admin() {
 #[tokio::test]
 async fn a_failed_freeze_after_the_own_revoke_keeps_the_old_one() {
     let (mut world, [a, b, ..]) = lost_role();
-    settle(&world).await;
+    frozen_by_an_action(&world, a).await;
     let spy = spied(&mut world);
     spy.refuse(FREEZE_PREFIX);
     let result = world.apply(MemberAction::Exclude(a, None)).await;
@@ -155,7 +164,7 @@ async fn a_failed_freeze_after_the_own_revoke_keeps_the_old_one() {
     assert!(world.live_of(world.me, &exclude_key(&a)).await.is_none());
     assert_eq!(frozen(&world, a).by, b);
     // the exclusion comes from elsewhere: a pass writes the freeze later
-    world.given_exclude(30, pid(SECOND_ADMIN), a);
+    world.given_exclude(40, pid(SECOND_ADMIN), a);
     spy.allow();
     settle(&world).await;
     assert_eq!(frozen(&world, a).by, world.me);

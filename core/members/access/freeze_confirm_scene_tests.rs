@@ -80,6 +80,21 @@ async fn taken_and_frozen() -> World {
     world.given_administrator(b);
     world.given_record(10, b, AclKind::Revoke, a);
     settle(&world).await;
+    assert_eq!(frozen(&world, a).by, world.me);
+    world
+}
+
+/// `a` lost the role to `b`, and the removal of the granter of its second role left a freeze that
+/// names `b`.
+async fn frozen_by_an_action() -> World {
+    let world = setup(Seat::Root);
+    let (a, b, z) = (other_admin(), pid(5), pid(6));
+    for n in [a, b, z] {
+        world.given_administrator(n);
+    }
+    world.given_record(10, b, AclKind::Revoke, a);
+    world.given_grant(20, z, a);
+    assert_eq!(world.apply(MemberAction::Exclude(z, None)).await, Ok(true));
     assert_eq!(frozen(&world, a).by, b);
     world
 }
@@ -106,7 +121,8 @@ async fn the_creator_withdraws_the_freeze_of_an_admin() {
     let (mut input, _) = tally_input(world.root, world.me, &entries);
     input.freezes.clear();
     assert_eq!(roster(&world.ledger()), roster(&tally(&input)));
-    assert!(world.ledger().is_admin(&a));
+    // the revocation that the pass wrote stays
+    assert!(!world.ledger().is_admin(&a));
 }
 
 #[tokio::test]
@@ -132,7 +148,7 @@ async fn a_freeze_that_names_an_older_removal_is_withdrawn() {
     // then: the old one is gone, and the new one follows after the wait
     assert_eq!(world.live_of(world.me, &key).await, None);
     pass(&world, &mut waits, start + SETTLE).await.unwrap();
-    assert_eq!(frozen(&world, a).by, b);
+    assert_eq!(frozen(&world, a).by, world.me);
 }
 
 #[tokio::test]
@@ -167,7 +183,7 @@ async fn a_lost_role_that_can_return_waits() {
 
 #[tokio::test]
 async fn a_stopped_exclusion_keeps_the_freeze() {
-    let mut world = taken_and_frozen().await;
+    let mut world = frozen_by_an_action().await;
     let a = other_admin();
     spied(&mut world).refuse(&exclude_key(&a));
     let result = world.apply(MemberAction::Exclude(a, None)).await;
@@ -179,7 +195,7 @@ async fn a_stopped_exclusion_keeps_the_freeze() {
 #[tokio::test]
 async fn the_own_cause_is_written_by_a_pass() {
     // given: the exclusion is written, and its freeze is not
-    let world = taken_and_frozen().await;
+    let world = frozen_by_an_action().await;
     let a = other_admin();
     given_micros(&world, unix_micros(), world.me, AclKind::Exclude, a);
     // when: one pass without a reconciliation
@@ -230,5 +246,5 @@ async fn a_failed_freeze_leaves_the_action_done() {
     assert!(!world.ledger().standing.frozen.contains_key(&a));
     spy.allow();
     settle(&world).await;
-    assert_eq!(frozen(&world, a).by, b);
+    assert_eq!(frozen(&world, a).by, world.me);
 }

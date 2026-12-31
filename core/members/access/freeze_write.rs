@@ -3,7 +3,9 @@
 //! What it does: `freeze_first` withdraws the own whole freezes that are not in force, writes the
 //! decisions of the removed node, and gives the earliest time of the removal record. For a node that
 //! lost the role before, it writes the own revocation first. `write_freeze`
-//! writes the parts of one freeze. `own_records` reads the own freezes and revocations.
+//! writes the parts of one freeze. `read_records` reads the access records once, `own_records` gives
+//! the own freezes and revocations, and `allowed` checks the steps of a plan against the list.
+//! `write_step` writes one step of a plan.
 //! What it doesn't do: no format (`freeze`), no choice of the freezes in force (`managed`), no
 //! removal record (`actions`, `actions_managed`), no freeze after a removal (`freeze_confirm`,
 //! `freeze_plan`).
@@ -17,10 +19,11 @@ use crate::transport::net::{NetResult, PeerId, Replica, ReplicaEntry};
 use super::actions_managed::record_of;
 use super::authority::Power;
 use super::freeze::{encode_parts, freeze_key, parse_freeze_key, Decision, Freeze, FREEZE_PREFIX};
-use super::freeze_plan::own_cause;
-use super::record::{self, tally_input, AclKind, ACL_PREFIX};
+use super::freeze_draft::Draft;
+use super::freeze_plan::{own_cause, Step};
+use super::record::{self, revoke_key, tally_input, AclKind, ACL_PREFIX};
 use super::runtime::Access;
-use super::tally::Ledger;
+use super::tally::{Ledger, TallyInput};
 use super::view::Verdicts;
 
 /// The own whole freezes and the times of the own live revocations.
@@ -30,20 +33,52 @@ pub(super) struct OwnRecords {
     pub(super) revoked: BTreeMap<PeerId, u64>,
 }
 
-pub(super) fn own_records_of(root: PeerId, me: PeerId, entries: &[ReplicaEntry]) -> OwnRecords {
-    let (input, _) = tally_input(root, me, entries);
-    let freezes = input.freezes.into_iter().filter(|f| f.author == me);
+fn own_of(input: &TallyInput) -> OwnRecords {
+    let me = input.me;
+    let freezes = input.freezes.iter().filter(|f| f.author == me);
     let own = input.powers.iter().filter(|p| p.author == me);
     let revoked = own.filter(|p| p.power == Power::Revoke);
     OwnRecords {
-        freezes: freezes.map(|f| (f.subject, f)).collect(),
+        freezes: freezes.map(|f| (f.subject, f.clone())).collect(),
         revoked: revoked.map(|p| (p.subject, p.ts_micros)).collect(),
     }
 }
 
-pub(super) async fn own_records(a: &Access) -> NetResult<OwnRecords> {
+/// One read of the access records.
+pub(super) struct Records {
+    pub(super) own: OwnRecords,
+    input: TallyInput,
+    entries: Vec<ReplicaEntry>,
+}
+
+pub(super) async fn read_records(a: &Access) -> NetResult<Records> {
     let entries = a.shared.scan(ACL_PREFIX).await?;
-    Ok(own_records_of(a.root, a.me, &entries))
+    let (input, _) = tally_input(a.root, a.me, &entries);
+    Ok(Records {
+        own: own_of(&input),
+        input,
+        entries,
+    })
+}
+
+/// The steps of `wanted` that may be written, in their order. The draft of the list costs a tally,
+/// so it is made only when there is a step.
+pub(super) fn allowed(records: Records, l: &Ledger, wanted: Vec<Step>, now: u64) -> Vec<Step> {
+    if wanted.is_empty() {
+        return wanted;
+    }
+    let Records {
+        own,
+        input,
+        entries,
+    } = records;
+    let mut draft = Draft::new(input, &entries, now);
+    let checked = wanted.into_iter();
+    checked.filter_map(|s| draft.check(l, &own, s)).collect()
+}
+
+pub(super) async fn own_records(a: &Access) -> NetResult<OwnRecords> {
+    Ok(read_records(a).await?.own)
 }
 
 /// Writes what must be written before the removal of `p` and returns the earliest time of the removal
@@ -85,24 +120,43 @@ pub(super) async fn freeze_first(
 
 /// Gives a former admin a cause of its own before its removal: the take-back of the removal voids
 /// what the removal brought, and this cause stays. The dates of the node do not move the removal:
-/// it could put the removal at the end of record time.
+/// it could put the removal at the end of record time. When another node took the role, the own
+/// revocation has the time of that loss.
 async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<()> {
-    let own = own_records(a).await?;
-    match own_cause(l, &own, a.me, p, now) {
-        Some(freeze) => revoke_and_freeze(a, l, &freeze).await,
-        None => Ok(()),
+    let records = read_records(a).await?;
+    let wanted = own_cause(l, &records.own, a.me, p, now).map(Step::FreezeAndRevoke);
+    for step in allowed(records, l, wanted.into_iter().collect(), unix_micros()) {
+        write_step(a, l, &step).await?;
+    }
+    Ok(())
+}
+
+pub(super) async fn write_step(a: &Access, l: &Ledger, step: &Step) -> NetResult<()> {
+    match step {
+        Step::Withdraw(p) => a.shared.del_own(&freeze_key(p, 0)).await,
+        Step::Freeze(f) => write_logged(a, l, f).await,
+        Step::FreezeAndRevoke(f) => revoke_and_freeze(a, l, f).await,
     }
 }
 
 /// Writes the own revocation and then the freeze that it puts in force. The older freeze holds
 /// until the new one is there.
-pub(super) async fn revoke_and_freeze(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
-    let revoke = record_of(AclKind::Revoke, f.subject);
-    record::rewrite_after(&*a.shared, &revoke, f.at_micros).await?;
+async fn revoke_and_freeze(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
+    hold_revocation(a, f.subject, f.at_micros).await?;
     write_logged(a, l, f).await
 }
 
-pub(super) async fn write_logged(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
+/// Leaves a live own revocation of `subject` that is not before `at`; without one, writes it with
+/// that time. After a take-back under the key the replica picks a later time (`set_own_at`).
+async fn hold_revocation(a: &Access, subject: PeerId, at: u64) -> NetResult<()> {
+    let old = a.shared.get(a.me, &revoke_key(&subject)).await?;
+    if old.is_some_and(|e| e.ts_micros >= at) {
+        return Ok(());
+    }
+    record::rewrite_at(&*a.shared, &record_of(AclKind::Revoke, subject), at).await
+}
+
+async fn write_logged(a: &Access, l: &Ledger, f: &Freeze) -> NetResult<()> {
     write_freeze(&*a.shared, f, l).await?;
     let who = f.subject.fmt_short();
     say("access", format!("freeze of {who} written"));
