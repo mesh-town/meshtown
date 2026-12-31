@@ -110,7 +110,7 @@ async fn own_entries_restored() {
     let b = state_with(2, vec![put(1, b"k", b"v", 100)]);
     exchange(&a, &b).await.0.unwrap();
     assert_eq!(entries_of(&a).len(), 1);
-    assert!(a.lock().unwrap().next_ts_micros(5) > 100);
+    assert!(a.lock().unwrap().next_ts_micros(b"k", 5, 0) > 100);
 }
 
 #[tokio::test]

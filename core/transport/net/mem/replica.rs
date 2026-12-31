@@ -51,10 +51,12 @@ impl MemReplicaState {
         }
     }
 
-    /// Time of a new own entry: the clock, but strictly later than the previous entry of the key.
-    fn next_ts(&self, me: PeerId, key: &[u8]) -> u64 {
+    /// Time of a new own entry: the clock, but strictly later than the previous entry of the key
+    /// and not earlier than `not_before`.
+    fn next_ts(&self, me: PeerId, key: &[u8], not_before: u64) -> u64 {
         let prev = self.entries.get(&(me, key.to_vec()));
-        unix_micros().max(prev.map_or(0, |p| p.ts_micros + 1))
+        let after_prev = prev.map_or(0, |p| p.ts_micros.saturating_add(1));
+        unix_micros().max(after_prev).max(not_before)
     }
 
     fn live_neighbors(&self) -> Vec<Arc<MemReplica>> {
@@ -126,9 +128,9 @@ impl MemReplica {
         self.lock().entries.values().cloned().collect()
     }
 
-    fn write_own(&self, key: &[u8], value: Bytes) {
+    fn write_own(&self, key: &[u8], value: Bytes, not_before: u64) {
         let mut state = self.lock();
-        let ts_micros = state.next_ts(self.me, key);
+        let ts_micros = state.next_ts(self.me, key, not_before);
         let entry = ReplicaEntry {
             author: self.me,
             key: key.to_vec(),
@@ -142,7 +144,7 @@ impl MemReplica {
         neighbors.iter().for_each(|n| n.put_raw(entry.clone()));
     }
 
-    fn set_checked(&self, key: &[u8], value: Bytes) -> NetResult<()> {
+    fn set_checked(&self, key: &[u8], value: Bytes, not_before: u64) -> NetResult<()> {
         let bad = value.is_empty() || value.len() > MAX_VALUE_BYTES;
         if bad {
             return Err(NetError::Config(format!(
@@ -150,7 +152,7 @@ impl MemReplica {
                 value.len()
             )));
         }
-        self.write_own(key, value);
+        self.write_own(key, value, not_before);
         Ok(())
     }
 
@@ -240,14 +242,23 @@ impl Replica for MemReplica {
     }
 
     fn set_own(&self, key: &[u8], value: Bytes) -> BoxFuture<'_, NetResult<()>> {
+        self.set_own_after(key, value, 0)
+    }
+
+    fn set_own_after(
+        &self,
+        key: &[u8],
+        value: Bytes,
+        not_before: u64,
+    ) -> BoxFuture<'_, NetResult<()>> {
         let key = key.to_vec();
-        Box::pin(async move { self.set_checked(&key, value) })
+        Box::pin(async move { self.set_checked(&key, value, not_before) })
     }
 
     fn del_own(&self, key: &[u8]) -> BoxFuture<'_, NetResult<()>> {
         let key = key.to_vec();
         Box::pin(async move {
-            self.write_own(&key, Bytes::new());
+            self.write_own(&key, Bytes::new(), 0);
             Ok(())
         })
     }
@@ -282,3 +293,7 @@ impl Replica for MemReplica {
         Box::pin(async move { self.sync_with_peer(peer) })
     }
 }
+
+#[cfg(test)]
+#[path = "replica_tests.rs"]
+mod tests;
