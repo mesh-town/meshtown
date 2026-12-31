@@ -4,6 +4,7 @@
 //! - `words` - the EFF word list, the random part of the key and its check.
 //! - `handshake` - the handshake on the network secret.
 //! - `membership` - network members and gossip events.
+//! - `service_gate` - which node may use the services of the stack.
 //! - `hello` - the text of the periodic `hello` and its author.
 //! - `access` - the membership list: signed admit and exclude records and the vote tally.
 //! - `sync` - own synchronization: topic membership by flooding and the replica of records.
@@ -30,6 +31,8 @@ pub mod membership;
 pub mod network_key;
 #[cfg(feature = "net-hyper")]
 pub mod peer_names;
+#[cfg(feature = "net-hyper")]
+mod service_gate;
 #[cfg(feature = "net-hyper")]
 pub mod stale_peers;
 #[cfg(feature = "net-hyper")]

@@ -54,6 +54,14 @@ pub struct Verdicts {
 impl Verdicts {
     /// The decision for one node, in the fixed order of the contract.
     pub fn check(&self, peer: PeerId) -> Result<(), Deny> {
+        if peer != self.me && self.ledger.how_excluded(&self.me) == Some(How::Left) {
+            return Err(Deny::Left);
+        }
+        self.check_neighbour(peer)
+    }
+
+    /// The decision about the other node alone: it does not look at whether this node has left.
+    pub fn check_neighbour(&self, peer: PeerId) -> Result<(), Deny> {
         if peer == self.me {
             return Ok(());
         }
@@ -67,7 +75,6 @@ impl Verdicts {
     fn early_deny(&self, peer: PeerId) -> Option<Deny> {
         let l = &self.ledger;
         let table = [
-            (l.how_excluded(&self.me) == Some(How::Left), Deny::Left),
             (l.excluded.contains_key(&peer), Deny::Excluded),
             (self.blocks.contains(&peer), Deny::Blocked),
         ];
@@ -200,6 +207,14 @@ impl AccessView {
     pub fn check(&self, peer: PeerId) -> Result<(), Deny> {
         match self.verdicts() {
             Some(v) => v.check(peer),
+            None => Ok(()),
+        }
+    }
+
+    /// `Verdicts::check_neighbour`; everyone passes while no verdicts are published.
+    pub fn check_neighbour(&self, peer: PeerId) -> Result<(), Deny> {
+        match self.verdicts() {
+            Some(v) => v.check_neighbour(peer),
             None => Ok(()),
         }
     }

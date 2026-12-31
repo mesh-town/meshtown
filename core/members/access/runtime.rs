@@ -141,6 +141,7 @@ impl Access {
         for peer in targets {
             self.cut_one(peer);
         }
+        self.members.cut_services();
     }
 
     fn cut_one(&self, peer: PeerId) {

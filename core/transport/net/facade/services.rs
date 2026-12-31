@@ -1,6 +1,7 @@
 //! Service handlers: the table, accepting incoming connections, handing out hints to the transports.
 //! An incoming connection to an unserved service is closed before the handler.
 
+use super::service_gate::GatedConns;
 use crate::transport::net::addr::PeerAddr;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::service::ServiceId;
@@ -62,15 +63,17 @@ pub(super) async fn accept_loop(
     t: Arc<dyn Transport>,
     table: Arc<ServiceTable>,
     handler_tasks: Arc<HandlerSet>,
+    gated: Arc<GatedConns>,
 ) {
     while let Some((svc, conn)) = t.accept().await {
-        dispatch(&table, &handler_tasks, svc, conn);
+        dispatch(&table, &handler_tasks, &gated, svc, conn);
     }
 }
 
 fn dispatch(
     table: &ServiceTable,
     handler_tasks: &HandlerSet,
+    gated: &GatedConns,
     svc: ServiceId,
     conn: Arc<dyn PeerConn>,
 ) {
@@ -79,6 +82,9 @@ fn dispatch(
         conn.close(UNSERVED_CODE, b"unserved");
         return;
     };
+    if !gated.admit(svc, &conn) {
+        return;
+    }
     handler_tasks.spawn(handler.handle(conn));
 }
 

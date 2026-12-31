@@ -8,6 +8,7 @@ use crate::members::access::tally::{Exclusion, Ledger};
 use crate::members::access::view::{AccessView, Deny, Verdicts, ACCESS_CLOSE_CODE};
 use crate::transport::net::contract::{pid, SEED_C};
 use crate::transport::net::mem::conn::MemConn;
+use crate::transport::net::{BoxFuture, LinkInfo, NetResult, StreamPair};
 use bytes::Bytes;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -171,10 +172,9 @@ mod cut {
         // given: three tracked connections: two to B and one to C
         let dialed = dial_nodes(&[SEED_B, SEED_B, SEED_C]).await;
         let members = Members::default();
-        dialed
-            .conns
-            .iter()
-            .for_each(|conn| members.track_conn(conn));
+        dialed.conns.iter().for_each(|conn| {
+            members.track_conn(conn);
+        });
         // when: B is cut
         let closed = members.cut(pid(SEED_B), Deny::Excluded);
         // then: both connections of B are closed with code 403 and the reason of the denial
@@ -189,10 +189,9 @@ mod cut {
         // given: the same three connections
         let dialed = dial_nodes(&[SEED_B, SEED_B, SEED_C]).await;
         let members = Members::default();
-        dialed
-            .conns
-            .iter()
-            .for_each(|conn| members.track_conn(conn));
+        dialed.conns.iter().for_each(|conn| {
+            members.track_conn(conn);
+        });
         // when: B is cut
         members.cut(pid(SEED_B), Deny::Excluded);
         // then: the connection to C is untouched
@@ -229,6 +228,62 @@ mod cut {
         // then: the close frame carries the text older nodes also see
         let want = Some((403, Bytes::from_static(b"not admitted")));
         assert_eq!(close_info(&dialed.conns[0]), want);
+    }
+}
+
+mod same_number {
+    use super::*;
+
+    /// A connection whose `stable_id` is chosen by the other side: always 7.
+    #[derive(Default)]
+    struct Twin(std::sync::atomic::AtomicBool);
+
+    impl PeerConn for Twin {
+        fn peer(&self) -> PeerId {
+            pid(SEED_B)
+        }
+        fn stable_id(&self) -> u64 {
+            7
+        }
+        fn open(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+            Box::pin(std::future::pending())
+        }
+        fn accept(&self) -> BoxFuture<'_, NetResult<StreamPair>> {
+            Box::pin(std::future::pending())
+        }
+        fn link(&self) -> LinkInfo {
+            unimplemented!("not asked")
+        }
+        fn close(&self, _: u32, _: &[u8]) {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        fn closed(&self) -> BoxFuture<'_, ()> {
+            Box::pin(std::future::pending())
+        }
+        fn is_closed(&self) -> bool {
+            self.0.load(std::sync::atomic::Ordering::SeqCst)
+        }
+    }
+
+    #[test]
+    fn cut_closes_both_conns_with_the_same_number() {
+        let members = Members::default();
+        let (first, second) = (Arc::new(Twin::default()), Arc::new(Twin::default()));
+        members.track_conn(&(first.clone() as Arc<dyn PeerConn>));
+        members.track_conn(&(second.clone() as Arc<dyn PeerConn>));
+        assert_eq!(members.cut(pid(SEED_B), Deny::Excluded), 2);
+        assert!(first.is_closed() && second.is_closed());
+    }
+
+    #[test]
+    fn untrack_forgets_only_its_own_conn() {
+        let members = Members::default();
+        let (first, second) = (Arc::new(Twin::default()), Arc::new(Twin::default()));
+        let no = members.track_conn(&(first.clone() as Arc<dyn PeerConn>));
+        members.track_conn(&(second.clone() as Arc<dyn PeerConn>));
+        members.untrack_conn(no);
+        assert_eq!(members.cut(pid(SEED_B), Deny::Excluded), 1);
+        assert!(!first.is_closed() && second.is_closed());
     }
 }
 

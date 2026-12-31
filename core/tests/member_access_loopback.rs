@@ -25,7 +25,7 @@ use meshtown_core::node::{output, RunningNode};
 use meshtown_core::transport::net_mainline::unix_now;
 use tokio::time::{sleep, timeout};
 
-use managed::ManagedNet;
+use managed::{wait_records_travel, ManagedNet};
 
 /// The external deadline of one wait.
 const LIMIT: Duration = Duration::from_secs(15);
@@ -83,6 +83,7 @@ async fn connected_pair(a: &RunningNode, b: &RunningNode) {
     introduce(a, b).await;
     wait_member(a, b.id, LIMIT).await;
     wait_member(b, a.id, LIMIT).await;
+    wait_records_travel(a, b).await;
 }
 
 /// Applies a member action on `a` and requires that it changed the list.

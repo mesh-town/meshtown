@@ -1,6 +1,7 @@
 //! Facade builder: settings validation, starting discovery and the acceptor of incoming connections.
 //! Settings errors are `NetError::Config`, the first one found.
 
+use super::service_gate::GatedConns;
 use super::services::{accept_loop, forward_hints, HandlerSet, ServiceHandler, ServiceTable};
 use super::stack::{NetStack, NetStackShared};
 use crate::transport::net::addr::PeerAddr;
@@ -95,12 +96,15 @@ impl NetStackBuilder {
         let (mux, hints) =
             Self::start_discovery_mux(self.discovery, self.discovery_priority, self.found_tap);
         let handler_tasks = Arc::new(HandlerSet::default());
-        let tasks = Self::spawn_stack_tasks(hints, me, &self.transports, &table, &handler_tasks);
+        let gated = Arc::new(GatedConns::default());
+        let transports = &self.transports;
+        let tasks = Self::spawn_stack_tasks(hints, me, transports, &table, &handler_tasks, &gated);
         Ok(NetStack(Arc::new(NetStackShared {
             me,
             transports: self.transports,
             mux,
             handler_tasks,
+            gated,
             tasks: Mutex::new(tasks),
             closed: AtomicBool::new(false),
             close_gate: tokio::sync::Mutex::new(false),
@@ -129,6 +133,7 @@ impl NetStackBuilder {
         transports: &[Arc<dyn Transport>],
         table: &Arc<ServiceTable>,
         handler_tasks: &Arc<HandlerSet>,
+        gated: &Arc<GatedConns>,
     ) -> Vec<JoinHandle<()>> {
         let forwarder = forward_hints(hints, me, transports.to_vec());
         let mut tasks = vec![crate::transport::net::task_label::spawn(forwarder)];
@@ -137,6 +142,7 @@ impl NetStackBuilder {
                 t.clone(),
                 table.clone(),
                 handler_tasks.clone(),
+                gated.clone(),
             )));
         }
         tasks

@@ -14,7 +14,7 @@ use crate::transport::net::error::NetError;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::stream::StreamPair;
 use crate::transport::net::transport::PeerConn;
-use crate::transport::net::{SwarmEvent, WeakStack};
+use crate::transport::net::{SwarmEvent, WeakStack, SYNC};
 use bytes::Bytes;
 use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
@@ -196,13 +196,19 @@ impl Actor {
     }
 
     fn frame(&mut self, peer: PeerId, link_no: u64, frame: Frame) {
-        if !self.links.heard(peer, link_no) {
+        if !self.links.heard(peer, link_no) || !self.lets(peer) {
             return;
         }
         let Frame::Msg { ttl, body } = frame else {
             return;
         };
         self.incoming(peer, ttl, body);
+    }
+
+    /// Whether the stack lets `peer` use sync now; without a stack everyone passes.
+    fn lets(&self, peer: PeerId) -> bool {
+        let stack = self.ctx.stack.get().and_then(WeakStack::upgrade);
+        stack.is_none_or(|s| s.lets(peer, SYNC))
     }
 
     fn incoming(&mut self, peer: PeerId, ttl: u8, body: Vec<u8>) {

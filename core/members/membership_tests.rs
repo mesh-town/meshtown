@@ -86,11 +86,11 @@ mod two_conns_to_one_peer {
         // given: two `mem` connections to one peer, both registered
         let pair = dial_two_conns().await;
         let members = Members::default();
-        members.track_conn(&pair.first);
+        let first = members.track_conn(&pair.first);
         members.track_conn(&pair.second);
         // when: the first is closed and unregistered
         pair.first.close(0, b"done");
-        members.untrack_conn(&pair.first);
+        members.untrack_conn(first);
         // then: the second remains registered, and only it
         let left = members.conns_snapshot();
         assert_eq!(left.len(), 1, "{} connections registered", left.len());
