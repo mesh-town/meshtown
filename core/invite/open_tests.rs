@@ -11,7 +11,7 @@ use bytes::Bytes;
 use super::*;
 use crate::invite::proof::issue_note;
 use crate::invite::store::UsedRecord;
-use crate::invite::store_admins::issue_value;
+use crate::invite::store_admins::{issue_value, RecordAuthors};
 use crate::proxy::domains::DomainList;
 use crate::transport::net::facade::test_support::{pid, secret};
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
@@ -120,7 +120,10 @@ mod open_list {
     fn managed_non_admin_record_is_not_open() {
         // given: the author is not among the admins
         let issued = [issue_by(pid(5), H1, NOW - 10, None, Some(pid(5)))];
-        let admins = BTreeSet::from([pid(2)]);
+        let admins = RecordAuthors {
+            admins: BTreeSet::from([pid(2)]),
+            ..Default::default()
+        };
         // when / then
         assert!(open_of(&issued, &[], Some(&admins), NOW).is_empty());
     }
@@ -136,7 +139,10 @@ mod managed_fields {
             issue_by(pid(5), H1, NOW - 1, Some("Spoof"), Some(pid(5))),
             issue_by(pid(2), H1, NOW - 100, Some("Anna"), Some(pid(2))),
         ];
-        let admins = BTreeSet::from([pid(2)]);
+        let admins = RecordAuthors {
+            admins: BTreeSet::from([pid(2)]),
+            ..Default::default()
+        };
         // when
         let rows = open_of(&issued, &[], Some(&admins), NOW);
         // then: note, time and issuer are the admin's
@@ -275,7 +281,7 @@ struct Rig {
     ledger: Ledger,
     replica: Arc<MemReplica>,
     me: PeerId,
-    admins: BTreeSet<PeerId>,
+    admins: RecordAuthors,
     _keep: (Arc<MemSyncNet>, Arc<MemSync>),
 }
 
@@ -295,13 +301,16 @@ async fn setup() -> Rig {
         ledger,
         replica: shared,
         me,
-        admins: BTreeSet::from([me, pid(3)]),
+        admins: RecordAuthors {
+            admins: BTreeSet::from([me, pid(3)]),
+            ..Default::default()
+        },
         _keep: (net, backend),
     }
 }
 
 impl Rig {
-    fn admins(&self) -> Option<&BTreeSet<PeerId>> {
+    fn admins(&self) -> Option<&RecordAuthors> {
         Some(&self.admins)
     }
 

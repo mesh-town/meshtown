@@ -24,7 +24,7 @@
 //! - `rekey` — joins with a fresh key when the issuer refuses the old one
 //! - `server_owner` — the owner path of the invite server
 //! - `server_owner_admit` — the admission of the newcomer and the mark of the invite
-//! - `store_admins` — the managed-network rule: only records of admins count
+//! - `store_admins` — the managed-network rule: whose issue records and used marks count
 
 use serde::{Deserialize, Serialize};
 
@@ -50,6 +50,7 @@ mod server_owner_admit;
 mod spread;
 pub mod store;
 mod store_admins;
+pub use store_admins::RecordAuthors;
 #[cfg(test)]
 pub(crate) mod test_responder;
 pub mod wire;

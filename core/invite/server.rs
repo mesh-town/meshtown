@@ -7,7 +7,6 @@
 //! What it doesn't do: writes to the log neither the secret, nor its hash, nor the key.
 //! Links: plugged in `node::start::network::build_stack` via `invite_service`; the issue journal is `invite::store`.
 
-use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -19,6 +18,7 @@ use tokio::time::timeout;
 use super::head::hash_hex_of;
 use super::hold_wire::{hold_reply, parse_hold, HOLD_FRAME_KIND, HOLD_LEN, HOLD_SKEW_SECS};
 use super::store::{issue_record, Ledger};
+use super::store_admins::RecordAuthors;
 use super::wire::{
     encode_invite_reply, RedeemCode, OWNER_FRAME_KIND, OWNER_REQUEST_LEN, REPLY_LEN, REQUEST_LEN,
 };
@@ -84,10 +84,10 @@ impl InviteServer {
             .is_some_and(|v| v.ledger.is_admin(&v.me))
     }
 
-    /// The authors whose invite records count: the admins; `None` while there are no verdicts yet.
-    pub(super) fn record_authors(&self) -> Option<BTreeSet<PeerId>> {
+    /// The authors whose invite records count; `None` while there are no verdicts yet.
+    pub(super) fn record_authors(&self) -> Option<RecordAuthors> {
         let verdicts = self.access.verdicts()?;
-        Some(verdicts.ledger.admins.clone())
+        Some(RecordAuthors::of(&verdicts.ledger))
     }
 
     /// The answer to a frame: the only choice by frame kind; `transport` is the caller's one-time id.
@@ -150,7 +150,7 @@ impl InviteServer {
     /// Who the copy names as the issuer: the sender, if it is an admin.
     fn hold_issuer(&self, transport: PeerId) -> Result<Option<PeerId>, RedeemCode> {
         let admins = self.record_authors();
-        match admins.is_some_and(|a| a.contains(&transport)) {
+        match admins.is_some_and(|a| a.admins.contains(&transport)) {
             true => Ok(Some(transport)),
             false => Err(RedeemCode::NotFromAdmin),
         }

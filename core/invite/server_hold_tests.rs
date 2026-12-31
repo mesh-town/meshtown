@@ -5,14 +5,12 @@
 //! `pid(1)`, the server (the holder) is `pid(2)`. Only an admin's HOLD is kept, and the copy names the sender
 //! as the issuer.
 
-use std::collections::BTreeSet;
-
 use bytes::Bytes;
 
 use super::*;
 use crate::invite::head::hash_hex_of;
 use crate::invite::store::{issue_record, IssueVerdict, Ledger, ISSUE_PREFIX};
-use crate::invite::store_admins::issue_value;
+use crate::invite::store_admins::{issue_value, RecordAuthors};
 use crate::members::access::tally::Ledger as Votes;
 use crate::members::access::view::Verdicts;
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
@@ -230,9 +228,12 @@ impl Holder {
 
     /// The Managed verdict on `HASH` over the records of the given admins.
     async fn then_verdict_among(&self, admins: &[PeerId], want: IssueVerdict) {
-        let set: BTreeSet<PeerId> = admins.iter().copied().collect();
+        let authors = RecordAuthors {
+            admins: admins.iter().copied().collect(),
+            ..Default::default()
+        };
         let got = Ledger::of(&self.list)
-            .verdict(&hash_hex_of(&HASH), unix_now(), Some(&set))
+            .verdict(&hash_hex_of(&HASH), unix_now(), Some(&authors))
             .await;
         assert_eq!(
             got, want,

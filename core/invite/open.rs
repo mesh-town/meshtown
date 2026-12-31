@@ -7,7 +7,7 @@
 //! Links: `Ledger::open`/`relabel` are called by `node::node_ctl::control_invites`; the verdict is
 //! `store::decide` / `store_admins::admin_verdict`, the label rule is `proof::issue_note`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use anyhow::Result;
 
@@ -16,7 +16,7 @@ use super::store::{
     decide, issue_key, issue_record, used_key, IssueRecord, IssueVerdict, Ledger, ISSUE_PREFIX,
     USED_PREFIX,
 };
-use super::store_admins::{admin_verdict, by_admin, issuer_of, made_of};
+use super::store_admins::{admin_verdict, by_admin, issuer_of, made_of, RecordAuthors};
 use super::INVITE_TTL_SECS;
 use crate::transport::net::{live, NetError, PeerId, ReplicaEntry};
 
@@ -54,12 +54,12 @@ fn by_hash(entries: &[ReplicaEntry], prefix: &str) -> BTreeMap<String, Vec<Repli
 fn verdict_of(
     issued: &[ReplicaEntry],
     used: &[ReplicaEntry],
-    admins: Option<&BTreeSet<PeerId>>,
+    authors: Option<&RecordAuthors>,
     now_unix: u64,
 ) -> IssueVerdict {
-    match admins {
+    match authors {
         None => decide(&made_of(issued), !used.is_empty(), now_unix),
-        Some(admins) => admin_verdict(issued, used, admins, now_unix),
+        Some(authors) => admin_verdict(issued, used, authors, now_unix),
     }
 }
 
@@ -78,11 +78,8 @@ fn issuers_own(issued: &[ReplicaEntry]) -> Option<(PeerId, &ReplicaEntry)> {
 }
 
 /// The records the shown fields come from: in a Managed network only the admins' ones, as in the verdict.
-fn counted_records(
-    issued: &[ReplicaEntry],
-    admins: Option<&BTreeSet<PeerId>>,
-) -> Vec<ReplicaEntry> {
-    let counts = |e: &&ReplicaEntry| admins.is_none_or(|a| by_admin(e, a));
+fn counted_records(issued: &[ReplicaEntry], authors: Option<&RecordAuthors>) -> Vec<ReplicaEntry> {
+    let counts = |e: &&ReplicaEntry| authors.is_none_or(|a| by_admin(e, &a.admins));
     issued.iter().filter(counts).cloned().collect()
 }
 
@@ -90,13 +87,13 @@ fn open_row(
     hash: &str,
     issued: &[ReplicaEntry],
     used: &[ReplicaEntry],
-    admins: Option<&BTreeSet<PeerId>>,
+    authors: Option<&RecordAuthors>,
     now_unix: u64,
 ) -> Option<OpenInvite> {
-    if verdict_of(issued, used, admins, now_unix) != IssueVerdict::Grant {
+    if verdict_of(issued, used, authors, now_unix) != IssueVerdict::Grant {
         return None;
     }
-    let counted = counted_records(issued, admins);
+    let counted = counted_records(issued, authors);
     let note = issue_note(&counted);
     Some(OpenInvite {
         hash: hash.to_string(),
@@ -106,11 +103,11 @@ fn open_row(
     })
 }
 
-/// Open invites, newest first: those with the verdict `Grant`. `admins` is as in `Ledger::verdict`.
+/// Open invites, newest first: those with the verdict `Grant`. `authors` is as in `Ledger::verdict`.
 pub fn open_of(
     issued: &[ReplicaEntry],
     used: &[ReplicaEntry],
-    admins: Option<&BTreeSet<PeerId>>,
+    authors: Option<&RecordAuthors>,
     now_unix: u64,
 ) -> Vec<OpenInvite> {
     let used_by = by_hash(used, USED_PREFIX);
@@ -122,7 +119,7 @@ pub fn open_of(
                 hash,
                 recs,
                 used_by.get(hash).unwrap_or(&none),
-                admins,
+                authors,
                 now_unix,
             )
         })
@@ -145,11 +142,11 @@ impl Ledger {
     pub async fn open(
         &self,
         now_unix: u64,
-        admins: Option<&BTreeSet<PeerId>>,
+        authors: Option<&RecordAuthors>,
     ) -> Result<Vec<OpenInvite>> {
         let issued = self.scan_live(ISSUE_PREFIX).await?;
         let used = self.scan_live(USED_PREFIX).await?;
-        Ok(open_of(&issued, &used, admins, now_unix))
+        Ok(open_of(&issued, &used, authors, now_unix))
     }
 
     /// Rewrites the label of our own open invite; `None` clears it. Time, version and issuer stay as they were.
@@ -158,11 +155,11 @@ impl Ledger {
         hash: &str,
         for_whom: Option<&str>,
         now_unix: u64,
-        admins: Option<&BTreeSet<PeerId>>,
+        authors: Option<&RecordAuthors>,
     ) -> Result<Relabel> {
         let issued = self.exact(issue_key(hash)).await?;
         let used = self.exact(used_key(hash)).await?;
-        if verdict_of(&issued, &used, admins, now_unix) != IssueVerdict::Grant {
+        if verdict_of(&issued, &used, authors, now_unix) != IssueVerdict::Grant {
             return Ok(Relabel::NotFound);
         }
         let me = self.me();
