@@ -28,7 +28,8 @@ use crate::transport::net_mainline;
 /// How long to wait for the membership view to be ready before answering "not ready".
 const READY_WAIT: Duration = Duration::from_secs(1);
 
-type Verdict = (RedeemCode, Option<NetworkKey>);
+/// The code and, for `Ok`, the key of an owner reply.
+pub(super) type Verdict = (RedeemCode, Option<NetworkKey>);
 
 /// The refusal for the membership view's verdict on the owner; `None` — go on.
 /// Refusals by this node's own vote or block are retryable: another holder may decide differently.

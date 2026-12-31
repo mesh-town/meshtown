@@ -31,8 +31,8 @@ impl Members {
         let Some(stack) = self.stack.get().and_then(WeakStack::upgrade) else {
             return;
         };
-        say_closed(stack.close_refused(Some(SYNC)));
-        if stack.holds_refused(SYNC) {
+        say_closed(stack.close_refused(|_, svc| svc != SYNC));
+        if !stack.refused_on(SYNC).is_empty() {
             spawn(cut_later(stack.downgrade()));
         }
     }
@@ -41,7 +41,7 @@ impl Members {
 /// Asks the gate again after the wait: a node taken back in the meantime keeps its link.
 async fn cut_later(stack: WeakStack) {
     tokio::time::sleep(SYNC_GRACE).await;
-    let closed = stack.upgrade().map_or(0, |s| s.close_refused(None));
+    let closed = stack.upgrade().map_or(0, |s| s.close_refused(|_, _| true));
     say_closed(closed);
 }
 

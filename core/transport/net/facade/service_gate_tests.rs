@@ -124,11 +124,15 @@ async fn close_refused_closes_dialed_and_accepted_conns() {
 
     denied.add(2, EXIT);
 
-    assert_eq!(a.stack.close_refused(None), 2);
+    assert_eq!(a.stack.close_refused(|_, _| true), 2);
     assert_eq!(close_info(&dialed), gated(), "the dialed one");
     assert_eq!(close_info(&accepted), gated(), "the accepted one");
     within("the far end learns", dialed_far.closed()).await;
-    assert_eq!(a.stack.close_refused(None), 0, "a repeat closes nothing");
+    assert_eq!(
+        a.stack.close_refused(|_, _| true),
+        0,
+        "a repeat closes nothing"
+    );
 }
 
 #[tokio::test]
@@ -145,7 +149,7 @@ async fn close_refused_leaves_allowed_peers_and_services() {
 
     denied.add(2, EXIT);
 
-    assert_eq!(a.stack.close_refused(None), 1);
+    assert_eq!(a.stack.close_refused(|_, _| true), 1);
     assert!(cut.is_closed());
     assert!(!other_svc.is_closed() && !other_peer.is_closed());
 }
@@ -158,17 +162,20 @@ async fn a_spared_service_stays_open_and_is_reported() {
     a.stack.set_service_gate(denied.gate());
     let spared = dial(&a, 2, AUTH).await.expect("dial");
     let other = dial(&a, 2, EXIT).await.expect("dial");
-    assert!(!a.stack.holds_refused(AUTH), "nobody is refused yet");
+    assert!(a.stack.refused_on(AUTH).is_empty(), "nobody is refused yet");
 
     denied.add(2, EXIT);
-    assert!(!a.stack.holds_refused(AUTH), "only EXIT is refused");
+    assert!(a.stack.refused_on(AUTH).is_empty(), "only EXIT is refused");
     denied.add(2, AUTH);
 
-    assert_eq!(a.stack.close_refused(Some(AUTH)), 1);
+    assert_eq!(a.stack.close_refused(|_, svc| svc != AUTH), 1);
     assert!(other.is_closed() && !spared.is_closed());
-    assert!(a.stack.holds_refused(AUTH));
-    assert_eq!(a.stack.close_refused(None), 1);
-    assert!(!a.stack.holds_refused(AUTH), "a closed one is not held");
+    assert!(!a.stack.refused_on(AUTH).is_empty());
+    assert_eq!(a.stack.close_refused(|_, _| true), 1);
+    assert!(
+        a.stack.refused_on(AUTH).is_empty(),
+        "a closed one is not held"
+    );
 }
 
 #[tokio::test]
@@ -211,7 +218,7 @@ async fn a_change_during_the_question_closes_the_conn() {
         if asked.fetch_add(1, Ordering::SeqCst) == 1 {
             refusing.store(true, Ordering::SeqCst);
             let stack = stack.upgrade().expect("the stack is alive");
-            let walk = std::thread::spawn(move || stack.close_refused(None));
+            let walk = std::thread::spawn(move || stack.close_refused(|_, _| true));
             count.store(walk.join().expect("walk"), Ordering::SeqCst);
             return Ok(());
         }
@@ -241,7 +248,7 @@ async fn without_a_gate_everyone_passes() {
 
     assert_eq!(b.probe.next().await.peer(), pid(1));
     assert!(a.stack.lets(pid(2), EXIT));
-    assert_eq!(a.stack.close_refused(None), 0);
+    assert_eq!(a.stack.close_refused(|_, _| true), 0);
     assert!(!conn.is_closed());
 }
 

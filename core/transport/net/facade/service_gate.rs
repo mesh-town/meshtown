@@ -5,6 +5,7 @@ use super::stack::NetStack;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::service::ServiceId;
 use crate::transport::net::transport::PeerConn;
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError, RwLock, Weak};
 
 /// The close frame of a refused connection.
@@ -45,18 +46,18 @@ impl GatedConns {
         !self.refuse(svc, conn)
     }
 
-    /// Closes every live connection that the gate refuses now, except those of `spared`; returns how many.
-    fn close_refused(&self, spared: Option<ServiceId>) -> usize {
+    /// Closes the live connections that the gate refuses now and that are `due`; returns how many.
+    fn close_refused(&self, due: impl Fn(PeerId, ServiceId) -> bool) -> usize {
         let live = self.open_conns().into_iter();
-        let due = live.filter(|(svc, _)| Some(*svc) != spared);
+        let due = live.filter(|(svc, conn)| due(conn.peer(), *svc));
         due.filter(|(svc, conn)| self.refuse(*svc, conn)).count()
     }
 
-    /// Whether an open connection of `svc` is refused now.
-    fn holds_refused(&self, svc: ServiceId) -> bool {
-        let refused = |conn: &Arc<dyn PeerConn>| self.check(conn.peer(), svc).is_err();
-        let mut live = self.open_conns().into_iter();
-        live.any(|(s, conn)| s == svc && refused(&conn))
+    /// The peers with an open connection of `svc` that the gate refuses now.
+    fn refused_on(&self, svc: ServiceId) -> BTreeSet<PeerId> {
+        let live = self.open_conns().into_iter().filter(|(s, _)| *s == svc);
+        let peers = live.map(|(_, conn)| conn.peer());
+        peers.filter(|p| self.check(*p, svc).is_err()).collect()
     }
 
     /// Closes the connection if the gate refuses it.
@@ -90,14 +91,14 @@ impl NetStack {
         self.0.gated.check(peer, svc).is_ok()
     }
 
-    /// Closes the connections that the gate refuses now, except those of `spared`; returns how many.
-    pub fn close_refused(&self, spared: Option<ServiceId>) -> usize {
-        self.0.gated.close_refused(spared)
+    /// Closes the connections that the gate refuses now and that are `due`; returns how many.
+    pub fn close_refused(&self, due: impl Fn(PeerId, ServiceId) -> bool) -> usize {
+        self.0.gated.close_refused(due)
     }
 
-    /// Whether an open connection of `svc` is refused now.
-    pub fn holds_refused(&self, svc: ServiceId) -> bool {
-        self.0.gated.holds_refused(svc)
+    /// The peers with an open connection of `svc` that the gate refuses now.
+    pub fn refused_on(&self, svc: ServiceId) -> BTreeSet<PeerId> {
+        self.0.gated.refused_on(svc)
     }
 }
 
