@@ -21,7 +21,8 @@ fn is_layout(c: char) -> bool {
     )
 }
 
-fn safe(c: char) -> char {
+/// `?` in place of a control or text-direction character.
+pub fn safe_char(c: char) -> char {
     if c.is_control() || is_layout(c) {
         '?'
     } else {
@@ -33,7 +34,11 @@ fn safe(c: char) -> char {
 /// nothing is left after trimming.
 pub fn reason_text(note: &str) -> Option<String> {
     let trimmed = note.trim();
-    let cleaned: String = trimmed.chars().map(safe).take(MAX_NOTE_CHARS).collect();
+    let cleaned: String = trimmed
+        .chars()
+        .map(safe_char)
+        .take(MAX_NOTE_CHARS)
+        .collect();
     (!trimmed.is_empty()).then_some(cleaned)
 }
 

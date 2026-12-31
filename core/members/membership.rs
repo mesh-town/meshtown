@@ -20,6 +20,9 @@ use tokio::sync::{broadcast, mpsc};
 use crate::node::output::{say, short_peer_id};
 use crate::transport::transfer_probe::{self, ProbeSettings};
 
+/// How much of a topic message the log shows.
+const MAX_SHOWN_CHARS: usize = 200;
+
 /// State under a lock: member connection counters, dials in progress and member names.
 #[derive(Default)]
 struct MembersState {
@@ -319,7 +322,7 @@ fn on_swarm_event(
                 format!(
                     "message from {}: {}",
                     short_peer_id(&from),
-                    String::from_utf8_lossy(&msg)
+                    shown_message(&msg)
                 ),
             );
             report_hello(&msg, heard);
@@ -331,6 +334,15 @@ fn on_swarm_event(
         }
     }
     true
+}
+
+/// The text of a topic message for the log, at most `MAX_SHOWN_CHARS` characters.
+fn shown_message(msg: &[u8]) -> String {
+    let text = String::from_utf8_lossy(msg);
+    match text.char_indices().nth(MAX_SHOWN_CHARS) {
+        Some((end, _)) => format!("{}\u{2026}", &text[..end]),
+        None => text.into_owned(),
+    }
 }
 
 /// Reports the author of a `hello`; any other message is skipped.

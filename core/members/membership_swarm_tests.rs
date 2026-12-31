@@ -1,7 +1,7 @@
 //! Tests of `run_swarm_events`: counting peers by topic events, the report of `hello` authors,
 //! subscriber lag and the end of the event stream. No network — a `broadcast` channel and the task itself; waits are up to `STEP`, no blind pauses.
 
-use super::run_swarm_events;
+use super::{run_swarm_events, shown_message, MAX_SHOWN_CHARS};
 use crate::members::hello::hello_text;
 use crate::node::output::short_peer_id;
 use crate::transport::net::contract::{pid, STEP};
@@ -68,6 +68,26 @@ mod hello_authors {
         // then: the author is reported
         let heard = tokio::time::timeout(STEP, swarm.heard.recv()).await;
         assert_eq!(heard.expect("in time"), Some(short_peer_id(&pid(1))));
+    }
+
+    #[tokio::test]
+    async fn long_hello_is_still_read_in_full() {
+        // given: a hello that the log cuts
+        let mut swarm = setup(Opts::default());
+        let hello = format!("{}{}", hello_text(pid(1), 4), "0".repeat(MAX_SHOWN_CHARS));
+        // when
+        swarm.when_events([received(2, hello)]);
+        // then
+        let heard = tokio::time::timeout(STEP, swarm.heard.recv()).await;
+        assert_eq!(heard.expect("in time"), Some(short_peer_id(&pid(1))));
+    }
+
+    #[test]
+    fn long_message_is_cut_for_the_log() {
+        let exact = "\u{e9}".repeat(MAX_SHOWN_CHARS);
+        assert_eq!(shown_message(exact.as_bytes()), exact);
+        let long = format!("{exact}tail");
+        assert_eq!(shown_message(long.as_bytes()), format!("{exact}\u{2026}"));
     }
 
     #[tokio::test]

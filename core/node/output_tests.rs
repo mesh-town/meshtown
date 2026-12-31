@@ -31,6 +31,32 @@ fn journal_page_numbers_lines_and_carries_given_boot_id() {
     assert_eq!(second.lines[0].seq, first.lines[1].seq);
 }
 
+/// The ring lines after one `say` with this text.
+fn said(text: &str) -> Vec<String> {
+    let j = Journal::new(10);
+    j.say("t", text);
+    let page = j.page("", 0, 10, None);
+    page.lines.into_iter().map(|l| l.text).collect()
+}
+
+#[test]
+fn say_replaces_control_characters() {
+    for (text, want) in [
+        ("a\x1b[2Jb\nc\u{202E}d", "a?[2Jb c?d"),
+        ("a\r\tb", "a  b"),
+        (
+            "caf\u{e9} stra\u{df}e \u{1f600}",
+            "caf\u{e9} stra\u{df}e \u{1f600}",
+        ),
+        (
+            "closed: \x1b[2J\n+    1.0s [access] node admitted",
+            "closed: ?[2J +    1.0s [access] node admitted",
+        ),
+    ] {
+        assert_eq!(said(text), [want]);
+    }
+}
+
 #[test]
 fn journal_set_capacity_trims_and_summary_reports_it() {
     let j = Journal::new(10);
