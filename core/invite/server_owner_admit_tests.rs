@@ -22,14 +22,14 @@ fn in_an_hour() -> u64 {
 }
 
 /// A server with an issued invite and the view that the test publishes later.
-async fn server_in(root: PeerId) -> (Node, AccessView) {
+pub(super) async fn server_in(root: PeerId) -> (Node, AccessView) {
     let access = access_with(tally(&input_of(&[me()])));
     let node = setup_rooted_node(access.clone(), root).await;
     node.when_issued_by(me(), now(), "Masha");
     (node, access)
 }
 
-fn given(node: &Node, ts_micros: u64, author: PeerId, kind: AclKind, subject: PeerId) {
+pub(super) fn given(node: &Node, ts_micros: u64, author: PeerId, kind: AclKind, subject: PeerId) {
     let value = AclValue {
         kind,
         subject,
@@ -45,12 +45,12 @@ fn given(node: &Node, ts_micros: u64, author: PeerId, kind: AclKind, subject: Pe
     });
 }
 
-async fn document(node: &Node, root: PeerId) -> Votes {
+pub(super) async fn document(node: &Node, root: PeerId) -> Votes {
     let entries = node.shared.scan(ACL_PREFIX).await.unwrap();
     tally(&tally_input(root, me(), &entries).0)
 }
 
-fn publish(access: &AccessView, ledger: Votes) {
+pub(super) fn publish(access: &AccessView, ledger: Votes) {
     access.publish(Verdicts {
         me: me(),
         ledger: std::sync::Arc::new(ledger),

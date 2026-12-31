@@ -265,3 +265,25 @@ async fn dropped_conns_are_forgotten() {
     let _third = dial(&a, 2, EXIT).await.expect("dial");
     assert_eq!(tracked(), 1, "the closed one stayed");
 }
+
+#[tokio::test]
+async fn refused_on_names_the_peers_and_the_condition_picks_one() {
+    let net = MemNet::new();
+    let (a, _b) = pair(&net);
+    let c = node(&net, 3);
+    a.stack.add_hints(c.stack.invite_addrs()[0].clone());
+    let denied = Denied::default();
+    a.stack.set_service_gate(denied.gate());
+    let second = dial(&a, 2, AUTH).await.expect("dial");
+    let third = dial(&a, 3, AUTH).await.expect("dial");
+
+    denied.add(2, AUTH);
+    denied.add(3, AUTH);
+
+    let refused = a.stack.refused_on(AUTH);
+    assert_eq!(refused, [pid(2), pid(3)].into_iter().collect());
+    assert!(a.stack.refused_on(EXIT).is_empty(), "no EXIT connection");
+    assert_eq!(a.stack.close_refused(|peer, _| peer == pid(3)), 1);
+    assert!(third.is_closed() && !second.is_closed());
+    assert_eq!(a.stack.refused_on(AUTH), [pid(2)].into_iter().collect());
+}

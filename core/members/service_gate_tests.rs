@@ -121,6 +121,7 @@ struct Guarded {
     members: Members,
     sync: Arc<dyn PeerConn>,
     exit: Arc<dyn PeerConn>,
+    net: Arc<MemNet>,
     _stacks: (NetStack, NetStack),
 }
 
@@ -134,8 +135,20 @@ async fn guarded() -> Guarded {
         members,
         sync: mine.connect(pid(2), SYNC).await.expect("SYNC"),
         exit: mine.connect(pid(2), EXIT).await.expect("EXIT"),
+        net,
         _stacks: (mine, other),
     }
+}
+
+/// The list as it stands now, with node `seed` excluded as well.
+fn exclude(members: &Members, seed: u8) {
+    let mut verdicts = (*members.access().verdicts().expect("published")).clone();
+    let mut ledger = (*verdicts.ledger).clone();
+    ledger
+        .excluded
+        .insert(pid(seed), Exclusion::removed(pid(1), 30));
+    verdicts.ledger = Arc::new(ledger);
+    members.access().publish(verdicts);
 }
 
 /// The verdicts of `view_of`; `back` takes node 2 back.
@@ -175,6 +188,28 @@ async fn a_node_taken_back_during_the_grace_keeps_its_broadcast_link() {
     // then: its link outlives the grace
     tokio::time::sleep(SYNC_GRACE + SYNC_GRACE / 2).await;
     assert!(!g.sync.is_closed());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_node_denied_later_has_its_own_grace() {
+    // given: node 2 is excluded and waits, and node 4 holds a SYNC connection too
+    let g = guarded().await;
+    let later = stack_of(&g.net, 4);
+    let mine = &g._stacks.0;
+    mine.add_hints(later.invite_addrs()[0].clone());
+    let far = mine.connect(pid(4), SYNC).await.expect("SYNC");
+    publish(&g.members, false);
+    g.members.cut_services();
+    // when: node 4 is excluded in the middle of that wait
+    tokio::time::sleep(SYNC_GRACE / 2).await;
+    exclude(&g.members, 4);
+    g.members.cut_services();
+    // then: each link closes after its own grace
+    tokio::time::sleep(SYNC_GRACE * 3 / 4).await;
+    assert!(g.sync.is_closed(), "the first grace is over");
+    assert!(!far.is_closed(), "the second grace is not over");
+    tokio::time::sleep(SYNC_GRACE / 2).await;
+    assert!(far.is_closed(), "the second grace is over");
 }
 
 #[test]

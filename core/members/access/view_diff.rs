@@ -1,4 +1,5 @@
-//! Differences between two published views: who was newly denied and who was newly allowed.
+//! Differences between two published views: who was newly denied, who was newly allowed and whether news
+//! let this node in.
 //!
 //! What it does: compares a view with the previous one over the nodes either of them knows.
 //! What it doesn't do: no state, no I/O.
@@ -18,6 +19,13 @@ impl Verdicts {
             .filter(|p| old.is_none_or(|o| o.check(*p).is_ok()))
             .filter_map(|p| self.check(p).err().map(|deny| (p, deny)))
             .collect()
+    }
+
+    /// Whether this view has a newer record about this node than the previous one, and the node is a member.
+    pub(super) fn let_in_by_news(&self, old: Option<&Verdicts>) -> bool {
+        let latest = |v: &Verdicts| v.ledger.standing.latest.get(&v.me).copied();
+        let newer = |o: &Verdicts| latest(self) > latest(o);
+        self.ledger.is_member(&self.me) && old.is_some_and(newer)
     }
 
     /// The nodes allowed by this view that the previous one denied; nothing for the first view.

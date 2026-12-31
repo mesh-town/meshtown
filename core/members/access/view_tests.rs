@@ -206,6 +206,9 @@ mod publishing;
 #[path = "view_allowed_tests.rs"]
 mod allowed;
 
+#[path = "view_admin_refusal_tests.rs"]
+mod admin_refusal;
+
 // ---- helpers ----
 
 struct Cast {

@@ -3,9 +3,13 @@
 //! Also the refusal code the owner path gives for each verdict of the membership view.
 //! The fixture and the helpers are in `server_owner_support.rs`.
 
+use super::admit_tests::{document, given, publish, server_in};
 use super::support::*;
 use super::*;
+use crate::invite::wire::RedeemReply;
+use crate::members::access::record::AclKind;
 use crate::members::access::tally::{tally, Exclusion, Ledger as Votes};
+use crate::members::access::view::{AccessView, Side};
 use crate::transport::net::facade::test_support::{pid, secret};
 
 mod owner_code_of_the_verdict {
@@ -68,4 +72,71 @@ async fn an_excluded_server_answers_not_ready_to_its_own_key() {
     // then: the server does not hand out the key to itself either
     assert_refused(reply, RedeemCode::NotReady);
     node.then_invite_unspent().await;
+}
+
+/// A network of `root`, a second admin `pid(3)` and a member `pid(4)`; the server `me` is an admin. The
+/// server holds the invite and its view is the tally of the records.
+async fn server_of_two_admins(root: PeerId) -> (Node, AccessView) {
+    let (node, access) = server_in(root).await;
+    let second = if root == me() { pid(3) } else { me() };
+    for (at, kind, subject) in [
+        (1, AclKind::Admit, second),
+        (2, AclKind::Grant, second),
+        (3, AclKind::Admit, pid(4)),
+    ] {
+        given(&node, at, root, kind, subject);
+    }
+    publish(&access, document(&node, root).await);
+    (node, access)
+}
+
+fn turn_away(access: &AccessView, peer: PeerId) {
+    access.note_refusal(peer, Side::Them, Deny::Excluded);
+}
+
+fn assert_key(reply: Option<RedeemReply>) {
+    assert!(
+        matches!(reply, Some(RedeemReply::Key(_))),
+        "expected the key, got {reply:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_server_refused_by_an_admin_answers_not_ready() {
+    let (node, access) = server_of_two_admins(pid(3)).await;
+    turn_away(&access, pid(3));
+    let reply = node.when_owner_asks(&secret(7)).await;
+    assert_refused(reply, RedeemCode::NotReady);
+    assert_eq!(node.count("invite-used/").await, 0);
+    assert_eq!(node.count("invite-claim/").await, 0);
+    assert_eq!(node.count("acl/admit/").await, 2);
+}
+
+#[tokio::test]
+async fn a_server_refused_by_a_member_gives_the_key() {
+    let (node, access) = server_of_two_admins(pid(3)).await;
+    turn_away(&access, pid(4));
+    assert_key(node.when_owner_asks(&secret(7)).await);
+}
+
+#[tokio::test]
+async fn the_creator_believes_no_refusal() {
+    let (node, access) = server_of_two_admins(me()).await;
+    turn_away(&access, pid(3));
+    assert_key(node.when_owner_asks(&secret(7)).await);
+}
+
+#[tokio::test]
+async fn a_refusal_during_the_wait_stops_the_key() {
+    // given: a server past the first checks
+    let (node, access) = server_of_two_admins(pid(3)).await;
+    let admitted = node.count("acl/admit/").await;
+    // when: an admin turns it away before the last phase
+    turn_away(&access, pid(3));
+    let (code, key) = node.when_settled_directly().await;
+    // then: no key, no record of the newcomer, no mark of the invite
+    assert_eq!(code, RedeemCode::NotReady);
+    assert!(key.is_none());
+    assert_eq!(node.count("acl/admit/").await, admitted);
+    assert_eq!(node.count("invite-used/").await, 0);
 }
