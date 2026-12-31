@@ -13,6 +13,7 @@
 //! - `deny` — why a node is not let in, and how each reason looks
 //! - `floor` — the earliest time of a new record
 //! - `freeze` — the format of the freeze records: the decisions of a former admin
+//! - `freeze_write` — the freeze that the creator writes before a removal
 //! - `managed` — the tally of an administered network
 //! - `reason_text` — cleans the note of an exclusion record before display
 //! - `reasons` — the notes that admitting admins left on requests
@@ -40,6 +41,7 @@ mod deny;
 pub(crate) mod failing_scan;
 pub mod floor;
 pub mod freeze;
+mod freeze_write;
 mod managed;
 pub mod reason_text;
 mod reasons;

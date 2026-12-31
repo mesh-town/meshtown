@@ -9,6 +9,7 @@ use crate::transport::net_mainline::unix_now;
 
 use super::actions::{ActionRefusal, MemberAction};
 use super::floor::{Floor, Standing};
+use super::freeze_write::freeze_first;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
 use super::view::Verdicts;
@@ -104,7 +105,9 @@ pub(super) async fn revoke(a: &Access, v: &Verdicts, p: PeerId, floor: Floor) ->
     if !v.ledger.is_admin(&p) {
         return Ok(false);
     }
-    write_power(a, v, AclKind::Revoke, p, floor).await
+    let not_before = floor(&v.ledger.standing, a.me, AclKind::Revoke, p);
+    let not_before = freeze_first(a, v, p, not_before).await?;
+    record::rewrite_after(&*a.shared, &record_of(AclKind::Revoke, p), not_before).await
 }
 
 /// Deletes the network: the record names its author as the subject. It is written again over an earlier
@@ -136,3 +139,15 @@ mod removal_tests;
 #[cfg(test)]
 #[path = "actions_managed_support.rs"]
 mod support;
+
+#[cfg(test)]
+#[path = "freeze_write_tests.rs"]
+mod freeze_tests;
+
+#[cfg(test)]
+#[path = "freeze_write_scene_tests.rs"]
+mod freeze_scene_tests;
+
+#[cfg(test)]
+#[path = "freeze_write_model_tests.rs"]
+mod freeze_model_tests;
