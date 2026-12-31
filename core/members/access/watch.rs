@@ -1,19 +1,21 @@
 //! The watcher of the membership list: recomputes the verdicts when the shared or the own replica
 //! changes and on a timer (witnesses for new neighbours).
 //!
-//! What it does: one background task that calls `Access::refresh`.
-//! What it doesn't do: no tally and no records of its own (`runtime`).
+//! What it does: one background task that calls `Access::refresh` and then `freeze_confirm`, when no
+//! action runs. It notes the reconciliations of the shared replica for the waits of the freezes.
+//! What it doesn't do: no tally (`runtime`) and no choice of records (`freeze_confirm`).
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::broadcast::error::{RecvError, TryRecvError};
 use tokio::sync::broadcast::Receiver;
 use tokio::task::AbortHandle;
 
 use crate::node::output::say;
-use crate::transport::net::ReplicaEvent;
+use crate::transport::net::{PeerId, ReplicaEvent};
 
+use super::freeze_confirm::{confirm, Waits};
 use super::runtime::Access;
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -27,6 +29,8 @@ pub fn spawn_access(access: Arc<Access>) -> [AbortHandle; 1] {
 /// What a received event means for the loop.
 enum Wake {
     Recompute,
+    /// A reconciliation with this node succeeded: no recompute of its own.
+    Synced(PeerId),
     Skip,
     Stop,
 }
@@ -36,18 +40,57 @@ fn wake_of(event: Result<ReplicaEvent, RecvError>) -> Wake {
         Ok(ReplicaEvent::LocalChange) | Ok(ReplicaEvent::RemoteChange) => Wake::Recompute,
         Err(RecvError::Lagged(_)) => Wake::Recompute,
         Err(RecvError::Closed) => Wake::Stop,
+        Ok(ReplicaEvent::Synced {
+            peer,
+            outcome: Ok(_),
+        }) => Wake::Synced(peer),
         Ok(_) => Wake::Skip,
     }
 }
 
-/// Drops the events queued while the debounce slept.
-fn drain(rx: &mut Receiver<ReplicaEvent>) {
-    while rx.try_recv().is_ok() {}
+/// Drops the events queued while the debounce slept; gives the nodes of the reconciliations
+/// among them.
+fn drain(rx: &mut Receiver<ReplicaEvent>) -> Vec<PeerId> {
+    let mut synced = Vec::new();
+    loop {
+        match rx.try_recv() {
+            Ok(e) => synced.extend(peer_of(wake_of(Ok(e)))),
+            Err(TryRecvError::Lagged(_)) => {}
+            Err(_) => return synced,
+        }
+    }
 }
 
-async fn refresh_logged(access: &Access) {
-    if let Err(e) = access.refresh().await {
-        say("access", format!("acl recompute failed: {e}"));
+fn peer_of(wake: Wake) -> Option<PeerId> {
+    match wake {
+        Wake::Synced(peer) => Some(peer),
+        _ => None,
+    }
+}
+
+/// Drops the queued events of both replicas and keeps the reconciliation of the shared one.
+fn drain_both(
+    shared: &mut Receiver<ReplicaEvent>,
+    own: &mut Receiver<ReplicaEvent>,
+    waits: &mut Waits,
+) {
+    drain(shared).into_iter().for_each(|p| waits.note_sync(p));
+    drain(own);
+}
+
+/// Recomputes the verdicts and writes the missing freezes. An action writes its own freezes, so
+/// the pass does not wait for it: it only recomputes then.
+async fn pass(access: &Access, waits: &mut Waits, now: Instant) {
+    let turn = access.try_acting();
+    let verdicts = match access.refresh().await {
+        Ok(v) => v,
+        Err(e) => return say("access", format!("acl recompute failed: {e}")),
+    };
+    if turn.is_none() {
+        return;
+    }
+    if let Err(e) = confirm(access, &verdicts, waits, now).await {
+        say("access", format!("freeze write failed: {e}"));
     }
 }
 
@@ -56,16 +99,22 @@ async fn next_wake(
     shared: &mut Receiver<ReplicaEvent>,
     own: &mut Receiver<ReplicaEvent>,
     tick: &mut tokio::time::Interval,
+    waits: &mut Waits,
 ) -> bool {
     loop {
         let wake = tokio::select! {
             e = shared.recv() => wake_of(e),
-            e = own.recv() => wake_of(e),
+            // The own replica does not reconcile with other nodes.
+            e = own.recv() => match wake_of(e) {
+                Wake::Synced(_) => Wake::Skip,
+                other => other,
+            },
             _ = tick.tick() => Wake::Recompute,
         };
         match wake {
             Wake::Recompute => return true,
             Wake::Stop => return false,
+            Wake::Synced(peer) => waits.note_sync(peer),
             Wake::Skip => {}
         }
     }
@@ -81,11 +130,11 @@ async fn watch_every(access: Arc<Access>, tick: Duration) {
     let mut own = access.own.subscribe();
     let mut tick = tokio::time::interval(tick);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    while next_wake(&mut shared, &mut own, &mut tick).await {
+    let mut waits = Waits::default();
+    while next_wake(&mut shared, &mut own, &mut tick, &mut waits).await {
         tokio::time::sleep(DEBOUNCE).await;
-        drain(&mut shared);
-        drain(&mut own);
-        refresh_logged(&access).await;
+        drain_both(&mut shared, &mut own, &mut waits);
+        pass(&access, &mut waits, Instant::now()).await;
     }
 }
 

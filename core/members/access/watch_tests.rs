@@ -401,3 +401,7 @@ fn close_info(conn: &Arc<dyn PeerConn>) -> Option<(u32, Bytes)> {
 #[cfg(test)]
 #[path = "watch_retry_tests.rs"]
 mod retry_tests;
+
+#[cfg(test)]
+#[path = "freeze_confirm_watch_tests.rs"]
+mod confirm_tests;

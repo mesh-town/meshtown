@@ -57,7 +57,7 @@ fn power_gate(me: PeerId, root: PeerId, v: &Verdicts, act: &MemberAction) -> Ref
     }
 }
 
-fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
+pub(super) fn record_of(kind: AclKind, subject: PeerId) -> AclValue {
     AclValue {
         kind,
         subject,
@@ -139,6 +139,24 @@ mod removal_tests;
 #[cfg(test)]
 #[path = "actions_managed_support.rs"]
 mod support;
+
+#[cfg(test)]
+#[path = "actions_turn_tests.rs"]
+mod turn_tests;
+
+#[cfg(test)]
+#[path = "freeze_confirm_tests.rs"]
+mod confirm_tests;
+
+#[cfg(test)]
+#[path = "freeze_confirm_scene_tests.rs"]
+mod confirm_scene_tests;
+#[cfg(test)]
+#[path = "freeze_confirm_forgery_tests.rs"]
+mod forgery_tests;
+#[cfg(test)]
+#[path = "freeze_confirm_gap_tests.rs"]
+mod gap_tests;
 
 #[cfg(test)]
 #[path = "freeze_write_tests.rs"]

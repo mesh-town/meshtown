@@ -12,6 +12,7 @@ use crate::transport::net_mainline::unix_now;
 
 use super::actions_managed::{self, gate, returns};
 use super::floor::{Floor, Standing};
+use super::freeze_confirm::after_action;
 use super::freeze_write::freeze_first;
 use super::record::{self, AclKind, AclValue, Via};
 use super::runtime::Access;
@@ -189,14 +190,19 @@ async fn admit(a: &Access, v: &Verdicts, p: &PeerId) -> NetResult<bool> {
     record::rewrite_after(&*a.shared, &record, not_before).await
 }
 
-/// Applies the action and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the
+/// Applies the action, one at a time, and recomputes the verdicts. `Ok(true)` — the lists changed. An action that the
 /// new list does not show is refused.
 pub async fn apply(a: &Access, act: MemberAction) -> Result<bool, ActionRefusal> {
+    let _turn = a.acting().await;
     let verdicts = a.refresh().await.map_err(write_refusal)?;
     check(a, &verdicts, &act)?;
+    let before = verdicts.clone();
     let changed = write(a, &verdicts, &act).await.map_err(write_refusal)?;
     let after = verdicts_after(a, verdicts, changed).await;
     let after = repeat_if_lost(a, after, &act, changed).await?;
+    if let Some(now) = after.as_deref().filter(|_| changed) {
+        after_action(a, &before, now).await;
+    }
     let lost = after.is_some_and(|v| !took_effect(&v, a.me, &act));
     refuse_if(lost, ActionRefusal::NoEffect)?;
     Ok(changed)

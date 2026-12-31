@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use tokio::sync::watch;
+use tokio::sync::{watch, Mutex, MutexGuard};
 
 use crate::members::membership::Members;
 use crate::node::output::say;
@@ -33,6 +33,8 @@ pub struct Access {
     ignored_logged: AtomicUsize,
     /// The closing of the network by an admin, as the last recompute saw it.
     closed_tx: watch::Sender<Option<Closed>>,
+    /// Held for a whole action, so that two actions never work on the same list at once.
+    acting: Mutex<()>,
 }
 
 /// The records a recompute reads.
@@ -68,7 +70,18 @@ impl Access {
             root,
             ignored_logged: AtomicUsize::new(0),
             closed_tx: watch::channel(None).0,
+            acting: Mutex::new(()),
         }
+    }
+
+    /// Waits for the turn to act.
+    pub(super) async fn acting(&self) -> MutexGuard<'_, ()> {
+        self.acting.lock().await
+    }
+
+    /// The turn, when no action holds it.
+    pub(super) fn try_acting(&self) -> Option<MutexGuard<'_, ()>> {
+        self.acting.try_lock().ok()
     }
 
     /// The closing of the network: `Some` once an admin's close is counted. It changes only
