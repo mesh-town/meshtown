@@ -154,6 +154,9 @@ mod confirm_scene_tests;
 #[cfg(test)]
 #[path = "freeze_confirm_forgery_tests.rs"]
 mod forgery_tests;
+#[cfg(test)]
+#[path = "freeze_confirm_gap_tests.rs"]
+mod gap_tests;
 
 #[cfg(test)]
 #[path = "freeze_write_tests.rs"]

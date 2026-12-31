@@ -9,7 +9,7 @@ use super::freeze_tests::{frozen, spied};
 use super::support::*;
 use crate::clock::unix_micros;
 use crate::members::access::actions::{ActionRefusal, MemberAction};
-use crate::members::access::freeze::{freeze_key, FREEZE_PREFIX};
+use crate::members::access::freeze::freeze_key;
 use crate::members::access::freeze_confirm::{Waits, SETTLE};
 use crate::members::access::record::{exclude_key, revoke_key, AclKind};
 use crate::members::access::record_input::tally_input;
@@ -213,9 +213,22 @@ async fn unexclude_keeps_the_node_frozen() {
 
 #[tokio::test]
 async fn a_failed_freeze_leaves_the_action_done() {
-    let mut world = excluded_after_a_revocation().await;
-    let a = other_admin();
-    spied(&mut world).refuse(FREEZE_PREFIX);
-    assert_eq!(world.apply(MemberAction::Unexclude(a)).await, Ok(true));
-    assert!(world.ledger().is_member(&a));
+    // given: b took the role from `a`, and a grant of z keeps it, no pass
+    let mut world = setup(Seat::Root);
+    let (a, b, z) = (other_admin(), pid(5), pid(6));
+    for n in [a, b, z] {
+        world.given_administrator(n);
+    }
+    world.given_record(10, b, AclKind::Revoke, a);
+    world.given_grant(20, z, a);
+    let spy = spied(&mut world);
+    spy.refuse(&freeze_key(&a, 0));
+    // when
+    assert_eq!(world.apply(MemberAction::Exclude(z, None)).await, Ok(true));
+    // then
+    assert!(!world.ledger().is_member(&z));
+    assert!(!world.ledger().standing.frozen.contains_key(&a));
+    spy.allow();
+    settle(&world).await;
+    assert_eq!(frozen(&world, a).by, b);
 }

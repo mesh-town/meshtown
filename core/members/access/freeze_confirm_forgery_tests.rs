@@ -19,7 +19,7 @@ const SECOND_ADMIN: u8 = 5;
 const HELPER: u8 = 6;
 
 /// `a` excluded `x`, and `b` took the role from `a`; `s` is a plain member.
-fn lost_role() -> (World, [PeerId; 4]) {
+pub(super) fn lost_role() -> (World, [PeerId; 4]) {
     let world = setup(Seat::Root);
     let (a, b, s, x) = (other_admin(), pid(SECOND_ADMIN), pid(HELPER), outsider());
     world.given_administrator(a);
@@ -33,17 +33,17 @@ fn lost_role() -> (World, [PeerId; 4]) {
 
 /// `a` takes its exclusion of `x` back and gives `s` the role before it lost its own; `s` gives it
 /// back.
-fn forge(world: &World, a: PeerId, s: PeerId, x: PeerId) {
+pub(super) fn forge(world: &World, a: PeerId, s: PeerId, x: PeerId) {
     take_back(world, a, exclude_key(&x));
     world.given_record(15, a, AclKind::Grant, s);
     world.given_grant(21, s, a);
 }
 
-async fn apply(world: &World, action: MemberAction) {
+pub(super) async fn apply(world: &World, action: MemberAction) {
     assert_eq!(world.apply(action).await, Ok(true));
 }
 
-fn holds(world: &World, a: PeerId, s: PeerId, x: PeerId) {
+pub(super) fn holds(world: &World, a: PeerId, s: PeerId, x: PeerId) {
     let l = world.ledger();
     assert!(l.standing.frozen.contains_key(&a));
     assert!(!l.is_admin(&a));

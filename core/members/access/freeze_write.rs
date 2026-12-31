@@ -47,7 +47,9 @@ pub(super) async fn own_records(a: &Access) -> NetResult<OwnRecords> {
 }
 
 /// Writes what must be written before the removal of `p` and returns the earliest time of the removal
-/// record: not before `not_before` and not before the freeze. Only the creator writes freezes.
+/// record: not before `not_before`, and for a node with the role not before its freeze. The freeze
+/// of a former admin holds by the own revocation, so it does not move the removal. Only the creator
+/// writes freezes.
 pub(super) async fn freeze_first(
     a: &Access,
     v: &Verdicts,
@@ -66,7 +68,8 @@ pub(super) async fn freeze_first(
     withdraw_idle(a, v, p).await?;
     let at = unix_micros().max(not_before);
     if had_role && !v.ledger.is_admin(&p) {
-        return former_first(a, &v.ledger, p, not_before, at).await;
+        former_first(a, &v.ledger, p, at).await?;
+        return Ok(not_before);
     }
     let decisions = v.ledger.standing.decisions.get(&p);
     let freeze = Freeze {
@@ -81,21 +84,14 @@ pub(super) async fn freeze_first(
 }
 
 /// Gives a former admin a cause of its own before its removal: the take-back of the removal voids
-/// what the removal brought, and this cause stays.
-async fn former_first(
-    a: &Access,
-    l: &Ledger,
-    p: PeerId,
-    not_before: u64,
-    now: u64,
-) -> NetResult<u64> {
+/// what the removal brought, and this cause stays. The dates of the node do not move the removal:
+/// it could put the removal at the end of record time.
+async fn former_first(a: &Access, l: &Ledger, p: PeerId, now: u64) -> NetResult<()> {
     let own = own_records(a).await?;
-    let Some(freeze) = own_cause(l, &own, a.me, p, now) else {
-        let said = l.standing.frozen.get(&p).map_or(0, |f| f.at_micros);
-        return Ok(said.max(not_before));
-    };
-    revoke_and_freeze(a, l, &freeze).await?;
-    Ok(freeze.at_micros.max(not_before))
+    match own_cause(l, &own, a.me, p, now) {
+        Some(freeze) => revoke_and_freeze(a, l, &freeze).await,
+        None => Ok(()),
+    }
 }
 
 /// Writes the own revocation and then the freeze that it puts in force. The older freeze holds
