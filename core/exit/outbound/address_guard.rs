@@ -10,21 +10,22 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket};
 
 /// Closed IPv4 networks: network address and prefix length (1..=32).
-const CLOSED_V4: [(Ipv4Addr, u8); 14] = [
-    (Ipv4Addr::new(0, 0, 0, 0), 8),       // "this host"
-    (Ipv4Addr::new(10, 0, 0, 0), 8),      // private network
-    (Ipv4Addr::new(100, 64, 0, 0), 10),   // ISP CGNAT
-    (Ipv4Addr::new(127, 0, 0, 0), 8),     // loopback
-    (Ipv4Addr::new(169, 254, 0, 0), 16),  // link-local
-    (Ipv4Addr::new(172, 16, 0, 0), 12),   // private network
-    (Ipv4Addr::new(192, 0, 0, 0), 24),    // IETF service addresses
-    (Ipv4Addr::new(192, 0, 2, 0), 24),    // documentation TEST-NET-1
-    (Ipv4Addr::new(192, 168, 0, 0), 16),  // private network
-    (Ipv4Addr::new(198, 18, 0, 0), 15),   // test benches and own fake-ip
-    (Ipv4Addr::new(198, 51, 100, 0), 24), // documentation TEST-NET-2
-    (Ipv4Addr::new(203, 0, 113, 0), 24),  // documentation TEST-NET-3
-    (Ipv4Addr::new(224, 0, 0, 0), 4),     // multicast
-    (Ipv4Addr::new(240, 0, 0, 0), 4),     // reserved and broadcast 255.255.255.255
+const CLOSED_V4: [(Ipv4Addr, u8); 15] = [
+    (Ipv4Addr::new(0, 0, 0, 0), 8),        // "this host"
+    (Ipv4Addr::new(10, 0, 0, 0), 8),       // private network
+    (Ipv4Addr::new(100, 64, 0, 0), 10),    // ISP CGNAT
+    (Ipv4Addr::new(127, 0, 0, 0), 8),      // loopback
+    (Ipv4Addr::new(168, 63, 129, 16), 32), // Azure platform services
+    (Ipv4Addr::new(169, 254, 0, 0), 16),   // link-local
+    (Ipv4Addr::new(172, 16, 0, 0), 12),    // private network
+    (Ipv4Addr::new(192, 0, 0, 0), 24),     // IETF service addresses
+    (Ipv4Addr::new(192, 0, 2, 0), 24),     // documentation TEST-NET-1
+    (Ipv4Addr::new(192, 168, 0, 0), 16),   // private network
+    (Ipv4Addr::new(198, 18, 0, 0), 15),    // test benches and own fake-ip
+    (Ipv4Addr::new(198, 51, 100, 0), 24),  // documentation TEST-NET-2
+    (Ipv4Addr::new(203, 0, 113, 0), 24),   // documentation TEST-NET-3
+    (Ipv4Addr::new(224, 0, 0, 0), 4),      // multicast
+    (Ipv4Addr::new(240, 0, 0, 0), 4),      // reserved and broadcast 255.255.255.255
 ];
 
 /// IPv6 global unicast (2000::/3): everything outside it is closed.
@@ -77,7 +78,7 @@ pub(crate) fn is_private_v4(ip: Ipv4Addr) -> bool {
     SHAREABLE_V4.iter().any(|&(net, len)| in_v4(ip, net, len)) && !in_v4(ip, service, len)
 }
 
-/// An IPv4 inside an IPv6 address becomes plain IPv4 before every check; `is_own_address` is wrong for the wrapped form.
+/// An IPv4 inside an IPv6 address becomes plain IPv4 before the checks of a shared device or site.
 fn unwrapped(ip: IpAddr) -> IpAddr {
     match ip {
         IpAddr::V6(v6) => v6.to_ipv4().map_or(ip, IpAddr::V4),
@@ -121,6 +122,17 @@ const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
 /// the route to it picks it as the outgoing one; or an IPv6 neighbour in the exit's /64. Sends no packets; a probe
 /// error means "not own".
 pub(crate) fn is_own_address(ip: IpAddr) -> bool {
+    own_with(ip, on_this_computer)
+}
+
+/// `is_own_address` with the probe passed in, so a test can fake it. The probe gets an IPv4-mapped
+/// address as plain IPv4.
+fn own_with(ip: IpAddr, probe: impl Fn(IpAddr) -> bool) -> bool {
+    probe(ip.to_canonical())
+}
+
+/// The probe of this computer: its own address or an IPv6 neighbour.
+fn on_this_computer(ip: IpAddr) -> bool {
     if let IpAddr::V6(v6) = ip {
         return own_or_local(ip) || on_exit_link_v6(v6);
     }
