@@ -17,7 +17,7 @@
 //! - `page_encoding` — the content coding of the static pages
 //! - `pending_invites` — which slot already waits for the invite to a network
 //! - `process_overlay` — the process block of an added slot
-//! - `router` — the route table, the shared `fallback` (404), headers and guards
+//! - `router` — the routes by group
 //! - `shadowsocks` — the phone keys of the Shadowsocks server
 //! - `state_fresh` — `/api/state`, `/api/overview` and `/api/nets` wait for fresh snapshots after an idle page
 //! - `state_host` — the keys of `/api/state` that name the slot and networks
@@ -25,6 +25,7 @@
 //! - `support_log` — the log files of the node in the support report
 //! - `support_redact` — masks secrets in the text of the support report
 //! - `support_report` — `/api/support-report`: one text file for support
+//! - `table` — the route table and its paths, the shared `fallback` (404), headers and guards
 //! - `tunnel` — the tunnel block of `/api/state` and `POST /api/tunnel/repair`
 
 mod actions;
@@ -65,12 +66,14 @@ mod state_net;
 mod support_log;
 mod support_redact;
 mod support_report;
+mod table;
 mod token_rotate;
 mod tunnel;
 
 pub(crate) use router::router;
 pub(crate) use support_log::parts_body;
 pub(crate) use support_report::report_parts;
+pub(crate) use table::RouteTable;
 
 #[cfg(test)]
 #[path = "apps_tests.rs"]

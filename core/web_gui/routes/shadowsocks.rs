@@ -11,16 +11,16 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
 use serde_json::{json, Value};
 
 use super::helpers::{bad_method, body_obj};
+use super::table::RouteTable;
 use crate::shadowsocks::{add_key, phone_link, read_keys, remove_key, set_member, SsKey};
 use crate::web_gui::http::json_err;
 use crate::web_gui::invite_qr::text_qr_svg;
 use crate::web_gui::App;
 
-pub(super) fn register_shadowsocks(router: Router<Arc<App>>) -> Router<Arc<App>> {
+pub(super) fn register_shadowsocks(router: RouteTable) -> RouteTable {
     router
         .route("/api/shadowsocks", get(state_handler).fallback(bad_method))
         .route(
