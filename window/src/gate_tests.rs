@@ -277,3 +277,34 @@ fn an_error_of_the_web_view_drops_the_permit() {
     send(&gate, &page, &Command::Proven);
     assert!(!go(&gate, HOME, HOME).0, "the permit of the reload");
 }
+
+/// A pipe that the tray closed.
+struct Closed;
+
+impl std::io::Write for Closed {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+}
+
+#[test]
+fn a_closed_output_is_not_an_error() {
+    let gate = RefCell::default();
+    let current = Some(HOME.to_string());
+    let pass = navigate(&gate, origin(), current, HOME, &mut Closed, |_| {});
+    assert!(!pass);
+}
+
+#[test]
+fn foreign_new_window_goes_to_the_browser() {
+    let (gate, mut out, mut links) = (RefCell::default(), Vec::new(), Vec::new());
+    let url = "https://example.org/";
+    new_window(&gate, origin(), url, &mut out, |u| {
+        links.push(u.to_string())
+    });
+    assert_eq!((out, links), (Vec::new(), vec![url.to_string()]));
+}
