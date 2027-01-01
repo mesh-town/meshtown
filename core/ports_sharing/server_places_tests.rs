@@ -236,6 +236,15 @@ async fn the_node_service_uses_the_process_places() {
     let process = Places::process();
     let _held: Vec<_> =
         std::iter::from_fn(|| process.tcp.try_admit(pid(201), Instant::now()).ok()).collect();
+    // another member keeps the places tight when a test next to this one frees its place
+    let _others: Vec<_> = (0..20)
+        .map(|_| {
+            process
+                .tcp
+                .try_admit(pid(203), Instant::now())
+                .expect("a place")
+        })
+        .collect();
     let port = crate::ports_sharing::test_support::tcp_echo().await;
     let (members, sites) = (members_of(&[201]), SitesTable::new(Vec::new()));
     let node_service =

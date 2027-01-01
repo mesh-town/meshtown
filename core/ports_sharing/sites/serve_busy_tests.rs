@@ -57,13 +57,16 @@ async fn site_over_the_share_is_busy_before_the_lookup() {
     let calls = Calls::default();
     let io = fake_io(&calls, Answer::Ips(vec![ip(SITE_IP)]), tcp_echo().await);
     let sites = vec![site("stand.corp", &[80], Audience::All)];
-    let rig = rig_placed(sites, calls.clone(), io, Places::new(5, 5)).await;
+    // the limits differ, so a site that takes a UDP place shows
+    let places = Places::new(5, 100);
+    let rig = rig_placed(sites, calls.clone(), io, places.clone()).await;
     let mut open = Vec::new();
     for _ in 0..4 {
         let (pair, code) = rig.ask(1, "stand.corp", 80).await;
         assert_eq!(code, 0);
         open.push(pair);
     }
+    assert_eq!((places.tcp.live(), places.udp.live()), (4, 0));
     rig.sites
         .set_state("stand.corp", 80, SiteState::ClosedAddress);
     // when: it asks for one more
