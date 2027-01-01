@@ -13,6 +13,7 @@ import { inAppPage } from "../home/browser/browser-setup.ts";
 import { useHeldRefusal } from "../peers/use-held-refusal.ts";
 import { routeLine } from "../home/route-line.ts";
 import { createPoller } from "./poller.ts";
+import { stayOnOpenSection } from "./same-section.ts";
 import { defaultShellDeps } from "./shell-deps.ts";
 import type { ShellDeps } from "./shell-deps.ts";
 import { identityStrip, statusLine } from "./status-line.ts";
@@ -23,7 +24,7 @@ import { chosenExitIds } from "../common/exits.ts";
 import { exitWarning, withExitWarning } from "../members/exit-members.ts";
 import { isMeExcluded } from "../members/members-ids.ts";
 
-// Listeners for `hashchange` (`deps.win`) and `visibilitychange` / `meshtown:changed` (`deps.doc`).
+// Listeners for `hashchange` (`deps.win`) and `visibilitychange` / `meshtown:changed` / `click` (`deps.doc`).
 function listen(target: EventTarget | undefined, name: string, handler: (ev: Event) => void): () => void {
   if (!target) return () => {};
   target.addEventListener(name, handler);
@@ -94,7 +95,7 @@ export function useShell(store: Store, deps: ShellDeps = defaultShellDeps): Shel
 
   let offs: Array<() => void> = [];
   onMounted(() => {
-    offs = [listen(deps.win, "hashchange", onHash), listen(deps.doc, "visibilitychange", onVisible), listen(deps.doc, "meshtown:changed", onBus)];
+    offs = [listen(deps.win, "hashchange", onHash), listen(deps.doc, "visibilitychange", onVisible), listen(deps.doc, "meshtown:changed", onBus), listen(deps.doc, "click", (ev) => stayOnOpenSection(ev, deps.hash))];
     poller.start();
   });
   onUnmounted(() => {
