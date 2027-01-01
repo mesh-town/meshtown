@@ -54,7 +54,7 @@ fn kept_file_mentions(b: &Booted, hash: &str) -> bool {
 async fn an_issued_invite_can_be_shown_again_until_it_is_used() {
     // given: an invite made through the page's route, with a note
     let b = boot_consulting_list("share-list", &NetworkKey::generate().unwrap()).await;
-    let (status, made) = call(&b, "GET", "/api/network/invite?for=Anna", None);
+    let (status, made) = call(&b, "POST", "/api/network/invite?for=Anna", None);
     assert_eq!(status, 200, "{made}");
     let issued = made["invite"].as_str().expect("invite string").to_string();
     // when: the list is read
@@ -92,7 +92,7 @@ async fn an_issued_invite_can_be_shown_again_until_it_is_used() {
 async fn a_revoked_invite_leaves_the_page_and_lets_nobody_in() {
     // given: an invite made through the page's route, with a note
     let b = boot_consulting_list("revoke-list", &NetworkKey::generate().unwrap()).await;
-    let (status, made) = call(&b, "GET", "/api/network/invite?for=Anna", None);
+    let (status, made) = call(&b, "POST", "/api/network/invite?for=Anna", None);
     assert_eq!(status, 200, "{made}");
     let issued = made["invite"].as_str().expect("invite string").to_string();
     let rows = open_rows(&b);

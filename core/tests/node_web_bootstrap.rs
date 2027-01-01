@@ -70,16 +70,16 @@ async fn join_leaves_offline_state_without_key() {
     teardown(booted, Duration::from_secs(5)).await;
 }
 
-/// (4) Node A (with a key) hands out an invite through `GET /api/network/invite`; node B (without a key)
+/// (4) Node A (with a key) hands out an invite through `POST /api/network/invite`; node B (without a key)
 /// joins with it through `POST /api/network/join` → appears among B's `peers` with `online: true`
 /// and with the exit flag announced by A (a foreign row gets the same `exit` as A's own row
 /// from A's `/api/state`), while B's own file gets A's key without a label
 /// (the raw Managed form of the base and the root). A's address in the invite that B receives is
 /// a loopback one (`loopback_invite`): host addresses are unreachable when the default route fails.
-/// Fetches A's invite (`GET /api/network/invite`) and its own row from `peers`.
+/// Fetches A's invite (`POST /api/network/invite`) and its own row from `peers`.
 /// Returns (invite, A's short id, A's exit flag).
 fn create_invite_and_self_info(a: &Booted) -> (String, String, Value) {
-    let (status, body) = api(a.port, &a.token, "GET", "/api/network/invite", None);
+    let (status, body) = api(a.port, &a.token, "POST", "/api/network/invite", None);
     assert_eq!(status, 200, "the invite must be built");
     let invite = body["invite"]
         .as_str()
@@ -210,7 +210,7 @@ async fn invite_join_shows_peer_and_saves_mesh1_key() {
     teardown(a, Duration::from_secs(5)).await;
 }
 
-/// (5) A node without a key: `GET /api/network/invite` → 409 `{"error": "no_town"}` (`ActionError::NoNetwork`
+/// (5) A node without a key: `POST /api/network/invite` → 409 `{"error": "no_town"}` (`ActionError::NoNetwork`
 /// from `invite_pending()`, the `Phase::NoNetwork` branch).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invite_no_town_without_network() {
@@ -219,7 +219,7 @@ async fn invite_no_town_without_network() {
     let (status, body) = api(
         booted.port,
         &booted.token,
-        "GET",
+        "POST",
         "/api/network/invite",
         None,
     );

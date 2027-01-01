@@ -15,7 +15,7 @@ mod copy_invite {
         // given
         let mut fx = setup().await;
         fx.node.reply(
-            "GET",
+            "POST",
             "/api/net/ab12cd/network/invite",
             200,
             &json!({ "invite": "INVITE-TEXT" }),
@@ -37,7 +37,7 @@ mod copy_invite {
         // given
         let fx = setup().await;
         fx.node.reply(
-            "GET",
+            "POST",
             "/api/network/invite",
             200,
             &json!({ "invite": "INVITE-TEXT" }),
@@ -45,10 +45,10 @@ mod copy_invite {
 
         // when
         fx.rig.cmd(NodeCmd::CopyInvite(None));
-        fx.node.wait_count("GET", "/api/network/invite", 1).await;
+        fx.node.wait_count("POST", "/api/network/invite", 1).await;
 
         // then
-        assert_eq!(fx.node.count("GET", "/api/net/ab12cd/network/invite"), 0);
+        assert_eq!(fx.node.count("POST", "/api/net/ab12cd/network/invite"), 0);
         fx.finish().await;
     }
 }

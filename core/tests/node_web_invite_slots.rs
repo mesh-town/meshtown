@@ -24,7 +24,7 @@ const JOIN: &str = "/api/network/join";
 
 /// A fresh invite of the network node `b` is in.
 fn invite_of(b: &Booted) -> String {
-    let (status, body) = api(b.port, &b.token, "GET", "/api/network/invite", None);
+    let (status, body) = api(b.port, &b.token, "POST", "/api/network/invite", None);
     assert_eq!(status, 200, "the invite must be built");
     body["invite"].as_str().expect("invite string").to_string()
 }

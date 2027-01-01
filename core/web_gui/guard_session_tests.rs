@@ -17,6 +17,37 @@ mod session {
     }
 
     #[tokio::test]
+    async fn api_get_from_another_port_is_403() {
+        let s = shared(ListenAccess::Localhost);
+        for site in ["same-site", "cross-site"] {
+            let host = lo_host();
+            let headers = [
+                ("host", host.as_str()),
+                ("x-meshtown-token", TOKEN),
+                ("sec-fetch-site", site),
+            ];
+            let err = check_request(&get("/api/state", &headers), &lo(), &s).unwrap_err();
+            assert_eq!(code_of(&err), StatusCode::FORBIDDEN, "{site}");
+            assert_eq!(error_code(err).await, "bad_origin", "{site}");
+        }
+    }
+
+    #[test]
+    fn own_page_and_plain_clients_pass_the_fetch_check() {
+        let s = shared(ListenAccess::Localhost);
+        let host = lo_host();
+        for site in [Some("same-origin"), Some("none"), None] {
+            let mut headers = vec![("host", host.as_str()), ("x-meshtown-token", TOKEN)];
+            headers.extend(site.map(|v| ("sec-fetch-site", v)));
+            let out = check_request(&get("/api/state", &headers), &lo(), &s);
+            assert!(out.is_ok_and(|c| c.is_some()), "{site:?}");
+        }
+        // A link from another site still opens the page.
+        let headers = [("host", host.as_str()), ("sec-fetch-site", "cross-site")];
+        assert!(check_request(&get("/", &headers), &lo(), &s).is_ok());
+    }
+
+    #[tokio::test]
     async fn session_from_another_client_address_is_401() {
         // given: a session opened from loopback
         let s = shared(ListenAccess::Localnet);

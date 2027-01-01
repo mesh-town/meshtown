@@ -29,7 +29,7 @@ impl std::fmt::Debug for Dealt {
 }
 
 impl Dealt {
-    /// The body of the `GET /api/network/invite` answer: the string, the number of holders and the reach.
+    /// The body of the `POST /api/network/invite` answer: the string, the number of holders and the reach.
     pub fn api_body(&self) -> serde_json::Value {
         serde_json::json!({
             "invite": self.text,

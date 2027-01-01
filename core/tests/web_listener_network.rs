@@ -38,7 +38,7 @@ async fn network_invite_route_default_not_found() {
     let port = handle.shared.port();
     let token = handle.shared.token();
 
-    let (status, body) = api(port, &token, "GET", "/api/network/invite", None);
+    let (status, body) = api(port, &token, "POST", "/api/network/invite", None);
     assert_eq!(status, 404);
     assert_eq!(body.get("error").and_then(Value::as_str), Some("not_found"));
 

@@ -1,4 +1,4 @@
-//! Guard for every request: peer → absolute-form target → `Host` → `Origin` → credentials.
+//! Guard for every request: peer → absolute-form target → `Host` → `Origin` → fetch site → credentials.
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -44,6 +44,7 @@ pub(crate) fn check_request(
     check_absolute_form(&req.uri, &host)?;
     let host = check_host(req, &host, conn.client_addr.ip(), own_names)?;
     check_origin(req, &host)?;
+    check_fetch_site(req)?;
     check_credential(req, shared, conn.client_addr.ip())
 }
 
@@ -117,8 +118,23 @@ fn check_origin(req: &Parts, host: &str) -> Result<(), Response> {
     if ok {
         return Ok(());
     }
+    Err(bad_origin_response())
+}
+
+/// `Sec-Fetch-Site` on `/api/*`: a browser says where the request starts. The page itself
+/// (`same-origin`) and the person (`none`) pass; so does a client that sends no header.
+fn check_fetch_site(req: &Parts) -> Result<(), Response> {
+    let site = req.headers.get("sec-fetch-site").map(|v| v.as_bytes());
+    let own = matches!(site, None | Some(b"same-origin" | b"none"));
+    if own || !req.uri.path().starts_with("/api/") {
+        return Ok(());
+    }
+    Err(bad_origin_response())
+}
+
+fn bad_origin_response() -> Response {
     let text = format!("the request didn't come from the {NET_NAME} page");
-    Err(json_err(StatusCode::FORBIDDEN, "bad_origin", &text))
+    json_err(StatusCode::FORBIDDEN, "bad_origin", &text)
 }
 
 fn check_credential(

@@ -221,19 +221,19 @@ async fn raw_port_closed_is_refused() {
 }
 
 // ==============================================================================================
-// get_invite — against start_fake (3)
+// post_invite — against start_fake (3)
 // ==============================================================================================
 
 #[tokio::test(flavor = "multi_thread")]
-async fn get_invite_returns_invite_with_token() {
+async fn post_invite_returns_invite_with_token() {
     let dir = temp_dir("invite-ok");
     let (handle, node) = start_fake(0, &dir).await;
     node.set_invite(Some("mesh-invite2-FAKE"));
     let port = handle.shared.port();
 
-    let reply = get_invite(port, FAKE_TOKEN, None)
+    let reply = post_invite(port, FAKE_TOKEN, None)
         .await
-        .expect("get_invite: the exchange must not fail");
+        .expect("post_invite: the exchange must not fail");
     match reply {
         Reply::Ok(value) => assert_eq!(value["invite"], "mesh-invite2-FAKE"),
         other => panic!(
@@ -260,15 +260,15 @@ fn tag(reply: &Reply) -> &'static str {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn get_invite_without_token_is_unauthorized() {
+async fn post_invite_without_token_is_unauthorized() {
     let dir = temp_dir("invite-401");
     let (handle, node) = start_fake(0, &dir).await;
     node.set_invite(Some("mesh-invite2-FAKE"));
     let port = handle.shared.port();
 
-    let reply = get_invite(port, "", None)
+    let reply = post_invite(port, "", None)
         .await
-        .expect("get_invite: the exchange must not fail");
+        .expect("post_invite: the exchange must not fail");
     assert!(matches!(reply, Reply::Unauthorized));
 
     handle.shutdown(Duration::from_secs(2)).await;
@@ -276,15 +276,15 @@ async fn get_invite_without_token_is_unauthorized() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn get_invite_busy_is_409() {
+async fn post_invite_busy_is_409() {
     let dir = temp_dir("invite-409");
     let (handle, node) = start_fake(0, &dir).await;
     node.set_invite(None);
     let port = handle.shared.port();
 
-    let reply = get_invite(port, FAKE_TOKEN, None)
+    let reply = post_invite(port, FAKE_TOKEN, None)
         .await
-        .expect("get_invite: the exchange must not fail");
+        .expect("post_invite: the exchange must not fail");
     assert!(matches!(reply, Reply::Busy(_)));
 
     handle.shutdown(Duration::from_secs(2)).await;

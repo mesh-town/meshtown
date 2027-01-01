@@ -47,15 +47,15 @@ pub(crate) async fn get_config(
     Ok(reply_from_response(status, &body))
 }
 
-/// The node's invite (`GET /api/network/invite`). The same chain as `get_config`. The response body
+/// A new invite from the node (`POST /api/network/invite`). The same chain as `get_config`. The response body
 /// carries a secret — the caller extracts the string at once and never formats it anywhere.
-pub(crate) async fn get_invite(
+pub(crate) async fn post_invite(
     port: u16,
     token: &str,
     slot: Option<&str>,
 ) -> Result<Reply, ApiError> {
     let path = api_path(slot, "network/invite");
-    let request = request_bytes_without_body("GET", &path, port, token);
+    let request = request_bytes_without_body("POST", &path, port, token);
     let (status, body) = exchange_within(&request, port, INVITE_EXCHANGE_TIMEOUT).await?;
     Ok(reply_from_response(status, &body))
 }

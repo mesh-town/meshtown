@@ -25,9 +25,9 @@ describe("InviteCard", () => {
     const { wrapper } = mountInvite();
     const dialog = await openDialog(wrapper);
     expect(dialog.get(INVITE_NAME).element.value).toBe(SUGGESTED_NAME);
-    expect(api).not.toHaveBeenCalledWith("GET", "/api/network/invite?for=" + SUGGESTED_NAME);
+    expect(api).not.toHaveBeenCalledWith("POST", "/api/network/invite?for=" + SUGGESTED_NAME);
     await submitInviteDialog(dialog);
-    expect(api).toHaveBeenCalledWith("GET", "/api/network/invite?for=" + SUGGESTED_NAME);
+    expect(api).toHaveBeenCalledWith("POST", "/api/network/invite?for=" + SUGGESTED_NAME);
     expect(wrapper.get(VALUE).text()).toBe(SECRET);
   });
 
@@ -202,7 +202,7 @@ describe("InviteCard: for whom", () => {
 
     expect(wrapper.get("dialog[open]").get(INVITE_NAME).element.value).toBe("New member");
     await submitInviteDialog(dialog);
-    expect(api).toHaveBeenCalledWith("GET", "/api/network/invite?for=New%20member");
+    expect(api).toHaveBeenCalledWith("POST", "/api/network/invite?for=New%20member");
   });
 
   it("closes the dialog when the network changes", async () => {
@@ -220,7 +220,7 @@ describe("InviteCard: for whom", () => {
     const dialog = await openDialog(wrapper);
     await dialog.get(INVITE_NAME).setValue("  Anna's laptop ");
     await submitInviteDialog(dialog);
-    expect(api).toHaveBeenCalledWith("GET", "/api/network/invite?for=Anna's%20laptop");
+    expect(api).toHaveBeenCalledWith("POST", "/api/network/invite?for=Anna's%20laptop");
   });
 
   it("cancels without issuing an invite", async () => {

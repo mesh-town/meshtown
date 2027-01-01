@@ -139,7 +139,7 @@ fn register_peers(router: RouteTable, base: &str) -> RouteTable {
         )
         .route(
             &format!("{base}/network/invite"),
-            get(peers::network_invite_handler).fallback(bad_method),
+            post(peers::network_invite_handler).fallback(bad_method),
         )
 }
 

@@ -11,7 +11,7 @@ const START_TIMEOUT_MS = 15000;
 const INVITE_PREFIX = 'mesh-invite2-';
 
 async function fetchInvite(api: MeshApi): Promise<{ status: number; invite: string | undefined }> {
-  const res = await api.getJson<InviteDoc>('/api/network/invite');
+  const res = await api.postJson<InviteDoc>('/api/network/invite');
   return { status: res.status, invite: res.status === 200 ? res.body?.invite : undefined };
 }
 
@@ -20,19 +20,19 @@ async function awaitNetwork(api: MeshApi): Promise<void> {
   await expect.poll(async () => (await fetchInvite(api)).status, { timeout: START_TIMEOUT_MS }).toBe(200);
 }
 
-test('15-invite: invite: GET /api/network/invite, the share window shows it and "Copy" puts it on the clipboard', async ({ app, api, page }) => {
+test('15-invite: invite: POST /api/network/invite, the share window shows it and "Copy" puts it on the clipboard', async ({ app, api, page }) => {
   const net = new DiagnosticsSection(page);
   await awaitNetwork(api);
   const first = await fetchInvite(api);
 
-  await test.step('a network exists: GET /api/network/invite -> 200, invite starts with mesh-invite2-', async () => {
+  await test.step('a network exists: POST /api/network/invite -> 200, invite starts with mesh-invite2-', async () => {
     expect.soft(first.status).toBe(200);
     expect.soft(first.invite?.startsWith(INVITE_PREFIX)).toBe(true);
   });
 
   // The button lives only on "Home" (opened by default) and does not move to another tab.
   await net.trapClipboard();
-  // The invite changes every second (`invite::make`) and the button makes its own GET, so the
+  // The invite changes every second (`invite::make`) and the button makes its own POST, so the
   // responses of `/api/network/invite` are collected by a fetch interceptor in the page (before the click), not by polls from the test.
   await page.evaluate(() => {
     const w = window as unknown as { __inv: string[] };
@@ -122,11 +122,11 @@ test('15-invite-qr: the invite comes with its QR picture', async ({ app, api, pa
 test.describe('no network', () => {
   test.use({ targetFlags: { extraArgs: ['--no-network'] } });
 
-  test('15-invite (no network): GET /api/network/invite -> 409 no_town', async ({ api, targetKind }) => {
+  test('15-invite (no network): POST /api/network/invite -> 409 no_town', async ({ api, targetKind }) => {
     test.skip(targetKind === 'demo', 'DemoNode does not distinguish the network state');
 
-    await test.step('no network: GET /api/network/invite -> 409 no_town', async () => {
-      const res = await api.getJson<{ error?: string }>('/api/network/invite');
+    await test.step('no network: POST /api/network/invite -> 409 no_town', async () => {
+      const res = await api.postJson<{ error?: string }>('/api/network/invite');
       expect.soft(res.status).toBe(409);
       expect.soft(res.body?.error).toBe('no_town');
     });
