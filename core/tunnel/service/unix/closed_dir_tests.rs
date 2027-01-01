@@ -185,7 +185,10 @@ fn a_link_out_of_the_top_is_checked_to_the_root() {
     let link = root.0.join("link");
     symlink("/", &link).unwrap();
     let err = root.check(&link, false).unwrap_err();
-    assert!(err.starts_with("Other users can change the folder /,"), "{err}");
+    assert!(
+        err.starts_with("Other users can change the folder /,"),
+        "{err}"
+    );
 }
 
 #[test]

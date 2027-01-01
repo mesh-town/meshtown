@@ -164,7 +164,8 @@ pub(crate) fn pkexec_failure_stderr(code: Option<i32>, stderr: &str) -> Option<E
     }
 }
 
-/// Like `run_outcome`, with the text `pkexec` wrote to stderr.
+/// Like `run_outcome`, with the text `pkexec` and the program wrote to stderr. A program that failed on its own
+/// gives its last line as the reason; without a line, the code is the reason.
 pub(crate) fn run_outcome_stderr(
     code: Option<i32>,
     stderr: &str,
@@ -172,8 +173,22 @@ pub(crate) fn run_outcome_stderr(
 ) -> Result<(), ElevateError> {
     match (direct, code) {
         (false, Some(127)) => Err(pkexec_127(stderr)),
-        _ => run_outcome(code, direct),
+        (false, Some(126)) | (_, Some(0) | None) => run_outcome(code, direct),
+        _ => match last_line(stderr) {
+            Some(line) => Err(ElevateError::Os(io::Error::other(line.to_string()))),
+            None => run_outcome(code, direct),
+        },
     }
+}
+
+/// The last line with text, without the word the error report starts with.
+fn last_line(stderr: &str) -> Option<&str> {
+    let line = stderr
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|l| !l.is_empty())?;
+    Some(line.strip_prefix("Error: ").unwrap_or(line))
 }
 
 /// A `pkexec` that ended after the early window: a signal end is a refusal (the dialog went away with its process)
