@@ -62,6 +62,7 @@ pub mod node_state;
 pub mod output;
 #[cfg(feature = "net-hyper")]
 pub mod program_version;
+#[cfg(feature = "net-hyper")]
 pub(crate) mod tcp_accept;
 pub mod tcp_tune;
 #[cfg(feature = "net-hyper")]
