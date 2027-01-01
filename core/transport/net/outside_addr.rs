@@ -2,14 +2,15 @@
 //! The `hyper` transport writes it; the exit reads it, to treat it as an own address.
 //! The module does not ask for the address and does not write the log.
 
+// Without the `hyper` transport and the exit, nobody uses the address.
+#![cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
+
 use std::net::Ipv4Addr;
 use std::sync::{Mutex, PoisonError};
 
 /// The last known outside address.
 pub(crate) struct OutsideAddr(Mutex<Option<Ipv4Addr>>);
 
-// Only the `hyper` transport writes the address.
-#[cfg_attr(not(feature = "net-hyper"), allow(dead_code))]
 impl OutsideAddr {
     pub(crate) const fn new() -> OutsideAddr {
         OutsideAddr(Mutex::new(None))
