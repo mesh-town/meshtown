@@ -18,7 +18,7 @@ RestartSec=5
 # Restrictions of the service. To change one, run: sudo systemctl edit meshtown
 NoNewPrivileges=yes
 # Folders: the node writes only its settings folder.
-# The package turns these off in 10-open-folders.conf when the settings are in another folder.
+# The package turns these off in 10-open-folders.conf when the settings are in another folder or a container refuses them.
 ProtectSystem=strict
 ReadWritePaths=/etc/meshtown
 ProtectHome=yes

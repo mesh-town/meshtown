@@ -12,6 +12,16 @@ own_settings_folder() {
         grep -qv -- '--config /etc/meshtown/'
 }
 
+probe() {
+    timeout 20 systemd-run --quiet --collect --wait "$@" /bin/true >/dev/null 2>&1
+}
+
+# Containers without nesting refuse a folder view of a service: it stops with the status 226/NAMESPACE.
+# The probe has InaccessiblePaths too: some container images turn off only the other lines.
+no_folder_views() {
+    probe && ! probe -p ProtectSystem=strict -p PrivateTmp=yes -p InaccessiblePaths=-/run/systemd/private
+}
+
 write_open_folders() {
     mkdir -p "$DROP_INS"
     cat > "$OPEN_FOLDERS" <<'EOF'
@@ -25,7 +35,24 @@ PrivateDevices=no
 EOF
 }
 
+# The other lines that need a folder view of the service.
+add_open_system() {
+    cat >> "$OPEN_FOLDERS" <<'EOF'
+ProtectKernelTunables=no
+ProtectKernelModules=no
+ProtectKernelLogs=no
+ProtectControlGroups=no
+InaccessiblePaths=
+EOF
+}
+
 set_folder_restrictions() {
+    if no_folder_views; then
+        write_open_folders
+        add_open_system
+        echo "meshtown: this system does not let systemd restrict folders for a service. The service runs without folder restrictions."
+        return
+    fi
     if own_settings_folder; then
         write_open_folders
         echo "meshtown: your service settings use another folder. The service runs without folder restrictions."
