@@ -9,6 +9,7 @@ use super::settings_io::{
 };
 use crate::cli::args::Globals;
 use crate::cli::commands::client::{ApiError, Node};
+use crate::cli::program_name::program_name;
 use crate::config::config_file::{ListenAccess, Settings};
 use crate::node::output::NET_NAME;
 
@@ -17,6 +18,8 @@ pub(super) struct Field {
     /// The word in messages: "page" or "proxy".
     label: &'static str,
     section: &'static str,
+    /// What the local network can do, for the warning about `localnet`.
+    risk: &'static str,
     /// The path the node names in `restart_pending`.
     path: &'static str,
     set: fn(&mut Settings, ListenAccess),
@@ -25,6 +28,7 @@ pub(super) struct Field {
 const PAGE: Field = Field {
     label: "page",
     section: "web",
+    risk: "The page does not encrypt the connection. On a network that you do not trust, other people can read your password.",
     path: "web.access",
     set: |s, m| s.process.web_access = m,
 };
@@ -32,6 +36,7 @@ const PAGE: Field = Field {
 const PROXY: Field = Field {
     label: "proxy",
     section: "socks",
+    risk: "The proxy has no password. Any device in the local network can use it.",
     path: "socks.access",
     set: |s, m| s.process.socks_access = m,
 };
@@ -50,7 +55,9 @@ pub(super) fn page(mode: ListenAccess, g: &Globals) -> anyhow::Result<()> {
             Ok(())
         }
         Route::Live(node) => page_live(&node, mode),
-    }
+    }?;
+    warn_localnet(&PAGE, mode);
+    Ok(())
 }
 
 pub(super) fn proxy(mode: ListenAccess, g: &Globals) -> anyhow::Result<()> {
@@ -58,6 +65,26 @@ pub(super) fn proxy(mode: ListenAccess, g: &Globals) -> anyhow::Result<()> {
     match route(g)? {
         Route::File(path) => offline(&path, &PROXY, mode),
         Route::Live(node) => proxy_live(&node, mode),
+    }?;
+    warn_localnet(&PROXY, mode);
+    Ok(())
+}
+
+/// The warning after the result line; none for `localhost`.
+fn localnet_warning(field: &Field, mode: ListenAccess) -> Option<String> {
+    (mode == ListenAccess::Localnet).then(|| {
+        format!(
+            "{} To allow only this computer, run: {} access {} localhost.",
+            field.risk,
+            program_name(),
+            field.label
+        )
+    })
+}
+
+fn warn_localnet(field: &Field, mode: ListenAccess) {
+    if let Some(text) = localnet_warning(field, mode) {
+        eprintln!("{text}");
     }
 }
 

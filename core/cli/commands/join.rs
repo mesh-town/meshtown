@@ -16,7 +16,7 @@ use crate::config::config_file::FileLock;
 /// Arguments of `join`.
 #[derive(clap::Args)]
 pub(crate) struct JoinArgs {
-    /// A member's invite (mesh-invite2-…) or a town key (words or mesh2-…).
+    /// A member's invite (mesh-invite2-…) or a town key (words or mesh2-…). Other users of this computer can see a command line. If this is a problem, join on the Mesh Town page.
     #[arg(value_name = "INVITE_OR_KEY", help_heading = "Options")]
     pub(crate) text: String,
     /// How long to wait for a member to answer an invite, in seconds.

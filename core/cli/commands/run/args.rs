@@ -6,10 +6,12 @@ use crate::cli::args::Globals;
 #[derive(clap::Args)]
 pub(crate) struct RunArgs {
     /// Invite to a town: a string mesh-invite2-… from a running member. The invite works once. Or use the MESHTOWN_INVITE variable.
-    #[arg(long, env = "MESHTOWN_INVITE", hide_env = true, value_name = "TEXT")]
+    /// Other users of this computer can see a command line. If this is a problem, use the variable.
+    #[arg(long, env = "MESHTOWN_INVITE", hide_env = true, value_name = "TEXT", verbatim_doc_comment)]
     pub(crate) invite: Option<String>,
     /// Town key: a key in words, or mesh2-…. You can also set it with the MESHTOWN_KEY variable. Default: the key in the settings file. A key of another town adds that town to this computer.
-    #[arg(long, env = "MESHTOWN_KEY", hide_env = true, value_name = "KEY")]
+    /// Other users of this computer can see a command line. If this is a problem, use the variable.
+    #[arg(long, env = "MESHTOWN_KEY", hide_env = true, value_name = "KEY", verbatim_doc_comment)]
     pub(crate) key: Option<String>,
     /// The settings file: filled from the global `--config` by `with_globals`.
     #[arg(skip)]

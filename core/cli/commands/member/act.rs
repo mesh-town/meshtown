@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 
 use super::cmd::MemberCmd;
 use super::list::clean;
+use super::open_invites;
 use super::resolve::resolve_member;
 use crate::cli::args::Globals;
 use crate::cli::commands::client::{print_json, Node};
@@ -76,7 +77,9 @@ fn done_text(cmd: &MemberCmd, label: &str) -> String {
         MemberCmd::Unexclude { .. } => format!("Cancelled the removal of {label}."),
         MemberCmd::Block { .. } => format!("Blocked {label} on this computer."),
         MemberCmd::Unblock { .. } => format!("Unblocked {label}."),
-        MemberCmd::Admin { revoke: false, .. } => format!("{label} is now an admin."),
+        MemberCmd::Admin { revoke: false, .. } => format!(
+            "{label} is now an admin. An admin can invite and remove members, make other members admins and delete the town."
+        ),
         MemberCmd::Admin { revoke: true, .. } => format!("{label} is no longer an admin."),
     }
 }
@@ -109,9 +112,17 @@ pub(super) fn run(
     let reply = node.call("POST", &path, Some(&body))?;
     match g.json {
         true => print_json(&reply),
-        false => eprintln!("{}", outcome(cmd, &label(list, &id), changed(&reply))),
+        false => tell(node, cmd, &label(list, &id), changed(&reply)),
     }
     Ok(())
+}
+
+/// The result for a person. A removal also names the invites that still work.
+fn tell(node: &Node, cmd: &MemberCmd, label: &str, changed: bool) {
+    eprintln!("{}", outcome(cmd, label, changed));
+    if changed && matches!(cmd, MemberCmd::Exclude { .. }) {
+        open_invites::warn(node, label);
+    }
 }
 
 fn changed(reply: &Value) -> bool {

@@ -93,7 +93,7 @@ fn allow_passes_when_flag_absent() {
 fn require_yes_refuses_without_yes() {
     let text = usage_text(Globals::default().require_yes("leave"));
     assert!(
-        text.contains("leave removes data. To confirm, add --yes."),
+        text.contains("leave can't be undone. To confirm, add --yes."),
         "{text}"
     );
 }

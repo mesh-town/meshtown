@@ -74,11 +74,20 @@ fn outcome_per_action_and_unchanged() {
     assert_eq!(outcome(&b, "pc", true), "Blocked pc on this computer.");
     let ub = MemberCmd::Unblock { member: "a".into() };
     assert_eq!(outcome(&ub, "pc", true), "Unblocked pc.");
-    assert_eq!(outcome(&admin(false), "pc", true), "pc is now an admin.");
     assert_eq!(
         outcome(&admin(true), "pc", true),
         "pc is no longer an admin."
     );
+}
+
+#[test]
+fn granting_the_role_says_what_an_admin_can_do() {
+    let can = "An admin can invite and remove members, make other members admins and delete the town.";
+    assert_eq!(
+        outcome(&admin(false), "pc", true),
+        format!("pc is now an admin. {can}")
+    );
+    assert!(!outcome(&admin(true), "pc", true).contains(can));
 }
 
 fn unchanged(cmd: &MemberCmd) -> String {

@@ -153,7 +153,7 @@ fn warn_lines(open: &[IfaceAddr], chosen: bool) -> Vec<String> {
     let list: Vec<String> = open.iter().map(|(n, ip)| format!("{n} {ip}")).collect();
     vec![
         format!(
-            "The Mesh Town page is open to devices in these networks: {}.",
+            "The Mesh Town page is open to devices in these networks: {}. The page does not encrypt the connection.",
             list.join(", ")
         ),
         "To allow only this computer, run: meshtown access page localhost. To keep these networks and stop this message, run: meshtown access page localnet.".to_string(),
