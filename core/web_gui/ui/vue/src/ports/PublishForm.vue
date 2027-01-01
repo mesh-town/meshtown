@@ -2,19 +2,20 @@
 // The form that shares a local port or device with other members.
 import { computed, ref } from "vue";
 import type { PeerInfo, PortProto } from "../core/api-types.ts";
-import { audienceCandidates, audienceOf } from "./ports-view.ts";
-import type { AudienceMode } from "./ports-view.ts";
+import { audienceCandidates, audienceOf, ownPortKind } from "./ports-view.ts";
+import type { AudienceMode, OwnPorts } from "./ports-view.ts";
 import type { PortAudience } from "./use-ports-actions.ts";
 import AudiencePicker from "./AudiencePicker.vue";
 import Stack from "../common/ui/Stack.vue";
 import DeviceFields from "./DeviceFields.vue";
 import { devicePortOf } from "./ports-devices.ts";
 import type { PortSource } from "./ports-devices.ts";
-import { PORTS_NAME_PLACEHOLDER, PORTS_PORT_PLACEHOLDER, PORTS_PROTO_BOTH, PORTS_PROTO_LABEL, PORTS_PROTO_TCP, PORTS_PROTO_UDP, PORTS_PUBLISH } from "./ports-texts.ts";
+import { PORTS_NAME_PLACEHOLDER, PORTS_OWN_WARNING, PORTS_PORT_PLACEHOLDER, PORTS_PROTO_BOTH, PORTS_PROTO_LABEL, PORTS_PROTO_TCP, PORTS_PROTO_UDP, PORTS_PUBLISH } from "./ports-texts.ts";
 
 const props = defineProps<{
   busy: boolean;
   peers: PeerInfo[];
+  ownPorts?: OwnPorts;
   publish: (port: unknown, name: unknown, audience: PortAudience, proto: PortProto | "both", address?: string) => Promise<boolean>;
 }>();
 
@@ -26,6 +27,13 @@ const selected = ref<string[]>([]);
 const source = ref<PortSource>("this");
 const address = ref<string>("");
 const candidates = computed(() => audienceCandidates(props.peers));
+
+// A port of the node shared from this computer gives members what only this computer has. UDP does not reach it.
+const ownWarning = computed<string | null>(() => {
+  if (source.value !== "this" || proto.value === "udp") return null;
+  const kind = ownPortKind(portValue.value, props.ownPorts ?? {});
+  return kind === null ? null : PORTS_OWN_WARNING[kind];
+});
 
 function audience(): PortAudience {
   return audienceOf(mode.value, selected.value, candidates.value);
@@ -68,6 +76,7 @@ async function add(): Promise<void> {
       <input id="port-add-name" v-model="nameValue" type="text" class="input port-add-name" maxlength="64" :placeholder="PORTS_NAME_PLACEHOLDER">
       <button id="port-add-btn" type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ PORTS_PUBLISH }}</button>
     </div>
+    <p v-if="ownWarning" id="port-add-own-warning" class="hint warn" role="status">{{ ownWarning }}</p>
     <AudiencePicker v-model:mode="mode" v-model:selected="selected" id-prefix="port-add-" :candidates="candidates" />
   </Stack>
 </template>

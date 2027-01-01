@@ -11,8 +11,8 @@ const PEERS = [
   { id: "cccc3333", id_full: C, name: "", self: false, online: false },
 ];
 let wrapper;
-const mountForm = (peers = PEERS, publish = vi.fn(async () => true)) => {
-  wrapper = mount(PublishForm, { props: { busy: false, peers, publish }, attachTo: document.body });
+const mountForm = (peers = PEERS, publish = vi.fn(async () => true), ownPorts = { web: 7777, proxy: 1080 }) => {
+  wrapper = mount(PublishForm, { props: { busy: false, peers, ownPorts, publish }, attachTo: document.body });
   return publish;
 };
 afterEach(() => wrapper.unmount());
@@ -74,5 +74,52 @@ describe("PublishForm", () => {
     mountForm([PEERS[1]]);
     await wrapper.get("#port-add-audience-nodes").setValue();
   expect(wrapper.get("#port-add-audience-list").text()).toContain("There are no other members in the town yet");
+  });
+});
+
+describe("PublishForm, a port of the node itself", () => {
+  const warning = () => wrapper.find("#port-add-own-warning");
+  const type = async (port, ports) => {
+    const publish = mountForm(PEERS, vi.fn(async () => true), ports);
+    await wrapper.get("#port-add-port").setValue(port);
+    return publish;
+  };
+
+  it("the page port — a warning, and the button still shares it", async () => {
+    const publish = await type("7777");
+    expect(warning().attributes("role")).toBe("status");
+    expect(warning().text()).toBe("This is the port of the Mesh Town page. Members can then open the page as if they were on this computer.");
+    await wrapper.get("#port-add-btn").trigger("click");
+    expect(publish).toHaveBeenCalledWith(7777, "", "all", "tcp");
+  });
+
+  it("the proxy port — its own warning, also for both protocols", async () => {
+    await type("1080");
+    await wrapper.get("#port-add-proto").setValue("both");
+    expect(warning().text()).toBe("This is the port of the Mesh Town proxy. Members can then use the proxy as if they were programs on this computer.");
+  });
+
+  it("another port — none", async () => {
+    await type("8081");
+    expect(warning().exists()).toBe(false);
+  });
+
+  it("the source \"Another device\" — none", async () => {
+    await type("7777");
+    await wrapper.get("#port-add-source").setValue("device");
+    expect(warning().exists()).toBe(false);
+  });
+
+  it("UDP — none", async () => {
+    await type("7777");
+    await wrapper.get("#port-add-proto").setValue("udp");
+    expect(warning().exists()).toBe(false);
+  });
+
+  it("the snapshot has no port — none", async () => {
+    await type("7777", {});
+    expect(warning().exists()).toBe(false);
+    await wrapper.get("#port-add-port").setValue("");
+    expect(warning().exists()).toBe(false);
   });
 });

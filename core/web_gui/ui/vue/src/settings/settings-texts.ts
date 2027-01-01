@@ -7,6 +7,7 @@ import type { StopFacts } from "../common/pac-texts.ts";
 import { inAppPage } from "../home/browser/browser-setup.ts";
 
 // --- Page ---
+export const PAGE_NOT_ENCRYPTED = "The page does not encrypt the connection. On a network that you do not trust, other people can read your password.";
 export const SETTINGS_STORE_MISSING = "STORE_KEY not provided";
 export const SETTINGS_RESTART_NOTE = "Fields marked \"after restart\" take effect when " + NET_NAME + " restarts. After you save your changes, a \"Restart Mesh Town\" button appears at the bottom.";
 export const SETTINGS_LOADING = "Loading settings…";
@@ -88,7 +89,7 @@ export const SETTINGS_DESC_LOG_RING = "How many lines " + NET_NAME + " keeps in 
 export const SETTINGS_TITLE_WEB_ENABLED = NET_NAME + " web page";
 export const SETTINGS_TITLE_WEB_PORT = "Web page port";
 export const SETTINGS_TITLE_WEB_ACCESS = "Who can open the " + NET_NAME + " page";
-export const SETTINGS_DESC_WEB_ACCESS = "If you allow the local network, devices in it can see the sign-in window, but they need the password to sign in. This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
+export const SETTINGS_DESC_WEB_ACCESS = "If you allow the local network, devices in it can see the sign-in window, but they need the password to sign in. " + PAGE_NOT_ENCRYPTED + " This does not control who can join the town or use the proxy. A change takes effect at once. One exception: if " + NET_NAME + " started with \"From this computer only\" and you now allow the local network, the change takes effect after " + NET_NAME + " restarts.";
 
 export function settingsFileValueText(value: string | number): string {
   return String(value) + " — set in the file";

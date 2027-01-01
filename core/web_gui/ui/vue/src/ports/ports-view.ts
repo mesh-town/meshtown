@@ -187,6 +187,16 @@ export function nodeLabel(r: Pick<NetPort, "node" | "node_name">): string {
   return r.node_name && r.node_name.trim() ? r.node_name : portsNodeLabelText(r.node);
 }
 
+/** The ports of the node itself: the Mesh Town page and the proxy. A port the snapshot lacks is undefined. */
+export interface OwnPorts { web?: number; proxy?: number }
+
+// Which of the two the number of a new shared port names; an empty field names neither.
+export function ownPortKind(port: unknown, ports: OwnPorts): "page" | "proxy" | null {
+  const n = Number(port);
+  if (n === ports.web) return "page";
+  return n === ports.proxy ? "proxy" : null;
+}
+
 // Ports that browsers refuse to connect to (the Fetch Standard "bad ports" list).
 const BROWSER_BLOCKED_PORTS: ReadonlySet<number> = new Set([
   1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119,

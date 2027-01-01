@@ -3,6 +3,7 @@
 
 import type { ConfigDocument, ConfigFileInfo, ConfigMeta, FieldError, NodeState } from "../core/api-types.ts";
 import type { StopFacts } from "../common/pac-texts.ts";
+import { portOf } from "../common/port-of.ts";
 import { CLI_FIXED_NOTE, upperFirst } from "../common/words.ts";
 import type { Store } from "../core/store.ts";
 import type { ConfigChanges } from "../core/save-config.ts";
@@ -110,12 +111,6 @@ export function fieldLabel(field: Field): string {
 export function metaHas(meta: MetaLike, key: keyof ConfigMeta, path: string): boolean {
   if (!meta) return false;
   return (meta[key] || []).includes(path);
-}
-
-function portOf(address: unknown): number | undefined {
-  if (typeof address !== "string") return undefined;
-  const m = /:(\d+)$/.exec(address);
-  return m ? parseInt(m[1], 10) : undefined;
 }
 
 // The effective value of a flag-overridden field comes from the node snapshot: the config document carries the file one.
