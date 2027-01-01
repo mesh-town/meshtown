@@ -75,6 +75,11 @@ fn serve(
         return;
     };
     let link = super::browser_link::for_window(&format!("{url}{fragment}"));
+    load_signed(link, window);
+}
+
+/// Only a link with a token goes to the window: a page without one asks for a password.
+fn load_signed(link: Option<String>, window: &WindowHost) {
     if let Some(link) = link.filter(|l| super::browser_link::has_token(l)) {
         window.load(&link);
     }

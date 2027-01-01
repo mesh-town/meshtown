@@ -155,6 +155,16 @@ fn link_without_a_token_is_not_sent() {
     assert!(loads(&shared).is_empty());
 }
 
+#[test]
+fn an_address_without_a_token_is_not_loaded() {
+    let (window, shared) = live_window();
+    load_signed(Some("http://127.0.0.1:1/#peers".to_string()), &window);
+    load_signed(None, &window);
+    assert!(loads(&shared).is_empty());
+    load_signed(Some("http://127.0.0.1:1/?token=T".to_string()), &window);
+    assert_eq!(loads(&shared), ["load http://127.0.0.1:1/?token=T"]);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn request_reads_the_token_again() {
     let (handle, dir) = node("sign-in-reread").await;

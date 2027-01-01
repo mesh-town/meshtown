@@ -3,7 +3,7 @@ use std::time::Duration;
 use super::*;
 use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
 use crate::tray::core::Core;
-use crate::tray::test_tray::{via_of, TEST_TRAY};
+use crate::tray::test_tray::via_of;
 use crate::tray::window_child::tests::host;
 use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
@@ -70,9 +70,12 @@ fn the_browser_gets_no_address_of_a_stranger() {
     let stranger = Stranger::start(STRANGER_ANSWERS[1]);
     let url = format!("http://127.0.0.1:{}/?token=PERM", stranger.port);
     let (window, _shared) = host(false, false);
+    // Only a window that is off leaves the proof to the browser address.
+    window.close();
     let browser = Browser::default();
     let got = open_page_in(&browser, &url, &window);
     assert_eq!(got, Err(PageError::NotProven));
+    assert!(stranger.connections() > 0);
     assert!(browser.0.lock().unwrap().is_empty());
     assert!(!stranger.saw("PERM"));
 }
@@ -85,7 +88,9 @@ async fn the_window_gets_the_window_link() {
     let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}");
     let (window, shared) = host(true, false);
     crate::node::output::spawn_blocking(move || {
-        open_page_in(&TEST_TRAY, &url, &window).unwrap();
+        let browser = Browser::default();
+        open_page_in(&browser, &url, &window).unwrap();
+        assert!(browser.0.lock().unwrap().is_empty(), "the browser opened");
         let lines = shared.lock().unwrap().lines.clone();
         assert!(lines.len() == 1 && lines[0].starts_with("open http://"));
         assert_eq!(via_of(port, &lines[0]), "token");
