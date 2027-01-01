@@ -1,8 +1,8 @@
-//! Tests for `read_request_raw` (`server.rs`): the request frame is read whole or the result is `Err(())`.
+//! Tests for `read_request_raw` (`request_read.rs`): the request frame is read whole or the result is `Err(())`.
 //! The stream is ready-made bytes and an end (`Cursor`); the handler on the mem stack is in `server_service_tests.rs`.
 
 use super::*;
-use crate::exit::frame::encode_exit_request;
+use crate::exit::frame::{encode_exit_request, EXIT_PROTOCOL_VERSION};
 
 mod read_request_raw_frame {
     use super::*;

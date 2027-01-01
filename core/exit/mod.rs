@@ -28,6 +28,7 @@
 //! - `limits` — cap on live exit streams and a memory-based guard
 //! - `load` — counts admission decisions and derives the "overloaded" state
 //! - `pool_busy` — pace of "busy" log lines and per-exit refusal counts in the pool
+//! - `request_read` — reads the request frame of an incoming exit stream
 //! - `splice_progress` — byte progress of one splice direction, used to tell idle from busy
 //! - `stream_tasks` — tasks of one connection's exit streams; they end with the connection
 //! - `traffic_store` — per-day exit traffic on disk; 7-day totals survive a restart
@@ -46,6 +47,7 @@ mod pool;
 mod pool_busy;
 mod pool_dial;
 mod report;
+mod request_read;
 mod server;
 mod splice;
 mod splice_progress;

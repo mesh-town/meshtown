@@ -8,7 +8,10 @@ use std::sync::{Arc, OnceLock};
 
 use crate::transport::net::{BoxFuture, BoxRecv, BoxSend, PeerConn, PeerId, ServiceHandler};
 use anyhow::{anyhow, Result};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+// The tests of this module read the replies through `super::*`.
+#[cfg(test)]
+use tokio::io::AsyncReadExt;
+use tokio::io::AsyncWriteExt;
 
 use crate::iface_bind::OutIface;
 use crate::members::membership::Members;
@@ -20,13 +23,13 @@ use crate::site_checks::doh::Resolver;
 use super::clients::{Clients, ConnRef};
 use super::cut;
 use super::frame::{
-    parse_exit_request, EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED,
-    EXIT_PROTOCOL_VERSION,
+    EXIT_BUSY_REPLY, EXIT_CODE_BAD_REQUEST, EXIT_CODE_OK, EXIT_CODE_REFUSED, EXIT_PROTOCOL_VERSION,
 };
 use super::internal_net::InternalNet;
 use super::limits::{Busy, ExitLimits};
 use super::outbound::{open_target, Refusal};
 use super::report;
+use super::request_read::read_request;
 use super::splice::splice_windowed;
 use super::stream_tasks::StreamTasks;
 use super::traffic::{Direction, ExitTraffic};
@@ -113,18 +116,6 @@ impl ServiceHandler for ExitService {
     }
 }
 
-/// Reads the raw bytes of the request frame: first two bytes, then the name and port by their length.
-/// A read error is not distinguished further: the caller replies `EXIT_CODE_BAD_REQUEST` without details.
-async fn read_request_raw(recv: &mut BoxRecv) -> std::result::Result<Vec<u8>, ()> {
-    let mut head = [0u8; 2];
-    recv.read_exact(&mut head).await.map_err(|_| ())?;
-    let mut tail = vec![0u8; usize::from(head[1]) + 2];
-    recv.read_exact(&mut tail).await.map_err(|_| ())?;
-    let mut raw = head.to_vec();
-    raw.extend_from_slice(&tail);
-    Ok(raw)
-}
-
 /// Checks the permission and reads the request frame. `None` means the refusal or the
 /// bad-request reply has already been written and the stream is done.
 async fn read_exit_request(
@@ -138,28 +129,12 @@ async fn read_exit_request(
         write_exit_reply(send, EXIT_CODE_REFUSED).await?;
         return Ok(None);
     }
-    // 2. Request frame: first two bytes, then the name and port.
-    let raw = match read_request_raw(recv).await {
-        Ok(raw) => raw,
-        Err(()) => {
-            write_exit_reply(send, EXIT_CODE_BAD_REQUEST).await?;
-            return Ok(None);
-        }
-    };
-    match parse_exit_request(&raw) {
-        Ok(v) => Ok(Some(v)),
-        Err(e) => {
-            say(
-                "exit",
-                format!(
-                    "{}: request could not be parsed: {e:#}",
-                    short_peer_id(&peer)
-                ),
-            );
-            write_exit_reply(send, EXIT_CODE_BAD_REQUEST).await?;
-            Ok(None)
-        }
+    // 2. Request frame.
+    let request = read_request(&peer, recv).await;
+    if request.is_none() {
+        write_exit_reply(send, EXIT_CODE_BAD_REQUEST).await?;
     }
+    Ok(request)
 }
 
 /// The conventional UDP gateway target: served on this stream, no address lookup or connection.
@@ -274,9 +249,6 @@ async fn write_exit_reply(send: &mut BoxSend, code: u8) -> Result<()> {
 #[cfg(test)]
 #[path = "server_cut_tests.rs"]
 mod cut_tests;
-#[cfg(test)]
-#[path = "server_frame_tests.rs"]
-mod frame_tests;
 #[cfg(test)]
 #[path = "server_limits_tests.rs"]
 mod limits_tests;
