@@ -1,5 +1,6 @@
 //! `tunnel-service run` on Windows: the dispatcher of the service manager, the stop and shutdown signals, the
-//! report of the state. The service reports `RUNNING` only when the first instance of the pipe is made.
+//! report of the state. The start has an order: the saved protection is armed, then the pipe is made, then the
+//! service reports `RUNNING`. Thus the protection does not wait for the pipe.
 
 #![cfg(windows)]
 
@@ -102,30 +103,45 @@ fn ask_reload(requests: &UnboundedSender<Reload>) {
     }
 }
 
-/// The life of the service from the first instance of the pipe to the end of the tunnel.
+/// The life of the service from its start to the end of the tunnel.
 fn serve(
     status: &ServiceStatusHandle,
     stop: CancellationToken,
     reload_rx: UnboundedReceiver<Reload>,
 ) -> anyhow::Result<()> {
     let runtime = RUNTIME.get().context("no runtime for the service")?;
-    let sddl = pipe_sddl(&read_users()).context("no valid user is recorded for the service")?;
-    let pipe = Pipe::new(&sddl).context("cannot make the access list of the pipe")?;
-    let first = {
-        let _in_runtime = runtime.enter();
-        pipe.instance(true)
-            .context("cannot make the pipe (the name is taken?)")?
-    };
-    report(status, ServiceState::Running, ServiceExitCode::Win32(0));
     let sessions = Arc::new(Sessions::new(SystemRunner));
-    {
+    let arm = || {
         let _in_runtime = runtime.enter();
         sessions.resume();
-    }
+    };
+    let open = || {
+        let sddl = pipe_sddl(&read_users()).context("no valid user is recorded for the service")?;
+        let pipe = Pipe::new(&sddl).context("cannot make the access list of the pipe")?;
+        let _in_runtime = runtime.enter();
+        let first = pipe
+            .instance(true)
+            .context("cannot make the pipe (the name is taken?)")?;
+        Ok((pipe, first))
+    };
+    let running = || report(status, ServiceState::Running, ServiceExitCode::Win32(0));
+    let (pipe, first) = start_up(arm, open, running)?;
     runtime.block_on(accept_loop(pipe, first, sessions.clone(), stop, reload_rx));
     report(status, ServiceState::StopPending, ServiceExitCode::Win32(0));
     runtime.block_on(sessions.shutdown());
     Ok(())
+}
+
+/// The steps of the start, in their order. A failed `open` is not reported as running.
+fn start_up<T>(
+    arm: impl FnOnce(),
+    open: impl FnOnce() -> anyhow::Result<T>,
+    running: impl FnOnce(),
+) -> anyhow::Result<T> {
+    arm();
+    let opened = open()?;
+    running();
+    Ok(opened)
 }
 
 fn report(status: &ServiceStatusHandle, state: ServiceState, exit_code: ServiceExitCode) {
@@ -158,3 +174,7 @@ fn report(status: &ServiceStatusHandle, state: ServiceState, exit_code: ServiceE
         tracing::warn!("cannot report the state to the service manager: {e}");
     }
 }
+
+#[cfg(test)]
+#[path = "scm_tests.rs"]
+mod tests;

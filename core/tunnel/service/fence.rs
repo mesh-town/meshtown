@@ -4,6 +4,7 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use super::hold::Hold;
+use super::policy::is_local_file;
 use super::scan::same_spelling;
 
 /// The address of the tunnel's device on Windows (a copy of `TUN_IPV4` of the copy of tun2proxy, which sets
@@ -85,6 +86,7 @@ pub(crate) fn local_networks() -> Vec<(IpAddr, u8)> {
 }
 
 /// The paths to block when programs are chosen: full paths of the list and the ones found, without `own_exe`.
+/// The system opens each path to make its filter, so only files on this computer pass.
 fn chosen_paths(hold: &Hold, own_exe: &str) -> Vec<String> {
     let own = same_spelling(own_exe);
     let listed = hold
@@ -94,6 +96,12 @@ fn chosen_paths(hold: &Hold, own_exe: &str) -> Vec<String> {
     let mut paths: Vec<String> = Vec::new();
     for path in listed.chain(&hold.paths) {
         let spelled = same_spelling(path);
+        if !is_local_file(&spelled) {
+            tracing::warn!(
+                "a program is not on a disk of this computer, it stays unfenced: {path:?}"
+            );
+            continue;
+        }
         if spelled != own && !paths.contains(&spelled) {
             paths.push(spelled);
         }

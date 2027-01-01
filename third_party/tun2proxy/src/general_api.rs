@@ -153,9 +153,14 @@ pub async fn general_run_async_with_router(
         cfg.ensure_root_privileges(args.setup);
     });
 
+    // mesh town: `wintun.dll` is loaded by its full path.
+    #[cfg(target_os = "windows")]
+    let wintun = crate::wintun_file::path()?;
+
     #[cfg(target_os = "windows")]
     tun_config.platform_config(|cfg| {
         cfg.device_guid(12324323423423434234_u128);
+        cfg.wintun_file(&wintun);
     });
 
     #[cfg(any(target_os = "ios", target_os = "macos"))]

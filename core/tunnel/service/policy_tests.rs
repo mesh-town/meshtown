@@ -1,4 +1,4 @@
-use super::{is_sid, merge_users, pipe_sddl, under, USER_PIPE_ACCESS};
+use super::{is_local_file, is_sid, merge_users, pipe_sddl, under, USER_PIPE_ACCESS};
 
 #[test]
 fn sddl_is_system_and_users_only() {
@@ -74,4 +74,29 @@ fn user_pipe_access_cannot_create_instances() {
     assert_eq!(USER_PIPE_ACCESS & 0x4, 0);
     let sddl = pipe_sddl(&["S-1-5-21-1-2-3-1001".to_string()]).unwrap();
     assert!(sddl.contains(&format!("{:#x}", USER_PIPE_ACCESS)));
+}
+
+#[test]
+fn only_a_plain_path_on_a_disk_is_local() {
+    for path in [r"C:\a\b.exe", "d:/a/b.exe"] {
+        assert!(is_local_file(path), "{path}");
+    }
+    let others = [
+        r"\\srv\s\a.exe",
+        "//srv/s/a.exe",
+        r"\\?\UNC\srv\s\a.exe",
+        r"\\?\C:\a.exe",
+        r"\\.\pipe\x",
+        r"\a\b.exe",
+        "C:a.exe",
+        r"C:\a\..\b.exe",
+        r"C:\a.exe:x",
+        "C:",
+        r"C:\",
+        r"1:\a.exe",
+        "",
+    ];
+    for path in others {
+        assert!(!is_local_file(path), "{path}");
+    }
 }
