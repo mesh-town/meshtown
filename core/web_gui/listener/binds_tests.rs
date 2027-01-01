@@ -217,3 +217,29 @@ async fn an_error_of_one_connection_does_not_pause() {
     assert_eq!(lines_with("(connection test)"), 1);
     task.abort();
 }
+
+/// How many errors `Eager` gives.
+const EAGER_ERRORS: usize = 1000;
+
+/// A source that gives its connection errors without a wait, so it never yields by itself.
+struct Eager(Arc<AtomicUsize>);
+
+impl Source for Eager {
+    async fn accept(&self) -> std::io::Result<Accepted> {
+        if self.0.fetch_add(1, Ordering::SeqCst) >= EAGER_ERRORS {
+            return std::future::pending().await;
+        }
+        Err(ErrorKind::ConnectionAborted.into())
+    }
+}
+
+#[tokio::test]
+async fn errors_of_connections_let_other_tasks_run() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let (tx, _rx) = mpsc::channel(1);
+    let task = crate::node::output::spawn(accept_task(Eager(calls.clone()), tx));
+    tokio::task::yield_now().await;
+    let seen = calls.load(Ordering::SeqCst);
+    assert!(seen < EAGER_ERRORS, "the accept task did not yield");
+    task.abort();
+}
