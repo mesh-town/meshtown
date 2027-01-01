@@ -17,6 +17,8 @@ import type { DialogKind, DialogSpec } from "./dialog-specs.ts";
 import { FAILED, INFO, errorCode, failureText } from "./action-status.ts";
 import { leaveNet, postMemberAction } from "./members-api.ts";
 import { useManagedActions } from "./use-managed-actions.ts";
+import { getInvites } from "./invites-api.ts";
+import { openInvitesLine } from "./invites-texts.ts";
 import { admittedStatus, blockedStatus, bannedStatus, leftNetworkStatus } from "./members-texts.ts";
 import type { MemberAction } from "./members-types.ts";
 import { displayNames, leaveKind, managedFacts, meId, memberById } from "./members-view.ts";
@@ -130,10 +132,20 @@ export function useMembersActions(store: Store, slot: () => string = () => store
     else if (kind !== "last-admin") await run(ACTION_OF[kind]!, idFull, reason, from);
   }
 
+  // A removal also names the invites that still work: the removed member can come back with one of them.
+  // A failed read does not block the removal.
+  async function specOf(kind: DialogKind, idFull: string, from: string): Promise<DialogSpec> {
+    const spec = dialogSpec(kind, context(kind, idFull, from));
+    if (kind !== "ban-managed") return spec;
+    const open = await getInvites(call, from).catch(() => null);
+    const line = openInvitesLine(nameOf(idFull, from), open ?? []);
+    return line ? { ...spec, body: [...spec.body, line] } : spec;
+  }
+
   // The second button of "last-admin" goes on to deleting the network.
   async function ask(kind: DialogKind, idFull: string): Promise<void> {
     const from = slot();
-    const spec = dialogSpec(kind, context(kind, idFull, from));
+    const spec = await specOf(kind, idFull, from);
     const yes = dialog.value ? await dialog.value.ask(spec) : false;
     if (yes) await confirmed(kind, idFull, from);
     else if (kind === "last-admin" && dialog.value?.alt?.()) await ask("delete-net", idFull);

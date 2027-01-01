@@ -1,12 +1,13 @@
-//! Open invites for the page: the bodies of `NodeControl::open_invites` and `relabel_invite` for `NodeCtl`.
-//! The decision who may ask and edit is made here; the records are read and rewritten by `invite::open`.
+//! Open invites for the page: the bodies of `NodeControl::open_invites`, `relabel_invite` and `revoke_invite`
+//! for `NodeCtl`. The decision who may ask, edit and revoke is made here; the records are read and written by
+//! `invite::open`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
 use crate::config::config_file::prune;
-use crate::invite::open::{OpenInvite, Relabel};
+use crate::invite::open::{OpenInvite, Relabel, Revoke};
 use crate::invite::store::Ledger;
 use crate::invite::{RecordAuthors, INVITE_TTL_SECS};
 use crate::members::access::view::Verdicts;
@@ -32,8 +33,16 @@ impl NodeCtl {
         hash: String,
         for_whom: Option<String>,
     ) -> InvitesFuture {
+        self.edit_invites(Edit::Label(hash, for_whom))
+    }
+
+    pub(super) fn revoke_invite_impl(&self, hash: String) -> InvitesFuture {
+        self.edit_invites(Edit::Revoke(hash))
+    }
+
+    fn edit_invites(&self, edit: Edit) -> InvitesFuture {
         match self.running_node_for_action() {
-            Ok(node) => Box::pin(async move { serve(&node, Some((hash, for_whom))).await }),
+            Ok(node) => Box::pin(async move { serve(&node, Some(edit)).await }),
             Err(e) => failed(MemberError::Action(e)),
         }
     }
@@ -43,8 +52,13 @@ fn failed(e: MemberError) -> InvitesFuture {
     Box::pin(async move { Err(e) })
 }
 
-/// The label to set: the invite hash and the new note.
-pub(super) type Edit = (String, Option<String>);
+/// The change to make before the list is read.
+pub(super) enum Edit {
+    /// The invite hash and the new note.
+    Label(String, Option<String>),
+    /// The invite hash.
+    Revoke(String),
+}
 
 async fn serve(node: &RunningNode, edit: Option<Edit>) -> Result<InvitesReply, MemberError> {
     let store = Ledger::of(&node.domains);
@@ -79,7 +93,7 @@ pub(super) fn admins_of(v: Option<&Arc<Verdicts>>) -> Result<(PeerId, RecordAuth
     Ok((v.me, RecordAuthors::of(&v.ledger)))
 }
 
-/// The list for an admin, after the optional edit of a note.
+/// The list for an admin, after the optional edit.
 pub(super) async fn list_for(
     store: &Ledger,
     members: &Members,
@@ -88,9 +102,8 @@ pub(super) async fn list_for(
 ) -> Result<InvitesReply, MemberError> {
     let (me, admins) = admins_of(verdicts.as_ref())?;
     let now = unix_now();
-    if let Some((hash, note)) = edit {
-        let done = store.relabel(&hash, note.as_deref(), now, Some(&admins));
-        relabel_result(done.await.map_err(internal)?)?;
+    if let Some(edit) = edit {
+        apply(store, edit, now, &admins).await?;
     }
     let open = store.open(now, Some(&admins)).await.map_err(internal)?;
     let kept = kept_hashes(kept, &open, me, now);
@@ -98,6 +111,24 @@ pub(super) async fn list_for(
     Ok(InvitesReply {
         invites: rows.collect(),
     })
+}
+
+async fn apply(
+    store: &Ledger,
+    edit: Edit,
+    now: u64,
+    admins: &RecordAuthors,
+) -> Result<(), MemberError> {
+    match edit {
+        Edit::Label(hash, note) => {
+            let done = store.relabel(&hash, note.as_deref(), now, Some(admins));
+            relabel_result(done.await.map_err(internal)?)
+        }
+        Edit::Revoke(hash) => {
+            let done = store.revoke(&hash, now, Some(admins));
+            revoke_result(done.await.map_err(internal)?)
+        }
+    }
 }
 
 /// Drops the kept strings of invites that are no longer open (or are not ours) and returns the hashes that
@@ -120,14 +151,28 @@ fn kept_hashes(path: Option<&Path>, open: &[OpenInvite], me: PeerId, now: u64) -
 fn relabel_result(r: Relabel) -> Result<(), MemberError> {
     match r {
         Relabel::Done => Ok(()),
-        Relabel::NotFound => Err(MemberError::Action(ActionError::NotFound(
-            "someone used this invite, or it expired".to_string(),
-        ))),
+        Relabel::NotFound => Err(gone()),
         Relabel::NotIssuer => Err(refused(
             "not_issuer",
             "only the admin who made this invite can rename it",
         )),
     }
+}
+
+fn revoke_result(r: Revoke) -> Result<(), MemberError> {
+    match r {
+        Revoke::Done => {
+            say("invite", "an invite was revoked".to_string());
+            Ok(())
+        }
+        Revoke::NotFound => Err(gone()),
+    }
+}
+
+fn gone() -> MemberError {
+    MemberError::Action(ActionError::NotFound(
+        "someone used this invite, an admin revoked it, or it expired".to_string(),
+    ))
 }
 
 fn row_of(o: &OpenInvite, me: PeerId, members: &Members, kept: &BTreeSet<String>) -> InviteRow {

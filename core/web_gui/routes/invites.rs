@@ -1,5 +1,7 @@
-//! Open invites of a network: the list and the edit of an invite's "for whom" note (admins only; the node decides).
+//! Open invites of a network: the list, the edit of an invite's "for whom" note and the revocation (admins only;
+//! the node decides).
 //! Routes: `GET {base}/network/invites`, `POST {base}/network/invites/label` with `{"hash", "for"}`,
+//! `POST {base}/network/invites/revoke` with `{"hash"}`,
 //! `POST {base}/network/invites/text` with `{"hash"}` (the kept strings of an own open invite).
 
 use axum::body::Bytes;
@@ -28,6 +30,10 @@ pub(super) fn register_invites(router: RouteTable, base: &str) -> RouteTable {
         .route(
             &format!("{base}/network/invites/label"),
             post(label_handler).fallback(bad_method),
+        )
+        .route(
+            &format!("{base}/network/invites/revoke"),
+            post(revoke_handler).fallback(bad_method),
         )
         .route(
             &format!("{base}/network/invites/text"),
@@ -83,6 +89,16 @@ async fn label_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
     };
     match label_of(&map) {
         Ok(label) => reply(slot.node.relabel_invite(hash, label).await),
+        Err(resp) => resp,
+    }
+}
+
+async fn revoke_handler(SlotParam(slot): SlotParam, bytes: Bytes) -> Response {
+    let Ok(map) = body_obj(&bytes) else {
+        return bad_request("body must be a JSON object");
+    };
+    match hash_of(&map) {
+        Ok(hash) => reply(slot.node.revoke_invite(hash).await),
         Err(resp) => resp,
     }
 }

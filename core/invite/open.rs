@@ -1,10 +1,11 @@
-//! The list of open invites and the edit of an invite's "for whom" label.
+//! The list of open invites, the edit of an invite's "for whom" label and the revocation of an invite.
 //!
 //! What it does: from the issue records and redemption marks of the network document builds the invites that
 //! would still be granted (same verdict rules as redemption), and lets the admin who issued an invite rewrite its
 //! label: the record is written again with the same version, time and issuer, only `for_whom` is new.
-//! What it doesn't do: doesn't decide who may ask (the node checks admin rights) and doesn't revoke invites.
-//! Links: `Ledger::open`/`relabel` are called by `node::node_ctl::control_invites`; the verdict is
+//! To revoke an open invite, writes the ordinary redemption mark under its hash.
+//! What it doesn't do: doesn't decide who may ask (the node checks admin rights).
+//! Links: `Ledger::open`/`relabel`/`revoke` are called by `node::node_ctl::control_invites`; the verdict is
 //! `store::decide` / `store_admins::admin_verdict`, the label rule is `proof::issue_note`.
 
 use std::collections::BTreeMap;
@@ -37,6 +38,14 @@ pub enum Relabel {
     NotFound,
     /// The invite is open, but it is not our own record (another admin's, or a holder's copy).
     NotIssuer,
+}
+
+/// Outcome of `Ledger::revoke`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Revoke {
+    Done,
+    /// No fresh unredeemed invite under this hash.
+    NotFound,
 }
 
 /// Records of one kind grouped by the hash in their key.
@@ -175,6 +184,22 @@ impl Ledger {
         let rec: IssueRecord = issue_record(made, for_whom);
         self.issue_as(hash, &rec, Some(me)).await?;
         Ok(Relabel::Done)
+    }
+
+    /// Marks an open invite of any admin used, so that nobody can join with it.
+    pub async fn revoke(
+        &self,
+        hash: &str,
+        now_unix: u64,
+        authors: Option<&RecordAuthors>,
+    ) -> Result<Revoke> {
+        let issued = self.exact(issue_key(hash)).await?;
+        let used = self.exact(used_key(hash)).await?;
+        if verdict_of(&issued, &used, authors, now_unix) != IssueVerdict::Grant {
+            return Ok(Revoke::NotFound);
+        }
+        self.mark_used(hash, now_unix).await?;
+        Ok(Revoke::Done)
     }
 }
 

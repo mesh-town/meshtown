@@ -223,6 +223,13 @@ impl NodeControl for DemoNode {
         Box::pin(async move { reply })
     }
 
+    fn revoke_invite(&self, hash: String) -> InvitesFuture {
+        let mut st = self.state.lock().unwrap();
+        let admin = st.members.is_admin(ME);
+        let reply = st.invites.revoke(admin, &hash);
+        Box::pin(async move { reply })
+    }
+
     fn stop(&self) {
         {
             let mut st = self.state.lock().unwrap();

@@ -23,7 +23,7 @@ describe("inviteWaitText", () => {
   });
 
   it("refused because the invite was used — the core text (RedeemError::Used) verbatim", () => {
-    const message = "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one.";
+    const message = "This invite no longer works: another computer has already joined with it, or an admin revoked it. Ask whoever sent it for a new one.";
     assert.equal(inviteWaitText(info({ state: "refused", message })), message);
   });
 

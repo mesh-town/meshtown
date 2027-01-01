@@ -1,4 +1,5 @@
-/* Client of `GET network/invites`, `POST network/invites/label` and `POST network/invites/text`: the open invites of a managed network. */
+/* Client of `GET network/invites`, `POST network/invites/label`, `POST network/invites/revoke` and
+ * `POST network/invites/text`: the open invites of a managed network. */
 
 import type { ApiFn } from "../core/api.ts";
 import { slotPath } from "../core/slots.ts";
@@ -48,6 +49,11 @@ export async function relabelInvite(api: ApiFn, slot: string, hash: string, labe
   return parseInvites(await api("POST", slotPath(slot, "network/invites/label"), { hash, for: label }));
 }
 
+// The reply is the list after the change.
+export async function revokeInvite(api: ApiFn, slot: string, hash: string): Promise<OpenInvite[] | null> {
+  return parseInvites(await api("POST", slotPath(slot, "network/invites/revoke"), { hash }));
+}
+
 export interface InviteText {
   invite: string;
   qr: string | null;
@@ -63,7 +69,7 @@ export async function getInviteText(api: ApiFn, slot: string, hash: string): Pro
 const SENTENCES: Record<string, string> = {
   not_issuer: "Only the admin who made this invite can rename it.",
   not_admin: "Only admins can do this.",
-  not_found: "Someone used this invite, or it expired, or Mesh Town can no longer show it.",
+  not_found: "Someone used this invite, an admin revoked it, it expired, or Mesh Town can no longer show it.",
   invalid: "That label is not valid.",
   busy: "The town is starting, try again in a moment.",
 };

@@ -81,9 +81,9 @@ A write failure is 500 `internal`.
 `block` and `unblock` do not. The node refuses a request to exclude the town creator or to take the role from the creator.
 The answer is 409 `creator`. The creator always stays an admin. A node id in a request is 64 hex digits.
 
-### 1.13 Open invites: `GET {base}/network/invites`, `POST {base}/network/invites/label` and `POST {base}/network/invites/text`
+### 1.13 Open invites: `GET {base}/network/invites`, `POST {base}/network/invites/label`, `POST {base}/network/invites/revoke` and `POST {base}/network/invites/text`
 
-The list and the label edit are for admins only. Any other viewer gets 409 `not_admin`. `{base}` is as in 1.12.
+The list, the label edit and the revocation are for admins only. Any other viewer gets 409 `not_admin`. `{base}` is as in 1.12.
 
 **`GET {base}/network/invites`** — 200 `{"invites":[…]}`: the invites that are still open (issued, not used,
 not expired), newest first. A row:
@@ -101,6 +101,15 @@ not expired), newest first. A row:
 of an invite that this node made. An empty or missing `for` clears the note. The node trims the note. The note has at most 64 characters and no control
 characters. The reply is 200 with the list after the edit. Only the admin who made the invite can edit it.
 
+**`POST {base}/network/invites/revoke`** — body `{"hash":"<64 hex digits>"}`. It marks an open invite as used, so
+that nobody can join with it. Any admin can revoke the invite of any admin. The reply is 200 with the list after
+the change. The errors:
+
+- 400 `bad_request`: the body is not a JSON object, or `hash` is not 64 hex digits.
+- 409 `not_admin`; 409 `no_town`; 409 `busy`.
+- 404 `not_found`: someone used the invite, an admin revoked it, or it has expired.
+- 405 for other methods.
+
 **`POST {base}/network/invites/text`** — body `{"hash":"<64 hex digits>"}`. It gives the strings of an open invite that this
 node made: 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}`. `qr` is a picture drawn from the shorter form of the
 invite, or `null`. The node never writes these strings to the log. An invite that this node cannot show (not its own,
@@ -112,7 +121,7 @@ Errors:
 - 422 `invalid`: the note is too long or has control characters.
 - 409 `not_admin`; 409 `not_issuer` (another admin made the invite); 409 `no_town` (no town
   yet); 409 `busy` (the town is starting or stopping).
-- 404 `not_found`: someone used the invite, or the invite has expired.
+- 404 `not_found`: someone used the invite, an admin revoked it, or it has expired.
 - 405 for other methods.
 
 **`GET {base}/members/log?id=<64 hex digits>`** reads the log of a member over `meshtown/log/1`. The reply is 200,

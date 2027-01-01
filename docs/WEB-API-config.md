@@ -385,7 +385,7 @@ In `GET /api/state`, in the `node` section, the `invite_join` field is `null` (n
 - `waiting` — the node waits for members of the town (the text is "Invite sent. Waiting for a town member to come online and accept this computer. This page will update."). `expires_unix` — the time when the invite expires (the issue
   time plus one day).
 - `refused` — a final refusal. `message` is the text for a person. The reasons are: another node has already
-  joined (the invite is single-use); the members do not know the invite (the invite is revoked or expired, or
+  joined (the invite is single-use), or an admin revoked the invite; the members do not know the invite (the invite is revoked or expired, or
   the string is damaged); the time is over; or a member answered with another town's key. The page shows
   `message` without a change.
 

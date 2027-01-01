@@ -19,6 +19,7 @@ import NoNetwork from "../common/NoNetwork.vue";
 import { chosenOf } from "../home/exit/exit-groups.ts";
 import { chosenExitIds } from "../common/exits.ts";
 import ConfirmDialog from "../members/ConfirmDialog.vue";
+import type { DialogSpec } from "../members/dialog-specs.ts";
 import ExcludedCard from "../members/ExcludedCard.vue";
 import PendingInvites from "../members/PendingInvites.vue";
 import PendingList from "../members/PendingList.vue";
@@ -96,6 +97,7 @@ const waitingHere = computed(() => {
 // A join that the members refused: the slot has no network yet, the node says why.
 const refusedHere = computed(() => (slot.value === "main" || state.value?.network ? null : refusedText(state.value?.node?.invite_join)));
 const { status, dialog, pick } = useMembersActions(store, () => slot.value);
+const askDialog = (spec: DialogSpec): Promise<boolean> => dialog.value?.ask(spec) ?? Promise.resolve(false);
 const excluded = computed(() => isMeExcluded(state.value, members.value));
 const variant = computed(() => excludedVariant(members.value, meId(state.value)));
 const net = computed(() => netName(store.nets, slot.value));
@@ -195,7 +197,7 @@ async function exitVia(idFull: string): Promise<void> {
             </Stack>
           </div>
           <PendingList :rows="parts.pending" :me="me" @pick="pick" />
-          <PendingInvites :slot="slot" :me-admin="!!menuCtx.meAdmin" :refresh-key="`${members?.counts.pending}/${members?.counts.members}`" :issue-revision="store.inviteRevisions[slot]" />
+          <PendingInvites :slot="slot" :me-admin="!!menuCtx.meAdmin" :ask="askDialog" :refresh-key="`${members?.counts.pending}/${members?.counts.members}`" :issue-revision="store.inviteRevisions[slot]" />
           <ExcludedList :lines="excludedLines" />
           <UnlistedList :rows="parts.unlisted" @pick="pick" />
         </Stack>

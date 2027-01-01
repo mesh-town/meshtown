@@ -18,6 +18,9 @@ use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET}
 use crate::transport::net::ReplicaEntry;
 use crate::web_gui::InviteText;
 
+#[path = "control_invites_revoke_tests.rs"]
+mod revoke;
+
 const H1: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 
 #[tokio::test]
@@ -90,7 +93,7 @@ async fn not_found_maps_to_action_not_found() {
     // then
     assert!(
         matches!(&err, MemberError::Action(ActionError::NotFound(m))
-            if m == "someone used this invite, or it expired"),
+            if m == "someone used this invite, an admin revoked it, or it expired"),
         "{err:?}"
     );
 }
@@ -272,7 +275,7 @@ impl Rig {
         &self,
         edit: Option<(&str, Option<&str>)>,
     ) -> Result<InvitesReply, MemberError> {
-        let edit = edit.map(|(h, n)| (h.to_string(), n.map(str::to_string)));
+        let edit = edit.map(|(h, n)| Edit::Label(h.to_string(), n.map(str::to_string)));
         list_for(
             &self.store,
             &self.members,
