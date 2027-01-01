@@ -135,6 +135,10 @@ fn an_open_parent_is_refused() {
     let above = root.dir("local", 0o775);
     let dir = root.dir("local/libexec", 0o755);
     assert_eq!(root.check(&dir, false), Err(refusal_of(&above)));
+    // Of two open folders the upper one is named.
+    chmod(&dir, 0o777);
+    assert_eq!(root.check(&dir, false), Err(refusal_of(&above)));
+    chmod(&dir, 0o755);
     // The top itself is checked too.
     chmod(&above, 0o755);
     chmod(&root.0, 0o777);
@@ -178,17 +182,21 @@ fn a_link_is_followed_to_the_real_folder() {
     assert_eq!(err, want);
 }
 
-/// A target outside the top is checked up to `/`.
+/// A target outside the top is checked up to `/`. The refusal names the target or a folder above it: which one
+/// depends on who runs the test.
 #[test]
 fn a_link_out_of_the_top_is_checked_to_the_root() {
     let root = Root::new("outside");
+    let far = Root::new("outside-target");
+    chmod(&far.0, 0o777);
     let link = root.0.join("link");
-    symlink("/", &link).unwrap();
+    symlink(&far.0, &link).unwrap();
     let err = root.check(&link, false).unwrap_err();
     assert!(
-        err.starts_with("Other users can change the folder /,"),
+        err.starts_with("Other users can change the folder /"),
         "{err}"
     );
+    assert!(!err.contains(root.0.to_str().unwrap()), "{err}");
 }
 
 #[test]
