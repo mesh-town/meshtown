@@ -145,3 +145,13 @@ fn rotated_log_becomes_private() {
     assert_eq!(mode_of(&dir.join("meshtown.log.1")), 0o600);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn open_log_creates_a_private_dir() {
+    let dir = fresh_dir("private-dir");
+    let _file = open_log(&dir, "meshtown.log").unwrap();
+
+    assert_eq!(mode_of(&dir), 0o700);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
