@@ -69,3 +69,7 @@ fn remove_offline(t: &Target) -> Result<(), String> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "password_tests.rs"]
+mod tests;

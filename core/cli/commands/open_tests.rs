@@ -30,3 +30,20 @@ fn tail_depends_on_password() {
     assert!(tail(false).contains(&crate::web_gui::auth::tickets::temp_ttl_text()));
     assert!(tail(true).contains("password"));
 }
+
+#[test]
+fn open_names_the_unproven_page() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[1]);
+    let target = stranger_target("open_proof", stranger.port);
+    let error = open(&target, true).expect_err("a stranger").to_string();
+    assert!(error.contains("did not prove"), "{error}");
+}
+
+fn stranger_target(name: &str, port: u16) -> Target {
+    let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("web-token"), "PERM").unwrap();
+    Target::resolve(Some(dir.join("config.json")), Some(port)).unwrap()
+}
+
+use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};

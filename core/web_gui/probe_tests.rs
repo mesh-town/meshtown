@@ -292,3 +292,14 @@ fn proving_node_without_request() -> (u16, std::thread::JoinHandle<()>) {
     });
     (port, server)
 }
+
+#[test]
+fn a_proof_without_an_http_reply_is_not_a_node() {
+    for head in [b"SSH-2.0 x\r\n\r\n".to_vec(), Vec::new()] {
+        let (port, go, server) = two_parts(head, b"");
+        go.send(()).unwrap();
+        let got = call_within(Duration::from_secs(5), port, TOKEN, "GET", "/x", None);
+        assert!(matches!(got, Err(LinkError::NotNode)), "{got:?}");
+        server.join().unwrap();
+    }
+}
