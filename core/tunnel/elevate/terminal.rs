@@ -9,7 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::command::{shell_quote, ElevateError, Plan};
+use super::command::{word, ElevateError, Plan};
 use super::service::{os, Machine, PipeOpen, ServiceState};
 
 /// The places of `sudo`; `PATH` is not searched, as the user can change it.
@@ -66,15 +66,6 @@ impl<M: Machine, H: Host> Machine for Terminal<M, H> {
 
     fn pause(&mut self) {
         self.inner.pause();
-    }
-}
-
-/// A shell word: as it is when it has only plain characters, else in single quotes.
-fn word(text: &str) -> String {
-    let plain = |c: char| c.is_ascii_alphanumeric() || "_./:=-".contains(c);
-    match !text.is_empty() && text.chars().all(plain) {
-        true => text.to_string(),
-        false => shell_quote(text),
     }
 }
 

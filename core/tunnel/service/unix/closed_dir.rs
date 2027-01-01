@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 
-use crate::tunnel::elevate::shell_quote;
+use crate::tunnel::elevate::word;
 use crate::tunnel::service::unix::sys_files::{same_bytes, secure_dir};
 
 /// How many links inside links are followed.
@@ -120,15 +120,6 @@ fn open_folder_text(path: &Path) -> String {
     format!(
         "Other users can change the folder {real}, {REFUSED} Run this command, then turn on the VPN again: sudo chown root {word} && sudo chmod go-w {word}"
     )
-}
-
-/// A shell word: as it is when it has only plain characters, else in single quotes.
-fn word(text: &str) -> String {
-    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-".contains(c);
-    match text.chars().all(plain) {
-        true => text.to_string(),
-        false => shell_quote(text),
-    }
 }
 
 /// Whether the text of `/etc/group` and `/etc/passwd` shows that the group `gid` has nobody but root. A line

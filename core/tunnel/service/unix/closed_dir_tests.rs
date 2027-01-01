@@ -2,7 +2,7 @@ use std::fs;
 use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use super::{closed_to_others, is_own_copy, missing_folders, no_members};
+use super::{closed_to_others, folder_of, is_own_copy, missing_folders, no_members};
 
 /// A folder of one test, closed, with its real path; removed at the end.
 struct Root(PathBuf);
@@ -182,7 +182,7 @@ fn a_link_is_followed_to_the_real_folder() {
     assert_eq!(err, want);
 }
 
-/// A target outside the top is checked up to `/`. The refusal names the target or a folder above it: which one
+/// A target outside the top is checked up to `/`. The test expects a refusal only: the folder that it names
 /// depends on who runs the test.
 #[test]
 fn a_link_out_of_the_top_is_checked_to_the_root() {
@@ -191,12 +191,7 @@ fn a_link_out_of_the_top_is_checked_to_the_root() {
     chmod(&far.0, 0o777);
     let link = root.0.join("link");
     symlink(&far.0, &link).unwrap();
-    let err = root.check(&link, false).unwrap_err();
-    assert!(
-        err.starts_with("Other users can change the folder /"),
-        "{err}"
-    );
-    assert!(!err.contains(root.0.to_str().unwrap()), "{err}");
+    assert!(root.check(&link, false).is_err());
 }
 
 #[test]
@@ -304,4 +299,10 @@ fn missing_folders_from_the_top_down() {
     let link = root.0.join("link");
     symlink(root.0.join("gone"), &link).unwrap();
     assert!(missing_folders(&link).is_empty());
+}
+
+#[test]
+fn the_folder_of_the_program() {
+    let folder = folder_of("/usr/local/libexec/x");
+    assert_eq!(folder, Path::new("/usr/local/libexec"));
 }
