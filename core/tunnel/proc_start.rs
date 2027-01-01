@@ -30,9 +30,33 @@ pub(crate) fn is_zombie(pid: u32) -> bool {
     bsd_info(pid, true).is_some_and(|info| info.pbi_status == SZOMB)
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+/// Whether `pid` is a zombie or is being removed. A process that cannot be read is not reported as one.
+#[cfg(target_os = "linux")]
+pub(crate) fn is_zombie(pid: u32) -> bool {
+    read_stat(pid).is_some_and(|stat| stat_is_dead(&stat))
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
 pub(crate) fn is_zombie(_pid: u32) -> bool {
     false
+}
+
+/// The start of `pid` as a mark that differs between two processes with the same id, `None` when it cannot be
+/// read. Only marks of one system run compare: the unit differs by system.
+#[cfg(target_os = "macos")]
+pub(crate) fn start_mark(pid: u32) -> Option<u64> {
+    bsd_info(pid, false).map(|info| info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec)
+}
+
+/// Clock ticks since boot: a change of the wall clock does not move them.
+#[cfg(target_os = "linux")]
+pub(crate) fn start_mark(pid: u32) -> Option<u64> {
+    linux_start_ticks(&read_stat(pid)?)
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
+pub(crate) fn start_mark(_pid: u32) -> Option<u64> {
+    None
 }
 
 /// The kernel's BSD info record of `pid`, `None` when it cannot be read. The kernel looks up zombies only when
@@ -57,21 +81,38 @@ fn bsd_info(pid: u32, with_zombies: bool) -> Option<libc::proc_bsdinfo> {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn start_time(pid: u32) -> Option<u64> {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let ticks = linux_start_ticks(&stat)?;
+    let ticks = linux_start_ticks(&read_stat(pid)?)?;
     // SAFETY: `sysconf` only reads a system constant.
     let hz = u64::try_from(unsafe { libc::sysconf(libc::_SC_CLK_TCK) }).ok()?;
     let boot = boot_time()?;
     Some(boot + ticks / hz.max(1))
 }
 
-/// Field 22 of `/proc/<pid>/stat` (clock ticks since boot). The name in field 2 may hold spaces and
-/// parentheses, so the fields are counted after its last closing parenthesis.
 #[cfg(target_os = "linux")]
+fn read_stat(pid: u32) -> Option<String> {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()
+}
+
+/// The fields of `/proc/<pid>/stat` from field 3 (the state) on. The name in field 2 may hold spaces and
+/// parentheses, so the fields start after its last closing parenthesis.
+#[cfg(any(target_os = "linux", test))]
+fn after_name(stat: &str) -> Option<std::str::SplitWhitespace<'_>> {
+    Some(stat[stat.rfind(')')? + 1..].split_whitespace())
+}
+
+/// Field 22 (clock ticks since boot): the 20th from the state.
+#[cfg(any(target_os = "linux", test))]
 fn linux_start_ticks(stat: &str) -> Option<u64> {
-    let rest = &stat[stat.rfind(')')? + 1..];
-    // `rest` starts with field 3 (the state), so field 22 is the 20th.
-    rest.split_whitespace().nth(19)?.parse().ok()
+    after_name(stat)?.nth(19)?.parse().ok()
+}
+
+/// State `Z` (zombie) or `X` (dead).
+#[cfg(any(target_os = "linux", test))]
+fn stat_is_dead(stat: &str) -> bool {
+    matches!(
+        after_name(stat).and_then(|mut fields| fields.next()),
+        Some("Z" | "X")
+    )
 }
 
 #[cfg(target_os = "linux")]

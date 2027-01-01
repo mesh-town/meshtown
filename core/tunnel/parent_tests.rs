@@ -38,7 +38,7 @@ fn own_pid_is_alive() {
     assert!(pid_alive(std::process::id()));
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn wait_until_not_alive(pid: u32) -> bool {
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     while std::time::Instant::now() < deadline {
@@ -78,4 +78,18 @@ fn running_child_is_alive_until_killed() {
     child.kill().expect("kill the child");
     child.wait().expect("collect the child");
     assert!(!pid_alive(pid));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_zombie_child_is_not_alive() {
+    let mut child = std::process::Command::new("/usr/bin/true")
+        .spawn()
+        .expect("spawn true");
+    let pid = child.id();
+    assert!(
+        wait_until_not_alive(pid),
+        "an exited, uncollected child counts as gone"
+    );
+    child.wait().expect("collect the child");
 }
