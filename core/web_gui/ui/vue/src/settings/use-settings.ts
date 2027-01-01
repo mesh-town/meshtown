@@ -6,8 +6,9 @@ import type { ComputedRef } from "vue";
 import type { Store } from "../core/store.ts";
 import {
   createSettingsForm, defaultSettingsDeps, disposeForm, editField, onPendingEmpty, reloadFresh, resetDraft,
-  restartNode, rotateToken, saveDraft, stopNode, toggleToken, resolveSettingsDeps,
+  restartNode, saveDraft, stopNode, resolveSettingsDeps,
 } from "./settings-actions.ts";
+import { knownToken, rotateToken, toggleToken } from "./token-actions.ts";
 import type { RestartOutcome, SaveOutcome, SettingsDeps, SettingsForm } from "./settings-actions.ts";
 import type { Field, RawValue } from "./settings-fields.ts";
 import { failedAfterAsk, fieldView, fileBanner, restartTargets, saveBarView, stopFacts } from "./settings-view.ts";
@@ -28,6 +29,7 @@ export interface Settings {
   stop: () => Promise<boolean>;
   rotate: () => Promise<boolean>;
   toggleToken: () => void;
+  canShowToken: ComputedRef<boolean>;
 }
 
 // The "unsaved" label on the tab is `store.settingsDirty` (drawn by `shell/TabsNav.vue`).
@@ -39,6 +41,7 @@ export function useSettings(store: Store, deps: Partial<SettingsDeps> = defaultS
     dirty: dirty.value, meta: store.configMeta, configFile: store.configFile,
     requested: form.restartRequested, busy: form.busy, message: form.message, restartTargets: restartTargets(store),
   }));
+  const canShowToken = computed(() => knownToken(form, d) !== "");
   const banner = computed(() => fileBanner(store.configFile, form.hideFileFieldErrors));
   const view = (field: Field): FieldView => fieldView(field, {
     config: store.config, meta: store.configMeta, state: store.state, draft: form.draft, errors: form.errors,
@@ -56,7 +59,7 @@ export function useSettings(store: Store, deps: Partial<SettingsDeps> = defaultS
   });
 
   return {
-    form, dirty, bar, banner, view,
+    form, dirty, bar, banner, view, canShowToken,
     edit: (path: string, raw: RawValue) => editField(form, path, raw),
     save: () => saveDraft(form, store, d),
     overwrite: () => (form.conflict ? saveDraft(form, store, d, form.conflict.rev) : Promise.resolve("skipped")),

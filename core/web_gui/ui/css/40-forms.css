@@ -7,7 +7,6 @@
     margin-bottom:14px;
   }
   .input-port{width:96px;}
-  .input-token{width:280px;}
   .row-inline .input.input-port{flex:0 0 96px;min-width:96px;}
   .card-muted{background:var(--bg-sunken);}
   .card-danger{border-color:var(--red);}

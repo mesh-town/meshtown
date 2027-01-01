@@ -24,8 +24,8 @@ function logReply(node, query) {
   return reply(200, { boot_id: node.state.boot_id, first_seq: seqs[0] ?? 0, last_seq: seqs.at(-1) ?? 0, gap: false, lines: copy(lines) });
 }
 
-// A node with a password, the page is opened by a header without a session; a test overrides `node.routes["GET /api/auth/status"]`.
-const AUTH_STATUS = { password_set: true, access: "localnet", listening: "localnet", via: null };
+// A node with a password, the page holds a session of the permanent token; a test overrides `node.routes["GET /api/auth/status"]`.
+const AUTH_STATUS = { password_set: true, access: "localnet", listening: "localnet", via: "token" };
 
 const BUILTIN = {
   "GET /api/auth/status": () => reply(200, AUTH_STATUS),

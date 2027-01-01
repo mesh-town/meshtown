@@ -112,6 +112,8 @@ describe("texts and addresses", () => {
   });
   it("reportUrl: the support report address with the token", () => {
     assert.equal(reportUrl("a b&c"), "/api/support-report?token=a%20b%26c");
+    assert.equal(downloadUrl(""), "/api/log/download");
+    assert.equal(reportUrl(""), "/api/support-report");
   });
   it("pollErrorText: status 0 — silently, anything else — \"Couldn't update the log: …\"", () => {
     assert.equal(pollErrorText({ status: 0, message: "Node is not responding" }), "");

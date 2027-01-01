@@ -1,5 +1,5 @@
-/* The access token in sessionStorage. The token from the address is put into storage by `shell/token-url.ts::adoptUrlToken`,
- * the new one after "Revoke" by `setToken`; the key is shared. */
+/* The access token in sessionStorage. Only the phone app keeps it: `login/token-exchange.ts` puts the token from the
+ * address there, and "Replace" puts the new one. A computer page signs in with a session cookie. */
 
 export const TOKEN_KEY = "meshtown.token";
 
@@ -18,5 +18,13 @@ export function setToken(token: string, storage: TokenStorage = sessionStorage):
     storage.setItem(TOKEN_KEY, token);
   } catch (err) {
     // storage unavailable — the token stays as it was
+  }
+}
+
+export function dropToken(storage: Pick<Storage, "removeItem"> | undefined): void {
+  try {
+    storage?.removeItem(TOKEN_KEY);
+  } catch (err) {
+    // storage unavailable — there was no token in it anyway
   }
 }

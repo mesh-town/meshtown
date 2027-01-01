@@ -1,11 +1,13 @@
-/* Token from the address before mounting: exchange for a session (`POST /api/auth/token`). A temporary token is not put in
- * `sessionStorage`; a permanent one stays for the header. A failed exchange is not fatal: an old
- * node or a stub answers 404 — the page then works by the header. */
+/* Token from the address before mounting: exchange for a session (`POST /api/auth/token`). The phone app keeps a
+ * permanent token in `sessionStorage` for the header. A computer page keeps no token: it removes an old stored one and
+ * uses the session cookie. A failed exchange is not fatal: the sign-in screen follows. */
 
-import { setToken } from "../core/token.ts";
+import { dropToken, setToken } from "../core/token.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 import { takeTokenFromUrl } from "../shell/token-url.ts";
 import type { ShellDeps } from "../shell/shell-deps.ts";
 import { exchangeToken } from "./login-api.ts";
+import { clearSignedOut } from "./window-sign-in.ts";
 
 type ExchangeDeps = Pick<ShellDeps, "href" | "storage" | "replaceUrl">;
 
@@ -16,9 +18,11 @@ async function viaOf(token: string): Promise<"temp" | "token" | null> {
 }
 
 export async function adoptAndExchangeToken(deps: ExchangeDeps): Promise<void> {
+  if (!inAppPage()) dropToken(deps.storage);
   const found = takeTokenFromUrl(deps.href);
   if (!found) return;
   deps.replaceUrl(found.cleanUrl);
+  clearSignedOut();
   const via = await viaOf(found.token);
-  if (via !== "temp") setToken(found.token, deps.storage);
+  if (inAppPage() && via !== "temp") setToken(found.token, deps.storage);
 }

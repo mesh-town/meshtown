@@ -1,5 +1,5 @@
 /* The shell's default dependencies: network, timers, address and page storage. A shared set for
- * `useShell`, `adoptUrlToken` and `main.ts`; the poller needs `api`, timers and `isHidden`. */
+ * `useShell` and `main.ts`; the poller needs `api`, timers and `isHidden`. */
 
 import { api as coreApi } from "../core/api.ts";
 import { getToken } from "../core/token.ts";
@@ -16,7 +16,7 @@ export interface ShellDeps {
   scrollToTop: () => void;
   readonly href: string;
   readonly hash: string;
-  readonly storage: Pick<Storage, "getItem" | "setItem"> | undefined;
+  readonly storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined;
   readonly doc: EventTarget | undefined;
   readonly win: EventTarget | undefined;
 }

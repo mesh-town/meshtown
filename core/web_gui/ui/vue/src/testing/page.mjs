@@ -6,9 +6,9 @@ import { nextTick } from "vue";
 import { TOKEN_KEY } from "../core/token.ts";
 import { STORE_KEY, createStore } from "../core/store.ts";
 import { POLL_STOPPED_MS } from "../shell/conn.ts";
-import { defaultShellDeps } from "../shell/shell-deps.ts";
 import AppShell from "../shell/AppShell.vue";
-import { adoptUrlToken } from "../shell/token-url.ts";
+import { takeTokenFromUrl } from "../shell/token-url.ts";
+import { inAppPage } from "../home/browser/browser-setup.ts";
 
 const STEP_MS = 500;
 const READY_TRIES = 20;
@@ -35,8 +35,10 @@ function prepareUrl({ hash, token, urlToken }) {
   sessionStorage.clear();
   history.replaceState(null, "", "/" + (urlToken ? "?token=" + urlToken : ""));
   location.hash = hash || "";
-  if (!urlToken) sessionStorage.setItem(TOKEN_KEY, token);
-  adoptUrlToken(defaultShellDeps);
+  const found = takeTokenFromUrl(location.href);
+  if (found) history.replaceState(null, "", found.cleanUrl);
+  // Only the phone app keeps a token; a computer page holds a session cookie (see the status of the fake node).
+  if (inAppPage()) sessionStorage.setItem(TOKEN_KEY, found ? found.token : token);
 }
 
 /** Mounts the page on the node `node` and waits for `data-ready` (`ready: false` — do not wait: the sign-in or first-password screen). */

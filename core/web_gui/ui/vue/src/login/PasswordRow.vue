@@ -5,9 +5,10 @@
 // Narrowing takes effect at once.
 import { computed, onMounted, ref, watch } from "vue";
 import { errReason } from "../common/words.ts";
-import { TOKEN_KEY } from "../core/token.ts";
+import { dropToken } from "../core/token.ts";
 import { authStatus, logout, setPassword } from "./login-api.ts";
 import type { AuthStatus } from "./login-api.ts";
+import { clearSignedOut, markSignedOut } from "./window-sign-in.ts";
 import { LOGIN_SET_PASSWORD, PASSWORD_CHANGE, PASSWORD_IS_SET, PASSWORD_LOGOUT, PASSWORD_NEEDS_RESTART, PASSWORD_NEW_LABEL, PASSWORD_NOT_SET, PASSWORD_ROW_TITLE, PASSWORD_SAVED, passwordLogoutFailedText, passwordSaveFailedText } from "./login-texts.ts";
 
 const props = withDefaults(defineProps<{ revision?: number }>(), { revision: 0 });
@@ -44,14 +45,15 @@ async function save(): Promise<void> {
   await refresh();
 }
 
+// The mark comes before the request: a poll answered 401 must not find the window ready to sign in again.
 async function leave(): Promise<void> {
+  markSignedOut();
   const err = await logout().then(() => null, (e: unknown) => e as Error);
-  if (err) return report(passwordLogoutFailedText(errReason(err)), true);
-  try {
-    sessionStorage.removeItem(TOKEN_KEY);
-  } catch (e) {
-    // storage is unavailable — there was no token in it anyway
+  if (err) {
+    clearSignedOut();
+    return report(passwordLogoutFailedText(errReason(err)), true);
   }
+  dropToken(sessionStorage);
   emit("loggedout");
 }
 </script>

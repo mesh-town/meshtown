@@ -5,7 +5,7 @@ import { nextTick } from "vue";
 import { ApiError } from "../core/api.ts";
 import { createStore } from "../core/store.ts";
 import { overviewOf } from "../testing/overview-of.mjs";
-import { adoptUrlToken } from "./token-url.ts";
+import { takeTokenFromUrl } from "./token-url.ts";
 import { useShell } from "./use-shell.ts";
 import { withSetup } from "../testing/with-setup.mjs";
 import { NET_B } from "../testing/overview-fixtures.mjs";
@@ -33,7 +33,7 @@ export function build({ hash = "", href = "http://h/", overview = null } = {}) {
   const doc = fakeTarget();
   const win = fakeTarget();
   const data = new Map();
-  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
   const env = { store, doc, win, storage, calls: [], timers: [], scrolled: 0, shell: null, stateReply: null, overviewReply: overview ? () => overview(env) : null, replacedUrls: [], nets: ["main", NET_B] };
   env.deps = {
     api: async (method, path) => {
@@ -70,7 +70,8 @@ export function build({ hash = "", href = "http://h/", overview = null } = {}) {
       await t.fn();
     }
   };
-  adoptUrlToken(env.deps);
+  const found = takeTokenFromUrl(env.deps.href);
+  if (found) env.deps.replaceUrl(found.cleanUrl);
   const mounted = withSetup(() => useShell(store, env.deps));
   env.shell = mounted.result;
   env.unmount = mounted.unmount;

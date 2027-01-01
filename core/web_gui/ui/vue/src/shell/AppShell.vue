@@ -51,7 +51,7 @@ if (!injected) throw new Error(SHELL_NO_STORE);
 const store: Store = injected;
 // The Towns tab drops its title on a narrow screen with a single town.
 const compactTowns = useCompactHead(store);
-const { conn, status, strip, identity, ready, applyToken, reloadConfig, resume } = useShell(store);
+const { conn, status, strip, identity, ready, reloadConfig, resume } = useShell(store);
 useFavicon(store);
 // A refused administrator prompt turns the wish off on every tab, not only where the power block is.
 vpnRefusal(store);
@@ -59,7 +59,7 @@ const gallery = useGallery();
 // Join requests waiting for this admin to let them in, summed over the networks.
 const votes = computed(() => totalVotes(store));
 const votesHref = computed(() => votesTarget(store));
-const { screen, hasSession, noPassword, loggedIn, passwordSet } = useAuth(conn);
+const { screen, hasSession, noPassword, loggedIn, passwordSet, signingIn } = useAuth(conn);
 
 function onLoggedIn(): void {
   loggedIn();
@@ -69,7 +69,7 @@ function onLoggedIn(): void {
 
 <template>
   <div class="shell" :data-ready="ready ? 'true' : null">
-    <ConnStrip :strip="screen === 'app' ? strip : null" :has-session="hasSession" @apply-token="applyToken" @reload="reloadConfig" />
+    <ConnStrip :strip="screen === 'app' ? strip : null" :has-session="hasSession || signingIn" @reload="reloadConfig" />
     <LoginScreen v-if="screen === 'login'" :no-password="noPassword" @done="onLoggedIn" />
     <SetupScreen v-else-if="screen === 'setup'" @done="passwordSet" />
     <IdentityStrip v-if="screen === 'app'" :identity="identity" />

@@ -90,12 +90,17 @@ export function lineNetTag(line: LogLine, store: Store): string {
   return "{" + netName(store.nets, line.net) + "}";
 }
 
+// A page without a token signs in with its cookie.
+function withToken(path: string, token: string): string {
+  return token ? path + "?token=" + encodeURIComponent(token) : path;
+}
+
 export function downloadUrl(token: string): string {
-  return "/api/log/download?token=" + encodeURIComponent(token);
+  return withToken("/api/log/download", token);
 }
 
 export function reportUrl(token: string): string {
-  return "/api/support-report?token=" + encodeURIComponent(token);
+  return withToken("/api/support-report", token);
 }
 
 // The key of a line for `v-for`: an entry has `seq`, a gap does not.

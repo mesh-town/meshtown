@@ -18,6 +18,7 @@ describe("createSettingsForm / editField / resetDraft", () => {
       message: { text: "", cls: "hint" },
       busy: false,
       restartRequested: false,
+      newToken: "",
       hideFileFieldErrors: false,
       expertOpen: false,
       tokenRevealed: false,
