@@ -5,6 +5,8 @@ use super::super::nets_click::{link_for, node_cmd_for, parse_menu_id, MenuTarget
 use super::super::tunnel_item::{failure_text, TUNNEL_NOTICE_TITLE};
 use super::{log_tray, start_enabled, stop_enabled, Core, NodeCmd};
 use crate::tray::app::snapshot::TrayTunnel;
+use crate::tray::app::tray_texts::{PAGE_NO_ANSWER_TEXT, PAGE_UNAVAILABLE_TEXT};
+use crate::tray::backend::PageError;
 
 impl Core {
     /// `TrayCmd::Menu`: a click by item identifier.
@@ -53,9 +55,16 @@ impl Core {
         let Some(url) = link_for(target, &base, &self.facts) else {
             return;
         };
-        if let Err(e) = self.tray.open_page(&url) {
-            log_tray(&format!("browser did not open: {e}"));
+        match self.tray.open_page(&url) {
+            Ok(()) => {}
+            Err(PageError::NotProven) => self.note_no_page(),
+            Err(PageError::Browser(e)) => log_tray(&format!("browser did not open: {e}")),
         }
+    }
+
+    fn note_no_page(&self) {
+        let body = PAGE_NO_ANSWER_TEXT.to_string();
+        super::super::notify::spawn_notify_text(self.tray, PAGE_UNAVAILABLE_TEXT, body);
     }
 
     /// Sends what the click means to the node; an invite click also remembers the network it was for.

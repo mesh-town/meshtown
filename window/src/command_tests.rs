@@ -54,6 +54,24 @@ fn only_open_and_show_bring_the_window_up() {
 }
 
 #[test]
+fn proven_is_parsed() {
+    assert_eq!(parse("proven\n"), Ok(Command::Proven));
+    assert!(parse("proven x").is_err());
+    assert_eq!(Command::Proven.address(), None);
+}
+
+#[test]
+fn first_line_proven_is_refused() {
+    let first = parse("proven").unwrap();
+    assert_eq!(crate::nav::Origin::from_first_command(&first), None);
+}
+
+#[test]
+fn proven_does_not_show_the_window() {
+    assert!(!Command::Proven.shows());
+}
+
+#[test]
 fn first_line_load_is_refused() {
     let first = parse("load http://127.0.0.1:7777/").unwrap();
     assert_eq!(crate::nav::Origin::from_first_command(&first), None);

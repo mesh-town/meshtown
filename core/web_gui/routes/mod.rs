@@ -27,6 +27,7 @@
 //! - `support_report` — `/api/support-report`: one text file for support
 //! - `table` — the route table and its paths, the shared `fallback` (404), headers and guards
 //! - `tunnel` — the tunnel block of `/api/state` and `POST /api/tunnel/repair`
+//! - `worker_reset` — the answer to a browser that asks for a service worker script
 
 mod actions;
 mod apps;
@@ -69,6 +70,7 @@ mod support_report;
 mod table;
 mod token_rotate;
 mod tunnel;
+mod worker_reset;
 
 pub(crate) use router::router;
 pub(crate) use support_log::parts_body;

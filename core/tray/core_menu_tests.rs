@@ -5,6 +5,7 @@ use super::*;
 use std::sync::Mutex;
 
 use super::super::TrayBackend;
+use crate::tray::backend::PageError;
 
 static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
@@ -20,6 +21,9 @@ impl TrayBackend for RecordingTray {
     fn open_url(&self, url: &str) -> Result<(), String> {
         OPENED.lock().unwrap().push(url.to_string());
         Ok(())
+    }
+    fn open_page(&self, url: &str) -> Result<(), PageError> {
+        self.open_url(url).map_err(PageError::Browser)
     }
     fn copy_to_clipboard(&self, _text: &str) -> Result<(), &'static str> {
         Ok(())
@@ -193,45 +197,69 @@ fn about_click_without_a_page_stays_silent() {
     assert!(node_rx.try_recv().is_err());
 }
 
-static SWAPPED_OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static NOTICES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
-/// A backend whose browser address differs from the page address.
-struct SwappingTray;
-static SWAPPING: SwappingTray = SwappingTray;
+/// A backend whose page does not open, and that records the notifications.
+struct FailingTray(PageError, &'static Mutex<Vec<(String, String)>>);
 
-impl TrayBackend for SwappingTray {
+impl TrayBackend for FailingTray {
     fn run(&self, _core: Core) -> ! {
         unreachable!("tests never start the event loop")
     }
     fn wake(&self) {}
-    fn open_url(&self, url: &str) -> Result<(), String> {
-        SWAPPED_OPENED.lock().unwrap().push(url.to_string());
-        Ok(())
+    fn open_url(&self, _url: &str) -> Result<(), String> {
+        unreachable!("the page opens through open_page")
     }
-    fn browser_url(&self, _url: &str) -> String {
-        "http://127.0.0.1:9/swapped".to_string()
+    fn open_page(&self, _url: &str) -> Result<(), PageError> {
+        Err(match &self.0 {
+            PageError::NotProven => PageError::NotProven,
+            PageError::Browser(e) => PageError::Browser(e.clone()),
+        })
     }
     fn copy_to_clipboard(&self, _text: &str) -> Result<(), &'static str> {
         Ok(())
     }
-    fn notify(&self, _title: &str, _body: &str) -> Result<(), &'static str> {
+    fn notify(&self, title: &str, body: &str) -> Result<(), &'static str> {
+        self.1.lock().unwrap().push((title.into(), body.into()));
         Ok(())
     }
 }
 
-// The window branch has no test: the window is a child process of the whole program.
-#[test]
-fn open_page_without_a_window_opens_the_swapped_link() {
+/// Clicks "About" on `tray` and waits a short time for the notification thread.
+fn click_about(tray: &'static FailingTray) -> Vec<(String, String)> {
     let (node_tx, _node_rx) = tokio::sync::mpsc::unbounded_channel();
     let (tx, mut core) = channel(
         crate::tray::app::quit::QuitSignal::new(),
-        || Some("http://127.0.0.1:1/?token=PERMANENT".to_string()),
+        page,
         node_tx,
-        &SWAPPING,
+        tray,
     );
-    SWAPPED_OPENED.lock().unwrap().clear();
-    tx.send(TrayCmd::Menu("add".to_string()));
+    tray.1.lock().unwrap().clear();
+    tx.send(TrayCmd::Menu("about".to_string()));
     assert_eq!(core.drain_commands(), None);
-    let opened = SWAPPED_OPENED.lock().unwrap().clone();
-    assert_eq!(opened, vec!["http://127.0.0.1:9/swapped".to_string()]);
+    for _ in 0..50 {
+        if !tray.1.lock().unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    tray.1.lock().unwrap().clone()
+}
+
+#[test]
+fn an_unproven_page_raises_a_notice() {
+    static TRAY: FailingTray = FailingTray(PageError::NotProven, &NOTICES);
+    let want = (
+        "Mesh Town page is unavailable".to_string(),
+        "Mesh Town did not answer. Try again.".to_string(),
+    );
+    assert_eq!(click_about(&TRAY), [want]);
+}
+
+#[test]
+fn a_browser_failure_raises_no_notice() {
+    static SEEN: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+    static TRAY: std::sync::LazyLock<FailingTray> =
+        std::sync::LazyLock::new(|| FailingTray(PageError::Browser("no browser".into()), &SEEN));
+    assert!(click_about(&TRAY).is_empty());
 }

@@ -24,14 +24,16 @@ pub trait TrayBackend: Sync {
     /// may block. The error is a ready-made reason for the log.
     fn notify(&self, title: &str, body: &str) -> Result<(), &'static str>;
 
-    /// Opens a page of the node: in the desktop window when there is one, else in the browser.
+    /// Opens a page of the node: in the desktop window when there is one, else in the browser. Nothing opens
+    /// when the program on the page port does not prove that it is the node.
     /// Called from the event loop thread on a menu click.
-    fn open_page(&self, url: &str) -> Result<(), String> {
+    fn open_page(&self, url: &str) -> Result<(), PageError> {
         open_page_in(self, url, super::window_child::host())
     }
 
     /// The address for the browser: the permanent token of `url` is swapped for a one-time token, or removed.
-    fn browser_url(&self, url: &str) -> String {
+    /// `None`: the node is not proven.
+    fn browser_url(&self, url: &str) -> Option<String> {
         super::browser_link::for_browser(url)
     }
 
@@ -41,17 +43,32 @@ pub trait TrayBackend: Sync {
     }
 }
 
-/// Opens `url` in `window`; when that gives `false`, opens it in the browser. The window gets a one-time
-/// token only when the node proves that it knows the permanent one. A window that is off asks for no link.
+/// Why a page did not open.
+#[derive(Debug, PartialEq, Eq)]
+pub enum PageError {
+    /// The program on the page port did not prove that it is the node.
+    NotProven,
+    /// The browser did not open; the reason.
+    Browser(String),
+}
+
+/// Opens `url` in `window`; without a window, opens it in the browser. Both need a node that proves that it
+/// knows the permanent token. A window that is off asks for no link.
 fn open_page_in<T: TrayBackend + ?Sized>(
     tray: &T,
     url: &str,
     window: &WindowHost,
-) -> Result<(), String> {
-    if window.open_with(|| super::browser_link::for_window(url)) {
-        return Ok(());
+) -> Result<(), PageError> {
+    match window.open_with(|| super::browser_link::for_window(url)) {
+        None => Err(PageError::NotProven),
+        Some(true) => Ok(()),
+        Some(false) => open_in_browser(tray, url),
     }
-    tray.open_url(&tray.browser_url(url))
+}
+
+fn open_in_browser<T: TrayBackend + ?Sized>(tray: &T, url: &str) -> Result<(), PageError> {
+    let url = tray.browser_url(url).ok_or(PageError::NotProven)?;
+    tray.open_url(&url).map_err(PageError::Browser)
 }
 
 #[cfg(test)]

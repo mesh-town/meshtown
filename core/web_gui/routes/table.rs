@@ -11,6 +11,7 @@ use tower::ServiceBuilder;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use super::helpers::{fallback_404, reject_mutations_while_stopping};
+use super::worker_reset::reset_worker_script;
 use crate::web_gui::http::{body_limit, reject_chunked};
 use crate::web_gui::{guard, App};
 
@@ -44,8 +45,9 @@ impl RouteTable {
     }
 
     /// Adds the shared `fallback` (404) and a layer of headers and guards (order, outside to inside:
-    /// headers → guard::guard_middleware → reject_chunked → body_limit →
-    /// reject_mutations_while_stopping → handler).
+    /// headers → worker_reset → guard::guard_middleware → reject_chunked → body_limit →
+    /// reject_mutations_while_stopping → handler). `worker_reset` answers before the guard: its answer
+    /// is the same for all callers and holds no data.
     /// Add no routes to the result: they are outside the guard and outside the list of paths.
     pub(super) fn into_router(self, app: Arc<App>) -> Router {
         self.router
@@ -64,6 +66,7 @@ impl RouteTable {
                         HeaderName::from_static("content-security-policy"),
                         HeaderValue::from_static(CSP),
                     ))
+                    .layer(middleware::from_fn(reset_worker_script))
                     .layer(middleware::from_fn_with_state(
                         app.clone(),
                         guard::guard_middleware,

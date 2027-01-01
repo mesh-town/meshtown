@@ -1,5 +1,6 @@
 //! `meshtown-window`: the window with the node page. The tray starts it and writes commands to its
-//! standard input (see `command`); the window writes sign-in requests to its standard output (see `request`). The address from the input never goes through arguments or the
+//! standard input (see `command`); the window writes sign-in and check requests to its standard output (see
+//! `request` and `gate`). The address from the input never goes through arguments or the
 //! environment. An own-origin address that the page sends to the browser does go to the browser as an
 //! argument, like the `open_url` call of the tray.
 //!
@@ -7,6 +8,7 @@
 //! with a loopback address; 3 — the web view cannot start.
 //!
 //! - `browser` — opens a link in the system browser
+//! - `gate` — the load rule: a page of the node loads only after `proven`
 //! - `log` — journal lines on standard error, without the query of an address
 //! - `menu` — the application menu on macOS, for the edit keys
 //! - `nav` — the navigation rule: only the first loopback origin stays
@@ -15,6 +17,7 @@
 
 mod browser;
 mod command;
+mod gate;
 mod log;
 #[cfg(target_os = "macos")]
 mod menu;

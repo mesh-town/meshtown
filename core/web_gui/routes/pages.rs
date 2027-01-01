@@ -1,6 +1,10 @@
 //! Static pages of the node: one "path → type → gzip body" table
 //! (`PAGES`, bodies gzip-compressed at build time); `register` builds the router routes from it too — a new file in
 //! `core/web_gui/ui/` (for example, one more `core/web_gui/ui/css/*.css`) adds only a line here.
+//! The index page names each file as `<file>?r=<value>`. The value is new on each start of the node, so a
+//! browser does not answer from its cache with a file of an earlier start. The file routes do not read it.
+
+use std::sync::Arc;
 
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -80,34 +84,72 @@ async fn serve_page(
     }
 }
 
+/// The index page with `?r=<run>` after each file of `PAGES` that it names.
+fn name_files_for_run(html: &str, run: &str) -> String {
+    PAGES
+        .iter()
+        .filter_map(|(path, _, _)| path.strip_prefix('/').filter(|file| !file.is_empty()))
+        .fold(html.to_string(), |page, file| {
+            page.replace(&format!("\"{file}\""), &format!("\"{file}?r={run}\""))
+        })
+}
+
+/// The body of `/`, made once from the embedded index. `None` — the embedded body does not inflate.
+fn index_body(body_gz: &[u8], run: &str) -> Option<Arc<str>> {
+    let bytes = inflate_gzip(body_gz).ok()?;
+    let html = String::from_utf8(bytes).ok()?;
+    Some(name_files_for_run(&html, run).into())
+}
+
+/// Answers `/`. The body is about 1 KB and goes without compression.
+async fn serve_index(body: Option<Arc<str>>) -> Response {
+    match body {
+        Some(body) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, HTML)],
+            body.to_string(),
+        )
+            .into_response(),
+        None => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
 /// Registers the routes of all `PAGES` entries (called from `register_pages`
 /// in `mod.rs`); on disallowed methods every path answers `bad_method`,
 /// like the other routes of the router.
 pub(super) fn register(router: RouteTable) -> RouteTable {
-    let mut router = router;
+    let run: Arc<str> = format!("{:016x}", rand::random::<u64>()).into();
     #[cfg(feature = "ui-from-disk")]
     if let Some(dir) = disk::ui_dir() {
-        return register_disk(router, dir);
+        return register_disk(router, dir, run);
     }
+    let mut router = router;
     for &(path, content_type, body) in PAGES {
-        router = router.route(
-            path,
-            get(move |headers: HeaderMap| serve_page(headers, content_type, body))
-                .fallback(bad_method),
-        );
+        let route = match path {
+            "/" => {
+                let index = index_body(body, &run);
+                get(move || serve_index(index))
+            }
+            _ => get(move |headers: HeaderMap| serve_page(headers, content_type, body)),
+        };
+        router = router.route(path, route.fallback(bad_method));
     }
     router
 }
 
 /// Same routes as `register`, with the bodies read from `dir` (feature `ui-from-disk`).
 #[cfg(feature = "ui-from-disk")]
-fn register_disk(router: RouteTable, dir: &'static std::path::Path) -> RouteTable {
+fn register_disk(router: RouteTable, dir: &'static std::path::Path, run: Arc<str>) -> RouteTable {
     let mut router = router;
     for &(path, content_type, _) in PAGES {
-        router = router.route(
-            path,
-            get(move || disk::serve_disk(dir, path, content_type)).fallback(bad_method),
-        );
+        let route = match path {
+            "/" => {
+                let run = run.clone();
+                get(move || disk::serve_disk_index(dir, run))
+            }
+            _ => get(move || disk::serve_disk(dir, path, content_type)),
+        };
+        router = router.route(path, route.fallback(bad_method));
     }
     router
 }

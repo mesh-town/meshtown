@@ -27,6 +27,8 @@ The setup wizard has one address for each step: `#home/<step>`. The steps are `j
 
 The tray opens the page in its own window (`meshtown-window`). If the window does not start, the tray opens the browser.
 
+The window and the browser get the page only when the program on the page port proves that it is the node. If "Open" gets no proof, nothing opens. The tray shows the notification "Mesh Town page is unavailable" with the text "Mesh Town did not answer. Try again." In the window, "Reload", a download and "Back" to an earlier load ask for the same proof. Without it, the window keeps the page that it shows.
+
 The page is a Vue application. Its sources are in `core/web_gui/ui/vue`. The built result is one file, `core/web_gui/ui/bundle/app.js`, and it is in the repository. `make web-build` rebuilds the file and `make web-bundle-check` checks it. So `cargo build` does not need Node.
 
 The program has a web server built in (`core/web_gui/mod.rs`, HTTP/1.1 on axum). It starts with the node. To set the port, use `--web-port N` (default 7777) or the settings field `web.port`. To turn the page off, set `web.enabled: false` in the settings file. No flag does this.

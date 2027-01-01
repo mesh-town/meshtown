@@ -1,5 +1,6 @@
 //! Integration tests of the gzip-compressed static pages over a live page listener: the content
-//! coding headers next to the hardened ones, `HEAD`, a wrong method and the `.gz` path.
+//! coding headers next to the hardened ones, `HEAD`, a wrong method, the `.gz` path, the file names in the
+//! index and the request for a service worker script.
 
 #[path = "common/web_listener.rs"]
 mod common;
@@ -98,6 +99,33 @@ async fn static_page_wrong_method_and_gz_path() {
 
     let gz_path = http(port, "GET", "/bundle/app.js.gz", &GZIP, &[]);
     assert_eq!(gz_path.status, 404);
+
+    handle.shutdown(DEFAULT_DRAIN).await;
+    cleanup(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn static_page_files_are_named_and_a_worker_script_is_answered() {
+    let dir = scratch("pageworker");
+    let run = run_config(&dir);
+    let (handle, _node) = start_web(&dir, &run).await;
+    let port = handle.shared.port();
+
+    let index = http(port, "GET", "/", &GZIP, &[]);
+    assert_eq!(index.status, 200);
+    assert!(!index.headers().contains_key("content-encoding"));
+    let html = String::from_utf8(index.body.clone()).expect("index is UTF-8");
+    assert!(html.contains("src=\"bundle/app.js?r="), "{html}");
+
+    let worker = [("Service-Worker", "script")];
+    let script = http(port, "GET", "/x/sw.js", &worker, &[]);
+    assert_eq!(script.status, 200);
+    let h = &script.headers();
+    assert_eq!(
+        h.get("service-worker-allowed").map(String::as_str),
+        Some("/")
+    );
+    assert_eq!(h.get("cache-control").map(String::as_str), Some("no-store"));
 
     handle.shutdown(DEFAULT_DRAIN).await;
     cleanup(&dir);

@@ -1,16 +1,19 @@
 //! The window with the node page: a `tao` window and a `wry` web view.
 
+use std::cell::{OnceCell, RefCell};
 use std::io::BufRead;
 use std::process::exit;
+use std::rc::{Rc, Weak};
 
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
 use tao::window::{Window, WindowBuilder};
-use wry::{NewWindowResponse, WebView, WebViewBuilder};
+use wry::{NewWindowFeatures, NewWindowResponse, WebView, WebViewBuilder};
 
 use crate::command::{self, Command};
-use crate::nav::{self, Origin};
+use crate::gate::{self, Gate, Page};
+use crate::nav::Origin;
 use crate::{browser, log, request};
 
 /// Exit code: the web view cannot start (no web view runtime, no display).
@@ -54,7 +57,12 @@ pub fn run(origin: Origin, first_url: String) -> ! {
     let _menu = crate::menu::install();
     spawn_reader(event_loop.create_proxy());
     let window = build_window(&event_loop);
-    let webview = build_webview(&window, origin, &first_url, event_loop.create_proxy());
+    // The permit exists before the web view: it can navigate before `page` holds it.
+    let gate = Rc::new(RefCell::new(Gate::default()));
+    let first_url = gate.borrow_mut().load(&first_url);
+    let page = Rc::new(OnceCell::new());
+    let webview = build_webview(&window, origin, &first_url, &gate, Rc::downgrade(&page));
+    let _ = page.set(webview);
     event_loop.run(move |event, _, flow| {
         #[cfg(target_os = "macos")]
         let _keep_menu = &_menu;
@@ -65,23 +73,30 @@ pub fn run(origin: Origin, first_url: String) -> ! {
                 ..
             } => *flow = ControlFlow::Exit,
             Event::UserEvent(UserEvent::InputClosed) => *flow = ControlFlow::Exit,
-            Event::UserEvent(UserEvent::Command(cmd)) => handle(cmd, origin, &window, &webview),
+            Event::UserEvent(UserEvent::Command(cmd)) => {
+                let shows = page
+                    .get()
+                    .is_some_and(|view| gate::run_command(&gate, origin, &cmd, view));
+                if shows {
+                    bring_up(&window);
+                }
+            }
             _ => {}
         }
     })
 }
 
-fn handle(cmd: Command, origin: Origin, window: &Window, webview: &WebView) {
-    if let Some(url) = cmd.address() {
-        if !origin.allows(url) {
-            log::about_url("refused address", url);
-            return;
-        }
-        log::about_url("navigate", url);
-        let _ = webview.load_url(url);
+impl Page for WebView {
+    fn url(&self) -> Option<String> {
+        WebView::url(self).ok()
     }
-    if cmd.shows() {
-        bring_up(window);
+
+    fn load_url(&self, url: &str) -> bool {
+        WebView::load_url(self, url).is_ok()
+    }
+
+    fn reload(&self) -> bool {
+        WebView::reload(self).is_ok()
     }
 }
 
@@ -124,7 +139,8 @@ fn build_webview(
     window: &Window,
     origin: Origin,
     first_url: &str,
-    proxy: EventLoopProxy<UserEvent>,
+    gate: &Rc<RefCell<Gate>>,
+    page: Weak<OnceCell<WebView>>,
 ) -> WebView {
     let mut context = web_context();
     let builder = WebViewBuilder::new_with_web_context(&mut context)
@@ -137,20 +153,39 @@ fn build_webview(
             let mut out = std::io::stdout().lock();
             request::forward(origin, &page, message.body(), &mut out);
         })
-        .with_navigation_handler(move |url| nav::route(origin, &url, route_out))
-        .with_new_window_req_handler(move |url, _| {
-            let inside = |url: &str| {
-                let _ = proxy.send_event(UserEvent::Command(Command::Open(url.to_string())));
-            };
-            nav::new_window(origin, &url, inside, route_out);
-            NewWindowResponse::Deny
-        });
+        .with_navigation_handler(navigation(origin, gate.clone(), page))
+        .with_new_window_req_handler(new_window(origin, gate.clone()));
     match attach(builder, window) {
         Ok(webview) => webview,
         Err(_) => {
             log::line("cannot create the web view");
             exit(EXIT_NO_WEBVIEW)
         }
+    }
+}
+
+fn navigation(
+    origin: Origin,
+    gate: Rc<RefCell<Gate>>,
+    page: Weak<OnceCell<WebView>>,
+) -> impl Fn(String) -> bool {
+    move |url| {
+        let current = page
+            .upgrade()
+            .and_then(|cell| cell.get().and_then(Page::url));
+        let mut out = std::io::stdout().lock();
+        gate::navigate(&gate, origin, current, &url, &mut out, route_out)
+    }
+}
+
+fn new_window(
+    origin: Origin,
+    gate: Rc<RefCell<Gate>>,
+) -> impl Fn(String, NewWindowFeatures) -> NewWindowResponse {
+    move |url, _| {
+        let mut out = std::io::stdout().lock();
+        gate::new_window(&gate, origin, &url, &mut out, route_out);
+        NewWindowResponse::Deny
     }
 }
 

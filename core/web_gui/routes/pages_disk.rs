@@ -3,7 +3,7 @@
 //! so an edit shows up at once. The bodies are not compressed.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -29,6 +29,14 @@ fn file_of(url_path: &str) -> &str {
     match url_path {
         "/" => "index.html",
         other => other.trim_start_matches('/'),
+    }
+}
+
+/// Reads the index on each call and names its files with the value of this start; a missing file answers 404.
+pub(super) async fn serve_disk_index(dir: &'static Path, run: Arc<str>) -> Response {
+    match tokio::fs::read_to_string(dir.join(file_of("/"))).await {
+        Ok(html) => super::serve_index(Some(super::name_files_for_run(&html, &run).into())).await,
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
