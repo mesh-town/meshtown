@@ -14,6 +14,8 @@ use super::{normalize_dashed, normalize_label, NetworkKey, CTX_TAIL_SALT, LABEL_
 
 /// Prefix of the machine form of an older Mesh Town key.
 const LEGACY_PREFIX: &str = "mesh1-";
+/// The longest part that an error repeats as a word; the longest word of the list has 9 characters.
+const SHOWN_WORD_CHARS: usize = 12;
 
 /// Fast hash of the normalized random part: SHA-256(salt ‖ 0x0A ‖ part) → 32 bytes.
 /// A slow derivation function isn't needed: the program sets the entropy, and it is 130.8 bits.
@@ -44,6 +46,25 @@ impl std::fmt::Display for BadWord {
 
 impl std::error::Error for BadWord {}
 
+/// Whether an error may repeat a part of the key: a word is short and has no digits.
+fn looks_like_word(part: &str) -> bool {
+    part.chars().count() <= SHOWN_WORD_CHARS && !part.chars().any(|c| c.is_ascii_digit())
+}
+
+/// The error for a part that stands in the place of a word and is not in the list.
+fn wrong_word(part: &str) -> anyhow::Error {
+    if !looks_like_word(part) {
+        return anyhow!("the key has a part that is not a word. Copy the key again in full");
+    }
+    let message = format!(
+        "Looks like a typo in the word \"{part}\" — check it against what the member sent."
+    );
+    anyhow::Error::new(BadWord {
+        word: part.to_string(),
+        message,
+    })
+}
+
 /// Network key from the random part: normalizes, requires two pool words and a group of 21 characters.
 /// The group is checked first: a group in the place of a word must not be repeated as a word.
 /// Normalization inside is mandatory: otherwise "part-" and "part" would give different keys.
@@ -66,16 +87,8 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
             chunk.chars().count()
         ));
     }
-    for w in &parts[..TAIL_WORDS] {
-        if !is_tail_word(w) {
-            let message = format!(
-                "Looks like a typo in the word \"{w}\" — check it against what the member sent."
-            );
-            return Err(anyhow::Error::new(BadWord {
-                word: w.to_string(),
-                message,
-            }));
-        }
+    if let Some(part) = parts[..TAIL_WORDS].iter().find(|w| !is_tail_word(w)) {
+        return Err(wrong_word(part));
     }
     let canonical = format!("{}-{}-{}", parts[0], parts[1], chunk);
     Ok(NetworkKey::from_bytes(derive_tail_bytes(&canonical)))
