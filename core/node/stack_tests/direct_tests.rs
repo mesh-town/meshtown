@@ -273,6 +273,27 @@ mod closed_to_the_client {
     }
 
     #[tokio::test]
+    async fn closed_address_stays_closed_over_udp() {
+        let echo = echo_on("127.0.0.1").await.unwrap();
+        let rig = rig(HashMap::new(), LOCAL_NET).await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"one").await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"two").await;
+        assert!(rig.is_silent().await);
+        assert_eq!(rig.finish().await.unroutable, 2);
+    }
+
+    #[tokio::test]
+    async fn ipv6_forms_of_the_loopback_are_closed_over_udp() {
+        let echo = echo_on("127.0.0.1").await.unwrap();
+        let rig = rig(HashMap::new(), LOCAL_NET).await;
+        rig.send(ip_target("::ffff:127.0.0.1"), echo.port(), b"mapped")
+            .await;
+        rig.send(ip_target("::1"), echo.port(), b"six").await;
+        assert!(rig.is_silent().await);
+        assert_eq!(rig.finish().await.unroutable, 2);
+    }
+
+    #[tokio::test]
     async fn name_is_checked_after_the_lookup_over_udp() {
         let echo = echo_on("127.0.0.1").await.unwrap();
         let hosts = HashMap::from([("home.example".to_string(), echo)]);
