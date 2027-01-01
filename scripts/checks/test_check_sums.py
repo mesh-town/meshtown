@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("check_sums.py")
-HOW = "shasum -a 256 assets-dist/SHA256SUMS"
+HOW = ("shasum -a 256 assets-dist/SHA256SUMS", "job dist-release, step Checksums", "Do not compute it from a downloaded file")
 
 
 class CheckSums(unittest.TestCase):
@@ -37,11 +37,13 @@ class CheckSums(unittest.TestCase):
         for number in ("", self.number + "\n", self.number.upper(), self.number[:-1]):
             with self.subTest(number=number):
                 self.assert_refused(number, "64 lowercase hex digits")
-                self.assert_refused(number, HOW)
+                for way in HOW:
+                    self.assert_refused(number, way)
 
     def test_another_sum_is_refused(self):
         self.assert_refused(sum_of("other"), "SHA256SUMS is not the file of this build")
-        self.assert_refused(sum_of("other"), HOW)
+        for way in HOW:
+            self.assert_refused(sum_of("other"), way)
 
     def test_missing_sums_file_is_refused(self):
         (self.folder / "SHA256SUMS").unlink()

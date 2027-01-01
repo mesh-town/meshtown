@@ -13,7 +13,11 @@ from pathlib import Path
 SUMS = "SHA256SUMS"
 NUMBER = re.compile(r"[0-9a-f]{64}")
 LINE = re.compile(r"([0-9a-f]{64}) [ *](.+)")
-HOW_TO_GET = "To get the number, run this on your own copy of the build: shasum -a 256 assets-dist/SHA256SUMS"
+HOW_TO_GET = (
+    "To get the number, run this on your own copy of the build: shasum -a 256 assets-dist/SHA256SUMS. If the release run "
+    "made the release, take sums_sha256 from its log: job dist-release, step Checksums. "
+    "Do not compute it from a downloaded file."
+)
 
 
 class Refused(Exception):

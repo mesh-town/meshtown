@@ -19,7 +19,7 @@ on:
         type: string
         default: mesh-town/meshtown-dist
       sums_sha256:
-        description: sha256 of the file SHA256SUMS of the release, computed from your own copy of the build before the publication
+        description: sha256 of the SHA256SUMS that the build wrote - from your own copy or the log of the release run, not from a download
         required: false
         type: string
       from_artifacts:
@@ -52,7 +52,7 @@ on:
         type: string
         default: mesh-town/meshtown-dist
       sums_sha256:
-        description: sha256 of the file SHA256SUMS of the release, computed from your own copy of the build before the publication
+        description: sha256 of the SHA256SUMS that the build wrote - from your own copy or the log of the release run, not from a download
         required: true
         type: string
 

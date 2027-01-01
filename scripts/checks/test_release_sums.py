@@ -29,8 +29,9 @@ class Downloads(unittest.TestCase):
                 done, args = run_download(workflow, step, BUILT, sum_of(listing(BUILT)))
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(args[:3], ["release", "download", "v1.2.3"])
+                patterns = [args[i + 1] for i, arg in enumerate(args) if arg == "--pattern"]
+                self.assertIn("SHA256SUMS", patterns)
                 if workflow == "dist.yml":
-                    patterns = [args[i + 1] for i, arg in enumerate(args) if arg == "--pattern"]
                     self.assertEqual(patterns, ["*.tar.gz", "*.zip", "*.exe", "SHA256SUMS"])
 
     def test_replaced_release_is_refused(self):
