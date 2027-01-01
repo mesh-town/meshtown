@@ -62,7 +62,7 @@ function useWindowWait(wanted: ComputedRef<Screen>, ask: () => boolean): Ref<boo
     if (!ask()) return;
     waiting.value = true;
     timer = setTimeout(stop, WINDOW_WAIT_MS);
-  }, { immediate: true, flush: "sync" });
+  }, { flush: "sync" });
   onUnmounted(stop);
   return waiting;
 }

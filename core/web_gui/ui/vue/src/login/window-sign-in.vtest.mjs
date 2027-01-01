@@ -2,13 +2,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent } from "vue";
+import { defineComponent, reactive } from "vue";
 import { defaultShellDeps } from "../shell/shell-deps.ts";
 import { authStatus, exchangeToken, logout } from "./login-api.ts";
 import PasswordRow from "./PasswordRow.vue";
 import { adoptAndExchangeToken } from "./token-exchange.ts";
 import { useAuth } from "./use-auth.ts";
-import { askWindow, markSignedOut } from "./window-sign-in.ts";
+import { askWindow, clearSignedOut, markSignedOut } from "./window-sign-in.ts";
 
 vi.mock("./login-api.ts", async (orig) => ({ ...(await orig()), authStatus: vi.fn(), exchangeToken: vi.fn(), logout: vi.fn() }));
 
@@ -56,7 +56,7 @@ describe("the request line", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 Chrome/1");
     expect(askWindow()).toBe(false);
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOW_UA);
-    vi.stubGlobal("ipc", undefined);
+    vi.unstubAllGlobals();
     expect(askWindow()).toBe(false);
     expect(post).not.toHaveBeenCalled();
   });
@@ -92,6 +92,47 @@ describe("the signed-out mark", () => {
     const host = mount(defineComponent({ setup() { auth = useAuth({ awaitingToken: false }); return () => null; } }));
     auth.loggedIn();
     expect(askWindow()).toBe(true);
+    host.unmount();
+  });
+
+  it("storage that refuses: the window still asks, nothing is thrown", () => {
+    const refuse = () => { throw new Error("no storage"); };
+    vi.stubGlobal("sessionStorage", { getItem: refuse, setItem: refuse, removeItem: refuse, clear: () => {} });
+    expect(markSignedOut).not.toThrow();
+    expect(clearSignedOut).not.toThrow();
+    expect(askWindow()).toBe(true);
+  });
+});
+
+describe("the wait for the window", () => {
+  function mountAuth(conn, ask) {
+    let auth;
+    const host = mount(defineComponent({ setup() { auth = useAuth(conn, { askWindow: ask }); return () => null; } }));
+    return { auth, host };
+  }
+
+  it("ends with its case; the next case asks again; unmount leaves no timer", () => {
+    vi.useFakeTimers();
+    const conn = reactive({ awaitingToken: false });
+    const ask = vi.fn(() => true);
+    const { auth, host } = mountAuth(conn, ask);
+    conn.awaitingToken = true;
+    expect(auth.signingIn.value).toBe(true);
+    expect(auth.screen.value).toBe("app");
+    conn.awaitingToken = false;
+    expect(auth.signingIn.value).toBe(false);
+    conn.awaitingToken = true;
+    expect(ask).toHaveBeenCalledTimes(2);
+    host.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it("a request that did not leave gives the sign-in screen at once", () => {
+    const conn = reactive({ awaitingToken: false });
+    const { auth, host } = mountAuth(conn, () => false);
+    conn.awaitingToken = true;
+    expect(auth.screen.value).toBe("login");
     host.unmount();
   });
 });
