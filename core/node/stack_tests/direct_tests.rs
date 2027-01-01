@@ -15,6 +15,7 @@ use crate::proxy::assoc::direct::*;
 use crate::proxy::assoc::relay::{relay, RelayLimits};
 use crate::proxy::assoc::stats::RelayStats;
 use crate::proxy::front::NetDirectory;
+use crate::proxy::open::ClientKind;
 
 use crate::exit::PeerConnPool;
 use crate::proxy::route::RouteCtx;
@@ -23,6 +24,8 @@ use crate::proxy::socks5::Target;
 use crate::proxy::socks5::{encode_udp_request, parse_udp_datagram};
 use crate::site_checks::doh::Resolver;
 use crate::site_checks::http_min::HttpLimits;
+
+use super::listen_tests::lan_ip;
 
 const WAIT: Duration = Duration::from_secs(5);
 const SILENCE: Duration = Duration::from_millis(300);
@@ -72,9 +75,9 @@ struct Rig {
     task: JoinHandle<RelayStats>,
 }
 
-async fn rig(hosts: HashMap<String, SocketAddr>) -> Rig {
+async fn rig(hosts: HashMap<String, SocketAddr>, kind: ClientKind) -> Rig {
     let cfg = config(hosts).await;
-    let (tx, rx) = open_direct(&cfg).expect("direct sockets");
+    let (tx, rx) = open_direct(&cfg, kind).expect("direct sockets");
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let control = TcpStream::connect(listener.local_addr().unwrap())
         .await
@@ -151,7 +154,7 @@ mod targets {
     #[tokio::test]
     async fn ip_target_is_echoed_directly() {
         let echo = echo_on("127.0.0.1").await.unwrap();
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(Target::Ip(echo.ip()), echo.port(), b"ping").await;
         assert_eq!(rig.reply().await, Some((echo, b"ping".to_vec())));
     }
@@ -159,7 +162,11 @@ mod targets {
     #[tokio::test]
     async fn domain_target_uses_host_overrides() {
         let echo = echo_on("127.0.0.1").await.unwrap();
-        let rig = rig(HashMap::from([("echo.test".to_string(), echo)])).await;
+        let rig = rig(
+            HashMap::from([("echo.test".to_string(), echo)]),
+            ClientKind::Usual,
+        )
+        .await;
         rig.send(Target::Domain("echo.test".to_string()), 9, b"named")
             .await;
         assert_eq!(rig.reply().await, Some((echo, b"named".to_vec())));
@@ -171,7 +178,7 @@ mod targets {
             eprintln!("no IPv6 loopback on this host: skipped");
             return;
         };
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(Target::Ip(echo.ip()), echo.port(), b"six").await;
         assert_eq!(rig.reply().await, Some((echo, b"six".to_vec())));
     }
@@ -182,7 +189,7 @@ mod refusals {
 
     #[tokio::test]
     async fn fake_ip_target_is_dropped() {
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(ip_target("198.18.0.5"), 53, b"x").await;
         assert!(rig.is_silent().await);
         assert_eq!(rig.finish().await.unroutable, 1);
@@ -191,7 +198,7 @@ mod refusals {
     #[tokio::test]
     async fn unspecified_and_multicast_targets_are_dropped() {
         let echo = echo_on("127.0.0.1").await.unwrap();
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(ip_target("0.0.0.0"), echo.port(), b"a").await;
         rig.send(ip_target("224.0.0.251"), 5353, b"b").await;
         rig.send(ip_target("255.255.255.255"), 9, b"c").await;
@@ -203,7 +210,7 @@ mod refusals {
     #[tokio::test]
     async fn datagram_to_own_bnd_does_not_loop() {
         let echo = echo_on("127.0.0.1").await.unwrap();
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(
             Target::Ip(rig.relay_addr.ip()),
             rig.relay_addr.port(),
@@ -219,11 +226,85 @@ mod refusals {
     #[tokio::test]
     async fn unresolved_domain_is_dropped() {
         let echo = echo_on("127.0.0.1").await.unwrap();
-        let rig = rig(HashMap::new()).await;
+        let rig = rig(HashMap::new(), ClientKind::Usual).await;
         rig.send(Target::Domain("nowhere.test".to_string()), 9, b"lost")
             .await;
         rig.send(Target::Ip(echo.ip()), echo.port(), b"next").await;
         assert_eq!(rig.reply().await, Some((echo, b"next".to_vec())));
+        assert_eq!(rig.finish().await.unroutable, 1);
+    }
+}
+
+mod closed_to_the_client {
+    use super::*;
+
+    const LOCAL_NET: ClientKind = ClientKind::LocalNet { arrived: None };
+
+    #[tokio::test]
+    async fn arrival_address_is_open_over_udp() {
+        let Some(lan) = lan_ip() else {
+            eprintln!("skipped: this computer has no address but loopback");
+            return;
+        };
+        let echo = echo_on(&lan.to_string()).await.unwrap();
+        let kind = ClientKind::LocalNet {
+            arrived: Some(lan.into()),
+        };
+        let rig = rig(HashMap::new(), kind).await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"one").await;
+        rig.send(ip_target("127.0.0.1"), echo.port(), b"two").await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"three").await;
+        assert_eq!(rig.reply().await, Some((echo, b"one".to_vec())));
+        assert_eq!(rig.reply().await, Some((echo, b"three".to_vec())));
+        assert_eq!(rig.finish().await.unroutable, 1);
+    }
+
+    #[tokio::test]
+    async fn own_address_is_closed_over_udp_without_an_arrival() {
+        let Some(lan) = lan_ip() else {
+            eprintln!("skipped: this computer has no address but loopback");
+            return;
+        };
+        let echo = echo_on(&lan.to_string()).await.unwrap();
+        let rig = rig(HashMap::new(), LOCAL_NET).await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"lan").await;
+        assert!(rig.is_silent().await);
+        assert_eq!(rig.finish().await.unroutable, 1);
+    }
+
+    #[tokio::test]
+    async fn closed_address_stays_closed_over_udp() {
+        let echo = echo_on("127.0.0.1").await.unwrap();
+        let rig = rig(HashMap::new(), LOCAL_NET).await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"one").await;
+        rig.send(Target::Ip(echo.ip()), echo.port(), b"two").await;
+        assert!(rig.is_silent().await);
+        assert_eq!(rig.finish().await.unroutable, 2);
+    }
+
+    #[tokio::test]
+    async fn ipv6_forms_of_the_loopback_are_closed_over_udp() {
+        let echo = echo_on("127.0.0.1").await.unwrap();
+        let rig = rig(HashMap::new(), LOCAL_NET).await;
+        rig.send(ip_target("::ffff:127.0.0.1"), echo.port(), b"mapped")
+            .await;
+        rig.send(ip_target("::1"), echo.port(), b"six").await;
+        assert!(rig.is_silent().await);
+        assert_eq!(rig.finish().await.unroutable, 2);
+    }
+
+    #[tokio::test]
+    async fn name_is_checked_after_the_lookup_over_udp() {
+        let echo = echo_on("127.0.0.1").await.unwrap();
+        let hosts = HashMap::from([("home.example".to_string(), echo)]);
+        let rig = rig(hosts, LOCAL_NET).await;
+        rig.send(
+            Target::Domain("home.example".to_string()),
+            echo.port(),
+            b"name",
+        )
+        .await;
+        assert!(rig.is_silent().await);
         assert_eq!(rig.finish().await.unroutable, 1);
     }
 }

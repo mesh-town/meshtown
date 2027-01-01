@@ -39,6 +39,21 @@ async fn start(cfg: NodeConfig) -> RunningNode {
     node::start_node(cfg).await.expect("a node must come up")
 }
 
+/// Waits until the node behind the page sees `id` online: `member_log` answers `member_offline` before that.
+/// It asks for the state: a request for the member list would publish the list and change what the node accepts.
+async fn wait_online(booted: &Booted, id: PeerId) {
+    let full = id.to_string();
+    let online = || {
+        let (_, state) = api(booted.port, &booted.token, "GET", "/api/state", None);
+        let peers = state["peers"].as_array().cloned().unwrap_or_default();
+        peers
+            .iter()
+            .any(|p| p["id_full"] == full.as_str() && p["online"] == true)
+    };
+    let seen = wait_until(Duration::from_secs(10), online).await;
+    assert!(seen, "the reading node does not see the other one");
+}
+
 async fn wait_members(a: &RunningNode, b: PeerId) {
     let seen = wait_until(Duration::from_secs(10), || a.members.is_member(b)).await;
     assert!(seen, "the other node did not become a member");
@@ -183,6 +198,7 @@ async fn the_command_side_reads_the_log() {
         .expect("the reading node");
     assert_eq!(refusal_of(&reading, a_id).await, "self_target");
     wait_members(&serving, a_id).await;
+    wait_online(&reading, id).await;
 
     let parts = reading.ctl.member_log(id.to_string()).await.expect("a log");
     let report = whole(parts).await;

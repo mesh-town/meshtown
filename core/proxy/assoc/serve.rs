@@ -78,7 +78,7 @@ pub(in crate::proxy) async fn serve_associate(
     };
     match route {
         UdpRoute::Exit(link) => serve_exit(assoc, link, &cfg, started).await,
-        UdpRoute::Direct => serve_direct(assoc, &cfg, started).await,
+        UdpRoute::Direct => serve_direct(assoc, &cfg, kind, started).await,
     }
 }
 
@@ -165,8 +165,13 @@ async fn serve_exit(
 }
 
 /// The association with datagrams sent from the node itself; a change of route does not end it.
-async fn serve_direct(mut assoc: Assoc, cfg: &ProxyConfig, started: Instant) -> Result<()> {
-    let Ok(ends) = open_direct(cfg) else {
+async fn serve_direct(
+    mut assoc: Assoc,
+    cfg: &ProxyConfig,
+    kind: ClientKind,
+    started: Instant,
+) -> Result<()> {
+    let Ok(ends) = open_direct(cfg, kind) else {
         say(
             "socks",
             format!("{JOURNAL_TARGET}: cannot open a UDP socket"),
