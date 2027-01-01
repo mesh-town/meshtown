@@ -1,4 +1,5 @@
 //! `GET /api/auth/proof`: the node shows that it knows the page token. No sign-in is necessary.
+//! A page that is about to release its port refuses.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -8,6 +9,7 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
+use crate::node::output::NET_NAME;
 use crate::web_gui::http::{json_err, ConnInfo};
 use crate::web_gui::{page_proof, App};
 
@@ -16,6 +18,10 @@ pub(in crate::web_gui::routes) async fn proof_handler(
     Extension(conn): Extension<ConnInfo>,
     uri: Uri,
 ) -> Response {
+    if app.shared.is_closing() {
+        let text = format!("{NET_NAME} is stopping");
+        return json_err(StatusCode::SERVICE_UNAVAILABLE, "stopping", &text);
+    }
     let Some(nonce) = only_nonce(uri.query().unwrap_or("")) else {
         return json_err(
             StatusCode::BAD_REQUEST,

@@ -36,3 +36,22 @@ async fn a_silent_proof_ends_at_the_exchange_limit() {
     let reply = tokio::time::timeout(limit, get_state(port, FAKE_TOKEN)).await;
     assert!(matches!(reply, Ok(Err(ApiError::Timeout))), "{reply:?}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tray_without_a_token_asks_for_no_proof() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = crate::node::output::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut buf = [0u8; 2048];
+        let n = stream.read(&mut buf).await.unwrap();
+        let _ = stream.write_all(b"HTTP/1.0 200 OK\r\n\r\n{}").await;
+        String::from_utf8_lossy(&buf[..n]).into_owned()
+    });
+    let reply = get_state(port, "").await;
+    let request = server.await.unwrap();
+    assert!(request.starts_with("GET /api/state "), "{request}");
+    assert!(!request.contains("X-Meshtown-Token"), "{request}");
+    assert!(matches!(reply, Ok(Reply::Ok(_))), "{reply:?}");
+}

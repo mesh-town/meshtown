@@ -383,7 +383,7 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 
 | Method, path | Credentials | Body | Response | Errors |
 |---|---|---|---|---|
-| GET `/api/auth/proof?nonce=<64 characters from 0-9 and a-f>` | not needed | — | 200 `{"proof":"<64 characters from 0-9 and a-f>"}` | 400 `bad_request` |
+| GET `/api/auth/proof?nonce=<64 characters from 0-9 and a-f>` | not needed | — | 200 `{"proof":"<64 characters from 0-9 and a-f>"}` | 400 `bad_request`, 503 `stopping` when the page is about to release its port |
 | GET `/api/auth/status` | not needed | — | 200 `{"password_set":bool,"access":"localhost"\|"localnet","listening":same,"via":null\|"token"\|"temp"\|"password"}` | — |
 | POST `/api/auth/token` | not needed | `{"token":"…"}` | 200 `{"via":"temp"\|"token"}` and `Set-Cookie` | 400 `bad_request`, 401 `bad_token`, 429 `too_many_attempts` with `Retry-After` |
 | POST `/api/auth/login` | not needed | `{"password":"…"}` | 200 `{"via":"password"}` and `Set-Cookie` | 400 `bad_request`, 401 `bad_password`, 409 `no_password`, 429 `too_many_attempts` |

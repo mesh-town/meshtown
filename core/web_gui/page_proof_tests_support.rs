@@ -19,6 +19,7 @@ pub(crate) fn proof_reply(request: &[u8], token: &str, port: u16) -> Option<Stri
 }
 
 /// Reads the next bytes of `stream`. It first answers the proof request, if the client sends one.
+#[cfg_attr(not(feature = "gui"), allow(dead_code))]
 pub(crate) async fn read_past_proof(stream: &mut TcpStream, token: &str) -> Vec<u8> {
     let port = stream.local_addr().map_or(0, |a| a.port());
     let mut buf = [0u8; 4096];

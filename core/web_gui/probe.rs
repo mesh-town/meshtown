@@ -1,5 +1,6 @@
 //! A small HTTP/1.0 client for the node page on 127.0.0.1, shared by the CLI commands and the process host.
-//! Before it sends a token, it asks for a proof on the same connection (`page_proof`). It has no TLS, redirects or retries. Calls block: async code runs them through `spawn_blocking`.
+//! Before it sends a token, it asks for a proof on the same connection (`page_proof`). It has no TLS,
+//! redirects or retries. Calls block: async code runs them through `spawn_blocking`.
 
 use std::io::{Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};

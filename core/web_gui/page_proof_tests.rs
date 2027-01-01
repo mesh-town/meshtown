@@ -112,3 +112,12 @@ fn the_verdict_on_bad_replies() {
     let endless = [b"HTTP/1.1 200 OK\r\nA: ".to_vec(), vec![b'a'; 9000]].concat();
     assert_eq!(challenge().verdict(TOKEN, &endless), Verdict::NotProven);
 }
+
+#[test]
+fn proof_request_on_port_80_has_no_port_in_host() {
+    let challenge = Challenge::new(80).unwrap();
+    let request = challenge.request();
+    assert!(request.contains("\r\nHost: 127.0.0.1\r\n"), "{request}");
+    let good = body(TOKEN, at(80), &challenge.nonce);
+    assert!(challenge.accepts(TOKEN, 200, &good));
+}

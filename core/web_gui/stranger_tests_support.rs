@@ -48,6 +48,7 @@ impl Stranger {
     }
 
     /// The number of connections that it has accepted.
+    #[cfg_attr(not(feature = "gui"), allow(dead_code))]
     pub(crate) fn connections(&self) -> usize {
         *self.accepted.lock().unwrap()
     }
