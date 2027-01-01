@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::time::timeout;
 
 use super::direct_tests::config;
@@ -18,10 +18,13 @@ use crate::proxy::open::ClientKind;
 use crate::proxy::path::UdpRoute;
 use crate::proxy::serve::{dispatch, ProxyConfig};
 use crate::proxy::socks5::{
-    encode_socks5_request, encode_udp_associate_request, Target, REP_HOST_UNREACHABLE, REP_OK,
+    encode_socks5_request, encode_udp_associate_request, encode_udp_request, Target,
+    REP_HOST_UNREACHABLE, REP_OK,
 };
 
 const LIMIT: Duration = Duration::from_secs(20);
+/// The wait for an answer that must not come.
+const SILENCE: Duration = Duration::from_secs(1);
 const ATTEMPTS: usize = 30;
 const LOCAL_NET: &str = "192.168.1.7:50000";
 /// An address outside every network of this computer.
@@ -72,6 +75,16 @@ async fn client_on(at: Ipv4Addr, cfg: Option<ProxyConfig>, from: &str) -> TcpStr
 
 /// The SOCKS5 greeting and the request; returns the stream and the reply code.
 async fn socks(cfg: Option<ProxyConfig>, from: &str, request: Vec<u8>) -> (TcpStream, u8) {
+    let (stream, reply) = socks_reply(cfg, from, request).await;
+    (stream, reply[1])
+}
+
+/// As `socks`, with the whole reply: it ends with the bound address.
+async fn socks_reply(
+    cfg: Option<ProxyConfig>,
+    from: &str,
+    request: Vec<u8>,
+) -> (TcpStream, [u8; 10]) {
     let mut stream = client_on(Ipv4Addr::LOCALHOST, cfg, from).await;
     stream.write_all(&[5, 1, 0]).await.unwrap();
     let mut method = [0u8; 2];
@@ -82,7 +95,7 @@ async fn socks(cfg: Option<ProxyConfig>, from: &str, request: Vec<u8>) -> (TcpSt
         .await
         .expect("no reply within the limit")
         .unwrap();
-    (stream, reply[1])
+    (stream, reply)
 }
 
 fn connect_to(addr: SocketAddr) -> Vec<u8> {
@@ -233,6 +246,51 @@ async fn local_net_udp_takes_the_route_of_a_usual_client() {
     let route = crate::proxy::path::open_udp_route_for(&cfg, kind).await;
 
     assert!(matches!(route, Ok(UdpRoute::Direct)));
+}
+
+/// An echo server for datagrams on loopback that counts them.
+async fn udp_echo_server() -> (SocketAddr, Arc<AtomicUsize>) {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let addr = socket.local_addr().unwrap();
+    let count = Arc::new(AtomicUsize::new(0));
+    let seen = count.clone();
+    crate::node::output::spawn(async move {
+        let mut buf = [0u8; 2048];
+        while let Ok((n, from)) = socket.recv_from(&mut buf).await {
+            seen.fetch_add(1, Ordering::SeqCst);
+            let _ = socket.send_to(&buf[..n], from).await;
+        }
+    });
+    (addr, count)
+}
+
+/// Opens an association for the client `from`, sends one datagram to `echo` and waits `limit` for the answer.
+/// The control connection stays open until the answer or the end of the wait.
+async fn answers_datagram(from: &str, echo: SocketAddr, limit: Duration) -> bool {
+    let cfg = config(HashMap::new()).await;
+    let (_control, reply) = socks_reply(Some(cfg), from, encode_udp_associate_request()).await;
+    assert_eq!(reply[1], REP_OK);
+    let bound = SocketAddr::from((
+        Ipv4Addr::LOCALHOST,
+        u16::from_be_bytes([reply[8], reply[9]]),
+    ));
+    let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let datagram = encode_udp_request(&Target::Ip(echo.ip()), echo.port(), b"ping").unwrap();
+    client.send_to(&datagram, bound).await.unwrap();
+    let mut buf = [0u8; 2048];
+    timeout(limit, client.recv_from(&mut buf)).await.is_ok()
+}
+
+#[tokio::test]
+async fn udp_from_the_local_net_skips_this_computer() {
+    let (echo, seen) = udp_echo_server().await;
+    assert!(answers_datagram(LOCAL_PROGRAM, echo, LIMIT).await);
+    seen.store(0, Ordering::SeqCst);
+
+    let answered = answers_datagram(LOCAL_NET, echo, SILENCE).await;
+
+    assert!(!answered, "the local network got an answer");
+    assert_eq!(seen.load(Ordering::SeqCst), 0);
 }
 
 /// The proxy socket is on loopback, so no network of this computer is the network of the client.

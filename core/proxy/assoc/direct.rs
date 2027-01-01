@@ -1,7 +1,8 @@
 //! The direct upstream of an association: datagrams leave the node itself, as a direct TCP connection does.
 //!
 //! One socket per address family; the IPv6 one is optional, and without it IPv6 datagrams are dropped. No
-//! address guard of an exit applies here: a local network and the loopback are reachable.
+//! address guard of an exit applies here. The kind of the client decides which addresses are closed to it, as for
+//! a TCP connection: a local program reaches the local network and the loopback.
 
 use std::future::pending;
 use std::io;
@@ -11,6 +12,8 @@ use std::sync::Arc;
 use tokio::net::UdpSocket;
 
 use crate::iface_bind::bind_udp_at;
+use crate::proxy::closed_address::is_closed;
+use crate::proxy::open::ClientKind;
 use crate::proxy::socks5::{Target, UdpPacket};
 use crate::site_checks::doh::is_fake_ip;
 
@@ -28,6 +31,10 @@ struct Sockets {
 pub(crate) struct DirectTx {
     cfg: ProxyConfig,
     sockets: Arc<Sockets>,
+    kind: ClientKind,
+    /// The last address checked and whether it is closed. The check of the computer opens sockets, and most
+    /// datagrams of an association go to one address.
+    checked: Option<(IpAddr, bool)>,
 }
 
 pub(crate) struct DirectRx {
@@ -35,7 +42,7 @@ pub(crate) struct DirectRx {
 }
 
 /// Opens the sockets; fails only if the IPv4 one cannot be bound.
-pub(crate) fn open_direct(cfg: &ProxyConfig) -> io::Result<(DirectTx, DirectRx)> {
+pub(crate) fn open_direct(cfg: &ProxyConfig, kind: ClientKind) -> io::Result<(DirectTx, DirectRx)> {
     let iface = cfg.direct_iface.current();
     let v4 = bind(IpAddr::V4(Ipv4Addr::UNSPECIFIED), iface.as_deref())?;
     let v6 = bind(IpAddr::V6(Ipv6Addr::UNSPECIFIED), iface.as_deref()).ok();
@@ -44,6 +51,8 @@ pub(crate) fn open_direct(cfg: &ProxyConfig) -> io::Result<(DirectTx, DirectRx)>
         DirectTx {
             cfg: cfg.clone(),
             sockets: sockets.clone(),
+            kind,
+            checked: None,
         },
         DirectRx { sockets },
     ))
@@ -74,10 +83,19 @@ impl UpstreamTx for DirectTx {
 
 impl DirectTx {
     /// Where the datagram goes: the target as is (an IPv4-mapped address as IPv4), unless it is closed.
-    async fn destination(&self, target: &Target, port: u16) -> Option<SocketAddr> {
+    async fn destination(&mut self, target: &Target, port: u16) -> Option<SocketAddr> {
         let addr = address_of(&self.cfg, target, port).await.ok()?;
         let addr = SocketAddr::new(addr.ip().to_canonical(), addr.port());
-        (!is_closed_target(addr)).then_some(addr)
+        (!is_closed_target(addr) && !self.closed_to_client(addr.ip())).then_some(addr)
+    }
+
+    fn closed_to_client(&mut self, ip: IpAddr) -> bool {
+        if let Some((_, closed)) = self.checked.filter(|(last, _)| *last == ip) {
+            return closed;
+        }
+        let closed = is_closed(self.kind, ip);
+        self.checked = Some((ip, closed));
+        closed
     }
 }
 
