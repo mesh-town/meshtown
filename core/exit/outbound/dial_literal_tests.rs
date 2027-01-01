@@ -135,3 +135,33 @@ async fn hosts_entry_bypasses_guard() {
     );
     assert_eq!(by_name, private, "the table replaces both address and port");
 }
+
+#[tokio::test]
+async fn public_address_of_the_router_is_forbidden() {
+    // given: the transport learned the outside address of the node
+    crate::transport::net::outside_addr::process()
+        .note(Some(std::net::Ipv4Addr::new(45, 67, 89, 10)));
+    let cfg = exit_config_with_dead_resolver();
+
+    for literal in ["45.67.89.10", "::ffff:45.67.89.10"] {
+        let script = Script::all(Act::Open);
+
+        let result = open_target_with(&cfg, literal, 80, BUDGET, |a| script.connect(a)).await;
+
+        let refusal = refusal_of(result, literal);
+        then_forbidden_without_dns(
+            &refusal,
+            literal,
+            "the outside address of the node is closed",
+        );
+        assert!(
+            script.calls().is_empty(),
+            "{literal}: no connection attempt"
+        );
+    }
+    let neighbour = dial(&cfg, "45.67.89.11", 80).await;
+    assert_eq!(
+        neighbour.expect("another public address is open"),
+        SocketAddr::from(([45, 67, 89, 11], 80))
+    );
+}

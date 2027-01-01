@@ -3,10 +3,13 @@ use crate::node::machine_memory::RecvWindow;
 use crate::transport::net::contract::secret;
 use crate::transport::net::id::PeerId;
 use crate::transport::net::idle::{self, IDLE_DEAD_AFTER};
+use crate::transport::net::outside_addr::OutsideAddr;
 use crate::transport::net::transport::Transport;
 use crate::transport::net_hyper::table::SessionKey;
+use crate::transport::net_hyper::test_cluster::{cluster_on, lan_address};
 use crate::transport::net_hyper::test_direct::isolated;
 use crate::transport::net_hyper::{HyperOpts, HyperTransport};
+use std::net::Ipv4Addr;
 use std::time::Duration;
 
 fn opts_with(recv_window: RecvWindow) -> HyperOpts {
@@ -58,6 +61,51 @@ async fn announce_task_watches_the_close_of_its_transport() {
         .await
         .expect("a task did not end");
     assert_eq!(node.closed.receiver_count(), 0);
+}
+
+/// With the network watch, one more task holds the close signal: the watch of the outside address. The bootstrap node
+/// never answers, so the node has no address to note.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn outside_watch_starts_with_the_network_watch() {
+    let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent socket");
+    let opts = HyperOpts {
+        bootstrap: Some(vec![silent.local_addr().unwrap().to_string()]),
+        watch_net: true,
+        ..Default::default()
+    };
+    let node = HyperTransport::bind(secret(77), opts).await.expect("node");
+    // announcement, idle mode, network watch, outside address
+    assert_eq!(node.closed.receiver_count(), 4);
+    node.close().await;
+    tokio::time::timeout(Duration::from_secs(10), node.closed.closed())
+        .await
+        .expect("a task did not end");
+    assert_eq!(node.closed.receiver_count(), 0);
+}
+
+/// The node takes its address from the answers of three other nodes. The cluster is on the LAN address: with loopback
+/// bootstrap nodes only, the library treats the node as not behind a NAT and gives no address.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn outside_watch_notes_the_address_of_the_node() {
+    let lan = lan_address();
+    let cluster = cluster_on(&lan, 4).await;
+    let opts = HyperOpts {
+        bootstrap: Some(cluster.bootstrap()),
+        ..Default::default()
+    };
+    let node = HyperTransport::bind(secret(78), opts).await.expect("node");
+    let store: &'static OutsideAddr = Box::leak(Box::new(OutsideAddr::new()));
+    node.watch_outside_address(store);
+    let noted = async {
+        while store.current().is_none() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(15), noted)
+        .await
+        .expect("no address");
+    assert_eq!(store.current(), lan.parse::<Ipv4Addr>().ok());
+    node.close().await;
 }
 
 /// An idle session of the table reaches the streams of the node, and only those to its peer.

@@ -12,6 +12,7 @@
 //! - `keys` — node keys for townjump: one seed, one identity
 //! - `link` — session counters and path information for display
 //! - `netchange/` — OS network change: event source and reaction
+//! - `outside_watch` — asks the node for its outside address and keeps the last one
 //! - `path_watch` — reports the move of a relayed session to the direct path
 //! - `records` — DHT record store over the townjump node
 //! - `relay/` — relay through a network member: candidates, pick book, relay node
@@ -30,6 +31,7 @@ pub mod iface_hook;
 pub mod keys;
 pub mod link;
 mod netchange;
+mod outside_watch;
 mod path_watch;
 mod records;
 mod relay;

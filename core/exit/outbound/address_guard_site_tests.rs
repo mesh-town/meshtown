@@ -76,3 +76,11 @@ fn wrapped_ipv4_is_checked_as_ipv4() {
     let own = |a: IpAddr| a == ip("8.8.8.8");
     assert!(!site_address_unless_own(ip("::ffff:8.8.8.8"), own));
 }
+
+#[test]
+fn a_site_may_use_the_outside_address() {
+    crate::transport::net::outside_addr::process()
+        .note(Some(std::net::Ipv4Addr::new(45, 67, 89, 10)));
+    assert!(is_site_address(ip("45.67.89.10")));
+    assert!(is_own_address(ip("45.67.89.10")));
+}

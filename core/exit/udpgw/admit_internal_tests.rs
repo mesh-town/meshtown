@@ -60,6 +60,16 @@ async fn listed_own_address_is_still_refused() {
 }
 
 #[tokio::test]
+async fn outside_address_is_refused_for_udp() {
+    crate::transport::net::outside_addr::process()
+        .note(Some(std::net::Ipv4Addr::new(45, 67, 89, 10)));
+    let mut gateway = gateway_with_list(&[]);
+    assert!(!gateway.admit(3, "45.67.89.10:9".parse().unwrap(), false));
+    assert!(gateway.refused.contains(&3));
+    assert!(gateway.admit(4, "45.67.89.11:9".parse().unwrap(), false));
+}
+
+#[tokio::test]
 async fn allowed_targets_are_capped() {
     let mut gateway = gateway_with_list(&[]);
     let ip: IpAddr = "8.8.8.8".parse().unwrap();
