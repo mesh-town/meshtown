@@ -13,10 +13,13 @@ final class PageClient extends WebViewClient {
     private final AppMenu menu;
     private final Runnable startScan;
 
-    PageClient(Activity activity, AppMenu menu, Runnable startScan) {
+    private final Runnable reopen;
+
+    PageClient(Activity activity, AppMenu menu, Runnable startScan, Runnable reopen) {
         this.activity = activity;
         this.menu = menu;
         this.startScan = startScan;
+        this.reopen = reopen;
     }
 
     @Override
@@ -44,7 +47,7 @@ final class PageClient extends WebViewClient {
     @Override
     public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
         if (r.isForMainFrame() && NodeService.state.reachable) {
-            v.postDelayed(() -> v.loadUrl(NodeApi.pageUrl(activity)), 1500);
+            v.postDelayed(reopen, 1500);
         }
     }
 }

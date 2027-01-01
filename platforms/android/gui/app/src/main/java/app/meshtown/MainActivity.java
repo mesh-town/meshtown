@@ -15,7 +15,6 @@ import android.view.MenuItem;
 import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.TextView;
-import java.net.URLEncoder;
 
 /** One screen: a Connect/Disconnect button, a hint and the node page in a WebView. */
 public class MainActivity extends Activity {
@@ -32,7 +31,7 @@ public class MainActivity extends Activity {
     /** The splash message depends on how long the node has not answered. */
     private NodeWait nodeWait;
     private String splashText;
-    private String pendingInvite;
+    private PageOpener opener;
     private ScanFlow scan;
     private final Runnable refresh = this::refresh;
 
@@ -45,7 +44,9 @@ public class MainActivity extends Activity {
         hint = new TextView(this);
         hint.setText("Join or create a town first");
         web = new WebView(this);
-        web.setWebViewClient(new PageClient(this, menu, () -> scan.start()));
+        opener = new PageOpener(NodeApi.pageNode(this), () -> NodeService.state.reachable, screenOfPage(),
+                task -> new Thread(task, "page-proof").start(), this::runOnUiThread);
+        web.setWebViewClient(new PageClient(this, menu, () -> scan.start(), opener::open));
         web.setDownloadListener(new ReportShare(this));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -61,8 +62,8 @@ public class MainActivity extends Activity {
         nodeWait = new NodeWait(SystemClock.elapsedRealtime());
         showSplash(Splash.STARTING);
         scan = new ScanFlow(this, text -> {
-            pendingInvite = text;
-            loadPage();
+            opener.invite(text);
+            opener.open();
         });
         takeInvite(getIntent());
         NodeService.quitRequested = false;
@@ -125,7 +126,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         takeInvite(intent);
-        loadPage();
+        opener.open();
         UpdateInstaller.startIfRequested(this, intent);
     }
 
@@ -137,25 +138,25 @@ public class MainActivity extends Activity {
         }
         String invite = InviteScan.inviteOf(text);
         if (invite != null) {
-            pendingInvite = invite;
+            opener.invite(invite);
         }
     }
 
-    private void loadPage() {
-        if (!NodeService.state.reachable) {
-            return;
-        }
-        String url = NodeApi.pageUrl(this);
-        if (pendingInvite != null) {
-            try {
-                url += "&invite=" + URLEncoder.encode(pendingInvite, "UTF-8");
-            } catch (java.io.UnsupportedEncodingException ignored) {
-                // UTF-8 is always supported
+    /** {@code loaded} stays false after a refusal, so {@link #refresh} asks again. */
+    private PageOpener.Screen screenOfPage() {
+        return new PageOpener.Screen() {
+            @Override
+            public void load(String url) {
+                splashText = null;
+                loaded = true;
+                web.loadUrl(url);
             }
-            pendingInvite = null;
-        }
-        loaded = true;
-        web.loadUrl(url);
+
+            @Override
+            public void refused() {
+                loaded = false;
+            }
+        };
     }
 
     private void showSplash(String text) {
@@ -207,8 +208,7 @@ public class MainActivity extends Activity {
             showSplash(message);
             showStrip(new StatusText.Line(message, 0));
         } else if (!loaded) {
-            splashText = null;
-            loadPage();
+            opener.open();
         }
         button.postDelayed(refresh, 2000);
     }
@@ -242,6 +242,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        opener.close();
         button.removeCallbacks(refresh);
         super.onDestroy();
     }

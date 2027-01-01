@@ -1,11 +1,8 @@
 package app.meshtown;
 
 import android.content.Context;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import org.json.JSONObject;
@@ -25,34 +22,36 @@ final class NodeApi {
         }
     }
 
-    static String pageUrl(Context ctx) {
-        String base = "http://127.0.0.1:" + WEB_PORT + "/";
-        String token = token(ctx);
-        return token == null ? base : base + "?token=" + token;
+    static String pageUrl(String token) {
+        return "http://127.0.0.1:" + WEB_PORT + "/?token=" + token;
+    }
+
+    /** The node page client of this phone. */
+    static NodeLink link() {
+        return new NodeLink(WEB_PORT, 1500, 2500);
+    }
+
+    /** What the page opener asks about the node. */
+    static PageOpener.Node pageNode(Context ctx) {
+        return new PageOpener.Node() {
+            @Override
+            public String token() {
+                return NodeApi.token(ctx);
+            }
+
+            @Override
+            public boolean proves(String token) {
+                return link().proves(token);
+            }
+        };
     }
 
     /** Fetches {@code /api/state}; any failure is "unreachable". */
     static NodeState fetchState(Context ctx) {
-        String token = token(ctx);
-        if (token == null) {
-            return NodeState.UNREACHABLE;
-        }
-        HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL("http://127.0.0.1:" + WEB_PORT + "/api/state").openConnection();
-            c.setConnectTimeout(1500);
-            c.setReadTimeout(2500);
-            c.setRequestProperty("X-Meshtown-Token", token);
-            if (c.getResponseCode() != 200) {
-                return NodeState.UNREACHABLE;
-            }
-            return NodeState.parse(readAll(c.getInputStream()));
+            return NodeState.parse(request(token(ctx), "GET", "/api/state", null));
         } catch (Exception e) {
             return NodeState.UNREACHABLE;
-        } finally {
-            if (c != null) {
-                c.disconnect();
-            }
         }
     }
 
@@ -98,37 +97,11 @@ final class NodeApi {
     }
 
     /** One call to the local node; throws on any status but 200. */
-    private static String request(String token, String method, String path, String body) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + WEB_PORT + path).openConnection();
-        try {
-            c.setConnectTimeout(1500);
-            c.setReadTimeout(2500);
-            c.setRequestMethod(method);
-            c.setRequestProperty("X-Meshtown-Token", token);
-            if (body != null) {
-                // The node requires the page origin on every write.
-                c.setRequestProperty("Origin", "http://127.0.0.1:" + WEB_PORT);
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json");
-                c.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
-            }
-            if (c.getResponseCode() != 200) {
-                throw new java.io.IOException("status " + c.getResponseCode());
-            }
-            return readAll(c.getInputStream());
-        } finally {
-            c.disconnect();
+    private static String request(String token, String method, String path, String body) throws IOException {
+        NodeLink.Reply reply = link().request(token, method, path, body);
+        if (reply.code != 200) {
+            throw new IOException("status " + reply.code);
         }
-    }
-
-    private static String readAll(InputStream in) throws Exception {
-        try (InputStream s = in) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n = s.read(buf); n > 0; n = s.read(buf)) {
-                out.write(buf, 0, n);
-            }
-            return out.toString("UTF-8");
-        }
+        return reply.body;
     }
 }

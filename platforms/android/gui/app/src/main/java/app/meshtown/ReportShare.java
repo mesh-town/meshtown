@@ -11,11 +11,8 @@ import android.webkit.DownloadListener;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -62,7 +59,8 @@ final class ReportShare implements DownloadListener {
     private void run(String url) {
         Context app = activity.getApplicationContext();
         try {
-            download(url, app.getCacheDir());
+            NodeLink link = new NodeLink(NodeApi.WEB_PORT, 15000, 30000);
+            download(link, NodeApi.token(app), url, app.getCacheDir());
             activity.runOnUiThread(this::share);
         } catch (IOException | RuntimeException e) {
             // Only the class name: the message of the error can contain the address.
@@ -74,29 +72,31 @@ final class ReportShare implements DownloadListener {
     }
 
     /** Writes a new file and renames it: the receiver of the last share may still read the old one. */
-    private static void download(String url, File dir) throws IOException {
+    static void download(NodeLink link, String token, String url, File dir) throws IOException {
         File part = new File(dir, "meshtown-report.part");
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            fetch(c, part);
+        try (NodeLink.Stream reply = link.stream(token, target(url))) {
+            fetch(reply, part);
             if (!part.renameTo(new File(dir, ReportFile.NAME))) {
                 throw new IOException("rename failed");
             }
         } finally {
-            c.disconnect();
             part.delete();
         }
     }
 
-    private static void fetch(HttpURLConnection c, File to) throws IOException {
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(30000);
-        c.setInstanceFollowRedirects(false);
-        if (c.getResponseCode() != 200) {
-            throw new IOException("http " + c.getResponseCode());
+    /** The path and the query of the address. */
+    private static String target(String url) {
+        URI uri = parse(url);
+        String query = uri.getRawQuery();
+        return query == null ? uri.getRawPath() : uri.getRawPath() + "?" + query;
+    }
+
+    private static void fetch(NodeLink.Stream reply, File to) throws IOException {
+        if (reply.code != 200) {
+            throw new IOException("http " + reply.code);
         }
-        try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(to)) {
-            LimitedCopy.copy(in, out, LIMIT);
+        try (OutputStream out = new FileOutputStream(to)) {
+            LimitedCopy.copy(reply.body, out, LIMIT);
         }
     }
 
