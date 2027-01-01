@@ -1,11 +1,12 @@
+use std::io::{self, ErrorKind};
 use std::time::Duration;
 
 use super::super::command::ElevateError;
 use super::super::service::{
-    next_step, start_with, Machine, PipeOpen, ServiceState, Step, NOT_SERVICE, NOT_STARTED,
-    WAIT_STEP,
+    next_step, start_with, Machine, PipeOpen, ServiceState, Step, BUSY_TRIES, NOT_SERVICE,
+    NOT_STARTED, WAIT_STEP,
 };
-use super::{answer_of, classify, outdated, Answer, Peer, Raw};
+use super::{answer_of, classify, connect_patiently, outdated, Answer, Peer, Raw};
 use crate::tunnel::service::proto::PROTO;
 
 const PID: u32 = 4242;
@@ -289,4 +290,77 @@ fn outdated_service_gets_update_prompt() {
     assert!(!outdated(other_user));
     assert!(!outdated(Peer::Missing));
     assert!(!outdated(Peer::Denied));
+}
+
+/// Connects while the first `fails` tries end with `kind`; the result and the number of tries.
+async fn connect_after(fails: u32, kind: ErrorKind) -> (io::Result<u32>, u32) {
+    let mut tries = 0;
+    let result = connect_patiently(|| {
+        tries += 1;
+        std::future::ready(match tries > fails {
+            true => Ok(7),
+            false => Err(io::Error::from(kind)),
+        })
+    })
+    .await;
+    (result, tries)
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_full_queue_is_tried_again_up_to_the_limit() {
+    let full = ErrorKind::WouldBlock;
+    let (result, tries) = connect_after(2, full).await;
+    assert_eq!((result.unwrap(), tries), (7, 3));
+    let (result, tries) = connect_after(BUSY_TRIES - 1, full).await;
+    assert_eq!((result.unwrap(), tries), (7, BUSY_TRIES));
+    let began = tokio::time::Instant::now();
+    let (result, tries) = connect_after(u32::MAX, full).await;
+    assert_eq!((result.unwrap_err().kind(), tries), (full, BUSY_TRIES));
+    assert!(began.elapsed() < Duration::from_secs(1));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_socket_that_is_absent_or_closed_to_the_user_is_tried_once() {
+    for kind in [ErrorKind::NotFound, ErrorKind::PermissionDenied] {
+        let (result, tries) = connect_after(u32::MAX, kind).await;
+        assert_eq!((result.unwrap_err().kind(), tries), (kind, 1));
+    }
+    // macOS answers so also when the queue is full.
+    let expected = if cfg!(target_os = "macos") { 3 } else { 1 };
+    let (_, tries) = connect_after(2, ErrorKind::ConnectionRefused).await;
+    assert_eq!(tries, expected);
+}
+
+/// The queue of the socket is full at the first try, and has room later: the client gets through.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_client_waits_out_a_full_queue() {
+    use super::super::service_unix_sys::ask_at;
+    use crate::tunnel::client::Cmd;
+    use std::os::fd::AsRawFd;
+    use std::os::unix::net::UnixListener;
+
+    let path = std::env::temp_dir().join(format!("mt-full-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let listener = UnixListener::bind(&path).unwrap();
+    // SAFETY: the descriptor is the open listening socket; a second `listen` only changes its queue.
+    assert_eq!(unsafe { libc::listen(listener.as_raw_fd(), 1) }, 0);
+    let mut waiting = Vec::new();
+    while let Ok(stream) = tokio::net::UnixStream::connect(&path).await {
+        waiting.push(stream);
+    }
+    let drain = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        (0..=waiting.len()).for_each(|_| drop(listener.accept()));
+    });
+    let answer = ask_at(&path, Cmd::Status).await;
+    let _ = std::fs::remove_file(&path);
+    // Connected: the test's own socket is not served by root, and only a connected client can tell.
+    // SAFETY: `geteuid` has no arguments and cannot fail.
+    let root = unsafe { libc::geteuid() } == 0;
+    let why = format!("{:#}", answer.unwrap_err());
+    assert!(root || why.contains(NOT_SERVICE), "{why}");
+    assert!(!why.contains("not reachable"), "{why}");
+    // The last, because it waits for this client: without one it has no end.
+    drain.join().unwrap();
 }

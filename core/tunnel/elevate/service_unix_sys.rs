@@ -12,7 +12,9 @@ use tokio::net::UnixStream;
 
 use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
-use super::service_unix::{answer_of, classify, outdated, refusal, Answer, Peer, Raw};
+use super::service_unix::{
+    answer_of, classify, connect_patiently, outdated, refusal, Answer, Peer, Raw,
+};
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
 use crate::tunnel::service::proto::{MAX_REQUEST, SOCKET};
 
@@ -50,7 +52,7 @@ fn credentials(stream: &UnixStream) -> (u32, u32) {
 
 /// Connects to the socket at `path`; the service is a root process, whatever else listens there is not.
 async fn connect(path: &Path) -> io::Result<(UnixStream, u32, u32)> {
-    let stream = UnixStream::connect(path).await?;
+    let stream = connect_patiently(|| UnixStream::connect(path)).await?;
     let (pid, euid) = credentials(&stream);
     Ok((stream, pid, euid))
 }
