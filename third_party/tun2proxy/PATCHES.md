@@ -38,3 +38,8 @@ Upstream: https://github.com/tun2proxy/tun2proxy (MIT, see `LICENSE`). Copied fr
   wrote to is dropped. Flows to port 53 and flows whose destination is a virtual-DNS address (the frame carries a
   domain) keep the old per-pair connection. Connection opening is `open_gateway_stream` in `lib.rs`. Tests:
   `src/udpgw_hub_tests.rs` (dev-dependency `etherparse`).
+
+## Windows adapter library
+
+- `src/wintun_file.rs`: `wintun.dll` is loaded by its full path, next to the program, not by its short name, which
+  Windows searches for in several folders (`general_api.rs`). Marked `// mesh town:`. Tests: `src/wintun_file_tests.rs`.

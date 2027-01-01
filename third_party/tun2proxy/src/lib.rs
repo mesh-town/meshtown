@@ -80,6 +80,9 @@ mod udpgw_hub;
 mod virtual_dns;
 #[doc(hidden)]
 pub mod win_svc;
+// mesh town: the full path of `wintun.dll`.
+#[cfg(any(windows, test))]
+mod wintun_file;
 
 const DNS_PORT: u16 = 53;
 
