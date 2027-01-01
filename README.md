@@ -176,7 +176,7 @@ By default, sites open directly while Mesh Town is stopped. To prevent this, cho
 - **Keep the town key and `config.json` private.** The key alone does not make a device a member, but it shows the records of the
   town in the DHT. Put the key in `MESHTOWN_KEY` or in the settings file, not in a command line.
 - **The Mesh Town page is plain HTTP, without encryption.** By default, devices in your local network can open its sign-in window.
-  On a network that you do not trust, run `meshtown access page localhost`. Never share the port of the page.
+  On a network that you do not trust, run `meshtown access page localhost`. Never share the port of the page or of the proxy.
 
 More in [SECURITY.md](SECURITY.md).
 

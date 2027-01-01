@@ -77,6 +77,8 @@ In the "Phones" card, click "Remove". The phone loses access within half a minut
   "Town access", this person also opens members' sites and shared ports.
 - **The owner of the node can see which sites the phone opens.** An exit can see them too.
 - **The phone cannot open the Mesh Town page of the node or the local network of the node.** "Town access" does not change this.
+- **An exit can open its internal sites to the phone.** If the node uses an exit with the setting `exit.internal_net`, the phone
+  can open the sites that this setting lists by name, also without "Town access". It cannot open private addresses by number.
 - **Mesh Town does not open the port on your router and does not check it.** If Hiddify does not connect on mobile data,
   make sure that the port is open and that "Address for phones" is correct.
 - **The clocks must agree.** The node refuses a phone if the difference is more than 30 seconds. Use automatic time on both.

@@ -12,7 +12,7 @@ This page lists in detail what Mesh Town 0.3.x does not do. The short list is in
   - The node that shares a UDP port cannot check the port. Its status stays "not checked for UDP".
   - A node with an older version does not see shared UDP ports and cannot open them. The row says that the node does not support UDP. If you go back to such a version, the node reads UDP entries in the settings file as TCP. Then a TCP entry and a UDP entry with the same port number make the whole list invalid.
   - UDP through an exit is a separate feature (see `UDP ASSOCIATE` below).
-- **No authentication in SOCKS5.** By default the proxy listens only on `127.0.0.1`.
+- **No authentication in SOCKS5.** By default the proxy listens only on `127.0.0.1`. If you open it to the local network, any device there can use it.
 - **UDP through the proxy only with `UDP ASSOCIATE`, and no `BIND`.**
   - `UDP ASSOCIATE` works with an exit that supports it (a current Mesh Town build). The node skips an exit without UDP support and tries the next exit in `route.exits`.
   - If no exit supports it, the answer is code `0x07`, "command not supported". If you chose no exits, the node sends datagrams directly.
@@ -27,7 +27,7 @@ This page lists in detail what Mesh Town 0.3.x does not do. The short list is in
 - **A relay needs a member that can serve as one.** Any member can serve as a relay, except a member behind a NAT that gives every connection a different external port (a "random" NAT). Phones can serve as relays too. If no town member can serve as a relay and the direct connection fails, the node has no other way to connect. A relay behind a NAT with stable ports has no known IP address, so a node reaches it only by its key. This can take a long time: the first try by key can fail, and then the node tries again.
 - **A public member that moves behind a NAT keeps announcing its old IP address** until the node restarts.
 - **Phone access needs one public TCP port and carries TCP only.** A device without the Mesh Town app connects through the Hiddify app to a node that the internet can reach on one TCP port (IPv4). Mesh Town does not open this port on your router and does not check it. Apps that need UDP, for example some voice calls, can fail. See [PHONE-ACCESS.md](PHONE-ACCESS.md).
-- **No traffic accounting or speed limits** per member, and no limit on simultaneous connections.
+- **No traffic accounting or speed limits** per member. An exit limits the number of open streams (`exit.max_streams` in [CONFIG-FILE.md](CONFIG-FILE.md#memory-and-stream-limits)). When it is almost full, each member gets a share of the places.
 - **Access depends on the town and on the port.** There are no finer rules. A town member sees the whole member list. A shared port is open to all members or to selected members. Mesh Town keeps no common record of who opened what. The node log (`[port]`, `[exit]`) stays on that node.
 - **One hop only.** A connection goes from the client to your node, then to one member, then to the site. Mesh Town does not support chains of two or more members.
 - **No HTTP inspection inside the tunnel.** The node forwards the data and does not read it, so you cannot filter by path, headers or content.

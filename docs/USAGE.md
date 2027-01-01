@@ -43,6 +43,8 @@ With `run`, `--web-port 0` takes any free port for the Mesh Town page.
 
 `meshtown join "<invite or key>"` joins a town without opening the page. The command looks for a running node on the page port and asks it to join. The page port is `--web-port`, or else `web.port` in the settings file, or else 7777.
 
+Other users of the computer can see the key or the invite in the process list. On a shared computer, join on the page or use `meshtown run` with a variable (see [Node name and invite](#node-name-and-invite)).
+
 With an invite, the command waits for a member to answer, up to `--timeout` seconds (1 to 3600, default 120). The command prints the town label on stdout. Progress and hints go to stderr. If this computer is already in another town, the command adds the new town as a separate town. If this computer is already in this town, the command says so and changes nothing.
 
 If no node answers on the port, `join` writes the town into the settings file. With a key, it writes at once. With an invite, it writes after a member answers (the same time limit).
@@ -139,7 +141,7 @@ The string does not contain the town key. It holds a one-time secret, the town l
 
 An unused invite stops being valid after a day. Nodes remove it from the shared town document once an hour and at start. Even so, give the invite to the person yourself.
 
-To revoke an unused invite, open the Members tab of the town. In "Pending invites", choose "Revoke" in the row of the invite. Any admin can revoke any invite. After that, nobody can join with it. The computer of another admin learns about the revocation when it connects to the town. Until then, it can still let a newcomer in. A person who has already joined stays a member. Remove that member separately.
+To revoke an unused invite, open the Members tab of the town. In "Pending invites", choose "Revoke" in the row of the invite. Any admin can revoke any invite. After that, nobody can join with it. This does not remove a person who has already joined. The computer of another admin learns about the revocation when it connects to the town. Until then, it can still let a newcomer in. To remove a member, see [Towns and admins](#towns-and-admins).
 
 The new node joins at once, without a search in the DHT (the public directory where nodes find each other):
 
@@ -173,7 +175,7 @@ The tray item "Invite a member" puts the string on the clipboard at once. On the
 
 Admins manage a town. They decide who is a member of it. Only an admin can invite a person, remove a member, make another member an admin or delete the town. Everyone else sees the member list and uses the town as usual.
 
-The town creator is its first admin and the *root*. The root keeps the role permanently. Nobody can make the root a regular member. If someone tries to remove the root or take the role away, the node refuses with `creator`.
+The town creator is its first admin and the *root*. The root keeps the role until it leaves the town. Nobody can make the root a regular member. If someone tries to remove the root or take the role away, the node refuses with `creator`.
 
 Right after creation the creator is the only admin. The page advises making a second member an admin, so that the
 town can still be managed if the creator's computer is lost.
@@ -200,8 +202,9 @@ The only admin cannot leave the town or stop being an admin. The page then asks 
 
 **If the town creator leaves.** The creator is the member that created the town. The creator can leave when the town has another admin. Nobody can take the place of the creator. The other admins can still invite and remove members, but only the creator's computer confirms the removal of an admin. If the creator comes back, they join as a regular member. The page says this before the creator leaves. The command `meshtown leave --yes` does not.
 
-**Remove.** An admin chooses `Remove from town…` for a member. One admin's decision is enough. Mesh Town disconnects the removed node from all members. The node needs a new invite to join again.
-It sees which admin removed it.
+**Remove.** An admin chooses `Remove from town…` for a member. One admin's decision is enough. Mesh Town disconnects the removed node from all members. It sees which admin removed it.
+
+The removed node needs an invite to join again. An unused invite from before the removal works too. The window for the removal names such invites. In "Pending invites", revoke the ones that this person can have. If you remove an admin that you do not trust, do it on the computer of the town creator. [ARCHITECTURE.md](ARCHITECTURE.md#town-administration) describes the other case.
 
 **Delete for everyone.** Choose `Delete town for everyone…` (in the admin's row). The page asks you to type the town name. All members leave the town, including this computer. You cannot undo this. A member that was offline leaves the town automatically when it learns about the deletion.
 
@@ -368,7 +371,7 @@ You can also edit the list through `PUT /api/config` (`config.route.exits`). The
 
 **Working as an exit.** A node serves other members as an exit, whatever its own `route.exits` says. It accepts a request only from a member that has completed the handshake (the check of the town secret).
 
-If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast and the member's own address.
+If the address is public, it serves any domain on any port. It refuses these addresses with code 7: private, loopback (this computer), link-local, CGNAT (shared by an internet provider), multicast, the other addresses of the exit computer and its public IPv4 address. The sites and ranges in `exit.internal_net` are open to every member.
 
 When an admin removes a member, or you block a member on the exit computer, the exit closes the open connections of that member. The member can open no new stream.
 

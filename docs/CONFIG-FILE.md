@@ -166,6 +166,7 @@ give no flag and the file has no key, the node starts without a town. The comput
 
 - `exit.max_streams`: the open-stream ceiling for the whole process. Auto: 20 on small, 2000 on middle, 200
   otherwise. On middle with `node.memory_warn_mib` at `0`, auto is 150.
+  - A stream counts from its start, before the node reads its request. A request must arrive in 5 seconds.
   - Above the ceiling, the node refuses a new stream as busy, and clients try another exit.
   - At four fifths of the ceiling, a member that is alone gets no more places. Several members get equal parts.
   - At four fifths of `node.memory_warn_mib`, a member with more than an equal part gets no more. This rule never
@@ -199,7 +200,9 @@ give no flag and the file has no key, the node starts without a town. The comput
   offline exit.
 - `exit.internal_net`: a site (`wiki.corp.example`, `*.corp.example`) or an IPv4 range inside 10/8, 172.16/12 or
   192.168/16 (`10.20.0.0/16`, `10.20.1.5`). The exit resolves a listed site with the system resolver, not DoH, and connects
-  to an address inside a listed range. Other private addresses stay forbidden.
+  to an address inside a listed range. Other private addresses stay forbidden. Every member that uses the exit can open
+  these sites and ranges. A phone with phone access on such a member's node can open the sites by name, also without "Town
+  access".
 - `ports.*`: `proto` is `"tcp"` by default and written only for UDP. `for` is `"all"` or a list of node ids.
   - `ports.published` and `ports.devices` share unique `(proto, port)` pairs; the `ports.published` row wins.
     `address` is a private IPv4 address with a port.
@@ -576,7 +579,8 @@ folder without `config.json`. The node reads `nets/` at startup, only when it us
   runs; or the process already has 8 towns (the main town always counts).
 - **Left towns.** When the person leaves a town, the node does not delete it. The node renames the folder to
   `nets/left-<id>-<UTC time>/` (for the main town, `nets/left-main-<UTC time>/` with a copy of its `config.json`
-  and cache files). The node never starts a folder named `left-*` and never reuses its name as an id.
+  and cache files). The node never starts a folder named `left-*` and never reuses its name as an id. The folder still
+  holds the town key and the node secret of that town. To delete them, delete the folder.
 - **Return to an older version.** An older build does not read `nets/`. It runs the main town as before and does
   not change the extra towns' files. After the next upgrade, the extra towns start again.
 
