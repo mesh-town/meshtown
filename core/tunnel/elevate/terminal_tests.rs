@@ -35,6 +35,8 @@ struct Fake {
     root: bool,
     terminal: bool,
     sudo: bool,
+    folder: Option<&'static str>,
+    unreadable: bool,
     code: Option<i32>,
     said: Vec<String>,
     runs: Vec<Plan>,
@@ -46,6 +48,8 @@ fn fake() -> Fake {
         root: false,
         terminal: true,
         sudo: true,
+        folder: None,
+        unreadable: false,
         code: Some(0),
         said: Vec::new(),
         runs: Vec::new(),
@@ -61,6 +65,16 @@ impl Host for &mut Fake {
     }
     fn is_root(&self) -> bool {
         self.root
+    }
+    fn check_folder(&self) -> anyhow::Result<()> {
+        if self.unreadable {
+            let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+            return Err(anyhow::Error::new(denied).context("cannot check the folder"));
+        }
+        match self.folder {
+            Some(why) => anyhow::bail!(why),
+            None => Ok(()),
+        }
     }
     fn has_terminal(&self) -> bool {
         self.terminal
@@ -192,4 +206,28 @@ fn printed_command_quotes_path() {
         why.contains("'/opt/my dir/it'\\''s/meshtown' tunnel-service"),
         "{why}"
     );
+}
+
+#[test]
+fn an_open_folder_stops_before_sudo() {
+    // With `sudo` and without it: neither runs nor names the command for root.
+    for sudo in [true, false] {
+        let mut host = fake();
+        host.sudo = sudo;
+        host.folder = Some("the folder is open");
+        let failed = start(vec![ABSENT], &mut host).unwrap_err();
+        assert!(
+            matches!(&failed, ElevateError::NotInstalled(why) if why == "the folder is open"),
+            "{failed:?}"
+        );
+        assert!(host.runs.is_empty() && host.said.is_empty());
+    }
+}
+
+#[test]
+fn a_folder_that_this_user_cannot_read_goes_to_sudo() {
+    let mut host = fake();
+    host.unreadable = true;
+    start(vec![ABSENT, GOOD], &mut host).unwrap();
+    assert_eq!(host.runs.len(), 1);
 }

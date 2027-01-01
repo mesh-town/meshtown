@@ -31,6 +31,12 @@ fn bootstrap() -> anyhow::Result<()> {
     Launchctl::SYSTEM.bootstrap(PLIST)
 }
 
+/// Refuses when others can change the folder of the service program. It needs no root rights.
+pub(in crate::tunnel) fn check_helper_dir() -> anyhow::Result<()> {
+    // The files of users and groups on macOS do not list the real users: no group counts as empty.
+    closed_to_others(folder_of(HELPER), 0, Path::new("/"), &|_| false)
+}
+
 impl Env for Sys {
     fn is_root(&self) -> bool {
         // SAFETY: `geteuid` has no arguments and cannot fail.
@@ -49,8 +55,7 @@ impl Env for Sys {
     }
 
     fn check_helper_dir(&mut self) -> anyhow::Result<()> {
-        // The files of users and groups on macOS do not list the real users: no group counts as empty.
-        closed_to_others(folder_of(HELPER), 0, Path::new("/"), &|_| false)
+        check_helper_dir()
     }
 
     fn make_data_dir(&mut self) -> anyhow::Result<()> {

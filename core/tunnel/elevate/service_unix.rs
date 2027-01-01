@@ -9,6 +9,7 @@
 use std::future::Future;
 use std::io;
 
+use super::command::ElevateError;
 use super::service::{PipeOpen, ServiceState, BUSY_PAUSE, BUSY_TRIES};
 use crate::tunnel::service::proto::{NOT_ALLOWED, PROTO};
 
@@ -143,6 +144,32 @@ fn daemon(raw: Raw) -> ServiceState {
         (false, true) => ServiceState::Stopped,
         (false, false) => ServiceState::Absent,
     }
+}
+
+/// The check of the folder before the person is asked for a password, without root rights. A folder that this
+/// user cannot read is left to the check that root makes during the install.
+pub(crate) fn told_before(check: anyhow::Result<()>) -> Result<(), ElevateError> {
+    let Err(why) = check else {
+        return Ok(());
+    };
+    let unread = |cause: &(dyn std::error::Error + 'static)| {
+        let cause = cause.downcast_ref::<io::Error>();
+        cause.is_some_and(|e| e.kind() == io::ErrorKind::PermissionDenied)
+    };
+    match why.chain().any(unread) {
+        true => Ok(()),
+        false => Err(ElevateError::NotInstalled(format!("{why:#}"))),
+    }
+}
+
+/// Shows the password window only when `check` allows the install: after a refusal the person reads why, and
+/// types no password.
+pub(crate) fn install_checked(
+    check: impl FnOnce() -> anyhow::Result<()>,
+    window: impl FnOnce() -> Result<(), ElevateError>,
+) -> Result<(), ElevateError> {
+    told_before(check())?;
+    window()
 }
 
 #[cfg(test)]

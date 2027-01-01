@@ -2,6 +2,7 @@
 //! and the system side (`install_sys.rs`).
 
 use super::install_sys as sys;
+pub(in crate::tunnel) use super::install_sys::check_helper_dir;
 use super::unit::unit_text;
 use crate::tunnel::service::proto::UNIT;
 use crate::tunnel::service::unix::install::{install_with, uninstall_with};

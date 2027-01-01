@@ -37,6 +37,11 @@ fn group_is_empty(gid: u32) -> bool {
     }
 }
 
+/// Refuses when others can change the folder of the service program. It needs no root rights.
+pub(in crate::tunnel) fn check_helper_dir() -> anyhow::Result<()> {
+    closed_to_others(folder_of(HELPER), 0, Path::new("/"), &group_is_empty)
+}
+
 impl Env for Sys {
     fn is_root(&self) -> bool {
         // SAFETY: `geteuid` has no arguments and cannot fail.
@@ -55,7 +60,7 @@ impl Env for Sys {
     }
 
     fn check_helper_dir(&mut self) -> anyhow::Result<()> {
-        closed_to_others(folder_of(HELPER), 0, Path::new("/"), &group_is_empty)
+        check_helper_dir()
     }
 
     fn make_data_dir(&mut self) -> anyhow::Result<()> {

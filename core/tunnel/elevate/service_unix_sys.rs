@@ -13,9 +13,13 @@ use tokio::net::UnixStream;
 use super::command::ElevateError;
 use super::service::{answer_result, os, Machine, PipeOpen, ServiceState, NOT_SERVICE, WAIT_STEP};
 use super::service_unix::{
-    answer_of, classify, connect_patiently, outdated, refusal, Answer, Peer, Raw,
+    answer_of, classify, connect_patiently, install_checked, outdated, refusal, Answer, Peer, Raw,
 };
 use crate::tunnel::client::{parse_reply, Cmd, Reply};
+#[cfg(target_os = "linux")]
+use crate::tunnel::service::linux::install::check_helper_dir;
+#[cfg(target_os = "macos")]
+use crate::tunnel::service::mac::install::check_helper_dir;
 use crate::tunnel::service::proto::{MAX_REQUEST, SOCKET};
 
 /// How long one exchange may take; `stop` waits for the tunnel to be taken down.
@@ -146,14 +150,7 @@ impl Machine for Sys {
     }
 
     fn install(&mut self) -> Result<(), ElevateError> {
-        #[cfg(target_os = "linux")]
-        {
-            // The Linux helper has no window text to change.
-            let _ = self.outdated;
-            install()
-        }
-        #[cfg(target_os = "macos")]
-        install(self.outdated)
+        install_checked(check_helper_dir, || self.window())
     }
 
     fn elapsed(&self) -> Duration {
@@ -162,5 +159,19 @@ impl Machine for Sys {
 
     fn pause(&mut self) {
         std::thread::sleep(WAIT_STEP);
+    }
+}
+
+impl Sys {
+    /// The password window of the system that installs the service.
+    fn window(&mut self) -> Result<(), ElevateError> {
+        #[cfg(target_os = "linux")]
+        {
+            // The Linux helper has no window text to change.
+            let _ = self.outdated;
+            install()
+        }
+        #[cfg(target_os = "macos")]
+        install(self.outdated)
     }
 }

@@ -9,6 +9,8 @@ mod plist;
 #[path = "install_sys.rs"]
 mod sys;
 
+pub(in crate::tunnel) use sys::check_helper_dir;
+
 /// The folder above the data folders of the service: it is not root's alone, so `secured_dirs` stops below it.
 pub(super) const TOP: &str = "/Library/Application Support";
 

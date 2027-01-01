@@ -17,6 +17,7 @@ pub(crate) enum ElevateError {
     NoAgent,
     /// `pkexec` ran, but the administrator password was wrong or not allowed.
     NotAccepted,
+    /// The service was not installed; the text is the whole reason.
     NotInstalled(String),
     Os(io::Error),
 }
@@ -114,8 +115,7 @@ pub(crate) fn prompt(update: bool) -> &'static str {
     }
 }
 
-/// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an
-/// error with the program's stderr.
+/// The same without detaching: `osascript` waits, and a non-zero exit is an error with the program's stderr.
 #[cfg(target_os = "macos")]
 pub(crate) fn osascript_wait_plan(exe: &Path, argv: &[String]) -> Plan {
     osascript_args(exe, argv, "", PROMPT)
