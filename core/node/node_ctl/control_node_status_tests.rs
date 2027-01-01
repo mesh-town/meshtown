@@ -12,7 +12,7 @@ use tokio::time::sleep;
 
 use crate::members::network_key::NetworkKey;
 use crate::node::{NodeConfig, RunningNode};
-use crate::web_gui::{NodeControl, NodeStatus};
+use crate::web_gui::{NodeControl, NodeStatus, OwnName};
 
 use super::snapshot::{collect, Collected, DocCache};
 
@@ -182,4 +182,32 @@ async fn collected_with(node: &RunningNode, cached: Cached) -> Collected {
     let mut c = collect(node, None, &mut DocCache::default()).await;
     c.snap.members.count = cached.members as _;
     c
+}
+
+mod own_name {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn own_name_is_live() {
+        // given: an attached node whose cache cannot be refilled
+        let fx = setup(Opts::default()).await;
+        let node = &fx.nodes[0];
+        // when: the node gets a new name
+        node.set_node_name(Some("Attic Box"));
+        // then: the controller gives the new name and the full id at once
+        let id = node.id.to_string();
+        assert_eq!(id.len(), 64);
+        let expected = OwnName {
+            name: "Attic Box".to_string(),
+            id,
+        };
+        assert_eq!(fx.ctl.own_name(), Some(expected));
+        fx.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn no_node_has_no_own_name() {
+        let ctl = NodeCtl::new(&Settings::default());
+        assert_eq!(ctl.own_name(), None);
+    }
 }

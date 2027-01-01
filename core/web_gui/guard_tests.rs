@@ -4,6 +4,27 @@ use super::*;
 use crate::web_gui::auth::state::AuthState;
 use axum::http::Request as HttpRequest;
 
+/// `guard::check_request` for a computer whose one node is named `node-1`.
+pub(super) fn check_request(
+    req: &Parts,
+    conn: &ConnInfo,
+    shared: &WebShared,
+) -> Result<Option<Credential>, Response> {
+    super::check_request(req, conn, shared, node_1)
+}
+
+/// `guard::admit_request` for the same computer.
+pub(super) fn admit_request(req: Request, shared: &WebShared) -> Result<Request, Response> {
+    super::admit_request(req, shared, node_1)
+}
+
+fn node_1() -> Vec<OwnName> {
+    vec![OwnName {
+        name: "node-1".to_string(),
+        id: "ab".repeat(32),
+    }]
+}
+
 pub(super) const PORT: u16 = 18765;
 pub(super) const TOKEN: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ0123456789ABCDEFGHJK";
 pub(super) const COOKIE: &str = "mesh_abcdef0123";

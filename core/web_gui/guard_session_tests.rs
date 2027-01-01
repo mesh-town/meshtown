@@ -1,6 +1,7 @@
 //! Tests for `guard.rs`: sessions, the temporary token, open sign-in handlers, `admit_request`.
 
 use super::tests::*;
+use super::tests::{admit_request, check_request};
 use super::*;
 use axum::http::Request as HttpRequest;
 

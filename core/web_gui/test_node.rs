@@ -4,13 +4,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use super::control::{
-    ActionError, InviteJoinView, MemberActionReq, MemberError, MemberFuture, NodeControl,
+    ActionError, InviteJoinView, MemberActionReq, MemberError, MemberFuture, NodeControl, OwnName,
 };
 use super::{LogPage, MembersReply, NodeSnapshot};
 
 /// A node answering with a set snapshot; counts the calls the tests care about.
 pub(crate) struct SnapNode {
     pub(crate) snapshot: Mutex<NodeSnapshot>,
+    own_name: Mutex<Option<OwnName>>,
     pub(crate) invite_join: Mutex<Option<InviteJoinView>>,
     pub(crate) members: Mutex<Result<MembersReply, MemberError>>,
     pub(crate) member_calls: AtomicUsize,
@@ -26,6 +27,7 @@ impl SnapNode {
     pub(crate) fn new(snapshot: NodeSnapshot) -> Arc<SnapNode> {
         Arc::new(SnapNode {
             snapshot: Mutex::new(snapshot),
+            own_name: Mutex::new(None),
             invite_join: Mutex::new(None),
             members: Mutex::new(Err(MemberError::Action(ActionError::NotFound(
                 "no members set".to_string(),
@@ -38,6 +40,14 @@ impl SnapNode {
             proxy: Mutex::new(None),
             log: Mutex::new(Vec::new()),
         })
+    }
+
+    /// What `own_name` reports from now on (`None` by default: the node does not run).
+    pub(crate) fn set_own_name(&self, name: &str, id: &str) {
+        *self.own_name.lock().unwrap() = Some(OwnName {
+            name: name.to_string(),
+            id: id.to_string(),
+        });
     }
 
     /// Appends a line to the log this node serves, as the journal's `say` does.
@@ -92,6 +102,9 @@ impl SnapNode {
 }
 
 impl NodeControl for SnapNode {
+    fn own_name(&self) -> Option<OwnName> {
+        self.own_name.lock().unwrap().clone()
+    }
     fn snapshot(&self) -> NodeSnapshot {
         self.snapshot.lock().unwrap().clone()
     }

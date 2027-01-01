@@ -64,7 +64,20 @@ impl PendingInvite {
     }
 }
 
+/// The name and the id of a running node, for the page to know its own addresses.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnName {
+    /// The name the node has now.
+    pub name: String,
+    /// The full member id in hex.
+    pub id: String,
+}
+
 pub trait NodeControl: Send + Sync {
+    /// The name the node has now; `None` — the node does not run.
+    fn own_name(&self) -> Option<OwnName> {
+        None
+    }
     fn snapshot(&self) -> NodeSnapshot;
     fn log_after(&self, after: u64, limit: usize, net: Option<&str>) -> LogPage;
     fn find_exit(&self, domain: &str) -> Result<(), ActionError>;
