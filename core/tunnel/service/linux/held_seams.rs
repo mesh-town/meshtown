@@ -9,7 +9,7 @@ use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::settled;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::service::unix::held::{Look, Net, Seams, STOP_WAIT};
-use crate::tunnel::service::unix::timed::run_timed;
+use crate::tunnel::service::unix::timed::{run_timed, Ran};
 use crate::tunnel::{apps, dns, run};
 
 /// How long the loop waits for the network or after a failed run.
@@ -26,13 +26,30 @@ impl Net {
     }
 }
 
-/// The network now: the router and the interface of the default route; none when there is no such route.
-/// Blocks: callers run it off the tunnel's runtime.
-fn primary() -> Option<Net> {
-    let out = run_timed("ip", &["-4", "route", "show", "default"], None, IP_WAIT)
-        .map_err(|e| tracing::warn!("cannot run ip: {e:#}"))
-        .ok()?;
-    parse_default(&out.stdout)
+/// The network now, as `ip` tells it. Blocks: callers run it off the tunnel's runtime.
+fn look() -> Look {
+    look_of(run_timed(
+        "ip",
+        &["-4", "route", "show", "default"],
+        None,
+        IP_WAIT,
+    ))
+}
+
+/// A run of `ip` as a look. A failed or late run says nothing about the network, so it must not take a live
+/// tunnel down.
+fn look_of(ran: anyhow::Result<Ran>) -> Look {
+    match ran {
+        Ok(ran) if ran.done => parse_default(&ran.stdout).map_or(Look::Down, Look::Net),
+        Ok(ran) => {
+            tracing::warn!("ip failed ({:?}): {}", ran.code, ran.stderr.trim());
+            Look::Silent
+        }
+        Err(e) => {
+            tracing::warn!("cannot run ip: {e:#}");
+            Look::Silent
+        }
+    }
 }
 
 /// The router and the interface out of the lines of `ip -4 route show default`; the first complete line wins.
@@ -61,11 +78,9 @@ impl Seams {
         Self {
             net: Box::new(|| {
                 Box::pin(async {
-                    crate::node::output::spawn_blocking(primary)
+                    crate::node::output::spawn_blocking(look)
                         .await
-                        .ok()
-                        .flatten()
-                        .map_or(Look::Down, Look::Net)
+                        .unwrap_or(Look::Silent)
                 })
             }),
             tunnel: Box::new(|addr, apps, stop, _, tun| {

@@ -40,3 +40,25 @@ fn first_complete_line_wins() {
 fn non_default_line_ignored() {
     assert!(parse_default("10.0.0.0/8 via 10.0.2.2 dev enp0s5\n").is_none());
 }
+
+fn look_at(script: &str) -> Look {
+    let wait = Duration::from_secs(5);
+    look_of(run_timed("/bin/sh", &["-c", script], None, wait))
+}
+
+#[test]
+fn an_error_from_ip_is_silent() {
+    let late = run_timed("/bin/sleep", &["5"], None, Duration::from_millis(200));
+    assert!(matches!(look_of(late), Look::Silent));
+    let refused = look_at("echo default via 192.168.1.1 dev eth0; exit 1");
+    assert!(matches!(refused, Look::Silent));
+}
+
+#[test]
+fn an_answer_from_ip_is_the_network() {
+    assert!(matches!(look_at("exit 0"), Look::Down));
+    let Look::Net(net) = look_at("echo default via 192.168.1.1 dev eth0") else {
+        panic!("a default route is a network");
+    };
+    assert_eq!(net.iface, "eth0");
+}

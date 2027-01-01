@@ -28,3 +28,25 @@ fn a_live_owner_stays_alive() {
     assert!(owner.alive());
     assert!(owner.alive());
 }
+
+#[test]
+fn open_keeps_the_start_of_the_owner() {
+    let pid = std::process::id();
+    let owner = Process::open(pid).expect("this process runs");
+    assert!(owner.began.is_some());
+    assert_eq!(owner.began, start_mark(pid));
+}
+
+#[test]
+fn an_ended_owner_is_dead() {
+    let mut child = std::process::Command::new("/bin/sleep")
+        .arg("30")
+        .spawn()
+        .expect("spawn sleep");
+    let owner = Process::open(child.id()).expect("the child runs");
+    let before = owner.alive();
+    child.kill().expect("kill the child");
+    child.wait().expect("collect the child");
+    assert!(before);
+    assert!(!owner.alive());
+}

@@ -370,3 +370,15 @@ fn a_late_nft_is_an_error() {
     let absent = run_timed("/nonexistent/nft", &[], None, Duration::from_secs(1));
     assert_eq!(nft_reply(absent).unwrap_err().kind(), ErrorKind::NotFound);
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_refusal_of_nft_keeps_its_code_and_text() {
+    use crate::tunnel::service::unix::timed::run_timed;
+
+    let wait = std::time::Duration::from_secs(5);
+    let refused = run_timed("/bin/sh", &["-c", "echo no >&2; exit 3"], None, wait);
+    let reply = nft_reply(refused).unwrap();
+    assert_eq!((reply.code, reply.stderr.as_str()), (Some(3), "no\n"));
+    assert!(close_result(Ok(reply)).is_err());
+}
