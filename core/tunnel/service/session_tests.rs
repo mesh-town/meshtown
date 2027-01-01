@@ -494,6 +494,9 @@ async fn resume_retries_until_armed() {
 #[path = "session_hold_tests.rs"]
 mod hold;
 
+#[path = "session_caller_tests.rs"]
+mod caller;
+
 #[tokio::test]
 async fn closing_only_while_shutting_down() {
     let (s, fake) = sessions(&[10]);
