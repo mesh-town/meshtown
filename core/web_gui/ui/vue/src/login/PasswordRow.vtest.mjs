@@ -63,6 +63,20 @@ describe("PasswordRow", () => {
     expect(w.emitted("loggedout")).toHaveLength(1);
   });
 
+  it("\"Sign out\" with a storage that throws on access still reports upward", async () => {
+    logout.mockResolvedValue({});
+    const w = await mountRow();
+    const real = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, get: () => { throw new Error("closed"); } });
+    try {
+      await w.get("#logout-btn").trigger("click");
+      await flushPromises();
+    } finally {
+      Object.defineProperty(globalThis, "sessionStorage", real);
+    }
+    expect(w.emitted("loggedout")).toHaveLength(1);
+  });
+
   it("a wider access choice than the listening one — a restart hint; equal — without it", async () => {
     const w = await mountRow({ access: "localnet", listening: "localhost" });
     expect(w.text()).toContain("can open this page only after Mesh Town restarts");

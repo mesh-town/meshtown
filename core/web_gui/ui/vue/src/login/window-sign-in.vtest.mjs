@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, reactive } from "vue";
 import { defaultShellDeps } from "../shell/shell-deps.ts";
-import { authStatus, exchangeToken, logout } from "./login-api.ts";
+import { AuthError, authStatus, exchangeToken, logout } from "./login-api.ts";
 import PasswordRow from "./PasswordRow.vue";
 import { adoptAndExchangeToken } from "./token-exchange.ts";
 import { useAuth } from "./use-auth.ts";
@@ -39,7 +39,9 @@ async function signOut() {
   await flushPromises();
   await row.get("#logout-btn").trigger("click");
   await flushPromises();
+  const loggedout = row.emitted("loggedout");
   row.unmount();
+  return loggedout;
 }
 
 describe("the request line", () => {
@@ -71,11 +73,19 @@ describe("the signed-out mark", () => {
     expect(askWindow()).toBe(false);
   });
 
-  it("a failed sign out leaves no mark", async () => {
-    logout.mockRejectedValue(new Error("down"));
+  it.each([new Error("down"), new AuthError(500, "internal", "failed")])("a failed sign out leaves no mark: %s", async (err) => {
+    logout.mockRejectedValue(err);
     await signOut();
     expect(sessionStorage.getItem(MARK)).toBeNull();
     expect(askWindow()).toBe(true);
+  });
+
+  it("a sign out answered 401 keeps the mark", async () => {
+    logout.mockRejectedValue(new AuthError(401, "unauthorized", "no session"));
+    const loggedout = await signOut();
+    expect(sessionStorage.getItem(MARK)).not.toBeNull();
+    expect(askWindow()).toBe(false);
+    expect(loggedout).toHaveLength(1);
   });
 
   it("a token in the address removes the mark", async () => {

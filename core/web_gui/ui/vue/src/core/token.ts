@@ -21,9 +21,10 @@ export function setToken(token: string, storage: TokenStorage = sessionStorage):
   }
 }
 
-export function dropToken(storage: Pick<Storage, "removeItem"> | undefined): void {
+// Without an argument the function reads `sessionStorage` inside `try`: a closed storage throws on access.
+export function dropToken(storage?: Pick<Storage, "removeItem">): void {
   try {
-    storage?.removeItem(TOKEN_KEY);
+    (storage ?? sessionStorage).removeItem(TOKEN_KEY);
   } catch (err) {
     // storage unavailable — there was no token in it anyway
   }

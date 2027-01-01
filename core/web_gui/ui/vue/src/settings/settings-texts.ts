@@ -33,7 +33,7 @@ export const SETTINGS_TOKEN_TITLE = "Persistent " + NET_NAME + " token";
 export const stoppedNoteText = (f: StopFacts): string => stoppedNote(f, inAppPage());
 export const SETTINGS_TOKEN_DESC_APP = "Used by scripts. You don't need it to sign in: use your password.";
 export const settingsTokenDescText = (): string => (inAppPage() ? SETTINGS_TOKEN_DESC_APP : SETTINGS_TOKEN_DESC);
-export const SETTINGS_TOKEN_DESC = "The tray icon and scripts use it. You don't need it to sign in. Sign in with your password. If you did not set a password, use the sign-in link that " + NET_NAME + " prints at startup. The link works once and expires after 10 minutes. Scripts read it from the web-token file next to the settings file.";
+export const SETTINGS_TOKEN_DESC = "The tray icon and scripts use it. Scripts read it from the web-token file next to the settings file. You don't need it to sign in. Sign in with your password. If you did not set a password, use the sign-in link that " + NET_NAME + " prints at startup. The link works once and expires after 10 minutes.";
 export const SETTINGS_TOKEN_HIDE = "Hide";
 export const SETTINGS_TOKEN_SHOW = "Show";
 export const SETTINGS_TOKEN_REVOKE = "Replace";
