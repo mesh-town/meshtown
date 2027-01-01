@@ -90,17 +90,19 @@ export function lineNetTag(line: LogLine, store: Store): string {
   return "{" + netName(store.nets, line.net) + "}";
 }
 
+// Each address is random: a file that another program left in the cache of the browser must not answer for the node.
 // A page without a token signs in with its cookie.
-function withToken(path: string, token: string): string {
-  return token ? path + "?token=" + encodeURIComponent(token) : path;
+function downloadAddress(path: string, token: string): string {
+  const fresh = path + "?d=" + Math.random().toString(36).slice(2);
+  return token ? fresh + "&token=" + encodeURIComponent(token) : fresh;
 }
 
 export function downloadUrl(token: string): string {
-  return withToken("/api/log/download", token);
+  return downloadAddress("/api/log/download", token);
 }
 
 export function reportUrl(token: string): string {
-  return withToken("/api/support-report", token);
+  return downloadAddress("/api/support-report", token);
 }
 
 // The key of a line for `v-for`: an entry has `seq`, a gap does not.

@@ -38,6 +38,13 @@ describe("login-api", () => {
     expect(calls.every((c) => c.init.credentials === "same-origin")).toBe(true);
   });
 
+  it("requests bypass the browser cache", async () => {
+    const calls = stub(200, {});
+    await authStatus();
+    await login("password-1234");
+    expect(calls.map((c) => [c.init.method, c.init.cache])).toEqual([["GET", "no-store"], ["POST", "no-store"]]);
+  });
+
   it("429: code, status and the seconds from Retry-After", async () => {
     stub(429, { error: "too_many_attempts", message: "x" }, { "Retry-After": "42" });
     const err = await login("a").catch((e) => e);
