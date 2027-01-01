@@ -78,6 +78,45 @@ fn config_set_into_loose_dir_keeps_stdout_empty() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The standard settings folder under `home`.
+fn standard_dir(home: &std::path::Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        home.join("Library/Application Support/meshtown")
+    } else {
+        home.join("meshtown")
+    }
+}
+
+#[test]
+fn write_into_a_loose_standard_dir_closes_it() {
+    use std::os::unix::fs::PermissionsExt;
+    // The standard folder of root is `/etc/meshtown`: the test must not write there.
+    if meshtown_core::config::config_file::is_root_linux() {
+        return;
+    }
+    let home = scratch_dir("standard-home");
+    let dir = standard_dir(&home);
+    std::fs::create_dir_all(&dir).unwrap();
+    let secret = new_secret().expect("secret");
+    let file = dir.join("config.json");
+    save_config_file(&file, None, 1, &secret, &Settings::default()).expect("settings file");
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    let o = std::process::Command::new(env!("CARGO_BIN_EXE_meshtown"))
+        .args(["access", "page", "localhost", "--web-port"])
+        .arg(free_port().to_string())
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", &home)
+        .env_remove("MESHTOWN_CONFIG")
+        .env_remove("MESHTOWN_KEY")
+        .env_remove("MESHTOWN_INVITE")
+        .output()
+        .expect("run meshtown");
+    assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
+    let mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700, "stderr: {}", err(&o));
+    let _ = std::fs::remove_dir_all(&home);
+}
+
 /// A file with no interface keys and a silent foreign listener on the page port: the command gives up with
 /// code 1 within seven seconds and does not touch the file.
 #[test]

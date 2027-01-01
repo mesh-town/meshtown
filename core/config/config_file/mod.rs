@@ -27,6 +27,7 @@
 //! - `parse_sites` — the parser of the `ports.sites` array
 //! - `parse_used_sites` — the parser of the `ports.used_sites` array
 //! - `presence` — whether the file text has a key of the form `section.key`
+//! - `private_dir` — the rights of the settings folder
 //! - `relay_mode` — `RelayMode` — whether the node uses and serves as a relay
 //! - `render` — renders the text of the settings file in field order
 //! - `retired` — the log line about retired fields in older files
@@ -49,6 +50,7 @@ mod parse_sites;
 mod parse_used_sites;
 mod path;
 mod presence;
+mod private_dir;
 mod process_settings;
 mod relay_mode;
 mod render;
@@ -79,6 +81,7 @@ pub use path::{
     PathEnv, PathRule,
 };
 pub use presence::has_field;
+pub(crate) use private_dir::create_private_dir;
 pub use process_settings::ProcessSettings;
 pub use relay_mode::RelayMode;
 pub use render::render_config_file;

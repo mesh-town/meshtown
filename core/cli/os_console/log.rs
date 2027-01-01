@@ -59,7 +59,7 @@ pub(super) fn open_tray_log() -> std::io::Result<std::fs::File> {
 /// (an old `.1` is replaced; a failure to move it is ignored).
 #[cfg(any(test, windows, target_os = "macos"))]
 pub(super) fn open_log(dir: &Path, name: &str) -> std::io::Result<std::fs::File> {
-    std::fs::create_dir_all(dir)?;
+    crate::config::config_file::create_private_dir(dir)?;
     let path = dir.join(name);
     rotate_old_log(&path);
     create_private(&path)

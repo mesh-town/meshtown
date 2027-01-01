@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::config::config_file::create_private_dir;
+
 pub(super) fn probe_dir(path: &Path) -> PathBuf {
     match path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
@@ -22,7 +24,7 @@ pub(super) fn probe_write(dir: &Path) -> Result<(), String> {
                 result = probe_create(&probe_path);
             }
             std::io::ErrorKind::NotFound => {
-                let _ = std::fs::create_dir_all(dir);
+                let _ = create_private_dir(dir);
                 result = probe_create(&probe_path);
             }
             _ => {}
@@ -56,3 +58,7 @@ pub(super) fn file_is_readonly(path: &Path) -> bool {
         .map(|md| md.permissions().readonly())
         .unwrap_or(false)
 }
+
+#[cfg(all(test, unix))]
+#[path = "state_probe_tests.rs"]
+mod tests;

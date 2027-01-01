@@ -112,3 +112,18 @@ fn set_flags_reach_overrides() {
     assert_eq!(s.net.probe_interval_sec, 20);
     assert!(!s.net.checks_enabled);
 }
+
+#[test]
+fn the_added_key_log_line_does_not_hold_the_key() {
+    let chunk = "h4j6k8m2n5p7q9r1t3v0w";
+    let key = format!("lantern-copper-{chunk}-{}", "r".repeat(51));
+    say_unreadable(&key);
+    let page = crate::node::output::log_page(0, 10_000);
+    let texts: Vec<&str> = page.lines.iter().map(|l| l.text.as_str()).collect();
+    let refused = "The key from --key is not valid";
+    assert!(texts.iter().any(|t| t.contains(refused)), "{texts:?}");
+    assert!(
+        !texts.iter().any(|t| t.contains(chunk)),
+        "the journal holds the key"
+    );
+}

@@ -87,6 +87,21 @@ mod main_key {
     }
 
     #[test]
+    fn main_key_log_line_does_not_hold_the_key() {
+        // given: a settings file and a key that lost the end of its last part
+        let dir = Dir::new("damaged");
+        let run = run_with_file(&dir);
+        let chunk = "m5n8b2v4c6x9z1a3s7d0g";
+        let key = format!("pebble-harbor-{chunk}-{}", "k".repeat(51));
+        // when
+        let out = main_key(&key, &run).expect("no error with a file");
+        // then
+        assert!(out.is_none());
+        assert!(journal_has("The town key is not valid"));
+        assert!(!journal_has(chunk), "the journal holds the key");
+    }
+
+    #[test]
     fn a_good_key_passes_root_and_label() {
         // given
         let net = test_net("Office");

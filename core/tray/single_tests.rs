@@ -84,3 +84,14 @@ fn second_enter_on_new_dir_exits() {
     assert!(dir.join(SHOW_NAME).exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[cfg(unix)]
+#[test]
+fn missing_dir_is_created_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("private").join("fresh");
+    let _held = first(&dir);
+    let mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700);
+    let _ = std::fs::remove_dir_all(&dir);
+}
