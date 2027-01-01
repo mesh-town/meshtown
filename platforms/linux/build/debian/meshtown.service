@@ -15,5 +15,33 @@ TimeoutStopSec=15
 Restart=on-failure
 RestartSec=5
 
+# Restrictions of the service. To change one, run: sudo systemctl edit meshtown
+NoNewPrivileges=yes
+# Folders: the node writes only its settings folder.
+# The package turns these off in 10-open-folders.conf when the settings are in another folder.
+ProtectSystem=strict
+ReadWritePaths=/etc/meshtown
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+# The node does not talk to systemd, which starts programs without these restrictions.
+InaccessiblePaths=-/run/systemd/private -/run/dbus/system_bus_socket
+ProtectClock=yes
+ProtectHostname=yes
+# BIND_SERVICE: a port below 1024 opened on this computer. NET_RAW: the exit interface before Linux 5.7.
+# DAC_OVERRIDE: a settings file of another owner.
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_RAW CAP_DAC_OVERRIDE
+# UNIX: the tunnel service. NETLINK: the list of network interfaces.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
 [Install]
 WantedBy=multi-user.target

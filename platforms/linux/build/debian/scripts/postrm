@@ -1,11 +1,15 @@
 #!/bin/sh
-# Reload systemd after the unit file is gone. /etc/meshtown (network key, node identity) is kept.
+# Remove the file that postinst wrote, and reload systemd after the unit file is gone. /etc/meshtown (network key, node identity) is kept.
 set -e
 
 case "$1" in
     remove|purge) ;;
     *) exit 0 ;;
 esac
+
+DROP_INS="$DPKG_ROOT/etc/systemd/system/meshtown.service.d"
+rm -f "$DROP_INS/10-open-folders.conf"
+rmdir "$DROP_INS" 2>/dev/null || true
 
 [ -d "$DPKG_ROOT/run/systemd/system" ] || exit 0
 systemctl daemon-reload || true

@@ -1,6 +1,38 @@
 #!/bin/sh
 # First install: register the unit only. Upgrade: restart the service if it is running.
+# Before both: turn off the folder restrictions of the unit where they would stop the service.
 set -e
+
+DROP_INS="$DPKG_ROOT/etc/systemd/system/meshtown.service.d"
+OPEN_FOLDERS="$DROP_INS/10-open-folders.conf"
+
+# The owner changed the command of the service, and its settings are not in /etc/meshtown.
+own_settings_folder() {
+    grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf |
+        grep -qv -- '--config /etc/meshtown/'
+}
+
+write_open_folders() {
+    mkdir -p "$DROP_INS"
+    cat > "$OPEN_FOLDERS" <<'EOF'
+# The package meshtown writes and removes this file. Put your own settings in another file.
+[Service]
+ProtectSystem=no
+ReadWritePaths=
+ProtectHome=no
+PrivateTmp=no
+PrivateDevices=no
+EOF
+}
+
+set_folder_restrictions() {
+    if own_settings_folder; then
+        write_open_folders
+        echo "meshtown: your service settings use another folder. The service runs without folder restrictions."
+        return
+    fi
+    rm -f "$OPEN_FOLDERS"
+}
 
 [ "$1" = configure ] || exit 0
 
@@ -10,6 +42,7 @@ if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown.service" ]; then
 fi
 [ -d "$DPKG_ROOT/run/systemd/system" ] || exit 0
 
+set_folder_restrictions
 systemctl daemon-reload || true
 if [ -z "$2" ]; then
     echo "meshtown: the package installed the service but did not enable it. To enable and start it, run: sudo systemctl enable --now meshtown"

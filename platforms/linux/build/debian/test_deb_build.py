@@ -9,6 +9,30 @@ import unittest
 
 from deb_support import FILES, HERE, KEYRING_BYTES, LICENSE_TEXT, deb822, setup
 
+# The restrictions of the service with their values.
+SANDBOX_LINES = (
+    "NoNewPrivileges=yes",
+    "ProtectSystem=strict",
+    "ReadWritePaths=/etc/meshtown",
+    "ProtectHome=yes",
+    "PrivateTmp=yes",
+    "PrivateDevices=yes",
+    "ProtectKernelTunables=yes",
+    "ProtectKernelModules=yes",
+    "ProtectKernelLogs=yes",
+    "ProtectControlGroups=yes",
+    "InaccessiblePaths=-/run/systemd/private -/run/dbus/system_bus_socket",
+    "ProtectClock=yes",
+    "ProtectHostname=yes",
+    "CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_RAW CAP_DAC_OVERRIDE",
+    "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK",
+    "RestrictNamespaces=yes",
+    "RestrictSUIDSGID=yes",
+    "RestrictRealtime=yes",
+    "LockPersonality=yes",
+    "SystemCallArchitectures=native",
+)
+
 
 class ArContainer(unittest.TestCase):
     def test_starts_with_the_ar_magic(self):
@@ -181,6 +205,18 @@ class DataArchive(unittest.TestCase):
         self.assertIn("ExecStart=/usr/bin/meshtown run --config /etc/meshtown/config.json\n", unit)
         self.assertIn("WantedBy=multi-user.target", unit)
         self.assertEqual(unit, (HERE / "meshtown.service").read_text(), "shipped verbatim from the source tree")
+
+    def test_unit_is_sandboxed(self):
+        # given
+        built = setup(self)
+        # when
+        unit = built.data_file("usr/lib/systemd/system/meshtown.service").decode().splitlines()
+        # then
+        for line in SANDBOX_LINES:
+            self.assertIn(line, unit)
+        names = [line.partition("=")[0] for line in SANDBOX_LINES]
+        self.assertEqual(sorted(line.partition("=")[0] for line in unit if line.partition("=")[0] in names),
+                         sorted(names), "each restriction is set once")
 
 
 class AptSource(unittest.TestCase):

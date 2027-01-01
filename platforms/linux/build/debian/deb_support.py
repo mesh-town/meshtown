@@ -32,6 +32,8 @@ FILES = {
 SCRIPT_NAMES = ("postinst", "prerm", "postrm")
 SYSTEMD_RUNNING = "run/systemd/system"
 MANUAL_UNIT = "etc/systemd/system/meshtown.service"
+DROP_INS = "etc/systemd/system/meshtown.service.d"
+OPEN_FOLDERS = f"{DROP_INS}/10-open-folders.conf"
 
 
 class Member:
@@ -183,7 +185,8 @@ class Result:
 
 
 class Sandbox:
-    """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal."""
+    """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal.
+    `reloads_with_open_folders` counts the calls of daemon-reload that found the file 10-open-folders.conf."""
 
     def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False):
         self.base = tmpdir(test)
@@ -191,11 +194,14 @@ class Sandbox:
         self.root.mkdir()
         self.log = self.base / "systemctl.log"
         self.log.write_text("")
+        self.reload_log = self.base / "reload.log"
+        self.reload_log.write_text("")
         self.fail_verb = fail_verb or ""
         bin_dir = self.base / "bin"
         bin_dir.mkdir()
         stub = bin_dir / "systemctl"
         stub.write_text('#!/bin/sh\necho "$@" >> "$SYSTEMCTL_LOG"\n'
+                        '[ "$1" = daemon-reload ] && [ -e "$OPEN_FOLDERS" ] && echo open >> "$RELOAD_LOG"\n'
                         'for a in "$@"; do [ "$a" = "$FAIL_VERB" ] && exit 1; done\nexit 0\n')
         stub.chmod(0o755)
         self.bin_dir = bin_dir
@@ -221,10 +227,24 @@ class Sandbox:
 
     def run(self, script, *args):
         env = {"PATH": f"{self.bin_dir}:/usr/bin:/bin", "DPKG_ROOT": str(self.root),
-               "SYSTEMCTL_LOG": str(self.log), "MESHTOWN_LOG": str(self.meshtown_log), "FAIL_VERB": self.fail_verb}
+               "SYSTEMCTL_LOG": str(self.log), "MESHTOWN_LOG": str(self.meshtown_log), "FAIL_VERB": self.fail_verb,
+               "RELOAD_LOG": str(self.reload_log), "OPEN_FOLDERS": str(self.root / OPEN_FOLDERS)}
         done = subprocess.run([shutil.which("sh"), str(SCRIPTS / script), *args], env=env,
                               capture_output=True, text=True, timeout=30)
         return Result(done)
+
+    def drop_in(self, name, text):
+        path = self.root / DROP_INS / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def open_folders(self):
+        path = self.root / OPEN_FOLDERS
+        return path.read_text() if path.exists() else None
+
+    def reloads_with_open_folders(self):
+        return len(self.reload_log.read_text().splitlines())
 
     def journal(self):
         return [line for line in self.log.read_text().splitlines() if line.strip()]
