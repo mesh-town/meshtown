@@ -43,7 +43,11 @@ fn one_address_gets_sixteen_places() {
     assert!(places.take(home(1)).is_none());
     assert!(places.take(home(2)).is_some());
     held.pop();
-    assert!(places.take(home(1)).is_some());
+    held.push(places.take(home(1)).expect("the returned place"));
+    assert!(
+        places.take(home(1)).is_none(),
+        "one returned place gives one place"
+    );
 }
 
 #[test]

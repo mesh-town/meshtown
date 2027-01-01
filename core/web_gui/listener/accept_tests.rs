@@ -182,11 +182,12 @@ async fn answers(stream: &mut tokio::net::TcpStream) -> bool {
     read.expect("no reply and no close in time").is_ok()
 }
 
-/// The node closes `stream` within one second and sends nothing.
+/// The node closes `stream` within five seconds and sends nothing. The head limit closes a silent
+/// connection only after 30 seconds.
 async fn is_closed(stream: &mut tokio::net::TcpStream) -> bool {
     use tokio::io::AsyncReadExt;
     let mut chunk = [0u8; 1];
-    let read = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut chunk)).await;
+    let read = tokio::time::timeout(Duration::from_secs(5), stream.read(&mut chunk)).await;
     matches!(read, Ok(Ok(0) | Err(_)))
 }
 

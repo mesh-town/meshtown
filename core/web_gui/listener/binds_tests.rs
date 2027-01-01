@@ -1,6 +1,7 @@
 //! Tests for `binds.rs`: the listener set.
 
 use std::collections::VecDeque;
+use std::io::ErrorKind;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -101,7 +102,7 @@ async fn open_addrs_skips_loopback() {
 
 /// What one call of `Scripted` gives. An empty script gives nothing more.
 enum Step {
-    Fail(&'static str),
+    Fail(ErrorKind, &'static str),
     Give(Accepted),
 }
 
@@ -118,9 +119,10 @@ impl Source for Scripted {
         self.calls.fetch_add(1, Ordering::SeqCst);
         tokio::task::yield_now().await;
         let step = self.steps.lock().unwrap().pop_front();
-        match step.or(self.then_fail.map(Step::Fail)) {
+        let after = self.then_fail.map(|why| Step::Fail(ErrorKind::Other, why));
+        match step.or(after) {
             Some(Step::Give(accepted)) => Ok(accepted),
-            Some(Step::Fail(why)) => Err(std::io::Error::other(why)),
+            Some(Step::Fail(kind, why)) => Err(std::io::Error::new(kind, why)),
             None => std::future::pending().await,
         }
     }
@@ -171,9 +173,9 @@ async fn accept_works_after_an_error() {
     let client = client.unwrap();
     let from = client.local_addr().unwrap();
     let steps = [
-        Step::Fail("first failure (after test)"),
+        Step::Fail(ErrorKind::Other, "first failure (after test)"),
         Step::Give(server.unwrap()),
-        Step::Fail("second failure (after test)"),
+        Step::Fail(ErrorKind::Other, "second failure (after test)"),
     ];
     let source = Scripted {
         steps: Mutex::new(steps.into()),
@@ -186,5 +188,32 @@ async fn accept_works_after_an_error() {
     assert_eq!(peer, from);
     tokio::time::sleep(Duration::from_secs(5)).await;
     assert_eq!(lines_with("(after test)"), 2);
+    task.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_error_of_one_connection_does_not_pause() {
+    let listener = TcpListener::bind((LOOPBACK, 0)).await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (client, server) = tokio::join!(TcpStream::connect(addr), listener.accept());
+    let from = client.unwrap().local_addr().unwrap();
+    let steps = [
+        Step::Fail(ErrorKind::ConnectionAborted, "aborted (connection test)"),
+        Step::Fail(ErrorKind::ConnectionReset, "reset (connection test)"),
+        Step::Fail(ErrorKind::ConnectionRefused, "refused (connection test)"),
+        Step::Give(server.unwrap()),
+    ];
+    let source = Scripted {
+        steps: Mutex::new(steps.into()),
+        calls: Arc::default(),
+        then_fail: None,
+    };
+    let (tx, mut rx) = mpsc::channel(1);
+    let start = tokio::time::Instant::now();
+    let task = crate::node::output::spawn(accept_task(source, tx));
+    let (_stream, peer) = rx.recv().await.expect("a connection after the errors");
+    assert_eq!(peer, from);
+    assert_eq!(start.elapsed(), Duration::ZERO);
+    assert_eq!(lines_with("(connection test)"), 1);
     task.abort();
 }

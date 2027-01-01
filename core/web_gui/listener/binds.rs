@@ -14,7 +14,7 @@ use super::super::WebStartError;
 /// Capacity of the channel from the accept tasks to the accept loop.
 const CHANNEL_CAPACITY: usize = 64;
 
-/// The wait after an accept error, before the next try.
+/// The wait after an accept error that is not about one connection, before the next try.
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_secs(1);
 
 /// An accepted connection and the address of its peer.
@@ -173,8 +173,8 @@ async fn accept_task<S: Source>(source: S, tx: mpsc::Sender<Accepted>) {
     }
 }
 
-/// One accept. An error gives `None` after a pause; only the first of the errors in a row goes to the log.
-/// `failing` tells that the previous accept failed.
+/// One accept. An error gives `None`, after a pause unless it is about one connection; only the first of the
+/// errors in a row goes to the log. `failing` tells that the previous accept failed.
 async fn accept_one(source: &impl Source, failing: &mut bool) -> Option<Accepted> {
     match source.accept().await {
         Ok(accepted) => {
@@ -183,10 +183,28 @@ async fn accept_one(source: &impl Source, failing: &mut bool) -> Option<Accepted
         }
         Err(e) => {
             report_once(&e, failing);
-            tokio::time::sleep(ACCEPT_RETRY_PAUSE).await;
+            wait_after(&e).await;
             None
         }
     }
+}
+
+/// An error of one connection leaves the socket able to accept the next one. A client can cause it.
+fn is_connection_error(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionAborted, ConnectionRefused, ConnectionReset};
+    matches!(
+        e.kind(),
+        ConnectionAborted | ConnectionReset | ConnectionRefused
+    )
+}
+
+/// Pauses after an error. After an error of one connection it only lets the other tasks run.
+async fn wait_after(e: &std::io::Error) {
+    if is_connection_error(e) {
+        tokio::task::yield_now().await;
+        return;
+    }
+    tokio::time::sleep(ACCEPT_RETRY_PAUSE).await;
 }
 
 fn report_once(e: &std::io::Error, failing: &mut bool) {
