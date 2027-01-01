@@ -106,7 +106,7 @@ The document has these parts:
 - **Plain HTTP limits.** The node serves the page over HTTP without TLS. On a local network, the password, token and
   cookie travel in clear text, and anyone on the local network can intercept them. The `localhost` mode does not
   expose them to the local network.
-  - The node serves at most 64 connections from its own computer at once. From all other addresses it serves at
+  - The node serves at most 64 connections from `127.0.0.1` at once. From all other addresses it serves at
     most 64 at once, and at most 16 from one address. The node closes a connection over a limit and sends no reply.
   - The whole request body must arrive in 30 seconds, or the node replies 408 `body_timeout`.
   - If you share the page port with the town through `ports.published`, the page receives the connection from the IP
