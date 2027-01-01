@@ -6,7 +6,7 @@ use crate::exit::frame::{encode_exit_request, EXIT_CODE_ADDRESS_FORBIDDEN};
 use crate::exit::udpgw::{UDPGW_HOST, UDPGW_PORT};
 use crate::transport::net::facade::test_support::pid;
 use std::time::Duration;
-use tokio::io::{duplex, split};
+use tokio::io::{duplex, split, AsyncReadExt};
 use tokio::net::{TcpListener, UdpSocket};
 
 fn cfg(overrides: HashMap<String, SocketAddr>) -> ExitConfig {

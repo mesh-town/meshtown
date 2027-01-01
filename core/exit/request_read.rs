@@ -1,18 +1,31 @@
 //! Reading the request frame of an incoming exit stream.
 //!
-//! What it does: reads the first two bytes, then the name and port by their length, and parses them.
+//! What it does: reads the first two bytes, then the name and port by their length, within one deadline for
+//! the whole frame, and parses them. It also reads and drops the frame of a refused stream.
 //! What it does not do: it does not check a right and does not write a reply (`server.rs`).
 
+use std::time::Duration;
+
 use tokio::io::AsyncReadExt;
+use tokio::time::timeout;
 
 use crate::node::output::{say, short_peer_id};
 use crate::transport::net::{BoxRecv, PeerId};
 
 use super::frame::parse_exit_request;
 
-/// The request of the stream; `None` if it is cut or does not parse.
+/// Deadline for the whole request frame, not for each read.
+pub(super) const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Deadline for the frame of a refused stream.
+pub(super) const DISCARD_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// The request of the stream; `None` if it is cut, late, or does not parse.
 pub(super) async fn read_request(peer: &PeerId, recv: &mut BoxRecv) -> Option<(String, u16)> {
-    let raw = read_request_raw(recv).await.ok()?;
+    let raw = timeout(REQUEST_TIMEOUT, read_request_raw(recv))
+        .await
+        .ok()?
+        .ok()?;
     parse_exit_request(&raw)
         .inspect_err(|e| {
             say(
@@ -24,6 +37,11 @@ pub(super) async fn read_request(peer: &PeerId, recv: &mut BoxRecv) -> Option<(S
             );
         })
         .ok()
+}
+
+/// Reads one request frame and drops it, whatever the result.
+pub(super) async fn discard_request(recv: &mut BoxRecv) {
+    let _ = timeout(DISCARD_TIMEOUT, read_request_raw(recv)).await;
 }
 
 /// Reads the raw bytes of the request frame: first two bytes, then the name and port by their length.

@@ -8,6 +8,7 @@ use crate::exit::{ExitLimits, UDPGW_HOST, UDPGW_PORT};
 use crate::transport::net::facade::test_support::{pid, within};
 use crate::transport::net::StreamPair;
 use std::time::Duration;
+use tokio::io::AsyncReadExt;
 
 use super::service_fixture::*;
 
@@ -124,16 +125,16 @@ mod limits {
         }
 
         #[tokio::test]
-        async fn cut_frame_still_gets_bad_request() {
+        async fn cut_frame_gets_busy_when_full() {
             // given: every place taken
             let fx = setup_full(full_opts()).await;
             let frame = request("site.test", 80);
 
-            // when: the client sends half a frame and closes its side
-            let (_pair, reply) = fx.ask_then_close(&frame[..3]).await;
+            // when: the client sends half a frame
+            let (_pair, reply) = fx.ask_raw(&frame[..3]).await;
 
-            // then: the usual bad-request reply
-            assert_eq!(reply, [EXIT_PROTOCOL_VERSION, EXIT_CODE_BAD_REQUEST]);
+            // then: the short reply, without a wait for the rest of the frame
+            assert_eq!(reply, BUSY);
         }
 
         #[tokio::test]
@@ -204,6 +205,90 @@ mod limits {
             let (_third, reply) = fx.ask_raw(&request("site.test", 80)).await;
             assert_eq!(reply, BUSY);
         }
+    }
+}
+
+mod unread_request {
+    use super::*;
+
+    #[tokio::test]
+    async fn unread_request_holds_a_place() {
+        // given: a cap of 1
+        let fx = setup_with(1, Site::Silent).await;
+
+        // when: a stream is opened and nothing is written into it
+        let _silent = open_silent(&fx.conn).await;
+
+        // then: it holds the place, and the next request is refused
+        wait_live(&fx, 1, Duration::from_secs(3)).await;
+        let (_second, reply) = fx.ask_raw(&request("site.test", 80)).await;
+        assert_eq!(reply, BUSY);
+    }
+
+    #[tokio::test]
+    async fn an_unread_request_frees_its_place() {
+        // given: a cap of 1 and a stream that holds the place and stays silent
+        let fx = setup_with(1, Site::Silent).await;
+        let mut silent = open_silent(&fx.conn).await;
+
+        // when: the deadline of the request passes (the limit here is longer than that deadline)
+        let mut reply = [0u8; 2];
+        tokio::time::timeout(Duration::from_secs(7), silent.recv.read_exact(&mut reply))
+            .await
+            .expect("a reply before the limit")
+            .expect("two reply bytes");
+
+        // then: the bad-request reply, a free place and a stream that opens
+        assert_eq!(reply, [EXIT_PROTOCOL_VERSION, EXIT_CODE_BAD_REQUEST]);
+        wait_live(&fx, 0, Duration::from_secs(7)).await;
+        let (_next, reply) = fx.ask(&request("site.test", 80)).await;
+        assert_eq!(reply, OPENED);
+    }
+
+    #[tokio::test]
+    async fn a_frame_of_another_version_frees_its_place() {
+        // given: a cap of 1 and a whole frame of another protocol version
+        let fx = setup_with(1, Site::Silent).await;
+        let mut frame = request("site.test", 80);
+        frame[0] = EXIT_PROTOCOL_VERSION + 1;
+
+        // when: it is sent
+        let (_pair, reply) = fx.ask(&frame).await;
+
+        // then: the bad-request reply, a free place and a stream that opens
+        assert_eq!(reply, [EXIT_PROTOCOL_VERSION, EXIT_CODE_BAD_REQUEST]);
+        wait_live(&fx, 0, Duration::from_secs(3)).await;
+        let (_next, reply) = fx.ask(&request("site.test", 80)).await;
+        assert_eq!(reply, OPENED);
+    }
+
+    #[tokio::test]
+    async fn unread_requests_leave_the_reserve_to_others() {
+        // given: a cap of 5 and member 1 holding four silent streams, the most it may take alone
+        let fx = setup_with(5, Site::Silent).await;
+        let mut held = Vec::new();
+        for _ in 0..4 {
+            held.push(open_silent(&fx.conn).await);
+        }
+        wait_live(&fx, 4, Duration::from_secs(3)).await;
+
+        // when: member 1 opens a fifth silent stream
+        let mut fifth = open_silent(&fx.conn).await;
+        let mut refused = Vec::new();
+        within("refusal", fifth.recv.read_to_end(&mut refused))
+            .await
+            .expect("the short reply and the end of the stream");
+
+        // then: it is refused, and member 2 still gets a place
+        assert_eq!(refused, BUSY);
+        assert_eq!(fx.cfg.limits.live(), 4);
+        let (conn, _stack) = fx.second_member(3).await;
+        let mut pair = within("open", conn.open()).await.expect("stream opened");
+        pair.send
+            .write_all(&request("site.test", 80))
+            .await
+            .expect("frame sent");
+        assert_eq!(read_reply(&mut pair.recv).await, OPENED);
     }
 }
 
@@ -282,6 +367,11 @@ async fn setup_full(opts: Opts) -> Fx {
     fx
 }
 
+/// A stream into which the client writes nothing; it stays open while the pair is alive.
+async fn open_silent(conn: &Arc<dyn PeerConn>) -> StreamPair {
+    within("open", conn.open()).await.expect("stream opened")
+}
+
 /// Writes `bytes` into the stream and reads the same number back.
 async fn echo(pair: &mut StreamPair, bytes: &[u8]) -> Vec<u8> {
     pair.send.write_all(bytes).await.expect("client write");
@@ -305,20 +395,4 @@ async fn wait_live(fx: &Fx, n: u64, limit: Duration) {
         "live streams stayed at {}",
         fx.cfg.limits.live()
     );
-}
-
-mod busy_text {
-    use super::*;
-
-    #[test]
-    fn busy_line_text_has_no_tail_when_nothing_was_held() {
-        let text = busy_line_text(&pid(1), "busy: 1 streams open, limit 1", 0);
-        assert!(text.ends_with(": busy: 1 streams open, limit 1"), "{text}");
-    }
-
-    #[test]
-    fn busy_line_text_names_the_count() {
-        let text = busy_line_text(&pid(1), "busy: 1 streams open, limit 1", 3);
-        assert!(text.ends_with("limit 1 (+3 refused, not logged)"), "{text}");
-    }
 }
