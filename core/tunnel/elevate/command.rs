@@ -17,6 +17,7 @@ pub(crate) enum ElevateError {
     NoAgent,
     /// `pkexec` ran, but the administrator password was wrong or not allowed.
     NotAccepted,
+    NotInstalled(String),
     Os(io::Error),
 }
 
@@ -29,6 +30,7 @@ impl fmt::Display for ElevateError {
                 cfg!(target_os = "linux"),
             )),
             Self::NotAccepted => f.write_str("the administrator password was not accepted"),
+            Self::NotInstalled(why) => f.write_str(why),
             Self::Os(e) => write!(f, "cannot start the helper: {e}"),
         }
     }
@@ -173,8 +175,7 @@ pub(crate) fn pkexec_failure_stderr(code: Option<i32>, stderr: &str) -> Option<E
     }
 }
 
-/// Like `run_outcome`, with the text `pkexec` and the program wrote to stderr. A program that failed on its own
-/// gives its last line as the reason; without a line, the code is the reason.
+/// Like `run_outcome`, with stderr: a program that failed on its own gives its last line as the reason.
 pub(crate) fn run_outcome_stderr(
     code: Option<i32>,
     stderr: &str,
@@ -184,13 +185,13 @@ pub(crate) fn run_outcome_stderr(
         (false, Some(127)) => Err(pkexec_127(stderr)),
         (false, Some(126)) | (_, Some(0) | None) => run_outcome(code, direct),
         _ => match last_line(stderr) {
-            Some(line) => Err(ElevateError::Os(io::Error::other(line.to_string()))),
+            Some(line) => Err(ElevateError::NotInstalled(line.to_string())),
             None => run_outcome(code, direct),
         },
     }
 }
 
-/// The last line with text, without the word the error report starts with.
+/// The last line with text, without the "Error: " of the report.
 fn last_line(stderr: &str) -> Option<&str> {
     let line = stderr
         .lines()

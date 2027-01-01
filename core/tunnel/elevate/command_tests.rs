@@ -326,7 +326,7 @@ fn pkexec_126_is_refused() {
     ));
     assert!(matches!(
         run_outcome_stderr(Some(127), "Not authorized", true),
-        Err(ElevateError::Os(_))
+        Err(ElevateError::NotInstalled(_))
     ));
 }
 
@@ -352,9 +352,24 @@ fn refused_text_is_what_the_page_matches() {
 
 fn reason(code: i32, stderr: &str, direct: bool) -> String {
     match run_outcome_stderr(Some(code), stderr, direct) {
+        Err(ElevateError::NotInstalled(why)) => why,
         Err(ElevateError::Os(e)) => e.to_string(),
         other => panic!("{other:?}"),
     }
+}
+
+/// The reason of the program is the whole text; only a text without it says the helper did not start.
+#[test]
+fn a_reason_is_shown_without_added_words() {
+    let shown = |stderr| {
+        let failed = run_outcome_stderr(Some(1), stderr, false);
+        failed.unwrap_err().to_string()
+    };
+    assert_eq!(shown("Error: the folder is open"), "the folder is open");
+    assert_eq!(
+        shown(""),
+        "cannot start the helper: the program ended with code 1"
+    );
 }
 
 #[test]
