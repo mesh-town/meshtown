@@ -24,7 +24,8 @@ if [ "$code" -eq 0 ] || ! printf '%s' "$out" | grep -q 'window exe not found'; t
 fi
 
 # Each command that installer script $1 runs must start in $SYSDIR or $WINDIR, after its !define names are
-# replaced: a short name is searched for next to the installer first.
+# replaced: a short name is searched for next to the installer first. The command must be the first word of its
+# line; the arguments of a program, System::Call and !include files are not read.
 no_bare_system_program() {
   awk -v script="$1" '
     function unquote(s,  q) {
@@ -46,8 +47,12 @@ no_bare_system_program() {
     { sub(/\r$/, "") }
     $1 == "!define" {
       value = $0
-      sub(/^[ \t]*!define[ \t]+[^ \t]+[ \t]*/, "", value)
-      defined[$2] = unquote(value)
+      sub(/^[ \t]*!define[ \t]+/, "", value)
+      while (sub(/^\/[^ \t]+[ \t]+/, "", value)) {}
+      name = value
+      sub(/[ \t].*$/, "", name)
+      sub(/^[^ \t]+[ \t]*/, "", value)
+      defined[name] = unquote(value)
     }
     tolower($1) ~ /^(nsexec::[a-z]+|exec|execwait|execshell|execshellwait)$/ {
       command = $0
@@ -66,18 +71,29 @@ no_bare_system_program() {
 
 no_bare_system_program "$DIR/installer.nsi" || fail=1
 
-# The check itself: each of these lines must fail it.
+# The check itself: each of these lines must fail it, where SC is a short name defined again.
 for line in \
   'nsExec::Exec `netsh advfirewall reset`' \
   'nsExec::Exec `"netsh.exe" advfirewall reset`' \
   'nsExec::Exec `${SC} delete Name`' \
+  'nsExec::ExecToLog /TIMEOUT=5000 `netsh advfirewall reset`' \
+  'ExecShell "open" "cmd.exe"' \
+  'ExecShellWait "open" "cmd.exe"' \
   "ExecWait 'cmd.exe /c exit'"; do
-  printf '%s\n' "!define SC 'sc.exe'" "  $line" > "$tmp/bad.nsi"
+  printf '%s\n' "!define SC '\"\$SYSDIR\\sc.exe\"'" "!define /redef SC 'sc.exe'" "  $line" > "$tmp/bad.nsi"
   if no_bare_system_program "$tmp/bad.nsi" 2>/dev/null; then
     echo "FAIL: the path check accepts: $line" >&2
     fail=1
   fi
 done
+
+# Full paths pass, after an option or a verb too.
+printf '%s\n' "!define SC '\"\$SYSDIR\\sc.exe\"'" 'nsExec::Exec `${SC} query`' \
+  'nsExec::ExecToLog /TIMEOUT=5000 `"$SYSDIR\sc.exe" query`' 'ExecShell "open" "$SYSDIR\cmd.exe"' > "$tmp/good.nsi"
+if ! no_bare_system_program "$tmp/good.nsi"; then
+  echo "FAIL: the path check refuses a full path" >&2
+  fail=1
+fi
 
 # A comment is not a command.
 printf '%s\n' '; nsExec::Exec `netsh advfirewall reset`' "  # ExecWait 'cmd.exe'" > "$tmp/comment.nsi"

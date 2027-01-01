@@ -10,7 +10,8 @@ pub(crate) fn same_spelling(path: &str) -> String {
 }
 
 /// The images of `images` that `list` picks, that are not the service's own `own_exe` and not in `known` yet,
-/// each once. An image that is not on a drive of this computer is not taken: it gets no filter. An empty list means all programs: they are fenced by one rule, there is nothing to find.
+/// each once. An image that is not on a drive of this computer is not taken: it gets no filter. An empty list
+/// means all programs: they are fenced by one rule, there is nothing to find.
 pub(crate) fn fresh(
     list: &AppList,
     own_exe: &str,
