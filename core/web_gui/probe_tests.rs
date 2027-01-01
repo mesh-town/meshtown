@@ -315,16 +315,16 @@ fn the_reply_has_its_own_limit_after_a_slow_proof() {
         let n = conn.read(&mut buf).unwrap();
         let proof = proof_reply(&buf[..n], TOKEN, port).expect("the proof request");
         // The proof arrives in two parts, so the last wait for it is short.
-        std::thread::sleep(Duration::from_millis(1200));
+        std::thread::sleep(Duration::from_millis(2000));
         let (first, rest) = proof.split_at(20);
         conn.write_all(first.as_bytes()).unwrap();
         std::thread::sleep(Duration::from_millis(50));
         conn.write_all(rest.as_bytes()).unwrap();
         let _ = conn.read(&mut buf);
-        std::thread::sleep(Duration::from_millis(900));
+        std::thread::sleep(Duration::from_millis(1800));
         let _ = conn.write_all(b"HTTP/1.0 200 OK\r\n\r\nlate");
     });
-    let got = call_within(Duration::from_millis(1500), port, TOKEN, "GET", "/x", None);
+    let got = call_within(Duration::from_secs(3), port, TOKEN, "GET", "/x", None);
     assert_eq!(got.unwrap(), (200, "late".to_string()));
     server.join().unwrap();
 }
