@@ -2,7 +2,6 @@
 
 use std::net::IpAddr;
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 
 use super::wall::HOLD_TUN;
@@ -10,12 +9,15 @@ use crate::tunnel::service::proto::{DATA, HOLD_TUN_FILE};
 use crate::tunnel::service::real::settled;
 use crate::tunnel::service::real::unix_files::{DNS_FILE, TUNNEL_STARTED};
 use crate::tunnel::service::unix::held::{Look, Net, Seams, STOP_WAIT};
+use crate::tunnel::service::unix::timed::run_timed;
 use crate::tunnel::{apps, dns, run};
 
 /// How long the loop waits for the network or after a failed run.
 const PAUSE: Duration = Duration::from_secs(1);
 /// How often a live tunnel looks at the network.
 const POLL: Duration = Duration::from_secs(2);
+/// How long `ip` may take to list the default route.
+const IP_WAIT: Duration = Duration::from_secs(2);
 
 impl Net {
     /// The interface is a tunnel device (the hold tunnel's own, or another VPN's).
@@ -27,12 +29,10 @@ impl Net {
 /// The network now: the router and the interface of the default route; none when there is no such route.
 /// Blocks: callers run it off the tunnel's runtime.
 fn primary() -> Option<Net> {
-    let out = Command::new("ip")
-        .args(["-4", "route", "show", "default"])
-        .output()
-        .map_err(|e| tracing::warn!("cannot run ip: {e}"))
+    let out = run_timed("ip", &["-4", "route", "show", "default"], None, IP_WAIT)
+        .map_err(|e| tracing::warn!("cannot run ip: {e:#}"))
         .ok()?;
-    parse_default(&String::from_utf8_lossy(&out.stdout))
+    parse_default(&out.stdout)
 }
 
 /// The router and the interface out of the lines of `ip -4 route show default`; the first complete line wins.

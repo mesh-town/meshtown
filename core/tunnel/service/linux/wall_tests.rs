@@ -354,3 +354,19 @@ fn empty_list_failure_does_not_retry() {
     assert_eq!(calls.borrow().len(), 1);
     assert_eq!(chosen.lock().unwrap().as_deref(), Some(CGROUP_RULE));
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_late_nft_is_an_error() {
+    use std::time::Duration;
+
+    use crate::tunnel::service::unix::timed::run_timed;
+
+    let late = run_timed("/bin/sleep", &["5"], None, Duration::from_millis(200));
+    let late = nft_reply(late).unwrap_err();
+    assert_ne!(late.kind(), ErrorKind::NotFound);
+    assert!(late.to_string().contains("did not answer"), "{late}");
+    assert!(open_result(Err(late)).is_err());
+    let absent = run_timed("/nonexistent/nft", &[], None, Duration::from_secs(1));
+    assert_eq!(nft_reply(absent).unwrap_err().kind(), ErrorKind::NotFound);
+}

@@ -8,6 +8,8 @@ use std::sync::Mutex;
 
 use crate::tunnel::service::fence::local_networks;
 use crate::tunnel::service::hold::Hold;
+#[cfg(any(target_os = "linux", all(test, target_os = "macos")))]
+use crate::tunnel::service::unix::timed::Ran;
 use service::ROOT_RULE;
 
 #[cfg(target_os = "linux")]
@@ -123,6 +125,20 @@ fn table_text_with(hold: &Hold, dns: Option<&[IpAddr]>, rule: &str) -> String {
     );
     lines.extend(["  }".to_string(), "}".to_string()]);
     lines.join("\n") + "\n"
+}
+
+/// A run of `nft` as a reply. Only a missing program keeps the kind `NotFound`: `open` takes that kind as proof
+/// that the network is open, so a late answer must not have it.
+#[cfg(any(target_os = "linux", all(test, target_os = "macos")))]
+fn nft_reply(ran: anyhow::Result<Ran>) -> std::io::Result<Reply> {
+    use std::io::{Error, ErrorKind};
+    match ran {
+        Ok(Ran { code, stderr, .. }) => Ok(Reply { code, stderr }),
+        Err(e) => match e.downcast_ref::<Error>().map(Error::kind) {
+            Some(ErrorKind::NotFound) => Err(Error::new(ErrorKind::NotFound, format!("{e:#}"))),
+            _ => Err(Error::other(format!("{e:#}"))),
+        },
+    }
 }
 
 /// The answer to `close`: only an exit with code 0 is success.
