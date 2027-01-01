@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::time::Duration;
 
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
@@ -12,6 +13,9 @@ use super::super::WebStartError;
 
 /// Capacity of the channel from the accept tasks to the accept loop.
 const CHANNEL_CAPACITY: usize = 64;
+
+/// The wait after an accept error, before the next try.
+const ACCEPT_RETRY_PAUSE: Duration = Duration::from_secs(1);
 
 /// An accepted connection and the address of its peer.
 pub(super) type Accepted = (TcpStream, SocketAddr);
@@ -158,8 +162,9 @@ impl Drop for ListenerSet {
 
 /// Accepts connections from one source and sends them to the shared channel.
 async fn accept_task<S: Source>(source: S, tx: mpsc::Sender<Accepted>) {
+    let mut failing = false;
     loop {
-        let Some(accepted) = accept_one(&source).await else {
+        let Some(accepted) = accept_one(&source, &mut failing).await else {
             continue;
         };
         if tx.send(accepted).await.is_err() {
@@ -168,13 +173,26 @@ async fn accept_task<S: Source>(source: S, tx: mpsc::Sender<Accepted>) {
     }
 }
 
-/// One accept; an error goes to the log and gives `None`.
-async fn accept_one(source: &impl Source) -> Option<Accepted> {
-    let accepted = source.accept().await;
-    if let Err(e) = &accepted {
+/// One accept. An error gives `None` after a pause; only the first of the errors in a row goes to the log.
+/// `failing` tells that the previous accept failed.
+async fn accept_one(source: &impl Source, failing: &mut bool) -> Option<Accepted> {
+    match source.accept().await {
+        Ok(accepted) => {
+            *failing = false;
+            Some(accepted)
+        }
+        Err(e) => {
+            report_once(&e, failing);
+            tokio::time::sleep(ACCEPT_RETRY_PAUSE).await;
+            None
+        }
+    }
+}
+
+fn report_once(e: &std::io::Error, failing: &mut bool) {
+    if !std::mem::replace(failing, true) {
         crate::node::output::say("web", format!("page: connection not accepted ({e})"));
     }
-    accepted.ok()
 }
 
 #[cfg(test)]

@@ -126,3 +126,110 @@ async fn a_closing_page_gives_no_proof() {
     drop(old);
     task.await.unwrap();
 }
+
+/// A running accept loop on loopback with an empty router.
+struct Running {
+    port: u16,
+    stop: tokio::sync::watch::Sender<bool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Running {
+    async fn start() -> Running {
+        use super::super::binds::bind_first;
+        let (set, port) = bind_first(std::net::Ipv4Addr::LOCALHOST, 0).await.unwrap();
+        let auth = AuthState::new("c".to_string(), None, ListenAccess::Localhost);
+        let shared = std::sync::Arc::new(WebShared::new(port, String::new(), auth));
+        let (stop, stop_rx) = tokio::sync::watch::channel(false);
+        let drain = Duration::from_millis(100);
+        let router = axum::Router::new();
+        let accept = super::accept_loop(set, router, shared, stop_rx, drain);
+        let task = crate::node::output::spawn(accept);
+        Running { port, stop, task }
+    }
+
+    async fn connect(&self) -> tokio::net::TcpStream {
+        let loopback = std::net::Ipv4Addr::LOCALHOST;
+        tokio::net::TcpStream::connect((loopback, self.port))
+            .await
+            .unwrap()
+    }
+
+    async fn silent(&self, count: usize) -> Vec<tokio::net::TcpStream> {
+        let mut held = Vec::new();
+        for _ in 0..count {
+            held.push(self.connect().await);
+        }
+        held
+    }
+
+    async fn stop(self) {
+        self.stop.send(true).unwrap();
+        self.task.await.unwrap();
+    }
+}
+
+/// Sends a request and reads the start of the reply. `false`: the node closed the connection.
+async fn answers(stream: &mut tokio::net::TcpStream) -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let request = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+    if stream.write_all(request).await.is_err() {
+        return false;
+    }
+    let mut chunk = [0u8; 12];
+    let read = stream.read_exact(&mut chunk);
+    let read = tokio::time::timeout(Duration::from_secs(5), read).await;
+    read.expect("no reply and no close in time").is_ok()
+}
+
+/// The node closes `stream` within one second and sends nothing.
+async fn is_closed(stream: &mut tokio::net::TcpStream) -> bool {
+    use tokio::io::AsyncReadExt;
+    let mut chunk = [0u8; 1];
+    let read = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut chunk)).await;
+    matches!(read, Ok(Ok(0) | Err(_)))
+}
+
+#[tokio::test]
+async fn connections_over_the_limit_are_closed() {
+    let page = Running::start().await;
+    let mut held = page.silent(64).await;
+    let mut over = page.connect().await;
+    assert!(is_closed(&mut over).await, "connection 65 stayed open");
+    assert!(answers(&mut held[0]).await, "connection 1 got no reply");
+    page.stop().await;
+}
+
+#[tokio::test]
+async fn a_closed_connection_frees_its_place() {
+    let page = Running::start().await;
+    let mut held = page.silent(64).await;
+    // An answered request: the node has taken all 64 connections.
+    assert!(answers(&mut held[63]).await);
+    drop(held.remove(0));
+    let admitted = async {
+        while !answers(&mut page.connect().await).await {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let waited = tokio::time::timeout(Duration::from_secs(5), admitted).await;
+    waited.expect("the place stayed taken");
+    page.stop().await;
+}
+
+#[test]
+fn the_address_limit_follows_the_client() {
+    use super::super::limits::{Places, PLACES_PER_ADDRESS};
+    use crate::web_gui::http::ConnInfo;
+    let conn = |last: u8| ConnInfo {
+        client_addr: ([192, 168, 1, last], 50000).into(),
+        local: ([192, 168, 1, 5], 7777).into(),
+    };
+    let places = Places::default();
+    let held: Vec<_> = (0..PLACES_PER_ADDRESS)
+        .map(|_| super::place_for(&places, &conn(20)))
+        .collect();
+    assert!(held.iter().all(Option::is_some));
+    assert!(super::place_for(&places, &conn(20)).is_none());
+    assert!(super::place_for(&places, &conn(21)).is_some());
+}

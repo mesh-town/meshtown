@@ -1,5 +1,10 @@
 //! Tests for `binds.rs`: the listener set.
 
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
 use super::*;
 
 const LOOPBACK: Ipv4Addr = Ipv4Addr::LOCALHOST;
@@ -92,4 +97,94 @@ fn event_lines_exact() {
 async fn open_addrs_skips_loopback() {
     let (set, _) = bind_first(LOOPBACK, 0).await.unwrap();
     assert!(set.open_addrs().is_empty());
+}
+
+/// What one call of `Scripted` gives. An empty script gives nothing more.
+enum Step {
+    Fail(&'static str),
+    Give(Accepted),
+}
+
+/// A source that follows a script and counts the calls.
+struct Scripted {
+    steps: Mutex<VecDeque<Step>>,
+    calls: Arc<AtomicUsize>,
+    /// Fail with this text after the script ends.
+    then_fail: Option<&'static str>,
+}
+
+impl Source for Scripted {
+    async fn accept(&self) -> std::io::Result<Accepted> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        tokio::task::yield_now().await;
+        let step = self.steps.lock().unwrap().pop_front();
+        match step.or(self.then_fail.map(Step::Fail)) {
+            Some(Step::Give(accepted)) => Ok(accepted),
+            Some(Step::Fail(why)) => Err(std::io::Error::other(why)),
+            None => std::future::pending().await,
+        }
+    }
+}
+
+/// The number of journal lines of the page that contain `marker`.
+fn lines_with(marker: &str) -> usize {
+    let lines = crate::node::output::log_page(0, 100_000).lines;
+    lines
+        .iter()
+        .filter(|l| l.tag == "web" && l.text.contains(marker))
+        .count()
+}
+
+async fn settle() {
+    for _ in 0..50 {
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn accept_error_waits_before_the_next_try() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let source = Scripted {
+        steps: Mutex::default(),
+        calls: calls.clone(),
+        then_fail: Some("no free descriptors (wait test)"),
+    };
+    let (tx, _rx) = mpsc::channel(1);
+    let task = crate::node::output::spawn(accept_task(source, tx));
+    settle().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "no pause after the error");
+    tokio::time::advance(Duration::from_millis(990)).await;
+    settle().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "the pause is too short");
+    tokio::time::advance(Duration::from_millis(20)).await;
+    settle().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 2, "no new try after 1 s");
+    assert_eq!(lines_with("(wait test)"), 1);
+    task.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn accept_works_after_an_error() {
+    let listener = TcpListener::bind((LOOPBACK, 0)).await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (client, server) = tokio::join!(TcpStream::connect(addr), listener.accept());
+    let client = client.unwrap();
+    let from = client.local_addr().unwrap();
+    let steps = [
+        Step::Fail("first failure (after test)"),
+        Step::Give(server.unwrap()),
+        Step::Fail("second failure (after test)"),
+    ];
+    let source = Scripted {
+        steps: Mutex::new(steps.into()),
+        calls: Arc::default(),
+        then_fail: None,
+    };
+    let (tx, mut rx) = mpsc::channel(1);
+    let task = crate::node::output::spawn(accept_task(source, tx));
+    let (_stream, peer) = rx.recv().await.expect("a connection after the error");
+    assert_eq!(peer, from);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(lines_with("(after test)"), 2);
+    task.abort();
 }

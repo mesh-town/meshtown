@@ -6,7 +6,8 @@ use super::super::auth::access::is_client_allowed;
 use super::super::auth::iface_os::current_view;
 use super::super::http::{serve_connection, ConnInfo};
 use super::super::{WebHandle, WebShared};
-use super::binds::{event_line, BindEvent, ListenerSet};
+use super::binds::{event_line, Accepted, BindEvent, ListenerSet};
+use super::limits::{Place, Places};
 
 /// Connection addresses; `None` — the peer is not admitted by the current mode or there is no local address:
 /// the socket is closed without reading and without a log line.
@@ -20,6 +21,33 @@ fn conn_info(
     let allowed = is_client_allowed(shared.auth.access(), client_addr.ip());
     let iface_ok = allowed && shared.auth.iface_verdict(&current_view(), &conn).allows();
     iface_ok.then_some(conn)
+}
+
+/// The place of an admitted connection; the limits count the client address.
+fn place_for(places: &Places, conn: &ConnInfo) -> Option<Place> {
+    places.take(conn.client_addr.ip())
+}
+
+/// Serves an accepted connection in its own task when the peer is admitted and a place is free; otherwise
+/// drops the socket without reading and without a log line. The task holds the place until it ends.
+fn serve_accepted(
+    (stream, peer): Accepted,
+    conns: &mut tokio::task::JoinSet<()>,
+    places: &Places,
+    router: &axum::Router,
+    shared: &WebShared,
+) {
+    let Some(conn) = conn_info(&stream, peer, shared) else {
+        return;
+    };
+    let Some(place) = place_for(places, &conn) else {
+        return;
+    };
+    let router = router.clone();
+    crate::node::output::spawn_in(conns, async move {
+        serve_connection(stream, conn, router).await;
+        drop(place);
+    });
 }
 
 /// The addresses the page should listen on now: loopback and the addresses of open networks.
@@ -61,6 +89,7 @@ pub(super) async fn accept_loop(
     drain: std::time::Duration,
 ) {
     let mut conns: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
+    let places = Places::default();
     let mut tick =
         tokio::time::interval_at(tokio::time::Instant::now() + REBIND_PERIOD, REBIND_PERIOD);
 
@@ -81,11 +110,7 @@ pub(super) async fn accept_loop(
 
             accepted = listeners.recv() => {
                 match accepted {
-                    Some((stream, peer)) => {
-                        if let Some(conn) = conn_info(&stream, peer, &shared) {
-                            crate::node::output::spawn_in(&mut conns, serve_connection(stream, conn, router.clone()));
-                        }
-                    }
+                    Some(accepted) => serve_accepted(accepted, &mut conns, &places, &router, &shared),
                     None => break,
                 }
             }
