@@ -32,6 +32,8 @@ FILES = {
 SCRIPT_NAMES = ("postinst", "prerm", "postrm")
 SYSTEMD_RUNNING = "run/systemd/system"
 MANUAL_UNIT = "etc/systemd/system/meshtown.service"
+DROP_INS = "etc/systemd/system/meshtown.service.d"
+OPEN_FOLDERS = f"{DROP_INS}/10-open-folders.conf"
 
 
 class Member:
@@ -183,21 +185,33 @@ class Result:
 
 
 class Sandbox:
-    """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal."""
+    """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal.
+    `refused_run` is the shell pattern of the arguments that the stub of systemd-run refuses with `run_status`.
+    `reloads_with_open_folders` counts the calls of daemon-reload that found the file 10-open-folders.conf."""
 
-    def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False):
+    def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False, refused_run="", run_status=226):
         self.base = tmpdir(test)
         self.root = self.base / "root"
         self.root.mkdir()
         self.log = self.base / "systemctl.log"
         self.log.write_text("")
+        self.reload_log = self.base / "reload.log"
+        self.reload_log.write_text("")
         self.fail_verb = fail_verb or ""
         bin_dir = self.base / "bin"
         bin_dir.mkdir()
         stub = bin_dir / "systemctl"
-        stub.write_text('#!/bin/sh\necho "$@" >> "$SYSTEMCTL_LOG"\n'
+        stub.write_text('#!/bin/sh\ncase "$*" in *meshtown-probe*) [ "$1" != show ] || cat "$RUN_STATUS"; exit 0 ;; esac\n'
+                        'echo "$@" >> "$SYSTEMCTL_LOG"\n'
+                        '[ "$1" = daemon-reload ] && [ -e "$OPEN_FOLDERS" ] && echo open >> "$RELOAD_LOG"\n'
                         'for a in "$@"; do [ "$a" = "$FAIL_VERB" ] && exit 1; done\nexit 0\n')
         stub.chmod(0o755)
+        for name, text in (("systemd-run", 'case "$*" in *--service-type=oneshot*) ;; *) exit 1 ;; esac\ncase "$*" in ${REFUSED_RUN:-none}) echo "$STATUS" > "$RUN_STATUS"; exit 1 ;; esac'),
+                           ("timeout", 'shift; exec "$@"')):
+            (bin_dir / name).write_text(f"#!/bin/sh\n{text}\n")
+            (bin_dir / name).chmod(0o755)
+        self.refused_run, self.run_status = refused_run, run_status
+        (self.base / "run-status").write_text("0\n")
         self.bin_dir = bin_dir
         if systemd:
             (self.root / SYSTEMD_RUNNING).mkdir(parents=True)
@@ -221,10 +235,25 @@ class Sandbox:
 
     def run(self, script, *args):
         env = {"PATH": f"{self.bin_dir}:/usr/bin:/bin", "DPKG_ROOT": str(self.root),
-               "SYSTEMCTL_LOG": str(self.log), "MESHTOWN_LOG": str(self.meshtown_log), "FAIL_VERB": self.fail_verb}
+               "SYSTEMCTL_LOG": str(self.log), "MESHTOWN_LOG": str(self.meshtown_log), "FAIL_VERB": self.fail_verb,
+               "REFUSED_RUN": self.refused_run, "STATUS": str(self.run_status),
+               "RUN_STATUS": str(self.base / "run-status"), "RELOAD_LOG": str(self.reload_log), "OPEN_FOLDERS": str(self.root / OPEN_FOLDERS)}
         done = subprocess.run([shutil.which("sh"), str(SCRIPTS / script), *args], env=env,
                               capture_output=True, text=True, timeout=30)
         return Result(done)
+
+    def drop_in(self, name, text):
+        path = self.root / DROP_INS / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def open_folders(self):
+        path = self.root / OPEN_FOLDERS
+        return path.read_text() if path.exists() else None
+
+    def reloads_with_open_folders(self):
+        return len(self.reload_log.read_text().splitlines())
 
     def journal(self):
         return [line for line in self.log.read_text().splitlines() if line.strip()]
@@ -233,5 +262,6 @@ class Sandbox:
         return [next(w for w in line.split() if not w.startswith("-")) for line in self.journal()]
 
 
-def sandbox(test, systemd=True, manual_unit=False, fail_verb=None, tunnel_unit=False) -> Sandbox:
-    return Sandbox(test, systemd, manual_unit, fail_verb, tunnel_unit)
+def sandbox(test, systemd=True, manual_unit=False, fail_verb=None, tunnel_unit=False, refused_run="",
+            run_status=226) -> Sandbox:
+    return Sandbox(test, systemd, manual_unit, fail_verb, tunnel_unit, refused_run, run_status)

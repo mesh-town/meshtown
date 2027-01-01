@@ -1,6 +1,75 @@
 #!/bin/sh
 # First install: register the unit only. Upgrade: restart the service if it is running.
+# Before both: turn off the folder restrictions of the unit where they would stop the service.
 set -e
+
+DROP_INS="$DPKG_ROOT/etc/systemd/system/meshtown.service.d"
+OPEN_FOLDERS="$DROP_INS/10-open-folders.conf"
+PROBE=meshtown-probe.service
+
+# The owner changed the command of the service: its settings are not in /etc/meshtown, or a path is in a home folder.
+own_folder() {
+    commands=$(grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf || true)
+    [ -n "$commands" ] || return 1
+    printf '%s\n' "$commands" | grep -qvE -- '--config[= ]/etc/meshtown/' ||
+        printf '%s\n' "$commands" | grep -qE '(^|[^[:alnum:]_.])/(home|root|run/user)/'
+}
+
+# The status of a program that systemd starts with a folder view. Some container images turn off ProtectSystem
+# but not TemporaryFileSystem, so the probe has both. It needs no D-Bus.
+folder_view_status() {
+    systemctl reset-failed "$PROBE" >/dev/null 2>&1 || true
+    timeout 20 systemd-run --quiet --unit="$PROBE" --service-type=oneshot \
+        -p ProtectSystem=strict -p TemporaryFileSystem=/run/systemd:ro /bin/true >/dev/null 2>&1 || true
+    systemctl show -p ExecMainStatus --value "$PROBE" 2>/dev/null || true
+    systemctl reset-failed "$PROBE" >/dev/null 2>&1 || true
+}
+
+# Containers without nesting refuse a folder view of a service: it stops with the status 226/NAMESPACE.
+no_folder_views() {
+    [ "$(folder_view_status)" = 226 ]
+}
+
+write_open_folders() {
+    mkdir -p "$DROP_INS"
+    cat > "$OPEN_FOLDERS" <<'EOF'
+# The package meshtown writes and removes this file. Put your own settings in another file.
+[Service]
+ProtectSystem=no
+ReadWritePaths=
+ProtectHome=no
+PrivateTmp=no
+PrivateDevices=no
+EOF
+}
+
+# The other lines that need a folder view of the service.
+add_open_system() {
+    cat >> "$OPEN_FOLDERS" <<'EOF'
+ProtectKernelTunables=no
+ProtectKernelModules=no
+ProtectKernelLogs=no
+ProtectControlGroups=no
+InaccessiblePaths=
+TemporaryFileSystem=
+BindReadOnlyPaths=
+EOF
+}
+
+set_folder_restrictions() {
+    if no_folder_views; then
+        write_open_folders
+        add_open_system
+        echo "meshtown: this system does not let systemd restrict folders for a service. The service runs without folder restrictions."
+        return
+    fi
+    if own_folder; then
+        write_open_folders
+        echo "meshtown: your service settings use another folder. The service runs without folder restrictions."
+        return
+    fi
+    rm -f "$OPEN_FOLDERS"
+}
 
 [ "$1" = configure ] || exit 0
 
@@ -10,6 +79,7 @@ if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown.service" ]; then
 fi
 [ -d "$DPKG_ROOT/run/systemd/system" ] || exit 0
 
+set_folder_restrictions
 systemctl daemon-reload || true
 if [ -z "$2" ]; then
     echo "meshtown: the package installed the service but did not enable it. To enable and start it, run: sudo systemctl enable --now meshtown"
