@@ -14,7 +14,7 @@ use super::iface_nets::admitted_lan;
 use super::iface_os::current_view;
 use super::limiter::Limiter;
 use super::password_file::{read_password_file, PasswordFileState};
-use super::tickets::Tickets;
+use super::tickets::{Tickets, Via};
 use crate::config::config_file::{IfaceFilter, ListenAccess};
 use crate::web_gui::http::{host_of, ConnInfo};
 
@@ -158,16 +158,24 @@ impl AuthState {
         if self.password_set() {
             return String::new();
         }
-        self.issue_temp_suffix()
+        self.issue_temp_suffix(Via::TempToken)
+    }
+
+    /// The one address for the desktop window: loopback, with a one-time token. Its session counts as a
+    /// sign-in with the permanent token, and a password does not change the address.
+    pub(crate) fn issue_window_urls(&self, port: u16) -> Vec<String> {
+        let host = host_of(Ipv4Addr::LOCALHOST.into(), port);
+        let suffix = self.issue_temp_suffix(Via::PermanentToken);
+        vec![format!("http://{host}/{suffix}")]
     }
 
     /// A new temporary token as a URL query; empty if issuing failed (the failure is logged).
-    fn issue_temp_suffix(&self) -> String {
+    fn issue_temp_suffix(&self, via: Via) -> String {
         let issued = self
             .tickets
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .issue_temp(Instant::now());
+            .issue_temp(via, Instant::now());
         match issued {
             Ok(t) => format!("?token={t}"),
             Err(e) => {

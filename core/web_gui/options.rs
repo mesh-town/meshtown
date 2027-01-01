@@ -73,6 +73,11 @@ impl WebShared {
         self.auth.issue_entry_urls(self.port)
     }
 
+    /// The sign-in URL of the desktop window: loopback, with a new one-time token.
+    pub(crate) fn issue_window_urls(&self) -> Vec<String> {
+        self.auth.issue_window_urls(self.port)
+    }
+
     /// Stores the new `web.access`; narrowing takes effect immediately, widening after a restart.
     pub(crate) fn set_access(&self, mode: crate::config::config_file::ListenAccess) {
         self.auth.set_access(mode);

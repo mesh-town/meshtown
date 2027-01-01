@@ -244,15 +244,30 @@ pub(super) async fn reset_handler(State(app): State<Arc<App>>, headers: HeaderMa
     (StatusCode::OK, axum::Json(body)).into_response()
 }
 
+/// The body `{"window":true}` asks for the link of the desktop window. Any other body asks for the link of a
+/// browser.
+fn asks_for_window(body: &[u8]) -> bool {
+    let value: Option<Value> = serde_json::from_slice(body).ok();
+    value.is_some_and(|v| v.get("window") == Some(&Value::Bool(true)))
+}
+
 /// A sign-in link for the page without touching the password, sessions or issued temporary tokens.
 /// Only with the permanent token in the header, like the reset.
-pub(super) async fn link_handler(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
+pub(super) async fn link_handler(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     if !header_token_matches(&app, &headers) {
         let text = "sign-in link only with the permanent token in the header";
         return json_err(StatusCode::FORBIDDEN, "token_only", text);
     }
+    let urls = match asks_for_window(&body) {
+        true => app.shared.issue_window_urls(),
+        false => app.shared.issue_entry_urls(),
+    };
     let body = json!({
-        "urls": app.shared.issue_entry_urls(),
+        "urls": urls,
         "expires_sec": TEMP_TTL_SECS,
         "password_set": app.shared.auth.password_set(),
     });

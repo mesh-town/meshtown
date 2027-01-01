@@ -167,25 +167,6 @@ describe("computed values", () => {
     w.store.configRev = 1;
     assert.equal(w.shell.ready.value, true);
   });
-
-  it("applyToken — token in storage, strip cleared, poll immediately", async () => {
-    const w = await mountShell();
-    w.bus("token");
-    w.shell.applyToken("http://h/?token=fresh");
-    assert.equal(w.storage.getItem("meshtown.token"), "fresh");
-    assert.equal(w.shell.conn.awaitingToken, false);
-    assert.equal(w.shell.strip.value, null);
-    assert.equal(w.active().some((t) => t.ms === 0), true);
-    w.unmount();
-  });
-
-  it("applyToken with garbage — nothing changes", async () => {
-    const w = await mountShell();
-    w.bus("token");
-    w.shell.applyToken("not an address");
-    assert.equal(w.shell.conn.awaitingToken, true);
-    w.unmount();
-  });
 });
 
 describe("store.absence — why the page gets no snapshots", () => {
@@ -252,14 +233,6 @@ describe("store.absence — why the page gets no snapshots", () => {
     const w = await mountShell();
     w.bus("token");
     assert.equal(w.store.absence, "token");
-    w.unmount();
-  });
-
-  it("a new link accepted (applyToken) — \"token\" cleared", async () => {
-    const w = await mountShell();
-    w.bus("token");
-    w.shell.applyToken("http://h/?token=fresh");
-    assert.equal(w.store.absence, null);
     w.unmount();
   });
 });

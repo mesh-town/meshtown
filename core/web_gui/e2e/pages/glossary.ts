@@ -38,7 +38,7 @@ export const GLOSSARY = {
   cliOverrideNote: /set at startup|set when Mesh Town started/,
   /** Connection strip: the page could not reach the node / the connection is back. */
   nodeNotResponding: `${NET_NAME} is not responding`,
-  /** Connection strip: 401 — the start of the text (full: "… open it again: click the Mesh Town icon near the clock and choose "Open Mesh Town…". Or paste the new link:"). */
+  /** Connection strip: 401 — the start of the text (full: "… open it again: click the Mesh Town icon near the clock and choose "Open Mesh Town…"). */
   badTokenStrip: 'You opened this page from an old or incomplete link',
   /** Label of a member without a name: the column heading in the domain table (`member <id>`). */
   anonymousPeerPrefix: 'member ',

@@ -6,7 +6,7 @@ import type { Route } from '@playwright/test';
 const POLL_CYCLES_MS = 6000;
 const HELD_TIMEOUT_MS = 4000;
 
-test('70-shell-rotate-token: "Revoke" in the same tab — a pending poll request may return 200 (the page holds a cookie session), a request without the cookie and with the old token gets 401, and there is no "The page was opened from an old or incomplete link" bar and the status line is alive', async ({
+test('70-shell-rotate-token: "Replace" in the same tab — a pending poll request may return 200 (the page holds a cookie session), a request without the cookie and with the old token gets 401, and there is no "old link" bar, no token is stored and the status line is alive', async ({
   app,
   page,
   request,
@@ -23,16 +23,16 @@ test('70-shell-rotate-token: "Revoke" in the same tab — a pending poll request
     held = route;
   });
 
-  await test.step('"Settings" → "Revoke" with a pending poll request — the new token is applied', async () => {
+  await test.step('"Settings" → "Replace" with a pending poll request — the new token is applied', async () => {
     await app.tabs.open('settings');
     await app.settings.openExpert();
     arm = true;
     await expect.poll(() => held !== null, { timeout: HELD_TIMEOUT_MS }).toBe(true);
     page.once('dialog', (dialog) => dialog.accept());
     const rotated = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/token/rotate' && r.status() === 200);
-    await page.getByRole('button', { name: 'Revoke', exact: true }).click();
+    await page.getByRole('button', { name: 'Replace', exact: true }).click();
     await rotated;
-    await expect(page.getByText('The new token has been issued and applied')).toBeVisible();
+    await expect(page.getByText('Mesh Town made a new token and now uses it')).toBeVisible();
   });
 
   await test.step('the pending request goes out with the old token and session (a 200 reply is fine); without the cookie the old token gives 401; after at least 2 poll cycles there is no bar', async () => {
@@ -47,5 +47,6 @@ test('70-shell-rotate-token: "Revoke" in the same tab — a pending poll request
     await expect(page.locator('#conn-strip')).toBeHidden();
     await expect(page.getByText(GLOSSARY.badTokenStrip)).toHaveCount(0);
     await expect(app.topPanel.statusLine).not.toHaveText(GLOSSARY.nodeNotResponding);
+    expect(await page.evaluate(() => Object.keys(sessionStorage)), 'the new token is not stored').not.toContain('meshtown.token');
   });
 });

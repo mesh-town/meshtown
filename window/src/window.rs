@@ -11,7 +11,7 @@ use wry::{NewWindowResponse, WebView, WebViewBuilder};
 
 use crate::command::{self, Command};
 use crate::nav::{self, Origin};
-use crate::{browser, log};
+use crate::{browser, log, request};
 
 /// Exit code: the web view cannot start (no web view runtime, no display).
 pub const EXIT_NO_WEBVIEW: i32 = 3;
@@ -72,15 +72,20 @@ pub fn run(origin: Origin, first_url: String) -> ! {
 }
 
 fn handle(cmd: Command, origin: Origin, window: &Window, webview: &WebView) {
-    if let Command::Open(url) = cmd {
-        if origin.allows(&url) {
-            log::about_url("navigate", &url);
-            let _ = webview.load_url(&url);
-        } else {
-            log::about_url("refused address", &url);
+    if let Some(url) = cmd.address() {
+        if !origin.allows(url) {
+            log::about_url("refused address", url);
             return;
         }
+        log::about_url("navigate", url);
+        let _ = webview.load_url(url);
     }
+    if cmd.shows() {
+        bring_up(window);
+    }
+}
+
+fn bring_up(window: &Window) {
     window.set_visible(true);
     window.set_minimized(false);
     window.set_focus();
@@ -127,6 +132,11 @@ fn build_webview(
         .with_user_agent(user_agent())
         .with_clipboard(true)
         .with_devtools(false)
+        .with_ipc_handler(move |message| {
+            let page = message.uri().to_string();
+            let mut out = std::io::stdout().lock();
+            request::forward(origin, &page, message.body(), &mut out);
+        })
         .with_navigation_handler(move |url| nav::route(origin, &url, route_out))
         .with_new_window_req_handler(move |url, _| {
             let inside = |url: &str| {

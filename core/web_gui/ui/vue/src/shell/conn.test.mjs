@@ -123,7 +123,7 @@ describe("strips by response code", () => {
     const conn = createConn();
     onBadToken(conn);
     assert.equal(conn.awaitingToken, true);
-    assert.deepEqual(conn.strip, { kind: "bad_token", text: "You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\". Or paste the new link:" });
+    assert.deepEqual(conn.strip, { kind: "bad_token", text: "You opened this page from an old or incomplete link. Open it again: click the Mesh Town icon near the clock and choose \"Open Mesh Town…\"." });
   });
 
   it("onBadOrigin with message — the text is single, message is not shown", () => {

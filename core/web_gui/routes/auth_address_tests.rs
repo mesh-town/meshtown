@@ -107,7 +107,10 @@ async fn token_sign_in_keeps_the_client_address() {
         .tickets
         .lock()
         .unwrap()
-        .issue_temp(Instant::now())
+        .issue_temp(
+            crate::web_gui::auth::tickets::Via::TempToken,
+            Instant::now(),
+        )
         .unwrap();
     let body = format!(r#"{{"token":"{temp}"}}"#);
     let cookie = sign_in(&page, "/api/auth/token", body).await;

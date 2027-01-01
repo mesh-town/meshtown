@@ -44,8 +44,16 @@ struct Session {
     born: Instant,
 }
 
+/// One temporary token that is not used yet.
+struct Temp {
+    token: String,
+    /// What the session of this token counts as.
+    via: Via,
+    born: Instant,
+}
+
 pub(crate) struct Tickets {
-    temps: Vec<(String, Instant)>,
+    temps: Vec<Temp>,
     sessions: HashMap<String, Session>,
 }
 
@@ -62,17 +70,22 @@ impl Tickets {
     }
 
     fn sweep(&mut self, now: Instant) {
-        self.temps.retain(|(_, born)| alive(*born, TEMP_TTL, now));
+        self.temps.retain(|t| alive(t.born, TEMP_TTL, now));
         self.sessions.retain(|_, s| alive(s.born, SESSION_TTL, now));
     }
 
-    pub(crate) fn issue_temp(&mut self, now: Instant) -> Result<String, String> {
+    pub(crate) fn issue_temp(&mut self, via: Via, now: Instant) -> Result<String, String> {
         let token = crate::web_gui::token::generate()?;
         self.sweep(now);
         if self.temps.len() >= TEMP_MAX {
             self.evict_oldest_temp();
         }
-        self.temps.push((token.clone(), now));
+        let temp = Temp {
+            token: token.clone(),
+            via,
+            born: now,
+        };
+        self.temps.push(temp);
         Ok(token)
     }
 
@@ -81,23 +94,23 @@ impl Tickets {
             .temps
             .iter()
             .enumerate()
-            .min_by_key(|(_, (_, born))| *born)
+            .min_by_key(|(_, t)| t.born)
             .map(|(i, _)| i);
         if let Some(i) = oldest {
             self.temps.remove(i);
         }
     }
 
-    /// Compares against all live ones without an early exit; a matching one is deleted.
-    pub(crate) fn take_temp(&mut self, t: &str, now: Instant) -> bool {
+    /// Compares against all live ones without an early exit; a matching one is deleted and gives its `via`.
+    pub(crate) fn take_temp(&mut self, t: &str, now: Instant) -> Option<Via> {
         self.sweep(now);
         let mut found = None;
-        for (i, (cand, _)) in self.temps.iter().enumerate() {
-            if ct_eq(cand.as_bytes(), t.as_bytes()) {
+        for (i, temp) in self.temps.iter().enumerate() {
+            if ct_eq(temp.token.as_bytes(), t.as_bytes()) {
                 found = Some(i);
             }
         }
-        found.map(|i| self.temps.remove(i)).is_some()
+        found.map(|i| self.temps.remove(i).via)
     }
 
     pub(crate) fn open_session(

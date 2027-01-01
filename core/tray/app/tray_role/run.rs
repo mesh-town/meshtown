@@ -54,6 +54,7 @@ pub fn run_tray(args: TrayArgs, g: &Globals, tray: &'static dyn crate::tray::Tra
     let quit = QuitSignal::new();
     let (node_tx, node_rx) = tokio::sync::mpsc::unbounded_channel::<NodeCmd>();
     let (tx, core) = crate::tray::channel(quit.clone(), page_url, node_tx, tray);
+    crate::tray::window_sign_in::set_page_url(page_url);
     let send = tx.clone();
     let show_tx = tx.clone();
     crate::tray::spawn_show_watcher(config_dir(&token_path), move |cmd| show_tx.send(cmd));

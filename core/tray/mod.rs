@@ -13,8 +13,9 @@
 //! `clipboard.rs` — writing a string to the OS clipboard with an external program (`copy_via`);
 //! `backend.rs` — the `TrayBackend` trait: the platform loop, wake-up, opening a link, the clipboard and system notifications;
 //! `notify.rs` — the notification seam: `run_notifier` (an external tool without a console window) and `spawn_notify` (a short-lived thread);
-//! `browser_link.rs` — the browser address with a one-time token instead of the permanent one;
-//! `window_child.rs` — the desktop window as a child process; `single.rs` — one tray per configuration folder;
+//! `browser_link.rs` — the browser and window addresses with a one-time token instead of the permanent one;
+//! `window_child.rs` — the desktop window as a child process; `window_program.rs` — the real process and its
+//! channels (a child module of `window_child`); `window_sign_in.rs` — the window asks for a new sign-in; `single.rs` — one tray per configuration folder;
 //! `test_tray.rs` — a backend stub for tests;
 //! `spin.rs` — the spinner of a starting node (frame number, the ticker thread `tray-spin`);
 //! `frame_cache.rs` — built spinner frames kept by picture;
@@ -57,6 +58,7 @@ pub(crate) mod test_tray;
 mod tunnel_hold;
 mod tunnel_item;
 mod window_child;
+mod window_sign_in;
 
 pub use crate::node::output::APP_NAME;
 pub use app::quit::{exit_now, QuitSignal};

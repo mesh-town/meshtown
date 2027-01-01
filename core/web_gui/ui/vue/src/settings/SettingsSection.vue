@@ -36,6 +36,7 @@ import { useSettings } from "./use-settings.ts";
 const store = inject(STORE_KEY);
 if (!store) throw new Error(SETTINGS_STORE_MISSING);
 const s = useSettings(store);
+const canShowToken = s.canShowToken;
 const { bar, banner } = s; // top level — refs are unwrapped in the template
 const root = ref<HTMLElement | null>(null);
 const { excluded } = useExcluded(store);
@@ -141,7 +142,7 @@ const onToggle = (ev: Event): void => { s.form.expertOpen = (ev.target as HTMLDe
               <p v-if="f.path === 'web.access' && sameNets" id="same-nets" class="nets-same">{{ sameNets }} <button type="button" id="same-nets-link" class="nets-link" @click="showSameNets">{{ SETTINGS_SAME_NETS_LINK }}</button></p>
             </template>
             <PasswordRow :revision="store.configRev ?? 0" @loggedout="reloadPage" />
-            <TokenRow :revealed="s.form.tokenRevealed" :token="s.form.token" @toggle="s.toggleToken" @rotate="s.rotate" />
+            <TokenRow :revealed="s.form.tokenRevealed" :token="s.form.token" :can-show="canShowToken" @toggle="s.toggleToken" @rotate="s.rotate" />
           </Stack>
         </details>
       </div>

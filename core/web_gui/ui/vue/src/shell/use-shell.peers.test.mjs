@@ -85,7 +85,6 @@ describe("the peers tab in the address hash (store.peersTab)", () => {
       // given / when
       const w = await mountPeers({ hash: "#peers/" + NET_B, href: "http://h/?token=abc#peers/" + NET_B });
       // then
-      assert.equal(w.storage.getItem("meshtown.token"), "abc");
       assert.deepEqual(w.replacedUrls, ["/#peers/" + NET_B], "the cleaned address has no token but keeps the hash");
       assert.equal(w.store.activeSection, "peers");
       assert.equal(w.store.peersTab, NET_B);

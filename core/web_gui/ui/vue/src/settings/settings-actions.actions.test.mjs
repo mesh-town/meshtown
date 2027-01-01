@@ -1,6 +1,6 @@
 /* Tests for the Settings form lifecycle actions: reload, dispose, restart, stop and the token actions. */
 
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { ApiError } from "../core/api.ts";
 import { EV_CHANGED } from "../core/bridge.ts";
@@ -14,9 +14,8 @@ import {
   onPendingEmpty,
   disposeForm,
   stopNode,
-  rotateToken,
-  toggleToken,
 } from "./settings-actions.ts";
+import { rotateToken, toggleToken } from "./token-actions.ts";
 import { saveBarView } from "./settings-view.ts";
 import { SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 import { meta, restartable, setup, plain } from "./settings-actions-test-support.mjs";
@@ -214,10 +213,19 @@ describe("rotateToken", () => {
   it("confirm warns that old links will stop working", async () => {
     const w = setup({ script: [], confirm: false });
     await rotateToken(w.form, w.deps);
-    assert.equal(w.confirms[0], "Old links to this page stop working at once. Every other browser that is signed in must sign in again. Scripts that use the old token stop working. This browser tab gets the new token automatically. Continue?");
+    assert.equal(w.confirms[0], "Old links to this page stop working at once. Every other browser that is signed in must sign in again. Scripts that use the old token stop working. This page stays signed in. Continue?");
   });
 
-  it("success: POST /api/token/rotate, setToken with the new token, token revealed, the text \"New token…\"", async () => {
+  it("computer: the new token stays in the form, nothing goes to storage", async () => {
+    const w = setup({ script: [() => ({ token: "new-tok" })] });
+    await rotateToken(w.form, w.deps);
+    assert.deepEqual(w.tokens, []);
+    assert.equal(w.form.token, "new-tok");
+    assert.equal(w.form.newToken, "new-tok");
+  });
+
+  it("phone app: POST /api/token/rotate, setToken with the new token, token revealed, the text \"New token…\"", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 MeshTownApp/Android" });
     const w = setup({ script: [() => ({ token: "new-tok" })] });
     await rotateToken(w.form, w.deps);
     assert.equal(w.calls[0].path, "/api/token/rotate");

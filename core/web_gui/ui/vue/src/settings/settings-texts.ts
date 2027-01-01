@@ -33,7 +33,7 @@ export const SETTINGS_TOKEN_TITLE = "Persistent " + NET_NAME + " token";
 export const stoppedNoteText = (f: StopFacts): string => stoppedNote(f, inAppPage());
 export const SETTINGS_TOKEN_DESC_APP = "Used by scripts. You don't need it to sign in: use your password.";
 export const settingsTokenDescText = (): string => (inAppPage() ? SETTINGS_TOKEN_DESC_APP : SETTINGS_TOKEN_DESC);
-export const SETTINGS_TOKEN_DESC = "The tray icon and scripts use it. You don't need it to sign in. Sign in with your password. If you did not set a password, use the sign-in link that " + NET_NAME + " prints at startup. The link works once and expires after 10 minutes.";
+export const SETTINGS_TOKEN_DESC = "The tray icon and scripts use it. Scripts read it from the web-token file next to the settings file. You don't need it to sign in. Sign in with your password. If you did not set a password, use the sign-in link that " + NET_NAME + " prints at startup. The link works once and expires after 10 minutes.";
 export const SETTINGS_TOKEN_HIDE = "Hide";
 export const SETTINGS_TOKEN_SHOW = "Show";
 export const SETTINGS_TOKEN_REVOKE = "Replace";
@@ -113,7 +113,7 @@ export function settingsCliHeadText(inFile: string, effective: string): string {
 export const SETTINGS_CLI_TAIL = ", your edit will be saved to the file and take effect when you start " + NET_NAME + " without this command-line option";
 
 // --- Action messages (settings-actions) ---
-export const SETTINGS_CONFIRM_ROTATE = "Old links to this page stop working at once. Every other browser that is signed in must sign in again. Scripts that use the old token stop working. This browser tab gets the new token automatically. Continue?";
+export const SETTINGS_CONFIRM_ROTATE = "Old links to this page stop working at once. Every other browser that is signed in must sign in again. Scripts that use the old token stop working. This page stays signed in. Continue?";
 export const SETTINGS_FIELD_ERRORS_MESSAGE = "There are errors in the fields — see the notes below.";
 export const SETTINGS_WRITE_FAILED = "Couldn't write the settings file";
 export const SETTINGS_SAVING = "Saving…";

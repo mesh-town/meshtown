@@ -2,7 +2,7 @@
 
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { getToken, setToken, TOKEN_KEY } from "./token.ts";
+import { dropToken, getToken, setToken, TOKEN_KEY } from "./token.ts";
 
 describe("getToken", () => {
   it("storage key is fixed: meshtown.token", () => {
@@ -49,5 +49,18 @@ describe("setToken", () => {
       },
     };
     assert.doesNotThrow(() => setToken("abc", storage));
+  });
+});
+
+describe("dropToken", () => {
+  it("removes the key meshtown.token", () => {
+    const removed = [];
+    dropToken({ removeItem: (k) => removed.push(k) });
+    assert.deepEqual(removed, ["meshtown.token"]);
+  });
+
+  it("no storage or a storage that refuses — nothing is thrown", () => {
+    assert.doesNotThrow(() => dropToken(undefined));
+    assert.doesNotThrow(() => dropToken({ removeItem: () => { throw new Error("denied"); } }));
   });
 });

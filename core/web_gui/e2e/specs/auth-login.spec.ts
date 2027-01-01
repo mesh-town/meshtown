@@ -21,6 +21,7 @@ test('73-auth-login: permanent token exchange, "Set password", "Sign out", passw
       await expect(loginForm).toHaveCount(0);
       const cookies = await page.context().cookies(target.origin);
       expect(cookies.length, 'session cookie after the exchange').toBeGreaterThan(0);
+      expect(await page.evaluate(() => Object.keys(sessionStorage)), 'no token is stored').not.toContain('meshtown.token');
     });
 
     await test.step('"Settings" → "Set password": a saved message, the button becomes "Change password"', async () => {

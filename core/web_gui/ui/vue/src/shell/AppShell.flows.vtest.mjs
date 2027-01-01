@@ -244,7 +244,7 @@ describe("three network states: the header and \"Home\" say the same", () => {
   });
 });
 
-// A URL without token= is made here by the `mountPage` helper (`adoptUrlToken`); the wiring of `main.ts` itself is held by `main.vtest.mjs`.
+// A URL without token= is made here by the `mountPage` helper; the wiring of `main.ts` itself is held by `main.vtest.mjs`.
 describe("401 on polling", () => {
   it("the sign-in screen instead of the strip; password sign-in resumes polling; the URL has no token=", async () => {
     const node = makeNode({ routes: { "POST /api/auth/login": { status: 200, body: { via: "password" } } } });

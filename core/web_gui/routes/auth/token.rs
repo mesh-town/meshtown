@@ -30,21 +30,15 @@ pub(in crate::web_gui::routes) async fn status_handler(
     (StatusCode::OK, axum::Json(body)).into_response()
 }
 
-/// A temporary token is invalidated on first presentation; otherwise it is the permanent one.
-fn redeem_token(app: &App, candidate: &str) -> Option<Via> {
-    let temp = {
-        let mut tickets = app
-            .shared
-            .auth
-            .tickets
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        tickets.take_temp(candidate, Instant::now())
-    };
-    if temp {
-        return Some(Via::TempToken);
-    }
-    matches_permanent_token(app, candidate).then_some(Via::PermanentToken)
+/// A temporary token is invalidated on first presentation.
+fn redeem_temporary(app: &App, candidate: &str) -> Option<Via> {
+    let mut tickets = app
+        .shared
+        .auth
+        .tickets
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    tickets.take_temp(candidate, Instant::now())
 }
 
 /// Constant-time comparison of the candidate with the permanent token.
@@ -63,11 +57,16 @@ pub(in crate::web_gui::routes) async fn token_handler(
         Err(resp) => return resp,
     };
     let ip = conn.client_addr.ip();
+    // Before the limiter, and without a change of the failure count: nobody can guess a token of 256 random
+    // bits, and wrong passwords from this computer must not lock out its own window.
+    if let Some(via) = redeem_temporary(&app, &candidate) {
+        return open_session_response(&app, via, ip);
+    }
     let _permit = match acquire_attempt_permit(&app, ip).await {
         Ok(p) => p,
         Err(resp) => return resp,
     };
-    let via = redeem_token(&app, &candidate);
+    let via = matches_permanent_token(&app, &candidate).then_some(Via::PermanentToken);
     record_attempt(&app, ip, via.is_some());
     match via {
         Some(via) => open_session_response(&app, via, ip),

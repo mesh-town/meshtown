@@ -2,7 +2,8 @@
 // An access token row: show/hide and revoke.
 import { settingsTokenDescText, SETTINGS_TOKEN_HIDE, SETTINGS_TOKEN_REVOKE, SETTINGS_TOKEN_SHOW, SETTINGS_TOKEN_TITLE } from "./settings-texts.ts";
 
-withDefaults(defineProps<{ revealed?: boolean; token?: string }>(), { revealed: false, token: "" });
+// `canShow` — the page knows a token to show.
+withDefaults(defineProps<{ revealed?: boolean; token?: string; canShow?: boolean }>(), { revealed: false, token: "", canShow: false });
 defineEmits<{ (e: "toggle"): void; (e: "rotate"): void }>();
 </script>
 
@@ -14,7 +15,7 @@ defineEmits<{ (e: "toggle"): void; (e: "rotate"): void }>();
     </div>
     <div class="setting-control">
       <code class="mono" id="token-display">{{ revealed ? token : "••••••••" }}</code>
-      <button type="button" class="btn btn-sm" id="token-show-btn" @click="$emit('toggle')">{{ revealed ? SETTINGS_TOKEN_HIDE : SETTINGS_TOKEN_SHOW }}</button>
+      <button v-if="canShow" type="button" class="btn btn-sm" id="token-show-btn" @click="$emit('toggle')">{{ revealed ? SETTINGS_TOKEN_HIDE : SETTINGS_TOKEN_SHOW }}</button>
       <button type="button" class="btn btn-sm btn-danger" id="token-rotate-btn" @click="$emit('rotate')">{{ SETTINGS_TOKEN_REVOKE }}</button>
     </div>
   </div>

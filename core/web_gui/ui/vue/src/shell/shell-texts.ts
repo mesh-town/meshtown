@@ -27,8 +27,6 @@ export const SHELL_STOPPED_APP = NET_NAME + " is stopped. To start it, open the 
 export const SHELL_CHANGED = "Settings were changed in another browser tab or by " + NET_NAME + " itself";
 
 export const SHELL_RELOAD = "Reload";
-export const SHELL_TOKEN_URL_PLACEHOLDER = "page link";
-export const SHELL_TOKEN_URL_APPLY = "Open";
 export const SHELL_TAB_UNSAVED = "You have unsaved changes";
 
 // The node identity strip: the Rust test `identity_texts_match_page` reads these phrases verbatim.

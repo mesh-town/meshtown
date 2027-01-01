@@ -1,4 +1,5 @@
 use super::*;
+use crate::tray::test_tray::via_of;
 use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
 const PERM_URL: &str = "http://127.0.0.1:7070/?token=PERM#peers/x";
@@ -105,36 +106,35 @@ async fn for_browser_asks_the_node_with_the_permanent_token() {
         got.starts_with(&format!("http://127.0.0.1:{port}/?token=")),
         "{got}"
     );
-    let body = format!(r#"{{"token":"{temp}"}}"#);
-    let reply = crate::node::output::spawn_blocking(move || {
-        call_within(
-            Duration::from_secs(2),
-            port,
-            "",
-            "POST",
-            "/api/auth/token",
-            Some(&body),
-        )
-    })
-    .await
-    .unwrap();
-    assert!(matches!(reply, Ok((200, _))), "{reply:?}");
+    let via = crate::node::output::spawn_blocking(move || via_of(port, &got))
+        .await
+        .unwrap();
+    assert_eq!(via, "temp", "a browser link must not skip the password");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn window_link_keeps_the_token_of_a_proven_node() {
+async fn window_link_has_no_permanent_token() {
     use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
     let dir = temp_dir("window-link");
     let (handle, _node) = start_fake(0, &dir).await;
-    let url = format!(
-        "http://127.0.0.1:{}/?token={FAKE_TOKEN}#peers",
-        handle.shared.port()
-    );
-    let asked = url.clone();
-    let got = crate::node::output::spawn_blocking(move || for_window(&asked))
+    let port = handle.shared.port();
+    let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}#peers");
+    let got = crate::node::output::spawn_blocking(move || for_window(&url))
         .await
         .unwrap();
-    assert_eq!(got, url);
+    assert!(
+        !got.contains(FAKE_TOKEN),
+        "the window got the permanent token"
+    );
+    assert!(param_of(&got, "token").is_some(), "no one-time token");
+    assert!(
+        got.starts_with(&format!("http://127.0.0.1:{port}/?token=")) && got.ends_with("#peers"),
+        "the address or the section changed"
+    );
+    let via = crate::node::output::spawn_blocking(move || via_of(port, &got))
+        .await
+        .unwrap();
+    assert_eq!(via, "token", "not a sign-in with the token");
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }

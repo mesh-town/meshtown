@@ -1,5 +1,5 @@
 /* Actions of the "Settings" section over the `form` state (save, restart,
- * stop, token). Without Vue: `api`, `confirm`, the timer, `busTarget` — via `deps`. */
+ * stop; the token is in `token-actions.ts`). Without Vue: `api`, `confirm`, the timer, `busTarget` — via `deps`. */
 
 import { confirmStopText } from "../common/pac-texts.ts";
 import type { StopFacts } from "../common/pac-texts.ts";
@@ -7,18 +7,17 @@ import { api as coreApi } from "../core/api.ts";
 import type { ApiErrorLike, ApiFn } from "../core/api.ts";
 import type { ChangedWhat } from "../core/bridge.ts";
 import { notifyChanged } from "../core/bridge.ts";
-import type { TokenRotateResponse } from "../core/api-types.ts";
 import type { Store } from "../core/store.ts";
 import { asResult, eachSlot, putConfigOnce, saveSlotFields, slotFailureText, targetSlots } from "../core/save-config.ts";
 import { slotPath } from "../core/slots.ts";
 import { getToken, setToken } from "../core/token.ts";
-import { errReason, failText, upperFirst } from "../common/words.ts";
+import { failText } from "../common/words.ts";
 import { EXPERT_FIELDS, MAIN_FIELDS, PAGE_FIELDS, SHARED_PATHS, collectChanges } from "./settings-fields.ts";
 import type { Field, RawValue } from "./settings-fields.ts";
 import type { ConfigChanges, SlotFailure } from "../core/save-config.ts";
 import { restartPending, restartTargets, savedMessageText, sharedChanges } from "./settings-view.ts";
 import type { MessageView } from "./settings-view.ts";
-import { SETTINGS_CONFIRM_ROTATE, SETTINGS_FAIL_RESTART, SETTINGS_FAIL_ROTATE, SETTINGS_FAIL_SAVE, SETTINGS_FAIL_STOP, SETTINGS_FIELD_ERRORS_MESSAGE, SETTINGS_PARTIAL, SETTINGS_SAVING, SETTINGS_TOKEN_ROTATED, SETTINGS_WRITE_FAILED, SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
+import { SETTINGS_FAIL_RESTART, SETTINGS_FAIL_SAVE, SETTINGS_FAIL_STOP, SETTINGS_FIELD_ERRORS_MESSAGE, SETTINGS_PARTIAL, SETTINGS_SAVING, SETTINGS_WRITE_FAILED, SETTINGS_RESTART_STARTED } from "./settings-texts.ts";
 
 /** Dependencies of the section (replaced in tests). */
 export interface SettingsDeps {
@@ -42,6 +41,7 @@ export interface SettingsForm {
   expertOpen: boolean;
   tokenRevealed: boolean;
   token: string;
+  newToken: string; // the token "Replace" made; lives as long as the page
   timer: unknown;
 }
 
@@ -85,6 +85,7 @@ export function createSettingsForm(): SettingsForm {
     expertOpen: false,
     tokenRevealed: false,
     token: "",
+    newToken: "",
     timer: null,
   };
 }
@@ -99,7 +100,7 @@ export function resetDraft(form: SettingsForm): void {
   form.conflict = null;
 }
 
-function say(form: SettingsForm, text: string, cls: string): void {
+export function say(form: SettingsForm, text: string, cls: string): void {
   form.message = { text, cls };
 }
 
@@ -259,37 +260,4 @@ export async function stopNode(form: SettingsForm, deps: Partial<SettingsDeps>, 
   }
   notify(d, "stopped");
   return true;
-}
-
-export async function rotateToken(form: SettingsForm, deps: Partial<SettingsDeps>): Promise<boolean> {
-  const d = resolveSettingsDeps(deps);
-  if (!d.confirm(SETTINGS_CONFIRM_ROTATE)) return false;
-  try {
-    const res = await d.api<TokenRotateResponse | null>("POST", "/api/token/rotate", {});
-    return applyRotated(form, d, res);
-  } catch (err) {
-    return rotateFailed(form, err); // the token stays the same
-  }
-}
-
-// The node's message already starts with "token not changed: …" — only the capital letter is needed.
-function rotateFailed(form: SettingsForm, err: unknown): boolean {
-  const reason = errReason(err);
-  say(form, reason ? upperFirst(reason) : failText(SETTINGS_FAIL_ROTATE, null), "field-error-text");
-  return false;
-}
-
-function applyRotated(form: SettingsForm, deps: SettingsDeps, res: TokenRotateResponse | null): boolean {
-  if (!res || !res.token) return rotateFailed(form, null);
-  deps.setToken(res.token);
-  form.token = res.token;
-  form.tokenRevealed = true;
-  say(form, SETTINGS_TOKEN_ROTATED, "saved");
-  return true;
-}
-
-export function toggleToken(form: SettingsForm, deps: Partial<SettingsDeps>): void {
-  const d = resolveSettingsDeps(deps);
-  form.tokenRevealed = !form.tokenRevealed;
-  form.token = form.tokenRevealed ? d.getToken() : "";
 }
