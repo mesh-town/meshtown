@@ -119,6 +119,11 @@ fn own_new_window_asks_first() {
     crate::gate::new_window(&gate, origin(), url, &mut out, |_| panic!("own address"));
     assert_eq!(out, b"check\n");
     let step = gate.borrow_mut().proven(None);
-    let load = "http://127.0.0.1:7777/?token=T2&w=1".to_string();
-    assert_eq!(step, Some(crate::gate::Step::Load(load)));
+    let Some(crate::gate::Step::Load(load)) = step else {
+        panic!("not a load: {step:?}");
+    };
+    assert!(
+        load.starts_with("http://127.0.0.1:7777/?token=T2&w=1-"),
+        "{load}"
+    );
 }

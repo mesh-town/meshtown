@@ -12,6 +12,22 @@ fn at(section: &str) -> String {
     format!("{HOME}#{section}")
 }
 
+/// `url` without the random part of its mark: `w=1-<16 digits>` gives `w=1`.
+fn without_random(url: &str) -> String {
+    let (front, mark) = url.split_once("w=").expect("a mark");
+    let (number, rest) = mark.split_once('-').expect("a random part");
+    assert!(rest[..16].bytes().all(|b| b.is_ascii_hexdigit()), "{url}");
+    format!("{front}w={number}{}", &rest[16..])
+}
+
+/// The address of a load that `proven` asks for.
+fn loaded(step: Option<Step>) -> String {
+    match step {
+        Some(Step::Load(url)) => url,
+        other => panic!("not a load: {other:?}"),
+    }
+}
+
 #[test]
 fn a_permit_lets_one_load_pass() {
     let mut gate = Gate::default();
@@ -76,8 +92,8 @@ fn proven_runs_the_last_held_load_once() {
     let mut gate = Gate::default();
     assert!(!gate.decide(Some(HOME), "http://127.0.0.1:7777/a"));
     assert!(!gate.decide(Some(HOME), "http://127.0.0.1:7777/b#s"));
-    let url = "http://127.0.0.1:7777/b?w=1#s".to_string();
-    assert_eq!(gate.proven(Some(HOME)), Some(Step::Load(url.clone())));
+    let url = loaded(gate.proven(Some(HOME)));
+    assert_eq!(without_random(&url), "http://127.0.0.1:7777/b?w=1#s");
     assert_eq!(gate.proven(Some(HOME)), None);
     assert!(gate.decide(Some(HOME), &url), "the load has a permit");
 }
@@ -128,8 +144,8 @@ fn back_loads_the_earlier_address_when_it_is_already_current() {
     assert!(gate.decide(None, &second));
     // macOS gives the target of "Back" as the current address, then the earlier one again.
     assert!(!gate.decide(Some(&first), &first));
-    let third = "http://127.0.0.1:7777/?w=3".to_string();
-    assert_eq!(gate.proven(Some(&second)), Some(Step::Load(third)));
+    let third = loaded(gate.proven(Some(&second)));
+    assert_eq!(without_random(&third), "http://127.0.0.1:7777/?w=3");
 }
 
 #[test]
@@ -147,16 +163,32 @@ fn every_load_has_its_own_address() {
     let mut gate = Gate::default();
     let link = "http://127.0.0.1:7777/?token=T#peers";
     let first = gate.load(link);
-    assert_eq!(first, "http://127.0.0.1:7777/?token=T&w=1#peers");
+    assert_eq!(
+        without_random(&first),
+        "http://127.0.0.1:7777/?token=T&w=1#peers"
+    );
     // The page keeps the parameters that are not its own, the number too.
     assert_eq!(
-        gate.load(&first),
+        without_random(&gate.load(&first)),
         "http://127.0.0.1:7777/?token=T&w=2#peers"
     );
     assert_eq!(
-        gate.load("http://127.0.0.1:7777"),
+        without_random(&gate.load("http://127.0.0.1:7777")),
         "http://127.0.0.1:7777/?w=3"
     );
+}
+
+#[test]
+fn an_address_does_not_follow_from_another_one() {
+    let mut seen = std::collections::HashSet::new();
+    for window in 1..=2 {
+        let mut gate = Gate::default();
+        for load in 1..=3 {
+            let url = gate.load("http://127.0.0.1:7777/");
+            let random = url.rsplit_once('-').unwrap().1.to_string();
+            assert!(seen.insert(random), "window {window}, load {load}: {url}");
+        }
+    }
 }
 
 #[test]
@@ -264,7 +296,12 @@ fn a_command_loads_with_a_permit_and_proven_resumes() {
         "reload true",
         "load http://127.0.0.1:7777/?w=3 true",
     ];
-    assert_eq!(*page.calls.borrow(), want);
+    let calls = page.calls.borrow();
+    let got = calls.iter().map(|call| match call.starts_with("load") {
+        true => without_random(call),
+        false => call.clone(),
+    });
+    assert_eq!(got.collect::<Vec<_>>(), want);
 }
 
 #[test]
