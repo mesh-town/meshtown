@@ -3,6 +3,7 @@
 //! the module of that system and is called `sys` here.
 //!
 //! Other modules:
+//! - `closed_dir` — checks that only root can change the folder of the service program
 //! - `direct` — SOCKS5 server for the hold tunnel: direct out through the physical interface
 //! - `held` — the hold tunnel: programs off the list leave through the physical interface
 //! - `install` — installs and removes the service on macOS and Linux, as decisions
@@ -12,6 +13,7 @@
 //! - `systemctl` — `systemctl` with a time limit
 //! - `timed` — runs a system command with a time limit
 
+pub(in crate::tunnel::service) mod closed_dir;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod direct;
 #[cfg(any(target_os = "macos", target_os = "linux"))]

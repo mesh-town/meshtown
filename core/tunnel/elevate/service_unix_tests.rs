@@ -6,7 +6,7 @@ use super::super::service::{
     next_step, start_with, Machine, PipeOpen, ServiceState, Step, BUSY_TRIES, NOT_SERVICE,
     NOT_STARTED, WAIT_STEP,
 };
-use super::{answer_of, classify, connect_patiently, outdated, Answer, Peer, Raw};
+use super::{answer_of, classify, connect_patiently, install_checked, outdated, Answer, Peer, Raw};
 use crate::tunnel::service::proto::PROTO;
 
 const PID: u32 = 4242;
@@ -363,4 +363,46 @@ async fn a_client_waits_out_a_full_queue() {
     assert!(!why.contains("not reachable"), "{why}");
     // The last, because it waits for this client: without one it has no end.
     drain.join().unwrap();
+}
+
+#[test]
+fn an_open_folder_is_told_before_the_password_window() {
+    let mut windows = 0;
+    let mut window = |answer: Result<(), ElevateError>| {
+        windows += 1;
+        answer
+    };
+    let refused = install_checked(|| anyhow::bail!("the folder is open"), || window(Ok(())));
+    assert!(
+        matches!(&refused, Err(ElevateError::NotInstalled(why)) if why == "the folder is open"),
+        "{refused:?}"
+    );
+    install_checked(|| Ok(()), || window(Ok(()))).unwrap();
+    let failed = install_checked(|| Ok(()), || window(Err(ElevateError::Refused)));
+    assert!(matches!(failed, Err(ElevateError::Refused)), "{failed:?}");
+    assert_eq!(windows, 2);
+}
+
+#[test]
+fn a_folder_that_this_user_cannot_read_is_left_to_root() {
+    use anyhow::Context;
+
+    let failed = |kind: ErrorKind| {
+        let read: io::Result<()> = Err(kind.into());
+        read.context("cannot check the folder")
+    };
+    let mut windows = 0;
+    let mut window = || {
+        windows += 1;
+        Ok(())
+    };
+    install_checked(|| failed(ErrorKind::PermissionDenied), &mut window).unwrap();
+    for kind in [ErrorKind::NotFound, ErrorKind::Other] {
+        let refused = install_checked(|| failed(kind), &mut window);
+        assert!(
+            matches!(&refused, Err(ElevateError::NotInstalled(why)) if why.starts_with("cannot check the folder: ")),
+            "{refused:?}"
+        );
+    }
+    assert_eq!(windows, 1);
 }

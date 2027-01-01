@@ -9,8 +9,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::command::{shell_quote, ElevateError, Plan};
+use super::command::{word, ElevateError, Plan};
 use super::service::{os, Machine, PipeOpen, ServiceState};
+use super::service_unix::told_before;
 
 /// The places of `sudo`; `PATH` is not searched, as the user can change it.
 pub(crate) const SUDO_PATHS: [&str; 4] = [
@@ -26,6 +27,8 @@ pub(crate) trait Host {
     /// The user that the service is installed for.
     fn uid(&self) -> u32;
     fn is_root(&self) -> bool;
+    /// Refuses when the service cannot be installed into its folder.
+    fn check_folder(&self) -> anyhow::Result<()>;
     /// Whether the input is a terminal, so `sudo` can ask for a password.
     fn has_terminal(&self) -> bool;
     fn find_sudo(&self) -> Option<PathBuf>;
@@ -69,15 +72,6 @@ impl<M: Machine, H: Host> Machine for Terminal<M, H> {
     }
 }
 
-/// A shell word: as it is when it has only plain characters, else in single quotes.
-fn word(text: &str) -> String {
-    let plain = |c: char| c.is_ascii_alphanumeric() || "_./:=-".contains(c);
-    match !text.is_empty() && text.chars().all(plain) {
-        true => text.to_string(),
-        false => shell_quote(text),
-    }
-}
-
 /// The command that installs the service, for a person who is root.
 fn root_command(exe: &Path, uid: u32) -> String {
     format!(
@@ -113,6 +107,8 @@ fn install_with_sudo(host: &mut impl Host) -> Result<(), ElevateError> {
     if host.is_root() {
         return Err(os("Mesh Town runs as root, so the VPN service cannot be installed for your user. Run Mesh Town and this command as your user, without sudo."));
     }
+    // Before `sudo`: the command for root in a later text would be refused the same way.
+    told_before(host.check_folder())?;
     let by_root = root_command(&exe, uid);
     let Some(sudo) = host.find_sudo() else {
         return Err(os(&format!("The VPN service is not installed, and sudo is not found. To install it, run this command as root:\n  {by_root}")));
@@ -161,6 +157,10 @@ impl Host for RealHost {
     fn is_root(&self) -> bool {
         // SAFETY: `geteuid` takes no arguments and cannot fail.
         unsafe { libc::geteuid() == 0 }
+    }
+
+    fn check_folder(&self) -> anyhow::Result<()> {
+        crate::tunnel::service::linux::install::check_helper_dir()
     }
 
     fn has_terminal(&self) -> bool {

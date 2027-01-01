@@ -46,6 +46,13 @@ fn exit_code_round_trips() {
 }
 
 #[test]
+fn a_refused_install_has_the_code_of_a_system_error() {
+    let os = ElevateError::Os(std::io::Error::other("x"));
+    let refused = ElevateError::NotInstalled("x".to_string());
+    assert_eq!(exit_code(&Err(refused)), exit_code(&Err(os)));
+}
+
+#[test]
 fn prompt_args_carry_no_program() {
     assert_eq!(prompt_args(false), ["tunnel-prompt"]);
     assert_eq!(prompt_args(true), ["tunnel-prompt", "--update"]);

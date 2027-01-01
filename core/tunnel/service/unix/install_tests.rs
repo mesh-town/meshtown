@@ -35,6 +35,9 @@ struct Fake {
     unit: String,
     copied_from: String,
     calls: Vec<String>,
+    check_fails: bool,
+    /// The order of the check of the folder and of the first questions about the installed service.
+    order: Vec<&'static str>,
 }
 
 impl Fake {
@@ -53,6 +56,8 @@ impl Fake {
             unit: String::new(),
             copied_from: String::new(),
             calls: Vec::new(),
+            check_fails: false,
+            order: Vec::new(),
         }
     }
 
@@ -72,6 +77,11 @@ impl Env for Fake {
     fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()> {
         self.note(&format!("admin {}", argv.join(" ")))
     }
+    fn check_helper_dir(&mut self) -> anyhow::Result<()> {
+        self.order.push("check");
+        anyhow::ensure!(!self.check_fails, "open folder");
+        Ok(())
+    }
     fn make_data_dir(&mut self) -> anyhow::Result<()> {
         self.note("data dir")
     }
@@ -82,6 +92,7 @@ impl Env for Fake {
         self.note(&format!("users {}", users.join(",")))
     }
     fn helper_is(&mut self, _exe: &str) -> anyhow::Result<bool> {
+        self.order.push("helper");
         Ok(self.same)
     }
     fn copy_helper(&mut self, exe: &str) -> anyhow::Result<()> {
@@ -94,6 +105,7 @@ impl Env for Fake {
         self.note("unit 0644")
     }
     fn loaded(&mut self) -> anyhow::Result<bool> {
+        self.order.push("loaded");
         Ok(self.loaded)
     }
     fn unload(&mut self) -> anyhow::Result<()> {
@@ -354,4 +366,21 @@ fn failed_unload_leaves_the_wall() {
     assert!(install(&mut env, "501").is_err());
     assert!(!env.calls.contains(&"load".to_string()));
     assert!(!env.calls.contains(&"wall open".to_string()));
+}
+
+#[test]
+fn an_open_folder_stops_the_install_before_any_change() {
+    let mut env = Fake::new(false, false, &[]);
+    env.check_fails = true;
+    let err = install(&mut env, "501").unwrap_err();
+    assert!(err.to_string().contains("open folder"), "{err}");
+    assert!(env.calls.is_empty(), "{:?}", env.calls);
+    assert_eq!(env.order, ["check"]);
+}
+
+#[test]
+fn the_folder_is_checked_once_before_the_install() {
+    let mut env = Fake::new(true, true, &["501"]);
+    install(&mut env, "501").unwrap();
+    assert_eq!(env.order, ["check", "loaded", "helper"]);
 }

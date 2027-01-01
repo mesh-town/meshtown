@@ -17,6 +17,8 @@ pub(crate) enum ElevateError {
     NoAgent,
     /// `pkexec` ran, but the administrator password was wrong or not allowed.
     NotAccepted,
+    /// The service was not installed; the text is the whole reason.
+    NotInstalled(String),
     Os(io::Error),
 }
 
@@ -29,6 +31,7 @@ impl fmt::Display for ElevateError {
                 cfg!(target_os = "linux"),
             )),
             Self::NotAccepted => f.write_str("the administrator password was not accepted"),
+            Self::NotInstalled(why) => f.write_str(why),
             Self::Os(e) => write!(f, "cannot start the helper: {e}"),
         }
     }
@@ -55,6 +58,15 @@ pub(crate) struct Plan {
 /// One shell word in single quotes; a quote inside becomes `'\''`.
 pub(crate) fn shell_quote(arg: &str) -> String {
     format!("'{}'", arg.replace('\'', "'\\''"))
+}
+
+/// A shell word: as it is when it has only plain characters, else in single quotes.
+pub(crate) fn word(text: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_./:=-".contains(c);
+    match !text.is_empty() && text.chars().all(plain) {
+        true => text.to_string(),
+        false => shell_quote(text),
+    }
 }
 
 /// The text of an AppleScript string literal (without the surrounding quotes).
@@ -103,8 +115,7 @@ pub(crate) fn prompt(update: bool) -> &'static str {
     }
 }
 
-/// The same line without the detaching: `osascript` waits for the program, and a non-zero exit comes back as an
-/// error with the program's stderr.
+/// The same without detaching: `osascript` waits, and a non-zero exit is an error with the program's stderr.
 #[cfg(target_os = "macos")]
 pub(crate) fn osascript_wait_plan(exe: &Path, argv: &[String]) -> Plan {
     osascript_args(exe, argv, "", PROMPT)
@@ -164,7 +175,7 @@ pub(crate) fn pkexec_failure_stderr(code: Option<i32>, stderr: &str) -> Option<E
     }
 }
 
-/// Like `run_outcome`, with the text `pkexec` wrote to stderr.
+/// Like `run_outcome`, with stderr: a program that failed on its own gives its last line as the reason.
 pub(crate) fn run_outcome_stderr(
     code: Option<i32>,
     stderr: &str,
@@ -172,8 +183,22 @@ pub(crate) fn run_outcome_stderr(
 ) -> Result<(), ElevateError> {
     match (direct, code) {
         (false, Some(127)) => Err(pkexec_127(stderr)),
-        _ => run_outcome(code, direct),
+        (false, Some(126)) | (_, Some(0) | None) => run_outcome(code, direct),
+        _ => match last_line(stderr) {
+            Some(line) => Err(ElevateError::NotInstalled(line.to_string())),
+            None => run_outcome(code, direct),
+        },
     }
+}
+
+/// The last line with text, without the "Error: " of the report.
+fn last_line(stderr: &str) -> Option<&str> {
+    let line = stderr
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|l| !l.is_empty())?;
+    Some(line.strip_prefix("Error: ").unwrap_or(line))
 }
 
 /// A `pkexec` that ended after the early window: a signal end is a refusal (the dialog went away with its process)

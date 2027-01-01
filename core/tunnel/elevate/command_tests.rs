@@ -326,7 +326,7 @@ fn pkexec_126_is_refused() {
     ));
     assert!(matches!(
         run_outcome_stderr(Some(127), "Not authorized", true),
-        Err(ElevateError::Os(_))
+        Err(ElevateError::NotInstalled(_))
     ));
 }
 
@@ -348,4 +348,72 @@ fn refused_text_is_what_the_page_matches() {
         ElevateError::Refused.to_string(),
         "the administrator prompt was refused"
     );
+}
+
+fn reason(code: i32, stderr: &str, direct: bool) -> String {
+    match run_outcome_stderr(Some(code), stderr, direct) {
+        Err(ElevateError::NotInstalled(why)) => why,
+        Err(ElevateError::Os(e)) => e.to_string(),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The reason of the program is the whole text; only a text without it says the helper did not start.
+#[test]
+fn a_reason_is_shown_without_added_words() {
+    let shown = |stderr| {
+        let failed = run_outcome_stderr(Some(1), stderr, false);
+        failed.unwrap_err().to_string()
+    };
+    assert_eq!(shown("Error: the folder is open"), "the folder is open");
+    assert_eq!(
+        shown(""),
+        "cannot start the helper: the program ended with code 1"
+    );
+}
+
+#[test]
+fn a_failed_install_tells_its_reason() {
+    let text = "a note from the program\nError: the folder is open\n\n";
+    assert_eq!(reason(1, text, false), "the folder is open");
+    assert!(matches!(
+        run_outcome_stderr(Some(126), text, false),
+        Err(ElevateError::Refused)
+    ));
+    assert!(matches!(
+        run_outcome_stderr(Some(127), text, false),
+        Err(ElevateError::NotAccepted)
+    ));
+    assert!(run_outcome_stderr(Some(0), text, false).is_ok());
+    assert!(matches!(
+        run_outcome_stderr(None, text, false),
+        Err(ElevateError::Refused)
+    ));
+    assert_eq!(
+        match run_outcome_stderr(None, text, true) {
+            Err(ElevateError::Os(e)) => e.to_string(),
+            other => panic!("{other:?}"),
+        },
+        "a signal ended the program"
+    );
+}
+
+#[test]
+fn a_program_without_a_reason_gives_its_code() {
+    for stderr in ["", " \n\n"] {
+        assert_eq!(reason(1, stderr, false), "the program ended with code 1");
+    }
+}
+
+#[test]
+fn the_codes_of_a_direct_program_are_its_own() {
+    for code in [126, 127] {
+        assert_eq!(reason(code, "Error: no room", true), "no room");
+    }
+}
+
+#[test]
+fn the_error_word_is_cut_once() {
+    assert_eq!(reason(1, "Error: Error: no", true), "Error: no");
+    assert_eq!(reason(1, "plain text", false), "plain text");
 }

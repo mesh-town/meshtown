@@ -44,7 +44,7 @@ pub(super) fn exit_code(result: &Result<(), ElevateError>) -> i32 {
         Err(ElevateError::Refused) => CODE_REFUSED,
         Err(ElevateError::NotAccepted) => CODE_NOT_ACCEPTED,
         Err(ElevateError::NoAgent) => CODE_NO_AGENT,
-        Err(ElevateError::Os(_)) => CODE_OS,
+        Err(ElevateError::Os(_) | ElevateError::NotInstalled(_)) => CODE_OS,
     }
 }
 
