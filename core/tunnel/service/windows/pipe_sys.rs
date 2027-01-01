@@ -20,6 +20,8 @@ use windows_sys::Win32::Security::{
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 
 use super::registry::read_users;
+use crate::tunnel::elevate::user_of;
+use crate::tunnel::service::caller::Caller;
 use crate::tunnel::service::pipe::serve_connection;
 use crate::tunnel::service::policy::pipe_sddl;
 use crate::tunnel::service::proto::PIPE;
@@ -112,10 +114,14 @@ async fn serve(connected: NamedPipeServer, sessions: Arc<Sessions<SystemRunner>>
     let Some(pid) = client_pid(&connected) else {
         return;
     };
-    let Some(_held) = Process::open(pid) else {
+    let Some(held) = Process::open(pid) else {
         return;
     };
-    let handle = |pid: u32, line: String| async move { sessions.handle(pid, &line).await };
+    let user = user_of(held.handle()).ok();
+    let handle = |pid, line: String| async move {
+        let caller = Caller { pid, user };
+        sessions.handle(caller, &line).await
+    };
     serve_connection(connected, pid, handle).await;
 }
 

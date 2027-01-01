@@ -1,5 +1,4 @@
-//! The one tunnel of the machine and who owns it. A request of the channel comes in with the pid of the program
-//! behind the connection; the first program to start the tunnel owns it, and the tunnel goes down when it dies.
+//! The one tunnel of the machine and its owner: the first program to start it. It goes down when that one dies.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -7,6 +6,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
+use super::caller::Caller;
 use super::proto::{self, Request, BUSY, CLOSING, NOT_OWNER};
 use crate::tunnel::apps::{self, LiveList};
 use crate::tunnel::parent;
@@ -19,7 +19,7 @@ enum SessionPhase {
 }
 
 struct Active<O> {
-    pid: u32,
+    caller: Caller,
     owner: Arc<O>,
     stop: CancellationToken,
     done: watch::Receiver<bool>,
@@ -77,18 +77,19 @@ impl<R: Runner> Sessions<R> {
         }
     }
 
-    /// The answer line to the request `line` of the program `client_pid`; `stop` waits for the end of the run.
-    pub(crate) async fn handle(&self, client_pid: u32, line: &str) -> String {
+    /// The answer line to the request `line` of `caller`; `stop` waits for the end of the run.
+    pub(crate) async fn handle(&self, caller: impl Into<Caller>, line: &str) -> String {
+        let caller = caller.into();
         match proto::parse(line) {
             Err(why) => proto::error_line(&why),
             Ok(Request::Status) => self.shared.status(),
-            Ok(Request::Stop) => self.stop(client_pid).await,
-            Ok(Request::Reload) => self.reload(client_pid).await,
-            Ok(Request::Release) => self.shared.release(client_pid),
+            Ok(Request::Stop) => self.stop(caller.pid).await,
+            Ok(Request::Reload) => self.reload(caller.pid).await,
+            Ok(Request::Release) => self.shared.release(caller.pid),
             Ok(Request::Hold { apps, hold }) => self.shared.update_hold(&apps, hold),
             Ok(Request::Start { socks, apps, hold }) => {
                 self.start(
-                    client_pid,
+                    caller,
                     Run {
                         socks,
                         apps: apps::live(apps),
@@ -100,10 +101,10 @@ impl<R: Runner> Sessions<R> {
         }
     }
 
-    async fn start(&self, pid: u32, run: Run) -> String {
+    async fn start(&self, caller: Caller, run: Run) -> String {
         let mut run = Some(run);
         loop {
-            match self.shared.try_start(pid, &mut run) {
+            match self.shared.try_start(&caller, &mut run) {
                 Try::Done(answer) => return answer,
                 Try::Wait(mut done) => {
                     let _ = done.wait_for(|d| *d).await;
@@ -195,19 +196,18 @@ impl<R: Runner> SessionsShared<R> {
             return Ok(None);
         };
         let alive = active.owner.alive();
-        if active.pid != pid || !alive {
+        if active.caller.pid != pid || !alive {
             tracing::warn!(
                 "refused: process {pid} is not the owner {} of the tunnel (owner alive: {alive})",
-                active.pid
+                active.caller.pid
             );
             return Err(proto::error_line(NOT_OWNER));
         }
         Ok(Some((active.stop.clone(), active.done.clone())))
     }
 
-    /// Starts the run in `slot`, or says why not; a tunnel of a dead owner is told to stop and waited for, and
-    /// the run stays in `slot` for another try.
-    fn try_start(self: &Arc<Self>, pid: u32, slot: &mut Option<Run>) -> Try {
+    /// Starts the run in `slot`, or says why not; a tunnel of a dead owner is stopped first, `slot` keeps the run.
+    fn try_start(self: &Arc<Self>, caller: &Caller, slot: &mut Option<Run>) -> Try {
         let mut inner = self.lock();
         if inner.closed {
             return Try::Done(proto::error_line(CLOSING));
@@ -215,7 +215,7 @@ impl<R: Runner> SessionsShared<R> {
         if let Some(active) = &inner.active {
             return self.busy_or_wait(active);
         }
-        let (Some(owner), Some(run)) = (self.runner.owner(pid), slot.take()) else {
+        let (Some(owner), Some(run)) = (self.runner.owner(caller.pid), slot.take()) else {
             return Try::Done(proto::error_line("cannot open the process of the client"));
         };
         if let Err(why) = self.decide(&mut inner, &run) {
@@ -226,14 +226,14 @@ impl<R: Runner> SessionsShared<R> {
         inner.state = SessionPhase::Starting;
         inner.iface.clear();
         inner.active = Some(Active {
-            pid,
+            caller: caller.clone(),
             owner: owner.clone(),
             stop: stop.clone(),
             done: finished,
             apps: run.apps.clone(),
         });
         drop(inner);
-        self.launch(owner, pid, run, stop, done);
+        self.launch(owner, caller.pid, run, stop, done);
         Try::Done(self.status())
     }
 

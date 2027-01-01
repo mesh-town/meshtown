@@ -9,6 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio_util::sync::CancellationToken;
 
+use crate::tunnel::service::caller::Caller;
 #[cfg(target_os = "linux")]
 use crate::tunnel::service::linux::serve_sys as sys;
 #[cfg(target_os = "macos")]
@@ -146,7 +147,11 @@ async fn serve<R: Runner>(
         refuse_cleanly(&mut stream).await;
         return;
     }
-    let handle = |pid: u32, line: String| async move { sessions.handle(pid, &line).await };
+    let user = Some(uid.to_string());
+    let handle = |pid, line: String| async move {
+        let caller = Caller { pid, user };
+        sessions.handle(caller, &line).await
+    };
     serve_connection(stream, pid, handle).await;
 }
 

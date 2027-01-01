@@ -55,7 +55,7 @@ impl<R: Runner> SessionsShared<R> {
         let stranger = inner
             .active
             .as_ref()
-            .is_some_and(|a| a.owner.alive() && a.pid != pid);
+            .is_some_and(|a| a.owner.alive() && a.caller.pid != pid);
         if stranger {
             return proto::error_line(NOT_OWNER);
         }
