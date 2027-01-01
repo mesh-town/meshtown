@@ -64,7 +64,7 @@ jobs:
     env:
       TOOLS: ${{ github.workspace }}/.tools
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check inputs
         env:
           TAG: ${{ inputs.tag }}
@@ -85,7 +85,7 @@ jobs:
           sudo apt-get install -y meson ninja-build pkg-config libssl-dev zlib1g-dev libzstd-dev fakeroot
       - name: Cache tools
         id: tools-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .tools
           key: openwrt-feed-tools-${{ runner.os }}-${{ hashFiles('platforms/linux/build/openwrt/feed/tools.sh') }}
@@ -111,7 +111,7 @@ jobs:
           (cd fetched && sha256sum -c --ignore-missing SHA256SUMS)
       - name: Download the binaries built in this run
         if: ${{ inputs.from_artifacts }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: asset-*
           merge-multiple: true
@@ -154,7 +154,7 @@ jobs:
             --pkg-release "$PKG_RELEASE" --base-url https://mesh-town.github.io/meshtown-openwrt \
             "${args[@]}" "${keyargs[@]}"
           rm -rf "$RUNNER_TEMP/feed-keys"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: openwrt-feed
           path: feed

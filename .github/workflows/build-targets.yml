@@ -44,7 +44,7 @@ jobs:
       - name: Keep LF line endings
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install toolchain
         shell: bash
         run: |
@@ -55,21 +55,22 @@ jobs:
             rustup toolchain install stable --profile minimal --target "$TARGET"
           fi
           rustup default stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.target }}
       - name: Cache MIPS cross toolchain
         if: matrix.mips
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .tmp/mips-toolchain-dl
           key: mips-toolchain-${{ matrix.target }}-${{ hashFiles('platforms/linux/build/mips/build.sh') }}
       - name: Install zig
         if: matrix.zig && !matrix.mips
-        run: pip3 install --user ziglang
+        run: |
+          pip3 install --user --require-hashes --only-binary=:all: -r .github/ziglang.txt
       - name: Install cargo-zigbuild
         if: matrix.zig && !matrix.mips
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-zigbuild
       # Release binaries are built without the dylib crate type (it is only for the fast local loop) and with source
@@ -209,7 +210,7 @@ jobs:
             fi
           done
           ls -l out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: asset-${{ matrix.target }}
           path: out/*
