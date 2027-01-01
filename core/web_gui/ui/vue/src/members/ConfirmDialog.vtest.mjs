@@ -168,6 +168,18 @@ describe("ConfirmDialog", () => {
     });
   });
 
+  describe("a second question while the first one is open", () => {
+    it("is answered false; the first one keeps its text and its answer", async () => {
+      const { page } = setup();
+      const { answer: first } = await page.ask(BLOCK);
+      const { answer: second } = await page.ask(BAN);
+      expect(await second).toBe(false);
+      expect(wrapper.get("#confirm-title").text()).toBe(BLOCK.title);
+      await page.clickYes();
+      expect(await first).toBe(true);
+    });
+  });
+
   describe("the focus", () => {
     it("Tab on Cancel (the last button) wraps to the action", async () => {
       const { page } = setup();
