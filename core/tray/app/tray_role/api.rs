@@ -1,5 +1,5 @@
 //! Talking to the node over HTTP and the start policy: one request with a retry on
-//! 401 or a missing proof, the "spawn / attach / port in use" decision, and the form of a reply for the `[tray] …` lines.
+//! 401 or a missing proof, the "spawn / attach / other node / port in use" decision, and the form of a reply for the `[tray] …` lines.
 
 use std::path::Path;
 use std::process::ExitStatus;
@@ -14,6 +14,8 @@ pub(super) const KILLED_BY_SIGNAL_TEXT: &str = "signal";
 pub(super) enum StartDecision {
     Spawn,
     Attach,
+    /// A node that the icon cannot use: an older version, or a node with other settings.
+    OtherNode,
     PortBusy,
 }
 
@@ -22,6 +24,7 @@ pub(super) fn start_policy(reply: &Result<Reply, ApiError>) -> StartDecision {
     match reply {
         Err(ApiError::Refused) => StartDecision::Spawn,
         Ok(Reply::Ok(_)) => StartDecision::Attach,
+        Err(ApiError::OtherNode) => StartDecision::OtherNode,
         Ok(Reply::Unauthorized)
         | Ok(Reply::Accepted)
         | Ok(Reply::Stopping)
@@ -48,6 +51,7 @@ pub(super) fn reply_summary(reply: &Result<Reply, ApiError>) -> String {
         Err(ApiError::Timeout) => "no reply in time".to_string(),
         Err(ApiError::NotHttp(why)) => format!("not HTTP: {why}"),
         Err(ApiError::NotProven) => "the page did not prove that it knows the token".to_string(),
+        Err(ApiError::OtherNode) => "the node did not prove that it knows the token".to_string(),
     }
 }
 

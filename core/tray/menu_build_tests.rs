@@ -106,6 +106,7 @@ fn about_item_follows_the_page_availability() {
         PageState::Ready,
         PageState::Disabled,
         PageState::PortBusy(1),
+        PageState::OtherNode(1),
     ];
     for page in pages {
         assert_eq!(about_enabled(page), page_enabled(page), "{page:?}");

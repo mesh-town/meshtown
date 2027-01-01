@@ -25,4 +25,6 @@ pub(crate) enum ApiError {
     NotHttp(String),
     /// The reply did not prove that the program knows the token. The token was not sent.
     NotProven,
+    /// The same, but the program is a node: an older version, or a node with other settings.
+    OtherNode,
 }

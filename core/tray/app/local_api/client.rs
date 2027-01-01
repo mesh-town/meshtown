@@ -2,10 +2,11 @@
 //! no token re-read here — that is the `tray_role` poller's job.
 
 use super::classify::reply_from_response;
-use super::paths::{api_path, LATEST_RELEASE_PATH, OVERVIEW_PATH};
+use super::paths::{api_path, AUTH_STATUS_PATH, LATEST_RELEASE_PATH, OVERVIEW_PATH};
 use super::request::{request_bytes_put, request_bytes_without_body};
 use super::transport::{exchange, exchange_within, INVITE_EXCHANGE_TIMEOUT};
 use super::types::{ApiError, Reply};
+use crate::web_gui::probe::is_status_body;
 
 /// Node state snapshot (`GET /api/state`). A wrapper over `request_bytes_without_body` → exchange →
 /// `parse_response` → `reply_from_response`.
@@ -20,6 +21,15 @@ pub(crate) async fn get_overview(port: u16, token: &str) -> Result<Reply, ApiErr
     let request = request_bytes_without_body("GET", OVERVIEW_PATH, port, token);
     let (status, body) = exchange(&request, port, token).await?;
     Ok(reply_from_response(status, &body))
+}
+
+/// Whether a node page answers on the port: the open `GET /api/auth/status`. The request has no token.
+pub(crate) async fn node_page_answers(port: u16) -> bool {
+    let request = request_bytes_without_body("GET", AUTH_STATUS_PATH, port, "");
+    match exchange(&request, port, "").await {
+        Ok((200, body)) => is_status_body(&String::from_utf8_lossy(&body)),
+        _ => false,
+    }
 }
 
 /// The tag of the latest release (`GET /api/latest-release`). The same chain as `get_state`.

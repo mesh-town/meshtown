@@ -200,6 +200,7 @@ mod grey_texts {
             PageState::Unavailable,
             PageState::Disabled,
             PageState::PortBusy(7070),
+            PageState::OtherNode(7070),
         ];
         for route in routes() {
             for node in nodes {

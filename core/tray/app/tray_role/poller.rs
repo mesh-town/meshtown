@@ -175,7 +175,7 @@ async fn decide_initial_phase(
     }
     let fetch = fetch_node_reply(poller.port, &poller.token_path);
     match quit_triggers.race_with_quit(fetch).await {
-        Ok(reply) => Ok(poller.enter(reply, true, false)),
+        Ok(reply) => Ok(poller.enter(reply, true)),
         Err(by) => Err(poller.quit_tray(by, Phase::Deciding).await),
     }
 }
@@ -254,6 +254,10 @@ mod foreign_tests;
 #[cfg(test)]
 #[path = "poller_misc_tests.rs"]
 mod misc_tests;
+
+#[cfg(test)]
+#[path = "poller_other_node_tests.rs"]
+mod other_node_tests;
 
 #[cfg(test)]
 #[path = "poller_offline_nets_tests.rs"]

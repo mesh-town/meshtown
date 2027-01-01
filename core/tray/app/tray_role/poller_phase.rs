@@ -31,6 +31,7 @@ pub(super) enum Phase {
         failed_poll_count: u32,
     },
     Absent,
+    /// The port is in use by a program that the icon cannot use: not a node, or a node with another token.
     PortBusy,
     Disabled,
 }
@@ -42,17 +43,13 @@ impl Poller {
 
     /// A transition on the outcome of `start_policy`. `allow_spawn` is the decision at startup and
     /// "Start Mesh Town"; when polling without a running Mesh Town, `Spawn` means "no node".
-    pub(super) fn enter(
-        &mut self,
-        reply: Result<Reply, ApiError>,
-        allow_spawn: bool,
-        was_busy: bool,
-    ) -> Phase {
+    pub(super) fn enter(&mut self, reply: Result<Reply, ApiError>, allow_spawn: bool) -> Phase {
         match start_policy(&reply) {
             StartDecision::Spawn if allow_spawn => self.start_own(),
             StartDecision::Spawn => self.enter_spawn_absent(),
             StartDecision::Attach => self.enter_attach(&reply),
-            StartDecision::PortBusy => self.enter_port_busy(&reply, was_busy),
+            StartDecision::OtherNode => self.enter_other_node(&reply),
+            StartDecision::PortBusy => self.enter_port_busy(&reply),
         }
     }
 
@@ -80,18 +77,30 @@ impl Poller {
     }
 
     /// The port is held by something other than a node.
-    fn enter_port_busy(&mut self, reply: &Result<Reply, ApiError>, was_busy: bool) -> Phase {
-        if !was_busy {
-            self.say(format!(
-                "port {} is held by something other than a node: {}",
-                self.port,
-                reply_summary(reply)
-            ));
+    fn enter_port_busy(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
+        let holder = "held by something other than a node";
+        self.show_port_in_use(PageState::PortBusy(self.port), holder, reply)
+    }
+
+    /// The port is held by a node of an older version, or by a node with other settings. The icon sends it
+    /// no token and starts no second node.
+    fn enter_other_node(&mut self, reply: &Result<Reply, ApiError>) -> Phase {
+        let holder = "held by a node of an older version or with other settings";
+        self.show_port_in_use(PageState::OtherNode(self.port), holder, reply)
+    }
+
+    /// The grey view of a port in use; the log line comes only when the holder changes.
+    fn show_port_in_use(
+        &mut self,
+        page: PageState,
+        holder: &str,
+        reply: &Result<Reply, ApiError>,
+    ) -> Phase {
+        if self.last_view.map(|v| v.page) != Some(page) {
+            let (port, why) = (self.port, reply_summary(reply));
+            self.say(format!("port {port} is {holder}: {why}"));
         }
-        self.show(grey_view(
-            PageState::PortBusy(self.port),
-            NodeState::Unknown,
-        ));
+        self.show(grey_view(page, NodeState::Unknown));
         Phase::PortBusy
     }
 
@@ -128,11 +137,10 @@ impl Poller {
             Phase::OwnNode { .. } => self.tick_own(phase, quit_triggers).await,
             Phase::ForeignNode { .. } => self.tick_foreign(phase, quit_triggers).await,
             Phase::Absent | Phase::PortBusy => {
-                let was_busy = matches!(phase, Phase::PortBusy);
                 let reply = quit_triggers
                     .race_with_quit(fetch_node_reply(self.port, &self.token_path))
                     .await?;
-                *phase = self.enter(reply, false, was_busy);
+                *phase = self.enter(reply, false);
                 Ok(())
             }
             Phase::Deciding | Phase::Disabled => Ok(()),

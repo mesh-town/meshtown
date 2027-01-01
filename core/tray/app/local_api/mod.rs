@@ -23,7 +23,8 @@ mod transport;
 mod types;
 
 pub(crate) use client::{
-    get_config, get_latest_release, get_overview, get_state, post_invite, post_stop, put_config,
+    get_config, get_latest_release, get_overview, get_state, node_page_answers, post_invite,
+    post_stop, put_config,
 };
 pub(crate) use types::{ApiError, Reply};
 

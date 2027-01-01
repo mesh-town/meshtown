@@ -47,6 +47,10 @@ mod open_text {
                     PageState::PortBusy(8080),
                     "Close that program. Then \"Start Mesh Town\" will be available.",
                 ),
+                (
+                    PageState::OtherNode(8080),
+                    "Restart Mesh Town to use this menu.",
+                ),
                 (PageState::Unavailable, "Mesh Town page is unavailable"),
             ];
             for (page, expected) in cases {

@@ -73,7 +73,8 @@ pub fn node_proves_token(port: u16, token: &str) -> bool {
             .is_ok()
 }
 
-fn is_status_body(body: &str) -> bool {
+/// Whether `body` is the reply of a node to `GET /api/auth/status`. The CLI and the tray use this check.
+pub(crate) fn is_status_body(body: &str) -> bool {
     let json: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
     ["password_set", "access", "listening"]
         .iter()

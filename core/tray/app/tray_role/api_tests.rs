@@ -47,6 +47,12 @@ fn not_proven_is_port_busy() {
     );
 }
 
+#[test]
+fn other_node_is_neither_attached_nor_replaced() {
+    let reply = Err(ApiError::OtherNode);
+    assert_eq!(start_policy(&reply), StartDecision::OtherNode);
+}
+
 fn token_file(name: &str, token: &str) -> std::path::PathBuf {
     let dir = crate::tray::app::local_api::tests::temp_dir(name);
     let path = dir.join("web-token");
