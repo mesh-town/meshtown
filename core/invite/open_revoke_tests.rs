@@ -85,7 +85,7 @@ async fn mark_of_a_revoker_who_lost_the_role_still_counts() {
     rig.given(issue_by(pid(3), H1, NOW - 10, None, Some(pid(3))));
     rig.ledger.revoke(H1, NOW, rig.admins()).await.unwrap();
     // when
-    let later = demoted(&rig, rig.me, NOW + 1_000_000_000);
+    let later = demoted(&rig, rig.me, NOW + 1);
     // then
     let verdict = rig.ledger.verdict(H1, NOW, Some(&later)).await;
     assert_eq!(verdict, IssueVerdict::Used);

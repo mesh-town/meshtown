@@ -1,7 +1,7 @@
 //! Tests of the revocation through `NodeCtl`, on the rig of the parent tests.
 
 use super::*;
-use crate::invite::store::USED_PREFIX;
+use crate::invite::store::{UsedRecord, USED_PREFIX};
 use crate::transport::net::Replica;
 
 async fn revoke(rig: &Rig, hash: &str) -> Result<InvitesReply, MemberError> {
@@ -70,4 +70,30 @@ async fn unknown_hash_is_not_found() {
         "{err:?}"
     );
     assert!(!marked(&rig, H1).await);
+}
+
+#[tokio::test]
+async fn a_mark_of_an_ordinary_member_does_not_stop_the_revocation() {
+    // given: a member who is not an admin marked the invite used
+    let rig = setup(true).await;
+    rig.given_issue(rig.me, H1, None);
+    let key = format!("{USED_PREFIX}{H1}").into_bytes();
+    let used = UsedRecord {
+        v: 1,
+        used_unix: unix_now() - 5,
+    };
+    rig.replica.put_raw(ReplicaEntry {
+        author: pid(4),
+        key: key.clone(),
+        value: Bytes::from(postcard::to_stdvec(&used).unwrap()),
+        ts_micros: (unix_now() - 5) * 1_000_000,
+    });
+    let listed = rig.when_listed(None).await.unwrap();
+    assert_eq!(listed.invites.len(), 1);
+    // when
+    let reply = revoke(&rig, H1).await.unwrap();
+    // then: the mark of the admin is written next to it
+    assert!(reply.invites.is_empty());
+    let marks = rig.replica.scan(&key).await.unwrap();
+    assert!(marks.iter().any(|e| e.author == rig.me));
 }

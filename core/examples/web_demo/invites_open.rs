@@ -1,4 +1,4 @@
-//! Open invites of the demo node: the list behind "Pending invites" the label edit and the revocation, with the refusals of a real node.
+//! Open invites of the demo node: the list behind "Pending invites", the label edit and the revocation, with the refusals of a real node.
 
 use meshtown_core::clock::unix_secs;
 use meshtown_core::web_gui::{ActionError, InviteRow, InvitesReply, MemberError};
