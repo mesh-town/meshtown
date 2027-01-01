@@ -17,6 +17,14 @@ public class AboutLinkTest {
     }
 
     @Test
+    public void givesNoLinkWhileTheAddressHoldsTheToken() {
+        assertNull(AboutLink.of("http://127.0.0.1:7777/?token=abc"));
+        assertNull(AboutLink.of("http://127.0.0.1:7777/?token=abc#x"));
+        assertNull(AboutLink.of("http://127.0.0.1:7777/?invite=a&token=abc"));
+        assertEquals("http://127.0.0.1:7777/#about", AboutLink.of("http://127.0.0.1:7777/#home"));
+    }
+
+    @Test
     public void refusesWhatIsNotAPage() {
         assertNull(AboutLink.of(null));
         assertNull(AboutLink.of(""));

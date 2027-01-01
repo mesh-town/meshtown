@@ -4,10 +4,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * The proof that the program on the page port knows the page token, as docs/WEB-API.md defines it:
@@ -17,6 +17,7 @@ final class PageProof {
     static final String PATH = "/api/auth/proof";
     private static final String CONTEXT = "meshtown page proof v1\n";
     private static final int NONCE_BYTES = 32;
+    private static final Pattern VALUE = Pattern.compile("\"proof\"\\s*:\\s*\"([0-9a-f]{64})\"");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private PageProof() {}
@@ -53,12 +54,10 @@ final class PageProof {
         return MessageDigest.isEqual(expected, given(body).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** No JSON parser: it is recursive, and a deeply nested reply from a stranger would stop the app. */
     private static String given(byte[] body) {
-        try {
-            return new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("proof");
-        } catch (JSONException e) {
-            return "";
-        }
+        Matcher value = VALUE.matcher(new String(body, StandardCharsets.UTF_8));
+        return value.find() ? value.group(1) : "";
     }
 
     private static String hex(byte[] bytes) {

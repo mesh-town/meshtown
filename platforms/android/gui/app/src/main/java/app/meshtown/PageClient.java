@@ -12,7 +12,6 @@ final class PageClient extends WebViewClient {
     private final Activity activity;
     private final AppMenu menu;
     private final Runnable startScan;
-
     private final Runnable reopen;
 
     PageClient(Activity activity, AppMenu menu, Runnable startScan, Runnable reopen) {

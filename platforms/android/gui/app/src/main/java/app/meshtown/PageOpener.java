@@ -50,7 +50,11 @@ final class PageOpener {
 
     /** Starts a check. A request during a check is dropped: that check loads the page. */
     void open() {
-        if (checking || closed || !reachable.getAsBoolean()) {
+        if (checking || closed) {
+            return;
+        }
+        if (!reachable.getAsBoolean()) {
+            screen.refused();
             return;
         }
         checking = true;

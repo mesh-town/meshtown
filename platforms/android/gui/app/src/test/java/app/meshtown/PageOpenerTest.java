@@ -95,11 +95,20 @@ public class PageOpenerTest {
     }
 
     @Test
-    public void doesNothingWhileTheNodeDoesNotAnswer() {
+    public void asksAgainLaterWhenTheNodeDoesNotAnswer() {
         reachable = false;
+        opener.invite("x");
         opener.open();
+        assertEquals(Arrays.asList("refused"), events);
         assertEquals(0, worker.size());
         reachable = true;
+        opener.open();
+        run();
+        assertEquals(Arrays.asList("refused", BASE + "&invite=x"), events);
+    }
+
+    @Test
+    public void loadsNothingWhenTheNodeStopsDuringTheCheck() {
         opener.open();
         reachable = false;
         run();

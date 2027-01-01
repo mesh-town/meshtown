@@ -6,6 +6,9 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
 public class PageProofTest {
@@ -55,6 +58,31 @@ public class PageProofTest {
         for (String text : new String[] {"", "{}", "no", "{\"proof\":1}"}) {
             assertFalse(accepts(200, text.getBytes(StandardCharsets.UTF_8)));
         }
+    }
+
+    /**
+     * The org.json of these tests limits the depth and the one of Android does not. So the second body shows that
+     * no parser reads the reply: it holds the right value, and a parser refuses it.
+     */
+    @Test
+    public void refusesADeeplyNestedBody() throws InterruptedException {
+        char[] open = new char[8000];
+        Arrays.fill(open, '[');
+        String nested = new String(open);
+        String right = PageProof.proof(TOKEN, 7777, NONCE);
+        assertEquals(false, onASmallStack("{\"proof\":" + nested));
+        assertEquals(true, onASmallStack("{\"proof\":\"" + right + "\",\"x\":" + nested));
+    }
+
+    /** The answer of {@code accepts}, or the error that ended its thread. */
+    private static Object onASmallStack(String text) throws InterruptedException {
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        List<Object> results = new ArrayList<>();
+        Thread thread = new Thread(null, () -> results.add(accepts(200, body)), "small-stack", 256 * 1024);
+        thread.setUncaughtExceptionHandler((t, e) -> results.add(e));
+        thread.start();
+        thread.join();
+        return results.get(0);
     }
 
     @Test
