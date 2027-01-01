@@ -69,7 +69,7 @@ mod managed_errors {
         // then
         assert!(labelled_err.to_string().contains("got 4"), "{labelled_err}");
         assert!(
-            bare_err.to_string().contains("only the label"),
+            bare_err.to_string().contains("has no random part"),
             "{bare_err}"
         );
         assert!(labelled_err.downcast_ref::<LegacyKey>().is_none());

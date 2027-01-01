@@ -45,6 +45,7 @@ impl std::fmt::Display for BadWord {
 impl std::error::Error for BadWord {}
 
 /// Network key from the random part: normalizes, requires two pool words and a group of 21 characters.
+/// The group is checked first: a group in the place of a word must not be repeated as a word.
 /// Normalization inside is mandatory: otherwise "part-" and "part" would give different keys.
 /// The hash is taken of the **reduced** form (`canonical_chunk`), so
 /// `o`/`0` and `i`/`l`/`1` mixed up while copying the key give the same key.
@@ -58,6 +59,13 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
             cmd = crate::cli::program_name::program_name()
         ));
     }
+    let chunk = canonical_chunk(parts[TAIL_WORDS]);
+    if !is_tail_chunk(&chunk) {
+        return Err(anyhow!(
+            "the last part of the key must be {TAIL_CHUNK_CHARS} characters — digits and letters except i, l, o and u — but got {} characters. The letters o, i and l don't occur in the key: they are read as the digits 0 and 1",
+            chunk.chars().count()
+        ));
+    }
     for w in &parts[..TAIL_WORDS] {
         if !is_tail_word(w) {
             let message = format!(
@@ -69,13 +77,6 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
             }));
         }
     }
-    let chunk = canonical_chunk(parts[TAIL_WORDS]);
-    if !is_tail_chunk(&chunk) {
-        return Err(anyhow!(
-            "the last part of the key must be {TAIL_CHUNK_CHARS} characters — digits and letters except i, l, o and u — but got {} characters. The letters o, i and l don't occur in the key: they are read as the digits 0 and 1",
-            chunk.chars().count()
-        ));
-    }
     let canonical = format!("{}-{}-{}", parts[0], parts[1], chunk);
     Ok(NetworkKey::from_bytes(derive_tail_bytes(&canonical)))
 }
@@ -83,7 +84,7 @@ pub fn key_from_tail(tail: &str) -> Result<NetworkKey> {
 /// Whether a string without a label looks like the random part of a key.
 /// Two signs, either is enough: the group of characters is in place (then a word may have
 /// been copied with a typo) or both words are from the list (then the group may have been copied with a typo).
-/// Otherwise it is a label, and it is safe to repeat it in the error text.
+/// Otherwise it is read as a label.
 fn looks_like_tail(parts: &[&str]) -> bool {
     parts.len() == TAIL_PARTS
         && (is_tail_chunk(&canonical_chunk(parts[TAIL_WORDS]))
@@ -154,7 +155,7 @@ fn no_label_error(trimmed: &str) -> anyhow::Error {
         );
     }
     anyhow!(
-        "the key has no random part: it looks like only the label \"{tail}\" was given. The whole key looks like this: {tail}--word-word-group-of-characters. Make a new key with: {cmd} network create --key-only {tail}",
+        "the key has no random part, or a part of it is missing. The whole key looks like this: label--word-word-group-of-characters. Copy the key again in full, or make a new key with: {cmd} network create --key-only <label>",
         cmd = crate::cli::program_name::program_name()
     )
 }
@@ -210,3 +211,7 @@ pub fn parse_user_input(input: &str) -> Result<KeyInput> {
 #[cfg(test)]
 #[path = "input_legacy_tests.rs"]
 mod legacy_tests;
+
+#[cfg(test)]
+#[path = "input_echo_tests.rs"]
+mod echo_tests;
