@@ -1,18 +1,21 @@
 <script setup lang="ts">
 // "Pending invites": the open invites of a managed network, for admins only. A label ("for whom") is an admin's note;
-// the admin who made the invite edits it in place, for the others it is read-only.
+// the admin who made the invite edits it in place, for the others it is read-only. Any admin revokes any invite,
+// after a question in the dialog of the parent (`ask`).
 import Card from "../common/ui/Card.vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api } from "../core/api.ts";
 import { INVITE_SHARE_COPIED } from "../home/invite/invite-share-texts.ts";
 import InviteShareDialog from "../home/invite/InviteShareDialog.vue";
 import InviteShareIcon from "../home/invite/InviteShareIcon.vue";
-import { getInvites, inviteErrorText, relabelInvite } from "./invites-api.ts";
+import type { DialogSpec } from "./dialog-specs.ts";
+import { getInvites, inviteErrorText, relabelInvite, revokeInvite } from "./invites-api.ts";
 import type { OpenInvite } from "./invites-api.ts";
-import { INVITES_COPY, INVITES_EMPTY, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TITLE, invitedBy, inviteOf, issuedAt, labelAria } from "./invites-texts.ts";
+import { INVITES_COPY, INVITES_EMPTY, INVITES_REVOKE, INVITES_SAVE, INVITES_SHOW_QR, INVITES_TITLE, invitedBy, inviteOf, issuedAt, labelAria, revokeAria, revokeSpec } from "./invites-texts.ts";
 import { useKeptInvite } from "./use-kept-invite.ts";
+import { errorCode } from "./action-status.ts";
 
-const props = defineProps<{ slot: string; meAdmin: boolean; refreshKey?: string | number; issueRevision?: number }>();
+const props = defineProps<{ slot: string; meAdmin: boolean; ask: (spec: DialogSpec) => Promise<boolean>; refreshKey?: string | number; issueRevision?: number }>();
 
 /** How often the shown list is read again: another admin can make an invite, and an old one expires. */
 const REREAD_MS = 15_000;
@@ -60,6 +63,23 @@ async function save(i: OpenInvite): Promise<void> {
   }
 }
 
+// The town is taken before the question: the answer of another town does not change the list on show.
+async function revoke(i: OpenInvite): Promise<void> {
+  const at = props.slot;
+  if (!(await props.ask(revokeSpec(i.for_whom)))) return;
+  errors.value = { ...errors.value, [i.hash]: "" };
+  try {
+    const list = await revokeInvite(api, at, i.hash);
+    if (at !== props.slot) return;
+    invites.value = list ?? invites.value;
+    loadRevision++; // A read that started before this answer still has the invite.
+  } catch (err) {
+    if (at !== props.slot) return;
+    errors.value = { ...errors.value, [i.hash]: inviteErrorText(err) };
+    if (errorCode(err) === "not_found") await load();
+  }
+}
+
 watch(() => [props.slot, props.meAdmin, props.refreshKey, props.issueRevision], load, { immediate: true });
 
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -88,6 +108,7 @@ onUnmounted(() => clearInterval(timer));
         <span class="peer-meta">
           <time class="peer-line" :datetime="new Date(i.made_unix * 1000).toISOString()">{{ issuedAt(i.made_unix) }}</time>
           <span class="peer-line">{{ invitedBy(i.mine, i.issuer_name) }}</span>
+          <button type="button" class="btn btn-sm" data-act="revoke" :aria-label="revokeAria(i.for_whom)" @click="revoke(i)">{{ INVITES_REVOKE }}</button>
         </span>
       </li>
     </ul>

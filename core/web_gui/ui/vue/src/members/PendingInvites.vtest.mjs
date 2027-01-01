@@ -14,7 +14,7 @@ const MINE = openInvite();
 let wrapper;
 
 const open = async (props = {}) => {
-  wrapper = mount(PendingInvites, { props: { slot: "main", meAdmin: true, ...props } });
+  wrapper = mount(PendingInvites, { props: { slot: "main", meAdmin: true, ask: vi.fn(), ...props } });
   await flushPromises();
   return wrapper;
 };

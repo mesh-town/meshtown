@@ -204,6 +204,17 @@ test.describe('Pending invites', () => {
       await expect(members.inviteField()).toHaveValue('Ann');
     });
 
+    await test.step('the other admin\'s invite is revoked after a question and stays gone after a reload', async () => {
+      await members.inviteRows().nth(1).getByRole('button', { name: W.invitesRevokeThis }).click();
+      await expect(members.dialogTitle(W.invitesRevokeThisTitle)).toBeVisible();
+      await members.dialogButton(W.invitesRevoke).click();
+      await expect(members.inviteRows()).toHaveCount(1);
+      await page.reload();
+      await app.tabs.open('peers');
+      await expect(members.inviteRows()).toHaveCount(1);
+      await expect(members.inviteField()).toHaveValue('Ann');
+    });
+
     await test.step('the member list tells how an invited member was invited', async () => {
       await expect(members.row(ONE)).toContainText(W.invitedAsPete);
     });
