@@ -50,6 +50,14 @@ async fn start(cfg: Option<ProxyConfig>, limit: Duration) -> (TcpStream, JoinHan
 /// Reads until the end of the stream (a reset counts as the end); returns the bytes and the time it took.
 /// Fails if the stream does not end within `OUTER`.
 async fn read_until_closed<R: AsyncReadExt + Unpin>(client: &mut R) -> (Vec<u8>, Duration) {
+    read_until_closed_within(client, OUTER).await
+}
+
+/// As `read_until_closed`, with the limit as a parameter.
+async fn read_until_closed_within<R: AsyncReadExt + Unpin>(
+    client: &mut R,
+    limit: Duration,
+) -> (Vec<u8>, Duration) {
     let began = Instant::now();
     let mut got = Vec::new();
     let mut chunk = [0u8; 256];
@@ -61,7 +69,7 @@ async fn read_until_closed<R: AsyncReadExt + Unpin>(client: &mut R) -> (Vec<u8>,
             }
         }
     };
-    timeout(OUTER, reading)
+    timeout(limit, reading)
         .await
         .expect("the connection was not closed in time");
     (got, began.elapsed())
@@ -246,7 +254,9 @@ mod before_the_head {
         hello.extend(connect_request(9));
         client.write_all(&hello).await.unwrap();
 
-        let (got, _) = read_until_closed(&mut client).await;
+        // Windows retries a connection to a closed loopback port and reports the refusal after about 2 s.
+        let limit = Duration::from_secs(10);
+        let (got, _) = read_until_closed_within(&mut client, limit).await;
 
         assert_eq!(&got[..2], &[5, 0]);
         assert_eq!(got[3], socks5::REP_HOST_UNREACHABLE, "reply: {got:?}");

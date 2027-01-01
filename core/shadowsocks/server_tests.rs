@@ -233,12 +233,16 @@ async fn readded_name_drops_old_connection() {
 }
 
 /// Give the file a fixed time of change, so that only its inode can tell the two files apart.
+/// Unix only: on Windows the key ring stamp has no inode.
+#[cfg(unix)]
 fn pin_time(path: &std::path::Path) {
     let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
     let time = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     file.set_modified(time).unwrap();
 }
 
+/// Unix only: on Windows the key ring stamp has no inode, so it cannot tell these two files apart.
+#[cfg(unix)]
 #[test]
 fn stamp_changes_on_same_size_rewrite() {
     let dir = temp_dir("stamp");
