@@ -4,9 +4,14 @@ set -e
 
 [ "$1" = remove ] || exit 0
 
-# The tunnel service (a root systemd unit) goes with the package.
-if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown-tunnel.service" ]; then
+# The tunnel service (a root systemd unit) goes with the package. Its unit goes before its program, so the printed
+# command works as long as the unit is there.
+tunnel_unit="$DPKG_ROOT/etc/systemd/system/meshtown-tunnel.service"
+if [ -e "$tunnel_unit" ]; then
     "$DPKG_ROOT/usr/bin/meshtown" tunnel-service uninstall || true
+fi
+if [ -e "$tunnel_unit" ]; then
+    echo "The Mesh Town VPN service is still installed. To remove it, run: sudo /usr/local/libexec/meshtown-tunnel tunnel-service uninstall" >&2
 fi
 
 if [ -e "$DPKG_ROOT/etc/systemd/system/meshtown.service" ] || [ ! -d "$DPKG_ROOT/run/systemd/system" ]; then

@@ -1,6 +1,7 @@
 //! Runs a system command with a time limit: the service manager and the firewall tool must not hold the caller
 //! for ever.
 
+use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -23,10 +24,12 @@ impl Ran {
     }
 }
 
-fn name_of(program: &str) -> String {
+fn name_of(program: &OsStr) -> String {
     Path::new(program)
         .file_name()
-        .map_or_else(|| program.to_string(), |n| n.to_string_lossy().into_owned())
+        .unwrap_or(program)
+        .to_string_lossy()
+        .into_owned()
 }
 
 /// The error of a program that did not end within its limit.
@@ -57,17 +60,27 @@ pub(in crate::tunnel) fn listed(answer: anyhow::Result<bool>) -> bool {
     }
 }
 
-/// Runs `program`. A program that is still running after `wait` is killed and reaped, and that is an error. A
-/// failing exit status is not an error here: `done` tells it.
+/// Runs `program` with `args`; see [`run_command`].
 pub(in crate::tunnel) fn run_timed(
     program: &str,
     args: &[&str],
     stdin: Option<&str>,
     wait: Duration,
 ) -> anyhow::Result<Ran> {
-    let name = name_of(program);
-    let mut child = Command::new(program)
-        .args(args)
+    let mut command = Command::new(program);
+    command.args(args);
+    run_command(command, stdin, wait)
+}
+
+/// Runs a prepared command. A program that is still running after `wait` is killed and reaped, and that is an
+/// error. A failing exit status is not an error here: `done` tells it.
+pub(in crate::tunnel) fn run_command(
+    mut command: Command,
+    stdin: Option<&str>,
+    wait: Duration,
+) -> anyhow::Result<Ran> {
+    let name = name_of(command.get_program());
+    let mut child = command
         .stdin(if stdin.is_some() {
             Stdio::piped()
         } else {
@@ -86,6 +99,7 @@ pub(in crate::tunnel) fn run_timed(
     let stdout = readers.0.join().unwrap_or_default();
     let stderr = readers.1.join().unwrap_or_default();
     let Some(status) = status? else {
+        let args: Vec<OsString> = command.get_args().map(OsString::from).collect();
         return Err(TimedOut {
             name,
             args: format!("{args:?}"),

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use super::{listed, run_timed};
+use super::{listed, run_command, run_timed, TimedOut};
 
 fn sh(script: &str, wait: Duration) -> anyhow::Result<super::Ran> {
     run_timed("/bin/sh", &["-c", script], None, wait)
@@ -70,4 +70,17 @@ fn a_late_answer_is_not_an_absent_service() {
     assert!(!listed(absent));
     assert!(!listed(Ok(false)));
     assert!(listed(Ok(true)));
+}
+
+#[test]
+fn a_prepared_command_keeps_its_environment() {
+    let sh = |script: &str, wait| {
+        let mut command = std::process::Command::new("/bin/sh");
+        command.env("LC_ALL", "C").args(["-c", script]);
+        run_command(command, None, wait)
+    };
+    let ran = sh("echo $LC_ALL", Duration::from_secs(5)).unwrap();
+    assert_eq!(ran.stdout, "C\n");
+    let late = sh("exec sleep 5", Duration::from_millis(200));
+    assert!(late.err().expect("an error").is::<TimedOut>());
 }
