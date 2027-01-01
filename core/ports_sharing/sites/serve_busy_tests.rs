@@ -1,4 +1,4 @@
-//! A guest's request over the limit of lookups: `BUSY` at once, the state of the row stays.
+//! A guest's request over a limit, of lookups or of places: `BUSY` at once, the state of the row stays.
 
 use std::sync::Arc;
 
@@ -8,9 +8,13 @@ use tokio::sync::Notify;
 use super::gate::LookupGate;
 use super::reach::SiteIo;
 use super::serve_support::eventually;
-use super::serve_support::{fake_io, ip, reply_code, rig_with, site, Answer, Calls, SITE_IP};
+use super::serve_support::{
+    fake_io, ip, reply_code, rig_placed, rig_with, site, Answer, Calls, SITE_IP,
+};
 use super::types::SiteState;
 use crate::ports_sharing::frame::{encode_site_request, SiteRequest, PORT_CODE_BUSY};
+use crate::ports_sharing::places::Places;
+use crate::ports_sharing::test_support::tcp_echo;
 use crate::ports_sharing::types::Audience;
 
 #[tokio::test]
@@ -45,4 +49,30 @@ async fn lookup_over_the_limit_is_busy_and_keeps_the_state() {
     // and: the first request still finishes
     gate.notify_one();
     assert_eq!(reply_code(&mut held).await, 3);
+}
+
+#[tokio::test]
+async fn site_over_the_share_is_busy_before_the_lookup() {
+    // given: five places, one member holds four, which is its share
+    let calls = Calls::default();
+    let io = fake_io(&calls, Answer::Ips(vec![ip(SITE_IP)]), tcp_echo().await);
+    let sites = vec![site("stand.corp", &[80], Audience::All)];
+    // the limits differ, so a site that takes a UDP place shows
+    let places = Places::new(5, 100);
+    let rig = rig_placed(sites, calls.clone(), io, places.clone()).await;
+    let mut open = Vec::new();
+    for _ in 0..4 {
+        let (pair, code) = rig.ask(1, "stand.corp", 80).await;
+        assert_eq!(code, 0);
+        open.push(pair);
+    }
+    assert_eq!((places.tcp.live(), places.udp.live()), (4, 0));
+    rig.sites
+        .set_state("stand.corp", 80, SiteState::ClosedAddress);
+    // when: it asks for one more
+    let (_over, code) = rig.ask(1, "stand.corp", 80).await;
+    // then: BUSY, no lookup for it and the state is unchanged
+    assert_eq!(code, PORT_CODE_BUSY);
+    assert_eq!(calls.lookups().len(), 4);
+    assert_eq!(rig.sites.sites_with_state()[0].1, SiteState::ClosedAddress);
 }

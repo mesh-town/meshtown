@@ -16,6 +16,7 @@ use crate::config::config_file::ListenAccess;
 use crate::exit::PeerConnPool;
 use crate::iface_bind::OutIface;
 use crate::node::output::{say, NET_NAME};
+use crate::node::tcp_accept::{Acceptor, Source};
 use crate::node::tcp_tune::disable_nagle;
 use crate::proxy::route::RouteCtx;
 use crate::proxy::socks5;
@@ -131,23 +132,18 @@ pub async fn bind_proxy_listener(port: u16, access: ListenAccess) -> Result<TcpL
     })
 }
 
-/// Accepts connections while the listening socket is alive; unknown ones are closed at once, without a reply, by `access` and `ifaces`.
+/// Accepts connections until the task is stopped; an accept error does not end it. Unknown connections are closed at once, without a reply, by `access` and `ifaces`.
 /// The target is read at the moment of `accept` and lives with the connection; with none, requests are refused.
 pub(crate) async fn serve_front(
-    listener: TcpListener,
+    listener: impl Source,
     target: tokio::sync::watch::Receiver<Option<ProxyConfig>>,
     nets: NetDirectory,
     adm: Admission,
 ) {
     let mut deny_log = DenyLog::default();
+    let mut acceptor = Acceptor::new(listener, report_accept_error);
     loop {
-        let (stream, client_addr) = match listener.accept().await {
-            Ok(pair) => pair,
-            Err(e) => {
-                say("socks", format!("accepting connections stopped: {e}"));
-                return;
-            }
-        };
+        let (stream, client_addr) = acceptor.next().await;
         if !is_proxy_client_allowed(adm.access, client_addr.ip()) {
             deny_log.log_address_deny(client_addr);
             continue;
@@ -162,6 +158,10 @@ pub(crate) async fn serve_front(
         let deadline = tokio::time::Instant::now() + HEAD_DEADLINE;
         crate::node::output::spawn(dispatch(stream, cfg, nets.clone(), client_addr, deadline));
     }
+}
+
+fn report_accept_error(e: &std::io::Error) {
+    say("socks", format!("connection not accepted ({e})"));
 }
 
 /// Tells the protocol apart by the first byte without taking it from the stream: `0x05` is SOCKS5,

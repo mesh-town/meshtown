@@ -16,6 +16,7 @@ use super::types::Site;
 use crate::exit::site_address_unless_own;
 use crate::members::membership::Members;
 use crate::ports_sharing::frame::{encode_site_request, SiteRequest, PORT_FRAME_VERSION};
+use crate::ports_sharing::places::Places;
 use crate::ports_sharing::server::PortServer;
 use crate::ports_sharing::test_support::node;
 use crate::ports_sharing::{Audience, PublishedPortsTable};
@@ -109,6 +110,11 @@ pub(super) async fn rig(sites: Vec<Site>, answer: Answer, port: u16) -> Rig {
 
 /// Like `rig`, with the three site steps given.
 pub(super) async fn rig_with(sites: Vec<Site>, calls: Calls, io: SiteIo) -> Rig {
+    rig_placed(sites, calls, io, Places::new(512, 256)).await
+}
+
+/// Like `rig_with`, with the places of the host given.
+pub(super) async fn rig_placed(sites: Vec<Site>, calls: Calls, io: SiteIo, places: Places) -> Rig {
     let members = Members::default();
     members.add_verified_conn(pid(1));
     members.add_verified_conn(pid(3));
@@ -116,6 +122,7 @@ pub(super) async fn rig_with(sites: Vec<Site>, calls: Calls, io: SiteIo) -> Rig 
     let server = PortServer {
         sites: table.clone(),
         site_io: io,
+        places,
         ..PortServer::base(
             members.clone(),
             PublishedPortsTable::new(vec![]),

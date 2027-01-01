@@ -7,13 +7,12 @@ use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
-use tokio::sync::Semaphore;
 
 use super::{until_withdrawn, Changes};
 use crate::members::membership::Members;
+use crate::ports_sharing::places::Places;
 use crate::ports_sharing::server::PortServer;
 use crate::ports_sharing::test_support::{datagram_frame, node, spawn_udp_echo, tcp_echo};
-use crate::ports_sharing::udp::MAX_UDP_SESSIONS_SERVED;
 use crate::ports_sharing::{
     encode_port_request, Audience, PortRequest, Proto, Published, PublishedPortsTable,
     SharedDevice, PORT_CODE_OK, PORT_FRAME_VERSION,
@@ -49,7 +48,7 @@ pub(super) fn device(
 pub(super) struct Rig {
     pub(super) table: PublishedPortsTable,
     pub(super) members: Members,
-    pub(super) udp_sessions: Arc<Semaphore>,
+    pub(super) places: Places,
     _keep: (Arc<MemNet>, NetStack, NetStack, NetStack),
     pub(super) pairs: Vec<StreamPair>,
 }
@@ -61,11 +60,11 @@ pub(super) async fn rig(
     let members = Members::default();
     members.add_verified_conn(pid(1));
     members.add_verified_conn(pid(3));
-    let udp_sessions = Arc::new(Semaphore::new(MAX_UDP_SESSIONS_SERVED));
+    let places = Places::new(512, 256);
     let server: Arc<dyn ServiceHandler> = Arc::new(PortServer {
         members: members.clone(),
         table: table.clone(),
-        udp_sessions: udp_sessions.clone(),
+        places: places.clone(),
         udp_lines: Arc::default(),
         traffic: Default::default(),
         dial_at: remap,
@@ -93,7 +92,7 @@ pub(super) async fn rig(
     Rig {
         table,
         members,
-        udp_sessions,
+        places,
         _keep: (net, a1, a3, b),
         pairs,
     }
@@ -180,20 +179,14 @@ async fn stop_sharing_cuts_open_udp_session() {
     let mut rig = rig(table, to_loopback).await;
     open(&mut rig.pairs[0], Proto::Udp, 5000).await;
     echo(&mut rig.pairs[0], &datagram_frame(b"ping")).await;
-    assert_eq!(
-        rig.udp_sessions.available_permits(),
-        MAX_UDP_SESSIONS_SERVED - 1
-    );
+    assert_eq!(rig.places.udp.live(), 1);
     // when: the owner stops sharing
     rig.table.set_devices(vec![]);
     // then: the guest sees the end and the slot is free
     let seen = guest_sees_end(&mut rig.pairs[0]).await;
     eprintln!("guest UDP sees: {seen}");
-    let slots = rig.udp_sessions.clone();
-    eventually("slot is free", || {
-        slots.available_permits() == MAX_UDP_SESSIONS_SERVED
-    })
-    .await;
+    let places = rig.places.udp.clone();
+    eventually("slot is free", || places.live() == 0).await;
 }
 
 #[tokio::test]

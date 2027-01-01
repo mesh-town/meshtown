@@ -7,13 +7,11 @@ use super::*;
 use crate::members::membership::Members;
 use crate::ports_sharing::PublishedPortsTable;
 use crate::transport::net::facade::test_support::pid;
-use tokio::sync::Semaphore;
 
 fn server() -> PortServer {
     PortServer {
         members: Members::default(),
         table: PublishedPortsTable::new(vec![]),
-        udp_sessions: Arc::new(Semaphore::new(1)),
         udp_lines: Arc::default(),
         traffic: Default::default(),
         dial_at: crate::ports_sharing::target::same_address,

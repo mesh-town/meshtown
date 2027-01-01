@@ -1,18 +1,17 @@
 //! Tests of UDP requests to `PortServer` on `NetStack` over `MemNet`: the circle, the protocol of the
-//! publication, the version 2 frame for TCP, the ceiling of UDP sessions. A UDP echo stands on loopback.
+//! publication, the version 2 frame for TCP, the places of UDP sessions. A UDP echo stands on loopback.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use tokio::sync::Semaphore;
-
+use crate::exit::StreamSlot;
 use crate::members::membership::Members;
+use crate::ports_sharing::places::Places;
 use crate::ports_sharing::server::PortServer;
 use crate::ports_sharing::test_support::{datagram_frame, node, spawn_udp_echo, tcp_echo};
 use crate::ports_sharing::{
-    encode_port_request, port_service, Audience, LocalState, PortRequest, Proto, Published,
-    PublishedPortsTable, PORT_CODE_BUSY, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED,
-    PORT_FRAME_VERSION,
+    encode_port_request, Audience, LocalState, PortRequest, Proto, Published, PublishedPortsTable,
+    PORT_CODE_BUSY, PORT_CODE_NOT_PUBLISHED, PORT_CODE_OK, PORT_CODE_REFUSED, PORT_FRAME_VERSION,
 };
 use crate::transport::net::facade::test_support::{pid, within, Probe, STEP};
 use crate::transport::net::{MemNet, NetStack, PeerConn, ServiceHandler, StreamPair, PORT};
@@ -150,8 +149,8 @@ mod session_ceiling {
     use super::*;
 
     #[tokio::test]
-    async fn last_free_permit_gets_ok() {
-        // given: one permit left
+    async fn last_free_place_gets_ok() {
+        // given: one place left
         let echo = spawn_udp_echo().await;
         let fx = setup(Opts {
             sessions: Some(1),
@@ -168,14 +167,14 @@ mod session_ceiling {
 
     #[tokio::test]
     async fn session_over_the_limit_gets_busy() {
-        // given: all permits are taken
+        // given: all places are taken
         let echo = spawn_udp_echo().await;
         let fx = setup(Opts {
             sessions: Some(1),
             ..Opts::publishing(Proto::Udp, echo)
         })
         .await;
-        let _held = fx.takes_all_permits().await;
+        let _held = fx.takes_all_places();
 
         // when: a new request arrives
         let mut ask = fx.when_opens_stream().await;
@@ -190,19 +189,19 @@ mod session_ceiling {
     }
 
     #[tokio::test]
-    async fn released_permit_lets_the_next_session_in() {
-        // given: the only permit is taken and a request got "busy"
+    async fn released_place_lets_the_next_session_in() {
+        // given: the only place is taken and a request got "busy"
         let echo = spawn_udp_echo().await;
         let fx = setup(Opts {
             sessions: Some(1),
             ..Opts::publishing(Proto::Udp, echo)
         })
         .await;
-        let held = fx.takes_all_permits().await;
+        let held = fx.takes_all_places();
         let (refused, _) = fx.when_session(echo).await;
         assert_eq!(refused, [PORT_FRAME_VERSION, PORT_CODE_BUSY]);
 
-        // when: the permit is released
+        // when: the place is released
         drop(held);
 
         // then: the next request is served
@@ -211,32 +210,33 @@ mod session_ceiling {
     }
 
     #[tokio::test]
-    async fn the_ceiling_is_256_sessions() {
-        // given: the default server, 256 sessions are open
+    async fn one_member_gets_205_of_the_256_sessions() {
+        // given: the default places, one member holds 205 sessions
         let echo = spawn_udp_echo().await;
         let fx = setup(Opts::publishing(Proto::Udp, echo)).await;
         let mut open = Vec::new();
-        for _ in 0..256 {
-            let mut ask = fx.when_opens_stream().await;
-            ask.says(&udp_request(echo)).await;
-            assert_eq!(ask.hears(2).await, [PORT_FRAME_VERSION, PORT_CODE_OK]);
+        for _ in 0..205 {
+            let (reply, ask) = fx.when_session(echo).await;
+            assert_eq!(reply, [PORT_FRAME_VERSION, PORT_CODE_OK]);
             open.push(ask);
         }
 
-        // when: the 257th asks
-        let mut over = fx.when_opens_stream().await;
-        over.says(&udp_request(echo)).await;
+        // when: it asks for one more, then another member asks
+        let (over, _) = fx.when_session(echo).await;
+        let mut other = fx.when_other_member_opens_stream().await;
+        other.says(&udp_request(echo)).await;
 
-        // then: "busy"
-        assert_eq!(over.hears(2).await, [PORT_FRAME_VERSION, PORT_CODE_BUSY]);
+        // then: busy for the first, a place for the second
+        assert_eq!(over, [PORT_FRAME_VERSION, PORT_CODE_BUSY]);
+        assert_eq!(other.hears(2).await, [PORT_FRAME_VERSION, PORT_CODE_OK]);
     }
 }
 
-/// Test preconditions: the publication, its circle and the number of UDP session permits.
+/// Test preconditions: the publication, its circle and the number of UDP session places.
 struct Opts {
     published: Published,
     audience: Audience,
-    sessions: Option<usize>,
+    sessions: Option<u64>,
 }
 
 impl Opts {
@@ -256,12 +256,13 @@ impl Opts {
     }
 }
 
-/// A (seed 1) is connected to B (seed 2), a member of B, with the ports handler on `PORT`.
+/// A (seed 1) and C (seed 3), members of B (seed 2), are connected to B with the ports handler on `PORT`.
 struct Fixture {
     conn: Arc<dyn PeerConn>,
     table: PublishedPortsTable,
-    permits: Option<Arc<Semaphore>>,
-    _stacks: (Arc<MemNet>, NetStack, NetStack),
+    other: Arc<dyn PeerConn>,
+    places: Places,
+    _stacks: (Arc<MemNet>, NetStack, NetStack, NetStack),
 }
 
 /// Client end of the A→B stream.
@@ -275,32 +276,26 @@ async fn setup(opts: Opts) -> Fixture {
         ..opts.published
     };
     let table = PublishedPortsTable::new(vec![row]);
-    let permits = opts.sessions.map(|n| Arc::new(Semaphore::new(n)));
-    let handler: Arc<dyn ServiceHandler> = match &permits {
-        None => port_service(members, table.clone()),
-        Some(p) => Arc::new(PortServer {
-            members,
-            table: table.clone(),
-            udp_sessions: p.clone(),
-            udp_lines: Arc::default(),
-            traffic: Default::default(),
-            dial_at: crate::ports_sharing::target::same_address,
-            ..PortServer::base(
-                Members::default(),
-                PublishedPortsTable::new(vec![]),
-                Default::default(),
-            )
-        }),
-    };
+    members.add_verified_conn(pid(3));
+    let sessions = opts.sessions.unwrap_or(256);
+    let places = Places::new(512, sessions);
+    let handler: Arc<dyn ServiceHandler> = Arc::new(PortServer {
+        places: places.clone(),
+        ..PortServer::base(members, table.clone(), Default::default())
+    });
     let net = MemNet::new();
     let (a, b) = (node(&net, 1, Probe::new()), node(&net, 2, handler));
     a.add_hints(b.invite_addrs()[0].clone());
+    let c = node(&net, 3, Probe::new());
+    c.add_hints(b.invite_addrs()[0].clone());
     let conn = within("A connects to B", a.connect(pid(2), PORT)).await;
+    let other = within("C connects to B", c.connect(pid(2), PORT)).await;
     Fixture {
         conn: conn.expect("connect A→B succeeded"),
+        other: other.expect("connect C→B succeeded"),
         table,
-        permits,
-        _stacks: (net, a, b),
+        places,
+        _stacks: (net, a, b, c),
     }
 }
 
@@ -317,17 +312,15 @@ impl Fixture {
         (ask.hears(2).await, ask)
     }
 
-    /// Takes every permit of the server's semaphore (the tests that use it set `sessions: Some(n)`).
-    async fn takes_all_permits(&self) -> tokio::sync::OwnedSemaphorePermit {
-        let sessions = self
-            .permits
-            .clone()
-            .expect("the test sets the number of permits");
-        let n = u32::try_from(sessions.available_permits()).unwrap();
-        sessions
-            .acquire_many_owned(n)
-            .await
-            .expect("semaphore is open")
+    async fn when_other_member_opens_stream(&self) -> Client {
+        let pair = within("C opens a stream to B", self.other.open()).await;
+        Client(pair.expect("stream is open"))
+    }
+
+    /// Takes every UDP place of the server for another member (the tests set `sessions: Some(n)`).
+    fn takes_all_places(&self) -> Vec<StreamSlot> {
+        let take = || self.places.udp.try_admit(pid(9), std::time::Instant::now());
+        std::iter::from_fn(|| take().ok()).collect()
     }
 
     fn local_state(&self, proto: Proto, port: u16) -> LocalState {

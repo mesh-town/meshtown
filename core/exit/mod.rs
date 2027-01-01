@@ -71,9 +71,12 @@ pub use gateway_memo::{GatewayMemo, GATEWAY_REFUSAL_TTL};
 pub(crate) use internal_net::system_lookup;
 pub use internal_net::InternalNet;
 pub(crate) use limits::rss_ceiling_kib;
+#[cfg(test)]
+pub(crate) use limits::Busy;
 pub use limits::ExitLimits;
 pub(crate) use limits::KeyedLineRate;
 pub(crate) use limits::LoadView;
+pub(crate) use limits::StreamSlot;
 pub(crate) use load::Answer;
 #[cfg(test)]
 pub(crate) use outbound::site_address_unless_own;

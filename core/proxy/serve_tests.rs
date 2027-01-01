@@ -1,6 +1,7 @@
 //! Tests for the proxy's listening socket: a busy port (`serve.rs`).
 
 use super::*;
+use crate::node::tcp_accept::Accepted;
 
 #[tokio::test]
 async fn bind_refuses_busy_port() {
@@ -146,4 +147,58 @@ mod client_watch {
         let (accepted, _) = listener.accept().await.unwrap();
         (accepted, peer)
     }
+}
+
+/// A listener whose first accept fails.
+struct FailingOnce {
+    failed: std::sync::atomic::AtomicBool,
+    listener: TcpListener,
+}
+
+impl Source for FailingOnce {
+    async fn accept(&self) -> std::io::Result<Accepted> {
+        if !self.failed.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return Err(std::io::Error::other("no free descriptors (proxy test)"));
+        }
+        self.listener.accept().await
+    }
+}
+
+#[tokio::test]
+async fn an_accept_error_does_not_stop_the_proxy() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    // given: a proxy whose listener gives one error, then works
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let source = FailingOnce {
+        failed: Default::default(),
+        listener,
+    };
+    let (_target, target) = tokio::sync::watch::channel(None);
+    let adm = Admission {
+        access: ListenAccess::Localhost,
+        ifaces: Default::default(),
+    };
+    let front =
+        crate::node::output::spawn(serve_front(source, target, NetDirectory::default(), adm));
+
+    // when: a client greets the proxy
+    let mut client = TcpStream::connect(addr).await.unwrap();
+    client.write_all(&[5, 1, 0]).await.unwrap();
+
+    // then: it gets a SOCKS5 answer, and the journal has one line
+    let mut reply = [0u8; 2];
+    let read = client.read_exact(&mut reply);
+    let read = tokio::time::timeout(Duration::from_secs(5), read).await;
+    read.expect("the proxy answers").unwrap();
+    assert_eq!(reply, [5, 0]);
+    let lines = crate::node::output::log_page(0, 100_000).lines;
+    let told = lines.iter().filter(|l| {
+        l.tag == "socks"
+            && l.text.contains("connection not accepted")
+            && l.text.contains("(proxy test)")
+    });
+    assert_eq!(told.count(), 1);
+    front.abort();
 }

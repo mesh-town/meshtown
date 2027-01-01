@@ -160,7 +160,7 @@ impl Dialer {
             stream.send,
             stream.recv,
             OPEN_IDLE,
-            Some(permit),
+            Some(Box::new(permit)),
         ))
     }
 

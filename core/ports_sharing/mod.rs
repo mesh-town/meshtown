@@ -12,6 +12,7 @@
 //! `dial` — the publishing and opening sides (imported by full path).
 //!
 //! Other modules:
+//! - `places` — the limits on incoming TCP streams and UDP sessions, shared between members
 //! - `request_read` — reads one request frame from a stream within one deadline
 //! - `sites` — sites of this node shared with network members by name
 //! - `udp` — UDP port publishing: length-prefixed datagram frames over one stream per sender
@@ -21,6 +22,7 @@ pub mod announce;
 pub mod dial;
 pub mod frame;
 pub mod open;
+mod places;
 pub mod record;
 mod request_read;
 pub mod server;

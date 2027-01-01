@@ -217,7 +217,7 @@ mod permit {
         let permit = semaphore.clone().acquire_owned().await.unwrap();
 
         // when: the session is alive
-        let (_session, _peer) = session_over_duplex(IDLE, Some(permit));
+        let (_session, _peer) = session_over_duplex(IDLE, Some(Box::new(permit)));
 
         // then: nothing is left
         assert_eq!(semaphore.available_permits(), 0);
@@ -228,7 +228,7 @@ mod permit {
         // given: a semaphore of one and a session that took its permit
         let semaphore = Arc::new(Semaphore::new(1));
         let permit = semaphore.clone().acquire_owned().await.unwrap();
-        let (session, _peer) = session_over_duplex(IDLE, Some(permit));
+        let (session, _peer) = session_over_duplex(IDLE, Some(Box::new(permit)));
 
         // when: the session is dropped
         drop(session);
@@ -241,12 +241,12 @@ mod permit {
 /// A session over one half of a duplex pipe and the other half, which plays the remote side.
 fn session_over_duplex(
     idle: Duration,
-    permit: Option<OwnedSemaphorePermit>,
+    permit: Option<Box<OwnedSemaphorePermit>>,
 ) -> (UdpSession, DuplexStream) {
     let (near, far) = duplex(1024);
     let (recv, send) = split(near);
     (
-        UdpSession::new(Box::new(send), Box::new(recv), idle, permit),
+        UdpSession::new(Box::new(send), Box::new(recv), idle, permit.map(|p| p as _)),
         far,
     )
 }

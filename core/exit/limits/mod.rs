@@ -21,7 +21,6 @@ mod window;
 pub(crate) use gate::Busy;
 pub use gate::ExitLimits;
 pub(crate) use gate::LoadView;
-#[cfg(test)]
 pub(crate) use gate::StreamSlot;
 pub(crate) use line_rate::{KeyedLineRate, LineRate};
 pub(crate) use rss::rss_ceiling_kib;

@@ -11,7 +11,6 @@ use super::tests::{device, echo, eventually, guest_sees_end, open, rig, tcp_tabl
 use crate::members::access::tally::Ledger;
 use crate::members::access::view::Verdicts;
 use crate::ports_sharing::test_support::{datagram_frame, spawn_udp_echo, tcp_echo};
-use crate::ports_sharing::udp::MAX_UDP_SESSIONS_SERVED;
 use crate::ports_sharing::{Audience, Proto, PublishedPortsTable, SharedDevice};
 use crate::transport::net::facade::test_support::{pid, within};
 use crate::transport::net::PeerId;
@@ -67,11 +66,8 @@ async fn excluded_member_is_cut_and_others_stay_udp() {
     rig.members.access().publish(verdicts(&[pid(1)]));
     // then: the first is cut and its slot is free, the second goes on
     guest_sees_end(&mut rig.pairs[0]).await;
-    let slots = rig.udp_sessions.clone();
-    eventually("one slot is free", || {
-        slots.available_permits() == MAX_UDP_SESSIONS_SERVED - 1
-    })
-    .await;
+    let places = rig.places.udp.clone();
+    eventually("one slot is free", || places.live() == 1).await;
     echo(&mut rig.pairs[1], &datagram_frame(b"pong")).await;
 }
 
