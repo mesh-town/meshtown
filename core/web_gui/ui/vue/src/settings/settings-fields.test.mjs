@@ -277,6 +277,10 @@ describe("network selection texts", () => {
     assert.deepEqual([...texts].sort(), ["From this computer only", "From this computer and the local network"].sort());
   });
 
+  it("the page access description says that the page does not encrypt the connection", () => {
+    assert.ok(webAccess().desc.includes("to sign in. The page does not encrypt the connection. On a network that you do not trust, other people can read your password. This does not"), webAccess().desc);
+  });
+
   it("the option values are unchanged", () => {
     assert.deepEqual(webAccess().options.map((o) => o[0]).sort(), ["localhost", "localnet"]);
   });

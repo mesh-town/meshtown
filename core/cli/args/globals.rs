@@ -24,7 +24,7 @@ pub(crate) struct Globals {
     /// Print the reply as one line of JSON.
     #[arg(long, global = true, help_heading = HEADING)]
     pub(crate) json: bool,
-    /// Confirm a command that removes data.
+    /// Confirm a command that can't be undone.
     #[arg(long, global = true, help_heading = HEADING)]
     pub(crate) yes: bool,
 }
@@ -83,12 +83,12 @@ impl Globals {
         }
     }
 
-    /// A removing command needs `--yes`; there is no question to answer.
+    /// A command that can't be undone needs `--yes`; there is no question to answer.
     pub(crate) fn require_yes(&self, command: &str) -> anyhow::Result<()> {
         match self.yes {
             true => Ok(()),
             false => Err(anyhow::Error::new(UsageError(format!(
-                "{} {command} removes data. To confirm, add --yes. {}",
+                "{} {command} can't be undone. To confirm, add --yes. {}",
                 program_name(),
                 see_help(command)
             )))),

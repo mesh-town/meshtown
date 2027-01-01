@@ -57,6 +57,13 @@ describe("SetupScreen", () => {
     expect(values).toEqual(["localnet", "localhost"]);
   });
 
+  it("the local network choice says that the page does not encrypt the connection", async () => {
+    stubNode();
+    const w = mountSetup();
+    await w.get("#setup-access").setValue("localnet");
+    expect(w.get("#setup-access-localnet-hint").text()).toContain("The page does not encrypt the connection. On a network that you do not trust, other people can read your password.");
+  });
+
   it("success: two requests in order — password, then PUT /api/config with web.access; the done event", async () => {
     stubNode();
     const w = mountSetup();

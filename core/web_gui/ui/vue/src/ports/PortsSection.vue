@@ -18,6 +18,7 @@ import SitesShareCard from "./SitesShareCard.vue";
 import type { NetPortItem } from "./ports-view.ts";
 import { audienceText, configPorts, localUsedText, netPortItems, netRowKey, nodeLabel, ownRows, sameNameNodes, takenLocals } from "./ports-view.ts";
 import { portKey, protoOf } from "./ports-proto.ts";
+import { portOf } from "../common/port-of.ts";
 import { usePortsActions } from "./use-ports-actions.ts";
 import { usePortsSave } from "./use-ports-save.ts";
 import { PORTS_COL_AUDIENCE, PORTS_COL_BROWSER, PORTS_COL_NAME, PORTS_COL_PEER, PORTS_COL_PORT, PORTS_COL_PROGRAMS, PORTS_COL_STATUS, PORTS_MINE_HINT, PORTS_LEAD, PORTS_LEAD_SUMMARY, PORTS_MINE_TITLE, PORTS_NET_DETAILS, PORTS_NET_HINTS, PORTS_NET_TITLE, PORTS_NO_BROWSER_HINT, PORTS_NO_BROWSER_LINK, PORTS_NO_STORE, PORTS_SAME_NAME_HINT, PORTS_EMPTY_OWN, PORTS_EMPTY_NET } from "./ports-texts.ts";
@@ -36,6 +37,7 @@ const { saveStatus, addError, editError, saving, openErrors, publish, edit, unpu
 const own = computed(() => ownRows(store, props.slot));
 const net = computed<NetPortItem[]>(() => netPortItems(store, props.slot));
 const peers = computed<PeerInfo[]>(() => stateOf(store, props.slot)?.peers ?? []);
+const ownPorts = computed(() => ({ web: portOf(store.state?.node?.web_addr), proxy: portOf(store.state?.socks?.listen) }));
 
 // The key (`portKey`) of the port whose editor is open now (one for the whole table).
 const editing = ref<string | null>(null);
@@ -131,7 +133,7 @@ function usedTextFor(it: NetPortItem): (local: number) => string {
         </tbody>
       </table>
     </div>
-    <PublishForm :busy="saving" :peers="peers" :publish="publish" />
+    <PublishForm :busy="saving" :peers="peers" :own-ports="ownPorts" :publish="publish" />
     <p id="port-add-error" class="field-error-text" role="alert" :hidden="!addError">{{ addError }}</p>
     <p id="ports-status" class="field-status" :class="saveStatus.cls" role="status" :hidden="!saveStatus.text">{{ saveStatus.text }}</p>
     <p class="hint">{{ PORTS_MINE_HINT }}</p>

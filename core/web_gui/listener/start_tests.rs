@@ -81,7 +81,7 @@ mod warn_lines {
     #[test]
     fn warn_lines_name_networks_and_commands() {
         let want = vec![
-            "The Mesh Town page is open to devices in these networks: br-lan 192.168.1.1, eth1 10.0.0.2.".to_string(),
+            "The Mesh Town page is open to devices in these networks: br-lan 192.168.1.1, eth1 10.0.0.2. The page does not encrypt the connection.".to_string(),
             "To allow only this computer, run: meshtown access page localhost. To keep these networks and stop this message, run: meshtown access page localnet.".to_string(),
         ];
         assert_eq!(warn_lines(&nets(), false), want);

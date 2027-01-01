@@ -43,6 +43,13 @@ fn config_json(dir: &Path) -> Value {
     serde_json::from_str(&text).expect("JSON")
 }
 
+const PAGE_WARNING: &str = "The page does not encrypt the connection. On a network that you do not trust, other people can read your password. To allow only this computer, run: meshtown access page localhost.";
+const PROXY_WARNING: &str = "The proxy has no password. Any device in the local network can use it. To allow only this computer, run: meshtown access proxy localhost.";
+
+fn assert_warns(o: &std::process::Output, warning: &str) {
+    assert!(err(o).contains(warning), "stderr: {}", err(o));
+}
+
 const PAGE_LOCALHOST: &str = r#"{"config":{"version":1,"web":{"access":"localhost"}}}"#;
 
 fn lines(o: &std::process::Output) -> Vec<String> {
@@ -73,6 +80,7 @@ fn page_live_localnet_needs_restart() {
         err(&o)
     );
     assert_eq!(out(&o), "");
+    assert_warns(&o, PAGE_WARNING);
     let shown = node.cli(&["access"]);
     assert_eq!(lines(&shown)[0], "page localnet", "stdout: {}", out(&shown));
 }
@@ -177,6 +185,7 @@ fn proxy_live_restarts_real_node() {
     let o = restart_when_ready(&node);
     assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
     assert!(err(&o).contains("proxy restarting"), "stderr: {}", err(&o));
+    assert_warns(&o, PROXY_WARNING);
     let shown = node.cli(&["access"]);
     assert_eq!(shown.status.code(), Some(0), "stderr: {}", err(&shown));
     assert!(
@@ -257,6 +266,7 @@ fn proxy_offline_writes_socks_access() {
         "stderr: {}",
         err(&o)
     );
+    assert_warns(&o, PROXY_WARNING);
     let after = config_json(&dir);
     assert_eq!(after["config"]["socks"]["access"], "localnet", "{after}");
     assert_eq!(after["config"]["web"], before["config"]["web"], "{after}");
@@ -418,5 +428,14 @@ fn old_names_answer_code_2_with_replacement() {
         assert_eq!(o.status.code(), Some(2), "{args:?}: {}", err(&o));
         assert!(err(&o).contains(replacement), "{args:?}: {}", err(&o));
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn page_offline_localnet_warns() {
+    let dir = seeded("access-warn");
+    let o = mesh(&["access", "page", "localnet"], &dir, free_port());
+    assert_eq!(o.status.code(), Some(0), "stderr: {}", err(&o));
+    assert_warns(&o, PAGE_WARNING);
     let _ = std::fs::remove_dir_all(&dir);
 }

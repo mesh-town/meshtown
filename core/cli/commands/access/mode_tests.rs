@@ -135,3 +135,13 @@ fn narrowing_takes_effect_now() {
         &status("localnet")
     ));
 }
+
+#[test]
+fn localnet_warns_and_localhost_does_not() {
+    let page = localnet_warning(&PAGE, ListenAccess::Localnet).unwrap();
+    assert_eq!(page, "The page does not encrypt the connection. On a network that you do not trust, other people can read your password. To allow only this computer, run: meshtown access page localhost.");
+    let proxy = localnet_warning(&PROXY, ListenAccess::Localnet).unwrap();
+    assert_eq!(proxy, "The proxy has no password. Any device in the local network can use it. To allow only this computer, run: meshtown access proxy localhost.");
+    assert_eq!(localnet_warning(&PAGE, ListenAccess::Localhost), None);
+    assert_eq!(localnet_warning(&PROXY, ListenAccess::Localhost), None);
+}

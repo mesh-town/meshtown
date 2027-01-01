@@ -35,6 +35,7 @@ describe("the access strip", () => {
     open();
     expect(wrapper.get("#access-banner").attributes("role")).toBe("alert");
     expect(wrapper.text()).toContain("Devices in your local network can open the sign-in window of this page.");
+    expect(wrapper.text()).toContain("The page does not encrypt the connection. On a network that you do not trust, other people can read your password.");
     expect(wrapper.get("#access-only-here").text()).toBe("Allow this computer only");
     expect(wrapper.get("#access-keep-lan").text()).toBe("Keep the local network");
   });

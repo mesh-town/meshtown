@@ -135,3 +135,9 @@ export function portsLocalUsedText(local: number, by: string): string {
 export function portsLocalOwnerText(peer: string, net: string | null): string {
   return net ? peer + " (" + net + ")" : peer;
 }
+
+// The warning of the share-port form about a port of the node itself.
+export const PORTS_OWN_WARNING = {
+  page: "This is the port of the Mesh Town page. Members can then open the page as if they were on this computer.",
+  proxy: "This is the port of the Mesh Town proxy. Members can then use the proxy as if they were programs on this computer.",
+};

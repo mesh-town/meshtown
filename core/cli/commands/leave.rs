@@ -1,4 +1,7 @@
-//! The `leave` subcommand: leaves a network and removes its data from this computer.
+//! The `leave` subcommand: leaves a network. The node keeps the files of the town, with its key, in a folder
+//! `nets/left-…` next to the settings file; the result names it.
+
+use std::path::Path;
 
 use serde_json::{json, Value};
 
@@ -23,9 +26,18 @@ pub(crate) async fn run(args: LeaveArgs, g: &Globals) -> anyhow::Result<()> {
     )?;
     match g.json {
         true => print_json(&reply),
-        false => eprintln!("Left {label}."),
+        false => eprintln!("{}", left_text(&label, &node.target.dir)),
     }
     Ok(())
+}
+
+/// The result line: the key and the secret stay on this computer until the person deletes the folder.
+fn left_text(label: &str, dir: &Path) -> String {
+    let nets = dir.join("nets");
+    format!(
+        "Left {label}. The town key and the node secret stay in a folder left-… in {}. To delete them, delete this folder.",
+        nets.display()
+    )
 }
 
 /// The label of the network being left: the one `--town` named, otherwise the first.

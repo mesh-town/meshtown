@@ -100,7 +100,7 @@ pub(crate) enum CliCommand {
     /// Print a single-use invite to the town, to hand to one person
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown invite [--for <NOTE>]")]
     Invite(crate::cli::commands::InviteArgs),
-    /// Leave the town and delete its data on this computer
+    /// Leave the town. Mesh Town keeps the town files in a folder on this computer
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "meshtown leave --yes")]
     Leave(crate::cli::commands::LeaveArgs),
     // group: access

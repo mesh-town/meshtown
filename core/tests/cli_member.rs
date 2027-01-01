@@ -322,3 +322,69 @@ mod log {
         assert_eq!(err(&o), "");
     }
 }
+
+/// `member exclude` against a page that answers by a script: the removal goes through and one invite is open.
+mod exclude {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    use super::*;
+
+    fn page() -> u16 {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("port");
+        let port = listener.local_addr().expect("address").port();
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let mut conn = conn.expect("a connection");
+                let mut request = [0u8; 2048];
+                let n = conn.read(&mut request).expect("a request");
+                let body = answer(&String::from_utf8_lossy(&request[..n]));
+                let _ = write!(
+                    conn,
+                    "HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n{body}"
+                );
+            }
+        });
+        port
+    }
+
+    fn answer(request: &str) -> String {
+        if request.contains("/api/nets") {
+            r#"{"nets":[]}"#.to_string()
+        } else if request.contains("/api/members/exclude") {
+            r#"{"changed":true}"#.to_string()
+        } else if request.contains("/api/network/invites") {
+            r#"{"invites":[{"for_whom":"Anna"}]}"#.to_string()
+        } else {
+            let id = "ab".repeat(32);
+            format!(r#"{{"members":[{{"id":"abababab","id_full":"{id}","name":"phone"}}]}}"#)
+        }
+    }
+
+    fn run(tag: &str, args: &[&str]) -> Output {
+        let dir = private_dir(tag);
+        let o = mesh(args, &dir, page());
+        let _ = std::fs::remove_dir_all(&dir);
+        o
+    }
+
+    #[test]
+    fn exclude_names_a_pending_invite() {
+        let o = run("mem-invite", &["member", "exclude", "phone"]);
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        let removed = "Removed phone (abababab) from the town.";
+        let open = "One pending invite still works: \"Anna\". phone (abababab) can come back";
+        assert!(
+            err(&o).contains(&format!("{removed}\n{open}")),
+            "{}",
+            err(&o)
+        );
+    }
+
+    #[test]
+    fn exclude_with_json_says_nothing_about_invites() {
+        let o = run("mem-invite-json", &["member", "exclude", "phone", "--json"]);
+        assert_eq!(code(&o), Some(0), "stderr: {}", err(&o));
+        assert_eq!(err(&o), "");
+    }
+}
