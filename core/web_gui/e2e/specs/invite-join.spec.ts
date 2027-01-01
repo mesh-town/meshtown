@@ -36,7 +36,7 @@ async function inviteOf(api: MeshApi, slot: string | null): Promise<string> {
   let invite = '';
   await expect
     .poll(async () => {
-      const res = await api.getJson<InviteDoc>(path);
+      const res = await api.postJson<InviteDoc>(path);
       invite = res.body?.invite ?? '';
       return res.status;
     }, { timeout: READY_TIMEOUT_MS })

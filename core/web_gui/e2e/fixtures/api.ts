@@ -68,6 +68,21 @@ export class MeshApi {
     const body = text === '' ? null : (JSON.parse(text) as T);
     return { status: res.status(), body };
   }
+
+  // The page's own POST without a body: token in the query string, the target's Host and Origin.
+  async postJson<T>(path: string): Promise<ApiReply<T>> {
+    const sep = path.includes('?') ? '&' : '?';
+    const url = `${this.target.origin}${path}${sep}token=${this.target.token}`;
+    const res = await this.request.fetch(url, {
+      method: 'POST',
+      headers: { Host: this.target.host, Origin: this.target.origin },
+      failOnStatusCode: false,
+      maxRedirects: 0,
+    });
+    const text = await res.text();
+    const body = text === '' ? null : (JSON.parse(text) as T);
+    return { status: res.status(), body };
+  }
 }
 
 export const test = targetTest.extend<{ api: MeshApi }>({

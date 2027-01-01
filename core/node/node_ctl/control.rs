@@ -9,13 +9,18 @@ use crate::invite::InviteHead;
 use crate::node::output::{self, say};
 use crate::web_gui::{
     ActionError, InviteJoinView, InviteTextFuture, InvitesFuture, LogPage, MemberActionReq,
-    MemberFuture, MemberLogFuture, NetRoles, NodeControl, NodeSnapshot, PendingInvite, SaveKey,
+    MemberFuture, MemberLogFuture, NetRoles, NodeControl, NodeSnapshot, OwnName, PendingInvite,
+    SaveKey,
 };
 
 use super::invite_wait;
 use super::state::{Cmd, NodeCtl, NodeCtlShared, Phase};
 
 impl NodeControl for NodeCtl {
+    fn own_name(&self) -> Option<OwnName> {
+        self.own_name_impl()
+    }
+
     fn snapshot(&self) -> NodeSnapshot {
         self.snapshot_impl()
     }

@@ -207,7 +207,7 @@ pub(crate) async fn boot_consulting_with_exit_hosts(
         api(
             booted.port,
             &booted.token,
-            "GET",
+            "POST",
             "/api/network/invite",
             None,
         )

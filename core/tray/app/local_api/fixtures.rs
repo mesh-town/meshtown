@@ -33,7 +33,7 @@ pub(crate) fn temp_dir(tag: &str) -> std::path::PathBuf {
 /// methods are empty successful replies (modelled on `TestNode` in `core/tests/common/web_listener.rs`).
 pub(crate) struct FakeNode {
     stopped: AtomicBool,
-    /// The string for `GET /api/network/invite`; `None` means the node answers 409 (still joining the network).
+    /// The string for `POST /api/network/invite`; `None` means the node answers 409 (still joining the network).
     invite: Mutex<Option<String>>,
     /// The `exit.enabled` value of the snapshot; starts as in the default settings (`true`), and `apply_config`
     /// rewrites it from the accepted settings.

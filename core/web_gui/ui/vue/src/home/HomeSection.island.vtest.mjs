@@ -96,7 +96,7 @@ describe("the invite is visible only in the card", () => {
     const consoleCalls = [];
     for (const m of ["log", "info", "warn", "error", "debug"]) vi.spyOn(console, m).mockImplementation((...a) => consoleCalls.push(a.map(String).join(" ")));
     trapClipboard();
-    const node = makeNode({ routes: { "GET /api/network/invite": { invite: SECRET } } });
+    const node = makeNode({ routes: { "POST /api/network/invite": { invite: SECRET } } });
     const { wrapper } = await mountPage(node);
 
     await submitInviteDialog(await openInviteDialog(wrapper));

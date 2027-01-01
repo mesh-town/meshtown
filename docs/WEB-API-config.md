@@ -266,8 +266,8 @@ town key into the settings file and increase `rev`.
 | `POST /api/network/create` | `{"label":"our gaming room"}` | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya","label":"our-gaming-room","restart":true}` | Creates a new town; see "Join, create, inspect" below. |
 | `POST /api/network/inspect` | `{"key":"<key or mesh-invite2-… string>"}` | 200 `{"label":"our-gaming-room","id_hex":"9c1e…"}`; for an invite also `place` and `slot` | Tells what a pasted key or invite is, before the person joins; see "Join, create, inspect" below. |
 | `POST /api/network/delete` | `{"confirm":true}` | 200, the member list as for `members/leave` | An admin deletes the town for everyone. Without `confirm: true`, the answer is 422 `invalid`. Other answers: 409 `not_admin`, `network_deleted`. See "Members and deletion" below. |
-| `GET /api/network/invite` | — | 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>","holders":1,"reach":"issuer_only"}` | The optional `?for=<note>` sets the note "for whom". `holders` and `reach` (`issuer_only`, `issuer_and_one`, `spread`) tell how many members know the invite. The "Invite a member" button calls this action. It issues a **new single-use** invite on every call; see "Invites" below. |
-| `GET /api/network/key` | — | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya"}`, or `{"key":null}` | The page calls it only when the person presses the "Show" button of the town key. The key stays in page memory until the town changes. To share the town, use an invite (`GET /api/network/invite`). The route returns the whole key, for embedding and debugging. |
+| `POST /api/network/invite` | empty | 200 `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>","holders":1,"reach":"issuer_only"}` | The optional `?for=<note>` sets the note "for whom". `holders` and `reach` (`issuer_only`, `issuer_and_one`, `spread`) tell how many members know the invite. The "Invite a member" button calls this action. It issues a **new single-use** invite on every call; see "Invites" below. |
+| `GET /api/network/key` | — | 200 `{"key":"our-gaming-room--aliens-congested-4dd5mwxvn77e6pptnnw01-glbdthzco34lodbfmhh6knwjvto4c7fqz6irhnyn367juokngaya"}`, or `{"key":null}` | The page calls it only when the person presses the "Show" button of the town key. The key stays in page memory until the town changes. To share the town, use an invite (`POST /api/network/invite`). The route returns the whole key, for embedding and debugging. |
 | `POST /api/token/rotate` | empty | 200 `{"token":"…","url":"http://127.0.0.1:7777/?token=…"}` | A new persistent token (the tray and scripts read it from the `web-token` file). The old one stops working at once, and the page rewrites its own `sessionStorage`. It also invalidates all cookie sessions **except this request's session**. Otherwise, a session that someone opened with a leaked token would stay valid after the revocation. It also invalidates all temporary tokens. |
 | `POST /api/actions/stop` | empty | 202 `{"stopping":true}` | Stops the node. The node sends the response and then stops. The page shows the "Mesh Town is stopped" state and stops polling. |
 | `POST /api/actions/restart` | empty | 202 `{"restart":true}` | Restarts the node in the same process. The node reads the settings file again, and the CLI flags stay the same. If the node is not running (offline, starting, stopping), the answer is 409 `busy`. If the node has no town key (no town yet), the restart applies the pending `socks.*` settings to the process-wide proxy and answers 202 `{"restart":true}`. The node refuses the restart with 409 `no_town` in three cases: no `socks.*` field is pending, a launch flag sets one, or the proxy cannot bind again (the text says why). |
@@ -283,7 +283,7 @@ town key into the settings file and increase `rev`.
 
 **`POST /api/network/join`** joins the node to a town that another person created. The body is `{"key":"<key>"}`,
 with an optional `keep_ports`. The route accepts three forms: the readable town key, the machine form
-`mesh2-<base32>`, and a single-use invite `mesh-invite2-…` from `GET /api/network/invite`.
+`mesh2-<base32>`, and a single-use invite `mesh-invite2-…` from `POST /api/network/invite`.
 
 Without `/net/{slot}` in the path, a key goes to the primary town. For an invite, the node chooses the town number:
 the one that already had this town, the primary one, or a new one. The answer has it in `slot`.
@@ -324,7 +324,7 @@ the one that already had this town, the primary one, or a new one. The answer ha
   (`label--word-word-group-<52 characters>`). The creator is the first town admin. The page advises the
   person to make a second member an admin.
 - This response contains the full key. After that, only `GET /api/network/key` and the invite
-  `GET /api/network/invite` return it. The page does not show the key a second time.
+  `POST /api/network/invite` return it. The page does not show the key a second time.
 - The config changes (the new key goes into the file) and `rev` increases.
 - `keep_ports` works as for `join`: by default, the node stops sharing the ports.
 - The node ignores a `kind` field in the request.
@@ -340,7 +340,7 @@ the label (`null` if none) and the town identifier.
 
 ### Invites
 
-`GET /api/network/invite` returns `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}`.
+`POST /api/network/invite` returns `{"invite":"mesh-invite2-…","qr":"<svg …>…</svg>"}`.
 
 - Each call issues a **new single-use** invite, valid for a day (`INVITE_TTL_SECS = 86_400`,
   `core/invite/head.rs`).

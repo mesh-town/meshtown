@@ -222,7 +222,7 @@ describe("the invite on the second tab", () => {
 
   it("when the node cannot make it, says that the invite is not ready", async () => {
     const page = await openTwo({ hash: "peers/" + NET_B });
-    page.node.slotList[1].routes["GET /api/network/invite"] = { status: 409, body: { error: "busy" } };
+    page.node.slotList[1].routes["POST /api/network/invite"] = { status: 409, body: { error: "busy" } };
     await page.whenInviteClicked();
     expect(page.sectionText()).toContain("The invite isn't ready yet");
     expect(page.wrapper.get("[aria-label='Invite to send']").text()).toBe("");
@@ -342,8 +342,8 @@ async function openSameNames(hash = "peers") {
 }
 
 async function mountOn(node, hash) {
-  node.routes["GET /api/network/invite"] = { invite: SECRET };
-  node.slotList.filter((s) => s !== node).forEach((s) => (s.routes["GET /api/network/invite"] = { invite: SECRET }));
+  node.routes["POST /api/network/invite"] = { invite: SECRET };
+  node.slotList.filter((s) => s !== node).forEach((s) => (s.routes["POST /api/network/invite"] = { invite: SECRET }));
   const { wrapper, store } = await mountPage(node, { hash });
   return pageOf(node, wrapper, store);
 }
@@ -368,7 +368,7 @@ function pageOf(node, wrapper, store) {
     circleOf: (name) => (tabNamed(name).exists() ? tabNamed(name).find('[title$="to confirm"]') : { exists: () => false }),
     codes: () => wrapper.findAll("#sec-peers #peers-list .peer-code").map((c) => c.text()),
     status: () => wrapper.get("#peers-exit-status").text(),
-    invitePaths: () => calls("GET", (p) => p.endsWith("/network/invite")).map((c) => c.path),
+    invitePaths: () => calls("POST", (p) => p.endsWith("/network/invite")).map((c) => c.path),
     addressedPaths: () => node.calls.map((c) => c.path),
     posted: (path) => calls("POST", (p) => p === path).map((c) => c.body),
     clipboardWorks: () => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true }),

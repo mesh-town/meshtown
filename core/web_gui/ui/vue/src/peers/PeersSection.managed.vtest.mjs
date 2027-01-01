@@ -76,7 +76,7 @@ describe("the invitation", () => {
     it("shows a newly issued invite immediately with its name and timestamp", async () => {
       const node = managedNode({ meRole: "admin" });
       const invite = openInvite({ for_whom: "Guest laptop" });
-      node.routes["GET /api/network/invite"] = () => {
+      node.routes["POST /api/network/invite"] = () => {
         node.routes["GET /api/network/invites"] = invitesReply([invite]);
         return { invite: "mesh-invite2-example" };
       };

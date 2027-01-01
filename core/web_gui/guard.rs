@@ -1,4 +1,4 @@
-//! Guard for every request: peer → absolute-form target → `Host` → `Origin` → credentials.
+//! Guard for every request: peer → absolute-form target → `Host` → `Origin` → fetch site → credentials.
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -12,7 +12,8 @@ use axum::response::Response;
 use super::auth::access::is_client_allowed;
 use super::auth::iface_os::current_view;
 use super::auth::tickets::Via;
-use super::host_name::{is_loopback_client, is_mesh_host_name};
+use super::control::OwnName;
+use super::host_name::{is_loopback_client, is_mesh_host_name, is_own_label};
 use super::http::{host_of, json_err, query_param, ConnInfo};
 use super::{cookie, App, WebShared};
 use crate::config::config_file::ListenAccess;
@@ -31,16 +32,19 @@ pub(super) const OPEN_API: [&str; 3] = ["/api/auth/status", "/api/auth/token", "
 
 /// Checks go strictly in order; the first mismatch returns a ready error. `Ok(Some)` —
 /// the request is confirmed, `Ok(None)` — let through without credentials (static files, open sign-in handlers).
+/// `own_names` gives the names of the running nodes; it is read only for a `.meshtown` `Host`.
 pub(crate) fn check_request(
     req: &Parts,
     conn: &ConnInfo,
     shared: &WebShared,
+    own_names: impl Fn() -> Vec<OwnName>,
 ) -> Result<Option<Credential>, Response> {
     check_client(conn, shared)?;
     let host = host_of(conn.local.ip(), conn.local.port());
     check_absolute_form(&req.uri, &host)?;
-    let host = check_host(req, &host, conn.client_addr.ip())?;
+    let host = check_host(req, &host, conn.client_addr.ip(), own_names)?;
     check_origin(req, &host)?;
+    check_fetch_site(req)?;
     check_credential(req, shared, conn.client_addr.ip())
 }
 
@@ -76,20 +80,27 @@ fn check_absolute_form(uri: &Uri, host: &str) -> Result<(), Response> {
 }
 
 /// The `Host` header — exactly one value: the literal of the socket's local address or, for a loopback
-/// client only, a `<label>.meshtown[:<port>]` name. Returns the accepted value.
-fn check_host(req: &Parts, host: &str, client: IpAddr) -> Result<String, Response> {
+/// client only, a `<label>.meshtown[:<port>]` name of this computer. Returns the accepted value.
+fn check_host(
+    req: &Parts,
+    host: &str,
+    client: IpAddr,
+    own_names: impl Fn() -> Vec<OwnName>,
+) -> Result<String, Response> {
     let mut values = req.headers.get_all(axum::http::header::HOST).iter();
     let first = values.next().and_then(|v| v.to_str().ok());
     let single = values.next().is_none();
     match first {
         Some(value) if single && value == host => Ok(host.to_string()),
-        Some(value) if single && is_mesh_name_for(value, client) => Ok(value.to_string()),
+        Some(value) if single && is_own_mesh_name(value, client, own_names) => {
+            Ok(value.to_string())
+        }
         _ => Err(bad_host_response(host)),
     }
 }
 
-fn is_mesh_name_for(value: &str, client: IpAddr) -> bool {
-    is_loopback_client(client) && is_mesh_host_name(value)
+fn is_own_mesh_name(value: &str, client: IpAddr, own_names: impl Fn() -> Vec<OwnName>) -> bool {
+    is_loopback_client(client) && is_mesh_host_name(value) && is_own_label(value, &own_names())
 }
 
 /// `Origin` is required on all methods except `GET`/`HEAD`; when present it equals `http://<Host>`
@@ -107,8 +118,23 @@ fn check_origin(req: &Parts, host: &str) -> Result<(), Response> {
     if ok {
         return Ok(());
     }
+    Err(bad_origin_response())
+}
+
+/// `Sec-Fetch-Site` on `/api/*`: a browser says where the request starts. The page itself
+/// (`same-origin`) and the person (`none`) pass; so does a client that sends no header.
+fn check_fetch_site(req: &Parts) -> Result<(), Response> {
+    let site = req.headers.get("sec-fetch-site").map(|v| v.as_bytes());
+    let own = matches!(site, None | Some(b"same-origin" | b"none"));
+    if own || !req.uri.path().starts_with("/api/") {
+        return Ok(());
+    }
+    Err(bad_origin_response())
+}
+
+fn bad_origin_response() -> Response {
     let text = format!("the request didn't come from the {NET_NAME} page");
-    Err(json_err(StatusCode::FORBIDDEN, "bad_origin", &text))
+    json_err(StatusCode::FORBIDDEN, "bad_origin", &text)
 }
 
 fn check_credential(
@@ -170,12 +196,16 @@ pub(crate) fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 
 /// Admits a request: without `ConnInfo` — 403 `bad_peer` (closed by default), otherwise the checks and
 /// `Credential` in the extensions.
-pub(crate) fn admit_request(req: Request, shared: &WebShared) -> Result<Request, Response> {
+pub(crate) fn admit_request(
+    req: Request,
+    shared: &WebShared,
+    own_names: impl Fn() -> Vec<OwnName>,
+) -> Result<Request, Response> {
     let Some(conn) = req.extensions().get::<ConnInfo>().copied() else {
         return Err(bad_client_response(shared.auth.access()));
     };
     let (mut parts, body) = req.into_parts();
-    if let Some(cred) = check_request(&parts, &conn, shared)? {
+    if let Some(cred) = check_request(&parts, &conn, shared, own_names)? {
         parts.extensions.insert(cred);
     }
     Ok(Request::from_parts(parts, body))
@@ -186,7 +216,11 @@ pub(crate) async fn guard_middleware(
     req: Request,
     next: axum::middleware::Next,
 ) -> Response {
-    match admit_request(req, &app.shared) {
+    let own_names = || {
+        let slots = app.host.slots();
+        slots.iter().filter_map(|s| s.node.own_name()).collect()
+    };
+    match admit_request(req, &app.shared, own_names) {
         Ok(req) => next.run(req).await,
         Err(resp) => resp,
     }

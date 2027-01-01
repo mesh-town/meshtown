@@ -274,7 +274,7 @@ async fn joined_by_invite(root: &Hosted, tag: &str) -> Hosted {
     let node = boot_joiner(tag).await;
     let ready = wait_until(VIEW_LIMIT, || root.role().as_deref() == Some("admin")).await;
     assert!(ready, "the creator did not see itself as an administrator");
-    let (status, body) = root.get("/api/network/invite");
+    let (status, body) = api(root.port, &root.token, "POST", "/api/network/invite", None);
     assert_eq!(status, 200, "the invite: {body}");
     let invite = body["invite"].as_str().expect("an invite string");
     let (status, body) = node.post("/api/network/join", json!({ "key": invite }));

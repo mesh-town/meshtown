@@ -103,7 +103,7 @@ describe("invite QR", () => {
       await dialog.get(INVITE_NAME).setValue("Anna");
       await submitInviteDialog(dialog);
       await showQr(view.wrapper);
-      expect(api).toHaveBeenCalledWith("GET", "/api/network/invite?for=Anna");
+      expect(api).toHaveBeenCalledWith("POST", "/api/network/invite?for=Anna");
       expect(decodedSrc(view.wrapper.get(PICTURE))).toBe(SVG);
     });
   });

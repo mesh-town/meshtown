@@ -85,7 +85,7 @@ export function inviteFailureText(err: unknown): string {
 }
 
 async function fetchInvite(inv: InviteState, store: Store, slot: string, netId: string, deps: InviteDeps, forWhom: string): Promise<InviteResult> {
-  const reply = await deps.api<InviteResponse>("GET", invitePath(forWhom, slot)).then((res) => ({ res, err: null }), (err: unknown) => ({ res: null, err }));
+  const reply = await deps.api<InviteResponse>("POST", invitePath(forWhom, slot)).then((res) => ({ res, err: null }), (err: unknown) => ({ res: null, err }));
   if (reply.res && reply.res.invite) return showInvite(inv, store, slot, netId, reply.res);
   inv.status = reply.err === null ? HOME_INVITE_UNAVAILABLE : inviteFailureText(reply.err);
   return "failed";

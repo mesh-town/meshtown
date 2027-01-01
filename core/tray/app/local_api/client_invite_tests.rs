@@ -15,7 +15,7 @@ use tokio::task::JoinHandle;
 use super::super::transport::{exchange_within, INVITE_EXCHANGE_TIMEOUT};
 use crate::tray::app::local_api::tests::FAKE_TOKEN;
 
-/// The node's response body for `GET /api/network/invite`.
+/// The node's response body for `POST /api/network/invite`.
 const BODY: &str = r#"{"invite":"mesh-invite2-FAKE","holders":2,"reach":"spread"}"#;
 /// The node answers after this time: longer than the usual 2 s, shorter than the invite's 5 s limit.
 const SLOW_ANSWER: Duration = Duration::from_millis(3500);
@@ -27,14 +27,14 @@ mod invite_exchange {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn get_invite_waits_and_gets_the_answer() {
+        async fn post_invite_waits_and_gets_the_answer() {
             let node = setup(Node::AnswersAfter(SLOW_ANSWER)).await;
 
-            let reply = get_invite(node.port, FAKE_TOKEN, None).await;
+            let reply = post_invite(node.port, FAKE_TOKEN, None).await;
 
             assert!(
                 matches!(reply, Ok(Reply::Ok(_))),
-                "get_invite must wait for a reply that arrives after 3.5 s (limit 5 s)"
+                "post_invite must wait for a reply that arrives after 3.5 s (limit 5 s)"
             );
         }
 
@@ -60,11 +60,11 @@ mod invite_exchange {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn get_invite_times_out_not_earlier_than_five_seconds() {
+        async fn post_invite_times_out_not_earlier_than_five_seconds() {
             let node = setup(Node::Silent).await;
             let started = Instant::now();
 
-            let reply = get_invite(node.port, FAKE_TOKEN, None).await;
+            let reply = post_invite(node.port, FAKE_TOKEN, None).await;
 
             let waited = started.elapsed();
             assert!(
@@ -112,6 +112,25 @@ mod invite_exchange {
             assert_eq!(status, 200);
             assert_eq!(body, BODY.as_bytes());
         }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn invite_is_asked_with_post_on_its_path() {
+    // given: a node that knows only `POST` on the two invite paths
+    let node = crate::tray::app::local_api::stub_node::StubNode::start().await;
+    let paths = ["/api/network/invite", "/api/net/ab12cd/network/invite"];
+    for path in paths {
+        node.reply("POST", path, 200, &serde_json::json!({ "invite": "x" }));
+    }
+    // when
+    for slot in [None, Some("ab12cd")] {
+        let reply = post_invite(node.port(), FAKE_TOKEN, slot).await;
+        assert!(matches!(reply, Ok(Reply::Ok(_))), "{slot:?}");
+    }
+    // then
+    for path in paths {
+        assert_eq!(node.count("POST", path), 1, "{path}");
     }
 }
 
@@ -169,6 +188,6 @@ fn http_200(body: &str) -> String {
 
 /// An invite request straight through `exchange_within` with its own limit.
 async fn when_exchanging(node: &StubNode, limit: Duration) -> Result<(u16, Vec<u8>), ApiError> {
-    let request = request_bytes_without_body("GET", "/api/network/invite", node.port, FAKE_TOKEN);
+    let request = request_bytes_without_body("POST", "/api/network/invite", node.port, FAKE_TOKEN);
     exchange_within(&request, node.port, limit).await
 }

@@ -5,7 +5,7 @@
 //!
 //! What it does: B is `boot_with_exit_hosts` (its exit is on by default in the settings); A is a bare
 //! node `node::start_node` with the same key: `Booted` doesn't return an `Endpoint`, and `exit::ask_exit_to_connect` can't be
-//! called without it. A joins the network by B's invite from `GET /api/network/invite`. Behind B's exit is a
+//! called without it. A joins the network by B's invite from `POST /api/network/invite`. Behind B's exit is a
 //! "silent" site: the client asks for the name `site.test`, which the test `exit_hosts` table on B
 //! leads to the site (the literal 127.0.0.1 is not opened by the exit — address filter, code 7; the table bypasses
 //! the filter and is not set from working paths, so only `boot_with_exit_hosts` sets it).
@@ -112,7 +112,7 @@ fn exit_of(node: &Booted) -> Value {
 /// Starts A and joins it to the network by B's invite; waits until A recognizes B
 /// as a member. Returns A and B's id.
 async fn join_client(b: &Booted) -> (RunningNode, PeerId) {
-    let (status, body) = api(b.port, &b.token, "GET", "/api/network/invite", None);
+    let (status, body) = api(b.port, &b.token, "POST", "/api/network/invite", None);
     assert_eq!(status, 200, "B's invite must be assembled");
     let text = body["invite"].as_str().expect("invite is a string");
     let parsed = invite::parse(text).expect("B's invite must parse");

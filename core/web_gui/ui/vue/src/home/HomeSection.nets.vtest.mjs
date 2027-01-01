@@ -254,7 +254,7 @@ describe("Home with one network", () => {
       const { wrapper, node } = await setupSecondOnly();
       await submitInviteDialog(await openInviteDialog(wrapper));
       await settle();
-      const asked = node.calls.filter((c) => c.method === "GET" && c.path.endsWith("/network/invite"));
+      const asked = node.calls.filter((c) => c.method === "POST" && c.path.endsWith("/network/invite"));
       expect(asked.map((c) => c.path)).toEqual(["/api/net/" + NET_B + "/network/invite"]);
       expect(wrapper.get("#invite-value").text()).toBe(INVITE);
     });
@@ -336,7 +336,7 @@ async function setupSecondOnly() {
   opts.state = baseState({ network: null, peers: [], domains: [] });
   opts.slots[0] = { id: "main", label: null, id_hex: null, members: null };
   const node = createFakeNode(opts);
-  node.slotList.find((s) => s.id === NET_B).routes["GET /api/network/invite"] = { invite: INVITE };
+  node.slotList.find((s) => s.id === NET_B).routes["POST /api/network/invite"] = { invite: INVITE };
   const { wrapper } = await mountPage(node);
   await polls(node, 1);
   return { wrapper, node };

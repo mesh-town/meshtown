@@ -1,4 +1,4 @@
-//! Tests of the `for` note of `GET /api/network/invite`: what reaches the node and what is refused.
+//! Tests of `POST /api/network/invite` and its `for` note: what reaches the node and what is refused.
 //! Driven through the real router with a fake node that remembers the note it was asked to issue with.
 
 use std::sync::{Arc, Mutex};
@@ -74,7 +74,11 @@ impl NodeControl for InviteNode {
     }
 }
 
-async fn get(node: &Arc<InviteNode>, path: &str) -> (StatusCode, Value) {
+async fn post(node: &Arc<InviteNode>, path: &str) -> (StatusCode, Value) {
+    call("POST", node, path).await
+}
+
+async fn call(method: &str, node: &Arc<InviteNode>, path: &str) -> (StatusCode, Value) {
     use crate::config::config_file::{prepare, CliOverrides, ConfigSource, ListenAccess};
     let auth = AuthState::new("mesh_test".to_string(), None, ListenAccess::Localhost);
     let run = prepare(&ConfigSource::Disabled, &CliOverrides::default(), false, 0)
@@ -88,7 +92,7 @@ async fn get(node: &Arc<InviteNode>, path: &str) -> (StatusCode, Value) {
     });
     let host = format!("127.0.0.1:{PORT}");
     let req = Request::builder()
-        .method("GET")
+        .method(method)
         .uri(path)
         .header("host", host.as_str());
     let req = req
@@ -118,7 +122,7 @@ fn asked(node: &InviteNode) -> Vec<Option<String>> {
 async fn invite_label_is_passed_to_the_node() {
     // given / when: a note with an encoded space and an apostrophe, padded with plus signs
     let node = Arc::new(InviteNode::default());
-    let (status, body) = get(&node, "/api/network/invite?for=%20Anna%27s+laptop+").await;
+    let (status, body) = post(&node, "/api/network/invite?for=%20Anna%27s+laptop+").await;
     // then: the node got the decoded, trimmed note and the reply is the usual one
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["invite"], "invite-text");
@@ -129,7 +133,7 @@ async fn invite_label_is_passed_to_the_node() {
 async fn too_long_label_is_invalid() {
     // given / when: 65 characters
     let node = Arc::new(InviteNode::default());
-    let (status, body) = get(
+    let (status, body) = post(
         &node,
         &format!("/api/network/invite?for={}", "a".repeat(65)),
     )
@@ -140,7 +144,7 @@ async fn too_long_label_is_invalid() {
         (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid"))
     );
     assert!(asked(&node).is_empty());
-    let (status, _) = get(
+    let (status, _) = post(
         &node,
         &format!("/api/network/invite?for={}", "a".repeat(64)),
     )
@@ -153,7 +157,7 @@ async fn control_chars_in_label_are_invalid() {
     // given / when: a line break and a NUL inside the note
     let node = Arc::new(InviteNode::default());
     for raw in ["a%0Ab", "a%00b"] {
-        let (status, body) = get(&node, &format!("/api/network/invite?for={raw}")).await;
+        let (status, body) = post(&node, &format!("/api/network/invite?for={raw}")).await;
         // then
         assert_eq!(
             (status, body["error"].as_str()),
@@ -173,7 +177,7 @@ async fn empty_label_means_none() {
         "/api/network/invite?for=",
         "/api/network/invite?for=%20+%20",
     ] {
-        let (status, _) = get(&node, path).await;
+        let (status, _) = post(&node, path).await;
         assert_eq!(status, StatusCode::OK, "{path}");
     }
     // then: the node was always asked without a note
@@ -184,7 +188,7 @@ async fn empty_label_means_none() {
 async fn issued_invite_comes_with_its_qr() {
     // given / when: an invite asked for without a note
     let node = Arc::new(InviteNode::default());
-    let (status, body) = get(&node, "/api/network/invite").await;
+    let (status, body) = post(&node, "/api/network/invite").await;
     // then: the usual fields plus the picture of that very invite
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["invite"], "invite-text");
@@ -203,7 +207,7 @@ async fn issued_invite_comes_with_its_qr() {
 async fn labelled_invite_comes_with_its_qr() {
     // given / when: an invite asked for with a note
     let node = Arc::new(InviteNode::default());
-    let (status, body) = get(&node, "/api/network/invite?for=Anna").await;
+    let (status, body) = post(&node, "/api/network/invite?for=Anna").await;
     // then: the node got the note and the picture is the same as without it
     assert_eq!(status, StatusCode::OK);
     assert_eq!(asked(&node), vec![Some("Anna".to_string())]);
@@ -222,10 +226,23 @@ async fn busy_node_answers_409_without_qr() {
         ..Default::default()
     });
     // when
-    let (status, body) = get(&node, "/api/network/invite").await;
+    let (status, body) = post(&node, "/api/network/invite").await;
     // then: the refusal as before, with no picture and no invite
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(body["error"], "busy");
     assert!(body.get("qr").is_none(), "{body}");
     assert!(body.get("invite").is_none(), "{body}");
+}
+
+#[tokio::test]
+async fn invite_is_issued_only_by_post() {
+    for path in ["/api/network/invite", "/api/net/main/network/invite"] {
+        let node = Arc::new(InviteNode::default());
+        let (status, body) = call("GET", &node, path).await;
+        assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED, "{path}: {body}");
+        assert!(asked(&node).is_empty(), "{path}");
+        let (status, body) = post(&node, path).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        assert_eq!(asked(&node), vec![None], "{path}");
+    }
 }

@@ -65,7 +65,10 @@ The document has these parts:
      One exception: if the client IP address is loopback (`127.0.0.0/8`, `::1`),
      `Host` may instead be `<label>.meshtown` or `<label>.meshtown:<port>`. The label has 1–63 characters from `a-z`,
      `0-9` and `-`, and the node ignores letter case. The port is 1–65535. This is how a page that a node shares opens
-     through the local proxy. From any other client, such a name is still `bad_host`. A request with an
+     through the local proxy. The label must be a name of this computer: the name of the node in one of its towns,
+     written as a host label, or that label, `-` and at least 4 characters from the start of the node id. A new name
+     works at once, and the old name stops working. From any other client, and for any other name, the answer is still
+     `bad_host`. A request with an
      absolute-form target (`GET http://… HTTP/1.1`) is also `bad_host`.
   3. **`Origin`.** For all methods except `GET` and `HEAD`, the request must have it, and it must be exactly
      `http://<Host>` (the same `Host` as in item 2, including an accepted `.meshtown` name). Otherwise the answer is
@@ -73,6 +76,8 @@ The document has these parts:
      a present `Origin` in the same way.
      The session is in a cookie, so `Origin` also protects against a request from a foreign page. Every
      state-changing method requires `Origin`, not only `POST`, `PUT` and `DELETE`.
+     On `/api/*`, the node also reads `Sec-Fetch-Site`. A request passes without this header, with `same-origin` or
+     with `none`. With any other value, the answer is 403 `bad_origin`.
   4. **Credentials.** The node checks credentials in this order: a valid session cookie (see 1.10), and then the
      persistent token.
      The token is the `X-Meshtown-Token` header or the `?token=` parameter in the URL. The node compares the token
@@ -124,7 +129,7 @@ The full code list:
 | 401 | `bad_password` | the sign-in password did not match (1.10) |
 | 403 | `bad_peer` | the current access mode does not admit the client IP address (1.1, item 1) |
 | 403 | `bad_host` | a foreign `Host` or an absolute-form target |
-| 403 | `bad_origin` | a foreign or missing `Origin` on a state-changing method |
+| 403 | `bad_origin` | a foreign or missing `Origin` on a state-changing method, or a `Sec-Fetch-Site` of another page on `/api/*` |
 | 403 | `token_only` | a password reset or a sign-in link works only with the persistent token in the header (1.10) |
 | 404 | `not_found` | unknown path, or the object that the request names does not exist |
 | 404 | `unknown_net`, `no_key` | no town has this id; no access key has this name |
@@ -133,7 +138,7 @@ The full code list:
 | 409 | `no_storage` | nowhere to save the password: the node has no directory for the file (1.10) |
 | 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |
 | 409 | `busy` | the previous identical action is still running: a repeated `find-exit`/`check-domain` for the same domain while it has `checking: true`, and a repeated `check-all` while the previous queue has not drained |
-| 409 | `no_town` | the node has no town yet: it waits for an invite or for the person to create a town (for example, `GET /api/network/invite` and a restart with no pending proxy settings) |
+| 409 | `no_town` | the node has no town yet: it waits for an invite or for the person to create a town (for example, `POST /api/network/invite` and a restart with no pending proxy settings) |
 | 409 | `not_admin`, `creator`, `last_admin`, `left`, `self_target`, `not_member`, `not_pending`, `no_effect`, `not_issuer` | a member action or an invite edit is refused (1.12, 1.13) |
 | 409 | `network_deleted`, `network_present`, `net_already_added`, `too_many_nets` | the town is deleted; this town number already has a town; another town number has this town; the node has the most towns it can have (1.11) |
 | 409 | `name_used`, `key_limit` | an access key has this name already; the node has too many access keys (1.11) |

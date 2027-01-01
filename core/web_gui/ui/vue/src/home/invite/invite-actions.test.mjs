@@ -16,7 +16,7 @@ describe("requestInvite", () => {
     it("\"ready\", text is the invite, netId is the network's id_hex at request time, the clipboard is not touched", async () => {
       const w = setup();
       assert.equal(await requestInvite(w.inv, w.store, w.deps), "ready");
-      assert.deepEqual(w.calls, [["GET", "/api/network/invite"]]);
+      assert.deepEqual(w.calls, [["POST", "/api/network/invite"]]);
       assert.equal(w.inv.text, SECRET);
       assert.equal(w.inv.netId, "net-a");
       assert.deepEqual(w.written, []);

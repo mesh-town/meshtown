@@ -95,7 +95,7 @@ async fn call_api(api: NodeRequest<'_>, port: u16, token: &str) -> Result<Reply,
         NodeRequest::Overview => local_api::get_overview(port, token).await,
         NodeRequest::LatestRelease => local_api::get_latest_release(port, token).await,
         NodeRequest::Stop => local_api::post_stop(port, token).await,
-        NodeRequest::Invite(slot) => local_api::get_invite(port, token, slot).await,
+        NodeRequest::Invite(slot) => local_api::post_invite(port, token, slot).await,
     }
 }
 

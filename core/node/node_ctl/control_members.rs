@@ -10,7 +10,7 @@ use crate::node::RunningNode;
 use crate::transport::net::PeerId;
 use crate::transport::net_mainline::unix_now;
 use crate::web_gui::{
-    ActionError, MemberActionReq, MemberError, MemberFuture, MembersReply, NetRoles,
+    ActionError, MemberActionReq, MemberError, MemberFuture, MembersReply, NetRoles, OwnName,
 };
 
 use super::control_invites::refused;
@@ -23,6 +23,21 @@ impl NodeCtl {
             Ok(node) => Box::pin(async move { reply_of(&node, None).await }),
             Err(e) => failed(MemberError::Action(e)),
         }
+    }
+
+    /// The live name and the id of the running node.
+    pub(super) fn own_name_impl(&self) -> Option<OwnName> {
+        let node = self
+            .ctl_shared
+            .ctl_state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .node
+            .clone()?;
+        Some(OwnName {
+            name: node.current_name(),
+            id: node.id.to_string(),
+        })
     }
 
     /// The roles from the published verdicts; read without waiting.

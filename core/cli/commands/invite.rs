@@ -14,12 +14,17 @@ pub(crate) struct InviteArgs {
 pub(crate) async fn run(args: InviteArgs, g: &Globals) -> anyhow::Result<()> {
     g.allow("invite", &[Global::Net, Global::Json])?;
     let node = Node::connect(g)?;
-    let reply = node.call("GET", &invite_path(&node, args.note.as_deref()), None)?;
+    let reply = ask_invite(&node, args.note.as_deref())?;
     match g.json {
         true => print_json(&reply),
         false => print_invite(&reply)?,
     }
     Ok(())
+}
+
+/// Asks the node for a new invite.
+fn ask_invite(node: &Node, note: Option<&str>) -> anyhow::Result<serde_json::Value> {
+    node.call("POST", &invite_path(node, note), None)
 }
 
 /// `{base}/network/invite`, with the note as `for` when there is one.
