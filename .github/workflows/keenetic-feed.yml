@@ -2,6 +2,7 @@ name: keenetic-feed
 
 # Builds the opkg feed for Keenetic routers with Entware (mipsel, mips, aarch64) from the binaries of a published
 # release and, when the deploy key is set up, publishes it to https://mesh-town.github.io/meshtown-keenetic.
+# The downloaded files must match sums_sha256, the sum of the file SHA256SUMS of the build.
 # Without the deploy key the feed is only uploaded as an artifact.
 
 on:
@@ -21,6 +22,10 @@ on:
         required: false
         type: string
         default: mesh-town/meshtown-dist
+      sums_sha256:
+        description: sha256 of the file SHA256SUMS of the release, computed from your own copy of the build before the publication
+        required: true
+        type: string
     secrets:
       KEENETIC_DEPLOY_KEY:
         required: false
@@ -40,6 +45,10 @@ on:
         required: false
         type: string
         default: mesh-town/meshtown-dist
+      sums_sha256:
+        description: sha256 of the file SHA256SUMS of the release, computed from your own copy of the build before the publication
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -72,12 +81,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           RELEASE_REPO: ${{ inputs.release_repo || github.repository }}
+          SUMS_SHA256: ${{ inputs.sums_sha256 }}
         run: |
           set -euo pipefail
           mkdir -p fetched
           gh release download "$TAG" --repo "$RELEASE_REPO" --dir fetched \
             --pattern 'meshtown-cli-*-linux-musl.tar.gz' --pattern 'meshtown-router-*-linux-musl.tar.gz' --pattern SHA256SUMS
-          (cd fetched && sha256sum -c --ignore-missing SHA256SUMS)
+          python3 scripts/checks/check_sums.py fetched "$SUMS_SHA256"
       - name: Unpack the binaries
         env:
           TAG: ${{ inputs.tag }}

@@ -180,6 +180,7 @@ jobs:
       contents: read
     outputs:
       repo: ${{ steps.release.outputs.repo }}
+      sums_sha256: ${{ steps.sums.outputs.sums_sha256 }}
     env:
       VERSION: ${{ needs.check-tag.outputs.version }}
     steps:
@@ -192,6 +193,7 @@ jobs:
           merge-multiple: true
           path: assets
       - name: Checksums
+        id: sums
         working-directory: assets
         run: |
           set -euo pipefail
@@ -200,6 +202,9 @@ jobs:
           grep -q "  MeshTown-macos-arm64-${VERSION}.zip$" SHA256SUMS
           grep -q "  meshtown-setup-${VERSION}.exe$" SHA256SUMS
           cat SHA256SUMS
+          # The jobs that download these files compare them with this sum. A manual run of a feed takes it from the log.
+          sums="$(sha256sum SHA256SUMS | cut -d ' ' -f 1)"
+          echo "sums_sha256=${sums}" | tee -a "$GITHUB_OUTPUT"
       - name: Create release
         id: release
         env:
@@ -215,6 +220,7 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       release_repo: ${{ needs.dist-release.outputs.repo }}
+      sums_sha256: ${{ needs.dist-release.outputs.sums_sha256 }}
       pkg_release: "1"
       strict: true
     secrets:
@@ -231,6 +237,7 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       release_repo: ${{ needs.dist-release.outputs.repo }}
+      sums_sha256: ${{ needs.dist-release.outputs.sums_sha256 }}
       pkg_release: "1"
     secrets:
       KEENETIC_DEPLOY_KEY: ${{ secrets.KEENETIC_DEPLOY_KEY }}
@@ -245,6 +252,7 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       release_repo: ${{ needs.dist-release.outputs.repo }}
+      sums_sha256: ${{ needs.dist-release.outputs.sums_sha256 }}
       push: true
     secrets:
       DIST_TOKEN: ${{ secrets.DIST_TOKEN }}

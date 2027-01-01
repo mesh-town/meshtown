@@ -3,12 +3,17 @@ name: dist-from-release
 # Manual run for a release that was published without the release workflow (for example, with macOS builds made
 # elsewhere). It builds the APK and the Flatpak bundles from the tag, takes the other files from the release, updates
 # mesh-town/meshtown-dist and publishes the container image. The feeds and the Homebrew tap have their own runs.
+# The files of the release must match sums_sha256: shasum -a 256 assets-dist/SHA256SUMS on your own copy of the build.
 
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: Tag of the latest release, for example v0.2.7
+        required: true
+        type: string
+      sums_sha256:
+        description: sha256 of the file SHA256SUMS of the release, computed from your own copy of the build before the publication
         required: true
         type: string
 
@@ -70,6 +75,7 @@ jobs:
     with:
       version: ${{ needs.check-release.outputs.version }}
       from_release: true
+      sums_sha256: ${{ inputs.sums_sha256 }}
     secrets:
       DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
       DIST_APT_KEY: ${{ secrets.DIST_APT_KEY }}
@@ -84,6 +90,7 @@ jobs:
     with:
       tag: ${{ inputs.tag }}
       ref: ${{ inputs.tag }}
+      sums_sha256: ${{ inputs.sums_sha256 }}
       push: true
     secrets:
       DIST_TOKEN: ${{ secrets.DIST_TOKEN }}

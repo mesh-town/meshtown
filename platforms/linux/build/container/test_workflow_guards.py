@@ -55,7 +55,7 @@ class Downloads(unittest.TestCase):
         self.assertIn("inputs.from_artifacts", artifact[0].condition)
         self.assertNotIn("!", artifact[0].condition.replace("!=", ""), "artifacts are used when from_artifacts is true")
         self.assertRegex(release[0].condition, r"!\s*inputs\.from_artifacts")
-        self.assertIn("sha256sum -c", release[0].script, "a downloaded archive must be checked against SHA256SUMS")
+        self.assertIn("check_sums.py", release[0].script, "a downloaded archive must be checked against SHA256SUMS")
 
 
 class Callers(unittest.TestCase):
