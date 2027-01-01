@@ -17,7 +17,7 @@ Paths start at the repository root. A path that ends in `/` is a directory. The 
 | `third_party/` | patched copies of two crates.io crates, outside the workspace (see `third_party/README.md`) |
 | `scripts/` | repository tools: release, test battery, checks (see `scripts/README.md`) |
 | `docs/` | documents for users (`USAGE`, `INSTALL`, `LIMITATIONS`, `MIKROTIK`, `NODE-PAGE`, `PHONE-ACCESS`), for the API (`WEB-API*`, `CONFIG-FILE`), for contributors (this file, `BUILDING`, `TUNNEL-*`); release notes in `releases/` |
-| `.github/workflows/` | CI (`ci.yml`), release (`release.yml`), publication of a finished release (`dist-from-release.yml`) and builds for each system |
+| `.github/workflows/` | CI (`ci.yml`), release (`release.yml`), publication of a finished release (`dist-from-release.yml`) and builds for each system. A separate job signs the APK |
 | `Makefile`, `Cargo.toml`, `clippy.toml` | project commands (`make` prints the list), the workspace, `clippy` limits and banned calls |
 | `dist/` | build output. It is not in the repository |
 
@@ -320,7 +320,7 @@ Then an admin can still manage the town if the creator loses the computer.
 - The set of admitted nodes starts at the root.
 - Any admin's admission record counts (except a witness's).
 - One admin decides on removing a node.
-- The root always stays an admin.
+- The root stays an admin until it leaves the town. Nobody can remove the root or take the role away.
 
 The signed record of the town stores the roles as power records (`Grant`, `Revoke`, `Close`), next to the admissions.
 
@@ -332,6 +332,18 @@ The signed record of the town stores the roles as power records (`Grant`, `Revok
   `can_leave` from the published verdicts. The page and the tray hide each control whose flag is off.
 - The actions check the same rules again (`access::actions`). If the page is out of date, the action returns HTTP 409
   and changes nothing.
+
+An admin that you do not trust:
+
+- Remove that admin on the creator's computer. The removal is then complete at once.
+- If another admin does it, keep the creator's node online together with one more member. The creator's node confirms the
+  change after about 10 minutes. Then the creator checks the member list and the admins.
+- After you remove an admin that you do not trust, give the role back to the admins that lost it.
+- After you give a member the role back, a later removal of that admin does not remove the members that it let in. Check the
+  member list and the admins.
+
+A town trusts its creator for as long as the town exists, even after the creator leaves. If you stop trusting the creator,
+create a new town.
 
 ## Protocols
 
@@ -350,7 +362,7 @@ The signed record of the town stores the roles as power records (`Grant`, `Revok
   4. B checks; if it does not match → `close(401)`. Otherwise `members.add_verified_conn(A)`, B→A: byte `1`.
   5. A waits for byte `1`, then `members.add_verified_conn(B)`. Timeout → `close(408)`.
 
-Each side first refuses a node that its member list does not let in (`close` with code 403).
+Before step 1, each side refuses a node that its member list does not let in (`close` with code 403).
 
 After the tag, the initiator sends a name frame (2 bytes of length and the name in UTF-8) and a features byte. The
 responder sends the same after the "accepted" byte. Bit `0x01` of the features byte says that the node knows the
@@ -376,7 +388,7 @@ Codes:
 - 5 — the node does not work as an exit for you.
 - 6 — the request could not be parsed.
 - 7 — the exit does not allow this IP address (private network, loopback, link-local, multicast, service, or the
-  member's own address, or a mesh name `*.meshtown`; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`). The list `exit.internal_net` lets the exit open the listed internal sites and address ranges.
+  address of the exit's computer, the public IPv4 address of the exit, or a mesh name `*.meshtown`; `EXIT_CODE_ADDRESS_FORBIDDEN`, `core/exit/frame.rs`). The list `exit.internal_net` lets the exit open the listed internal sites and address ranges.
 - 8 — the interface the exit is bound to (`exit.interface`) is missing, down or cannot be bound
   (`EXIT_CODE_INTERFACE_DOWN`).
 
@@ -398,15 +410,16 @@ Reply, 2 bytes:
 | 0 | 1 | version, 1 |
 | 1 | 1 | code |
 
-Busy reply, 1 byte: the version byte, then the exit closes the stream for writing. The exit has no free stream
-slot (`exit.max_streams` or the memory guard). Clients older than this reply see a request without an answer and try
-the next exit. When four fifths of the places or of the memory limit are taken, each member gets a share of the
-places.
+Busy reply, 1 byte: the version byte, then the exit closes the stream for writing. The exit has no free stream place
+(`exit.max_streams` or the memory guard). A stream takes a place before the exit reads its request. Clients older than
+this reply see a request without an answer and try the next exit. When four fifths of the places or of the memory
+limit are taken, each member gets a share of the places.
 
-The exit checks a request in four steps: permission (whether the requester is a member), frame parsing, the domain's
-IP address, the connection. The exit serves any domain on any port. The exit owner controls `exit.enabled`,
-`exit.interface`, `exit.max_streams` and `exit.internal_net`. The frame has no personal data: no client string, no
-request path. The exit sees only the domain name and the port.
+The exit checks a request in five steps: permission (whether the requester is a member), a free place, the request
+frame, the domain's IP address, the connection. The whole frame must arrive in 5 seconds. Else the reply is code 6.
+The exit serves any domain on any port. The exit owner controls `exit.enabled`, `exit.interface`, `exit.max_streams`
+and `exit.internal_net`. The frame has no personal data: no client string, no request path. The exit sees only the
+domain name and the port.
 
 The target `240.0.0.1:7300` is not a real address. It selects the UDP gateway: the stream carries UDP datagrams.
 
@@ -534,12 +547,14 @@ ciphertext. From them the outsider cannot get the record key, the handshake key,
 
 An outsider who learned a node's identifier (for example, from intercepted traffic) can open a connection to it.
 Only the `auth` and `invite` services answer the outsider. Every other service refuses a node that has not passed the
-handshake. Without the town key, the outsider cannot pass the handshake and does not know the topic identifier.
+handshake. The `auth` service refuses a node that is not on the member list. The outsider does not know the topic
+identifier.
 
 ### Guessed random part
 
-A person who guesses the random part can find the town's records and can pass the handshake. That person is not a
-member until a member admits them to the member list.
+A person who guesses the random part can find the town's records in the DHT, read the node ids in them and write wrong
+records there. Members refuse that person's node before the handshake. That person is not a member until an admin adds the
+node to the member list.
 
 The key derivation salt is the same for the whole application. An outsider can therefore compute the keys for a list of
 candidates one time. The outsider can then compare them with all the records in the public DHT at the same time. The
@@ -550,10 +565,13 @@ memory and time on every start.
 
 ### Shared records
 
-Only members can read and write the shared records. Every member can write them, so write access is shared.
+Nodes exchange the shared records only with members. Every member can write records.
 
 - The replica service answers only a node that is on the member list and has passed the handshake. The town key alone is
   not enough: members refuse a node that is not on the list. The node derives the replica identifier from the town key.
+- When an admin removes a member, the nodes close the links that carry the records to that member.
+- Each record has the signature of its author. A node also stores records of authors that are not on its list, up to the
+  limits in "Limitations". Records about members and roles count only under the rules of "Town administration".
 - Any member can remove any domain. The writing nodes' timestamps decide the edit order.
 - A record value has no domain, no addresses and no node identifier. The domain is in the record key. The node gives
   keys only to members that pass the handshake.
@@ -586,7 +604,10 @@ The TCP connection of a check opens in one place: `connect_tcp` in `core/site_ch
   random port mapping has no relay.
 - Node names are not unique.
 - An invite works one time and for one day. The first person who presents it joins. Send an invite to one person in a
-  private message.
+  private message. A used invite stays used when the admin who let the person in loses the role.
+- If two admins have no connection with each other, each of them can let in one node with the same invite.
+- If many newcomers come at the same time, a node can answer that it is busy. The newcomer then tries again.
+- A node serves as a relay for others only after it has counted the member list for the first time.
 - If a node has no settings file (`--no-config`), it keeps the domain list in memory. All members lose the list when
   every node of the town restarts.
 - The record author is the node key. If the node reads the key from the settings file, the author stays the same across

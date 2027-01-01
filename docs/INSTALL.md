@@ -131,17 +131,36 @@ sudo apt install ./meshtown_amd64.deb
 To update later, run `sudo apt update && sudo apt upgrade`. The package installs the service `meshtown` but leaves it
 stopped. Settings are in `/etc/meshtown/config.json`.
 
-To join an existing town, get a single-use invite from a member. Then run this command once:
+To join an existing town, get a single-use invite from a member. Open a root shell with `sudo -i` and run this command once. The
+variable keeps the invite out of the process list, where other users can see it:
 
 ```sh
-sudo meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
+MESHTOWN_INVITE=mesh-invite2-… meshtown run --config /etc/meshtown/config.json
 ```
 
-When the command reports that it joined, press Ctrl+C. Then run the node in the background:
+When the command reports that it joined, press Ctrl+C and close the root shell. Then run the node in the background:
 `sudo systemctl enable --now meshtown`. If this is a desktop with the tray, do not enable the service. Two nodes on one computer try to use the same ports.
 
 `sudo apt remove meshtown` (or `apt purge`) removes the package; `/etc/meshtown/` with the town key stays.
 The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update overwrites hand edits.
+
+### Restrictions of the service
+
+The service `meshtown` runs as root, but systemd restricts it. It writes only to `/etc/meshtown`, does not see home folders and
+has only the system rights that a node needs. To change a restriction, run `sudo systemctl edit meshtown`, add lines below
+`[Service]` and restart the service. Examples:
+
+- **Another command.** Write an empty line `ExecStart=` first, then the line with your command.
+- **Settings in another folder.** Add `ReadWritePaths=<folder>`. For a folder in `/home` or `/root`, also add
+  `ProtectHome=no`. The next update of the package finds this folder in your command and turns off the folder restrictions.
+- **An `ExecStartPost=` command with `nft` or `iptables`.** It fails, because the service has no `CAP_NET_ADMIN`. Put such
+  commands in a separate service.
+
+Some containers, for example LXC without `nesting`, do not let systemd restrict folders. There the package turns off the folder
+restrictions when you install it, and `apt` prints a line about this.
+
+If you install `systemd-resolved` while the node runs, restart the service: `sudo systemctl restart meshtown`. Before that, the
+node cannot look up names.
 
 ## Routers
 
@@ -165,7 +184,7 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
 
   ```sh
   /etc/init.d/meshtown stop
-  meshtown run --config /etc/meshtown/config.json --invite mesh-invite2-…
+  MESHTOWN_INVITE=mesh-invite2-… meshtown run --config /etc/meshtown/config.json
   ```
 
   When the command reports that it joined, press Ctrl+C. Then start the service. The node saves the town in the settings file.
@@ -179,14 +198,14 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
   ```
 
   The script reads the Entware architecture, adds the package feed and installs the package `meshtown`; the service
-  `/opt/etc/init.d/S99meshtown` starts on boot. To update, run `opkg update && opkg upgrade meshtown`. We have not tested this on a live
+  `/opt/etc/init.d/S99meshtown` starts on boot. This feed is not signed. To update, run `opkg update && opkg upgrade meshtown`. We have not tested this on a live
   KeeneticOS router yet.
 
   To join a town, ask a member for a single-use invite. Then run these commands once:
 
   ```sh
   /opt/etc/init.d/S99meshtown stop
-  meshtown run --config /opt/etc/meshtown/config.json --invite mesh-invite2-…
+  MESHTOWN_INVITE=mesh-invite2-… meshtown run --config /opt/etc/meshtown/config.json
   ```
 
   When the command reports that it joined, press Ctrl+C. Then start the service. The node saves the town in the settings file.
@@ -200,8 +219,11 @@ The package owns `/etc/apt/sources.list.d/meshtown.sources`: a package update ov
 On a desktop, click **Join with an invite** on the Mesh Town page. Then paste the invite. In a terminal, run:
 
 ```sh
-meshtown run --invite mesh-invite2-…
+MESHTOWN_INVITE=mesh-invite2-… meshtown run
 ```
+
+The variable keeps the invite out of the process list. In the Windows command prompt, run
+`meshtown run --invite mesh-invite2-…`.
 
 You can also join with a town key: run `meshtown join <key>`. [USAGE.md](USAGE.md) describes both ways. Servers and routers join with
 `--config`, as their sections above describe.
@@ -219,6 +241,10 @@ In the setup address, use the IP address, not a name such as `router.lan`: the n
 The proxy has no password. Any device on the home network can use it. If the guest Wi-Fi is not separate from the home network, guest devices can use it too. Do
 not open port 1080 on the WAN side (the router's internet side).
 
+Through the proxy, a device can open only one address of the computer that runs the node: the address that the device uses for the
+proxy. `localhost` and the other addresses of this computer are closed. All ports on the open address are available through the
+proxy, also a port that the firewall of this computer closes for the home network.
+
 The proxy works only on the home network. To connect a phone on mobile data without the Mesh Town app, see [PHONE-ACCESS.md](PHONE-ACCESS.md).
 
 ## Release archives
@@ -230,6 +256,7 @@ builds, `.tar.gz`), Windows (x86_64, `.zip` and the installer `meshtown-setup-<v
 The Linux x86_64 and aarch64 targets also have `meshtown-router-…` archives. They hold the console build without the virtual
 network mode, for routers and the container image. Among the console builds, only the `meshtown-cli-…` archives of these
 two targets have the virtual network mode.
-Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`).
+Before you run an archive, check it against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS --ignore-missing`). This finds a damaged
+download. It does not prove who made the archive, because `SHA256SUMS` is in the same place and has no signature.
 
 The Mesh Town page tells you when a newer version is out.
