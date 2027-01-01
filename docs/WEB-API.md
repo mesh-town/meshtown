@@ -452,7 +452,8 @@ characters `[a-z2-7]`. The primary town's id is `main`. A town number may be emp
 
 **Route classes.** The town routes exist twice: under `/api` for the primary town and under
 `/api/net/{slot}` for any town. They are `state`, `config`, `peer-addresses`, `network/key`, `network/invite`,
-`network/join`, `network/create`, `network/invites`, `network/invites/label`, `network/invites/text`,
+`network/join`, `network/create`, `network/invites`, `network/invites/label`, `network/invites/revoke`,
+`network/invites/text`,
 `network/invite-name`, `domains`, `actions/find-exit`, `actions/check-domain`, `actions/check-all`,
 `actions/restart`, `network/inspect`, `network/delete`, `members` and
 `members/{exclude,unexclude,admit,block,unblock,leave,admin,log}`.

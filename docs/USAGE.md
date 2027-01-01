@@ -135,9 +135,11 @@ Mesh Town does not accept a name with a control character or a line break. The n
 
 **Invite.** On a running node, type `invite` in the terminal. To add a note for yourself, type `invite <for whom>` (up to 64 characters). The node prints a `mesh-invite2-…` string several hundred characters long. It is **single-use and valid for a day**.
 
-The string does not contain the town key. It holds a one-time secret, the town label and the addresses of up to five members. The new node receives the key from a member after that member verifies the secret. The first node that presents the invite joins. Mesh Town refuses a second one with "Another computer has already joined with this invite".
+The string does not contain the town key. It holds a one-time secret, the town label and the addresses of up to five members. The new node receives the key from a member after that member verifies the secret. The first node that presents the invite joins. Mesh Town refuses a second one with "This invite no longer works: another computer has already joined with it, or an admin revoked it".
 
 An unused invite stops being valid after a day. Nodes remove it from the shared town document once an hour and at start. Even so, give the invite to the person yourself.
+
+To revoke an unused invite, open the Members tab of the town. In "Pending invites", choose "Revoke" in the row of the invite. Any admin can revoke any invite. After that, nobody can join with it. The computer of another admin learns about the revocation when it connects to the town. Until then, it can still let a newcomer in. A person who has already joined stays a member. Remove that member separately.
 
 The new node joins at once, without a search in the DHT (the public directory where nodes find each other):
 
