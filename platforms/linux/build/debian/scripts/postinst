@@ -9,9 +9,10 @@ PROBE=meshtown-probe.service
 
 # The owner changed the command of the service: its settings are not in /etc/meshtown, or a path is in a home folder.
 own_folder() {
-    commands=$(grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf) || return 1
+    commands=$(grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf || true)
+    [ -n "$commands" ] || return 1
     printf '%s\n' "$commands" | grep -qvE -- '--config[= ]/etc/meshtown/' ||
-        printf '%s\n' "$commands" | grep -qE '(^|[^[:alnum:]_.-])/(home|root|run/user)/'
+        printf '%s\n' "$commands" | grep -qE '(^|[^[:alnum:]_.])/(home|root|run/user)/'
 }
 
 # The status of a program that systemd starts with a folder view. Some container images turn off ProtectSystem

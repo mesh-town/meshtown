@@ -179,7 +179,7 @@ class PostinstScript(unittest.TestCase):
                 self.assertIsNone(box.open_folders())
 
     def test_own_program_in_a_home_folder_opens_folders(self):
-        for folder in ("/root", "/home", "/run/user/1000"):
+        for folder in ("/root", "-/root", "/home", "/run/user/1000"):
             with self.subTest(folder=folder):
                 # given
                 box = sandbox(self, systemd=True)
@@ -188,6 +188,16 @@ class PostinstScript(unittest.TestCase):
                 box.run("postinst", "configure", "0.3.1")
                 # then
                 self.assertIsNotNone(box.open_folders())
+
+    def test_a_broken_link_does_not_hide_the_own_folder(self):
+        # given: grep reports an error for the link
+        box = sandbox(self, systemd=True)
+        own = box.drop_in("override.conf", OWN_COMMAND.format("/srv/meshtown/config.json"))
+        (own.parent / "old.conf").symlink_to(own.parent / "missing")
+        # when
+        box.run("postinst", "configure", "0.3.1")
+        # then
+        self.assertIsNotNone(box.open_folders())
 
     def test_own_folder_in_a_container_opens_everything(self):
         # given

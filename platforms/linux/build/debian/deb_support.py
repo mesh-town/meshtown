@@ -206,7 +206,7 @@ class Sandbox:
                         '[ "$1" = daemon-reload ] && [ -e "$OPEN_FOLDERS" ] && echo open >> "$RELOAD_LOG"\n'
                         'for a in "$@"; do [ "$a" = "$FAIL_VERB" ] && exit 1; done\nexit 0\n')
         stub.chmod(0o755)
-        for name, text in (("systemd-run", 'case "$*" in ${REFUSED_RUN:-none}) echo "$STATUS" > "$RUN_STATUS"; exit 1 ;; esac'),
+        for name, text in (("systemd-run", 'case "$*" in *--service-type=oneshot*) ;; *) exit 1 ;; esac\ncase "$*" in ${REFUSED_RUN:-none}) echo "$STATUS" > "$RUN_STATUS"; exit 1 ;; esac'),
                            ("timeout", 'shift; exec "$@"')):
             (bin_dir / name).write_text(f"#!/bin/sh\n{text}\n")
             (bin_dir / name).chmod(0o755)
