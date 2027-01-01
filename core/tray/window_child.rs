@@ -1,8 +1,8 @@
 //! The desktop window as a child process (`meshtown-window`, next to the tray binary).
 //!
 //! The tray talks to the window through the child's stdin, one line per request: `open <url>` goes to the
-//! page and shows the window, `load <url>` goes to the page and does not show it. The window writes sign-in
-//! requests to its stdout (`window_sign_in.rs`). The first line of a new window is always `open`. The end of stdin closes the
+//! page and shows the window, `load <url>` goes to the page and does not show it, `proven` lets the window do
+//! the load that it holds. The window writes sign-in and check requests to its stdout (`window_sign_in.rs`). The first line of a new window is always `open`. The end of stdin closes the
 //! window. The window exits with code 0 when the user closes it and with code 3 when it cannot create the
 //! web view. Code 3 and a failed start switch the window off until the tray exits: the caller opens the
 //! browser instead. An exit in the first 300 ms after the start and the exit code 127 (the loader did not
@@ -92,12 +92,13 @@ impl WindowHost {
         matches!(*state, WindowHostState::Running(_))
     }
 
-    /// Like `open`, with an address that `link` makes. A host that is off does not call `link`.
-    pub(super) fn open_with(&self, link: impl FnOnce() -> String) -> bool {
+    /// Like `open`, with an address that `link` makes. `None`: `link` gave no address, so the node is not
+    /// proven. A host that is off does not call `link` and gives `Some(false)`.
+    pub(super) fn open_with(&self, link: impl FnOnce() -> Option<String>) -> Option<bool> {
         if self.is_off() {
-            return false;
+            return Some(false);
         }
-        self.open(&link())
+        link().map(|url| self.open(&url))
     }
 
     fn is_off(&self) -> bool {
@@ -110,12 +111,21 @@ impl WindowHost {
         if url.contains(['\n', '\r']) {
             return;
         }
+        self.send_live(&format!("load {url}"));
+    }
+
+    /// Tells a live window that the node is proven. It starts no window.
+    pub(super) fn proven(&self) {
+        self.send_live("proven");
+    }
+
+    fn send_live(&self, line: &str) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let WindowHostState::Running(proc) = &mut *state else {
             return;
         };
-        if matches!(proc.try_wait(), Ok(None)) && proc.send_line(&format!("load {url}")).is_err() {
-            super::log_tray("window did not take an address");
+        if matches!(proc.try_wait(), Ok(None)) && proc.send_line(line).is_err() {
+            super::log_tray("window did not take a line");
         }
     }
 

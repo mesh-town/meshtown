@@ -189,3 +189,61 @@ fn stranger_page_gets_no_link() {
     assert!(loads(&shared).is_empty());
     assert!(!stranger.saw("PERM"));
 }
+
+#[test]
+fn check_line_is_strict() {
+    let (window, shared) = live_window();
+    for bad in ["check ", "check x", " check", "checks", "Check", "check\r"] {
+        let page = || panic!("no address for a bad line");
+        serve(bad, Instant::now(), &Gate::new(), page, &window);
+    }
+    assert!(loads(&shared).is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn check_gives_proven_for_the_own_node() {
+    let (handle, dir) = node("check").await;
+    let port = handle.shared.port();
+    let (window, shared) = live_window();
+    blocking(move || {
+        let page = move || Some(address(port, FAKE_TOKEN));
+        serve("check", Instant::now(), &Gate::new(), page, &window);
+    })
+    .await;
+    assert_eq!(loads(&shared), ["proven"]);
+    stop(handle, &dir).await;
+}
+
+#[test]
+fn check_gives_nothing_for_a_stranger() {
+    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
+    let port = stranger.port;
+    let (window, shared) = live_window();
+    let page = move || Some(address(port, "PERM"));
+    serve("check", Instant::now(), &Gate::new(), page, &window);
+    serve("check", Instant::now(), &Gate::new(), || None, &window);
+    assert!(loads(&shared).is_empty());
+    assert!(stranger.connections() > 0);
+    assert!(!stranger.saw("PERM"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn check_does_not_use_the_sign_in_limit() {
+    let (handle, dir) = node("check-limit").await;
+    let port = handle.shared.port();
+    let (window, shared) = live_window();
+    blocking(move || {
+        let (gate, now) = (Gate::new(), Instant::now());
+        let page = move || Some(address(port, FAKE_TOKEN));
+        serve("check", now, &gate, page, &window);
+        serve("check", now, &gate, page, &window);
+        serve("signin", now, &gate, page, &window);
+        serve("check", now, &gate, page, &window);
+    })
+    .await;
+    let got = loads(&shared);
+    assert_eq!(got.len(), 4, "{got:?}");
+    assert!(got[2].starts_with("load http://"), "{got:?}");
+    assert_eq!([&got[0], &got[1], &got[3]], ["proven"; 3]);
+    stop(handle, &dir).await;
+}

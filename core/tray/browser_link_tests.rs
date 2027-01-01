@@ -62,7 +62,12 @@ fn a_link_with_only_the_token_loses_the_query_mark() {
 
 #[test]
 fn url_without_a_token_is_not_sent_anywhere() {
-    assert_eq!(for_browser("http://127.0.0.1:1/"), "http://127.0.0.1:1/");
+    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
+    let url = format!("http://127.0.0.1:{}/", stranger.port);
+    assert_eq!(for_browser(&url), None);
+    assert_eq!(for_window(&url), None);
+    assert!(!is_own_node(&url));
+    assert_eq!(stranger.connections(), 0);
 }
 
 #[test]
@@ -83,10 +88,8 @@ fn unreadable_port_gives_no_port() {
     assert_eq!(port_of("http://127.0.0.1:x/?token=a"), None);
     assert_eq!(port_of("http://[::1]/?token=a"), None);
     assert_eq!(port_of("http://[::1]:7070/?token=a"), Some(7070));
-    assert_eq!(
-        for_browser("http://127.0.0.1:x/?token=PERM"),
-        "http://127.0.0.1:x/"
-    );
+    assert_eq!(for_browser("http://127.0.0.1:x/?token=PERM"), None);
+    assert!(!is_own_node("http://127.0.0.1:x/?token=PERM"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -98,7 +101,8 @@ async fn for_browser_asks_the_node_with_the_permanent_token() {
     let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}#peers");
     let got = crate::node::output::spawn_blocking(move || for_browser(&url))
         .await
-        .unwrap();
+        .unwrap()
+        .expect("an address");
     let temp = param_of(&got, "token").expect("a one-time token");
     assert_ne!(temp, FAKE_TOKEN);
     assert!(!got.contains(FAKE_TOKEN), "{got}");
@@ -121,7 +125,8 @@ async fn window_link_has_no_permanent_token() {
     let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}#peers");
     let got = crate::node::output::spawn_blocking(move || for_window(&url))
         .await
-        .unwrap();
+        .unwrap()
+        .expect("an address");
     assert!(
         !got.contains(FAKE_TOKEN),
         "the window got the permanent token"
@@ -140,20 +145,71 @@ async fn window_link_has_no_permanent_token() {
 }
 
 #[test]
-fn window_link_to_a_stranger_has_no_token() {
-    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
-    let url = format!("http://127.0.0.1:{}/?token=PERM#peers", stranger.port);
-    let got = for_window(&url);
-    assert_eq!(got, format!("http://127.0.0.1:{}/#peers", stranger.port));
-    assert!(!stranger.saw("PERM"));
+fn a_stranger_gives_no_address() {
+    for (answer, link) in [
+        (
+            STRANGER_ANSWERS[0],
+            for_window as fn(&str) -> Option<String>,
+        ),
+        (STRANGER_ANSWERS[1], for_browser),
+    ] {
+        let stranger = Stranger::start(answer);
+        let url = format!("http://127.0.0.1:{}/?token=PERM#peers", stranger.port);
+        assert_eq!(link(&url), None);
+        assert!(!is_own_node(&url));
+        assert!(stranger.connections() > 0);
+        assert!(!stranger.saw("PERM"));
+    }
 }
 
 #[test]
-fn browser_link_to_a_stranger_sends_no_token() {
-    let stranger = Stranger::start(STRANGER_ANSWERS[1]);
-    let url = format!("http://127.0.0.1:{}/?token=PERM", stranger.port);
-    let got = for_browser(&url);
-    assert_eq!(got, format!("http://127.0.0.1:{}/", stranger.port));
-    assert!(stranger.connections() > 0);
-    assert!(!stranger.saw("PERM"));
+fn malformed_token_is_not_a_proof() {
+    // Without a well-formed token `call_within` asks for no proof and takes any answer.
+    let stranger = Stranger::start(STRANGER_ANSWERS[0]);
+    for token in ["", "a-b", "a%20b"] {
+        let url = format!("http://127.0.0.1:{}/?token={token}", stranger.port);
+        assert!(!is_own_node(&url), "{token:?}");
+        assert_eq!(for_window(&url), None, "{token:?}");
+        assert_eq!(for_browser(&url), None, "{token:?}");
+    }
+    assert_eq!(stranger.connections(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn own_node_is_proven() {
+    use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
+    let dir = temp_dir("own-node");
+    let (handle, _node) = start_fake(0, &dir).await;
+    let port = handle.shared.port();
+    crate::node::output::spawn_blocking(move || {
+        let address = |t: &str| format!("http://127.0.0.1:{port}/?token={t}");
+        assert!(is_own_node(&address(FAKE_TOKEN)));
+        assert!(!is_own_node(&address("OTHER")), "another token");
+    })
+    .await
+    .unwrap();
+    handle.shutdown(Duration::from_secs(2)).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proven_node_without_a_link_gives_the_plain_address() {
+    use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
+    let dir = temp_dir("no-link");
+    let (handle, _node) = start_fake(0, &dir).await;
+    let port = handle.shared.port();
+    let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}#peers");
+    // With a password, a proven node gives a link without a token.
+    let got = crate::node::output::spawn_blocking(move || {
+        let body = Some(r#"{"password":"long enough password"}"#);
+        let path = "/api/auth/password";
+        let set = call_within(BROWSER_TIMEOUT, port, FAKE_TOKEN, "PUT", path, body);
+        assert!(matches!(set, Ok((200, _))), "{set:?}");
+        for_browser(&url)
+    })
+    .await
+    .unwrap();
+    assert_eq!(got, Some(format!("http://127.0.0.1:{port}/#peers")));
+    handle.shutdown(Duration::from_secs(2)).await;
+    let _ = std::fs::remove_dir_all(&dir);
 }

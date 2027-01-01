@@ -2,6 +2,9 @@
 //! one line of the window output, `signin` or `signin #<section>`. The tray asks the node for a one-time link
 //! (the node must prove that it knows the token) and tells the window to load it. The permanent token never
 //! goes to the window.
+//!
+//! Before the window loads a page by itself, it writes `check`. The tray answers `proven` when the program on
+//! the page port proves that it is the node. `check` has no limit and does not use the limit of `signin`.
 
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -50,7 +53,8 @@ pub(super) fn on_line(line: &str) {
     serve(line, Instant::now(), &GATE, *page_url, window);
 }
 
-/// Answers a request: a link with a one-time token goes to the window. Anything else goes nowhere.
+/// Answers a request: a link with a one-time token goes to the window, and `check` gets `proven`. Anything
+/// else goes nowhere.
 fn serve(
     line: &str,
     now: Instant,
@@ -58,6 +62,9 @@ fn serve(
     page_url: impl FnOnce() -> Option<String>,
     window: &WindowHost,
 ) {
+    if line == "check" {
+        return confirm(page_url, window);
+    }
     let Some(fragment) = parse(line) else {
         return;
     };
@@ -68,8 +75,15 @@ fn serve(
         return;
     };
     let link = super::browser_link::for_window(&format!("{url}{fragment}"));
-    if super::browser_link::has_token(&link) {
+    if let Some(link) = link.filter(|l| super::browser_link::has_token(l)) {
         window.load(&link);
+    }
+}
+
+/// `proven` goes to the window when the node of the page address proves that it knows the token.
+fn confirm(page_url: impl FnOnce() -> Option<String>, window: &WindowHost) {
+    if page_url().is_some_and(|url| super::browser_link::is_own_node(&url)) {
+        window.proven();
     }
 }
 

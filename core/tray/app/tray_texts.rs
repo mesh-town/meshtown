@@ -215,6 +215,8 @@ pub(crate) fn page_join_text() -> String {
 pub(crate) const PAGE_STARTING_TEXT: &str = "Mesh Town page is starting…";
 /// The "Open" item when the node page is unavailable.
 pub(crate) const PAGE_UNAVAILABLE_TEXT: &str = "Mesh Town page is unavailable";
+/// Notification body when "Open" got no proof from the node.
+pub(crate) const PAGE_NO_ANSWER_TEXT: &str = "Mesh Town did not answer. Try again.";
 /// Second (grey) menu item when the node page is turned off.
 pub(crate) const DISABLED_HINT: &str =
     "Turn on web.enabled in the settings file. Then restart Mesh Town.";

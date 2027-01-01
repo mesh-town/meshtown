@@ -263,3 +263,27 @@ fn the_output_of_the_window_is_read() {
         std::thread::sleep(Duration::from_millis(5));
     }
 }
+
+#[test]
+fn proven_goes_only_to_a_live_window() {
+    let (host, shared) = host(true, false);
+    host.proven();
+    assert_eq!(shared.lock().unwrap().spawns, 0, "no new window");
+    assert!(host.open("http://127.0.0.1:1/"));
+    host.proven();
+    shared.lock().unwrap().exit = Some(0);
+    host.proven();
+    let lines = shared.lock().unwrap().lines.clone();
+    assert_eq!(lines, ["open http://127.0.0.1:1/", "proven"]);
+}
+
+#[test]
+fn no_address_means_the_node_is_not_proven() {
+    let (live, shared) = host(true, false);
+    assert_eq!(live.open_with(|| None), None);
+    assert_eq!(shared.lock().unwrap().spawns, 0);
+    let url = || Some("http://127.0.0.1:1/".to_string());
+    assert_eq!(live.open_with(url), Some(true));
+    live.close();
+    assert_eq!(live.open_with(|| panic!("no link when off")), Some(false));
+}

@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use super::backend::TrayBackend;
+use super::backend::{PageError, TrayBackend};
 use super::core::Core;
 use crate::web_gui::probe::call_within;
 
@@ -23,8 +23,8 @@ impl TrayBackend for TestTray {
         Ok(())
     }
 
-    fn open_page(&self, url: &str) -> Result<(), String> {
-        self.open_url(url)
+    fn open_page(&self, url: &str) -> Result<(), PageError> {
+        self.open_url(url).map_err(PageError::Browser)
     }
 
     fn close_window(&self) {}

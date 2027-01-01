@@ -1,41 +1,60 @@
 //! The address the tray gives to the browser or to the desktop window. The address of a page carries the
 //! permanent token. Neither of them must get it: a browser keeps it in history and in the process list, and a
 //! window can keep the page for a long time. The tray asks the node for a one-time link and puts that token in
-//! the address. If the node gives no link, the address has no token and the page asks for a sign-in.
+//! the address. The program on the page port must first prove that it knows the permanent token. Without that
+//! proof there is no address. A proven node that gives no link leaves an address without a token.
 
 use std::time::Duration;
 
-use crate::web_gui::probe::call_within;
+use crate::web_gui::probe::{call_within, token_is_well_formed};
 
 const BROWSER_TIMEOUT: Duration = Duration::from_secs(2);
 const WINDOW_TIMEOUT: Duration = Duration::from_secs(1);
 
-/// The address for the browser. It never holds the permanent token. Each step of the call waits at most two
-/// seconds.
-pub(crate) fn for_browser(url: &str) -> String {
+/// The address for the browser. It never holds the permanent token. `None`: the program on the page port did
+/// not prove that it is the node. Each step of the call waits at most two seconds.
+pub(crate) fn for_browser(url: &str) -> Option<String> {
     ask_for(url, BROWSER_TIMEOUT, "{}")
 }
 
-/// The address for the desktop window. It never holds the permanent token. Its one-time token signs in like
+/// The address for the desktop window, with the same rule as `for_browser`. Its one-time token signs in like
 /// the permanent one. Each step of the call waits at most one second.
-pub(crate) fn for_window(url: &str) -> String {
+pub(crate) fn for_window(url: &str) -> Option<String> {
     ask_for(url, WINDOW_TIMEOUT, r#"{"window":true}"#)
+}
+
+/// Whether the program on the port of `url` proves that it knows the token of `url`.
+pub(super) fn is_own_node(url: &str) -> bool {
+    let Some((port, token)) = proof_parts(url) else {
+        return false;
+    };
+    call_within(
+        WINDOW_TIMEOUT,
+        port,
+        &token,
+        "GET",
+        "/api/auth/status",
+        None,
+    )
+    .is_ok()
+}
+
+/// The port and the token of `url`. `None` when the call could not ask for a proof: `call_within` asks for one
+/// only with a well-formed token.
+fn proof_parts(url: &str) -> Option<(u16, String)> {
+    let token = param_of(url, "token").filter(|t| token_is_well_formed(t))?;
+    Some((port_of(url)?, token))
 }
 
 /// Asks the node for a link of the kind that `body` names. The node must prove on the same connection that it
 /// knows the token, before the token goes out.
-fn ask_for(url: &str, timeout: Duration, body: &str) -> String {
-    let Some(token) = param_of(url, "token") else {
-        return url.to_string();
-    };
-    let Some(port) = port_of(url) else {
-        return rewrite(url, None);
-    };
+fn ask_for(url: &str, timeout: Duration, body: &str) -> Option<String> {
+    let (port, token) = proof_parts(url)?;
     let answer = call_within(timeout, port, &token, "POST", "/api/auth/link", Some(body));
     if answer.is_err() {
         super::log_tray("link request failed");
     }
-    rewrite(url, answer.ok())
+    Some(rewrite(url, Some(answer.ok()?)))
 }
 
 /// Whether the address has a `token` parameter.
