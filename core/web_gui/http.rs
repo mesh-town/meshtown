@@ -3,6 +3,8 @@
 pub(crate) const MAX_REQUEST_HEAD_BYTES: usize = 24 * 1024;
 pub(crate) const MAX_REQUEST_BODY_BYTES: usize = 256 * 1024;
 pub(crate) const HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// The time for the whole request body.
+pub(crate) const BODY_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// The `Host` literal from the socket address and port: on 80 without a port.
 pub(crate) fn host_of(ip: std::net::IpAddr, port: u16) -> String {
@@ -66,24 +68,44 @@ pub(crate) async fn body_limit(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    use http_body_util::{BodyExt, Limited};
     let (parts, body) = req.into_parts();
-    let limited = Limited::new(body, MAX_REQUEST_BODY_BYTES);
-    let bytes = match limited.collect().await {
-        Ok(c) => c.to_bytes(),
-        Err(_) => {
-            return json_err(
-                axum::http::StatusCode::PAYLOAD_TOO_LARGE,
-                "too_large",
-                "body larger than 256 KiB",
-            )
-        }
+    let bytes = match read_body(body).await {
+        Ok(bytes) => bytes,
+        Err(refusal) => return refusal,
     };
     next.run(axum::extract::Request::from_parts(
         parts,
         axum::body::Body::from(bytes),
     ))
     .await
+}
+
+/// The whole body, or the refusal to send: the body is too large or does not arrive in time.
+async fn read_body(body: axum::body::Body) -> Result<bytes::Bytes, axum::response::Response> {
+    use http_body_util::{BodyExt, Limited};
+    let limited = Limited::new(body, MAX_REQUEST_BODY_BYTES);
+    match tokio::time::timeout(BODY_READ_TIMEOUT, limited.collect()).await {
+        Ok(Ok(whole)) => Ok(whole.to_bytes()),
+        Ok(Err(_)) => Err(json_err(
+            axum::http::StatusCode::PAYLOAD_TOO_LARGE,
+            "too_large",
+            "body larger than 256 KiB",
+        )),
+        Err(_) => Err(closing(json_err(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            "body_timeout",
+            "the request body did not arrive in 30 seconds",
+        ))),
+    }
+}
+
+/// The reply with `Connection: close`: the node does not read the rest of the request.
+fn closing(mut resp: axum::response::Response) -> axum::response::Response {
+    resp.headers_mut().insert(
+        axum::http::header::CONNECTION,
+        axum::http::HeaderValue::from_static("close"),
+    );
+    resp
 }
 
 pub(crate) async fn reject_chunked(
@@ -95,16 +117,11 @@ pub(crate) async fn reject_chunked(
         .get(axum::http::header::TRANSFER_ENCODING)
         .is_some()
     {
-        let mut resp = json_err(
+        return closing(json_err(
             axum::http::StatusCode::BAD_REQUEST,
             "bad_request",
             "chunked isn't supported",
-        );
-        resp.headers_mut().insert(
-            axum::http::header::CONNECTION,
-            axum::http::HeaderValue::from_static("close"),
-        );
-        return resp;
+        ));
     }
     next.run(req).await
 }

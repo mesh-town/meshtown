@@ -1,13 +1,20 @@
 //! Tests for `http.rs`: request body limit, chunked refusal, JSON error, query parameter parsing.
 
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::task::{ready, Context, Poll};
+use std::time::Duration;
+
 use super::*;
-use axum::body::Body;
+use axum::body::{Body, HttpBody};
 use axum::http::{HeaderValue, Request, StatusCode};
 use axum::middleware;
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::Router;
 use http_body_util::BodyExt;
+use hyper::body::Frame;
 use tower::ServiceExt;
 
 async fn echo_ok(_req: axum::extract::Request) -> axum::response::Response {
@@ -168,4 +175,121 @@ mod serve_connection {
         server.await.unwrap();
         assert!(out.contains(&format!("{from}|{addr}")), "{out}");
     }
+}
+
+/// A body that gives `piece` after each `gap`; `left: None` — it never ends.
+struct Trickle {
+    gap: Duration,
+    left: Option<usize>,
+    wait: Pin<Box<tokio::time::Sleep>>,
+}
+
+const PIECE: &[u8] = b"abc";
+
+impl Trickle {
+    fn body(gap: Duration, left: Option<usize>) -> Body {
+        let wait = Box::pin(tokio::time::sleep(gap));
+        Body::new(Trickle { gap, left, wait })
+    }
+}
+
+impl HttpBody for Trickle {
+    type Data = bytes::Bytes;
+    type Error = std::convert::Infallible;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        if self.left == Some(0) {
+            return Poll::Ready(None);
+        }
+        ready!(self.wait.as_mut().poll(cx));
+        let next = tokio::time::Instant::now() + self.gap;
+        self.wait.as_mut().reset(next);
+        self.left = self.left.map(|n| n - 1);
+        Poll::Ready(Some(Ok(Frame::data(bytes::Bytes::from_static(PIECE)))))
+    }
+}
+
+fn post_x(body: Body) -> Request<Body> {
+    Request::builder()
+        .method("POST")
+        .uri("/x")
+        .body(body)
+        .unwrap()
+}
+
+#[tokio::test(start_paused = true)]
+async fn slow_body_is_closed_after_the_limit() {
+    let start = tokio::time::Instant::now();
+    let endless = post_x(Trickle::body(Duration::from_secs(10), None));
+    let reply = body_limit_router().oneshot(endless);
+    let reply = tokio::time::timeout(Duration::from_secs(120), reply).await;
+    let resp = reply.expect("no reply to a slow body").unwrap();
+    assert_eq!(start.elapsed().as_secs(), 30);
+    assert_eq!(resp.status(), StatusCode::REQUEST_TIMEOUT);
+    assert_eq!(
+        resp.headers().get(axum::http::header::CONNECTION),
+        Some(&HeaderValue::from_static("close"))
+    );
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(v["error"], "body_timeout");
+}
+
+async fn echo_body(body: bytes::Bytes) -> bytes::Bytes {
+    body
+}
+
+#[tokio::test(start_paused = true)]
+async fn body_in_parts_within_the_limit_passes_whole() {
+    let router = Router::new()
+        .route("/x", post(echo_body))
+        .layer(middleware::from_fn(body_limit));
+    let parts = post_x(Trickle::body(Duration::from_secs(5), Some(5)));
+    let resp = router.oneshot(parts).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(bytes.as_ref(), PIECE.repeat(5));
+}
+
+/// The node sends 408 and ends the connection when the body never comes.
+#[tokio::test]
+async fn missing_body_ends_the_connection() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let reached = Arc::new(tokio::sync::Notify::new());
+    let mark = reached.clone();
+    let router = body_limit_router().layer(middleware::from_fn(
+        move |req: axum::extract::Request, next: middleware::Next| {
+            mark.notify_one();
+            next.run(req)
+        },
+    ));
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = crate::node::output::spawn(async move {
+        let (stream, peer) = listener.accept().await.unwrap();
+        let conn = ConnInfo {
+            client_addr: peer,
+            local: stream.local_addr().unwrap(),
+        };
+        crate::web_gui::http::serve_connection(stream, conn, router).await;
+    });
+    let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+    client
+        .write_all(b"POST /x HTTP/1.1\r\nHost: x\r\nContent-Length: 10\r\n\r\n")
+        .await
+        .unwrap();
+    reached.notified().await;
+    tokio::time::pause();
+    tokio::time::advance(BODY_READ_TIMEOUT + Duration::from_secs(1)).await;
+    tokio::time::resume();
+    let mut out = String::new();
+    let end = tokio::time::timeout(Duration::from_secs(5), client.read_to_string(&mut out)).await;
+    end.expect("the connection stayed open").unwrap();
+    assert!(out.starts_with("HTTP/1.1 408"), "{out}");
+    server.await.unwrap();
 }

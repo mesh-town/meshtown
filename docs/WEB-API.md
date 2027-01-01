@@ -106,6 +106,9 @@ The document has these parts:
 - **Plain HTTP limits.** The node serves the page over HTTP without TLS. On a local network, the password, token and
   cookie travel in clear text, and anyone on the local network can intercept them. The `localhost` mode does not
   expose them to the local network.
+  - The node serves at most 64 connections from `127.0.0.1` at once. From all other addresses it serves at
+    most 64 at once, and at most 16 from one address. The node closes a connection over a limit and sends no reply.
+  - The whole request body must arrive in 30 seconds, or the node replies 408 `body_timeout`.
   - If you share the page port with the town through `ports.published`, the page receives the connection from the IP
     address `127.0.0.1` (the node itself connects to the local port), and the connection bypasses the access mode. A
     town member can then guess the password, and the guesses share the attempt counter with the owner on
@@ -134,6 +137,7 @@ The full code list:
 | 404 | `not_found` | unknown path, or the object that the request names does not exist |
 | 404 | `unknown_net`, `no_key` | no town has this id; no access key has this name |
 | 405 | `bad_method` | the path does not support the method |
+| 408 | `body_timeout` | the request body did not arrive in 30 seconds; the reply has `Connection: close` |
 | 409 | `no_password` | sign-in by password, but no password is set or the file is unreadable (1.10) |
 | 409 | `no_storage` | nowhere to save the password: the node has no directory for the file (1.10) |
 | 409 | `stale_rev` | the config revision is stale: another tab, the node itself or a hand edit of the file changed it (`rev` is in the file and stays after a node restart). The body has the current `rev` and `config` |

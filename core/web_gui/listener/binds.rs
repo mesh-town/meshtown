@@ -1,7 +1,9 @@
 //! The set of page listeners: one socket per `Ipv4Addr`, one accept task per socket, one shared channel.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::time::Duration;
 
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
@@ -12,8 +14,23 @@ use super::super::WebStartError;
 /// Capacity of the channel from the accept tasks to the accept loop.
 const CHANNEL_CAPACITY: usize = 64;
 
+/// The wait after an accept error that is not about one connection, before the next try.
+const ACCEPT_RETRY_PAUSE: Duration = Duration::from_secs(1);
+
 /// An accepted connection and the address of its peer.
 pub(super) type Accepted = (TcpStream, SocketAddr);
+
+/// A source of incoming connections.
+pub(super) trait Source: Send + Sync + 'static {
+    /// The next connection.
+    fn accept(&self) -> impl Future<Output = std::io::Result<Accepted>> + Send;
+}
+
+impl Source for TcpListener {
+    fn accept(&self) -> impl Future<Output = std::io::Result<Accepted>> + Send {
+        TcpListener::accept(self)
+    }
+}
 
 /// The listening sockets of the page. Dropping the set stops the accept tasks.
 pub(super) struct ListenerSet {
@@ -143,10 +160,11 @@ impl Drop for ListenerSet {
     }
 }
 
-/// Accepts connections on one socket and sends them to the shared channel.
-async fn accept_task(listener: TcpListener, tx: mpsc::Sender<Accepted>) {
+/// Accepts connections from one source and sends them to the shared channel.
+async fn accept_task<S: Source>(source: S, tx: mpsc::Sender<Accepted>) {
+    let mut failing = false;
     loop {
-        let Some(accepted) = accept_one(&listener).await else {
+        let Some(accepted) = accept_one(&source, &mut failing).await else {
             continue;
         };
         if tx.send(accepted).await.is_err() {
@@ -155,13 +173,44 @@ async fn accept_task(listener: TcpListener, tx: mpsc::Sender<Accepted>) {
     }
 }
 
-/// One `accept()`; an error goes to the log and gives `None`.
-async fn accept_one(listener: &TcpListener) -> Option<Accepted> {
-    let accepted = listener.accept().await;
-    if let Err(e) = &accepted {
+/// One accept. An error gives `None`, after a pause unless it is about one connection; only the first of the
+/// errors in a row goes to the log. `failing` tells that the previous accept failed.
+async fn accept_one(source: &impl Source, failing: &mut bool) -> Option<Accepted> {
+    match source.accept().await {
+        Ok(accepted) => {
+            *failing = false;
+            Some(accepted)
+        }
+        Err(e) => {
+            report_once(&e, failing);
+            wait_after(&e).await;
+            None
+        }
+    }
+}
+
+/// An error of one connection leaves the socket able to accept the next one. A client can cause it.
+fn is_connection_error(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionAborted, ConnectionRefused, ConnectionReset};
+    matches!(
+        e.kind(),
+        ConnectionAborted | ConnectionReset | ConnectionRefused
+    )
+}
+
+/// Pauses after an error. After an error of one connection it only lets the other tasks run.
+async fn wait_after(e: &std::io::Error) {
+    if is_connection_error(e) {
+        tokio::task::yield_now().await;
+        return;
+    }
+    tokio::time::sleep(ACCEPT_RETRY_PAUSE).await;
+}
+
+fn report_once(e: &std::io::Error, failing: &mut bool) {
+    if !std::mem::replace(failing, true) {
         crate::node::output::say("web", format!("page: connection not accepted ({e})"));
     }
-    accepted.ok()
 }
 
 #[cfg(test)]
