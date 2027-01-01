@@ -133,6 +133,7 @@ test.describe('--second-admin', () => {
     await test.step('the button asks first', async () => {
       await members.youLeaveButton().click();
       await expect(members.dialogTitle(W.leaveTitle)).toBeVisible();
+      await expect(members.dialog).toContainText(W.leaveCreator);
       await expect(members.dialogButton(W.dialogCancel)).toBeFocused();
     });
 

@@ -8,6 +8,7 @@ import type { MembersReply } from "./members-types.ts";
 interface ManagedFacts extends MenuCtx {
   adminIds: string[];
   canLeave?: boolean;
+  isRoot: (idFull: string) => boolean;
 }
 
 const adminIds = (net: NetworkInfo | null | undefined, list: MembersReply | null | undefined): string[] => list?.admins ?? net?.admins ?? [];

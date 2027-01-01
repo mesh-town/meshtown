@@ -79,10 +79,10 @@ defineExpose({ ask, reason, alt });
   <dialog ref="dlg" class="member-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-body" @close="onClose" @click="onBackdrop" @keydown="onKey">
     <Stack v-if="spec" gap="s">
       <h2 id="confirm-title" class="member-dialog-title">{{ spec.title }}</h2>
-      <div id="confirm-body">
+      <Stack id="confirm-body" gap="s">
         <p v-for="(line, i) in spec.body" :key="i">{{ line }}</p>
         <p v-if="spec.hint" class="hint">{{ spec.hint }}</p>
-      </div>
+      </Stack>
       <Field v-if="spec.field" :label="spec.field.label" for-id="member-reason">
         <input id="member-reason" v-model="draft" type="text" class="input" :maxlength="spec.field.max" autocomplete="off" @keydown.enter.prevent />
       </Field>

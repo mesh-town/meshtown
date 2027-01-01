@@ -30,3 +30,6 @@ export const DELETE_NET_FIELD = "Type the town name to confirm";
 export const lastAdminTitle = (net: string): string => "You're the only admin of \"" + net + '"';
 export const LAST_ADMIN_BODY =
   "If you leave, nobody can invite or remove members there. Make another member an admin first, or delete the town for everyone.";
+export const leaveCreatorLine = (): string => forDevice(
+  "You created this town, and nobody can take your place. The other admins can still invite and remove members, but only your computer confirms the removal of an admin. If you come back, you join as a regular member.",
+);
