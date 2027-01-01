@@ -66,7 +66,10 @@ You should get an answer within a week. The fix and the disclosure date are agre
 - The exit refuses private, loopback, link-local, CGNAT and multicast addresses, the addresses of its own computer and the
   public IPv4 address that the node knows as its own. The sites and address ranges in `exit.internal_net` are the exception:
   they are open to every member.
-- An exit sees which hosts a member connects to. Mesh Town is not an anonymity network.
+- An exit sees which hosts a member connects to, and it can change traffic that is not encrypted, for example plain HTTP. Mesh
+  Town is not an anonymity network.
+- Every program and every user of your computer can use the local proxy and the ports that you opened on `127.0.0.1`. On
+  Android, this is also true for an app that you excluded from Mesh Town.
 
 ### Services with system rights
 
