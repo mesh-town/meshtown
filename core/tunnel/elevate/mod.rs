@@ -47,6 +47,8 @@ mod system;
 mod terminal;
 mod windows;
 
+#[cfg(unix)]
+pub(crate) use command::shell_quote;
 pub(crate) use command::ElevateError;
 #[cfg(test)]
 pub(crate) use fake::FakeElevate;

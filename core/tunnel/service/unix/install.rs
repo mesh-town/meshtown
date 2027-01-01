@@ -14,6 +14,8 @@ pub(crate) trait Env {
     fn exe(&self) -> anyhow::Result<String>;
     /// Runs this program again as root with `argv`, behind the password window.
     fn ask_admin(&mut self, argv: &[String]) -> anyhow::Result<()>;
+    /// Refuses when others can change the folder of the service program, or a folder above it.
+    fn check_helper_dir(&mut self) -> anyhow::Result<()>;
     fn make_data_dir(&mut self) -> anyhow::Result<()>;
     fn users(&mut self) -> anyhow::Result<Vec<String>>;
     fn set_users(&mut self, users: &[String]) -> anyhow::Result<()>;
@@ -87,6 +89,7 @@ pub(crate) fn install_with(
     unit: impl Fn(&str) -> String,
 ) -> anyhow::Result<()> {
     let uid = parse_uid(user)?.to_string();
+    env.check_helper_dir()?;
     let exe = env.exe()?;
     let loaded = env.loaded()?;
     let same = env.helper_is(&exe)?;

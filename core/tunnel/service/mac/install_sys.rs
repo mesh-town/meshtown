@@ -9,10 +9,13 @@ use anyhow::Context;
 use crate::cli::exit::UsageError;
 use crate::tunnel::elevate::admin_run;
 use crate::tunnel::service::proto::{DATA, HELPER, LABEL, PLIST, SOCKET};
+use crate::tunnel::service::unix::closed_dir::{
+    closed_to_others, folder_of, is_own_copy, make_missing_folders,
+};
 use crate::tunnel::service::unix::install::{parse_users, secured_dirs, Env};
 use crate::tunnel::service::unix::launchctl::Launchctl;
 use crate::tunnel::service::unix::sys_files::{
-    put, remove_dir_if_empty, remove_path, retry, same_bytes, secure_dir, wait_for_socket,
+    put, remove_dir_if_empty, remove_path, retry, secure_dir, wait_for_socket,
 };
 use crate::tunnel::state::remove_if_there;
 
@@ -45,6 +48,11 @@ impl Env for Sys {
         admin_run(&exe, argv).map_err(|e| refused(e).into())
     }
 
+    fn check_helper_dir(&mut self) -> anyhow::Result<()> {
+        // The files of users and groups on macOS do not list the real users: no group counts as empty.
+        closed_to_others(folder_of(HELPER), 0, Path::new("/"), &|_| false)
+    }
+
     fn make_data_dir(&mut self) -> anyhow::Result<()> {
         for dir in secured_dirs(DATA, super::TOP) {
             secure_dir(&dir)?;
@@ -62,11 +70,12 @@ impl Env for Sys {
     }
 
     fn helper_is(&mut self, exe: &str) -> anyhow::Result<bool> {
-        Ok(same_bytes(exe, HELPER).unwrap_or(false))
+        Ok(is_own_copy(exe, HELPER, 0))
     }
 
     fn copy_helper(&mut self, exe: &str) -> anyhow::Result<()> {
         let mut src = File::open(exe).context("cannot read this program")?;
+        make_missing_folders(folder_of(HELPER))?;
         put(HELPER, &mut src, 0o755)
     }
 
