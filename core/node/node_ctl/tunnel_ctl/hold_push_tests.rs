@@ -2,6 +2,7 @@ use super::super::fakes::Rig;
 use super::super::links::Session;
 use super::TunnelStatus;
 use crate::tunnel::elevate::FakeElevate;
+use crate::tunnel::service::proto::NOT_OWNER;
 use serde_json::Value;
 
 fn fresh(name: &str) -> Rig {
@@ -137,6 +138,21 @@ async fn taken_hold_clears_the_error() {
     rig.ctl.push_hold().await;
     *rig.link.hold_fails.lock().unwrap() = None;
     rig.ctl.push_hold().await;
+    assert_eq!(rig.ctl.shared().hold_error(), None);
+}
+
+#[tokio::test]
+async fn a_tunnel_of_another_user_is_not_an_error() {
+    // given: an error from an earlier refusal
+    let rig = fresh("hold-push-other-user");
+    *rig.link.hold_fails.lock().unwrap() = Some(NFT.into());
+    rig.ctl.push_hold().await;
+    assert!(rig.ctl.shared().hold_error().is_some());
+    // when: the tunnel is now of another user
+    let refused = format!("the helper refused: \"{NOT_OWNER}\"");
+    *rig.link.hold_fails.lock().unwrap() = Some(refused);
+    rig.ctl.push_hold().await;
+    // then: the page shows no error
     assert_eq!(rig.ctl.shared().hold_error(), None);
 }
 

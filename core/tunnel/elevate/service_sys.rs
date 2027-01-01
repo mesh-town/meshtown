@@ -122,9 +122,15 @@ fn no_such_service(error: &windows_service::Error) -> bool {
 
 /// The SID of this process's user, in its string form.
 fn own_sid() -> io::Result<String> {
+    // SAFETY: the pseudo handle of this process needs no check and no close.
+    user_of(unsafe { GetCurrentProcess() })
+}
+
+/// The SID of the user of `process`, in its string form. `process` is an open handle with the right to query it.
+pub(crate) fn user_of(process: HANDLE) -> io::Result<String> {
     let mut token: HANDLE = std::ptr::null_mut();
-    // SAFETY: the pseudo handle of this process is valid; `token` is a valid out pointer, closed below.
-    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+    // SAFETY: `process` is open, by the contract of this function; `token` is a valid out pointer, closed below.
+    if unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) } == 0 {
         return Err(io::Error::last_os_error());
     }
     let sid = sid_of_token(token);

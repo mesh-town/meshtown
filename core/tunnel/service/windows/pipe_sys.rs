@@ -20,6 +20,8 @@ use windows_sys::Win32::Security::{
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 
 use super::registry::read_users;
+use crate::tunnel::elevate::user_of;
+use crate::tunnel::service::caller::Caller;
 use crate::tunnel::service::pipe::serve_connection;
 use crate::tunnel::service::policy::pipe_sddl;
 use crate::tunnel::service::proto::PIPE;
@@ -106,16 +108,25 @@ fn client_pid(server: &NamedPipeServer) -> Option<u32> {
     (ok != 0).then_some(pid)
 }
 
+/// The caller behind a connection: the process `pid`, held by `process`, and its user.
+fn caller_of(pid: u32, process: &Process) -> Caller {
+    let user = user_of(process.handle())
+        .inspect_err(|e| tracing::warn!("cannot read the user of process {pid}: {e}"))
+        .ok();
+    Caller { pid, user }
+}
+
 /// One connection, on a task of its own. The process of the client is opened first, before anything is read:
 /// while the handle is held its pid cannot go to another process.
 async fn serve(connected: NamedPipeServer, sessions: Arc<Sessions<SystemRunner>>) {
     let Some(pid) = client_pid(&connected) else {
         return;
     };
-    let Some(_held) = Process::open(pid) else {
+    let Some(held) = Process::open(pid) else {
         return;
     };
-    let handle = |pid: u32, line: String| async move { sessions.handle(pid, &line).await };
+    let caller = caller_of(pid, &held);
+    let handle = |_, line: String| async move { sessions.handle(caller, &line).await };
     serve_connection(connected, pid, handle).await;
 }
 
@@ -195,3 +206,7 @@ pub(crate) async fn accept_loop(
         crate::node::output::spawn(serve(served, sessions.clone()));
     }
 }
+
+#[cfg(test)]
+#[path = "pipe_sys_tests.rs"]
+mod tests;

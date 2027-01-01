@@ -1,14 +1,16 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
-use super::{accept_loop, admits, read_users, start_up, sys, Steps, USERS_FILE};
-use crate::tunnel::service::proto::{error_line, NOT_ALLOWED};
+use super::{accept_loop, admits, read_users, start_up, sys, Places, Steps, USERS_FILE};
+use crate::tunnel::service::hold::Hold;
+use crate::tunnel::service::proto::{error_line, NOT_ALLOWED, NOT_OWNER};
 use crate::tunnel::service::real::SystemRunner;
-use crate::tunnel::service::session::Sessions;
+use crate::tunnel::service::session::{Owner, Run, Runner, Sessions, Up};
 
 fn dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mt-{name}-{}", std::process::id()));
@@ -51,6 +53,7 @@ fn start_with(dir: &std::path::Path, peer: super::Peer) -> (PathBuf, Cancellatio
         sessions,
         stop.clone(),
         peer,
+        Places::default(),
     ));
     (socket, stop)
 }
@@ -127,9 +130,10 @@ async fn accept_loop_returns_on_stop() {
         sessions,
         stop.clone(),
         sys::peer,
+        Places::default(),
     ));
     stop.cancel();
-    let done = tokio::time::timeout(std::time::Duration::from_secs(5), looped).await;
+    let done = tokio::time::timeout(Duration::from_secs(5), looped).await;
     assert!(done.is_ok(), "the loop kept running after the stop");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -195,3 +199,98 @@ async fn a_socket_that_fails_after_the_wall_is_an_error_and_the_wall_stays() {
     // The log ends at `bind`: no step takes the wall down.
     assert_eq!(steps.seen(), ["dns", "hold", "route", "bind"]);
 }
+
+/// A runner that touches nothing: its owner lives, and its tunnel is up until it is stopped.
+struct Quiet;
+
+struct Alive;
+
+impl Owner for Alive {
+    fn alive(&self) -> bool {
+        true
+    }
+}
+
+impl Runner for Quiet {
+    type Owner = Alive;
+
+    fn owner(&self, _pid: u32) -> Option<Alive> {
+        Some(Alive)
+    }
+
+    async fn run(&self, _run: Run, stop: CancellationToken, up: Up) -> anyhow::Result<()> {
+        up.ready("tun0".to_string());
+        stop.cancelled().await;
+        Ok(())
+    }
+
+    async fn refresh(&self, previous: String) -> String {
+        previous
+    }
+
+    fn hold(&self, _hold: Option<&Hold>) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn save_hold(&self, _hold: &Hold) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn saved_hold(&self) -> Option<Hold> {
+        None
+    }
+}
+
+const OWNER_UID: u32 = 11_111;
+const OTHER_UID: u32 = 22_222;
+
+fn owner_client(_: &UnixStream) -> Option<(u32, u32)> {
+    Some((OWNER_UID, 10))
+}
+
+fn same_user_client(_: &UnixStream) -> Option<(u32, u32)> {
+    Some((OWNER_UID, 20))
+}
+
+fn other_user_client(_: &UnixStream) -> Option<(u32, u32)> {
+    Some((OTHER_UID, 30))
+}
+
+#[tokio::test]
+async fn the_socket_gives_the_user_of_the_client() {
+    let dir = dir("caller");
+    std::fs::write(dir.join(USERS_FILE), format!("{OWNER_UID}\n{OTHER_UID}\n")).unwrap();
+    let sessions = Arc::new(Sessions::new(Quiet));
+    let stop = CancellationToken::new();
+    let peers: [(&str, super::Peer); 3] = [
+        ("a", owner_client),
+        ("b", same_user_client),
+        ("c", other_user_client),
+    ];
+    let sockets = peers.map(|(name, peer)| {
+        let socket = dir.join(name);
+        let listener = sys::bind(&socket).unwrap();
+        crate::node::output::spawn(accept_loop(
+            listener,
+            dir.clone(),
+            sessions.clone(),
+            stop.clone(),
+            peer,
+            Places::default(),
+        ));
+        socket
+    });
+    let [owner, same, other] = sockets;
+    let started = ask(&owner, r#"start {"socks":1080,"apps":[]}"#).await;
+    assert!(!started.contains("error"), "{started}");
+    let hold = r#"hold {"apps":["new.exe"],"hold":true}"#;
+    assert_eq!(ask(&other, hold).await, error_line(NOT_OWNER));
+    let taken = ask(&same, hold).await;
+    assert!(!taken.contains("error"), "{taken}");
+    stop.cancel();
+    sessions.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[path = "serve_places_tests.rs"]
+mod places;

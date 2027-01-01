@@ -6,9 +6,10 @@
 // The macOS and Linux builds use all of it, the others only the tested parts.
 #![allow(dead_code)]
 
+use std::future::Future;
 use std::io;
 
-use super::service::{PipeOpen, ServiceState};
+use super::service::{PipeOpen, ServiceState, BUSY_PAUSE, BUSY_TRIES};
 use crate::tunnel::service::proto::{NOT_ALLOWED, PROTO};
 
 /// What the service said to `status`.
@@ -54,6 +55,28 @@ pub(crate) fn refusal(kind: io::ErrorKind) -> Peer {
         io::ErrorKind::PermissionDenied => Peer::Denied,
         _ => Peer::Missing,
     }
+}
+
+/// Connects with `open`, and again after `BUSY_PAUSE` while the queue of the socket is full, up to `BUSY_TRIES`
+/// tries. A burst of connections from another program must not look like a service that stopped answering.
+pub(crate) async fn connect_patiently<T, F>(mut open: impl FnMut() -> F) -> io::Result<T>
+where
+    F: Future<Output = io::Result<T>>,
+{
+    for _ in 1..BUSY_TRIES {
+        match open().await {
+            Err(e) if may_be_full(e.kind()) => tokio::time::sleep(BUSY_PAUSE).await,
+            other => return other,
+        }
+    }
+    open().await
+}
+
+/// Whether a failed connect may mean a full queue. macOS gives the same error for it as for a socket that nobody
+/// serves.
+fn may_be_full(kind: io::ErrorKind) -> bool {
+    kind == io::ErrorKind::WouldBlock
+        || (cfg!(target_os = "macos") && kind == io::ErrorKind::ConnectionRefused)
 }
 
 /// The meaning of the service's answer to `status`.

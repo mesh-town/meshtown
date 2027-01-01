@@ -4,6 +4,7 @@
 //!
 //! Other modules:
 //! - `args` — arguments of `tunnel-service`: `run`, `install`, `release`, `uninstall`
+//! - `caller` — who sends a request: the process and its user
 //! - `command` — entry of the `tunnel-service` subcommand
 //! - `fence` — rules of the protection as plain data; a permit outweighs a block
 //! - `hold` — the protection record: the program list and the running paths found
@@ -25,6 +26,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 pub(crate) mod args;
+pub(crate) mod caller;
 pub(crate) mod command;
 pub(crate) mod fence;
 pub(crate) mod hold;

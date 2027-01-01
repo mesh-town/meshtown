@@ -3,8 +3,9 @@
 
 use std::time::{Duration, Instant};
 
-use super::{Run, Runner, Sessions, SessionsShared, SessionsState};
+use super::{Active, Run, Runner, Sessions, SessionsShared, SessionsState};
 use crate::tunnel::apps::{self, AppList};
+use crate::tunnel::service::caller::Caller;
 use crate::tunnel::service::hold::Hold;
 use crate::tunnel::service::proto::{self, NOT_OWNER};
 use crate::tunnel::service::session::Owner;
@@ -55,7 +56,7 @@ impl<R: Runner> SessionsShared<R> {
         let stranger = inner
             .active
             .as_ref()
-            .is_some_and(|a| a.owner.alive() && a.pid != pid);
+            .is_some_and(|a| a.owner.alive() && a.caller.pid != pid);
         if stranger {
             return proto::error_line(NOT_OWNER);
         }
@@ -97,13 +98,17 @@ impl<R: Runner> SessionsShared<R> {
         armed.map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }
 
-    /// `hold`: the list or the strictness changed. A tunnel that is on takes the new list for its next sessions
-    /// and the record follows (see `update_live`). Without a tunnel the record follows: lifted for `hold == false`,
-    /// otherwise renewed with the new list, and only when a record is there (the command updates the protection, it
-    /// does not turn it on).
-    pub(super) fn update_hold(&self, apps: &AppList, hold: bool) -> String {
+    /// `hold`: the list or the strictness changed. While the owner of a tunnel is alive, only a caller that may
+    /// change its list is heard. A tunnel that is on takes the new list for its next sessions and the record
+    /// follows (see `update_live`). Without a tunnel the record follows: lifted for `hold == false`, otherwise
+    /// renewed with the new list, and only when a record is there (the command updates the protection, it does
+    /// not turn it on).
+    pub(super) fn update_hold(&self, caller: &Caller, apps: &AppList, hold: bool) -> String {
         let mut inner = self.lock();
         if let Some(active) = &inner.active {
+            if is_barred(caller, active) {
+                return proto::error_line(NOT_OWNER);
+            }
             let live = active.apps.clone();
             drop(inner);
             return self.update_live(&live, apps, hold);
@@ -153,4 +158,17 @@ impl<R: Runner> SessionsShared<R> {
             .map(|_| true)
             .map_err(|why| format!("cannot keep the VPN apps offline: {why:#}"))
     }
+}
+
+/// Whether `caller` must not change the list of `active`: its owner is alive and does not let the caller in.
+fn is_barred<O: Owner>(caller: &Caller, active: &Active<O>) -> bool {
+    let barred = active.owner.alive() && !caller.may_change(&active.caller);
+    if barred {
+        tracing::warn!(
+            "refused: process {} may not change the list of the owner {} of the tunnel",
+            caller.pid,
+            active.caller.pid
+        );
+    }
+    barred
 }

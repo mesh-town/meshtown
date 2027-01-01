@@ -53,6 +53,11 @@ impl Process {
         let handle = unsafe { OpenProcess(access, 0, pid) };
         (!handle.is_null()).then_some(Self(handle))
     }
+
+    /// The open handle; it lives as long as this value.
+    pub(crate) fn handle(&self) -> windows_sys::Win32::Foundation::HANDLE {
+        self.0
+    }
 }
 
 impl Owner for Process {
