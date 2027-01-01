@@ -149,9 +149,13 @@ pub async fn start_limited(
     now: u64,
     limit: usize,
 ) -> Running {
+    start_clocked(dir, socks, Arc::new(move || now), limit)
+}
+
+/// Start a server on `127.0.0.1:0` with the given clock and limit of parallel handshakes.
+pub fn start_clocked(dir: &Path, socks: Option<SocketAddr>, clock: Clock, limit: usize) -> Running {
     let listener = StdListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let clock: Clock = Arc::new(move || now);
     let (_task, shared) = start(listener, dir.to_path_buf(), face_of(socks), clock, limit).unwrap();
     Running { addr, shared }
 }

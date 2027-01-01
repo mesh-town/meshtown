@@ -53,6 +53,11 @@ describe("the Leave dialog", () => {
     });
   });
 
+  it("the town creator in the app: only this phone confirms the removal of an admin", () => {
+    given(APP_UA);
+    assert.ok(leave({ creator: true }).body.at(-1).includes("only your phone confirms the removal of an admin"));
+  });
+
   describe("several towns", () => {
     it("in the app: the body says this phone", () => {
       given(APP_UA);

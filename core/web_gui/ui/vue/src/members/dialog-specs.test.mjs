@@ -2,7 +2,7 @@
  * `dialog-specs.managed.test.mjs`).
  *
  *  - `dialogSpec(kind, ctx): { title, body: string[], hint?, action, danger }`; `kind`: "admit" | "block" | "leave".
- *    `ctx`: `{ name, net?, isMyExit?, label?, multi?, exitName? }` — `name`: the target as shown in the list; `net`: the town
+ *    `ctx`: `{ name, net?, isMyExit?, label?, multi?, exitName?, creator? }` — `name`: the target as shown in the list; `net`: the town
  *    name WITHOUT quotes (an absent or blank `net` drops the ' "..."' part, no "undefined" in any text).
  *  - The paragraph "{n} is your exit: ..." is the LAST entry of `body`, only when `isMyExit` is true and the kind is not "leave".
  *  - `danger` is true for all of them but "admit". No dialog here has a field. */
@@ -117,6 +117,24 @@ describe("leave in a page with several towns", () => {
 
   it("`isMyExit` adds nothing (the exit has its own paragraph)", () => {
     assert.deepEqual(spec("leave", { ...MULTI, isMyExit: true }), spec("leave", MULTI));
+  });
+});
+
+describe("leave by the town creator", () => {
+  const CREATOR_PARAGRAPH =
+    "You created this town, and nobody can take your place. The other admins can still invite and remove members, but only your computer confirms the removal of an admin. If you come back, you join as a regular member.";
+
+  it.each([{}, { multi: true }, { multi: true, exitName: "peer-one" }])("context %j: one more paragraph at the end", (over) => {
+    const plain = spec("leave", over);
+    assert.deepEqual(spec("leave", { ...over, creator: true }), { ...plain, body: [...plain.body, CREATOR_PARAGRAPH] });
+  });
+
+  it("not the creator: no such paragraph", () => {
+    assert.deepEqual(spec("leave", { creator: false }), spec("leave"));
+  });
+
+  it.each(["admit", "block"])("%s ignores `creator`", (kind) => {
+    assert.deepEqual(spec(kind, { creator: true }), spec(kind));
   });
 });
 

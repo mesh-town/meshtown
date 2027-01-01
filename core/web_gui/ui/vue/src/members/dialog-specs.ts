@@ -1,6 +1,7 @@
 /* Texts of the confirmation dialogs. */
 
 import { forDevice } from "../common/device.ts";
+import { leaveCreatorLine } from "./members-managed-texts.ts";
 import { isYourExitText, labelLine, leaveExitLine, leaveMultiBody, leaveMultiTitle } from "./members-texts.ts";
 import { quotedNet } from "../common/words.ts";
 import { MANAGED_BUILDERS, MANAGED_CALM, MANAGED_CALM_DANGER, type ManagedKind } from "./dialog-managed.ts";
@@ -16,6 +17,7 @@ export interface DialogContext {
   label?: string | null; // the "for whom" label of the invite ("admit")
   multi?: boolean; // the page shows several towns ("leave")
   exitName?: string | null; // my exit, when it is a member of this town ("leave", several towns)
+  creator?: boolean; // this computer created the town ("leave")
   members?: number; // how many members the town has ("delete-net")
 }
 
@@ -50,14 +52,21 @@ const BUILDERS: Record<DialogKind, Builder> = {
       'The town and its other members do not change. To remove a member for everyone, an admin chooses "Remove from town".',
     action: "Block " + c.name,
   }),
-  leave: (c) => (c.multi ? leaveMulti(c) : {
+  leave: (c) => {
+    const part = c.multi ? leaveMulti(c) : leaveOnly(c);
+    return { ...part, body: [...part.body, ...(c.creator ? [leaveCreatorLine()] : [])] };
+  },
+};
+
+function leaveOnly(c: DialogContext): Omit<DialogSpec, "danger"> {
+  return {
     title: "Leave the town" + quotedNet(c.net) + "?",
     body: [
       forDevice("This computer disconnects from all members, and sites stop opening through Mesh Town. To come back, you'll need a new invite from a member."),
     ],
     action: "Leave town",
-  }),
-};
+  };
+}
 
 function leaveMulti(c: DialogContext): Omit<DialogSpec, "danger"> {
   const net = c.net || "";

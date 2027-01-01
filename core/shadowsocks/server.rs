@@ -181,5 +181,8 @@ async fn bridge(
 }
 
 #[cfg(test)]
+#[path = "server_clock_tests.rs"]
+mod clock_tests;
+#[cfg(test)]
 #[path = "server_tests.rs"]
 mod tests;

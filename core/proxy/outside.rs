@@ -1,10 +1,10 @@
 //! The policy of a client from outside the mesh (the SOCKS5 login `outside`).
 //!
 //! What it does: closes what belongs to the members. The `.meshtown` names, the used sites and the UDP gateway
-//! get a plain refusal, with no answer page and no route choice. On the direct route it closes the addresses that
-//! the exit also closes, and the addresses of this computer.
-//! What it does not do: it does not look at the addresses behind an exit; the exit sees the stream as a stream
-//! of the entry node.
+//! get a plain refusal, with no answer page and no route choice. A closed address that is given as a number gets
+//! the same refusal before the route choice. On the direct route it closes the addresses that the exit also
+//! closes, and the addresses of this computer, for a name too.
+//! What it does not do: it does not resolve a name that goes to an exit; the exit resolves it.
 
 use super::front::NetDirectory;
 use super::mesh::host::MeshHost;
@@ -23,7 +23,7 @@ pub(crate) fn refusal() -> OpenRefused {
     OpenRefused::new(ProxyOutcome::refused("outside", CLOSED_REASON))
 }
 
-/// Whether an outside client may not connect to this address on the direct route.
+/// Whether an outside client may not connect to this address.
 pub(crate) fn address_closed(ip: IpAddr) -> bool {
     closed_unless_own(ip, crate::exit::is_own_address)
 }
@@ -33,6 +33,14 @@ pub(crate) fn address_closed(ip: IpAddr) -> bool {
 pub(super) fn closed_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) -> bool {
     let ip = ip.to_canonical();
     crate::exit::is_forbidden(ip) || is_own(ip)
+}
+
+/// The address of a target that is given as a number, as an IP target or as a name.
+fn number_of(target: &Target) -> Option<IpAddr> {
+    match target {
+        Target::Ip(ip) => Some(*ip),
+        Target::Domain(name) => name.parse().ok(),
+    }
 }
 
 /// Whether the target belongs to the members: a `.meshtown` host, a used site or the UDP gateway.
@@ -60,7 +68,7 @@ pub(crate) async fn open_for_outside(
     port: u16,
     tag: &'static str,
 ) -> Result<OpenedUpstream, OpenRefused> {
-    if is_inside(nets, target, port) {
+    if is_inside(nets, target, port) || number_of(target).is_some_and(address_closed) {
         crate::node::output::say(tag, format!("{target}:{port}: {CLOSED_REASON}"));
         return Err(refusal());
     }

@@ -25,6 +25,8 @@ mod gateway_exit_tests;
 #[cfg(test)]
 mod http_tests;
 #[cfg(test)]
+mod outside_exit_tests;
+#[cfg(test)]
 mod refusal_tests;
 #[cfg(test)]
 mod rig_support;

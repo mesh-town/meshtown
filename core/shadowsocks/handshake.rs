@@ -14,7 +14,7 @@ use super::replay::{time_ok, SaltCache};
 use super::trial::find_key;
 
 /// The whole handshake must end in this time.
-const HANDSHAKE_LIMIT: Duration = Duration::from_secs(10);
+pub(super) const HANDSHAKE_LIMIT: Duration = Duration::from_secs(10);
 const FIRST_READ: usize = SALT_LEN + FIXED_REQUEST_LEN + TAG_LEN;
 
 /// A request that passed all checks.

@@ -198,6 +198,8 @@ To choose a town, use `--town <TOWN>`. TOWN is the name, the number or the first
 
 The only admin cannot leave the town or stop being an admin. The page then asks this admin to make another member an admin or to delete the town. Make a second admin soon.
 
+**If the town creator leaves.** The creator is the member that created the town. The creator can leave when the town has another admin. Nobody can take the place of the creator. The other admins can still invite and remove members, but only the creator's computer confirms the removal of an admin. If the creator comes back, they join as a regular member. The page says this before the creator leaves. The command `meshtown leave --yes` does not.
+
 **Remove.** An admin chooses `Remove from town…` for a member. One admin's decision is enough. Mesh Town disconnects the removed node from all members. The node needs a new invite to join again.
 It sees which admin removed it.
 

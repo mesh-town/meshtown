@@ -77,6 +77,7 @@ export const MEMBERS_WORDS = {
   menuLeave: 'Leave town…',
   leaveTitle: 'Leave the town',
   leaveAction: 'Leave town',
+  leaveCreator: 'You created this town, and nobody can take your place.',
   leftStatus: 'You left the town',
   leftTitle: /^You left the town/,
   dialogCancel: 'Cancel',
