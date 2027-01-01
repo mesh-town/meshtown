@@ -108,6 +108,14 @@ fn client_pid(server: &NamedPipeServer) -> Option<u32> {
     (ok != 0).then_some(pid)
 }
 
+/// The caller behind a connection: the process `pid`, held by `process`, and its user.
+fn caller_of(pid: u32, process: &Process) -> Caller {
+    let user = user_of(process.handle())
+        .inspect_err(|e| tracing::warn!("cannot read the user of process {pid}: {e}"))
+        .ok();
+    Caller { pid, user }
+}
+
 /// One connection, on a task of its own. The process of the client is opened first, before anything is read:
 /// while the handle is held its pid cannot go to another process.
 async fn serve(connected: NamedPipeServer, sessions: Arc<Sessions<SystemRunner>>) {
@@ -117,11 +125,8 @@ async fn serve(connected: NamedPipeServer, sessions: Arc<Sessions<SystemRunner>>
     let Some(held) = Process::open(pid) else {
         return;
     };
-    let user = user_of(held.handle()).ok();
-    let handle = |pid, line: String| async move {
-        let caller = Caller { pid, user };
-        sessions.handle(caller, &line).await
-    };
+    let caller = caller_of(pid, &held);
+    let handle = |_, line: String| async move { sessions.handle(caller, &line).await };
     serve_connection(connected, pid, handle).await;
 }
 
@@ -201,3 +206,7 @@ pub(crate) async fn accept_loop(
         crate::node::output::spawn(serve(served, sessions.clone()));
     }
 }
+
+#[cfg(test)]
+#[path = "pipe_sys_tests.rs"]
+mod tests;

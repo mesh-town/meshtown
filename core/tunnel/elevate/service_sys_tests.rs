@@ -5,6 +5,11 @@ use windows_sys::Win32::System::Threading::GetCurrentProcess;
 use super::{installed_by_name, no_such_service, own_sid, present, user_of};
 
 #[test]
+fn user_of_asks_the_given_process() {
+    assert!(user_of(std::ptr::null_mut()).is_err());
+}
+
+#[test]
 fn user_of_this_process_is_own_sid() {
     // SAFETY: the pseudo handle of this process is always valid.
     let process = unsafe { GetCurrentProcess() };
