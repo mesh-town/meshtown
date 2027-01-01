@@ -5,21 +5,28 @@ set -e
 
 DROP_INS="$DPKG_ROOT/etc/systemd/system/meshtown.service.d"
 OPEN_FOLDERS="$DROP_INS/10-open-folders.conf"
+PROBE=meshtown-probe.service
 
-# The owner changed the command of the service, and its settings are not in /etc/meshtown.
-own_settings_folder() {
-    grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf |
-        grep -qv -- '--config /etc/meshtown/'
+# The owner changed the command of the service: its settings are not in /etc/meshtown, or a path is in a home folder.
+own_folder() {
+    commands=$(grep -hsE '^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*[^[:space:]]' "$DROP_INS"/*.conf) || return 1
+    printf '%s\n' "$commands" | grep -qvE -- '--config[= ]/etc/meshtown/' ||
+        printf '%s\n' "$commands" | grep -qE '(^|[^[:alnum:]_.-])/(home|root|run/user)/'
 }
 
-probe() {
-    timeout 20 systemd-run --quiet --collect --wait "$@" /bin/true >/dev/null 2>&1
+# The status of a program that systemd starts with a folder view. Some container images turn off ProtectSystem
+# but not TemporaryFileSystem, so the probe has both. It needs no D-Bus.
+folder_view_status() {
+    systemctl reset-failed "$PROBE" >/dev/null 2>&1 || true
+    timeout 20 systemd-run --quiet --unit="$PROBE" --service-type=oneshot \
+        -p ProtectSystem=strict -p TemporaryFileSystem=/run/systemd:ro /bin/true >/dev/null 2>&1 || true
+    systemctl show -p ExecMainStatus --value "$PROBE" 2>/dev/null || true
+    systemctl reset-failed "$PROBE" >/dev/null 2>&1 || true
 }
 
 # Containers without nesting refuse a folder view of a service: it stops with the status 226/NAMESPACE.
-# The probe has InaccessiblePaths too: some container images turn off only the other lines.
 no_folder_views() {
-    probe && ! probe -p ProtectSystem=strict -p PrivateTmp=yes -p InaccessiblePaths=-/run/systemd/private
+    [ "$(folder_view_status)" = 226 ]
 }
 
 write_open_folders() {
@@ -43,6 +50,8 @@ ProtectKernelModules=no
 ProtectKernelLogs=no
 ProtectControlGroups=no
 InaccessiblePaths=
+TemporaryFileSystem=
+BindReadOnlyPaths=
 EOF
 }
 
@@ -53,7 +62,7 @@ set_folder_restrictions() {
         echo "meshtown: this system does not let systemd restrict folders for a service. The service runs without folder restrictions."
         return
     fi
-    if own_settings_folder; then
+    if own_folder; then
         write_open_folders
         echo "meshtown: your service settings use another folder. The service runs without folder restrictions."
         return

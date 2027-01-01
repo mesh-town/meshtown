@@ -29,7 +29,10 @@ ProtectKernelModules=yes
 ProtectKernelLogs=yes
 ProtectControlGroups=yes
 # The node does not talk to systemd, which starts programs without these restrictions.
-InaccessiblePaths=-/run/systemd/private -/run/dbus/system_bus_socket
+# Whole folders are closed: systemd makes its socket again when it updates. The node reads resolve and system.
+InaccessiblePaths=-/run/dbus
+TemporaryFileSystem=/run/systemd:ro
+BindReadOnlyPaths=-/run/systemd/resolve -/run/systemd/system
 ProtectClock=yes
 ProtectHostname=yes
 # BIND_SERVICE: a port below 1024 opened on this computer. NET_RAW: the exit interface before Linux 5.7.

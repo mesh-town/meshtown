@@ -13,10 +13,10 @@ from deb_support import FILES, SCRIPT_NAMES, dpkg_deb, sandbox, setup, tmpdir
 # An owner's drop-in with a command of their own; the argument is the settings file.
 OWN_COMMAND = "[Service]\nExecStart=\nExecStart=/usr/bin/meshtown run --config {}\n"
 
-# Lines of the unit that need a folder view, and the line that turns each of them off.
-NEED_FOLDER_VIEW = ("ProtectSystem", "ReadWritePaths", "ProtectHome", "PrivateTmp", "PrivateDevices", "ProtectKernelTunables",
-                    "ProtectKernelModules", "ProtectKernelLogs", "ProtectControlGroups", "InaccessiblePaths")
-OPEN_LINES = {name: f"{name}=" if name.endswith("Paths") else f"{name}=no" for name in NEED_FOLDER_VIEW}
+# The lines that turn off everything that needs a folder view.
+OPEN_LINES = ("ProtectSystem=no", "ReadWritePaths=", "ProtectHome=no", "PrivateTmp=no", "PrivateDevices=no",
+              "ProtectKernelTunables=no", "ProtectKernelModules=no", "ProtectKernelLogs=no", "ProtectControlGroups=no",
+              "InaccessiblePaths=", "TemporaryFileSystem=", "BindReadOnlyPaths=")
 
 
 @unittest.skipUnless(HAS_DPKG_DEB, "dpkg-deb is not installed")
@@ -150,7 +150,8 @@ class PostinstScript(unittest.TestCase):
         lines = box.open_folders().splitlines()
         for line in ("ProtectSystem=no", "ProtectHome=no", "PrivateTmp=no", "PrivateDevices=no"):
             self.assertIn(line, lines)
-        self.assertFalse([line for line in lines if line.startswith("InaccessiblePaths")], "systemd stays closed")
+        self.assertFalse([line for line in lines if line.startswith(("InaccessiblePaths", "TemporaryFileSystem"))],
+                         "systemd stays closed")
         self.assertIn("without folder restrictions", result.out)
 
     def test_own_command_with_spaces_or_without_config_opens_folders(self):
@@ -165,14 +166,39 @@ class PostinstScript(unittest.TestCase):
                 self.assertIsNotNone(box.open_folders())
 
     def test_own_command_with_the_package_folder_changes_nothing(self):
+        for command in ("/usr/bin/meshtown run --config /etc/meshtown/config.json", "/opt/mt run --config=/etc/meshtown/my.json",
+                        "/srv/root/mt run --config /etc/meshtown/config.json"):
+            with self.subTest(command=command):
+                # given
+                box = sandbox(self, systemd=True)
+                box.drop_in("override.conf", f"[Service]\nExecStart=\nExecStart={command}\n")
+                # when
+                result = box.run("postinst", "configure", "0.3.1")
+                # then
+                self.assertEqual(result.code, 0, result.err)
+                self.assertIsNone(box.open_folders())
+
+    def test_own_program_in_a_home_folder_opens_folders(self):
+        for folder in ("/root", "/home", "/run/user/1000"):
+            with self.subTest(folder=folder):
+                # given
+                box = sandbox(self, systemd=True)
+                box.drop_in("override.conf", f"[Service]\nExecStart=\nExecStart={folder}/mt run --config /etc/meshtown/config.json\n")
+                # when
+                box.run("postinst", "configure", "0.3.1")
+                # then
+                self.assertIsNotNone(box.open_folders())
+
+    def test_own_folder_in_a_container_opens_everything(self):
         # given
-        box = sandbox(self, systemd=True)
-        box.drop_in("override.conf", OWN_COMMAND.format("/etc/meshtown/config.json"))
+        box = sandbox(self, systemd=True, refused_run="*")
+        box.drop_in("override.conf", OWN_COMMAND.format("/srv/meshtown/config.json"))
         # when
-        result = box.run("postinst", "configure", "0.3.1")
+        box.run("postinst", "configure", "0.3.1")
         # then
-        self.assertEqual(result.code, 0, result.err)
-        self.assertIsNone(box.open_folders())
+        lines = box.open_folders().splitlines()
+        self.assertIn("TemporaryFileSystem=", lines)
+        self.assertIn("ProtectControlGroups=no", lines)
 
     def test_open_folders_file_goes_away_with_its_reason(self):
         # given
@@ -188,8 +214,8 @@ class PostinstScript(unittest.TestCase):
         self.assertEqual(own.read_text(), "[Service]\nLimitNOFILE=8192\n")
 
     def test_upgrade_without_mount_namespaces_opens_folders(self):
-        # some images turn off the folder lines themselves, and only InaccessiblePaths fails there
-        for refused in ("*ProtectSystem*", "*InaccessiblePaths*"):
+        # some images turn off the folder lines themselves, and only TemporaryFileSystem fails there
+        for refused in ("*ProtectSystem*", "*TemporaryFileSystem*"):
             with self.subTest(refused=refused):
                 # given
                 box = sandbox(self, systemd=True, refused_run=refused)
@@ -198,20 +224,21 @@ class PostinstScript(unittest.TestCase):
                 # then
                 self.assertEqual(result.code, 0, result.err)
                 self.assertEqual(box.reloads_with_open_folders(), 1)
-                lines = box.open_folders().splitlines()
-                for name in NEED_FOLDER_VIEW:
-                    self.assertEqual([line for line in lines if line.startswith(f"{name}=")], [OPEN_LINES[name]])
+                self.assertEqual(tuple(line for line in box.open_folders().splitlines() if "=" in line), OPEN_LINES)
                 self.assertIn("does not let systemd restrict folders", result.out)
 
     def test_no_drop_in_when_systemd_run_does_not_work(self):
-        # given
-        box = sandbox(self, systemd=True, refused_run="*")
-        # when
-        result = box.run("postinst", "configure", "0.3.1")
-        # then
-        self.assertEqual(result.code, 0, result.err)
-        self.assertIsNone(box.open_folders())
-        self.assertEqual(box.verbs(), ["daemon-reload", "try-restart"])
+        # a failure of another kind than 226 is not a reason: no connection, the time limit, an unknown property
+        for status in ("", 0, 1, 124):
+            with self.subTest(status=status):
+                # given
+                box = sandbox(self, systemd=True, refused_run="*", run_status=status)
+                # when
+                result = box.run("postinst", "configure", "0.3.1")
+                # then
+                self.assertEqual(result.code, 0, result.err)
+                self.assertIsNone(box.open_folders())
+                self.assertEqual(box.verbs(), ["daemon-reload", "try-restart"])
 
 
 @unittest.skipUnless(shutil.which("sh"), "sh is not installed")
