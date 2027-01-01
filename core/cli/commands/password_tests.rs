@@ -10,5 +10,5 @@ fn password_reset_names_the_unproven_page() {
     let config = Some(dir.join("config.json"));
     let target = Target::resolve(config, Some(stranger.port)).unwrap();
     let error = reset(&target).expect_err("a stranger");
-    assert!(error.contains("did not prove"), "{error}");
+    assert!(error.contains("No token was sent."), "{error}");
 }
