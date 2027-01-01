@@ -29,6 +29,12 @@
 !define APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 !define HOME_URL "https://github.com/mesh-town/meshtown"
 
+; The system programs by their full path: nsExec looks for a short name next to the installer first, and any
+; file can be there (the Downloads folder). The installer runs as administrator.
+!define POWERSHELL '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"'
+!define NETSH '"$SYSDIR\netsh.exe"'
+!define SC '"$SYSDIR\sc.exe"'
+
 Unicode true
 Name "${APP}"
 OutFile "${OUTFILE}"
@@ -74,7 +80,7 @@ Var WasRunning
 ; leaves Path empty for 64-bit processes; Win32_Process reports ExecutablePath for any bitness.
 !macro StopApp un
 Function ${un}StopApp
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$ids = @(Get-CimInstance Win32_Process | Where-Object { @('meshtown.exe','meshtown-window.exe') -contains $$_.Name -and $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith('$INSTDIR\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $$_.ProcessId }); if ($$ids.Count -eq 0) { exit 0 }; Stop-Process -Id $$ids -Force -ErrorAction SilentlyContinue; Wait-Process -Id $$ids -Timeout 10 -ErrorAction SilentlyContinue; exit 1"`
+  nsExec::Exec `${POWERSHELL} -NoProfile -NonInteractive -Command "$$ids = @(Get-CimInstance Win32_Process | Where-Object { @('meshtown.exe','meshtown-window.exe') -contains $$_.Name -and $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith('$INSTDIR\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $$_.ProcessId }); if ($$ids.Count -eq 0) { exit 0 }; Stop-Process -Id $$ids -Force -ErrorAction SilentlyContinue; Wait-Process -Id $$ids -Timeout 10 -ErrorAction SilentlyContinue; exit 1"`
   Pop $0
 FunctionEnd
 !macroend
@@ -110,7 +116,7 @@ Section "${APP}" SecMain
   SetShellVarContext all
   ; The service first: StopApp would kill its process, and the service manager would start it again in the
   ; middle of the copy (its failure action). A stopped service takes its tunnel down.
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  nsExec::Exec `${POWERSHELL} -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
   Pop $0
   Call StopApp
   StrCpy $WasRunning 0
@@ -126,19 +132,19 @@ Section "${APP}" SecMain
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; The files are in place: the service, if there was one, runs the new program.
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Start-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  nsExec::Exec `${POWERSHELL} -NoProfile -NonInteractive -Command "Start-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
   Pop $0
 
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\meshtown.exe" "" "$INSTDIR\meshtown.ico"
 
   ; Windows adds two Block rules for an exe when it shows its firewall window, before the user answers.
   ; A Block rule wins over an Allow rule, so the installer removes the Block rules for its own exe.
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$p = '$INSTDIR\meshtown.exe'; Get-NetFirewallApplicationFilter | Where-Object { [Environment]::ExpandEnvironmentVariables($$_.Program) -ieq $$p } | Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule"`
+  nsExec::Exec `${POWERSHELL} -NoProfile -NonInteractive -Command "$$p = '$INSTDIR\meshtown.exe'; Get-NetFirewallApplicationFilter | Where-Object { [Environment]::ExpandEnvironmentVariables($$_.Program) -ieq $$p } | Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule"`
   Pop $0
   ; Re-added on every install so an update never leaves duplicates.
-  nsExec::Exec `netsh advfirewall firewall delete rule name="${APP}"`
+  nsExec::Exec `${NETSH} advfirewall firewall delete rule name="${APP}"`
   Pop $0
-  nsExec::Exec `netsh advfirewall firewall add rule name="${APP}" dir=in action=allow program="$INSTDIR\meshtown.exe" enable=yes profile=any`
+  nsExec::Exec `${NETSH} advfirewall firewall add rule name="${APP}" dir=in action=allow program="$INSTDIR\meshtown.exe" enable=yes profile=any`
   Pop $0
 
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "${APP}"
@@ -176,9 +182,9 @@ Section "Uninstall"
   SetRegView 64
   SetShellVarContext all
   ; The service goes before its files: stopped, then deleted (a failed stop or a missing service is not an error).
-  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
+  nsExec::Exec `${POWERSHELL} -NoProfile -NonInteractive -Command "Stop-Service MeshTownTunnel -ErrorAction SilentlyContinue"`
   Pop $0
-  nsExec::Exec `sc.exe delete MeshTownTunnel`
+  nsExec::Exec `${SC} delete MeshTownTunnel`
   Pop $0
   Call un.StopApp
 
@@ -192,7 +198,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"
 
-  nsExec::Exec `netsh advfirewall firewall delete rule name="${APP}"`
+  nsExec::Exec `${NETSH} advfirewall firewall delete rule name="${APP}"`
   Pop $0
 
   ; Autostart written by the program points at the removed exe: drop it only if it is ours.

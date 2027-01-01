@@ -203,6 +203,7 @@ test-dist:
 	scripts/release/dist/publish_test.sh
 	bash platforms/linux/build/flatpak/flatpak_repo_test.sh
 	sh platforms/linux/build/user-install/install_test.sh
+	sh platforms/windows/build/installer_test.sh
 	bash scripts/release/lib_test.sh
 	scripts/release/dist/release_test.sh
 	scripts/release/winget/winget_test.sh
