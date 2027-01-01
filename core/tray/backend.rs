@@ -2,6 +2,7 @@
 //! a `&'static` reference to the entry point.
 
 use super::core::Core;
+use super::window_child::WindowHost;
 
 /// What the tray needs from a platform.
 pub trait TrayBackend: Sync {
@@ -26,7 +27,7 @@ pub trait TrayBackend: Sync {
     /// Opens a page of the node: in the desktop window when there is one, else in the browser.
     /// Called from the event loop thread on a menu click.
     fn open_page(&self, url: &str) -> Result<(), String> {
-        open_page_in(self, url, super::window_child::open_in_window)
+        open_page_in(self, url, super::window_child::host())
     }
 
     /// The address for the browser: the permanent token of `url` is swapped for a one-time token, or removed.
@@ -40,14 +41,14 @@ pub trait TrayBackend: Sync {
     }
 }
 
-/// Opens `url` with `window`; when that gives `false`, opens it in the browser. The window gets the token
-/// only when the node proves that it knows it.
+/// Opens `url` in `window`; when that gives `false`, opens it in the browser. The window gets a one-time
+/// token only when the node proves that it knows the permanent one. A window that is off asks for no link.
 fn open_page_in<T: TrayBackend + ?Sized>(
     tray: &T,
     url: &str,
-    window: impl FnOnce(&str) -> bool,
+    window: &WindowHost,
 ) -> Result<(), String> {
-    if window(&super::browser_link::for_window(url)) {
+    if window.open_with(|| super::browser_link::for_window(url)) {
         return Ok(());
     }
     tray.open_url(&tray.browser_url(url))

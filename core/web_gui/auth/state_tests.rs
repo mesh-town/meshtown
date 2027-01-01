@@ -80,8 +80,8 @@ mod no_password {
         let st = state(Some(temp_dir()));
         let t = token_of(&st.issue_entry_urls(7070)[0]);
         let mut tickets = st.tickets.lock().unwrap();
-        assert!(tickets.take_temp(&t, Instant::now()));
-        assert!(!tickets.take_temp(&t, Instant::now()));
+        assert!(tickets.take_temp(&t, Instant::now()).is_some());
+        assert!(tickets.take_temp(&t, Instant::now()).is_none());
     }
 }
 
@@ -99,7 +99,9 @@ mod password_set {
             vec!["http://127.0.0.1:7070/".to_string()]
         );
         let mut tickets = st.tickets.lock().unwrap();
-        assert!(!tickets.take_temp("0".repeat(52).as_str(), Instant::now()));
+        assert!(tickets
+            .take_temp("0".repeat(52).as_str(), Instant::now())
+            .is_none());
     }
 }
 

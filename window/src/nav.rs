@@ -16,7 +16,7 @@ impl Origin {
     pub fn from_first_command(command: &Command) -> Option<Origin> {
         match command {
             Command::Open(url) => Origin::parse(url),
-            Command::Show => None,
+            Command::Load(_) | Command::Show => None,
         }
     }
 

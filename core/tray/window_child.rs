@@ -1,15 +1,14 @@
 //! The desktop window as a child process (`meshtown-window`, next to the tray binary).
 //!
 //! The tray talks to the window through the child's stdin, one line per request: `open <url>` goes to the
-//! page and shows the window. The first line of a new window is always `open`. The end of stdin closes the
+//! page and shows the window, `load <url>` goes to the page and does not show it. The window writes sign-in
+//! requests to its stdout (`window_sign_in.rs`). The first line of a new window is always `open`. The end of stdin closes the
 //! window. The window exits with code 0 when the user closes it and with code 3 when it cannot create the
 //! web view. Code 3 and a failed start switch the window off until the tray exits: the caller opens the
 //! browser instead. An exit in the first 300 ms after the start and the exit code 127 (the loader did not
 //! find a library) switch the window off in the same way.
 
-use std::io::{self, Write};
-use std::path::PathBuf;
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::io;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -24,6 +23,9 @@ const START_GRACE: Duration = Duration::from_millis(300);
 
 /// The time between two checks of a new window.
 const START_POLL: Duration = Duration::from_millis(20);
+
+#[path = "window_program.rs"]
+mod program;
 
 /// The window process, as far as the tray needs it.
 pub(super) trait WindowProc: Send {
@@ -88,6 +90,33 @@ impl WindowHost {
         }
         *state = self.start(&line);
         matches!(*state, WindowHostState::Running(_))
+    }
+
+    /// Like `open`, with an address that `link` makes. A host that is off does not call `link`.
+    pub(super) fn open_with(&self, link: impl FnOnce() -> String) -> bool {
+        if self.is_off() {
+            return false;
+        }
+        self.open(&link())
+    }
+
+    fn is_off(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        matches!(*state, WindowHostState::Off)
+    }
+
+    /// Loads `url` in a live window and does not show it. It starts no window and opens no browser.
+    pub(super) fn load(&self, url: &str) {
+        if url.contains(['\n', '\r']) {
+            return;
+        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let WindowHostState::Running(proc) = &mut *state else {
+            return;
+        };
+        if matches!(proc.try_wait(), Ok(None)) && proc.send_line(&format!("load {url}")).is_err() {
+            super::log_tray("window did not take an address");
+        }
     }
 
     fn start(&self, line: &str) -> WindowHostState {
@@ -168,13 +197,9 @@ fn ask_live(proc: &mut dyn WindowProc, line: &str) -> Live {
 
 static HOST: OnceLock<WindowHost> = OnceLock::new();
 
-fn host() -> &'static WindowHost {
-    HOST.get_or_init(|| WindowHost::new(Box::new(ProgramLauncher)))
-}
-
-/// Shows `url` in the desktop window. `false`: open the browser instead.
-pub(super) fn open_in_window(url: &str) -> bool {
-    host().open(url)
+/// The one window of this tray.
+pub(super) fn host() -> &'static WindowHost {
+    HOST.get_or_init(|| WindowHost::new(Box::new(program::ProgramLauncher::new())))
 }
 
 /// Collects an ended window; the tray calls it on every poll tick.
@@ -191,56 +216,6 @@ pub(super) fn close_window() {
     }
 }
 
-/// The window program next to the tray binary.
-struct ProgramLauncher;
-
-fn window_program() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    let name = format!("meshtown-window{}", std::env::consts::EXE_SUFFIX);
-    let path = exe.parent()?.join(name);
-    path.is_file().then_some(path)
-}
-
-impl WindowLauncher for ProgramLauncher {
-    fn spawn(&self, first_line: &str) -> io::Result<Option<Box<dyn WindowProc>>> {
-        let Some(program) = window_program() else {
-            return Ok(None);
-        };
-        let mut child = Command::new(program)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()?;
-        let stdin = child.stdin.take();
-        let mut proc = ChildProc { child, stdin };
-        proc.send_line(first_line)?;
-        Ok(Some(Box::new(proc)))
-    }
-}
-
-struct ChildProc {
-    child: Child,
-    stdin: Option<ChildStdin>,
-}
-
-impl WindowProc for ChildProc {
-    fn try_wait(&mut self) -> io::Result<Option<i32>> {
-        Ok(self.child.try_wait()?.map(|s| s.code().unwrap_or(-1)))
-    }
-
-    fn send_line(&mut self, line: &str) -> io::Result<()> {
-        let stdin = self
-            .stdin
-            .as_mut()
-            .ok_or_else(|| io::Error::from(io::ErrorKind::BrokenPipe))?;
-        writeln!(stdin, "{line}")?;
-        stdin.flush()
-    }
-
-    fn close_stdin(&mut self) {
-        self.stdin = None;
-    }
-}
-
 #[cfg(test)]
 #[path = "window_child_tests.rs"]
-mod tests;
+pub(super) mod tests;

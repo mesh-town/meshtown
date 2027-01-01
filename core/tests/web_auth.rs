@@ -312,3 +312,46 @@ rig_test!(reset_drops_old_temp_tokens, false, |r| {
         "the new temporary token must work"
     );
 });
+
+/// The one-time token of the window link: the node gives it to the holder of the permanent token.
+fn window_token(rig: &Rig) -> String {
+    let headers = [("X-Meshtown-Token", rig.perm.as_str())];
+    let resp = http(
+        rig.port,
+        "POST",
+        "/api/auth/link",
+        &headers,
+        br#"{"window":true}"#,
+    );
+    assert_eq!(resp.status, 200);
+    temp_token(body_json(&resp)["urls"][0].as_str().expect("urls[0]"))
+}
+
+rig_test!(
+    one_time_token_signs_in_while_the_address_is_blocked,
+    true,
+    |r| {
+        for _ in 0..5 {
+            assert_eq!(login(r.port, "wrong password").0.status, 401);
+        }
+        assert_eq!(login(r.port, PASSWORD_OK).0.status, 429);
+        let (status, cookie) = exchange(r.port, &window_token(&r));
+        assert_eq!(status, 200, "the window is locked out");
+        assert_eq!(state_status(&r, &cookie.expect("cookie")), 200);
+        assert_eq!(exchange(r.port, &r.perm).0, 429, "the block stays");
+        assert_eq!(login(r.port, PASSWORD_OK).0.status, 429);
+    }
+);
+
+rig_test!(one_time_sign_in_keeps_the_failure_count, true, |r| {
+    for _ in 0..4 {
+        assert_eq!(login(r.port, "wrong password").0.status, 401);
+    }
+    assert_eq!(exchange(r.port, &window_token(&r)).0, 200);
+    assert_eq!(login(r.port, "wrong password").0.status, 401);
+    assert_eq!(
+        login(r.port, PASSWORD_OK).0.status,
+        429,
+        "the fifth failure must block"
+    );
+});

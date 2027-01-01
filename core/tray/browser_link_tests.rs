@@ -122,19 +122,24 @@ async fn for_browser_asks_the_node_with_the_permanent_token() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn window_link_keeps_the_token_of_a_proven_node() {
+async fn window_link_has_no_permanent_token() {
     use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
     let dir = temp_dir("window-link");
     let (handle, _node) = start_fake(0, &dir).await;
-    let url = format!(
-        "http://127.0.0.1:{}/?token={FAKE_TOKEN}#peers",
-        handle.shared.port()
-    );
-    let asked = url.clone();
-    let got = crate::node::output::spawn_blocking(move || for_window(&asked))
+    let port = handle.shared.port();
+    let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}#peers");
+    let got = crate::node::output::spawn_blocking(move || for_window(&url))
         .await
         .unwrap();
-    assert_eq!(got, url);
+    assert!(
+        !got.contains(FAKE_TOKEN),
+        "the window got the permanent token"
+    );
+    assert!(param_of(&got, "token").is_some(), "no one-time token");
+    assert!(
+        got.starts_with(&format!("http://127.0.0.1:{port}/?token=")) && got.ends_with("#peers"),
+        "the address or the section changed"
+    );
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }

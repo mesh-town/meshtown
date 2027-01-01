@@ -109,7 +109,10 @@ mod temp_token {
             .tickets
             .lock()
             .unwrap()
-            .issue_temp(Instant::now())
+            .issue_temp(
+                crate::web_gui::auth::tickets::Via::TempToken,
+                Instant::now(),
+            )
             .unwrap()
     }
 

@@ -47,6 +47,8 @@ struct Session {
 /// One temporary token that is not used yet.
 struct Temp {
     token: String,
+    /// What the session of this token counts as.
+    via: Via,
     born: Instant,
 }
 
@@ -72,7 +74,7 @@ impl Tickets {
         self.sessions.retain(|_, s| alive(s.born, SESSION_TTL, now));
     }
 
-    pub(crate) fn issue_temp(&mut self, now: Instant) -> Result<String, String> {
+    pub(crate) fn issue_temp(&mut self, via: Via, now: Instant) -> Result<String, String> {
         let token = crate::web_gui::token::generate()?;
         self.sweep(now);
         if self.temps.len() >= TEMP_MAX {
@@ -80,6 +82,7 @@ impl Tickets {
         }
         let temp = Temp {
             token: token.clone(),
+            via,
             born: now,
         };
         self.temps.push(temp);
@@ -98,8 +101,8 @@ impl Tickets {
         }
     }
 
-    /// Compares against all live ones without an early exit; a matching one is deleted.
-    pub(crate) fn take_temp(&mut self, t: &str, now: Instant) -> bool {
+    /// Compares against all live ones without an early exit; a matching one is deleted and gives its `via`.
+    pub(crate) fn take_temp(&mut self, t: &str, now: Instant) -> Option<Via> {
         self.sweep(now);
         let mut found = None;
         for (i, temp) in self.temps.iter().enumerate() {
@@ -107,7 +110,7 @@ impl Tickets {
                 found = Some(i);
             }
         }
-        found.map(|i| self.temps.remove(i)).is_some()
+        found.map(|i| self.temps.remove(i).via)
     }
 
     pub(crate) fn open_session(

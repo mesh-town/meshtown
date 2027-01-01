@@ -17,7 +17,7 @@ mod temp {
     #[test]
     fn issued_is_well_formed() {
         let mut t = Tickets::new();
-        let tok = t.issue_temp(Instant::now()).unwrap();
+        let tok = t.issue_temp(Via::TempToken, Instant::now()).unwrap();
         assert!(crate::web_gui::token::is_well_formed(&tok));
     }
 
@@ -25,50 +25,53 @@ mod temp {
     fn taken_once_then_refused() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let tok = t.issue_temp(t0).unwrap();
-        assert!(t.take_temp(&tok, t0 + secs(1)));
-        assert!(!t.take_temp(&tok, t0 + secs(2)));
+        let tok = t.issue_temp(Via::TempToken, t0).unwrap();
+        assert!(t.take_temp(&tok, t0 + secs(1)).is_some());
+        assert_eq!(t.take_temp(&tok, t0 + secs(2)), None);
     }
 
     #[test]
     fn alive_at_599s_dead_at_600s() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let a = t.issue_temp(t0).unwrap();
-        let b = t.issue_temp(t0).unwrap();
-        assert!(t.take_temp(&a, t0 + secs(599)));
-        assert!(!t.take_temp(&b, t0 + secs(600)));
+        let a = t.issue_temp(Via::TempToken, t0).unwrap();
+        let b = t.issue_temp(Via::TempToken, t0).unwrap();
+        assert!(t.take_temp(&a, t0 + secs(599)).is_some());
+        assert_eq!(t.take_temp(&b, t0 + secs(600)), None);
     }
 
     #[test]
     fn unknown_is_refused() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        t.issue_temp(t0).unwrap();
-        assert!(!t.take_temp("0000000000000000000000000000000000000000000000000000", t0));
-        assert!(!t.take_temp("", t0));
+        t.issue_temp(Via::TempToken, t0).unwrap();
+        assert_eq!(
+            t.take_temp("0000000000000000000000000000000000000000000000000000", t0),
+            None
+        );
+        assert_eq!(t.take_temp("", t0), None);
     }
 
     #[test]
     fn ninth_evicts_first_issued() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let first = t.issue_temp(t0).unwrap();
+        let first = t.issue_temp(Via::TempToken, t0).unwrap();
         let mut rest = Vec::new();
         for i in 1..9u64 {
-            rest.push(t.issue_temp(t0 + secs(i)).unwrap());
+            rest.push(t.issue_temp(Via::TempToken, t0 + secs(i)).unwrap());
         }
-        assert!(!t.take_temp(&first, t0 + secs(10)));
-        assert!(t.take_temp(&rest[0], t0 + secs(10)));
-        assert!(t.take_temp(&rest[7], t0 + secs(10)));
+        assert_eq!(t.take_temp(&first, t0 + secs(10)), None);
+        assert!(t.take_temp(&rest[0], t0 + secs(10)).is_some());
+        assert!(t.take_temp(&rest[7], t0 + secs(10)).is_some());
     }
 
     #[test]
     fn now_before_issue_does_not_panic() {
         let t0 = Instant::now() + secs(100);
         let mut t = Tickets::new();
-        let tok = t.issue_temp(t0).unwrap();
-        assert!(t.take_temp(&tok, t0 - secs(50)));
+        let tok = t.issue_temp(Via::TempToken, t0).unwrap();
+        assert!(t.take_temp(&tok, t0 - secs(50)).is_some());
     }
 }
 
@@ -181,21 +184,43 @@ mod session {
     fn temps_survive_close_all() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let tok = t.issue_temp(t0).unwrap();
+        let tok = t.issue_temp(Via::TempToken, t0).unwrap();
         t.close_sessions_except(None);
-        assert!(t.take_temp(&tok, t0));
+        assert!(t.take_temp(&tok, t0).is_some());
     }
 
     #[test]
     fn drop_temps_refuses_all_issued() {
         let t0 = Instant::now();
         let mut t = Tickets::new();
-        let a = t.issue_temp(t0).unwrap();
-        let b = t.issue_temp(t0).unwrap();
+        let a = t.issue_temp(Via::TempToken, t0).unwrap();
+        let b = t.issue_temp(Via::TempToken, t0).unwrap();
         t.drop_temp_tokens();
-        assert!(!t.take_temp(&a, t0));
-        assert!(!t.take_temp(&b, t0));
+        assert_eq!(t.take_temp(&a, t0), None);
+        assert_eq!(t.take_temp(&b, t0), None);
     }
+}
+
+#[test]
+fn temp_token_keeps_its_via() {
+    let t0 = Instant::now();
+    let mut t = Tickets::new();
+    let window = t.issue_temp(Via::PermanentToken, t0).unwrap();
+    let browser = t.issue_temp(Via::TempToken, t0).unwrap();
+    assert_eq!(t.take_temp(&window, t0), Some(Via::PermanentToken));
+    assert_eq!(t.take_temp(&browser, t0), Some(Via::TempToken));
+}
+
+#[test]
+fn window_and_browser_tokens_share_the_limit() {
+    let t0 = Instant::now();
+    let mut t = Tickets::new();
+    let first = t.issue_temp(Via::PermanentToken, t0).unwrap();
+    let rest: Vec<String> = (1..9u64)
+        .map(|i| t.issue_temp(Via::TempToken, t0 + secs(i)).unwrap())
+        .collect();
+    assert_eq!(t.take_temp(&first, t0 + secs(10)), None);
+    assert_eq!(t.take_temp(&rest[0], t0 + secs(10)), Some(Via::TempToken));
 }
 
 #[test]

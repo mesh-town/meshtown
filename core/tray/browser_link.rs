@@ -1,45 +1,46 @@
-//! The address the tray gives to the browser. The address of a page carries the permanent token. The browser
-//! must not get it: it stays in history and in the process list. The tray asks the node for a one-time link and
-//! puts that token in the address. If the node gives no link, the address has no token and the page asks for a sign-in.
+//! The address the tray gives to the browser or to the desktop window. The address of a page carries the
+//! permanent token. Neither of them must get it: a browser keeps it in history and in the process list, and a
+//! window can keep the page for a long time. The tray asks the node for a one-time link and puts that token in
+//! the address. If the node gives no link, the address has no token and the page asks for a sign-in.
 
 use std::time::Duration;
 
-use crate::web_gui::probe::{call_within, node_proves_token};
+use crate::web_gui::probe::call_within;
 
-const ASK_TIMEOUT: Duration = Duration::from_secs(2);
+const BROWSER_TIMEOUT: Duration = Duration::from_secs(2);
+const WINDOW_TIMEOUT: Duration = Duration::from_secs(1);
 
-/// The address for the browser. It never holds the permanent token. The call blocks for at most two seconds.
+/// The address for the browser. It never holds the permanent token. Each step of the call waits at most two
+/// seconds.
 pub(crate) fn for_browser(url: &str) -> String {
+    ask_for(url, BROWSER_TIMEOUT, "{}")
+}
+
+/// The address for the desktop window. It never holds the permanent token. Its one-time token signs in like
+/// the permanent one. Each step of the call waits at most one second.
+pub(crate) fn for_window(url: &str) -> String {
+    ask_for(url, WINDOW_TIMEOUT, r#"{"window":true}"#)
+}
+
+/// Asks the node for a link of the kind that `body` names. The node must prove on the same connection that it
+/// knows the token, before the token goes out.
+fn ask_for(url: &str, timeout: Duration, body: &str) -> String {
     let Some(token) = param_of(url, "token") else {
         return url.to_string();
     };
     let Some(port) = port_of(url) else {
         return rewrite(url, None);
     };
-    let answer = call_within(
-        ASK_TIMEOUT,
-        port,
-        &token,
-        "POST",
-        "/api/auth/link",
-        Some("{}"),
-    );
+    let answer = call_within(timeout, port, &token, "POST", "/api/auth/link", Some(body));
     if answer.is_err() {
         super::log_tray("link request failed");
     }
     rewrite(url, answer.ok())
 }
 
-/// The address for the desktop window. It keeps the token only when the node on the port proves that it
-/// knows the token. The call blocks for at most one second.
-pub(crate) fn for_window(url: &str) -> String {
-    let Some(token) = param_of(url, "token") else {
-        return url.to_string();
-    };
-    match port_of(url).is_some_and(|port| node_proves_token(port, &token)) {
-        true => url.to_string(),
-        false => rewrite(url, None),
-    }
+/// Whether the address has a `token` parameter.
+pub(super) fn has_token(url: &str) -> bool {
+    param_of(url, "token").is_some()
 }
 
 /// Swaps the `token` value of `url` for the one in the first address of the answer. Without a good answer, or

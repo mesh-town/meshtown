@@ -25,7 +25,7 @@ async fn rotate_drops_temp_tokens() {
         .tickets
         .lock()
         .unwrap()
-        .issue_temp(Instant::now())
+        .issue_temp(Via::TempToken, Instant::now())
         .unwrap();
     // when
     let (rotated, _) = send(&router, Method::POST, "/api/token/rotate", "").await;

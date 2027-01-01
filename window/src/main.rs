@@ -1,5 +1,5 @@
 //! `meshtown-window`: the window with the node page. The tray starts it and writes commands to its
-//! standard input (see `command`). The address from the input never goes through arguments or the
+//! standard input (see `command`); the window writes sign-in requests to its standard output (see `request`). The address from the input never goes through arguments or the
 //! environment. An own-origin address that the page sends to the browser does go to the browser as an
 //! argument, like the `open_url` call of the tray.
 //!
@@ -10,6 +10,7 @@
 //! - `log` — journal lines on standard error, without the query of an address
 //! - `menu` — the application menu on macOS, for the edit keys
 //! - `nav` — the navigation rule: only the first loopback origin stays
+//! - `request` — the message of the page that asks the tray for a sign-in
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod browser;
@@ -18,6 +19,7 @@ mod log;
 #[cfg(target_os = "macos")]
 mod menu;
 mod nav;
+mod request;
 mod window;
 
 use std::io::BufRead;
