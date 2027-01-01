@@ -89,6 +89,18 @@ mod allowed {
     }
 }
 
+#[test]
+fn a_name_with_the_outside_address_has_no_open_address() {
+    crate::transport::net::outside_addr::process().note(Some(Ipv4Addr::new(45, 67, 89, 10)));
+    let other = [SocketAddr::from(([45, 67, 89, 11], 443))];
+
+    assert_eq!(open_of(&["45.67.89.10", "45.67.89.11"]), other);
+
+    let ips = vec![ip("45.67.89.10"), ip("45.67.89.11")];
+    let answer = internal_answer(ips, 443, &InternalList::default());
+    assert_eq!(answer.open, other);
+}
+
 mod answers {
     use super::*;
     use crate::exit::test_support::{

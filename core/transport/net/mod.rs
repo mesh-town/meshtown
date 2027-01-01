@@ -16,6 +16,7 @@
 //! - `idle` — idle mode of this node: the switch, the beat and the keepalive timer of a link
 //! - `facade/` — `NetStack` and `NetStackBuilder`; declarations only
 //! - `mem/` — the substitute adapter: a network in process memory
+//! - `outside_addr` — the address of this node as other nodes see it
 //! - `registry` — registry of sync backends by the names in the `[net]` settings
 //! - `sleep_clock` — a clock that goes on while the device is asleep
 //! - `split` — `SplitTransport`: a transport made of a connector and a carrier
@@ -38,6 +39,7 @@ pub mod id;
 pub mod idle;
 pub mod link;
 pub mod mem;
+pub(crate) mod outside_addr;
 pub mod registry;
 pub mod replica;
 pub mod service;

@@ -2,12 +2,15 @@
 //! local network (router web admin, network drives) or service addresses through the exit.
 //! What it does: a single check over `IpAddr` — for an IP literal from the request frame and for the addresses of
 //! a name from DoH. IPv4 uses a table of closed networks; for IPv6 only global unicast is open, forms
-//! with an embedded IPv4 are judged by it. Separately, a "the node's own address" probe with a socket, without packets.
+//! with an embedded IPv4 are judged by it. Separately, the check of "the node's own address": the outside address that
+//! the transport learned, and a probe with a socket, without packets.
 //! What it does not do: it does not touch `doh::is_unusable` — it is called by the direct proxy path, the reachability probe
 //! and geoip, where the client goes on its own behalf; it does not look at the test `host_overrides` table.
-//! Links: called by `super::dial` and `super::target`.
+//! Links: called by `super::dial` and `super::target`; reads `crate::transport::net::outside_addr`.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket};
+
+use crate::transport::net::outside_addr;
 
 /// Closed IPv4 networks: network address and prefix length (1..=32).
 const CLOSED_V4: [(Ipv4Addr, u8); 15] = [
@@ -101,10 +104,10 @@ pub(crate) fn shareable_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> bool) 
 }
 
 /// Whether the host may connect to a shared site at this address: a private IPv4 or any address that is not
-/// closed for the exit (public ones too), and in both cases not an address of this computer.
-/// Called at every connection.
+/// closed for the exit (public ones too), and in both cases not an address of this computer. The outside address
+/// of the node stays open: the owner shares a site there on purpose. Called at every connection.
 pub(crate) fn is_site_address(ip: IpAddr) -> bool {
-    site_address_unless_own(ip, is_own_address)
+    site_address_unless_own(ip, on_this_computer)
 }
 
 /// `is_site_address` with the own-address probe passed in, so a test can fake it.
@@ -118,17 +121,18 @@ pub(crate) fn site_address_unless_own(ip: IpAddr, is_own: impl Fn(IpAddr) -> boo
 /// that the computer does not own (Linux `ip_nonlocal_bind`), and the bind probe can't be trusted.
 const FOREIGN: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
 
-/// The node's own address (the router's public WAN, a VPS address): a socket binds to its own address, and
-/// the route to it picks it as the outgoing one; or an IPv6 neighbour in the exit's /64. Sends no packets; a probe
-/// error means "not own".
+/// The node's own address: the outside address of the node (a router keeps it on its WAN side); or an address a
+/// socket binds to, and the route to it picks it as the outgoing one (a VPS address); or an IPv6 neighbour in the
+/// exit's /64. Sends no packets; a probe error means "not own".
 pub(crate) fn is_own_address(ip: IpAddr) -> bool {
-    own_with(ip, on_this_computer)
+    own_with(ip, outside_addr::process().current(), on_this_computer)
 }
 
-/// `is_own_address` with the probe passed in, so a test can fake it. The probe gets an IPv4-mapped
-/// address as plain IPv4.
-fn own_with(ip: IpAddr, probe: impl Fn(IpAddr) -> bool) -> bool {
-    probe(ip.to_canonical())
+/// `is_own_address` with the outside address and the probe passed in, so a test can fake them. Both checks get an
+/// IPv4-mapped address as plain IPv4.
+fn own_with(ip: IpAddr, outside: Option<Ipv4Addr>, probe: impl Fn(IpAddr) -> bool) -> bool {
+    let ip = ip.to_canonical();
+    outside.map(IpAddr::V4) == Some(ip) || probe(ip)
 }
 
 /// The probe of this computer: its own address or an IPv6 neighbour.

@@ -228,9 +228,22 @@ fn azure_platform_address_is_forbidden() {
 fn own_address_is_known_in_both_forms() {
     let probe = |addr: IpAddr| addr == ip("8.8.4.4");
 
-    assert!(own_with(ip("8.8.4.4"), probe));
-    assert!(own_with(ip("::ffff:8.8.4.4"), probe));
-    assert!(!own_with(ip("8.8.8.8"), probe));
+    assert!(own_with(ip("8.8.4.4"), None, probe));
+    assert!(own_with(ip("::ffff:8.8.4.4"), None, probe));
+    assert!(!own_with(ip("8.8.8.8"), None, probe));
+}
+
+#[test]
+fn unknown_outside_address_changes_nothing() {
+    let outside = Ipv4Addr::new(45, 67, 89, 10);
+    let other = Ipv4Addr::new(45, 67, 89, 11);
+    let no = |_: IpAddr| false;
+    for text in ["45.67.89.10", "::ffff:45.67.89.10"] {
+        assert!(!own_with(ip(text), None, no), "{text}: not known");
+        assert!(!own_with(ip(text), Some(other), no), "{text}: another one");
+        assert!(own_with(ip(text), Some(outside), no), "{text}: known");
+    }
+    assert!(own_with(ip("45.67.89.10"), Some(other), |_| true));
 }
 
 mod own {

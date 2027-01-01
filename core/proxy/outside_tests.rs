@@ -295,3 +295,10 @@ async fn member_outside_udp_route_refused() {
 async fn member_outside_udp_associate_refused() {
     associate_refused(b"\x05\x02\x00\x02\x01\x0eoutside-member\x01x").await;
 }
+
+#[test]
+fn the_outside_address_is_closed() {
+    crate::transport::net::outside_addr::process().note(Some(Ipv4Addr::new(45, 67, 89, 10)));
+    assert!(address_closed(IpAddr::from([45, 67, 89, 10])));
+    assert!(!address_closed(IpAddr::from([45, 67, 89, 11])));
+}

@@ -6,15 +6,18 @@ use super::listen::run_listen;
 use super::relay::RelayDial;
 use super::slots::DialSlots;
 use super::{dht_error_to_net_error, HyperOpts, HyperTransport, NodeDialer, ACCEPT_QUEUE};
+use crate::transport::net::beat_wait::BeatWait;
 use crate::transport::net::error::NetResult;
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net::idle;
+use crate::transport::net::outside_addr::{self, OutsideAddr};
 use crate::transport::net_hyper::accept::{accept_loop, AcceptCtx, Accepted};
 use crate::transport::net_hyper::beat::follow_idle;
 use crate::transport::net_hyper::dht_table::TableSaver;
 use crate::transport::net_hyper::gate::PeerGate;
 use crate::transport::net_hyper::idle_peers::SilenceLimits;
 use crate::transport::net_hyper::keys::{key_pair, relay_key_pair};
+use crate::transport::net_hyper::outside_watch::follow_outside;
 use crate::transport::net_hyper::table::Sessions;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -125,7 +128,8 @@ impl HyperTransport {
         Ok(this)
     }
 
-    /// Starts the accept loop, the server announcement, the idle mode and, if asked, the network watcher.
+    /// Starts the accept loop, the server announcement, the idle mode and, if asked, the network watcher with the
+    /// watch of the outside address.
     async fn start_transport_tasks(
         self: &Arc<Self>,
         incoming: Incoming,
@@ -146,7 +150,23 @@ impl HyperTransport {
         ));
         if watch_net {
             self.watch_network().await;
+            self.watch_outside_address(outside_addr::process());
         }
+    }
+
+    /// Asks the node for its outside address and writes it into `store` until `close`.
+    fn watch_outside_address(&self, store: &'static OutsideAddr) {
+        let node = self.node.clone();
+        let read = move || {
+            let node = node.clone();
+            async move { node.outside_ip().await }
+        };
+        crate::node::output::spawn(follow_outside(
+            read,
+            store,
+            BeatWait::process(),
+            self.closed.subscribe(),
+        ));
     }
 }
 
