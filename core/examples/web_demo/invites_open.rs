@@ -1,4 +1,4 @@
-//! Open invites of the demo node: the list behind "Pending invites" and the label edit, with the refusals of a real node.
+//! Open invites of the demo node: the list behind "Pending invites" the label edit and the revocation, with the refusals of a real node.
 
 use meshtown_core::clock::unix_secs;
 use meshtown_core::web_gui::{ActionError, InviteRow, InvitesReply, MemberError};
@@ -38,7 +38,7 @@ fn not_admin() -> MemberError {
 
 fn not_found() -> MemberError {
     MemberError::Action(ActionError::NotFound(
-        "someone used this invite, or it expired".to_string(),
+        "someone used this invite, an admin revoked it, or it expired".to_string(),
     ))
 }
 
@@ -107,6 +107,24 @@ impl OpenInvites {
             ));
         }
         item.for_whom = clean(for_whom);
+        self.list(true)
+    }
+
+    /// Removes an invite of any admin. The reply is the list after it.
+    pub(crate) fn revoke(
+        &mut self,
+        viewer_admin: bool,
+        hash: &str,
+    ) -> Result<InvitesReply, MemberError> {
+        if !viewer_admin {
+            return Err(not_admin());
+        }
+        let at = self
+            .items
+            .iter()
+            .position(|i| i.hash == hash)
+            .ok_or_else(not_found)?;
+        self.items.remove(at);
         self.list(true)
     }
 }

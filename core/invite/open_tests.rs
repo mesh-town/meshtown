@@ -55,6 +55,9 @@ fn used_by(author: PeerId, hash: &str) -> ReplicaEntry {
     )
 }
 
+#[path = "open_revoke_tests.rs"]
+mod revoke;
+
 mod open_list {
     use super::*;
 

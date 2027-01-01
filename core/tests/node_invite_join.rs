@@ -20,7 +20,7 @@ use meshtown_core::web_gui::{InviteJoinState, InviteJoinView, NodeControl, NodeS
 
 use common::{fresh_head, record_issue, setup, wait_until, Rig, ENTRY_LIMIT_SECS};
 
-const TEXT_USED: &str = "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one.";
+const TEXT_USED: &str = "This invite no longer works: another computer has already joined with it, or an admin revoked it. Ask whoever sent it for a new one.";
 const TEXT_WRONG_NETWORK: &str =
     "A member answered with another town's key — the invite was not accepted.";
 

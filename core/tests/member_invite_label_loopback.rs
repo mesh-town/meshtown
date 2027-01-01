@@ -1,7 +1,7 @@
 //! The "for whom" label of an invite from the issue to the member list, over real nodes on loopback.
 //!
 //! What it does: in a Managed network the creator issues an invite with a label, renames it, a second admin
-//! tries to rename it, a newcomer redeems it; the open list is read the way `node_ctl` builds it, and the member
+//! tries to rename it and revokes one, a newcomer redeems it; the open list is read the way `node_ctl` builds it, and the member
 //! rows are built by the builder of `GET /api/members` for an admin and for a plain member as the viewer.
 //! What it does not do: no web layer (the refusal codes of the page are unit tests of `node_ctl`); every wait has
 //! a ceiling so a hang fails the test.
@@ -10,7 +10,8 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use meshtown_core::invite::open::{OpenInvite, Relabel};
+use meshtown_core::invite::open::{OpenInvite, Relabel, Revoke};
+use meshtown_core::invite::redeem::RedeemError;
 use meshtown_core::invite::store::Ledger;
 use meshtown_core::invite::{self, ParsedInvite, RecordAuthors};
 use meshtown_core::members::access::actions::{apply, MemberAction};
@@ -213,4 +214,44 @@ async fn redeemed_invite_leaves_the_list_and_labels_the_member_for_admins_only()
 async fn holds_note(viewer: &RunningNode, subject: &RunningNode) -> bool {
     let v = verdicts_of(viewer).await;
     v.ledger.invited_as.contains_key(&subject.id)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn second_admin_revokes_and_the_creator_refuses() {
+    // given: a labelled invite of the creator and a second admin who sees it
+    let (_net, root, member) = joined_member().await;
+    let granted = apply(&root.access, MemberAction::Grant(member.id)).await;
+    assert_eq!(
+        granted,
+        Ok(true),
+        "the creator must make the member an admin"
+    );
+    wait_can_invite(&member).await;
+    let parsed = issue_labelled(&root, "Anna").await;
+    let hash = parsed.head.secret.hash_hex();
+    assert!(
+        wait_open(&member, |l| labelled(l, "Anna") == 1).await,
+        "the second admin did not see the invite"
+    );
+    let count = |v: Arc<Verdicts>| v.ledger.admitted.len();
+    let before = count(verdicts_of(&root).await);
+    // when: the second admin revokes it
+    let admins = admins_of(&member).await;
+    let store = Ledger::of(&member.domains);
+    let done = store.revoke(&hash, unix_now(), Some(&admins)).await;
+    assert_eq!(done.unwrap(), Revoke::Done);
+    // then: it leaves the creator's list
+    assert!(
+        wait_open(&root, |l| l.iter().all(|o| o.hash != hash)).await,
+        "the revoked invite is still open for the creator"
+    );
+    // and: nobody can join with it, and no member is added
+    let answer = redeem_as(NEWCOMER_SEED, &parsed.head, &parsed.peers).await;
+    assert!(
+        matches!(answer, Err(RedeemError::Used)),
+        "the creator must refuse the revoked invite"
+    );
+    assert_eq!(count(verdicts_of(&root).await), before);
+    member.shutdown().await;
+    root.shutdown().await;
 }

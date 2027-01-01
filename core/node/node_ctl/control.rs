@@ -113,6 +113,10 @@ impl NodeControl for NodeCtl {
         self.relabel_invite_impl(hash, for_whom)
     }
 
+    fn revoke_invite(&self, hash: String) -> InvitesFuture {
+        self.revoke_invite_impl(hash)
+    }
+
     fn invite_text(&self, hash: String) -> InviteTextFuture {
         self.invite_text_impl(hash)
     }

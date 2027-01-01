@@ -78,7 +78,7 @@ impl std::error::Error for RedeemError {}
 
 fn text_of(e: &RedeemError) -> String {
     match e {
-        RedeemError::Used => "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one.".into(),
+        RedeemError::Used => "This invite no longer works: another computer has already joined with it, or an admin revoked it. Ask whoever sent it for a new one.".into(),
         RedeemError::Expired => TEXT_EXPIRED.into(),
         RedeemError::Unknown => "Members of the town don't know this invite: it was revoked, it has expired or the string is damaged. Ask whoever sent it for a new one.".into(),
         RedeemError::WrongNetwork => "A member answered with another town's key — the invite was not accepted.".into(),

@@ -14,13 +14,19 @@ use crate::web_gui::auth::state::AuthState;
 use crate::web_gui::config_api::ConfigState;
 use crate::web_gui::http::ConnInfo;
 use crate::web_gui::{
-    single_slot_host, ActionError, App, InviteRow, InviteText, InviteTextFuture, InvitesFuture,
-    InvitesReply, LogPage, MemberError, NodeControl, NodeSnapshot, WebShared,
+    single_slot_host, ActionError, App, HostControl, InviteRow, InviteText, InviteTextFuture,
+    InvitesFuture, InvitesReply, LogPage, MemberError, NodeControl, NodeSnapshot, WebShared,
 };
 
 const PORT: u16 = 18767;
 const TOKEN: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ0123456789ABCDEFGHJK";
 const HASH: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+/// The note under which the fake node remembers a revocation.
+const REVOKED: &str = "(revoked)";
+
+#[path = "invites_revoke_tests.rs"]
+mod revoke;
 
 /// What the fake node answers.
 enum Answer {
@@ -104,6 +110,14 @@ impl NodeControl for FakeNode {
         self.seen.lock().unwrap().push((hash, for_whom));
         self.reply()
     }
+
+    fn revoke_invite(&self, hash: String) -> InvitesFuture {
+        self.seen
+            .lock()
+            .unwrap()
+            .push((hash, Some(REVOKED.to_string())));
+        self.reply()
+    }
 }
 
 struct Fixture {
@@ -127,25 +141,30 @@ fn sample() -> InvitesReply {
 }
 
 fn setup(answer: Answer) -> Fixture {
-    use crate::config::config_file::{prepare, CliOverrides, ConfigSource, ListenAccess};
+    use crate::config::config_file::{prepare, CliOverrides, ConfigSource};
     let seen = Seen::default();
     let node = Arc::new(FakeNode {
         answer,
         seen: seen.clone(),
     });
-    let auth = AuthState::new("mesh_test".to_string(), None, ListenAccess::Localhost);
     let run = prepare(&ConfigSource::Disabled, &CliOverrides::default(), false, 0).unwrap();
+    Fixture {
+        router: router_of(single_slot_host(node, ConfigState::from_run(&run))),
+        seen,
+    }
+}
+
+fn router_of(host: Arc<dyn HostControl>) -> Router {
+    use crate::config::config_file::ListenAccess;
+    let auth = AuthState::new("mesh_test".to_string(), None, ListenAccess::Localhost);
     let app = Arc::new(App {
         shared: Arc::new(WebShared::new(PORT, TOKEN.to_string(), auth)),
-        host: single_slot_host(node, ConfigState::from_run(&run)),
+        host,
         token_dir: None,
         stopping: std::sync::atomic::AtomicBool::new(false),
         pending_invites: Default::default(),
     });
-    Fixture {
-        router: crate::web_gui::routes::router(app),
-        seen,
-    }
+    crate::web_gui::routes::router(app)
 }
 
 async fn send(fx: &Fixture, method: &str, path: &str, body: &str) -> (StatusCode, Value) {

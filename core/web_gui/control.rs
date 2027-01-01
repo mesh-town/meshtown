@@ -140,6 +140,10 @@ pub trait NodeControl: Send + Sync {
         let _ = (hash, for_whom);
         future_not_implemented()
     }
+    /// Revokes an open invite of any admin; the reply is the list after it.
+    fn revoke_invite(&self, _hash: String) -> InvitesFuture {
+        future_not_implemented()
+    }
 }
 
 /// The reply of the call for the strings of one invite.

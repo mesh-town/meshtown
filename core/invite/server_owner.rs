@@ -229,3 +229,7 @@ mod admit_fault_tests;
 #[cfg(test)]
 #[path = "server_owner_former_tests.rs"]
 mod former_tests;
+
+#[cfg(test)]
+#[path = "server_owner_revoked_tests.rs"]
+mod revoked_tests;

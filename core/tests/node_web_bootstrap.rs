@@ -234,7 +234,7 @@ async fn invite_no_town_without_network() {
 mod invite_string_spent_by_another_node {
     use super::*;
 
-    const TEXT_USED: &str = "Another computer has already joined with this invite — it is single-use. Ask whoever sent it for a new one.";
+    const TEXT_USED: &str = "This invite no longer works: another computer has already joined with it, or an admin revoked it. Ask whoever sent it for a new one.";
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn third_node_is_refused_with_the_used_text_and_stays_offline() {
