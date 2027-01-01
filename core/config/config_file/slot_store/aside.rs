@@ -89,7 +89,7 @@ fn start_left_folder(main: &Path, target: &Path) -> Result<(), String> {
             target.display()
         )
     };
-    super::super::save::create_private_dir(target).map_err(failed)?;
+    super::super::create_private_dir(target).map_err(failed)?;
     copy_main_file(main, target).map_err(|e| {
         let _ = std::fs::remove_dir_all(target);
         failed(e)
