@@ -1,8 +1,9 @@
 name: dist
 
 # Updates the branch main of mesh-town/meshtown-dist: the latest builds of every system, the apt and Flatpak repositories.
-# The builds come from the asset-* artifacts of this run or, with from_release, from the published release. The APK and
-# the Flatpak bundles always come from the artifacts of this run. Callers: release.yml and dist-from-release.yml.
+# The builds come from the asset-* artifacts of this run or, with from_release, from the published release. The files of
+# the release must match sums_sha256. The APK and the Flatpak bundles always come from the artifacts of this run.
+# Callers: release.yml and dist-from-release.yml.
 
 on:
   workflow_call:
@@ -16,6 +17,15 @@ on:
         required: false
         type: boolean
         default: false
+      sums_sha256:
+        description: sha256 of the SHA256SUMS that the build wrote - from your own copy or the log of the release run, not from a download
+        required: false
+        type: string
+    secrets:
+      DIST_DEPLOY_KEY:
+        required: false
+      DIST_APT_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -37,10 +47,13 @@ jobs:
         if: ${{ inputs.from_release }}
         env:
           GH_TOKEN: ${{ github.token }}
+          SUMS_SHA256: ${{ inputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          gh release download "v$VERSION" --repo mesh-town/meshtown-dist --dir assets
-          (cd assets && sha256sum -c SHA256SUMS)
+          # The release also holds the files of the container image; SHA256SUMS does not name them.
+          gh release download "v$VERSION" --repo mesh-town/meshtown-dist --dir assets \
+            --pattern '*.tar.gz' --pattern '*.zip' --pattern '*.exe' --pattern SHA256SUMS
+          python3 scripts/checks/check_sums.py assets "$SUMS_SHA256"
       - name: Download the files built in this run
         if: ${{ !inputs.from_release }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

@@ -25,11 +25,28 @@ def triggers(text):
     return re.findall(r"^  ([a-z_]+):", block, re.M)
 
 
-def step_script(name, step):
-    """The shell text of the `run: |` block of the named step."""
+def step_script(name, step, job=None):
+    """The shell text of the `run: |` block of the named step; with `job`, the first such step from that job on."""
     lines = (WORKFLOWS / name).read_text().splitlines()
-    start = next(i for i, line in enumerate(lines) if line.strip() == f"- name: {step}")
+    first = lines.index(f"  {job}:") if job else 0
+    start = next(i for i in range(first, len(lines)) if lines[i].strip() == f"- name: {step}")
     run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
     indent = len(lines[run]) - len(lines[run].lstrip()) + 2
     body = itertools.takewhile(lambda line: not line.strip() or line.startswith(" " * indent), lines[run + 1:])
     return "\n".join(line[indent:] for line in body) + "\n"
+
+
+def local_calls():
+    """(file, job id, called file, job text) for each job that calls a workflow of this repository."""
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for job, text in jobs(path.name).items():
+            called = re.search(r"^    uses: \./\.github/workflows/(\S+)$", text, re.M)
+            if called:
+                yield path.name, job, called.group(1), text
+
+
+def step_env(name, step):
+    """The entries of the `env:` block of the named step, values as written."""
+    text = code(name).split(f"      - name: {step}\n", 1)[1].split("\n      - ", 1)[0]
+    block = re.search(r"^        env:\n((?:          .*\n)*)", text, re.M).group(1)
+    return dict(line.strip().split(": ", 1) for line in block.splitlines())
