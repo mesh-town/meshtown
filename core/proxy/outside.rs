@@ -23,7 +23,7 @@ pub(crate) fn refusal() -> OpenRefused {
     OpenRefused::new(ProxyOutcome::refused("outside", CLOSED_REASON))
 }
 
-/// Whether an outside client may not connect to this address on the direct route.
+/// Whether an outside client may not connect to this address.
 pub(crate) fn address_closed(ip: IpAddr) -> bool {
     closed_unless_own(ip, crate::exit::is_own_address)
 }

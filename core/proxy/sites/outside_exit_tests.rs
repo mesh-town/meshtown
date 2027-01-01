@@ -1,7 +1,7 @@
 //! Tests of the address check of an outside client before the route choice: the exit does not see a target that
 //! is given as a closed number.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr};
 
 use super::rig_support::{Host, Rig, PLAIN};
 use crate::proxy::open::{open_request, ClientKind};
@@ -47,6 +47,15 @@ async fn outside_literal_sent_as_a_name_is_refused() {
     for text in ["10.0.0.5", "::ffff:10.0.0.5"] {
         assert_eq!(refused_text(&rig, name(text)).await, WANT, "{text}");
     }
+    rig.others.assert_untouched().await;
+}
+
+#[tokio::test]
+async fn outside_own_address_is_refused_before_the_exit() {
+    let rig = Rig::start_recording(Host::Real).await;
+    let own = Ipv4Addr::new(45, 67, 89, 10);
+    crate::transport::net::outside_addr::process().note(Some(own));
+    assert_eq!(refused_text(&rig, number("45.67.89.10")).await, WANT);
     rig.others.assert_untouched().await;
 }
 

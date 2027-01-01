@@ -93,3 +93,9 @@ fn pac_without_a_host_is_served() {
     let ask = parse_pac(b"GET /proxy.pac HTTP/1.0\r\n\r\n");
     assert_eq!(ask, PacRequest { head_only: false });
 }
+
+#[test]
+fn pac_with_a_host_that_is_not_utf8_is_refused() {
+    let res = parse_head(b"GET /proxy.pac HTTP/1.1\r\nHost: \xff\r\n\r\n");
+    assert!(matches!(res, Err(HeadError::PacHost)));
+}
