@@ -121,6 +121,18 @@ fn a_held_reload_stays_a_reload_after_a_section_change() {
 }
 
 #[test]
+fn back_loads_the_earlier_address_when_it_is_already_current() {
+    let mut gate = Gate::default();
+    let first = gate.load("http://127.0.0.1:7777/");
+    let second = gate.load("http://127.0.0.1:7777/");
+    assert!(gate.decide(None, &second));
+    // macOS gives the target of "Back" as the current address, then the earlier one again.
+    assert!(!gate.decide(Some(&first), &first));
+    let third = "http://127.0.0.1:7777/?w=3".to_string();
+    assert_eq!(gate.proven(Some(&second)), Some(Step::Load(third)));
+}
+
+#[test]
 fn a_reload_without_a_current_address_does_nothing() {
     for current in [None, Some("")] {
         let mut gate = Gate::default();

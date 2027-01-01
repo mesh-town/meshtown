@@ -4,6 +4,8 @@
 //! - A command (`open`, `load`) gives a permit for one load of its address.
 //! - A change of the section (`#…`) loads nothing new and passes.
 //! - Any other load is refused and held. The window writes `check`, and `proven` runs the held load.
+//! - The held load is a reload only when its address was the current one and the current one is still the same
+//!   up to `#`. Some systems give the target of "Back" as the current address before the load.
 
 use std::cell::RefCell;
 use std::io::Write;
@@ -28,9 +30,10 @@ pub enum Step {
 
 /// A refused load.
 #[derive(Debug)]
-enum Held {
-    Reload,
-    Load(String),
+struct Held {
+    url: String,
+    /// The address was the current one at the time of the refusal.
+    was_current: bool,
 }
 
 #[derive(Debug, Default)]
@@ -61,27 +64,33 @@ impl Gate {
         if current.is_some_and(|c| is_section_change(c, url)) {
             return true;
         }
-        self.held = Some(match current == Some(url) {
-            true => Held::Reload,
-            false => Held::Load(url.to_string()),
+        self.held = Some(Held {
+            url: url.to_string(),
+            was_current: current == Some(url),
         });
         false
     }
 
     /// Holds a load of `url` that no navigation asked for.
     pub fn ask(&mut self, url: &str) {
-        self.held = Some(Held::Load(url.to_string()));
+        self.held = Some(Held {
+            url: url.to_string(),
+            was_current: false,
+        });
     }
 
-    /// The node is proven: the held load gets a permit. A reload needs the current address.
+    /// The node is proven: the held load gets a permit. A held load of the then current address needs the
+    /// current address: it is a reload when the two are the same up to `#`, else a load.
     pub fn proven(&mut self, current: Option<&str>) -> Option<Step> {
-        match self.held.take()? {
-            Held::Reload => {
-                self.permit = Some(current.filter(|c| !c.is_empty())?.to_string());
-                Some(Step::Reload)
+        let held = self.held.take()?;
+        if held.was_current {
+            let current = current.filter(|c| !c.is_empty())?;
+            if before_section(current) == before_section(&held.url) {
+                self.permit = Some(current.to_string());
+                return Some(Step::Reload);
             }
-            Held::Load(url) => Some(Step::Load(self.load(&url))),
         }
+        Some(Step::Load(self.load(&held.url)))
     }
 
     /// The web view did not take the load: its permit ends.
@@ -106,6 +115,11 @@ fn numbered(url: &str, number: u64) -> String {
         .collect();
     params.push(&mark);
     format!("{path}{root}?{}{section}", params.join("&"))
+}
+
+/// The address without its section.
+fn before_section(url: &str) -> &str {
+    url.split('#').next().unwrap_or(url)
 }
 
 /// True when `url` differs from `current` only by a section that is not empty.
