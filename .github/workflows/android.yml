@@ -1,9 +1,9 @@
 name: android
 
-# Builds the Android APK. With the signing secrets the APK is signed with the release key, otherwise it is a debug
-# build. With `publish` set, a signed build and the deploy key, the APK is pushed to android/ of
-# mesh-town/meshtown-dist. The release workflow sets `publish: false` and publishes all systems to
-# mesh-town/meshtown-dist itself.
+# Builds the Android APK. The job that builds gets no secret and makes an unsigned release APK. With `sign` or
+# `publish` set, a separate job signs this APK with the release key; that job runs no build and fails without the key.
+# With `publish` set and the deploy key, the signed APK is pushed to android/ of mesh-town/meshtown-dist. The release
+# workflow sets `sign: true` and `publish: false` and publishes all systems to mesh-town/meshtown-dist itself.
 
 on:
   workflow_call:
@@ -13,11 +13,25 @@ on:
         required: false
         type: string
         default: ""
-      publish:
-        description: Publish the signed APK to android/ of mesh-town/meshtown-dist
+      sign:
+        description: Sign the APK with the release key
         required: false
         type: boolean
         default: false
+      publish:
+        description: Sign the APK and publish it to android/ of mesh-town/meshtown-dist
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_KEYSTORE_B64:
+        required: false
+      ANDROID_KEYSTORE_PASS:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      DIST_DEPLOY_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       ref:
@@ -25,8 +39,13 @@ on:
         required: false
         type: string
         default: ""
+      sign:
+        description: Sign the APK with the release key
+        required: false
+        type: boolean
+        default: false
       publish:
-        description: Publish the signed APK to android/ of mesh-town/meshtown-dist
+        description: Sign the APK and publish it to android/ of mesh-town/meshtown-dist
         required: false
         type: boolean
         default: false
@@ -64,49 +83,57 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-ndk
         run: cargo install --locked cargo-ndk --version "$CARGO_NDK_VERSION"
-      - name: Prepare signing
-        id: sign
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
-            echo "::notice::signing secrets are not set: debug build, nothing will be published"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          umask 077
-          keystore="$RUNNER_TEMP/release.keystore"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
-          {
-            echo "MESHTOWN_ANDROID_KEYSTORE=$keystore"
-            echo "MESHTOWN_ANDROID_KEYSTORE_PASS=$KEYSTORE_PASS"
-            echo "MESHTOWN_ANDROID_KEY_ALIAS=$KEY_ALIAS"
-            echo "MESHTOWN_ANDROID_KEY_PASS=$KEYSTORE_PASS"
-          } >> "$GITHUB_ENV"
-          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: Build
+        env:
+          MESHTOWN_ANDROID_UNSIGNED: "1"
         run: |
           set -euo pipefail
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           export ANDROID_BUILD_DIR="$GITHUB_WORKSPACE/.tmp/build"
           export ANDROID_DIST_DIR="$GITHUB_WORKSPACE/dist/android"
           platforms/android/build/build.sh
-          (cd "$ANDROID_DIST_DIR" && sha256sum -- *.apk > SHA256SUMS && cat SHA256SUMS)
-          if [ "${{ steps.sign.outputs.signed }}" = true ]; then
-            echo signed > "$ANDROID_DIST_DIR/signed.txt"
-          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-apk-unsigned
+          path: dist/android/*.apk
+          if-no-files-found: error
+
+  sign:
+    name: sign the APK
+    needs: apk
+    if: ${{ inputs.sign || inputs.publish }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # No `ref`: the signing script comes from the commit of this workflow.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-apk-unsigned
+          path: unsigned
+      - name: Sign the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          MESHTOWN_ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          MESHTOWN_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          MESHTOWN_ANDROID_KEYSTORE="$keystore" platforms/android/build/sign_apk.sh unsigned signed
+          (cd signed && sha256sum -- *.apk > SHA256SUMS && cat SHA256SUMS)
+          echo signed > signed/signed.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android-apk
-          path: dist/android
+          path: signed
           if-no-files-found: error
 
   dist:
     name: publish to meshtown-dist
-    needs: apk
+    needs: sign
     if: ${{ inputs.publish }}
     runs-on: ubuntu-24.04
     concurrency: meshtown-dist

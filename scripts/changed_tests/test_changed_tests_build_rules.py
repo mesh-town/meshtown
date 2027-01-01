@@ -1,4 +1,4 @@
-"""Tests for the build-script rules of select() in changed_tests.py: workflow, Linux package build and check script paths."""
+"""Tests for the build-script rules of select() in changed_tests.py: workflow, Android and Linux package build and check script paths."""
 
 import unittest
 
@@ -19,6 +19,14 @@ class BuildScriptRules(unittest.TestCase):
         sel = changed_tests.select(["platforms/linux/build/keenetic/feed/readme.py"], _sources())
 
         self.assertTrue(sel.py)
+        self.assertFalse(sel.full)
+        self.assertFalse(sel.linux_check)
+
+    def test_android_build_script_selects_py_only(self):
+        sel = changed_tests.select(["platforms/android/build/sign_apk.sh"], _sources())
+
+        self.assertTrue(sel.py)
+        self.assertFalse(sel.android)
         self.assertFalse(sel.full)
         self.assertFalse(sel.linux_check)
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds the node, the tun2proxy bridge and the APK; copies the APK to dist/android/.
-# Signing: with a release key (MESHTOWN_ANDROID_KEYSTORE, _KEYSTORE_PASS, _KEY_ALIAS, optionally _KEY_PASS) the APK is release-signed; otherwise it is debug-signed.
+# Signing: with MESHTOWN_ANDROID_UNSIGNED=1 the release APK is unsigned (sign_apk.sh signs it), also when a key is set.
+# Else with a release key (MESHTOWN_ANDROID_KEYSTORE, _KEYSTORE_PASS, _KEY_ALIAS, optionally _KEY_PASS) the APK is
+# release-signed; otherwise it is debug-signed.
 # Needs: cargo-ndk, rustup targets aarch64-linux-android and armv7-linux-androideabi, Android SDK + NDK, JDK 17+, git.
 set -euo pipefail
 
@@ -63,7 +65,11 @@ for pair in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi;
 done
 
 echo "== apk"
-if [ -n "${MESHTOWN_ANDROID_KEYSTORE:-}" ] && [ -n "${MESHTOWN_ANDROID_KEYSTORE_PASS:-}" ] && [ -n "${MESHTOWN_ANDROID_KEY_ALIAS:-}" ]; then
+if [ "${MESHTOWN_ANDROID_UNSIGNED:-}" = 1 ]; then
+  # Gradle signs the APK when it sees a key.
+  unset MESHTOWN_ANDROID_KEYSTORE MESHTOWN_ANDROID_KEYSTORE_PASS MESHTOWN_ANDROID_KEY_ALIAS MESHTOWN_ANDROID_KEY_PASS
+  TASK=assembleRelease; OUT="$GUI/app/build/outputs/apk/release/app-release-unsigned.apk"; NAME="meshtown-$VERSION-unsigned.apk"
+elif [ -n "${MESHTOWN_ANDROID_KEYSTORE:-}" ] && [ -n "${MESHTOWN_ANDROID_KEYSTORE_PASS:-}" ] && [ -n "${MESHTOWN_ANDROID_KEY_ALIAS:-}" ]; then
   TASK=assembleRelease; OUT="$GUI/app/build/outputs/apk/release/app-release.apk"; NAME="meshtown-$VERSION.apk"
 else
   TASK=assembleDebug; OUT="$GUI/app/build/outputs/apk/debug/app-debug.apk"; NAME="meshtown-$VERSION-debug.apk"

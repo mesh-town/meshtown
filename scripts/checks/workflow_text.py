@@ -12,6 +12,13 @@ def code(name):
     return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
 
 
+def jobs(name):
+    """The text of each job of a workflow, by job id, without comment lines."""
+    block = code(name).split("\njobs:\n", 1)[1]
+    parts = re.split(r"^  ([\w-]+):\n", block, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
 def triggers(text):
     """Names of the events under the `on:` key."""
     block = re.search(r"^on:\n((?:[ ].*\n|\n)*)", text, re.M).group(1)

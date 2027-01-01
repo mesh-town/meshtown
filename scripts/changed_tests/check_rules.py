@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/linux/build/", "scripts/checks/")
+BUILD_SCRIPT_DIRS = (".github/workflows/", "platforms/android/build/", "platforms/linux/build/", "scripts/checks/")
 LINUX_CHECK_SCRIPT = "scripts/checks/linux_check.sh"
 AUDIT_CONFIG = ".cargo/audit.toml"
 CORE_MANIFESTS = ("core/Cargo.toml", "core/engine/Cargo.toml")
