@@ -7,6 +7,7 @@ use std::time::Duration;
 use anyhow::Context;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
 use crate::tunnel::service::caller::Caller;
@@ -21,6 +22,38 @@ use crate::tunnel::service::session::{Runner, Sessions};
 
 /// The file of the data directory with the users of the service, one uid to a line.
 const USERS_FILE: &str = "users";
+
+/// How many connections may be open at once: of root and the users on record, and of all others.
+const USER_PLACES: usize = 64;
+const OTHER_PLACES: usize = 8;
+
+/// The places for open connections. The two sets are apart: strangers cannot take the places of users.
+#[derive(Clone)]
+struct Places {
+    users: Arc<Semaphore>,
+    others: Arc<Semaphore>,
+}
+
+impl Places {
+    fn new(users: usize, others: usize) -> Self {
+        Self {
+            users: Arc::new(Semaphore::new(users)),
+            others: Arc::new(Semaphore::new(others)),
+        }
+    }
+
+    /// A place from the set of the client, free again when dropped; `None` when the set is full.
+    fn take(&self, admitted: bool) -> Option<OwnedSemaphorePermit> {
+        let set = if admitted { &self.users } else { &self.others };
+        set.clone().try_acquire_owned().ok()
+    }
+}
+
+impl Default for Places {
+    fn default() -> Self {
+        Self::new(USER_PLACES, OTHER_PLACES)
+    }
+}
 
 /// Tells the uid and the pid of the process at the other end of a connection.
 type Peer = fn(&UnixStream) -> Option<(u32, u32)>;
@@ -47,6 +80,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
         sessions.clone(),
         stop,
         sys::peer,
+        Places::default(),
     )
     .await;
     sessions.shutdown().await;
@@ -113,6 +147,7 @@ async fn accept_loop<R: Runner>(
     sessions: Arc<Sessions<R>>,
     stop: CancellationToken,
     peer: Peer,
+    places: Places,
 ) {
     loop {
         let accepted = tokio::select! {
@@ -120,9 +155,7 @@ async fn accept_loop<R: Runner>(
             accepted = listener.accept() => accepted,
         };
         match accepted {
-            Ok((stream, _)) => {
-                crate::node::output::spawn(serve(stream, data.clone(), sessions.clone(), peer));
-            }
+            Ok((stream, _)) => take_in(stream, &data, &sessions, peer, &places),
             Err(e) => {
                 tracing::warn!("the connection failed: {e}");
                 tokio::time::sleep(std::time::Duration::from_millis(200)).await;
@@ -131,27 +164,48 @@ async fn accept_loop<R: Runner>(
     }
 }
 
-/// One connection: a user who is let in is served, any other is told so.
-async fn serve<R: Runner>(
-    mut stream: UnixStream,
-    data: PathBuf,
-    sessions: Arc<Sessions<R>>,
+/// Serves a new connection on a task of its own, if there is a place for it; otherwise closes it at once,
+/// with no answer. The users are read here, once for the connection.
+fn take_in<R: Runner>(
+    stream: UnixStream,
+    data: &Path,
+    sessions: &Arc<Sessions<R>>,
     peer: Peer,
+    places: &Places,
 ) {
     let Some((uid, pid)) = peer(&stream) else {
         return;
     };
-    if !admits(uid, &read_users(&data)) {
+    let admitted = admits(uid, &read_users(data));
+    let Some(place) = places.take(admitted) else {
+        return;
+    };
+    let sessions = sessions.clone();
+    crate::node::output::spawn(async move {
+        let caller = Caller {
+            pid,
+            user: Some(uid.to_string()),
+        };
+        serve(stream, sessions, caller, admitted).await;
+        drop(place);
+    });
+}
+
+/// One connection: a user who is let in is served, any other is told so.
+async fn serve<R: Runner>(
+    mut stream: UnixStream,
+    sessions: Arc<Sessions<R>>,
+    caller: Caller,
+    admitted: bool,
+) {
+    if !admitted {
         let line = format!("{}\n", error_line(NOT_ALLOWED));
         let _ = stream.write_all(line.as_bytes()).await;
         refuse_cleanly(&mut stream).await;
         return;
     }
-    let user = Some(uid.to_string());
-    let handle = |pid, line: String| async move {
-        let caller = Caller { pid, user };
-        sessions.handle(caller, &line).await
-    };
+    let pid = caller.pid;
+    let handle = |_, line: String| async move { sessions.handle(caller, &line).await };
     serve_connection(stream, pid, handle).await;
 }
 
