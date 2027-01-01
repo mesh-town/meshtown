@@ -188,7 +188,6 @@ fn a_link_is_followed_to_the_real_folder() {
 fn a_link_out_of_the_top_is_checked_to_the_root() {
     let root = Root::new("outside");
     let far = Root::new("outside-target");
-    chmod(&far.0, 0o777);
     let link = root.0.join("link");
     symlink(&far.0, &link).unwrap();
     assert!(root.check(&link, false).is_err());
