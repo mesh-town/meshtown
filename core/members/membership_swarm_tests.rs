@@ -3,7 +3,7 @@
 
 use super::{run_swarm_events, shown_message, MAX_SHOWN_CHARS};
 use crate::members::hello::hello_text;
-use crate::node::output::short_peer_id;
+use crate::node::output::{log_page, short_peer_id};
 use crate::transport::net::contract::{pid, STEP};
 use crate::transport::net::SwarmEvent;
 use bytes::Bytes;
@@ -88,6 +88,21 @@ mod hello_authors {
         assert_eq!(shown_message(exact.as_bytes()), exact);
         let long = format!("{exact}tail");
         assert_eq!(shown_message(long.as_bytes()), format!("{exact}\u{2026}"));
+    }
+
+    #[tokio::test]
+    async fn a_long_topic_message_is_cut_in_the_log() {
+        // given: the task is started
+        let mut swarm = setup(Opts::default());
+        // when: a message one character over the limit comes, then the stream ends
+        swarm.when_events([received(2, "x".repeat(MAX_SHOWN_CHARS + 1))]);
+        swarm.when_sender_dropped();
+        swarm.then_task_ends().await;
+        // then: the log has the cut text
+        let cut = "x".repeat(MAX_SHOWN_CHARS);
+        let want = format!("message from {}: {cut}\u{2026}", short_peer_id(&pid(2)));
+        let lines = log_page(0, 2000).lines;
+        assert!(lines.iter().any(|l| l.text == want), "no cut line");
     }
 
     #[tokio::test]

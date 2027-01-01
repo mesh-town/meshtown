@@ -25,7 +25,7 @@ fn writing(room: usize) -> (Arc<HyperSessionState>, DuplexStream) {
     let (mine, peer) = tokio::io::duplex(room);
     let stream: CtrlStream = Box::new(mine);
     let (_r, w) = tokio::io::split(stream);
-    tokio::spawn(write_loop(core.clone(), w, out_rx));
+    crate::transport::net::task_label::spawn(write_loop(core.clone(), w, out_rx));
     (core, peer)
 }
 

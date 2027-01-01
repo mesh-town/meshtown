@@ -218,6 +218,23 @@ fn a_known_author_does_not_refresh_a_stale_count() {
     assert_eq!(s.merge_limited(over, &mut one), Merged::Refused);
 }
 
+#[test]
+fn a_replacement_that_does_not_grow_enters_over_the_limits() {
+    let (mut s, who) = (state(), known(&[2]));
+    // The file has no limits: node 2 and the strangers together are over them.
+    for key in 0..9 {
+        s.merge(entry(peer(2), key, MIB, 1));
+    }
+    for n in 0..MAX_STRANGERS + 1 {
+        s.merge(stranger(n));
+    }
+    let newer = |w: WireEntry| WireEntry { ts_micros: 2, ..w };
+    let same = newer(entry(peer(2), 0, MIB, 1));
+    assert_eq!(offer(&mut s, &who, same), Merged::Changed);
+    assert_eq!(offer(&mut s, &who, removal(peer(2), 1, 2)), Merged::Changed);
+    assert_eq!(offer(&mut s, &who, newer(stranger(0))), Merged::Changed);
+}
+
 /// Node 2 is known, and the node still learns the list.
 fn learning() -> Known {
     Some(Arc::new(Authors {
