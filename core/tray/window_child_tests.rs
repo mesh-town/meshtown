@@ -226,6 +226,19 @@ fn requests_are_read_until_the_end() {
     assert_eq!(seen, ["signin", "\u{fffd}", "signin #peers", "last"]);
 }
 
+/// The launcher of the tray gives the lines of the window to the sign-in.
+#[test]
+fn the_real_launcher_serves_sign_in_requests() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static ASKED: AtomicUsize = AtomicUsize::new(0);
+    crate::tray::window_sign_in::set_page_url(|| {
+        ASKED.fetch_add(1, Ordering::SeqCst);
+        None
+    });
+    (program::ProgramLauncher::new().on_line)("signin");
+    assert_eq!(ASKED.load(Ordering::SeqCst), 1);
+}
+
 /// `cat` stands in for the window: it writes each input line to its output.
 #[cfg(unix)]
 #[test]

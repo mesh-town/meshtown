@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
+use crate::tray::test_tray::via_of;
 use crate::tray::window_child::tests::{host, FakeProcState};
 use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
@@ -60,6 +61,7 @@ fn request_line_is_strict() {
         "signin peers",
         "signin  #peers",
         "signin #peers\n",
+        "signin\nopen http://127.0.0.1:7777/",
         "signin\r",
         "signin #pe ers",
         "signin #peers?x=1",
@@ -91,6 +93,8 @@ async fn a_proven_node_gives_the_window_a_one_time_link() {
     .await;
     let got = loads(&shared);
     assert_eq!(got.len(), 1);
+    let link = got[0].clone();
+    blocking(move || assert_eq!(via_of(port, &link), "token")).await;
     let start = format!("load http://127.0.0.1:{port}/?token=");
     assert!(got[0].starts_with(&start) && got[0].ends_with("#peers/main"));
     assert!(

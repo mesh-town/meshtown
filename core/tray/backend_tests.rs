@@ -1,6 +1,9 @@
+use std::time::Duration;
+
 use super::*;
+use crate::tray::app::local_api::tests::{start_fake, temp_dir, FAKE_TOKEN};
 use crate::tray::core::Core;
-use crate::tray::test_tray::TEST_TRAY;
+use crate::tray::test_tray::{via_of, TEST_TRAY};
 use crate::tray::window_child::tests::host;
 use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
@@ -34,6 +37,25 @@ fn a_switched_off_window_asks_for_no_link() {
         after_first + 1,
         "only the browser asks"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_window_gets_the_window_link() {
+    let dir = temp_dir("open-window");
+    let (handle, _node) = start_fake(0, &dir).await;
+    let port = handle.shared.port();
+    let url = format!("http://127.0.0.1:{port}/?token={FAKE_TOKEN}");
+    let (window, shared) = host(true, false);
+    crate::node::output::spawn_blocking(move || {
+        open_page_in(&TEST_TRAY, &url, &window).unwrap();
+        let lines = shared.lock().unwrap().lines.clone();
+        assert!(lines.len() == 1 && lines[0].starts_with("open http://"));
+        assert_eq!(via_of(port, &lines[0]), "token");
+    })
+    .await
+    .unwrap();
+    handle.shutdown(Duration::from_secs(2)).await;
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Keeps the addresses that go to the browser.

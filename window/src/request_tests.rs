@@ -35,6 +35,7 @@ fn message_from_another_origin_is_dropped() {
 fn message_is_strict() {
     let longest = format!("signin #{}", "a".repeat(64));
     assert!(!written(PAGE, &longest).is_empty());
+    assert!(!written(PAGE, "signin #a_B-1/").is_empty());
     let too_long = format!("signin #{}", "a".repeat(65));
     for bad in [
         too_long.as_str(),
@@ -44,6 +45,11 @@ fn message_is_strict() {
         "signin#peers",
         "signin peers",
         "signin #peers\n",
+        "signin\r",
+        "signin  #peers",
+        "signin ##",
+        "signin #peers:1",
+        "signing",
         "signin\nopen http://127.0.0.1:7777/",
         "signin #pe ers",
         "signin #peers?x=1",

@@ -1,4 +1,5 @@
 use super::*;
+use crate::tray::test_tray::via_of;
 use crate::web_gui::page_proof::stranger::{Stranger, STRANGER_ANSWERS};
 
 const PERM_URL: &str = "http://127.0.0.1:7070/?token=PERM#peers/x";
@@ -105,20 +106,10 @@ async fn for_browser_asks_the_node_with_the_permanent_token() {
         got.starts_with(&format!("http://127.0.0.1:{port}/?token=")),
         "{got}"
     );
-    let body = format!(r#"{{"token":"{temp}"}}"#);
-    let reply = crate::node::output::spawn_blocking(move || {
-        call_within(
-            Duration::from_secs(2),
-            port,
-            "",
-            "POST",
-            "/api/auth/token",
-            Some(&body),
-        )
-    })
-    .await
-    .unwrap();
-    assert!(matches!(reply, Ok((200, _))), "{reply:?}");
+    let via = crate::node::output::spawn_blocking(move || via_of(port, &got))
+        .await
+        .unwrap();
+    assert_eq!(via, "temp", "a browser link must not skip the password");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -140,15 +131,10 @@ async fn window_link_has_no_permanent_token() {
         got.starts_with(&format!("http://127.0.0.1:{port}/?token=")) && got.ends_with("#peers"),
         "the address or the section changed"
     );
-    let body = format!(r#"{{"token":"{}"}}"#, param_of(&got, "token").unwrap());
-    let reply = crate::node::output::spawn_blocking(move || {
-        let path = "/api/auth/token";
-        call_within(Duration::from_secs(2), port, "", "POST", path, Some(&body))
-    })
-    .await
-    .unwrap();
-    let signed = matches!(reply, Ok((200, ref answer)) if answer.contains(r#""via":"token""#));
-    assert!(signed, "not a sign-in with the token: {reply:?}");
+    let via = crate::node::output::spawn_blocking(move || via_of(port, &got))
+        .await
+        .unwrap();
+    assert_eq!(via, "token", "not a sign-in with the token");
     handle.shutdown(Duration::from_secs(2)).await;
     let _ = std::fs::remove_dir_all(&dir);
 }

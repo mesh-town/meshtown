@@ -1,7 +1,10 @@
 //! A `TrayBackend` stub for tests: no event loop, no browser, no clipboard.
 
+use std::time::Duration;
+
 use super::backend::TrayBackend;
 use super::core::Core;
+use crate::web_gui::probe::call_within;
 
 /// The backend handed to `channel` in tests.
 pub(crate) struct TestTray;
@@ -33,4 +36,19 @@ impl TrayBackend for TestTray {
     fn notify(&self, _title: &str, _body: &str) -> Result<(), &'static str> {
         Ok(())
     }
+}
+
+/// Signs in on the node at `port` with the token of `url` and returns the `via` of the session.
+/// The call blocks: use it outside the async threads.
+pub(crate) fn via_of(port: u16, url: &str) -> String {
+    let (_, query) = url.split_once("?token=").expect("a token in the address");
+    let token = query.split(['&', '#']).next().unwrap_or_default();
+    let body = format!(r#"{{"token":"{token}"}}"#);
+    let path = "/api/auth/token";
+    let reply = call_within(Duration::from_secs(2), port, "", "POST", path, Some(&body));
+    let Ok((200, answer)) = reply else {
+        panic!("no sign-in: {reply:?}");
+    };
+    let json: serde_json::Value = serde_json::from_str(&answer).expect("a JSON answer");
+    json["via"].as_str().expect("a via").to_string()
 }
