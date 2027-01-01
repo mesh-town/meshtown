@@ -125,6 +125,11 @@ class SignApk(unittest.TestCase):
             with self.subTest(name=name):
                 self.assert_refused(self.sign(**{name: "1"}))
 
+    def test_missing_build_tools_are_refused(self):
+        done = self.sign(ANDROID_HOME=str(self.root / "no-sdk"))
+        self.assert_refused(done)
+        self.assertIn("no build-tools", done.stderr)
+
     def test_wrong_number_of_arguments_is_refused(self):
         done = self.sign(args=[str(self.root / "in")])
         self.assert_refused(done)

@@ -16,6 +16,7 @@ from workflow_text import WORKFLOWS, code, jobs, step_script, triggers
 
 BUILD_SH = Path(__file__).resolve().parents[2] / "platforms" / "android" / "build" / "build.sh"
 RELEASE_CALLERS = ("release.yml", "dist-from-release.yml")
+SIGN_SH = BUILD_SH.with_name("sign_apk.sh")
 KEY_NAMES = ("ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASS", "ANDROID_KEY_ALIAS")
 
 
@@ -77,13 +78,19 @@ class SigningJob(unittest.TestCase):
     def test_dist_waits_for_the_signature(self):
         self.assertIn("    needs: sign\n", jobs("android.yml")["dist"])
 
+    def test_signing_step_gets_the_key_and_the_script(self):
+        sign = jobs("android.yml")["sign"]
+        for name, key in zip(("KEYSTORE_B64", "MESHTOWN_ANDROID_KEYSTORE_PASS", "MESHTOWN_ANDROID_KEY_ALIAS"), KEY_NAMES):
+            self.assertIn(f"          {name}: ${{{{ secrets.{key} }}}}\n", sign)
+        self.assertTrue(os.access(SIGN_SH, os.X_OK), "the step runs the script directly")
+
     def test_signing_step_removes_the_keystore(self):
         for code_of_stub in (0, 1):
             with self.subTest(stub=code_of_stub), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 done = run_signing_step(root, code_of_stub)
                 self.assertEqual(done.returncode, code_of_stub, done.stderr)
-                self.assertEqual((root / "seen").read_text(), "600 key\n")
+                self.assertEqual((root / "seen").read_text(), "600 key unsigned signed\n")
                 self.assertFalse((root / "runner" / "release.keystore").exists())
                 self.assertEqual((root / "signed" / "signed.txt").exists(), code_of_stub == 0)
                 self.assertEqual((root / "signed" / "SHA256SUMS").exists(), code_of_stub == 0)
@@ -108,12 +115,12 @@ class BuildModes(unittest.TestCase):
 
 
 def run_signing_step(root, stub_code):
-    """Runs the signing step of android.yml in `root`; the stub script records the mode and content of the keystore."""
+    """Runs the signing step of android.yml in `root`; the stub script records the keystore (mode, content) and its arguments."""
     script = root / "platforms" / "android" / "build" / "sign_apk.sh"
     executable(script, f'''#!/usr/bin/env python3
 import os, pathlib, stat, sys
 store = pathlib.Path(os.environ["MESHTOWN_ANDROID_KEYSTORE"])
-pathlib.Path("seen").write_text(f"{{stat.S_IMODE(store.stat().st_mode):o}} {{store.read_text()}}\\n")
+pathlib.Path("seen").write_text(f"{{stat.S_IMODE(store.stat().st_mode):o}} {{store.read_text()}} {{' '.join(sys.argv[1:])}}\\n")
 if {stub_code}:
     sys.exit({stub_code})
 pathlib.Path(sys.argv[2]).mkdir()

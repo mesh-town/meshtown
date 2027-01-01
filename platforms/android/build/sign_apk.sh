@@ -37,6 +37,7 @@ if [ -z "${JAVA_HOME:-}" ] && [ -d "/Applications/Android Studio.app/Contents/jb
   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 fi
 tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+[ -n "$tools" ] || fail "no build-tools in $ANDROID_HOME"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
