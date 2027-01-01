@@ -30,6 +30,13 @@ fn fresh_skips_own_exe_and_all_mode() {
     assert!(fresh(&AppList::default(), OWN, &images, &[]).is_empty());
 }
 
+#[test]
+fn an_image_on_the_network_is_not_found() {
+    let images = strings(&[r"\\srv\s\game.exe", r"C:\Games\game.exe"]);
+    let found = fresh(&list("game.exe"), OWN, &images, &[]);
+    assert_eq!(found, strings(&[r"C:\Games\game.exe"]));
+}
+
 fn hold(apps: &[&str], paths: &[&str]) -> Hold {
     Hold {
         apps: strings(apps),

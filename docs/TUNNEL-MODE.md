@@ -48,6 +48,8 @@ The same rule applies when a change of the list of apps (`vpn apps add`, `config
 
 If you choose "Keep apps offline", the chosen apps (in the "All apps" mode, all apps except Mesh Town) stay offline while Mesh Town is stopped. Local addresses keep working. If you choose "Let apps connect directly", these apps connect directly. If Mesh Town does not start and the apps stay offline, run `meshtown tunnel-service release`. On Linux, the protection is the nftables table `meshtown`.
 
+On Windows, the protection covers programs on the disks of this computer. It does not cover a program that runs from a network folder: copy the program to a local disk.
+
 On macOS, the firewall cannot distinguish programs, so the two modes differ while Mesh Town is stopped:
 
 - **"All apps"** closes everything except the local network. The firewall does not block programs that the system administrator account (root) runs.

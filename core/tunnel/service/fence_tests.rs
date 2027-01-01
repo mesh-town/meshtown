@@ -122,3 +122,13 @@ fn permits_are_exactly_the_plan() {
     want.push(vec![Cond::RemotePort(53)]);
     exact(&rules(&hold(&[], &[]), OWN, TUN), &want);
 }
+
+#[test]
+fn chosen_paths_skips_network_and_device_paths() {
+    let far = [r"\\srv\s\a.exe", r"\\.\pipe\x"];
+    let local = r"c:\a\one.exe";
+    let record = hold(&[far[0], far[1], local], &far);
+    let rules = rules(&record, OWN, TUN);
+    let blocked: Vec<Vec<Cond>> = blocks(&rules).iter().map(|r| r.conds.clone()).collect();
+    assert_eq!(blocked, vec![vec![Cond::App(local.to_string())]]);
+}

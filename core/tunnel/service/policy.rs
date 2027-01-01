@@ -46,13 +46,19 @@ fn parts(path: &str) -> Option<Vec<String>> {
     let list: Vec<&str> = path.split('\\').collect();
     let drive = list
         .first()
-        .is_some_and(|d| d.len() == 2 && d.ends_with(':'));
+        .is_some_and(|d| matches!(d.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic()));
     let rest = list.get(1..).unwrap_or_default();
     let ok = drive
         && rest
             .iter()
             .all(|p| !p.is_empty() && plain(p) && !p.contains(':'));
     ok.then(|| list.iter().map(|p| p.to_string()).collect())
+}
+
+/// Whether `path` names a file on a drive of this computer. To open any other path can send the service to
+/// another computer or to a device.
+pub(crate) fn is_local_file(path: &str) -> bool {
+    parts(path).is_some_and(|list| list.len() > 1)
 }
 
 /// Whether the file `exe` lies inside the folder `dir`; both are plain Windows paths.

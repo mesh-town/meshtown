@@ -2,6 +2,7 @@
 
 use crate::tunnel::apps::AppList;
 use crate::tunnel::service::hold::Hold;
+use crate::tunnel::service::policy::is_local_file;
 
 /// The text of a path in one spelling: lower case, `\` for separators.
 pub(crate) fn same_spelling(path: &str) -> String {
@@ -9,7 +10,7 @@ pub(crate) fn same_spelling(path: &str) -> String {
 }
 
 /// The images of `images` that `list` picks, that are not the service's own `own_exe` and not in `known` yet,
-/// each once. An empty list means all programs: they are fenced by one rule, there is nothing to find.
+/// each once. An image that is not on a drive of this computer is not taken: it gets no filter. An empty list means all programs: they are fenced by one rule, there is nothing to find.
 pub(crate) fn fresh(
     list: &AppList,
     own_exe: &str,
@@ -19,7 +20,8 @@ pub(crate) fn fresh(
     let mut seen: Vec<String> = known.iter().map(|p| same_spelling(p)).collect();
     seen.push(same_spelling(own_exe));
     let mut found = Vec::new();
-    for image in images.iter().filter(|_| !list.is_empty()) {
+    let local = |image: &&String| !list.is_empty() && is_local_file(image);
+    for image in images.iter().filter(local) {
         let spelled = same_spelling(image);
         if list.sends(image) && !seen.contains(&spelled) {
             seen.push(spelled);
