@@ -31,6 +31,7 @@
 //! - `node_state` — the exit flag and the shared value helpers in the document
 //! - `output` — the node output with one timer, and the log ring
 //! - `program_version` — the program version of a member, in the shared document
+//! - `tcp_accept` — accepting connections from a socket that stays open after an accept error
 //! - `tcp_tune` — the TCP socket tuning for the data path
 //! - `telemetry` — the live state of the node in one place
 //! - `wait` — bounded polling for a condition
@@ -61,6 +62,7 @@ pub mod node_state;
 pub mod output;
 #[cfg(feature = "net-hyper")]
 pub mod program_version;
+pub(crate) mod tcp_accept;
 pub mod tcp_tune;
 #[cfg(feature = "net-hyper")]
 pub mod telemetry;
