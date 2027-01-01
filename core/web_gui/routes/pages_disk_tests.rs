@@ -117,6 +117,27 @@ async fn ui_dir_rejects_path_outside_dir() {
 }
 
 #[tokio::test]
+async fn ui_dir_names_files_with_one_value() {
+    // given: a directory of its own with an index that names one file
+    let dir: &'static std::path::Path = Box::leak(
+        std::env::temp_dir()
+            .join(format!("ui-disk-index-{}", std::process::id()))
+            .into_boxed_path(),
+    );
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join("index.html"), "<script src=\"bundle/app.js\">").unwrap();
+    // when
+    let resp = super::serve_disk_index(dir, "abc".into()).await;
+    // then
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(bytes.as_ref(), b"<script src=\"bundle/app.js?r=abc\">");
+    // and: no index is 404
+    std::fs::remove_file(dir.join("index.html")).unwrap();
+    let resp = super::serve_disk_index(dir, "abc".into()).await;
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn ui_dir_keeps_security_headers() {
     // given
     let (_, router) = setup();

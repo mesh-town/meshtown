@@ -1,10 +1,15 @@
-//! Tests for serving static pages: the entry for the built `bundle/app.js` and the `serve_page` response.
+//! Tests for serving static pages: the entry for the built `bundle/app.js`, the `serve_page` response and
+//! the names of the files in the index.
 
-use axum::body::to_bytes;
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::body::{to_bytes, Body};
+use axum::http::{header, HeaderMap, HeaderValue, Request, StatusCode};
+use axum::Router;
+use tower::ServiceExt;
 
-use super::{serve_page, CSS, JS, PAGES};
+use super::{register, serve_index, serve_page, RouteTable, CSS, HTML, JS, PAGES};
 use crate::gzip::inflate_gzip;
+use crate::web_gui::http::ConnInfo;
+use crate::web_gui::test_host::{config_with_key, slot_handle, test_app, FakeHost, SnapNode};
 
 mod bundle_app_js {
     use super::*;
@@ -123,6 +128,104 @@ mod pages_table {
             linked, served,
             "the links in index.html and the PAGES entries diverge"
         );
+    }
+}
+
+mod index_page {
+    use super::*;
+
+    #[tokio::test]
+    async fn index_names_every_file_with_the_run_value() {
+        // given: all `href` and `src` of the file on disk, without the `data:` icon
+        let on_disk = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/web_gui/ui/index.html"
+        ))
+        .expect("index.html on disk");
+        let files = named(&on_disk);
+        assert_eq!(files.len(), PAGES.len() - 1, "{files:?}");
+        // when
+        let (status, content_type, html) = get(&pages_router(), "/").await;
+        // then
+        assert_eq!((status, content_type.as_str()), (StatusCode::OK, HTML));
+        let run = run_value(&html);
+        assert_eq!(run.len(), 16, "{run}");
+        assert!(run.bytes().all(|b| b.is_ascii_alphanumeric()), "{run}");
+        let expected: Vec<_> = files.iter().map(|f| format!("{f}?r={run}")).collect();
+        assert_eq!(named(&html), expected);
+    }
+
+    #[tokio::test]
+    async fn named_files_are_served() {
+        let router = pages_router();
+        let (_, _, html) = get(&router, "/").await;
+        for file in named(&html) {
+            let (status, _, body) = get(&router, &format!("/{file}")).await;
+            assert_eq!(status, StatusCode::OK, "{file}");
+            assert!(!body.is_empty(), "{file}");
+        }
+    }
+
+    #[tokio::test]
+    async fn two_runs_have_different_values() {
+        let router = pages_router();
+        let (_, _, first) = get(&router, "/").await;
+        let (_, _, again) = get(&router, "/").await;
+        let (_, _, second) = get(&pages_router(), "/").await;
+        assert_eq!(run_value(&first), run_value(&again), "one value per run");
+        assert_ne!(run_value(&first), run_value(&second));
+    }
+
+    #[tokio::test]
+    async fn an_index_that_did_not_inflate_gives_500() {
+        assert!(super::super::index_body(b"not gzip", "x").is_none());
+        let resp = serve_index(None).await;
+        assert_eq!(resp.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    /// The values of `href` and `src`, without the `data:` icon.
+    fn named(html: &str) -> Vec<String> {
+        ["href=\"", "src=\""]
+            .iter()
+            .flat_map(|attr| html.split(attr).skip(1))
+            .map(|rest| rest.split('"').next().unwrap().to_string())
+            .filter(|value| !value.starts_with("data:"))
+            .collect()
+    }
+
+    fn run_value(html: &str) -> String {
+        let after = html.split("?r=").nth(1).expect("a file with a value");
+        after.split('"').next().unwrap().to_string()
+    }
+
+    fn pages_router() -> Router {
+        let main = slot_handle(
+            "main",
+            SnapNode::new(Default::default()),
+            config_with_key(None),
+        );
+        let app = test_app(FakeHost::new(vec![main])).1;
+        register(RouteTable::new()).into_router(app)
+    }
+
+    async fn get(router: &Router, path: &str) -> (StatusCode, String, String) {
+        let req = Request::builder()
+            .uri(path)
+            .header("host", "127.0.0.1:1")
+            .extension(ConnInfo::loopback(1))
+            .body(Body::empty())
+            .unwrap();
+        let resp = router.clone().oneshot(req).await.unwrap();
+        let (parts, body) = resp.into_parts();
+        let bytes = to_bytes(body, usize::MAX).await.unwrap();
+        (
+            parts.status,
+            parts.headers[header::CONTENT_TYPE]
+                .to_str()
+                .unwrap()
+                .to_string(),
+            String::from_utf8_lossy(&bytes).into_owned(),
+        )
     }
 }
 
