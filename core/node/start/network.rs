@@ -3,6 +3,7 @@
 //! and `hyperdht` sources go into the stack, the `found` tap leads to the main loop.
 //!
 //! - `context` — the member and resolver contexts of a new node
+//! - `known_authors` — the member list as the source of the authors that the replica knows
 
 use portable_atomic::AtomicU64;
 use std::collections::{HashMap, HashSet};
@@ -34,8 +35,10 @@ use super::boot::Boot;
 use super::preload::{load_sources, preload_peer_names_into_members};
 use super::stack::{build_stack, Built};
 use context::{build_member_context, build_resolver_context};
+use known_authors::known_authors;
 
 mod context;
+mod known_authors;
 
 /// What `spawn_network` hands to the main loop: discovery reports, member events and the address cache.
 pub(super) struct Inbound {
@@ -103,9 +106,16 @@ pub(super) struct ServeParts {
 /// channel, the discovery report receiver and the address cache are returned in `Inbound` — their consumer
 /// (`run_node_loop`) appears later.
 pub(super) async fn spawn_network(cfg: &NodeConfig, boot: &Boot) -> Result<(Net, Inbound)> {
+    spawn_with(cfg, boot, sync_registry()).await
+}
+
+async fn spawn_with(cfg: &NodeConfig, boot: &Boot, syncs: Registry) -> Result<(Net, Inbound)> {
     // The sync services (`mesh` has two) go to `build_stack`, the weak stack handle comes after it.
-    let sync_backend = open_sync_backend(cfg, boot).await?;
+    let sync_backend = open_sync_backend(cfg, boot, syncs).await?;
     let (wired, event_rx) = wire_members(cfg, boot);
+    // The source is set before the stack serves the first session.
+    let access = wired.members.access();
+    sync_backend.attach_known_authors(known_authors(access, cfg.net_root));
     let (found_tx, found_rx) = mpsc::channel::<PeerAddr>(64);
     let (cache, sources) = load_sources(cfg, boot);
     let serve = serve_parts(cfg)?;
@@ -131,13 +141,17 @@ pub(super) async fn spawn_network(cfg: &NodeConfig, boot: &Boot) -> Result<(Net,
 }
 
 /// Opens sync (swarm and replicas) and writes a line about a non-default network choice.
-async fn open_sync_backend(cfg: &NodeConfig, boot: &Boot) -> Result<Arc<dyn SyncBackend>> {
+async fn open_sync_backend(
+    cfg: &NodeConfig,
+    boot: &Boot,
+    syncs: Registry,
+) -> Result<Arc<dyn SyncBackend>> {
     let ctx = SyncCtx {
         secret: boot.secret.clone(),
         network_seed: boot.subkeys.docs_namespace_seed,
         store_dir: cfg.docs_store_dir.clone(),
     };
-    let sync = sync_registry()
+    let sync = syncs
         .open_sync(&cfg.settings.net_choice, ctx)
         .await
         .map_err(NetError::into_anyhow)?;

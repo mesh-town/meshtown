@@ -5,14 +5,12 @@
 //! `pid(1)`, the server (the holder) is `pid(2)`. Only an admin's HOLD is kept, and the copy names the sender
 //! as the issuer.
 
-use std::collections::BTreeSet;
-
 use bytes::Bytes;
 
 use super::*;
 use crate::invite::head::hash_hex_of;
 use crate::invite::store::{issue_record, IssueVerdict, Ledger, ISSUE_PREFIX};
-use crate::invite::store_admins::issue_value;
+use crate::invite::store_admins::{issue_value, RecordAuthors};
 use crate::members::access::tally::Ledger as Votes;
 use crate::members::access::view::Verdicts;
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
@@ -114,6 +112,42 @@ mod holder {
             holder
                 .then_verdict_among(&[pid(2)], IssueVerdict::NotAdmin)
                 .await;
+        }
+    }
+
+    mod hold_and_the_places {
+        use super::*;
+
+        #[tokio::test]
+        async fn hold_from_a_member_takes_no_slot() {
+            // given: all places are taken, the sender is no admin
+            let holder = setup_holder(admins_view(&[pid(2)])).await;
+            let _held = take_all_slots(&holder.fx.server);
+            // when
+            let code = holder.when_hold_arrives(unix_now()).await;
+            // then
+            assert_eq!(code, Some(RedeemCode::NotFromAdmin));
+        }
+
+        #[tokio::test]
+        async fn hold_of_an_admin_with_no_free_place_gets_busy() {
+            let holder = setup_holder(admins_view(&[pid(1), pid(2)])).await;
+            let _held = take_all_slots(&holder.fx.server);
+            let code = holder.when_hold_arrives(unix_now()).await;
+            assert_eq!(code, Some(RedeemCode::Busy));
+            assert_eq!(holder.record_value().await, None);
+        }
+
+        #[tokio::test]
+        async fn two_holds_of_one_admin_at_once_are_both_kept() {
+            // given: the sender node already holds a place
+            let holder = setup_holder(admins_view(&[pid(1), pid(2)])).await;
+            let _held = holder.fx.server.slots.for_newcomer(pid(1));
+            // when
+            let now = unix_now();
+            let both = tokio::join!(holder.when_hold_arrives(now), holder.when_hold_arrives(now));
+            // then
+            assert_eq!(both, (Some(RedeemCode::Ok), Some(RedeemCode::Ok)));
         }
     }
 
@@ -230,9 +264,12 @@ impl Holder {
 
     /// The Managed verdict on `HASH` over the records of the given admins.
     async fn then_verdict_among(&self, admins: &[PeerId], want: IssueVerdict) {
-        let set: BTreeSet<PeerId> = admins.iter().copied().collect();
+        let authors = RecordAuthors {
+            admins: admins.iter().copied().collect(),
+            ..Default::default()
+        };
         let got = Ledger::of(&self.list)
-            .verdict(&hash_hex_of(&HASH), unix_now(), Some(&set))
+            .verdict(&hash_hex_of(&HASH), unix_now(), Some(&authors))
             .await;
         assert_eq!(
             got, want,

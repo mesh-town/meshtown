@@ -6,19 +6,17 @@
 //! What it does not do: no web layer (the refusal codes of the page are unit tests of `node_ctl`); every wait has
 //! a ceiling so a hang fails the test.
 
-use std::collections::BTreeSet;
 use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use meshtown_core::invite::open::{OpenInvite, Relabel};
 use meshtown_core::invite::store::Ledger;
-use meshtown_core::invite::{self, ParsedInvite};
+use meshtown_core::invite::{self, ParsedInvite, RecordAuthors};
 use meshtown_core::members::access::actions::{apply, MemberAction};
 use meshtown_core::members::access::report::members_reply;
 use meshtown_core::members::access::view::Verdicts;
 use meshtown_core::node::RunningNode;
-use meshtown_core::transport::net::PeerId;
 use meshtown_core::transport::net_mainline::unix_now;
 use meshtown_core::web_gui::MemberRow;
 
@@ -53,8 +51,8 @@ async fn verdicts_of(node: &RunningNode) -> Arc<Verdicts> {
 }
 
 /// The admins whose records count.
-async fn admins_of(node: &RunningNode) -> BTreeSet<PeerId> {
-    verdicts_of(node).await.ledger.admins.clone()
+async fn admins_of(node: &RunningNode) -> RecordAuthors {
+    RecordAuthors::of(&verdicts_of(node).await.ledger)
 }
 
 /// The open invites the way `node_ctl` lists them for the node (an admin).

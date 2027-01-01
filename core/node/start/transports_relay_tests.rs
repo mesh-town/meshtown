@@ -151,13 +151,18 @@ mod admit_of {
     }
 
     #[test]
-    fn everyone_passes_before_the_first_verdicts() {
-        // given: no verdicts published yet
-        let access = AccessView::pending();
-        // when
-        let admit = admit_of(access);
-        // then
-        assert!(admit(peer(32)), "the relay refused before any verdict");
+    fn relay_refuses_everyone_before_the_first_list() {
+        for access in [AccessView::pending(), AccessView::open()] {
+            // given: no verdicts published yet
+            let admit = admit_of(access.clone());
+            // then
+            assert!(!admit(peer(B)), "the relay let a node in before the list");
+            // when: the first list comes
+            access.publish(verdicts_of(&[peer(B)], &[]));
+            // then
+            assert!(admit(peer(B)), "the relay refused a member");
+            assert!(!admit(peer(32)), "the relay let a stranger in");
+        }
     }
 }
 

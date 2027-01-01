@@ -65,6 +65,6 @@ impl InviteServer {
         };
         live(found)
             .iter()
-            .any(|e| e.key == key && admits_owner(e, owner, &admins))
+            .any(|e| e.key == key && admits_owner(e, owner, &admins.admins))
     }
 }

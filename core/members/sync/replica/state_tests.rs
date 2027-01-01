@@ -196,6 +196,19 @@ mod missing {
         assert_eq!(a.summary()[0].max_ts_micros, b.summary()[0].max_ts_micros);
         assert!(a.missing_for(&b.summary()).contains(&old));
     }
+
+    #[test]
+    fn own_entries_go_before_the_strangers() {
+        let mut a = state_of(1);
+        for n in [3, 2, 4] {
+            a.merge(put(n, b"k", b"v", 1));
+        }
+        a.merge(put(1, b"k", b"v", 1));
+        a.merge(put(1, b"m", b"v", 1));
+        let me = *secret(1).peer_id().as_bytes();
+        let own: Vec<bool> = a.missing_for(&[]).iter().map(|w| w.author == me).collect();
+        assert_eq!(own, [true, true, false, false, false]);
+    }
 }
 
 mod load {

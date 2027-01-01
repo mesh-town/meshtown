@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::Instant;
 
+use crate::members::access::reason_text::safe_char;
 use crate::transport::net::PeerId;
 
 use crate::web_gui::{LogPage, LogRing, LogSummary};
@@ -44,6 +45,16 @@ pub fn print_err(line: &str) {
     write_line(&mut std::io::stderr().lock(), line);
 }
 
+/// `text` as one safe line: line breaks and tabs become spaces, other control and text-direction characters `?`.
+/// Part of the text can come from other nodes.
+fn one_line(text: &str) -> String {
+    let safe = |c| match c {
+        '\n' | '\r' | '\t' => ' ',
+        _ => safe_char(c),
+    };
+    text.chars().map(safe).collect()
+}
+
 /// The process log: a single line timer and a ring for the page. One value per process
 /// (`JOURNAL`); the module's free functions are wrappers over it.
 pub struct Journal {
@@ -70,8 +81,9 @@ impl Journal {
         self.multi.store(on, Ordering::Relaxed);
     }
 
-    /// Prints a line with a tag and text and puts the same line into the ring.
+    /// Prints a line with a tag and text and puts the same line into the ring; the text is made one safe line.
     pub fn say(&self, tag: &str, text: impl std::fmt::Display) {
+        let text = one_line(&text.to_string());
         let t = self.uptime_secs();
         let net = current_net();
         let shown = self.multi.load(Ordering::Relaxed) && net.is_some();
@@ -80,8 +92,7 @@ impl Journal {
             _ => format!("+{t:>7.1}s [{tag}] {text}"),
         };
         self.print(&line);
-        self.ring()
-            .push_labeled(t, tag, text.to_string(), net, shown);
+        self.ring().push_labeled(t, tag, text, net, shown);
     }
 
     /// Sends console lines to stderr instead of stdout, for commands whose stdout is data.

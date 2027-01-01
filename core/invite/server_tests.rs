@@ -6,14 +6,14 @@
 //! are not needed. The client is a second `mem` node that assembles frames itself; the handler
 //! `ServiceHandler::handle` is run in the test's task, to see when it finished.
 //!
-//! assumption: `InviteServer::new(key, list, access, reply_secret)`, a private field `slots: Arc<Semaphore>` with
-//! `MAX_REDEEMS` slots, `ServiceHandler::handle(&self, conn) -> BoxFuture<'static, ()>`; the handler
-//! reads the request from the stream, releases the slot right after the answer and waits for `conn.closed()` (≤ 5 s).
+//! assumption: `InviteServer::new(key, list, access, reply_secret)`, a field `slots` with `MAX_REDEEMS` places, `ServiceHandler::handle(&self, conn) -> BoxFuture<'static, ()>`; the handler
+//! reads the request from the stream, checks it, takes a slot, releases it right after the answer and waits for `conn.closed()` (≤ 5 s).
 
 use super::{InviteServer, ANSWER_TIMEOUT, CLAIM_SETTLE, MAX_REDEEMS};
 use crate::invite::hold_wire::{hold_frame, parse_hold_reply, HOLD_LEN};
 use crate::invite::proof::sign_owner;
 use crate::invite::redeem::EXCHANGE_LIMIT;
+use crate::invite::server_slots;
 use crate::invite::wire::{
     encode_invite_request, parse_invite_reply, RedeemCode, RedeemReply, REDEEM_FRAME_KIND,
     REPLY_LEN, REQUEST_LEN,
@@ -30,7 +30,6 @@ use crate::transport::net::{
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::sync::OwnedSemaphorePermit;
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
 
@@ -260,7 +259,7 @@ struct Fixture {
     server: InviteServer,
     client: Arc<dyn Transport>,
     inbox: Arc<dyn Transport>,
-    _held: Vec<OwnedSemaphorePermit>,
+    _held: Vec<server_slots::Slot>,
     _net: Arc<MemNet>,
 }
 
@@ -286,17 +285,6 @@ fn setup(opts: Opts) -> Fixture {
     }
 }
 
-fn take_all_slots(server: &InviteServer) -> Vec<OwnedSemaphorePermit> {
-    let take = |_| {
-        server
-            .slots
-            .clone()
-            .try_acquire_owned()
-            .expect("the slot is free")
-    };
-    (0..MAX_REDEEMS).map(take).collect()
-}
-
 impl Fixture {
     /// The client connects over `INVITE`, B accepts and gives the connection to the server's handler.
     async fn when_client_connects(&self) -> Session {
@@ -312,7 +300,7 @@ impl Fixture {
     }
 
     fn slots_free(&self) -> usize {
-        self.server.slots.available_permits()
+        self.server.slots.free.available_permits()
     }
 }
 
@@ -403,3 +391,7 @@ mod owner_frame_flow;
 
 #[path = "server_hold_tests.rs"]
 mod hold_flow;
+
+#[path = "server_slot_tests.rs"]
+mod slot_flow;
+use slot_flow::take_all_slots;

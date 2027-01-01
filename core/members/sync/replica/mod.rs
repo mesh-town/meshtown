@@ -5,6 +5,7 @@
 //! - `file` — the replica file: reading, atomic writing, quarantine
 //! - `host` — the host of the two replicas of the node
 //! - `ids` — the replica keys: `net` and `domains`
+//! - `quota` — the limits on the entries that other nodes send
 //! - `replica` — the replica: in-memory state, signing, saving, events
 //! - `replica_session` — the reconciliation sessions: dial and accept
 //! - `replica_swarm` — the events of the broadcast topic of the replica
@@ -20,6 +21,7 @@ pub(crate) mod entry;
 pub(crate) mod file;
 mod host;
 pub(crate) mod ids;
+mod quota;
 #[allow(clippy::module_inception)] // the file by design: `replica::MeshReplica`
 mod replica;
 mod replica_session;
@@ -42,6 +44,9 @@ mod contract_tests;
 #[cfg(test)]
 #[path = "replica_net_tests.rs"]
 mod replica_net_tests;
+#[cfg(test)]
+#[path = "replica_quota_tests.rs"]
+mod replica_quota_tests;
 #[cfg(test)]
 #[path = "replica_tests.rs"]
 mod replica_tests;

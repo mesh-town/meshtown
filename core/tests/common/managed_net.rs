@@ -4,13 +4,12 @@
 //! Included via `#[path]` next to `invite_nodes.rs` and `invite_mesh.rs`, which it uses as `super::common`.
 #![allow(dead_code)] // each test crate takes its own subset
 
-use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use meshtown_core::invite::redeem::{redeem, Progress, RedeemError};
 use meshtown_core::invite::store::{IssueVerdict, Ledger};
-use meshtown_core::invite::{self, InviteHead};
+use meshtown_core::invite::{self, InviteHead, RecordAuthors};
 use meshtown_core::members::network_key::{managed_key, managed_key_with_label, NetworkKey};
 use meshtown_core::node::{self, NodeConfig, RunningNode};
 use meshtown_core::transport::net::mem::process_net;
@@ -150,12 +149,15 @@ pub(crate) async fn wait_verdict_among(
     admins: &[PeerId],
     want: IssueVerdict,
 ) -> bool {
-    let set: BTreeSet<PeerId> = admins.iter().copied().collect();
+    let authors = RecordAuthors {
+        admins: admins.iter().copied().collect(),
+        ..Default::default()
+    };
     let ledger = Ledger::of(&node.domains);
     let hash = head.secret.hash_hex();
     let deadline = Instant::now() + VIEW_LIMIT;
     loop {
-        if ledger.verdict(&hash, unix_now(), Some(&set)).await == want {
+        if ledger.verdict(&hash, unix_now(), Some(&authors)).await == want {
             return true;
         }
         if Instant::now() >= deadline {

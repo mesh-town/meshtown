@@ -34,6 +34,7 @@ pub(super) fn register(
         dialer,
         table,
         out,
+        pong_queued: Default::default(),
         meter: Arc::new(LinkMeter::new()),
         close: OnceLock::new(),
         closed_tx: watch::channel(false).0,

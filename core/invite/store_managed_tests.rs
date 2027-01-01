@@ -7,11 +7,10 @@
 //! assumed: this file is declared in `store.rs` as
 //! `#[cfg(test)] #[path = "store_managed_tests.rs"] mod managed_tests;`.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use super::*;
-use crate::invite::store_admins::issue_value;
+use crate::invite::store_admins::{issue_value, RecordAuthors};
 use crate::proxy::domains::DomainList;
 use crate::transport::net::facade::test_support::{pid, secret};
 use crate::transport::net::mem::{MemReplica, MemSync, MemSyncNet};
@@ -23,6 +22,9 @@ const HASH: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccdd
 
 #[path = "store_managed_issue_tests.rs"]
 mod issue_records;
+
+#[path = "store_former_tests.rs"]
+mod former_admins;
 
 mod used_marks {
     use super::*;
@@ -202,8 +204,15 @@ impl Rig {
     }
 
     async fn when_judged_among(&self, admins: &[PeerId]) -> IssueVerdict {
-        let set: BTreeSet<PeerId> = admins.iter().copied().collect();
-        self.ledger.verdict(HASH, NOW, Some(&set)).await
+        let authors = RecordAuthors {
+            admins: admins.iter().copied().collect(),
+            ..Default::default()
+        };
+        self.when_judged_by(&authors).await
+    }
+
+    async fn when_judged_by(&self, authors: &RecordAuthors) -> IssueVerdict {
+        self.ledger.verdict(HASH, NOW, Some(authors)).await
     }
 
     async fn when_judged_without_admins(&self) -> IssueVerdict {

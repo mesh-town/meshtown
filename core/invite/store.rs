@@ -8,7 +8,6 @@
 //! Links: `invite::Issued::commit` writes, `invite::server` judges and redeems, the sweeper is started by
 //! `node::start::serving`.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,7 +15,7 @@ use anyhow::Result;
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 
-use super::store_admins::{admin_verdict, issue_value, made_of};
+use super::store_admins::{admin_verdict, issue_value, made_of, RecordAuthors};
 use super::INVITE_TTL_SECS;
 use crate::node::output::say;
 use crate::proxy::domains::DomainList;
@@ -201,13 +200,13 @@ impl Ledger {
         Ok(live_rivals(&entries, self.replica.me(), now_unix))
     }
 
-    /// Returns the verdict for the secret's hash; a document query error gives `NotReady`. `admins` is
-    /// `None` — no list of admins yet: every record counts; otherwise only records written by an admin on behalf of an admin count.
+    /// Returns the verdict for the secret's hash; a document query error gives `NotReady`. `authors` is
+    /// `None` — no list of admins yet: every record counts; otherwise the rule of `store_admins` applies.
     pub async fn verdict(
         &self,
         hash: &str,
         now_unix: u64,
-        admins: Option<&BTreeSet<PeerId>>,
+        authors: Option<&RecordAuthors>,
     ) -> IssueVerdict {
         let Ok(used) = self.exact(used_key(hash)).await else {
             return IssueVerdict::NotReady;
@@ -215,9 +214,9 @@ impl Ledger {
         let Ok(issued) = self.exact(issue_key(hash)).await else {
             return IssueVerdict::NotReady;
         };
-        match admins {
+        match authors {
             None => decide(&made_of(&issued), !used.is_empty(), now_unix),
-            Some(admins) => admin_verdict(&issued, &used, admins, now_unix),
+            Some(authors) => admin_verdict(&issued, &used, authors, now_unix),
         }
     }
 

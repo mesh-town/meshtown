@@ -42,7 +42,7 @@ impl MeshReplica {
         let handshake = timeout(HANDSHAKE, self.open_session(&conn, peer));
         let opened = handshake.await.unwrap_or(Err(NetError::Timeout));
         let mut pair = opened.inspect_err(|_| conn.close(CLOSE_REJECTED, b"handshake"))?;
-        let res = run_dialer(&mut pair, &self.state).await;
+        let res = run_dialer(&mut pair, &self.state, self.wiring.known()).await;
         let _ = pair.send.shutdown().await;
         self.hang_up(&conn, res.is_ok()).await;
         res
@@ -82,7 +82,7 @@ impl MeshReplica {
         mut pair: StreamPair,
     ) {
         let before = self.lock().generation();
-        let res = run_acceptor(&mut pair, &self.state).await;
+        let res = run_acceptor(&mut pair, &self.state, self.wiring.known()).await;
         let code = if res.is_ok() {
             CLOSE_SHUTDOWN
         } else {

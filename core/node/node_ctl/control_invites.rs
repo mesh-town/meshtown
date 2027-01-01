@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::config::config_file::prune;
 use crate::invite::open::{OpenInvite, Relabel};
 use crate::invite::store::Ledger;
-use crate::invite::INVITE_TTL_SECS;
+use crate::invite::{RecordAuthors, INVITE_TTL_SECS};
 use crate::members::access::view::Verdicts;
 use crate::members::membership::Members;
 use crate::node::output::say;
@@ -69,16 +69,14 @@ pub(super) fn internal(e: anyhow::Error) -> MemberError {
     MemberError::Action(ActionError::Internal(format!("{e:#}")))
 }
 
-/// The admins whose records count, or `not_admin` when the viewer is not one.
-pub(super) fn admins_of(
-    v: Option<&Arc<Verdicts>>,
-) -> Result<(PeerId, BTreeSet<PeerId>), MemberError> {
+/// The viewer and the authors whose records count, or `not_admin` when the viewer is not one.
+pub(super) fn admins_of(v: Option<&Arc<Verdicts>>) -> Result<(PeerId, RecordAuthors), MemberError> {
     let not_admin = || refused("not_admin", "only admins can do this in this town");
     let v = v.ok_or_else(not_admin)?;
     if !v.ledger.is_admin(&v.me) {
         return Err(not_admin());
     }
-    Ok((v.me, v.ledger.admins.clone()))
+    Ok((v.me, RecordAuthors::of(&v.ledger)))
 }
 
 /// The list for an admin, after the optional edit of a note.

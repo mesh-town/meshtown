@@ -3,6 +3,7 @@
 use super::entry::WireEntry;
 use super::file::{self, FileError, ImportMark, Loaded};
 use super::ids::{domains_id, net_id};
+use super::quota::Known;
 use super::replica::MeshReplica;
 use super::saver::{BakPolicy, Saver};
 use super::state::ReplicaState;
@@ -11,7 +12,7 @@ use crate::members::sync::flood::FloodSync;
 use crate::transport::net::error::{NetError, NetResult};
 use crate::transport::net::id::{NodeSecret, PeerId};
 use crate::transport::net::replica::ReplicaId;
-use crate::transport::net::sync_backend::{SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
+use crate::transport::net::sync_backend::{KnownAuthors, SyncCtx, REPLICA_DOMAINS, REPLICA_NET};
 use crate::transport::net::WeakStack;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, Weak};
@@ -24,6 +25,15 @@ pub(super) struct Wiring {
     pub admission_key: [u8; 32],
     /// The label of our own node in the handshake.
     pub me: PeerId,
+    /// The source of the authors that are not strangers.
+    pub known_authors: OnceLock<KnownAuthors>,
+}
+
+impl Wiring {
+    /// The known authors now; a session or a broadcast holds this set until its end.
+    pub(super) fn known(&self) -> Known {
+        self.known_authors.get().map(|source| source())
+    }
 }
 
 pub(crate) struct ReplicaHost {
@@ -165,6 +175,7 @@ impl ReplicaHost {
             flood: OnceLock::new(),
             admission_key: admission_key(&ctx.network_seed),
             me: ctx.secret.peer_id(),
+            known_authors: OnceLock::new(),
         });
         Ok(Arc::new(ReplicaHost {
             net: open_one(
@@ -195,6 +206,10 @@ impl ReplicaHost {
 
     pub(crate) fn attach_stack(&self, stack: WeakStack) {
         let _ = self.wiring.stack.set(stack);
+    }
+
+    pub(crate) fn attach_known_authors(&self, known: KnownAuthors) {
+        let _ = self.wiring.known_authors.set(known);
     }
 
     pub(crate) fn attach_flood(&self, flood: Weak<FloodSync>) {

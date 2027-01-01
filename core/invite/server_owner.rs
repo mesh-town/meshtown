@@ -62,6 +62,10 @@ impl InviteServer {
             log_refused(who, RedeemCode::BadRequest);
             return encode_invite_reply(RedeemCode::BadRequest, None);
         };
+        let Some(_slot) = self.slots.for_newcomer(transport) else {
+            log_refused(who, RedeemCode::Busy);
+            return encode_invite_reply(RedeemCode::Busy, None);
+        };
         let (code, key) = match timeout(ANSWER_TIMEOUT, self.decide_owner(&req)).await {
             Ok(done) => done,
             Err(_) => (RedeemCode::Internal, None),
@@ -172,11 +176,11 @@ impl InviteServer {
         let Ok(mut rivals) = ledger.rival_claims(hash, now_unix).await else {
             return (RedeemCode::Internal, None);
         };
-        rivals.retain(|r| admins.contains(r));
+        rivals.retain(|r| admins.admins.contains(r));
         if settle(ledger.me(), &rivals) == Settle::Yield {
             return (RedeemCode::Busy, None);
         }
-        self.admit_and_mark(list, ledger, hash, owner, &admins)
+        self.admit_and_mark(list, ledger, hash, owner, &admins.admins)
             .await
     }
 }
@@ -221,3 +225,7 @@ mod admit_tests;
 #[cfg(test)]
 #[path = "server_owner_admit_fault_tests.rs"]
 mod admit_fault_tests;
+
+#[cfg(test)]
+#[path = "server_owner_former_tests.rs"]
+mod former_tests;

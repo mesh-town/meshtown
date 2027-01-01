@@ -7,21 +7,19 @@
 //! What it doesn't do: writes to the log neither the secret, nor its hash, nor the key.
 //! Links: plugged in `node::start::network::build_stack` via `invite_service`; the issue journal is `invite::store`.
 
-use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use anyhow::{anyhow, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::timeout;
 
 use super::head::hash_hex_of;
 use super::hold_wire::{hold_reply, parse_hold, HOLD_FRAME_KIND, HOLD_LEN, HOLD_SKEW_SECS};
+use super::server_slots::Slots;
 use super::store::{issue_record, Ledger};
-use super::wire::{
-    encode_invite_reply, RedeemCode, OWNER_FRAME_KIND, OWNER_REQUEST_LEN, REPLY_LEN, REQUEST_LEN,
-};
+use super::store_admins::RecordAuthors;
+use super::wire::{RedeemCode, OWNER_FRAME_KIND, OWNER_REQUEST_LEN, REPLY_LEN, REQUEST_LEN};
 use super::INVITE_TTL_SECS;
 use crate::members::access::view::AccessView;
 use crate::members::network_key::NetworkKey;
@@ -51,7 +49,7 @@ pub struct InviteServer {
     pub(super) reply_secret: NetworkKey,
     /// The creator of the network: the tally of the document starts from it.
     pub(super) root: PeerId,
-    slots: Arc<Semaphore>,
+    pub(super) slots: Slots,
     pub(super) gate: Arc<tokio::sync::Mutex<()>>,
 }
 
@@ -72,7 +70,7 @@ impl InviteServer {
             key,
             list,
             access,
-            slots: Arc::new(Semaphore::new(MAX_REDEEMS)),
+            slots: Slots::new(),
             gate: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
@@ -84,10 +82,10 @@ impl InviteServer {
             .is_some_and(|v| v.ledger.is_admin(&v.me))
     }
 
-    /// The authors whose invite records count: the admins; `None` while there are no verdicts yet.
-    pub(super) fn record_authors(&self) -> Option<BTreeSet<PeerId>> {
+    /// The authors whose invite records count; `None` while there are no verdicts yet.
+    pub(super) fn record_authors(&self) -> Option<RecordAuthors> {
         let verdicts = self.access.verdicts()?;
-        Some(verdicts.ledger.admins.clone())
+        Some(RecordAuthors::of(&verdicts.ledger))
     }
 
     /// The answer to a frame: the only choice by frame kind; `transport` is the caller's one-time id.
@@ -118,8 +116,8 @@ impl InviteServer {
         }
     }
 
-    /// The code for a "save" request: signature and kind, future time, deadline, the list, the sender, one's own
-    /// copy of the entry. A sender that is not an admin is refused with `NotFromAdmin`
+    /// The code for a "save" request: signature and kind, future time, deadline, the list, the sender, a free
+    /// place, one's own copy of the entry. A sender that is not an admin is refused with `NotFromAdmin`
     /// and nothing is written; otherwise the copy names the sender as the issuer.
     async fn decide_hold(&self, req: &[u8; HOLD_LEN], transport: PeerId) -> RedeemCode {
         let Some(hold) = parse_hold(&self.key, req) else {
@@ -139,6 +137,9 @@ impl InviteServer {
             Ok(issuer) => issuer,
             Err(code) => return code,
         };
+        let Some(_slot) = self.slots.for_hold() else {
+            return RedeemCode::Busy;
+        };
         let rec = issue_record(hold.made_unix, None);
         let hash = hash_hex_of(&hold.hash);
         match Ledger::of(list).issue_as(&hash, &rec, issuer).await {
@@ -150,22 +151,18 @@ impl InviteServer {
     /// Who the copy names as the issuer: the sender, if it is an admin.
     fn hold_issuer(&self, transport: PeerId) -> Result<Option<PeerId>, RedeemCode> {
         let admins = self.record_authors();
-        match admins.is_some_and(|a| a.contains(&transport)) {
+        match admins.is_some_and(|a| a.admins.contains(&transport)) {
             true => Ok(Some(transport)),
             false => Err(RedeemCode::NotFromAdmin),
         }
     }
 
-    /// Reads a frame and answers; `permit == None` — no free slots, the answer is `Busy` in a v1 frame.
-    async fn serve(&self, conn: &dyn PeerConn, permit: Option<OwnedSemaphorePermit>) -> Result<()> {
+    /// Reads a frame and answers. The request takes a place only after its check (`server_slots`).
+    async fn serve(&self, conn: &dyn PeerConn) -> Result<()> {
         let (mut send, frame) = timeout(READ_TIMEOUT, read_frame(conn))
             .await
             .map_err(|_| anyhow!("request did not arrive in time"))??;
-        let who = short_peer_id(&conn.peer());
-        let reply = match permit {
-            Some(_held) => self.answer(&frame, conn.peer()).await,
-            None => busy_reply(&who),
-        };
+        let reply = self.answer(&frame, conn.peer()).await;
         send.write_all(&reply).await?;
         send.shutdown().await?;
         let _ = timeout(CLOSE_WAIT, conn.closed()).await;
@@ -204,11 +201,6 @@ async fn extend<const N: usize>(
     Ok(full)
 }
 
-fn busy_reply(who: &str) -> [u8; REPLY_LEN] {
-    log_refused(who, RedeemCode::Busy);
-    encode_invite_reply(RedeemCode::Busy, None)
-}
-
 pub(super) fn log_refused(who: &str, code: RedeemCode) {
     say("invite", format!("invite refused for {who}: {code:?}"));
 }
@@ -242,8 +234,7 @@ impl ServiceHandler for InviteServer {
     fn handle(&self, conn: Arc<dyn PeerConn>) -> BoxFuture<'static, ()> {
         let this = self.clone();
         Box::pin(async move {
-            let permit = this.slots.clone().try_acquire_owned().ok();
-            if let Err(e) = this.serve(&*conn, permit).await {
+            if let Err(e) = this.serve(&*conn).await {
                 say(
                     "invite",
                     format!(
