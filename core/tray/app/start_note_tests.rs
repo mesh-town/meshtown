@@ -92,21 +92,22 @@ fn proxy_was_busy_texts() {
     );
 }
 
-/// The first menu line about a busy page port: it is built by `view`, not `start_note`.
-fn page_busy_line(port: u16) -> String {
+/// The first menu line about the page port: it is built by `view`, not `start_note`.
+fn page_port_line(page: PageState) -> String {
     let view = View {
-        page: PageState::PortBusy(port),
+        page,
         ..View::initial()
     };
     node_status_menu_line(view, &RouteLine::Direct)
 }
 
 /// All first menu lines that name a port number.
-fn port_lines(port: u16) -> [String; 3] {
+fn port_lines(port: u16) -> [String; 4] {
     [
         start_note_line(&StartNote::ProxyBusy(port)).unwrap(),
         start_note_line(&StartNote::ProxyWasBusy(port)).unwrap(),
-        page_busy_line(port),
+        page_port_line(PageState::PortBusy(port)),
+        page_port_line(PageState::OtherNode(port)),
     ]
 }
 
@@ -135,7 +136,7 @@ fn proxy_and_page_busy_lines_name_whose_port_it_is() {
     // Before, both read "Mesh Town isn't running: port 1080 is in use by another program": from the menu
     // one couldn't tell which port was meant.
     let proxy = start_note_line(&StartNote::ProxyBusy(1080)).unwrap();
-    let page = page_busy_line(1080);
+    let page = page_port_line(PageState::PortBusy(1080));
     assert_ne!(proxy, page);
     assert!(proxy.contains("proxy port 1080"), "{proxy}");
     assert!(page.contains("page port 1080"), "{page}");

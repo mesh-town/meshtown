@@ -39,6 +39,7 @@ interface MembersActions {
   status: Ref<ExitSaveStatus>;
   dialog: Ref<DialogHandle | null>;
   ask: (kind: DialogKind, idFull: string) => Promise<void>;
+  confirm: (spec: DialogSpec) => Promise<boolean>; // a question of another part of the page in the same dialog
   run: (action: MemberAction, idFull: string, reason?: string, from?: string) => Promise<void>;
   pick: (key: string, idFull: string) => Promise<void>;
 }
@@ -143,11 +144,22 @@ export function useMembersActions(store: Store, slot: () => string = () => store
     return line ? { ...spec, body: [...spec.body, line] } : spec;
   }
 
+  // The number of the last action that the person chose. A removal reads the invites before its dialog opens: if the
+  // person chose another action or opened another town during the read, the dialog does not open.
+  let lastChoice = 0;
+
+  async function confirm(spec: DialogSpec): Promise<boolean> {
+    lastChoice++;
+    return dialog.value ? await dialog.value.ask(spec) : false;
+  }
+
   // The second button of "last-admin" goes on to deleting the network.
   async function ask(kind: DialogKind, idFull: string): Promise<void> {
     const from = slot();
+    const choice = ++lastChoice;
     const spec = await specOf(kind, idFull, from);
-    const yes = dialog.value ? await dialog.value.ask(spec) : false;
+    if (choice !== lastChoice || from !== slot()) return;
+    const yes = await confirm(spec);
     if (yes) await confirmed(kind, idFull, from);
     else if (kind === "last-admin" && dialog.value?.alt?.()) await ask("delete-net", idFull);
   }
@@ -167,8 +179,9 @@ export function useMembersActions(store: Store, slot: () => string = () => store
 
   const pick = async (key: string, idFull: string): Promise<void> => {
     const act = pickers[key];
+    lastChoice++;
     if (act) await act(idFull);
   };
 
-  return { status, dialog, ask, run, pick };
+  return { status, dialog, ask, confirm, run, pick };
 }

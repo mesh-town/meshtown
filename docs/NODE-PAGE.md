@@ -31,7 +31,7 @@ The page is a Vue application. Its sources are in `core/web_gui/ui/vue`. The bui
 
 The program has a web server built in (`core/web_gui/mod.rs`, HTTP/1.1 on axum). It starts with the node. To set the port, use `--web-port N` (default 7777) or the settings field `web.port`. To turn the page off, set `web.enabled: false` in the settings file. No flag does this.
 
-The node keeps a permanent access token (a secret code that opens the page) in the `web-token` file next to the settings file. The tray and scripts read this file. Before the program or the tray sends this token to the page port, the node must prove that it knows the token. The node does not print the permanent token. At start, it prints a link with a temporary token instead.
+The node keeps a permanent access token (a secret code that opens the page) in the `web-token` file next to the settings file. The tray and scripts read this file. Before the program or the tray sends this token to the page port, the node must prove that it knows the token. A node of an older version or with other settings cannot give this proof. Then the tray menu says so and asks you to restart Mesh Town. The node does not print the permanent token. At start, it prints a link with a temporary token instead.
 
 ## Signing in, access and password reset
 

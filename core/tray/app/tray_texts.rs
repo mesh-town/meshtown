@@ -129,6 +129,10 @@ pub(crate) fn status_unresponsive_text() -> String {
 pub(crate) fn status_page_port_busy_text(port: u16) -> String {
     format!("{NET_NAME} isn't running: another program uses page port {port}")
 }
+/// A node of an older version, or a node with other settings, uses the page port.
+pub(crate) fn status_other_node_text(port: u16) -> String {
+    format!("{NET_NAME} on port {port} is an older version or has other settings")
+}
 /// The node page is turned off in the settings file, so the icon cannot see the node.
 pub(crate) const STATUS_PAGE_DISABLED_TEXT: &str =
     "The icon can't reach Mesh Town: the page is off";
@@ -217,6 +221,10 @@ pub(crate) const DISABLED_HINT: &str =
 /// Second (grey) menu item when the page port is in use.
 pub(crate) fn port_busy_hint_text() -> String {
     format!("Close that program. Then \"{START_TEXT}\" will be available.")
+}
+/// Second (grey) menu item when a node that the icon cannot use holds the page port.
+pub(crate) fn other_node_hint_text() -> String {
+    format!("Restart {NET_NAME} to use this menu.")
 }
 
 // ---- Why the node did not start ----

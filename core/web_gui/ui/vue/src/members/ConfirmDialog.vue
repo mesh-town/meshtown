@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The one confirmation dialog of the Members pane in a network tab (ban, confirm, block, leave, roles, deleting the network): a native modal `<dialog>`.
-// `ask(spec)` resolves true only for the action button; Cancel, Esc, a click on the backdrop or the removal of the
+// `ask(spec)` resolves true only for the action button, and false at once if another question is open; Cancel, Esc, a click on the backdrop or the removal of the
 // component answer false. Does not call the API: the caller acts on the answer. Cancel takes the focus on open.
 // A spec with `field` also draws a one-line reason input; `reason()` gives its cleaned text for the last opening.
 // A spec with `alt` draws a second action button; `alt()` tells whether the last opening was closed with it.
@@ -33,7 +33,7 @@ async function open(el: HTMLDialogElement, next: DialogSpec, resolve: (answer: b
 
 function ask(next: DialogSpec): Promise<boolean> {
   const el = dlg.value;
-  if (!el || typeof el.showModal !== "function") return Promise.resolve(false);
+  if (!el || typeof el.showModal !== "function" || resolver) return Promise.resolve(false);
   return new Promise<boolean>((resolve) => void open(el, next, resolve));
 }
 

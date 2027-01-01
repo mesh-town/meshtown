@@ -3,6 +3,9 @@
 /// The summary of all networks (`GET /api/overview`).
 pub(crate) const OVERVIEW_PATH: &str = "/api/overview";
 
+/// How the page lets a person in (`GET /api/auth/status`). The path is open: it needs no token.
+pub(crate) const AUTH_STATUS_PATH: &str = "/api/auth/status";
+
 /// The latest GitHub release, as the node knows it (`GET /api/latest-release`).
 pub(crate) const LATEST_RELEASE_PATH: &str = "/api/latest-release";
 

@@ -40,7 +40,7 @@ pub(super) async fn on_cmd(
         NodeCmd::Start if matches!(phase, Phase::Absent) => {
             let fetch = fetch_node_reply(poller.port, &poller.token_path);
             match quit_triggers.race_with_quit(fetch).await {
-                Ok(reply) => Ok(poller.enter(reply, true, false)),
+                Ok(reply) => Ok(poller.enter(reply, true)),
                 Err(by) => Err(poller.quit_tray(by, phase).await),
             }
         }

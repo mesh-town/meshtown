@@ -15,10 +15,10 @@ use crate::web_gui::RouteMode;
 use super::exit_menu::OFFLINE_EXIT_MARK;
 use super::snapshot::{TrayNodeStatus, TraySnapshot};
 use super::tray_texts::{
-    page_open_text, port_busy_hint_text, route_all_offline_text, route_direct_text,
-    route_exit_busy_text, route_exit_offline_text, route_via_text, status_absent_text,
-    status_starting_text, status_unresponsive_text, BUSY_EXIT_MARK, DISABLED_HINT,
-    NODE_ITEM_STOPPING_TEXT, PAGE_STARTING_TEXT, PAGE_UNAVAILABLE_TEXT, START_TEXT,
+    other_node_hint_text, page_open_text, port_busy_hint_text, route_all_offline_text,
+    route_direct_text, route_exit_busy_text, route_exit_offline_text, route_via_text,
+    status_absent_text, status_starting_text, status_unresponsive_text, BUSY_EXIT_MARK,
+    DISABLED_HINT, NODE_ITEM_STOPPING_TEXT, PAGE_STARTING_TEXT, PAGE_UNAVAILABLE_TEXT, START_TEXT,
     STATUS_STOPPING_TEXT, STOP_TEXT,
 };
 use super::view_disk::Disk;
@@ -62,7 +62,10 @@ pub enum PageState {
     Starting,
     Ready,
     Disabled,
+    /// Another program uses the page port.
     PortBusy(u16),
+    /// A node of an older version, or a node with other settings, uses the page port.
+    OtherNode(u16),
 }
 
 /// The node state as the icon sees it — determines the text and availability of the single
@@ -253,6 +256,7 @@ pub fn page_text(view: View) -> String {
         PageState::Starting => PAGE_STARTING_TEXT.to_string(),
         PageState::Disabled => DISABLED_HINT.to_string(),
         PageState::PortBusy(_) => port_busy_hint_text(),
+        PageState::OtherNode(_) => other_node_hint_text(),
         PageState::Unavailable => PAGE_UNAVAILABLE_TEXT.to_string(),
     }
 }

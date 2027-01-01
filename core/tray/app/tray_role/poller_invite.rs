@@ -54,7 +54,8 @@ pub(super) fn invite_from(reply: &Result<Reply, ApiError>) -> Result<String, &'s
         | Err(ApiError::Refused)
         | Err(ApiError::Timeout)
         | Err(ApiError::NotHttp(_))
-        | Err(ApiError::NotProven) => Err(REASON_NO_ANSWER),
+        | Err(ApiError::NotProven)
+        | Err(ApiError::OtherNode) => Err(REASON_NO_ANSWER),
     }
 }
 

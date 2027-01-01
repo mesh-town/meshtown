@@ -87,6 +87,18 @@ mod status_line {
     }
 
     #[test]
+    fn unknown_with_another_node_names_the_version_and_the_settings() {
+        let view = View {
+            page: PageState::OtherNode(7777),
+            ..View::initial()
+        };
+        assert_eq!(
+            node_status_menu_line(view, &RouteLine::Direct),
+            "Mesh Town on port 7777 is an older version or has other settings"
+        );
+    }
+
+    #[test]
     fn unknown_with_page_disabled_says_icon_does_not_see_node() {
         let view = View {
             color: TrayColor::Grey,
