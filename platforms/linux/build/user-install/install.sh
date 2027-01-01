@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the latest Mesh Town build for Linux into the home folder, without root, and runs the node as a
 # systemd user service. Run it again to update. "install.sh --uninstall" removes everything but the settings.
-# MESHTOWN_DIST_URL overrides the download folder.
+# MESHTOWN_DIST_URL overrides the download folder, MESHTOWN_TUNNEL_UNIT the path of the unit of the VPN service.
 set -eu
 
 base="${MESHTOWN_DIST_URL:-https://github.com/mesh-town/meshtown-dist/raw/main/linux}"
@@ -13,6 +13,7 @@ window="$bin_dir/meshtown-window"
 icon="$data_dir/icons/hicolor/scalable/apps/meshtown.svg"
 entry="$data_dir/applications/meshtown.desktop"
 unit="$config_dir/systemd/user/meshtown.service"
+tunnel_unit="${MESHTOWN_TUNNEL_UNIT:-/etc/systemd/system/meshtown-tunnel.service}"
 
 die() {
   echo "install.sh: $*" >&2
@@ -24,8 +25,8 @@ have() { command -v "$1" > /dev/null 2>&1; }
 has_systemd() { have systemctl; }
 
 if [ "${1:-}" = "--uninstall" ]; then
-  if [ -e /etc/systemd/system/meshtown-tunnel.service ] && [ -x "$bin_dir/meshtown" ]; then
-    "$bin_dir/meshtown" tunnel-service uninstall || true
+  if [ -e "$tunnel_unit" ] && [ -x "$bin" ]; then
+    "$bin" tunnel-service uninstall || true
   fi
   if has_systemd; then
     systemctl --user disable --now meshtown.service > /dev/null 2>&1 || true
@@ -36,6 +37,9 @@ if [ "${1:-}" = "--uninstall" ]; then
   fi
   echo "Mesh Town is removed."
   echo "Your settings stay in: $config_dir/meshtown"
+  if [ -e "$tunnel_unit" ]; then
+    echo "The Mesh Town VPN service is still installed. To remove it, run: sudo /usr/local/libexec/meshtown-tunnel tunnel-service uninstall" >&2
+  fi
   exit 0
 fi
 if [ "$#" -ne 0 ]; then

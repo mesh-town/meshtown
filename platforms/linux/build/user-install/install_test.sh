@@ -77,10 +77,27 @@ run_again() {
   fi
   code=0
   out="$(env -i HOME="$home" PATH="$p" SYSTEMCTL_LOG="$tmp/systemctl.log" FAKE_ARCH="${FAKE_ARCH:-x86_64}" \
-    MESHTOWN_DIST_URL="file://$dist" sh "$here/install.sh" "$@" 2>&1)" || code=$?
+    MESHTOWN_DIST_URL="file://$dist" MESHTOWN_TUNNEL_UNIT="$tunnel_unit" sh "$here/install.sh" "$@" 2>&1)" || code=$?
 }
 
 make_dist one
+
+tunnel_unit="$tmp/meshtown-tunnel.service"
+tunnel_command="sudo /usr/local/libexec/meshtown-tunnel tunnel-service uninstall"
+
+# tunnel_program <line>: a unit of the VPN service and a program that runs <line> when it must remove the service.
+tunnel_program() {
+  : > "$tunnel_unit"
+  : > "$tmp/program.log"
+  printf '#!/bin/sh\necho "$*" >> "%s"\n%s\n' "$tmp/program.log" "$1" > "$home/.local/bin/meshtown"
+}
+
+# The removal ended well and printed the command that removes the VPN service.
+expect_tunnel_command() {
+  [ "$code" = 0 ] || fail "$1: code $code: $out"
+  [ ! -e "$home/.local/bin/meshtown" ] || fail "$1: program stays"
+  case "$out" in *"Mesh Town is removed."*"$tunnel_command"*) ;; *) fail "$1: no command: $out" ;; esac
+}
 
 test_install_x86_64() {
   run_install yes
@@ -175,7 +192,35 @@ test_uninstall_removes_window() {
   [ ! -e "$home/.local/bin/meshtown-window" ] || fail "uninstall window: window stays"
 }
 
-for t in test_install_x86_64 test_arch_aarch64 test_arch_unknown test_bad_checksum test_no_systemctl test_reinstall test_uninstall test_window_installed_next_to_binary test_no_window_in_archive test_uninstall_removes_window; do
+test_uninstall_says_when_the_tunnel_service_stays() {
+  run_install yes
+  tunnel_program "exit 1"
+  run_again yes --uninstall
+  rm -f "$tunnel_unit"
+  expect_tunnel_command "tunnel service stays"
+  [ "$(cat "$tmp/program.log")" = "tunnel-service uninstall" ] || fail "tunnel service stays: program not called"
+}
+
+test_uninstall_without_the_program_says_so_too() {
+  run_install yes
+  tunnel_program "exit 0"
+  rm "$home/.local/bin/meshtown"
+  run_again yes --uninstall
+  rm -f "$tunnel_unit"
+  expect_tunnel_command "no program"
+}
+
+test_uninstall_is_quiet_when_the_service_goes() {
+  run_install yes
+  tunnel_program "rm '$tunnel_unit'"
+  run_again yes --uninstall
+  [ "$code" = 0 ] || fail "tunnel service goes: code $code: $out"
+  [ ! -e "$tunnel_unit" ] || fail "tunnel service goes: program not called"
+  case "$out" in *"$tunnel_command"*) fail "tunnel service goes: $out" ;; esac
+}
+
+for t in test_install_x86_64 test_arch_aarch64 test_arch_unknown test_bad_checksum test_no_systemctl test_reinstall test_uninstall test_window_installed_next_to_binary test_no_window_in_archive test_uninstall_removes_window \
+  test_uninstall_says_when_the_tunnel_service_stays test_uninstall_without_the_program_says_so_too test_uninstall_is_quiet_when_the_service_goes; do
   "$t"
 done
 echo "install_test: ok"

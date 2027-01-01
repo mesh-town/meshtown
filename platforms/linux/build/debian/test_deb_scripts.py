@@ -272,6 +272,26 @@ class PrermScript(unittest.TestCase):
         self.assertEqual(result.code, 0, result.err)
         self.assertEqual(box.meshtown_calls(), ["tunnel-service uninstall"])
 
+    def test_failing_tunnel_uninstall_prints_the_command(self):
+        # given
+        box = sandbox(self, systemd=True, tunnel_unit=True)
+        # when
+        result = box.run("prerm", "remove")
+        # then
+        self.assertEqual(result.code, 0, result.err)
+        self.assertIn("sudo /usr/local/libexec/meshtown-tunnel tunnel-service uninstall", result.err)
+        self.assertEqual(box.verbs(), ["stop", "disable"])
+
+    def test_a_removed_tunnel_service_is_not_mentioned(self):
+        # given
+        box = sandbox(self, systemd=True, tunnel_unit=True, tunnel_fails=False)
+        # when
+        result = box.run("prerm", "remove")
+        # then
+        self.assertEqual(result.code, 0, result.err)
+        self.assertEqual(box.meshtown_calls(), ["tunnel-service uninstall"])
+        self.assertEqual(result.err, "")
+
     def test_prerm_without_tunnel_unit_does_not_call_the_program(self):
         # given
         box = sandbox(self, systemd=True)
@@ -283,12 +303,14 @@ class PrermScript(unittest.TestCase):
 
     def test_upgrade_does_nothing(self):
         # given
-        box = sandbox(self, systemd=True)
+        box = sandbox(self, systemd=True, tunnel_unit=True)
         # when
         result = box.run("prerm", "upgrade", "0.3.2")
         # then
         self.assertEqual(result.code, 0, result.err)
         self.assertEqual(box.journal(), [])
+        self.assertEqual(box.meshtown_calls(), [])
+        self.assertEqual(result.err, "")
 
     def test_failing_stop_does_not_stop_the_removal(self):
         # given

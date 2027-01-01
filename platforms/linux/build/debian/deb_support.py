@@ -33,6 +33,7 @@ SCRIPT_NAMES = ("postinst", "prerm", "postrm")
 SYSTEMD_RUNNING = "run/systemd/system"
 MANUAL_UNIT = "etc/systemd/system/meshtown.service"
 DROP_INS = "etc/systemd/system/meshtown.service.d"
+TUNNEL_UNIT = "etc/systemd/system/meshtown-tunnel.service"
 OPEN_FOLDERS = f"{DROP_INS}/10-open-folders.conf"
 
 
@@ -187,9 +188,11 @@ class Result:
 class Sandbox:
     """A fake root for the maintainer scripts: DPKG_ROOT plus a `systemctl` that only writes a journal.
     `refused_run` is the shell pattern of the arguments that the stub of systemd-run refuses with `run_status`.
+    `tunnel_fails`: the program cannot remove the tunnel service; otherwise it removes its unit.
     `reloads_with_open_folders` counts the calls of daemon-reload that found the file 10-open-folders.conf."""
 
-    def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False, refused_run="", run_status=226):
+    def __init__(self, test, systemd, manual_unit, fail_verb, tunnel_unit=False, refused_run="", run_status=226,
+                 tunnel_fails=True):
         self.base = tmpdir(test)
         self.root = self.base / "root"
         self.root.mkdir()
@@ -222,12 +225,13 @@ class Sandbox:
         self.meshtown_log = self.base / "meshtown.log"
         self.meshtown_log.write_text("")
         if tunnel_unit:
-            unit = self.root / "etc/systemd/system/meshtown-tunnel.service"
+            unit = self.root / TUNNEL_UNIT
             unit.parent.mkdir(parents=True, exist_ok=True)
             unit.write_text("[Service]\n")
         program = self.root / "usr/bin/meshtown"
         program.parent.mkdir(parents=True)
-        program.write_text('#!/bin/sh\necho "$@" >> "$MESHTOWN_LOG"\nexit 1\n')
+        program.write_text('#!/bin/sh\necho "$@" >> "$MESHTOWN_LOG"\n'
+                           + ("exit 1\n" if tunnel_fails else f'rm "$DPKG_ROOT/{TUNNEL_UNIT}"\n'))
         program.chmod(0o755)
 
     def meshtown_calls(self):
@@ -263,5 +267,5 @@ class Sandbox:
 
 
 def sandbox(test, systemd=True, manual_unit=False, fail_verb=None, tunnel_unit=False, refused_run="",
-            run_status=226) -> Sandbox:
-    return Sandbox(test, systemd, manual_unit, fail_verb, tunnel_unit, refused_run, run_status)
+            run_status=226, tunnel_fails=True) -> Sandbox:
+    return Sandbox(test, systemd, manual_unit, fail_verb, tunnel_unit, refused_run, run_status, tunnel_fails)
