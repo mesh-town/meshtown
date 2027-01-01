@@ -84,7 +84,7 @@ The document has these parts:
      byte by byte in constant time. A temporary token does not work here: only `POST /api/auth/token` accepts it.
      If nothing matches, the answer is 401 `bad_token`.
 
-     All `/api/*` paths require credentials, except `GET /api/auth/status`,
+     All `/api/*` paths require credentials, except `GET /api/auth/proof`, `GET /api/auth/status`,
      `POST /api/auth/token` and `POST /api/auth/login`. Static page files do not need credentials. The reasons are:
      - The browser requests `<link href="css/…">` and `<script src="bundle/app.js">` automatically, so these requests
        cannot carry a header, and `?token=` cannot be added to the static `index.html`.
@@ -383,6 +383,7 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 
 | Method, path | Credentials | Body | Response | Errors |
 |---|---|---|---|---|
+| GET `/api/auth/proof?nonce=<64 characters from 0-9 and a-f>` | not needed | — | 200 `{"proof":"<64 characters from 0-9 and a-f>"}` | 400 `bad_request` |
 | GET `/api/auth/status` | not needed | — | 200 `{"password_set":bool,"access":"localhost"\|"localnet","listening":same,"via":null\|"token"\|"temp"\|"password"}` | — |
 | POST `/api/auth/token` | not needed | `{"token":"…"}` | 200 `{"via":"temp"\|"token"}` and `Set-Cookie` | 400 `bad_request`, 401 `bad_token`, 429 `too_many_attempts` with `Retry-After` |
 | POST `/api/auth/login` | not needed | `{"password":"…"}` | 200 `{"via":"password"}` and `Set-Cookie` | 400 `bad_request`, 401 `bad_password`, 409 `no_password`, 429 `too_many_attempts` |
@@ -395,6 +396,21 @@ the usual form `{"error","message"}`. The `via` field says how the session was o
 | DELETE `/api/shadowsocks/keys` | session or token | `{"name":"…"}` | 200 `{"removed":true}`; the server closes the connections of the key within 30 seconds | 400 `bad_request`, 404 `no_key`, 409 `no_storage`, 500 `key_file` |
 | POST `/api/auth/reset` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600}` | 403 `token_only`, 500 `internal` |
 | POST `/api/auth/link` | only `X-Meshtown-Token` | empty | 200 `{"urls":[…],"expires_sec":600,"password_set":bool}` | 403 `token_only` |
+
+A program that has the persistent token must make sure that the node knows the same token before it sends the token. The node proves this through `/api/auth/proof`:
+
+- `proof` is HMAC-SHA256 in lower-case hex. The key is the bytes of the token text. The message is the line
+  `meshtown page proof v1`, the address and the nonce, with one newline character between them and none at the end.
+- The address is the local IP address and port of the connection that the node accepted, for example
+  `127.0.0.1:7777`. An IPv6 address is in square brackets. The port is always present, also when it is 80.
+
+The steps for a program are:
+
+1. Make a new random nonce of 32 bytes for each connection.
+2. Send `GET /api/auth/proof?nonce=<hex of the nonce>` over HTTP/1.1. Do not send the token in this request.
+3. Compute the value with the address that you connected to, and compare it with `proof`.
+4. If the values are equal, send the request with the token on the same connection. If they are not equal, or the
+   status is not 200, close the connection and do not send the token.
 
 What each endpoint does:
 
