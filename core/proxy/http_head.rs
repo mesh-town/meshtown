@@ -3,6 +3,7 @@
 //! Pure functions without I/O; the reply to the client and the connection are in `http.rs`.
 
 use std::fmt;
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 use crate::proxy::socks5::Target;
 
@@ -49,6 +50,7 @@ pub(super) enum HeadError {
     NotHttpScheme,
     OriginForm,
     BadAuthority,
+    PacHost,
 }
 
 impl fmt::Display for HeadError {
@@ -62,6 +64,10 @@ impl fmt::Display for HeadError {
             HeadError::BadAuthority => write!(
                 f,
                 "target address not parsed (bad host or port; an IPv6 literal needs brackets)"
+            ),
+            HeadError::PacHost => write!(
+                f,
+                "the setup address must use the IP address of this node or localhost"
             ),
         }
     }
@@ -83,6 +89,9 @@ pub(super) fn parse_head(buf: &[u8]) -> Result<Option<HttpRequestKind>, HeadErro
     let method = req.method.unwrap_or("");
     let request_target = req.path.unwrap_or("");
     if let Some(pac) = pac_request(method, request_target) {
+        if !pac_host_allowed(req.headers) {
+            return Err(HeadError::PacHost);
+        }
         return Ok(Some(HttpRequestKind::Pac(pac)));
     }
     if method.eq_ignore_ascii_case("CONNECT") {
@@ -97,6 +106,33 @@ pub(super) fn parse_head(buf: &[u8]) -> Result<Option<HttpRequestKind>, HeadErro
     }
     absolute_form_request(method, request_target, req.version, req.headers, head_len)
         .map(|request| Some(HttpRequestKind::Proxy(request)))
+}
+
+/// The PAC file goes only to a request that names this node by an IP address or `localhost`. A request without
+/// `Host` also gets it.
+fn pac_host_allowed(headers: &[httparse::Header]) -> bool {
+    let mut hosts = headers
+        .iter()
+        .filter(|h| h.name.eq_ignore_ascii_case("host"));
+    match (hosts.next(), hosts.next()) {
+        (None, _) => true,
+        (Some(host), None) => std::str::from_utf8(host.value).is_ok_and(is_address_authority),
+        (Some(_), Some(_)) => false,
+    }
+}
+
+/// Whether the authority is `ipv4`, `[ipv6]` or `localhost`, each with an optional numeric port.
+fn is_address_authority(authority: &str) -> bool {
+    let Ok((host, port)) = split_host_port(authority) else {
+        return false;
+    };
+    if port.is_some_and(|text| text.parse::<u16>().is_err()) {
+        return false;
+    }
+    if authority.starts_with('[') {
+        return host.parse::<Ipv6Addr>().is_ok();
+    }
+    host.parse::<Ipv4Addr>().is_ok() || host.eq_ignore_ascii_case("localhost")
 }
 
 /// A request with an absolute URI: the target comes from the URI, the head is rewritten for the server.

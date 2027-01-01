@@ -177,7 +177,7 @@ mod before_the_head {
     async fn http_head_in_two_writes_before_deadline_is_served() {
         let (mut client, _task) = start(None, DEADLINE).await;
         client
-            .write_all(b"GET /proxy.pac HTTP/1.1\r\nHost: x\r\n")
+            .write_all(b"GET /proxy.pac HTTP/1.1\r\nHost: 127.0.0.1\r\n")
             .await
             .unwrap();
         sleep(Duration::from_millis(50)).await;

@@ -48,3 +48,48 @@ fn absolute_form_pac_is_proxied() {
         head_text(&ask)
     );
 }
+
+/// A PAC request with the given header lines.
+fn pac_request_with(headers: &str) -> Vec<u8> {
+    format!("GET /proxy.pac HTTP/1.1\r\n{headers}\r\n").into_bytes()
+}
+
+#[test]
+fn pac_with_another_host_name_is_refused() {
+    for headers in [
+        "Host: site.example\r\n",
+        "host: site.example:1080\r\n",
+        "Host: node.meshtown\r\n",
+        "Host: router.lan\r\n",
+        "Host: \r\n",
+        "Host: 127.0.0.1\r\nHost: 127.0.0.1\r\n",
+        "Host: 127.0.0.1:x\r\n",
+        "Host: ::1\r\n",
+        "Host: [127.0.0.1]:1080\r\n",
+        "Host: [localhost]\r\n",
+        "Host: [::1\r\n",
+    ] {
+        let res = parse_head(&pac_request_with(headers));
+        assert!(matches!(res, Err(HeadError::PacHost)), "{headers:?}");
+    }
+}
+
+#[test]
+fn pac_by_address_or_localhost_is_served() {
+    for host in [
+        "127.0.0.1:1080",
+        "192.168.1.1",
+        "[::1]:1080",
+        "localhost:1080",
+        "LOCALHOST",
+    ] {
+        let ask = parse_pac(&pac_request_with(&format!("Host: {host}\r\n")));
+        assert_eq!(ask, PacRequest { head_only: false }, "{host}");
+    }
+}
+
+#[test]
+fn pac_without_a_host_is_served() {
+    let ask = parse_pac(b"GET /proxy.pac HTTP/1.0\r\n\r\n");
+    assert_eq!(ask, PacRequest { head_only: false });
+}
